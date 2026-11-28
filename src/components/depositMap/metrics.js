@@ -16,7 +16,7 @@
 import { formatThousands, formatShare, formatCount, quantileBreaks } from '../../utils/depositMarket.js';
 
 export const BLUE = ['#e0efff', '#c3ddfc', '#a5ccf8', '#87bbf4', '#68a9f0', '#4997eb'];
-export const GRAY = ['#e8e8e8', '#d4d4d4', '#c1c1c1', '#aeaeae', '#9b9b9b', '#898989'];
+export const GRAY = ['#e3e3e3', '#d0d0d0', '#bebebe', '#acacac', '#9a9a9a', '#888888'];
 
 export const SHADING_OPTIONS = [
   { value: 'blue', label: 'Blue' },
@@ -26,18 +26,19 @@ export const SHADING_OPTIONS = [
 
 /**
  * Per shading: the ramp (null for none), the fills for markets with no offices
- * and for the parts of states outside metro areas, the ramp class from which
- * labels turn white, and the branch dot colors (ordinary, and other
- * institutions' when some are selected: a mid gray, dark enough to see but
- * smaller and lighter than any selected marker).
+ * and for the parts of states outside metro areas (a tint darker than no
+ * offices, and neither one a ramp color), the ramp class from which labels
+ * turn white, and the branch dot colors (ordinary, and other institutions'
+ * when some are selected: a mid gray, dark enough to see but smaller and
+ * lighter than any selected marker).
  */
 export const THEMES = {
   blue: {
-    ramp: BLUE, noData: '#dadada', nonMetro: '#ffffff', darkFrom: 4,
+    ramp: BLUE, noData: '#e7e8ea', nonMetro: '#d8dbe0', darkFrom: 4,
     dot: '#2f3640', dotOther: 'rgba(71, 85, 105, 0.5)',
   },
   gray: {
-    ramp: GRAY, noData: '#ffffff', nonMetro: '#f6f6f6', darkFrom: 4,
+    ramp: GRAY, noData: '#ffffff', nonMetro: '#f0f0f0', darkFrom: 4,
     dot: '#111111', dotOther: 'rgba(80, 80, 80, 0.5)',
   },
   none: {

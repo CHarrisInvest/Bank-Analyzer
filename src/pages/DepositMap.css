@@ -59,6 +59,9 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  /* Beside the title, filling the rest of the row; its controls wrap within it */
+  flex: 1 1 560px;
+  min-width: 0;
 }
 
 .dm-year {
@@ -157,6 +160,46 @@
   color: var(--dm-ink);
 }
 
+/* Back to the map as it first opens */
+.dm-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px 0 9px;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--dm-ink-2);
+  background: var(--dm-surface);
+  border: 1px solid var(--dm-line-2);
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.dm-reset svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dm-reset:hover:not(:disabled) {
+  background: #f1f4f8;
+  color: var(--dm-ink);
+}
+
+.dm-reset:disabled {
+  color: var(--dm-ink-3);
+  opacity: 0.55;
+  cursor: default;
+}
+
 .dm-toggle-track {
   position: relative;
   width: 26px;
@@ -200,11 +243,21 @@
 
 /* Search */
 
+/* The search box and Reset share a row: what's left of the controls row,
+   or a row of their own when it wraps */
+.dm-find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 360px;
+  min-width: 280px;
+  max-width: 460px;
+}
+
 .dm-search {
   position: relative;
-  flex: 1 1 280px; /* fills what's left of the controls row, or its own row when it wraps */
-  min-width: 240px;
-  max-width: 360px;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .dm-search input {
@@ -384,7 +437,7 @@
 }
 
 .dm-nation {
-  fill: var(--dm-muted, #dadada); /* the shading's "no offices" fill */
+  fill: var(--dm-muted, #e7e8ea); /* the shading's "no offices" fill */
 }
 
 .dm-areas path {
@@ -471,19 +524,19 @@ rect.dm-hit[data-inset] {
   stroke-linejoin: round;
 }
 
-/* Office marks: round-capped zero-length lines, or markers on a hidden line
-   for selected institutions. The stroke width (and with it the markers) is
-   set on the group in frame units on every zoom frame (MapView), so it's
-   never scaled by the browser and stays the same across browsers. */
-/* Direct children only: the shapes inside the marker definitions keep their fill */
-.dm-dots > path {
-  fill: none;
+/* Office dots (a canvas) and the outlines drawn over them (an SVG), both
+   stacked on the map; clicks pass through to the shapes beneath */
+.dm-dot-canvas,
+.dm-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 
-/* The line through a selected institution's branches only carries markers */
-.dm-dots > .dm-marks {
-  stroke: none;
+.dm-overlay {
+  overflow: visible;
 }
 
 /* Labels sit in a pixel-space layer above the map so they never scale */
@@ -1262,7 +1315,7 @@ rect.dm-hit[data-inset] {
   color: var(--dm-ink);
 }
 
-.dm-focus-row > span:nth-child(2),
+.dm-focus-name,
 .dm-focus-total > span:first-child {
   flex: 1;
   min-width: 0;
@@ -1803,8 +1856,8 @@ rect.dm-hit[data-inset] {
 /* ── Responsive ─────────────────────────────────────────────────────── */
 
 @media (max-width: 1180px) {
-  .dm-search {
-    flex-basis: 240px;
+  .dm-find {
+    flex-basis: 320px;
   }
 }
 
@@ -1867,7 +1920,7 @@ rect.dm-hit[data-inset] {
     padding: 16px 20px 24px;
   }
 
-  .dm-search {
+  .dm-find {
     width: 100%;
     flex-basis: 100%;
     max-width: none;

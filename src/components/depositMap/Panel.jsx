@@ -198,7 +198,7 @@ export function InstitutionTable({
                       disabled={locked || (!color && !canAdd)}
                       onClick={(e) => e.stopPropagation()}
                       onChange={() => onToggle(r.id)}
-                      aria-label={color ? `Take ${r.name} off the map` : `Show ${r.name} on the map`}
+                      aria-label={color ? `Remove ${r.name} from the map` : `Add ${r.name} to the map`}
                       title={locked ? 'Selections are locked' : !color && !canAdd ? `Up to ${maxSelected} at a time` : undefined}
                     />
                     <div>
@@ -397,7 +397,7 @@ export function InstitutionProfile({
           <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5L4 6l3.5 3.5" /></svg>
           {backLabel}
         </button>
-        {onClear && <button type="button" className="dm-link-btn" onClick={onClear}>Take off the map</button>}
+        {onClear && <button type="button" className="dm-link-btn" onClick={onClear} aria-label={`Remove ${inst.name} from the map`}>Remove</button>}
       </div>
       <h2 className="dm-title">{inst.name}</h2>
       <p className="dm-subtitle">

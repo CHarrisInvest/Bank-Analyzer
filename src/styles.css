@@ -4003,11 +4003,8 @@ body {
 }
 
 .footprint-svg .fp-dots {
-  fill: none;
-  stroke: var(--color-primary);
-  stroke-opacity: 0.85;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
+  fill: var(--color-primary);
+  fill-opacity: 0.85;
 }
 
 .footprint-map-error {

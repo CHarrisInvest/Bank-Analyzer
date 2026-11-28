@@ -45,7 +45,7 @@ export default function Legend({
               <span className="dm-legend-sub">{ramp ? 'share of deposits' : 'shading off'}</span>
             </span>
             {!locked && (
-              <button type="button" className="dm-legend-clear" onClick={onClearSelection} aria-label={`Stop showing ${one.name}`}>
+              <button type="button" className="dm-legend-clear" onClick={onClearSelection} aria-label={`Remove ${one.name} from the map`} title="Remove">
                 <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg>
               </button>
             )}
@@ -57,7 +57,7 @@ export default function Legend({
               <span className="dm-legend-focus">{ramp ? 'Combined share of deposits' : 'Selected institutions'}</span>
             </span>
             {!locked && (
-              <button type="button" className="dm-legend-clear" onClick={onClearSelection} aria-label="Stop showing these institutions">
+              <button type="button" className="dm-legend-clear" onClick={onClearSelection} aria-label="Remove all from the map" title="Remove all">
                 <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg>
               </button>
             )}
@@ -96,7 +96,7 @@ export default function Legend({
               />
               <span>{s.name}</span>
               {!locked && (
-                <button type="button" className="dm-legend-remove" onClick={() => onRemove(s.id)} aria-label={`Take ${s.name} off the map`}>
+                <button type="button" className="dm-legend-remove" onClick={() => onRemove(s.id)} aria-label={`Remove ${s.name} from the map`} title="Remove">
                   <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg>
                 </button>
               )}

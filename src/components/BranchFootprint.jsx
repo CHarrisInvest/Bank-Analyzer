@@ -66,11 +66,15 @@ export default function BranchFootprint({ ticker }) {
       </div>
 
       <div className="footprint-body">
+        {/* The picture is a second way to the same place: kept out of the tab
+            order and from screen readers, which get the text link below */}
         <Link
           to={to}
           className="footprint-map"
           ref={mapRef}
-          aria-label={`Open the deposit market share map with ${fp.name} selected${where ? `, in ${where}` : ''}`}
+          tabIndex={-1}
+          aria-hidden="true"
+          title={`Open the deposit market share map with ${fp.name} selected${where ? `, in ${where}` : ''}`}
         >
           {near && (
             <Suspense fallback={null}>
@@ -82,7 +86,11 @@ export default function BranchFootprint({ ticker }) {
             <svg viewBox="0 0 12 12"><path d="M4.5 2.5H9.5V7.5M9.5 2.5L3 9" /></svg>
           </span>
         </Link>
-        <Link to={to} className="footprint-link">
+        <Link
+          to={to}
+          className="footprint-link"
+          aria-label={`See ${fp.name}'s branches on the deposit market share map${where ? `, in ${where}` : ''}`}
+        >
           See branches on deposit share map
           <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6h7M6.5 3l3 3-3 3" /></svg>
         </Link>

@@ -16,16 +16,23 @@ function dotSize(n) {
   return 3;
 }
 
-function dotsPath(pts) {
+/**
+ * Every office as a filled circle of radius r (frame units), in one path.
+ * Circles rather than zero-length round-capped lines, which Safari doesn't draw.
+ */
+function dotsPath(pts, r) {
+  const rr = Math.round(r * 1000) / 1000;
+  const arc = `a${rr} ${rr} 0 1 0 ${2 * rr} 0a${rr} ${rr} 0 1 0 ${-2 * rr} 0`;
   let d = '';
-  for (let i = 0; i < pts.length; i += 2) d += `M${pts[i]} ${pts[i + 1]}h0`;
+  for (let i = 0; i < pts.length; i += 2) d += `M${(pts[i] - rr).toFixed(2)} ${pts[i + 1]}${arc}`;
   return d;
 }
 
 export default function BranchFootprintMap({ fp }) {
   const [geo, setGeo] = useState(null);
   const [failed, setFailed] = useState(false);
-  const [aspect, setAspect] = useState(1.5);
+  const [box2, setBox2] = useState({ w: 0, aspect: 1.5 });
+  const { aspect } = box2;
   const box = useRef(null);
 
   useEffect(() => {
@@ -40,7 +47,7 @@ export default function BranchFootprintMap({ fp }) {
     if (!el || typeof ResizeObserver === 'undefined') return undefined;
     const ro = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
-      if (width > 0 && height > 0) setAspect(Math.round((width / height) * 100) / 100);
+      if (width > 0 && height > 0) setBox2({ w: Math.round(width), aspect: Math.round((width / height) * 100) / 100 });
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -48,7 +55,12 @@ export default function BranchFootprintMap({ fp }) {
 
   const view = useMemo(() => (geo ? fitView(fp, geo.states, aspect) : null), [fp, geo, aspect]);
   const inFootprint = useMemo(() => new Set(fp.states.map((s) => s.code)), [fp]);
-  const dots = useMemo(() => dotsPath(fp.points), [fp]);
+  // Dot size is set in screen pixels, so it's converted to frame units for the view
+  const dots = useMemo(() => {
+    if (!view || !box2.w) return '';
+    const px = dotSize(fp.points.length / 2);
+    return dotsPath(fp.points, (px / 2) * (view[2] / box2.w));
+  }, [fp, view, box2.w]);
   // An inset's frame only where it holds some of the offices
   const insets = useMemo(() => (geo?.insets || []).filter(({ box }) => {
     const pts = fp.points;
@@ -77,7 +89,7 @@ export default function BranchFootprintMap({ fp }) {
               rx="3"
             />
           ))}
-          <path d={dots} className="fp-dots" style={{ strokeWidth: dotSize(fp.points.length / 2) }} />
+          {dots && <path d={dots} className="fp-dots" />}
         </svg>
       )}
       {failed && <p className="footprint-map-error">The map couldn’t load.</p>}
