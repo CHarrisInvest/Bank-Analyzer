@@ -887,7 +887,7 @@ rect.dm-hit[data-inset] {
   color: var(--dm-ink-3);
 }
 
-.dm-legend-keys span {
+.dm-legend-keys > span {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -908,6 +908,42 @@ rect.dm-hit[data-inset] {
   width: 7px;
   height: 7px;
   border-radius: 50%;
+  box-shadow: 0 0 0 1px #94a3b8; /* a white dot needs an edge on the white legend */
+}
+
+/* The legend's switch sits in line with its keys */
+.dm-toggle.dm-toggle-sm {
+  height: 22px;
+  gap: 5px;
+  padding: 0 7px 0 5px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--dm-ink-3);
+  border-radius: 11px;
+}
+
+.dm-toggle-sm .dm-toggle-track {
+  width: 20px;
+  height: 12px;
+}
+
+.dm-toggle-sm .dm-toggle-knob {
+  top: 2px;
+  left: 2px;
+  width: 8px;
+  height: 8px;
+}
+
+.dm-toggle-sm.is-on .dm-toggle-knob {
+  transform: translateX(8px);
+}
+
+.dm-toggle-sm i.dm-key-dot {
+  margin-left: 1px;
+}
+
+.dm-toggle-sm:not(.is-on) i.dm-key-dot {
+  opacity: 0.4;
 }
 
 /* ── Panel ──────────────────────────────────────────────────────────── */

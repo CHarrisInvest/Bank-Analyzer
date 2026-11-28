@@ -3,7 +3,6 @@ import { select } from 'd3-selection';
 import { zoom as d3zoom, zoomIdentity } from 'd3-zoom';
 import { easeCubicInOut } from 'd3-ease';
 import 'd3-transition';
-import { DOT, DOT_OTHER, DOT_OWN } from './metrics.js';
 
 const DURATION = 750;
 
@@ -38,15 +37,15 @@ const AreaLayer = memo(function AreaLayer({ shapes, fills, muted }) {
 });
 
 /**
- * Office dots: one flat color, no outline. With an institution in focus its
- * own offices are drawn over everyone else's, which recede.
+ * Office dots: one flat color each, no outline. With an institution in focus
+ * its own offices are drawn over everyone else's.
  */
 const DotLayer = memo(function DotLayer({ dots }) {
   if (!dots) return null;
   return (
     <>
-      {dots.base && <path className="dm-dot" d={dots.base} stroke={dots.footprint ? DOT_OTHER : DOT} />}
-      {dots.focus && <path className="dm-dot dm-dot-own" d={dots.focus} stroke={DOT_OWN} />}
+      {dots.base && <path className="dm-dot" d={dots.base} stroke={dots.baseColor} />}
+      {dots.focus && <path className="dm-dot dm-dot-own" d={dots.focus} stroke={dots.focusColor} />}
     </>
   );
 });

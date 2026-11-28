@@ -2,28 +2,33 @@
  * What the map can shade by, and the color ramps it uses.
  *
  * Both ramps are single-hue, light to dark (OKLCH lightness strictly
- * decreasing). Blue is the default magnitude ramp; orange is reserved for one
- * institution's footprint, so a glance tells you which mode the map is in.
+ * decreasing, from 0.67 to 0.35 in even steps of 0.064). Blue is the default
+ * magnitude ramp; orange is reserved for one institution's footprint, so a
+ * glance tells you which mode the map is in. Even the lightest class is dark
+ * enough for white office dots to show (3:1 or better on every class).
  */
 
 import { formatThousands, formatShare, formatCount, quantileBreaks } from '../../utils/depositMarket.js';
 
-export const BLUE = ['#cce3fd', '#84b9f3', '#519ced', '#257de0', '#1b64be', '#0e3d7e'];
-export const ORANGE = ['#ffe0cd', '#faba94', '#ee955c', '#de721e', '#c15400', '#943d00'];
+export const BLUE = ['#4c98eb', '#2d82e2', '#1f6ecb', '#185baf', '#124991', '#073778'];
+export const ORANGE = ['#df7423', '#cb5e0b', '#b24c00', '#973e00', '#7c3200', '#622600'];
 export const NO_DATA = '#e4e8ee';
 export const NON_METRO = '#edf0f4';
 
 /**
- * Office dots: one flat color, no outline, set against the fills beneath. On
- * the blue map they're orange. On an institution's orange footprint its own
- * offices turn blue and every other institution's go a muted gray.
+ * Office dots: one flat color, no outline. White on the shaded map; with an
+ * institution in focus its own offices stay white and every other
+ * institution's are a faint gray. A market drawn in one of the pale fills
+ * (outside metro areas, or no data) takes dark dots instead, since white
+ * would vanish there.
  */
-export const DOT = '#f26b1d';
-export const DOT_OWN = '#2b74f0';
-export const DOT_OTHER = 'rgba(51, 65, 85, 0.45)';
+export const DOT = '#ffffff';
+export const DOT_OTHER = 'rgba(148, 163, 184, 0.75)';
+export const DOT_ON_PALE = '#4a5568';
+export const PALE_FILLS = new Set([NO_DATA, NON_METRO]);
 
-/** Classes at or above this index are dark enough to need light label text. */
-export const DARK_FROM = 3;
+/** Classes at or above this index need light label text: with these ramps, all of them. */
+export const DARK_FROM = 0;
 
 export const METRICS = {
   deposits: {

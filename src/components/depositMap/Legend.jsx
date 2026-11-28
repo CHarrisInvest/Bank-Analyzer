@@ -1,11 +1,13 @@
 import React from 'react';
 import { METRICS, METRIC_ORDER, NO_DATA, NON_METRO } from './metrics.js';
+import { Toggle } from './Controls.jsx';
 
 /**
  * Stepped legend for the choropleth. Each class is a swatch; the break values
  * sit on the boundaries between swatches. In footprint mode the metric picker
  * gives way to the institution's name and a way out. When office dots are on
- * the map, a key says what each dot is.
+ * the map, a key says what each dot is; with an institution in focus, a switch
+ * shows or hides every other institution's offices.
  */
 export default function Legend({
   title,
@@ -18,6 +20,7 @@ export default function Legend({
   onClearFocus,
   showNonMetro,
   dotKeys,
+  othersToggle,
 }) {
   return (
     <div className="dm-legend">
@@ -59,6 +62,15 @@ export default function Legend({
         <span><i style={{ background: NO_DATA }} />{focusName ? 'No offices' : 'No FDIC-insured offices'}</span>
         {showNonMetro && !focusName && <span><i style={{ background: NON_METRO }} className="dm-key-outline" />Outside metro areas</span>}
         {dotKeys?.map((k) => <span key={k.label}><i style={{ background: k.color }} className="dm-key-dot" />{k.label}</span>)}
+        {othersToggle && (
+          <Toggle
+            small
+            label={<><i style={{ background: othersToggle.color }} className="dm-key-dot" />Other branches</>}
+            pressed={othersToggle.on}
+            onChange={othersToggle.onChange}
+            title={othersToggle.on ? 'Hide other institutions’ branches' : 'Show other institutions’ branches'}
+          />
+        )}
       </div>
     </div>
   );

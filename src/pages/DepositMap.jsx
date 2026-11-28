@@ -8,7 +8,8 @@ import {
   Breadcrumbs, InstitutionProfile, InstitutionTable, MarketsTable, Stats, concentrationNote, slug,
 } from '../components/depositMap/Panel.jsx';
 import {
-  BLUE, DARK_FROM, DOT, DOT_OTHER, DOT_OWN, METRICS, NO_DATA, NON_METRO, ORANGE, SHARE_BREAKS, formatShareTick,
+  BLUE, DARK_FROM, DOT, DOT_ON_PALE, DOT_OTHER, METRICS, NO_DATA, NON_METRO, ORANGE, PALE_FILLS, SHARE_BREAKS,
+  formatShareTick,
 } from '../components/depositMap/metrics.js';
 import {
   buildMetroGeometry, loadBranches, loadCountyGeometry, loadIndex, loadLevel, loadStateGeometry,
@@ -60,6 +61,7 @@ function readParams(sp, index) {
     view: sp.get('view') === 'inst' ? 'inst' : null,
     metric: Object.hasOwn(METRICS, metric) ? metric : 'deposits',
     branches: sp.get('branches') !== 'off',
+    others: sp.get('others') !== 'off',
   };
 }
 
@@ -73,6 +75,7 @@ function writeParams(p, index) {
   if (p.inst && p.view === 'inst') out.set('view', 'inst');
   if (p.metric !== 'deposits') out.set('metric', p.metric);
   if (!p.branches) out.set('branches', 'off');
+  if (p.inst && !p.others) out.set('others', 'off'); // only means something with an institution in focus
   return out;
 }
 
@@ -401,10 +404,14 @@ function DepositMap() {
       }
     }
     // A whole state is too many offices to read as dots; there, only the
-    // focused institution's offices are drawn.
+    // focused institution's offices are drawn. In a metro area or county,
+    // other institutions' offices are drawn too unless they've been hidden.
     const wholeState = current.level === 'state';
-    const shown = wholeState ? (focusBanks ? rows.filter((r) => focusBanks.has(r[2])) : []) : rows;
-    if (!shown.length) return null;
+    if (wholeState && !focusBanks) return null;
+    const othersAvailable = !!focusBanks && !wholeState && rows.some((r) => !focusBanks.has(r[2]));
+    const ownOnly = wholeState || (focusBanks && !params.others);
+    const shown = ownOnly ? rows.filter((r) => focusBanks.has(r[2])) : rows;
+    if (!shown.length && !othersAvailable) return null;
     // One dot per office, all the same size: a zero-length line with round
     // caps, so thousands of them draw as one path.
     let base = '';
@@ -413,8 +420,20 @@ function DepositMap() {
       if (focusBanks?.has(r[2])) focus += `M${r[0]} ${r[1]}h0`;
       else base += `M${r[0]} ${r[1]}h0`;
     }
-    return { base, focus, footprint: !!focusBanks, points: shown };
-  }, [params.branches, data, current, dotStates, branchSets, focusIdx, entity, areaOf]);
+    // White shows on every shaded class; a market in one of the pale fills
+    // (outside metro areas, no data) takes dark dots instead.
+    const under = current.level === drawnLevel ? shading.fills.get(current.key) || NO_DATA : null;
+    const own = under && PALE_FILLS.has(under) ? DOT_ON_PALE : DOT;
+    return {
+      base,
+      focus,
+      baseColor: focusBanks ? DOT_OTHER : own,
+      focusColor: own,
+      footprint: !!focusBanks,
+      othersAvailable,
+      points: shown,
+    };
+  }, [params.branches, params.others, data, current, dotStates, branchSets, focusIdx, entity, areaOf, drawnLevel, shading]);
 
   // ── Labels ───────────────────────────────────────────────────────────
 
@@ -863,8 +882,11 @@ function DepositMap() {
             onClearFocus={clearFocus}
             showNonMetro={drawnLevel === 'msa'}
             dotKeys={!dots ? null : dots.footprint
-              ? [dots.focus && { color: DOT_OWN, label: 'Its branches' }, dots.base && { color: DOT_OTHER, label: 'Other branches' }].filter(Boolean)
-              : [{ color: DOT, label: 'Branch' }]}
+              ? (dots.focus ? [{ color: dots.focusColor, label: 'Its branches' }] : [])
+              : [{ color: dots.baseColor, label: 'Branch' }]}
+            othersToggle={dots?.othersAvailable
+              ? { on: params.others, color: DOT_OTHER, onChange: (on) => update({ others: on }) }
+              : null}
           />
         </div>
 

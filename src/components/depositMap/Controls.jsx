@@ -23,11 +23,11 @@ export function Segmented({ label, options, value, onChange, className = '' }) {
 }
 
 /** An on/off switch with a visible label (button with aria-pressed). */
-export function Toggle({ label, pressed, onChange, title }) {
+export function Toggle({ label, pressed, onChange, title, small = false }) {
   return (
     <button
       type="button"
-      className={`dm-toggle${pressed ? ' is-on' : ''}`}
+      className={`dm-toggle${small ? ' dm-toggle-sm' : ''}${pressed ? ' is-on' : ''}`}
       aria-pressed={pressed}
       onClick={() => onChange(!pressed)}
       title={title}
