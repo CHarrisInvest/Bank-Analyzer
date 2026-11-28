@@ -3,12 +3,12 @@ import { useSearchParams } from 'react-router-dom';
 import SEO from '../components/SEO.jsx';
 import MapView from '../components/depositMap/MapView.jsx';
 import Legend from '../components/depositMap/Legend.jsx';
-import { Segmented, SearchBox } from '../components/depositMap/Controls.jsx';
+import { Segmented, SearchBox, Toggle } from '../components/depositMap/Controls.jsx';
 import {
   Breadcrumbs, InstitutionProfile, InstitutionTable, MarketsTable, Stats, concentrationNote, slug,
 } from '../components/depositMap/Panel.jsx';
 import {
-  BLUE, DARK_FROM, METRICS, NO_DATA, NON_METRO, ORANGE, SHARE_BREAKS, formatShareTick,
+  BLUE, DARK_FROM, DOT, DOT_OTHER, DOT_OWN, METRICS, NO_DATA, NON_METRO, ORANGE, SHARE_BREAKS, formatShareTick,
 } from '../components/depositMap/metrics.js';
 import {
   buildMetroGeometry, loadBranches, loadCountyGeometry, loadIndex, loadLevel, loadStateGeometry,
@@ -59,6 +59,7 @@ function readParams(sp, index) {
     inst: sp.get('inst') || null,
     view: sp.get('view') === 'inst' ? 'inst' : null,
     metric: Object.hasOwn(METRICS, metric) ? metric : 'deposits',
+    branches: sp.get('branches') !== 'off',
   };
 }
 
@@ -71,6 +72,7 @@ function writeParams(p, index) {
   if (p.inst) out.set('inst', p.inst);
   if (p.inst && p.view === 'inst') out.set('view', 'inst');
   if (p.metric !== 'deposits') out.set('metric', p.metric);
+  if (!p.branches) out.set('branches', 'off');
   return out;
 }
 
@@ -89,14 +91,6 @@ function pickRamp(ramp, classes) {
   if (classes <= 1) return [ramp[Math.floor(ramp.length / 2)]];
   return Array.from({ length: classes }, (_, i) => ramp[Math.round((i * (ramp.length - 1)) / (classes - 1))]);
 }
-
-const DOT_SIZES = [
-  { max: 25000, w: 3 },
-  { max: 100000, w: 4.5 },
-  { max: 500000, w: 6 },
-  { max: 2000000, w: 8 },
-  { max: Infinity, w: 10.5 },
-];
 
 /**
  * Keeps a rendering fault inside the map page from blanking the whole site,
@@ -388,7 +382,7 @@ function DepositMap() {
   }, [data, dotStates, branchSets, areaOf]);
 
   const dots = useMemo(() => {
-    if (!data || !current || current.level === 'us') return null;
+    if (!params.branches || !data || !current || current.level === 'us') return null;
     const focusBanks = focusIdx == null ? null
       : new Set(entity === 'bank' ? [focusIdx] : data.parents[focusIdx].children);
     const rows = [];
@@ -411,21 +405,16 @@ function DepositMap() {
     const wholeState = current.level === 'state';
     const shown = wholeState ? (focusBanks ? rows.filter((r) => focusBanks.has(r[2])) : []) : rows;
     if (!shown.length) return null;
-    const base = new Map();
-    const focus = new Map();
+    // One dot per office, all the same size: a zero-length line with round
+    // caps, so thousands of them draw as one path.
+    let base = '';
+    let focus = '';
     for (const r of shown) {
-      const w = wholeState ? 4 : DOT_SIZES.find((s) => r[3] < s.max).w;
-      const bucket = focusBanks?.has(r[2]) ? focus : base;
-      bucket.set(w, (bucket.get(w) || '') + `M${r[0]} ${r[1]}h0`);
+      if (focusBanks?.has(r[2])) focus += `M${r[0]} ${r[1]}h0`;
+      else base += `M${r[0]} ${r[1]}h0`;
     }
-    const toList = (m) => [...m.entries()].sort((a, b) => b[0] - a[0]).map(([w, d]) => ({ w, d }));
-    return {
-      base: toList(base),
-      focus: toList(focus),
-      dimmed: !!focusBanks,
-      points: shown,
-    };
-  }, [data, current, dotStates, branchSets, focusIdx, entity, areaOf]);
+    return { base, focus, footprint: !!focusBanks, points: shown };
+  }, [params.branches, data, current, dotStates, branchSets, focusIdx, entity, areaOf]);
 
   // ── Labels ───────────────────────────────────────────────────────────
 
@@ -800,6 +789,12 @@ function DepositMap() {
           </label>
           <Segmented label="Rank institutions as" options={ENTITY_OPTIONS} value={params.by} onChange={changeEntity} />
           <Segmented label="Market level" options={GEO_OPTIONS} value={geo} onChange={changeGeo} />
+          <Toggle
+            label="Branches"
+            pressed={params.branches}
+            onChange={(on) => update({ branches: on })}
+            title={params.branches ? 'Hide branch locations' : 'Show branch locations'}
+          />
           <SearchBox
             places={searchPlaces}
             institutions={searchInstitutions}
@@ -867,6 +862,9 @@ function DepositMap() {
             focusName={focusEntity?.name}
             onClearFocus={clearFocus}
             showNonMetro={drawnLevel === 'msa'}
+            dotKeys={!dots ? null : dots.footprint
+              ? [dots.focus && { color: DOT_OWN, label: 'Its branches' }, dots.base && { color: DOT_OTHER, label: 'Other branches' }].filter(Boolean)
+              : [{ color: DOT, label: 'Branch' }]}
           />
         </div>
 

@@ -4,7 +4,8 @@ import { METRICS, METRIC_ORDER, NO_DATA, NON_METRO } from './metrics.js';
 /**
  * Stepped legend for the choropleth. Each class is a swatch; the break values
  * sit on the boundaries between swatches. In footprint mode the metric picker
- * gives way to the institution's name and a way out.
+ * gives way to the institution's name and a way out. When office dots are on
+ * the map, a key says what each dot is.
  */
 export default function Legend({
   title,
@@ -16,6 +17,7 @@ export default function Legend({
   focusName,
   onClearFocus,
   showNonMetro,
+  dotKeys,
 }) {
   return (
     <div className="dm-legend">
@@ -56,6 +58,7 @@ export default function Legend({
       <div className="dm-legend-keys">
         <span><i style={{ background: NO_DATA }} />{focusName ? 'No offices' : 'No FDIC-insured offices'}</span>
         {showNonMetro && !focusName && <span><i style={{ background: NON_METRO }} className="dm-key-outline" />Outside metro areas</span>}
+        {dotKeys?.map((k) => <span key={k.label}><i style={{ background: k.color }} className="dm-key-dot" />{k.label}</span>)}
       </div>
     </div>
   );

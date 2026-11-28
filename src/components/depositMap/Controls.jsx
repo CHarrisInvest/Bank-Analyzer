@@ -22,6 +22,22 @@ export function Segmented({ label, options, value, onChange, className = '' }) {
   );
 }
 
+/** An on/off switch with a visible label (button with aria-pressed). */
+export function Toggle({ label, pressed, onChange, title }) {
+  return (
+    <button
+      type="button"
+      className={`dm-toggle${pressed ? ' is-on' : ''}`}
+      aria-pressed={pressed}
+      onClick={() => onChange(!pressed)}
+      title={title}
+    >
+      <span className="dm-toggle-track" aria-hidden="true"><span className="dm-toggle-knob" /></span>
+      {label}
+    </button>
+  );
+}
+
 const normalize = (s) => String(s || '')
   .normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '') // Añasco finds Anasco and the reverse

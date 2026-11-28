@@ -133,6 +133,60 @@
   display: none;
 }
 
+/* On/off switch with its label, the height of the segmented controls */
+.dm-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 11px 0 9px;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--dm-ink-2);
+  background: var(--dm-surface);
+  border: 1px solid var(--dm-line-2);
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.dm-toggle:hover {
+  background: #f1f4f8;
+  color: var(--dm-ink);
+}
+
+.dm-toggle-track {
+  position: relative;
+  width: 26px;
+  height: 15px;
+  border-radius: 8px;
+  background: #cbd5e0;
+  transition: background-color 150ms ease;
+  flex: none;
+}
+
+.dm-toggle-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 41, 66, 0.3);
+  transition: transform 150ms ease;
+}
+
+.dm-toggle.is-on .dm-toggle-track {
+  background: var(--dm-accent);
+}
+
+.dm-toggle.is-on .dm-toggle-knob {
+  transform: translateX(11px);
+}
+
 .dm-seg button:focus-visible,
 .dm-year select:focus-visible,
 .dm-search input:focus-visible,
@@ -410,38 +464,13 @@ rect.dm-hit[data-inset] {
   stroke-linejoin: round;
 }
 
+/* Office dots: zero-length round-capped lines. Their width is set on the
+   group in frame units on every zoom frame (MapView), so it's never scaled
+   by the browser and stays the same across browsers. */
 .dm-dots path {
   fill: none;
   stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
   pointer-events: none;
-}
-
-.dm-dot-halo {
-  stroke: #0f2942;
-  stroke-opacity: 0.85;
-}
-
-.dm-dot {
-  stroke: #ffffff;
-}
-
-.dm-dots-dimmed .dm-dot:not(.dm-dot-focus) {
-  stroke-opacity: 0.55;
-}
-
-.dm-dots-dimmed .dm-dot-halo:not(.dm-dot-focus-halo) {
-  stroke-opacity: 0.3;
-}
-
-/* The focused institution's offices invert: dark core, white ring */
-.dm-dots .dm-dot-focus-halo {
-  stroke: #ffffff;
-  stroke-opacity: 1;
-}
-
-.dm-dots .dm-dot-focus {
-  stroke: #0f2942;
 }
 
 /* Labels sit in a pixel-space layer above the map so they never scale */
@@ -852,7 +881,7 @@ rect.dm-hit[data-inset] {
 
 .dm-legend-keys {
   display: flex;
-  gap: 12px;
+  gap: 4px 12px;
   flex-wrap: wrap;
   font-size: 0.6875rem;
   color: var(--dm-ink-3);
@@ -873,6 +902,12 @@ rect.dm-hit[data-inset] {
 
 .dm-key-outline {
   box-shadow: inset 0 0 0 1px #cbd5e0;
+}
+
+.dm-legend-keys i.dm-key-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
 }
 
 /* ── Panel ──────────────────────────────────────────────────────────── */
@@ -1616,7 +1651,9 @@ rect.dm-hit[data-inset] {
 @media (prefers-reduced-motion: reduce) {
   .dm-areas path,
   .dm-spotlight,
-  .dm-label {
+  .dm-label,
+  .dm-toggle-track,
+  .dm-toggle-knob {
     transition: none;
   }
 

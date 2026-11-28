@@ -3,8 +3,17 @@ import { select } from 'd3-selection';
 import { zoom as d3zoom, zoomIdentity } from 'd3-zoom';
 import { easeCubicInOut } from 'd3-ease';
 import 'd3-transition';
+import { DOT, DOT_OTHER, DOT_OWN } from './metrics.js';
 
 const DURATION = 750;
+
+/**
+ * Office dot diameter in screen pixels for a zoom of k pixels per frame unit:
+ * 2 px when zoomed out, growing gently to 4 px close in. Dots are drawn in
+ * frame units and resized on every zoom frame, so they change size smoothly
+ * and never balloon with the map.
+ */
+const dotDiameter = (k) => Math.min(4, Math.max(2, 2 + 0.5 * Math.log2(k)));
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -28,23 +37,17 @@ const AreaLayer = memo(function AreaLayer({ shapes, fills, muted }) {
   );
 });
 
+/**
+ * Office dots: one flat color, no outline. With an institution in focus its
+ * own offices are drawn over everyone else's, which recede.
+ */
 const DotLayer = memo(function DotLayer({ dots }) {
   if (!dots) return null;
   return (
-    <g className={`dm-dots${dots.dimmed ? ' dm-dots-dimmed' : ''}`} aria-hidden="true">
-      {dots.base.map((b) => (
-        <React.Fragment key={`b${b.w}`}>
-          <path className="dm-dot-halo" d={b.d} strokeWidth={b.w + 2} />
-          <path className="dm-dot" d={b.d} strokeWidth={b.w} />
-        </React.Fragment>
-      ))}
-      {dots.focus.map((b) => (
-        <React.Fragment key={`f${b.w}`}>
-          <path className="dm-dot-halo dm-dot-focus-halo" d={b.d} strokeWidth={b.w + 2.5} />
-          <path className="dm-dot dm-dot-focus" d={b.d} strokeWidth={b.w} />
-        </React.Fragment>
-      ))}
-    </g>
+    <>
+      {dots.base && <path className="dm-dot" d={dots.base} stroke={dots.footprint ? DOT_OTHER : DOT} />}
+      {dots.focus && <path className="dm-dot dm-dot-own" d={dots.focus} stroke={DOT_OWN} />}
+    </>
   );
 });
 
@@ -92,6 +95,12 @@ function MapView({
 
   const baseScale = size.w ? Math.min(size.w / fw, size.h / fh) * 0.97 : 1;
 
+  // Dot size follows the zoom: set on the dot group every frame, in frame units
+  const dotsRef = useRef(null);
+  const sizeDots = useCallback((t) => {
+    dotsRef.current?.setAttribute('stroke-width', String(dotDiameter(t.k) / t.k));
+  }, []);
+
   const placeLabels = useCallback((t) => {
     const layer = labelRef.current;
     if (!layer) return;
@@ -136,6 +145,7 @@ function MapView({
       .on('zoom', (event) => {
         tRef.current = event.transform;
         gRef.current?.setAttribute('transform', event.transform.toString());
+        sizeDots(event.transform);
         placeLabels(event.transform);
       });
     svg.call(zoom).on('dblclick.zoom', null);
@@ -145,7 +155,7 @@ function MapView({
       svg.on('.zoom', null);
       clearTimeout(hintTimer.current);
     };
-  }, [placeLabels]);
+  }, [placeLabels, sizeDots]);
 
   const fit = useCallback((bounds, fill) => {
     const k0 = baseScale;
@@ -193,6 +203,7 @@ function MapView({
   }, [targetKey, size.w, size.h]);
 
   useEffect(() => { placeLabels(tRef.current); }, [labels, placeLabels]);
+  useLayoutEffect(() => { sizeDots(tRef.current); }, [dots, sizeDots]);
 
   const zoomBy = (factor) => {
     select(svgRef.current).transition().duration(300).call(zoomRef.current.scaleBy, factor);
@@ -353,7 +364,9 @@ function MapView({
             d={`M${-fw * 2},${-fh * 2}H${fw * 3}V${fh * 3}H${-fw * 2}Z${spotlight || ''}`}
             fillRule="evenodd"
           />
-          <DotLayer dots={dots} />
+          <g className="dm-dots" ref={dotsRef} aria-hidden="true">
+            <DotLayer dots={dots} />
+          </g>
           {selected && (
             <g className="dm-selected">
               <path className="dm-selected-halo" d={selected} />

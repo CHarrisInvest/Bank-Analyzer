@@ -13,6 +13,15 @@ export const ORANGE = ['#ffe0cd', '#faba94', '#ee955c', '#de721e', '#c15400', '#
 export const NO_DATA = '#e4e8ee';
 export const NON_METRO = '#edf0f4';
 
+/**
+ * Office dots: one flat color, no outline, set against the fills beneath. On
+ * the blue map they're orange. On an institution's orange footprint its own
+ * offices turn blue and every other institution's go a muted gray.
+ */
+export const DOT = '#f26b1d';
+export const DOT_OWN = '#2b74f0';
+export const DOT_OTHER = 'rgba(51, 65, 85, 0.45)';
+
 /** Classes at or above this index are dark enough to need light label text. */
 export const DARK_FROM = 3;
 
