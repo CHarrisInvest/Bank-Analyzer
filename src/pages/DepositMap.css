@@ -285,6 +285,11 @@
   font-size: 0.8125rem;
 }
 
+.dm-error a {
+  color: inherit;
+  font-weight: 600;
+}
+
 .dm-error button {
   font: inherit;
   font-weight: 600;
@@ -348,6 +353,16 @@
   stroke: #3b4a5e;
   stroke-opacity: 0.55;
   stroke-width: 0.9;
+}
+
+.dm-hit {
+  fill: transparent;
+  stroke: none;
+  cursor: pointer;
+}
+
+rect.dm-hit[data-inset] {
+  cursor: zoom-in;
 }
 
 .dm-inset {
@@ -481,6 +496,8 @@
 
 .dm-tooltip {
   position: absolute;
+  left: 0;
+  top: 0;
   z-index: 30;
   pointer-events: none;
   background: var(--dm-surface);

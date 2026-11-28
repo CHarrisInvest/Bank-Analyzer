@@ -27,7 +27,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, rmSync
 import { execFileSync } from 'child_process';
 import { join, dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
-import { geoContains, geoCentroid, geoDistance } from 'd3-geo';
+import { geoBounds, geoContains, geoCentroid, geoDistance } from 'd3-geo';
 import { feature } from 'topojson-client';
 import { loadAtlas, projectPoint, FAS_AREAS, FAS_STATES } from './lib/sod-geo-layout.mjs';
 import { buildCasingDictionary, recase, matchKey, STATES, countyDisplayName } from './lib/sod-names.mjs';
@@ -99,7 +99,8 @@ const round4 = (v) => (v == null ? null : Math.round(v * 10000) / 10000);
  * "JPMorgan Chase Bank, National Association" -> "JPMorgan Chase Bank, N.A.";
  * the few names filed in capitals are re-cased like holding companies.
  */
-function shortBankName(name, dict) {
+function shortBankName(raw, dict) {
+  const name = raw.replace(/\s+/g, ' ').trim(); // the file has stray double spaces ("Frost  Bank")
   const cased = name === name.toUpperCase() ? recase(name, dict) : name;
   return cased.replace(/,?\s+National Association$/i, ', N.A.');
 }
@@ -135,8 +136,10 @@ function main() {
   const rows = parseCsv(readInput(resolve(input)));
   const header = rows.shift().map((h) => h.trim().replace(/^﻿/, ''));
   const col = Object.fromEntries(header.map((h, i) => [h, i]));
+  // Office coordinates (SIMS_*) are optional: without them offices are drawn
+  // at their county's center.
   for (const need of ['YEAR', 'CERT', 'NAMEFULL', 'DEPSUMBR', 'STNUMBR', 'STCNTYBR', 'MSABR', 'MSANAMB',
-    'RSSDHCR', 'NAMEHCR', 'ASSET', 'SIMS_LATITUDE', 'SIMS_LONGITUDE']) {
+    'RSSDHCR', 'NAMEHCR', 'ASSET']) {
     if (!(need in col)) throw new Error(`Column ${need} missing from input`);
   }
   const get = (r, name) => (col[name] === undefined ? '' : (r[col[name]] ?? '').trim());
@@ -158,6 +161,16 @@ function main() {
   const banks = new Map(); // cert -> bank
   const offices = [];
   const fixes = [];
+  const relocated = [];
+  const countyBox = new Map();
+  const nearCounty = (shape, lon, lat) => {
+    let box = countyBox.get(shape.id);
+    if (!box) countyBox.set(shape.id, (box = geoBounds(shape)));
+    const [[x0, y0], [x1, y1]] = box;
+    const pad = 0.25; // degrees; geocodes sit on or just outside county lines
+    const inLon = x0 <= x1 ? lon >= x0 - pad && lon <= x1 + pad : lon >= x0 - pad || lon <= x1 + pad;
+    return inLon && lat >= y0 - pad && lat <= y1 + pad;
+  };
 
   for (const r of rows) {
     const cert = get(r, 'CERT');
@@ -189,18 +202,17 @@ function main() {
 
     const st = get(r, 'STNUMBR').padStart(2, '0');
     let county = get(r, 'STCNTYBR').padStart(5, '0');
-    const lat = parseFloat(get(r, 'SIMS_LATITUDE'));
-    const lon = parseFloat(get(r, 'SIMS_LONGITUDE'));
+    let lat = parseFloat(get(r, 'SIMS_LATITUDE'));
+    let lon = parseFloat(get(r, 'SIMS_LONGITUDE'));
+    const hasPoint = Number.isFinite(lat) && Number.isFinite(lon);
 
     if (!atlasById.has(county) && !fasIds.has(county)) {
       // Codes the 2023 county geometry doesn't have (Connecticut's old
       // counties, an old Northern Mariana Islands code): place the office by
       // its coordinates instead, within its own state.
       const candidates = atlasCounties.filter((f) => f.id.startsWith(st));
-      let hit = Number.isFinite(lat) && Number.isFinite(lon)
-        ? candidates.find((f) => geoContains(f, [lon, lat]))
-        : null;
-      if (!hit && Number.isFinite(lat) && candidates.length) {
+      let hit = hasPoint ? candidates.find((f) => geoContains(f, [lon, lat])) : null;
+      if (!hit && hasPoint && candidates.length) {
         hit = candidates.reduce((best, f) => {
           const d = geoDistance(geoCentroid(f), [lon, lat]);
           return !best || d < best.d ? { f, d } : best;
@@ -212,6 +224,14 @@ function main() {
       }
     }
 
+    // A geocode far outside the office's own county (one 2026 office sits in
+    // Europe) would put its dot off the map; use the county's center instead.
+    const countyShape = atlasById.get(county);
+    if (countyShape && (!hasPoint || !nearCounty(countyShape, lon, lat))) {
+      [lon, lat] = geoCentroid(countyShape);
+      relocated.push(`${get(r, 'NAMEBR')} (${get(r, 'CITYBR')}, ${get(r, 'STALPBR')})`);
+    }
+
     const msaCode = get(r, 'MSABR');
     const msa = msaCode && msaCode !== '0' ? msaCode : `N${st}`;
     const brServ = Number(get(r, 'BRSERTYP'));
@@ -220,12 +240,38 @@ function main() {
     offices.push({
       cert, st, county, msa, dep, lat, lon, type,
       msaName: get(r, 'MSANAMB'),
-      name: get(r, 'NAMEBR'),
-      addr: get(r, 'ADDRESBR'),
+      name: get(r, 'NAMEBR').replace(/\s+/g, ' '),
+      addr: get(r, 'ADDRESBR').replace(/\s+/g, ' '),
       city: fixMc(get(r, 'CITYBR')),
     });
   }
   if (fixes.length) console.log(`Re-placed ${fixes.length} offices by coordinates:\n  ${[...new Set(fixes)].join('\n  ')}`);
+  if (relocated.length) console.log(`Moved ${relocated.length} offices with implausible coordinates to their county's center:\n  ${relocated.join('\n  ')}`);
+
+  // Each county belongs to the market most of its offices report, and every
+  // office then counts in its county's market. That keeps metro totals equal
+  // to the sum of their counties even when a stray office carries an old
+  // county code or a missing metro code.
+  const countyVotes = new Map();
+  for (const o of offices) {
+    if (!countyVotes.has(o.county)) countyVotes.set(o.county, new Map());
+    const votes = countyVotes.get(o.county);
+    votes.set(o.msa, (votes.get(o.msa) || 0) + 1);
+  }
+  const countyMsa = new Map();
+  for (const [county, votes] of countyVotes) {
+    countyMsa.set(county, [...votes.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])))[0][0]);
+  }
+  let reassigned = 0;
+  for (const o of offices) {
+    const market = countyMsa.get(o.county);
+    if (market !== o.msa) {
+      if (!o.msaName || market.startsWith('N')) o.msaName = offices.find((x) => x.msa === market)?.msaName || o.msaName;
+      o.msa = market;
+      reassigned++;
+    }
+  }
+  if (reassigned) console.log(`Counted ${reassigned} offices in their county's market instead of the code they carry`);
 
   // ── Institutions ──
   const bankList = [...banks.values()].sort((a, b) => b.deposits - a.deposits || a.cert - b.cert);
@@ -288,7 +334,7 @@ function main() {
 
   // ── Markets ──
   const levels = { state: new Map(), msa: new Map(), county: new Map() };
-  const meta = { msa: new Map(), county: new Map() };
+  const meta = { msa: new Map() };
   const add = (level, code, bi, dep) => {
     let m = levels[level].get(code);
     if (!m) levels[level].set(code, (m = new Map()));
@@ -307,10 +353,6 @@ function main() {
     const mm = meta.msa.get(o.msa);
     mm.states.set(o.st, (mm.states.get(o.st) || 0) + 1);
     mm.counties.set(o.county, (mm.counties.get(o.county) || 0) + 1);
-
-    if (!meta.county.has(o.county)) meta.county.set(o.county, new Map());
-    const cm = meta.county.get(o.county);
-    cm.set(o.msa, (cm.get(o.msa) || 0) + 1);
   }
 
   const flatten = (m) => {
@@ -333,12 +375,6 @@ function main() {
 
   const members = { state: {}, msa: {}, county: {} };
 
-  // A county's market is the metro area most of its offices report.
-  const countyMsa = new Map();
-  for (const [county, counts] of meta.county) {
-    const best = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
-    countyMsa.set(county, best);
-  }
 
   const states = [];
   for (const [code, m] of [...levels.state.entries()].sort()) {

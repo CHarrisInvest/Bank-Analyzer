@@ -232,11 +232,20 @@ function ringArea(ring) {
   return a / 2;
 }
 
-/** Warm the cache for the heavier files once the first view is up. */
+const whenIdle = (fn) => (typeof window !== 'undefined' && window.requestIdleCallback
+  ? window.requestIdleCallback(fn, { timeout: 4000 })
+  : setTimeout(fn, 300));
+
+/**
+ * Warm the cache for the heavier files once the first view is up, and merge
+ * the metro outlines while the page is idle, so the first switch to metro
+ * areas doesn't stall.
+ */
 export function prefetchDeeperLevels(yearData) {
   const conn = typeof navigator !== 'undefined' ? navigator.connection : null;
   if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) return;
-  loadCountyGeometry().catch(() => {});
   loadLevel(yearData, 'county').catch(() => {});
-  loadLevel(yearData, 'msa').catch(() => {});
+  Promise.all([loadCountyGeometry(), loadLevel(yearData, 'msa')])
+    .then(([countyGeo]) => whenIdle(() => buildMetroGeometry(countyGeo, yearData)))
+    .catch(() => {});
 }

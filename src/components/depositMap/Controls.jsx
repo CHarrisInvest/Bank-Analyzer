@@ -24,7 +24,8 @@ export function Segmented({ label, options, value, onChange, className = '' }) {
 
 const normalize = (s) => String(s || '')
   .normalize('NFD')
-  .replace(/[̀-ͯ]/g, '')
+  .replace(/[\u0300-\u036f]/g, '') // Añasco finds Anasco and the reverse
+  .replace(/\s+/g, ' ')
   .toLowerCase();
 
 function score(name, q) {

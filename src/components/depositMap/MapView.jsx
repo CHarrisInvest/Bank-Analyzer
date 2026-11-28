@@ -161,11 +161,11 @@ function MapView({
       .scale(k);
   }, [baseScale, size.w, size.h, fw, fh]);
 
-  // Move to the target whenever it (or the viewport) changes
-  // Includes the bounds, so a target whose geometry arrives late still moves
-  const targetKey = target?.bounds
-    ? `${target.key}:${target.bounds.flat().map((v) => v.toFixed(1)).join(',')}`
-    : 'us';
+  // Move to the target whenever it (or the viewport) changes. The key
+  // includes the bounds, so a target whose geometry arrives late still moves.
+  let targetKey = 'us';
+  if (target?.pending) targetKey = `pending:${target.key}`;
+  else if (target?.bounds) targetKey = `${target.key}:${target.bounds.flat().map((v) => v.toFixed(1)).join(',')}`;
   const lastSize = useRef(null);
   useEffect(() => {
     if (!size.w || !zoomRef.current) return;
@@ -175,10 +175,13 @@ function MapView({
     zoom
       .scaleExtent([k0 * 0.85, k0 * 60])
       .translateExtent([[-fw * 0.3, -fh * 0.3], [fw * 1.3, fh * 1.3]]);
-    const t = fit(target?.bounds, target?.fill ?? 0.9);
     const svg = select(svgRef.current);
     const resized = !lastSize.current || lastSize.current.w !== size.w || lastSize.current.h !== size.h;
     lastSize.current = size;
+    // A market whose data or outline is still loading: stay put rather than
+    // flying out to the nation and back (on first paint, show the nation).
+    if (target?.pending && !resized) return;
+    const t = fit(target?.pending ? null : target?.bounds, target?.fill ?? 0.9);
     svg.interrupt();
     if (resized || prefersReducedMotion()) {
       svg.call(zoom.transform, t);
@@ -195,6 +198,7 @@ function MapView({
     select(svgRef.current).transition().duration(300).call(zoomRef.current.scaleBy, factor);
   };
   const recenter = () => {
+    if (target?.pending) return;
     const t = fit(target?.bounds, target?.fill ?? 0.9);
     select(svgRef.current).transition().duration(DURATION).ease(easeCubicInOut).call(zoomRef.current.transform, t);
   };
@@ -237,24 +241,66 @@ function MapView({
 
   const onClick = (event) => {
     const key = event.target?.getAttribute?.('data-key');
-    if (key) onAreaClick(key);
-    else onBackgroundClick?.();
+    if (key) {
+      // A second click on the selected market (say, the end of a double-click
+      // that stopped the zoom mid-flight) finishes framing it
+      if (key === target?.key) recenter();
+      onAreaClick(key);
+      return;
+    }
+    const insetId = event.target?.getAttribute?.('data-inset');
+    const inset = insetId && insets?.find((i) => i.id === insetId);
+    if (inset) {
+      // Open water inside an inset box: zoom into the box so its islands are clickable
+      const [x0, y0, x1, y1] = inset.box;
+      const t = fit([[x0, y0], [x1, y1]], 0.9);
+      select(svgRef.current).transition().duration(DURATION).ease(easeCubicInOut).call(zoomRef.current.transform, t);
+      return;
+    }
+    onBackgroundClick?.();
   };
+
+  // Island territories are specks at national zoom and their shapes have
+  // water between the islands. Each shape inside an inset gets a padded,
+  // invisible target under the real shapes, so a click near it still lands.
+  const hitTargets = useMemo(() => {
+    if (!insets?.length) return [];
+    const inInset = (x, y) => insets.some(({ box }) => x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3]);
+    const out = [];
+    for (const s of shapes) {
+      if (!s.bounds) continue;
+      const [[x0, y0], [x1, y1]] = s.bounds;
+      const cx = (x0 + x1) / 2;
+      const cy = (y0 + y1) / 2;
+      if (!inInset(cx, cy)) continue;
+      const w = Math.max(x1 - x0 + 4, 12);
+      const h = Math.max(y1 - y0 + 4, 12);
+      out.push({ key: s.key, x: cx - w / 2, y: cy - h / 2, w, h });
+    }
+    return out.sort((a, b) => b.w * b.h - a.w * a.h); // smaller targets on top
+  }, [shapes, insets]);
 
   const hoverShape = hover?.key ? shapeByKey.get(hover.key) : null;
   const tip = hover ? (hover.key ? tooltipFor(hover.key) : dotTooltip?.(hover.dot)) : null;
 
-  const tipStyle = useMemo(() => {
-    if (!hover) return null;
-    const right = hover.x > size.w * 0.6;
-    const below = hover.y < 140;
-    return {
-      left: right ? undefined : hover.x + 14,
-      right: right ? size.w - hover.x + 14 : undefined,
-      top: below ? hover.y + 16 : undefined,
-      bottom: below ? undefined : size.h - hover.y + 12,
-    };
-  }, [hover, size.w, size.h]);
+  // Place the tooltip by its measured size: above-right of the pointer,
+  // flipping and clamping so it never leaves the map. Runs before paint.
+  const tipRef = useRef(null);
+  useLayoutEffect(() => {
+    const el = tipRef.current;
+    if (!el || !hover) return;
+    const pad = 8;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    let left = hover.x + 14;
+    if (left + w > size.w - pad) left = hover.x - 14 - w;
+    left = Math.max(pad, Math.min(left, size.w - pad - w));
+    let top = hover.y - h - 12;
+    if (top < pad) top = hover.y + 18;
+    top = Math.max(pad, Math.min(top, size.h - pad - h));
+    el.style.left = `${Math.round(left)}px`;
+    el.style.top = `${Math.round(top)}px`;
+  });
 
   return (
     <div
@@ -274,6 +320,20 @@ function MapView({
       >
         <g ref={gRef}>
           {nation && <path className="dm-nation" d={nation} />}
+          {insets?.map((inset) => (
+            <rect
+              key={`zoom-${inset.id}`}
+              className="dm-hit"
+              data-inset={inset.id}
+              x={inset.box[0]}
+              y={inset.box[1]}
+              width={inset.box[2] - inset.box[0]}
+              height={inset.box[3] - inset.box[1]}
+            />
+          ))}
+          {hitTargets.map((t) => (
+            <rect key={`hit-${t.key}`} className="dm-hit" data-key={t.key} x={t.x} y={t.y} width={t.w} height={t.h} />
+          ))}
           <AreaLayer shapes={shapes} fills={fills} muted={muted} />
           {innerBorders && <path className="dm-inner-borders" d={innerBorders} />}
           {stateBorders && <path className="dm-state-borders" d={stateBorders} />}
@@ -318,7 +378,7 @@ function MapView({
       </div>
 
       {tip && (
-        <div className="dm-tooltip" style={tipStyle} role="status">
+        <div className="dm-tooltip" ref={tipRef} aria-hidden="true">
           {tip}
         </div>
       )}

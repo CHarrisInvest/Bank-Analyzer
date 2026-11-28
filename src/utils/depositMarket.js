@@ -112,6 +112,19 @@ export function sortRows(rows, key, dir) {
   });
 }
 
+// toLocaleString builds a new formatter on every call, which is slow enough
+// to stall the page when thousands of figures are formatted at once; reuse one
+// formatter per precision instead.
+const formatters = new Map();
+function fmt(value, digits) {
+  let f = formatters.get(digits);
+  if (!f) {
+    f = new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    formatters.set(digits, f);
+  }
+  return f.format(value);
+}
+
 /**
  * Format a dollar amount given in thousands: $4.09T, $812.4B, $35.1M, $640K.
  */
@@ -119,7 +132,6 @@ export function formatThousands(k, { digits } = {}) {
   if (k == null || !Number.isFinite(k)) return '–';
   const abs = Math.abs(k);
   const sign = k < 0 ? '−' : '';
-  const fmt = (v, d) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
   if (abs >= 1e9) return `${sign}$${fmt(abs / 1e9, digits ?? 2)}T`;
   if (abs >= 1e6) return `${sign}$${fmt(abs / 1e6, digits ?? (abs >= 1e8 ? 0 : 1))}B`;
   if (abs >= 1e3) return `${sign}$${fmt(abs / 1e3, digits ?? (abs >= 1e5 ? 0 : 1))}M`;
@@ -138,7 +150,7 @@ export function formatShare(share) {
 
 export function formatCount(n) {
   if (n == null || !Number.isFinite(n)) return '–';
-  return Math.round(n).toLocaleString('en-US');
+  return fmt(Math.round(n), 0);
 }
 
 /**

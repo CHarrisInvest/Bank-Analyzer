@@ -17,10 +17,13 @@ const CHARTER = {
 
 function downloadCsv(filename, header, rows) {
   const esc = (v) => {
-    const s = v == null ? '' : String(v);
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    let s = v == null ? '' : String(v);
+    // A text cell starting with = + @ would run as a formula in a spreadsheet
+    if (typeof v === 'string' && /^[=+@\t\r]/.test(s)) s = `'${s}`;
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const text = [header, ...rows].map((r) => r.map(esc).join(',')).join('\n');
+  // The byte-order mark makes Excel read the file as UTF-8 (Doña Ana, Añasco)
+  const text = `\uFEFF${[header, ...rows].map((r) => r.map(esc).join(',')).join('\r\n')}`;
   const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;
@@ -91,6 +94,30 @@ export function InstitutionTable({
     { key: 'assets', label: 'Assets', num: true, title: 'Total assets (Call Report); holding companies sum their insured banks' },
   ], [entityLabel, isUs]);
 
+  // The compact sort menu mirrors the column headers, including whatever
+  // order a header click produced
+  const sortOptions = useMemo(() => {
+    const opts = [
+      { value: 'share:desc', label: 'Share, high to low' },
+      { value: 'deposits:desc', label: 'Deposits, high to low' },
+      { value: 'branches:desc', label: 'Offices, most first' },
+      ...(isUs ? [] : [{ value: 'totalDeposits:desc', label: 'Total deposits, high to low' }]),
+      { value: 'assets:desc', label: 'Total assets, high to low' },
+      { value: 'name:asc', label: 'Name, A to Z' },
+      { value: 'share:asc', label: 'Share, low to high' },
+    ];
+    const value = `${sort.key}:${sort.dir}`;
+    if (!opts.some((o) => o.value === value)) {
+      const col = cols.find((c) => c.key === sort.key);
+      const way = sort.key === 'name' ? (sort.dir === 'asc' ? 'A to Z' : 'Z to A')
+        : sort.key === 'rank' ? (sort.dir === 'asc' ? 'largest first' : 'smallest first')
+          : sort.dir === 'asc' ? 'low to high' : 'high to low';
+      const name = sort.key === 'rank' ? 'Rank' : col?.label || sort.key;
+      opts.push({ value, label: `${name}, ${way}` });
+    }
+    return opts;
+  }, [sort, isUs, cols]);
+
   const sorted = useMemo(() => {
     const q = filter.trim().toLowerCase();
     const list = q ? rows.filter((r) => r.name.toLowerCase().includes(q) || (r.city || '').toLowerCase().includes(q)) : rows;
@@ -124,13 +151,7 @@ export function InstitutionTable({
             value={`${sort.key}:${sort.dir}`}
             onChange={(e) => { const [key, dir] = e.target.value.split(':'); setSort({ key, dir }); }}
           >
-            <option value="share:desc">Share, high to low</option>
-            <option value="deposits:desc">Deposits here</option>
-            <option value="branches:desc">Offices here</option>
-            {!isUs && <option value="totalDeposits:desc">Total deposits</option>}
-            <option value="assets:desc">Total assets</option>
-            <option value="name:asc">Name, A to Z</option>
-            <option value="share:asc">Share, low to high</option>
+            {sortOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         </label>
         <button type="button" className="dm-csv" onClick={exportCsv} title="Download this table as CSV">CSV</button>
@@ -194,6 +215,7 @@ export function MarketsTable({ rows, levelLabel, levelPlural, parentLabel, onPic
   ];
 
   const sorted = useMemo(() => {
+    if (!rows) return []; // still loading
     const q = filter.trim().toLowerCase();
     const list = q ? rows.filter((r) => r.name.toLowerCase().includes(q)) : rows;
     return sortRows(list, sort.key, sort.dir);
@@ -205,7 +227,8 @@ export function MarketsTable({ rows, levelLabel, levelPlural, parentLabel, onPic
       sorted.map((r) => [r.name, r.deposits, (r.share * 100).toFixed(4), r.branches, r.n, r.hhi == null ? '' : Math.round(r.hhi), r.leaderName, r.leaderShare == null ? '' : (r.leaderShare * 100).toFixed(2)]));
   };
 
-  if (!rows.length) return <p className="dm-empty">Loading markets…</p>;
+  if (!rows) return <p className="dm-empty">Loading markets…</p>;
+  if (!rows.length) return <p className="dm-empty">No {levelPlural.toLowerCase()} with offices here.</p>;
 
   return (
     <div className="dm-table-block">
@@ -230,6 +253,7 @@ export function MarketsTable({ rows, levelLabel, levelPlural, parentLabel, onPic
               <tr key={r.key} className={r.key === currentKey ? 'is-focus' : ''} onClick={() => onPick(r)}>
                 <td className="dm-col-name">
                   <button type="button" className="dm-name" onClick={(e) => { e.stopPropagation(); onPick(r); }}>{r.name}</button>
+                  {r.note && <span className="dm-sub">{r.note}</span>}
                 </td>
                 <td className="is-num">{formatThousands(r.deposits)}</td>
                 <td className="is-num">{formatShare(r.share)}</td>
