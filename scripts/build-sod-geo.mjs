@@ -3,10 +3,13 @@
  *
  *   node scripts/build-sod-geo.mjs
  *
- * Input: the Census Bureau's 2023 cartographic county boundaries, as
- * redistributed by the @severo_bo/us-atlas-2023 package (Connecticut planning
- * regions, Puerto Rico, the Virgin Islands, Guam, the Northern Mariana Islands
- * and American Samoa included).
+ * Input: the Census Bureau's 2023 cartographic county boundaries
+ * (cb_2023_us_county_500k), simplified and committed as
+ * scripts/data/census/counties-2023.json by scripts/prep-census-sources.mjs
+ * (Connecticut planning regions, Puerto Rico, the Virgin Islands, Guam, the
+ * Northern Mariana Islands and American Samoa included). No network needed.
+ * States and the nation outline are merged from the counties, so their
+ * borders are the counties' own arcs.
  *
  * Output (public/data/sod/geo/):
  *   states.json   - states, territories and the nation outline only. Small;
@@ -22,16 +25,23 @@
 import { writeFileSync, mkdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { quantize } from 'topojson-client';
+import { gzipSync } from 'zlib';
+import { mergeArcs, quantize } from 'topojson-client';
 import {
-  FRAME, FAS_AREAS, FAS_RADIUS, FAS_STATES, INSET_FRAMES,
-  buildProjections, loadAtlas, regionForState,
+  FRAME, FAS_AREAS, FAS_RADIUS, FAS_STATES, INSET_FRAMES, REGION_WINDOWS,
+  buildProjections, regionForState,
 } from './lib/sod-geo-layout.mjs';
+import { loadCountyTopology } from './lib/census-sources.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const outDir = join(__dirname, '..', 'public', 'data', 'sod', 'geo');
 
 const QUANTIZE = 2e4; // ~0.05 frame units; finer than the source simplification
+
+const polygonsOf = (g) => (g.type === 'Polygon' ? [g.arcs] : g.arcs);
+const geometryOf = (polygons) => (polygons.length === 1
+  ? { type: 'Polygon', arcs: polygons[0] }
+  : { type: 'MultiPolygon', arcs: polygons });
 
 function arcIndexes(geometry, out = []) {
   const walk = (a) => {
@@ -89,13 +99,13 @@ function subset(topology, names) {
 }
 
 function main() {
-  const atlas = loadAtlas();
-  const { projections } = buildProjections(atlas);
-  const lonlat = decodeArcs(atlas);
+  const source = loadCountyTopology();
+  const { projections } = buildProjections();
+  const lonlat = decodeArcs(source);
 
   // Each arc belongs to exactly one inset region (no region shares a border).
   const arcRegion = new Array(lonlat.length).fill(null);
-  for (const g of atlas.objects.counties.geometries) {
+  for (const g of source.objects.counties.geometries) {
     const r = regionForState(g.id.slice(0, 2));
     for (const i of arcIndexes(g)) {
       if (arcRegion[i] && arcRegion[i] !== r) {
@@ -113,17 +123,53 @@ function main() {
     });
   });
 
-  const counties = atlas.objects.counties.geometries.map((g) => ({
-    type: g.type,
-    arcs: g.arcs,
-    id: g.id,
-    properties: { n: g.properties.name },
-  }));
-  const states = atlas.objects.states.geometries.map((g) => ({
-    type: g.type,
-    arcs: g.arcs,
-    id: g.id,
-  }));
+  // Islands that land outside their region's window (the Northwestern
+  // Hawaiian Islands, outlying islands beyond the Pacific insets) are left off.
+  const ringUses = new Map();
+  for (const g of source.objects.counties.geometries) {
+    for (const i of arcIndexes(g)) ringUses.set(i, (ringUses.get(i) || 0) + 1);
+  }
+  const inWindow = (ring, [x0, y0, x1, y1]) => {
+    let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
+    for (const a of ring) {
+      for (const [x, y] of arcs[a < 0 ? ~a : a]) {
+        minX = Math.min(minX, x); minY = Math.min(minY, y);
+        maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+      }
+    }
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    return cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1;
+  };
+  const counties = [];
+  const leftOff = [];
+  for (const g of source.objects.counties.geometries) {
+    const win = REGION_WINDOWS[regionForState(g.id.slice(0, 2))];
+    const polygons = polygonsOf(g);
+    const kept = win ? polygons.filter((poly) => inWindow(poly[0], win)) : polygons;
+    for (const poly of polygons) {
+      if (!kept.includes(poly) && poly[0].some((a) => ringUses.get(a < 0 ? ~a : a) > 1)) {
+        throw new Error(`County ${g.id}: a shape outside the layout shares a border`);
+      }
+    }
+    if (kept.length < polygons.length) {
+      leftOff.push(`${g.properties.name} (${g.id})${kept.length ? `: ${polygons.length - kept.length} of ${polygons.length} islands` : ''}`);
+    }
+    if (!kept.length) continue;
+    counties.push({ ...geometryOf(kept), id: g.id, properties: { n: g.properties.name } });
+  }
+  if (leftOff.length) console.log(`Outside the layout, not drawn: ${leftOff.join('; ')}`);
+
+  // States and the nation, merged from the counties so borders share arcs
+  const merged = { type: 'Topology', arcs, objects: {} };
+  const byState = new Map();
+  for (const g of counties) {
+    const st = g.id.slice(0, 2);
+    if (!byState.has(st)) byState.set(st, []);
+    byState.get(st).push(g);
+  }
+  const states = [...byState.keys()].sort().map((st) => ({ ...mergeArcs(merged, byState.get(st)), id: st }));
+  const nation = { type: 'GeometryCollection', geometries: [mergeArcs(merged, counties)] };
 
   // Freely associated states: circles, one per reporting area, as new arcs.
   const fasByState = {};
@@ -146,21 +192,24 @@ function main() {
     objects: {
       counties: { type: 'GeometryCollection', geometries: counties },
       states: { type: 'GeometryCollection', geometries: states },
-      nation: atlas.objects.nation,
+      nation,
     },
     arcs,
   };
 
   // quantize() returns a fresh topology without custom members; put them back.
+  // subset() also drops the arcs of shapes left off the map.
   const meta = { frame: full.frame, insets: full.insets };
-  const countiesTopo = { ...meta, ...quantize(full, QUANTIZE) };
+  const countiesTopo = { ...meta, ...quantize(subset(full, ['counties', 'states', 'nation']), QUANTIZE) };
   const statesTopo = { ...meta, ...quantize(subset(full, ['states', 'nation']), QUANTIZE) };
 
   mkdirSync(outDir, { recursive: true });
   const write = (name, data) => {
     const json = JSON.stringify(data);
     writeFileSync(join(outDir, name), json);
-    console.log(`${name}: ${(json.length / 1024).toFixed(0)} KB`);
+    const points = data.arcs.reduce((n, arc) => n + arc.length, 0);
+    console.log(`${name}: ${(json.length / 1024).toFixed(0)} KB, ` +
+      `${(gzipSync(json, { level: 9 }).length / 1024).toFixed(0)} KB gzipped, ${points.toLocaleString()} points`);
   };
   write('counties.json', countiesTopo);
   write('states.json', statesTopo);

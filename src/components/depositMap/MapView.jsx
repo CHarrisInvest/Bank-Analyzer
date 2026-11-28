@@ -1,10 +1,18 @@
-import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { select } from 'd3-selection';
 import { zoom as d3zoom, zoomIdentity } from 'd3-zoom';
 import { easeCubicInOut } from 'd3-ease';
 import 'd3-transition';
 
 const DURATION = 750;
+
+/**
+ * Office dot diameter in screen pixels for a zoom of k pixels per frame unit:
+ * 2 px when zoomed out, growing gently to 4 px close in. Dots are drawn in
+ * frame units and resized on every zoom frame, so they change size smoothly
+ * and never balloon with the map.
+ */
+const dotDiameter = (k) => Math.min(4, Math.max(2, 2 + 0.5 * Math.log2(k)));
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -28,23 +36,52 @@ const AreaLayer = memo(function AreaLayer({ shapes, fills, muted }) {
   );
 });
 
-const DotLayer = memo(function DotLayer({ dots }) {
+/**
+ * Office marks. Ordinary branches are round-capped zero-length lines in one
+ * flat color. A selected institution's branches are one invisible line
+ * through all of them with an SVG marker (its shape and color) at every
+ * vertex; markers scale with the stroke width, which follows the zoom, so
+ * they stay the same size on screen. Selected layers come last, on top.
+ */
+const MARK_SIZE = 1.6; // selected markers, in dot diameters
+const DotLayer = memo(function DotLayer({ dots, idBase }) {
   if (!dots) return null;
+  const marks = dots.layers.filter((l) => l.marker);
   return (
-    <g className={`dm-dots${dots.dimmed ? ' dm-dots-dimmed' : ''}`} aria-hidden="true">
-      {dots.base.map((b) => (
-        <React.Fragment key={`b${b.w}`}>
-          <path className="dm-dot-halo" d={b.d} strokeWidth={b.w + 2} />
-          <path className="dm-dot" d={b.d} strokeWidth={b.w} />
-        </React.Fragment>
-      ))}
-      {dots.focus.map((b) => (
-        <React.Fragment key={`f${b.w}`}>
-          <path className="dm-dot-halo dm-dot-focus-halo" d={b.d} strokeWidth={b.w + 2.5} />
-          <path className="dm-dot dm-dot-focus" d={b.d} strokeWidth={b.w} />
-        </React.Fragment>
-      ))}
-    </g>
+    <>
+      {marks.length > 0 && (
+        <defs>
+          {marks.map((l) => (
+            <marker
+              key={l.key}
+              id={`${idBase}-${l.key}`}
+              viewBox="-1.35 -1.35 2.7 2.7"
+              markerUnits="strokeWidth"
+              markerWidth={MARK_SIZE * 1.35}
+              markerHeight={MARK_SIZE * 1.35}
+              refX="0"
+              refY="0"
+              orient="0"
+              overflow="visible"
+            >
+              <path d={l.marker.d} fill={l.marker.color} stroke={l.marker.edge} strokeWidth="0.22" strokeLinejoin="round" />
+            </marker>
+          ))}
+        </defs>
+      )}
+      {dots.layers.map((l) => (l.marker ? (
+        <path
+          key={l.key}
+          className="dm-marks"
+          d={l.d}
+          markerStart={`url(#${idBase}-${l.key})`}
+          markerMid={`url(#${idBase}-${l.key})`}
+          markerEnd={`url(#${idBase}-${l.key})`}
+        />
+      ) : (
+        <path key={l.key} className="dm-dot" d={l.d} stroke={l.color} strokeLinecap="round" />
+      )))}
+    </>
   );
 });
 
@@ -71,6 +108,7 @@ function MapView({
   tooltipFor,
   dotTooltip,
   onAreaClick,
+  onDotClick,
   onBackgroundClick,
   busy,
   ariaLabel,
@@ -91,6 +129,15 @@ function MapView({
   const [fw, fh] = frame;
 
   const baseScale = size.w ? Math.min(size.w / fw, size.h / fh) * 0.97 : 1;
+
+  // Dot size follows the zoom: set on the dot group every frame, in frame units
+  const dotsRef = useRef(null);
+  const markerId = `dm-mk${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const sizeDots = useCallback((t) => {
+    const g = dotsRef.current;
+    if (!g) return;
+    g.setAttribute('stroke-width', String(dotDiameter(t.k) / t.k));
+  }, []);
 
   const placeLabels = useCallback((t) => {
     const layer = labelRef.current;
@@ -136,6 +183,7 @@ function MapView({
       .on('zoom', (event) => {
         tRef.current = event.transform;
         gRef.current?.setAttribute('transform', event.transform.toString());
+        sizeDots(event.transform);
         placeLabels(event.transform);
       });
     svg.call(zoom).on('dblclick.zoom', null);
@@ -145,7 +193,7 @@ function MapView({
       svg.on('.zoom', null);
       clearTimeout(hintTimer.current);
     };
-  }, [placeLabels]);
+  }, [placeLabels, sizeDots]);
 
   const fit = useCallback((bounds, fill) => {
     const k0 = baseScale;
@@ -193,6 +241,7 @@ function MapView({
   }, [targetKey, size.w, size.h]);
 
   useEffect(() => { placeLabels(tRef.current); }, [labels, placeLabels]);
+  useLayoutEffect(() => { sizeDots(tRef.current); }, [dots, sizeDots]);
 
   const zoomBy = (factor) => {
     select(svgRef.current).transition().duration(300).call(zoomRef.current.scaleBy, factor);
@@ -204,6 +253,31 @@ function MapView({
   };
 
   // Hover: nearest office dot first (when shown), then the shape under the pointer
+  // The office dot nearest a point on screen, within reach (in pixels). A
+  // selected institution's marker is drawn larger and on top, so it counts
+  // as nearer than an ordinary dot at the same distance.
+  const dotAt = (px, py, reachPx) => {
+    if (!dots?.points?.length) return -1;
+    const t = tRef.current;
+    const fx = (px - t.x) / t.k;
+    const fy = (py - t.y) / t.k;
+    const reach = (reachPx * MARK_SIZE) / t.k;
+    let best = -1;
+    let bestD = Infinity;
+    const pts = dots.points;
+    const own = dots.own;
+    for (let i = 0; i < pts.length; i++) {
+      const ddx = pts[i][0] - fx;
+      const ddy = pts[i][1] - fy;
+      const d2 = ddx * ddx + ddy * ddy;
+      if (d2 > reach * reach) continue;
+      const score = own?.[i] ? d2 / (MARK_SIZE * MARK_SIZE) : d2;
+      if (score < bestD && (own?.[i] || d2 <= (reachPx / t.k) ** 2)) { bestD = score; best = i; }
+    }
+    return best;
+  };
+  const lastPointer = useRef('mouse');
+
   const onPointerMove = (event) => {
     if (event.pointerType === 'touch' || event.buttons) {
       if (hover) setHover(null);
@@ -212,24 +286,10 @@ function MapView({
     const rect = wrapRef.current.getBoundingClientRect();
     const px = event.clientX - rect.left;
     const py = event.clientY - rect.top;
-    if (dots?.points?.length) {
-      const t = tRef.current;
-      const fx = (px - t.x) / t.k;
-      const fy = (py - t.y) / t.k;
-      const reach = 7 / t.k;
-      let best = -1;
-      let bestD = reach * reach;
-      const pts = dots.points;
-      for (let i = 0; i < pts.length; i++) {
-        const ddx = pts[i][0] - fx;
-        const ddy = pts[i][1] - fy;
-        const d2 = ddx * ddx + ddy * ddy;
-        if (d2 < bestD) { bestD = d2; best = i; }
-      }
-      if (best >= 0) {
-        setHover({ dot: best, x: px, y: py });
-        return;
-      }
+    const best = dotAt(px, py, 7);
+    if (best >= 0) {
+      setHover({ dot: best, x: px, y: py });
+      return;
     }
     const key = event.target?.getAttribute?.('data-key');
     if (!key) {
@@ -240,6 +300,19 @@ function MapView({
   };
 
   const onClick = (event) => {
+    // An office dot takes the click before the market under it (a finger
+    // gets a little more reach than a mouse)
+    if (onDotClick) {
+      // With a mouse, the click acts on the dot its tooltip names
+      const rect = wrapRef.current.getBoundingClientRect();
+      const mouse = lastPointer.current === 'mouse';
+      const i = mouse && hover?.dot != null ? hover.dot
+        : dotAt(event.clientX - rect.left, event.clientY - rect.top, mouse ? 7 : 11);
+      if (i >= 0) {
+        onDotClick(i);
+        return;
+      }
+    }
     const key = event.target?.getAttribute?.('data-key');
     if (key) {
       // A second click on the selected market (say, the end of a double-click
@@ -306,15 +379,17 @@ function MapView({
     <div
       className={`dm-map dm-mode-${mode}${busy ? ' dm-map-busy' : ''}${size.w && size.w < 620 ? ' dm-map-narrow' : ''}`}
       ref={wrapRef}
+      style={{ '--dm-muted': muted }}
     >
       <svg
         ref={svgRef}
-        className="dm-svg"
+        className={`dm-svg${onDotClick && hover?.dot != null ? ' dm-svg-pick' : ''}`}
         width={size.w || undefined}
         height={size.h || undefined}
         role="group"
         aria-label={ariaLabel}
         onPointerMove={onPointerMove}
+        onPointerDown={(e) => { lastPointer.current = e.pointerType || 'mouse'; }}
         onPointerLeave={() => setHover(null)}
         onClick={onClick}
       >
@@ -353,7 +428,9 @@ function MapView({
             d={`M${-fw * 2},${-fh * 2}H${fw * 3}V${fh * 3}H${-fw * 2}Z${spotlight || ''}`}
             fillRule="evenodd"
           />
-          <DotLayer dots={dots} />
+          <g className="dm-dots" ref={dotsRef} aria-hidden="true">
+            <DotLayer dots={dots} idBase={markerId} />
+          </g>
           {selected && (
             <g className="dm-selected">
               <path className="dm-selected-halo" d={selected} />

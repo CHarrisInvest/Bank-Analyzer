@@ -9,8 +9,8 @@
   --dm-surface: #ffffff;
   --dm-plane: #f4f6f9;
   --dm-accent: var(--color-primary, #1a365d);
-  --dm-focus: #c15400;
-  --dm-focus-tint: #fff4ec;
+  --dm-focus: #2f3640; /* the first selected institution's branch color */
+  --dm-focus-tint: #eef4fb;
   color: var(--dm-ink);
   display: flex;
   flex-direction: column;
@@ -133,6 +133,60 @@
   display: none;
 }
 
+/* On/off switch with its label, the height of the segmented controls */
+.dm-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 11px 0 9px;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--dm-ink-2);
+  background: var(--dm-surface);
+  border: 1px solid var(--dm-line-2);
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.dm-toggle:hover {
+  background: #f1f4f8;
+  color: var(--dm-ink);
+}
+
+.dm-toggle-track {
+  position: relative;
+  width: 26px;
+  height: 15px;
+  border-radius: 8px;
+  background: #cbd5e0;
+  transition: background-color 150ms ease;
+  flex: none;
+}
+
+.dm-toggle-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 41, 66, 0.3);
+  transition: transform 150ms ease;
+}
+
+.dm-toggle.is-on .dm-toggle-track {
+  background: var(--dm-accent);
+}
+
+.dm-toggle.is-on .dm-toggle-knob {
+  transform: translateX(11px);
+}
+
 .dm-seg button:focus-visible,
 .dm-year select:focus-visible,
 .dm-search input:focus-visible,
@@ -148,7 +202,9 @@
 
 .dm-search {
   position: relative;
-  width: 280px;
+  flex: 1 1 280px; /* fills what's left of the controls row, or its own row when it wraps */
+  min-width: 240px;
+  max-width: 360px;
 }
 
 .dm-search input {
@@ -322,8 +378,13 @@
   cursor: grabbing;
 }
 
+/* Over a branch that a click would add to (or take off) the map */
+.dm-svg.dm-svg-pick {
+  cursor: pointer;
+}
+
 .dm-nation {
-  fill: #e4e8ee;
+  fill: var(--dm-muted, #dadada); /* the shading's "no offices" fill */
 }
 
 .dm-areas path {
@@ -410,38 +471,19 @@ rect.dm-hit[data-inset] {
   stroke-linejoin: round;
 }
 
-.dm-dots path {
+/* Office marks: round-capped zero-length lines, or markers on a hidden line
+   for selected institutions. The stroke width (and with it the markers) is
+   set on the group in frame units on every zoom frame (MapView), so it's
+   never scaled by the browser and stays the same across browsers. */
+/* Direct children only: the shapes inside the marker definitions keep their fill */
+.dm-dots > path {
   fill: none;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
   pointer-events: none;
 }
 
-.dm-dot-halo {
-  stroke: #0f2942;
-  stroke-opacity: 0.85;
-}
-
-.dm-dot {
-  stroke: #ffffff;
-}
-
-.dm-dots-dimmed .dm-dot:not(.dm-dot-focus) {
-  stroke-opacity: 0.55;
-}
-
-.dm-dots-dimmed .dm-dot-halo:not(.dm-dot-focus-halo) {
-  stroke-opacity: 0.3;
-}
-
-/* The focused institution's offices invert: dark core, white ring */
-.dm-dots .dm-dot-focus-halo {
-  stroke: #ffffff;
-  stroke-opacity: 1;
-}
-
-.dm-dots .dm-dot-focus {
-  stroke: #0f2942;
+/* The line through a selected institution's branches only carries markers */
+.dm-dots > .dm-marks {
+  stroke: none;
 }
 
 /* Labels sit in a pixel-space layer above the map so they never scale */
@@ -551,7 +593,7 @@ rect.dm-hit[data-inset] {
 .dm-tip-focus {
   display: flex;
   flex-direction: column;
-  border-left: 3px solid var(--dm-focus);
+  border-left: 3px solid var(--sel, var(--dm-focus));
   padding: 2px 0 2px 8px;
   margin-bottom: 8px;
 }
@@ -564,6 +606,21 @@ rect.dm-hit[data-inset] {
 .dm-tip-muted {
   border-left-color: var(--dm-line-2);
   color: var(--dm-ink-3);
+}
+
+.dm-tip-sel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dm-tip-combined {
+  padding-left: 11px;
+  color: var(--dm-ink-2);
+}
+
+.dm-tip-combined strong {
+  color: var(--dm-ink);
 }
 
 .dm-tip-empty {
@@ -680,6 +737,14 @@ rect.dm-hit[data-inset] {
 
 .dm-hint.is-on {
   opacity: 1;
+}
+
+/* Messages after a click that couldn't change the selection */
+.dm-notice {
+  width: max-content;
+  max-width: min(360px, calc(100% - 48px));
+  text-align: center;
+  line-height: 1.35;
 }
 
 .dm-progress {
@@ -852,19 +917,19 @@ rect.dm-hit[data-inset] {
 
 .dm-legend-keys {
   display: flex;
-  gap: 12px;
+  gap: 4px 12px;
   flex-wrap: wrap;
   font-size: 0.6875rem;
   color: var(--dm-ink-3);
 }
 
-.dm-legend-keys span {
+.dm-legend-keys > span {
   display: inline-flex;
   align-items: center;
   gap: 5px;
 }
 
-.dm-legend-keys i {
+.dm-legend-keys > span > i:not(.dm-marker) {
   width: 10px;
   height: 10px;
   border-radius: 2px;
@@ -873,6 +938,212 @@ rect.dm-hit[data-inset] {
 
 .dm-key-outline {
   box-shadow: inset 0 0 0 1px #cbd5e0;
+}
+
+/* Branch markers in the legend, panel and tooltips: a plain dot for ordinary
+   branches, or a selected institution's shape (an inline SVG) */
+.dm-marker {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.dm-marker-svg {
+  display: inline-block;
+  flex: none;
+  width: 11px;
+  height: 11px;
+  overflow: visible;
+  vertical-align: -1px;
+}
+
+.dm-marker-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: -3px 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: none;
+  cursor: pointer;
+}
+
+.dm-marker-btn:hover,
+.dm-marker-btn[aria-expanded='true'] {
+  border-color: var(--dm-line-2);
+  background: var(--dm-surface);
+}
+
+.dm-marker-btn .dm-marker-svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Shape and color choices, opened under a selected institution */
+.dm-picker {
+  order: 1; /* after the name and buttons in the row, on lines of their own */
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 0 6px 26px;
+}
+
+.dm-picker-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dm-picker-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.dm-picker-label {
+  font-size: 0.625rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--dm-ink-3);
+}
+
+.dm-picker-note {
+  margin: 0;
+  font-size: 0.6875rem;
+  color: var(--dm-ink-3);
+}
+
+.dm-swatch {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  padding: 0;
+  border: 1px solid var(--dm-line-2);
+  border-radius: 6px;
+  background: var(--dm-surface);
+  cursor: pointer;
+}
+
+.dm-swatch:hover {
+  border-color: var(--dm-ink-3);
+}
+
+.dm-swatch.is-current {
+  border-color: var(--dm-ink);
+  box-shadow: inset 0 0 0 1px var(--dm-ink);
+}
+
+.dm-swatch .dm-marker-svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Bigger targets where fingers do the picking */
+@media (hover: none) {
+  .dm-swatch {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+.dm-tip-marker {
+  margin-right: 5px;
+}
+
+/* Selected institutions, each with its branch-dot color */
+.dm-legend-sel {
+  list-style: none;
+  margin: -2px 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.6875rem;
+  color: var(--dm-ink-2);
+}
+
+.dm-legend-sel li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.dm-legend-sel li span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dm-legend-sel .dm-legend-remove {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--dm-ink-3);
+  cursor: pointer;
+}
+
+.dm-legend-sel .dm-legend-remove:hover {
+  background: #eef1f5;
+  color: var(--dm-ink);
+}
+
+.dm-legend-sel svg {
+  width: 9px;
+  height: 9px;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+/* The legend's switch sits in line with its keys */
+.dm-toggle.dm-toggle-sm {
+  height: 22px;
+  gap: 5px;
+  padding: 0 7px 0 5px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--dm-ink-3);
+  border-radius: 11px;
+}
+
+.dm-toggle-sm .dm-toggle-track {
+  width: 20px;
+  height: 12px;
+}
+
+.dm-toggle-sm .dm-toggle-knob {
+  top: 2px;
+  left: 2px;
+  width: 8px;
+  height: 8px;
+}
+
+.dm-toggle-sm.is-on .dm-toggle-knob {
+  transform: translateX(8px);
+}
+
+.dm-toggle-sm .dm-marker {
+  margin-left: 1px;
+}
+
+.dm-toggle-sm:not(.is-on) .dm-marker {
+  opacity: 0.4;
 }
 
 /* ── Panel ──────────────────────────────────────────────────────────── */
@@ -961,11 +1232,10 @@ rect.dm-hit[data-inset] {
 
 .dm-focus-chip {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 4px;
   background: var(--dm-focus-tint);
-  border: 1px solid #f6d3bb;
+  border: 1px solid #d6e4f5;
   border-radius: 6px;
   padding: 7px 10px;
   font-size: 0.75rem;
@@ -973,22 +1243,43 @@ rect.dm-hit[data-inset] {
   margin-bottom: 12px;
 }
 
+.dm-focus-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.dm-focus-marker {
+  margin: 0 5px;
+}
+
+.dm-focus-chip .dm-picker {
+  padding-left: 30px;
+}
+
 .dm-focus-chip strong {
   color: var(--dm-ink);
 }
 
-.dm-focus-chip > span:nth-child(2) {
+.dm-focus-row > span:nth-child(2),
+.dm-focus-total > span:first-child {
   flex: 1;
   min-width: 0;
 }
 
-.dm-focus-swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--dm-focus);
-  flex-shrink: 0;
+.dm-focus-total {
+  border-top: 1px solid #d6e4f5;
+  padding-top: 4px;
+  padding-left: 28px;
 }
+
+.dm-focus-note {
+  padding-left: 28px;
+  font-size: 0.6875rem;
+  color: var(--dm-ink-3);
+}
+
 
 .dm-link-btn {
   font: inherit;
@@ -1054,9 +1345,34 @@ rect.dm-hit[data-inset] {
   margin-bottom: 8px;
 }
 
+/* Above the table: how many institutions are on the map, and the lock */
+.dm-table-sel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 8px;
+  font-size: 0.75rem;
+  color: var(--dm-ink-3);
+}
+
+.dm-table-sel-note {
+  min-width: 0;
+}
+
+.dm-name.dm-name-plain {
+  cursor: default;
+  color: var(--dm-ink-2);
+}
+
+.dm-table tbody tr.is-locked {
+  cursor: default;
+}
+
 .dm-filter {
   flex: 1;
-  min-width: 0;
+  min-width: 120px; /* the sort menu gives way first on narrow screens */
   height: 30px;
   font: inherit;
   font-size: 0.8125rem;
@@ -1070,8 +1386,16 @@ rect.dm-hit[data-inset] {
   display: none;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  flex: 0 1 auto;
   font-size: 0.75rem;
   color: var(--dm-ink-3);
+}
+
+.dm-sort-select select {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
 }
 
 .dm-sort-select select {
@@ -1197,7 +1521,31 @@ rect.dm-hit[data-inset] {
 
 .dm-table tbody tr.is-focus {
   background: var(--dm-focus-tint);
-  box-shadow: inset 3px 0 0 var(--dm-focus);
+  box-shadow: inset 3px 0 0 var(--sel, var(--dm-focus));
+}
+
+/* Checkbox beside each name: puts the institution on the map in its color */
+.dm-name-cell {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.dm-name-cell > div {
+  min-width: 0;
+}
+
+.dm-check {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 2px 0 0;
+  accent-color: var(--sel, var(--dm-focus));
+  cursor: pointer;
+}
+
+.dm-check:disabled {
+  cursor: not-allowed;
 }
 
 .dm-col-rank {
@@ -1456,7 +1804,7 @@ rect.dm-hit[data-inset] {
 
 @media (max-width: 1180px) {
   .dm-search {
-    width: 220px;
+    flex-basis: 240px;
   }
 }
 
@@ -1492,11 +1840,15 @@ rect.dm-hit[data-inset] {
     padding: 8px 12px 10px;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: 'head head' 'scale scale' 'keys keys';
+    grid-template-areas: 'head head' 'sel sel' 'scale scale' 'keys keys';
   }
 
   .dm-legend-head {
     grid-area: head;
+  }
+
+  .dm-legend-sel {
+    grid-area: sel;
   }
 
   .dm-legend-scale {
@@ -1518,6 +1870,7 @@ rect.dm-hit[data-inset] {
   .dm-search {
     width: 100%;
     flex-basis: 100%;
+    max-width: none;
   }
 
   .dm-controls {
@@ -1553,6 +1906,10 @@ rect.dm-hit[data-inset] {
 
   .dm-year span {
     display: none;
+  }
+
+  .dm-shade span {
+    display: inline;
   }
 
   .dm-map-frame {
@@ -1616,11 +1973,63 @@ rect.dm-hit[data-inset] {
 @media (prefers-reduced-motion: reduce) {
   .dm-areas path,
   .dm-spotlight,
-  .dm-label {
+  .dm-label,
+  .dm-toggle-track,
+  .dm-toggle-knob {
     transition: none;
   }
 
   .dm-progress::after {
     animation: none;
   }
+}
+
+/* ── Grayscale shading: the map, legend and panel use no color ──────── */
+
+.dm-shade-gray .dm-selected-line,
+.dm-shade-gray .dm-hover {
+  stroke: #111111;
+}
+
+.dm-shade-gray .dm-inset {
+  stroke: #c4c4c4;
+}
+
+.dm-shade-gray .dm-spotlight {
+  fill: rgba(246, 246, 246, 0.66);
+}
+
+.dm-shade-gray .dm-label {
+  color: #1a1a1a;
+}
+
+.dm-shade-gray .dm-label-light {
+  color: #ffffff;
+}
+
+.dm-shade-gray .dm-label-inset {
+  color: #737373;
+}
+
+.dm-shade-gray {
+  --dm-focus: #111111;
+  --dm-focus-tint: #f2f2f2;
+}
+
+.dm-shade-gray .dm-focus-chip,
+.dm-shade-gray .dm-focus-total {
+  border-color: #dedede;
+}
+
+.dm-shade-gray .dm-share-bar i {
+  background: #6b6b6b;
+}
+
+/* The line under a branch's tooltip saying what a click would do */
+.dm-tip-action {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--dm-line);
+  font-size: 0.6875rem;
+  color: var(--dm-ink-3);
 }

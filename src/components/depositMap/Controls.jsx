@@ -22,6 +22,25 @@ export function Segmented({ label, options, value, onChange, className = '' }) {
   );
 }
 
+/** What locking selections does, for the lock switches' tooltips */
+export const LOCK_TITLE = 'Keep the institutions on the map as they are: clicks on branches, checkboxes and names won’t add or remove any';
+
+/** An on/off switch with a visible label (button with aria-pressed). */
+export function Toggle({ label, pressed, onChange, title, small = false }) {
+  return (
+    <button
+      type="button"
+      className={`dm-toggle${small ? ' dm-toggle-sm' : ''}${pressed ? ' is-on' : ''}`}
+      aria-pressed={pressed}
+      onClick={() => onChange(!pressed)}
+      title={title}
+    >
+      <span className="dm-toggle-track" aria-hidden="true"><span className="dm-toggle-knob" /></span>
+      {label}
+    </button>
+  );
+}
+
 const normalize = (s) => String(s || '')
   .normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '') // Añasco finds Anasco and the reverse

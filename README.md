@@ -42,9 +42,44 @@ npm run sod:data -- path/to/FDIC_SOD_2027_branches.zip
 ```
 
 The year appears in the map's year menu automatically; the newest year is the
-default. Map geometry (`public/data/sod/geo/`) comes from the Census Bureau's
-2023 county boundaries and only needs rebuilding if those change:
-`npm run sod:geo`.
+default. The same run writes a branch footprint for every holding company
+matched to a BankSift filer (`public/data/sod/<year>/footprints/<TICKER>.json`,
+listed for the newest year in `public/data/sod/footprints.json`); bank pages
+show it as a map card that opens the deposit map with that company selected.
+A filer is matched by name, and only when its SEC deposit total agrees with
+the FDIC's; when two companies share a name, the closer total wins. Map geometry (`public/data/sod/geo/`) only needs rebuilding if the
+county boundaries or the map layout change: `npm run sod:geo`. Neither command
+needs the network or the Census downloads below.
+
+**Census sources.** Both build scripts read two small files committed in
+`scripts/data/census/`, converted from official Census Bureau downloads:
+
+| Committed file | Converted from | Official download |
+| --- | --- | --- |
+| `counties-2023.json` (~865 KB) | 2023 cartographic boundary file, counties, 1:500,000 | https://www2.census.gov/geo/tiger/GENZ2023/shp/cb_2023_us_county_500k.zip |
+| `cbsa-2023.json` (~90 KB) | OMB's July 2023 core based statistical area delineations | https://www2.census.gov/programs-surveys/metro-micro/geographies/reference-files/2023/delineation-files/list1_2023.xlsx |
+
+`counties-2023.json` is unprojected TopoJSON of every county and county
+equivalent, Connecticut's planning regions and the territories included. The
+conversion reads the shapefile with the `shapefile` package, builds the
+topology so neighbouring counties share borders, then simplifies those shared
+borders once (topology-preserving), weighing each point by the area it covers
+on the map as drawn. `cbsa-2023.json` maps each county's FIPS code to its CBSA
+code and whether that area is metropolitan or micropolitan (read with
+`read-excel-file`). The deposit data uses it to place metro-area counties that
+have no bank offices, and warns if the FDIC's metro coding of a county ever
+disagrees with it; only metropolitan areas are markets of their own.
+
+To regenerate them (for example after a new Census or OMB release), download
+the files above and run:
+
+```bash
+npm run sod:census -- path/to/cb_2023_us_county_500k.zip path/to/list1_2023.xlsx
+npm run sod:geo
+npm run sod:data -- path/to/FDIC_SOD_2026_branches.zip
+```
+
+Either download can be given on its own. Don't commit the downloads themselves.
 
 ## Deployment Options
 

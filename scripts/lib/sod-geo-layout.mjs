@@ -7,18 +7,13 @@
  *
  * The lower 48, Alaska and Hawaii use the same conic equal-area parameters as
  * d3.geoAlbersUsa. Puerto Rico with the U.S. Virgin Islands, Guam with the
- * Northern Mariana Islands, and American Samoa each get their own inset, fitted
- * to a box. The freely associated states (Micronesia, the Marshall Islands,
- * Palau) have no Census geometry, so each of their reporting areas is drawn as
- * a small circle in the Pacific strip.
+ * Northern Mariana Islands, and American Samoa each get their own inset, a
+ * fixed longitude/latitude window fitted to a box. The freely associated states
+ * (Micronesia, the Marshall Islands, Palau) have no Census geometry, so each of
+ * their reporting areas is drawn as a small circle in the Pacific strip.
  */
 
-import { readFileSync } from 'fs';
-import { createRequire } from 'module';
 import { geoConicEqualArea, geoMercator } from 'd3-geo';
-import { feature } from 'topojson-client';
-
-const require = createRequire(import.meta.url);
 
 export const FRAME = { width: 1000, height: 662 };
 
@@ -33,6 +28,16 @@ const BOXES = {
   prvi: [856, 566, 988, 612],
   gump: [358, 614, 376, 654],
   as: [386, 632, 414, 650],
+};
+
+// What each fitted inset shows: [west, south, east, north] in degrees, fitted
+// to its box. They match what the insets showed when they were fitted to the
+// earlier us-atlas shapes, and stay fixed so the layout doesn't move when the
+// boundary source or its simplification changes which small islands exist.
+const INSET_EXTENTS = {
+  prvi: [-67.9402, 17.6845, -64.5735, 18.5144],
+  gump: [144.6213, 13.2458, 145.8381, 18.8125],
+  as: [-170.8453, -14.3739, -169.4239, -14.1574],
 };
 
 // Freely associated states: one circle per reporting area (FDIC county code).
@@ -72,31 +77,35 @@ function region(stateFips) {
   }
 }
 
-let cached;
+/**
+ * Where each region's shapes may be drawn, in frame units. Islands that land
+ * outside are left off the map: the Northwestern Hawaiian Islands (the same
+ * windows d3.geoAlbersUsa clips Alaska and Hawaii to), and the outlying
+ * islands beyond the fixed inset extents above (Swains Island and Rose Atoll
+ * in American Samoa; Asuncion, Maug and Farallon de Pajaros in the Northern
+ * Mariana Islands).
+ */
+const pad = ([x0, y0, x1, y1], d) => [x0 - d, y0 - d, x1 + d, y1 + d];
+export const REGION_WINDOWS = {
+  ak: [TX - 0.425 * K, TY + 0.120 * K, TX - 0.214 * K, TY + 0.234 * K],
+  hi: [TX - 0.214 * K, TY + 0.166 * K, TX - 0.115 * K, TY + 0.234 * K],
+  prvi: INSET_FRAMES.find((f) => f.id === 'prvi').box,
+  gump: pad(BOXES.gump, 1),
+  as: pad(BOXES.as, 1),
+};
 
-/** Load the 2023 Census county topology (unprojected) bundled by us-atlas. */
-export function loadAtlas() {
-  const path = require.resolve('@severo_bo/us-atlas-2023/counties-10m.json');
-  return JSON.parse(readFileSync(path, 'utf-8'));
-}
-
-function fitted(projection, box, features) {
+function fitted(projection, box, [west, south, east, north]) {
   return projection.fitExtent([[box[0], box[1]], [box[2], box[3]]], {
-    type: 'FeatureCollection',
-    features,
+    type: 'MultiPoint',
+    coordinates: [[west, south], [east, north]],
   });
 }
 
-/**
- * Build the per-region projections. Fitted insets depend on the atlas
- * geometry, so the result is computed once and cached.
- */
-export function buildProjections(atlas) {
-  if (cached) return cached;
-  atlas ||= loadAtlas();
-  const counties = feature(atlas, atlas.objects.counties).features;
-  const byRegion = (r) => counties.filter((f) => region(f.id.slice(0, 2)) === r);
+let cached;
 
+/** The per-region projections, built once. */
+export function buildProjections() {
+  if (cached) return cached;
   const projections = {
     l48: geoConicEqualArea()
       .parallels([29.5, 45.5])
@@ -116,9 +125,9 @@ export function buildProjections(atlas) {
       .parallels([8, 18])
       .scale(K)
       .translate([TX - 0.205 * K, TY + 0.212 * K]),
-    prvi: fitted(geoMercator().rotate([66, 0]), BOXES.prvi, byRegion('prvi')),
-    gump: fitted(geoMercator().rotate([-145.5, 0]), BOXES.gump, byRegion('gump')),
-    as: fitted(geoMercator().rotate([170, 0]), BOXES.as, byRegion('as')),
+    prvi: fitted(geoMercator().rotate([66, 0]), BOXES.prvi, INSET_EXTENTS.prvi),
+    gump: fitted(geoMercator().rotate([-145.5, 0]), BOXES.gump, INSET_EXTENTS.gump),
+    as: fitted(geoMercator().rotate([170, 0]), BOXES.as, INSET_EXTENTS.as),
   };
   cached = { projections, region };
   return cached;

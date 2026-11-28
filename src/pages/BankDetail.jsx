@@ -8,6 +8,7 @@ import bankKeywords from '../../public/data/bank-keywords.json';
 import BackButton from '../components/BackButton.jsx';
 import FinancialStatementTable from '../components/FinancialStatementTable.jsx';
 import SEO from '../components/SEO.jsx';
+import BranchFootprint from '../components/BranchFootprint.jsx';
 
 /**
  * Classify a security ticker by type based on naming conventions.
@@ -312,6 +313,9 @@ function OverviewTab({ bank, associatedTickers = [], formatCurrency, formatPerce
           </dl>
         </div>
       </div>
+
+      {/* Branch Footprint (FDIC Summary of Deposits) */}
+      {bank.ticker && <BranchFootprint ticker={bank.ticker} />}
 
       {/* Associated Securities */}
       {associatedTickers.length > 0 && (
