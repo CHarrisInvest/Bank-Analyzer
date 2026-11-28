@@ -22,7 +22,8 @@ export default function Legend({
   selection,
   onRemove,
   onClearSelection,
-  onPickMarker,
+  onPickColor,
+  onPickShape,
   shade,
   theme,
   showNonMetro,
@@ -31,7 +32,7 @@ export default function Legend({
 }) {
   const selecting = selection?.length > 0;
   const one = selection?.length === 1 ? selection[0] : null;
-  const usedBy = (id) => new Map(selection.filter((s) => s.id !== id).map((s) => [s.marker.key, s.name]));
+  const usedBy = (id, field) => new Map(selection.filter((s) => s.id !== id).map((s) => [s.marker[field], s.name]));
   return (
     <div className="dm-legend">
       <div className="dm-legend-head">
@@ -82,8 +83,10 @@ export default function Legend({
                 marker={s.marker}
                 shade={shade}
                 name={s.name}
-                usedBy={usedBy(s.id)}
-                onPick={(key) => onPickMarker(s.id, key)}
+                shapeUsedBy={usedBy(s.id, 'shapeKey')}
+                colorUsedBy={usedBy(s.id, 'colorKey')}
+                onPickShape={(key) => onPickShape(s.id, key)}
+                onPickColor={(key) => onPickColor(s.id, key)}
               />
               <span>{s.name}</span>
               <button type="button" className="dm-legend-remove" onClick={() => onRemove(s.id)} aria-label={`Take ${s.name} off the map`}>
@@ -112,7 +115,7 @@ export default function Legend({
         {ramp && showNonMetro && !selecting && (
           <span><i style={{ background: theme.nonMetro }} className="dm-key-outline" />Outside metro areas</span>
         )}
-        {dotKeys?.map((k) => <span key={k.label}><Marker color={k.color} shape={k.shape} />{k.label}</span>)}
+        {dotKeys?.map((k) => <span key={k.label}><Marker marker={k.marker} color={k.color} />{k.label}</span>)}
         {othersToggle && (
           <Toggle
             small

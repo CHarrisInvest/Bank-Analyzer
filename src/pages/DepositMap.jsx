@@ -9,7 +9,7 @@ import {
   Breadcrumbs, InstitutionProfile, InstitutionTable, MarketsTable, Stats, concentrationNote, slug,
 } from '../components/depositMap/Panel.jsx';
 import {
-  MARKERS, MARKER_BY_KEY, METRICS, SHADING_OPTIONS, SHARE_BREAKS, THEMES, formatShareTick, markerStyle,
+  COLORS, METRICS, SHADING_OPTIONS, SHAPES, SHARE_BREAKS, THEMES, formatShareTick, markerFor,
 } from '../components/depositMap/metrics.js';
 import {
   buildMetroGeometry, loadBranches, loadCountyGeometry, loadIndex, loadLevel, loadStateGeometry,
@@ -48,7 +48,9 @@ const longDate = (iso) => {
 // ── URL state ──────────────────────────────────────────────────────────
 
 // Institutions shown on the map at once, each with its own marker
-const MAX_SELECTED = 3;
+const MAX_SELECTED = 4;
+const COLOR_KEYS = COLORS.map((c) => c.key);
+const SHAPE_KEYS = SHAPES.map((sh) => sh.key);
 const SHADES = SHADING_OPTIONS.map((o) => o.value);
 
 /** Selected institutions, in the order they were chosen ("inst=628,3510"). */
@@ -62,21 +64,22 @@ function parseSelection(raw) {
 }
 
 /**
- * Each selected institution's marker ("colors=slate,green"): the one asked
- * for if it's valid and not taken, otherwise the first free one. Colors are
- * stored, not derived from position, so taking one institution off the map
- * never repaints the others.
+ * Each selected institution's color ("colors=red,navy") or shape
+ * ("shapes=circle,triangle"): the one asked for if it's valid and not taken,
+ * otherwise the first free one in the default order. They're stored, not
+ * derived from position, so taking one institution off the map never changes
+ * the others' markers.
  */
-function assignMarkers(sel, wanted = []) {
+function assignKeys(sel, wanted, options) {
   const used = new Set();
   const keys = sel.map((_, i) => {
-    const k = wanted[i];
-    if (k && MARKER_BY_KEY.has(k) && !used.has(k)) { used.add(k); return k; }
+    const k = wanted?.[i];
+    if (k && options.includes(k) && !used.has(k)) { used.add(k); return k; }
     return null;
   });
   return keys.map((k) => {
     if (k) return k;
-    const free = MARKERS.find((m) => !used.has(m.key)).key;
+    const free = options.find((o) => !used.has(o));
     used.add(free);
     return free;
   });
@@ -96,7 +99,8 @@ function readParams(sp, index) {
     geo: GEOS.includes(geo) ? geo : 'state',
     area: parseAreaKey(sp.get('area')),
     sel,
-    colors: assignMarkers(sel, String(sp.get('colors') || '').split(',')),
+    colors: assignKeys(sel, String(sp.get('colors') || '').split(','), COLOR_KEYS),
+    shapes: assignKeys(sel, String(sp.get('shapes') || '').split(','), SHAPE_KEYS),
     // The institution whose profile the panel shows: one of the selected.
     // Older links say view=inst, meaning the first selected institution.
     view: view === 'inst' ? sel[0] || null : (view && sel.includes(view) ? view : null),
@@ -116,8 +120,10 @@ function writeParams(p, index) {
   const sel = parseSelection(p.sel.join(','));
   if (sel.length) out.set('inst', sel.join(','));
   // Markers only need saying when they differ from the defaults, in order
-  const colors = assignMarkers(sel, p.colors);
-  if (colors.some((k, i) => k !== MARKERS[i].key)) out.set('colors', colors.join(','));
+  const colors = assignKeys(sel, p.colors, COLOR_KEYS);
+  if (colors.some((k, i) => k !== COLOR_KEYS[i])) out.set('colors', colors.join(','));
+  const shapes = assignKeys(sel, p.shapes, SHAPE_KEYS);
+  if (shapes.some((k, i) => k !== SHAPE_KEYS[i])) out.set('shapes', shapes.join(','));
   if (p.view && sel.includes(p.view)) out.set('view', p.view);
   if (p.shade !== 'blue') out.set('shade', p.shade);
   if (p.metric !== 'deposits') out.set('metric', p.metric);
@@ -297,18 +303,18 @@ function DepositMap() {
   // shading draws it (color, shape, name)
   const selected = useMemo(() => params.sel.map((id) => byId?.get(id) || null), [params.sel, byId]);
   const selSlots = useMemo(() => selected
-    .map((e, i) => (e ? { e, ...markerStyle(params.colors[i], params.shade) } : null))
-    .filter(Boolean), [selected, params.colors, params.shade]);
+    .map((e, i) => (e ? { e, ...markerFor(params.colors[i], params.shapes[i], params.shade) } : null))
+    .filter(Boolean), [selected, params.colors, params.shapes, params.shade]);
   const selColor = useMemo(() => new Map(selSlots.map((s) => [s.e.id, s.color])), [selSlots]);
   const profileEntity = params.view ? byId?.get(params.view) || null : null;
 
   // An institution that isn't in this year's data (or this view) drops out
   useEffect(() => {
     if (data && params.sel.some((id, i) => !selected[i])) {
-      const keep = params.sel.map((id, i) => !!selected[i]);
-      update({ sel: params.sel.filter((_, i) => keep[i]), colors: params.colors.filter((_, i) => keep[i]) });
+      const keep = (_, i) => !!selected[i];
+      update({ sel: params.sel.filter(keep), colors: params.colors.filter(keep), shapes: params.shapes.filter(keep) });
     }
-  }, [data, params.sel, params.colors, selected, update]);
+  }, [data, params.sel, params.colors, params.shapes, selected, update]);
 
   // Markets at the map's level where any selected institution has offices:
   // each one's position there (aligned with selSlots) and their combined share
@@ -484,27 +490,26 @@ function DepositMap() {
     const ownOnly = wholeState || (selecting && !params.others);
     const shown = ownOnly ? rows.filter(isOwn) : rows;
     if (!shown.length && !othersAvailable) return null;
-    // One mark per office: a zero-length line whose caps draw the shape
-    // (round: a dot; square: a square; a hair-length diagonal turns the
-    // square into a diamond), so thousands draw as one path per marker.
-    const mark = (shape, r) => (shape === 'diamond' ? `M${r[0]} ${r[1]}l.001 .001` : `M${r[0]} ${r[1]}h0`);
+    // Ordinary branches: zero-length round-capped lines, all in one path.
+    // Each selected institution's: one line through all its branches, which
+    // MapView draws as a marker at every vertex.
     let others = '';
-    const own = selSlots.map(() => '');
+    const own = selSlots.map(() => []);
     for (const r of shown) {
       const k = slotOf.get(r[2]);
-      if (k == null) others += mark('circle', r);
-      else own[k] += mark(selSlots[k].shape, r);
+      if (k == null) others += `M${r[0]} ${r[1]}h0`;
+      else own[k].push(`${r[0]} ${r[1]}`);
     }
     const layers = [];
-    if (others) layers.push({ key: 'others', d: others, color: selecting ? theme.dotOther : theme.dot, shape: 'circle' });
-    // Shapes need a little more room to tell apart
-    const grow = params.shade === 'gray' ? { circle: 1.35, square: 1.2, diamond: 1.15 } : null;
-    own.forEach((d, k) => {
-      const { key, color, shape } = selSlots[k];
-      if (d) layers.push({ key: `own-${key}`, d, color, shape, scale: grow ? grow[shape] : 1 });
+    if (others) layers.push({ key: 'others', d: others, color: selecting ? theme.dotOther : theme.dot });
+    own.forEach((pts, k) => {
+      if (!pts.length) return;
+      if (pts.length === 1) pts.push(pts[0]); // a line needs two points to carry markers
+      const sl = selSlots[k];
+      layers.push({ key: `own${k}-${sl.colorKey}-${sl.shapeKey}`, d: `M${pts.join('L')}`, marker: sl });
     });
-    return { layers, selecting, own: own.map(Boolean), othersAvailable, points: shown };
-  }, [params.branches, params.others, params.shade, data, current, dotStates, branchSets, selSlots, entity, areaOf, theme]);
+    return { layers, selecting, own: own.map((pts) => pts.length > 0), othersAvailable, points: shown };
+  }, [params.branches, params.others, data, current, dotStates, branchSets, selSlots, entity, areaOf, theme]);
 
   // ── Labels ───────────────────────────────────────────────────────────
 
@@ -588,13 +593,15 @@ function DepositMap() {
     };
     const sel = [];
     const colors = [];
+    const shapes = [];
     params.sel.forEach((id, i) => {
       const c = counterpart(id);
       if (!c || sel.includes(c)) return;
       sel.push(c);
       colors.push(params.colors[i]);
+      shapes.push(params.shapes[i]);
     });
-    update({ by: next, sel, colors, view: counterpart(params.view) });
+    update({ by: next, sel, colors, shapes, view: counterpart(params.view) });
   };
 
   // On stacked (tablet/phone) layouts the tables sit below the map; after a
@@ -626,35 +633,40 @@ function DepositMap() {
   // Clicking an institution shows it alone and opens its profile; its
   // checkbox adds it to (or takes it off) the map alongside the others.
   const selectOnly = (id) => {
-    update({ sel: [id], colors: [], view: id }, { push: true });
+    update({ sel: [id], colors: [], shapes: [], view: id }, { push: true });
     revealMap();
   };
   const removeSelected = (id) => {
     const at = params.sel.indexOf(id);
     if (at < 0) return;
+    const keep = (_, i) => i !== at;
     update({
-      sel: params.sel.filter((_, i) => i !== at),
-      colors: params.colors.filter((_, i) => i !== at),
+      sel: params.sel.filter(keep),
+      colors: params.colors.filter(keep),
+      shapes: params.shapes.filter(keep),
       view: params.view === id ? null : params.view,
     }, { push: true });
   };
-  // A new selection takes the first marker no other selection is using
+  // A new selection takes the first color and shape no other one is using
   const toggleSelected = (id) => {
     if (params.sel.includes(id)) { removeSelected(id); return; }
     if (params.sel.length >= MAX_SELECTED) return;
-    update({ sel: [...params.sel, id], colors: assignMarkers([...params.sel, id], params.colors) }, { push: true });
+    const sel = [...params.sel, id];
+    update({ sel, colors: assignKeys(sel, params.colors, COLOR_KEYS), shapes: assignKeys(sel, params.shapes, SHAPE_KEYS) }, { push: true });
   };
-  // Choosing a marker another selection has trades the two
-  const setMarker = (id, key) => {
+  // Choosing a color or shape another selection has trades the two
+  const choose = (field) => (id, key) => {
     const at = params.sel.indexOf(id);
     if (at < 0) return;
-    const colors = [...params.colors];
-    const other = colors.indexOf(key);
-    if (other >= 0) colors[other] = colors[at];
-    colors[at] = key;
-    update({ colors });
+    const list = [...params[field]];
+    const other = list.indexOf(key);
+    if (other >= 0) list[other] = list[at];
+    list[at] = key;
+    update({ [field]: list });
   };
-  const clearSelected = () => update({ sel: [], colors: [], view: null }, { push: true });
+  const setColor = choose('colors');
+  const setShape = choose('shapes');
+  const clearSelected = () => update({ sel: [], colors: [], shapes: [], view: null }, { push: true });
 
   // ── Tooltips ─────────────────────────────────────────────────────────
 
@@ -691,10 +703,16 @@ function DepositMap() {
               return m ? (
                 <div key={sl.e.id} className="dm-tip-focus" style={{ '--sel': sl.color }}>
                   <strong>{formatShare(m.share)}</strong>
-                  <span>{sl.e.name}: {formatThousands(m.deposits)}, #{m.rank} of {m.n}</span>
+                  <span>
+                    {selSlots.length > 1 && <Marker marker={sl} className="dm-tip-marker" />}
+                    {sl.e.name}: {formatThousands(m.deposits)}, #{m.rank} of {m.n}
+                  </span>
                 </div>
               ) : (
-                <div key={sl.e.id} className="dm-tip-focus dm-tip-muted">{sl.e.name} has no offices here</div>
+                <div key={sl.e.id} className="dm-tip-focus dm-tip-muted">
+                  {selSlots.length > 1 && <Marker marker={sl} className="dm-tip-marker" />}
+                  {sl.e.name} has no offices here
+                </div>
               );
             })}
             {selSlots.length > 1 && fp && (
@@ -1016,13 +1034,14 @@ function DepositMap() {
             selection={selSlots.map((sl) => ({ id: sl.e.id, name: sl.e.name, marker: sl }))}
             onRemove={removeSelected}
             onClearSelection={clearSelected}
-            onPickMarker={setMarker}
+            onPickColor={setColor}
+            onPickShape={setShape}
             shade={params.shade}
             theme={theme}
             showNonMetro={drawnLevel === 'msa'}
             dotKeys={!dots ? null : !dots.selecting
               ? [{ color: theme.dot, label: 'Branch' }]
-              : selSlots.length === 1 && dots.own[0] ? [{ color: selSlots[0].color, shape: selSlots[0].shape, label: 'Its branches' }] : []}
+              : selSlots.length === 1 && dots.own[0] ? [{ marker: selSlots[0], label: 'Its branches' }] : []}
             othersToggle={dots?.othersAvailable
               ? { on: params.others, color: theme.dotOther, onChange: (on) => update({ others: on }) }
               : null}
@@ -1092,10 +1111,12 @@ function DepositMap() {
                             marker={sl}
                             shade={params.shade}
                             name={sl.e.name}
-                            usedBy={new Map(selSlots.filter((o) => o !== sl).map((o) => [o.key, o.e.name]))}
-                            onPick={(key) => setMarker(sl.e.id, key)}
+                            shapeUsedBy={new Map(selSlots.filter((o) => o !== sl).map((o) => [o.shapeKey, o.e.name]))}
+                            colorUsedBy={new Map(selSlots.filter((o) => o !== sl).map((o) => [o.colorKey, o.e.name]))}
+                            onPickShape={(key) => setShape(sl.e.id, key)}
+                            onPickColor={(key) => setColor(sl.e.id, key)}
                           />
-                        ) : <Marker color={sl.color} shape={sl.shape} className="dm-focus-marker" />}
+                        ) : <Marker marker={sl} className="dm-focus-marker" />}
                         <span>
                           {selSlots.length === 1 && 'Map shows '}<strong>{sl.e.name}</strong>
                           {current && current.level !== 'us' && current.level === geo && footprint && (

@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { select } from 'd3-selection';
 import { zoom as d3zoom, zoomIdentity } from 'd3-zoom';
 import { easeCubicInOut } from 'd3-ease';
@@ -37,22 +37,52 @@ const AreaLayer = memo(function AreaLayer({ shapes, fills, muted }) {
 });
 
 /**
- * Office marks: one flat color per layer, no outline; round, square or
- * diamond caps give the shape. Selected institutions' layers come last, so
- * their offices sit over everyone else's.
+ * Office marks. Ordinary branches are round-capped zero-length lines in one
+ * flat color. A selected institution's branches are one invisible line
+ * through all of them with an SVG marker (its shape and color) at every
+ * vertex; markers scale with the stroke width, which follows the zoom, so
+ * they stay the same size on screen. Selected layers come last, on top.
  */
-const DotLayer = memo(function DotLayer({ dots }) {
+const MARK_SIZE = 1.6; // selected markers, in dot diameters
+const DotLayer = memo(function DotLayer({ dots, idBase }) {
   if (!dots) return null;
-  return dots.layers.map((l) => (
-    <path
-      key={l.key}
-      className="dm-dot"
-      d={l.d}
-      stroke={l.color}
-      strokeLinecap={l.shape === 'circle' ? 'round' : 'square'}
-      data-scale={l.scale && l.scale !== 1 ? l.scale : undefined}
-    />
-  ));
+  const marks = dots.layers.filter((l) => l.marker);
+  return (
+    <>
+      {marks.length > 0 && (
+        <defs>
+          {marks.map((l) => (
+            <marker
+              key={l.key}
+              id={`${idBase}-${l.key}`}
+              viewBox="-1.35 -1.35 2.7 2.7"
+              markerUnits="strokeWidth"
+              markerWidth={MARK_SIZE * 1.35}
+              markerHeight={MARK_SIZE * 1.35}
+              refX="0"
+              refY="0"
+              orient="0"
+              overflow="visible"
+            >
+              <path d={l.marker.d} fill={l.marker.color} stroke={l.marker.edge} strokeWidth="0.22" strokeLinejoin="round" />
+            </marker>
+          ))}
+        </defs>
+      )}
+      {dots.layers.map((l) => (l.marker ? (
+        <path
+          key={l.key}
+          className="dm-marks"
+          d={l.d}
+          markerStart={`url(#${idBase}-${l.key})`}
+          markerMid={`url(#${idBase}-${l.key})`}
+          markerEnd={`url(#${idBase}-${l.key})`}
+        />
+      ) : (
+        <path key={l.key} className="dm-dot" d={l.d} stroke={l.color} strokeLinecap="round" />
+      )))}
+    </>
+  );
 });
 
 /**
@@ -101,13 +131,11 @@ function MapView({
 
   // Dot size follows the zoom: set on the dot group every frame, in frame units
   const dotsRef = useRef(null);
+  const markerId = `dm-mk${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const sizeDots = useCallback((t) => {
     const g = dotsRef.current;
     if (!g) return;
-    const w = dotDiameter(t.k) / t.k;
-    g.setAttribute('stroke-width', String(w));
-    // Layers drawn a little larger (shaped markers) carry their own scale
-    for (const p of g.querySelectorAll('[data-scale]')) p.setAttribute('stroke-width', String(w * Number(p.dataset.scale)));
+    g.setAttribute('stroke-width', String(dotDiameter(t.k) / t.k));
   }, []);
 
   const placeLabels = useCallback((t) => {
@@ -375,7 +403,7 @@ function MapView({
             fillRule="evenodd"
           />
           <g className="dm-dots" ref={dotsRef} aria-hidden="true">
-            <DotLayer dots={dots} />
+            <DotLayer dots={dots} idBase={markerId} />
           </g>
           {selected && (
             <g className="dm-selected">
