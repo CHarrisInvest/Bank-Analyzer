@@ -1,0 +1,86 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { loadStateGeometry } from '../data/depositData.js';
+import { fitView } from '../utils/footprintView.js';
+
+/**
+ * A still map of one company's offices for its bank page: the states it's in
+ * tinted, every office a dot, framed on the states that hold most of them.
+ * Loaded on its own so the bank page doesn't carry the map's geometry code.
+ */
+
+/** Dots get smaller as they get more numerous, so a national bank reads as a pattern. */
+function dotSize(n) {
+  if (n <= 40) return 7;
+  if (n <= 200) return 5.5;
+  if (n <= 1000) return 4;
+  return 3;
+}
+
+function dotsPath(pts) {
+  let d = '';
+  for (let i = 0; i < pts.length; i += 2) d += `M${pts[i]} ${pts[i + 1]}h0`;
+  return d;
+}
+
+export default function BranchFootprintMap({ fp }) {
+  const [geo, setGeo] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [aspect, setAspect] = useState(1.5);
+  const box = useRef(null);
+
+  useEffect(() => {
+    let live = true;
+    loadStateGeometry().then((g) => { if (live) setGeo(g); }).catch(() => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, []);
+
+  // Frame the view to the box the page gives the map
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (width > 0 && height > 0) setAspect(Math.round((width / height) * 100) / 100);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const view = useMemo(() => (geo ? fitView(fp, geo.states, aspect) : null), [fp, geo, aspect]);
+  const inFootprint = useMemo(() => new Set(fp.states.map((s) => s.code)), [fp]);
+  const dots = useMemo(() => dotsPath(fp.points), [fp]);
+  // An inset's frame only where it holds some of the offices
+  const insets = useMemo(() => (geo?.insets || []).filter(({ box }) => {
+    const pts = fp.points;
+    for (let i = 0; i < pts.length; i += 2) {
+      if (pts[i] >= box[0] && pts[i] <= box[2] && pts[i + 1] >= box[1] && pts[i + 1] <= box[3]) return true;
+    }
+    return false;
+  }), [geo, fp]);
+
+  return (
+    <div className="footprint-svg" ref={box}>
+      {view && (
+        <svg viewBox={view.join(' ')} preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+          {[...geo.states.values()].map((s) => (
+            <path key={s.code} d={s.d} className={inFootprint.has(s.code) ? 'fp-state fp-state-in' : 'fp-state'} />
+          ))}
+          <path d={geo.stateBorders} className="fp-borders" />
+          {insets.map((inset) => (
+            <rect
+              key={inset.id}
+              className="fp-inset"
+              x={inset.box[0]}
+              y={inset.box[1]}
+              width={inset.box[2] - inset.box[0]}
+              height={inset.box[3] - inset.box[1]}
+              rx="3"
+            />
+          ))}
+          <path d={dots} className="fp-dots" style={{ strokeWidth: dotSize(fp.points.length / 2) }} />
+        </svg>
+      )}
+      {failed && <p className="footprint-map-error">The map couldn’t load.</p>}
+    </div>
+  );
+}

@@ -42,7 +42,12 @@ npm run sod:data -- path/to/FDIC_SOD_2027_branches.zip
 ```
 
 The year appears in the map's year menu automatically; the newest year is the
-default. Map geometry (`public/data/sod/geo/`) only needs rebuilding if the
+default. The same run writes a branch footprint for every holding company
+matched to a BankSift filer (`public/data/sod/<year>/footprints/<TICKER>.json`,
+listed for the newest year in `public/data/sod/footprints.json`); bank pages
+show it as a map card that opens the deposit map with that company selected.
+A filer is matched by name, and only when its SEC deposit total agrees with
+the FDIC's; when two companies share a name, the closer total wins. Map geometry (`public/data/sod/geo/`) only needs rebuilding if the
 county boundaries or the map layout change: `npm run sod:geo`. Neither command
 needs the network or the Census downloads below.
 

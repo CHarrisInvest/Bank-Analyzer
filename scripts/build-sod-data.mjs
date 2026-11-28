@@ -32,7 +32,7 @@ import { feature } from 'topojson-client';
 import { projectPoint, FAS_AREAS, FAS_STATES } from './lib/sod-geo-layout.mjs';
 import { loadCbsaTable, loadCountyTopology } from './lib/census-sources.mjs';
 import { buildCasingDictionary, recase, matchKey, STATES, countyDisplayName } from './lib/sod-names.mjs';
-import { summarize, rollUp } from '../src/utils/depositMarket.js';
+import { summarize, rollUp, areaKey } from '../src/utils/depositMarket.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = join(__dirname, '..');
@@ -81,6 +81,7 @@ const num = (v) => {
   const n = Number(String(v).replace(/,/g, ''));
   return Number.isFinite(n) ? n : 0;
 };
+const round1 = (v) => Math.round(v * 10) / 10;
 const round2 = (v) => Math.round(v * 100) / 100;
 const round4 = (v) => (v == null ? null : Math.round(v * 10000) / 10000);
 
@@ -326,9 +327,11 @@ function main() {
 
   // Link holding companies to BankSift's SEC-filer pages when the name matches
   // one filer and the deposit totals agree, so a shared name can't mislink.
-  let linked = 0;
   // SEC totals include foreign offices, so the window is generous; it only
-  // has to tell a $2B company from a $200B one.
+  // has to tell a $2B company from a $200B one. Unrelated companies can share
+  // a name (two Union Bankshares, two FB Bancorps), so when more than one is
+  // in the window the filer goes to the one whose deposits agree most closely.
+  const claims = new Map(); // ticker -> [{ p, miss }]
   for (const p of parents.values()) {
     const f = secByKey.get(matchKey(p.rawName));
     if (!f || !f.ticker) continue; // BankSift lists ticker-bearing filers only
@@ -336,9 +339,24 @@ function main() {
       ? f.totalDeposits / 1000 / p.deposits
       : f.totalAssets ? f.totalAssets / 1000 / p.assets : null;
     if (ratio && ratio > 0.5 && ratio < 2) {
-      p.link = f.ticker;
-      linked++;
+      if (!claims.has(f.ticker)) claims.set(f.ticker, []);
+      claims.get(f.ticker).push({ p, miss: Math.abs(Math.log(ratio)) });
     }
+  }
+  let linked = 0;
+  for (const [ticker, list] of claims) {
+    list.sort((a, b) => a.miss - b.miss);
+    // Two near-equal matches can't be told apart: link neither
+    if (list.length > 1 && list[1].miss - list[0].miss < 0.02) {
+      console.warn(`  ${ticker}: ${list.map((c) => `${c.p.name} (${c.p.city}, ${c.p.st})`).join(' and ')} match equally; left unlinked`);
+      continue;
+    }
+    if (list.length > 1) {
+      console.log(`  ${ticker} -> ${list[0].p.name} (${list[0].p.city}, ${list[0].p.st}), not ` +
+        list.slice(1).map((c) => `${c.p.name} (${c.p.city}, ${c.p.st})`).join(', '));
+    }
+    list[0].p.link = ticker;
+    linked++;
   }
   console.log(`Linked ${linked} holding companies to BankSift filer pages`);
 
@@ -426,6 +444,14 @@ function main() {
     counties.push([code, countyDisplayName(code, base), countyMsa.get(code), ...summaryRow(flat)]);
   }
 
+  // ── Footprints of linked companies, for their BankSift pages ──
+  // Every office (pre-projected, as on the map's dot layer) plus where the
+  // company ranks: each state it's in, and its largest markets.
+  const footprints = new Map(); // parent index -> footprint
+  parentList.forEach((p, pi) => {
+    if (p.link && /^[A-Z0-9.-]+$/i.test(p.link)) footprints.set(pi, { p, points: [], states: [], markets: [], counties: 0 });
+  });
+
   // ── Offices by state, pre-projected ──
   const countyLocal = (c) => Number(c.slice(2));
   const branchesByState = new Map();
@@ -434,12 +460,35 @@ function main() {
     const p = projectPoint(o.st, o.county, o.lon, o.lat);
     if (!p) { unplaced++; continue; }
     if (!branchesByState.has(o.st)) branchesByState.set(o.st, []);
+    const bi = bankIndex.get(o.cert);
     branchesByState.get(o.st).push([
-      round2(p[0]), round2(p[1]), bankIndex.get(o.cert), o.dep, countyLocal(o.county), o.type,
+      round2(p[0]), round2(p[1]), bi, o.dep, countyLocal(o.county), o.type,
       o.name, o.addr, o.city,
     ]);
+    const fp = footprints.get(parentOf[bi]);
+    if (fp) fp.points.push(round1(p[0]), round1(p[1]));
   }
   if (unplaced) console.warn(`  ${unplaced} offices without usable coordinates (left off the dot layer)`);
+
+  // Each linked company's position in every market it's in: deposits,
+  // offices, share of the market's deposits, and rank among owners there.
+  const stateName = new Map(states.map((r) => [r[0], [r[1], r[2]]]));
+  const msaName = new Map(msas.map((r) => [r[0], r[1]]));
+  for (const level of ['state', 'msa', 'county']) {
+    for (const [code, flat] of Object.entries(members[level])) {
+      const owners = rollUp(flat, parentOf);
+      let total = 0;
+      for (let i = 1; i < owners.length; i += 3) total += owners[i];
+      for (let i = 0; i < owners.length; i += 3) {
+        const fp = footprints.get(owners[i]);
+        if (!fp) continue;
+        const pos = [owners[i + 1], owners[i + 2], total ? round4(owners[i + 1] / total) : null, i / 3 + 1, owners.length / 3];
+        if (level === 'state') fp.states.push([code, ...stateName.get(code), ...pos]);
+        else if (level === 'msa') fp.markets.push([areaKey('msa', code), msaName.get(code), ...pos]);
+        else fp.counties++;
+      }
+    }
+  }
 
   // ── Totals ──
   let totalDeposits = 0;
@@ -526,8 +575,41 @@ function main() {
       rows: list,
     });
   }
+  mkdirSync(join(yearDir, 'footprints'), { recursive: true });
+  let footprintBytes = 0;
+  const byDeposits = (a, b) => b.at(-5) - a.at(-5) || String(a[0]).localeCompare(String(b[0]));
+  for (const { p, points, states: inStates, markets, counties: nCounties } of footprints.values()) {
+    inStates.sort(byDeposits);
+    markets.sort(byDeposits);
+    // Where the map opens: the state with most of the offices, if one has
+    // most of them; otherwise the whole country
+    const byBranches = [...inStates].sort((a, b) => b.at(-4) - a.at(-4));
+    const home = byBranches[0] && byBranches[0].at(-4) / p.branches >= 0.5 ? areaKey('state', byBranches[0][0]) : null;
+    footprintBytes += write(`footprints/${p.link}.json`, {
+      v: 1,
+      year,
+      asOf: core.asOf,
+      ticker: p.link,
+      id: p.id,
+      name: p.name,
+      city: p.city,
+      st: p.st,
+      deposits: p.deposits,
+      branches: p.branches,
+      banks: p.banks,
+      counties: nCounties,
+      home,
+      areaCols: ['deposits', 'branches', 'share', 'rank', 'of'],
+      stateCols: ['code', 'abbr', 'name'],
+      states: inStates,
+      marketCols: ['key', 'name'],
+      markets: markets.slice(0, 6),
+      points,
+    });
+  }
   for (const [k, v] of Object.entries(sizes)) console.log(`  ${k}: ${(v / 1024).toFixed(0)} KB`);
   console.log(`  branches/*.json: ${(branchBytes / 1024).toFixed(0)} KB across ${branchesByState.size} files`);
+  console.log(`  footprints/*.json: ${(footprintBytes / 1024).toFixed(0)} KB across ${footprints.size} files`);
 
   // ── Index of years ──
   const available = readdirSync(outRoot)
@@ -542,6 +624,14 @@ function main() {
     }),
   };
   writeFileSync(join(outRoot, 'index.json'), JSON.stringify(index, null, 2));
+
+  // Which BankSift pages have a footprint in the latest year, so a page can
+  // tell before asking for one
+  const latestDir = join(outRoot, String(index.latest), 'footprints');
+  const tickers = existsSync(latestDir)
+    ? readdirSync(latestDir).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort()
+    : [];
+  writeFileSync(join(outRoot, 'footprints.json'), JSON.stringify({ year: index.latest, tickers }));
 
   console.log(`Done in ${((Date.now() - started) / 1000).toFixed(1)}s: ${bankList.length} banks, ` +
     `${parentList.length} top-tier owners, $${(totalDeposits / 1e9).toFixed(2)}T in deposits.`);

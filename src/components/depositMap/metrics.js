@@ -28,21 +28,21 @@ export const SHADING_OPTIONS = [
  * Per shading: the ramp (null for none), the fills for markets with no offices
  * and for the parts of states outside metro areas, the ramp class from which
  * labels turn white, and the branch dot colors (ordinary, and other
- * institutions' when some are selected: light enough that a slate marker
- * never reads as one of them).
+ * institutions' when some are selected: a mid gray, dark enough to see but
+ * smaller and lighter than any selected marker).
  */
 export const THEMES = {
   blue: {
     ramp: BLUE, noData: '#dadada', nonMetro: '#ffffff', darkFrom: 4,
-    dot: '#2f3640', dotOther: 'rgba(100, 116, 139, 0.35)',
+    dot: '#2f3640', dotOther: 'rgba(71, 85, 105, 0.5)',
   },
   gray: {
     ramp: GRAY, noData: '#ffffff', nonMetro: '#f6f6f6', darkFrom: 4,
-    dot: '#111111', dotOther: 'rgba(110, 110, 110, 0.35)',
+    dot: '#111111', dotOther: 'rgba(80, 80, 80, 0.5)',
   },
   none: {
     ramp: null, noData: '#e9ecf0', nonMetro: '#e9ecf0', darkFrom: Infinity,
-    dot: '#2f3640', dotOther: 'rgba(100, 116, 139, 0.35)',
+    dot: '#2f3640', dotOther: 'rgba(71, 85, 105, 0.5)',
   },
 };
 
@@ -61,10 +61,9 @@ export const COLORS = [
   { key: 'green', name: 'Green', fill: '#2e9e44', edge: '#11521f' },
   { key: 'navy', name: 'Navy', fill: '#1f3a93', edge: '#0c1c52' },
   { key: 'yellow', name: 'Yellow', fill: '#f6c915', edge: '#7d6200' },
-  { key: 'slate', name: 'Slate', fill: '#5b6777', edge: '#323a45' },
 ];
 /** The order the color picker shows them in: the rainbow, then the neutrals. */
-export const COLOR_PICKER_ORDER = ['red', 'orange', 'yellow', 'green', 'navy', 'violet', 'black', 'slate'];
+export const COLOR_PICKER_ORDER = ['red', 'orange', 'yellow', 'green', 'navy', 'violet', 'black'];
 
 /** Shapes, drawn in a box from -1.3 to 1.3, all about the same visual weight. */
 export const SHAPES = [
