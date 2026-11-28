@@ -37,17 +37,12 @@ const AreaLayer = memo(function AreaLayer({ shapes, fills, muted }) {
 });
 
 /**
- * Office dots: one flat color each, no outline. With an institution in focus
- * its own offices are drawn over everyone else's.
+ * Office dots: one flat color per layer, no outline. Selected institutions'
+ * layers come last, so their offices sit over everyone else's.
  */
 const DotLayer = memo(function DotLayer({ dots }) {
   if (!dots) return null;
-  return (
-    <>
-      {dots.base && <path className="dm-dot" d={dots.base} stroke={dots.baseColor} />}
-      {dots.focus && <path className="dm-dot dm-dot-own" d={dots.focus} stroke={dots.focusColor} />}
-    </>
-  );
+  return dots.layers.map((l) => <path key={l.key} className="dm-dot" d={l.d} stroke={l.color} />);
 });
 
 /**

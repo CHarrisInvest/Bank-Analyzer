@@ -1,34 +1,34 @@
 /**
- * What the map can shade by, and the color ramps it uses.
+ * What the map can shade by, and the colors it uses.
  *
- * Both ramps are single-hue, light to dark (OKLCH lightness strictly
- * decreasing, from 0.67 to 0.35 in even steps of 0.064). Blue is the default
- * magnitude ramp; orange is reserved for one institution's footprint, so a
- * glance tells you which mode the map is in. Even the lightest class is dark
- * enough for white office dots to show (3:1 or better on every class).
+ * One blue ramp, light to dark (OKLCH lightness 0.93 to 0.63 in even steps of
+ * 0.06), for every measure and for institutions' shares alike. It stops at a
+ * mid blue so a single dark slate branch dot shows on every class (3.5:1 or
+ * better) and on the two grays. "No offices" is a neutral gray kept as far
+ * from the lightest blue as the ramp's own steps are from each other.
  */
 
 import { formatThousands, formatShare, formatCount, quantileBreaks } from '../../utils/depositMarket.js';
 
-export const BLUE = ['#4c98eb', '#2d82e2', '#1f6ecb', '#185baf', '#124991', '#073778'];
-export const ORANGE = ['#df7423', '#cb5e0b', '#b24c00', '#973e00', '#7c3200', '#622600'];
-export const NO_DATA = '#e4e8ee';
+export const BLUE = ['#d8eaff', '#b9d8fb', '#99c5f6', '#78b2f2', '#569fee', '#398ae6'];
+export const NO_DATA = '#d6d6d6';
 export const NON_METRO = '#edf0f4';
 
-/**
- * Office dots: one flat color, no outline. White on the shaded map; with an
- * institution in focus its own offices stay white and every other
- * institution's are a faint gray. A market drawn in one of the pale fills
- * (outside metro areas, or no data) takes dark dots instead, since white
- * would vanish there.
- */
-export const DOT = '#ffffff';
-export const DOT_OTHER = 'rgba(148, 163, 184, 0.75)';
-export const DOT_ON_PALE = '#4a5568';
-export const PALE_FILLS = new Set([NO_DATA, NON_METRO]);
+/** Branch dots: one dark slate everywhere; other institutions' fade back when some are selected. */
+export const DOT = '#2f3640';
+export const DOT_OTHER = 'rgba(47, 54, 64, 0.3)';
 
-/** Classes at or above this index need light label text: with these ramps, all of them. */
-export const DARK_FROM = 0;
+/**
+ * Colors for selected institutions' branches, one per selection slot. The
+ * first is the ordinary dot color, so one selection looks like the plain map.
+ * Three is the most that stay distinct as dots on a map: every pair passes
+ * the normal-vision (>= 15) and color-vision-deficiency (>= 8) separation
+ * checks, and any fourth hue fails one of them.
+ */
+export const SELECTION_COLORS = [DOT, '#8a0207', '#4d01a6'];
+
+/** Classes at or above this index need light label text. */
+export const DARK_FROM = 4;
 
 export const METRICS = {
   deposits: {

@@ -9,8 +9,8 @@
   --dm-surface: #ffffff;
   --dm-plane: #f4f6f9;
   --dm-accent: var(--color-primary, #1a365d);
-  --dm-focus: #c15400;
-  --dm-focus-tint: #fff4ec;
+  --dm-focus: #2f3640; /* the first selected institution's branch color */
+  --dm-focus-tint: #eef4fb;
   color: var(--dm-ink);
   display: flex;
   flex-direction: column;
@@ -377,7 +377,7 @@
 }
 
 .dm-nation {
-  fill: #e4e8ee;
+  fill: #d6d6d6; /* NO_DATA in metrics.js */
 }
 
 .dm-areas path {
@@ -580,7 +580,7 @@ rect.dm-hit[data-inset] {
 .dm-tip-focus {
   display: flex;
   flex-direction: column;
-  border-left: 3px solid var(--dm-focus);
+  border-left: 3px solid var(--sel, var(--dm-focus));
   padding: 2px 0 2px 8px;
   margin-bottom: 8px;
 }
@@ -593,6 +593,21 @@ rect.dm-hit[data-inset] {
 .dm-tip-muted {
   border-left-color: var(--dm-line-2);
   color: var(--dm-ink-3);
+}
+
+.dm-tip-sel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dm-tip-combined {
+  padding-left: 11px;
+  color: var(--dm-ink-2);
+}
+
+.dm-tip-combined strong {
+  color: var(--dm-ink);
 }
 
 .dm-tip-empty {
@@ -908,7 +923,65 @@ rect.dm-hit[data-inset] {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px #94a3b8; /* a white dot needs an edge on the white legend */
+}
+
+/* Selected institutions, each with its branch-dot color */
+.dm-legend-sel {
+  list-style: none;
+  margin: -2px 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.6875rem;
+  color: var(--dm-ink-2);
+}
+
+.dm-legend-sel li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dm-legend-sel li span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dm-legend-sel .dm-key-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.dm-legend-sel button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--dm-ink-3);
+  cursor: pointer;
+}
+
+.dm-legend-sel button:hover {
+  background: #eef1f5;
+  color: var(--dm-ink);
+}
+
+.dm-legend-sel svg {
+  width: 9px;
+  height: 9px;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
 }
 
 /* The legend's switch sits in line with its keys */
@@ -1032,11 +1105,10 @@ rect.dm-hit[data-inset] {
 
 .dm-focus-chip {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 4px;
   background: var(--dm-focus-tint);
-  border: 1px solid #f6d3bb;
+  border: 1px solid #d6e4f5;
   border-radius: 6px;
   padding: 7px 10px;
   font-size: 0.75rem;
@@ -1044,20 +1116,39 @@ rect.dm-hit[data-inset] {
   margin-bottom: 12px;
 }
 
+.dm-focus-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .dm-focus-chip strong {
   color: var(--dm-ink);
 }
 
-.dm-focus-chip > span:nth-child(2) {
+.dm-focus-row > span:nth-child(2),
+.dm-focus-total > span:first-child {
   flex: 1;
   min-width: 0;
+}
+
+.dm-focus-total {
+  border-top: 1px solid #d6e4f5;
+  padding-top: 4px;
+  padding-left: 18px;
+}
+
+.dm-focus-note {
+  padding-left: 18px;
+  font-size: 0.6875rem;
+  color: var(--dm-ink-3);
 }
 
 .dm-focus-swatch {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--dm-focus);
+  background: var(--sel, var(--dm-focus));
   flex-shrink: 0;
 }
 
@@ -1268,7 +1359,31 @@ rect.dm-hit[data-inset] {
 
 .dm-table tbody tr.is-focus {
   background: var(--dm-focus-tint);
-  box-shadow: inset 3px 0 0 var(--dm-focus);
+  box-shadow: inset 3px 0 0 var(--sel, var(--dm-focus));
+}
+
+/* Checkbox beside each name: puts the institution on the map in its color */
+.dm-name-cell {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.dm-name-cell > div {
+  min-width: 0;
+}
+
+.dm-check {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 2px 0 0;
+  accent-color: var(--sel, var(--dm-focus));
+  cursor: pointer;
+}
+
+.dm-check:disabled {
+  cursor: not-allowed;
 }
 
 .dm-col-rank {
@@ -1563,11 +1678,15 @@ rect.dm-hit[data-inset] {
     padding: 8px 12px 10px;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: 'head head' 'scale scale' 'keys keys';
+    grid-template-areas: 'head head' 'sel sel' 'scale scale' 'keys keys';
   }
 
   .dm-legend-head {
     grid-area: head;
+  }
+
+  .dm-legend-sel {
+    grid-area: sel;
   }
 
   .dm-legend-scale {
