@@ -1,0 +1,145 @@
+/**
+ * Map layout shared by the deposit-map build scripts.
+ *
+ * Every shape and branch point is projected here, at build time, into one flat
+ * frame (FRAME.width x FRAME.height). The browser then draws the pre-projected
+ * coordinates as they are, so it never runs projection math.
+ *
+ * The lower 48, Alaska and Hawaii use the same conic equal-area parameters as
+ * d3.geoAlbersUsa. Puerto Rico with the U.S. Virgin Islands, Guam with the
+ * Northern Mariana Islands, and American Samoa each get their own inset, fitted
+ * to a box. The freely associated states (Micronesia, the Marshall Islands,
+ * Palau) have no Census geometry, so each of their reporting areas is drawn as
+ * a small circle in the Pacific strip.
+ */
+
+import { readFileSync } from 'fs';
+import { createRequire } from 'module';
+import { geoConicEqualArea, geoMercator } from 'd3-geo';
+import { feature } from 'topojson-client';
+
+const require = createRequire(import.meta.url);
+
+export const FRAME = { width: 1000, height: 662 };
+
+// d3.geoAlbersUsa at scale 1300 fits a 975x610 box; shift it right a little to
+// centre the lower 48 in the wider frame.
+const K = 1300;
+const TX = 487.5 + 12;
+const TY = 300;
+
+// Boxes for the fitted insets: [x0, y0, x1, y1] in frame units.
+const BOXES = {
+  prvi: [856, 566, 988, 612],
+  gump: [358, 614, 376, 654],
+  as: [386, 632, 414, 650],
+};
+
+// Freely associated states: one circle per reporting area (FDIC county code).
+// Positions run west to east along the Pacific strip, beside Guam.
+export const FAS_AREAS = [
+  { fips: '70150', st: '70', name: 'Koror', x: 426, y: 640 },
+  { fips: '64060', st: '64', name: 'Yap', x: 438, y: 626 },
+  { fips: '64002', st: '64', name: 'Chuuk', x: 450, y: 640 },
+  { fips: '64040', st: '64', name: 'Pohnpei', x: 462, y: 626 },
+  { fips: '64005', st: '64', name: 'Kosrae', x: 474, y: 640 },
+  { fips: '68190', st: '68', name: 'Majuro', x: 488, y: 630 },
+];
+export const FAS_RADIUS = 3.6;
+
+export const FAS_STATES = {
+  64: 'Federated States of Micronesia',
+  68: 'Marshall Islands',
+  70: 'Palau',
+};
+
+/** Labelled frames drawn around the small insets. */
+export const INSET_FRAMES = [
+  { id: 'prvi', label: 'Puerto Rico & USVI', box: [850, 556, 994, 618] },
+  { id: 'pacific', label: 'Pacific', box: [352, 606, 498, 658] },
+];
+
+function region(stateFips) {
+  switch (stateFips) {
+    case '02': return 'ak';
+    case '15': return 'hi';
+    case '72':
+    case '78': return 'prvi';
+    case '66':
+    case '69': return 'gump';
+    case '60': return 'as';
+    default: return 'l48';
+  }
+}
+
+let cached;
+
+/** Load the 2023 Census county topology (unprojected) bundled by us-atlas. */
+export function loadAtlas() {
+  const path = require.resolve('@severo_bo/us-atlas-2023/counties-10m.json');
+  return JSON.parse(readFileSync(path, 'utf-8'));
+}
+
+function fitted(projection, box, features) {
+  return projection.fitExtent([[box[0], box[1]], [box[2], box[3]]], {
+    type: 'FeatureCollection',
+    features,
+  });
+}
+
+/**
+ * Build the per-region projections. Fitted insets depend on the atlas
+ * geometry, so the result is computed once and cached.
+ */
+export function buildProjections(atlas) {
+  if (cached) return cached;
+  atlas ||= loadAtlas();
+  const counties = feature(atlas, atlas.objects.counties).features;
+  const byRegion = (r) => counties.filter((f) => region(f.id.slice(0, 2)) === r);
+
+  const projections = {
+    l48: geoConicEqualArea()
+      .parallels([29.5, 45.5])
+      .rotate([96, 0])
+      .center([-0.6, 38.7])
+      .scale(K)
+      .translate([TX, TY]),
+    ak: geoConicEqualArea()
+      .rotate([154, 0])
+      .center([-2, 58.5])
+      .parallels([55, 65])
+      .scale(0.35 * K)
+      .translate([TX - 0.307 * K, TY + 0.201 * K]),
+    hi: geoConicEqualArea()
+      .rotate([157, 0])
+      .center([-3, 19.9])
+      .parallels([8, 18])
+      .scale(K)
+      .translate([TX - 0.205 * K, TY + 0.212 * K]),
+    prvi: fitted(geoMercator().rotate([66, 0]), BOXES.prvi, byRegion('prvi')),
+    gump: fitted(geoMercator().rotate([-145.5, 0]), BOXES.gump, byRegion('gump')),
+    as: fitted(geoMercator().rotate([170, 0]), BOXES.as, byRegion('as')),
+  };
+  cached = { projections, region };
+  return cached;
+}
+
+/**
+ * Project a longitude/latitude for a branch in the given state.
+ * Freely associated states snap to their reporting-area circle.
+ * @returns {[number, number] | null}
+ */
+export function projectPoint(stateFips, countyFips, lon, lat) {
+  const st = String(stateFips).padStart(2, '0');
+  if (FAS_STATES[Number(st)]) {
+    const area = FAS_AREAS.find((a) => a.fips === countyFips) ||
+      FAS_AREAS.find((a) => a.st === st);
+    return area ? [area.x, area.y] : null;
+  }
+  if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null;
+  const { projections } = buildProjections();
+  const p = projections[region(st)]([lon, lat]);
+  return p && Number.isFinite(p[0]) ? p : null;
+}
+
+export { region as regionForState };

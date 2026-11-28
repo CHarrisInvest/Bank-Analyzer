@@ -1,0 +1,348 @@
+import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { select } from 'd3-selection';
+import { zoom as d3zoom, zoomIdentity } from 'd3-zoom';
+import { easeCubicInOut } from 'd3-ease';
+import 'd3-transition';
+
+const DURATION = 750;
+
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Filled market shapes. Memoized: hover and tooltip updates never touch it,
+ * only a change of shapes or colors does.
+ */
+const AreaLayer = memo(function AreaLayer({ shapes, fills, muted }) {
+  return (
+    <g className="dm-areas">
+      {shapes.map((s) => (
+        <path
+          key={s.key}
+          d={s.d}
+          data-key={s.key}
+          fill={fills.get(s.key) || muted}
+        />
+      ))}
+    </g>
+  );
+});
+
+const DotLayer = memo(function DotLayer({ dots }) {
+  if (!dots) return null;
+  return (
+    <g className={`dm-dots${dots.dimmed ? ' dm-dots-dimmed' : ''}`} aria-hidden="true">
+      {dots.base.map((b) => (
+        <React.Fragment key={`b${b.w}`}>
+          <path className="dm-dot-halo" d={b.d} strokeWidth={b.w + 2} />
+          <path className="dm-dot" d={b.d} strokeWidth={b.w} />
+        </React.Fragment>
+      ))}
+      {dots.focus.map((b) => (
+        <React.Fragment key={`f${b.w}`}>
+          <path className="dm-dot-halo dm-dot-focus-halo" d={b.d} strokeWidth={b.w + 2.5} />
+          <path className="dm-dot dm-dot-focus" d={b.d} strokeWidth={b.w} />
+        </React.Fragment>
+      ))}
+    </g>
+  );
+});
+
+/**
+ * The map. Shapes are pre-projected into frame units; d3-zoom maps frame units
+ * to screen pixels, and every selection change animates the zoom from where
+ * the map is to where it needs to be (van Wijk smooth zoom).
+ */
+function MapView({
+  frame,
+  insets,
+  shapes,
+  shapeByKey,
+  fills,
+  muted,
+  innerBorders,
+  stateBorders,
+  nation,
+  selected,
+  spotlight,
+  target,
+  dots,
+  labels,
+  tooltipFor,
+  dotTooltip,
+  onAreaClick,
+  onBackgroundClick,
+  busy,
+  ariaLabel,
+  mode,
+  children,
+}) {
+  const wrapRef = useRef(null);
+  const svgRef = useRef(null);
+  const gRef = useRef(null);
+  const labelRef = useRef(null);
+  const zoomRef = useRef(null);
+  const tRef = useRef(zoomIdentity);
+  const fitRef = useRef(null);
+  const hintTimer = useRef(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [hover, setHover] = useState(null);
+  const [hint, setHint] = useState(false);
+  const [fw, fh] = frame;
+
+  const baseScale = size.w ? Math.min(size.w / fw, size.h / fh) * 0.97 : 1;
+
+  const placeLabels = useCallback((t) => {
+    const layer = labelRef.current;
+    if (!layer) return;
+    const k0 = fitRef.current?.k0 || t.k;
+    layer.classList.toggle('dm-labels-hidden', t.k > k0 * 1.25);
+    for (const el of layer.children) {
+      const x = Number(el.dataset.x) * t.k + t.x;
+      const y = Number(el.dataset.y) * t.k + t.y;
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    }
+  }, []);
+
+  // Size
+  useLayoutEffect(() => {
+    const el = wrapRef.current;
+    const ro = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      setSize((s) => (Math.abs(s.w - width) < 1 && Math.abs(s.h - height) < 1 ? s : { w: width, h: height }));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Zoom behaviour, created once
+  useEffect(() => {
+    const svg = select(svgRef.current);
+    const zoom = d3zoom()
+      .filter((event) => {
+        if (event.type === 'wheel') {
+          // Plain scrolling keeps scrolling the page; Ctrl/⌘ (and trackpad pinch) zooms
+          if (event.ctrlKey || event.metaKey) return true;
+          setHint(true);
+          clearTimeout(hintTimer.current);
+          hintTimer.current = setTimeout(() => setHint(false), 1400);
+          return false;
+        }
+        if (event.type === 'touchstart') return event.touches.length > 1; // one finger scrolls the page
+        if (event.type === 'dblclick') return false;
+        return !event.button;
+      })
+      .clickDistance(5)
+      .on('zoom', (event) => {
+        tRef.current = event.transform;
+        gRef.current?.setAttribute('transform', event.transform.toString());
+        placeLabels(event.transform);
+      });
+    svg.call(zoom).on('dblclick.zoom', null);
+    svg.style('touch-action', 'pan-x pan-y');
+    zoomRef.current = zoom;
+    return () => {
+      svg.on('.zoom', null);
+      clearTimeout(hintTimer.current);
+    };
+  }, [placeLabels]);
+
+  const fit = useCallback((bounds, fill) => {
+    const k0 = baseScale;
+    if (!bounds) {
+      return zoomIdentity.translate((size.w - fw * k0) / 2, (size.h - fh * k0) / 2).scale(k0);
+    }
+    const [[x0, y0], [x1, y1]] = bounds;
+    const dx = Math.max(x1 - x0, 0.5);
+    const dy = Math.max(y1 - y0, 0.5);
+    const k = Math.max(k0, Math.min(k0 * 48, fill * Math.min(size.w / dx, size.h / dy)));
+    return zoomIdentity
+      .translate(size.w / 2 - (k * (x0 + x1)) / 2, size.h / 2 - (k * (y0 + y1)) / 2)
+      .scale(k);
+  }, [baseScale, size.w, size.h, fw, fh]);
+
+  // Move to the target whenever it (or the viewport) changes
+  // Includes the bounds, so a target whose geometry arrives late still moves
+  const targetKey = target?.bounds
+    ? `${target.key}:${target.bounds.flat().map((v) => v.toFixed(1)).join(',')}`
+    : 'us';
+  const lastSize = useRef(null);
+  useEffect(() => {
+    if (!size.w || !zoomRef.current) return;
+    const zoom = zoomRef.current;
+    const k0 = baseScale;
+    fitRef.current = { k0 };
+    zoom
+      .scaleExtent([k0 * 0.85, k0 * 60])
+      .translateExtent([[-fw * 0.3, -fh * 0.3], [fw * 1.3, fh * 1.3]]);
+    const t = fit(target?.bounds, target?.fill ?? 0.9);
+    const svg = select(svgRef.current);
+    const resized = !lastSize.current || lastSize.current.w !== size.w || lastSize.current.h !== size.h;
+    lastSize.current = size;
+    svg.interrupt();
+    if (resized || prefersReducedMotion()) {
+      svg.call(zoom.transform, t);
+    } else {
+      svg.transition().duration(DURATION).ease(easeCubicInOut).call(zoom.transform, t);
+    }
+    setHover(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetKey, size.w, size.h]);
+
+  useEffect(() => { placeLabels(tRef.current); }, [labels, placeLabels]);
+
+  const zoomBy = (factor) => {
+    select(svgRef.current).transition().duration(300).call(zoomRef.current.scaleBy, factor);
+  };
+  const recenter = () => {
+    const t = fit(target?.bounds, target?.fill ?? 0.9);
+    select(svgRef.current).transition().duration(DURATION).ease(easeCubicInOut).call(zoomRef.current.transform, t);
+  };
+
+  // Hover: nearest office dot first (when shown), then the shape under the pointer
+  const onPointerMove = (event) => {
+    if (event.pointerType === 'touch' || event.buttons) {
+      if (hover) setHover(null);
+      return;
+    }
+    const rect = wrapRef.current.getBoundingClientRect();
+    const px = event.clientX - rect.left;
+    const py = event.clientY - rect.top;
+    if (dots?.points?.length) {
+      const t = tRef.current;
+      const fx = (px - t.x) / t.k;
+      const fy = (py - t.y) / t.k;
+      const reach = 7 / t.k;
+      let best = -1;
+      let bestD = reach * reach;
+      const pts = dots.points;
+      for (let i = 0; i < pts.length; i++) {
+        const ddx = pts[i][0] - fx;
+        const ddy = pts[i][1] - fy;
+        const d2 = ddx * ddx + ddy * ddy;
+        if (d2 < bestD) { bestD = d2; best = i; }
+      }
+      if (best >= 0) {
+        setHover({ dot: best, x: px, y: py });
+        return;
+      }
+    }
+    const key = event.target?.getAttribute?.('data-key');
+    if (!key) {
+      if (hover) setHover(null);
+      return;
+    }
+    setHover({ key, x: px, y: py });
+  };
+
+  const onClick = (event) => {
+    const key = event.target?.getAttribute?.('data-key');
+    if (key) onAreaClick(key);
+    else onBackgroundClick?.();
+  };
+
+  const hoverShape = hover?.key ? shapeByKey.get(hover.key) : null;
+  const tip = hover ? (hover.key ? tooltipFor(hover.key) : dotTooltip?.(hover.dot)) : null;
+
+  const tipStyle = useMemo(() => {
+    if (!hover) return null;
+    const right = hover.x > size.w * 0.6;
+    const below = hover.y < 140;
+    return {
+      left: right ? undefined : hover.x + 14,
+      right: right ? size.w - hover.x + 14 : undefined,
+      top: below ? hover.y + 16 : undefined,
+      bottom: below ? undefined : size.h - hover.y + 12,
+    };
+  }, [hover, size.w, size.h]);
+
+  return (
+    <div
+      className={`dm-map dm-mode-${mode}${busy ? ' dm-map-busy' : ''}${size.w && size.w < 620 ? ' dm-map-narrow' : ''}`}
+      ref={wrapRef}
+    >
+      <svg
+        ref={svgRef}
+        className="dm-svg"
+        width={size.w || undefined}
+        height={size.h || undefined}
+        role="group"
+        aria-label={ariaLabel}
+        onPointerMove={onPointerMove}
+        onPointerLeave={() => setHover(null)}
+        onClick={onClick}
+      >
+        <g ref={gRef}>
+          {nation && <path className="dm-nation" d={nation} />}
+          <AreaLayer shapes={shapes} fills={fills} muted={muted} />
+          {innerBorders && <path className="dm-inner-borders" d={innerBorders} />}
+          {stateBorders && <path className="dm-state-borders" d={stateBorders} />}
+          {insets?.map((inset) => (
+            <rect
+              key={inset.id}
+              className="dm-inset"
+              x={inset.box[0]}
+              y={inset.box[1]}
+              width={inset.box[2] - inset.box[0]}
+              height={inset.box[3] - inset.box[1]}
+              rx="3"
+            />
+          ))}
+          <path
+            className={`dm-spotlight${spotlight ? ' is-on' : ''}`}
+            d={`M${-fw * 2},${-fh * 2}H${fw * 3}V${fh * 3}H${-fw * 2}Z${spotlight || ''}`}
+            fillRule="evenodd"
+          />
+          <DotLayer dots={dots} />
+          {selected && (
+            <g className="dm-selected">
+              <path className="dm-selected-halo" d={selected} />
+              <path className="dm-selected-line" d={selected} />
+            </g>
+          )}
+          {hoverShape && <path className="dm-hover" d={hoverShape.d} />}
+        </g>
+      </svg>
+
+      <div className="dm-labels" ref={labelRef} aria-hidden="true">
+        {labels?.map((l) => (
+          <span
+            key={l.key}
+            className={`dm-label${l.dark ? ' dm-label-light' : ''}${l.inset ? ' dm-label-inset' : ''}`}
+            data-x={l.x}
+            data-y={l.y}
+          >
+            {l.text}
+          </span>
+        ))}
+      </div>
+
+      {tip && (
+        <div className="dm-tooltip" style={tipStyle} role="status">
+          {tip}
+        </div>
+      )}
+
+      <div className="dm-zoom-controls">
+        <button type="button" onClick={() => zoomBy(1.6)} aria-label="Zoom in">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
+        </button>
+        <button type="button" onClick={() => zoomBy(1 / 1.6)} aria-label="Zoom out">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" /></svg>
+        </button>
+        <button type="button" onClick={recenter} aria-label="Re-center on the selection">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3" /><circle cx="8" cy="8" r="3.5" /></svg>
+        </button>
+      </div>
+
+      <div className={`dm-hint${hint ? ' is-on' : ''}`} aria-hidden={!hint}>
+        Hold {typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} and scroll to zoom the map
+      </div>
+
+      {busy && <div className="dm-progress" aria-hidden="true" />}
+      {children}
+    </div>
+  );
+}
+
+export default memo(MapView);

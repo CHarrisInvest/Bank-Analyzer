@@ -27,6 +27,25 @@ A comprehensive bank screening tool with SEC EDGAR data integration. Analyze pub
 - **Historical Tracking**: Store and track metrics over time (backend only)
 - **Daily Updates**: Automated daily data refresh via GitHub Actions
 
+## Deposit Market Share Map
+
+`/deposit-market-share` maps the FDIC Summary of Deposits by state, metro area
+and county (territories included), ranks banks or holding companies in any
+market, and shows any one institution's footprint. Its data lives in
+`public/data/sod/` and is built from the FDIC's branch-level SOD download.
+
+**Adding a year** (or refreshing one): run the build script on that year's file,
+CSV or zip, then commit `public/data/sod/`:
+
+```bash
+npm run sod:data -- path/to/FDIC_SOD_2027_branches.zip
+```
+
+The year appears in the map's year menu automatically; the newest year is the
+default. Map geometry (`public/data/sod/geo/`) comes from the Census Bureau's
+2023 county boundaries and only needs rebuilding if those change:
+`npm run sod:geo`.
+
 ## Deployment Options
 
 Choose the setup that fits your needs:

@@ -46,6 +46,7 @@ function Layout() {
               <ul className="footer-links">
                 <li><Link to="/search">Bank Search</Link></li>
                 <li><Link to="/screener">Bank Screener</Link></li>
+                <li><Link to="/deposit-market-share">Deposit Market Share Map</Link></li>
               </ul>
             </div>
             

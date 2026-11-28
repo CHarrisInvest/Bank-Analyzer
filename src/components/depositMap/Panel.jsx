@@ -1,0 +1,407 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  concentration, formatCount, formatShare, formatThousands, sortRows,
+} from '../../utils/depositMarket.js';
+
+const PAGE = 50;
+
+const CHARTER = {
+  N: 'National bank',
+  NM: 'State-chartered bank, not a Fed member',
+  SM: 'State-chartered bank, Fed member',
+  SB: 'Savings bank',
+  SL: 'State savings association',
+  OI: 'Insured U.S. branch of a foreign bank',
+};
+
+function downloadCsv(filename, header, rows) {
+  const esc = (v) => {
+    const s = v == null ? '' : String(v);
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const text = [header, ...rows].map((r) => r.map(esc).join(',')).join('\n');
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+function SortHeader({ col, sort, onSort }) {
+  const active = sort.key === col.key;
+  const dir = active ? sort.dir : null;
+  return (
+    <th
+      scope="col"
+      className={`${col.num ? 'is-num' : ''} ${col.className || ''}`}
+      aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+    >
+      <button type="button" onClick={() => onSort(col)} title={col.title}>
+        {col.label}
+        <span className={`dm-sort${active ? ` is-${dir}` : ''}`} aria-hidden="true" />
+      </button>
+    </th>
+  );
+}
+
+function useSort(initial) {
+  const [sort, setSort] = useState(initial);
+  const onSort = (col) => {
+    setSort((s) => (s.key === col.key
+      ? { key: col.key, dir: s.dir === 'asc' ? 'desc' : 'asc' }
+      : { key: col.key, dir: col.firstDir || (col.num ? 'desc' : 'asc') }));
+  };
+  return [sort, onSort, setSort];
+}
+
+function Pager({ shown, total, onMore, onAll }) {
+  if (shown >= total) return null;
+  return (
+    <div className="dm-pager">
+      <span>Showing {formatCount(shown)} of {formatCount(total)}</span>
+      <button type="button" onClick={onMore}>Show {formatCount(Math.min(100, total - shown))} more</button>
+      {total - shown > 100 && <button type="button" onClick={onAll}>Show all</button>}
+    </div>
+  );
+}
+
+/** Market ranking: who holds the deposits in the selected market. */
+export function InstitutionTable({
+  rows, entityLabel, isUs, focusId, onFocus, csvName, emptyText,
+}) {
+  const [sort, onSort, setSort] = useSort({ key: 'share', dir: 'desc' });
+  const [filter, setFilter] = useState('');
+  const [limit, setLimit] = useState(PAGE);
+
+  useEffect(() => { setLimit(PAGE); }, [rows, filter, sort]);
+
+  const cols = useMemo(() => [
+    { key: 'rank', label: '#', num: true, firstDir: 'asc', title: 'Rank by deposits in this market', className: 'dm-col-rank' },
+    { key: 'name', label: entityLabel, className: 'dm-col-name' },
+    { key: 'share', label: 'Share', num: true, title: 'Share of the market’s deposits' },
+    { key: 'deposits', label: 'Deposits', num: true, title: isUs ? 'Total deposits' : 'Deposits in offices in this market' },
+    { key: 'branches', label: 'Offices', num: true, title: isUs ? 'Offices' : 'Offices in this market' },
+    ...(isUs ? [] : [{ key: 'totalDeposits', label: 'Total dep.', num: true, title: 'Total deposits, all markets' }]),
+    { key: 'assets', label: 'Assets', num: true, title: 'Total assets (Call Report); holding companies sum their insured banks' },
+  ], [entityLabel, isUs]);
+
+  const sorted = useMemo(() => {
+    const q = filter.trim().toLowerCase();
+    const list = q ? rows.filter((r) => r.name.toLowerCase().includes(q) || (r.city || '').toLowerCase().includes(q)) : rows;
+    const key = sort.key === 'rank' ? 'share' : sort.key;
+    const dir = sort.key === 'rank' ? (sort.dir === 'asc' ? 'desc' : 'asc') : sort.dir;
+    return sortRows(list, key, dir);
+  }, [rows, filter, sort]);
+
+  const exportCsv = () => {
+    downloadCsv(`${csvName}.csv`,
+      ['Rank', entityLabel, 'City', 'State', 'Share of market (%)', 'Deposits in market ($000)', 'Offices in market', 'Total deposits ($000)', 'Total assets ($000)'],
+      sorted.map((r) => [r.rank, r.name, r.city, r.st, (r.share * 100).toFixed(4), r.deposits, r.branches, r.totalDeposits, r.assets]));
+  };
+
+  if (!rows.length) return <p className="dm-empty">{emptyText}</p>;
+
+  return (
+    <div className="dm-table-block">
+      <div className="dm-table-tools">
+        <input
+          type="search"
+          className="dm-filter"
+          placeholder={`Filter ${formatCount(rows.length)} ${entityLabel === 'Bank' ? 'banks' : 'holding companies'}`}
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          aria-label="Filter the table by name"
+        />
+        <label className="dm-sort-select">
+          <span>Sort</span>
+          <select
+            value={`${sort.key}:${sort.dir}`}
+            onChange={(e) => { const [key, dir] = e.target.value.split(':'); setSort({ key, dir }); }}
+          >
+            <option value="share:desc">Share, high to low</option>
+            <option value="deposits:desc">Deposits here</option>
+            <option value="branches:desc">Offices here</option>
+            {!isUs && <option value="totalDeposits:desc">Total deposits</option>}
+            <option value="assets:desc">Total assets</option>
+            <option value="name:asc">Name, A to Z</option>
+            <option value="share:asc">Share, low to high</option>
+          </select>
+        </label>
+        <button type="button" className="dm-csv" onClick={exportCsv} title="Download this table as CSV">CSV</button>
+      </div>
+      <div className="dm-table-scroll">
+        <table className="dm-table">
+          <thead>
+            <tr>{cols.map((c) => <SortHeader key={c.key} col={c} sort={sort} onSort={onSort} />)}</tr>
+          </thead>
+          <tbody>
+            {sorted.slice(0, limit).map((r) => (
+              <tr key={r.id} className={r.id === focusId ? 'is-focus' : ''} onClick={() => onFocus(r.id)}>
+                <td className="is-num dm-col-rank">{r.rank}</td>
+                <td className="dm-col-name">
+                  <button type="button" className="dm-name" onClick={(e) => { e.stopPropagation(); onFocus(r.id); }}>
+                    {r.name}
+                  </button>
+                  <span className="dm-sub">
+                    {[r.city, r.st].filter(Boolean).join(', ')}
+                    {r.banks > 1 && <> · {r.banks} banks</>}
+                  </span>
+                </td>
+                <td className="is-num dm-col-share">
+                  <span className="dm-share-val">{formatShare(r.share)}</span>
+                  <span className="dm-share-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, r.share * 100)}%` }} /></span>
+                </td>
+                <td className="is-num">{formatThousands(r.deposits)}</td>
+                <td className="is-num">{formatCount(r.branches)}</td>
+                {!isUs && <td className="is-num">{formatThousands(r.totalDeposits)}</td>}
+                <td className="is-num">{formatThousands(r.assets)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {sorted.length === 0 && <p className="dm-empty">No {entityLabel === 'Bank' ? 'banks' : 'holding companies'} match “{filter}”.</p>}
+      <Pager
+        shown={Math.min(limit, sorted.length)}
+        total={sorted.length}
+        onMore={() => setLimit((l) => l + 100)}
+        onAll={() => setLimit(sorted.length)}
+      />
+    </div>
+  );
+}
+
+/** Sub-markets of the selection: states, metro areas or counties. */
+export function MarketsTable({ rows, levelLabel, levelPlural, parentLabel, onPick, currentKey, csvName }) {
+  const [sort, onSort] = useSort({ key: 'deposits', dir: 'desc' });
+  const [filter, setFilter] = useState('');
+  const [limit, setLimit] = useState(PAGE);
+  useEffect(() => { setLimit(PAGE); }, [rows, filter, sort]);
+
+  const cols = [
+    { key: 'name', label: levelLabel, className: 'dm-col-name' },
+    { key: 'deposits', label: 'Deposits', num: true },
+    { key: 'share', label: `Share of ${parentLabel}`, num: true },
+    { key: 'n', label: 'Institutions', num: true, title: 'Institutions with offices here' },
+    { key: 'hhi', label: 'HHI', num: true, title: 'Herfindahl-Hirschman index of deposit shares' },
+    { key: 'leaderName', label: 'Largest', className: 'dm-col-leader' },
+  ];
+
+  const sorted = useMemo(() => {
+    const q = filter.trim().toLowerCase();
+    const list = q ? rows.filter((r) => r.name.toLowerCase().includes(q)) : rows;
+    return sortRows(list, sort.key, sort.dir);
+  }, [rows, filter, sort]);
+
+  const exportCsv = () => {
+    downloadCsv(`${csvName}.csv`,
+      [levelLabel, 'Deposits ($000)', `Share of ${parentLabel} (%)`, 'Offices', 'Institutions', 'HHI', 'Largest institution', 'Largest share (%)'],
+      sorted.map((r) => [r.name, r.deposits, (r.share * 100).toFixed(4), r.branches, r.n, r.hhi == null ? '' : Math.round(r.hhi), r.leaderName, r.leaderShare == null ? '' : (r.leaderShare * 100).toFixed(2)]));
+  };
+
+  if (!rows.length) return <p className="dm-empty">Loading markets…</p>;
+
+  return (
+    <div className="dm-table-block">
+      <div className="dm-table-tools">
+        <input
+          type="search"
+          className="dm-filter"
+          placeholder={`Filter ${formatCount(rows.length)} ${(rows.length === 1 ? levelLabel : levelPlural).toLowerCase()}`}
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          aria-label={`Filter the list of ${levelPlural.toLowerCase()}`}
+        />
+        <button type="button" className="dm-csv" onClick={exportCsv} title="Download this table as CSV">CSV</button>
+      </div>
+      <div className="dm-table-scroll">
+        <table className="dm-table dm-table-markets">
+          <thead>
+            <tr>{cols.map((c) => <SortHeader key={c.key} col={c} sort={sort} onSort={onSort} />)}</tr>
+          </thead>
+          <tbody>
+            {sorted.slice(0, limit).map((r) => (
+              <tr key={r.key} className={r.key === currentKey ? 'is-focus' : ''} onClick={() => onPick(r)}>
+                <td className="dm-col-name">
+                  <button type="button" className="dm-name" onClick={(e) => { e.stopPropagation(); onPick(r); }}>{r.name}</button>
+                </td>
+                <td className="is-num">{formatThousands(r.deposits)}</td>
+                <td className="is-num">{formatShare(r.share)}</td>
+                <td className="is-num">{formatCount(r.n)}</td>
+                <td className="is-num">{r.hhi == null ? '–' : formatCount(r.hhi)}</td>
+                <td className="dm-col-leader">
+                  <span className="dm-leader-name">{r.leaderName}</span>
+                  {r.leaderShare != null && <span className="dm-sub">{formatShare(r.leaderShare)}</span>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Pager
+        shown={Math.min(limit, sorted.length)}
+        total={sorted.length}
+        onMore={() => setLimit((l) => l + 100)}
+        onAll={() => setLimit(sorted.length)}
+      />
+    </div>
+  );
+}
+
+export function Stats({ items }) {
+  return (
+    <dl className="dm-stats">
+      {items.map((s) => (
+        <div key={s.label} className="dm-stat">
+          <dt>{s.label}</dt>
+          <dd>
+            {s.value}
+            {s.note && <span className="dm-stat-note">{s.note}</span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function Breadcrumbs({ crumbs, onPick }) {
+  return (
+    <nav className="dm-crumbs" aria-label="Selected market">
+      <ol>
+        {crumbs.map((c, i) => (
+          <li key={c.key}>
+            {i < crumbs.length - 1
+              ? <button type="button" onClick={() => onPick(c)}>{c.label}</button>
+              : <span aria-current="location">{c.label}</span>}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+export function concentrationNote(h) {
+  const c = concentration(h);
+  return c ? c.label : null;
+}
+
+/** One institution: what it is and where its deposits sit. */
+export function InstitutionProfile({
+  inst, entity, nationalRank, nationalCount, markets, levelLabel, levelPlural, banks, onPickMarket,
+  onBack, backLabel, onClear, year, currentKey,
+}) {
+  const [sort, onSort] = useSort({ key: 'deposits', dir: 'desc' });
+  const [limit, setLimit] = useState(PAGE);
+  useEffect(() => { setLimit(PAGE); }, [markets, sort]);
+
+  const sorted = useMemo(() => (markets ? sortRows(markets, sort.key, sort.dir) : []), [markets, sort]);
+  const isHc = entity === 'parent' && inst.isHc;
+  const rssd = isHc ? inst.id.slice(1) : null;
+  const cert = entity === 'bank' ? inst.cert : (!inst.isHc ? inst.id.slice(1) : null);
+
+  const cols = [
+    { key: 'name', label: levelLabel, className: 'dm-col-name' },
+    { key: 'deposits', label: 'Deposits', num: true },
+    { key: 'share', label: 'Share', num: true },
+    { key: 'rank', label: 'Rank', num: true, firstDir: 'asc' },
+    { key: 'branches', label: 'Offices', num: true },
+  ];
+
+  const exportCsv = () => {
+    downloadCsv(`${slug(inst.name)}-${levelLabel.toLowerCase()}-${year}.csv`,
+      [levelLabel, 'Deposits ($000)', 'Share (%)', 'Rank', 'Competitors', 'Offices'],
+      sorted.map((m) => [m.name, m.deposits, (m.share * 100).toFixed(4), m.rank, m.n, m.branches]));
+  };
+
+  let type;
+  if (entity === 'bank') type = CHARTER[inst.cls] || 'Bank';
+  else if (inst.isHc) type = inst.banks > 1 ? `Holding company · ${inst.banks} insured banks` : 'Holding company · 1 insured bank';
+  else type = 'Bank with no holding company';
+
+  return (
+    <div className="dm-profile">
+      <div className="dm-profile-nav">
+        <button type="button" className="dm-back" onClick={onBack}>
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5L4 6l3.5 3.5" /></svg>
+          {backLabel}
+        </button>
+        <button type="button" className="dm-link-btn" onClick={onClear}>Clear footprint</button>
+      </div>
+      <h2 className="dm-title">{inst.name}</h2>
+      <p className="dm-subtitle">
+        {[inst.city, inst.st].filter(Boolean).join(', ')}
+        {type && <> · {type}</>}
+      </p>
+      <Stats items={[
+        { label: 'Total deposits', value: formatThousands(inst.deposits), note: nationalRank ? `#${formatCount(nationalRank)} of ${formatCount(nationalCount)} nationally` : null },
+        { label: 'Total assets', value: formatThousands(inst.assets) },
+        { label: 'Offices', value: formatCount(inst.branches) },
+        { label: `${levelPlural} with offices`, value: markets ? formatCount(markets.length) : '…' },
+      ]} />
+      <p className="dm-links">
+        {inst.link && <Link to={`/bank/${inst.link}`}>BankSift profile ({inst.link})</Link>}
+        {cert && <a href={`https://banks.data.fdic.gov/bankfind-suite/bankfind/details/${cert}`} target="_blank" rel="noopener noreferrer">FDIC BankFind</a>}
+        {rssd && <a href={`https://www.ffiec.gov/npw/Institution/Profile/${rssd}`} target="_blank" rel="noopener noreferrer">FFIEC NIC</a>}
+      </p>
+
+      {banks && banks.length > 1 && (
+        <section className="dm-section">
+          <h3>Insured banks</h3>
+          <ul className="dm-banklist">
+            {banks.map((b) => (
+              <li key={b.cert}>
+                <span>{b.name}<span className="dm-sub">{b.city}, {b.st}</span></span>
+                <span className="is-num">{formatThousands(b.deposits)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="dm-section">
+        <div className="dm-section-head">
+          <h3>Deposits by {levelLabel.toLowerCase()}</h3>
+          {sorted.length > 0 && <button type="button" className="dm-csv" onClick={exportCsv}>CSV</button>}
+        </div>
+        {!markets ? <p className="dm-empty">Loading…</p> : (
+          <>
+            <div className="dm-table-scroll">
+              <table className="dm-table dm-table-compact">
+                <thead>
+                  <tr>{cols.map((c) => <SortHeader key={c.key} col={c} sort={sort} onSort={onSort} />)}</tr>
+                </thead>
+                <tbody>
+                  {sorted.slice(0, limit).map((m) => (
+                    <tr key={m.key} className={m.key === currentKey ? 'is-focus' : ''} onClick={() => onPickMarket(m)}>
+                      <td className="dm-col-name">
+                        <button type="button" className="dm-name" onClick={(e) => { e.stopPropagation(); onPickMarket(m); }}>{m.name}</button>
+                      </td>
+                      <td className="is-num">{formatThousands(m.deposits)}</td>
+                      <td className="is-num">{formatShare(m.share)}</td>
+                      <td className="is-num">{m.rank}<span className="dm-of"> of {m.n}</span></td>
+                      <td className="is-num">{formatCount(m.branches)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Pager
+              shown={Math.min(limit, sorted.length)}
+              total={sorted.length}
+              onMore={() => setLimit((l) => l + 100)}
+              onAll={() => setLimit(sorted.length)}
+            />
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export { slug };

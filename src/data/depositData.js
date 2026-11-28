@@ -1,0 +1,242 @@
+/**
+ * Loading and decoding for the deposit market share map.
+ *
+ * Files come from public/data/sod (written by scripts/build-sod-data.mjs and
+ * scripts/build-sod-geo.mjs). Every fetch is cached for the session, so
+ * switching years, levels or views back and forth never refetches.
+ */
+
+import { feature, mesh, merge } from 'topojson-client';
+import { geoPath } from 'd3-geo';
+
+const BASE = `${import.meta.env.BASE_URL || '/'}data/sod`;
+const cache = new Map();
+
+function fetchJson(path) {
+  if (!cache.has(path)) {
+    const p = fetch(`${BASE}/${path}`).then((r) => {
+      if (!r.ok) throw new Error(`Could not load ${path} (${r.status})`);
+      return r.json();
+    });
+    p.catch(() => cache.delete(path)); // allow a retry after a failure
+    cache.set(path, p);
+  }
+  return cache.get(path);
+}
+
+const memo = new Map();
+function once(key, make) {
+  if (!memo.has(key)) {
+    const p = make();
+    p.catch(() => memo.delete(key));
+    memo.set(key, p);
+  }
+  return memo.get(key);
+}
+
+export function loadIndex() {
+  return fetchJson('index.json');
+}
+
+function rowsToObjects(cols, rows, extra) {
+  return rows.map((row, i) => {
+    const o = { i };
+    cols.forEach((c, j) => { o[c] = row[j]; });
+    if (extra) extra(o);
+    return o;
+  });
+}
+
+function summaryFields(o) {
+  o.bank = { n: o.nBanks, hhi: o.hhiBank, top: o.topBank, topShare: o.topShareBank };
+  o.parent = { n: o.nParents, hhi: o.hhiParent, top: o.topParent, topShare: o.topShareParent };
+}
+
+/**
+ * Core data for a year: institutions, owners and state summaries.
+ */
+export function loadYear(year) {
+  return once(`year:${year}`, async () => {
+    const raw = await fetchJson(`${year}/core.json`);
+    const banks = rowsToObjects(raw.bankCols, raw.banks, (b) => { b.kind = 'bank'; b.id = String(b.cert); });
+    const parents = rowsToObjects(raw.parentCols, raw.parents, (p) => {
+      p.kind = 'parent';
+      p.isHc = p.id.startsWith('h');
+    });
+    const parentOf = new Int32Array(banks.length);
+    const children = parents.map(() => []);
+    banks.forEach((b, i) => {
+      parentOf[i] = b.parent;
+      children[b.parent].push(i);
+    });
+    parents.forEach((p, i) => { p.children = children[i]; });
+
+    const states = new Map();
+    for (const o of rowsToObjects(raw.stateCols, raw.states, summaryFields)) {
+      o.level = 'state';
+      o.key = `s${o.code}`;
+      states.set(o.code, o);
+    }
+    const us = { level: 'us', key: 'us', code: 'us', name: 'United States', abbr: 'US' };
+    raw.summaryCols.forEach((c, j) => { us[c] = raw.us[j]; });
+    summaryFields(us);
+
+    return {
+      year: raw.year,
+      asOf: raw.asOf,
+      banks,
+      parents,
+      parentOf,
+      bankById: new Map(banks.map((b) => [b.id, b])),
+      parentById: new Map(parents.map((p) => [p.id, p])),
+      us,
+      areas: { state: states, msa: null, county: null },
+      members: { state: null, msa: null, county: null },
+      countyMarket: null,
+    };
+  });
+}
+
+/**
+ * Load a market level's summaries and bank positions into the year object.
+ * Resolves to the same year object, mutated in place (each level only once).
+ */
+export function loadLevel(yearData, level) {
+  return once(`level:${yearData.year}:${level}`, async () => {
+    const raw = await fetchJson(`${yearData.year}/${level}.json`);
+    if (level !== 'state') {
+      const areas = new Map();
+      for (const o of rowsToObjects(raw.cols, raw.areas, summaryFields)) {
+        o.level = level;
+        o.key = level === 'county' ? `c${o.code}` : (o.code.startsWith('N') ? `n${o.code.slice(1)}` : `m${o.code}`);
+        o.state = level === 'county' ? o.code.slice(0, 2) : o.principal;
+        o.nonMetro = level === 'msa' && o.code.startsWith('N');
+        areas.set(o.code, o);
+      }
+      yearData.areas[level] = areas;
+      if (raw.countyMarket) yearData.countyMarket = raw.countyMarket;
+    }
+    yearData.members[level] = raw.members;
+    return yearData;
+  });
+}
+
+/**
+ * Offices in one state, pre-projected: x, y, bank index, deposits,
+ * county (3-digit), type bits (2 = main office, 1 = limited service), name,
+ * address, city.
+ */
+export function loadBranches(year, stateAbbr) {
+  return fetchJson(`${year}/branches/${stateAbbr}.json`);
+}
+
+// ── Geometry ────────────────────────────────────────────────────────────
+
+const path = geoPath();
+
+function shapeFrom(featureObj, extra) {
+  const d = path(featureObj);
+  const b = path.bounds(featureObj);
+  return { d, bounds: b, ...extra };
+}
+
+/** States, territories and the nation outline: what the first paint needs. */
+export function loadStateGeometry() {
+  return once('geo:states', async () => {
+    const topo = await fetchJson('geo/states.json');
+    return decodeStates(topo);
+  });
+}
+
+function decodeStates(topo) {
+  const states = new Map();
+  for (const f of feature(topo, topo.objects.states).features) {
+    states.set(f.id, shapeFrom(f, { code: f.id, centroid: labelPoint(f) }));
+  }
+  return {
+    frame: topo.frame,
+    insets: topo.insets,
+    states,
+    nation: path(feature(topo, topo.objects.nation)),
+    stateBorders: path(mesh(topo, topo.objects.states, (a, b) => a !== b)),
+  };
+}
+
+/** Counties (and the states again, sharing arcs) for county and metro views. */
+export function loadCountyGeometry() {
+  return once('geo:counties', async () => {
+    const topo = await fetchJson('geo/counties.json');
+    const counties = new Map();
+    for (const f of feature(topo, topo.objects.counties).features) {
+      counties.set(f.id, shapeFrom(f, { code: f.id, name: f.properties.n }));
+    }
+    return {
+      topo,
+      counties,
+      countyBorders: path(mesh(topo, topo.objects.counties, (a, b) => a !== b && a.id.slice(0, 2) === b.id.slice(0, 2))),
+    };
+  });
+}
+
+/**
+ * Metro-area outlines, merged from counties using a year's county-to-market
+ * table (from msa.json). Counties outside any metro area merge into their
+ * state's non-metro area (code N + state FIPS).
+ */
+export function buildMetroGeometry(countyGeo, yearData) {
+  const key = `metro:${yearData.year}`;
+  if (memo.has(key)) return memo.get(key);
+  const { topo } = countyGeo;
+  const marketOf = new Map(Object.entries(yearData.countyMarket || {}));
+  const groups = new Map();
+  for (const g of topo.objects.counties.geometries) {
+    const market = marketOf.get(g.id) || `N${g.id.slice(0, 2)}`;
+    if (!groups.has(market)) groups.set(market, []);
+    groups.get(market).push(g);
+  }
+  const shapes = new Map();
+  for (const [code, geoms] of groups) {
+    const f = merge(topo, geoms);
+    shapes.set(code, shapeFrom(f, { code }));
+  }
+  const borders = path(mesh(topo, topo.objects.counties, (a, b) => {
+    const ma = marketOf.get(a.id) || `N${a.id.slice(0, 2)}`;
+    const mb = marketOf.get(b.id) || `N${b.id.slice(0, 2)}`;
+    return ma !== mb && !(ma.startsWith('N') && mb.startsWith('N'));
+  }));
+  const result = { shapes, borders, marketOf };
+  memo.set(key, result);
+  return result;
+}
+
+/** A point inside the largest ring, for labels (centroid of the biggest polygon's bounds). */
+function labelPoint(f) {
+  const g = f.geometry;
+  if (!g) return null;
+  const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+  let best = null;
+  let bestArea = -1;
+  for (const poly of polys) {
+    const area = Math.abs(ringArea(poly[0]));
+    if (area > bestArea) { bestArea = area; best = poly; }
+  }
+  if (!best) return null;
+  return path.centroid({ type: 'Polygon', coordinates: best });
+}
+
+function ringArea(ring) {
+  let a = 0;
+  for (let i = 0, n = ring.length - 1; i < n; i++) {
+    a += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+  }
+  return a / 2;
+}
+
+/** Warm the cache for the heavier files once the first view is up. */
+export function prefetchDeeperLevels(yearData) {
+  const conn = typeof navigator !== 'undefined' ? navigator.connection : null;
+  if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) return;
+  loadCountyGeometry().catch(() => {});
+  loadLevel(yearData, 'county').catch(() => {});
+  loadLevel(yearData, 'msa').catch(() => {});
+}
