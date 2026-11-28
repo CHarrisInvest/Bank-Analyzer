@@ -567,14 +567,43 @@ function main() {
     'msa.json': write('msa.json', levelFiles.msa),
     'county.json': write('county.json', levelFiles.county),
   };
+  // Offices in each state, in a fixed order: by bank, then top to bottom.
+  // The national file below lists them in the same order, so a dot there
+  // finds its office here by position. (The order also packs both files
+  // well: a bank's offices sit together.)
   let branchBytes = 0;
-  for (const [st, list] of branchesByState) {
-    const abbr = STATES.get(st)?.abbr || { 64: 'FM', 68: 'MH', 70: 'PW' }[Number(st)];
+  const pointStates = [];
+  const pointX = [];
+  const pointY = [];
+  const pointBank = [];
+  const POINT_SCALE = 20; // 0.05 frame units
+  const stateLists = [...branchesByState.entries()]
+    .map(([st, list]) => [STATES.get(st)?.abbr || { 64: 'FM', 68: 'MH', 70: 'PW' }[Number(st)], list])
+    .sort(([a], [b]) => a.localeCompare(b));
+  for (const [abbr, list] of stateLists) {
+    list.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0] || a[3] - b[3]);
     branchBytes += write(`branches/${abbr}.json`, {
       cols: ['x', 'y', 'bank', 'deposits', 'county', 'type', 'name', 'address', 'city'],
       rows: list,
     });
+    pointStates.push([abbr, list.length]);
+    for (const r of list) {
+      pointX.push(Math.round(r[0] * POINT_SCALE));
+      pointY.push(Math.round(r[1] * POINT_SCALE));
+      pointBank.push(r[2]);
+    }
   }
+  // Every office in the country for the national view's dots: position and
+  // bank only, delta-encoded, in the state files' order
+  const delta = (a) => a.map((v, i) => (i ? v - a[i - 1] : v));
+  const pointBytes = write('points.json', {
+    v: 1,
+    scale: POINT_SCALE,
+    states: pointStates,
+    x: delta(pointX),
+    y: delta(pointY),
+    bank: delta(pointBank),
+  });
   mkdirSync(join(yearDir, 'footprints'), { recursive: true });
   let footprintBytes = 0;
   const byDeposits = (a, b) => b.at(-5) - a.at(-5) || String(a[0]).localeCompare(String(b[0]));
@@ -609,6 +638,7 @@ function main() {
   }
   for (const [k, v] of Object.entries(sizes)) console.log(`  ${k}: ${(v / 1024).toFixed(0)} KB`);
   console.log(`  branches/*.json: ${(branchBytes / 1024).toFixed(0)} KB across ${branchesByState.size} files`);
+  console.log(`  points.json: ${(pointBytes / 1024).toFixed(0)} KB (${pointX.length.toLocaleString()} offices)`);
   console.log(`  footprints/*.json: ${(footprintBytes / 1024).toFixed(0)} KB across ${footprints.size} files`);
 
   // ── Index of years ──

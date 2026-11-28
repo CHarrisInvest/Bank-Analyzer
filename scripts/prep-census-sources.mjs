@@ -41,9 +41,10 @@ const COUNTY_BASE = 'cb_2023_us_county_500k';
 
 // A point is dropped when the triangle it forms with its neighbours covers
 // less than this on the map, in frame units squared (the frame is 1000 units
-// wide; one unit is about 5 km in the lower 48). Tuned to keep the committed
-// file about the size of the us-atlas file it replaces.
-const SIMPLIFY_AREA = 0.12;
+// wide; one unit is about 5 km in the lower 48). Tuned so the map's county
+// file is no larger than the us-atlas one it replaced, while coastlines and
+// small independent cities still hold their shape at county zoom.
+const SIMPLIFY_AREA = 0.2;
 
 // Islands (detached rings) smaller than this on the map are dropped, unless
 // one is a county's largest piece. Same units.

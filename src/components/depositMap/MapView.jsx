@@ -8,11 +8,11 @@ const DURATION = 750;
 
 /**
  * Office dot diameter in screen pixels for a zoom of k pixels per frame unit:
- * 2 px when zoomed out, growing gently to 4 px close in. Dots are drawn in
- * frame units and resized on every zoom frame, so they change size smoothly
- * and never balloon with the map.
+ * 1.5 px for the whole country on a phone, 2 px on a desktop, growing gently
+ * to 4 px close in. Dots are drawn in frame units and resized on every zoom
+ * frame, so they change size smoothly and never balloon with the map.
  */
-const dotDiameter = (k) => Math.min(4, Math.max(2, 2 + 0.5 * Math.log2(k)));
+const dotDiameter = (k) => Math.min(4, Math.max(1.5, 2 + 0.5 * Math.log2(k)));
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -250,7 +250,7 @@ function MapView({
     if (!size.w || !zoomRef.current) return;
     const zoom = zoomRef.current;
     const k0 = baseScale;
-    fitRef.current = { k0 };
+    fitRef.current = { k0, kFit: fitRef.current?.kFit ?? k0 };
     zoom
       .scaleExtent([k0 * 0.85, k0 * 60])
       .translateExtent([[-fw * 0.3, -fh * 0.3], [fw * 1.3, fh * 1.3]]);
@@ -261,6 +261,7 @@ function MapView({
     // flying out to the nation and back (on first paint, show the nation).
     if (target?.pending && !resized) return;
     const t = fit(target?.pending ? null : target?.bounds, target?.fill ?? 0.9);
+    fitRef.current.kFit = t.k; // the view's own zoom, for when dots answer the pointer
     svg.interrupt();
     if (resized || prefersReducedMotion()) {
       svg.call(zoom.transform, t);
@@ -299,18 +300,21 @@ function MapView({
   // selected institution's marker is drawn larger and on top, so it counts
   // as nearer than an ordinary dot at the same distance.
   const dotAt = (px, py, reachPx) => {
-    if (!dots?.points?.length) return -1;
+    if (!dots?.n) return -1;
     const t = tRef.current;
+    // Over a whole state or the nation, dots are only looked at, not
+    // pointed at, until zoomed in; a click there opens the market
+    if (dots.interactiveFrom && t.k < (fitRef.current?.kFit || t.k) * dots.interactiveFrom * 0.98) return -1;
     const fx = (px - t.x) / t.k;
     const fy = (py - t.y) / t.k;
     const reach = (reachPx * MARK_SIZE) / t.k;
     let best = -1;
     let bestD = Infinity;
-    const pts = dots.points;
+    const xy = dots.xy;
     const own = dots.own;
-    for (let i = 0; i < pts.length; i++) {
-      const ddx = pts[i][0] - fx;
-      const ddy = pts[i][1] - fy;
+    for (let i = 0; i < dots.n; i++) {
+      const ddx = xy[2 * i] - fx;
+      const ddy = xy[2 * i + 1] - fy;
       const d2 = ddx * ddx + ddy * ddy;
       if (d2 > reach * reach) continue;
       const score = own?.[i] ? d2 / (MARK_SIZE * MARK_SIZE) : d2;

@@ -12,7 +12,7 @@ import {
   COLORS, METRICS, SHADING_OPTIONS, SHAPES, SHARE_BREAKS, THEMES, formatShareTick, markerFor,
 } from '../components/depositMap/metrics.js';
 import {
-  buildMetroGeometry, loadBranches, loadCountyGeometry, loadIndex, loadLevel, loadStateGeometry,
+  buildMetroGeometry, loadBranches, loadCountyGeometry, loadIndex, loadLevel, loadPoints, loadStateGeometry,
   loadYear, prefetchDeeperLevels,
 } from '../data/depositData.js';
 import {
@@ -21,6 +21,39 @@ import {
 import './DepositMap.css';
 
 const GEOS = ['state', 'msa', 'county'];
+
+/**
+ * Start the map's first files the moment this page's code arrives, rather
+ * than after its first render: the year list, then that year's data, and the
+ * state shapes; the county shapes too when the link opens metro areas or
+ * counties. The loaders cache, so the page's own requests reuse these.
+ */
+function prefetch() {
+  if (typeof window === 'undefined' || !window.location.pathname.includes('deposit-market-share')) return;
+  const sp = new URLSearchParams(window.location.search);
+  const geo = GEOS.includes(sp.get('geo')) ? sp.get('geo') : 'state';
+  const area = parseAreaKey(sp.get('area'));
+  loadStateGeometry().catch(() => {});
+  loadIndex()
+    .then((index) => {
+      const y = Number(sp.get('year'));
+      return loadYear(index.years.some((e) => e.year === y) ? y : index.latest);
+    })
+    .then((yearData) => {
+      // After the year's data, which everything else waits on: the market
+      // level shown, the county shapes it's drawn with, and the offices of
+      // a state or county the link opens
+      loadLevel(yearData, 'state').catch(() => {});
+      if (geo !== 'state') loadLevel(yearData, geo).catch(() => {});
+      if (area && area.level !== 'state') loadLevel(yearData, area.level).catch(() => {});
+      if (geo !== 'state' || (area && area.level !== 'state')) loadCountyGeometry().catch(() => {});
+      const st = area && (area.level === 'state' ? area.code : area.level === 'county' ? area.code.slice(0, 2) : null);
+      const abbr = st && yearData.areas.state.get(st)?.abbr;
+      if (abbr && sp.get('branches') !== 'off') loadBranches(yearData.year, abbr).catch(() => {});
+    })
+    .catch(() => {});
+}
+prefetch();
 const GEO_OPTIONS = [
   { value: 'state', label: 'States', short: 'State' },
   { value: 'msa', label: 'Metro areas', short: 'Metro' },
@@ -56,6 +89,9 @@ const LABEL_PLACES = {
   64: [456, 614], // FM
   68: [489, 642], // MH
 };
+// No offices to draw (a constant, so it never reads as a change)
+const NO_ROWS = { rows: [], states: [] };
+
 // Territories by FIPS code, for the ones with no offices (so no data row)
 const TERRITORY_ABBR = { 60: 'AS', 64: 'FM', 66: 'GU', 68: 'MH', 69: 'MP', 70: 'PW', 72: 'PR', 78: 'VI' };
 
@@ -237,7 +273,24 @@ function DepositMap() {
   }, []);
   useEffect(() => () => clearTimeout(noticeTimer.current), []);
 
-  const params = useMemo(() => readParams(sp, index), [sp, index]);
+  // The link's settings. Values that didn't change keep their identity from
+  // one reading to the next (the selection, its markers, the market), so
+  // toggling Lock or opening a profile doesn't recompute the selection's
+  // shading or repaint every market.
+  const lastParams = useRef(null);
+  const params = useMemo(() => {
+    const p = readParams(sp, index);
+    const q = lastParams.current;
+    if (q) {
+      const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+      if (same(q.sel, p.sel)) p.sel = q.sel;
+      if (same(q.colors, p.colors)) p.colors = q.colors;
+      if (same(q.shapes, p.shapes)) p.shapes = q.shapes;
+      if (q.area && p.area && q.area.key === p.area.key) p.area = q.area;
+    }
+    lastParams.current = p;
+    return p;
+  }, [sp, index]);
   const entity = params.by === 'hc' ? 'parent' : 'bank';
   const { geo } = params;
 
@@ -513,15 +566,50 @@ function DepositMap() {
     }
   }, [data, dotStates, branchSets, areaOf]);
 
-  const dots = useMemo(() => {
-    if (!params.branches || !data || !current || current.level === 'us') return null;
-    // Bank index -> position in selSlots, for the selected institutions' offices
-    const slotOf = new Map();
-    selSlots.forEach((s, k) => {
-      for (const b of entity === 'bank' ? [s.e.i] : data.parents[s.e.i].children) slotOf.set(b, k);
-    });
+  // Every office in the country, for the national view, loaded only there,
+  // and only once the map has drawn: the markets come first, the dots after,
+  // so the file never competes with what the first paint needs
+  const [points, setPoints] = useState(null);
+  const mapDrawn = !!(stateGeo && data?.members[geo] && drawnLevel === geo);
+  const wantPoints = !!(params.branches && mapDrawn && current?.level === 'us');
+  useEffect(() => {
+    if (!wantPoints) return undefined;
+    let live = true;
+    const year = data.year;
+    const start = () => loadPoints(year).then((pts) => { if (live) setPoints({ ...pts, year }); }).catch(() => {});
+    const idle = window.requestIdleCallback ? window.requestIdleCallback(start, { timeout: 600 }) : setTimeout(start, 50);
+    return () => {
+      live = false;
+      if (window.cancelIdleCallback) window.cancelIdleCallback(idle); else clearTimeout(idle);
+    };
+  }, [wantPoints, data]);
+
+  // A national dot's details (name, address, deposits) are in its state's
+  // file: fetched the first time one of its dots is hovered
+  const branchSetsRef = useRef(branchSets);
+  branchSetsRef.current = branchSets;
+  const detailsPending = useRef(new Set());
+  const wantDetails = useCallback((abbr) => {
+    if (!data || !abbr) return;
+    const key = `${data.year}:${abbr}`;
+    if (branchSetsRef.current[key] || detailsPending.current.has(key)) return;
+    detailsPending.current.add(key);
+    loadBranches(data.year, abbr)
+      .then((json) => setBranchSets((s) => ({ ...s, [key]: json.rows })))
+      .catch(() => {})
+      .finally(() => detailsPending.current.delete(key));
+  }, [data]);
+
+  // State FIPS code by postal abbreviation, for national dots
+  const codeOfAbbr = useMemo(() => new Map([...(data?.areas.state.values() || [])].map((a) => [a.abbr, a.code])), [data]);
+
+  // Offices in the market on screen, from the state files (any level below
+  // the nation). The same empty list at the national level, so loading a
+  // state's details there doesn't redraw every dot.
+  const areaRows = useMemo(() => {
+    if (!data || !current || current.level === 'us') return NO_ROWS;
     const rows = [];
-    const rowState = new Map(); // office row -> its state's FIPS code
+    const states = [];
     for (const st of dotStates) {
       const abbr = areaOf('state', st)?.abbr;
       const list = branchSets[`${data.year}:${abbr}`];
@@ -534,47 +622,109 @@ function DepositMap() {
           if (market !== current.code) continue;
         }
         rows.push(r);
-        rowState.set(r, st);
+        states.push(st);
       }
     }
-    // A whole state is too many offices to read as dots; there, only the
-    // selected institutions' offices are drawn. In a metro area or county,
-    // every other institution's are drawn too, faded, unless hidden.
-    const wholeState = current.level === 'state';
+    return { rows, states };
+  }, [data, current, dotStates, branchSets, areaOf]);
+
+  const dots = useMemo(() => {
+    if (!params.branches || !data || !current) return null;
+    const national = current.level === 'us';
+    const pts = national && points?.year === data.year ? points : null;
+    if (national ? !pts : !areaRows.rows) return null;
+    // Bank index -> position in selSlots, for the selected institutions' offices
+    const slotOf = new Map();
+    selSlots.forEach((s, k) => {
+      for (const b of entity === 'bank' ? [s.e.i] : data.parents[s.e.i].children) slotOf.set(b, k);
+    });
+    const count = national ? pts.n : areaRows.rows.length;
+    const bankAt = national ? (i) => pts.bank[i] : (i) => areaRows.rows[i][2];
+    const xAt = national ? (i) => pts.xy[2 * i] : (i) => areaRows.rows[i][0];
+    const yAt = national ? (i) => pts.xy[2 * i + 1] : (i) => areaRows.rows[i][1];
+
+    // Every office is drawn, at every level. With institutions selected,
+    // theirs are markers on top and the rest a lighter gray, which can be
+    // hidden.
     const selecting = selSlots.length > 0;
-    if (wholeState && !selecting) return null;
-    const isOwn = (r) => slotOf.has(r[2]);
-    const othersAvailable = selecting && !wholeState && rows.some((r) => !isOwn(r));
-    const ownOnly = wholeState || (selecting && !params.others);
-    const shown = ownOnly ? rows.filter(isOwn) : rows;
+    const ownOnly = selecting && !params.others;
+    const shown = [];
+    let othersCount = 0;
+    for (let i = 0; i < count; i++) {
+      const isOwn = slotOf.has(bankAt(i));
+      if (!isOwn) othersCount++;
+      if (ownOnly && !isOwn) continue;
+      shown.push(i);
+    }
+    const othersAvailable = selecting && othersCount > 0;
     if (!shown.length && !othersAvailable) return null;
+
     // Frame coordinates for MapView's dot canvas: ordinary branches in one
     // flat color, then each selected institution's as its marker, on top.
+    const n = shown.length;
+    const xy = new Float32Array(n * 2);
+    const own = new Uint8Array(n);
     const others = [];
-    const own = selSlots.map(() => []);
-    for (const r of shown) {
-      const k = slotOf.get(r[2]);
-      if (k == null) others.push(r[0], r[1]);
-      else own[k].push(r[0], r[1]);
+    const mine = selSlots.map(() => []);
+    for (let j = 0; j < n; j++) {
+      const i = shown[j];
+      const x = xAt(i);
+      const y = yAt(i);
+      xy[2 * j] = x;
+      xy[2 * j + 1] = y;
+      const k = slotOf.get(bankAt(i));
+      if (k == null) others.push(x, y);
+      else { own[j] = 1; mine[k].push(x, y); }
     }
     const layers = [];
     if (others.length) layers.push({ key: 'others', xy: Float32Array.from(others), color: selecting ? theme.dotOther : theme.dot });
-    own.forEach((pts, k) => {
-      if (!pts.length) return;
+    mine.forEach((list, k) => {
+      if (!list.length) return;
       const sl = selSlots[k];
-      layers.push({ key: `own${k}-${sl.colorKey}-${sl.shapeKey}`, xy: Float32Array.from(pts), marker: sl });
+      layers.push({ key: `own${k}-${sl.colorKey}-${sl.shapeKey}`, xy: Float32Array.from(list), marker: sl });
     });
+
+    // Where a shown office sits: its state (abbreviation and FIPS code) and
+    // its full row, when its state's file is loaded
+    const stateRun = (i) => {
+      let lo = 0;
+      let hi = pts.states.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (pts.states[mid].start <= i) lo = mid; else hi = mid - 1;
+      }
+      return pts.states[lo];
+    };
+    const place = national
+      ? (j) => {
+        const i = shown[j];
+        const run = stateRun(i);
+        const rows = branchSetsRef.current[`${data.year}:${run.abbr}`];
+        return { abbr: run.abbr, st: codeOfAbbr.get(run.abbr), row: rows ? rows[i - run.start] || null : null };
+      }
+      : (j) => {
+        const i = shown[j];
+        const st = areaRows.states[i];
+        return { abbr: areaOf('state', st)?.abbr, st, row: areaRows.rows[i] };
+      };
+
     return {
       layers,
       selecting,
-      ownLayers: own.map((pts) => pts.length > 0),
-      // For each point, whether it's a selected institution's (drawn larger)
-      own: Uint8Array.from(shown, (r) => (slotOf.has(r[2]) ? 1 : 0)),
+      ownLayers: mine.map((list) => list.length > 0),
+      // For each shown office: position, whether it's a selected
+      // institution's (drawn larger), its bank, and where it is
+      n,
+      xy,
+      own,
+      bank: (j) => bankAt(shown[j]),
+      place,
       othersAvailable,
-      points: shown,
-      stateOf: (i) => rowState.get(shown[i]),
+      // Over a whole state or the nation, dots answer the pointer only once
+      // zoomed in this far past the view's fit, so clicks open markets
+      interactiveFrom: national || current.level === 'state' ? 2 : 0,
     };
-  }, [params.branches, params.others, data, current, dotStates, branchSets, selSlots, entity, areaOf, theme]);
+  }, [params.branches, params.others, data, current, points, areaRows, selSlots, entity, theme, codeOfAbbr, areaOf]);
 
   // ── Labels ───────────────────────────────────────────────────────────
 
@@ -777,9 +927,9 @@ function DepositMap() {
 
   // The institution a branch belongs to, at the level being ranked
   const dotOwner = (i) => {
-    const r = dots?.points[i];
-    if (!r || !data) return null;
-    return entity === 'bank' ? data.banks[r[2]] : data.parents[data.parentOf[r[2]]];
+    if (!dots || !data || i < 0 || i >= dots.n) return null;
+    const b = dots.bank(i);
+    return entity === 'bank' ? data.banks[b] : data.parents[data.parentOf[b]];
   };
   const onDotClick = (i) => {
     const owner = dotOwner(i);
@@ -854,9 +1004,20 @@ function DepositMap() {
   };
 
   const dotTooltip = (i) => {
-    const r = dots?.points[i];
-    if (!r) return null;
-    const bank = data.banks[r[2]];
+    if (!dots || i < 0 || i >= dots.n) return null;
+    const bank = data.banks[dots.bank(i)];
+    const { abbr, row: r } = dots.place(i);
+    if (!r) {
+      // A national dot whose state's details haven't arrived yet
+      wantDetails(abbr);
+      return (
+        <>
+          <div className="dm-tip-title">{bank.name}</div>
+          <div className="dm-tip-addr">Loading this office’s details…</div>
+          {dotAction(i) && <div className="dm-tip-action">{dotAction(i)}</div>}
+        </>
+      );
+    }
     const tags = [r[5] & 2 ? 'Main office' : null, r[5] & 1 ? 'Limited service' : null].filter(Boolean);
     return (
       <>
@@ -887,14 +1048,15 @@ function DepositMap() {
   };
   // The market drawn under a branch, at the map's current level
   const dotMarket = (i) => {
-    const r = dots?.points[i];
-    const st = dots?.stateOf(i);
-    if (!r || !st) return null;
-    const county = `${st}${String(r[4]).padStart(3, '0')}`;
+    if (!dots || i < 0 || i >= dots.n) return null;
+    const { st, row: r } = dots.place(i);
+    if (!st) return null;
+    const county = r ? `${st}${String(r[4]).padStart(3, '0')}` : null;
     let level = 'state';
     let code = st;
-    if (drawnLevel === 'county') { level = 'county'; code = county; }
-    else if (drawnLevel === 'msa') { level = 'msa'; code = data.countyMarket?.[county] || `N${st}`; }
+    // Without the office's county (its details still loading), its state
+    if (county && drawnLevel === 'county') { level = 'county'; code = county; }
+    else if (county && drawnLevel === 'msa') { level = 'msa'; code = data.countyMarket?.[county] || `N${st}`; }
     const a = areaOf(level, code);
     return a ? { key: areaKey(level, code), name: a.name } : null;
   };

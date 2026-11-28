@@ -46,6 +46,9 @@ default. The same run writes a branch footprint for every holding company
 matched to a BankSift filer (`public/data/sod/<year>/footprints/<TICKER>.json`,
 listed for the newest year in `public/data/sod/footprints.json`); bank pages
 show it as a map card that opens the deposit map with that company selected.
+It also writes `points.json`, every office's position and bank (about 200 KB
+gzipped), which the national view loads to draw all branches; each office's
+details stay in its state's file under `branches/`, in the same order.
 A filer is matched by name, and only when its SEC deposit total agrees with
 the FDIC's; when two companies share a name, the closer total wins. Map geometry (`public/data/sod/geo/`) only needs rebuilding if the
 county boundaries or the map layout change: `npm run sod:geo`. Neither command
@@ -56,7 +59,7 @@ needs the network or the Census downloads below.
 
 | Committed file | Converted from | Official download |
 | --- | --- | --- |
-| `counties-2023.json` (~865 KB) | 2023 cartographic boundary file, counties, 1:500,000 | https://www2.census.gov/geo/tiger/GENZ2023/shp/cb_2023_us_county_500k.zip |
+| `counties-2023.json` (~815 KB) | 2023 cartographic boundary file, counties, 1:500,000 | https://www2.census.gov/geo/tiger/GENZ2023/shp/cb_2023_us_county_500k.zip |
 | `cbsa-2023.json` (~90 KB) | OMB's July 2023 core based statistical area delineations | https://www2.census.gov/programs-surveys/metro-micro/geographies/reference-files/2023/delineation-files/list1_2023.xlsx |
 
 `counties-2023.json` is unprojected TopoJSON of every county and county
