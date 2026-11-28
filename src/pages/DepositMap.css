@@ -563,12 +563,33 @@ rect.dm-hit[data-inset] {
   will-change: transform;
 }
 
-.dm-label-light {
-  color: #ffffff;
+/* A small state's label in the Atlantic column: starts at its point */
+.dm-label-callout {
+  margin-left: 0;
+  width: auto;
+  text-align: left;
+}
+
+/* Territories in the insets */
+.dm-label-small {
+  font-size: 9.5px;
+}
+
+.dm-callouts path {
+  fill: none;
+  stroke: #7a8699;
+  stroke-width: 0.75;
+  vector-effect: non-scaling-stroke;
+  transition: opacity 250ms ease;
+}
+
+.dm-callouts.dm-labels-hidden path,
+.dm-map-narrow .dm-callouts path {
+  opacity: 0;
 }
 
 .dm-label-inset {
-  margin: 0;
+  margin: -1.25em 0 0; /* the title's baseline sits on the box's top edge */
   width: auto;
   text-align: left;
   font-size: 9.5px;
@@ -1590,10 +1611,20 @@ rect.dm-hit[data-inset] {
 
 .dm-check {
   flex: none;
-  width: 14px;
-  height: 14px;
-  margin: 2px 0 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
   accent-color: var(--sel, var(--dm-focus));
+  cursor: pointer;
+}
+
+/* The checkbox's hit area: padding around it, taken back by a negative
+   margin so nothing moves */
+.dm-check-hit {
+  flex: none;
+  display: inline-flex;
+  padding: 6px;
+  margin: -5px -6px -6px;
   cursor: pointer;
 }
 
@@ -1853,6 +1884,85 @@ rect.dm-hit[data-inset] {
   color: var(--dm-ink-2);
 }
 
+/* ── Hit areas ──────────────────────────────────────────────────────
+   Small controls keep their look but reach further: at least 24px with a
+   mouse, about 40px where the pointer is a finger. Fixed-size buttons grow
+   an invisible ::after; text buttons and links take padding back with a
+   negative margin. */
+
+.dm-marker-btn,
+.dm-legend-sel .dm-legend-remove,
+.dm-legend-clear,
+.dm-toggle.dm-toggle-sm {
+  position: relative;
+}
+
+.dm-marker-btn::after,
+.dm-legend-sel .dm-legend-remove::after,
+.dm-legend-clear::after,
+.dm-toggle.dm-toggle-sm::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+}
+
+.dm-toggle.dm-toggle-sm::after {
+  inset: -2px 0;
+}
+
+.dm-link-btn,
+.dm-crumbs button,
+.dm-back,
+.dm-links a,
+.dm-name {
+  padding-top: 4px;
+  padding-bottom: 4px;
+  margin-top: -4px;
+  margin-bottom: -4px;
+}
+
+.dm-links a {
+  display: inline-block;
+}
+
+@media (pointer: coarse) {
+  .dm-marker-btn::after {
+    inset: -9px;
+  }
+
+  .dm-legend-sel .dm-legend-remove::after {
+    inset: -11px;
+  }
+
+  .dm-legend-clear::after {
+    inset: -8px;
+  }
+
+  .dm-toggle.dm-toggle-sm::after {
+    inset: -9px 0;
+  }
+
+  .dm-link-btn,
+  .dm-crumbs button,
+  .dm-back,
+  .dm-links a {
+    padding: 11px 4px;
+    margin: -11px -4px;
+  }
+
+  .dm-name {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    margin-top: -8px;
+    margin-bottom: -8px;
+  }
+
+  .dm-check-hit {
+    padding: 12px;
+    margin: -11px -12px -12px;
+  }
+}
+
 /* ── Responsive ─────────────────────────────────────────────────────── */
 
 @media (max-width: 1180px) {
@@ -2056,9 +2166,6 @@ rect.dm-hit[data-inset] {
   color: #1a1a1a;
 }
 
-.dm-shade-gray .dm-label-light {
-  color: #ffffff;
-}
 
 .dm-shade-gray .dm-label-inset {
   color: #737373;

@@ -77,20 +77,23 @@ function Pager({ shown, total, onMore, onAll }) {
 
 /** Market ranking: who holds the deposits in the selected market. */
 /**
- * Institutions in a market, ranked. Clicking a name opens that institution's
- * profile (showing it alone on the map if it wasn't already shown); the
- * checkbox beside it adds it to the map alongside the others (up to
- * maxSelected), each with its own marker. With selections locked the
- * checkboxes are off and only the institutions already shown open.
+ * Institutions in a market, ranked. Clicking a row or name opens that
+ * institution's profile: with nothing on the map it becomes the selection,
+ * otherwise it joins the others (never replacing them). The checkbox beside
+ * it adds or removes it without opening anything (up to maxSelected, each
+ * with its own marker). With selections locked the checkboxes are off and
+ * only the institutions already shown open.
  */
 export function InstitutionTable({
-  rows, entityLabel, isUs, selection, canAdd, maxSelected, onToggle, onFocus, locked, onLock, csvName, emptyText,
+  rows, entityLabel, isUs, selection, canAdd, maxSelected, onToggle, onFocus, locked, onLock, csvName, emptyText, resetOn,
 }) {
   const [sort, onSort, setSort] = useSort({ key: 'share', dir: 'desc' });
   const [filter, setFilter] = useState('');
   const [limit, setLimit] = useState(PAGE);
 
-  useEffect(() => { setLimit(PAGE); }, [rows, filter, sort]);
+  // Back to the first page for a new market, filter or sort; not when the
+  // same rows are merely recomputed
+  useEffect(() => { setLimit(PAGE); }, [resetOn, filter, sort]);
 
   const cols = useMemo(() => [
     { key: 'rank', label: '#', num: true, firstDir: 'asc', title: 'Rank by deposits in this market', className: 'dm-col-rank' },
@@ -184,6 +187,7 @@ export function InstitutionTable({
               return (
               <tr
                 key={r.id}
+                data-id={r.id}
                 className={`${color ? 'is-focus' : ''}${locked && !color ? ' is-locked' : ''}`}
                 style={color ? { '--sel': color } : undefined}
                 onClick={() => (!locked || color) && onFocus(r.id)}
@@ -191,16 +195,20 @@ export function InstitutionTable({
                 <td className="is-num dm-col-rank">{r.rank}</td>
                 <td className="dm-col-name">
                   <div className="dm-name-cell">
-                    <input
-                      type="checkbox"
-                      className="dm-check"
-                      checked={!!color}
-                      disabled={locked || (!color && !canAdd)}
-                      onClick={(e) => e.stopPropagation()}
-                      onChange={() => onToggle(r.id)}
-                      aria-label={color ? `Remove ${r.name} from the map` : `Add ${r.name} to the map`}
-                      title={locked ? 'Selections are locked' : !color && !canAdd ? `Up to ${maxSelected} at a time` : undefined}
-                    />
+                    {/* The label widens the checkbox's hit area; a click on
+                        it stays off the row */}
+                    <label className="dm-check-hit" onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        className="dm-check"
+                        checked={!!color}
+                        disabled={locked || (!color && !canAdd)}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={() => onToggle(r.id)}
+                        aria-label={color ? `Remove ${r.name} from the map` : `Add ${r.name} to the map`}
+                        title={locked ? 'Selections are locked' : !color && !canAdd ? `Up to ${maxSelected} at a time` : undefined}
+                      />
+                    </label>
                     <div>
                       {locked && !color ? (
                         <span className="dm-name dm-name-plain">{r.name}</span>
@@ -241,11 +249,13 @@ export function InstitutionTable({
 }
 
 /** Sub-markets of the selection: states, metro areas or counties. */
-export function MarketsTable({ rows, levelLabel, levelPlural, parentLabel, onPick, currentKey, csvName }) {
+export function MarketsTable({ rows, levelLabel, levelPlural, parentLabel, onPick, currentKey, csvName, resetOn }) {
   const [sort, onSort] = useSort({ key: 'deposits', dir: 'desc' });
   const [filter, setFilter] = useState('');
   const [limit, setLimit] = useState(PAGE);
-  useEffect(() => { setLimit(PAGE); }, [rows, filter, sort]);
+  // Back to the first page for a new market, filter or sort; not when the
+  // same rows are merely recomputed
+  useEffect(() => { setLimit(PAGE); }, [resetOn, filter, sort]);
 
   const cols = [
     { key: 'name', label: levelLabel, className: 'dm-col-name' },
@@ -399,7 +409,7 @@ export function InstitutionProfile({
         </button>
         {onClear && <button type="button" className="dm-link-btn" onClick={onClear} aria-label={`Remove ${inst.name} from the map`}>Remove</button>}
       </div>
-      <h2 className="dm-title">{inst.name}</h2>
+      <h2 className="dm-title" tabIndex={-1}>{inst.name}</h2>
       <p className="dm-subtitle">
         {[inst.city, inst.st].filter(Boolean).join(', ')}
         {type && <> · {type}</>}

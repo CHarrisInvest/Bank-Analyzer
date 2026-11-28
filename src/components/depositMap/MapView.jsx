@@ -159,11 +159,14 @@ function MapView({
   // The hovered dot, read by the zoom handler without re-subscribing
   const hoverRef = useRef(null);
 
+  const calloutRef = useRef(null);
   const placeLabels = useCallback((t) => {
     const layer = labelRef.current;
     if (!layer) return;
     const k0 = fitRef.current?.k0 || t.k;
-    layer.classList.toggle('dm-labels-hidden', t.k > k0 * 1.25);
+    const hidden = t.k > k0 * 1.25;
+    layer.classList.toggle('dm-labels-hidden', hidden);
+    calloutRef.current?.classList.toggle('dm-labels-hidden', hidden);
     for (const el of layer.children) {
       const x = Number(el.dataset.x) * t.k + t.x;
       const y = Number(el.dataset.y) * t.k + t.y;
@@ -228,7 +231,10 @@ function MapView({
     const [[x0, y0], [x1, y1]] = bounds;
     const dx = Math.max(x1 - x0, 0.5);
     const dy = Math.max(y1 - y0, 0.5);
-    const k = Math.max(k0, Math.min(k0 * 48, fill * Math.min(size.w / dx, size.h / dy)));
+    // On a phone-sized map a county or metro area fills more of it, so its
+    // offices spread out rather than piling up; neighbors still show at the edges
+    const f = size.w < 620 && fill < 0.8 ? Math.min(0.8, fill * 3) : fill;
+    const k = Math.max(k0, Math.min(k0 * 48, f * Math.min(size.w / dx, size.h / dy)));
     return zoomIdentity
       .translate(size.w / 2 - (k * (x0 + x1)) / 2, size.h / 2 - (k * (y0 + y1)) / 2)
       .scale(k);
@@ -494,6 +500,12 @@ function MapView({
             </g>
           )}
           {hoverShape && <path className="dm-hover" d={hoverShape.d} />}
+          {/* Leader lines from small states to their labels in the Atlantic */}
+          <g className="dm-callouts" ref={calloutRef}>
+            {labels?.filter((l) => l.callout).map((l) => (
+              <path key={l.key} d={`M${l.callout[0]} ${l.callout[1]}L${l.x - 3} ${l.y}`} />
+            ))}
+          </g>
         </g>
       </svg>
 
@@ -501,7 +513,7 @@ function MapView({
         {labels?.map((l) => (
           <span
             key={l.key}
-            className={`dm-label${l.dark ? ' dm-label-light' : ''}${l.inset ? ' dm-label-inset' : ''}`}
+            className={`dm-label${l.inset ? ' dm-label-inset' : ''}${l.callout ? ' dm-label-callout' : ''}${l.small ? ' dm-label-small' : ''}`}
             data-x={l.x}
             data-y={l.y}
           >

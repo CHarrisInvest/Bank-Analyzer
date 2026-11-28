@@ -31,7 +31,33 @@ const ENTITY_OPTIONS = [
   { value: 'hc', label: 'Holding companies', short: 'BHC', title: 'Bank holding companies, with banks that have no holding company counted on their own' },
 ];
 // Northeastern states too small at national scale to carry a label
-const CROWDED_STATES = new Set(['09', '10', '11', '24', '25', '33', '34', '44', '50']);
+/**
+ * Label places, in frame units, for the states too small to hold their names
+ * where the rest sit (at their centroids), and for the territories in the
+ * insets. [x, y] puts the label there; [x, y, ax, ay] puts it in a column in
+ * the Atlantic, left-aligned at x, with a leader line to (ax, ay) in the state.
+ */
+const LABEL_PLACES = {
+  50: [880, 122], // VT, high in the state
+  33: [908, 143], // NH, low in the state, clear of VT
+  25: [950, 152, 921, 165], // MA
+  44: [950, 172, 918, 181], // RI
+  '09': [950, 192, 905, 190], // CT
+  34: [950, 212, 879, 224], // NJ
+  10: [950, 232, 869, 252], // DE
+  24: [950, 252, 862, 271], // MD
+  11: [950, 272, 840, 262], // DC
+  72: [913, 585], // PR
+  78: [978, 590], // VI, between St. Thomas and St. Croix
+  69: [383, 622], // MP, beside the top of the chain
+  66: [376, 651], // GU
+  60: [401, 651], // AS, below the islands
+  70: [426, 630], // PW
+  64: [456, 614], // FM
+  68: [489, 642], // MH
+};
+// Territories by FIPS code, for the ones with no offices (so no data row)
+const TERRITORY_ABBR = { 60: 'AS', 64: 'FM', 66: 'GU', 68: 'MH', 69: 'MP', 70: 'PW', 72: 'PR', 78: 'VI' };
 
 // Places on the map with no insured offices, so no name in the deposit data
 const NO_OFFICE_PLACES = { 60: 'American Samoa' };
@@ -416,10 +442,9 @@ function DepositMap() {
 
   const shading = useMemo(() => {
     const fills = new Map();
-    const classOf = new Map();
     const areas = data?.areas[drawnLevel];
     const base = theme.ramp || [];
-    if (!areas || !theme.ramp) return { fills, classOf, ramp: theme.ramp, breaks: [], format: (v) => v };
+    if (!areas || !theme.ramp) return { fills, ramp: theme.ramp, breaks: [], format: (v) => v };
     if (selSlots.length) {
       // Selected institutions' combined share of each market
       if (drawnLevel === geo && footprint) {
@@ -427,10 +452,9 @@ function DepositMap() {
           const c = classify(m.share, SHARE_BREAKS);
           const key = areaKey(drawnLevel, code);
           fills.set(key, base[c]);
-          classOf.set(key, c);
         }
       }
-      return { fills, classOf, ramp: base, breaks: SHARE_BREAKS, format: formatShareTick };
+      return { fills, ramp: base, breaks: SHARE_BREAKS, format: formatShareTick };
     }
     const M = METRICS[params.metric];
     const values = [];
@@ -447,9 +471,8 @@ function DepositMap() {
       if (v == null) continue;
       const c = classify(v, breaks);
       fills.set(a.key, ramp[c]);
-      classOf.set(a.key, base.indexOf(ramp[c]));
     }
-    return { fills, classOf, ramp, breaks, format: M.format };
+    return { fills, ramp, breaks, format: M.format };
   }, [data, drawnLevel, geo, selSlots.length, footprint, params.metric, entity, theme, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Map target, outline and spotlight ────────────────────────────────
@@ -557,28 +580,33 @@ function DepositMap() {
 
   const labels = useMemo(() => {
     if (!stateGeo) return [];
+    // Inset titles sit just above their boxes, leaving the inside to the
+    // territories' own labels
     const out = stateGeo.insets.map((inset) => ({
       key: `inset-${inset.id}`,
-      x: inset.box[0] + 3,
-      y: inset.box[1] + 2,
+      x: inset.box[0] + 1,
+      y: inset.box[1] - 1,
       text: inset.label,
       inset: true,
     }));
     if (drawnLevel !== 'state' || !data) return out;
+    // Every state and territory on the map gets a label, dark on every shade
     for (const [code, s] of stateGeo.states) {
-      const st = data.areas.state.get(code);
-      if (!st || !s.centroid || Number(code) > 56 || CROWDED_STATES.has(code)) continue;
-      const key = `s${code}`;
+      const text = data.areas.state.get(code)?.abbr || TERRITORY_ABBR[Number(code)];
+      const place = LABEL_PLACES[code] || LABEL_PLACES[Number(code)];
+      if (!text || (!place && !s.centroid)) continue;
+      const [x, y, ax, ay] = place || s.centroid;
       out.push({
-        key,
-        x: s.centroid[0],
-        y: s.centroid[1],
-        text: st.abbr,
-        dark: (shading.classOf.get(key) ?? -1) >= theme.darkFrom,
+        key: `s${code}`,
+        x,
+        y,
+        text,
+        callout: ax != null ? [ax, ay] : null,
+        small: Number(code) > 56,
       });
     }
     return out;
-  }, [stateGeo, drawnLevel, data, shading, theme]);
+  }, [stateGeo, drawnLevel, data]);
 
   // ── Navigation helpers ───────────────────────────────────────────────
 
@@ -728,6 +756,24 @@ function DepositMap() {
   const setColor = choose('colors');
   const setShape = choose('shapes');
   const clearSelected = () => { if (!params.locked) update({ sel: [], colors: [], shapes: [], view: null }, { push: true }); };
+  // A table row, its name or a search result opens that institution's
+  // profile. With nothing on the map it becomes the selection; with others
+  // there it joins them rather than replacing a comparison; with the map
+  // full (or locked) it says so instead.
+  const openInstitution = (id) => {
+    if (params.sel.includes(id)) { update({ view: id }, { push: true }); return; }
+    if (!params.sel.length) { selectOnly(id); return; }
+    if (params.locked) { flash(LOCKED_NOTE); return; }
+    if (params.sel.length >= MAX_SELECTED) { flash(FULL_NOTE); return; }
+    const sel = [...params.sel, id];
+    update({
+      sel,
+      colors: assignKeys(sel, params.colors, COLOR_KEYS),
+      shapes: assignKeys(sel, params.shapes, SHAPE_KEYS),
+      view: id,
+    }, { push: true });
+    revealMap();
+  };
 
   // The institution a branch belongs to, at the level being ranked
   const dotOwner = (i) => {
@@ -984,7 +1030,8 @@ function DepositMap() {
   }))), [entities, searchWanted]);
 
   const onSearchPick = (r) => {
-    if (r.type === 'inst') selectOnly(r.id);
+    focusAfter.current = 'panel';
+    if (r.type === 'inst') openInstitution(r.id);
     else if (r.level === 'state') update({ area: r.key, view: null }, { push: true });
     else update({ geo: r.level, area: r.key, view: null }, { push: true });
   };
@@ -995,6 +1042,33 @@ function DepositMap() {
   const asOf = longDate(data?.asOf || yearInfo?.asOf);
   const entityLabel = entity === 'bank' ? 'Bank' : 'Holding company';
   const loading = !data || !stateGeo;
+
+  // Where keyboard focus goes as the panel changes: to a profile's heading
+  // when one opens, back to its row (or the ranking's heading) when it
+  // closes, and to the ranking's heading after a search pick. Never on the
+  // page's first load, so arriving with a profile open doesn't move it.
+  const focusAfter = useRef(null);
+  const prevView = useRef(params.view);
+  useEffect(() => {
+    const was = prevView.current;
+    prevView.current = params.view;
+    const panel = panelRef.current;
+    const want = focusAfter.current;
+    focusAfter.current = null;
+    if (!panel || loading) return;
+    let el = null;
+    let scroll = false;
+    if (params.view && params.view !== was) {
+      el = panel.querySelector('.dm-profile .dm-title');
+    } else if (!params.view && was) {
+      const row = [...panel.querySelectorAll('.dm-table tr[data-id]')].find((tr) => tr.dataset.id === was);
+      el = row?.querySelector('.dm-name') || panel.querySelector('.dm-market .dm-title');
+      scroll = !!row;
+    } else if (want === 'panel') {
+      el = panel.querySelector('.dm-market .dm-title');
+    }
+    el?.focus({ preventScroll: !scroll });
+  }, [params.view, params.area?.key, loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const crumbs = [];
   if (data) {
@@ -1191,12 +1265,14 @@ function DepositMap() {
             />
           )}
 
-          {!loading && !showProfile && (
-            <div className="dm-market">
+          {/* The ranking stays mounted under a profile, so its sort, filter
+              and "Show all" are as they were on the way back */}
+          {!loading && (
+            <div className="dm-market" hidden={showProfile}>
               {crumbs.length > 1 && (
                 <Breadcrumbs crumbs={crumbs} onPick={(c) => update({ area: c.area, view: null }, { push: true })} />
               )}
-              <h2 className="dm-title">{current ? current.name : (params.area ? 'Loading…' : 'United States')}</h2>
+              <h2 className="dm-title" tabIndex={-1}>{current ? current.name : (params.area ? 'Loading…' : 'United States')}</h2>
               <p className="dm-subtitle">
                 {current?.level === 'msa' && !current.nonMetro ? 'Metropolitan statistical area · ' : ''}
                 {current?.level === 'msa' && current.nonMetro ? 'Counties outside any metro area · ' : ''}
@@ -1308,7 +1384,8 @@ function DepositMap() {
                     canAdd={selSlots.length < MAX_SELECTED}
                     maxSelected={MAX_SELECTED}
                     onToggle={toggleSelected}
-                    onFocus={selectOnly}
+                    onFocus={openInstitution}
+                    resetOn={`${current?.key}:${params.by}:${params.year}`}
                     locked={params.locked}
                     onLock={setLocked}
                     csvName={`deposit-share-${csvBase}`}
@@ -1325,6 +1402,7 @@ function DepositMap() {
                   onPick={pickMarket}
                   currentKey={current?.key}
                   csvName={`markets-${csvBase}`}
+                  resetOn={`${current?.key}:${params.year}`}
                 />
               )}
               </div>

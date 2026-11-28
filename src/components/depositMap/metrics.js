@@ -27,22 +27,22 @@ export const SHADING_OPTIONS = [
 /**
  * Per shading: the ramp (null for none), the fills for markets with no offices
  * and for the parts of states outside metro areas (a tint darker than no
- * offices, and neither one a ramp color), the ramp class from which labels
- * turn white, and the branch dot colors (ordinary, and other institutions'
- * when some are selected: a mid gray, dark enough to see but smaller and
- * lighter than any selected marker).
+ * offices, and neither one a ramp color), and the branch dot colors
+ * (ordinary, and other institutions' when some are selected: a mid gray,
+ * dark enough to see but smaller and lighter than any selected marker).
+ * Labels are dark on every class: the ramps stop light enough for that.
  */
 export const THEMES = {
   blue: {
-    ramp: BLUE, noData: '#e7e8ea', nonMetro: '#d8dbe0', darkFrom: 4,
+    ramp: BLUE, noData: '#e7e8ea', nonMetro: '#d8dbe0',
     dot: '#2f3640', dotOther: 'rgba(71, 85, 105, 0.5)',
   },
   gray: {
-    ramp: GRAY, noData: '#ffffff', nonMetro: '#f0f0f0', darkFrom: 4,
+    ramp: GRAY, noData: '#ffffff', nonMetro: '#f0f0f0',
     dot: '#111111', dotOther: 'rgba(80, 80, 80, 0.5)',
   },
   none: {
-    ramp: null, noData: '#e9ecf0', nonMetro: '#e9ecf0', darkFrom: Infinity,
+    ramp: null, noData: '#e9ecf0', nonMetro: '#e9ecf0',
     dot: '#2f3640', dotOther: 'rgba(71, 85, 105, 0.5)',
   },
 };
