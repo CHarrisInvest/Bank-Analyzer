@@ -90,8 +90,7 @@ export function InstitutionTable({
     { key: 'share', label: 'Share', num: true, title: 'Share of the market’s deposits' },
     { key: 'deposits', label: 'Deposits', num: true, title: isUs ? 'Total deposits' : 'Deposits in offices in this market' },
     { key: 'branches', label: 'Offices', num: true, title: isUs ? 'Offices' : 'Offices in this market' },
-    ...(isUs ? [] : [{ key: 'totalDeposits', label: 'Total dep.', num: true, title: 'Total deposits, all markets' }]),
-    { key: 'assets', label: 'Assets', num: true, title: 'Total assets (Call Report); holding companies sum their insured banks' },
+    ...(isUs ? [] : [{ key: 'totalDeposits', label: 'Total deposits', num: true, title: 'Total deposits, all markets' }]),
   ], [entityLabel, isUs]);
 
   // The compact sort menu mirrors the column headers, including whatever
@@ -102,7 +101,6 @@ export function InstitutionTable({
       { value: 'deposits:desc', label: 'Deposits, high to low' },
       { value: 'branches:desc', label: 'Offices, most first' },
       ...(isUs ? [] : [{ value: 'totalDeposits:desc', label: 'Total deposits, high to low' }]),
-      { value: 'assets:desc', label: 'Total assets, high to low' },
       { value: 'name:asc', label: 'Name, A to Z' },
       { value: 'share:asc', label: 'Share, low to high' },
     ];
@@ -128,8 +126,8 @@ export function InstitutionTable({
 
   const exportCsv = () => {
     downloadCsv(`${csvName}.csv`,
-      ['Rank', entityLabel, 'City', 'State', 'Share of market (%)', 'Deposits in market ($000)', 'Offices in market', 'Total deposits ($000)', 'Total assets ($000)'],
-      sorted.map((r) => [r.rank, r.name, r.city, r.st, (r.share * 100).toFixed(4), r.deposits, r.branches, r.totalDeposits, r.assets]));
+      ['Rank', entityLabel, 'City', 'State', 'Share of market (%)', 'Deposits in market ($000)', 'Offices in market', 'Total deposits ($000)'],
+      sorted.map((r) => [r.rank, r.name, r.city, r.st, (r.share * 100).toFixed(4), r.deposits, r.branches, r.totalDeposits]));
   };
 
   if (!rows.length) return <p className="dm-empty">{emptyText}</p>;
@@ -140,7 +138,9 @@ export function InstitutionTable({
         <input
           type="search"
           className="dm-filter"
-          placeholder={`Filter ${formatCount(rows.length)} ${entityLabel === 'Bank' ? 'banks' : 'holding companies'}`}
+          placeholder={`Filter ${formatCount(rows.length)} ${entityLabel === 'Bank'
+            ? (rows.length === 1 ? 'bank' : 'banks')
+            : (rows.length === 1 ? 'holding company' : 'holding companies')}`}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           aria-label="Filter the table by name"
@@ -181,7 +181,6 @@ export function InstitutionTable({
                 <td className="is-num">{formatThousands(r.deposits)}</td>
                 <td className="is-num">{formatCount(r.branches)}</td>
                 {!isUs && <td className="is-num">{formatThousands(r.totalDeposits)}</td>}
-                <td className="is-num">{formatThousands(r.assets)}</td>
               </tr>
             ))}
           </tbody>
@@ -317,7 +316,7 @@ export function concentrationNote(h) {
 
 /** One institution: what it is and where its deposits sit. */
 export function InstitutionProfile({
-  inst, entity, nationalRank, nationalCount, markets, levelLabel, levelPlural, banks, onPickMarket,
+  inst, entity, nationalRank, nationalCount, usDeposits, markets, levelLabel, levelPlural, banks, onPickMarket,
   onBack, backLabel, onClear, year, currentKey,
 }) {
   const [sort, onSort] = useSort({ key: 'deposits', dir: 'desc' });
@@ -364,7 +363,7 @@ export function InstitutionProfile({
       </p>
       <Stats items={[
         { label: 'Total deposits', value: formatThousands(inst.deposits), note: nationalRank ? `#${formatCount(nationalRank)} of ${formatCount(nationalCount)} nationally` : null },
-        { label: 'Total assets', value: formatThousands(inst.assets) },
+        { label: 'Share of U.S. deposits', value: formatShare(inst.deposits / usDeposits) },
         { label: 'Offices', value: formatCount(inst.branches) },
         { label: `${levelPlural} with offices`, value: markets ? formatCount(markets.length) : '…' },
       ]} />

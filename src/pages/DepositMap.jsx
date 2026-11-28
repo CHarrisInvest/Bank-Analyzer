@@ -638,7 +638,6 @@ function DepositMap() {
         deposits: positions[i + 1],
         branches: positions[i + 2],
         totalDeposits: e.deposits,
-        assets: e.assets,
       });
     }
     return rows;
@@ -777,7 +776,7 @@ function DepositMap() {
     <div className="dm-page">
       <SEO
         title="Deposit Market Share Map by State, Metro Area and County"
-        description="Interactive map of bank deposit market share from the FDIC Summary of Deposits. Rank banks and holding companies by deposits, share, offices and assets in every state, metro area, county and U.S. territory."
+        description="Interactive map of bank deposit market share from the FDIC Summary of Deposits. Rank banks and holding companies by deposits, share and offices in every state, metro area, county and U.S. territory."
         canonical="/deposit-market-share"
       />
 
@@ -884,6 +883,7 @@ function DepositMap() {
               year={params.year}
               nationalRank={focusEntity.i + 1}
               nationalCount={entities.length}
+              usDeposits={data.us.deposits}
               markets={profileMarkets}
               levelLabel={LEVEL_LABEL[geo]}
               levelPlural={LEVEL_PLURAL[geo]}
@@ -1038,8 +1038,7 @@ function DepositMap() {
             <p>
               Metro areas are the Census Bureau’s metropolitan statistical areas as the FDIC assigns them to each
               office; the rest of each state is grouped as its non-metro area. Counties follow 2023 Census
-              boundaries, so Connecticut appears by planning region. Total assets come from each bank’s Call
-              Report; for holding companies they sum the insured banks only.
+              boundaries, so Connecticut appears by planning region.
             </p>
           </div>
         </div>

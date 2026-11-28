@@ -49,12 +49,12 @@ test('a market summary names the leader and its share', () => {
 
 test('sorting keeps missing values last and breaks ties by deposits', () => {
   const rows = [
-    { name: 'B', deposits: 10, assets: null },
-    { name: 'A', deposits: 30, assets: 5 },
-    { name: 'C', deposits: 20, assets: 5 },
+    { name: 'B', deposits: 10, share: null },
+    { name: 'A', deposits: 30, share: 0.5 },
+    { name: 'C', deposits: 20, share: 0.5 },
   ];
-  assert.deepEqual(sortRows(rows, 'assets', 'desc').map((r) => r.name), ['A', 'C', 'B']);
-  assert.deepEqual(sortRows(rows, 'assets', 'asc').map((r) => r.name), ['A', 'C', 'B']);
+  assert.deepEqual(sortRows(rows, 'share', 'desc').map((r) => r.name), ['A', 'C', 'B']);
+  assert.deepEqual(sortRows(rows, 'share', 'asc').map((r) => r.name), ['A', 'C', 'B']);
   assert.deepEqual(sortRows(rows, 'name', 'asc').map((r) => r.name), ['A', 'B', 'C']);
 });
 

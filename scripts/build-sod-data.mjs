@@ -442,10 +442,13 @@ function main() {
     built: new Date().toISOString().slice(0, 10),
     us,
     summaryCols: SUMMARY_COLS,
-    bankCols: ['cert', 'name', 'city', 'st', 'assets', 'deposits', 'branches', 'parent', 'cls'],
-    banks: bankList.map((b, i) => [b.cert, b.name, b.city, b.st, b.assets, b.deposits, b.branches, parentOf[i], b.cls]),
-    parentCols: ['id', 'name', 'city', 'st', 'assets', 'deposits', 'branches', 'banks', 'link'],
-    parents: parentList.map((p) => [p.id, p.name, p.city, p.st, p.assets, p.deposits, p.branches, p.banks, p.link || null]),
+    // Total assets are used above only to confirm SEC name matches. They are
+    // left out of the output: a holding company's figure would sum only its
+    // insured banks, which understates it and invites misreading.
+    bankCols: ['cert', 'name', 'city', 'st', 'deposits', 'branches', 'parent', 'cls'],
+    banks: bankList.map((b, i) => [b.cert, b.name, b.city, b.st, b.deposits, b.branches, parentOf[i], b.cls]),
+    parentCols: ['id', 'name', 'city', 'st', 'deposits', 'branches', 'banks', 'link'],
+    parents: parentList.map((p) => [p.id, p.name, p.city, p.st, p.deposits, p.branches, p.banks, p.link || null]),
     stateCols: ['code', 'abbr', 'name', ...SUMMARY_COLS],
     states,
   };
