@@ -20,7 +20,8 @@
     "audit:presentation": "node scripts/audit-presentation.mjs",
     "check": "npm test && node scripts/audit-labels.mjs --check && node scripts/audit-cells.mjs --check && node scripts/audit-presentation.mjs --check",
     "sod:data": "node scripts/build-sod-data.mjs",
-    "sod:geo": "node scripts/build-sod-geo.mjs"
+    "sod:geo": "node scripts/build-sod-geo.mjs",
+    "sod:census": "node scripts/prep-census-sources.mjs"
   },
   "dependencies": {
     "axios": "^1.13.2",
@@ -37,9 +38,10 @@
     "topojson-client": "^3.1.0"
   },
   "devDependencies": {
-    "@severo_bo/us-atlas-2023": "4.0.0",
     "@vitejs/plugin-react": "^4.2.1",
     "gh-pages": "^6.1.1",
+    "read-excel-file": "9.3.14",
+    "shapefile": "0.6.6",
     "sharp": "^0.34.5",
     "topojson-server": "^3.0.1",
     "topojson-simplify": "^3.0.3",

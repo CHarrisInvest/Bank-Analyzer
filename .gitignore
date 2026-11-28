@@ -40,3 +40,8 @@ coverage/
 
 # SEC data processing cache (temporary download files)
 .sec-data-cache/
+
+# Census and FDIC downloads for the deposit map (inputs only; never committed)
+cb_*_us_county_*.zip
+list1_*.xlsx
+FDIC_SOD_*_branches.*
