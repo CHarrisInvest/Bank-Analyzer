@@ -93,6 +93,7 @@ const GamePlay = lazy(() => import('./pages/GamePlay.jsx'));
 const GameHowToPlay = lazy(() => import('./pages/GameHowToPlay.jsx'));
 const GameStrategy = lazy(() => import('./pages/GameStrategy.jsx'));
 const FakeBankNames = lazy(() => import('./pages/FakeBankNames.jsx'));
+const DepositMap = lazy(() => import('./pages/DepositMap.jsx'));
 
 /**
  * Main Application Component
@@ -206,6 +207,16 @@ function App() {
             <Route
               path="bank/:ticker"
               element={<BankDetail banks={banks} loading={loading} />}
+            />
+
+            {/* Deposit market share map */}
+            <Route
+              path="deposit-market-share"
+              element={
+                <Suspense fallback={<div className="page" style={{ padding: 48, textAlign: 'center' }}>Loading map…</div>}>
+                  <DepositMap />
+                </Suspense>
+              }
             />
 
             {/* Metrics */}

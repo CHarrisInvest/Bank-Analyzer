@@ -1,0 +1,1048 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import SEO from '../components/SEO.jsx';
+import MapView from '../components/depositMap/MapView.jsx';
+import Legend from '../components/depositMap/Legend.jsx';
+import { Segmented, SearchBox } from '../components/depositMap/Controls.jsx';
+import {
+  Breadcrumbs, InstitutionProfile, InstitutionTable, MarketsTable, Stats, concentrationNote, slug,
+} from '../components/depositMap/Panel.jsx';
+import {
+  BLUE, DARK_FROM, METRICS, NO_DATA, NON_METRO, ORANGE, SHARE_BREAKS, formatShareTick,
+} from '../components/depositMap/metrics.js';
+import {
+  buildMetroGeometry, loadBranches, loadCountyGeometry, loadIndex, loadLevel, loadStateGeometry,
+  loadYear, prefetchDeeperLevels,
+} from '../data/depositData.js';
+import {
+  areaKey, classify, formatCount, formatShare, formatThousands, parseAreaKey, rollUp,
+} from '../utils/depositMarket.js';
+import './DepositMap.css';
+
+const GEOS = ['state', 'msa', 'county'];
+const GEO_OPTIONS = [
+  { value: 'state', label: 'States', short: 'State' },
+  { value: 'msa', label: 'Metro areas', short: 'Metro' },
+  { value: 'county', label: 'Counties', short: 'County' },
+];
+const ENTITY_OPTIONS = [
+  { value: 'bank', label: 'Banks', short: 'Bank' },
+  { value: 'hc', label: 'Holding companies', short: 'BHC', title: 'Bank holding companies, with banks that have no holding company counted on their own' },
+];
+// Northeastern states too small at national scale to carry a label
+const CROWDED_STATES = new Set(['09', '10', '11', '24', '25', '33', '34', '44', '50']);
+
+// Places on the map with no insured offices, so no name in the deposit data
+const NO_OFFICE_PLACES = { 60: 'American Samoa' };
+
+const LEVEL_LABEL = { state: 'State', msa: 'Metro area', county: 'County' };
+const LEVEL_PLURAL = { state: 'States', msa: 'Metro areas', county: 'Counties' };
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const longDate = (iso) => {
+  const [y, m, d] = String(iso || '').split('-').map(Number);
+  return y ? `${MONTHS[m - 1]} ${d}, ${y}` : '';
+};
+
+// ── URL state ──────────────────────────────────────────────────────────
+
+function readParams(sp, index) {
+  const years = index?.years?.map((y) => y.year) || [];
+  const y = Number(sp.get('year'));
+  const geo = sp.get('geo');
+  const metric = sp.get('metric');
+  return {
+    year: years.includes(y) ? y : index?.latest ?? null,
+    by: sp.get('by') === 'hc' ? 'hc' : 'bank',
+    geo: GEOS.includes(geo) ? geo : 'state',
+    area: parseAreaKey(sp.get('area')),
+    inst: sp.get('inst') || null,
+    view: sp.get('view') === 'inst' ? 'inst' : null,
+    metric: Object.hasOwn(METRICS, metric) ? metric : 'deposits',
+  };
+}
+
+function writeParams(p, index) {
+  const out = new URLSearchParams();
+  if (p.year && index && p.year !== index.latest) out.set('year', String(p.year));
+  if (p.by === 'hc') out.set('by', 'hc');
+  if (p.geo !== 'state') out.set('geo', p.geo);
+  if (p.area) out.set('area', typeof p.area === 'string' ? p.area : p.area.key);
+  if (p.inst) out.set('inst', p.inst);
+  if (p.inst && p.view === 'inst') out.set('view', 'inst');
+  if (p.metric !== 'deposits') out.set('metric', p.metric);
+  return out;
+}
+
+// Holding-company positions are rolled up from bank positions on demand and
+// kept, so a footprint across 3,000 counties is computed once.
+const rolled = new WeakMap();
+function positionsOf(flat, entity, parentOf) {
+  if (entity === 'bank' || !flat) return flat;
+  let r = rolled.get(flat);
+  if (!r) { r = rollUp(flat, parentOf); rolled.set(flat, r); }
+  return r;
+}
+
+function pickRamp(ramp, classes) {
+  if (classes >= ramp.length) return ramp;
+  if (classes <= 1) return [ramp[Math.floor(ramp.length / 2)]];
+  return Array.from({ length: classes }, (_, i) => ramp[Math.round((i * (ramp.length - 1)) / (classes - 1))]);
+}
+
+const DOT_SIZES = [
+  { max: 25000, w: 3 },
+  { max: 100000, w: 4.5 },
+  { max: 500000, w: 6 },
+  { max: 2000000, w: 8 },
+  { max: Infinity, w: 10.5 },
+];
+
+/**
+ * Keeps a rendering fault inside the map page from blanking the whole site,
+ * and offers a way back to a clean view.
+ */
+class MapErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { failed: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error) {
+    console.error('Deposit map failed to render', error);
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="dm-page">
+        <div className="dm-error" role="alert">
+          <p>The map couldn’t show this view.</p>
+          <a href="/deposit-market-share">Start over</a>
+        </div>
+      </div>
+    );
+  }
+}
+
+export default function DepositMapPage() {
+  return (
+    <MapErrorBoundary>
+      <DepositMap />
+    </MapErrorBoundary>
+  );
+}
+
+function DepositMap() {
+  const [sp, setSp] = useSearchParams();
+  const [index, setIndex] = useState(null);
+  const [data, setData] = useState(null);
+  const [stateGeo, setStateGeo] = useState(null);
+  const [countyGeo, setCountyGeo] = useState(null);
+  const [tick, setTick] = useState(0);
+  const [error, setError] = useState(null);
+  const [branchSets, setBranchSets] = useState({});
+  const [tab, setTab] = useState('inst');
+  const [searchWanted, setSearchWanted] = useState(false);
+
+  const params = useMemo(() => readParams(sp, index), [sp, index]);
+  const entity = params.by === 'hc' ? 'parent' : 'bank';
+  const { geo } = params;
+
+  const update = useCallback((patch, { push = false } = {}) => {
+    setSp((prev) => writeParams({ ...readParams(prev, index), ...patch }, index), { replace: !push });
+  }, [setSp, index]);
+
+  // ── Loading ──────────────────────────────────────────────────────────
+
+  useEffect(() => {
+    loadIndex().then(setIndex).catch((e) => setError(e.message));
+    loadStateGeometry().then(setStateGeo).catch((e) => setError(e.message));
+  }, []);
+
+  useEffect(() => {
+    if (!params.year) return undefined;
+    let live = true;
+    loadYear(params.year)
+      .then((d) => { if (live) setData(d); })
+      .catch((e) => live && setError(e.message));
+    return () => { live = false; };
+  }, [params.year]);
+
+  const neededLevels = useMemo(() => {
+    const s = new Set(['state']);
+    if (geo !== 'state') s.add(geo);
+    if (params.area?.level === 'msa') s.add('msa');
+    if (params.area?.level === 'county') s.add('county');
+    if (params.area?.level === 'msa' && tab === 'markets') s.add('county');
+    if (geo !== 'county' && params.area?.level === 'state' && tab === 'markets') s.add('county');
+    if (searchWanted) { s.add('msa'); s.add('county'); }
+    return [...s].sort();
+  }, [geo, params.area, tab, searchWanted]);
+  const needsCountyGeo = geo !== 'state' || params.area?.level === 'county' || params.area?.level === 'msa';
+
+  // Levels already reflected in a render. Re-rendering only when a level is
+  // new keeps a click from repainting thousands of unchanged shapes.
+  const shownLevels = useRef(new Set());
+  useEffect(() => {
+    if (!data) return undefined;
+    let live = true;
+    Promise.all(neededLevels.map((l) => loadLevel(data, l)))
+      .then(() => {
+        if (!live) return;
+        const fresh = neededLevels.filter((l) => !shownLevels.current.has(`${data.year}:${l}`));
+        if (!fresh.length) return;
+        fresh.forEach((l) => shownLevels.current.add(`${data.year}:${l}`));
+        setTick((t) => t + 1);
+      })
+      .catch((e) => live && setError(e.message));
+    return () => { live = false; };
+  }, [data, neededLevels]);
+
+  useEffect(() => {
+    if (!needsCountyGeo || countyGeo) return;
+    loadCountyGeometry().then(setCountyGeo).catch((e) => setError(e.message));
+  }, [needsCountyGeo, countyGeo]);
+
+  // Once the first view is up, fetch the deeper levels in the background so
+  // switching to metro areas or counties is instant.
+  useEffect(() => {
+    if (!data || !stateGeo) return undefined;
+    const run = () => {
+      prefetchDeeperLevels(data);
+      loadCountyGeometry().then(setCountyGeo).catch(() => {});
+    };
+    const id = window.requestIdleCallback ? window.requestIdleCallback(run, { timeout: 3000 }) : setTimeout(run, 1500);
+    return () => (window.cancelIdleCallback ? window.cancelIdleCallback(id) : clearTimeout(id));
+  }, [data, stateGeo]);
+
+  // ── Selection ────────────────────────────────────────────────────────
+
+  const areaOf = useCallback((level, code) => {
+    if (!data) return null;
+    if (level === 'us') return data.us;
+    return data.areas[level]?.get(code) || null;
+  }, [data, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const area = useMemo(() => {
+    if (!data || !params.area) return null;
+    const { level, code, key } = params.area;
+    if (!data.areas[level]) return { pending: true, level, code, key };
+    return data.areas[level].get(code) || { missing: true, level, code, key };
+  }, [data, params.area, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A selection that doesn't exist in this year's data falls back to the nation
+  useEffect(() => {
+    if (area?.missing) update({ area: null, view: null });
+  }, [area, update]);
+
+  const current = area && !area.pending && !area.missing ? area : (params.area ? null : data?.us || null);
+  const ctxStateCode = current && current.level !== 'us' ? (current.level === 'state' ? current.code : current.state) : null;
+  const ctxState = ctxStateCode ? areaOf('state', ctxStateCode) : null;
+
+  const entities = data ? (entity === 'bank' ? data.banks : data.parents) : null;
+  const focusEntity = useMemo(() => {
+    if (!data || !params.inst) return null;
+    return (entity === 'bank' ? data.bankById : data.parentById).get(params.inst) || null;
+  }, [data, params.inst, entity]);
+  const focusIdx = focusEntity ? focusEntity.i : null;
+
+  // An institution that isn't in this year's data (or this view) drops out
+  useEffect(() => {
+    if (data && params.inst && !focusEntity) update({ inst: null, view: null });
+  }, [data, params.inst, focusEntity, update]);
+
+  // Markets at the map's level where the focused institution has offices
+  const focusMarkets = useMemo(() => {
+    if (focusIdx == null || !data?.members[geo]) return null;
+    const out = new Map();
+    for (const [code, raw] of Object.entries(data.members[geo])) {
+      const flat = positionsOf(raw, entity, data.parentOf);
+      let total = 0;
+      let hit = -1;
+      for (let i = 0; i < flat.length; i += 3) {
+        total += flat[i + 1];
+        if (flat[i] === focusIdx) hit = i;
+      }
+      if (hit >= 0) {
+        out.set(code, {
+          deposits: flat[hit + 1],
+          branches: flat[hit + 2],
+          share: total > 0 ? flat[hit + 1] / total : 0,
+          rank: hit / 3 + 1,
+          n: flat.length / 3,
+        });
+      }
+    }
+    return out;
+  }, [focusIdx, data, geo, entity, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Geometry ─────────────────────────────────────────────────────────
+
+  const metro = useMemo(() => (
+    geo === 'msa' && countyGeo && data?.countyMarket ? buildMetroGeometry(countyGeo, data) : null
+  ), [geo, countyGeo, data, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const levelShapes = useMemo(() => {
+    if (geo === 'county' && countyGeo) {
+      return [...countyGeo.counties.values()].map((c) => ({ key: `c${c.code}`, d: c.d, bounds: c.bounds }));
+    }
+    if (geo === 'msa' && metro) {
+      return [...metro.shapes.values()].map((m) => ({ key: areaKey('msa', m.code), d: m.d, bounds: m.bounds }));
+    }
+    if (!stateGeo) return [];
+    return [...stateGeo.states.values()].map((s) => ({ key: `s${s.code}`, d: s.d, bounds: s.bounds }));
+  }, [geo, countyGeo, metro, stateGeo]);
+  const drawnLevel = geo === 'county' && countyGeo ? 'county' : geo === 'msa' && metro ? 'msa' : 'state';
+
+  const shapeByKey = useMemo(() => new Map(levelShapes.map((s) => [s.key, s])), [levelShapes]);
+
+  const shapeFor = useCallback((level, code) => {
+    if (level === 'state') return stateGeo?.states.get(code) || null;
+    if (level === 'county') return countyGeo?.counties.get(code) || null;
+    if (level === 'msa') {
+      if (!countyGeo || !data?.countyMarket) return null;
+      return buildMetroGeometry(countyGeo, data).shapes.get(code) || null;
+    }
+    return null;
+  }, [stateGeo, countyGeo, data, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Colors ───────────────────────────────────────────────────────────
+
+  const shading = useMemo(() => {
+    const fills = new Map();
+    const classOf = new Map();
+    const areas = data?.areas[drawnLevel];
+    if (!areas) return { fills, classOf, ramp: BLUE, breaks: [], format: (v) => v };
+    if (focusIdx != null) {
+      if (drawnLevel === geo && focusMarkets) {
+        for (const [code, m] of focusMarkets) {
+          const c = classify(m.share, SHARE_BREAKS);
+          const key = areaKey(drawnLevel, code);
+          fills.set(key, ORANGE[c]);
+          classOf.set(key, c);
+        }
+      }
+      return { fills, classOf, ramp: ORANGE, breaks: SHARE_BREAKS, format: formatShareTick };
+    }
+    const M = METRICS[params.metric];
+    const values = [];
+    for (const a of areas.values()) {
+      if (a.nonMetro) continue;
+      const v = M.value(a, entity);
+      if (v != null) values.push(v);
+    }
+    const breaks = M.breaks(values);
+    const ramp = pickRamp(BLUE, breaks.length + 1);
+    for (const a of areas.values()) {
+      if (a.nonMetro) { fills.set(a.key, NON_METRO); continue; }
+      const v = M.value(a, entity);
+      if (v == null) continue;
+      const c = classify(v, breaks);
+      fills.set(a.key, ramp[c]);
+      classOf.set(a.key, BLUE.indexOf(ramp[c]));
+    }
+    return { fills, classOf, ramp, breaks, format: M.format };
+  }, [data, drawnLevel, geo, focusIdx, focusMarkets, params.metric, entity, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Map target, outline and spotlight ────────────────────────────────
+
+  const selectedShape = current && current.level !== 'us' ? shapeFor(current.level, current.code) : null;
+  const spotShape = current && current.level !== 'us'
+    ? (current.level === 'county' ? shapeFor('state', current.state) : selectedShape)
+    : null;
+
+  const target = useMemo(() => {
+    // Still loading the selected market or its outline: hold the current view
+    if (params.area && (!current || !selectedShape)) return { key: params.area.key, pending: true };
+    if (!current || current.level === 'us') return null;
+    const shape = selectedShape;
+    // Counties and metros stay small enough on screen to keep their neighbors in view
+    const fill = { state: 0.88, msa: 0.55, county: 0.2 }[current.level];
+    return { key: current.key, bounds: shape.bounds, fill };
+  }, [params.area, current, selectedShape]);
+
+  // ── Office dots ──────────────────────────────────────────────────────
+
+  const dotStates = useMemo(() => {
+    if (!current || current.level === 'us') return [];
+    if (current.level === 'state') return [current.code];
+    if (current.level === 'county') return [current.code.slice(0, 2)];
+    return current.states || [current.state];
+  }, [current]);
+
+  useEffect(() => {
+    if (!data) return;
+    for (const st of dotStates) {
+      const abbr = areaOf('state', st)?.abbr;
+      const key = `${data.year}:${abbr}`;
+      if (!abbr || branchSets[key]) continue;
+      loadBranches(data.year, abbr)
+        .then((json) => setBranchSets((s) => ({ ...s, [key]: json.rows })))
+        .catch(() => {});
+    }
+  }, [data, dotStates, branchSets, areaOf]);
+
+  const dots = useMemo(() => {
+    if (!data || !current || current.level === 'us') return null;
+    const focusBanks = focusIdx == null ? null
+      : new Set(entity === 'bank' ? [focusIdx] : data.parents[focusIdx].children);
+    const rows = [];
+    for (const st of dotStates) {
+      const abbr = areaOf('state', st)?.abbr;
+      const list = branchSets[`${data.year}:${abbr}`];
+      if (!list) continue;
+      for (const r of list) {
+        if (current.level === 'county' && r[4] !== Number(current.code.slice(2))) continue;
+        if (current.level === 'msa') {
+          const county = `${st}${String(r[4]).padStart(3, '0')}`;
+          const market = data.countyMarket?.[county] || `N${st}`;
+          if (market !== current.code) continue;
+        }
+        rows.push(r);
+      }
+    }
+    // A whole state is too many offices to read as dots; there, only the
+    // focused institution's offices are drawn.
+    const wholeState = current.level === 'state';
+    const shown = wholeState ? (focusBanks ? rows.filter((r) => focusBanks.has(r[2])) : []) : rows;
+    if (!shown.length) return null;
+    const base = new Map();
+    const focus = new Map();
+    for (const r of shown) {
+      const w = wholeState ? 4 : DOT_SIZES.find((s) => r[3] < s.max).w;
+      const bucket = focusBanks?.has(r[2]) ? focus : base;
+      bucket.set(w, (bucket.get(w) || '') + `M${r[0]} ${r[1]}h0`);
+    }
+    const toList = (m) => [...m.entries()].sort((a, b) => b[0] - a[0]).map(([w, d]) => ({ w, d }));
+    return {
+      base: toList(base),
+      focus: toList(focus),
+      dimmed: !!focusBanks,
+      points: shown,
+    };
+  }, [data, current, dotStates, branchSets, focusIdx, entity, areaOf]);
+
+  // ── Labels ───────────────────────────────────────────────────────────
+
+  const labels = useMemo(() => {
+    if (!stateGeo) return [];
+    const out = stateGeo.insets.map((inset) => ({
+      key: `inset-${inset.id}`,
+      x: inset.box[0] + 3,
+      y: inset.box[1] + 2,
+      text: inset.label,
+      inset: true,
+    }));
+    if (drawnLevel !== 'state' || !data) return out;
+    for (const [code, s] of stateGeo.states) {
+      const st = data.areas.state.get(code);
+      if (!st || !s.centroid || Number(code) > 56 || CROWDED_STATES.has(code)) continue;
+      const key = `s${code}`;
+      out.push({
+        key,
+        x: s.centroid[0],
+        y: s.centroid[1],
+        text: st.abbr,
+        dark: (shading.classOf.get(key) ?? -1) >= DARK_FROM,
+      });
+    }
+    return out;
+  }, [stateGeo, drawnLevel, data, shading]);
+
+  // ── Navigation helpers ───────────────────────────────────────────────
+
+  const parentKeyOf = (a) => {
+    if (!a || a.level === 'us') return null;
+    if (a.level === 'state') return null;
+    return `s${a.state}`;
+  };
+
+  const goUp = useCallback(() => {
+    if (!current || current.level === 'us') return;
+    update({ area: parentKeyOf(current), view: null }, { push: true });
+  }, [current, update]);
+
+  const selectKey = useCallback((key) => {
+    if (params.area?.key === key && params.view !== 'inst') return;
+    const p = parseAreaKey(key);
+    // A place with no insured offices has nothing to rank; its tooltip says so
+    if (p && data?.areas[p.level] && !data.areas[p.level].has(p.code)) return;
+    update({ area: key, view: null }, { push: true });
+  }, [params.area, params.view, update, data, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      const tag = (e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+      if (params.view === 'inst') update({ view: null }, { push: true });
+      else goUp();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [goUp, params.view, update]);
+
+  const changeGeo = (next) => {
+    let nextArea = params.area?.key || null;
+    if (current && current.level !== 'us' && current.level !== 'state' && next !== current.level) {
+      if (next === 'msa' && current.level === 'county' && current.msa) nextArea = areaKey('msa', current.msa);
+      else nextArea = `s${current.state}`;
+    }
+    update({ geo: next, area: nextArea });
+  };
+
+  const changeEntity = (next) => {
+    let inst = params.inst;
+    if (inst && data && focusEntity) {
+      if (next === 'hc' && entity === 'bank') inst = data.parents[focusEntity.parent].id;
+      if (next === 'bank' && entity === 'parent') inst = data.banks[focusEntity.children[0]].id;
+    }
+    update({ by: next, inst });
+  };
+
+  // On stacked (tablet/phone) layouts the tables sit below the map; after a
+  // pick from a table, bring the map back into view so the move is visible.
+  const mapColRef = useRef(null);
+  const panelRef = useRef(null);
+  const revealMap = () => {
+    const el = mapColRef.current;
+    if (!el || !window.matchMedia('(max-width: 1020px)').matches) return;
+    if (el.getBoundingClientRect().top < 0) {
+      el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    }
+  };
+
+  // A new selection or view starts the panel at its top
+  useEffect(() => {
+    if (panelRef.current) panelRef.current.scrollTop = 0;
+  }, [params.area?.key, params.view, params.inst, params.geo]);
+
+  const onTabKey = (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    if (!childLevel) return;
+    e.preventDefault();
+    const next = tab === 'inst' ? 'markets' : 'inst';
+    setTab(next);
+    document.getElementById(`dm-tab-${next}`)?.focus();
+  };
+
+  const focusOn = (id) => {
+    update({ inst: id, view: 'inst' }, { push: true });
+    revealMap();
+  };
+  const clearFocus = () => update({ inst: null, view: null }, { push: true });
+
+  // ── Tooltips ─────────────────────────────────────────────────────────
+
+  const entityName = (idx) => (idx >= 0 && entities?.[idx] ? entities[idx].name : '–');
+
+  const tooltipFor = (key) => {
+    const p = parseAreaKey(key);
+    if (!p || !data) return null;
+    const a = areaOf(p.level, p.code);
+    let name = a?.name;
+    if (!name) {
+      if (p.level === 'state') name = NO_OFFICE_PLACES[p.code];
+      if (p.level === 'county') name = countyGeo?.counties.get(p.code)?.name;
+    }
+    if (!a) {
+      return (
+        <>
+          <div className="dm-tip-title">{name || 'Area'}</div>
+          <div className="dm-tip-empty">No FDIC-insured offices</div>
+        </>
+      );
+    }
+    const parent = p.level === 'county' ? areaOf('state', p.code.slice(0, 2)) : data.us;
+    const s = a[entity];
+    const fm = focusIdx != null && p.level === geo ? focusMarkets?.get(p.code) : null;
+    const conc = concentrationNote(s.hhi);
+    return (
+      <>
+        <div className="dm-tip-title">{a.name}</div>
+        {focusEntity && (
+          fm ? (
+            <div className="dm-tip-focus">
+              <strong>{formatShare(fm.share)}</strong>
+              <span>{focusEntity.name}: {formatThousands(fm.deposits)}, #{fm.rank} of {fm.n}</span>
+            </div>
+          ) : <div className="dm-tip-focus dm-tip-muted">{focusEntity.name} has no offices here</div>
+        )}
+        <table className="dm-tip-rows">
+          <tbody>
+            <tr>
+              <td><strong>{formatThousands(a.deposits)}</strong></td>
+              <td>deposits{parent ? `, ${formatShare(a.deposits / parent.deposits)} of ${parent.abbr === 'US' ? 'U.S.' : parent.name}` : ''}</td>
+            </tr>
+            <tr><td><strong>{formatCount(s.n)}</strong></td><td>{entity === 'bank' ? 'banks' : 'holding cos.'}, {formatCount(a.branches)} offices</td></tr>
+            <tr><td><strong>{formatShare(s.topShare)}</strong></td><td>{entityName(s.top)}</td></tr>
+            <tr><td><strong>{s.hhi == null ? '–' : formatCount(s.hhi)}</strong></td><td>HHI{conc ? `, ${conc.toLowerCase()}` : ''}</td></tr>
+          </tbody>
+        </table>
+      </>
+    );
+  };
+
+  const dotTooltip = (i) => {
+    const r = dots?.points[i];
+    if (!r) return null;
+    const bank = data.banks[r[2]];
+    const tags = [r[5] & 2 ? 'Main office' : null, r[5] & 1 ? 'Limited service' : null].filter(Boolean);
+    return (
+      <>
+        <div className="dm-tip-title">{r[6] || bank.name}</div>
+        <div className="dm-tip-addr">{r[7]}{r[8] ? `, ${r[8]}` : ''}</div>
+        <table className="dm-tip-rows">
+          <tbody>
+            <tr><td><strong>{formatThousands(r[3])}</strong></td><td>deposits</td></tr>
+          </tbody>
+        </table>
+        <div className="dm-tip-bank">{bank.name}{tags.length ? ` · ${tags.join(' · ')}` : ''}</div>
+      </>
+    );
+  };
+
+  // ── Panel data ───────────────────────────────────────────────────────
+
+  const positions = useMemo(() => {
+    if (!data || !current) return null;
+    if (current.level === 'us') {
+      const flat = [];
+      entities.forEach((e, i) => flat.push(i, e.deposits, e.branches));
+      return flat;
+    }
+    const raw = data.members[current.level]?.[current.code];
+    return raw ? positionsOf(raw, entity, data.parentOf) : null;
+  }, [data, current, entity, entities, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const tableRows = useMemo(() => {
+    if (!positions || !entities) return null;
+    let total = 0;
+    for (let i = 1; i < positions.length; i += 3) total += positions[i];
+    const rows = [];
+    for (let i = 0; i < positions.length; i += 3) {
+      const e = entities[positions[i]];
+      rows.push({
+        id: e.id,
+        rank: i / 3 + 1,
+        name: e.name,
+        city: e.city,
+        st: e.st,
+        banks: e.banks,
+        share: total > 0 ? positions[i + 1] / total : 0,
+        deposits: positions[i + 1],
+        branches: positions[i + 2],
+        totalDeposits: e.deposits,
+      });
+    }
+    return rows;
+  }, [positions, entities]);
+
+  // Sub-markets of the current selection
+  const childLevel = !current ? null
+    : current.level === 'us' ? geo
+      : current.level === 'state' ? (geo === 'msa' ? 'msa' : 'county')
+        : 'county';
+  const marketRows = useMemo(() => {
+    if (!data || !current || !childLevel || !data.areas[childLevel]) return null;
+    const list = [];
+    for (const a of data.areas[childLevel].values()) {
+      if (current.level === 'state' && childLevel === 'county' && a.state !== current.code) continue;
+      if (current.level === 'state' && childLevel === 'msa' && !(a.states || []).includes(current.code)) continue;
+      if (current.level === 'msa' && a.msa !== current.code) continue;
+      if (current.level === 'county' && a.state !== current.state) continue;
+      list.push(a);
+    }
+    const parent = current.level === 'county' ? areaOf('state', current.state) : current;
+
+    // A metro that crosses into other states counts only its counties in this
+    // state, so the shares of a state's markets add up to the state.
+    let inState = null;
+    if (current.level === 'state' && childLevel === 'msa' && data.areas.county && data.countyMarket) {
+      inState = new Map();
+      for (const c of data.areas.county.values()) {
+        if (c.state !== current.code) continue;
+        const m = data.countyMarket[c.code];
+        const cur = inState.get(m) || { deposits: 0, branches: 0 };
+        cur.deposits += c.deposits;
+        cur.branches += c.branches;
+        inState.set(m, cur);
+      }
+    }
+
+    return list.map((a) => {
+      const s = a[entity];
+      const crosses = current.level === 'state' && childLevel === 'msa' && (a.states || []).length > 1;
+      const part = crosses ? inState?.get(a.code) : null;
+      const deposits = crosses ? part?.deposits ?? null : a.deposits;
+      return {
+        key: a.key,
+        level: a.level,
+        name: a.name,
+        note: crosses ? `${current.abbr} part · whole metro ${formatThousands(a.deposits)}` : null,
+        deposits,
+        branches: crosses ? part?.branches ?? null : a.branches,
+        share: parent?.deposits && deposits != null ? deposits / parent.deposits : null,
+        n: s.n,
+        hhi: s.hhi,
+        leaderName: entityName(s.top),
+        leaderShare: s.topShare,
+      };
+    });
+  }, [data, current, childLevel, entity, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const profileMarkets = useMemo(() => {
+    if (!focusMarkets || !data?.areas[geo]) return null;
+    const rows = [];
+    for (const [code, m] of focusMarkets) {
+      const a = data.areas[geo].get(code);
+      if (!a) continue;
+      rows.push({ key: a.key, level: geo, name: a.name, ...m });
+    }
+    return rows;
+  }, [focusMarkets, data, geo, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pickMarket = (row) => {
+    if (row.level !== geo) update({ geo: row.level, area: row.key, view: null }, { push: true });
+    else update({ area: row.key, view: null }, { push: true });
+    revealMap();
+  };
+
+  // ── Search ───────────────────────────────────────────────────────────
+
+  // The search index is only built once someone uses the search box
+  const searchPlaces = useMemo(() => {
+    if (!data || !searchWanted) return [];
+    const out = [];
+    const add = (level, a, kind) => out.push({
+      type: level, id: a.key, key: a.key, level, name: a.name,
+      meta: `${kind} · ${formatThousands(a.deposits)}`, weight: a.deposits,
+    });
+    for (const a of data.areas.state.values()) add('state', a, 'State');
+    for (const a of data.areas.msa?.values() || []) add('msa', a, a.nonMetro ? 'Non-metro' : 'Metro area');
+    for (const a of data.areas.county?.values() || []) add('county', a, 'County');
+    return out;
+  }, [data, tick, searchWanted]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const searchInstitutions = useMemo(() => (!searchWanted ? [] : (entities || []).map((e) => ({
+    type: 'inst', id: e.id, name: e.name,
+    meta: `${[e.city, e.st].filter(Boolean).join(', ')} · ${formatThousands(e.deposits)}`,
+    weight: e.deposits,
+  }))), [entities, searchWanted]);
+
+  const onSearchPick = (r) => {
+    if (r.type === 'inst') focusOn(r.id);
+    else if (r.level === 'state') update({ area: r.key, view: null }, { push: true });
+    else update({ geo: r.level, area: r.key, view: null }, { push: true });
+  };
+
+  // ── Render ───────────────────────────────────────────────────────────
+
+  const yearInfo = index?.years.find((y) => y.year === params.year);
+  const asOf = longDate(data?.asOf || yearInfo?.asOf);
+  const entityLabel = entity === 'bank' ? 'Bank' : 'Holding company';
+  const loading = !data || !stateGeo;
+
+  const crumbs = [];
+  if (data) {
+    crumbs.push({ key: 'us', label: 'United States', area: null });
+    if (ctxState) crumbs.push({ key: ctxState.key, label: ctxState.name, area: ctxState.key });
+    if (current && current.level !== 'us' && current.level !== 'state') crumbs.push({ key: current.key, label: current.name, area: current.key });
+  }
+
+  const summary = current ? current[entity] : null;
+  const conc = summary ? concentrationNote(summary.hhi) : null;
+  const parentForShare = current?.level === 'county' ? ctxState : (current?.level !== 'us' ? data?.us : null);
+
+  const busy = loading
+    || (geo !== 'state' && drawnLevel !== geo)
+    || (params.area && area?.pending)
+    || (focusIdx != null && !focusMarkets);
+
+  const mapLabel = current
+    ? `Map of ${LEVEL_PLURAL[geo].toLowerCase()} shaded by ${focusEntity ? `${focusEntity.name} share of deposits` : METRICS[params.metric].legend.toLowerCase()}, showing ${current.name}`
+    : 'Deposit market share map';
+
+  const showProfile = params.view === 'inst' && focusEntity;
+  const childCount = marketRows?.length;
+  const csvBase = `${slug(current?.name || 'us')}-${params.year}-${params.by}`;
+
+  return (
+    <div className="dm-page">
+      <SEO
+        title="Deposit Market Share Map by State, Metro Area and County"
+        description="Interactive map of bank deposit market share from the FDIC Summary of Deposits. Rank banks and holding companies by deposits, share and offices in every state, metro area, county and U.S. territory."
+        canonical="/deposit-market-share"
+      />
+
+      <div className="dm-app">
+      <header className="dm-header">
+        <div className="dm-heading">
+          <h1>Deposit Market Share</h1>
+          <p>FDIC Summary of Deposits{asOf ? ` · as of ${asOf}` : ''}</p>
+        </div>
+        <div className="dm-controls">
+          <label className="dm-year">
+            <span>Year</span>
+            <select
+              value={params.year || ''}
+              onChange={(e) => update({ year: Number(e.target.value) })}
+              disabled={!index || index.years.length < 2}
+              aria-label="Survey year"
+            >
+              {(index?.years || []).map((y) => <option key={y.year} value={y.year}>{y.year}</option>)}
+            </select>
+          </label>
+          <Segmented label="Rank institutions as" options={ENTITY_OPTIONS} value={params.by} onChange={changeEntity} />
+          <Segmented label="Market level" options={GEO_OPTIONS} value={geo} onChange={changeGeo} />
+          <SearchBox
+            places={searchPlaces}
+            institutions={searchInstitutions}
+            institutionLabel={entity === 'bank' ? 'Banks' : 'Holding companies'}
+            onPick={onSearchPick}
+            onOpen={() => setSearchWanted(true)}
+          />
+        </div>
+      </header>
+
+      {error && (
+        <div className="dm-error" role="alert">
+          <p>The deposit data didn’t load ({error}).</p>
+          <button type="button" onClick={() => window.location.reload()}>Try again</button>
+        </div>
+      )}
+
+      <div className="dm-body">
+        <div className="dm-map-col" ref={mapColRef}>
+          <div className="dm-map-frame">
+            {stateGeo ? (
+              <MapView
+                frame={stateGeo.frame}
+                insets={stateGeo.insets}
+                shapes={levelShapes}
+                shapeByKey={shapeByKey}
+                fills={shading.fills}
+                muted={NO_DATA}
+                nation={stateGeo.nation}
+                innerBorders={drawnLevel === 'county' ? countyGeo?.countyBorders : drawnLevel === 'msa' ? metro?.borders : null}
+                stateBorders={stateGeo.stateBorders}
+                selected={selectedShape?.d || null}
+                spotlight={spotShape?.d || null}
+                target={target}
+                dots={dots}
+                labels={labels}
+                tooltipFor={tooltipFor}
+                dotTooltip={dotTooltip}
+                onAreaClick={selectKey}
+                onBackgroundClick={goUp}
+                busy={busy}
+                ariaLabel={mapLabel}
+                mode={drawnLevel}
+              >
+                {current && current.level !== 'us' && (
+                  <button type="button" className="dm-up" onClick={goUp}>
+                    <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5L4 6l3.5 3.5" /></svg>
+                    {current.level === 'state' ? 'United States' : ctxState?.name || 'Back'}
+                  </button>
+                )}
+              </MapView>
+            ) : (
+              <div className="dm-map dm-map-loading">
+                <div className="dm-loading-note">Loading map…</div>
+              </div>
+            )}
+          </div>
+          <Legend
+            title={focusEntity ? `${focusEntity.name} share of deposits` : METRICS[params.metric].legend}
+            ramp={shading.ramp}
+            breaks={shading.breaks}
+            format={shading.format}
+            metric={params.metric}
+            onMetric={(m) => update({ metric: m })}
+            focusName={focusEntity?.name}
+            onClearFocus={clearFocus}
+            showNonMetro={drawnLevel === 'msa'}
+          />
+        </div>
+
+        <aside className="dm-panel" ref={panelRef}>
+          <p className="dm-visually-hidden" aria-live="polite">
+            {current ? `Showing ${current.name}${focusEntity ? `, with ${focusEntity.name} highlighted` : ''}` : ''}
+          </p>
+          {loading && <div className="dm-panel-loading">Loading the {params.year || ''} Summary of Deposits…</div>}
+
+          {!loading && showProfile && (
+            <InstitutionProfile
+              inst={focusEntity}
+              entity={entity}
+              year={params.year}
+              nationalRank={focusEntity.i + 1}
+              nationalCount={entities.length}
+              usDeposits={data.us.deposits}
+              markets={profileMarkets}
+              levelLabel={LEVEL_LABEL[geo]}
+              levelPlural={LEVEL_PLURAL[geo]}
+              banks={entity === 'parent' ? focusEntity.children.map((i) => data.banks[i]) : null}
+              onPickMarket={pickMarket}
+              onBack={() => update({ view: null }, { push: true })}
+              backLabel={current ? `${current.name} ranking` : 'Market ranking'}
+              onClear={clearFocus}
+              currentKey={current?.key}
+            />
+          )}
+
+          {!loading && !showProfile && (
+            <div className="dm-market">
+              {crumbs.length > 1 && (
+                <Breadcrumbs crumbs={crumbs} onPick={(c) => update({ area: c.area, view: null }, { push: true })} />
+              )}
+              <h2 className="dm-title">{current ? current.name : (params.area ? 'Loading…' : 'United States')}</h2>
+              <p className="dm-subtitle">
+                {current?.level === 'msa' && !current.nonMetro ? 'Metropolitan statistical area · ' : ''}
+                {current?.level === 'msa' && current.nonMetro ? 'Counties outside any metro area · ' : ''}
+                {current?.level === 'us' ? 'All states, D.C. and territories · ' : ''}
+                Ranked by {entity === 'bank' ? 'bank' : 'holding company'}
+              </p>
+
+              {current && summary && (
+                <Stats items={[
+                  {
+                    label: 'Deposits',
+                    value: formatThousands(current.deposits),
+                    note: parentForShare ? `${formatShare(current.deposits / parentForShare.deposits)} of ${parentForShare.level === 'us' ? 'U.S.' : parentForShare.name}` : null,
+                  },
+                  { label: 'Offices', value: formatCount(current.branches) },
+                  { label: entity === 'bank' ? 'Banks' : 'Holding cos.', value: formatCount(summary.n) },
+                  { label: 'HHI', value: summary.hhi == null ? '–' : formatCount(summary.hhi), note: conc },
+                ]} />
+              )}
+
+              {focusEntity && (
+                <div className="dm-focus-chip">
+                  <span className="dm-focus-swatch" aria-hidden="true" />
+                  <span>
+                    Map shows <strong>{focusEntity.name}</strong>
+                    {current && current.level !== 'us' && current.level === geo && focusMarkets && (
+                      focusMarkets.get(current.code)
+                        ? <> · {formatShare(focusMarkets.get(current.code).share)} here</>
+                        : <> · no offices here</>
+                    )}
+                  </span>
+                  <button type="button" className="dm-link-btn" onClick={() => update({ view: 'inst' }, { push: true })}>Profile</button>
+                  <button type="button" className="dm-link-btn" onClick={clearFocus}>Clear</button>
+                </div>
+              )}
+
+              <div className="dm-tabs" role="tablist" aria-label="Panel view" onKeyDown={onTabKey}>
+                <button
+                  type="button"
+                  role="tab"
+                  id="dm-tab-inst"
+                  aria-controls="dm-tabpanel"
+                  aria-selected={tab === 'inst'}
+                  tabIndex={tab === 'inst' ? 0 : -1}
+                  className={tab === 'inst' ? 'is-active' : ''}
+                  onClick={() => setTab('inst')}
+                >
+                  {entity === 'bank' ? 'Banks' : 'Holding companies'}
+                  {tableRows && <span className="dm-tab-count">{formatCount(tableRows.length)}</span>}
+                </button>
+                {childLevel && (
+                  <button
+                    type="button"
+                    role="tab"
+                    id="dm-tab-markets"
+                    aria-controls="dm-tabpanel"
+                    aria-selected={tab === 'markets'}
+                    tabIndex={tab === 'markets' ? 0 : -1}
+                    className={tab === 'markets' ? 'is-active' : ''}
+                    onClick={() => setTab('markets')}
+                  >
+                    {current?.level === 'county' ? `Counties in ${ctxState?.abbr || 'state'}` : LEVEL_PLURAL[childLevel]}
+                    {childCount != null && <span className="dm-tab-count">{formatCount(childCount)}</span>}
+                  </button>
+                )}
+              </div>
+
+              <div role="tabpanel" id="dm-tabpanel" aria-labelledby={tab === 'markets' ? 'dm-tab-markets' : 'dm-tab-inst'}>
+              {tab === 'inst' && (
+                tableRows ? (
+                  <InstitutionTable
+                    rows={tableRows}
+                    entityLabel={entityLabel}
+                    isUs={current?.level === 'us'}
+                    focusId={params.inst}
+                    onFocus={focusOn}
+                    csvName={`deposit-share-${csvBase}`}
+                    emptyText="No offices reported here."
+                  />
+                ) : <p className="dm-empty">Loading…</p>
+              )}
+              {tab === 'markets' && childLevel && (
+                <MarketsTable
+                  rows={marketRows}
+                  levelLabel={LEVEL_LABEL[childLevel]}
+                  levelPlural={LEVEL_PLURAL[childLevel]}
+                  parentLabel={current?.level === 'us' ? 'U.S.' : current?.level === 'msa' ? 'metro' : (ctxState?.abbr || 'state')}
+                  onPick={pickMarket}
+                  currentKey={current?.key}
+                  csvName={`markets-${csvBase}`}
+                />
+              )}
+              </div>
+            </div>
+          )}
+        </aside>
+      </div>
+      </div>
+
+      <section className="dm-notes">
+        <h2>About this map</h2>
+        <div className="dm-notes-grid">
+          <div>
+            <h3>The data</h3>
+            <p>
+              Every FDIC-insured bank and savings institution reports the deposits held in each of its offices
+              as of June 30 in the annual Summary of Deposits. The {params.year || ''} survey covers
+              {yearInfo ? ` ${formatCount(yearInfo.branches)} offices of ${formatCount(yearInfo.banks)} institutions` : ' every insured office'} in the
+              50 states, the District of Columbia, Puerto Rico, the U.S. Virgin Islands, Guam, the Northern Mariana
+              Islands and the freely associated states. Dollar figures are as reported, in thousands, shown rounded.
+            </p>
+          </div>
+          <div>
+            <h3>How shares are measured</h3>
+            <p>
+              A market share is an institution’s deposits in a market’s offices divided by all deposits in that
+              market’s offices. Deposits are booked to the office that holds the account, so an online bank or a
+              bank that books accounts centrally shows its deposits where those offices sit. In the holding company
+              view, banks owned by the same top-tier holding company are added together; banks without one count on
+              their own.
+            </p>
+          </div>
+          <div>
+            <h3>Concentration</h3>
+            <p>
+              HHI is the Herfindahl-Hirschman index: the sum of squared percentage shares, from near 0 to 10,000
+              for a single institution. Under the 2023 Merger Guidelines, markets above 1,800 are highly
+              concentrated. Bank merger reviews use Federal Reserve banking markets and may weight thrift deposits
+              differently, so treat these figures as a screen, not a regulatory finding.
+            </p>
+          </div>
+          <div>
+            <h3>Markets</h3>
+            <p>
+              Metro areas are the Census Bureau’s metropolitan statistical areas as the FDIC assigns them to each
+              office; the rest of each state is grouped as its non-metro area. Counties follow 2023 Census
+              boundaries, so Connecticut appears by planning region.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

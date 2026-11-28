@@ -1,0 +1,523 @@
+/**
+ * Build the deposit market share data from an FDIC Summary of Deposits file.
+ *
+ *   node scripts/build-sod-data.mjs path/to/FDIC_SOD_2026_branches.csv
+ *   node scripts/build-sod-data.mjs path/to/FDIC_SOD_2026_branches.zip
+ *
+ * The input is the branch-level SOD download (one row per office, as of June
+ * 30 of the survey year). Run it once per year; each run writes that year's
+ * folder and refreshes the list of available years, so adding 2027 later is
+ * the same command with the new file.
+ *
+ * Output (public/data/sod/):
+ *   index.json                 years available, newest first
+ *   <year>/core.json           institutions, holding companies, national and
+ *                              state summaries: everything the first view needs
+ *   <year>/state.json          bank positions in each state
+ *   <year>/msa.json            metro-area summaries and bank positions
+ *   <year>/county.json         county summaries and bank positions
+ *                              (the level files load only when that level is used)
+ *   <year>/branches/<ST>.json  office points for one state, pre-projected,
+ *                              loaded when the map zooms into that state
+ *
+ * Dollar amounts stay in thousands, as published.
+ */
+
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, rmSync } from 'fs';
+import { execFileSync } from 'child_process';
+import { join, dirname, resolve } from 'path';
+import { fileURLToPath } from 'url';
+import { geoBounds, geoContains, geoCentroid, geoDistance } from 'd3-geo';
+import { feature } from 'topojson-client';
+import { loadAtlas, projectPoint, FAS_AREAS, FAS_STATES } from './lib/sod-geo-layout.mjs';
+import { buildCasingDictionary, recase, matchKey, STATES, countyDisplayName } from './lib/sod-names.mjs';
+import { summarize, rollUp } from '../src/utils/depositMarket.js';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+
+// Metro-area counties with no bank offices (2023 OMB delineations). Offices
+// tell us every other county's metro area; these few have none to tell.
+const NO_OFFICE_METRO_COUNTIES = {
+  '08047': '19740', // Gilpin, CO - Denver
+  '13101': '46660', // Echols, GA - Valdosta
+  '13259': '17980', // Stewart, GA - Columbus GA-AL
+  '15005': '27980', // Kalawao, HI - Kahului-Wailuku
+  '16015': '14260', // Boise, ID - Boise City
+  '32029': '39900', // Storey, NV - Reno
+  '72033': '41980', // Catano, PR - San Juan
+};
+const rootDir = join(__dirname, '..');
+const outRoot = join(rootDir, 'public', 'data', 'sod');
+
+// ── CSV ─────────────────────────────────────────────────────────────────
+
+function readInput(path) {
+  if (/\.zip$/i.test(path)) {
+    const listing = execFileSync('unzip', ['-Z1', path], { encoding: 'utf-8' })
+      .split('\n').filter((n) => /\.csv$/i.test(n));
+    if (listing.length !== 1) throw new Error(`Expected one CSV in ${path}, found ${listing.length}`);
+    return execFileSync('unzip', ['-p', path, listing[0]], { maxBuffer: 1 << 30 }).toString('utf-8');
+  }
+  return readFileSync(path, 'utf-8');
+}
+
+/** RFC 4180 parser: quoted fields may hold commas, quotes and newlines. */
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false;
+      } else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(field); field = '';
+      if (row.length > 1 || row[0] !== '') rows.push(row);
+      row = [];
+    } else field += c;
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+// ── Helpers ─────────────────────────────────────────────────────────────
+
+const num = (v) => {
+  const n = Number(String(v).replace(/,/g, ''));
+  return Number.isFinite(n) ? n : 0;
+};
+const round2 = (v) => Math.round(v * 100) / 100;
+const round4 = (v) => (v == null ? null : Math.round(v * 10000) / 10000);
+
+/**
+ * "JPMorgan Chase Bank, National Association" -> "JPMorgan Chase Bank, N.A.";
+ * the few names filed in capitals are re-cased like holding companies.
+ */
+function shortBankName(raw, dict) {
+  const name = raw.replace(/\s+/g, ' ').trim(); // the file has stray double spaces ("Frost  Bank")
+  const cased = name === name.toUpperCase() ? recase(name, dict) : name;
+  return cased.replace(/,?\s+National Association$/i, ', N.A.');
+}
+
+function titleCity(city, dict) {
+  return fixMc(recase(city || '', dict));
+}
+
+/** The FDIC writes "Mclean" and "Mcallen"; most readers expect McLean. */
+function fixMc(text) {
+  return String(text || '').replace(/\bMc([a-z])/g, (_, c) => `Mc${c.toUpperCase()}`);
+}
+
+function loadSecFilers() {
+  const path = join(rootDir, 'public', 'data', 'banks.json');
+  if (!existsSync(path)) return [];
+  try {
+    return JSON.parse(readFileSync(path, 'utf-8'));
+  } catch {
+    return [];
+  }
+}
+
+// ── Main ────────────────────────────────────────────────────────────────
+
+function main() {
+  const input = process.argv[2];
+  if (!input) {
+    console.error('Usage: node scripts/build-sod-data.mjs <FDIC_SOD_YYYY_branches.csv|.zip>');
+    process.exit(1);
+  }
+  const started = Date.now();
+  const rows = parseCsv(readInput(resolve(input)));
+  const header = rows.shift().map((h) => h.trim().replace(/^﻿/, ''));
+  const col = Object.fromEntries(header.map((h, i) => [h, i]));
+  // Office coordinates (SIMS_*) are optional: without them offices are drawn
+  // at their county's center.
+  for (const need of ['YEAR', 'CERT', 'NAMEFULL', 'DEPSUMBR', 'STNUMBR', 'STCNTYBR', 'MSABR', 'MSANAMB',
+    'RSSDHCR', 'NAMEHCR', 'ASSET']) {
+    if (!(need in col)) throw new Error(`Column ${need} missing from input`);
+  }
+  const get = (r, name) => (col[name] === undefined ? '' : (r[col[name]] ?? '').trim());
+
+  const years = new Set(rows.map((r) => get(r, 'YEAR')));
+  if (years.size !== 1) throw new Error(`Expected one survey year, found ${[...years].join(', ')}`);
+  const year = Number([...years][0]);
+  console.log(`SOD ${year}: ${rows.length.toLocaleString()} offices`);
+
+  // Geometry for county checks and fallbacks
+  const atlas = loadAtlas();
+  const atlasCounties = feature(atlas, atlas.objects.counties).features;
+  const atlasById = new Map(atlasCounties.map((f) => [f.id, f]));
+  const fasIds = new Set(FAS_AREAS.map((a) => a.fips));
+
+  const casing = buildCasingDictionary(rows.flatMap((r) => [get(r, 'NAMEFULL'), get(r, 'NAMEBR'), get(r, 'CITYBR'), get(r, 'CITY')]));
+
+  // ── Pass 1: offices ──
+  const banks = new Map(); // cert -> bank
+  const offices = [];
+  const fixes = [];
+  const relocated = [];
+  const countyBox = new Map();
+  const nearCounty = (shape, lon, lat) => {
+    let box = countyBox.get(shape.id);
+    if (!box) countyBox.set(shape.id, (box = geoBounds(shape)));
+    const [[x0, y0], [x1, y1]] = box;
+    const pad = 0.25; // degrees; geocodes sit on or just outside county lines
+    const inLon = x0 <= x1 ? lon >= x0 - pad && lon <= x1 + pad : lon >= x0 - pad || lon <= x1 + pad;
+    return inLon && lat >= y0 - pad && lat <= y1 + pad;
+  };
+
+  for (const r of rows) {
+    const cert = get(r, 'CERT');
+    let bank = banks.get(cert);
+    if (!bank) {
+      const hcRssd = get(r, 'RSSDHCR');
+      bank = {
+        cert: Number(cert),
+        name: shortBankName(get(r, 'NAMEFULL'), casing),
+        city: fixMc(get(r, 'CITY')),
+        st: get(r, 'STALP'),
+        assets: num(get(r, 'ASSET')),
+        deposits: 0,
+        branches: 0,
+        reportedDeposits: 0,
+        cls: get(r, 'BKCLASS'),
+        rssd: Number(get(r, 'RSSDID')) || null,
+        hc: hcRssd && hcRssd !== '0' ? hcRssd : null,
+        hcName: get(r, 'NAMEHCR'),
+        hcCity: get(r, 'CITYHCR'),
+        hcSt: get(r, 'STALPHCR'),
+      };
+      banks.set(cert, bank);
+    }
+    const dep = num(get(r, 'DEPSUMBR'));
+    bank.deposits += dep;
+    bank.branches += 1;
+    if (get(r, 'BKMO') === '1') bank.reportedDeposits = num(get(r, 'DEPSUM'));
+
+    const st = get(r, 'STNUMBR').padStart(2, '0');
+    let county = get(r, 'STCNTYBR').padStart(5, '0');
+    let lat = parseFloat(get(r, 'SIMS_LATITUDE'));
+    let lon = parseFloat(get(r, 'SIMS_LONGITUDE'));
+    const hasPoint = Number.isFinite(lat) && Number.isFinite(lon);
+
+    if (!atlasById.has(county) && !fasIds.has(county)) {
+      // Codes the 2023 county geometry doesn't have (Connecticut's old
+      // counties, an old Northern Mariana Islands code): place the office by
+      // its coordinates instead, within its own state.
+      const candidates = atlasCounties.filter((f) => f.id.startsWith(st));
+      let hit = hasPoint ? candidates.find((f) => geoContains(f, [lon, lat])) : null;
+      if (!hit && hasPoint && candidates.length) {
+        hit = candidates.reduce((best, f) => {
+          const d = geoDistance(geoCentroid(f), [lon, lat]);
+          return !best || d < best.d ? { f, d } : best;
+        }, null).f;
+      }
+      if (hit) {
+        fixes.push(`${county} -> ${hit.id} (${get(r, 'CITYBR')}, ${get(r, 'STALPBR')})`);
+        county = hit.id;
+      }
+    }
+
+    // A geocode far outside the office's own county (one 2026 office sits in
+    // Europe) would put its dot off the map; use the county's center instead.
+    const countyShape = atlasById.get(county);
+    if (countyShape && (!hasPoint || !nearCounty(countyShape, lon, lat))) {
+      [lon, lat] = geoCentroid(countyShape);
+      relocated.push(`${get(r, 'NAMEBR')} (${get(r, 'CITYBR')}, ${get(r, 'STALPBR')})`);
+    }
+
+    const msaCode = get(r, 'MSABR');
+    const msa = msaCode && msaCode !== '0' ? msaCode : `N${st}`;
+    const brServ = Number(get(r, 'BRSERTYP'));
+    const type = (get(r, 'BKMO') === '1' ? 2 : 0) | (brServ >= 20 ? 1 : 0);
+
+    offices.push({
+      cert, st, county, msa, dep, lat, lon, type,
+      msaName: get(r, 'MSANAMB'),
+      name: get(r, 'NAMEBR').replace(/\s+/g, ' '),
+      addr: get(r, 'ADDRESBR').replace(/\s+/g, ' '),
+      city: fixMc(get(r, 'CITYBR')),
+    });
+  }
+  if (fixes.length) console.log(`Re-placed ${fixes.length} offices by coordinates:\n  ${[...new Set(fixes)].join('\n  ')}`);
+  if (relocated.length) console.log(`Moved ${relocated.length} offices with implausible coordinates to their county's center:\n  ${relocated.join('\n  ')}`);
+
+  // Each county belongs to the market most of its offices report, and every
+  // office then counts in its county's market. That keeps metro totals equal
+  // to the sum of their counties even when a stray office carries an old
+  // county code or a missing metro code.
+  const countyVotes = new Map();
+  for (const o of offices) {
+    if (!countyVotes.has(o.county)) countyVotes.set(o.county, new Map());
+    const votes = countyVotes.get(o.county);
+    votes.set(o.msa, (votes.get(o.msa) || 0) + 1);
+  }
+  const countyMsa = new Map();
+  for (const [county, votes] of countyVotes) {
+    countyMsa.set(county, [...votes.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])))[0][0]);
+  }
+  let reassigned = 0;
+  for (const o of offices) {
+    const market = countyMsa.get(o.county);
+    if (market !== o.msa) {
+      if (!o.msaName || market.startsWith('N')) o.msaName = offices.find((x) => x.msa === market)?.msaName || o.msaName;
+      o.msa = market;
+      reassigned++;
+    }
+  }
+  if (reassigned) console.log(`Counted ${reassigned} offices in their county's market instead of the code they carry`);
+
+  // ── Institutions ──
+  const bankList = [...banks.values()].sort((a, b) => b.deposits - a.deposits || a.cert - b.cert);
+  const bankIndex = new Map(bankList.map((b, i) => [String(b.cert), i]));
+  for (const b of bankList) {
+    // Office figures are rounded individually, so a few thousand dollars of
+    // drift against the institution total is normal; flag anything larger.
+    if (b.reportedDeposits && Math.abs(b.reportedDeposits - b.deposits) > Math.max(25, b.reportedDeposits * 0.001)) {
+      console.warn(`  CERT ${b.cert}: office deposits ${b.deposits} vs reported ${b.reportedDeposits}`);
+    }
+  }
+
+  const secFilers = loadSecFilers();
+  const secByKey = new Map();
+  for (const f of secFilers) {
+    const key = matchKey(f.bankName);
+    if (!key) continue;
+    secByKey.set(key, secByKey.has(key) ? null : f); // null marks an ambiguous name
+  }
+
+  const parents = new Map(); // id -> parent
+  for (const b of bankList) {
+    const id = b.hc ? `h${b.hc}` : `b${b.cert}`;
+    let p = parents.get(id);
+    if (!p) {
+      p = b.hc
+        ? { id, name: recase(b.hcName, casing), city: titleCity(b.hcCity, casing), st: b.hcSt, rssd: Number(b.hc), isHc: 1 }
+        : { id, name: b.name, city: b.city, st: b.st, rssd: null, isHc: 0 };
+      Object.assign(p, { assets: 0, deposits: 0, branches: 0, banks: 0, rawName: b.hc ? b.hcName : b.name });
+      parents.set(id, p);
+    }
+    p.assets += b.assets;
+    p.deposits += b.deposits;
+    p.branches += b.branches;
+    p.banks += 1;
+    b.parentId = id;
+  }
+
+  // Link holding companies to BankSift's SEC-filer pages when the name matches
+  // one filer and the deposit totals agree, so a shared name can't mislink.
+  let linked = 0;
+  // SEC totals include foreign offices, so the window is generous; it only
+  // has to tell a $2B company from a $200B one.
+  for (const p of parents.values()) {
+    const f = secByKey.get(matchKey(p.rawName));
+    if (!f || !f.ticker) continue; // BankSift lists ticker-bearing filers only
+    const ratio = f.totalDeposits
+      ? f.totalDeposits / 1000 / p.deposits
+      : f.totalAssets ? f.totalAssets / 1000 / p.assets : null;
+    if (ratio && ratio > 0.5 && ratio < 2) {
+      p.link = f.ticker;
+      linked++;
+    }
+  }
+  console.log(`Linked ${linked} holding companies to BankSift filer pages`);
+
+  const parentList = [...parents.values()].sort((a, b) => b.deposits - a.deposits || a.id.localeCompare(b.id));
+  const parentIndex = new Map(parentList.map((p, i) => [p.id, i]));
+  const parentOf = bankList.map((b) => parentIndex.get(b.parentId));
+
+  // ── Markets ──
+  const levels = { state: new Map(), msa: new Map(), county: new Map() };
+  const meta = { msa: new Map() };
+  const add = (level, code, bi, dep) => {
+    let m = levels[level].get(code);
+    if (!m) levels[level].set(code, (m = new Map()));
+    const cur = m.get(bi) || [0, 0];
+    cur[0] += dep;
+    cur[1] += 1;
+    m.set(bi, cur);
+  };
+  for (const o of offices) {
+    const bi = bankIndex.get(o.cert);
+    add('state', o.st, bi, o.dep);
+    add('msa', o.msa, bi, o.dep);
+    add('county', o.county, bi, o.dep);
+
+    if (!meta.msa.has(o.msa)) meta.msa.set(o.msa, { name: o.msaName, states: new Map(), counties: new Map() });
+    const mm = meta.msa.get(o.msa);
+    mm.states.set(o.st, (mm.states.get(o.st) || 0) + 1);
+    mm.counties.set(o.county, (mm.counties.get(o.county) || 0) + 1);
+  }
+
+  const flatten = (m) => {
+    const entries = [...m.entries()].sort((a, b) => b[1][0] - a[1][0] || a[0] - b[0]);
+    const out = [];
+    for (const [bi, [dep, br]] of entries) out.push(bi, dep, br);
+    return out;
+  };
+
+  const summaryRow = (flat) => {
+    const s = summarize(flat);
+    const p = summarize(rollUp(flat, parentOf));
+    return [
+      s.deposits, s.branches,
+      s.count, s.hhi == null ? null : Math.round(s.hhi), s.top, round4(s.topShare),
+      p.count, p.hhi == null ? null : Math.round(p.hhi), p.top, round4(p.topShare),
+    ];
+  };
+  const SUMMARY_COLS = ['deposits', 'branches', 'nBanks', 'hhiBank', 'topBank', 'topShareBank', 'nParents', 'hhiParent', 'topParent', 'topShareParent'];
+
+  const members = { state: {}, msa: {}, county: {} };
+
+
+  const states = [];
+  for (const [code, m] of [...levels.state.entries()].sort()) {
+    const flat = flatten(m);
+    members.state[code] = flat;
+    const info = STATES.get(code) || FAS_STATES[Number(code)] && { abbr: code, name: FAS_STATES[Number(code)] };
+    if (!info) throw new Error(`Unknown state code ${code}`);
+    states.push([code, info.abbr, info.name, ...summaryRow(flat)]);
+  }
+
+  const msas = [];
+  for (const [code, m] of [...levels.msa.entries()].sort()) {
+    const flat = flatten(m);
+    members.msa[code] = flat;
+    const mm = meta.msa.get(code);
+    const stateCodes = [...mm.states.keys()].sort();
+    let name;
+    let principal;
+    if (code.startsWith('N')) {
+      principal = code.slice(1);
+      name = `Non-metro ${STATES.get(principal)?.name || FAS_STATES[Number(principal)]}`;
+    } else {
+      name = mm.name;
+      const firstAbbr = (name.split(', ')[1] || '').split('-')[0];
+      principal = stateCodes.find((s) => STATES.get(s)?.abbr === firstAbbr) || stateCodes[0];
+    }
+    msas.push([code, name, principal, stateCodes, ...summaryRow(flat)]);
+  }
+
+  const counties = [];
+  for (const [code, m] of [...levels.county.entries()].sort()) {
+    const flat = flatten(m);
+    members.county[code] = flat;
+    const base = atlasById.get(code)?.properties.name || FAS_AREAS.find((a) => a.fips === code)?.name || code;
+    counties.push([code, countyDisplayName(code, base), countyMsa.get(code), ...summaryRow(flat)]);
+  }
+
+  // ── Offices by state, pre-projected ──
+  const countyLocal = (c) => Number(c.slice(2));
+  const branchesByState = new Map();
+  let unplaced = 0;
+  for (const o of offices) {
+    const p = projectPoint(o.st, o.county, o.lon, o.lat);
+    if (!p) { unplaced++; continue; }
+    if (!branchesByState.has(o.st)) branchesByState.set(o.st, []);
+    branchesByState.get(o.st).push([
+      round2(p[0]), round2(p[1]), bankIndex.get(o.cert), o.dep, countyLocal(o.county), o.type,
+      o.name, o.addr, o.city,
+    ]);
+  }
+  if (unplaced) console.warn(`  ${unplaced} offices without usable coordinates (left off the dot layer)`);
+
+  // ── Totals ──
+  let totalDeposits = 0;
+  for (const b of bankList) totalDeposits += b.deposits;
+  const usFlat = [];
+  bankList.forEach((b, i) => usFlat.push(i, b.deposits, b.branches));
+  const us = summaryRow(usFlat);
+
+  const core = {
+    v: 1,
+    year,
+    asOf: `${year}-06-30`,
+    source: 'FDIC Summary of Deposits',
+    built: new Date().toISOString().slice(0, 10),
+    us,
+    summaryCols: SUMMARY_COLS,
+    // Total assets are used above only to confirm SEC name matches. They are
+    // left out of the output: a holding company's figure would sum only its
+    // insured banks, which understates it and invites misreading.
+    bankCols: ['cert', 'name', 'city', 'st', 'deposits', 'branches', 'parent', 'cls'],
+    banks: bankList.map((b, i) => [b.cert, b.name, b.city, b.st, b.deposits, b.branches, parentOf[i], b.cls]),
+    parentCols: ['id', 'name', 'city', 'st', 'deposits', 'branches', 'banks', 'link'],
+    parents: parentList.map((p) => [p.id, p.name, p.city, p.st, p.deposits, p.branches, p.banks, p.link || null]),
+    stateCols: ['code', 'abbr', 'name', ...SUMMARY_COLS],
+    states,
+  };
+
+  // Market of every county, for drawing metro outlines. Counties that are part
+  // of a metro area but have no offices don't appear in the data; without
+  // them the metro outline would have a hole.
+  const countyMarket = Object.fromEntries([...countyMsa.entries()].sort());
+  for (const [county, msa] of Object.entries(NO_OFFICE_METRO_COUNTIES)) {
+    if (!levels.county.has(county) && levels.msa.has(msa)) countyMarket[county] = msa;
+  }
+
+  const levelFiles = {
+    state: { members: members.state },
+    msa: {
+      cols: ['code', 'name', 'principal', 'states', ...SUMMARY_COLS],
+      areas: msas,
+      countyMarket,
+      members: members.msa,
+    },
+    county: {
+      cols: ['code', 'name', 'msa', ...SUMMARY_COLS],
+      areas: counties,
+      members: members.county,
+    },
+  };
+
+  // ── Write ──
+  const yearDir = join(outRoot, String(year));
+  if (existsSync(yearDir)) rmSync(yearDir, { recursive: true });
+  mkdirSync(join(yearDir, 'branches'), { recursive: true });
+  const write = (rel, data) => {
+    const json = JSON.stringify(data);
+    writeFileSync(join(yearDir, rel), json);
+    return json.length;
+  };
+  const sizes = {
+    'core.json': write('core.json', core),
+    'state.json': write('state.json', levelFiles.state),
+    'msa.json': write('msa.json', levelFiles.msa),
+    'county.json': write('county.json', levelFiles.county),
+  };
+  let branchBytes = 0;
+  for (const [st, list] of branchesByState) {
+    const abbr = STATES.get(st)?.abbr || { 64: 'FM', 68: 'MH', 70: 'PW' }[Number(st)];
+    branchBytes += write(`branches/${abbr}.json`, {
+      cols: ['x', 'y', 'bank', 'deposits', 'county', 'type', 'name', 'address', 'city'],
+      rows: list,
+    });
+  }
+  for (const [k, v] of Object.entries(sizes)) console.log(`  ${k}: ${(v / 1024).toFixed(0)} KB`);
+  console.log(`  branches/*.json: ${(branchBytes / 1024).toFixed(0)} KB across ${branchesByState.size} files`);
+
+  // ── Index of years ──
+  const available = readdirSync(outRoot)
+    .filter((d) => /^\d{4}$/.test(d) && existsSync(join(outRoot, d, 'core.json')))
+    .map(Number)
+    .sort((a, b) => b - a);
+  const index = {
+    latest: available[0],
+    years: available.map((y) => {
+      const c = y === year ? core : JSON.parse(readFileSync(join(outRoot, String(y), 'core.json'), 'utf-8'));
+      return { year: y, asOf: c.asOf, deposits: c.us[0], branches: c.us[1], banks: c.banks.length };
+    }),
+  };
+  writeFileSync(join(outRoot, 'index.json'), JSON.stringify(index, null, 2));
+
+  console.log(`Done in ${((Date.now() - started) / 1000).toFixed(1)}s: ${bankList.length} banks, ` +
+    `${parentList.length} top-tier owners, $${(totalDeposits / 1e9).toFixed(2)}T in deposits.`);
+}
+
+main();

@@ -74,6 +74,18 @@ async function loadData() {
 }
 
 /**
+ * Latest Summary of Deposits year (public/data/sod), for the deposit map page
+ */
+function loadSodSummary() {
+  try {
+    const index = JSON.parse(readFileSync(join(dataDir, 'sod', 'index.json'), 'utf-8'));
+    return JSON.parse(readFileSync(join(dataDir, 'sod', String(index.latest), 'core.json'), 'utf-8'));
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Create HTML for a route with proper SEO tags
  */
 function createPage({ path, title, description, canonical, type = 'website', schema, content, noindex = false, appHead }) {
@@ -193,6 +205,7 @@ function createPage({ path, title, description, canonical, type = 'website', sch
         <a href="${SITE_URL}/">BankSift</a> |
         <a href="${SITE_URL}/search">Bank Search</a> |
         <a href="${SITE_URL}/screener">Bank Screener</a> |
+        <a href="${SITE_URL}/deposit-market-share">Deposit Market Share</a> |
         <a href="${SITE_URL}/screener/guide">Screener Guide</a> |
         <a href="${SITE_URL}/metrics">Metrics &amp; Ratios</a> |
         <a href="${SITE_URL}/valuation">Valuation Methods</a> |
@@ -1596,6 +1609,72 @@ async function generatePages() {
     `
   }));
   count++;
+
+  // Deposit market share map - content generated from the latest SOD year
+  const sod = loadSodSummary();
+  if (sod) {
+    const fmtK = (k) => {
+      if (k >= 1e9) return `$${(k / 1e9).toFixed(2)} trillion`;
+      if (k >= 1e6) return `$${(k / 1e6).toFixed(1)} billion`;
+      return `$${(k / 1e3).toFixed(1)} million`;
+    };
+    const pct = (v) => `${(v * 100).toFixed(2)}%`;
+    const usDeposits = sod.us[0];
+    const topParents = sod.parents.slice(0, 25);
+    const pName = sod.parentCols.indexOf('name');
+    const pDep = sod.parentCols.indexOf('deposits');
+    const pOff = sod.parentCols.indexOf('branches');
+    const states = [...sod.states].sort((a, b) => b[3] - a[3]);
+    const sumIdx = sod.stateCols.indexOf('topBank');
+    const shareIdx = sod.stateCols.indexOf('topShareBank');
+    writePage('/deposit-market-share', createPage({
+      path: '/deposit-market-share',
+      title: `Bank Deposit Market Share Map ${sod.year} by State, Metro Area and County | BankSift`,
+      description: `Interactive map of bank deposit market share from the FDIC Summary of Deposits as of June 30, ${sod.year}. Rank ${sod.banks.length.toLocaleString()} banks and their holding companies by deposits, share and offices in every state, metro area, county and U.S. territory.`,
+      canonical: `${SITE_URL}/deposit-market-share`,
+      schema: {
+        "@context": "https://schema.org",
+        "@graph": [
+          createBreadcrumbSchema([
+            { name: "Home", path: "" },
+            { name: "Deposit Market Share Map", path: "/deposit-market-share" }
+          ]),
+          {
+            "@type": "Dataset",
+            "name": `Bank deposit market share, ${sod.year}`,
+            "description": `Deposits held in each office of every FDIC-insured institution as of June 30, ${sod.year}, aggregated to states, metropolitan statistical areas and counties.`,
+            "url": `${SITE_URL}/deposit-market-share`,
+            "temporalCoverage": `${sod.year}-06-30`,
+            "spatialCoverage": "United States and territories",
+            "isBasedOn": "https://www.fdic.gov/resources/data-tools/summary-of-deposits",
+            "creator": { "@type": "Organization", "name": "BankSift", "url": SITE_URL }
+          }
+        ]
+      },
+      content: `
+      <h1>Bank Deposit Market Share, ${sod.year}</h1>
+      <p>An interactive map of where U.S. bank deposits sit and who holds them, from the FDIC Summary of Deposits as of June 30, ${sod.year}: ${fmtK(usDeposits)} in ${sod.us[1].toLocaleString()} offices of ${sod.banks.length.toLocaleString()} FDIC-insured institutions. Choose a state, metro area or county to rank its banks or bank holding companies by deposit market share, deposits in the market, offices or total deposits.</p>
+      <h2>Largest holding companies by U.S. deposits</h2>
+      <table>
+        <thead><tr><th>Rank</th><th>Holding company</th><th>Deposits</th><th>Share of U.S.</th><th>Offices</th></tr></thead>
+        <tbody>
+          ${topParents.map((p, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(p[pName])}</td><td>${fmtK(p[pDep])}</td><td>${pct(p[pDep] / usDeposits)}</td><td>${p[pOff].toLocaleString()}</td></tr>`).join('\n          ')}
+        </tbody>
+      </table>
+      <h2>Deposits by state and territory</h2>
+      <table>
+        <thead><tr><th>State</th><th>Deposits</th><th>Offices</th><th>Largest bank</th><th>Its share</th></tr></thead>
+        <tbody>
+          ${states.map((st) => `<tr><td>${escapeHtml(st[2])}</td><td>${fmtK(st[3])}</td><td>${st[4].toLocaleString()}</td><td>${escapeHtml(sod.banks[st[sumIdx]]?.[1] || '')}</td><td>${st[shareIdx] == null ? '' : pct(st[shareIdx])}</td></tr>`).join('\n          ')}
+        </tbody>
+      </table>
+      <h2>How the shares are measured</h2>
+      <p>A market share is an institution's deposits in a market's offices divided by all deposits in that market's offices. In the holding company view, banks owned by the same top-tier holding company are combined. HHI, the Herfindahl-Hirschman index, sums the squared percentage shares; above 1,800 a market is highly concentrated under the 2023 Merger Guidelines.</p>
+      <p><a href="${SITE_URL}/screener">Screen publicly traded banks</a> | <a href="${SITE_URL}/search">Search banks</a></p>
+    `
+    }));
+    count++;
+  }
 
   // Privacy
   writePage('/privacy', createPage({

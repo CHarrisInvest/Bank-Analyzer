@@ -49,6 +49,7 @@ async function generateSitemap() {
     { path: '/screener', priority: '1.0', changefreq: 'daily', src: 'src/pages/ScreenerPage.jsx' },
     { path: '/screener/guide', priority: '0.8', changefreq: 'monthly', src: 'src/pages/ScreenerGuide.jsx' },
     { path: '/search', priority: '0.9', changefreq: 'weekly', src: 'src/pages/Search.jsx' },
+    { path: '/deposit-market-share', priority: '0.9', changefreq: 'monthly', src: 'public/data/sod/index.json' },
     { path: '/metrics', priority: '0.9', changefreq: 'monthly', src: 'src/pages/MetricsIndex.jsx' },
     { path: '/valuation', priority: '0.9', changefreq: 'monthly', src: 'src/pages/ValuationIndex.jsx' },
     { path: '/glossary', priority: '0.8', changefreq: 'monthly', src: 'src/pages/Glossary.jsx' },
