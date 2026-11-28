@@ -1,6 +1,6 @@
 import React from 'react';
 import { METRICS, METRIC_ORDER } from './metrics.js';
-import { Toggle } from './Controls.jsx';
+import { LOCK_TITLE, Toggle } from './Controls.jsx';
 import { Marker, MarkerPicker } from './Marker.jsx';
 
 /**
@@ -29,7 +29,9 @@ export default function Legend({
   showNonMetro,
   dotKeys,
   othersToggle,
+  lockToggle,
 }) {
+  const locked = !!lockToggle?.on;
   const selecting = selection?.length > 0;
   const one = selection?.length === 1 ? selection[0] : null;
   const usedBy = (id, field) => new Map(selection.filter((s) => s.id !== id).map((s) => [s.marker[field], s.name]));
@@ -42,9 +44,11 @@ export default function Legend({
               <span className="dm-legend-focus">{one.name}</span>
               <span className="dm-legend-sub">{ramp ? 'share of deposits' : 'shading off'}</span>
             </span>
-            <button type="button" className="dm-legend-clear" onClick={onClearSelection} aria-label={`Stop showing ${one.name}`}>
-              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg>
-            </button>
+            {!locked && (
+              <button type="button" className="dm-legend-clear" onClick={onClearSelection} aria-label={`Stop showing ${one.name}`}>
+                <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg>
+              </button>
+            )}
           </>
         )}
         {selecting && !one && (
@@ -52,9 +56,11 @@ export default function Legend({
             <span className="dm-legend-title">
               <span className="dm-legend-focus">{ramp ? 'Combined share of deposits' : 'Selected institutions'}</span>
             </span>
-            <button type="button" className="dm-legend-clear" onClick={onClearSelection} aria-label="Stop showing these institutions">
-              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg>
-            </button>
+            {!locked && (
+              <button type="button" className="dm-legend-clear" onClick={onClearSelection} aria-label="Stop showing these institutions">
+                <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg>
+              </button>
+            )}
           </>
         )}
         {!selecting && !ramp && (
@@ -89,9 +95,11 @@ export default function Legend({
                 onPickColor={(key) => onPickColor(s.id, key)}
               />
               <span>{s.name}</span>
-              <button type="button" className="dm-legend-remove" onClick={() => onRemove(s.id)} aria-label={`Take ${s.name} off the map`}>
-                <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg>
-              </button>
+              {!locked && (
+                <button type="button" className="dm-legend-remove" onClick={() => onRemove(s.id)} aria-label={`Take ${s.name} off the map`}>
+                  <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg>
+                </button>
+              )}
             </li>
           ))}
         </ul>
@@ -124,6 +132,9 @@ export default function Legend({
             onChange={othersToggle.onChange}
             title={othersToggle.on ? 'Hide other institutions’ branches' : 'Show other institutions’ branches'}
           />
+        )}
+        {lockToggle && (
+          <Toggle small label="Lock selections" pressed={lockToggle.on} onChange={lockToggle.onChange} title={LOCK_TITLE} />
         )}
       </div>
     </div>

@@ -108,6 +108,7 @@ function readParams(sp, index) {
     metric: Object.hasOwn(METRICS, metric) ? metric : 'deposits',
     branches: sp.get('branches') !== 'off',
     others: sp.get('others') !== 'off',
+    locked: sp.get('lock') === 'on',
   };
 }
 
@@ -129,6 +130,7 @@ function writeParams(p, index) {
   if (p.metric !== 'deposits') out.set('metric', p.metric);
   if (!p.branches) out.set('branches', 'off');
   if (sel.length && !p.others) out.set('others', 'off'); // only means something with institutions selected
+  if (p.locked) out.set('lock', 'on');
   return out;
 }
 
@@ -198,6 +200,16 @@ function DepositMap() {
   const [branchSets, setBranchSets] = useState({});
   const [tab, setTab] = useState('inst');
   const [searchWanted, setSearchWanted] = useState(false);
+
+  // A short message over the map (a selection that can't be made, say)
+  const [notice, setNotice] = useState(null);
+  const noticeTimer = useRef(null);
+  const flash = useCallback((text) => {
+    setNotice(text);
+    clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(null), 2200);
+  }, []);
+  useEffect(() => () => clearTimeout(noticeTimer.current), []);
 
   const params = useMemo(() => readParams(sp, index), [sp, index]);
   const entity = params.by === 'hc' ? 'parent' : 'bank';
@@ -508,7 +520,15 @@ function DepositMap() {
       const sl = selSlots[k];
       layers.push({ key: `own${k}-${sl.colorKey}-${sl.shapeKey}`, d: `M${pts.join('L')}`, marker: sl });
     });
-    return { layers, selecting, own: own.map((pts) => pts.length > 0), othersAvailable, points: shown };
+    return {
+      layers,
+      selecting,
+      ownLayers: own.map((pts) => pts.length > 0),
+      // For each point, whether it's a selected institution's (drawn larger)
+      own: Uint8Array.from(shown, (r) => (slotOf.has(r[2]) ? 1 : 0)),
+      othersAvailable,
+      points: shown,
+    };
   }, [params.branches, params.others, data, current, dotStates, branchSets, selSlots, entity, areaOf, theme]);
 
   // ── Labels ───────────────────────────────────────────────────────────
@@ -630,15 +650,25 @@ function DepositMap() {
     document.getElementById(`dm-tab-${next}`)?.focus();
   };
 
-  // Clicking an institution shows it alone and opens its profile; its
-  // checkbox adds it to (or takes it off) the map alongside the others.
+  // Clicking an institution's name opens its profile. One that isn't on the
+  // map yet replaces the selection (unless selections are locked); one that
+  // is keeps the selection as it is. Its checkbox, or a click on one of its
+  // branches on the map, adds it alongside the others or takes it off.
+  const LOCKED_NOTE = 'Selections are locked. Unlock them to change which institutions are shown.';
+  const FULL_NOTE = `The map shows up to ${MAX_SELECTED} at a time. Remove one to add another.`;
   const selectOnly = (id) => {
+    if (params.sel.includes(id)) {
+      update({ view: id }, { push: true });
+      return;
+    }
+    if (params.locked) { flash(LOCKED_NOTE); return; }
     update({ sel: [id], colors: [], shapes: [], view: id }, { push: true });
     revealMap();
   };
+  const setLocked = (on) => update({ locked: on });
   const removeSelected = (id) => {
     const at = params.sel.indexOf(id);
-    if (at < 0) return;
+    if (at < 0 || params.locked) return;
     const keep = (_, i) => i !== at;
     update({
       sel: params.sel.filter(keep),
@@ -649,8 +679,9 @@ function DepositMap() {
   };
   // A new selection takes the first color and shape no other one is using
   const toggleSelected = (id) => {
+    if (params.locked) { flash(LOCKED_NOTE); return; }
     if (params.sel.includes(id)) { removeSelected(id); return; }
-    if (params.sel.length >= MAX_SELECTED) return;
+    if (params.sel.length >= MAX_SELECTED) { flash(FULL_NOTE); return; }
     const sel = [...params.sel, id];
     update({ sel, colors: assignKeys(sel, params.colors, COLOR_KEYS), shapes: assignKeys(sel, params.shapes, SHAPE_KEYS) }, { push: true });
   };
@@ -666,7 +697,18 @@ function DepositMap() {
   };
   const setColor = choose('colors');
   const setShape = choose('shapes');
-  const clearSelected = () => update({ sel: [], colors: [], shapes: [], view: null }, { push: true });
+  const clearSelected = () => { if (!params.locked) update({ sel: [], colors: [], shapes: [], view: null }, { push: true }); };
+
+  // The institution a branch belongs to, at the level being ranked
+  const dotOwner = (i) => {
+    const r = dots?.points[i];
+    if (!r || !data) return null;
+    return entity === 'bank' ? data.banks[r[2]] : data.parents[data.parentOf[r[2]]];
+  };
+  const onDotClick = (i) => {
+    const owner = dotOwner(i);
+    if (owner) toggleSelected(owner.id);
+  };
 
   // ── Tooltips ─────────────────────────────────────────────────────────
 
@@ -750,8 +792,18 @@ function DepositMap() {
           </tbody>
         </table>
         <div className="dm-tip-bank">{bank.name}{tags.length ? ` · ${tags.join(' · ')}` : ''}</div>
+        {dotAction(i) && <div className="dm-tip-action">{dotAction(i)}</div>}
       </>
     );
+  };
+  // What clicking a branch would do, for its tooltip
+  const dotAction = (i) => {
+    const owner = dotOwner(i);
+    if (!owner) return null;
+    if (params.locked) return 'Selections are locked';
+    if (params.sel.includes(owner.id)) return `Click to take ${owner.name} off the map`;
+    if (params.sel.length >= MAX_SELECTED) return `Up to ${MAX_SELECTED} on the map at a time`;
+    return `Click to show ${owner.name} on the map`;
   };
 
   // ── Panel data ───────────────────────────────────────────────────────
@@ -1006,6 +1058,7 @@ function DepositMap() {
                 tooltipFor={tooltipFor}
                 dotTooltip={dotTooltip}
                 onAreaClick={selectKey}
+                onDotClick={params.locked ? null : onDotClick}
                 onBackgroundClick={goUp}
                 busy={busy}
                 ariaLabel={mapLabel}
@@ -1017,6 +1070,7 @@ function DepositMap() {
                     {current.level === 'state' ? 'United States' : ctxState?.name || 'Back'}
                   </button>
                 )}
+                <div className={`dm-hint dm-notice${notice ? ' is-on' : ''}`} role="status" aria-live="polite">{notice}</div>
               </MapView>
             ) : (
               <div className="dm-map dm-map-loading">
@@ -1024,6 +1078,8 @@ function DepositMap() {
               </div>
             )}
           </div>
+          {/* The lock shows wherever a click could change the selection: with
+              branches on the map, or with a selection to keep */}
           <Legend
             title={selSlots.length ? `${selSlots.length > 1 ? 'Combined share' : `${selNames} share`} of deposits` : METRICS[params.metric].legend}
             ramp={shading.ramp}
@@ -1041,10 +1097,11 @@ function DepositMap() {
             showNonMetro={drawnLevel === 'msa'}
             dotKeys={!dots ? null : !dots.selecting
               ? [{ color: theme.dot, label: 'Branch' }]
-              : selSlots.length === 1 && dots.own[0] ? [{ marker: selSlots[0], label: 'Its branches' }] : []}
+              : selSlots.length === 1 && dots.ownLayers[0] ? [{ marker: selSlots[0], label: 'Its branches' }] : []}
             othersToggle={dots?.othersAvailable
               ? { on: params.others, color: theme.dotOther, onChange: (on) => update({ others: on }) }
               : null}
+            lockToggle={dots || selSlots.length ? { on: params.locked, onChange: setLocked } : null}
           />
         </div>
 
@@ -1069,7 +1126,7 @@ function DepositMap() {
               onPickMarket={pickMarket}
               onBack={() => update({ view: null }, { push: true })}
               backLabel={current ? `${current.name} ranking` : 'Market ranking'}
-              onClear={() => removeSelected(profileEntity.id)}
+              onClear={params.locked ? null : () => removeSelected(profileEntity.id)}
               currentKey={current?.key}
             />
           )}
@@ -1124,9 +1181,11 @@ function DepositMap() {
                           )}
                         </span>
                         <button type="button" className="dm-link-btn" onClick={() => update({ view: sl.e.id }, { push: true })}>Profile</button>
-                        <button type="button" className="dm-link-btn" onClick={() => removeSelected(sl.e.id)} aria-label={`Take ${sl.e.name} off the map`}>
-                          {selSlots.length === 1 ? 'Clear' : 'Remove'}
-                        </button>
+                        {!params.locked && (
+                          <button type="button" className="dm-link-btn" onClick={() => removeSelected(sl.e.id)} aria-label={`Take ${sl.e.name} off the map`}>
+                            {selSlots.length === 1 ? 'Clear' : 'Remove'}
+                          </button>
+                        )}
                       </div>
                     );
                   })}
@@ -1138,10 +1197,10 @@ function DepositMap() {
                           selHere ? <> · <strong>{formatShare(selHere.share)}</strong> here</> : <> · no offices here</>
                         )}
                       </span>
-                      <button type="button" className="dm-link-btn" onClick={clearSelected}>Clear all</button>
+                      {!params.locked && <button type="button" className="dm-link-btn" onClick={clearSelected}>Clear all</button>}
                     </div>
                   )}
-                  {selSlots.length >= MAX_SELECTED && (
+                  {selSlots.length >= MAX_SELECTED && !params.locked && (
                     <div className="dm-focus-note">The map shows up to {MAX_SELECTED} at a time; remove one to add another.</div>
                   )}
                 </div>
@@ -1190,6 +1249,8 @@ function DepositMap() {
                     maxSelected={MAX_SELECTED}
                     onToggle={toggleSelected}
                     onFocus={selectOnly}
+                    locked={params.locked}
+                    onLock={setLocked}
                     csvName={`deposit-share-${csvBase}`}
                     emptyText="No offices reported here."
                   />

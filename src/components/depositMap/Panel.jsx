@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { LOCK_TITLE, Toggle } from './Controls.jsx';
 import {
   concentration, formatCount, formatShare, formatThousands, sortRows,
 } from '../../utils/depositMarket.js';
@@ -76,12 +77,14 @@ function Pager({ shown, total, onMore, onAll }) {
 
 /** Market ranking: who holds the deposits in the selected market. */
 /**
- * Institutions in a market, ranked. Clicking a name shows that institution
- * alone on the map and opens its profile; the checkbox beside it adds it to
- * the map alongside the others (up to maxSelected), each in its own color.
+ * Institutions in a market, ranked. Clicking a name opens that institution's
+ * profile (showing it alone on the map if it wasn't already shown); the
+ * checkbox beside it adds it to the map alongside the others (up to
+ * maxSelected), each with its own marker. With selections locked the
+ * checkboxes are off and only the institutions already shown open.
  */
 export function InstitutionTable({
-  rows, entityLabel, isUs, selection, canAdd, maxSelected, onToggle, onFocus, csvName, emptyText,
+  rows, entityLabel, isUs, selection, canAdd, maxSelected, onToggle, onFocus, locked, onLock, csvName, emptyText,
 }) {
   const [sort, onSort, setSort] = useSort({ key: 'share', dir: 'desc' });
   const [filter, setFilter] = useState('');
@@ -137,8 +140,17 @@ export function InstitutionTable({
 
   if (!rows.length) return <p className="dm-empty">{emptyText}</p>;
 
+  const shown = selection?.size || 0;
   return (
     <div className="dm-table-block">
+      <div className="dm-table-sel">
+        <span className="dm-table-sel-note">
+          {locked
+            ? `Selections locked${shown ? ` · ${shown} on the map` : ''}`
+            : shown ? `${shown} of ${maxSelected} on the map` : `Tick up to ${maxSelected} to compare on the map`}
+        </span>
+        <Toggle small label="Lock selections" pressed={!!locked} onChange={onLock} title={LOCK_TITLE} />
+      </div>
       <div className="dm-table-tools">
         <input
           type="search"
@@ -172,9 +184,9 @@ export function InstitutionTable({
               return (
               <tr
                 key={r.id}
-                className={color ? 'is-focus' : ''}
+                className={`${color ? 'is-focus' : ''}${locked && !color ? ' is-locked' : ''}`}
                 style={color ? { '--sel': color } : undefined}
-                onClick={() => onFocus(r.id)}
+                onClick={() => (!locked || color) && onFocus(r.id)}
               >
                 <td className="is-num dm-col-rank">{r.rank}</td>
                 <td className="dm-col-name">
@@ -183,16 +195,20 @@ export function InstitutionTable({
                       type="checkbox"
                       className="dm-check"
                       checked={!!color}
-                      disabled={!color && !canAdd}
+                      disabled={locked || (!color && !canAdd)}
                       onClick={(e) => e.stopPropagation()}
                       onChange={() => onToggle(r.id)}
                       aria-label={color ? `Take ${r.name} off the map` : `Show ${r.name} on the map`}
-                      title={!color && !canAdd ? `Up to ${maxSelected} at a time` : undefined}
+                      title={locked ? 'Selections are locked' : !color && !canAdd ? `Up to ${maxSelected} at a time` : undefined}
                     />
                     <div>
-                      <button type="button" className="dm-name" onClick={(e) => { e.stopPropagation(); onFocus(r.id); }}>
-                        {r.name}
-                      </button>
+                      {locked && !color ? (
+                        <span className="dm-name dm-name-plain">{r.name}</span>
+                      ) : (
+                        <button type="button" className="dm-name" onClick={(e) => { e.stopPropagation(); onFocus(r.id); }}>
+                          {r.name}
+                        </button>
+                      )}
                       <span className="dm-sub">
                         {[r.city, r.st].filter(Boolean).join(', ')}
                         {r.banks > 1 && <> · {r.banks} banks</>}
@@ -381,7 +397,7 @@ export function InstitutionProfile({
           <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5L4 6l3.5 3.5" /></svg>
           {backLabel}
         </button>
-        <button type="button" className="dm-link-btn" onClick={onClear}>Take off the map</button>
+        {onClear && <button type="button" className="dm-link-btn" onClick={onClear}>Take off the map</button>}
       </div>
       <h2 className="dm-title">{inst.name}</h2>
       <p className="dm-subtitle">

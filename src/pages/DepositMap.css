@@ -202,7 +202,9 @@
 
 .dm-search {
   position: relative;
-  width: 280px;
+  flex: 1 1 280px; /* fills what's left of the controls row, or its own row when it wraps */
+  min-width: 240px;
+  max-width: 360px;
 }
 
 .dm-search input {
@@ -374,6 +376,11 @@
 
 .dm-svg:active {
   cursor: grabbing;
+}
+
+/* Over a branch that a click would add to (or take off) the map */
+.dm-svg.dm-svg-pick {
+  cursor: pointer;
 }
 
 .dm-nation {
@@ -730,6 +737,14 @@ rect.dm-hit[data-inset] {
 
 .dm-hint.is-on {
   opacity: 1;
+}
+
+/* Messages after a click that couldn't change the selection */
+.dm-notice {
+  width: max-content;
+  max-width: min(360px, calc(100% - 48px));
+  text-align: center;
+  line-height: 1.35;
 }
 
 .dm-progress {
@@ -1330,9 +1345,34 @@ rect.dm-hit[data-inset] {
   margin-bottom: 8px;
 }
 
+/* Above the table: how many institutions are on the map, and the lock */
+.dm-table-sel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 8px;
+  font-size: 0.75rem;
+  color: var(--dm-ink-3);
+}
+
+.dm-table-sel-note {
+  min-width: 0;
+}
+
+.dm-name.dm-name-plain {
+  cursor: default;
+  color: var(--dm-ink-2);
+}
+
+.dm-table tbody tr.is-locked {
+  cursor: default;
+}
+
 .dm-filter {
   flex: 1;
-  min-width: 0;
+  min-width: 120px; /* the sort menu gives way first on narrow screens */
   height: 30px;
   font: inherit;
   font-size: 0.8125rem;
@@ -1346,8 +1386,16 @@ rect.dm-hit[data-inset] {
   display: none;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  flex: 0 1 auto;
   font-size: 0.75rem;
   color: var(--dm-ink-3);
+}
+
+.dm-sort-select select {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
 }
 
 .dm-sort-select select {
@@ -1756,7 +1804,7 @@ rect.dm-hit[data-inset] {
 
 @media (max-width: 1180px) {
   .dm-search {
-    width: 220px;
+    flex-basis: 240px;
   }
 }
 
@@ -1822,6 +1870,7 @@ rect.dm-hit[data-inset] {
   .dm-search {
     width: 100%;
     flex-basis: 100%;
+    max-width: none;
   }
 
   .dm-controls {
@@ -1974,4 +2023,13 @@ rect.dm-hit[data-inset] {
 
 .dm-shade-gray .dm-share-bar i {
   background: #6b6b6b;
+}
+
+/* The line under a branch's tooltip saying what a click would do */
+.dm-tip-action {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--dm-line);
+  font-size: 0.6875rem;
+  color: var(--dm-ink-3);
 }

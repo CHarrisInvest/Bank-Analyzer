@@ -108,6 +108,7 @@ function MapView({
   tooltipFor,
   dotTooltip,
   onAreaClick,
+  onDotClick,
   onBackgroundClick,
   busy,
   ariaLabel,
@@ -252,6 +253,31 @@ function MapView({
   };
 
   // Hover: nearest office dot first (when shown), then the shape under the pointer
+  // The office dot nearest a point on screen, within reach (in pixels). A
+  // selected institution's marker is drawn larger and on top, so it counts
+  // as nearer than an ordinary dot at the same distance.
+  const dotAt = (px, py, reachPx) => {
+    if (!dots?.points?.length) return -1;
+    const t = tRef.current;
+    const fx = (px - t.x) / t.k;
+    const fy = (py - t.y) / t.k;
+    const reach = (reachPx * MARK_SIZE) / t.k;
+    let best = -1;
+    let bestD = Infinity;
+    const pts = dots.points;
+    const own = dots.own;
+    for (let i = 0; i < pts.length; i++) {
+      const ddx = pts[i][0] - fx;
+      const ddy = pts[i][1] - fy;
+      const d2 = ddx * ddx + ddy * ddy;
+      if (d2 > reach * reach) continue;
+      const score = own?.[i] ? d2 / (MARK_SIZE * MARK_SIZE) : d2;
+      if (score < bestD && (own?.[i] || d2 <= (reachPx / t.k) ** 2)) { bestD = score; best = i; }
+    }
+    return best;
+  };
+  const lastPointer = useRef('mouse');
+
   const onPointerMove = (event) => {
     if (event.pointerType === 'touch' || event.buttons) {
       if (hover) setHover(null);
@@ -260,24 +286,10 @@ function MapView({
     const rect = wrapRef.current.getBoundingClientRect();
     const px = event.clientX - rect.left;
     const py = event.clientY - rect.top;
-    if (dots?.points?.length) {
-      const t = tRef.current;
-      const fx = (px - t.x) / t.k;
-      const fy = (py - t.y) / t.k;
-      const reach = 7 / t.k;
-      let best = -1;
-      let bestD = reach * reach;
-      const pts = dots.points;
-      for (let i = 0; i < pts.length; i++) {
-        const ddx = pts[i][0] - fx;
-        const ddy = pts[i][1] - fy;
-        const d2 = ddx * ddx + ddy * ddy;
-        if (d2 < bestD) { bestD = d2; best = i; }
-      }
-      if (best >= 0) {
-        setHover({ dot: best, x: px, y: py });
-        return;
-      }
+    const best = dotAt(px, py, 7);
+    if (best >= 0) {
+      setHover({ dot: best, x: px, y: py });
+      return;
     }
     const key = event.target?.getAttribute?.('data-key');
     if (!key) {
@@ -288,6 +300,19 @@ function MapView({
   };
 
   const onClick = (event) => {
+    // An office dot takes the click before the market under it (a finger
+    // gets a little more reach than a mouse)
+    if (onDotClick) {
+      // With a mouse, the click acts on the dot its tooltip names
+      const rect = wrapRef.current.getBoundingClientRect();
+      const mouse = lastPointer.current === 'mouse';
+      const i = mouse && hover?.dot != null ? hover.dot
+        : dotAt(event.clientX - rect.left, event.clientY - rect.top, mouse ? 7 : 11);
+      if (i >= 0) {
+        onDotClick(i);
+        return;
+      }
+    }
     const key = event.target?.getAttribute?.('data-key');
     if (key) {
       // A second click on the selected market (say, the end of a double-click
@@ -358,12 +383,13 @@ function MapView({
     >
       <svg
         ref={svgRef}
-        className="dm-svg"
+        className={`dm-svg${onDotClick && hover?.dot != null ? ' dm-svg-pick' : ''}`}
         width={size.w || undefined}
         height={size.h || undefined}
         role="group"
         aria-label={ariaLabel}
         onPointerMove={onPointerMove}
+        onPointerDown={(e) => { lastPointer.current = e.pointerType || 'mouse'; }}
         onPointerLeave={() => setHover(null)}
         onClick={onClick}
       >

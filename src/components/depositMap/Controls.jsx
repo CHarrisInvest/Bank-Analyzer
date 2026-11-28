@@ -22,6 +22,9 @@ export function Segmented({ label, options, value, onChange, className = '' }) {
   );
 }
 
+/** What locking selections does, for the lock switches' tooltips */
+export const LOCK_TITLE = 'Keep the institutions on the map as they are: clicks on branches, checkboxes and names won’t add or remove any';
+
 /** An on/off switch with a visible label (button with aria-pressed). */
 export function Toggle({ label, pressed, onChange, title, small = false }) {
   return (
