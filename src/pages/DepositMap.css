@@ -377,7 +377,7 @@
 }
 
 .dm-nation {
-  fill: #d6d6d6; /* NO_DATA in metrics.js */
+  fill: var(--dm-muted, #dadada); /* the shading's "no offices" fill */
 }
 
 .dm-areas path {
@@ -464,12 +464,12 @@ rect.dm-hit[data-inset] {
   stroke-linejoin: round;
 }
 
-/* Office dots: zero-length round-capped lines. Their width is set on the
-   group in frame units on every zoom frame (MapView), so it's never scaled
-   by the browser and stays the same across browsers. */
+/* Office marks: zero-length lines whose caps (set per layer) draw the dot,
+   square or diamond. Their width is set on the group in frame units on every
+   zoom frame (MapView), so it's never scaled by the browser and stays the
+   same across browsers. */
 .dm-dots path {
   fill: none;
-  stroke-linecap: round;
   pointer-events: none;
 }
 
@@ -908,7 +908,7 @@ rect.dm-hit[data-inset] {
   gap: 5px;
 }
 
-.dm-legend-keys i {
+.dm-legend-keys > span > i:not(.dm-marker) {
   width: 10px;
   height: 10px;
   border-radius: 2px;
@@ -919,10 +919,94 @@ rect.dm-hit[data-inset] {
   box-shadow: inset 0 0 0 1px #cbd5e0;
 }
 
-.dm-legend-keys i.dm-key-dot {
+/* Branch markers in the legend and panel: dot, square or diamond */
+.dm-marker {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.dm-marker-square {
+  border-radius: 1px;
+}
+
+.dm-marker-diamond {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+
+.dm-marker-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: -2px 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: none;
+  cursor: pointer;
+}
+
+.dm-marker-btn:hover,
+.dm-marker-btn[aria-expanded='true'] {
+  border-color: var(--dm-line-2);
+  background: var(--dm-surface);
+}
+
+.dm-marker-btn .dm-marker {
+  width: 10px;
+  height: 10px;
+}
+
+.dm-marker-btn .dm-marker-diamond {
+  width: 8px;
+  height: 8px;
+}
+
+/* The row of choices that opens under a selected institution */
+.dm-swatches {
+  order: 1; /* after the name and buttons in the row, on a line of its own */
+  flex-basis: 100%;
+  display: flex;
+  gap: 4px;
+  padding: 4px 0 4px 24px;
+}
+
+.dm-swatch {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--dm-line-2);
+  border-radius: 6px;
+  background: var(--dm-surface);
+  cursor: pointer;
+}
+
+.dm-swatch:hover {
+  border-color: var(--dm-ink-3);
+}
+
+.dm-swatch.is-current {
+  border-color: var(--dm-ink);
+  box-shadow: inset 0 0 0 1px var(--dm-ink);
+}
+
+.dm-swatch .dm-marker {
+  width: 12px;
+  height: 12px;
+}
+
+.dm-swatch .dm-marker-diamond {
+  width: 10px;
+  height: 10px;
 }
 
 /* Selected institutions, each with its branch-dot color */
@@ -939,8 +1023,9 @@ rect.dm-hit[data-inset] {
 
 .dm-legend-sel li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px 6px;
 }
 
 .dm-legend-sel li span {
@@ -951,14 +1036,7 @@ rect.dm-hit[data-inset] {
   white-space: nowrap;
 }
 
-.dm-legend-sel .dm-key-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-
-.dm-legend-sel button {
+.dm-legend-sel .dm-legend-remove {
   flex: none;
   display: grid;
   place-items: center;
@@ -971,7 +1049,7 @@ rect.dm-hit[data-inset] {
   cursor: pointer;
 }
 
-.dm-legend-sel button:hover {
+.dm-legend-sel .dm-legend-remove:hover {
   background: #eef1f5;
   color: var(--dm-ink);
 }
@@ -1011,11 +1089,11 @@ rect.dm-hit[data-inset] {
   transform: translateX(8px);
 }
 
-.dm-toggle-sm i.dm-key-dot {
+.dm-toggle-sm .dm-marker {
   margin-left: 1px;
 }
 
-.dm-toggle-sm:not(.is-on) i.dm-key-dot {
+.dm-toggle-sm:not(.is-on) .dm-marker {
   opacity: 0.4;
 }
 
@@ -1118,8 +1196,19 @@ rect.dm-hit[data-inset] {
 
 .dm-focus-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
+}
+
+.dm-focus-marker {
+  width: 10px;
+  height: 10px;
+  margin: 0 5px;
+}
+
+.dm-focus-chip .dm-swatches {
+  padding-left: 28px;
 }
 
 .dm-focus-chip strong {
@@ -1135,22 +1224,15 @@ rect.dm-hit[data-inset] {
 .dm-focus-total {
   border-top: 1px solid #d6e4f5;
   padding-top: 4px;
-  padding-left: 18px;
+  padding-left: 28px;
 }
 
 .dm-focus-note {
-  padding-left: 18px;
+  padding-left: 28px;
   font-size: 0.6875rem;
   color: var(--dm-ink-3);
 }
 
-.dm-focus-swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--sel, var(--dm-focus));
-  flex-shrink: 0;
-}
 
 .dm-link-btn {
   font: inherit;
@@ -1745,6 +1827,10 @@ rect.dm-hit[data-inset] {
     display: none;
   }
 
+  .dm-shade span {
+    display: inline;
+  }
+
   .dm-map-frame {
     height: clamp(300px, 88vw, 480px);
   }
@@ -1815,4 +1901,45 @@ rect.dm-hit[data-inset] {
   .dm-progress::after {
     animation: none;
   }
+}
+
+/* ── Grayscale shading: the map, legend and panel use no color ──────── */
+
+.dm-shade-gray .dm-selected-line,
+.dm-shade-gray .dm-hover {
+  stroke: #111111;
+}
+
+.dm-shade-gray .dm-inset {
+  stroke: #c4c4c4;
+}
+
+.dm-shade-gray .dm-spotlight {
+  fill: rgba(246, 246, 246, 0.66);
+}
+
+.dm-shade-gray .dm-label {
+  color: #1a1a1a;
+}
+
+.dm-shade-gray .dm-label-light {
+  color: #ffffff;
+}
+
+.dm-shade-gray .dm-label-inset {
+  color: #737373;
+}
+
+.dm-shade-gray {
+  --dm-focus: #111111;
+  --dm-focus-tint: #f2f2f2;
+}
+
+.dm-shade-gray .dm-focus-chip,
+.dm-shade-gray .dm-focus-total {
+  border-color: #dedede;
+}
+
+.dm-shade-gray .dm-share-bar i {
+  background: #6b6b6b;
 }

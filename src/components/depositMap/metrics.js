@@ -1,34 +1,74 @@
 /**
  * What the map can shade by, and the colors it uses.
  *
- * One blue ramp, light to dark (OKLCH lightness 0.93 to 0.63 in even steps of
- * 0.06), for every measure and for institutions' shares alike. It stops at a
- * mid blue so a single dark slate branch dot shows on every class (3.5:1 or
- * better) and on the two grays. "No offices" is a neutral gray kept as far
- * from the lightest blue as the ramp's own steps are from each other.
+ * Shading comes in three settings, chosen in the page header:
+ *   blue  - one blue ramp, light to dark (OKLCH lightness 0.945 to 0.665),
+ *           for every measure and for institutions' shares alike
+ *   gray  - the same steps in neutral gray, for readers who'd rather not
+ *           rely on color; branch markers turn gray too and differ by shape
+ *   none  - no shading: every market the same neutral, so only borders and
+ *           branch dots show
+ * Each ramp stops short of dark so a dark branch dot shows on every class.
+ * "No offices" and "outside metro areas" are kept clear of the lightest step.
  */
 
 import { formatThousands, formatShare, formatCount, quantileBreaks } from '../../utils/depositMarket.js';
 
-export const BLUE = ['#d8eaff', '#b9d8fb', '#99c5f6', '#78b2f2', '#569fee', '#398ae6'];
-export const NO_DATA = '#d6d6d6';
-export const NON_METRO = '#edf0f4';
+export const BLUE = ['#e0efff', '#c3ddfc', '#a5ccf8', '#87bbf4', '#68a9f0', '#4997eb'];
+export const GRAY = ['#e8e8e8', '#d4d4d4', '#c1c1c1', '#aeaeae', '#9b9b9b', '#898989'];
 
-/** Branch dots: one dark slate everywhere; other institutions' fade back when some are selected. */
-export const DOT = '#2f3640';
-export const DOT_OTHER = 'rgba(47, 54, 64, 0.3)';
+export const SHADING_OPTIONS = [
+  { value: 'blue', label: 'Blue' },
+  { value: 'gray', label: 'Grayscale' },
+  { value: 'none', label: 'Off' },
+];
 
 /**
- * Colors for selected institutions' branches, one per selection slot. The
- * first is the ordinary dot color, so one selection looks like the plain map.
- * Three is the most that stay distinct as dots on a map: every pair passes
- * the normal-vision (>= 15) and color-vision-deficiency (>= 8) separation
- * checks, and any fourth hue fails one of them.
+ * Per shading: the ramp (null for none), the fills for markets with no offices
+ * and for the parts of states outside metro areas, the ramp class from which
+ * labels turn white, and the branch dot colors (ordinary, and other
+ * institutions' when some are selected).
  */
-export const SELECTION_COLORS = [DOT, '#8a0207', '#4d01a6'];
+export const THEMES = {
+  blue: {
+    ramp: BLUE, noData: '#dadada', nonMetro: '#ffffff', darkFrom: 4,
+    dot: '#2f3640', dotOther: 'rgba(47, 54, 64, 0.3)',
+  },
+  gray: {
+    ramp: GRAY, noData: '#ffffff', nonMetro: '#f6f6f6', darkFrom: 4,
+    dot: '#111111', dotOther: 'rgba(17, 17, 17, 0.28)',
+  },
+  none: {
+    ramp: null, noData: '#e9ecf0', nonMetro: '#e9ecf0', darkFrom: Infinity,
+    dot: '#2f3640', dotOther: 'rgba(47, 54, 64, 0.3)',
+  },
+};
 
-/** Classes at or above this index need light label text. */
-export const DARK_FROM = 4;
+/**
+ * Markers for selected institutions' branches. Each pairs a color with a
+ * grayscale stand-in (black or charcoal, circle, square or diamond), so a
+ * choice made in one shading carries to the other and every pair stays
+ * distinct in both. The colors are dark enough to show on every ramp class
+ * and, with normal vision, at least 15 apart (OKLab x100) except slate and
+ * green (13); the first three, the defaults, also pass the color-vision-
+ * deficiency check.
+ */
+export const MARKERS = [
+  { key: 'slate', name: 'Slate', color: '#2f3640', gray: '#111111', grayName: 'Black', shape: 'circle' },
+  { key: 'red', name: 'Red', color: '#8a0207', gray: '#3a3a3a', grayName: 'Charcoal', shape: 'square' },
+  { key: 'violet', name: 'Violet', color: '#4d01a6', gray: '#111111', grayName: 'Black', shape: 'diamond' },
+  { key: 'green', name: 'Green', color: '#015e28', gray: '#3a3a3a', grayName: 'Charcoal', shape: 'circle' },
+  { key: 'plum', name: 'Plum', color: '#8c017c', gray: '#111111', grayName: 'Black', shape: 'square' },
+];
+export const MARKER_BY_KEY = new Map(MARKERS.map((m) => [m.key, m]));
+
+/** How a marker draws under a shading: its color, shape and name. */
+export function markerStyle(key, shade) {
+  const m = MARKER_BY_KEY.get(key) || MARKERS[0];
+  return shade === 'gray'
+    ? { key: m.key, color: m.gray, shape: m.shape, name: `${m.grayName} ${m.shape}` }
+    : { key: m.key, color: m.color, shape: 'circle', name: m.name };
+}
 
 export const METRICS = {
   deposits: {

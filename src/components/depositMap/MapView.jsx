@@ -37,12 +37,22 @@ const AreaLayer = memo(function AreaLayer({ shapes, fills, muted }) {
 });
 
 /**
- * Office dots: one flat color per layer, no outline. Selected institutions'
- * layers come last, so their offices sit over everyone else's.
+ * Office marks: one flat color per layer, no outline; round, square or
+ * diamond caps give the shape. Selected institutions' layers come last, so
+ * their offices sit over everyone else's.
  */
 const DotLayer = memo(function DotLayer({ dots }) {
   if (!dots) return null;
-  return dots.layers.map((l) => <path key={l.key} className="dm-dot" d={l.d} stroke={l.color} />);
+  return dots.layers.map((l) => (
+    <path
+      key={l.key}
+      className="dm-dot"
+      d={l.d}
+      stroke={l.color}
+      strokeLinecap={l.shape === 'circle' ? 'round' : 'square'}
+      data-scale={l.scale && l.scale !== 1 ? l.scale : undefined}
+    />
+  ));
 });
 
 /**
@@ -92,7 +102,12 @@ function MapView({
   // Dot size follows the zoom: set on the dot group every frame, in frame units
   const dotsRef = useRef(null);
   const sizeDots = useCallback((t) => {
-    dotsRef.current?.setAttribute('stroke-width', String(dotDiameter(t.k) / t.k));
+    const g = dotsRef.current;
+    if (!g) return;
+    const w = dotDiameter(t.k) / t.k;
+    g.setAttribute('stroke-width', String(w));
+    // Layers drawn a little larger (shaped markers) carry their own scale
+    for (const p of g.querySelectorAll('[data-scale]')) p.setAttribute('stroke-width', String(w * Number(p.dataset.scale)));
   }, []);
 
   const placeLabels = useCallback((t) => {
@@ -311,6 +326,7 @@ function MapView({
     <div
       className={`dm-map dm-mode-${mode}${busy ? ' dm-map-busy' : ''}${size.w && size.w < 620 ? ' dm-map-narrow' : ''}`}
       ref={wrapRef}
+      style={{ '--dm-muted': muted }}
     >
       <svg
         ref={svgRef}

@@ -1,14 +1,16 @@
 import React from 'react';
-import { METRICS, METRIC_ORDER, NO_DATA, NON_METRO } from './metrics.js';
+import { METRICS, METRIC_ORDER } from './metrics.js';
 import { Toggle } from './Controls.jsx';
+import { Marker, MarkerPicker } from './Marker.jsx';
 
 /**
  * Stepped legend for the choropleth. Each class is a swatch; the break values
  * sit on the boundaries between swatches. With institutions selected, the
- * metric picker gives way to their names (each with its branch-dot color and
- * a way to take it off the map). When office dots are on the map, a key says
- * what each dot is, and with institutions selected a switch shows or hides
- * every other institution's offices.
+ * metric picker gives way to their names (each with its branch marker, which
+ * can be changed once two or more are selected, and a way to take it off the
+ * map). When office dots are on the map, a key says what each dot is, and
+ * with institutions selected a switch shows or hides every other
+ * institution's offices. With shading off there is no scale.
  */
 export default function Legend({
   title,
@@ -20,12 +22,16 @@ export default function Legend({
   selection,
   onRemove,
   onClearSelection,
+  onPickMarker,
+  shade,
+  theme,
   showNonMetro,
   dotKeys,
   othersToggle,
 }) {
   const selecting = selection?.length > 0;
   const one = selection?.length === 1 ? selection[0] : null;
+  const usedBy = (id) => new Map(selection.filter((s) => s.id !== id).map((s) => [s.marker.key, s.name]));
   return (
     <div className="dm-legend">
       <div className="dm-legend-head">
@@ -33,7 +39,7 @@ export default function Legend({
           <>
             <span className="dm-legend-title">
               <span className="dm-legend-focus">{one.name}</span>
-              <span className="dm-legend-sub">share of deposits</span>
+              <span className="dm-legend-sub">{ramp ? 'share of deposits' : 'shading off'}</span>
             </span>
             <button type="button" className="dm-legend-clear" onClick={onClearSelection} aria-label={`Stop showing ${one.name}`}>
               <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg>
@@ -43,14 +49,19 @@ export default function Legend({
         {selecting && !one && (
           <>
             <span className="dm-legend-title">
-              <span className="dm-legend-focus">Combined share of deposits</span>
+              <span className="dm-legend-focus">{ramp ? 'Combined share of deposits' : 'Selected institutions'}</span>
             </span>
             <button type="button" className="dm-legend-clear" onClick={onClearSelection} aria-label="Stop showing these institutions">
               <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg>
             </button>
           </>
         )}
-        {!selecting && (
+        {!selecting && !ramp && (
+          <span className="dm-legend-title">
+            <span className="dm-legend-focus">Shading off</span>
+          </span>
+        )}
+        {!selecting && ramp && (
           <label className="dm-legend-metric">
             <span className="dm-visually-hidden">Shade the map by</span>
             <select value={metric} onChange={(e) => onMetric(e.target.value)}>
@@ -67,33 +78,45 @@ export default function Legend({
         <ul className="dm-legend-sel">
           {selection.map((s) => (
             <li key={s.id}>
-              <i style={{ background: s.color }} className="dm-key-dot" aria-hidden="true" />
+              <MarkerPicker
+                marker={s.marker}
+                shade={shade}
+                name={s.name}
+                usedBy={usedBy(s.id)}
+                onPick={(key) => onPickMarker(s.id, key)}
+              />
               <span>{s.name}</span>
-              <button type="button" onClick={() => onRemove(s.id)} aria-label={`Take ${s.name} off the map`}>
+              <button type="button" className="dm-legend-remove" onClick={() => onRemove(s.id)} aria-label={`Take ${s.name} off the map`}>
                 <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg>
               </button>
             </li>
           ))}
         </ul>
       )}
-      <div className="dm-legend-scale">
-        <div className="dm-legend-swatches">
-          {ramp.map((c, i) => <span key={c} style={{ background: c }} data-i={i} />)}
+      {ramp && (
+        <div className="dm-legend-scale">
+          <div className="dm-legend-swatches">
+            {ramp.map((c, i) => <span key={c} style={{ background: c }} data-i={i} />)}
+          </div>
+          <div className="dm-legend-ticks">
+            {breaks.map((b, i) => (
+              <span key={`${b}-${i}`} style={{ left: `${((i + 1) / ramp.length) * 100}%` }}>{format(b)}</span>
+            ))}
+          </div>
         </div>
-        <div className="dm-legend-ticks">
-          {breaks.map((b, i) => (
-            <span key={`${b}-${i}`} style={{ left: `${((i + 1) / ramp.length) * 100}%` }}>{format(b)}</span>
-          ))}
-        </div>
-      </div>
+      )}
       <div className="dm-legend-keys">
-        <span><i style={{ background: NO_DATA }} />{selecting ? 'No offices' : 'No FDIC-insured offices'}</span>
-        {showNonMetro && !selecting && <span><i style={{ background: NON_METRO }} className="dm-key-outline" />Outside metro areas</span>}
-        {dotKeys?.map((k) => <span key={k.label}><i style={{ background: k.color }} className="dm-key-dot" />{k.label}</span>)}
+        {ramp && (
+          <span><i style={{ background: theme.noData }} className="dm-key-outline" />{selecting ? 'No offices' : 'No FDIC-insured offices'}</span>
+        )}
+        {ramp && showNonMetro && !selecting && (
+          <span><i style={{ background: theme.nonMetro }} className="dm-key-outline" />Outside metro areas</span>
+        )}
+        {dotKeys?.map((k) => <span key={k.label}><Marker color={k.color} shape={k.shape} />{k.label}</span>)}
         {othersToggle && (
           <Toggle
             small
-            label={<><i style={{ background: othersToggle.color }} className="dm-key-dot" />Other branches</>}
+            label={<><Marker color={othersToggle.color} />Other branches</>}
             pressed={othersToggle.on}
             onChange={othersToggle.onChange}
             title={othersToggle.on ? 'Hide other institutions’ branches' : 'Show other institutions’ branches'}
