@@ -4,16 +4,16 @@
   "rawData": {
     "balanceSheet": {
       "Assets": {
-        "value": 1605787000,
-        "ddate": "20260331",
+        "value": 1606516000,
+        "ddate": "20260630",
         "qtrs": 0,
         "form": "10-Q",
         "fy": "2026",
-        "fp": "Q1",
-        "filed": "20260506",
-        "period": "20260331",
+        "fp": "Q2",
+        "filed": "20260812",
+        "period": "20260630",
         "uom": "USD",
-        "adsh": "0001493152-26-021454",
+        "adsh": "0001493152-26-037277",
         "version": "us-gaap/2026"
       },
       "CashAndCashEquivalents": null,
@@ -31,55 +31,55 @@
         "version": "us-gaap/2023"
       },
       "Liabilities": {
-        "value": 1444176000,
-        "ddate": "20260331",
+        "value": 1439658000,
+        "ddate": "20260630",
         "qtrs": 0,
         "form": "10-Q",
         "fy": "2026",
-        "fp": "Q1",
-        "filed": "20260506",
-        "period": "20260331",
+        "fp": "Q2",
+        "filed": "20260812",
+        "period": "20260630",
         "uom": "USD",
-        "adsh": "0001493152-26-021454",
+        "adsh": "0001493152-26-037277",
         "version": "us-gaap/2026"
       },
       "Deposits": {
-        "value": 1322684000,
-        "ddate": "20260331",
+        "value": 1304988000,
+        "ddate": "20260630",
         "qtrs": 0,
         "form": "10-Q",
         "fy": "2026",
-        "fp": "Q1",
-        "filed": "20260506",
-        "period": "20260331",
+        "fp": "Q2",
+        "filed": "20260812",
+        "period": "20260630",
         "uom": "USD",
-        "adsh": "0001493152-26-021454",
+        "adsh": "0001493152-26-037277",
         "version": "us-gaap/2026"
       },
       "StockholdersEquity": {
-        "value": 161611000,
-        "ddate": "20260331",
+        "value": 166858000,
+        "ddate": "20260630",
         "qtrs": 0,
         "form": "10-Q",
         "fy": "2026",
-        "fp": "Q1",
-        "filed": "20260506",
-        "period": "20260331",
+        "fp": "Q2",
+        "filed": "20260812",
+        "period": "20260630",
         "uom": "USD",
-        "adsh": "0001493152-26-021454",
+        "adsh": "0001493152-26-037277",
         "version": "us-gaap/2026"
       },
       "PreferredStockValue": {
         "value": 0,
-        "ddate": "20260331",
+        "ddate": "20260630",
         "qtrs": 0,
         "form": "10-Q",
         "fy": "2026",
-        "fp": "Q1",
-        "filed": "20260506",
-        "period": "20260331",
+        "fp": "Q2",
+        "filed": "20260812",
+        "period": "20260630",
         "uom": "USD",
-        "adsh": "0001493152-26-021454",
+        "adsh": "0001493152-26-037277",
         "version": "us-gaap/2026"
       },
       "CommonStockSharesOutstanding": {
@@ -98,81 +98,81 @@
     },
     "incomeStatement": {
       "InterestIncome": {
-        "value": 81922000,
-        "date": "20260331",
+        "value": 82075000,
+        "date": "20260630",
         "method": "sum-4Q-statements",
-        "form": "10-Q+10-K+10-Q+10-Q"
+        "form": "10-Q+10-Q+10-K+10-Q"
       },
       "InterestExpense": {
-        "value": 24333000,
-        "date": "20260331",
+        "value": 23089000,
+        "date": "20260630",
         "method": "sum-4Q-statements",
-        "form": "10-Q+10-K+10-Q+10-Q"
+        "form": "10-Q+10-Q+10-K+10-Q"
       },
       "NetInterestIncome": {
-        "value": 57589000,
-        "date": "20260331",
+        "value": 58986000,
+        "date": "20260630",
         "method": "sum-4Q-statements",
-        "form": "10-Q+10-K+10-Q+10-Q"
+        "form": "10-Q+10-Q+10-K+10-Q"
       },
       "NoninterestIncome": {
-        "value": 15357000,
-        "date": "20260331",
+        "value": 15826000,
+        "date": "20260630",
         "method": "sum-4Q-statements",
-        "form": "10-Q+10-K+10-Q+10-Q"
+        "form": "10-Q+10-Q+10-K+10-Q"
       },
       "NoninterestExpense": {
-        "value": 46370000,
-        "date": "20260331",
+        "value": 47370000,
+        "date": "20260630",
         "method": "sum-4Q-statements",
-        "form": "10-Q+10-K+10-Q+10-Q"
+        "form": "10-Q+10-Q+10-K+10-Q"
       },
       "ProvisionForCreditLosses": null,
       "PreTaxIncome": {
-        "value": 23656000,
-        "date": "20260331",
+        "value": 25022000,
+        "date": "20260630",
         "method": "sum-4Q-statements",
-        "form": "10-Q+10-K+10-Q+10-Q"
+        "form": "10-Q+10-Q+10-K+10-Q"
       },
       "NetIncomeLoss": {
-        "value": 19140000,
-        "date": "20260331",
+        "value": 20128000,
+        "date": "20260630",
         "method": "sum-4Q-statements",
-        "form": "10-Q+10-K+10-Q+10-Q"
+        "form": "10-Q+10-Q+10-K+10-Q"
       },
       "NetIncomeLossAvailableToCommonStockholdersBasic": null,
       "PreferredStockDividends": null,
       "EarningsPerShareBasic": {
-        "value": 3.1099999999999994,
-        "date": "20260331",
+        "value": 3.23,
+        "date": "20260630",
         "method": "sum-4Q-statements",
-        "form": "10-Q+10-K+10-Q+10-Q"
+        "form": "10-Q+10-Q+10-K+10-Q"
       }
     },
     "dividends": {
       "CommonStockDividendsPerShareDeclared": {
-        "value": 0.42,
-        "date": "20260331",
-        "method": "sum-2Q-dividend",
-        "form": "10-Q",
-        "quartersFound": 2,
-        "isAnnualPayer": false
+        "value": 0.8,
+        "date": "20251231",
+        "method": "sum-4Q-derived",
+        "form": "10-Q+10-Q+10-Q+10-K(derived)",
+        "derivedQ4": 0.19000000000000009,
+        "fiscalYear": "2025"
       }
     },
     "averages": {
       "Assets": {
-        "average": 1612202200,
-        "ending": 1605787000,
-        "endingDate": "20260331",
-        "startingDate": "20250630",
+        "average": 1606445800,
+        "ending": 1606516000,
+        "endingDate": "20260630",
+        "startingDate": "20251231",
         "method": "5-point-avg",
         "periodCount": 5
       },
       "Equity": {
-        "average": 157395200,
-        "ending": 161611000,
-        "endingDate": "20260331",
-        "startingDate": "20250630",
+        "average": 162268400,
+        "ending": 166858000,
+        "endingDate": "20260630",
+        "startingDate": "20251231",
         "method": "5-point-avg",
         "periodCount": 5
       }
@@ -1630,6 +1630,495 @@
       ],
       "quarterly": [
         {
+          "period": "Q2 2026",
+          "label": "Q2 2026",
+          "form": "10-Q",
+          "fy": "2026",
+          "fp": "Q2",
+          "filed": "20260812",
+          "ddate": "20260630",
+          "adsh": "0001493152-26-037277",
+          "isDerived": false,
+          "items": [
+            {
+              "tag": "CashEquivalentsAtCarryingValue",
+              "label": "Cash and cash equivalents",
+              "line": 2,
+              "indent": 0,
+              "negating": false,
+              "value": 26277000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestBearingDepositsInBanks",
+              "label": "Interest-bearing deposits at other banks",
+              "line": 3,
+              "indent": 0,
+              "negating": false,
+              "value": 5935000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "AvailableForSaleSecuritiesDebtSecurities",
+              "label": "Investment securities available-for-sale, at fair value",
+              "line": 4,
+              "indent": 0,
+              "negating": false,
+              "value": 340808000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "DebtSecuritiesHeldToMaturityAmortizedCostAfterAllowanceForCreditLoss",
+              "label": "Investment securities, held-to-maturity, net of allowance for credit losses of $91 and $91, fair value of $3,550 and $3,477",
+              "line": 5,
+              "indent": 0,
+              "negating": false,
+              "value": 3847000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "BankStocksAtCost",
+              "label": "Bank stocks, at cost",
+              "line": 6,
+              "indent": 0,
+              "negating": false,
+              "value": 8079000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "NotesReceivableNet",
+              "label": "Loans, net of allowance for credit losses of $12,657 and $12,458",
+              "line": 7,
+              "indent": 0,
+              "negating": false,
+              "value": 1089705000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "LoansReceivableHeldForSaleNetNotPartOfDisposalGroup",
+              "label": "Loans held for sale, at fair value",
+              "line": 8,
+              "indent": 0,
+              "negating": false,
+              "value": 3740000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "BankOwnedLifeInsurance",
+              "label": "Bank owned life insurance",
+              "line": 9,
+              "indent": 0,
+              "negating": false,
+              "value": 40572000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "PropertyPlantAndEquipmentNet",
+              "label": "Premises and equipment, net",
+              "line": 10,
+              "indent": 0,
+              "negating": false,
+              "value": 18907000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "Goodwill",
+              "label": "Goodwill",
+              "line": 11,
+              "indent": 0,
+              "negating": false,
+              "value": 32377000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "OtherIntangibleAssetsNet",
+              "label": "Other intangible assets, net",
+              "line": 12,
+              "indent": 0,
+              "negating": false,
+              "value": 1725000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "MortgageServicingRights",
+              "label": "Mortgage servicing rights",
+              "line": 13,
+              "indent": 0,
+              "negating": false,
+              "value": 3336000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestReceivableAndOtherAssets",
+              "label": "Accrued interest and other assets",
+              "line": 14,
+              "indent": 0,
+              "negating": false,
+              "value": 31208000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "RealEstateInvestments",
+              "label": "Real estate owned, net",
+              "line": 14,
+              "indent": 0,
+              "negating": false,
+              "value": null,
+              "uom": "USD",
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "Assets",
+              "label": "Total assets",
+              "line": 15,
+              "indent": 0,
+              "negating": false,
+              "value": 1606516000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "NoninterestBearingDepositLiabilitiesDomestic",
+              "label": "Non-interest-bearing demand",
+              "line": 19,
+              "indent": 0,
+              "negating": false,
+              "value": 380543000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "DepositsMoneyMarketDepositsAndNegotiableOrderOfWithdrawalNOW",
+              "label": "Money market and checking",
+              "line": 20,
+              "indent": 0,
+              "negating": false,
+              "value": 596083000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "DepositsSavingsDeposits",
+              "label": "Savings",
+              "line": 21,
+              "indent": 0,
+              "negating": false,
+              "value": 150961000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "TimeDeposits",
+              "label": "Certificates of deposit",
+              "line": 22,
+              "indent": 0,
+              "negating": false,
+              "value": 177401000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "Deposits",
+              "label": "Total deposits",
+              "line": 23,
+              "indent": 0,
+              "negating": false,
+              "value": 1304988000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "FederalHomeLoanBankAndOtherBorrowings",
+              "label": "Federal Home Loan Bank and other borrowings",
+              "line": 24,
+              "indent": 0,
+              "negating": false,
+              "value": 83415000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "SubordinatedDebt",
+              "label": "Subordinated debentures",
+              "line": 25,
+              "indent": 0,
+              "negating": false,
+              "value": 21651000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "SecuritiesSoldUnderAgreementsToRepurchase",
+              "label": "Repurchase agreements",
+              "line": 26,
+              "indent": 0,
+              "negating": false,
+              "value": 1599000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "AccountsPayableAndAccruedLiabilitiesCurrentAndNoncurrent",
+              "label": "Accrued interest and other liabilities",
+              "line": 27,
+              "indent": 0,
+              "negating": false,
+              "value": 28005000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "Liabilities",
+              "label": "Total liabilities",
+              "line": 28,
+              "indent": 0,
+              "negating": false,
+              "value": 1439658000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "PreferredStockValue",
+              "label": "Preferred stock, $0.01 par value per share, 200,000 shares authorized; none issued",
+              "line": 30,
+              "indent": 0,
+              "negating": false,
+              "value": 0,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "CommitmentsAndContingencies",
+              "label": "Commitments and contingencies",
+              "line": 30,
+              "indent": 0,
+              "negating": false,
+              "value": null,
+              "uom": "USD",
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "CommonStockValue",
+              "label": "Common stock, $0.01 par value per share, 10,000,000 and 7,500,000 shares authorized at June 30, 2026 and December 31, 2025, respectively; 6,100,582 and 6,074,381 shares issued at June 30, 2026 and December 31, 2025, respectively",
+              "line": 31,
+              "indent": 0,
+              "negating": false,
+              "value": 61000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "AdditionalPaidInCapital",
+              "label": "Additional paid-in capital",
+              "line": 32,
+              "indent": 0,
+              "negating": false,
+              "value": 102810000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "RetainedEarningsAccumulatedDeficit",
+              "label": "Retained earnings",
+              "line": 33,
+              "indent": 0,
+              "negating": false,
+              "value": 71561000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "AccumulatedOtherComprehensiveIncomeLossNetOfTax",
+              "label": "Accumulated other comprehensive loss",
+              "line": 34,
+              "indent": 0,
+              "negating": false,
+              "value": -7574000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "StockholdersEquity",
+              "label": "Total stockholders equity",
+              "line": 35,
+              "indent": 0,
+              "negating": false,
+              "value": 166858000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "TreasuryStockValue",
+              "label": "Treasury stock, at cost; 21,361 and 3,812 shares at September 30, 2024 and December 31, 2023, respectively",
+              "line": 35,
+              "indent": 0,
+              "negating": true,
+              "value": null,
+              "uom": "USD",
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "LiabilitiesAndStockholdersEquity",
+              "label": "Total liabilities and stockholders equity",
+              "line": 36,
+              "indent": 0,
+              "negating": false,
+              "value": 1606516000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            }
+          ]
+        },
+        {
           "period": "Q1 2026",
           "label": "Q1 2026",
           "form": "10-Q",
@@ -1921,7 +2410,7 @@
               "isRestated": false
             },
             {
-              "tag": "FederalHomeLoanBankBorrowingsFairValueDisclosure",
+              "tag": "FederalHomeLoanBankAndOtherBorrowings",
               "label": "Federal Home Loan Bank and other borrowings",
               "line": 24,
               "indent": 0,
@@ -1949,7 +2438,7 @@
               "isRestated": false
             },
             {
-              "tag": "OtherBorrowings",
+              "tag": "SecuritiesSoldUnderAgreementsToRepurchase",
               "label": "Repurchase agreements",
               "line": 26,
               "indent": 0,
@@ -2410,7 +2899,7 @@
               "isRestated": false
             },
             {
-              "tag": "FederalHomeLoanBankBorrowingsFairValueDisclosure",
+              "tag": "FederalHomeLoanBankAndOtherBorrowings",
               "label": "Federal Home Loan Bank and other borrowings",
               "line": 24,
               "indent": 0,
@@ -2438,7 +2927,7 @@
               "isRestated": false
             },
             {
-              "tag": "OtherBorrowings",
+              "tag": "SecuritiesSoldUnderAgreementsToRepurchase",
               "label": "Repurchase agreements",
               "line": 26,
               "indent": 0,
@@ -2899,7 +3388,7 @@
               "isRestated": false
             },
             {
-              "tag": "FederalHomeLoanBankBorrowingsFairValueDisclosure",
+              "tag": "FederalHomeLoanBankAndOtherBorrowings",
               "label": "Federal Home Loan Bank and other borrowings",
               "line": 24,
               "indent": 0,
@@ -2927,7 +3416,7 @@
               "isRestated": false
             },
             {
-              "tag": "OtherBorrowings",
+              "tag": "SecuritiesSoldUnderAgreementsToRepurchase",
               "label": "Repurchase agreements",
               "line": 26,
               "indent": 0,
@@ -3388,7 +3877,7 @@
               "isRestated": false
             },
             {
-              "tag": "FederalHomeLoanBankBorrowingsFairValueDisclosure",
+              "tag": "FederalHomeLoanBankAndOtherBorrowings",
               "label": "Federal Home Loan Bank and other borrowings",
               "line": 24,
               "indent": 0,
@@ -3416,7 +3905,7 @@
               "isRestated": false
             },
             {
-              "tag": "OtherBorrowings",
+              "tag": "SecuritiesSoldUnderAgreementsToRepurchase",
               "label": "Repurchase agreements",
               "line": 26,
               "indent": 0,
@@ -3877,7 +4366,7 @@
               "isRestated": false
             },
             {
-              "tag": "FederalHomeLoanBankBorrowingsFairValueDisclosure",
+              "tag": "FederalHomeLoanBankAndOtherBorrowings",
               "label": "Federal Home Loan Bank and other borrowings",
               "line": 24,
               "indent": 0,
@@ -3905,7 +4394,7 @@
               "isRestated": false
             },
             {
-              "tag": "OtherBorrowings",
+              "tag": "SecuritiesSoldUnderAgreementsToRepurchase",
               "label": "Repurchase agreements",
               "line": 26,
               "indent": 0,
@@ -4366,7 +4855,7 @@
               "isRestated": false
             },
             {
-              "tag": "FederalHomeLoanBankBorrowingsFairValueDisclosure",
+              "tag": "FederalHomeLoanBankAndOtherBorrowings",
               "label": "Federal Home Loan Bank and other borrowings",
               "line": 24,
               "indent": 0,
@@ -4394,7 +4883,7 @@
               "isRestated": false
             },
             {
-              "tag": "OtherBorrowings",
+              "tag": "SecuritiesSoldUnderAgreementsToRepurchase",
               "label": "Repurchase agreements",
               "line": 26,
               "indent": 0,
@@ -4855,7 +5344,7 @@
               "isRestated": false
             },
             {
-              "tag": "FederalHomeLoanBankBorrowingsFairValueDisclosure",
+              "tag": "FederalHomeLoanBankAndOtherBorrowings",
               "label": "Federal Home Loan Bank and other borrowings",
               "line": 24,
               "indent": 0,
@@ -4883,7 +5372,7 @@
               "isRestated": false
             },
             {
-              "tag": "OtherBorrowings",
+              "tag": "SecuritiesSoldUnderAgreementsToRepurchase",
               "label": "Repurchase agreements",
               "line": 26,
               "indent": 0,
@@ -5344,7 +5833,7 @@
               "isRestated": false
             },
             {
-              "tag": "FederalHomeLoanBankBorrowingsFairValueDisclosure",
+              "tag": "FederalHomeLoanBankAndOtherBorrowings",
               "label": "Federal Home Loan Bank and other borrowings",
               "line": 24,
               "indent": 0,
@@ -5372,7 +5861,7 @@
               "isRestated": false
             },
             {
-              "tag": "OtherBorrowings",
+              "tag": "SecuritiesSoldUnderAgreementsToRepurchase",
               "label": "Repurchase agreements",
               "line": 26,
               "indent": 0,
@@ -5833,7 +6322,7 @@
               "isRestated": false
             },
             {
-              "tag": "FederalHomeLoanBankBorrowingsFairValueDisclosure",
+              "tag": "FederalHomeLoanBankAndOtherBorrowings",
               "label": "Federal Home Loan Bank and other borrowings",
               "line": 24,
               "indent": 0,
@@ -5861,7 +6350,7 @@
               "isRestated": false
             },
             {
-              "tag": "OtherBorrowings",
+              "tag": "SecuritiesSoldUnderAgreementsToRepurchase",
               "label": "Repurchase agreements",
               "line": 26,
               "indent": 0,
@@ -6322,7 +6811,7 @@
               "isRestated": false
             },
             {
-              "tag": "FederalHomeLoanBankBorrowingsFairValueDisclosure",
+              "tag": "FederalHomeLoanBankAndOtherBorrowings",
               "label": "Federal Home Loan Bank and other borrowings",
               "line": 24,
               "indent": 0,
@@ -6350,7 +6839,7 @@
               "isRestated": false
             },
             {
-              "tag": "OtherBorrowings",
+              "tag": "SecuritiesSoldUnderAgreementsToRepurchase",
               "label": "Repurchase agreements",
               "line": 26,
               "indent": 0,
@@ -6602,7 +7091,7 @@
             },
             {
               "tag": "NotesReceivableNet",
-              "label": "Loans, net of allowance for credit losses of $12,609 and $12,458",
+              "label": "Loans, net of allowance for credit losses of $12,657 and $12,458",
               "line": 7,
               "indent": 0,
               "negating": false,
@@ -6811,7 +7300,7 @@
               "isRestated": false
             },
             {
-              "tag": "FederalHomeLoanBankBorrowingsFairValueDisclosure",
+              "tag": "FederalHomeLoanBankAndOtherBorrowings",
               "label": "Federal Home Loan Bank and other borrowings",
               "line": 24,
               "indent": 0,
@@ -6839,7 +7328,7 @@
               "isRestated": false
             },
             {
-              "tag": "OtherBorrowings",
+              "tag": "SecuritiesSoldUnderAgreementsToRepurchase",
               "label": "Repurchase agreements",
               "line": 26,
               "indent": 0,
@@ -7091,7 +7580,7 @@
             },
             {
               "tag": "NotesReceivableNet",
-              "label": "Loans, net of allowance for credit losses of $12,609 and $12,458",
+              "label": "Loans, net of allowance for credit losses of $12,657 and $12,458",
               "line": 7,
               "indent": 0,
               "negating": false,
@@ -7300,8 +7789,8 @@
               "isRestated": false
             },
             {
-              "tag": "FederalHomeLoanBankBorrowingsFairValueDisclosure",
-              "label": "Federal Home Loan Bank borrowings",
+              "tag": "FederalHomeLoanBankAndOtherBorrowings",
+              "label": "Federal Home Loan Bank and other borrowings",
               "line": 24,
               "indent": 0,
               "negating": false,
@@ -7328,8 +7817,8 @@
               "isRestated": false
             },
             {
-              "tag": "OtherBorrowings",
-              "label": "Other borrowings",
+              "tag": "SecuritiesSoldUnderAgreementsToRepurchase",
+              "label": "Repurchase agreements",
               "line": 26,
               "indent": 0,
               "negating": false,
@@ -7580,7 +8069,7 @@
             },
             {
               "tag": "NotesReceivableNet",
-              "label": "Loans, net of allowance for credit losses of $12,609 and $12,458",
+              "label": "Loans, net of allowance for credit losses of $12,657 and $12,458",
               "line": 7,
               "indent": 0,
               "negating": false,
@@ -7789,8 +8278,8 @@
               "isRestated": false
             },
             {
-              "tag": "FederalHomeLoanBankBorrowingsFairValueDisclosure",
-              "label": "Federal Home Loan Bank borrowings",
+              "tag": "FederalHomeLoanBankAndOtherBorrowings",
+              "label": "Federal Home Loan Bank and other borrowings",
               "line": 24,
               "indent": 0,
               "negating": false,
@@ -7817,8 +8306,8 @@
               "isRestated": false
             },
             {
-              "tag": "OtherBorrowings",
-              "label": "Other borrowings",
+              "tag": "SecuritiesSoldUnderAgreementsToRepurchase",
+              "label": "Repurchase agreements",
               "line": 26,
               "indent": 0,
               "negating": false,
@@ -8222,7 +8711,7 @@
           },
           {
             "tag": "DebtSecuritiesHeldToMaturityAmortizedCostAfterAllowanceForCreditLoss",
-            "label": "Investment securities, held-to-maturity, net of allowance for credit losses of $91 and $91,fair value of $3,483 and $3,477",
+            "label": "Investment securities, held-to-maturity, net of allowance for credit losses of $91 and $91, fair value of $3,550 and $3,477",
             "line": 5,
             "indent": 0
           },
@@ -8234,7 +8723,7 @@
           },
           {
             "tag": "NotesReceivableNet",
-            "label": "Loans, net of allowance for credit losses of $12,609 and $12,458",
+            "label": "Loans, net of allowance for credit losses of $12,657 and $12,458",
             "line": 7,
             "indent": 0
           },
@@ -8246,7 +8735,7 @@
           },
           {
             "tag": "BankOwnedLifeInsurance",
-            "label": "Bank-owned life insurance",
+            "label": "Bank owned life insurance",
             "line": 9,
             "indent": 0
           },
@@ -8324,7 +8813,7 @@
             "indent": 0
           },
           {
-            "tag": "FederalHomeLoanBankBorrowingsFairValueDisclosure",
+            "tag": "FederalHomeLoanBankAndOtherBorrowings",
             "label": "Federal Home Loan Bank and other borrowings",
             "line": 24,
             "indent": 0
@@ -8336,7 +8825,7 @@
             "indent": 0
           },
           {
-            "tag": "OtherBorrowings",
+            "tag": "SecuritiesSoldUnderAgreementsToRepurchase",
             "label": "Repurchase agreements",
             "line": 26,
             "indent": 0
@@ -8368,7 +8857,7 @@
           },
           {
             "tag": "CommonStockValue",
-            "label": "Common stock, $0.01 par value per share, 7,500,000 shares authorized; 6,098,324 and 6,074,381 shares issued at March 31, 2026 and December 31, 2025, respectively",
+            "label": "Common stock, $0.01 par value per share, 10,000,000 and 7,500,000 shares authorized at June 30, 2026 and December 31, 2025, respectively; 6,100,582 and 6,074,381 shares issued at June 30, 2026 and December 31, 2025, respectively",
             "line": 31,
             "indent": 0
           },
@@ -8447,6 +8936,15 @@
           }
         ],
         "quarterly": [
+          {
+            "key": "Q2 2026",
+            "label": "Q2 2026",
+            "form": "10-Q",
+            "fy": "2026",
+            "fp": "Q2",
+            "filed": "20260812",
+            "isDerived": false
+          },
           {
             "key": "Q1 2026",
             "label": "Q1 2026",
@@ -9979,6 +10477,523 @@
         }
       ],
       "quarterly": [
+        {
+          "period": "Q2 2026",
+          "label": "Q2 2026",
+          "form": "10-Q",
+          "fy": "2026",
+          "fp": "Q2",
+          "filed": "20260812",
+          "ddate": "20260630",
+          "adsh": "0001493152-26-037277",
+          "isDerived": false,
+          "items": [
+            {
+              "tag": "InterestAndFeeIncomeLoansAndLeases",
+              "label": "Loans",
+              "line": 2,
+              "indent": 0,
+              "negating": false,
+              "value": 17147000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestIncomeSecuritiesTaxable",
+              "label": "Taxable",
+              "line": 4,
+              "indent": 0,
+              "negating": false,
+              "value": 2482000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestIncomeSecuritiesTaxExempt",
+              "label": "Tax-exempt",
+              "line": 5,
+              "indent": 0,
+              "negating": false,
+              "value": 571000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestIncomeDepositsWithFinancialInstitutions",
+              "label": "Interest-bearing deposits at banks",
+              "line": 6,
+              "indent": 0,
+              "negating": false,
+              "value": 51000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestAndDividendIncomeOperating",
+              "label": "Total interest income",
+              "line": 7,
+              "indent": 0,
+              "negating": false,
+              "value": 20251000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestExpenseDeposits",
+              "label": "Deposits",
+              "line": 9,
+              "indent": 0,
+              "negating": false,
+              "value": 4349000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestExpenseBorrowings",
+              "label": "Federal Home Loan Bank and other borrowings",
+              "line": 10,
+              "indent": 0,
+              "negating": false,
+              "value": 484000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestExpenseOther",
+              "label": "Subordinated debentures",
+              "line": 11,
+              "indent": 0,
+              "negating": false,
+              "value": 324000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestExpenseRepurchaseAgreements",
+              "label": "Repurchase agreements",
+              "line": 12,
+              "indent": 0,
+              "negating": false,
+              "value": 14000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestExpenseOperating",
+              "label": "Total interest expense",
+              "line": 13,
+              "indent": 0,
+              "negating": false,
+              "value": 5171000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestIncomeExpenseNet",
+              "label": "Net interest income",
+              "line": 14,
+              "indent": 0,
+              "negating": false,
+              "value": 15080000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "ProvisionForLoanLossesExpensed",
+              "label": "Provision for credit losses",
+              "line": 15,
+              "indent": 0,
+              "negating": false,
+              "value": 500000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestIncomeExpenseAfterProvisionForLoanLoss",
+              "label": "Net interest income after provision for credit losses",
+              "line": 16,
+              "indent": 0,
+              "negating": false,
+              "value": 14580000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "FeesAndServiceCharges",
+              "label": "Fees and service charges",
+              "line": 18,
+              "indent": 0,
+              "negating": false,
+              "value": 2451000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "GainLossOnSalesOfLoansNet",
+              "label": "Gains on sales of loans, net",
+              "line": 19,
+              "indent": 0,
+              "negating": false,
+              "value": 1241000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "BankOwnedLifeInsuranceIncome",
+              "label": "Increase in cash surrender value of bank owned life insurance",
+              "line": 20,
+              "indent": 0,
+              "negating": false,
+              "value": 285000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "DebtAndEquitySecuritiesGainLoss",
+              "label": "Losses on sales of investment securities, net",
+              "line": 21,
+              "indent": 0,
+              "negating": false,
+              "value": 0,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "NoninterestIncomeOther",
+              "label": "Other",
+              "line": 22,
+              "indent": 0,
+              "negating": false,
+              "value": 118000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "NoninterestIncome",
+              "label": "Total non-interest income",
+              "line": 23,
+              "indent": 0,
+              "negating": false,
+              "value": 4095000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "LaborAndRelatedExpense",
+              "label": "Compensation and benefits",
+              "line": 25,
+              "indent": 0,
+              "negating": false,
+              "value": 6569000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "OccupancyNet",
+              "label": "Occupancy and equipment",
+              "line": 26,
+              "indent": 0,
+              "negating": false,
+              "value": 1207000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InformationTechnologyAndDataProcessing",
+              "label": "Data processing",
+              "line": 27,
+              "indent": 0,
+              "negating": false,
+              "value": 494000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "AmortizationOfIntangibleAssets",
+              "label": "Amortization of mortgage servicing rights and other intangibles",
+              "line": 28,
+              "indent": 0,
+              "negating": false,
+              "value": 225000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "ProfessionalFees",
+              "label": "Professional fees",
+              "line": 29,
+              "indent": 0,
+              "negating": false,
+              "value": 1251000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "OtherNoninterestExpense",
+              "label": "Other",
+              "line": 30,
+              "indent": 0,
+              "negating": false,
+              "value": 2215000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "RealEstateHeldForSaleValuationAllowanceAmounts",
+              "label": "Valuation allowance on real estate held for sale",
+              "line": 30,
+              "indent": 0,
+              "negating": false,
+              "value": null,
+              "uom": "USD",
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "BusinessCombinationIntegrationRelatedCosts",
+              "label": "Acquisition costs",
+              "line": 30,
+              "indent": 0,
+              "negating": false,
+              "value": null,
+              "uom": "USD",
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "AssetsHeldForSaleValuationAllowanceAmount",
+              "label": "Valuation allowance on assets held for sale",
+              "line": 30,
+              "indent": 0,
+              "negating": false,
+              "value": null,
+              "uom": "USD",
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "NoninterestExpense",
+              "label": "Total non-interest expense",
+              "line": 31,
+              "indent": 0,
+              "negating": false,
+              "value": 11961000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+              "label": "Earnings before income taxes",
+              "line": 32,
+              "indent": 0,
+              "negating": false,
+              "value": 6714000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "IncomeTaxExpenseBenefit",
+              "label": "Income tax expense",
+              "line": 33,
+              "indent": 0,
+              "negating": false,
+              "value": 1322000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "NetIncomeLoss",
+              "label": "Net earnings",
+              "line": 34,
+              "indent": 0,
+              "negating": false,
+              "value": 5392000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "EarningsPerShareBasic",
+              "label": "Basic",
+              "line": 36,
+              "indent": 0,
+              "negating": false,
+              "value": 0.88,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "EarningsPerShareDiluted",
+              "label": "Diluted",
+              "line": 37,
+              "indent": 0,
+              "negating": false,
+              "value": 0.88,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "CommonStockDividendsPerShareCashPaid",
+              "label": "Dividends per share",
+              "line": 38,
+              "indent": 0,
+              "negating": false,
+              "value": 0.21,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "DividendsPerShare",
+              "label": "Dividends per share",
+              "line": 39,
+              "indent": 0,
+              "negating": false,
+              "value": null,
+              "uom": "USD",
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            }
+          ]
+        },
         {
           "period": "Q1 2026",
           "label": "Q1 2026",
@@ -17003,7 +18018,7 @@
           },
           {
             "tag": "BankOwnedLifeInsuranceIncome",
-            "label": "Increase in cash surrender value of bank-owned life insurance",
+            "label": "Increase in cash surrender value of bank owned life insurance",
             "line": 20,
             "indent": 0
           },
@@ -17170,6 +18185,15 @@
         ],
         "quarterly": [
           {
+            "key": "Q2 2026",
+            "label": "Q2 2026",
+            "form": "10-Q",
+            "fy": "2026",
+            "fp": "Q2",
+            "filed": "20260812",
+            "isDerived": false
+          },
+          {
             "key": "Q1 2026",
             "label": "Q1 2026",
             "form": "10-Q",
@@ -17292,6 +18316,14 @@
   },
   "submissions": [
     {
+      "adsh": "0001493152-26-037277",
+      "form": "10-Q",
+      "period": "20260630",
+      "fy": "2026",
+      "fp": "Q2",
+      "filed": "20260812"
+    },
+    {
       "adsh": "0001493152-26-016495",
       "form": "10-K",
       "period": "20251231",
@@ -17362,14 +18394,6 @@
       "fy": "2024",
       "fp": "Q1",
       "filed": "20240514"
-    },
-    {
-      "adsh": "0001493152-24-011513",
-      "form": "10-K",
-      "period": "20231231",
-      "fy": "2023",
-      "fp": "FY",
-      "filed": "20240327"
     }
   ]
 }

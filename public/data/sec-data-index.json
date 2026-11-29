@@ -3,6 +3,7 @@
     "source": "SEC Financial Statement Data Sets",
     "url": "https://www.sec.gov/data-research/sec-markets-data/financial-statement-data-sets",
     "quartersProcessed": [
+      "2026Q3",
       "2026Q2",
       "2026Q1",
       "2025Q4",
@@ -18,8 +19,8 @@
       "2023Q2",
       "2023Q1"
     ],
-    "generatedAt": "2026-08-29T01:20:39.196Z",
-    "bankCount": 342,
+    "generatedAt": "2026-11-29T18:22:56.633Z",
+    "bankCount": 340,
     "features": [
       "As Reported on Face presentation via pre.txt",
       "Per-bank data files"
@@ -236,12 +237,6 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0000713676": {
-      "ticker": "PNC",
-      "companyName": "PNC FINANCIAL SERVICES GROUP, INC.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
     "0000714310": {
       "ticker": "VLY",
       "companyName": "VALLEY NATIONAL BANCORP",
@@ -387,7 +382,7 @@
       "hasHistoricalIS": true
     },
     "0000811830": {
-      "ticker": null,
+      "ticker": "SNUS-PH",
       "companyName": "SANTANDER HOLDINGS USA, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
@@ -412,7 +407,7 @@
     },
     "0000846617": {
       "ticker": "DCOM",
-      "companyName": "DIME COMMUNITY BANCSHARES, INC. /NY/",
+      "companyName": "DIME COMMERCIAL BANCSHARES, INC. /NY/",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -425,12 +420,6 @@
     "0000860413": {
       "ticker": "FIBK",
       "companyName": "FIRST INTERSTATE BANCSYSTEM INC",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000862831": {
-      "ticker": "FISI",
-      "companyName": "FINANCIAL INSTITUTIONS INC",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -449,12 +438,6 @@
     "0000879635": {
       "ticker": "MPB",
       "companyName": "MID PENN BANCORP INC",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000880417": {
-      "ticker": "CSBB",
-      "companyName": "CSB BANCORP, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -509,12 +492,6 @@
     "0000920427": {
       "ticker": "UNTY",
       "companyName": "UNITY BANCORP INC /NJ/",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000923139": {
-      "ticker": "FFIC",
-      "companyName": "FLUSHING FINANCIAL CORP",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -602,12 +579,6 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001041368": {
-      "ticker": "RVSB",
-      "companyName": "RIVERVIEW BANCORP INC",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
     "0001050441": {
       "ticker": "EGBN",
       "companyName": "EAGLE BANCORP INC",
@@ -633,14 +604,8 @@
       "hasHistoricalIS": true
     },
     "0001077428": {
-      "ticker": "TCBI",
+      "ticker": "TXCP",
       "companyName": "TEXAS CAPITAL BANCSHARES INC/TX",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0002094107": {
-      "ticker": null,
-      "companyName": "BALLSTON SPA BANCORP, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -656,15 +621,21 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0000764038": {
-      "ticker": "SSB",
-      "companyName": "SOUTHSTATE BANK CORP",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
     "0001130144": {
       "ticker": "BSRR",
       "companyName": "SIERRA BANCORP",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001476034": {
+      "ticker": "MCB",
+      "companyName": "METROPOLITAN BANK HOLDING CORP.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000764038": {
+      "ticker": "SSB",
+      "companyName": "SOUTHSTATE BANK CORP",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -674,15 +645,27 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
+    "0001967656": {
+      "ticker": "PFSB",
+      "companyName": "PFS BANCORP, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
     "0000743367": {
       "ticker": "BHB",
       "companyName": "BAR HARBOR BANKSHARES",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001967656": {
-      "ticker": "PFSB",
-      "companyName": "PFS BANCORP, INC.",
+    "0000711669": {
+      "ticker": "CBAN",
+      "companyName": "COLONY BANKCORP INC",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001475841": {
+      "ticker": "NBHC",
+      "companyName": "NATIONAL BANK HOLDINGS CORP",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -692,27 +675,9 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0000854560": {
-      "ticker": "GSBC",
-      "companyName": "GREAT SOUTHERN BANCORP, INC.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000921557": {
-      "ticker": "RBCAA",
-      "companyName": "REPUBLIC BANCORP INC /KY/",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001629019": {
-      "ticker": "MBIN",
-      "companyName": "MERCHANTS BANCORP",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001849466": {
-      "ticker": "TCBS",
-      "companyName": "TEXAS COMMUNITY BANCSHARES, INC.",
+    "0000763907": {
+      "ticker": "FUNC",
+      "companyName": "FIRST UNITED CORP/MD/",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -728,12 +693,6 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0000711669": {
-      "ticker": "CBAN",
-      "companyName": "COLONY BANKCORP INC",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
     "0000810958": {
       "ticker": "CZNC",
       "companyName": "CITIZENS & NORTHERN CORP",
@@ -746,9 +705,33 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
+    "0001746109": {
+      "ticker": "BFC",
+      "companyName": "BANK FIRST CORP",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
     "0001979330": {
       "ticker": "NBBK",
       "companyName": "NB BANCORP, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000921557": {
+      "ticker": "RBCAA",
+      "companyName": "REPUBLIC BANCORP INC /KY/",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000854560": {
+      "ticker": "GSBC",
+      "companyName": "GREAT SOUTHERN BANCORP, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001325670": {
+      "ticker": "FRST",
+      "companyName": "PRIMIS FINANCIAL CORP.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -770,33 +753,15 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0000763907": {
-      "ticker": "FUNC",
-      "companyName": "FIRST UNITED CORP/MD/",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001476034": {
-      "ticker": "MCB",
-      "companyName": "METROPOLITAN BANK HOLDING CORP.",
+    "0001629019": {
+      "ticker": "MBIN",
+      "companyName": "MERCHANTS BANCORP",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
     "0000723188": {
       "ticker": "CBU",
       "companyName": "COMMUNITY FINANCIAL SYSTEM, INC.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001325670": {
-      "ticker": "FRST",
-      "companyName": "PRIMIS FINANCIAL CORP.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000916907": {
-      "ticker": "SMBC",
-      "companyName": "SOUTHERN MISSOURI BANCORP, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -812,18 +777,6 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001746109": {
-      "ticker": "BFC",
-      "companyName": "BANK FIRST CORP",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0002013792": {
-      "ticker": "EWSB",
-      "companyName": "EWSB BANCORP, INC. /MD/",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
     "0001769663": {
       "ticker": "PBFS",
       "companyName": "PIONEER BANCORP, INC./MD",
@@ -836,9 +789,9 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0000770460": {
-      "ticker": "PFBX",
-      "companyName": "PEOPLES FINANCIAL CORP /MS/",
+    "0002012726": {
+      "ticker": "FDSB",
+      "companyName": "FIFTH DISTRICT BANCORP, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -848,33 +801,9 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001967306": {
-      "ticker": "MSBB",
-      "companyName": "MERCER BANCORP, INC.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001978811": {
-      "ticker": "GOVB",
-      "companyName": "GOUVERNEUR BANCORP, INC./MD/",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001070296": {
-      "ticker": "FCAP",
-      "companyName": "FIRST CAPITAL INC",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0002012726": {
-      "ticker": "FDSB",
-      "companyName": "FIFTH DISTRICT BANCORP, INC.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001835385": {
-      "ticker": "MBBC",
-      "companyName": "MARATHON BANCORP, INC. /MD/",
+    "0001849466": {
+      "ticker": "TCBS",
+      "companyName": "TEXAS COMMUNITY BANCSHARES, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -884,15 +813,21 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
+    "0002114521": {
+      "ticker": "CSBA",
+      "companyName": "CSB FINANCIAL INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
     "0000731653": {
       "ticker": "UBCP",
       "companyName": "UNITED BANCORP INC /OH/",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0000707605": {
-      "ticker": "ASRV",
-      "companyName": "AMERISERV FINANCIAL INC /PA/",
+    "0002013792": {
+      "ticker": "EWSB",
+      "companyName": "EWSB BANCORP, INC. /MD/",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -902,9 +837,33 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
+    "0001070296": {
+      "ticker": "FCAP",
+      "companyName": "FIRST CAPITAL INC",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001978811": {
+      "ticker": "GOVB",
+      "companyName": "GOUVERNEUR BANCORP, INC./MD/",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
     "0002084261": {
-      "ticker": null,
+      "ticker": "URSB",
       "companyName": "URSB BANCORP, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001041368": {
+      "ticker": "RVSB",
+      "companyName": "RIVERVIEW BANCORP INC",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000770460": {
+      "ticker": "PFBX",
+      "companyName": "PEOPLES FINANCIAL CORP /MS/",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -914,9 +873,15 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0002087419": {
-      "ticker": null,
-      "companyName": "PSB FINANCIAL, INC.",
+    "0000707605": {
+      "ticker": "ASRV",
+      "companyName": "AMERISERV FINANCIAL INC /PA/",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0002094107": {
+      "ticker": "BSPA",
+      "companyName": "BALLSTON SPA BANCORP, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -926,9 +891,21 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0002114521": {
-      "ticker": null,
-      "companyName": "CSB FINANCIAL INC.",
+    "0002087419": {
+      "ticker": "PNSB",
+      "companyName": "PSB FINANCIAL, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000916907": {
+      "ticker": "SMBC",
+      "companyName": "SOUTHERN MISSOURI BANCORP, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001835385": {
+      "ticker": "MBBC",
+      "companyName": "MARATHON BANCORP, INC. /MD/",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -944,39 +921,15 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001163668": {
-      "ticker": "SPFI",
-      "companyName": "SOUTH PLAINS FINANCIAL, INC.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
     "0000739421": {
       "ticker": "CZFS",
       "companyName": "CITIZENS FINANCIAL SERVICES INC",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0000350852": {
-      "ticker": "CTBI",
-      "companyName": "COMMUNITY TRUST BANCORP INC /KY/",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001070524": {
-      "ticker": "GCBC",
-      "companyName": "GREENE COUNTY BANCORP INC",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000357301": {
-      "ticker": "TRST",
-      "companyName": "TRUSTCO BANK CORP N Y",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000790359": {
-      "ticker": "NBTB",
-      "companyName": "NBT BANCORP INC",
+    "0001163668": {
+      "ticker": "SPFI",
+      "companyName": "SOUTH PLAINS FINANCIAL, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -986,15 +939,27 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001746129": {
-      "ticker": "BSVN",
-      "companyName": "BANK7 CORP.",
+    "0000350852": {
+      "ticker": "CTBI",
+      "companyName": "COMMUNITY TRUST BANCORP INC /KY/",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001500375": {
-      "ticker": "HFBL",
-      "companyName": "HOME FEDERAL BANCORP, INC. OF LOUISIANA",
+    "0000790359": {
+      "ticker": "NBTB",
+      "companyName": "NBT BANCORP INC",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000357301": {
+      "ticker": "TRST",
+      "companyName": "TRUSTCO BANK CORP N Y",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001746129": {
+      "ticker": "BSVN",
+      "companyName": "BANK7 CORP.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -1004,9 +969,15 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0000036146": {
-      "ticker": "TRMK",
-      "companyName": "TRUSTMARK CORP",
+    "0001070524": {
+      "ticker": "GCBC",
+      "companyName": "GREENE COUNTY BANCORP INC",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001500375": {
+      "ticker": "HFBL",
+      "companyName": "HOME FEDERAL BANCORP, INC. OF LOUISIANA",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -1022,15 +993,15 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001430723": {
-      "ticker": "SFBS",
-      "companyName": "SERVISFIRST BANCSHARES, INC.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
     "0000311094": {
       "ticker": "WABC",
       "companyName": "WESTAMERICA BANCORPORATION",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001430723": {
+      "ticker": "SFBS",
+      "companyName": "SERVISFIRST BANCSHARES, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -1058,9 +1029,15 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001521951": {
-      "ticker": "FBIZ",
-      "companyName": "FIRST BUSINESS FINANCIAL SERVICES, INC.",
+    "0001951276": {
+      "ticker": "SRBK",
+      "companyName": "SR BANCORP, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000898171": {
+      "ticker": "UWHR",
+      "companyName": "UWHARRIE CAPITAL CORP",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -1082,39 +1059,15 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001702750": {
-      "ticker": "BY",
-      "companyName": "BYLINE BANCORP, INC.",
+    "0001521951": {
+      "ticker": "FBIZ",
+      "companyName": "FIRST BUSINESS FINANCIAL SERVICES, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0000898171": {
-      "ticker": "UWHR",
-      "companyName": "UWHARRIE CAPITAL CORP",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001641601": {
-      "ticker": "RVRF",
-      "companyName": "RIVER FINANCIAL CORP",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000750558": {
-      "ticker": "QNBC",
-      "companyName": "QNB CORP.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000036029": {
-      "ticker": "FFIN",
-      "companyName": "FIRST FINANCIAL BANKSHARES INC",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000842717": {
-      "ticker": "BRBS",
-      "companyName": "BLUE RIDGE BANKSHARES, INC.",
+    "0000862831": {
+      "ticker": "FISI",
+      "companyName": "FINANCIAL INSTITUTIONS INC",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -1124,9 +1077,27 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
+    "0001641601": {
+      "ticker": "RVRF",
+      "companyName": "RIVER FINANCIAL CORP",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000036029": {
+      "ticker": "FFIN",
+      "companyName": "FIRST FINANCIAL BANKSHARES INC",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
     "0001874071": {
       "ticker": "PDLB",
       "companyName": "PONCE FINANCIAL GROUP, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000036146": {
+      "ticker": "TRMK",
+      "companyName": "TRUSTMARK CORP",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -1136,81 +1107,9 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0000750577": {
-      "ticker": "HWC",
-      "companyName": "HANCOCK WHITNEY CORP",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000729986": {
-      "ticker": "UBSI",
-      "companyName": "UNITED BANKSHARES INC/WV",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000700565": {
-      "ticker": "FMBH",
-      "companyName": "FIRST MID BANCSHARES, INC.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001050743": {
-      "ticker": "PGC",
-      "companyName": "PEAPACK GLADSTONE FINANCIAL CORP",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001109242": {
-      "ticker": "HAFC",
-      "companyName": "HANMI FINANCIAL CORP",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000760498": {
-      "ticker": "BANF",
-      "companyName": "BANCFIRST CORP /OK/",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001913971": {
-      "ticker": "BPRN",
-      "companyName": "PRINCETON BANCORP, INC.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000354647": {
-      "ticker": "CVBF",
-      "companyName": "CVB FINANCIAL CORP",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001297107": {
-      "ticker": "COSO",
-      "companyName": "COASTALSOUTH BANCSHARES, INC.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001823406": {
-      "ticker": "AFBI",
-      "companyName": "AFFINITY BANCSHARES, INC.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001227500": {
-      "ticker": "EQBK",
-      "companyName": "EQUITY BANCSHARES INC",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000944745": {
-      "ticker": "CIVB",
-      "companyName": "CIVISTA BANCSHARES, INC.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000885275": {
-      "ticker": "WBHC",
-      "companyName": "WILSON BANK HOLDING CO",
+    "0001702750": {
+      "ticker": "BY",
+      "companyName": "BYLINE BANCORP, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -1220,69 +1119,15 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001070680": {
-      "ticker": "CFBK",
-      "companyName": "CF BANKSHARES INC.",
+    "0000944745": {
+      "ticker": "CIVB",
+      "companyName": "CIVISTA BANCSHARES, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001302387": {
-      "ticker": "BVFL",
-      "companyName": "BV FINANCIAL, INC.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000803164": {
-      "ticker": "COFS",
-      "companyName": "CHOICEONE FINANCIAL SERVICES INC",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0002059653": {
-      "ticker": "LSBK",
-      "companyName": "LAKE SHORE BANCORP, INC. /MD/",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001572334": {
-      "ticker": "VABK",
-      "companyName": "VIRGINIA NATIONAL BANKSHARES CORP",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000796534": {
-      "ticker": "NKSH",
-      "companyName": "NATIONAL BANKSHARES INC",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000750574": {
-      "ticker": "AUBN",
-      "companyName": "AUBURN NATIONAL BANCORPORATION, INC",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0002047235": {
-      "ticker": "WSBK",
-      "companyName": "WINCHESTER BANCORP, INC./MD/",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0002013639": {
-      "ticker": "FBLA",
-      "companyName": "FB BANCORP, INC. /MD/",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0002036060": {
-      "ticker": "SBMW",
-      "companyName": "SECURITY MIDWEST BANCORP, INC.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0002058758": {
-      "ticker": "AVBC",
-      "companyName": "AVIDIA BANCORP, INC.",
+    "0000750577": {
+      "ticker": "HWC",
+      "companyName": "HANCOCK WHITNEY CORP",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -1292,15 +1137,105 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001791145": {
-      "ticker": "GBFH",
-      "companyName": "GBANK FINANCIAL HOLDINGS INC.",
+    "0001070680": {
+      "ticker": "CFBK",
+      "companyName": "CF BANKSHARES INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001609065": {
-      "ticker": "PBHC",
-      "companyName": "PATHFINDER BANCORP, INC.",
+    "0000729986": {
+      "ticker": "UBSI",
+      "companyName": "UNITED BANKSHARES INC/WV",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001050743": {
+      "ticker": "PGC",
+      "companyName": "PEAPACK GLADSTONE FINANCIAL CORP",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000700565": {
+      "ticker": "FMBH",
+      "companyName": "FIRST MID BANCSHARES, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001109242": {
+      "ticker": "HAFC",
+      "companyName": "HANMI FINANCIAL CORP",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001913971": {
+      "ticker": "BPRN",
+      "companyName": "PRINCETON BANCORP, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000760498": {
+      "ticker": "BANF",
+      "companyName": "BANCFIRST CORP /OK/",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000354647": {
+      "ticker": "CVBF",
+      "companyName": "CVB FINANCIAL CORP",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001227500": {
+      "ticker": "EQBK",
+      "companyName": "EQUITY BANCSHARES INC",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000885275": {
+      "ticker": "WBHC",
+      "companyName": "WILSON BANK HOLDING CO",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000750558": {
+      "ticker": "QNBC",
+      "companyName": "QNB CORP.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000803164": {
+      "ticker": "COFS",
+      "companyName": "CHOICEONE FINANCIAL SERVICES INC",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000842717": {
+      "ticker": "BRBS",
+      "companyName": "BLUE RIDGE BANKSHARES, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0002059653": {
+      "ticker": "LSBK",
+      "companyName": "LAKE SHORE BANCORP, INC. /MD/",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000750574": {
+      "ticker": "AUBN",
+      "companyName": "AUBURN NATIONAL BANCORPORATION, INC",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001302387": {
+      "ticker": "BVFL",
+      "companyName": "BV FINANCIAL, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000796534": {
+      "ticker": "NKSH",
+      "companyName": "NATIONAL BANKSHARES INC",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -1310,15 +1245,69 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001228454": {
-      "ticker": "BCBP",
-      "companyName": "BCB BANCORP INC",
+    "0001572334": {
+      "ticker": "VABK",
+      "companyName": "VIRGINIA NATIONAL BANKSHARES CORP",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000880417": {
+      "ticker": "CSBB",
+      "companyName": "CSB BANCORP, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0002013639": {
+      "ticker": "FBLA",
+      "companyName": "FB BANCORP, INC. /MD/",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001609065": {
+      "ticker": "PBHC",
+      "companyName": "PATHFINDER BANCORP, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001791145": {
+      "ticker": "GBFH",
+      "companyName": "GBANK FINANCIAL HOLDINGS INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0002058758": {
+      "ticker": "AVBC",
+      "companyName": "AVIDIA BANCORP, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0002036060": {
+      "ticker": "SBMW",
+      "companyName": "SECURITY MIDWEST BANCORP, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0002047235": {
+      "ticker": "WSBK",
+      "companyName": "WINCHESTER BANCORP, INC./MD/",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0002138186": {
+      "ticker": "NARA",
+      "companyName": "NARRAGANSETT BANCORP, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
     "0001090009": {
       "ticker": "SFST",
       "companyName": "SOUTHERN FIRST BANCSHARES INC",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0002052162": {
+      "ticker": "DAAQ",
+      "companyName": "DIGITAL ASSET ACQUISITION CORP.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -1340,9 +1329,9 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0002052162": {
-      "ticker": null,
-      "companyName": "DIGITAL ASSET ACQUISITION CORP.",
+    "0001228454": {
+      "ticker": "BCBP",
+      "companyName": "BCB BANCORP INC",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -1364,9 +1353,9 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001295401": {
-      "ticker": "TBBK",
-      "companyName": "BANCORP, INC.",
+    "0001297107": {
+      "ticker": "COSO",
+      "companyName": "COASTALSOUTH BANCSHARES, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -1401,7 +1390,7 @@
       "hasHistoricalIS": true
     },
     "0001390777": {
-      "ticker": "BK",
+      "ticker": "BNY",
       "companyName": "BANK OF NEW YORK MELLON CORP",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
@@ -1454,6 +1443,12 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
+    "0001478454": {
+      "ticker": "EBMT",
+      "companyName": "EAGLE BANCORP MONTANA, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
     "0001315399": {
       "ticker": "PKBK",
       "companyName": "PARKE BANCORP, INC.",
@@ -1472,15 +1467,9 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001478454": {
-      "ticker": "EBMT",
-      "companyName": "EAGLE BANCORP MONTANA, INC.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001114927": {
-      "ticker": "FNRN",
-      "companyName": "FIRST NORTHERN COMMUNITY BANCORP",
+    "0001569994": {
+      "ticker": "WSBF",
+      "companyName": "WATERSTONE FINANCIAL, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -1490,9 +1479,9 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001569994": {
-      "ticker": "WSBF",
-      "companyName": "WATERSTONE FINANCIAL, INC.",
+    "0001602658": {
+      "ticker": "ISTR",
+      "companyName": "INVESTAR HOLDING CORP",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -1508,39 +1497,9 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001006830": {
-      "ticker": "CBKM",
-      "companyName": "CONSUMERS BANCORP INC /OH/",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001132651": {
-      "ticker": "ATLO",
-      "companyName": "AMES NATIONAL CORP",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
     "0000859070": {
       "ticker": "FCBC",
       "companyName": "FIRST COMMUNITY BANKSHARES INC /VA/",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001499422": {
-      "ticker": "RBB",
-      "companyName": "RBB BANCORP",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001098151": {
-      "ticker": "FDBC",
-      "companyName": "FIDELITY D & D BANCORP INC",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001602658": {
-      "ticker": "ISTR",
-      "companyName": "INVESTAR HOLDING CORP",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -1550,45 +1509,33 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
+    "0001499422": {
+      "ticker": "RBB",
+      "companyName": "RBB BANCORP",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001132651": {
+      "ticker": "ATLO",
+      "companyName": "AMES NATIONAL CORP",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001098151": {
+      "ticker": "FDBC",
+      "companyName": "FIDELITY D & D BANCORP INC",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001114927": {
+      "ticker": "FNRN",
+      "companyName": "FIRST NORTHERN COMMUNITY BANCORP",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
     "0001530249": {
       "ticker": "FSBW",
       "companyName": "FS BANCORP, INC.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000779227": {
-      "ticker": "STLE",
-      "companyName": "STEELE BANCORP INC",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001431567": {
-      "ticker": "OVLY",
-      "companyName": "OAK VALLEY BANCORP",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001787414": {
-      "ticker": "BSBK",
-      "companyName": "BOGOTA FINANCIAL CORP.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000719402": {
-      "ticker": "FXNC",
-      "companyName": "FIRST NATIONAL CORP /VA/",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001443575": {
-      "ticker": "AVBH",
-      "companyName": "AVIDBANK HOLDINGS, INC.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001881592": {
-      "ticker": "NSTS",
-      "companyName": "NSTS BANCORP, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -1598,21 +1545,51 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
+    "0000779227": {
+      "ticker": "STLE",
+      "companyName": "STEELE BANCORP INC",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001443575": {
+      "ticker": "AVBH",
+      "companyName": "AVIDBANK HOLDINGS, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000719402": {
+      "ticker": "FXNC",
+      "companyName": "FIRST NATIONAL CORP /VA/",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001881592": {
+      "ticker": "NSTS",
+      "companyName": "NSTS BANCORP, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001787414": {
+      "ticker": "BSBK",
+      "companyName": "BOGOTA FINANCIAL CORP.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
     "0001657642": {
       "ticker": "SLBK",
       "companyName": "SKYLINE BANKSHARES, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001951276": {
-      "ticker": "SRBK",
-      "companyName": "SR BANCORP, INC.",
+    "0001431567": {
+      "ticker": "OVLY",
+      "companyName": "OAK VALLEY BANCORP",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001624322": {
-      "ticker": "BFST",
-      "companyName": "BUSINESS FIRST BANCSHARES, INC.",
+    "0001006830": {
+      "ticker": "CBKM",
+      "companyName": "CONSUMERS BANCORP INC /OH/",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -1646,20 +1623,8 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001473844": {
-      "ticker": "STEL",
-      "companyName": "STELLAR BANCORP, INC.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001475841": {
-      "ticker": "NBHC",
-      "companyName": "NATIONAL BANK HOLDINGS CORP",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
     "0001488813": {
-      "ticker": "CUBB",
+      "ticker": "CUBI",
       "companyName": "CUSTOMERS BANCORP, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
@@ -1670,27 +1635,21 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001141688": {
-      "ticker": "LARK",
-      "companyName": "LANDMARK BANCORP INC",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
     "0001288855": {
       "ticker": "OPHC",
       "companyName": "OPTIMUMBANK HOLDINGS, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001725262": {
-      "ticker": "TYFG",
-      "companyName": "TRI-COUNTY FINANCIAL GROUP, INC.",
+    "0001141688": {
+      "ticker": "LARK",
+      "companyName": "LANDMARK BANCORP INC",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001493225": {
-      "ticker": "NFBK",
-      "companyName": "NORTHFIELD BANCORP, INC.",
+    "0001725262": {
+      "ticker": "TYFG",
+      "companyName": "TRI-COUNTY FINANCIAL GROUP, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -1760,12 +1719,6 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001587987": {
-      "ticker": "NEWT",
-      "companyName": "NEWTEKONE, INC.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
     "0001605301": {
       "ticker": "CBFV",
       "companyName": "CB FINANCIAL SERVICES, INC.",
@@ -1778,93 +1731,9 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001327607": {
-      "ticker": "MYFW",
-      "companyName": "FIRST WESTERN FINANCIAL INC",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000019617": {
-      "ticker": "JPM",
-      "companyName": "JPMORGAN CHASE & CO",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000091576": {
-      "ticker": "KEY",
-      "companyName": "KEYCORP /NEW/",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001436425": {
-      "ticker": "HBCP",
-      "companyName": "HOME BANCORP, INC.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000090498": {
-      "ticker": "SFNC",
-      "companyName": "SIMMONS FIRST NATIONAL CORP",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000730708": {
-      "ticker": "SBCF",
-      "companyName": "SEACOAST BANKING CORP OF FLORIDA",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000763563": {
-      "ticker": "CHMG",
-      "companyName": "CHEMUNG FINANCIAL CORP",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000715579": {
-      "ticker": "ACNB",
-      "companyName": "ACNB CORP",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001275168": {
-      "ticker": "FSBC",
-      "companyName": "FIVE STAR BANCORP",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001127371": {
-      "ticker": "CWBC",
-      "companyName": "COMMUNITY WEST BANCSHARES",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001046025": {
-      "ticker": "HFWA",
-      "companyName": "HERITAGE FINANCIAL CORP /WA/",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001178970": {
-      "ticker": "PFS",
-      "companyName": "PROVIDENT FINANCIAL SERVICES INC",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001810546": {
-      "ticker": "EBC",
-      "companyName": "EASTERN BANKSHARES, INC.",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0000826154": {
-      "ticker": "ORRF",
-      "companyName": "ORRSTOWN FINANCIAL SERVICES INC",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001169770": {
-      "ticker": "BANC",
-      "companyName": "BANC OF CALIFORNIA, INC.",
+    "0001624322": {
+      "ticker": "BFST",
+      "companyName": "BUSINESS FIRST BANCSHARES, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -1874,9 +1743,117 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
+    "0001327607": {
+      "ticker": "MYFW",
+      "companyName": "FIRST WESTERN FINANCIAL INC",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001436425": {
+      "ticker": "HBCP",
+      "companyName": "HOME BANCORP, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000091576": {
+      "ticker": "KEY",
+      "companyName": "KEYCORP /NEW/",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000730708": {
+      "ticker": "SBCF",
+      "companyName": "SEACOAST BANKING CORP OF FLORIDA",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000713676": {
+      "ticker": "PNC",
+      "companyName": "PNC FINANCIAL SERVICES GROUP, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000090498": {
+      "ticker": "SFNC",
+      "companyName": "SIMMONS FIRST NATIONAL CORP",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001275168": {
+      "ticker": "FSBC",
+      "companyName": "FIVE STAR BANCORP",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000715579": {
+      "ticker": "ACNB",
+      "companyName": "ACNB CORP",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001295401": {
+      "ticker": "TBBK",
+      "companyName": "BANCORP, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000763563": {
+      "ticker": "CHMG",
+      "companyName": "CHEMUNG FINANCIAL CORP",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000826154": {
+      "ticker": "ORRF",
+      "companyName": "ORRSTOWN FINANCIAL SERVICES INC",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0000019617": {
+      "ticker": "JPM",
+      "companyName": "JPMORGAN CHASE & CO",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001810546": {
+      "ticker": "EBC",
+      "companyName": "EASTERN BANKSHARES, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001046025": {
+      "ticker": "HFWA",
+      "companyName": "HERITAGE FINANCIAL CORP /WA/",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
     "0001108134": {
       "ticker": "BBT",
       "companyName": "BEACON FINANCIAL CORP",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001178970": {
+      "ticker": "PFS",
+      "companyName": "PROVIDENT FINANCIAL SERVICES INC",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001169770": {
+      "ticker": "BANC",
+      "companyName": "BANC OF CALIFORNIA, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001587987": {
+      "ticker": "NEWT",
+      "companyName": "NEWTEKONE, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001127371": {
+      "ticker": "CWBC",
+      "companyName": "COMMUNITY WEST BANCSHARES",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -1886,15 +1863,21 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
+    "0000919864": {
+      "ticker": "FNWD",
+      "companyName": "FINWARD BANCORP",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
     "0001767837": {
       "ticker": "RMBI",
       "companyName": "RICHMOND MUTUAL BANCORPORATION, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0000919864": {
-      "ticker": "FNWD",
-      "companyName": "FINWARD BANCORP",
+    "0001531193": {
+      "ticker": "FCBM",
+      "companyName": "FIRST CAROLINA FINANCIAL SERVICES, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -1922,6 +1905,12 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
+    "0000718413": {
+      "ticker": "CMTV",
+      "companyName": "COMMUNITY BANCORP /VT",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
     "0001093672": {
       "ticker": "PEBK",
       "companyName": "PEOPLES BANCORP OF NORTH CAROLINA INC",
@@ -1934,15 +1923,15 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0000718413": {
-      "ticker": "CMTV",
-      "companyName": "COMMUNITY BANCORP /VT",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
     "0001675644": {
       "ticker": "FVCB",
       "companyName": "FVCBANKCORP, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
+    "0001705284": {
+      "ticker": "PBAM",
+      "companyName": "PRIVATE BANCORP OF AMERICA, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -1955,12 +1944,6 @@
     "0001722010": {
       "ticker": "OPBK",
       "companyName": "OP BANCORP",
-      "hasHistoricalBS": true,
-      "hasHistoricalIS": true
-    },
-    "0001723596": {
-      "ticker": "CLBK",
-      "companyName": "COLUMBIA FINANCIAL, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
@@ -2018,6 +2001,12 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
+    "0001925062": {
+      "ticker": "FRBT",
+      "companyName": "FORBRIGHT, INC.",
+      "hasHistoricalBS": true,
+      "hasHistoricalIS": true
+    },
     "0001964333": {
       "ticker": "BHRB",
       "companyName": "BURKE & HERBERT FINANCIAL SERVICES CORP.",
@@ -2036,45 +2025,45 @@
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001413837": {
-      "ticker": "FFWM",
-      "companyName": "FIRST FOUNDATION INC.",
+    "0002115119": {
+      "ticker": "CLBK",
+      "companyName": "COLUMBIA FINANCIAL, INC./MD/",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001137547": {
-      "ticker": "UBFO",
-      "companyName": "UNITED SECURITY BANCSHARES",
+    "0000923139": {
+      "ticker": "FFIC",
+      "companyName": "FLUSHING FINANCIAL CORP",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001756701": {
-      "ticker": "LNKB",
-      "companyName": "LINKBANCORP, INC.",
+    "0001967306": {
+      "ticker": "MSBB",
+      "companyName": "MERCER BANCORP, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0000818677": {
-      "ticker": "SFDL",
-      "companyName": "SECURITY FEDERAL CORP",
+    "0001823406": {
+      "ticker": "AFBI",
+      "companyName": "AFFINITY BANCSHARES, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001053352": {
-      "ticker": "HTBK",
-      "companyName": "HERITAGE COMMERCE CORP",
+    "0001473844": {
+      "ticker": "STEL",
+      "companyName": "STELLAR BANCORP, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001846017": {
-      "ticker": "BLFY",
-      "companyName": "BLUE FOUNDRY BANCORP",
+    "0001493225": {
+      "ticker": "NFBK",
+      "companyName": "NORTHFIELD BANCORP, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     },
-    "0001514743": {
-      "ticker": "IROQ",
-      "companyName": "IF BANCORP, INC.",
+    "0001723596": {
+      "ticker": "CLBK",
+      "companyName": "COLUMBIA FINANCIAL, INC.",
       "hasHistoricalBS": true,
       "hasHistoricalIS": true
     }

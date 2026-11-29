@@ -1,74 +1,74 @@
 {
-  "ticker": null,
+  "ticker": "DAAQ",
   "companyName": "DIGITAL ASSET ACQUISITION CORP.",
   "rawData": {
     "balanceSheet": {
       "Assets": {
-        "value": 179287568,
-        "ddate": "20260331",
+        "value": 180606950,
+        "ddate": "20260630",
         "qtrs": 0,
         "form": "10-Q",
         "fy": "2026",
-        "fp": "Q1",
-        "filed": "20260515",
-        "period": "20260331",
+        "fp": "Q2",
+        "filed": "20260803",
+        "period": "20260630",
         "uom": "USD",
-        "adsh": "0001213900-26-057772",
-        "version": "us-gaap/2025"
+        "adsh": "0001213900-26-084726",
+        "version": "us-gaap/2026"
       },
       "CashAndCashEquivalents": {
-        "value": 614066,
-        "ddate": "20260331",
+        "value": 455351,
+        "ddate": "20260630",
         "qtrs": 0,
         "form": "10-Q",
         "fy": "2026",
-        "fp": "Q1",
-        "filed": "20260515",
-        "period": "20260331",
+        "fp": "Q2",
+        "filed": "20260803",
+        "period": "20260630",
         "uom": "USD",
-        "adsh": "0001213900-26-057772",
-        "version": "us-gaap/2025"
+        "adsh": "0001213900-26-084726",
+        "version": "us-gaap/2026"
       },
       "LoansAndLeasesReceivable": null,
       "Liabilities": {
-        "value": 6965678,
-        "ddate": "20260331",
+        "value": 6939745,
+        "ddate": "20260630",
         "qtrs": 0,
         "form": "10-Q",
         "fy": "2026",
-        "fp": "Q1",
-        "filed": "20260515",
-        "period": "20260331",
+        "fp": "Q2",
+        "filed": "20260803",
+        "period": "20260630",
         "uom": "USD",
-        "adsh": "0001213900-26-057772",
-        "version": "us-gaap/2025"
+        "adsh": "0001213900-26-084726",
+        "version": "us-gaap/2026"
       },
       "Deposits": null,
       "StockholdersEquity": {
-        "value": -6260660,
-        "ddate": "20260331",
+        "value": -6429848,
+        "ddate": "20260630",
         "qtrs": 0,
         "form": "10-Q",
         "fy": "2026",
-        "fp": "Q1",
-        "filed": "20260515",
-        "period": "20260331",
+        "fp": "Q2",
+        "filed": "20260803",
+        "period": "20260630",
         "uom": "USD",
-        "adsh": "0001213900-26-057772",
-        "version": "us-gaap/2025"
+        "adsh": "0001213900-26-084726",
+        "version": "us-gaap/2026"
       },
       "PreferredStockValue": {
         "value": 0,
-        "ddate": "20260331",
+        "ddate": "20260630",
         "qtrs": 0,
         "form": "10-Q",
         "fy": "2026",
-        "fp": "Q1",
-        "filed": "20260515",
-        "period": "20260331",
+        "fp": "Q2",
+        "filed": "20260803",
+        "period": "20260630",
         "uom": "USD",
-        "adsh": "0001213900-26-057772",
-        "version": "us-gaap/2025"
+        "adsh": "0001213900-26-084726",
+        "version": "us-gaap/2026"
       },
       "CommonStockSharesOutstanding": null
     },
@@ -90,25 +90,304 @@
     },
     "averages": {
       "Assets": {
-        "average": 178790152.5,
-        "ending": 179287568,
-        "endingDate": "20260331",
+        "average": 179119998,
+        "ending": 180606950,
+        "endingDate": "20260630",
         "startingDate": "20251231",
-        "method": "2-point-avg",
-        "periodCount": 2
-      },
-      "Equity": {
-        "average": -3029189,
-        "ending": -6260660,
-        "endingDate": "20260331",
-        "startingDate": "20241231",
         "method": "4-point-avg",
         "periodCount": 4
+      },
+      "Equity": {
+        "average": -6126736,
+        "ending": -6429848,
+        "endingDate": "20260630",
+        "startingDate": "20251231",
+        "method": "5-point-avg",
+        "periodCount": 5
       }
     },
     "historicalBalanceSheet": {
       "annual": [],
       "quarterly": [
+        {
+          "period": "Q2 2026",
+          "label": "Q2 2026",
+          "form": "10-Q",
+          "fy": "2026",
+          "fp": "Q2",
+          "filed": "20260803",
+          "ddate": "20260630",
+          "adsh": "0001213900-26-084726",
+          "isDerived": false,
+          "items": [
+            {
+              "tag": "CashAndCashEquivalentsAtCarryingValue",
+              "label": "Cash and cash equivalents",
+              "line": 12,
+              "indent": 0,
+              "negating": false,
+              "value": 455351,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "PrepaidInsurance",
+              "label": "Prepaid insurance",
+              "line": 13,
+              "indent": 0,
+              "negating": false,
+              "value": 54546,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "PrepaidExpenseAndOtherAssetsCurrent",
+              "label": "Prepaid expenses and other current assets",
+              "line": 14,
+              "indent": 0,
+              "negating": false,
+              "value": 0,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "AssetsCurrent",
+              "label": "Total current assets",
+              "line": 15,
+              "indent": 0,
+              "negating": false,
+              "value": 509897,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "AssetsHeldInTrustNoncurrent",
+              "label": "Marketable securities held in Trust Account",
+              "line": 16,
+              "indent": 0,
+              "negating": false,
+              "value": 180097053,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "PrepaidExpenseNoncurrent",
+              "label": "Long-term prepaid insurance",
+              "line": 17,
+              "indent": 0,
+              "negating": false,
+              "value": 0,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "Assets",
+              "label": "TOTAL ASSETS",
+              "line": 18,
+              "indent": 0,
+              "negating": false,
+              "value": 180606950,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "AccruedLiabilitiesCurrent",
+              "label": "Accrued expenses",
+              "line": 21,
+              "indent": 0,
+              "negating": false,
+              "value": 33098,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "OtherLiabilitiesCurrent",
+              "label": "Due to related party",
+              "line": 22,
+              "indent": 0,
+              "negating": false,
+              "value": null,
+              "uom": "USD",
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "LiabilitiesCurrent",
+              "label": "Total current liabilities",
+              "line": 23,
+              "indent": 0,
+              "negating": false,
+              "value": 39745,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "DeferredCompensationLiabilityClassifiedNoncurrent",
+              "label": "Deferred underwriting fee payable",
+              "line": 24,
+              "indent": 0,
+              "negating": false,
+              "value": 6900000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "Liabilities",
+              "label": "Total Liabilities",
+              "line": 25,
+              "indent": 0,
+              "negating": false,
+              "value": 6939745,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "CommitmentsAndContingencies",
+              "label": "Commitments and Contingencies (Note 7)",
+              "line": 26,
+              "indent": 0,
+              "negating": false,
+              "value": 0,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "TemporaryEquityCarryingAmountAttributableToParent",
+              "label": "Class A ordinary shares subject to possible redemption, 17,250,000 at redemption value of $10.44 and $10.27 at June 30, 2026 and December 31, 2025, respectively",
+              "line": 27,
+              "indent": 0,
+              "negating": false,
+              "value": null,
+              "uom": "USD",
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "PreferredStockValue",
+              "label": "Preference shares, $0.0001 par value; 5,000,000 shares authorized; none issued or outstanding at June 30, 2026 and December 31, 2025",
+              "line": 29,
+              "indent": 0,
+              "negating": false,
+              "value": 0,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "CommonStockValue",
+              "label": "Equity value",
+              "line": 30,
+              "indent": 0,
+              "negating": false,
+              "value": null,
+              "uom": "USD",
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "RetainedEarningsAccumulatedDeficit",
+              "label": "Accumulated deficit",
+              "line": 31,
+              "indent": 0,
+              "negating": false,
+              "value": -6430423,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "StockholdersEquity",
+              "label": "Total Shareholders Deficit",
+              "line": 32,
+              "indent": 0,
+              "negating": false,
+              "value": -6429848,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "LiabilitiesAndStockholdersEquity",
+              "label": "TOTAL LIABILITIES AND SHAREHOLDERS DEFICIT",
+              "line": 33,
+              "indent": 0,
+              "negating": false,
+              "value": 180606950,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            }
+          ]
+        },
         {
           "period": "Q1 2026",
           "label": "Q1 2026",
@@ -123,7 +402,7 @@
             {
               "tag": "CashAndCashEquivalentsAtCarryingValue",
               "label": "Cash and cash equivalents",
-              "line": 11,
+              "line": 12,
               "indent": 0,
               "negating": false,
               "value": 614066,
@@ -137,7 +416,7 @@
             {
               "tag": "PrepaidInsurance",
               "label": "Prepaid insurance",
-              "line": 12,
+              "line": 13,
               "indent": 0,
               "negating": false,
               "value": 65625,
@@ -151,7 +430,7 @@
             {
               "tag": "PrepaidExpenseAndOtherAssetsCurrent",
               "label": "Prepaid expenses and other current assets",
-              "line": 13,
+              "line": 14,
               "indent": 0,
               "negating": false,
               "value": 20000,
@@ -165,7 +444,7 @@
             {
               "tag": "AssetsCurrent",
               "label": "Total current assets",
-              "line": 14,
+              "line": 15,
               "indent": 0,
               "negating": false,
               "value": 699691,
@@ -179,7 +458,7 @@
             {
               "tag": "AssetsHeldInTrustNoncurrent",
               "label": "Marketable securities held in Trust Account",
-              "line": 15,
+              "line": 16,
               "indent": 0,
               "negating": false,
               "value": 178582550,
@@ -193,7 +472,7 @@
             {
               "tag": "PrepaidExpenseNoncurrent",
               "label": "Long-term prepaid insurance",
-              "line": 16,
+              "line": 17,
               "indent": 0,
               "negating": false,
               "value": 5327,
@@ -207,7 +486,7 @@
             {
               "tag": "Assets",
               "label": "TOTAL ASSETS",
-              "line": 17,
+              "line": 18,
               "indent": 0,
               "negating": false,
               "value": 179287568,
@@ -221,7 +500,7 @@
             {
               "tag": "AccruedLiabilitiesCurrent",
               "label": "Accrued expenses",
-              "line": 19,
+              "line": 21,
               "indent": 0,
               "negating": false,
               "value": 59031,
@@ -235,7 +514,7 @@
             {
               "tag": "OtherLiabilitiesCurrent",
               "label": "Due to related party",
-              "line": 20,
+              "line": 22,
               "indent": 0,
               "negating": false,
               "value": null,
@@ -249,7 +528,7 @@
             {
               "tag": "LiabilitiesCurrent",
               "label": "Total current liabilities",
-              "line": 21,
+              "line": 23,
               "indent": 0,
               "negating": false,
               "value": 65678,
@@ -263,7 +542,7 @@
             {
               "tag": "DeferredCompensationLiabilityClassifiedNoncurrent",
               "label": "Deferred underwriting fee payable",
-              "line": 22,
+              "line": 24,
               "indent": 0,
               "negating": false,
               "value": 6900000,
@@ -277,7 +556,7 @@
             {
               "tag": "Liabilities",
               "label": "Total Liabilities",
-              "line": 23,
+              "line": 25,
               "indent": 0,
               "negating": false,
               "value": 6965678,
@@ -291,7 +570,7 @@
             {
               "tag": "CommitmentsAndContingencies",
               "label": "Commitments and Contingencies (Note 7)",
-              "line": 24,
+              "line": 26,
               "indent": 0,
               "negating": false,
               "value": 0,
@@ -305,7 +584,7 @@
             {
               "tag": "TemporaryEquityCarryingAmountAttributableToParent",
               "label": "Class A ordinary shares subject to possible redemption, 17,250,000 at redemption value of $10.35 and $10.27 at March 31, 2026 and December 31, 2025, respectively.",
-              "line": 25,
+              "line": 27,
               "indent": 0,
               "negating": false,
               "value": null,
@@ -319,7 +598,7 @@
             {
               "tag": "PreferredStockValue",
               "label": "Preference shares, $0.0001 par value; 5,000,000 shares authorized; none issued or outstanding at March 31, 2026 and December 31, 2025",
-              "line": 27,
+              "line": 29,
               "indent": 0,
               "negating": false,
               "value": 0,
@@ -333,7 +612,7 @@
             {
               "tag": "CommonStockValue",
               "label": "Ordinary shares, value",
-              "line": 28,
+              "line": 30,
               "indent": 0,
               "negating": false,
               "value": null,
@@ -347,7 +626,7 @@
             {
               "tag": "RetainedEarningsAccumulatedDeficit",
               "label": "Accumulated deficit",
-              "line": 29,
+              "line": 31,
               "indent": 0,
               "negating": false,
               "value": -6261235,
@@ -361,7 +640,7 @@
             {
               "tag": "StockholdersEquity",
               "label": "Total Shareholders Deficit",
-              "line": 30,
+              "line": 32,
               "indent": 0,
               "negating": false,
               "value": -6260660,
@@ -375,7 +654,7 @@
             {
               "tag": "LiabilitiesAndStockholdersEquity",
               "label": "LIABILITIES AND SHAREHOLDERS DEFICIT",
-              "line": 31,
+              "line": 33,
               "indent": 0,
               "negating": false,
               "value": 179287568,
@@ -395,115 +674,115 @@
           {
             "tag": "CashAndCashEquivalentsAtCarryingValue",
             "label": "Cash and cash equivalents",
-            "line": 11,
+            "line": 12,
             "indent": 0
           },
           {
             "tag": "PrepaidInsurance",
             "label": "Prepaid insurance",
-            "line": 12,
+            "line": 13,
             "indent": 0
           },
           {
             "tag": "PrepaidExpenseAndOtherAssetsCurrent",
             "label": "Prepaid expenses and other current assets",
-            "line": 13,
+            "line": 14,
             "indent": 0
           },
           {
             "tag": "AssetsCurrent",
             "label": "Total current assets",
-            "line": 14,
+            "line": 15,
             "indent": 0
           },
           {
             "tag": "AssetsHeldInTrustNoncurrent",
             "label": "Marketable securities held in Trust Account",
-            "line": 15,
+            "line": 16,
             "indent": 0
           },
           {
             "tag": "PrepaidExpenseNoncurrent",
             "label": "Long-term prepaid insurance",
-            "line": 16,
+            "line": 17,
             "indent": 0
           },
           {
             "tag": "Assets",
             "label": "TOTAL ASSETS",
-            "line": 17,
+            "line": 18,
             "indent": 0
           },
           {
             "tag": "AccruedLiabilitiesCurrent",
             "label": "Accrued expenses",
-            "line": 19,
+            "line": 21,
             "indent": 0
           },
           {
             "tag": "OtherLiabilitiesCurrent",
             "label": "Due to related party",
-            "line": 20,
+            "line": 22,
             "indent": 0
           },
           {
             "tag": "LiabilitiesCurrent",
             "label": "Total current liabilities",
-            "line": 21,
+            "line": 23,
             "indent": 0
           },
           {
             "tag": "DeferredCompensationLiabilityClassifiedNoncurrent",
             "label": "Deferred underwriting fee payable",
-            "line": 22,
+            "line": 24,
             "indent": 0
           },
           {
             "tag": "Liabilities",
             "label": "Total Liabilities",
-            "line": 23,
+            "line": 25,
             "indent": 0
           },
           {
             "tag": "CommitmentsAndContingencies",
             "label": "Commitments and Contingencies (Note 7)",
-            "line": 24,
+            "line": 26,
             "indent": 0
           },
           {
             "tag": "TemporaryEquityCarryingAmountAttributableToParent",
-            "label": "Class A ordinary shares subject to possible redemption, 17,250,000 at redemption value of $10.35 and $10.27 at March 31, 2026 and December 31, 2025, respectively.",
-            "line": 25,
-            "indent": 0
-          },
-          {
-            "tag": "PreferredStockValue",
-            "label": "Preference shares, $0.0001 par value; 5,000,000 shares authorized; none issued or outstanding at March 31, 2026 and December 31, 2025",
+            "label": "Class A ordinary shares subject to possible redemption, 17,250,000 at redemption value of $10.44 and $10.27 at June 30, 2026 and December 31, 2025, respectively",
             "line": 27,
             "indent": 0
           },
           {
+            "tag": "PreferredStockValue",
+            "label": "Preference shares, $0.0001 par value; 5,000,000 shares authorized; none issued or outstanding at June 30, 2026 and December 31, 2025",
+            "line": 29,
+            "indent": 0
+          },
+          {
             "tag": "CommonStockValue",
-            "label": "Ordinary shares, value",
-            "line": 28,
+            "label": "Equity value",
+            "line": 30,
             "indent": 0
           },
           {
             "tag": "RetainedEarningsAccumulatedDeficit",
             "label": "Accumulated deficit",
-            "line": 29,
+            "line": 31,
             "indent": 0
           },
           {
             "tag": "StockholdersEquity",
             "label": "Total Shareholders Deficit",
-            "line": 30,
+            "line": 32,
             "indent": 0
           },
           {
             "tag": "LiabilitiesAndStockholdersEquity",
-            "label": "LIABILITIES AND SHAREHOLDERS DEFICIT",
-            "line": 31,
+            "label": "TOTAL LIABILITIES AND SHAREHOLDERS DEFICIT",
+            "line": 33,
             "indent": 0
           }
         ]
@@ -511,6 +790,15 @@
       "periods": {
         "annual": [],
         "quarterly": [
+          {
+            "key": "Q2 2026",
+            "label": "Q2 2026",
+            "form": "10-Q",
+            "fy": "2026",
+            "fp": "Q2",
+            "filed": "20260803",
+            "isDerived": false
+          },
           {
             "key": "Q1 2026",
             "label": "Q1 2026",
@@ -526,6 +814,145 @@
     "historicalIncomeStatement": {
       "annual": [],
       "quarterly": [
+        {
+          "period": "Q2 2026",
+          "label": "Q2 2026",
+          "form": "10-Q",
+          "fy": "2026",
+          "fp": "Q2",
+          "filed": "20260803",
+          "ddate": "20260630",
+          "adsh": "0001213900-26-084726",
+          "isDerived": false,
+          "items": [
+            {
+              "tag": "GeneralAndAdministrativeExpense",
+              "label": "General and administrative expenses",
+              "line": 7,
+              "indent": 0,
+              "negating": false,
+              "value": 174058,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "OperatingIncomeLoss",
+              "label": "Loss from operations",
+              "line": 8,
+              "indent": 0,
+              "negating": false,
+              "value": -174058,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "NetEarningsOnCashEquivalentsHeldInTrustAccount",
+              "label": "Net earnings on marketable securities held in Trust Account",
+              "line": 10,
+              "indent": 0,
+              "negating": false,
+              "value": 1514503,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "NetEarningsOnCashEquivalentsHeldInOperatingAccount",
+              "label": "Net earnings on cash equivalents held in operating account",
+              "line": 11,
+              "indent": 0,
+              "negating": false,
+              "value": 4870,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "NetIncomeLoss",
+              "label": "Net income",
+              "line": 12,
+              "indent": 0,
+              "negating": false,
+              "value": 1345315,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "WeightedAverageNumberOfSharesOutstandingBasic",
+              "label": "Weighted average shares outstanding,, basic",
+              "line": 13,
+              "indent": 0,
+              "negating": false,
+              "value": null,
+              "uom": "USD",
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "EarningsPerShareBasic",
+              "label": "Basic net income per share (in Dollars per share)",
+              "line": 14,
+              "indent": 0,
+              "negating": false,
+              "value": null,
+              "uom": "USD",
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "WeightedAverageNumberOfDilutedSharesOutstanding",
+              "label": "Weighted average shares outstanding, Diluted",
+              "line": 15,
+              "indent": 0,
+              "negating": false,
+              "value": null,
+              "uom": "USD",
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "EarningsPerShareDiluted",
+              "label": "Diluted net income per share (in Dollars per share)",
+              "line": 16,
+              "indent": 0,
+              "negating": false,
+              "value": null,
+              "uom": "USD",
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            }
+          ]
+        },
         {
           "period": "Q1 2026",
           "label": "Q1 2026",
@@ -636,9 +1063,23 @@
               "isRestated": false
             },
             {
+              "tag": "WeightedAverageNumberOfDilutedSharesOutstanding",
+              "label": "Weighted average shares outstanding, Diluted",
+              "line": 15,
+              "indent": 0,
+              "negating": false,
+              "value": null,
+              "uom": "USD",
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "EarningsPerShareDiluted",
               "label": "Diluted net income per share (in Dollars per share)",
-              "line": 15,
+              "line": 16,
               "indent": 0,
               "negating": false,
               "value": null,
@@ -681,13 +1122,13 @@
           },
           {
             "tag": "NetIncomeLoss",
-            "label": "Net income (loss)",
+            "label": "Net income",
             "line": 12,
             "indent": 0
           },
           {
             "tag": "WeightedAverageNumberOfSharesOutstandingBasic",
-            "label": "Weighted average shares outstanding (in Shares)",
+            "label": "Weighted average shares outstanding,, basic",
             "line": 13,
             "indent": 0
           },
@@ -698,9 +1139,15 @@
             "indent": 0
           },
           {
+            "tag": "WeightedAverageNumberOfDilutedSharesOutstanding",
+            "label": "Weighted average shares outstanding, Diluted",
+            "line": 15,
+            "indent": 0
+          },
+          {
             "tag": "EarningsPerShareDiluted",
             "label": "Diluted net income per share (in Dollars per share)",
-            "line": 15,
+            "line": 16,
             "indent": 0
           }
         ]
@@ -708,6 +1155,15 @@
       "periods": {
         "annual": [],
         "quarterly": [
+          {
+            "key": "Q2 2026",
+            "label": "Q2 2026",
+            "form": "10-Q",
+            "fy": "2026",
+            "fp": "Q2",
+            "filed": "20260803",
+            "isDerived": false
+          },
           {
             "key": "Q1 2026",
             "label": "Q1 2026",
@@ -722,6 +1178,14 @@
     }
   },
   "submissions": [
+    {
+      "adsh": "0001213900-26-084726",
+      "form": "10-Q",
+      "period": "20260630",
+      "fy": "2026",
+      "fp": "Q2",
+      "filed": "20260803"
+    },
     {
       "adsh": "0001213900-26-057772",
       "form": "10-Q",

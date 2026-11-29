@@ -1,32 +1,32 @@
 {
-  "ticker": "TCBI",
+  "ticker": "TXCP",
   "companyName": "TEXAS CAPITAL BANCSHARES INC/TX",
   "rawData": {
     "balanceSheet": {
       "Assets": {
-        "value": 33486484000,
-        "ddate": "20260331",
+        "value": 33913361000,
+        "ddate": "20260630",
         "qtrs": 0,
         "form": "10-Q",
         "fy": "2026",
-        "fp": "Q1",
-        "filed": "20260423",
-        "period": "20260331",
+        "fp": "Q2",
+        "filed": "20260723",
+        "period": "20260630",
         "uom": "USD",
-        "adsh": "0001077428-26-000052",
+        "adsh": "0001077428-26-000059",
         "version": "us-gaap/2026"
       },
       "CashAndCashEquivalents": {
-        "value": 254428000,
-        "ddate": "20260331",
+        "value": 209512000,
+        "ddate": "20260630",
         "qtrs": 0,
         "form": "10-Q",
         "fy": "2026",
-        "fp": "Q1",
-        "filed": "20260423",
-        "period": "20260331",
+        "fp": "Q2",
+        "filed": "20260723",
+        "period": "20260630",
         "uom": "USD",
-        "adsh": "0001077428-26-000052",
+        "adsh": "0001077428-26-000059",
         "version": "us-gaap/2026"
       },
       "LoansAndLeasesReceivable": {
@@ -43,116 +43,116 @@
         "version": "us-gaap/2023"
       },
       "Liabilities": {
-        "value": 29880277000,
-        "ddate": "20260331",
+        "value": 30265654000,
+        "ddate": "20260630",
         "qtrs": 0,
         "form": "10-Q",
         "fy": "2026",
-        "fp": "Q1",
-        "filed": "20260423",
-        "period": "20260331",
+        "fp": "Q2",
+        "filed": "20260723",
+        "period": "20260630",
         "uom": "USD",
-        "adsh": "0001077428-26-000052",
+        "adsh": "0001077428-26-000059",
         "version": "us-gaap/2026"
       },
       "Deposits": {
-        "value": 28516688000,
-        "ddate": "20260331",
+        "value": 28911388000,
+        "ddate": "20260630",
         "qtrs": 0,
         "form": "10-Q",
         "fy": "2026",
-        "fp": "Q1",
-        "filed": "20260423",
-        "period": "20260331",
+        "fp": "Q2",
+        "filed": "20260723",
+        "period": "20260630",
         "uom": "USD",
-        "adsh": "0001077428-26-000052",
+        "adsh": "0001077428-26-000059",
         "version": "us-gaap/2026"
       },
       "StockholdersEquity": {
-        "value": 3606207000,
-        "ddate": "20260331",
+        "value": 3647707000,
+        "ddate": "20260630",
         "qtrs": 0,
         "form": "10-Q",
         "fy": "2026",
-        "fp": "Q1",
-        "filed": "20260423",
-        "period": "20260331",
+        "fp": "Q2",
+        "filed": "20260723",
+        "period": "20260630",
         "uom": "USD",
-        "adsh": "0001077428-26-000052",
+        "adsh": "0001077428-26-000059",
         "version": "us-gaap/2026"
       },
       "PreferredStockValue": {
         "value": 300000000,
-        "ddate": "20260331",
+        "ddate": "20260630",
         "qtrs": 0,
         "form": "10-Q",
         "fy": "2026",
-        "fp": "Q1",
-        "filed": "20260423",
-        "period": "20260331",
+        "fp": "Q2",
+        "filed": "20260723",
+        "period": "20260630",
         "uom": "USD",
-        "adsh": "0001077428-26-000052",
+        "adsh": "0001077428-26-000059",
         "version": "us-gaap/2026"
       },
       "CommonStockSharesOutstanding": {
-        "value": 43671305,
+        "value": 43470167,
         "derived": true
       }
     },
     "incomeStatement": {
       "InterestIncome": {
-        "value": 1763590000,
-        "date": "20260331",
+        "value": 1763953000,
+        "date": "20260630",
         "method": "sum-4Q-statements",
-        "form": "10-Q+10-K+10-Q+10-Q"
+        "form": "10-Q+10-Q+10-K+10-Q"
       },
       "InterestExpense": {
-        "value": 716268000,
-        "date": "20260331",
+        "value": 709649000,
+        "date": "20260630",
         "method": "sum-4Q-statements",
-        "form": "10-Q+10-K+10-Q+10-Q"
+        "form": "10-Q+10-Q+10-K+10-Q"
       },
       "NetInterestIncome": {
-        "value": 1047322000,
-        "date": "20260331",
+        "value": 1054304000,
+        "date": "20260630",
         "method": "sum-4Q-statements",
-        "form": "10-Q+10-K+10-Q+10-Q"
+        "form": "10-Q+10-Q+10-K+10-Q"
       },
       "NoninterestIncome": {
-        "value": 251964000,
-        "date": "20260331",
+        "value": 273013000,
+        "date": "20260630",
         "method": "sum-4Q-statements",
-        "form": "10-Q+10-K+10-Q+10-Q"
+        "form": "10-Q+10-Q+10-K+10-Q"
       },
       "NoninterestExpense": {
-        "value": 778617000,
-        "date": "20260331",
+        "value": 793834000,
+        "date": "20260630",
         "method": "sum-4Q-statements",
-        "form": "10-Q+10-K+10-Q+10-Q"
+        "form": "10-Q+10-Q+10-K+10-Q"
       },
       "ProvisionForCreditLosses": {
-        "value": 54000000,
-        "date": "20260331",
+        "value": 57000000,
+        "date": "20260630",
         "method": "sum-4Q-statements",
-        "form": "10-Q+10-K+10-Q+10-Q"
+        "form": "10-Q+10-Q+10-K+10-Q"
       },
       "PreTaxIncome": {
-        "value": 466669000,
-        "date": "20260331",
+        "value": 476483000,
+        "date": "20260630",
         "method": "sum-4Q-statements",
-        "form": "10-Q+10-K+10-Q+10-Q"
+        "form": "10-Q+10-Q+10-K+10-Q"
       },
       "NetIncomeLoss": {
-        "value": 356985000,
-        "date": "20260331",
+        "value": 364605000,
+        "date": "20260630",
         "method": "sum-4Q-statements",
-        "form": "10-Q+10-K+10-Q+10-Q"
+        "form": "10-Q+10-Q+10-K+10-Q"
       },
       "NetIncomeLossAvailableToCommonStockholdersBasic": {
-        "value": 339735000,
-        "date": "20260331",
+        "value": 347355000,
+        "date": "20260630",
         "method": "sum-4Q-statements",
-        "form": "10-Q+10-K+10-Q+10-Q"
+        "form": "10-Q+10-Q+10-K+10-Q"
       },
       "PreferredStockDividends": {
         "value": 17250000,
@@ -163,10 +163,10 @@
         "fiscalYear": "2025"
       },
       "EarningsPerShareBasic": {
-        "value": 7.510000000000001,
-        "date": "20260331",
+        "value": 7.7700000000000005,
+        "date": "20260630",
         "method": "sum-4Q-statements",
-        "form": "10-Q+10-K+10-Q+10-Q"
+        "form": "10-Q+10-Q+10-K+10-Q"
       }
     },
     "dividends": {
@@ -174,18 +174,18 @@
     },
     "averages": {
       "Assets": {
-        "average": 32209509400,
-        "ending": 33486484000,
-        "endingDate": "20260331",
-        "startingDate": "20250630",
+        "average": 32404133400,
+        "ending": 33913361000,
+        "endingDate": "20260630",
+        "startingDate": "20251231",
         "method": "5-point-avg",
         "periodCount": 5
       },
       "Equity": {
-        "average": 3603227800,
-        "ending": 3606207000,
-        "endingDate": "20260331",
-        "startingDate": "20250630",
+        "average": 3624577000,
+        "ending": 3647707000,
+        "endingDate": "20260630",
+        "startingDate": "20251231",
         "method": "5-point-avg",
         "periodCount": 5
       }
@@ -1522,6 +1522,467 @@
         }
       ],
       "quarterly": [
+        {
+          "period": "Q2 2026",
+          "label": "Q2 2026",
+          "form": "10-Q",
+          "fy": "2026",
+          "fp": "Q2",
+          "filed": "20260723",
+          "ddate": "20260630",
+          "adsh": "0001077428-26-000059",
+          "isDerived": false,
+          "items": [
+            {
+              "tag": "CashAndDueFromBanks",
+              "label": "Cash and due from banks",
+              "line": 2,
+              "indent": 0,
+              "negating": false,
+              "value": 209512000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestBearingDepositsInBanks",
+              "label": "Interest bearing cash and cash equivalents",
+              "line": 3,
+              "indent": 0,
+              "negating": false,
+              "value": 3488756000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "DebtSecuritiesAvailableForSaleExcludingAccruedInterest",
+              "label": "Available-for-sale debt securities",
+              "line": 4,
+              "indent": 0,
+              "negating": false,
+              "value": 3826284000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "DebtSecuritiesHeldToMaturityExcludingAccruedInterestBeforeAllowanceForCreditLoss",
+              "label": "Held-to-maturity debt securities",
+              "line": 5,
+              "indent": 0,
+              "negating": false,
+              "value": 692332000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "EquitySecuritiesFvNi",
+              "label": "Equity securities",
+              "line": 6,
+              "indent": 0,
+              "negating": false,
+              "value": 43429000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "TradingSecuritiesDebt",
+              "label": "Trading debt securities",
+              "line": 7,
+              "indent": 0,
+              "negating": false,
+              "value": 2539000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "Investments",
+              "label": "Debt and equity securities",
+              "line": 8,
+              "indent": 0,
+              "negating": false,
+              "value": 4564584000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "LoansReceivableHeldForSaleAmount",
+              "label": "Loans held for sale",
+              "line": 9,
+              "indent": 0,
+              "negating": false,
+              "value": 0,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "MortgageFinance",
+              "label": "Loans held for investment, mortgage finance",
+              "line": 10,
+              "indent": 0,
+              "negating": false,
+              "value": 6383381000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "FinancingReceivableHeldForInvestment",
+              "label": "Loans held for investment",
+              "line": 11,
+              "indent": 0,
+              "negating": false,
+              "value": 18563845000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "FinancingReceivableAllowanceForCreditLossExcludingAccruedInterest",
+              "label": "Allowance for credit losses on loans",
+              "line": 12,
+              "indent": 0,
+              "negating": false,
+              "value": 268268000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "FinancingReceivableExcludingAccruedInterestAfterAllowanceForCreditLoss",
+              "label": "Loans held for investment, net",
+              "line": 13,
+              "indent": 0,
+              "negating": false,
+              "value": 24678958000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "PropertyPlantAndEquipmentNet",
+              "label": "Premises and equipment, net",
+              "line": 14,
+              "indent": 0,
+              "negating": false,
+              "value": 91852000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "OtherAssets",
+              "label": "Accrued interest receivable and other assets",
+              "line": 15,
+              "indent": 0,
+              "negating": false,
+              "value": 878203000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "GoodwillAndIntangibleAssetsNet",
+              "label": "Goodwill and intangibles, net",
+              "line": 16,
+              "indent": 0,
+              "negating": false,
+              "value": 1496000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "Assets",
+              "label": "Total assets",
+              "line": 17,
+              "indent": 0,
+              "negating": false,
+              "value": 33913361000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "NoninterestBearingDepositLiabilitiesDomestic",
+              "label": "Non-interest bearing deposits",
+              "line": 21,
+              "indent": 0,
+              "negating": false,
+              "value": 7573788000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestBearingDepositLiabilitiesDomestic",
+              "label": "Interest bearing deposits",
+              "line": 22,
+              "indent": 0,
+              "negating": false,
+              "value": 21337600000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "Deposits",
+              "label": "Total deposits",
+              "line": 23,
+              "indent": 0,
+              "negating": false,
+              "value": 28911388000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestPayableCurrentAndNoncurrent",
+              "label": "Accrued interest payable",
+              "line": 24,
+              "indent": 0,
+              "negating": false,
+              "value": 19291000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "OtherLiabilities",
+              "label": "Other liabilities",
+              "line": 25,
+              "indent": 0,
+              "negating": false,
+              "value": 484116000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "OtherBorrowings",
+              "label": "Short-term borrowings",
+              "line": 26,
+              "indent": 0,
+              "negating": false,
+              "value": 350000000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "LongTermDebt",
+              "label": "Long-term debt",
+              "line": 27,
+              "indent": 0,
+              "negating": false,
+              "value": 500859000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "Liabilities",
+              "label": "Total liabilities",
+              "line": 28,
+              "indent": 0,
+              "negating": false,
+              "value": 30265654000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "PreferredStockValue",
+              "label": "Preferred stock",
+              "line": 30,
+              "indent": 0,
+              "negating": false,
+              "value": 300000000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "CommonStockValue",
+              "label": "Common stock",
+              "line": 31,
+              "indent": 0,
+              "negating": false,
+              "value": 520000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "AdditionalPaidInCapital",
+              "label": "Additional paid-in capital",
+              "line": 32,
+              "indent": 0,
+              "negating": false,
+              "value": 1082419000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "RetainedEarningsAccumulatedDeficit",
+              "label": "Retained earnings",
+              "line": 33,
+              "indent": 0,
+              "negating": false,
+              "value": 2950049000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "TreasuryStockValue",
+              "label": "Treasury stock - 8,542,539 and 7,532,768 shares at cost at June 30, 2026 and December 31, 2025, respectively",
+              "line": 34,
+              "indent": 0,
+              "negating": true,
+              "value": -586401000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "AccumulatedOtherComprehensiveIncomeLossNetOfTax",
+              "label": "Accumulated other comprehensive loss, net of taxes",
+              "line": 35,
+              "indent": 0,
+              "negating": false,
+              "value": -98880000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "StockholdersEquity",
+              "label": "Total stockholders equity",
+              "line": 36,
+              "indent": 0,
+              "negating": false,
+              "value": 3647707000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "LiabilitiesAndStockholdersEquity",
+              "label": "Total liabilities and stockholders equity",
+              "line": 37,
+              "indent": 0,
+              "negating": false,
+              "value": 33913361000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            }
+          ]
+        },
         {
           "period": "Q1 2026",
           "label": "Q1 2026",
@@ -7883,7 +8344,7 @@
           },
           {
             "tag": "TreasuryStockValue",
-            "label": "Treasury stock - 8,303,191 and 7,532,768 shares at cost at March 31, 2026 and December 31, 2025, respectively",
+            "label": "Treasury stock - 8,542,539 and 7,532,768 shares at cost at June 30, 2026 and December 31, 2025, respectively",
             "line": 34,
             "indent": 0
           },
@@ -7943,6 +8404,15 @@
           }
         ],
         "quarterly": [
+          {
+            "key": "Q2 2026",
+            "label": "Q2 2026",
+            "form": "10-Q",
+            "fy": "2026",
+            "fp": "Q2",
+            "filed": "20260723",
+            "isDerived": false
+          },
           {
             "key": "Q1 2026",
             "label": "Q1 2026",
@@ -9996,6 +10466,663 @@
       ],
       "quarterly": [
         {
+          "period": "Q2 2026",
+          "label": "Q2 2026",
+          "form": "10-Q",
+          "fy": "2026",
+          "fp": "Q2",
+          "filed": "20260723",
+          "ddate": "20260630",
+          "adsh": "0001077428-26-000059",
+          "isDerived": false,
+          "items": [
+            {
+              "tag": "InterestAndFeeIncomeLoansAndLeases",
+              "label": "Interest and fees on loans",
+              "line": 2,
+              "indent": 0,
+              "negating": false,
+              "value": 368416000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestAndDividendIncomeSecurities",
+              "label": "Debt and equity securities",
+              "line": 3,
+              "indent": 0,
+              "negating": false,
+              "value": 46307000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestIncomeDomesticDeposits",
+              "label": "Interest bearing cash and cash equivalents",
+              "line": 4,
+              "indent": 0,
+              "negating": false,
+              "value": 25207000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestAndDividendIncomeOperating",
+              "label": "Total interest income",
+              "line": 5,
+              "indent": 0,
+              "negating": false,
+              "value": 439930000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestExpenseDeposits",
+              "label": "Deposits",
+              "line": 7,
+              "indent": 0,
+              "negating": false,
+              "value": 167027000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestExpenseOther",
+              "label": "Short-term borrowings",
+              "line": 8,
+              "indent": 0,
+              "negating": false,
+              "value": 3552000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestExpenseSubordinatedNotesAndDebentures",
+              "label": "Long-term debt",
+              "line": 9,
+              "indent": 0,
+              "negating": false,
+              "value": 8974000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestExpenseOperating",
+              "label": "Total interest expense",
+              "line": 10,
+              "indent": 0,
+              "negating": false,
+              "value": 179553000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestIncomeExpenseNet",
+              "label": "Net interest income",
+              "line": 11,
+              "indent": 0,
+              "negating": false,
+              "value": 260377000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "ProvisionForLoanLeaseAndOtherLosses",
+              "label": "Provision for credit losses",
+              "line": 12,
+              "indent": 0,
+              "negating": false,
+              "value": 18000000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "InterestIncomeExpenseAfterProvisionForLoanLoss",
+              "label": "Net interest income after provision for credit losses",
+              "line": 13,
+              "indent": 0,
+              "negating": false,
+              "value": 242377000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "FeesAndCommissionsServiceChargesOnDepositorAccounts",
+              "label": "Service charges on deposit accounts",
+              "line": 15,
+              "indent": 0,
+              "negating": false,
+              "value": 8853000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "WealthManagementAndTrustFeeIncome",
+              "label": "Wealth management and trust fee income",
+              "line": 16,
+              "indent": 0,
+              "negating": false,
+              "value": 5136000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "MortgageAndPremiumFinanceLoanFees",
+              "label": "Brokered loan fees",
+              "line": 17,
+              "indent": 0,
+              "negating": false,
+              "value": 2103000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "FeesAndCommissionsInvestmentBankingAndAdvisoryFees",
+              "label": "Investment banking and advisory fees",
+              "line": 18,
+              "indent": 0,
+              "negating": false,
+              "value": 31522000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "FeesAndCommissionsInvestmentBankingIncome",
+              "label": "Investment banking and trading income",
+              "line": 18,
+              "indent": 0,
+              "negating": false,
+              "value": null,
+              "uom": "USD",
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "FeesAndCommissionsMortgageBankingAndServicing",
+              "label": "Servicing income",
+              "line": 18,
+              "indent": 0,
+              "negating": false,
+              "value": null,
+              "uom": "USD",
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "FeesAndCommissionsTradingIncome",
+              "label": "Trading income",
+              "line": 19,
+              "indent": 0,
+              "negating": false,
+              "value": 11313000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "NoninterestIncomeOther",
+              "label": "Other",
+              "line": 20,
+              "indent": 0,
+              "negating": false,
+              "value": 16191000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "GainOrLossOnSaleOfStockInSubsidiary",
+              "label": "Gain on disposal of subsidiary",
+              "line": 20,
+              "indent": 0,
+              "negating": false,
+              "value": null,
+              "uom": "USD",
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "GainLossOnSalesOfLoansNet",
+              "label": "Net gain/(loss) on sale of loans held for sale",
+              "line": 20,
+              "indent": 0,
+              "negating": false,
+              "value": null,
+              "uom": "USD",
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "NoninterestIncome",
+              "label": "Total non-interest income",
+              "line": 21,
+              "indent": 0,
+              "negating": false,
+              "value": 75118000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "LaborAndRelatedExpense",
+              "label": "Salaries and benefits",
+              "line": 23,
+              "indent": 0,
+              "negating": false,
+              "value": 123339000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "OccupancyNet",
+              "label": "Occupancy expense",
+              "line": 24,
+              "indent": 0,
+              "negating": false,
+              "value": 12359000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "MarketingAndAdvertisingExpense",
+              "label": "Marketing",
+              "line": 25,
+              "indent": 0,
+              "negating": false,
+              "value": 4786000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "ProfessionalFees",
+              "label": "Legal and professional",
+              "line": 26,
+              "indent": 0,
+              "negating": false,
+              "value": 14700000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "CommunicationsAndInformationTechnology",
+              "label": "Communications and technology",
+              "line": 27,
+              "indent": 0,
+              "negating": false,
+              "value": 28494000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "FederalDepositInsuranceCorporationPremiumExpense",
+              "label": "Federal Deposit Insurance Corporation insurance assessment",
+              "line": 28,
+              "indent": 0,
+              "negating": false,
+              "value": 4586000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
+              "label": "Available-for-sale debt securities gains/(losses)",
+              "line": 29,
+              "indent": 0,
+              "negating": false,
+              "value": 0,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "ExpenseRelatedToDistributionOrServicingAndUnderwritingFees",
+              "label": "Servicing-related expenses",
+              "line": 29,
+              "indent": 0,
+              "negating": false,
+              "value": null,
+              "uom": "USD",
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "OtherNoninterestExpense",
+              "label": "Other",
+              "line": 30,
+              "indent": 0,
+              "negating": false,
+              "value": 17229000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "NoninterestExpense",
+              "label": "Total non-interest expense",
+              "line": 31,
+              "indent": 0,
+              "negating": false,
+              "value": 205493000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+              "label": "Income before income taxes",
+              "line": 32,
+              "indent": 0,
+              "negating": false,
+              "value": 112002000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "BusinessCombinationAcquisitionRelatedCosts",
+              "label": "Merger-related expenses",
+              "line": 32,
+              "indent": 0,
+              "negating": false,
+              "value": null,
+              "uom": "USD",
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "IncomeTaxExpenseBenefit",
+              "label": "Income tax expense",
+              "line": 33,
+              "indent": 0,
+              "negating": false,
+              "value": 27054000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "NetIncomeLoss",
+              "label": "Net income",
+              "line": 34,
+              "indent": 0,
+              "negating": false,
+              "value": 84948000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "PreferredStockDividendsIncomeStatementImpact",
+              "label": "Preferred stock dividends",
+              "line": 35,
+              "indent": 0,
+              "negating": true,
+              "value": -4312000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "NetIncomeLossAvailableToCommonStockholdersBasic",
+              "label": "Net income available to common stockholders",
+              "line": 36,
+              "indent": 0,
+              "negating": false,
+              "value": 80636000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "OtherComprehensiveIncomeLossGainLossBeforeReclassificationsAndTax",
+              "label": "Change in unrealized gain/(loss)",
+              "line": 38,
+              "indent": 0,
+              "negating": false,
+              "value": -18375000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "OtherComprehensiveIncomeLossGainLossReclassificationsBeforeTax",
+              "label": "Amounts reclassified into net income",
+              "line": 39,
+              "indent": 0,
+              "negating": true,
+              "value": 2606000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "OtherComprehensiveIncomeLossAfterReclassificationsBeforeTax",
+              "label": "Other comprehensive income/(loss)",
+              "line": 40,
+              "indent": 0,
+              "negating": false,
+              "value": -15769000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "OtherComprehensiveIncomeLossAfterReclassificationsTax",
+              "label": "Income tax expense/(benefit)",
+              "line": 41,
+              "indent": 0,
+              "negating": false,
+              "value": -3628000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "OtherComprehensiveIncomeLossNetOfTax",
+              "label": "Other comprehensive income/(loss), net of tax",
+              "line": 42,
+              "indent": 0,
+              "negating": false,
+              "value": -12141000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "ComprehensiveIncomeNetOfTax",
+              "label": "Comprehensive income",
+              "line": 43,
+              "indent": 0,
+              "negating": false,
+              "value": 72807000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "EarningsPerShareBasic",
+              "label": "Basic earnings/(loss) per common share (in usd per share)",
+              "line": 45,
+              "indent": 0,
+              "negating": false,
+              "value": 1.85,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
+              "tag": "EarningsPerShareDiluted",
+              "label": "Diluted earnings/(loss) per common share (in usd per share)",
+              "line": 47,
+              "indent": 0,
+              "negating": false,
+              "value": 1.83,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            }
+          ]
+        },
+        {
           "period": "Q1 2026",
           "label": "Q1 2026",
           "form": "10-Q",
@@ -10273,20 +11400,6 @@
               "isRestated": false
             },
             {
-              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
-              "label": "Available-for-sale debt securities losses",
-              "line": 20,
-              "indent": 0,
-              "negating": false,
-              "value": null,
-              "uom": "USD",
-              "hasValue": false,
-              "isDerived": false,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
               "tag": "GainOrLossOnSaleOfStockInSubsidiary",
               "label": "Gain on disposal of subsidiary",
               "line": 20,
@@ -10413,14 +11526,14 @@
               "isRestated": false
             },
             {
-              "tag": "OtherNoninterestExpense",
-              "label": "Other",
+              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
+              "label": "Available-for-sale debt securities gains/(losses)",
               "line": 29,
               "indent": 0,
               "negating": false,
-              "value": 12815000,
+              "value": null,
               "uom": "USD",
-              "hasValue": true,
+              "hasValue": false,
               "isDerived": false,
               "derivedUnavailable": false,
               "isAnnualProxy": false,
@@ -10441,9 +11554,23 @@
               "isRestated": false
             },
             {
+              "tag": "OtherNoninterestExpense",
+              "label": "Other",
+              "line": 30,
+              "indent": 0,
+              "negating": false,
+              "value": 12815000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NoninterestExpense",
               "label": "Total non-interest expense",
-              "line": 30,
+              "line": 31,
               "indent": 0,
               "negating": false,
               "value": 213568000,
@@ -10457,24 +11584,10 @@
             {
               "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
               "label": "Income before income taxes",
-              "line": 31,
-              "indent": 0,
-              "negating": false,
-              "value": 94417000,
-              "uom": "USD",
-              "hasValue": true,
-              "isDerived": false,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
-              "tag": "IncomeTaxExpenseBenefit",
-              "label": "Income tax expense",
               "line": 32,
               "indent": 0,
               "negating": false,
-              "value": 20629000,
+              "value": 94417000,
               "uom": "USD",
               "hasValue": true,
               "isDerived": false,
@@ -10497,9 +11610,23 @@
               "isRestated": false
             },
             {
+              "tag": "IncomeTaxExpenseBenefit",
+              "label": "Income tax expense",
+              "line": 33,
+              "indent": 0,
+              "negating": false,
+              "value": 20629000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NetIncomeLoss",
               "label": "Net income",
-              "line": 33,
+              "line": 34,
               "indent": 0,
               "negating": false,
               "value": 73788000,
@@ -10513,7 +11640,7 @@
             {
               "tag": "PreferredStockDividendsIncomeStatementImpact",
               "label": "Preferred stock dividends",
-              "line": 34,
+              "line": 35,
               "indent": 0,
               "negating": true,
               "value": -4313000,
@@ -10527,7 +11654,7 @@
             {
               "tag": "NetIncomeLossAvailableToCommonStockholdersBasic",
               "label": "Net income available to common stockholders",
-              "line": 35,
+              "line": 36,
               "indent": 0,
               "negating": false,
               "value": 69475000,
@@ -10541,7 +11668,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossBeforeReclassificationsAndTax",
               "label": "Change in unrealized gain/(loss)",
-              "line": 37,
+              "line": 38,
               "indent": 0,
               "negating": false,
               "value": -31328000,
@@ -10555,7 +11682,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossReclassificationsBeforeTax",
               "label": "Amounts reclassified into net income",
-              "line": 38,
+              "line": 39,
               "indent": 0,
               "negating": true,
               "value": 2557000,
@@ -10569,7 +11696,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsBeforeTax",
               "label": "Other comprehensive income/(loss)",
-              "line": 39,
+              "line": 40,
               "indent": 0,
               "negating": false,
               "value": -28771000,
@@ -10583,7 +11710,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsTax",
               "label": "Income tax expense/(benefit)",
-              "line": 40,
+              "line": 41,
               "indent": 0,
               "negating": false,
               "value": -6617000,
@@ -10597,7 +11724,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossNetOfTax",
               "label": "Other comprehensive income/(loss), net of tax",
-              "line": 41,
+              "line": 42,
               "indent": 0,
               "negating": false,
               "value": -22154000,
@@ -10611,7 +11738,7 @@
             {
               "tag": "ComprehensiveIncomeNetOfTax",
               "label": "Comprehensive income",
-              "line": 42,
+              "line": 43,
               "indent": 0,
               "negating": false,
               "value": 51634000,
@@ -10625,7 +11752,7 @@
             {
               "tag": "EarningsPerShareBasic",
               "label": "Basic earnings/(loss) per common share (in usd per share)",
-              "line": 44,
+              "line": 45,
               "indent": 0,
               "negating": false,
               "value": 1.58,
@@ -10639,7 +11766,7 @@
             {
               "tag": "EarningsPerShareDiluted",
               "label": "Diluted earnings/(loss) per common share (in usd per share)",
-              "line": 46,
+              "line": 47,
               "indent": 0,
               "negating": false,
               "value": 1.56,
@@ -10930,20 +12057,6 @@
               "isRestated": false
             },
             {
-              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
-              "label": "Available-for-sale debt securities gains/(losses)",
-              "line": 20,
-              "indent": 0,
-              "negating": false,
-              "value": null,
-              "uom": "USD",
-              "hasValue": false,
-              "isDerived": false,
-              "derivedUnavailable": true,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
               "tag": "GainOrLossOnSaleOfStockInSubsidiary",
               "label": "Gain on disposal of subsidiary",
               "line": 20,
@@ -11070,16 +12183,16 @@
               "isRestated": false
             },
             {
-              "tag": "OtherNoninterestExpense",
-              "label": "Other",
+              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
+              "label": "Available-for-sale debt securities gains/(losses)",
               "line": 29,
               "indent": 0,
               "negating": false,
-              "value": 16981000,
+              "value": null,
               "uom": "USD",
-              "hasValue": true,
-              "isDerived": true,
-              "derivedUnavailable": false,
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": true,
               "isAnnualProxy": false,
               "isRestated": false
             },
@@ -11098,9 +12211,23 @@
               "isRestated": false
             },
             {
+              "tag": "OtherNoninterestExpense",
+              "label": "Other",
+              "line": 30,
+              "indent": 0,
+              "negating": false,
+              "value": 16981000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": true,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NoninterestExpense",
               "label": "Total non-interest expense",
-              "line": 30,
+              "line": 31,
               "indent": 0,
               "negating": false,
               "value": 184198000,
@@ -11114,24 +12241,10 @@
             {
               "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
               "label": "Income before income taxes",
-              "line": 31,
-              "indent": 0,
-              "negating": false,
-              "value": 132285000,
-              "uom": "USD",
-              "hasValue": true,
-              "isDerived": true,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
-              "tag": "IncomeTaxExpenseBenefit",
-              "label": "Income tax expense",
               "line": 32,
               "indent": 0,
               "negating": false,
-              "value": 31626000,
+              "value": 132285000,
               "uom": "USD",
               "hasValue": true,
               "isDerived": true,
@@ -11154,9 +12267,23 @@
               "isRestated": false
             },
             {
+              "tag": "IncomeTaxExpenseBenefit",
+              "label": "Income tax expense",
+              "line": 33,
+              "indent": 0,
+              "negating": false,
+              "value": 31626000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": true,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NetIncomeLoss",
               "label": "Net income",
-              "line": 33,
+              "line": 34,
               "indent": 0,
               "negating": false,
               "value": 100659000,
@@ -11170,7 +12297,7 @@
             {
               "tag": "PreferredStockDividendsIncomeStatementImpact",
               "label": "Preferred stock dividends",
-              "line": 34,
+              "line": 35,
               "indent": 0,
               "negating": true,
               "value": -4312000,
@@ -11184,7 +12311,7 @@
             {
               "tag": "NetIncomeLossAvailableToCommonStockholdersBasic",
               "label": "Net income available to common stockholders",
-              "line": 35,
+              "line": 36,
               "indent": 0,
               "negating": false,
               "value": 96347000,
@@ -11198,7 +12325,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossBeforeReclassificationsAndTax",
               "label": "Change in unrealized gain/(loss)",
-              "line": 37,
+              "line": 38,
               "indent": 0,
               "negating": false,
               "value": 21763000,
@@ -11212,7 +12339,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossReclassificationsBeforeTax",
               "label": "Amounts reclassified into net income",
-              "line": 38,
+              "line": 39,
               "indent": 0,
               "negating": true,
               "value": 3148000,
@@ -11226,7 +12353,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsBeforeTax",
               "label": "Other comprehensive income",
-              "line": 39,
+              "line": 40,
               "indent": 0,
               "negating": false,
               "value": 24911000,
@@ -11240,7 +12367,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsTax",
               "label": "Income tax expense",
-              "line": 40,
+              "line": 41,
               "indent": 0,
               "negating": false,
               "value": 5272000,
@@ -11254,7 +12381,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossNetOfTax",
               "label": "Other comprehensive income, net of tax",
-              "line": 41,
+              "line": 42,
               "indent": 0,
               "negating": false,
               "value": 19639000,
@@ -11268,7 +12395,7 @@
             {
               "tag": "ComprehensiveIncomeNetOfTax",
               "label": "Comprehensive income",
-              "line": 42,
+              "line": 43,
               "indent": 0,
               "negating": false,
               "value": 120298000,
@@ -11282,7 +12409,7 @@
             {
               "tag": "EarningsPerShareBasic",
               "label": "Basic earnings/(loss) per common share (in usd per share)",
-              "line": 44,
+              "line": 45,
               "indent": 0,
               "negating": false,
               "value": 2.130000000000001,
@@ -11296,7 +12423,7 @@
             {
               "tag": "EarningsPerShareDiluted",
               "label": "Diluted earnings/(loss) per common share (in usd per share)",
-              "line": 46,
+              "line": 47,
               "indent": 0,
               "negating": false,
               "value": 2.11,
@@ -11587,20 +12714,6 @@
               "isRestated": false
             },
             {
-              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
-              "label": "Available-for-sale debt securities losses",
-              "line": 20,
-              "indent": 0,
-              "negating": false,
-              "value": 0,
-              "uom": "USD",
-              "hasValue": true,
-              "isDerived": false,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
               "tag": "GainOrLossOnSaleOfStockInSubsidiary",
               "label": "Gain on disposal of subsidiary",
               "line": 20,
@@ -11727,12 +12840,12 @@
               "isRestated": false
             },
             {
-              "tag": "OtherNoninterestExpense",
-              "label": "Other",
+              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
+              "label": "Available-for-sale debt securities losses",
               "line": 29,
               "indent": 0,
               "negating": false,
-              "value": 13213000,
+              "value": 0,
               "uom": "USD",
               "hasValue": true,
               "isDerived": false,
@@ -11755,9 +12868,23 @@
               "isRestated": false
             },
             {
+              "tag": "OtherNoninterestExpense",
+              "label": "Other",
+              "line": 30,
+              "indent": 0,
+              "negating": false,
+              "value": 13213000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NoninterestExpense",
               "label": "Total non-interest expense",
-              "line": 30,
+              "line": 31,
               "indent": 0,
               "negating": false,
               "value": 190575000,
@@ -11771,24 +12898,10 @@
             {
               "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
               "label": "Income/(loss) before income taxes",
-              "line": 31,
-              "indent": 0,
-              "negating": false,
-              "value": 137779000,
-              "uom": "USD",
-              "hasValue": true,
-              "isDerived": false,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
-              "tag": "IncomeTaxExpenseBenefit",
-              "label": "Income tax expense/(benefit)",
               "line": 32,
               "indent": 0,
               "negating": false,
-              "value": 32569000,
+              "value": 137779000,
               "uom": "USD",
               "hasValue": true,
               "isDerived": false,
@@ -11811,9 +12924,23 @@
               "isRestated": false
             },
             {
+              "tag": "IncomeTaxExpenseBenefit",
+              "label": "Income tax expense/(benefit)",
+              "line": 33,
+              "indent": 0,
+              "negating": false,
+              "value": 32569000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NetIncomeLoss",
               "label": "Net income/(loss)",
-              "line": 33,
+              "line": 34,
               "indent": 0,
               "negating": false,
               "value": 105210000,
@@ -11827,7 +12954,7 @@
             {
               "tag": "PreferredStockDividendsIncomeStatementImpact",
               "label": "Preferred stock dividends",
-              "line": 34,
+              "line": 35,
               "indent": 0,
               "negating": true,
               "value": -4313000,
@@ -11841,7 +12968,7 @@
             {
               "tag": "NetIncomeLossAvailableToCommonStockholdersBasic",
               "label": "Net income/(loss) available to common stockholders",
-              "line": 35,
+              "line": 36,
               "indent": 0,
               "negating": false,
               "value": 100897000,
@@ -11855,7 +12982,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossBeforeReclassificationsAndTax",
               "label": "Change in unrealized gain/(loss)",
-              "line": 37,
+              "line": 38,
               "indent": 0,
               "negating": false,
               "value": 30909000,
@@ -11869,7 +12996,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossReclassificationsBeforeTax",
               "label": "Amounts reclassified into net income",
-              "line": 38,
+              "line": 39,
               "indent": 0,
               "negating": true,
               "value": 6172000,
@@ -11883,7 +13010,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsBeforeTax",
               "label": "Other comprehensive income",
-              "line": 39,
+              "line": 40,
               "indent": 0,
               "negating": false,
               "value": 37081000,
@@ -11897,7 +13024,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsTax",
               "label": "Income tax expense",
-              "line": 40,
+              "line": 41,
               "indent": 0,
               "negating": false,
               "value": 8374000,
@@ -11911,7 +13038,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossNetOfTax",
               "label": "Other comprehensive income, net of tax",
-              "line": 41,
+              "line": 42,
               "indent": 0,
               "negating": false,
               "value": 28707000,
@@ -11925,7 +13052,7 @@
             {
               "tag": "ComprehensiveIncomeNetOfTax",
               "label": "Comprehensive income",
-              "line": 42,
+              "line": 43,
               "indent": 0,
               "negating": false,
               "value": 133917000,
@@ -11939,7 +13066,7 @@
             {
               "tag": "EarningsPerShareBasic",
               "label": "Basic earnings/(loss) per common share (in usd per share)",
-              "line": 44,
+              "line": 45,
               "indent": 0,
               "negating": false,
               "value": 2.21,
@@ -11953,7 +13080,7 @@
             {
               "tag": "EarningsPerShareDiluted",
               "label": "Diluted earnings/(loss) per common share (in usd per share)",
-              "line": 46,
+              "line": 47,
               "indent": 0,
               "negating": false,
               "value": 2.18,
@@ -12244,20 +13371,6 @@
               "isRestated": false
             },
             {
-              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
-              "label": "Available-for-sale debt securities losses",
-              "line": 20,
-              "indent": 0,
-              "negating": false,
-              "value": -1886000,
-              "uom": "USD",
-              "hasValue": true,
-              "isDerived": false,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
               "tag": "GainOrLossOnSaleOfStockInSubsidiary",
               "label": "Gain on disposal of subsidiary",
               "line": 20,
@@ -12384,12 +13497,12 @@
               "isRestated": false
             },
             {
-              "tag": "OtherNoninterestExpense",
-              "label": "Other",
+              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
+              "label": "Available-for-sale debt securities losses",
               "line": 29,
               "indent": 0,
               "negating": false,
-              "value": 13875000,
+              "value": -1886000,
               "uom": "USD",
               "hasValue": true,
               "isDerived": false,
@@ -12412,9 +13525,23 @@
               "isRestated": false
             },
             {
+              "tag": "OtherNoninterestExpense",
+              "label": "Other",
+              "line": 30,
+              "indent": 0,
+              "negating": false,
+              "value": 13875000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NoninterestExpense",
               "label": "Total non-interest expense",
-              "line": 30,
+              "line": 31,
               "indent": 0,
               "negating": false,
               "value": 190276000,
@@ -12428,24 +13555,10 @@
             {
               "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
               "label": "Income before income taxes",
-              "line": 31,
-              "indent": 0,
-              "negating": false,
-              "value": 102188000,
-              "uom": "USD",
-              "hasValue": true,
-              "isDerived": false,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
-              "tag": "IncomeTaxExpenseBenefit",
-              "label": "Income tax expense",
               "line": 32,
               "indent": 0,
               "negating": false,
-              "value": 24860000,
+              "value": 102188000,
               "uom": "USD",
               "hasValue": true,
               "isDerived": false,
@@ -12468,9 +13581,23 @@
               "isRestated": false
             },
             {
+              "tag": "IncomeTaxExpenseBenefit",
+              "label": "Income tax expense",
+              "line": 33,
+              "indent": 0,
+              "negating": false,
+              "value": 24860000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NetIncomeLoss",
               "label": "Net income",
-              "line": 33,
+              "line": 34,
               "indent": 0,
               "negating": false,
               "value": 77328000,
@@ -12484,7 +13611,7 @@
             {
               "tag": "PreferredStockDividendsIncomeStatementImpact",
               "label": "Preferred stock dividends",
-              "line": 34,
+              "line": 35,
               "indent": 0,
               "negating": true,
               "value": -4312000,
@@ -12498,7 +13625,7 @@
             {
               "tag": "NetIncomeLossAvailableToCommonStockholdersBasic",
               "label": "Net income available to common stockholders",
-              "line": 35,
+              "line": 36,
               "indent": 0,
               "negating": false,
               "value": 73016000,
@@ -12512,7 +13639,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossBeforeReclassificationsAndTax",
               "label": "Change in unrealized gain/(loss)",
-              "line": 37,
+              "line": 38,
               "indent": 0,
               "negating": false,
               "value": 20038000,
@@ -12526,7 +13653,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossReclassificationsBeforeTax",
               "label": "Amounts reclassified into net income",
-              "line": 38,
+              "line": 39,
               "indent": 0,
               "negating": true,
               "value": 9967000,
@@ -12540,7 +13667,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsBeforeTax",
               "label": "Other comprehensive income/(loss)",
-              "line": 39,
+              "line": 40,
               "indent": 0,
               "negating": false,
               "value": 30005000,
@@ -12554,7 +13681,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsTax",
               "label": "Income tax expense/(benefit)",
-              "line": 40,
+              "line": 41,
               "indent": 0,
               "negating": false,
               "value": 6774000,
@@ -12568,7 +13695,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossNetOfTax",
               "label": "Other comprehensive income/(loss), net of tax",
-              "line": 41,
+              "line": 42,
               "indent": 0,
               "negating": false,
               "value": 23231000,
@@ -12582,7 +13709,7 @@
             {
               "tag": "ComprehensiveIncomeNetOfTax",
               "label": "Comprehensive income",
-              "line": 42,
+              "line": 43,
               "indent": 0,
               "negating": false,
               "value": 100559000,
@@ -12596,7 +13723,7 @@
             {
               "tag": "EarningsPerShareBasic",
               "label": "Basic earnings/(loss) per common share (in usd per share)",
-              "line": 44,
+              "line": 45,
               "indent": 0,
               "negating": false,
               "value": 1.59,
@@ -12610,7 +13737,7 @@
             {
               "tag": "EarningsPerShareDiluted",
               "label": "Diluted earnings/(loss) per common share (in usd per share)",
-              "line": 46,
+              "line": 47,
               "indent": 0,
               "negating": false,
               "value": 1.58,
@@ -12901,20 +14028,6 @@
               "isRestated": false
             },
             {
-              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
-              "label": "Available-for-sale debt securities losses",
-              "line": 20,
-              "indent": 0,
-              "negating": false,
-              "value": null,
-              "uom": "USD",
-              "hasValue": false,
-              "isDerived": false,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
               "tag": "GainOrLossOnSaleOfStockInSubsidiary",
               "label": "Gain on disposal of subsidiary",
               "line": 20,
@@ -13041,14 +14154,14 @@
               "isRestated": false
             },
             {
-              "tag": "OtherNoninterestExpense",
-              "label": "Other",
+              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
+              "label": "Available-for-sale debt securities gains/(losses)",
               "line": 29,
               "indent": 0,
               "negating": false,
-              "value": 11554000,
+              "value": null,
               "uom": "USD",
-              "hasValue": true,
+              "hasValue": false,
               "isDerived": false,
               "derivedUnavailable": false,
               "isAnnualProxy": false,
@@ -13069,9 +14182,23 @@
               "isRestated": false
             },
             {
+              "tag": "OtherNoninterestExpense",
+              "label": "Other",
+              "line": 30,
+              "indent": 0,
+              "negating": false,
+              "value": 11554000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NoninterestExpense",
               "label": "Total non-interest expense",
-              "line": 30,
+              "line": 31,
               "indent": 0,
               "negating": false,
               "value": 203020000,
@@ -13085,24 +14212,10 @@
             {
               "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
               "label": "Income before income taxes",
-              "line": 31,
-              "indent": 0,
-              "negating": false,
-              "value": 60458000,
-              "uom": "USD",
-              "hasValue": true,
-              "isDerived": false,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
-              "tag": "IncomeTaxExpenseBenefit",
-              "label": "Income tax expense",
               "line": 32,
               "indent": 0,
               "negating": false,
-              "value": 13411000,
+              "value": 60458000,
               "uom": "USD",
               "hasValue": true,
               "isDerived": false,
@@ -13125,9 +14238,23 @@
               "isRestated": false
             },
             {
+              "tag": "IncomeTaxExpenseBenefit",
+              "label": "Income tax expense",
+              "line": 33,
+              "indent": 0,
+              "negating": false,
+              "value": 13411000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NetIncomeLoss",
               "label": "Net income",
-              "line": 33,
+              "line": 34,
               "indent": 0,
               "negating": false,
               "value": 47047000,
@@ -13141,7 +14268,7 @@
             {
               "tag": "PreferredStockDividendsIncomeStatementImpact",
               "label": "Preferred stock dividends",
-              "line": 34,
+              "line": 35,
               "indent": 0,
               "negating": true,
               "value": -4313000,
@@ -13155,7 +14282,7 @@
             {
               "tag": "NetIncomeLossAvailableToCommonStockholdersBasic",
               "label": "Net income available to common stockholders",
-              "line": 35,
+              "line": 36,
               "indent": 0,
               "negating": false,
               "value": 42734000,
@@ -13169,7 +14296,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossBeforeReclassificationsAndTax",
               "label": "Change in unrealized gain/(loss)",
-              "line": 37,
+              "line": 38,
               "indent": 0,
               "negating": false,
               "value": 50279000,
@@ -13183,7 +14310,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossReclassificationsBeforeTax",
               "label": "Amounts reclassified into net income",
-              "line": 38,
+              "line": 39,
               "indent": 0,
               "negating": true,
               "value": 10359000,
@@ -13197,7 +14324,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsBeforeTax",
               "label": "Other comprehensive income/(loss)",
-              "line": 39,
+              "line": 40,
               "indent": 0,
               "negating": false,
               "value": 60638000,
@@ -13211,7 +14338,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsTax",
               "label": "Income tax expense/(benefit)",
-              "line": 40,
+              "line": 41,
               "indent": 0,
               "negating": false,
               "value": 13693000,
@@ -13225,7 +14352,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossNetOfTax",
               "label": "Other comprehensive income/(loss), net of tax",
-              "line": 41,
+              "line": 42,
               "indent": 0,
               "negating": false,
               "value": 46945000,
@@ -13239,7 +14366,7 @@
             {
               "tag": "ComprehensiveIncomeNetOfTax",
               "label": "Comprehensive income",
-              "line": 42,
+              "line": 43,
               "indent": 0,
               "negating": false,
               "value": 93992000,
@@ -13253,7 +14380,7 @@
             {
               "tag": "EarningsPerShareBasic",
               "label": "Basic earnings/(loss) per common share (in usd per share)",
-              "line": 44,
+              "line": 45,
               "indent": 0,
               "negating": false,
               "value": 0.93,
@@ -13267,7 +14394,7 @@
             {
               "tag": "EarningsPerShareDiluted",
               "label": "Diluted earnings/(loss) per common share (in usd per share)",
-              "line": 46,
+              "line": 47,
               "indent": 0,
               "negating": false,
               "value": 0.92,
@@ -13558,20 +14685,6 @@
               "isRestated": false
             },
             {
-              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
-              "label": "Available-for-sale debt securities gains/(losses), net",
-              "line": 20,
-              "indent": 0,
-              "negating": false,
-              "value": null,
-              "uom": "USD",
-              "hasValue": false,
-              "isDerived": false,
-              "derivedUnavailable": true,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
               "tag": "GainOrLossOnSaleOfStockInSubsidiary",
               "label": "Gain on disposal of subsidiary",
               "line": 20,
@@ -13698,16 +14811,16 @@
               "isRestated": false
             },
             {
-              "tag": "OtherNoninterestExpense",
-              "label": "Other",
+              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
+              "label": "Available-for-sale debt securities gains/(losses), net",
               "line": 29,
               "indent": 0,
               "negating": false,
-              "value": 14265000,
+              "value": null,
               "uom": "USD",
-              "hasValue": true,
-              "isDerived": true,
-              "derivedUnavailable": false,
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": true,
               "isAnnualProxy": false,
               "isRestated": false
             },
@@ -13726,9 +14839,23 @@
               "isRestated": false
             },
             {
+              "tag": "OtherNoninterestExpense",
+              "label": "Other",
+              "line": 30,
+              "indent": 0,
+              "negating": false,
+              "value": 14265000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": true,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NoninterestExpense",
               "label": "Total non-interest expense",
-              "line": 30,
+              "line": 31,
               "indent": 0,
               "negating": false,
               "value": 172159000,
@@ -13742,24 +14869,10 @@
             {
               "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
               "label": "Income before income taxes",
-              "line": 31,
-              "indent": 0,
-              "negating": false,
-              "value": 93522000,
-              "uom": "USD",
-              "hasValue": true,
-              "isDerived": true,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
-              "tag": "IncomeTaxExpenseBenefit",
-              "label": "Income tax expense",
               "line": 32,
               "indent": 0,
               "negating": false,
-              "value": 22499000,
+              "value": 93522000,
               "uom": "USD",
               "hasValue": true,
               "isDerived": true,
@@ -13782,9 +14895,23 @@
               "isRestated": false
             },
             {
+              "tag": "IncomeTaxExpenseBenefit",
+              "label": "Income tax expense",
+              "line": 33,
+              "indent": 0,
+              "negating": false,
+              "value": 22499000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": true,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NetIncomeLoss",
               "label": "Net income",
-              "line": 33,
+              "line": 34,
               "indent": 0,
               "negating": false,
               "value": 71023000,
@@ -13798,7 +14925,7 @@
             {
               "tag": "PreferredStockDividendsIncomeStatementImpact",
               "label": "Preferred stock dividends",
-              "line": 34,
+              "line": 35,
               "indent": 0,
               "negating": true,
               "value": -4312000,
@@ -13812,7 +14939,7 @@
             {
               "tag": "NetIncomeLossAvailableToCommonStockholdersBasic",
               "label": "Net income available to common stockholders",
-              "line": 35,
+              "line": 36,
               "indent": 0,
               "negating": false,
               "value": 66711000,
@@ -13826,7 +14953,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossBeforeReclassificationsAndTax",
               "label": "Change in unrealized gain/(loss)",
-              "line": 37,
+              "line": 38,
               "indent": 0,
               "negating": false,
               "value": -85122000,
@@ -13840,7 +14967,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossReclassificationsBeforeTax",
               "label": "Amounts reclassified into net income",
-              "line": 38,
+              "line": 39,
               "indent": 0,
               "negating": true,
               "value": 14145000,
@@ -13854,7 +14981,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsBeforeTax",
               "label": "Other comprehensive income/(loss)",
-              "line": 39,
+              "line": 40,
               "indent": 0,
               "negating": false,
               "value": -70977000,
@@ -13868,7 +14995,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsTax",
               "label": "Income tax expense/(benefit)",
-              "line": 40,
+              "line": 41,
               "indent": 0,
               "negating": false,
               "value": -16027000,
@@ -13882,7 +15009,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossNetOfTax",
               "label": "Other comprehensive income/(loss), net of tax",
-              "line": 41,
+              "line": 42,
               "indent": 0,
               "negating": false,
               "value": -54950000,
@@ -13896,7 +15023,7 @@
             {
               "tag": "ComprehensiveIncomeNetOfTax",
               "label": "Comprehensive income/(loss)",
-              "line": 42,
+              "line": 43,
               "indent": 0,
               "negating": false,
               "value": 16073000,
@@ -13910,7 +15037,7 @@
             {
               "tag": "EarningsPerShareBasic",
               "label": "Basic earnings/(loss) per common share (in usd per share)",
-              "line": 44,
+              "line": 45,
               "indent": 0,
               "negating": false,
               "value": 1.45,
@@ -13924,7 +15051,7 @@
             {
               "tag": "EarningsPerShareDiluted",
               "label": "Diluted earnings/(loss) per common share (in usd per share)",
-              "line": 46,
+              "line": 47,
               "indent": 0,
               "negating": false,
               "value": 1.43,
@@ -14215,20 +15342,6 @@
               "isRestated": false
             },
             {
-              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
-              "label": "Available-for-sale debt securities gains/(losses), net",
-              "line": 20,
-              "indent": 0,
-              "negating": false,
-              "value": -179581000,
-              "uom": "USD",
-              "hasValue": true,
-              "isDerived": false,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
               "tag": "GainOrLossOnSaleOfStockInSubsidiary",
               "label": "Gain on disposal of subsidiary",
               "line": 20,
@@ -14355,12 +15468,12 @@
               "isRestated": false
             },
             {
-              "tag": "OtherNoninterestExpense",
-              "label": "Other",
+              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
+              "label": "Available-for-sale debt securities gains/(losses), net",
               "line": 29,
               "indent": 0,
               "negating": false,
-              "value": 13394000,
+              "value": -179581000,
               "uom": "USD",
               "hasValue": true,
               "isDerived": false,
@@ -14383,9 +15496,23 @@
               "isRestated": false
             },
             {
+              "tag": "OtherNoninterestExpense",
+              "label": "Other",
+              "line": 30,
+              "indent": 0,
+              "negating": false,
+              "value": 13394000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NoninterestExpense",
               "label": "Total non-interest expense",
-              "line": 30,
+              "line": 31,
               "indent": 0,
               "negating": false,
               "value": 195324000,
@@ -14399,24 +15526,10 @@
             {
               "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
               "label": "Income/(loss) before income taxes",
-              "line": 31,
-              "indent": 0,
-              "negating": false,
-              "value": -79993000,
-              "uom": "USD",
-              "hasValue": true,
-              "isDerived": false,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
-              "tag": "IncomeTaxExpenseBenefit",
-              "label": "Income tax expense/(benefit)",
               "line": 32,
               "indent": 0,
               "negating": false,
-              "value": -18674000,
+              "value": -79993000,
               "uom": "USD",
               "hasValue": true,
               "isDerived": false,
@@ -14439,9 +15552,23 @@
               "isRestated": false
             },
             {
+              "tag": "IncomeTaxExpenseBenefit",
+              "label": "Income tax expense/(benefit)",
+              "line": 33,
+              "indent": 0,
+              "negating": false,
+              "value": -18674000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NetIncomeLoss",
               "label": "Net income/(loss)",
-              "line": 33,
+              "line": 34,
               "indent": 0,
               "negating": false,
               "value": -61319000,
@@ -14455,7 +15582,7 @@
             {
               "tag": "PreferredStockDividendsIncomeStatementImpact",
               "label": "Preferred stock dividends",
-              "line": 34,
+              "line": 35,
               "indent": 0,
               "negating": true,
               "value": -4313000,
@@ -14469,7 +15596,7 @@
             {
               "tag": "NetIncomeLossAvailableToCommonStockholdersBasic",
               "label": "Net income/(loss) available to common stockholders",
-              "line": 35,
+              "line": 36,
               "indent": 0,
               "negating": false,
               "value": -65632000,
@@ -14483,7 +15610,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossBeforeReclassificationsAndTax",
               "label": "Change in unrealized gain/(loss)",
-              "line": 37,
+              "line": 38,
               "indent": 0,
               "negating": false,
               "value": 109849000,
@@ -14497,7 +15624,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossReclassificationsBeforeTax",
               "label": "Amounts reclassified into net income/(loss)",
-              "line": 38,
+              "line": 39,
               "indent": 0,
               "negating": true,
               "value": 199599000,
@@ -14511,7 +15638,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsBeforeTax",
               "label": "Other comprehensive income/(loss)",
-              "line": 39,
+              "line": 40,
               "indent": 0,
               "negating": false,
               "value": 309448000,
@@ -14525,7 +15652,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsTax",
               "label": "Income tax expense/(benefit)",
-              "line": 40,
+              "line": 41,
               "indent": 0,
               "negating": false,
               "value": 69873000,
@@ -14539,7 +15666,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossNetOfTax",
               "label": "Other comprehensive income/(loss), net of tax",
-              "line": 41,
+              "line": 42,
               "indent": 0,
               "negating": false,
               "value": 239575000,
@@ -14553,7 +15680,7 @@
             {
               "tag": "ComprehensiveIncomeNetOfTax",
               "label": "Comprehensive income/(loss)",
-              "line": 42,
+              "line": 43,
               "indent": 0,
               "negating": false,
               "value": 178256000,
@@ -14567,7 +15694,7 @@
             {
               "tag": "EarningsPerShareBasic",
               "label": "Basic earnings/(loss) per common share (in usd per share)",
-              "line": 44,
+              "line": 45,
               "indent": 0,
               "negating": false,
               "value": -1.42,
@@ -14581,7 +15708,7 @@
             {
               "tag": "EarningsPerShareDiluted",
               "label": "Diluted earnings/(loss) per common share (in usd per share)",
-              "line": 46,
+              "line": 47,
               "indent": 0,
               "negating": false,
               "value": -1.41,
@@ -14872,20 +15999,6 @@
               "isRestated": false
             },
             {
-              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
-              "label": "Available-for-sale debt securities losses",
-              "line": 20,
-              "indent": 0,
-              "negating": false,
-              "value": null,
-              "uom": "USD",
-              "hasValue": false,
-              "isDerived": false,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
               "tag": "GainOrLossOnSaleOfStockInSubsidiary",
               "label": "Gain on disposal of subsidiary",
               "line": 20,
@@ -15012,14 +16125,14 @@
               "isRestated": false
             },
             {
-              "tag": "OtherNoninterestExpense",
-              "label": "Other",
+              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
+              "label": "Available-for-sale debt securities gains/(losses)",
               "line": 29,
               "indent": 0,
               "negating": false,
-              "value": 14051000,
+              "value": null,
               "uom": "USD",
-              "hasValue": true,
+              "hasValue": false,
               "isDerived": false,
               "derivedUnavailable": false,
               "isAnnualProxy": false,
@@ -15040,9 +16153,23 @@
               "isRestated": false
             },
             {
+              "tag": "OtherNoninterestExpense",
+              "label": "Other",
+              "line": 30,
+              "indent": 0,
+              "negating": false,
+              "value": 14051000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NoninterestExpense",
               "label": "Total non-interest expense",
-              "line": 30,
+              "line": 31,
               "indent": 0,
               "negating": false,
               "value": 188409000,
@@ -15056,24 +16183,10 @@
             {
               "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
               "label": "Income before income taxes",
-              "line": 31,
-              "indent": 0,
-              "negating": false,
-              "value": 58597000,
-              "uom": "USD",
-              "hasValue": true,
-              "isDerived": false,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
-              "tag": "IncomeTaxExpenseBenefit",
-              "label": "Income tax expense",
               "line": 32,
               "indent": 0,
               "negating": false,
-              "value": 16935000,
+              "value": 58597000,
               "uom": "USD",
               "hasValue": true,
               "isDerived": false,
@@ -15096,9 +16209,23 @@
               "isRestated": false
             },
             {
+              "tag": "IncomeTaxExpenseBenefit",
+              "label": "Income tax expense",
+              "line": 33,
+              "indent": 0,
+              "negating": false,
+              "value": 16935000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NetIncomeLoss",
               "label": "Net income",
-              "line": 33,
+              "line": 34,
               "indent": 0,
               "negating": false,
               "value": 41662000,
@@ -15112,7 +16239,7 @@
             {
               "tag": "PreferredStockDividendsIncomeStatementImpact",
               "label": "Preferred stock dividends",
-              "line": 34,
+              "line": 35,
               "indent": 0,
               "negating": true,
               "value": -4312000,
@@ -15126,7 +16253,7 @@
             {
               "tag": "NetIncomeLossAvailableToCommonStockholdersBasic",
               "label": "Net income available to common stockholders",
-              "line": 35,
+              "line": 36,
               "indent": 0,
               "negating": false,
               "value": 37350000,
@@ -15140,7 +16267,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossBeforeReclassificationsAndTax",
               "label": "Change in unrealized gain/(loss)",
-              "line": 37,
+              "line": 38,
               "indent": 0,
               "negating": false,
               "value": -13939000,
@@ -15154,7 +16281,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossReclassificationsBeforeTax",
               "label": "Amounts reclassified into net income",
-              "line": 38,
+              "line": 39,
               "indent": 0,
               "negating": true,
               "value": 19825000,
@@ -15168,7 +16295,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsBeforeTax",
               "label": "Other comprehensive income/(loss)",
-              "line": 39,
+              "line": 40,
               "indent": 0,
               "negating": false,
               "value": 5886000,
@@ -15182,7 +16309,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsTax",
               "label": "Income tax expense/(benefit)",
-              "line": 40,
+              "line": 41,
               "indent": 0,
               "negating": false,
               "value": -6268000,
@@ -15196,7 +16323,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossNetOfTax",
               "label": "Other comprehensive income/(loss), net of tax",
-              "line": 41,
+              "line": 42,
               "indent": 0,
               "negating": false,
               "value": 12154000,
@@ -15210,7 +16337,7 @@
             {
               "tag": "ComprehensiveIncomeNetOfTax",
               "label": "Comprehensive income",
-              "line": 42,
+              "line": 43,
               "indent": 0,
               "negating": false,
               "value": 53816000,
@@ -15224,7 +16351,7 @@
             {
               "tag": "EarningsPerShareBasic",
               "label": "Basic earnings per common share (in usd per share)",
-              "line": 44,
+              "line": 45,
               "indent": 0,
               "negating": false,
               "value": 0.8,
@@ -15238,7 +16365,7 @@
             {
               "tag": "EarningsPerShareDiluted",
               "label": "Diluted earnings per common share (in usd per share)",
-              "line": 46,
+              "line": 47,
               "indent": 0,
               "negating": false,
               "value": 0.8,
@@ -15529,20 +16656,6 @@
               "isRestated": false
             },
             {
-              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
-              "label": "Available-for-sale debt securities losses",
-              "line": 20,
-              "indent": 0,
-              "negating": false,
-              "value": null,
-              "uom": "USD",
-              "hasValue": false,
-              "isDerived": false,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
               "tag": "GainOrLossOnSaleOfStockInSubsidiary",
               "label": "Gain on disposal of subsidiary",
               "line": 20,
@@ -15669,14 +16782,14 @@
               "isRestated": false
             },
             {
-              "tag": "OtherNoninterestExpense",
-              "label": "Other",
+              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
+              "label": "Available-for-sale debt securities gains/(losses)",
               "line": 29,
               "indent": 0,
               "negating": false,
-              "value": 12163000,
+              "value": null,
               "uom": "USD",
-              "hasValue": true,
+              "hasValue": false,
               "isDerived": false,
               "derivedUnavailable": false,
               "isAnnualProxy": false,
@@ -15697,9 +16810,23 @@
               "isRestated": false
             },
             {
+              "tag": "OtherNoninterestExpense",
+              "label": "Other",
+              "line": 30,
+              "indent": 0,
+              "negating": false,
+              "value": 12163000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NoninterestExpense",
               "label": "Total non-interest expense",
-              "line": 30,
+              "line": 31,
               "indent": 0,
               "negating": false,
               "value": 202393000,
@@ -15713,24 +16840,10 @@
             {
               "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
               "label": "Income before income taxes",
-              "line": 31,
-              "indent": 0,
-              "negating": false,
-              "value": 34935000,
-              "uom": "USD",
-              "hasValue": true,
-              "isDerived": false,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
-              "tag": "IncomeTaxExpenseBenefit",
-              "label": "Income tax expense",
               "line": 32,
               "indent": 0,
               "negating": false,
-              "value": 8793000,
+              "value": 34935000,
               "uom": "USD",
               "hasValue": true,
               "isDerived": false,
@@ -15753,9 +16866,23 @@
               "isRestated": false
             },
             {
+              "tag": "IncomeTaxExpenseBenefit",
+              "label": "Income tax expense",
+              "line": 33,
+              "indent": 0,
+              "negating": false,
+              "value": 8793000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NetIncomeLoss",
               "label": "Net income",
-              "line": 33,
+              "line": 34,
               "indent": 0,
               "negating": false,
               "value": 26142000,
@@ -15769,7 +16896,7 @@
             {
               "tag": "PreferredStockDividendsIncomeStatementImpact",
               "label": "Preferred stock dividends",
-              "line": 34,
+              "line": 35,
               "indent": 0,
               "negating": true,
               "value": -4313000,
@@ -15783,7 +16910,7 @@
             {
               "tag": "NetIncomeLossAvailableToCommonStockholdersBasic",
               "label": "Net income available to common stockholders",
-              "line": 35,
+              "line": 36,
               "indent": 0,
               "negating": false,
               "value": 21829000,
@@ -15797,7 +16924,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossBeforeReclassificationsAndTax",
               "label": "Change in unrealized gain/(loss)",
-              "line": 37,
+              "line": 38,
               "indent": 0,
               "negating": false,
               "value": -42343000,
@@ -15811,7 +16938,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossReclassificationsBeforeTax",
               "label": "Amounts reclassified into net income",
-              "line": 38,
+              "line": 39,
               "indent": 0,
               "negating": true,
               "value": 19708000,
@@ -15825,7 +16952,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsBeforeTax",
               "label": "Other comprehensive income/(loss)",
-              "line": 39,
+              "line": 40,
               "indent": 0,
               "negating": false,
               "value": -22635000,
@@ -15839,7 +16966,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsTax",
               "label": "Income tax expense/(benefit)",
-              "line": 40,
+              "line": 41,
               "indent": 0,
               "negating": false,
               "value": -4753000,
@@ -15853,7 +16980,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossNetOfTax",
               "label": "Other comprehensive income/(loss), net of tax",
-              "line": 41,
+              "line": 42,
               "indent": 0,
               "negating": false,
               "value": -17882000,
@@ -15867,7 +16994,7 @@
             {
               "tag": "ComprehensiveIncomeNetOfTax",
               "label": "Comprehensive income",
-              "line": 42,
+              "line": 43,
               "indent": 0,
               "negating": false,
               "value": 8260000,
@@ -15881,7 +17008,7 @@
             {
               "tag": "EarningsPerShareBasic",
               "label": "Basic earnings per common share",
-              "line": 44,
+              "line": 45,
               "indent": 0,
               "negating": false,
               "value": 0.46,
@@ -15895,7 +17022,7 @@
             {
               "tag": "EarningsPerShareDiluted",
               "label": "Diluted earnings per common share",
-              "line": 46,
+              "line": 47,
               "indent": 0,
               "negating": false,
               "value": 0.46,
@@ -16186,20 +17313,6 @@
               "isRestated": false
             },
             {
-              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
-              "label": "Available-for-sale debt securities losses",
-              "line": 20,
-              "indent": 0,
-              "negating": false,
-              "value": null,
-              "uom": "USD",
-              "hasValue": false,
-              "isDerived": false,
-              "derivedUnavailable": true,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
               "tag": "GainOrLossOnSaleOfStockInSubsidiary",
               "label": "Gain on disposal of subsidiary",
               "line": 20,
@@ -16326,16 +17439,16 @@
               "isRestated": false
             },
             {
-              "tag": "OtherNoninterestExpense",
-              "label": "Other",
+              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
+              "label": "Available-for-sale debt securities gains/(losses)",
               "line": 29,
               "indent": 0,
               "negating": false,
-              "value": 12369000,
+              "value": null,
               "uom": "USD",
-              "hasValue": true,
-              "isDerived": true,
-              "derivedUnavailable": false,
+              "hasValue": false,
+              "isDerived": false,
+              "derivedUnavailable": true,
               "isAnnualProxy": false,
               "isRestated": false
             },
@@ -16354,9 +17467,23 @@
               "isRestated": false
             },
             {
+              "tag": "OtherNoninterestExpense",
+              "label": "Other",
+              "line": 30,
+              "indent": 0,
+              "negating": false,
+              "value": 12369000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": true,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NoninterestExpense",
               "label": "Total non-interest expense",
-              "line": 30,
+              "line": 31,
               "indent": 0,
               "negating": false,
               "value": 201385000,
@@ -16370,24 +17497,10 @@
             {
               "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
               "label": "Income before income taxes",
-              "line": 31,
-              "indent": 0,
-              "negating": false,
-              "value": 25465000,
-              "uom": "USD",
-              "hasValue": true,
-              "isDerived": true,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
-              "tag": "IncomeTaxExpenseBenefit",
-              "label": "Income tax expense",
               "line": 32,
               "indent": 0,
               "negating": false,
-              "value": 5315000,
+              "value": 25465000,
               "uom": "USD",
               "hasValue": true,
               "isDerived": true,
@@ -16410,9 +17523,23 @@
               "isRestated": false
             },
             {
+              "tag": "IncomeTaxExpenseBenefit",
+              "label": "Income tax expense",
+              "line": 33,
+              "indent": 0,
+              "negating": false,
+              "value": 5315000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": true,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NetIncomeLoss",
               "label": "Net income",
-              "line": 33,
+              "line": 34,
               "indent": 0,
               "negating": false,
               "value": 20150000,
@@ -16426,7 +17553,7 @@
             {
               "tag": "PreferredStockDividendsIncomeStatementImpact",
               "label": "Preferred stock dividends",
-              "line": 34,
+              "line": 35,
               "indent": 0,
               "negating": true,
               "value": -4312000,
@@ -16440,7 +17567,7 @@
             {
               "tag": "NetIncomeLossAvailableToCommonStockholdersBasic",
               "label": "Net income available to common stockholders",
-              "line": 35,
+              "line": 36,
               "indent": 0,
               "negating": false,
               "value": 15838000,
@@ -16454,7 +17581,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossBeforeReclassificationsAndTax",
               "label": "Change in unrealized gain/(loss)",
-              "line": 37,
+              "line": 38,
               "indent": 0,
               "negating": false,
               "value": 162942000,
@@ -16468,7 +17595,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossReclassificationsBeforeTax",
               "label": "Amounts reclassified into net income",
-              "line": 38,
+              "line": 39,
               "indent": 0,
               "negating": true,
               "value": 19221000,
@@ -16482,7 +17609,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsBeforeTax",
               "label": "Other comprehensive income/(loss)",
-              "line": 39,
+              "line": 40,
               "indent": 0,
               "negating": false,
               "value": 182163000,
@@ -16496,7 +17623,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsTax",
               "label": "Income tax expense/(benefit)",
-              "line": 40,
+              "line": 41,
               "indent": 0,
               "negating": false,
               "value": 38255000,
@@ -16510,7 +17637,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossNetOfTax",
               "label": "Other comprehensive income/(loss), net of tax",
-              "line": 41,
+              "line": 42,
               "indent": 0,
               "negating": false,
               "value": 143908000,
@@ -16524,7 +17651,7 @@
             {
               "tag": "ComprehensiveIncomeNetOfTax",
               "label": "Comprehensive income/(loss)",
-              "line": 42,
+              "line": 43,
               "indent": 0,
               "negating": false,
               "value": 164058000,
@@ -16538,7 +17665,7 @@
             {
               "tag": "EarningsPerShareBasic",
               "label": "Basic earnings per common share",
-              "line": 44,
+              "line": 45,
               "indent": 0,
               "negating": false,
               "value": 0.3400000000000001,
@@ -16552,7 +17679,7 @@
             {
               "tag": "EarningsPerShareDiluted",
               "label": "Diluted earnings per common share",
-              "line": 46,
+              "line": 47,
               "indent": 0,
               "negating": false,
               "value": 0.32999999999999985,
@@ -16843,20 +17970,6 @@
               "isRestated": false
             },
             {
-              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
-              "label": "Available-for-sale debt securities losses",
-              "line": 20,
-              "indent": 0,
-              "negating": false,
-              "value": null,
-              "uom": "USD",
-              "hasValue": false,
-              "isDerived": false,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
               "tag": "GainOrLossOnSaleOfStockInSubsidiary",
               "label": "Gain on disposal of subsidiary",
               "line": 20,
@@ -16983,14 +18096,14 @@
               "isRestated": false
             },
             {
-              "tag": "OtherNoninterestExpense",
-              "label": "Other",
+              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
+              "label": "Available-for-sale debt securities gains/(losses)",
               "line": 29,
               "indent": 0,
               "negating": false,
-              "value": 12224000,
+              "value": null,
               "uom": "USD",
-              "hasValue": true,
+              "hasValue": false,
               "isDerived": false,
               "derivedUnavailable": false,
               "isAnnualProxy": false,
@@ -17011,9 +18124,23 @@
               "isRestated": false
             },
             {
+              "tag": "OtherNoninterestExpense",
+              "label": "Other",
+              "line": 30,
+              "indent": 0,
+              "negating": false,
+              "value": 12224000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NoninterestExpense",
               "label": "Total non-interest expense",
-              "line": 30,
+              "line": 31,
               "indent": 0,
               "negating": false,
               "value": 179891000,
@@ -17027,24 +18154,10 @@
             {
               "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
               "label": "Income before income taxes",
-              "line": 31,
-              "indent": 0,
-              "negating": false,
-              "value": 81052000,
-              "uom": "USD",
-              "hasValue": true,
-              "isDerived": false,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
-              "tag": "IncomeTaxExpenseBenefit",
-              "label": "Income tax expense",
               "line": 32,
               "indent": 0,
               "negating": false,
-              "value": 19373000,
+              "value": 81052000,
               "uom": "USD",
               "hasValue": true,
               "isDerived": false,
@@ -17067,9 +18180,23 @@
               "isRestated": false
             },
             {
+              "tag": "IncomeTaxExpenseBenefit",
+              "label": "Income tax expense",
+              "line": 33,
+              "indent": 0,
+              "negating": false,
+              "value": 19373000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NetIncomeLoss",
               "label": "Net income",
-              "line": 33,
+              "line": 34,
               "indent": 0,
               "negating": false,
               "value": 61679000,
@@ -17083,7 +18210,7 @@
             {
               "tag": "PreferredStockDividendsIncomeStatementImpact",
               "label": "Preferred stock dividends",
-              "line": 34,
+              "line": 35,
               "indent": 0,
               "negating": true,
               "value": -4313000,
@@ -17097,7 +18224,7 @@
             {
               "tag": "NetIncomeLossAvailableToCommonStockholdersBasic",
               "label": "Net income available to common stockholders",
-              "line": 35,
+              "line": 36,
               "indent": 0,
               "negating": false,
               "value": 57366000,
@@ -17111,7 +18238,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossBeforeReclassificationsAndTax",
               "label": "Change in unrealized gain/(loss)",
-              "line": 37,
+              "line": 38,
               "indent": 0,
               "negating": false,
               "value": -102330000,
@@ -17125,7 +18252,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossReclassificationsBeforeTax",
               "label": "Amounts reclassified into net income",
-              "line": 38,
+              "line": 39,
               "indent": 0,
               "negating": true,
               "value": 19285000,
@@ -17139,7 +18266,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsBeforeTax",
               "label": "Other comprehensive income/(loss)",
-              "line": 39,
+              "line": 40,
               "indent": 0,
               "negating": false,
               "value": -83045000,
@@ -17153,7 +18280,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsTax",
               "label": "Income tax expense/(benefit)",
-              "line": 40,
+              "line": 41,
               "indent": 0,
               "negating": false,
               "value": -17441000,
@@ -17167,7 +18294,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossNetOfTax",
               "label": "Other comprehensive income/(loss), net of tax",
-              "line": 41,
+              "line": 42,
               "indent": 0,
               "negating": false,
               "value": -65604000,
@@ -17181,7 +18308,7 @@
             {
               "tag": "ComprehensiveIncomeNetOfTax",
               "label": "Comprehensive income/(loss)",
-              "line": 42,
+              "line": 43,
               "indent": 0,
               "negating": false,
               "value": -3925000,
@@ -17195,7 +18322,7 @@
             {
               "tag": "EarningsPerShareBasic",
               "label": "Basic earnings per common share",
-              "line": 44,
+              "line": 45,
               "indent": 0,
               "negating": false,
               "value": 1.19,
@@ -17209,7 +18336,7 @@
             {
               "tag": "EarningsPerShareDiluted",
               "label": "Diluted earnings per common share",
-              "line": 46,
+              "line": 47,
               "indent": 0,
               "negating": false,
               "value": 1.18,
@@ -17500,20 +18627,6 @@
               "isRestated": false
             },
             {
-              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
-              "label": "Available-for-sale debt securities losses",
-              "line": 20,
-              "indent": 0,
-              "negating": false,
-              "value": null,
-              "uom": "USD",
-              "hasValue": false,
-              "isDerived": false,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
               "tag": "GainOrLossOnSaleOfStockInSubsidiary",
               "label": "Gain on disposal of subsidiary",
               "line": 20,
@@ -17640,14 +18753,14 @@
               "isRestated": false
             },
             {
-              "tag": "OtherNoninterestExpense",
-              "label": "Other",
+              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
+              "label": "Available-for-sale debt securities gains/(losses)",
               "line": 29,
               "indent": 0,
               "negating": false,
-              "value": 12858000,
+              "value": null,
               "uom": "USD",
-              "hasValue": true,
+              "hasValue": false,
               "isDerived": false,
               "derivedUnavailable": false,
               "isAnnualProxy": false,
@@ -17668,9 +18781,23 @@
               "isRestated": false
             },
             {
+              "tag": "OtherNoninterestExpense",
+              "label": "Other",
+              "line": 30,
+              "indent": 0,
+              "negating": false,
+              "value": 12858000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NoninterestExpense",
               "label": "Total non-interest expense",
-              "line": 30,
+              "line": 31,
               "indent": 0,
               "negating": false,
               "value": 181644000,
@@ -17684,24 +18811,10 @@
             {
               "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
               "label": "Income before income taxes",
-              "line": 31,
-              "indent": 0,
-              "negating": false,
-              "value": 89357000,
-              "uom": "USD",
-              "hasValue": true,
-              "isDerived": false,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
-              "tag": "IncomeTaxExpenseBenefit",
-              "label": "Income tax expense",
               "line": 32,
               "indent": 0,
               "negating": false,
-              "value": 20706000,
+              "value": 89357000,
               "uom": "USD",
               "hasValue": true,
               "isDerived": false,
@@ -17724,9 +18837,23 @@
               "isRestated": false
             },
             {
+              "tag": "IncomeTaxExpenseBenefit",
+              "label": "Income tax expense",
+              "line": 33,
+              "indent": 0,
+              "negating": false,
+              "value": 20706000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NetIncomeLoss",
               "label": "Net income",
-              "line": 33,
+              "line": 34,
               "indent": 0,
               "negating": false,
               "value": 68651000,
@@ -17740,7 +18867,7 @@
             {
               "tag": "PreferredStockDividendsIncomeStatementImpact",
               "label": "Preferred stock dividends",
-              "line": 34,
+              "line": 35,
               "indent": 0,
               "negating": true,
               "value": -4312000,
@@ -17754,7 +18881,7 @@
             {
               "tag": "NetIncomeLossAvailableToCommonStockholdersBasic",
               "label": "Net income available to common stockholders",
-              "line": 35,
+              "line": 36,
               "indent": 0,
               "negating": false,
               "value": 64339000,
@@ -17768,7 +18895,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossBeforeReclassificationsAndTax",
               "label": "Change in unrealized gain/(loss)",
-              "line": 37,
+              "line": 38,
               "indent": 0,
               "negating": false,
               "value": -99731000,
@@ -17782,7 +18909,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossReclassificationsBeforeTax",
               "label": "Amounts reclassified into net income",
-              "line": 38,
+              "line": 39,
               "indent": 0,
               "negating": true,
               "value": 16762000,
@@ -17796,7 +18923,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsBeforeTax",
               "label": "Other comprehensive income/(loss)",
-              "line": 39,
+              "line": 40,
               "indent": 0,
               "negating": false,
               "value": -82969000,
@@ -17810,7 +18937,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsTax",
               "label": "Income tax expense/(benefit)",
-              "line": 40,
+              "line": 41,
               "indent": 0,
               "negating": false,
               "value": -17423000,
@@ -17824,7 +18951,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossNetOfTax",
               "label": "Other comprehensive income/(loss), net of tax",
-              "line": 41,
+              "line": 42,
               "indent": 0,
               "negating": false,
               "value": -65546000,
@@ -17838,7 +18965,7 @@
             {
               "tag": "ComprehensiveIncomeNetOfTax",
               "label": "Comprehensive income/(loss)",
-              "line": 42,
+              "line": 43,
               "indent": 0,
               "negating": false,
               "value": 3105000,
@@ -17852,7 +18979,7 @@
             {
               "tag": "EarningsPerShareBasic",
               "label": "Basic earnings per common share",
-              "line": 44,
+              "line": 45,
               "indent": 0,
               "negating": false,
               "value": 1.34,
@@ -17866,7 +18993,7 @@
             {
               "tag": "EarningsPerShareDiluted",
               "label": "Diluted earnings per common share",
-              "line": 46,
+              "line": 47,
               "indent": 0,
               "negating": false,
               "value": 1.33,
@@ -18157,20 +19284,6 @@
               "isRestated": false
             },
             {
-              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
-              "label": "Available-for-sale debt securities losses",
-              "line": 20,
-              "indent": 0,
-              "negating": false,
-              "value": null,
-              "uom": "USD",
-              "hasValue": false,
-              "isDerived": false,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
               "tag": "GainOrLossOnSaleOfStockInSubsidiary",
               "label": "Gain on disposal of subsidiary",
               "line": 20,
@@ -18297,14 +19410,14 @@
               "isRestated": false
             },
             {
-              "tag": "OtherNoninterestExpense",
-              "label": "Other",
+              "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
+              "label": "Available-for-sale debt securities gains/(losses)",
               "line": 29,
               "indent": 0,
               "negating": false,
-              "value": 12487000,
+              "value": null,
               "uom": "USD",
-              "hasValue": true,
+              "hasValue": false,
               "isDerived": false,
               "derivedUnavailable": false,
               "isAnnualProxy": false,
@@ -18325,9 +19438,23 @@
               "isRestated": false
             },
             {
+              "tag": "OtherNoninterestExpense",
+              "label": "Other",
+              "line": 30,
+              "indent": 0,
+              "negating": false,
+              "value": 12487000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NoninterestExpense",
               "label": "Total non-interest expense",
-              "line": 30,
+              "line": 31,
               "indent": 0,
               "negating": false,
               "value": 194027000,
@@ -18341,24 +19468,10 @@
             {
               "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
               "label": "Income before income taxes",
-              "line": 31,
-              "indent": 0,
-              "negating": false,
-              "value": 50721000,
-              "uom": "USD",
-              "hasValue": true,
-              "isDerived": false,
-              "derivedUnavailable": false,
-              "isAnnualProxy": false,
-              "isRestated": false
-            },
-            {
-              "tag": "IncomeTaxExpenseBenefit",
-              "label": "Income tax expense",
               "line": 32,
               "indent": 0,
               "negating": false,
-              "value": 12060000,
+              "value": 50721000,
               "uom": "USD",
               "hasValue": true,
               "isDerived": false,
@@ -18381,9 +19494,23 @@
               "isRestated": false
             },
             {
+              "tag": "IncomeTaxExpenseBenefit",
+              "label": "Income tax expense",
+              "line": 33,
+              "indent": 0,
+              "negating": false,
+              "value": 12060000,
+              "uom": "USD",
+              "hasValue": true,
+              "isDerived": false,
+              "derivedUnavailable": false,
+              "isAnnualProxy": false,
+              "isRestated": false
+            },
+            {
               "tag": "NetIncomeLoss",
               "label": "Net income",
-              "line": 33,
+              "line": 34,
               "indent": 0,
               "negating": false,
               "value": 38661000,
@@ -18397,7 +19524,7 @@
             {
               "tag": "PreferredStockDividendsIncomeStatementImpact",
               "label": "Preferred stock dividends",
-              "line": 34,
+              "line": 35,
               "indent": 0,
               "negating": true,
               "value": -4313000,
@@ -18411,7 +19538,7 @@
             {
               "tag": "NetIncomeLossAvailableToCommonStockholdersBasic",
               "label": "Net income available to common stockholders",
-              "line": 35,
+              "line": 36,
               "indent": 0,
               "negating": false,
               "value": 34348000,
@@ -18425,7 +19552,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossBeforeReclassificationsAndTax",
               "label": "Change in unrealized gain/(loss)",
-              "line": 37,
+              "line": 38,
               "indent": 0,
               "negating": false,
               "value": 42953000,
@@ -18439,7 +19566,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossGainLossReclassificationsBeforeTax",
               "label": "Amounts reclassified into net income",
-              "line": 38,
+              "line": 39,
               "indent": 0,
               "negating": true,
               "value": 12973000,
@@ -18453,7 +19580,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsBeforeTax",
               "label": "Other comprehensive income/(loss)",
-              "line": 39,
+              "line": 40,
               "indent": 0,
               "negating": false,
               "value": 55926000,
@@ -18467,7 +19594,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossAfterReclassificationsTax",
               "label": "Income tax expense/(benefit)",
-              "line": 40,
+              "line": 41,
               "indent": 0,
               "negating": false,
               "value": 11745000,
@@ -18481,7 +19608,7 @@
             {
               "tag": "OtherComprehensiveIncomeLossNetOfTax",
               "label": "Other comprehensive income/(loss), net of tax",
-              "line": 41,
+              "line": 42,
               "indent": 0,
               "negating": false,
               "value": 44181000,
@@ -18495,7 +19622,7 @@
             {
               "tag": "ComprehensiveIncomeNetOfTax",
               "label": "Comprehensive income/(loss)",
-              "line": 42,
+              "line": 43,
               "indent": 0,
               "negating": false,
               "value": 82842000,
@@ -18509,7 +19636,7 @@
             {
               "tag": "EarningsPerShareBasic",
               "label": "Basic earnings per common share",
-              "line": 44,
+              "line": 45,
               "indent": 0,
               "negating": false,
               "value": 0.71,
@@ -18523,7 +19650,7 @@
             {
               "tag": "EarningsPerShareDiluted",
               "label": "Diluted earnings per common share",
-              "line": 46,
+              "line": 47,
               "indent": 0,
               "negating": false,
               "value": 0.7,
@@ -18947,13 +20074,6 @@
             "indent": 0
           },
           {
-            "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
-            "label": "Available-for-sale debt securities losses",
-            "line": 20,
-            "indent": 0,
-            "fromOlderFiling": true
-          },
-          {
             "tag": "GainOrLossOnSaleOfStockInSubsidiary",
             "label": "Gain on disposal of subsidiary",
             "line": 20,
@@ -19010,8 +20130,8 @@
             "indent": 0
           },
           {
-            "tag": "OtherNoninterestExpense",
-            "label": "Other",
+            "tag": "DebtSecuritiesAvailableForSaleRealizedGainLoss",
+            "label": "Available-for-sale debt securities gains/(losses)",
             "line": 29,
             "indent": 0
           },
@@ -19023,20 +20143,20 @@
             "fromOlderFiling": true
           },
           {
+            "tag": "OtherNoninterestExpense",
+            "label": "Other",
+            "line": 30,
+            "indent": 0
+          },
+          {
             "tag": "NoninterestExpense",
             "label": "Total non-interest expense",
-            "line": 30,
+            "line": 31,
             "indent": 0
           },
           {
             "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
             "label": "Income before income taxes",
-            "line": 31,
-            "indent": 0
-          },
-          {
-            "tag": "IncomeTaxExpenseBenefit",
-            "label": "Income tax expense",
             "line": 32,
             "indent": 0
           },
@@ -19048,69 +20168,75 @@
             "fromOlderFiling": true
           },
           {
+            "tag": "IncomeTaxExpenseBenefit",
+            "label": "Income tax expense",
+            "line": 33,
+            "indent": 0
+          },
+          {
             "tag": "NetIncomeLoss",
             "label": "Net income",
-            "line": 33,
+            "line": 34,
             "indent": 0
           },
           {
             "tag": "PreferredStockDividendsIncomeStatementImpact",
             "label": "Preferred stock dividends",
-            "line": 34,
+            "line": 35,
             "indent": 0
           },
           {
             "tag": "NetIncomeLossAvailableToCommonStockholdersBasic",
             "label": "Net income available to common stockholders",
-            "line": 35,
+            "line": 36,
             "indent": 0
           },
           {
             "tag": "OtherComprehensiveIncomeLossGainLossBeforeReclassificationsAndTax",
             "label": "Change in unrealized gain/(loss)",
-            "line": 37,
+            "line": 38,
             "indent": 0
           },
           {
             "tag": "OtherComprehensiveIncomeLossGainLossReclassificationsBeforeTax",
             "label": "Amounts reclassified into net income",
-            "line": 38,
+            "line": 39,
             "indent": 0
           },
           {
             "tag": "OtherComprehensiveIncomeLossAfterReclassificationsBeforeTax",
             "label": "Other comprehensive income/(loss)",
-            "line": 39,
+            "line": 40,
             "indent": 0
           },
           {
             "tag": "OtherComprehensiveIncomeLossAfterReclassificationsTax",
             "label": "Income tax expense/(benefit)",
-            "line": 40,
+            "line": 41,
             "indent": 0
           },
           {
             "tag": "OtherComprehensiveIncomeLossNetOfTax",
             "label": "Other comprehensive income/(loss), net of tax",
-            "line": 41,
+            "line": 42,
             "indent": 0
           },
           {
             "tag": "ComprehensiveIncomeNetOfTax",
             "label": "Comprehensive income",
-            "line": 42,
+            "line": 43,
             "indent": 0
           },
           {
             "tag": "EarningsPerShareBasic",
             "label": "Basic earnings/(loss) per common share (in usd per share)",
-            "line": 44,
+            "line": 45,
             "indent": 0
           },
           {
             "tag": "EarningsPerShareDiluted",
             "label": "Diluted earnings/(loss) per common share (in usd per share)",
-            "line": 46,
+            "line": 47,
             "indent": 0
           }
         ]
@@ -19151,6 +20277,15 @@
           }
         ],
         "quarterly": [
+          {
+            "key": "Q2 2026",
+            "label": "Q2 2026",
+            "form": "10-Q",
+            "fy": "2026",
+            "fp": "Q2",
+            "filed": "20260723",
+            "isDerived": false
+          },
           {
             "key": "Q1 2026",
             "label": "Q1 2026",
@@ -19274,6 +20409,14 @@
   },
   "submissions": [
     {
+      "adsh": "0001077428-26-000059",
+      "form": "10-Q",
+      "period": "20260630",
+      "fy": "2026",
+      "fp": "Q2",
+      "filed": "20260723"
+    },
+    {
       "adsh": "0001077428-26-000052",
       "form": "10-Q",
       "period": "20260331",
@@ -19344,14 +20487,6 @@
       "fy": "2024",
       "fp": "Q1",
       "filed": "20240418"
-    },
-    {
-      "adsh": "0001077428-24-000040",
-      "form": "10-K",
-      "period": "20231231",
-      "fy": "2023",
-      "fp": "FY",
-      "filed": "20240213"
     }
   ]
 }
