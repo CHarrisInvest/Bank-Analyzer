@@ -105,23 +105,39 @@ export function loadYear(year) {
  * Load a market level's summaries and bank positions into the year object.
  * Resolves to the same year object, mutated in place (each level only once).
  */
+function decodeAreas(raw, level) {
+  const areas = new Map();
+  for (const o of rowsToObjects(raw.cols, raw.areas, summaryFields)) {
+    o.level = level;
+    o.key = level === 'county' ? `c${o.code}` : (o.code.startsWith('N') ? `n${o.code.slice(1)}` : `m${o.code}`);
+    o.state = level === 'county' ? o.code.slice(0, 2) : o.principal;
+    o.nonMetro = level === 'msa' && o.code.startsWith('N');
+    areas.set(o.code, o);
+  }
+  return areas;
+}
+
 export function loadLevel(yearData, level) {
   return once(`level:${yearData.year}:${level}`, async () => {
     const raw = await fetchJson(`${yearData.year}/${level}.json`);
     if (level !== 'state') {
-      const areas = new Map();
-      for (const o of rowsToObjects(raw.cols, raw.areas, summaryFields)) {
-        o.level = level;
-        o.key = level === 'county' ? `c${o.code}` : (o.code.startsWith('N') ? `n${o.code.slice(1)}` : `m${o.code}`);
-        o.state = level === 'county' ? o.code.slice(0, 2) : o.principal;
-        o.nonMetro = level === 'msa' && o.code.startsWith('N');
-        areas.set(o.code, o);
-      }
-      yearData.areas[level] = areas;
+      yearData.areas[level] = decodeAreas(raw, level);
       if (raw.countyMarket) yearData.countyMarket = raw.countyMarket;
     }
     yearData.members[level] = raw.members;
     return yearData;
+  });
+}
+
+/**
+ * One state's counties (summaries and bank positions), for a state or
+ * county view's first paint before county.json, which has them all:
+ * { areas: Map, members }. Kept apart from the year's data.
+ */
+export function loadCountyPart(year, st) {
+  return once(`countypart:${year}:${st}`, async () => {
+    const raw = await fetchJson(`${year}/county/${st}.json`);
+    return { areas: decodeAreas(raw, 'county'), members: raw.members };
   });
 }
 
@@ -235,6 +251,18 @@ export function loadCountyGeometry() {
       counties,
       countyBorders: path(mesh(topo, topo.objects.counties, (a, b) => a !== b && a.id.slice(0, 2) === b.id.slice(0, 2))),
     };
+  });
+}
+
+/** One state's county shapes and the borders between them (see loadCountyPart). */
+export function loadCountyShapesPart(st) {
+  return once(`geo:counties:${st}`, async () => {
+    const topo = await fetchJson(`geo/counties/${st}.json`);
+    const counties = new Map();
+    for (const f of feature(topo, topo.objects.counties).features) {
+      counties.set(f.id, shapeFrom(f, { code: f.id, name: f.properties.n }));
+    }
+    return { counties, countyBorders: path(mesh(topo, topo.objects.counties, (a, b) => a !== b)) || '' };
   });
 }
 

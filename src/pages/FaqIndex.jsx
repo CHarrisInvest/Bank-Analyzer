@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import SEO from '../components/SEO.jsx';
-import { FAQ_CLUSTERS, FAQS } from '../data/content/faqs.js';
+import { FAQ_CLUSTERS, FAQS } from '../data/content/contentIndex.js';
 
 /**
  * FAQ Index Page

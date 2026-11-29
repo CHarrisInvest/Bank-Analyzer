@@ -14,6 +14,7 @@
  * Output (public/data/sod/geo/):
  *   states.json   - states, territories and the nation outline only. Small;
  *                   the map draws from it on first paint.
+ *   counties/<FIPS>.json - one state's counties on their own
  *   counties.json - counties plus the same states and nation objects, sharing
  *                   arcs, so state borders line up exactly. Loaded on demand;
  *                   metro areas are merged from its counties in the browser.
@@ -213,6 +214,23 @@ function main() {
   };
   write('counties.json', countiesTopo);
   write('states.json', statesTopo);
+
+  // Each state's counties on their own, for a state or county view's first
+  // paint (the national file follows when the view needs every county).
+  // Quantized over the whole frame like counties.json, so the shapes match.
+  mkdirSync(join(outDir, 'counties'), { recursive: true });
+  let partBytes = 0;
+  const stateCodes = [...new Set(counties.map((g) => g.id.slice(0, 2)))].sort();
+  for (const st of stateCodes) {
+    const part = {
+      ...full,
+      objects: { counties: { type: 'GeometryCollection', geometries: counties.filter((g) => g.id.slice(0, 2) === st) } },
+    };
+    const json = JSON.stringify(quantize(subset(part, ['counties']), QUANTIZE));
+    writeFileSync(join(outDir, 'counties', `${st}.json`), json);
+    partBytes += gzipSync(json, { level: 9 }).length;
+  }
+  console.log(`counties/<state>.json: ${stateCodes.length} files, ${(partBytes / 1024).toFixed(0)} KB gzipped in all`);
 }
 
 main();

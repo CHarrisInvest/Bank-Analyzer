@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useLocation, Link } from 'react-router-dom';
-import { INSIGHT_CATEGORIES } from '../data/content/insights.js';
+import { INSIGHT_CATEGORIES } from '../data/content/contentIndex.js';
 import NavigationLink from '../components/NavigationLink.jsx';
 import SEO from '../components/SEO.jsx';
 

@@ -19,6 +19,8 @@
  *   <year>/msa.json            metro-area summaries and bank positions
  *   <year>/county.json         county summaries and bank positions
  *                              (the level files load only when that level is used)
+ *   <year>/county/<FIPS>.json  the same for one state's counties, for a state
+ *                              or county view's first paint
  *   <year>/branches/<ST>.json  office points for one state, pre-projected,
  *                              loaded when the map zooms into that state
  *   <year>/offices/<ST>.json   the same offices' established year, latitude
@@ -633,6 +635,23 @@ function main() {
     writeFileSync(join(yearDir, rel), json);
     return json.length;
   };
+  // Each state's counties on their own, for a state or county view's first
+  // paint; county.json, which has them all, follows when a view needs it
+  mkdirSync(join(yearDir, 'county'), { recursive: true });
+  let countyPartBytes = 0;
+  const countiesByState = new Map();
+  for (const row of counties) {
+    const st = row[0].slice(0, 2);
+    if (!countiesByState.has(st)) countiesByState.set(st, []);
+    countiesByState.get(st).push(row);
+  }
+  for (const [st, rows] of countiesByState) {
+    countyPartBytes += write(`county/${st}.json`, {
+      cols: levelFiles.county.cols,
+      areas: rows,
+      members: Object.fromEntries(rows.map((r) => [r[0], members.county[r[0]]])),
+    });
+  }
   const sizes = {
     'core.json': write('core.json', core),
     'state.json': write('state.json', levelFiles.state),
@@ -721,6 +740,7 @@ function main() {
   };
   footprintBytes += write('footprints/index.json', footprintIndex);
   for (const [k, v] of Object.entries(sizes)) console.log(`  ${k}: ${(v / 1024).toFixed(0)} KB`);
+  console.log(`  county/<state>.json: ${(countyPartBytes / 1024).toFixed(0)} KB across ${countiesByState.size} files`);
   console.log(`  branches/*.json: ${(branchBytes / 1024).toFixed(0)} KB across ${branchesByState.size} files`);
   console.log(`  offices/*.json: ${(officeBytes / 1024).toFixed(0)} KB`);
   console.log(`  points.json: ${(pointBytes / 1024).toFixed(0)} KB (${pointX.length.toLocaleString()} offices)`);

@@ -94,6 +94,14 @@ of the view: the map and legend, key figures, the ranking's top 25 and
 notes (`.dm-print` in `DepositMap.css`). Wide screens show the three buttons;
 narrower ones a single Share & export menu.
 
+**County data by state.** `sod:data` also writes each state's counties on
+their own (`<year>/county/<FIPS>.json`) and `sod:geo` their shapes
+(`geo/counties/<FIPS>.json`). A state or county view at county level draws
+from those first (a few KB instead of about 500 KB); `county.json` and
+`counties.json` follow when the view needs every county (the national county
+view, search, a selected institution's county list, the merger screen) or
+in the background on fast connections.
+
 **What loads when.** The pre-rendered map page carries preload hints for its
 code and first data (the year list, state shapes, and the latest year's
 `core.json` and `state.json`). After the first view, the page fetches the
@@ -134,6 +142,16 @@ npm run sod:data -- path/to/FDIC_SOD_2026_branches.zip
 ```
 
 Either download can be given on its own. Don't commit the downloads themselves.
+
+## Content pages
+
+The FAQs, metric guides, valuation methods and insights are written in
+`src/data/content/*.js`, which `scripts/prerender.mjs` reads for the
+pre-rendered pages. `npm run build` and `npm run dev` first run
+`scripts/split-content.mjs`, which splits them into one small file per
+article plus a light index of names and slugs (`src/data/content/split/`,
+generated, not committed), so a page downloads only the article it shows.
+Edit the source modules as before; the split follows on the next build.
 
 ## Ads
 

@@ -1,8 +1,10 @@
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import SEO from '../components/SEO.jsx';
-import { METRICS } from '../data/content/metrics.js';
-import { VALUATION_METHODS } from '../data/content/valuations.js';
+// Names and descriptions only (scripts/split-content.mjs)
+import glossaryIndex from '../data/content/split/glossary.json';
+
+const { METRICS, VALUATION_METHODS } = glossaryIndex;
 
 /**
  * Category key overrides for auto-generated metric terms.

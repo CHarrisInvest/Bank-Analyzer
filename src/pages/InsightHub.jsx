@@ -1,9 +1,11 @@
 import React, { useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { INSIGHT_CATEGORIES } from '../data/content/insights.js';
-import { METRICS } from '../data/content/metrics.js';
-import { VALUATION_METHODS } from '../data/content/valuations.js';
-import { FAQS } from '../data/content/faqs.js';
+import {
+  FAQS, INSIGHT_CATEGORIES, METRICS, VALUATION_METHODS,
+} from '../data/content/contentIndex.js';
+import FAQ_SHORT from '../data/content/split/faq-short.json';
+import ContentLoading from '../components/ContentLoading.jsx';
+import { useArticle } from '../data/content/articles.js';
 import { trackInsightViewed } from '../analytics/events.js';
 import BackButton from '../components/BackButton.jsx';
 import NavigationLink from '../components/NavigationLink.jsx';
@@ -73,6 +75,10 @@ function InsightHub() {
     }
   }, [categorySlug, category]);
 
+  // The hub's text, loaded on its own
+  const hub = useArticle('hubs', category ? categorySlug : '');
+  if (category && hub === undefined) return <ContentLoading />;
+
   if (!category) {
     return (
       <div className="page valuation-detail-page">
@@ -108,7 +114,7 @@ function InsightHub() {
         </header>
 
         <section className="valuation-section">
-          {renderHubContent(category.hubContent, category.articles, categorySlug)}
+          {renderHubContent(hub?.hubContent, category.articles, categorySlug)}
         </section>
 
         <div className="faq-explore-more">
@@ -130,7 +136,7 @@ function InsightHub() {
                     >
                       <div className="related-item-card-content">
                         <span className="related-item-card-name">{faq.question}</span>
-                        <span className="related-item-card-desc">{faq.shortAnswer}</span>
+                        <span className="related-item-card-desc">{FAQ_SHORT[faq.slug]}</span>
                       </div>
                       <span className="related-item-card-arrow" aria-hidden="true">&rarr;</span>
                     </NavigationLink>

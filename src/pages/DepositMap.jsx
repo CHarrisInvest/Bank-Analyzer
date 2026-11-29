@@ -13,7 +13,7 @@ import {
 } from '../components/depositMap/metrics.js';
 import {
   buildMetroGeometry, loadBranches, loadCountyGeometry, loadIndex, loadLevel, loadPoints, loadStateGeometry,
-  loadOffices, loadYear, mayPrefetch, prefetchDeeperLevels,
+  loadCountyPart, loadCountyShapesPart, loadOffices, loadYear, mayPrefetch, prefetchDeeperLevels,
 } from '../data/depositData.js';
 import {
   areaKey, classify, formatCount, formatShare, formatThousands, parseAreaKey, rollUp, summarize,
@@ -42,7 +42,8 @@ import './DepositMap.css';
  * Start the map's first files the moment this page's code arrives, rather
  * than after its first render: the year list, then that year's data, and the
  * state shapes; the county shapes too when the link opens metro areas or
- * counties. The loaders cache, so the page's own requests reuse these.
+ * counties (a state's own, for a state or county view). The loaders cache,
+ * so the page's own requests reuse these.
  */
 function prefetch() {
   if (typeof window === 'undefined' || !window.location.pathname.includes('deposit-market-share')) return;
@@ -60,10 +61,17 @@ function prefetch() {
       // level shown, the county shapes it's drawn with, and the offices of
       // a state or county the link opens
       loadLevel(yearData, 'state').catch(() => {});
-      if (geo !== 'state') loadLevel(yearData, geo).catch(() => {});
-      if (area && area.level !== 'state') loadLevel(yearData, area.level).catch(() => {});
-      if (geo !== 'state' || (area && area.level !== 'state')) loadCountyGeometry().catch(() => {});
       const st = area && (area.level === 'state' ? area.code : area.level === 'county' ? area.code.slice(0, 2) : null);
+      if (st && (geo === 'county' || area.level === 'county')) {
+        // A state or county view at county level: its state's own counties
+        loadCountyPart(yearData.year, st).catch(() => {});
+        loadCountyShapesPart(st).catch(() => {});
+        if (geo === 'msa') loadLevel(yearData, 'msa').catch(() => {});
+      } else {
+        if (geo !== 'state') loadLevel(yearData, geo).catch(() => {});
+        if (area && area.level !== 'state') loadLevel(yearData, area.level).catch(() => {});
+        if (geo !== 'state' || (area && area.level !== 'state')) loadCountyGeometry().catch(() => {});
+      }
       const abbr = st && yearData.areas.state.get(st)?.abbr;
       if (abbr && sp.get('branches') === 'on') loadBranches(yearData.year, abbr).catch(() => {});
     })
@@ -187,7 +195,15 @@ function DepositMap() {
   // single-office concentrations left out
   const [rawData, setData] = useState(null);
   const [stateGeo, setStateGeo] = useState(null);
-  const [countyGeo, setCountyGeo] = useState(null);
+  // County shapes for the whole country (countyGeo, below, is what's drawn:
+  // these, or one state's while they load)
+  const [fullCountyGeo, setCountyGeo] = useState(null);
+  // One state's counties (data and shapes) by "year:FIPS", for a state or
+  // county view's first paint
+  const [countyParts, setCountyParts] = useState({});
+  // Whether a state or county view also wants every county now (a profile's
+  // county list, say), once its own state's are drawn
+  const [fullCountyLater, setFullCountyLater] = useState(false);
   const [tick, setTick] = useState(0);
   const [error, setError] = useState(null);
   const [branchSets, setBranchSets] = useState({});
@@ -224,10 +240,37 @@ function DepositMap() {
   }, [sp, index]);
   const entity = params.by === 'hc' ? 'parent' : 'bank';
   const { geo } = params;
-  const data = useMemo(
-    () => (params.excl ? withExclusions(rawData) : rawData),
-    [rawData, params.excl, tick], // eslint-disable-line react-hooks/exhaustive-deps
-  );
+  // A state or county view at county level draws from that state's own
+  // county files first (a few KB) instead of every county in the country
+  // (about 500 KB); county.json follows only when the view needs it
+  const partStates = useMemo(() => {
+    const a = params.area;
+    if (!a || !(geo === 'county' || a.level === 'county')) return [];
+    if (a.level === 'state') return [a.code];
+    if (a.level === 'county') return [a.code.slice(0, 2)];
+    return [];
+  }, [params.area, geo]);
+  const parts = rawData ? partStates.map((st) => countyParts[`${rawData.year}:${st}`]).filter(Boolean) : [];
+  const partsReady = partStates.length > 0 && parts.length === partStates.length;
+  const partsKey = partsReady ? `${rawData.year}:${partStates.join(',')}` : '';
+  const data = useMemo(() => {
+    let base = rawData;
+    if (base && !base.members.county && partsReady) {
+      const areas = new Map();
+      const members = {};
+      for (const pt of parts) {
+        for (const [code, a] of pt.data.areas) areas.set(code, a);
+        Object.assign(members, pt.data.members);
+      }
+      base = {
+        ...base,
+        areas: { ...base.areas, county: areas },
+        members: { ...base.members, county: members },
+        countyPartial: true,
+      };
+    }
+    return params.excl ? withExclusions(base) : base;
+  }, [rawData, params.excl, tick, partsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const update = useCallback((patch, { push = false } = {}) => {
     setSp((prev) => {
@@ -282,9 +325,24 @@ function DepositMap() {
     if (searchWanted) { s.add('msa'); s.add('county'); }
     if (params.tool === 'merger') { s.add('msa'); s.add('county'); }
     if (params.tool === 'radius') s.add('county');
+    // A state or county view starts from its state's own counties
+    if (partStates.length && !(searchWanted || params.tool === 'merger' || fullCountyLater)) s.delete('county');
     return [...s].sort();
-  }, [geo, params.area, tab, searchWanted, params.tool]);
-  const needsCountyGeo = geo !== 'state' || params.area?.level === 'county' || params.area?.level === 'msa';
+  }, [geo, params.area, tab, searchWanted, params.tool, partStates, fullCountyLater]);
+  const countyNow = !partStates.length || searchWanted || params.tool === 'merger' || fullCountyLater;
+  const needsCountyGeo = countyNow && (geo !== 'state' || params.area?.level === 'county' || params.area?.level === 'msa');
+
+  // A state's own county files, for a state or county view
+  useEffect(() => {
+    if (!rawData || rawData.members.county) return;
+    for (const st of partStates) {
+      const key = `${rawData.year}:${st}`;
+      if (countyParts[key]) continue;
+      Promise.all([loadCountyPart(rawData.year, st), loadCountyShapesPart(st)])
+        .then(([d, shapes]) => setCountyParts((c) => (c[key] ? c : { ...c, [key]: { data: d, shapes } })))
+        .catch((e) => setError(e.message));
+    }
+  }, [rawData, partStates, countyParts]);
 
   // Levels already reflected in a render. Re-rendering only when a level is
   // new keeps a click from repainting thousands of unchanged shapes.
@@ -305,9 +363,22 @@ function DepositMap() {
   }, [rawData, neededLevels]);
 
   useEffect(() => {
-    if (!needsCountyGeo || countyGeo) return;
+    if (!needsCountyGeo || fullCountyGeo) return;
     loadCountyGeometry().then(setCountyGeo).catch((e) => setError(e.message));
-  }, [needsCountyGeo, countyGeo]);
+  }, [needsCountyGeo, fullCountyGeo]);
+
+  // The county shapes drawn: the whole country's once both its shapes and
+  // data are in (or when the view doesn't start from a state's own), else
+  // the state's own
+  const countyGeo = useMemo(() => {
+    if (fullCountyGeo && (rawData?.members.county || !partStates.length)) return fullCountyGeo;
+    if (partsReady) {
+      const counties = new Map();
+      for (const pt of parts) for (const [code, c] of pt.shapes.counties) counties.set(code, c);
+      return { counties, countyBorders: parts.map((pt) => pt.shapes.countyBorders).join(''), partial: true, states: partStates };
+    }
+    return fullCountyGeo;
+  }, [fullCountyGeo, rawData, partsKey, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Once the first view is up, fetch the deeper levels in the background so
   // switching to metro areas or counties is instant (not on cellular or slow
@@ -316,7 +387,10 @@ function DepositMap() {
     if (!rawData || !stateGeo || !mayPrefetch({ heavy: true })) return undefined;
     const run = () => {
       prefetchDeeperLevels(rawData);
-      loadCountyGeometry().then(setCountyGeo).catch(() => {});
+      // Every county, then drawn in place of the state's own
+      Promise.all([loadLevel(rawData, 'county'), loadCountyGeometry()])
+        .then(([, g]) => { setCountyGeo(g); setTick((t) => t + 1); })
+        .catch(() => {});
     };
     const id = window.requestIdleCallback ? window.requestIdleCallback(run, { timeout: 3000 }) : setTimeout(run, 1500);
     return () => (window.cancelIdleCallback ? window.cancelIdleCallback(id) : clearTimeout(id));
@@ -420,12 +494,19 @@ function DepositMap() {
   // ── Geometry ─────────────────────────────────────────────────────────
 
   const metro = useMemo(() => (
-    geo === 'msa' && countyGeo && data?.countyMarket ? buildMetroGeometry(countyGeo, data) : null
+    geo === 'msa' && countyGeo && !countyGeo.partial && data?.countyMarket ? buildMetroGeometry(countyGeo, data) : null
   ), [geo, countyGeo, data, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const levelShapes = useMemo(() => {
     if (geo === 'county' && countyGeo) {
-      return [...countyGeo.counties.values()].map((c) => ({ key: `c${c.code}`, d: c.d, bounds: c.bounds }));
+      const out = [...countyGeo.counties.values()].map((c) => ({ key: `c${c.code}`, d: c.d, bounds: c.bounds }));
+      // With only a state's own counties, the other states as plain shapes
+      if (countyGeo.partial && stateGeo) {
+        for (const sh of stateGeo.states.values()) {
+          if (!countyGeo.states.includes(sh.code)) out.push({ key: `s${sh.code}`, d: sh.d, bounds: sh.bounds });
+        }
+      }
+      return out;
     }
     if (geo === 'msa' && metro) {
       return [...metro.shapes.values()].map((m) => ({ key: areaKey('msa', m.code), d: m.d, bounds: m.bounds }));
@@ -441,7 +522,7 @@ function DepositMap() {
     if (level === 'state') return stateGeo?.states.get(code) || null;
     if (level === 'county') return countyGeo?.counties.get(code) || null;
     if (level === 'msa') {
-      if (!countyGeo || !data?.countyMarket) return null;
+      if (!countyGeo || countyGeo.partial || !data?.countyMarket) return null;
       return buildMetroGeometry(countyGeo, data).shapes.get(code) || null;
     }
     return null;
@@ -466,7 +547,7 @@ function DepositMap() {
     }
     return { levels };
   }, [params.tool, mergerPair[0]?.e, mergerPair[1]?.e, data, entity, tick]); // eslint-disable-line react-hooks/exhaustive-deps
-  const mergerLoading = params.tool === 'merger' && (!data?.members.county || !data?.members.msa);
+  const mergerLoading = params.tool === 'merger' && (!rawData?.members.county || !rawData?.members.msa);
 
   // ── Colors ───────────────────────────────────────────────────────────
 
@@ -596,6 +677,11 @@ function DepositMap() {
   // Whether branch dots answer the pointer at the map's zoom (see MapView)
   const [dotsLive, setDotsLive] = useState(true);
   const mapDrawn = !!(stateGeo && data?.members[geo] && drawnLevel === geo);
+  // Drawn from a state's own counties, with institutions on the map: their
+  // county lists need every county, which follows now
+  useEffect(() => {
+    if (mapDrawn && data?.countyPartial && (params.sel.length || params.view)) setFullCountyLater(true);
+  }, [mapDrawn, data, params.sel.length, params.view]);
   const national = current?.level === 'us';
   const wantPoints = !!(mapDrawn && national && (params.branches || mayPrefetch()));
   useEffect(() => {
@@ -1191,6 +1277,8 @@ function DepositMap() {
         : 'county';
   const marketRows = useMemo(() => {
     if (!data || !current || !childLevel || !data.areas[childLevel]) return null;
+    // Only a state's own counties so far: enough for its counties' list
+    if (data.countyPartial && childLevel === 'county' && !(current.level === 'state' || current.level === 'county')) return null;
     const list = [];
     for (const a of data.areas[childLevel].values()) {
       if (current.level === 'state' && childLevel === 'county' && a.state !== current.code) continue;
@@ -1242,6 +1330,8 @@ function DepositMap() {
   const profileMarkets = useMemo(() => {
     const k = selSlots.findIndex((sl) => sl.e.id === params.view);
     if (k < 0 || !footprint || !data?.areas[geo]) return null;
+    // Only a state's own counties so far: the full list follows
+    if (data.countyPartial && geo === 'county') return null;
     const rows = [];
     for (const [code, m] of footprint) {
       const a = data.areas[geo].get(code);
