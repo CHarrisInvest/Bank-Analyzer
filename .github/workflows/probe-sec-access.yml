@@ -95,8 +95,8 @@ jobs:
             -H 'Accept: text/html,application/xhtml+xml' \
             -H 'Accept-Language: en-US,en;q=0.9'
 
-          # 4. Different host, same question -- this is what the exchange
-          #    refresh uses, and it fails for all 336 banks.
+          # 4. Different host, same question -- this is what the listing
+          #    check's Form 25/15 lookups use.
           probe "data.sec.gov submissions API" "$API_URL" -A "$UA" \
             -H 'Accept: application/json'
 
@@ -196,7 +196,7 @@ jobs:
             echo
             echo "- Any **200** means automation is possible; port that exact"
             echo "  User-Agent and header set into \`update-sec-data.yml\` and"
-            echo "  \`scripts/update-exchanges.cjs\`."
+            echo "  \`scripts/lib/sec-tickers.cjs\`."
             echo "- **\"Your Request Originates from an Undeclared Automated Tool\"**"
             echo "  is SEC rejecting how the client identifies itself. If the"
             echo "  SEC-format probes clear it, the fix is a header change."
@@ -215,7 +215,7 @@ jobs:
   # The daily listing check (scripts/update-sec-status.cjs) against SEC's
   # real lists, as a dry run: it reports what it would change and writes
   # nothing. A handful of requests (two lists, then one per filer off the list).
-  # Also compares company_tickers_exchange.json with banks.json's exchanges.
+  # Also lists the exchange changes it would take from company_tickers_exchange.json.
   listing-dry-run:
     runs-on: ubuntu-latest
     steps:

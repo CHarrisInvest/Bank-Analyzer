@@ -299,7 +299,7 @@ neither. The project lost several months of quarterly data to that message
 being taken at face value; the requests were refused for their headers the
 whole time. `Accept-Encoding` makes no difference either way.
 
-`scripts/fetch-sec-fs-datasets.cjs`, `scripts/update-exchanges.cjs`, and the
+`scripts/fetch-sec-fs-datasets.cjs`, `scripts/update-sec-status.cjs`, and the
 `Check for new quarterly data` step in `update-sec-data.yml` each build this
 header; keep all three in the same form. The contact address comes from the
 `SEC_CONTACT_EMAIL` secret, falling back to `VITE_CONTACT_EMAIL`. With neither

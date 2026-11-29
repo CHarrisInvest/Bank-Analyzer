@@ -19,6 +19,8 @@
  *     banks.json and its URL becomes a small noindex "no longer listed" page.
  *   - A filer that leaves banks.json for another reason (no 10-Q or 10-K in
  *     the last 240 days, the older rule, kept as a backstop) is retired at once.
+ *   - Its exchange is the one SEC's company_tickers_exchange.json gives its
+ *     ticker (kept as it was when that file is unavailable or lacks it).
  *   - Its ticker follows SEC's list: kept while SEC still lists it for the
  *     CIK, otherwise SEC's best (common-stock) ticker. The old one is kept
  *     in formerTickers so old links still resolve.
@@ -354,7 +356,7 @@ function applyStatus(banks, status) {
     const r = b.cik && status?.filers?.[pad(b.cik)];
     if (!r) { out.push(b); continue; }
     if (r.retired && !r.listed) { dropped.push(pad(b.cik)); continue; }
-    const next = { ...b, ticker: r.ticker || b.ticker };
+    const next = { ...b, ticker: r.ticker || b.ticker, exchange: r.exchange || b.exchange || null };
     delete next.formerTickers;
     delete next.delisted;
     delete next.tickerTakenBy;

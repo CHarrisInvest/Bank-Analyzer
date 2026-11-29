@@ -14,8 +14,9 @@
  *
  * Writes, only when something changed:
  *   public/data/sec-status.json   the record, keyed by CIK (kept run to run)
- *   public/data/banks.json        tickers, the "no longer listed" note,
- *                                 former tickers; retired filers removed
+ *   public/data/banks.json        tickers and exchanges, the "no longer
+ *                                 listed" note, former tickers; retired
+ *                                 filers removed
  *   public/data/banks/<cik>.json  removed for retired filers
  *   public/data/sec-data-index.json  the same
  *   scripts/data/bank-ids.json    the crosswalk's ticker field
@@ -149,25 +150,13 @@ async function main() {
   for (const c of byKind('ticker')) console.log(`Ticker change: ${c.from} -> ${c.to} (${status.filers[c.cik].name})`);
   if (check) console.log(`Fail-safe: ${check.risky} risky change(s), ${check.allowed} allowed of ${check.base}`);
 
-  // How company_tickers_exchange.json compares with the exchanges banks.json
-  // has from the per-bank submissions refresh (update-exchanges.cjs), to
-  // judge whether the one file can replace those requests
-  if (exchanges) {
-    let same = 0;
-    const differ = [];
-    const absent = [];
-    for (const b of banks) {
-      const r = b.cik && status.filers[b.cik];
-      if (!r || !r.listed) continue;
-      const fromFile = lib.normalizeExchange(exchanges.get(b.cik)?.get(r.ticker));
-      if (!exchanges.has(b.cik)) absent.push(r.ticker);
-      else if (fromFile === (b.exchange || null)) same++;
-      else differ.push(`${r.ticker} ${b.exchange || '-'}→${fromFile || '-'}`);
-    }
-    console.log(`Exchange file vs banks.json: ${same} agree, ${differ.length} differ, ${absent.length} not in the exchange file`);
-    if (differ.length) console.log(`  differ: ${differ.slice(0, 40).join(', ')}`);
-    if (absent.length) console.log(`  absent: ${absent.slice(0, 40).join(', ')}`);
-  }
+  // Exchanges, from company_tickers_exchange.json: what changes in banks.json
+  const applied = lib.applyStatus(banks, status);
+  const before = new Map(banks.map((b) => [b.cik, b.exchange || null]));
+  const moved = applied.banks.filter((b) => b.ticker && before.get(b.cik) !== (b.exchange || null));
+  console.log(`Exchanges from SEC's exchange file: ${moved.length} change(s)` +
+    (moved.length ? `: ${moved.slice(0, 40).map((b) => `${b.ticker} ${before.get(b.cik) || '-'}→${b.exchange || '-'}`).join(', ')}${moved.length > 40 ? ', …' : ''}` : ''));
+  if (!exchanges) console.log('  (the exchange file was unavailable, so exchanges were left as they were)');
 
   if (DRY_RUN) {
     console.log('\nDry run: nothing written.');
@@ -181,7 +170,6 @@ async function main() {
     written.push('sec-status.json');
   }
 
-  const applied = lib.applyStatus(banks, status);
   if (JSON.stringify(applied.banks) !== JSON.stringify(banks)) {
     fs.writeFileSync(FILES.banks, JSON.stringify(applied.banks, null, 2));
     written.push('banks.json');
