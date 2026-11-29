@@ -1,5 +1,5 @@
 import React, {
-  forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState,
+  forwardRef, memo, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState,
 } from 'react';
 import { select } from 'd3-selection';
 import { zoom as d3zoom, zoomIdentity } from 'd3-zoom';
@@ -221,6 +221,20 @@ const dotCount = (dots) => (dots?.layers || []).reduce((n, l) => n + l.xy.length
 // rather than redrawing them every frame; they're redrawn when it settles
 const HEAVY = 4000;
 
+/** The shape whose center is nearest a point (frame units). */
+function nearestShape(shapes, x, y) {
+  let best = null;
+  let bestD = Infinity;
+  for (const sh of shapes) {
+    if (!sh.bounds) continue;
+    const cx = (sh.bounds[0][0] + sh.bounds[1][0]) / 2;
+    const cy = (sh.bounds[0][1] + sh.bounds[1][1]) / 2;
+    const d = (cx - x) ** 2 + (cy - y) ** 2;
+    if (d < bestD) { bestD = d; best = sh.key; }
+  }
+  return best;
+}
+
 // ── Export: the map as an image ─────────────────────────────────────────
 
 const SVG_STYLE = [
@@ -340,6 +354,7 @@ function MapView({
   pickPoint,
   onMapPoint,
   circle,
+  describeArea,
   children,
 }, ref) {
   const wrapRef = useRef(null);
@@ -353,6 +368,7 @@ function MapView({
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [hover, setHover] = useState(null);
   const [hint, setHint] = useState(false);
+  const kbHelpId = useId();
   const [fw, fh] = frame;
 
   const baseScale = size.w ? Math.min(size.w / fw, size.h / fh) * 0.97 : 1;
@@ -416,6 +432,8 @@ function MapView({
   }, []);
   // The hovered dot, read by the zoom handler without re-subscribing
   const hoverRef = useRef(null);
+  const shapeByKeyRef = useRef(shapeByKey);
+  shapeByKeyRef.current = shapeByKey;
 
   // Whether the dots answer the pointer at this zoom (over a whole state or
   // the nation they wait until zoomed in), told to the page as it changes
@@ -433,6 +451,9 @@ function MapView({
   }, []);
 
   const calloutRef = useRef(null);
+  // On a narrow (phone-sized) map, a state's label shows only where the
+  // state is wide and tall enough on screen to hold it at this zoom
+  const narrowRef = useRef(false);
   const placeLabels = useCallback((t) => {
     const layer = labelRef.current;
     if (!layer) return;
@@ -440,10 +461,15 @@ function MapView({
     const hidden = t.k > k0 * 1.25;
     layer.classList.toggle('dm-labels-hidden', hidden);
     calloutRef.current?.classList.toggle('dm-labels-hidden', hidden);
+    const narrow = narrowRef.current;
     for (const el of layer.children) {
       const x = Number(el.dataset.x) * t.k + t.x;
       const y = Number(el.dataset.y) * t.k + t.y;
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      if (el.dataset.fw) {
+        const fits = Number(el.dataset.fw) * t.k >= el.textContent.length * 7 + 6 && Number(el.dataset.fh) * t.k >= 14;
+        el.classList.toggle('dm-label-off', narrow && !fits);
+      }
     }
   }, []);
 
@@ -487,6 +513,13 @@ function MapView({
         // The map moved under a still pointer: a dot's tooltip would name
         // whatever office slid beneath it, so it goes until the pointer moves
         if (hoverRef.current?.dot != null) setHover(null);
+        // A keyboard-focused area's tooltip follows it
+        const h = hoverRef.current;
+        const sh = h?.kb ? shapeByKeyRef.current?.get(h.key) : null;
+        if (sh?.bounds) {
+          const t = event.transform;
+          setHover({ ...h, x: ((sh.bounds[0][0] + sh.bounds[1][0]) / 2) * t.k + t.x, y: ((sh.bounds[0][1] + sh.bounds[1][1]) / 2) * t.k + t.y });
+        }
       })
       .on('start', () => { moving.current = true; })
       // Settled: the dots drawn afresh where they now are
@@ -554,7 +587,8 @@ function MapView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetKey, size.w, size.h]);
 
-  useEffect(() => { placeLabels(tRef.current); }, [labels, placeLabels]);
+  narrowRef.current = !!size.w && size.w < 620;
+  useEffect(() => { placeLabels(tRef.current); }, [labels, placeLabels, size.w]);
 
   // The canvas matches the map at the screen's pixel density
   useLayoutEffect(() => {
@@ -733,6 +767,77 @@ function MapView({
     return out.sort((a, b) => b.w * b.h - a.w * a.h); // smaller targets on top
   }, [shapes, insets]);
 
+  // ── Keyboard: arrow keys move between areas, Enter opens one ──────────
+  // The focused area shows as if hovered (its outline and tooltip, at its
+  // center), and is announced to screen readers.
+  const [announce, setAnnounce] = useState('');
+  const kbKey = hover?.kb ? hover.key : null;
+  const centerOf = (sh) => [(sh.bounds[0][0] + sh.bounds[1][0]) / 2, (sh.bounds[0][1] + sh.bounds[1][1]) / 2];
+  const focusArea = (key) => {
+    const sh = shapeByKey.get(key);
+    if (!sh?.bounds) return;
+    const t = tRef.current;
+    const [cx, cy] = centerOf(sh);
+    let x = cx * t.k + t.x;
+    let y = cy * t.k + t.y;
+    // Off screen: bring it into view
+    if (x < 0 || y < 0 || x > size.w || y > size.h) {
+      select(svgRef.current).transition().duration(prefersReducedMotion() ? 0 : 300)
+        .call(zoomRef.current.translateTo, cx, cy);
+      x = size.w / 2;
+      y = size.h / 2;
+    }
+    setHover({ key, x, y, kb: true });
+    setAnnounce(describeArea ? describeArea(key) : '');
+  };
+  // The nearest area in an arrow's direction, from the focused one's center
+  const stepFrom = (key, dx, dy) => {
+    const from = shapeByKey.get(key);
+    if (!from?.bounds) return null;
+    const [fx, fy] = centerOf(from);
+    let best = null;
+    let bestScore = Infinity;
+    for (const sh of shapes) {
+      if (sh.key === key || !sh.bounds) continue;
+      const [x, y] = centerOf(sh);
+      const vx = x - fx;
+      const vy = y - fy;
+      const along = vx * dx + vy * dy;
+      if (along <= 0) continue;
+      const across = Math.abs(vx * dy - vy * dx);
+      if (across > along * 1.7) continue; // within about 60 degrees
+      const score = along + across * 2;
+      if (score < bestScore) { bestScore = score; best = sh.key; }
+    }
+    return best;
+  };
+  const onKeyDown = (event) => {
+    const dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    if (dirs[event.key]) {
+      event.preventDefault();
+      const start = kbKey || target?.key;
+      const startShape = start && shapeByKey.get(start) ? start : null;
+      if (!startShape) {
+        // Nothing focused yet: the area nearest the middle of the view
+        const t = tRef.current;
+        const mx = (size.w / 2 - t.x) / t.k;
+        const my = (size.h / 2 - t.y) / t.k;
+        const first = nearestShape(shapes, mx, my);
+        if (first) focusArea(first);
+        return;
+      }
+      const next = stepFrom(startShape, ...dirs[event.key]);
+      if (next) focusArea(next);
+    } else if ((event.key === 'Enter' || event.key === ' ') && kbKey) {
+      event.preventDefault();
+      onAreaClick(kbKey);
+    } else if (event.key === '+' || event.key === '=') {
+      zoomBy(1.6);
+    } else if (event.key === '-' || event.key === '_') {
+      zoomBy(1 / 1.6);
+    }
+  };
+
   const hoverShape = hover?.key ? shapeByKey.get(hover.key) : null;
   const tip = hover ? (hover.key ? tooltipFor(hover.key) : dotTooltip?.(hover.dot, hover.touch)) : null;
 
@@ -768,6 +873,10 @@ function MapView({
         height={size.h || undefined}
         role="group"
         aria-label={ariaLabel}
+        aria-describedby={`${kbHelpId}`}
+        tabIndex={0}
+        onKeyDown={onKeyDown}
+        onBlur={() => { if (hoverRef.current?.kb) setHover(null); }}
         onPointerMove={onPointerMove}
         onPointerDown={(e) => { lastPointer.current = e.pointerType || 'mouse'; }}
         onPointerLeave={(e) => { if (e.pointerType !== 'touch') setHover(null); }}
@@ -846,6 +955,8 @@ function MapView({
             className={`dm-label${l.inset ? ' dm-label-inset' : ''}${l.callout ? ' dm-label-callout' : ''}${l.small ? ' dm-label-small' : ''}`}
             data-x={l.x}
             data-y={l.y}
+            data-fw={l.fit ? l.fit[0] : undefined}
+            data-fh={l.fit ? l.fit[1] : undefined}
           >
             {l.text}
           </span>
@@ -875,6 +986,10 @@ function MapView({
       </div>
 
       {busy && <div className="dm-progress" aria-hidden="true" />}
+      <p id={kbHelpId} className="dm-visually-hidden">
+        Use the arrow keys to move between areas, Enter to open one, Escape to go back up, and plus or minus to zoom.
+      </p>
+      <p className="dm-visually-hidden" aria-live="polite">{announce}</p>
       {children}
     </div>
   );

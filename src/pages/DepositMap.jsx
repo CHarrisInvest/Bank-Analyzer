@@ -888,6 +888,9 @@ function DepositMap() {
         text,
         callout: ax != null ? [ax, ay] : null,
         small: Number(code) > 56,
+        // How much room the state gives its label (frame units), for narrow
+        // maps, which show a label only where it fits
+        fit: ax == null && s.bounds ? [(s.bounds[1][0] - s.bounds[0][0]) * 0.55, (s.bounds[1][1] - s.bounds[0][1]) * 0.55] : null,
       });
     }
     return out;
@@ -976,12 +979,35 @@ function DepositMap() {
   // pick from a table, bring the map back into view so the move is visible.
   const mapColRef = useRef(null);
   const panelRef = useRef(null);
+  const smooth = () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+  const stacked = () => window.matchMedia('(max-width: 1020px)').matches;
   const revealMap = () => {
     const el = mapColRef.current;
-    if (!el || !window.matchMedia('(max-width: 1020px)').matches) return;
-    if (el.getBoundingClientRect().top < 0) {
-      el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-    }
+    if (!el || !stacked()) return;
+    if (el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: smooth(), block: 'start' });
+  };
+
+  // After a pick on a stacked layout the map is in view and the profile
+  // below it: a button over the map leads down to it, for a few seconds or
+  // until the profile comes into view
+  const [profileCue, setProfileCue] = useState(false);
+  const cueProfile = () => { if (stacked()) setProfileCue(true); };
+  useEffect(() => {
+    if (!profileCue) return undefined;
+    const done = setTimeout(() => setProfileCue(false), 8000);
+    const onScroll = () => {
+      const top = panelRef.current?.getBoundingClientRect().top;
+      if (top != null && top < window.innerHeight * 0.6) setProfileCue(false);
+    };
+    // Not while the page is still scrolling up to the map
+    const listen = setTimeout(() => window.addEventListener('scroll', onScroll, { passive: true }), 1000);
+    return () => { clearTimeout(done); clearTimeout(listen); window.removeEventListener('scroll', onScroll); };
+  }, [profileCue]);
+  useEffect(() => { if (!params.view) setProfileCue(false); }, [params.view]);
+  const showProfileBelow = () => {
+    setProfileCue(false);
+    panelRef.current?.scrollIntoView({ behavior: smooth(), block: 'start' });
+    panelRef.current?.querySelector('.dm-profile .dm-title')?.focus({ preventScroll: true });
   };
 
   // A new market, level or view starts the panel at its top (adding or
@@ -1040,12 +1066,13 @@ function DepositMap() {
   // there it joins them rather than replacing a comparison; with the map
   // full (or locked) it says so instead.
   const openInstitution = (id) => {
-    if (params.sel.includes(id)) { update({ view: id }, { push: true }); return; }
+    if (params.sel.includes(id)) { update({ view: id }, { push: true }); revealMap(); cueProfile(); return; }
     if (params.locked) { flash(LOCKED_NOTE); return; }
     const added = withAdded(params, id);
     if (!added) { flash(FULL_NOTE); return; }
     update({ ...added, view: id }, { push: true });
     revealMap();
+    cueProfile();
   };
 
   // The institution a branch belongs to, at the level being ranked
@@ -1153,6 +1180,25 @@ function DepositMap() {
   // their tooltips: bank index, deposits and county
   const excludedOffices = useMemo(() => (data?.excluding
     ? new Set(data.excluded.map((x) => `${x.bank}:${x.deposits}:${x.county}`)) : null), [data]);
+
+  // A market in words, for screen readers as the keyboard reaches it
+  const describeArea = (key) => {
+    const p = parseAreaKey(key);
+    const a = p && areaOf(p.level, p.code);
+    if (!a) {
+      const name = p?.level === 'county' ? countyGeo?.counties.get(p.code)?.name : NO_OFFICE_PLACES[p?.code];
+      return `${name || 'Area'}: no FDIC-insured offices.`;
+    }
+    const s = a[entity];
+    const fp = selSlots.length && p.level === geo ? footprint?.get(p.code) : null;
+    return [
+      `${a.name}: ${formatThousands(a.deposits)} in deposits, ${formatCount(a.branches)} offices`,
+      fp ? `selected institutions hold ${formatShare(fp.share)}` : null,
+      s?.top >= 0 ? `largest ${entityName(s.top)} with ${formatShare(s.topShare)}` : null,
+      s?.hhi != null ? `HHI ${formatCount(s.hhi)}` : null,
+      'Press Enter to open',
+    ].filter(Boolean).join('; ');
+  };
 
   const dotTooltip = (i, touch) => {
     if (!dots || i < 0 || i >= dots.n) return null;
@@ -1833,6 +1879,7 @@ function DepositMap() {
                 pickPoint={params.tool === 'radius'}
                 onMapPoint={onMapPoint}
                 circle={radiusCircle}
+                describeArea={describeArea}
               >
                 {current && current.level !== 'us' && (
                   <button type="button" className="dm-up" onClick={goUp}>
@@ -1841,6 +1888,12 @@ function DepositMap() {
                   </button>
                 )}
                 <div className={`dm-hint dm-notice${notice ? ' is-on' : ''}`} role="status" aria-live="polite">{notice}</div>
+                {profileCue && params.view && (
+                  <button type="button" className="dm-cue" onClick={showProfileBelow}>
+                    View profile
+                    <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2.5v7M3 6.5l3 3 3-3" /></svg>
+                  </button>
+                )}
               </MapView>
             ) : (
               <div className="dm-map dm-map-loading">
