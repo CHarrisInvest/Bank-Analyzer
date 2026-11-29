@@ -132,6 +132,16 @@ export const METRICS = {
 
 export const METRIC_ORDER = ['deposits', 'leader', 'hhi', 'count'];
 
+/** Breaks for the share of each market a class of institution holds (the filter). */
+export const GROUP_BREAKS = [0.05, 0.15, 0.3, 0.5, 0.75];
+
+/**
+ * Branch dots colored by class (charter, size, ...): one color per class, in
+ * the order the classes are listed, each dark or strong enough to read as a
+ * small dot on every shade of blue and gray. No blue, which the shading uses.
+ */
+export const CLASS_COLORS = ['#1f2733', '#d1453b', '#1e9e5a', '#e07b00', '#7a3fc7', '#a07800'];
+
 /** Breaks for one institution's share of each market. */
 export const SHARE_BREAKS = [0.02, 0.05, 0.1, 0.2, 0.35];
 export const formatShareTick = (v) => `${Math.round(v * 100)}%`;

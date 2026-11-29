@@ -57,6 +57,16 @@ the map opens and come on when an institution is picked (the bank pages' card
 opens the map with them on, `branches=on`); the national view loads
 `points.json` in the background once it has drawn, so they show at once.
 
+**Single-office concentrations and classes.** `sod:data` also lists, in
+`core.json`, every office that holds at least half the deposits of a bank
+with $10 billion or more (`CONCENTRATION_RULE` in the script; 46 offices,
+$3.85T in 2026), and each institution's charter class, asset-size class,
+specialization group and de novo flag. The map's "Exclude single-office
+deposit concentrations" switch (`excl=on`) subtracts those offices and works
+out shares, ranks and HHI again (`src/utils/marketAdjust.js`); the Show menu
+(`only=`) lists one class and shades markets by its share; branches can be
+colored by class (`color=`).
+
 **Sharing and export.** Every setting is in the map's link, so Copy link
 shares the view. Download PNG draws the map as shown (shapes, branch dots,
 outlines, labels) with a title, legend and source line, at 2x

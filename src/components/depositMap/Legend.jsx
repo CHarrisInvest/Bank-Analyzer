@@ -12,7 +12,9 @@ import { Marker, MarkerPicker } from './Marker.jsx';
  * with institutions selected a switch shows or hides every other
  * institution's offices. With shading off there is no scale. Over a whole
  * state or the nation, a hint says to zoom in before the dots can be
- * pointed at.
+ * pointed at. With a filter, the scale is the share of each market its class
+ * holds; branches can be colored by class; a note says when single-office
+ * concentrations are left out.
  */
 export default function Legend({
   title,
@@ -33,6 +35,9 @@ export default function Legend({
   othersToggle,
   lockToggle,
   hint,
+  groupTitle,
+  colorBy,
+  excluding,
 }) {
   const locked = !!lockToggle?.on;
   const selecting = selection?.length > 0;
@@ -71,7 +76,12 @@ export default function Legend({
             <span className="dm-legend-focus">Shading off</span>
           </span>
         )}
-        {!selecting && ramp && (
+        {!selecting && ramp && groupTitle && (
+          <span className="dm-legend-title">
+            <span className="dm-legend-focus">{groupTitle}</span>
+          </span>
+        )}
+        {!selecting && ramp && !groupTitle && (
           <label className="dm-legend-metric">
             <span className="dm-visually-hidden">Shade the map by</span>
             <select value={metric} onChange={(e) => onMetric(e.target.value)}>
@@ -126,6 +136,15 @@ export default function Legend({
         {ramp && showNonMetro && !selecting && (
           <span><i style={{ background: theme.nonMetro }} className="dm-key-outline" />Outside metro areas</span>
         )}
+        {colorBy && (
+          <label className="dm-legend-color">
+            <span>Color branches by</span>
+            <select value={colorBy.value || ''} onChange={(e) => colorBy.onChange(e.target.value || null)}>
+              <option value="">None</option>
+              {colorBy.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </label>
+        )}
         {dotKeys?.map((k) => <span key={k.label}><Marker marker={k.marker} color={k.color} />{k.label}</span>)}
         {othersToggle && (
           <Toggle
@@ -139,6 +158,7 @@ export default function Legend({
         {lockToggle && (
           <Toggle small label="Lock selections" pressed={lockToggle.on} onChange={lockToggle.onChange} title={LOCK_TITLE} />
         )}
+        {excluding && <span className="dm-legend-note">Single-office concentrations left out</span>}
         {hint && (
           <span className="dm-legend-hint">
             <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14M7 5v4M5 7h4" /></svg>

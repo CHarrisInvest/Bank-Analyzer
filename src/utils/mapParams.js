@@ -6,6 +6,7 @@
 
 import { COLORS, METRICS, SHADING_OPTIONS, SHAPES } from '../components/depositMap/metrics.js';
 import { parseAreaKey } from './depositMarket.js';
+import { SCHEMES, parseFilter } from './marketAdjust.js';
 
 export const GEOS = ['state', 'msa', 'county'];
 
@@ -77,6 +78,12 @@ export function readParams(sp, index) {
     branches: sp.get('branches') === 'on',
     others: sp.get('others') !== 'off',
     locked: sp.get('lock') === 'on',
+    // Leave out single-office deposit concentrations ("excl=on")
+    excl: sp.get('excl') === 'on',
+    // Only one class of institution ("only=cls-n"), and branch dots colored
+    // by a scheme ("color=size")
+    only: parseFilter(sp.get('only'))?.value || null,
+    color: Object.hasOwn(SCHEMES, sp.get('color')) ? sp.get('color') : null,
   };
 }
 
@@ -100,6 +107,9 @@ export function writeParams(p, index) {
   if (p.branches) out.set('branches', 'on');
   if (sel.length && !p.others) out.set('others', 'off'); // only means something with institutions selected
   if (p.locked) out.set('lock', 'on');
+  if (p.excl) out.set('excl', 'on');
+  if (p.only && parseFilter(p.only)) out.set('only', p.only);
+  if (p.color && Object.hasOwn(SCHEMES, p.color)) out.set('color', p.color);
   return out;
 }
 

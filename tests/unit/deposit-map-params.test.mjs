@@ -68,3 +68,13 @@ test('the defaults write an empty link', () => {
   const full = 'by=hc&geo=county&area=s50&inst=h1&view=h1&branches=on&lock=on';
   assert.equal(writeParams(read(full), INDEX).toString(), full);
 });
+
+test('the exclusion switch, filter and branch coloring round-trip through the link', () => {
+  const p = read('excl=on&only=cls-sav&color=size');
+  assert.equal(p.excl, true);
+  assert.equal(p.only, 'cls-sav');
+  assert.equal(p.color, 'size');
+  assert.equal(writeParams(p, INDEX).toString(), 'excl=on&only=cls-sav&color=size');
+  const bad = read('excl=yes&only=cls-zz&color=rainbow');
+  assert.deepEqual([bad.excl, bad.only, bad.color], [false, null, null]);
+});

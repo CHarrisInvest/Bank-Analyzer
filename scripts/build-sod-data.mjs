@@ -12,7 +12,9 @@
  * Output (public/data/sod/):
  *   index.json                 years available, newest first
  *   <year>/core.json           institutions, holding companies, national and
- *                              state summaries: everything the first view needs
+ *                              state summaries: everything the first view needs;
+ *                              also the single-office concentrations the map
+ *                              can leave out (CONCENTRATION_RULE)
  *   <year>/state.json          bank positions in each state
  *   <year>/msa.json            metro-area summaries and bank positions
  *   <year>/county.json         county summaries and bank positions
@@ -74,6 +76,21 @@ function parseCsv(text) {
   if (field !== '' || row.length) { row.push(field); rows.push(row); }
   return rows;
 }
+
+// ── Rules ───────────────────────────────────────────────────────────────
+
+/**
+ * Single-office deposit concentrations, which the map can leave out of
+ * shares: any office holding at least half the deposits of a bank with $10
+ * billion or more (amounts in thousands). Such offices book deposits
+ * gathered nationally (online banks, card banks, brokerage sweep banks,
+ * trust banks, a bank's head office), so they swamp their local market.
+ */
+const CONCENTRATION_RULE = { minBankDeposits: 10_000_000, minShare: 0.5 };
+
+/** Asset-size classes, by total assets in thousands: under $1B, $1-10B, $10-100B, $100B+. */
+const SIZE_BOUNDS = [1_000_000, 10_000_000, 100_000_000];
+const sizeClass = (assets) => SIZE_BOUNDS.filter((b) => assets >= b).length;
 
 // ── Helpers ─────────────────────────────────────────────────────────────
 
@@ -188,6 +205,8 @@ function main() {
         branches: 0,
         reportedDeposits: 0,
         cls: get(r, 'BKCLASS'),
+        spec: Number(get(r, 'SPECGRP')) || 0,
+        denovo: get(r, 'DENOVO') === '1' ? 1 : 0,
         rssd: Number(get(r, 'RSSDID')) || null,
         hc: hcRssd && hcRssd !== '0' ? hcRssd : null,
         hcName: get(r, 'NAMEHCR'),
@@ -239,7 +258,7 @@ function main() {
     const type = (get(r, 'BKMO') === '1' ? 2 : 0) | (brServ >= 20 ? 1 : 0);
 
     offices.push({
-      cert, st, county, msa, dep, lat, lon, type,
+      cert, st, county, msa, dep, lat, lon, type, stAbbr: get(r, 'STALPBR'),
       msaName: get(r, 'MSANAMB'),
       name: get(r, 'NAMEBR').replace(/\s+/g, ' '),
       addr: get(r, 'ADDRESBR').replace(/\s+/g, ' '),
@@ -484,6 +503,17 @@ function main() {
     }
   }
 
+  // ── Single-office concentrations (see CONCENTRATION_RULE) ──
+  const excluded = offices
+    .map((o) => ({ o, b: banks.get(o.cert) }))
+    .filter(({ o, b }) => b.deposits >= CONCENTRATION_RULE.minBankDeposits && o.dep >= CONCENTRATION_RULE.minShare * b.deposits)
+    .sort((x, y) => y.o.dep - x.o.dep)
+    .map(({ o, b }) => [
+      bankIndex.get(o.cert), o.dep, round4(o.dep / b.deposits), o.st, o.county, o.msa, o.name, o.city, o.stAbbr,
+    ]);
+  const excludedTotal = excluded.reduce((t, r) => t + r[1], 0);
+  console.log(`Single-office concentrations: ${excluded.length} offices, $${(excludedTotal / 1e9).toFixed(2)}T`);
+
   // ── Totals ──
   let totalDeposits = 0;
   for (const b of bankList) totalDeposits += b.deposits;
@@ -492,7 +522,7 @@ function main() {
   const us = summaryRow(usFlat);
 
   const core = {
-    v: 1,
+    v: 2,
     year,
     asOf: `${year}-06-30`,
     source: 'FDIC Summary of Deposits',
@@ -502,10 +532,17 @@ function main() {
     // Total assets are used above only to confirm SEC name matches. They are
     // left out of the output: a holding company's figure would sum only its
     // insured banks, which understates it and invites misreading.
-    bankCols: ['cert', 'name', 'city', 'st', 'deposits', 'branches', 'parent', 'cls'],
-    banks: bankList.map((b, i) => [b.cert, b.name, b.city, b.st, b.deposits, b.branches, parentOf[i], b.cls]),
-    parentCols: ['id', 'name', 'city', 'st', 'deposits', 'branches', 'banks', 'link'],
-    parents: parentList.map((p) => [p.id, p.name, p.city, p.st, p.deposits, p.branches, p.banks, p.link || null]),
+    // Instead, each carries its size class (SIZE_BOUNDS): a holding company's
+    // by its insured banks' combined assets. Also each bank's charter class
+    // (BKCLASS), the FDIC's specialization group (SPECGRP) and de novo flag.
+    bankCols: ['cert', 'name', 'city', 'st', 'deposits', 'branches', 'parent', 'cls', 'size', 'spec', 'denovo'],
+    banks: bankList.map((b, i) => [b.cert, b.name, b.city, b.st, b.deposits, b.branches, parentOf[i], b.cls, sizeClass(b.assets), b.spec, b.denovo]),
+    parentCols: ['id', 'name', 'city', 'st', 'deposits', 'branches', 'banks', 'link', 'size'],
+    parents: parentList.map((p) => [p.id, p.name, p.city, p.st, p.deposits, p.branches, p.banks, p.link || null, sizeClass(p.assets)]),
+    // Offices the map can leave out as single-office concentrations
+    excludeRule: CONCENTRATION_RULE,
+    excludedCols: ['bank', 'deposits', 'shareOfBank', 'state', 'county', 'msa', 'name', 'city', 'st'],
+    excluded,
     stateCols: ['code', 'abbr', 'name', ...SUMMARY_COLS],
     states,
   };

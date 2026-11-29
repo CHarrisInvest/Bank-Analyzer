@@ -6,10 +6,10 @@ import Legend from '../components/depositMap/Legend.jsx';
 import { Segmented, SearchBox, Toggle } from '../components/depositMap/Controls.jsx';
 import { Marker, MarkerPicker } from '../components/depositMap/Marker.jsx';
 import {
-  Breadcrumbs, InstitutionProfile, InstitutionTable, MarketsTable, Stats, concentrationNote, slug,
+  Breadcrumbs, ExcludedMark, InstitutionProfile, InstitutionTable, MarketsTable, Stats, concentrationNote, excludedText, slug,
 } from '../components/depositMap/Panel.jsx';
 import {
-  METRICS, SHADING_OPTIONS, SHARE_BREAKS, THEMES, formatShareTick, markerFor,
+  CLASS_COLORS, GROUP_BREAKS, METRICS, SHADING_OPTIONS, SHARE_BREAKS, THEMES, formatShareTick, markerFor,
 } from '../components/depositMap/metrics.js';
 import {
   buildMetroGeometry, loadBranches, loadCountyGeometry, loadIndex, loadLevel, loadPoints, loadStateGeometry,
@@ -21,8 +21,12 @@ import {
 import {
   GEOS, MAX_SELECTED, readParams, withAdded, writeParams,
 } from '../utils/mapParams.js';
+import {
+  SCHEMES, classList, excludedIn, groupShare, matchList, parseFilter, withExclusions,
+} from '../utils/marketAdjust.js';
 import { tickersByCompany } from '../data/depositFootprint.js';
 import ShareMenu from '../components/depositMap/ShareMenu.jsx';
+import MarketOptions from '../components/depositMap/MarketOptions.jsx';
 import {
   EXPORT_MAP_WIDTH, composeMapImage, copyText, downloadCanvas,
 } from '../components/depositMap/exportImage.js';
@@ -173,7 +177,9 @@ export default function DepositMapPage() {
 function DepositMap() {
   const [sp, setSp] = useSearchParams();
   const [index, setIndex] = useState(null);
-  const [data, setData] = useState(null);
+  // The year as loaded; data (below) is what the map counts, with any
+  // single-office concentrations left out
+  const [rawData, setData] = useState(null);
   const [stateGeo, setStateGeo] = useState(null);
   const [countyGeo, setCountyGeo] = useState(null);
   const [tick, setTick] = useState(0);
@@ -212,6 +218,10 @@ function DepositMap() {
   }, [sp, index]);
   const entity = params.by === 'hc' ? 'parent' : 'bank';
   const { geo } = params;
+  const data = useMemo(
+    () => (params.excl ? withExclusions(rawData) : rawData),
+    [rawData, params.excl, tick], // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   const update = useCallback((patch, { push = false } = {}) => {
     setSp((prev) => {
@@ -272,19 +282,19 @@ function DepositMap() {
   // new keeps a click from repainting thousands of unchanged shapes.
   const shownLevels = useRef(new Set());
   useEffect(() => {
-    if (!data) return undefined;
+    if (!rawData) return undefined;
     let live = true;
-    Promise.all(neededLevels.map((l) => loadLevel(data, l)))
+    Promise.all(neededLevels.map((l) => loadLevel(rawData, l)))
       .then(() => {
         if (!live) return;
-        const fresh = neededLevels.filter((l) => !shownLevels.current.has(`${data.year}:${l}`));
+        const fresh = neededLevels.filter((l) => !shownLevels.current.has(`${rawData.year}:${l}`));
         if (!fresh.length) return;
-        fresh.forEach((l) => shownLevels.current.add(`${data.year}:${l}`));
+        fresh.forEach((l) => shownLevels.current.add(`${rawData.year}:${l}`));
         setTick((t) => t + 1);
       })
       .catch((e) => live && setError(e.message));
     return () => { live = false; };
-  }, [data, neededLevels]);
+  }, [rawData, neededLevels]);
 
   useEffect(() => {
     if (!needsCountyGeo || countyGeo) return;
@@ -295,14 +305,14 @@ function DepositMap() {
   // switching to metro areas or counties is instant (not on cellular or slow
   // connections, where they load when a view needs them)
   useEffect(() => {
-    if (!data || !stateGeo || !mayPrefetch({ heavy: true })) return undefined;
+    if (!rawData || !stateGeo || !mayPrefetch({ heavy: true })) return undefined;
     const run = () => {
-      prefetchDeeperLevels(data);
+      prefetchDeeperLevels(rawData);
       loadCountyGeometry().then(setCountyGeo).catch(() => {});
     };
     const id = window.requestIdleCallback ? window.requestIdleCallback(run, { timeout: 3000 }) : setTimeout(run, 1500);
     return () => (window.cancelIdleCallback ? window.cancelIdleCallback(id) : clearTimeout(id));
-  }, [data, stateGeo]);
+  }, [rawData, stateGeo]);
 
   // ── Selection ────────────────────────────────────────────────────────
 
@@ -335,6 +345,19 @@ function DepositMap() {
   const byId = data ? (entity === 'bank' ? data.bankById : data.parentById) : null;
 
   const theme = THEMES[params.shade];
+
+  // One class of institution only (the filter), and branch dots colored by
+  // class: each by index of the institutions ranked (bank or holding company)
+  const filter = useMemo(() => parseFilter(params.only), [params.only]);
+  const match = useMemo(() => (filter && entities ? matchList(entities, data, filter) : null), [filter, entities, data]);
+  const colorScheme = params.color ? SCHEMES[params.color] : null;
+  const classOf = useMemo(() => (params.color && entities ? classList(entities, data, params.color) : null), [params.color, entities, data]);
+  // Whether a bank's offices pass the filter, at the level ranked
+  const bankPasses = useCallback((b) => {
+    if (!match) return true;
+    return entity === 'bank' ? !!match[b] : !!match[data.parentOf[b]];
+  }, [match, entity, data]);
+  const filterLabel = filter ? (filter.cls.phrase || filter.cls.label.toLowerCase()) : null;
 
   // Selected institutions, in order, each with its marker as the current
   // shading draws it (color, shape, name)
@@ -434,6 +457,16 @@ function DepositMap() {
       }
       return { fills, ramp: base, breaks: SHARE_BREAKS, format: formatShareTick };
     }
+    if (match && data.members[drawnLevel]) {
+      // With a filter: the share of each market's deposits its class holds
+      const by = entity === 'bank' ? null : data.parentOf;
+      for (const a of areas.values()) {
+        const flat = data.members[drawnLevel][a.code];
+        if (!flat) continue;
+        fills.set(a.key, base[classify(groupShare(flat, match, by).share, GROUP_BREAKS)]);
+      }
+      return { fills, ramp: base, breaks: GROUP_BREAKS, format: formatShareTick };
+    }
     const M = METRICS[params.metric];
     const values = [];
     for (const a of areas.values()) {
@@ -451,7 +484,7 @@ function DepositMap() {
       fills.set(a.key, ramp[c]);
     }
     return { fills, ramp, breaks, format: M.format };
-  }, [data, drawnLevel, geo, selSlots.length, footprint, params.metric, entity, theme, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data, drawnLevel, geo, selSlots.length, footprint, params.metric, entity, theme, match, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Map target, outline and spotlight ────────────────────────────────
 
@@ -586,6 +619,8 @@ function DepositMap() {
     let othersCount = 0;
     for (let i = 0; i < count; i++) {
       const isOwn = slotOf.has(bankAt(i));
+      // A filter keeps only its class's offices (selected ones always show)
+      if (!isOwn && match && !bankPasses(bankAt(i))) continue;
       if (!isOwn) othersCount++;
       if (ownOnly && !isOwn) continue;
       shown.push(i);
@@ -594,11 +629,13 @@ function DepositMap() {
     if (!shown.length && !othersAvailable) return null;
 
     // Frame coordinates for MapView's dot canvas: ordinary branches in one
-    // flat color, then each selected institution's as its marker, on top.
+    // flat color (or one per class, when colored by class), then each
+    // selected institution's as its marker, on top.
     const n = shown.length;
     const xy = new Float32Array(n * 2);
     const own = new Uint8Array(n);
     const others = [];
+    const byClass = !selecting && classOf ? colorScheme.classes.map(() => []) : null;
     const mine = selSlots.map(() => []);
     for (let j = 0; j < n; j++) {
       const i = shown[j];
@@ -606,12 +643,23 @@ function DepositMap() {
       const y = yAt(i);
       xy[2 * j] = x;
       xy[2 * j + 1] = y;
-      const k = slotOf.get(bankAt(i));
-      if (k == null) others.push(x, y);
-      else { own[j] = 1; mine[k].push(x, y); }
+      const b = bankAt(i);
+      const k = slotOf.get(b);
+      if (k != null) { own[j] = 1; mine[k].push(x, y); }
+      else if (byClass) byClass[classOf[entity === 'bank' ? b : data.parentOf[b]]].push(x, y);
+      else others.push(x, y);
     }
     const layers = [];
     if (others.length) layers.push({ key: 'others', xy: Float32Array.from(others), color: selecting ? theme.dotOther : theme.dot });
+    // The commonest class first, so the rarer ones are drawn over it
+    const classCounts = byClass ? byClass.map((list) => list.length / 2) : null;
+    if (byClass) {
+      byClass
+        .map((list, c) => ({ list, c }))
+        .filter(({ list }) => list.length)
+        .sort((a, b2) => b2.list.length - a.list.length)
+        .forEach(({ list, c }) => layers.push({ key: `class-${params.color}-${c}`, xy: Float32Array.from(list), color: CLASS_COLORS[c] }));
+    }
     mine.forEach((list, k) => {
       if (!list.length) return;
       const sl = selSlots[k];
@@ -645,6 +693,7 @@ function DepositMap() {
     return {
       layers,
       selecting,
+      classCounts,
       ownLayers: mine.map((list) => list.length > 0),
       // For each shown office: position, whether it's a selected
       // institution's (drawn larger), its bank, and where it is
@@ -658,7 +707,7 @@ function DepositMap() {
       // zoomed in this far past the view's fit, so clicks open markets
       interactiveFrom: national || current.level === 'state' ? 2 : 0,
     };
-  }, [params.branches, params.others, data, current, points, areaRows, selSlots, entity, theme, codeOfAbbr, areaOf]);
+  }, [params.branches, params.others, params.color, data, current, points, areaRows, selSlots, entity, theme, codeOfAbbr, areaOf, match, bankPasses, classOf, colorScheme]);
 
   // ── Labels ───────────────────────────────────────────────────────────
 
@@ -884,6 +933,8 @@ function DepositMap() {
     const s = a[entity];
     const fp = selSlots.length && p.level === geo ? footprint?.get(p.code) : null;
     const conc = concentrationNote(s.hhi);
+    const flat = match ? data.members[p.level]?.[p.code] : null;
+    const group = flat ? groupShare(flat, match, entity === 'bank' ? null : data.parentOf) : null;
     return (
       <>
         <div className="dm-tip-title">{a.name}</div>
@@ -920,11 +971,22 @@ function DepositMap() {
             <tr><td><strong>{formatCount(s.n)}</strong></td><td>{entity === 'bank' ? 'banks' : 'holding cos.'}, {formatCount(a.branches)} offices</td></tr>
             <tr><td><strong>{formatShare(s.topShare)}</strong></td><td>{entityName(s.top)}</td></tr>
             <tr><td><strong>{s.hhi == null ? '–' : formatCount(s.hhi)}</strong></td><td>HHI{conc ? `, ${conc.toLowerCase()}` : ''}</td></tr>
+            {group && (
+              <tr className="dm-tip-group"><td><strong>{formatShare(group.share)}</strong></td><td>held by {filterLabel} ({formatCount(group.n)})</td></tr>
+            )}
+            {a.excludedHere && (
+              <tr className="dm-tip-excl"><td><strong>{formatThousands(a.excludedHere.deposits)}</strong></td><td>left out: {a.excludedHere.offices === 1 ? 'a single-office concentration' : `${a.excludedHere.offices} single-office concentrations`}</td></tr>
+            )}
           </tbody>
         </table>
       </>
     );
   };
+
+  // The offices left out as single-office concentrations, to say so in
+  // their tooltips: bank index, deposits and county
+  const excludedOffices = useMemo(() => (data?.excluding
+    ? new Set(data.excluded.map((x) => `${x.bank}:${x.deposits}:${x.county}`)) : null), [data]);
 
   const dotTooltip = (i, touch) => {
     if (!dots || i < 0 || i >= dots.n) return null;
@@ -941,7 +1003,11 @@ function DepositMap() {
         </>
       );
     }
-    const tags = [r[5] & 2 ? 'Main office' : null, r[5] & 1 ? 'Limited service' : null].filter(Boolean);
+    const tags = [
+      r[5] & 2 ? 'Main office' : null,
+      r[5] & 1 ? 'Limited service' : null,
+      excludedOffices?.has(`${r[2]}:${r[3]}:${dots.place(i).st}${String(r[4]).padStart(3, '0')}`) ? 'Left out of shares' : null,
+    ].filter(Boolean);
     return (
       <>
         <div className="dm-tip-title">{r[6] || bank.name}</div>
@@ -990,22 +1056,32 @@ function DepositMap() {
   const positions = useMemo(() => {
     if (!data || !current) return null;
     if (current.level === 'us') {
+      // Largest first (with exclusions the order can change), and only
+      // institutions with offices left to count
+      const order = entities.filter((e) => e.branches > 0);
+      if (data.excluding) order.sort((a, b) => b.deposits - a.deposits || a.i - b.i);
       const flat = [];
-      entities.forEach((e, i) => flat.push(i, e.deposits, e.branches));
+      for (const e of order) flat.push(e.i, e.deposits, e.branches);
       return flat;
     }
     const raw = data.members[current.level]?.[current.code];
     return raw ? positionsOf(raw, entity, data.parentOf) : null;
   }, [data, current, entity, entities, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The market's institutions, ranked among all of them; with a filter, only
+  // its class is listed (each keeps its rank and share of the whole market)
+  const excludedHere = useMemo(() => (data?.excluding && current
+    ? excludedIn(data, current.level, current.code, entity) : null), [data, current, entity]);
   const tableRows = useMemo(() => {
     if (!positions || !entities) return null;
     let total = 0;
     for (let i = 1; i < positions.length; i += 3) total += positions[i];
     const rows = [];
     for (let i = 0; i < positions.length; i += 3) {
+      if (match && !match[positions[i]]) continue;
       const e = entities[positions[i]];
       rows.push({
+        excluded: excludedHere?.get(positions[i]) || null,
         id: e.id,
         rank: i / 3 + 1,
         name: e.name,
@@ -1019,7 +1095,14 @@ function DepositMap() {
       });
     }
     return rows;
-  }, [positions, entities]);
+  }, [positions, entities, match, excludedHere]);
+  const marketCount = positions ? positions.length / 3 : 0;
+  // National ranks with exclusions (otherwise an institution's index is its rank)
+  const usRanking = useMemo(() => {
+    if (!data?.excluding || !entities) return null;
+    const order = entities.filter((e) => e.branches > 0).sort((a, b) => b.deposits - a.deposits || a.i - b.i);
+    return new Map(order.map((e, k) => [e.id, k + 1]));
+  }, [data, entities]);
 
   // Sub-markets of the current selection
   const childLevel = !current ? null
@@ -1070,6 +1153,7 @@ function DepositMap() {
         hhi: s.hhi,
         leaderName: entityName(s.top),
         leaderShare: s.topShare,
+        excluded: a.excludedHere || null,
       };
     });
   }, [data, current, childLevel, entity, tick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1221,26 +1305,31 @@ function DepositMap() {
   // What the picture and the printout say about the view
   const viewName = current?.name || 'United States';
   const shadingText = !theme.ramp ? 'Unshaded'
+    : !selSlots.length && match ? `Shaded by the share held by ${filterLabel}`
     : !selSlots.length ? `Shaded by ${lowerFirst(METRICS[params.metric].legend)}`
       : selSlots.length === 1 ? `Shaded by ${selSlots[0].e.name}’s share of deposits` : 'Shaded by the selected institutions’ combined share of deposits';
   const viewText = [
     shadingText,
     `${LEVEL_PLURAL[geo]}`,
     entity === 'bank' ? 'Banks' : 'Holding companies',
+    match ? `Only ${filterLabel}` : null,
     dots ? 'Branch offices shown' : null,
+    data?.excluding ? 'Single-office deposit concentrations left out' : null,
   ].filter(Boolean).join(' · ');
   const sourceText = `Source: FDIC Summary of Deposits${asOf ? `, as of ${asOf}` : ''}. FDIC-insured banks and savings institutions only.`;
   const legendItems = () => {
     const items = [];
     if (shading.ramp) {
-      const title = !selSlots.length ? METRICS[params.metric].legend
+      const title = !selSlots.length ? (match ? `Share held by ${filterLabel}` : METRICS[params.metric].legend)
         : selSlots.length === 1 ? 'Share of deposits' : 'Combined share of deposits';
       items.push({ scale: { title, ramp: shading.ramp, ticks: shading.breaks.map((b) => shading.format(b)) } });
     }
     for (const sl of selSlots) items.push({ marker: sl, label: sl.e.name });
     if (shading.ramp) items.push({ swatch: theme.noData, outline: true, label: selSlots.length ? 'No offices' : 'No FDIC-insured offices' });
     if (shading.ramp && drawnLevel === 'msa' && !selSlots.length) items.push({ swatch: theme.nonMetro, outline: true, label: 'Outside metro areas' });
-    if (dots && !dots.selecting) items.push({ dot: theme.dot, label: 'Branch office' });
+    if (dots && !dots.selecting && dots.classCounts) {
+      colorScheme.classes.forEach((c, k) => { if (dots.classCounts[k]) items.push({ dot: CLASS_COLORS[k], label: c.label }); });
+    } else if (dots && !dots.selecting) items.push({ dot: theme.dot, label: match ? `Branch office (${filterLabel})` : 'Branch office' });
     if (dots?.selecting && params.others && dots.othersAvailable) items.push({ dot: theme.dotOther, label: 'Other institutions’ branches' });
     return items;
   };
@@ -1457,8 +1546,17 @@ function DepositMap() {
             theme={theme}
             showNonMetro={drawnLevel === 'msa'}
             dotKeys={!dots ? null : !dots.selecting
-              ? [{ color: theme.dot, label: 'Branch' }]
+              ? (dots.classCounts
+                ? colorScheme.classes.map((c, k) => (dots.classCounts[k] ? { color: CLASS_COLORS[k], label: c.short || c.label } : null)).filter(Boolean)
+                : [{ color: theme.dot, label: match ? `Branch (${filterLabel})` : 'Branch' }])
               : selSlots.length === 1 && dots.ownLayers[0] ? [{ marker: selSlots[0], label: 'Its branches' }] : []}
+            groupTitle={match ? `Share held by ${filterLabel}` : null}
+            colorBy={dots && !dots.selecting ? {
+              value: params.color,
+              options: Object.entries(SCHEMES).map(([value, sc]) => ({ value, label: sc.label })),
+              onChange: (v) => update({ color: v }),
+            } : null}
+            excluding={!!data?.excluding}
             othersToggle={dots?.othersAvailable
               ? { on: params.others, color: theme.dotOther, onChange: (on) => update({ others: on }) }
               : null}
@@ -1478,8 +1576,9 @@ function DepositMap() {
               inst={profileEntity}
               entity={entity}
               year={params.year}
-              nationalRank={profileEntity.i + 1}
-              nationalCount={entities.length}
+              nationalRank={usRanking ? usRanking.get(profileEntity.id) || null : profileEntity.i + 1}
+              nationalCount={usRanking ? usRanking.size : entities.length}
+              excluded={profileEntity.excluded || null}
               usDeposits={data.us.deposits}
               markets={profileMarkets}
               levelLabel={LEVEL_LABEL[geo]}
@@ -1503,7 +1602,10 @@ function DepositMap() {
               {crumbs.length > 1 && (
                 <Breadcrumbs crumbs={crumbs} onPick={(c) => update({ area: c.area, view: null }, { push: true })} />
               )}
-              <h2 className="dm-title" tabIndex={-1}>{current ? current.name : (params.area ? 'Loading…' : 'United States')}</h2>
+              <h2 className="dm-title" tabIndex={-1}>
+                {current ? current.name : (params.area ? 'Loading…' : 'United States')}
+                {current?.excludedHere && <ExcludedMark text={excludedText(current.excludedHere, true)} />}
+              </h2>
               <p className="dm-subtitle">
                 {current?.level === 'msa' && !current.nonMetro ? 'Metropolitan statistical area · ' : ''}
                 {current?.level === 'msa' && current.nonMetro ? 'Counties outside any metro area · ' : ''}
@@ -1573,6 +1675,19 @@ function DepositMap() {
                 </div>
               )}
 
+              <MarketOptions
+                filter={params.only}
+                onFilter={(v) => update({ only: v || null })}
+                filterLabel={filterLabel}
+                entity={entity}
+                excl={params.excl}
+                onExcl={(on) => update({ excl: on })}
+                excluded={rawData?.excluded}
+                rule={rawData?.excludeRule}
+                usDeposits={rawData?.us.deposits}
+                banks={rawData?.banks}
+              />
+
               <div className="dm-tabs" role="tablist" aria-label="Panel view" onKeyDown={onTabKey}>
                 <button
                   type="button"
@@ -1585,7 +1700,11 @@ function DepositMap() {
                   onClick={() => setTab('inst')}
                 >
                   {entity === 'bank' ? 'Banks' : 'Holding companies'}
-                  {tableRows && <span className="dm-tab-count">{formatCount(tableRows.length)}</span>}
+                  {tableRows && (
+                    <span className="dm-tab-count">
+                      {match ? `${formatCount(tableRows.length)} of ${formatCount(marketCount)}` : formatCount(tableRows.length)}
+                    </span>
+                  )}
                 </button>
                 {childLevel && (
                   <button
@@ -1620,7 +1739,8 @@ function DepositMap() {
                     locked={params.locked}
                     onLock={setLocked}
                     csvName={`deposit-share-${csvBase}`}
-                    emptyText="No offices reported here."
+                    emptyText={match ? `No ${filterLabel} have offices here.` : 'No offices reported here.'}
+                    excluding={!!data?.excluding}
                   />
                 ) : <p className="dm-empty">Loading…</p>
               )}
@@ -1673,6 +1793,27 @@ function DepositMap() {
               for a single institution. Under the 2023 Merger Guidelines, markets above 1,800 are highly
               concentrated. Bank merger reviews use Federal Reserve banking markets and may weight thrift deposits
               differently, so treat these figures as a screen, not a regulatory finding.
+            </p>
+          </div>
+          <div>
+            <h3>Single-office deposit concentrations</h3>
+            <p>
+              Some banks book deposits gathered across the country in one office: online banks, card banks, brokerage
+              sweep and trust banks, and some head offices. The switch above the ranking can leave out every office that
+              holds at least half the deposits of a bank with $10 billion or more
+              {rawData?.excluded?.length ? ` (${rawData.excluded.length} offices in ${params.year || ''})` : ''}. Its
+              deposits and the office itself come out of every market it sits in, and shares, ranks and HHI are worked
+              out again; the bank’s other offices still count. Institutions and markets it changes are marked.
+            </p>
+          </div>
+          <div>
+            <h3>Classes of institution</h3>
+            <p>
+              The ranking can list one class only: by charter (national banks, state banks that are or aren’t Federal
+              Reserve members, savings institutions, U.S. branches of foreign banks), by total assets, by the FDIC’s
+              specialization group, or de novo banks, as the Summary of Deposits records them. Branches can be colored
+              by the same classes. A holding company is classed by its largest bank and sized by its banks’ combined
+              assets.
             </p>
           </div>
           <div>
@@ -1771,6 +1912,12 @@ function DepositMap() {
               Reserve banking markets.
             </p>
           </div>
+          {data?.excluding && (
+            <p className="dm-print-note">
+              Single-office deposit concentrations are left out: {data.excluded.length} offices that each hold at least
+              half the deposits of a bank with $10 billion or more ({formatThousands(data.us.excludedHere?.deposits || 0)}).
+            </p>
+          )}
           <p className="dm-print-source">
             {sourceText} Interactive map: banksift.org/deposit-market-share{sp.toString() ? `?${sp}` : ''}
           </p>

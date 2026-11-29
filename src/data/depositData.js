@@ -93,6 +93,10 @@ export function loadYear(year) {
       areas: { state: states, msa: null, county: null },
       members: { state: null, msa: null, county: null },
       countyMarket: null,
+      // Single-office deposit concentrations the map can leave out
+      // (src/utils/marketAdjust.js), largest first
+      excludeRule: raw.excludeRule || null,
+      excluded: raw.excluded ? rowsToObjects(raw.excludedCols, raw.excluded) : [],
     };
   });
 }
