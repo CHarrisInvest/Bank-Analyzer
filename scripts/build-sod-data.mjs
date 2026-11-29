@@ -81,12 +81,23 @@ function parseCsv(text) {
 
 /**
  * Single-office deposit concentrations, which the map can leave out of
- * shares: any office holding at least half the deposits of a bank with $10
- * billion or more (amounts in thousands). Such offices book deposits
- * gathered nationally (online banks, card banks, brokerage sweep banks,
- * trust banks, a bank's head office), so they swamp their local market.
+ * shares: offices that book deposits gathered nationally (online banks, card
+ * banks, brokerage sweep and trust banks, a large bank's head office), which
+ * would otherwise swamp their local market. An office counts when its bank
+ * has $10 billion or more in deposits and the office holds at least half of
+ * them, or at least a quarter for a bank with $100 billion or more. A bank
+ * that mostly serves the office's own state keeps it: one with at least 10
+ * other offices, three-quarters or more of them in that state (Banco
+ * Popular in San Juan, say). Amounts in thousands.
  */
-const CONCENTRATION_RULE = { minBankDeposits: 10_000_000, minShare: 0.5 };
+const CONCENTRATION_RULE = {
+  minBankDeposits: 10_000_000,
+  minShare: 0.5,
+  largeBankDeposits: 100_000_000,
+  largeMinShare: 0.25,
+  localMinOffices: 10,
+  localMinShare: 0.75,
+};
 
 /** Asset-size classes, by total assets in thousands: under $1B, $1-10B, $10-100B, $100B+. */
 const SIZE_BOUNDS = [1_000_000, 10_000_000, 100_000_000];
@@ -504,9 +515,24 @@ function main() {
   }
 
   // ── Single-office concentrations (see CONCENTRATION_RULE) ──
+  const R = CONCENTRATION_RULE;
+  const officesIn = new Map(); // cert -> state -> offices
+  for (const o of offices) {
+    if (!officesIn.has(o.cert)) officesIn.set(o.cert, new Map());
+    const m = officesIn.get(o.cert);
+    m.set(o.st, (m.get(o.st) || 0) + 1);
+  }
+  const concentrated = (o, b) => {
+    if (b.deposits < R.minBankDeposits) return false;
+    const share = b.deposits >= R.largeBankDeposits ? R.largeMinShare : R.minShare;
+    if (o.dep < share * b.deposits) return false;
+    const others = b.branches - 1;
+    const sameState = officesIn.get(o.cert).get(o.st) - 1;
+    return !(others >= R.localMinOffices && sameState >= R.localMinShare * others);
+  };
   const excluded = offices
     .map((o) => ({ o, b: banks.get(o.cert) }))
-    .filter(({ o, b }) => b.deposits >= CONCENTRATION_RULE.minBankDeposits && o.dep >= CONCENTRATION_RULE.minShare * b.deposits)
+    .filter(({ o, b }) => concentrated(o, b))
     .sort((x, y) => y.o.dep - x.o.dep)
     .map(({ o, b }) => [
       bankIndex.get(o.cert), o.dep, round4(o.dep / b.deposits), o.st, o.county, o.msa, o.name, o.city, o.stAbbr,

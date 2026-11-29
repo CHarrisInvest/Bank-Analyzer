@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import {
   exclusionIndex, subtractFromFlat, summaryOf, withExclusions, excludedIn,
-  parseFilter, matchList, classList, groupShare, SCHEMES,
+  parseFilter, matchList, classList, groupShare, SCHEMES, describeRule,
 } from '../../src/utils/marketAdjust.js';
 
 // Three banks; bank 0 and bank 1 share holding company 0, bank 2 is alone
@@ -91,8 +91,21 @@ test('the 2026 data lists the single-office concentrations by the rule', { skip:
   const at = (c) => core.excludedCols.indexOf(c);
   const depOf = (i) => core.banks[i][core.bankCols.indexOf('deposits')];
   assert.ok(core.excluded.length > 30);
+  const r = core.excludeRule;
   for (const x of core.excluded) {
-    assert.ok(depOf(x[at('bank')]) >= core.excludeRule.minBankDeposits);
-    assert.ok(x[at('deposits')] >= core.excludeRule.minShare * depOf(x[at('bank')]) - 1);
+    const dep = depOf(x[at('bank')]);
+    assert.ok(dep >= r.minBankDeposits);
+    assert.ok(x[at('deposits')] >= (dep >= r.largeBankDeposits ? r.largeMinShare : r.minShare) * dep - 1);
   }
+  const names = core.excluded.map((x) => `${core.banks[x[at('bank')]][1]} ${x[at('city')]}`);
+  // A $100B+ bank's head office booking national deposits is left out...
+  assert.ok(names.some((n) => /^JPMorgan Chase Bank/.test(n) && /New York/.test(n)));
+  // ...a bank that mostly serves its own area keeps its deposits there
+  assert.ok(!names.some((n) => /^Banco Popular de Puerto Rico/.test(n)));
+});
+
+test('the rule reads as a sentence', () => {
+  const w = describeRule({ minBankDeposits: 1e7, minShare: 0.5, largeBankDeposits: 1e8, largeMinShare: 0.25, localMinOffices: 10, localMinShare: 0.75 });
+  assert.equal(w.offices, 'offices that hold at least half the deposits of a bank with $10 billion or more (a quarter for a bank with $100 billion or more)');
+  assert.match(w.local, /at least 10 other offices, 75% or more of them there/);
 });

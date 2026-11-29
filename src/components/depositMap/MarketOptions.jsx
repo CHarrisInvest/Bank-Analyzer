@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Toggle } from './Controls.jsx';
-import { FILTER_SCHEMES, SCHEMES } from '../../utils/marketAdjust.js';
+import { FILTER_SCHEMES, SCHEMES, describeRule } from '../../utils/marketAdjust.js';
 import { formatShare, formatThousands } from '../../utils/depositMarket.js';
 
-const EXCL_TITLE = 'Leave out offices that each hold at least half of a large bank’s deposits (online, card, brokerage and trust banks, and some head offices), and work out shares, ranks and HHI without them';
+const EXCL_TITLE = 'Leave out offices that book deposits gathered nationally (online, card, brokerage and trust banks, and large banks’ head offices), and work out shares, ranks and HHI without them';
 
 /**
  * What the ranking counts: one class of institution only (charter, size,
@@ -16,8 +16,7 @@ export default function MarketOptions({
 }) {
   const [listOpen, setListOpen] = useState(false);
   const total = (excluded || []).reduce((t, x) => t + x.deposits, 0);
-  const minBank = `$${Math.round((rule?.minBankDeposits || 10_000_000) / 1e6)} billion`;
-  const minShare = rule ? `${Math.round(rule.minShare * 100)}%` : '50%';
+  const words = describeRule(rule);
 
   return (
     <div className="dm-options">
@@ -52,10 +51,10 @@ export default function MarketOptions({
       {excl && excluded?.length > 0 && (
         <div className="dm-options-note dm-excl-note">
           <p>
-            Leaving out {excluded.length} offices that each hold at least {minShare} of the deposits of a bank with{' '}
-            {minBank} or more ({formatThousands(total)}
-            {usDeposits ? `, ${formatShare(total / usDeposits)} of U.S. deposits` : ''}), mostly online, card,
-            brokerage and trust banks. Their other offices still count. Figures that change are marked{' '}
+            Leaving out {excluded.length} {words.offices}{words.local}: {formatThousands(total)}
+            {usDeposits ? `, ${formatShare(total / usDeposits)} of U.S. deposits` : ''}. They book deposits gathered
+            nationally (online, card, brokerage and trust banks, large banks’ head offices). The banks’ other offices
+            still count. Figures that change are marked{' '}
             <span className="dm-excl-mark dm-excl-mark-inline" aria-hidden="true">
               <svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.6" /><path d="M2.8 9.2l6.4-6.4" /></svg>
             </span>.

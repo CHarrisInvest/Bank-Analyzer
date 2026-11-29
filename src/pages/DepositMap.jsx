@@ -22,7 +22,7 @@ import {
   GEOS, MAX_SELECTED, readParams, withAdded, writeParams,
 } from '../utils/mapParams.js';
 import {
-  SCHEMES, classList, excludedIn, groupShare, matchList, parseFilter, withExclusions,
+  SCHEMES, classList, describeRule, excludedIn, groupShare, matchList, parseFilter, withExclusions,
 } from '../utils/marketAdjust.js';
 import { tickersByCompany } from '../data/depositFootprint.js';
 import ShareMenu from '../components/depositMap/ShareMenu.jsx';
@@ -1284,6 +1284,8 @@ function DepositMap() {
   const childCount = marketRows?.length;
   const csvBase = `${slug(current?.name || 'us')}-${params.year}-${params.by}`;
 
+  const ruleWords = describeRule(rawData?.excludeRule);
+
   // ── Share and export ─────────────────────────────────────────────────
 
   const mapRef = useRef(null);
@@ -1799,9 +1801,10 @@ function DepositMap() {
             <h3>Single-office deposit concentrations</h3>
             <p>
               Some banks book deposits gathered across the country in one office: online banks, card banks, brokerage
-              sweep and trust banks, and some head offices. The switch above the ranking can leave out every office that
-              holds at least half the deposits of a bank with $10 billion or more
-              {rawData?.excluded?.length ? ` (${rawData.excluded.length} offices in ${params.year || ''})` : ''}. Its
+              sweep and trust banks, and the head offices of some large banks. The switch above the ranking can leave
+              out {ruleWords.offices}{ruleWords.local}
+              {rawData?.excluded?.length ? ` (${rawData.excluded.length} offices in ${params.year || ''})` : ''}. A
+              bank that mostly serves its own area keeps its deposits there, however concentrated. An excluded office’s
               deposits and the office itself come out of every market it sits in, and shares, ranks and HHI are worked
               out again; the bank’s other offices still count. Institutions and markets it changes are marked.
             </p>
@@ -1914,8 +1917,8 @@ function DepositMap() {
           </div>
           {data?.excluding && (
             <p className="dm-print-note">
-              Single-office deposit concentrations are left out: {data.excluded.length} offices that each hold at least
-              half the deposits of a bank with $10 billion or more ({formatThousands(data.us.excludedHere?.deposits || 0)}).
+              Single-office deposit concentrations are left out: {data.excluded.length} {ruleWords.offices}
+              {ruleWords.local}; {formatThousands(data.us.excludedHere?.deposits || 0)} in all.
             </p>
           )}
           <p className="dm-print-source">
