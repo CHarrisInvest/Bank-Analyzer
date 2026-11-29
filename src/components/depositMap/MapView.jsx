@@ -1,4 +1,6 @@
-import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState,
+} from 'react';
 import { select } from 'd3-selection';
 import { zoom as d3zoom, zoomIdentity } from 'd3-zoom';
 import { easeCubicInOut } from 'd3-ease';
@@ -219,6 +221,92 @@ const dotCount = (dots) => (dots?.layers || []).reduce((n, l) => n + l.xy.length
 // rather than redrawing them every frame; they're redrawn when it settles
 const HEAVY = 4000;
 
+// ── Export: the map as an image ─────────────────────────────────────────
+
+const SVG_STYLE = [
+  'fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-width', 'stroke-opacity',
+  'stroke-linejoin', 'stroke-linecap', 'opacity', 'display', 'visibility',
+];
+
+/**
+ * An SVG layer of the map as a self-contained image at `scale` times its
+ * size on screen: each element's styles (from the page's stylesheet) are
+ * written onto it, and lines drawn at a fixed width on screen are given
+ * that width in map units at the current zoom k, so they look as they do
+ * on screen. Leaves out the outline under the pointer.
+ */
+function svgImage(svg, w, h, scale, k) {
+  const clone = svg.cloneNode(true);
+  const src = svg.querySelectorAll('*');
+  const dst = clone.querySelectorAll('*');
+  for (let i = 0; i < src.length; i++) {
+    const el = dst[i];
+    if (src[i].classList.contains('dm-hover')) { el.remove(); continue; }
+    const cs = getComputedStyle(src[i]);
+    let style = SVG_STYLE.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(';');
+    if (cs.getPropertyValue('vector-effect') === 'non-scaling-stroke') {
+      style += `;stroke-width:${parseFloat(cs.strokeWidth) / k}`;
+    }
+    el.setAttribute('style', style);
+    el.removeAttribute('class');
+  }
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  clone.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  clone.setAttribute('width', String(Math.round(w * scale)));
+  clone.setAttribute('height', String(Math.round(h * scale)));
+  clone.removeAttribute('style');
+  const img = new Image();
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`;
+  return img.decode().then(() => img);
+}
+
+/**
+ * The map as drawn on screen, as one canvas `pixelWidth` pixels wide: the
+ * shapes, the branch dots (drawn afresh at that resolution), the outlines
+ * over them and the labels. Controls, tooltips and notices are left out.
+ */
+async function renderMapImage({ wrap, svg, overlay, labels, dots, t, pixelWidth }) {
+  const { width: w, height: h } = wrap.getBoundingClientRect();
+  const scale = pixelWidth / w;
+  const out = document.createElement('canvas');
+  out.width = Math.round(w * scale);
+  out.height = Math.round(h * scale);
+  const ctx = out.getContext('2d');
+  const [base, over] = await Promise.all([svgImage(svg, w, h, scale, t.k), svgImage(overlay, w, h, scale, t.k)]);
+  ctx.drawImage(base, 0, 0, out.width, out.height);
+  const dotCanvas = document.createElement('canvas');
+  dotCanvas.width = out.width;
+  dotCanvas.height = out.height;
+  dotCanvas.dataset.dpr = String(scale);
+  drawDots(dotCanvas, dots, t);
+  ctx.drawImage(dotCanvas, 0, 0);
+  ctx.drawImage(over, 0, 0, out.width, out.height);
+  // Labels, with the light halo they have on screen
+  const origin = wrap.getBoundingClientRect();
+  ctx.lineJoin = 'round';
+  for (const el of labels?.children || []) {
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || Number(cs.opacity) < 0.5) continue;
+    const r = el.getBoundingClientRect();
+    if (r.right < origin.left || r.left > origin.right || r.bottom < origin.top || r.top > origin.bottom) continue;
+    const size = parseFloat(cs.fontSize) * scale;
+    ctx.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+    if ('letterSpacing' in ctx) ctx.letterSpacing = `${(parseFloat(cs.letterSpacing) || 0) * scale}px`;
+    ctx.textBaseline = 'middle';
+    const center = cs.textAlign === 'center';
+    ctx.textAlign = center ? 'center' : 'left';
+    const x = ((center ? r.left + r.width / 2 : r.left) - origin.left) * scale;
+    const y = (r.top + r.height / 2 - origin.top) * scale;
+    const text = el.innerText;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.lineWidth = 3 * scale;
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = cs.color;
+    ctx.fillText(text, x, y);
+  }
+  return { canvas: out, width: w, height: h };
+}
+
 /**
  * The map. Shapes are pre-projected into frame units; d3-zoom maps frame units
  * to screen pixels, and every selection change animates the zoom from where
@@ -250,7 +338,7 @@ function MapView({
   mode,
   onDotsLive,
   children,
-}) {
+}, ref) {
   const wrapRef = useRef(null);
   const svgRef = useRef(null);
   const gRef = useRef(null);
@@ -479,6 +567,19 @@ function MapView({
     sizeDots(tRef.current);
     reportLive(tRef.current);
   }, [dots, sizeDots, reportLive]);
+
+  // The page asks for the map as an image (Download, Print)
+  useImperativeHandle(ref, () => ({
+    toImage: (pixelWidth) => renderMapImage({
+      wrap: wrapRef.current,
+      svg: svgRef.current,
+      overlay: overRef.current?.ownerSVGElement,
+      labels: labelRef.current,
+      dots: dotsNow.current,
+      t: tRef.current,
+      pixelWidth,
+    }),
+  }), []);
 
   const zoomBy = (factor) => {
     select(svgRef.current).transition().duration(300).call(zoomRef.current.scaleBy, factor);
@@ -761,4 +862,4 @@ function MapView({
   );
 }
 
-export default memo(MapView);
+export default memo(forwardRef(MapView));

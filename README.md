@@ -57,6 +57,15 @@ the map opens and come on when an institution is picked (the bank pages' card
 opens the map with them on, `branches=on`); the national view loads
 `points.json` in the background once it has drawn, so they show at once.
 
+**Sharing and export.** Every setting is in the map's link, so Copy link
+shares the view. Download PNG draws the map as shown (shapes, branch dots,
+outlines, labels) with a title, legend and source line, at 2x
+(`src/components/depositMap/exportImage.js`; the map layers come from
+`MapView`'s `toImage`). Print / Save as PDF (and Ctrl/⌘+P) prints a report
+of the view: the map and legend, key figures, the ranking's top 25 and
+notes (`.dm-print` in `DepositMap.css`). Wide screens show the three buttons;
+narrower ones a single Share & export menu.
+
 **What loads when.** The pre-rendered map page carries preload hints for its
 code and first data (the year list, state shapes, and the latest year's
 `core.json` and `state.json`). After the first view, the page fetches the

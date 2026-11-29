@@ -59,12 +59,13 @@ export const THEMES = {
 // deuteranopia, protanopia and tritanopia, the first four keep every pair
 // farther apart than black, orange, green, yellow does (orange and yellow
 // sit close, and orange and green all but merge for protanopia). The green
-// is a deep one so that it and orange, the fifth, still differ in lightness
-// where they look alike in hue. Red and navy are left to the picker.
+// is a light, slightly blue one: it stands out from black and the blue
+// shading, and stays apart from orange, the fifth, where a yellower green
+// would merge with it. Red and navy are left to the picker.
 export const COLORS = [
   { key: 'black', name: 'Black', fill: '#1a1a1a', edge: '#000000' },
   { key: 'violet', name: 'Violet', fill: '#8a4fd3', edge: '#45197f' },
-  { key: 'green', name: 'Green', fill: '#1d7431', edge: '#0a3a16' },
+  { key: 'green', name: 'Green', fill: '#2fbf71', edge: '#0e5a30' },
   { key: 'yellow', name: 'Yellow', fill: '#f6c915', edge: '#7d6200' },
   { key: 'orange', name: 'Orange', fill: '#f07c13', edge: '#8f4300' },
   { key: 'red', name: 'Red', fill: '#d32f2f', edge: '#7f1414' },

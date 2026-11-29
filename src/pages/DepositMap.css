@@ -54,6 +54,117 @@
   margin-top: 2px;
 }
 
+/* What the data covers, under the date */
+.dm-heading .dm-scope {
+  margin-top: 1px;
+  font-size: 0.6875rem;
+  color: var(--dm-ink-2);
+}
+
+/* ── Share and export ───────────────────────────────────────────────── */
+
+.dm-share {
+  margin-left: auto;
+  display: flex;
+}
+
+.dm-share-row {
+  display: flex;
+  gap: 6px;
+}
+
+.dm-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px 0 9px;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--dm-ink-2);
+  background: var(--dm-surface);
+  border: 1px solid var(--dm-line-2);
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.dm-action svg,
+.dm-share-list svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dm-action:hover:not(:disabled) {
+  background: #f1f4f8;
+  color: var(--dm-ink);
+}
+
+.dm-action:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.dm-share-menu {
+  position: relative;
+  display: none;
+}
+
+.dm-share-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 220px;
+  padding: 4px;
+  background: var(--dm-surface);
+  border: 1px solid var(--dm-line);
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgba(15, 41, 66, 0.16), 0 2px 6px rgba(15, 41, 66, 0.08);
+  z-index: 70;
+}
+
+.dm-share-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--dm-ink);
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.dm-share-list button:hover:not(:disabled),
+.dm-share-list button:focus-visible {
+  background: #edf2f7;
+  outline: none;
+}
+
+.dm-share-list button:disabled {
+  color: var(--dm-ink-3);
+  cursor: progress;
+}
+
+/* The printout (see the print styles at the end) */
+.dm-print {
+  display: none;
+}
+
 .dm-controls {
   display: flex;
   align-items: center;
@@ -2075,10 +2186,49 @@ rect.dm-hit[data-inset] {
   }
 }
 
+/* Below wide desktops: one "Share & export" menu instead of three buttons,
+   at the end of the controls */
+@media (max-width: 1280px) {
+  .dm-share-row {
+    display: none;
+  }
+
+  .dm-share-menu {
+    display: block;
+  }
+}
+
+/* Stacked layouts: the menu sits at the top right, on the title's line,
+   which is made as tall as the button so the lines below never run under it */
+@media (max-width: 1020px) {
+  .dm-share {
+    position: absolute;
+    top: 12px;
+    right: 20px;
+    margin: 0;
+  }
+
+  .dm-heading h1 {
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+    padding-right: 150px;
+  }
+}
+
 @media (max-width: 640px) {
   .dm-header {
     padding: 10px 12px;
     gap: 8px;
+  }
+
+  .dm-share {
+    top: 10px;
+    right: 12px;
+  }
+
+  .dm-heading h1 {
+    padding-right: 140px;
   }
 
   .dm-heading h1 {
@@ -2226,4 +2376,221 @@ rect.dm-hit[data-inset] {
   border-top: 1px solid var(--dm-line);
   font-size: 0.6875rem;
   color: var(--dm-ink-3);
+}
+
+/* The smallest phones: the menu button keeps only its icon */
+@media (max-width: 380px) {
+  .dm-share-label {
+    display: none;
+  }
+
+  .dm-heading h1 {
+    padding-right: 44px;
+  }
+
+  .dm-share-menu > .dm-action {
+    padding: 0 8px;
+  }
+}
+
+/* ── Print / Save as PDF ────────────────────────────────────────────────
+   The view as a report: title and date, the map's picture with its legend,
+   key figures, the ranking's top 25 (and any selected institution below
+   them), notes and the source. Everything else on the page is left out. */
+
+@media print {
+  @page {
+    margin: 14mm 12mm;
+  }
+
+  .main-nav,
+  .app-footer,
+  .back-to-top,
+  .cookie-consent,
+  .cookie-consent-overlay,
+  .keyboard-shortcuts-modal,
+  .dm-app,
+  .dm-notes {
+    display: none !important;
+  }
+
+  .main-content {
+    padding: 0 !important;
+  }
+
+  .dm-print {
+    display: block;
+    color: #111;
+    font-size: 9.5pt;
+    line-height: 1.4;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .dm-print-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16pt;
+    padding-bottom: 6pt;
+    margin-bottom: 8pt;
+    border-bottom: 1.5pt solid #1a365d;
+  }
+
+  .dm-print-head h1 {
+    font-size: 16pt;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #1a365d;
+  }
+
+  .dm-print-head p {
+    margin-top: 2pt;
+    color: #4a5568;
+  }
+
+  .dm-print-head .dm-print-date {
+    flex: none;
+    text-align: right;
+    font-size: 8.5pt;
+    color: #4a5568;
+  }
+
+  .dm-print-map {
+    margin-bottom: 10pt;
+    break-inside: avoid;
+  }
+
+  .dm-print-map img {
+    display: block;
+    width: 100%;
+    max-height: 120mm;
+    object-fit: contain;
+    object-position: left top;
+  }
+
+  .dm-print-map p {
+    padding: 10pt;
+    border: 0.75pt dashed #a0aec0;
+    color: #4a5568;
+  }
+
+  .dm-print-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border: 0.75pt solid #cbd5e0;
+    border-radius: 4pt;
+    margin-bottom: 12pt;
+    break-inside: avoid;
+  }
+
+  .dm-print-stats > div {
+    padding: 5pt 8pt;
+  }
+
+  .dm-print-stats > div + div {
+    border-left: 0.75pt solid #cbd5e0;
+  }
+
+  .dm-print-stats dt {
+    font-size: 7.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #4a5568;
+  }
+
+  .dm-print-stats dd {
+    font-size: 13pt;
+    font-weight: 700;
+  }
+
+  .dm-print-stats dd.dm-print-note {
+    font-size: 8pt;
+    font-weight: 400;
+    color: #4a5568;
+  }
+
+  .dm-print h2 {
+    font-size: 10.5pt;
+    font-weight: 700;
+    color: #1a365d;
+    margin: 0 0 4pt;
+    break-after: avoid;
+  }
+
+  .dm-print-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.5pt;
+    margin-bottom: 4pt;
+  }
+
+  .dm-print-table th {
+    text-align: left;
+    font-size: 7.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #4a5568;
+    border-bottom: 1pt solid #4a5568;
+    padding: 2pt 4pt;
+  }
+
+  .dm-print-table td {
+    padding: 2.5pt 4pt;
+    border-bottom: 0.5pt solid #e2e8f0;
+    vertical-align: top;
+  }
+
+  .dm-print-table tr {
+    break-inside: avoid;
+  }
+
+  .dm-print-table .is-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .dm-print-table th.is-num {
+    text-align: right;
+  }
+
+  .dm-print-table tr.is-selected td {
+    font-weight: 700;
+  }
+
+  .dm-print-place {
+    margin-left: 6pt;
+    font-weight: 400;
+    color: #718096;
+  }
+
+  .dm-print-gap td {
+    text-align: center;
+    color: #718096;
+  }
+
+  .dm-print .dm-print-note {
+    font-size: 8pt;
+    color: #4a5568;
+  }
+
+  .dm-print-notes {
+    margin-top: 10pt;
+    break-inside: avoid;
+  }
+
+  .dm-print-notes p {
+    margin-bottom: 4pt;
+    font-size: 8.5pt;
+    color: #2d3748;
+  }
+
+  .dm-print-source {
+    margin-top: 8pt;
+    padding-top: 5pt;
+    border-top: 0.75pt solid #cbd5e0;
+    font-size: 8pt;
+    color: #4a5568;
+  }
 }

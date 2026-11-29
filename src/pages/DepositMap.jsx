@@ -22,6 +22,10 @@ import {
   GEOS, MAX_SELECTED, readParams, withAdded, writeParams,
 } from '../utils/mapParams.js';
 import { tickersByCompany } from '../data/depositFootprint.js';
+import ShareMenu from '../components/depositMap/ShareMenu.jsx';
+import {
+  EXPORT_MAP_WIDTH, composeMapImage, copyText, downloadCanvas,
+} from '../components/depositMap/exportImage.js';
 import './DepositMap.css';
 
 /**
@@ -101,6 +105,9 @@ const NO_OFFICE_PLACES = { 60: 'American Samoa' };
 
 const LEVEL_LABEL = { state: 'State', msa: 'Metro area', county: 'County' };
 const LEVEL_PLURAL = { state: 'States', msa: 'Metro areas', county: 'Counties' };
+
+// "Concentration (HHI)" -> "concentration (HHI)", for use mid-sentence
+const lowerFirst = (t) => t.replace(/^[A-Z](?![A-Z])/, (c) => c.toLowerCase());
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const longDate = (iso) => {
@@ -1180,7 +1187,7 @@ function DepositMap() {
     || (selSlots.length > 0 && !footprint);
 
   const selNames = selSlots.map((sl) => sl.e.name).join(', ');
-  const shadedBy = !selSlots.length ? METRICS[params.metric].legend.toLowerCase()
+  const shadedBy = !selSlots.length ? lowerFirst(METRICS[params.metric].legend)
     : selSlots.length === 1 ? `${selNames} share of deposits` : `combined share of deposits of ${selNames}`;
   const mapLabel = current
     ? `Map of ${LEVEL_PLURAL[geo].toLowerCase()}${theme.ramp ? ` shaded by ${shadedBy}` : ', unshaded'}, showing ${current.name}`
@@ -1192,6 +1199,122 @@ function DepositMap() {
     ? footprint?.get(current.code) || null : null;
   const childCount = marketRows?.length;
   const csvBase = `${slug(current?.name || 'us')}-${params.year}-${params.by}`;
+
+  // ── Share and export ─────────────────────────────────────────────────
+
+  const mapRef = useRef(null);
+  const [exporting, setExporting] = useState(null); // 'png' | 'print' | null
+  const [copied, setCopied] = useState(false);
+  const copiedTimer = useRef(null);
+  useEffect(() => () => clearTimeout(copiedTimer.current), []);
+
+  // Every setting is in the link, so the link is the view
+  const copyLink = async () => {
+    const ok = await copyText(window.location.href);
+    if (!ok) { flash('Couldn’t copy the link. Copy it from the address bar instead.'); return; }
+    setCopied(true);
+    flash('Link copied');
+    clearTimeout(copiedTimer.current);
+    copiedTimer.current = setTimeout(() => setCopied(false), 2200);
+  };
+
+  // What the picture and the printout say about the view
+  const viewName = current?.name || 'United States';
+  const shadingText = !theme.ramp ? 'Unshaded'
+    : !selSlots.length ? `Shaded by ${lowerFirst(METRICS[params.metric].legend)}`
+      : selSlots.length === 1 ? `Shaded by ${selSlots[0].e.name}’s share of deposits` : 'Shaded by the selected institutions’ combined share of deposits';
+  const viewText = [
+    shadingText,
+    `${LEVEL_PLURAL[geo]}`,
+    entity === 'bank' ? 'Banks' : 'Holding companies',
+    dots ? 'Branch offices shown' : null,
+  ].filter(Boolean).join(' · ');
+  const sourceText = `Source: FDIC Summary of Deposits${asOf ? `, as of ${asOf}` : ''}. FDIC-insured banks and savings institutions only.`;
+  const legendItems = () => {
+    const items = [];
+    if (shading.ramp) {
+      const title = !selSlots.length ? METRICS[params.metric].legend
+        : selSlots.length === 1 ? 'Share of deposits' : 'Combined share of deposits';
+      items.push({ scale: { title, ramp: shading.ramp, ticks: shading.breaks.map((b) => shading.format(b)) } });
+    }
+    for (const sl of selSlots) items.push({ marker: sl, label: sl.e.name });
+    if (shading.ramp) items.push({ swatch: theme.noData, outline: true, label: selSlots.length ? 'No offices' : 'No FDIC-insured offices' });
+    if (shading.ramp && drawnLevel === 'msa' && !selSlots.length) items.push({ swatch: theme.nonMetro, outline: true, label: 'Outside metro areas' });
+    if (dots && !dots.selecting) items.push({ dot: theme.dot, label: 'Branch office' });
+    if (dots?.selecting && params.others && dots.othersAvailable) items.push({ dot: theme.dotOther, label: 'Other institutions’ branches' });
+    return items;
+  };
+  // The download: framed with title and source, 2x. The printout's: map and
+  // legend only (the page has the rest), narrower and sharper, so the
+  // legend prints at a readable size.
+  const mapPicture = async (framed) => {
+    const size = framed ? { mapWidth: EXPORT_MAP_WIDTH, scale: 2 } : { mapWidth: 600, scale: 4 };
+    const shot = await mapRef.current.toImage(size.mapWidth * size.scale);
+    return composeMapImage(shot, framed
+      ? { ...size, title: `Deposit market share · ${viewName}`, subtitle: viewText, legend: legendItems(), source: sourceText, site: 'banksift.org' }
+      : { ...size, legend: legendItems() });
+  };
+
+  const downloadImage = async () => {
+    if (exporting || !mapRef.current || loading) return;
+    setExporting('png');
+    try {
+      const canvas = await mapPicture(true);
+      await downloadCanvas(canvas, `deposit-market-share-${slug(viewName)}-${params.year || ''}.png`);
+    } catch (e) {
+      console.error('Map image failed', e);
+      flash('The map image couldn’t be made. Try again.');
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  // Print: the map as a picture in a print layout (see .dm-print), then the
+  // browser's print dialog, where it can also be saved as a PDF
+  const [printImage, setPrintImage] = useState(null);
+  useEffect(() => () => { if (printImage) URL.revokeObjectURL(printImage); }, [printImage]);
+  const printReport = async () => {
+    if (exporting || loading) return;
+    setExporting('print');
+    try {
+      const canvas = await mapPicture(false);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      const url = blob ? URL.createObjectURL(blob) : null;
+      setPrintImage(url);
+      // Once the layout holds the new picture
+      await new Promise((resolve) => { requestAnimationFrame(() => setTimeout(resolve, 0)); });
+      const img = document.querySelector('.dm-print-map img');
+      if (img) await img.decode().catch(() => {});
+    } catch (e) {
+      console.error('Map image failed', e);
+      setPrintImage(null);
+    } finally {
+      setExporting(null);
+    }
+    window.print();
+  };
+  // Ctrl/⌘+P prints the same layout, with the map's picture
+  const printRef = useRef(printReport);
+  printRef.current = printReport;
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'p' || e.key === 'P')) {
+        e.preventDefault();
+        printRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // The printout's ranking: the top 25, then any selected institution below them
+  const PRINT_TOP = 25;
+  const printRows = useMemo(() => {
+    if (!tableRows) return null;
+    const top = tableRows.slice(0, PRINT_TOP);
+    const more = tableRows.slice(PRINT_TOP).filter((r) => selColor.has(r.id));
+    return { top, more };
+  }, [tableRows, selColor]);
 
   return (
     <div className={`dm-page dm-shade-${params.shade}`}>
@@ -1206,6 +1329,7 @@ function DepositMap() {
         <div className="dm-heading">
           <h1>Deposit Market Share</h1>
           <p>FDIC Summary of Deposits{asOf ? ` · as of ${asOf}` : ''}</p>
+          <p className="dm-scope">FDIC-insured banks and savings institutions only</p>
         </div>
         <div className="dm-controls">
           <label className="dm-year">
@@ -1253,6 +1377,13 @@ function DepositMap() {
             Reset
           </button>
           </div>
+          <ShareMenu
+            onCopy={copyLink}
+            onDownload={downloadImage}
+            onPrint={printReport}
+            copied={copied}
+            busy={exporting}
+          />
         </div>
       </header>
 
@@ -1268,6 +1399,7 @@ function DepositMap() {
           <div className="dm-map-frame">
             {stateGeo ? (
               <MapView
+                ref={mapRef}
                 frame={stateGeo.frame}
                 insets={stateGeo.insets}
                 shapes={levelShapes}
@@ -1553,6 +1685,97 @@ function DepositMap() {
           </div>
         </div>
       </section>
+
+      {/* What prints (Print / Save as PDF, or Ctrl/⌘+P): the view as a
+          report. Hidden on screen. */}
+      {!loading && current && (
+        <section className="dm-print" aria-hidden="true">
+          <header className="dm-print-head">
+            <div>
+              <h1>Deposit market share · {viewName}</h1>
+              <p>{viewText}</p>
+            </div>
+            <p className="dm-print-date">
+              FDIC Summary of Deposits{asOf ? <><br />as of {asOf}</> : null}
+            </p>
+          </header>
+          <div className="dm-print-map">
+            {printImage
+              ? <img src={printImage} alt={`Map: ${mapLabel}`} />
+              : <p>To include the map, print with the page’s Print / Save as PDF button.</p>}
+          </div>
+          {summary && (
+            <dl className="dm-print-stats">
+              <div>
+                <dt>Deposits</dt>
+                <dd>{formatThousands(current.deposits)}</dd>
+                {parentForShare && <dd className="dm-print-note">{formatShare(current.deposits / parentForShare.deposits)} of {parentForShare.level === 'us' ? 'U.S.' : parentForShare.name}</dd>}
+              </div>
+              <div><dt>Offices</dt><dd>{formatCount(current.branches)}</dd></div>
+              <div><dt>{entity === 'bank' ? 'Banks' : 'Holding companies'}</dt><dd>{formatCount(summary.n)}</dd></div>
+              <div>
+                <dt>HHI</dt>
+                <dd>{summary.hhi == null ? '–' : formatCount(summary.hhi)}</dd>
+                {conc && <dd className="dm-print-note">{conc}</dd>}
+              </div>
+            </dl>
+          )}
+          {printRows && (
+            <>
+              <h2>
+                {printRows.top.length < tableRows.length ? `Largest ${printRows.top.length} ` : ''}
+                {entity === 'bank' ? 'banks' : 'holding companies'} by deposits{current.level === 'us' ? '' : ` in ${current.name}`}
+              </h2>
+              <table className="dm-print-table">
+                <thead>
+                  <tr>
+                    <th className="is-num">#</th>
+                    <th>{entityLabel}</th>
+                    <th className="is-num">Share</th>
+                    <th className="is-num">{current.level === 'us' ? 'Deposits' : 'Deposits here'}</th>
+                    <th className="is-num">Offices</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...printRows.top, ...(printRows.more.length ? [null] : []), ...printRows.more].map((r, i) => (r ? (
+                    <tr key={r.id} className={selColor.has(r.id) ? 'is-selected' : ''}>
+                      <td className="is-num">{r.rank}</td>
+                      <td>
+                        {r.name}
+                        {(r.city || r.st) && <span className="dm-print-place">{[r.city, r.st].filter(Boolean).join(', ')}</span>}
+                      </td>
+                      <td className="is-num">{formatShare(r.share)}</td>
+                      <td className="is-num">{formatThousands(r.deposits)}</td>
+                      <td className="is-num">{formatCount(r.branches)}</td>
+                    </tr>
+                  ) : (
+                    <tr key={`gap-${i}`} className="dm-print-gap"><td colSpan={5}>…</td></tr>
+                  )))}
+                </tbody>
+              </table>
+              {selSlots.length > 0 && <p className="dm-print-note">Selected institutions are in bold.</p>}
+            </>
+          )}
+          <div className="dm-print-notes">
+            <h2>Notes</h2>
+            <p>
+              A market share is an institution’s deposits in a market’s offices divided by all deposits in that
+              market’s offices, as reported to the FDIC for June 30. Deposits are booked to the office that holds the
+              account, so a bank that books accounts centrally shows them where those offices sit. In the holding
+              company view, banks owned by the same top-tier holding company are added together.
+            </p>
+            <p>
+              HHI is the Herfindahl-Hirschman index, the sum of squared percentage shares (10,000 for a single
+              institution); above 1,800 a market is highly concentrated under the 2023 Merger Guidelines. It is a
+              general measure of concentration here, not a regulatory finding: bank merger reviews use Federal
+              Reserve banking markets.
+            </p>
+          </div>
+          <p className="dm-print-source">
+            {sourceText} Interactive map: banksift.org/deposit-market-share{sp.toString() ? `?${sp}` : ''}
+          </p>
+        </section>
+      )}
     </div>
   );
 }
