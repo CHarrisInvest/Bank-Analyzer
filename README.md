@@ -221,6 +221,11 @@ The rules:
   still drops out of the quarterly rebuild (`activeFilerThresholdDays` in
   `fetch-sec-fs-datasets.cjs`); the check then retires it at once
   (`no-filings`), with the same kind of page.
+- **Exchanges** come from SEC's exchange file, for the ticker the filer is
+  addressed by (unchanged when the file is unavailable or lacks it). This
+  replaced `update-exchanges.cjs`, which asked `data.sec.gov` for each
+  bank's exchange (about 340 requests a day); on the first comparison the
+  two agreed for 328 of 329 listed filers, the other a move to TXSE.
 - **Ticker changes** carry through to `banks.json` (`formerTickers` too), the
   crosswalk's ticker field and the footprint summary. The old URL redirects
   to the new one (a pre-rendered redirect, and in the app), search finds the
@@ -235,8 +240,8 @@ The rules:
   closing together), re-run the workflow with **accept_status_changes**.
 - To see what a run would do without changing anything, run the **Probe SEC
   Access** workflow: its `listing-dry-run` job runs the check with
-  `--dry-run` against SEC's real lists. The run also compares the exchange
-  list with the exchanges `update-exchanges.cjs` writes, one request per bank.
+  `--dry-run` against SEC's real lists, including the exchange changes it
+  would make.
 
 ## Content pages
 

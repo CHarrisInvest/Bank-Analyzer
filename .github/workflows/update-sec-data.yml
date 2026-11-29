@@ -251,16 +251,16 @@ jobs:
       # are in scripts/lib/sec-tickers.cjs and the README). Every day: a
       # filer that leaves SEC's ticker list leaves the screener and search the
       # next morning, its page says so, and the page is retired 90 days later.
-      # Tickers follow SEC's list. Two requests, plus one per filer newly off
-      # the list (for its Form 25 or 15).
+      # Tickers and exchanges follow SEC's lists (company_tickers.json and
+      # company_tickers_exchange.json). Two requests, plus one per filer newly
+      # off the list (for its Form 25 or 15). This replaced a refresh that
+      # asked data.sec.gov for each bank's exchange, one request per bank.
       #
       # continue-on-error, like the invariant check: the fail-safe (a list
       # that won't download or looks wrong, or a run that would delist more
       # than 5% of filers at once) changes nothing and exits 1, and the
       # report-listing job turns that into a red run while fresher data
       # still deploys. accept_status_changes lets a real mass change through.
-      # Runs before the exchange refresh so that refresh follows new tickers
-      # and skips retired filers.
       # ============================================
       - name: Check SEC listing status
         id: listing
@@ -270,16 +270,6 @@ jobs:
           VITE_CONTACT_EMAIL: ${{ secrets.VITE_CONTACT_EMAIL }}
           SEC_STATUS_ACCEPT: ${{ inputs.accept_status_changes }}
         run: node scripts/update-sec-status.cjs
-
-      # Runs every day regardless of new quarterly data: exchange listings
-      # change independently of the quarterly financial statement datasets.
-      - name: Update exchange data from SEC EDGAR
-        env:
-          SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
-          VITE_CONTACT_EMAIL: ${{ secrets.VITE_CONTACT_EMAIL }}
-        run: |
-          echo "Refreshing exchange data from SEC EDGAR submissions API..."
-          node scripts/update-exchanges.cjs
 
       # ============================================
       # Check what was just generated, before it is committed.

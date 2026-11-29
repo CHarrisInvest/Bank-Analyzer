@@ -163,6 +163,17 @@ test('a ticker SEC has given to a new filer: the old one is addressed by its CIK
   assert.match(listingNoteText(note), /No longer listed on NASDAQ since November 2, 2026\. The ticker GAMA now belongs to GAMMA BANKSHARES INC \/MD\/\./);
 });
 
+test('exchanges come from SEC\'s exchange file, and stay put without it', () => {
+  const moved = lib.parseTickerExchanges({ ...fixture('company_tickers_exchange.json'),
+    data: fixture('company_tickers_exchange.json').data.map((r) => (r[2] === 'DELT' ? [104, 'Delta Bancorp', 'DELT', 'TXSE'] : r)) });
+  const { status } = lib.updateStatus(first(), BANKS, list(), moved, '2026-11-02');
+  assert.equal(status.filers['0000000104'].exchange, 'TXSE');
+  assert.equal(lib.applyStatus(BANKS, status).banks.find((b) => b.cik === '0000000104').exchange, 'TXSE');
+  // No exchange file: banks.json's exchange is kept
+  const without = lib.updateStatus(lib.emptyStatus(), BANKS, list(), null, DAY0).status;
+  assert.deepEqual(lib.applyStatus(BANKS, without).banks.map((b) => b.exchange), BANKS.map((b) => b.exchange));
+});
+
 test('the 240-day backstop: a filer that leaves banks.json is retired at once', () => {
   const s0 = first();
   const without = BANKS.filter((b) => b.cik !== '0000000104');
