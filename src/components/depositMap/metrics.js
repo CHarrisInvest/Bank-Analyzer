@@ -132,6 +132,9 @@ export const METRICS = {
 
 export const METRIC_ORDER = ['deposits', 'leader', 'hhi', 'count'];
 
+/** Breaks for the merger screen's change in HHI (100 and 200 are the screens' thresholds). */
+export const DELTA_BREAKS = [50, 100, 200, 500, 1000];
+
 /** Breaks for the share of each market a class of institution holds (the filter). */
 export const GROUP_BREAKS = [0.05, 0.15, 0.3, 0.5, 0.75];
 

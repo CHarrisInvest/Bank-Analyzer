@@ -78,7 +78,7 @@ function scoreItem(item, q) {
  * counties; institutions follow the bank / holding company toggle, and
  * those listed on BankSift can also be found by ticker.
  */
-export function SearchBox({ places, institutions, institutionLabel, onPick, onOpen }) {
+export function SearchBox({ places, institutions, institutionLabel, onPick, onOpen, placeholder }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -126,8 +126,8 @@ export function SearchBox({ places, institutions, institutionLabel, onPick, onOp
         ref={inputRef}
         type="search"
         value={query}
-        placeholder="Place, bank or ticker"
-        aria-label="Find a state, metro area, county, institution or ticker"
+        placeholder={placeholder || 'Place, bank or ticker'}
+        aria-label={placeholder ? `${placeholder}: find an institution by name or ticker` : 'Find a state, metro area, county, institution or ticker'}
         role="combobox"
         aria-expanded={open && results.length > 0}
         aria-controls={listId}

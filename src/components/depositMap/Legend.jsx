@@ -36,6 +36,7 @@ export default function Legend({
   lockToggle,
   hint,
   groupTitle,
+  selectionTitle,
   colorBy,
   excluding,
 }) {
@@ -62,7 +63,7 @@ export default function Legend({
         {selecting && !one && (
           <>
             <span className="dm-legend-title">
-              <span className="dm-legend-focus">{ramp ? 'Combined share of deposits' : 'Selected institutions'}</span>
+              <span className="dm-legend-focus">{ramp ? selectionTitle || 'Combined share of deposits' : 'Selected institutions'}</span>
             </span>
             {!locked && (
               <button type="button" className="dm-legend-clear" onClick={onClearSelection} aria-label="Remove all from the map" title="Remove all">

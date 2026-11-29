@@ -337,6 +337,9 @@ function MapView({
   resetKey = 0,
   mode,
   onDotsLive,
+  pickPoint,
+  onMapPoint,
+  circle,
   children,
 }, ref) {
   const wrapRef = useRef(null);
@@ -659,6 +662,14 @@ function MapView({
   };
 
   const onClick = (event) => {
+    // Placing a point (the radius tool): the click's place on the map, in
+    // frame units, and the market under it
+    if (pickPoint && onMapPoint) {
+      const rect = wrapRef.current.getBoundingClientRect();
+      const t = tRef.current;
+      onMapPoint((event.clientX - rect.left - t.x) / t.k, (event.clientY - rect.top - t.y) / t.k);
+      return;
+    }
     // An office dot takes the click before the market under it (a finger
     // gets a little more reach than a mouse)
     if (onDotClick) {
@@ -752,7 +763,7 @@ function MapView({
     >
       <svg
         ref={svgRef}
-        className={`dm-svg${onDotClick && hover?.dot != null ? ' dm-svg-pick' : ''}`}
+        className={`dm-svg${pickPoint ? ' dm-svg-point' : onDotClick && hover?.dot != null ? ' dm-svg-pick' : ''}`}
         width={size.w || undefined}
         height={size.h || undefined}
         role="group"
@@ -812,6 +823,13 @@ function MapView({
             </g>
           )}
           {hoverShape && <path className="dm-hover" d={hoverShape.d} />}
+          {/* The radius tool's circle */}
+          {circle && (
+            <g className="dm-circle">
+              <circle cx={circle.cx} cy={circle.cy} r={circle.r} className="dm-circle-area" />
+              <circle cx={circle.cx} cy={circle.cy} r={circle.r} className="dm-circle-line" />
+            </g>
+          )}
           {/* Leader lines from small states to their labels in the Atlantic */}
           <g className="dm-callouts" ref={calloutRef}>
             {labels?.filter((l) => l.callout).map((l) => (

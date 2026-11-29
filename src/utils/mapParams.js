@@ -7,6 +7,9 @@
 import { COLORS, METRICS, SHADING_OPTIONS, SHAPES } from '../components/depositMap/metrics.js';
 import { parseAreaKey } from './depositMarket.js';
 import { SCHEMES, parseFilter } from './marketAdjust.js';
+import { RADII, parsePoint } from './radius.js';
+
+export const TOOLS = ['merger', 'radius'];
 
 export const GEOS = ['state', 'msa', 'county'];
 
@@ -84,6 +87,12 @@ export function readParams(sp, index) {
     // by a scheme ("color=size")
     only: parseFilter(sp.get('only'))?.value || null,
     color: Object.hasOwn(SCHEMES, sp.get('color')) ? sp.get('color') : null,
+    // A tool in the panel ("tool=merger" screens the first two selected
+    // institutions; "tool=radius" ranks the offices within r miles of a
+    // point, "at=48_32.78_-96.8")
+    tool: TOOLS.includes(sp.get('tool')) ? sp.get('tool') : null,
+    at: parsePoint(sp.get('at'))?.value || null,
+    r: RADII.includes(Number(sp.get('r'))) ? Number(sp.get('r')) : 10,
   };
 }
 
@@ -110,6 +119,9 @@ export function writeParams(p, index) {
   if (p.excl) out.set('excl', 'on');
   if (p.only && parseFilter(p.only)) out.set('only', p.only);
   if (p.color && Object.hasOwn(SCHEMES, p.color)) out.set('color', p.color);
+  if (TOOLS.includes(p.tool)) out.set('tool', p.tool);
+  if (p.tool === 'radius' && parsePoint(p.at)) out.set('at', parsePoint(p.at).value);
+  if (p.tool === 'radius' && p.r !== 10 && RADII.includes(p.r)) out.set('r', String(p.r));
   return out;
 }
 

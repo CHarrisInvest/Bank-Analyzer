@@ -21,6 +21,9 @@
  *                              (the level files load only when that level is used)
  *   <year>/branches/<ST>.json  office points for one state, pre-projected,
  *                              loaded when the map zooms into that state
+ *   <year>/offices/<ST>.json   the same offices' established year, latitude
+ *                              and longitude, for the radius tool and a
+ *                              profile's list of offices
  *
  * Dollar amounts stay in thousands, as published.
  */
@@ -270,6 +273,7 @@ function main() {
 
     offices.push({
       cert, st, county, msa, dep, lat, lon, type, stAbbr: get(r, 'STALPBR'),
+      est: Number((get(r, 'SIMS_ESTABLISHED_DATE').match(/(\d{4})$/) || [])[1]) || null,
       msaName: get(r, 'MSANAMB'),
       name: get(r, 'NAMEBR').replace(/\s+/g, ' '),
       addr: get(r, 'ADDRESBR').replace(/\s+/g, ' '),
@@ -491,9 +495,12 @@ function main() {
     if (!p) { unplaced++; continue; }
     if (!branchesByState.has(o.st)) branchesByState.set(o.st, []);
     const bi = bankIndex.get(o.cert);
+    // The last three (established year, latitude, longitude) go to the
+    // on-demand office files and are dropped from the branch file
     branchesByState.get(o.st).push([
       round2(p[0]), round2(p[1]), bi, o.dep, countyLocal(o.county), o.type,
       o.name, o.addr, o.city,
+      o.est, o.lat, o.lon,
     ]);
     const fp = footprints.get(parentOf[bi]);
     if (fp) fp.points.push(round1(p[0]), round1(p[1]));
@@ -613,6 +620,7 @@ function main() {
   const yearDir = join(outRoot, String(year));
   if (existsSync(yearDir)) rmSync(yearDir, { recursive: true });
   mkdirSync(join(yearDir, 'branches'), { recursive: true });
+  mkdirSync(join(yearDir, 'offices'), { recursive: true });
   const write = (rel, data) => {
     const json = JSON.stringify(data);
     writeFileSync(join(yearDir, rel), json);
@@ -629,6 +637,7 @@ function main() {
   // finds its office here by position. (The order also packs both files
   // well: a bank's offices sit together.)
   let branchBytes = 0;
+  const delta = (a) => a.map((v, i) => (i ? v - a[i - 1] : v));
   const pointStates = [];
   const pointX = [];
   const pointY = [];
@@ -637,8 +646,19 @@ function main() {
   const stateLists = [...branchesByState.entries()]
     .map(([st, list]) => [STATES.get(st)?.abbr || { 64: 'FM', 68: 'MH', 70: 'PW' }[Number(st)], list])
     .sort(([a], [b]) => a.localeCompare(b));
+  let officeBytes = 0;
+  const LATLON_SCALE = 1e5; // about a meter
   for (const [abbr, list] of stateLists) {
     list.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0] || a[3] - b[3]);
+    // More about each office, in the branch file's order, loaded only by the
+    // tools that use it (the radius tool, a profile's list of offices): the
+    // year it was established, and its latitude and longitude
+    const lat = list.map((r) => Math.round(r[10] * LATLON_SCALE));
+    const lon = list.map((r) => Math.round(r[11] * LATLON_SCALE));
+    officeBytes += write(`offices/${abbr}.json`, {
+      v: 1, scale: LATLON_SCALE, established: list.map((r) => r[9]), lat: delta(lat), lon: delta(lon),
+    });
+    for (const r of list) r.length = 9;
     branchBytes += write(`branches/${abbr}.json`, {
       cols: ['x', 'y', 'bank', 'deposits', 'county', 'type', 'name', 'address', 'city'],
       rows: list,
@@ -652,7 +672,6 @@ function main() {
   }
   // Every office in the country for the national view's dots: position and
   // bank only, delta-encoded, in the state files' order
-  const delta = (a) => a.map((v, i) => (i ? v - a[i - 1] : v));
   const pointBytes = write('points.json', {
     v: 1,
     scale: POINT_SCALE,
@@ -696,6 +715,7 @@ function main() {
   footprintBytes += write('footprints/index.json', footprintIndex);
   for (const [k, v] of Object.entries(sizes)) console.log(`  ${k}: ${(v / 1024).toFixed(0)} KB`);
   console.log(`  branches/*.json: ${(branchBytes / 1024).toFixed(0)} KB across ${branchesByState.size} files`);
+  console.log(`  offices/*.json: ${(officeBytes / 1024).toFixed(0)} KB`);
   console.log(`  points.json: ${(pointBytes / 1024).toFixed(0)} KB (${pointX.length.toLocaleString()} offices)`);
   console.log(`  footprints/*.json: ${(footprintBytes / 1024).toFixed(0)} KB across ${footprints.size} files`);
 

@@ -9,14 +9,14 @@ import {
   Breadcrumbs, ExcludedMark, InstitutionProfile, InstitutionTable, MarketsTable, Stats, concentrationNote, excludedText, slug,
 } from '../components/depositMap/Panel.jsx';
 import {
-  CLASS_COLORS, GROUP_BREAKS, METRICS, SHADING_OPTIONS, SHARE_BREAKS, THEMES, formatShareTick, markerFor,
+  CLASS_COLORS, DELTA_BREAKS, GROUP_BREAKS, METRICS, SHADING_OPTIONS, SHARE_BREAKS, THEMES, formatShareTick, markerFor,
 } from '../components/depositMap/metrics.js';
 import {
   buildMetroGeometry, loadBranches, loadCountyGeometry, loadIndex, loadLevel, loadPoints, loadStateGeometry,
-  loadYear, mayPrefetch, prefetchDeeperLevels,
+  loadOffices, loadYear, mayPrefetch, prefetchDeeperLevels,
 } from '../data/depositData.js';
 import {
-  areaKey, classify, formatCount, formatShare, formatThousands, parseAreaKey, rollUp,
+  areaKey, classify, formatCount, formatShare, formatThousands, parseAreaKey, rollUp, summarize,
 } from '../utils/depositMarket.js';
 import {
   GEOS, MAX_SELECTED, readParams, withAdded, writeParams,
@@ -27,6 +27,12 @@ import {
 import { tickersByCompany } from '../data/depositFootprint.js';
 import ShareMenu from '../components/depositMap/ShareMenu.jsx';
 import MarketOptions from '../components/depositMap/MarketOptions.jsx';
+import MergerPanel from '../components/depositMap/MergerPanel.jsx';
+import RadiusPanel from '../components/depositMap/RadiusPanel.jsx';
+import { mergeMarket } from '../utils/mergerScreen.js';
+import {
+  fitAffine, formatPoint, miles, nearest, parsePoint,
+} from '../utils/radius.js';
 import {
   EXPORT_MAP_WIDTH, composeMapImage, copyText, downloadCanvas,
 } from '../components/depositMap/exportImage.js';
@@ -99,7 +105,7 @@ const LABEL_PLACES = {
   68: [489, 642], // MH
 };
 // No offices to draw (a constant, so it never reads as a change)
-const NO_ROWS = { rows: [], states: [] };
+const NO_ROWS = { rows: [], states: [], at: [] };
 
 // Territories by FIPS code, for the ones with no offices (so no data row)
 const TERRITORY_ABBR = { 60: 'AS', 64: 'FM', 66: 'GU', 68: 'MH', 69: 'MP', 70: 'PW', 72: 'PR', 78: 'VI' };
@@ -274,8 +280,10 @@ function DepositMap() {
     if (params.area?.level === 'msa' && tab === 'markets') s.add('county');
     if (geo !== 'county' && params.area?.level === 'state' && tab === 'markets') s.add('county');
     if (searchWanted) { s.add('msa'); s.add('county'); }
+    if (params.tool === 'merger') { s.add('msa'); s.add('county'); }
+    if (params.tool === 'radius') s.add('county');
     return [...s].sort();
-  }, [geo, params.area, tab, searchWanted]);
+  }, [geo, params.area, tab, searchWanted, params.tool]);
   const needsCountyGeo = geo !== 'state' || params.area?.level === 'county' || params.area?.level === 'msa';
 
   // Levels already reflected in a render. Re-rendering only when a level is
@@ -439,6 +447,27 @@ function DepositMap() {
     return null;
   }, [stateGeo, countyGeo, data, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The merger: the first two institutions on the map, in every county,
+  // metro area and state where both have offices
+  const mergerPair = params.tool === 'merger' ? selSlots.slice(0, 2) : [];
+  const merger = useMemo(() => {
+    if (params.tool !== 'merger' || mergerPair.length < 2 || !data) return null;
+    const [a, b] = mergerPair.map((sl) => sl.e.i);
+    const levels = {};
+    for (const level of ['county', 'msa', 'state']) {
+      const mem = data.members[level];
+      if (!mem) { levels[level] = null; continue; }
+      const rows = new Map();
+      for (const [code, raw] of Object.entries(mem)) {
+        const r = mergeMarket(positionsOf(raw, entity, data.parentOf), a, b);
+        if (r) rows.set(code, r);
+      }
+      levels[level] = rows;
+    }
+    return { levels };
+  }, [params.tool, mergerPair[0]?.e, mergerPair[1]?.e, data, entity, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mergerLoading = params.tool === 'merger' && (!data?.members.county || !data?.members.msa);
+
   // ── Colors ───────────────────────────────────────────────────────────
 
   const shading = useMemo(() => {
@@ -446,6 +475,12 @@ function DepositMap() {
     const areas = data?.areas[drawnLevel];
     const base = theme.ramp || [];
     if (!areas || !theme.ramp) return { fills, ramp: theme.ramp, breaks: [], format: (v) => v };
+    if (merger) {
+      // The merger screen: how much HHI would rise in each market both are in
+      const rows = merger.levels[drawnLevel];
+      if (rows) for (const [code, r] of rows) fills.set(areaKey(drawnLevel, code), base[classify(r.delta, DELTA_BREAKS)]);
+      return { fills, ramp: base, breaks: DELTA_BREAKS, format: (v) => `+${formatCount(v)}` };
+    }
     if (selSlots.length) {
       // Selected institutions' combined share of each market
       if (drawnLevel === geo && footprint) {
@@ -484,7 +519,7 @@ function DepositMap() {
       fills.set(a.key, ramp[c]);
     }
     return { fills, ramp, breaks, format: M.format };
-  }, [data, drawnLevel, geo, selSlots.length, footprint, params.metric, entity, theme, match, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data, drawnLevel, geo, selSlots.length, footprint, params.metric, entity, theme, match, merger, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Map target, outline and spotlight ────────────────────────────────
 
@@ -493,7 +528,19 @@ function DepositMap() {
     ? (current.level === 'county' ? shapeFor('state', current.state) : selectedShape)
     : null;
 
+  // The radius tool's point and what it found (computed further down)
+  const point = params.tool === 'radius' ? parsePoint(params.at) : null;
+  const [radius, setRadius] = useState(null); // { key, circle, inside, place } | { key, error }
+  const radiusKey = point && data ? `${data.year}:${point.value}:${params.r}` : null;
+  const radiusNow = radius?.key === radiusKey ? radius : null;
+  const radiusCircle = params.tool === 'radius' ? radiusNow?.circle || null : null;
+
   const target = useMemo(() => {
+    // The radius tool's circle, once placed, framed with room around it
+    if (radiusCircle) {
+      const { cx, cy, r } = radiusCircle;
+      return { key: `radius:${cx.toFixed(2)}:${cy.toFixed(2)}`, bounds: [[cx - r, cy - r], [cx + r, cy + r]], fill: 0.55 };
+    }
     // Still loading the selected market or its outline: hold the current view
     if (params.area && (!current || !selectedShape)) return { key: params.area.key, pending: true };
     if (!current || current.level === 'us') return null;
@@ -501,7 +548,7 @@ function DepositMap() {
     // Counties and metros stay small enough on screen to keep their neighbors in view
     const fill = { state: 0.88, msa: 0.55, county: 0.2 }[current.level];
     return { key: current.key, bounds: shape.bounds, fill };
-  }, [params.area, current, selectedShape]);
+  }, [params.area, current, selectedShape, radiusCircle]);
 
   // ── Office dots ──────────────────────────────────────────────────────
 
@@ -512,8 +559,10 @@ function DepositMap() {
     return current.states || [current.state];
   }, [current]);
 
+  // A state's offices load for its dots, and for a profile's list of offices
+  const wantOffices = !!params.view && current?.level !== 'us';
   useEffect(() => {
-    if (!data || !params.branches) return;
+    if (!data || !(params.branches || wantOffices)) return;
     for (const st of dotStates) {
       const abbr = areaOf('state', st)?.abbr;
       const key = `${data.year}:${abbr}`;
@@ -522,7 +571,21 @@ function DepositMap() {
         .then((json) => setBranchSets((s) => ({ ...s, [key]: json.rows })))
         .catch(() => {});
     }
-  }, [data, dotStates, branchSets, areaOf, params.branches]);
+  }, [data, dotStates, branchSets, areaOf, params.branches, wantOffices]);
+
+  // More about each office (established year, latitude and longitude), by
+  // state, for the profile's list of offices and the radius tool
+  const [officeSets, setOfficeSets] = useState({});
+  const needOfficeStates = useCallback((states) => {
+    if (!data) return;
+    for (const st of states) {
+      const abbr = areaOf('state', st)?.abbr;
+      const key = `${data.year}:${abbr}`;
+      if (!abbr || officeSets[key]) continue;
+      loadOffices(data.year, abbr).then((o) => setOfficeSets((s) => (s[key] ? s : { ...s, [key]: o }))).catch(() => {});
+    }
+  }, [data, officeSets, areaOf]);
+  useEffect(() => { if (wantOffices) needOfficeStates(dotStates); }, [wantOffices, dotStates, needOfficeStates]);
 
   // Every office in the country, for the national view, and only once the
   // map has drawn: the markets come first, the dots after, so the file never
@@ -577,11 +640,13 @@ function DepositMap() {
     if (!data || !current || current.level === 'us') return NO_ROWS;
     const rows = [];
     const states = [];
+    const at = []; // each row's position in its state's file
     for (const st of dotStates) {
       const abbr = areaOf('state', st)?.abbr;
       const list = branchSets[`${data.year}:${abbr}`];
       if (!list) continue;
-      for (const r of list) {
+      for (let k = 0; k < list.length; k++) {
+        const r = list[k];
         if (current.level === 'county' && r[4] !== Number(current.code.slice(2))) continue;
         if (current.level === 'msa') {
           const county = `${st}${String(r[4]).padStart(3, '0')}`;
@@ -590,9 +655,10 @@ function DepositMap() {
         }
         rows.push(r);
         states.push(st);
+        at.push(k);
       }
     }
-    return { rows, states };
+    return { rows, states, at };
   }, [data, current, dotStates, branchSets, areaOf]);
 
   const dots = useMemo(() => {
@@ -786,10 +852,7 @@ function DepositMap() {
   // Switching between banks and holding companies carries the selection
   // over: a bank becomes its holding company, a holding company its largest
   // bank. Two banks under one holding company become one selection.
-  const changeEntity = (next) => {
-    if (next === params.by) return;
-    // Until the year's data is in, there's nothing to map a selection onto
-    if (!dataReady) return;
+  const entityPatch = (next) => {
     const counterpart = (id) => {
       const e = id && byId?.get(id);
       if (!e || !data) return null;
@@ -807,7 +870,15 @@ function DepositMap() {
       colors.push(params.colors[i]);
       shapes.push(params.shapes[i]);
     });
-    update({ by: next, sel, colors, shapes, view: counterpart(params.view) });
+    return { by: next, sel, colors, shapes, view: counterpart(params.view) };
+  };
+  const changeEntity = (next) => {
+    if (next === params.by) return;
+    // Until the year's data is in, there's nothing to map a selection onto
+    if (!dataReady) return;
+    const patch = entityPatch(next);
+    const { sel } = patch;
+    update(patch);
     if (sel.length) {
       flash(next === 'hc'
         ? `Showing ${sel.length === 1 ? 'its holding company' : 'their holding companies'} instead`
@@ -971,6 +1042,15 @@ function DepositMap() {
             <tr><td><strong>{formatCount(s.n)}</strong></td><td>{entity === 'bank' ? 'banks' : 'holding cos.'}, {formatCount(a.branches)} offices</td></tr>
             <tr><td><strong>{formatShare(s.topShare)}</strong></td><td>{entityName(s.top)}</td></tr>
             <tr><td><strong>{s.hhi == null ? '–' : formatCount(s.hhi)}</strong></td><td>HHI{conc ? `, ${conc.toLowerCase()}` : ''}</td></tr>
+            {merger && p.level === drawnLevel && merger.levels[p.level]?.get(p.code) && (() => {
+              const r = merger.levels[p.level].get(p.code);
+              return (
+                <tr className="dm-tip-group">
+                  <td><strong>+{formatCount(Math.round(r.delta))}</strong></td>
+                  <td>HHI if combined, to {formatCount(Math.round(r.post))}{r.guidelines ? ' · above the 2023 screen' : ''}</td>
+                </tr>
+              );
+            })()}
             {group && (
               <tr className="dm-tip-group"><td><strong>{formatShare(group.share)}</strong></td><td>held by {filterLabel} ({formatCount(group.n)})</td></tr>
             )}
@@ -1171,6 +1251,150 @@ function DepositMap() {
     return rows;
   }, [selSlots, params.view, footprint, data, geo, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The profile's institution's offices in the market on screen
+  const profileOffices = useMemo(() => {
+    if (!profileEntity || !data || !current || current.level === 'us') return null;
+    const banks = new Set(entity === 'bank' ? [profileEntity.i] : profileEntity.children);
+    const out = [];
+    let pending = false;
+    for (const st of dotStates) {
+      const abbr = areaOf('state', st)?.abbr;
+      if (!branchSets[`${data.year}:${abbr}`]) pending = true;
+    }
+    if (pending) return 'loading';
+    areaRows.rows.forEach((r, j) => {
+      if (!banks.has(r[2])) return;
+      const st = areaRows.states[j];
+      const abbr = areaOf('state', st)?.abbr;
+      const extra = officeSets[`${data.year}:${abbr}`];
+      const county = `${st}${String(r[4]).padStart(3, '0')}`;
+      out.push({
+        key: `${abbr}-${areaRows.at[j]}`,
+        name: r[6] || data.banks[r[2]].name,
+        bank: data.banks[r[2]].name,
+        address: r[7],
+        city: r[8],
+        st: abbr,
+        county: data.areas.county?.get(county)?.name || null,
+        deposits: r[3],
+        main: !!(r[5] & 2),
+        limited: !!(r[5] & 1),
+        established: extra ? extra.established[areaRows.at[j]] ?? null : undefined,
+        excluded: !!excludedOffices?.has(`${r[2]}:${r[3]}:${county}`),
+      });
+    });
+    return out;
+  }, [profileEntity, data, current, entity, dotStates, areaRows, branchSets, officeSets, areaOf, excludedOffices]);
+
+  // ── Tools: merger screen and radius markets ──────────────────────────
+
+  // Opening a tool closes any profile. The merger screen works on holding
+  // companies unless banks are chosen once it's open; the radius tool shows
+  // branches.
+  const openTool = (tool) => {
+    if (tool === params.tool) return;
+    if (tool === 'merger') {
+      const patch = params.by === 'hc' || !dataReady ? {} : entityPatch('hc');
+      update({ ...patch, tool, view: null, branches: params.sel.length ? true : params.branches }, { push: true });
+    } else if (tool === 'radius') update({ tool, view: null, branches: true }, { push: true });
+    else update({ tool: null, at: null }, { push: true });
+  };
+  useEffect(() => { if (params.tool === 'merger') setSearchWanted(true); }, [params.tool]);
+
+  // The radius tool's point: a click on the map becomes latitude and
+  // longitude by a linear fit to the nearest offices (their places are known
+  // on the map and on the globe); the link keeps the point
+  const officesOf = useCallback(async (codes) => {
+    const out = [];
+    await Promise.all(codes.map(async (st) => {
+      const abbr = areaOf('state', st)?.abbr;
+      if (!abbr) return;
+      const [b, o] = await Promise.all([loadBranches(data.year, abbr), loadOffices(data.year, abbr)]);
+      b.rows.forEach((r, k) => out.push({ st, abbr, r, lat: o.lat[k], lon: o.lon[k] }));
+    }));
+    return out;
+  }, [data, areaOf]);
+  // States whose outline's box holds a box in frame units
+  const statesNear = useCallback((x0, y0, x1, y1) => {
+    const out = [];
+    for (const [code, sh] of stateGeo?.states || []) {
+      const [[a0, b0], [a1, b1]] = sh.bounds;
+      if (a0 <= x1 && a1 >= x0 && b0 <= y1 && b1 >= y0 && areaOf('state', code)) out.push(code);
+    }
+    return out;
+  }, [stateGeo, areaOf]);
+  const onMapPoint = useCallback(async (fx, fy) => {
+    if (!data || !stateGeo) return;
+    const near = statesNear(fx - 2, fy - 2, fx + 2, fy + 2);
+    if (!near.length) { flash('Click inside a state or territory to place the point'); return; }
+    const offices = await officesOf(near);
+    const pts = nearest(offices, (o) => (o.r[0] - fx) ** 2 + (o.r[1] - fy) ** 2, 12);
+    const fit = fitAffine(pts.map((o) => ({ x: o.r[0], y: o.r[1], u: o.lat, v: o.lon })));
+    if (!fit) { flash('There are no offices near enough to place a point there'); return; }
+    const [lat, lon] = fit(fx, fy);
+    update({ at: formatPoint(pts[0].st, lat, lon), branches: true }, { push: true });
+  }, [data, stateGeo, statesNear, officesOf, update, flash]);
+
+  useEffect(() => {
+    if (!radiusKey || !stateGeo) return undefined;
+    let live = true;
+    (async () => {
+      // Where the point is on the map, and how far the radius reaches there
+      const home = await officesOf([point.st]);
+      const near = nearest(home, (o) => miles(point.lat, point.lon, o.lat, o.lon), 12);
+      const toFrame = fitAffine(near.map((o) => ({ x: o.lat, y: o.lon, u: o.r[0], v: o.r[1] })));
+      if (!toFrame) { if (live) setRadius({ key: radiusKey, error: true }); return; }
+      const [cx, cy] = toFrame(point.lat, point.lon);
+      const dLat = params.r / 69.0;
+      const dLon = params.r / (69.17 * Math.cos((point.lat * Math.PI) / 180));
+      const [nx, ny] = toFrame(point.lat + dLat, point.lon);
+      const [ex, ey] = toFrame(point.lat, point.lon + dLon);
+      const r = (Math.hypot(nx - cx, ny - cy) + Math.hypot(ex - cx, ey - cy)) / 2;
+      // Every office within the radius, in this state or a neighbor
+      const states = [...new Set([point.st, ...statesNear(cx - r * 1.2, cy - r * 1.2, cx + r * 1.2, cy + r * 1.2)])];
+      const all = await officesOf(states);
+      const inside = all.filter((o) => miles(point.lat, point.lon, o.lat, o.lon) <= params.r);
+      const closest = near[0];
+      if (live) {
+        setRadius({
+          key: radiusKey,
+          circle: { cx, cy, r },
+          inside,
+          place: closest ? (data.areas.county?.get(`${closest.st}${String(closest.r[4]).padStart(3, '0')}`)?.name || areaOf('state', closest.st)?.name) : null,
+        });
+      }
+    })().catch(() => { if (live) setRadius({ key: radiusKey, error: true }); });
+    return () => { live = false; };
+  }, [radiusKey, stateGeo, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The radius market's ranking, at the level ranked, without any offices
+  // left out as concentrations
+  const radiusMarket = useMemo(() => {
+    if (!radiusNow?.inside || !data) return null;
+    const byBank = new Map();
+    for (const o of radiusNow.inside) {
+      const r = o.r;
+      if (excludedOffices?.has(`${r[2]}:${r[3]}:${o.st}${String(r[4]).padStart(3, '0')}`)) continue;
+      const cur = byBank.get(r[2]) || [0, 0];
+      cur[0] += r[3];
+      cur[1] += 1;
+      byBank.set(r[2], cur);
+    }
+    const bankFlat = [...byBank.entries()].sort((x, y) => y[1][0] - x[1][0] || x[0] - y[0]).flatMap(([b, [d, n]]) => [b, d, n]);
+    const flat = entity === 'bank' ? bankFlat : rollUp(bankFlat, data.parentOf);
+    const s = summarize(flat);
+    const rows = [];
+    for (let i = 0; i < flat.length; i += 3) {
+      if (match && !match[flat[i]]) continue;
+      const e = entities[flat[i]];
+      rows.push({
+        id: e.id, rank: i / 3 + 1, name: e.name, city: e.city, st: e.st, banks: e.banks,
+        share: s.deposits > 0 ? flat[i + 1] / s.deposits : 0, deposits: flat[i + 1], branches: flat[i + 2], totalDeposits: e.deposits,
+      });
+    }
+    return { rows, deposits: s.deposits, offices: s.branches, n: s.count, hhi: s.hhi };
+  }, [radiusNow, data, entity, entities, excludedOffices, match]);
+
   const pickMarket = (row) => {
     if (row.level !== geo) update({ geo: row.level, area: row.key, view: null }, { push: true });
     else update({ area: row.key, view: null }, { push: true });
@@ -1307,6 +1531,7 @@ function DepositMap() {
   // What the picture and the printout say about the view
   const viewName = current?.name || 'United States';
   const shadingText = !theme.ramp ? 'Unshaded'
+    : merger ? `Shaded by the change in HHI if ${mergerPair[0].e.name} and ${mergerPair[1].e.name} combined`
     : !selSlots.length && match ? `Shaded by the share held by ${filterLabel}`
     : !selSlots.length ? `Shaded by ${lowerFirst(METRICS[params.metric].legend)}`
       : selSlots.length === 1 ? `Shaded by ${selSlots[0].e.name}’s share of deposits` : 'Shaded by the selected institutions’ combined share of deposits';
@@ -1322,7 +1547,7 @@ function DepositMap() {
   const legendItems = () => {
     const items = [];
     if (shading.ramp) {
-      const title = !selSlots.length ? (match ? `Share held by ${filterLabel}` : METRICS[params.metric].legend)
+      const title = merger ? 'Change in HHI if combined' : !selSlots.length ? (match ? `Share held by ${filterLabel}` : METRICS[params.metric].legend)
         : selSlots.length === 1 ? 'Share of deposits' : 'Combined share of deposits';
       items.push({ scale: { title, ramp: shading.ramp, ticks: shading.breaks.map((b) => shading.format(b)) } });
     }
@@ -1515,6 +1740,9 @@ function DepositMap() {
                 ariaLabel={mapLabel}
                 mode={drawnLevel}
                 onDotsLive={setDotsLive}
+                pickPoint={params.tool === 'radius'}
+                onMapPoint={onMapPoint}
+                circle={radiusCircle}
               >
                 {current && current.level !== 'us' && (
                   <button type="button" className="dm-up" onClick={goUp}>
@@ -1553,6 +1781,7 @@ function DepositMap() {
                 : [{ color: theme.dot, label: match ? `Branch (${filterLabel})` : 'Branch' }])
               : selSlots.length === 1 && dots.ownLayers[0] ? [{ marker: selSlots[0], label: 'Its branches' }] : []}
             groupTitle={match ? `Share held by ${filterLabel}` : null}
+            selectionTitle={merger ? 'Change in HHI if the two combined' : null}
             colorBy={dots && !dots.selecting ? {
               value: params.color,
               options: Object.entries(SCHEMES).map(([value, sc]) => ({ value, label: sc.label })),
@@ -1573,6 +1802,73 @@ function DepositMap() {
           </p>
           {loading && <div className="dm-panel-loading">Loading the {params.year || ''} Summary of Deposits…</div>}
 
+          {!loading && !showProfile && (
+            <div className="dm-toolbar">
+              <Segmented
+                label="Panel"
+                options={[
+                  { value: '', label: 'Market ranking', short: 'Ranking' },
+                  { value: 'merger', label: 'Merger screen', short: 'Merger' },
+                  { value: 'radius', label: 'Radius market', short: 'Radius' },
+                ]}
+                value={params.tool || ''}
+                onChange={(v) => openTool(v || null)}
+              />
+            </div>
+          )}
+
+          {!loading && !showProfile && params.tool === 'merger' && (
+            <MergerPanel
+              pair={[mergerPair[0] || null, mergerPair[1] || null]}
+              extra={Math.max(0, selSlots.length - 2)}
+              result={merger}
+              areas={data.areas}
+              entity={entity}
+              institutions={searchInstitutions}
+              onAdd={(id) => {
+                const added = withAdded(params, id);
+                if (params.locked) flash(LOCKED_NOTE);
+                else if (!added) flash(FULL_NOTE);
+                else update(added, { push: true });
+              }}
+              onRemove={removeSelected}
+              onPickMarket={pickMarket}
+              onClose={() => openTool(null)}
+              year={params.year}
+              asOf={asOf}
+              csvBase={`${params.year}-${params.by}`}
+              levelsLoading={mergerLoading}
+            />
+          )}
+
+          {!loading && !showProfile && params.tool === 'radius' && (
+            <RadiusPanel
+              radius={params.r}
+              onRadius={(r) => update({ r })}
+              point={point}
+              result={radiusNow && radiusMarket ? { ...radiusMarket, place: radiusNow.place } : null}
+              status={radiusNow?.error ? 'error' : null}
+              onClose={() => openTool(null)}
+              entity={entity}
+              tableProps={{
+                rows: radiusMarket?.rows || [],
+                entityLabel,
+                isUs: false,
+                selection: selColor,
+                canAdd: selSlots.length < MAX_SELECTED,
+                maxSelected: MAX_SELECTED,
+                onToggle: toggleSelected,
+                onFocus: openInstitution,
+                resetOn: radiusKey,
+                locked: params.locked,
+                onLock: setLocked,
+                csvName: `radius-${params.r}mi-${slug(radiusNow?.place || 'point')}-${params.year}-${params.by}`,
+                emptyText: match ? `No ${filterLabel} have offices within ${params.r} miles.` : 'No offices within this radius.',
+                excluding: false,
+              }}
+            />
+          )}
+
           {!loading && showProfile && (
             <InstitutionProfile
               inst={profileEntity}
@@ -1581,6 +1877,9 @@ function DepositMap() {
               nationalRank={usRanking ? usRanking.get(profileEntity.id) || null : profileEntity.i + 1}
               nationalCount={usRanking ? usRanking.size : entities.length}
               excluded={profileEntity.excluded || null}
+              offices={profileOffices}
+              marketName={current?.name}
+              isUs={current?.level === 'us'}
               usDeposits={data.us.deposits}
               markets={profileMarkets}
               levelLabel={LEVEL_LABEL[geo]}
@@ -1600,7 +1899,7 @@ function DepositMap() {
           {/* The ranking stays mounted under a profile, so its sort, filter
               and "Show all" are as they were on the way back */}
           {!loading && (
-            <div className="dm-market" hidden={showProfile}>
+            <div className="dm-market" hidden={showProfile || !!params.tool}>
               {crumbs.length > 1 && (
                 <Breadcrumbs crumbs={crumbs} onPick={(c) => update({ area: c.area, view: null }, { push: true })} />
               )}
@@ -1807,6 +2106,28 @@ function DepositMap() {
               bank that mostly serves its own area keeps its deposits there, however concentrated. An excluded office’s
               deposits and the office itself come out of every market it sits in, and shares, ranks and HHI are worked
               out again; the bank’s other offices still count. Institutions and markets it changes are marked.
+            </p>
+          </div>
+          <div>
+            <h3>Merger screen</h3>
+            <p>
+              The merger screen combines two institutions in every county, metro area and state where both have offices
+              and shows how the HHI would change: combining shares of a% and b% raises it by 2 × a × b. A market is
+              flagged when the HHI after would be above 1,800 and the rise more than 100 points, the thresholds of the
+              2023 Merger Guidelines of the Justice Department and FTC, or more than 200 points, the screen bank
+              regulators have long used. Regulators apply these screens to the Federal Reserve’s banking markets, which
+              group counties by where people bank and commute and aren’t published in a form this map can use; they also
+              weigh thrift deposits, competition from credit unions and nonbanks, and much else. So a flag here is an
+              indicative screen of counties and metro areas, not a finding about any merger. Deposits follow the
+              holding company or bank view and the exclusion switch.
+            </p>
+          </div>
+          <div>
+            <h3>Radius markets</h3>
+            <p>
+              The radius tool ranks the institutions with offices within 5, 10 or 25 miles in a straight line of a point
+              you click, across county and state lines, using each office’s location as the FDIC reports it. Shares are
+              of the deposits held in those offices.
             </p>
           </div>
           <div>

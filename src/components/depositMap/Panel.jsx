@@ -400,7 +400,7 @@ export function concentrationNote(h) {
 /** One institution: what it is and where its deposits sit. */
 export function InstitutionProfile({
   inst, entity, nationalRank, nationalCount, usDeposits, markets, levelLabel, levelPlural, banks, onPickMarket,
-  onBack, backLabel, onClear, year, currentKey, excluded,
+  onBack, backLabel, onClear, year, currentKey, excluded, offices, marketName, isUs,
 }) {
   const [sort, onSort] = useSort({ key: 'deposits', dir: 'desc' });
   const [limit, setLimit] = useState(PAGE);
@@ -476,6 +476,14 @@ export function InstitutionProfile({
         </section>
       )}
 
+      <OfficeList
+        offices={offices}
+        isUs={isUs}
+        marketName={marketName}
+        showBank={entity === 'parent' && inst.banks > 1}
+        csvName={`${slug(inst.name)}-offices-${slug(marketName || 'us')}-${year}`}
+      />
+
       <section className="dm-section">
         <div className="dm-section-head">
           <h3>Deposits by {levelLabel.toLowerCase()}</h3>
@@ -516,4 +524,79 @@ export function InstitutionProfile({
   );
 }
 
-export { slug };
+/**
+ * An institution's offices in the market on screen: name, address, deposits,
+ * main office and limited-service tags, and the year established; sortable,
+ * and downloadable as CSV. Over the whole country it asks for a market first.
+ */
+function OfficeList({ offices, isUs, marketName, showBank, csvName }) {
+  const [sort, onSort] = useSort({ key: 'deposits', dir: 'desc' });
+  const [limit, setLimit] = useState(PAGE);
+  useEffect(() => { setLimit(PAGE); }, [offices, sort]);
+  const list = Array.isArray(offices) ? offices : null;
+  const sorted = useMemo(() => (list ? sortRows(list, sort.key, sort.dir) : []), [list, sort]);
+  const cols = [
+    { key: 'name', label: 'Office', className: 'dm-col-name' },
+    { key: 'deposits', label: 'Deposits', num: true },
+    { key: 'established', label: 'Est.', num: true, title: 'Year the office was established', firstDir: 'asc' },
+  ];
+  const exportCsv = () => {
+    downloadCsv(`${csvName}.csv`,
+      ['Office', ...(showBank ? ['Bank'] : []), 'Address', 'City', 'State', 'County', 'Deposits ($000)', 'Main office', 'Limited service', 'Established', 'Left out of shares'],
+      sorted.map((o) => [o.name, ...(showBank ? [o.bank] : []), o.address, o.city, o.st, o.county || '', o.deposits,
+        o.main ? 'Yes' : '', o.limited ? 'Yes' : '', o.established ?? '', o.excluded ? 'Yes' : '']));
+  };
+  return (
+    <section className="dm-section">
+      <div className="dm-section-head">
+        <h3>Offices{marketName && !isUs ? ` in ${marketName}` : ''}{list ? <span className="dm-of"> · {formatCount(list.length)}</span> : null}</h3>
+        {list?.length > 0 && <button type="button" className="dm-csv" onClick={exportCsv}>CSV</button>}
+      </div>
+      {isUs ? <p className="dm-empty">Choose a state, metro area or county to list its offices there.</p>
+        : !list ? <p className="dm-empty">Loading offices…</p>
+          : !list.length ? <p className="dm-empty">No offices here.</p> : (
+            <>
+              <div className="dm-table-scroll">
+                <table className="dm-table dm-table-compact dm-table-offices">
+                  <thead>
+                    <tr>{cols.map((c) => <SortHeader key={c.key} col={c} sort={sort} onSort={onSort} />)}</tr>
+                  </thead>
+                  <tbody>
+                    {sorted.slice(0, limit).map((o) => (
+                      <tr key={o.key}>
+                        <td className="dm-col-name">
+                          <span className="dm-office-name">
+                            {o.name}
+                            {o.excluded && <ExcludedMark text="Left out of shares: a single-office deposit concentration" />}
+                          </span>
+                          <span className="dm-sub">
+                            {o.address}, {o.city}, {o.st}
+                            {showBank ? ` · ${o.bank}` : ''}
+                          </span>
+                          {(o.main || o.limited) && (
+                            <span className="dm-office-tags">
+                              {o.main && <span className="dm-tag">Main office</span>}
+                              {o.limited && <span className="dm-tag">Limited service</span>}
+                            </span>
+                          )}
+                        </td>
+                        <td className="is-num">{formatThousands(o.deposits)}</td>
+                        <td className="is-num">{o.established === undefined ? '…' : o.established ?? '–'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <Pager
+                shown={Math.min(limit, sorted.length)}
+                total={sorted.length}
+                onMore={() => setLimit((l) => l + 100)}
+                onAll={() => setLimit(sorted.length)}
+              />
+            </>
+          )}
+    </section>
+  );
+}
+
+export { slug, SortHeader, useSort, Pager, downloadCsv };

@@ -135,6 +135,29 @@ export function loadBranches(year, stateAbbr) {
 }
 
 /**
+ * More about each office in one state, in its branch file's order: the year
+ * it was established (or null) and its latitude and longitude. Loaded only
+ * by the radius tool and a profile's list of offices.
+ */
+export function loadOffices(year, stateAbbr) {
+  return once(`offices:${year}:${stateAbbr}`, async () => {
+    const raw = await fetchJson(`${year}/offices/${stateAbbr}.json`);
+    const n = raw.lat.length;
+    const lat = new Float64Array(n);
+    const lon = new Float64Array(n);
+    let a = 0;
+    let b = 0;
+    for (let i = 0; i < n; i++) {
+      a += raw.lat[i];
+      b += raw.lon[i];
+      lat[i] = a / raw.scale;
+      lon[i] = b / raw.scale;
+    }
+    return { established: raw.established, lat, lon };
+  });
+}
+
+/**
  * Every office in the country, for the national view's dots: positions
  * (frame units, interleaved x, y) and bank indexes, in the order of the
  * state files, which hold the rest of each office's details. states gives

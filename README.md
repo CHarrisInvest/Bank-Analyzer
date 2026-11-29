@@ -69,6 +69,20 @@ out shares, ranks and HHI again (`src/utils/marketAdjust.js`); the Show menu
 (`only=`) lists one class and shades markets by its share; branches can be
 colored by class (`color=`).
 
+**Tools.** The panel's switcher opens two tools. The merger screen
+(`tool=merger`) takes the first two institutions on the map and lists every
+county, metro area and state where both have offices, with the HHI before
+and after and flags against the 2023 Merger Guidelines (above 1,800, up more
+than 100) and the traditional bank screen (up more than 200), shading the
+map by the change (`src/utils/mergerScreen.js`). It's an indicative screen:
+regulators use Federal Reserve banking markets, which the map doesn't. The
+radius tool (`tool=radius&at=<state FIPS>_<lat>_<lon>&r=5|10|25`) ranks the
+institutions with offices within that many miles of a clicked point; the
+click becomes latitude and longitude by a linear fit to the nearest offices
+(`src/utils/radius.js`), whose coordinates `sod:data` writes per state to
+`offices/<ST>.json` with each office's established year (loaded only by the
+tools and a profile's list of offices).
+
 **Sharing and export.** Every setting is in the map's link, so Copy link
 shares the view. Download PNG draws the map as shown (shapes, branch dots,
 outlines, labels) with a title, legend and source line, at 2x
