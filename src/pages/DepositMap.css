@@ -9,7 +9,7 @@
   --dm-surface: #ffffff;
   --dm-plane: #f4f6f9;
   --dm-accent: var(--color-primary, #1a365d);
-  --dm-focus: #2f3640; /* the first selected institution's branch color */
+  --dm-focus: #2f3640; /* accent for a selection with no marker color of its own */
   --dm-focus-tint: #eef4fb;
   color: var(--dm-ink);
   display: flex;
@@ -59,6 +59,9 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  /* Beside the title, filling the rest of the row; its controls wrap within it */
+  flex: 1 1 560px;
+  min-width: 0;
 }
 
 .dm-year {
@@ -157,6 +160,46 @@
   color: var(--dm-ink);
 }
 
+/* Back to the map as it first opens */
+.dm-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px 0 9px;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--dm-ink-2);
+  background: var(--dm-surface);
+  border: 1px solid var(--dm-line-2);
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.dm-reset svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dm-reset:hover:not(:disabled) {
+  background: #f1f4f8;
+  color: var(--dm-ink);
+}
+
+.dm-reset:disabled {
+  color: var(--dm-ink-3);
+  opacity: 0.55;
+  cursor: default;
+}
+
 .dm-toggle-track {
   position: relative;
   width: 26px;
@@ -200,11 +243,21 @@
 
 /* Search */
 
+/* The search box and Reset share a row: what's left of the controls row,
+   or a row of their own when it wraps */
+.dm-find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 360px;
+  min-width: 280px;
+  max-width: 460px;
+}
+
 .dm-search {
   position: relative;
-  flex: 1 1 280px; /* fills what's left of the controls row, or its own row when it wraps */
-  min-width: 240px;
-  max-width: 360px;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .dm-search input {
@@ -384,7 +437,7 @@
 }
 
 .dm-nation {
-  fill: var(--dm-muted, #dadada); /* the shading's "no offices" fill */
+  fill: var(--dm-muted, #e7e8ea); /* the shading's "no offices" fill */
 }
 
 .dm-areas path {
@@ -471,19 +524,19 @@ rect.dm-hit[data-inset] {
   stroke-linejoin: round;
 }
 
-/* Office marks: round-capped zero-length lines, or markers on a hidden line
-   for selected institutions. The stroke width (and with it the markers) is
-   set on the group in frame units on every zoom frame (MapView), so it's
-   never scaled by the browser and stays the same across browsers. */
-/* Direct children only: the shapes inside the marker definitions keep their fill */
-.dm-dots > path {
-  fill: none;
+/* Office dots (a canvas) and the outlines drawn over them (an SVG), both
+   stacked on the map; clicks pass through to the shapes beneath */
+.dm-dot-canvas,
+.dm-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 
-/* The line through a selected institution's branches only carries markers */
-.dm-dots > .dm-marks {
-  stroke: none;
+.dm-overlay {
+  overflow: visible;
 }
 
 /* Labels sit in a pixel-space layer above the map so they never scale */
@@ -506,16 +559,39 @@ rect.dm-hit[data-inset] {
   font-weight: 700;
   letter-spacing: 0.02em;
   color: #1a2b44;
+  /* A soft light halo keeps the name legible over branch dots */
+  text-shadow: 0 0 2px rgba(255, 255, 255, 0.95), 0 0 3px rgba(255, 255, 255, 0.8), 0 0 1px #ffffff;
   transition: opacity 250ms ease;
   will-change: transform;
 }
 
-.dm-label-light {
-  color: #ffffff;
+/* A small state's label in the Atlantic column: starts at its point */
+.dm-label-callout {
+  margin-left: 0;
+  width: auto;
+  text-align: left;
+}
+
+/* Territories in the insets */
+.dm-label-small {
+  font-size: 9.5px;
+}
+
+.dm-callouts path {
+  fill: none;
+  stroke: #7a8699;
+  stroke-width: 0.75;
+  vector-effect: non-scaling-stroke;
+  transition: opacity 250ms ease;
+}
+
+.dm-callouts.dm-labels-hidden path,
+.dm-map-narrow .dm-callouts path {
+  opacity: 0;
 }
 
 .dm-label-inset {
-  margin: 0;
+  margin: -1.25em 0 0; /* the title's baseline sits on the box's top edge */
   width: auto;
   text-align: left;
   font-size: 9.5px;
@@ -1262,7 +1338,7 @@ rect.dm-hit[data-inset] {
   color: var(--dm-ink);
 }
 
-.dm-focus-row > span:nth-child(2),
+.dm-focus-name,
 .dm-focus-total > span:first-child {
   flex: 1;
   min-width: 0;
@@ -1537,10 +1613,20 @@ rect.dm-hit[data-inset] {
 
 .dm-check {
   flex: none;
-  width: 14px;
-  height: 14px;
-  margin: 2px 0 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
   accent-color: var(--sel, var(--dm-focus));
+  cursor: pointer;
+}
+
+/* The checkbox's hit area: padding around it, taken back by a negative
+   margin so nothing moves */
+.dm-check-hit {
+  flex: none;
+  display: inline-flex;
+  padding: 6px;
+  margin: -5px -6px -6px;
   cursor: pointer;
 }
 
@@ -1800,11 +1886,90 @@ rect.dm-hit[data-inset] {
   color: var(--dm-ink-2);
 }
 
+/* ── Hit areas ──────────────────────────────────────────────────────
+   Small controls keep their look but reach further: at least 24px with a
+   mouse, about 40px where the pointer is a finger. Fixed-size buttons grow
+   an invisible ::after; text buttons and links take padding back with a
+   negative margin. */
+
+.dm-marker-btn,
+.dm-legend-sel .dm-legend-remove,
+.dm-legend-clear,
+.dm-toggle.dm-toggle-sm {
+  position: relative;
+}
+
+.dm-marker-btn::after,
+.dm-legend-sel .dm-legend-remove::after,
+.dm-legend-clear::after,
+.dm-toggle.dm-toggle-sm::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+}
+
+.dm-toggle.dm-toggle-sm::after {
+  inset: -2px 0;
+}
+
+.dm-link-btn,
+.dm-crumbs button,
+.dm-back,
+.dm-links a,
+.dm-name {
+  padding-top: 4px;
+  padding-bottom: 4px;
+  margin-top: -4px;
+  margin-bottom: -4px;
+}
+
+.dm-links a {
+  display: inline-block;
+}
+
+@media (pointer: coarse) {
+  .dm-marker-btn::after {
+    inset: -9px;
+  }
+
+  .dm-legend-sel .dm-legend-remove::after {
+    inset: -11px;
+  }
+
+  .dm-legend-clear::after {
+    inset: -8px;
+  }
+
+  .dm-toggle.dm-toggle-sm::after {
+    inset: -9px 0;
+  }
+
+  .dm-link-btn,
+  .dm-crumbs button,
+  .dm-back,
+  .dm-links a {
+    padding: 11px 4px;
+    margin: -11px -4px;
+  }
+
+  .dm-name {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    margin-top: -8px;
+    margin-bottom: -8px;
+  }
+
+  .dm-check-hit {
+    padding: 12px;
+    margin: -11px -12px -12px;
+  }
+}
+
 /* ── Responsive ─────────────────────────────────────────────────────── */
 
 @media (max-width: 1180px) {
-  .dm-search {
-    flex-basis: 240px;
+  .dm-find {
+    flex-basis: 320px;
   }
 }
 
@@ -1867,7 +2032,7 @@ rect.dm-hit[data-inset] {
     padding: 16px 20px 24px;
   }
 
-  .dm-search {
+  .dm-find {
     width: 100%;
     flex-basis: 100%;
     max-width: none;
@@ -2003,9 +2168,6 @@ rect.dm-hit[data-inset] {
   color: #1a1a1a;
 }
 
-.dm-shade-gray .dm-label-light {
-  color: #ffffff;
-}
 
 .dm-shade-gray .dm-label-inset {
   color: #737373;

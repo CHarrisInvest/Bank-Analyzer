@@ -1,8 +1,9 @@
-import React, { Suspense, lazy, useEffect, useId, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { loadFootprint } from '../data/depositFootprint.js';
-import { footprintMapPath } from '../utils/footprintView.js';
+import { footprintSummary } from '../data/depositFootprint.js';
 import { formatCount, formatThousands } from '../utils/depositMarket.js';
+import { footprintMapPath } from '../utils/footprintView.js';
+import ChunkErrorBoundary from './ChunkErrorBoundary.jsx';
 
 const BranchFootprintMap = lazy(() => import('./BranchFootprintMap.jsx'));
 
@@ -33,30 +34,22 @@ function useNearViewport(ref, ready) {
  * Where a bank's offices are, from the FDIC Summary of Deposits: a map of
  * them that opens the deposit market share map with the company selected,
  * and how many offices, states and counties, and how much in deposits.
+ * The figures are part of the page's code, so the card appears at once at
+ * its final size; only the map fills in, once it's near the screen.
  * Renders nothing for companies without offices in the data.
  */
 export default function BranchFootprint({ ticker }) {
-  const [fp, setFp] = useState(null);
+  const fp = useMemo(() => footprintSummary(ticker), [ticker]);
   const mapRef = useRef(null);
   const near = useNearViewport(mapRef, Boolean(fp));
   const titleId = useId();
 
-  useEffect(() => {
-    let live = true;
-    setFp(null);
-    loadFootprint(ticker)
-      .then((f) => { if (live) setFp(f); })
-      .catch(() => { if (live) setFp(null); });
-    return () => { live = false; };
-  }, [ticker]);
-
   if (!fp) return null;
 
   const to = footprintMapPath(fp);
-  const territories = fp.states.some((s) => Number(s.code) > 56);
-  const where = fp.home
-    ? fp.states.find((s) => `s${s.code}` === fp.home)?.name
-    : null;
+  const statesLabel = fp.territories ? 'States & terr.' : fp.states === 1 ? 'State' : 'States';
+  // The link's name starts with its visible words, for voice control
+  const label = `See branches on deposit share map: ${fp.name}`;
 
   return (
     <section className="info-card footprint-card" aria-labelledby={titleId}>
@@ -66,23 +59,22 @@ export default function BranchFootprint({ ticker }) {
       </div>
 
       <div className="footprint-body">
-        <Link
-          to={to}
-          className="footprint-map"
-          ref={mapRef}
-          aria-label={`Open the deposit market share map with ${fp.name} selected${where ? `, in ${where}` : ''}`}
-        >
+        {/* The picture is a second way to the same place: kept out of the tab
+            order and from screen readers, which get the text link below */}
+        <Link to={to} className="footprint-map" ref={mapRef} tabIndex={-1} aria-hidden="true" title={label}>
           {near && (
-            <Suspense fallback={null}>
-              <BranchFootprintMap fp={fp} />
-            </Suspense>
+            <ChunkErrorBoundary fallback={null}>
+              <Suspense fallback={null}>
+                <BranchFootprintMap fp={fp} />
+              </Suspense>
+            </ChunkErrorBoundary>
           )}
           <span className="footprint-open" aria-hidden="true">
             Open map
             <svg viewBox="0 0 12 12"><path d="M4.5 2.5H9.5V7.5M9.5 2.5L3 9" /></svg>
           </span>
         </Link>
-        <Link to={to} className="footprint-link">
+        <Link to={to} className="footprint-link" aria-label={label}>
           See branches on deposit share map
           <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6h7M6.5 3l3 3-3 3" /></svg>
         </Link>
@@ -93,8 +85,8 @@ export default function BranchFootprint({ ticker }) {
             <dd>{formatCount(fp.branches)}</dd>
           </div>
           <div>
-            <dt>{territories ? 'States & terr.' : fp.states.length === 1 ? 'State' : 'States'}</dt>
-            <dd>{fp.states.length === 1 ? fp.states[0].abbr : formatCount(fp.states.length)}</dd>
+            <dt>{statesLabel}</dt>
+            <dd>{fp.states === 1 && fp.onlyState ? fp.onlyState : formatCount(fp.states)}</dd>
           </div>
           <div>
             <dt>Counties</dt>

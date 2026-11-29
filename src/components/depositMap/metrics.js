@@ -13,10 +13,10 @@
  * "No offices" and "outside metro areas" are kept clear of the lightest step.
  */
 
-import { formatThousands, formatShare, formatCount, quantileBreaks } from '../../utils/depositMarket.js';
+import { formatThousands, formatCount, quantileBreaks } from '../../utils/depositMarket.js';
 
 export const BLUE = ['#e0efff', '#c3ddfc', '#a5ccf8', '#87bbf4', '#68a9f0', '#4997eb'];
-export const GRAY = ['#e8e8e8', '#d4d4d4', '#c1c1c1', '#aeaeae', '#9b9b9b', '#898989'];
+export const GRAY = ['#e3e3e3', '#d0d0d0', '#bebebe', '#acacac', '#9a9a9a', '#888888'];
 
 export const SHADING_OPTIONS = [
   { value: 'blue', label: 'Blue' },
@@ -26,22 +26,23 @@ export const SHADING_OPTIONS = [
 
 /**
  * Per shading: the ramp (null for none), the fills for markets with no offices
- * and for the parts of states outside metro areas, the ramp class from which
- * labels turn white, and the branch dot colors (ordinary, and other
- * institutions' when some are selected: a mid gray, dark enough to see but
- * smaller and lighter than any selected marker).
+ * and for the parts of states outside metro areas (a tint darker than no
+ * offices, and neither one a ramp color), and the branch dot colors
+ * (ordinary, and other institutions' when some are selected: a mid gray,
+ * dark enough to see but smaller and lighter than any selected marker).
+ * Labels are dark on every class: the ramps stop light enough for that.
  */
 export const THEMES = {
   blue: {
-    ramp: BLUE, noData: '#dadada', nonMetro: '#ffffff', darkFrom: 4,
+    ramp: BLUE, noData: '#e7e8ea', nonMetro: '#d8dbe0',
     dot: '#2f3640', dotOther: 'rgba(71, 85, 105, 0.5)',
   },
   gray: {
-    ramp: GRAY, noData: '#ffffff', nonMetro: '#f6f6f6', darkFrom: 4,
+    ramp: GRAY, noData: '#ffffff', nonMetro: '#f0f0f0',
     dot: '#111111', dotOther: 'rgba(80, 80, 80, 0.5)',
   },
   none: {
-    ramp: null, noData: '#e9ecf0', nonMetro: '#e9ecf0', darkFrom: Infinity,
+    ramp: null, noData: '#e9ecf0', nonMetro: '#e9ecf0',
     dot: '#2f3640', dotOther: 'rgba(71, 85, 105, 0.5)',
   },
 };
@@ -53,14 +54,18 @@ export const THEMES = {
  * everyone else. Each color has a darker edge of its own hue, which keeps
  * the light ones (yellow, orange) visible on light fills.
  */
+// In the order institutions get them by default. Each default is the one
+// most distinct from those before it, for normal vision and the common forms
+// of color blindness alike: violet third and yellow fourth (orange, too close
+// to red, and green, too close to red for many, are left to the picker).
 export const COLORS = [
   { key: 'black', name: 'Black', fill: '#1a1a1a', edge: '#000000' },
   { key: 'red', name: 'Red', fill: '#d32f2f', edge: '#7f1414' },
-  { key: 'orange', name: 'Orange', fill: '#f07c13', edge: '#8f4300' },
   { key: 'violet', name: 'Violet', fill: '#7b3fc4', edge: '#3f1677' },
-  { key: 'green', name: 'Green', fill: '#2e9e44', edge: '#11521f' },
-  { key: 'navy', name: 'Navy', fill: '#1f3a93', edge: '#0c1c52' },
   { key: 'yellow', name: 'Yellow', fill: '#f6c915', edge: '#7d6200' },
+  { key: 'navy', name: 'Navy', fill: '#1f3a93', edge: '#0c1c52' },
+  { key: 'green', name: 'Green', fill: '#2e9e44', edge: '#11521f' },
+  { key: 'orange', name: 'Orange', fill: '#f07c13', edge: '#8f4300' },
 ];
 /** The order the color picker shows them in: the rainbow, then the neutrals. */
 export const COLOR_PICKER_ORDER = ['red', 'orange', 'yellow', 'green', 'navy', 'violet', 'black'];
@@ -88,7 +93,6 @@ export function markerFor(colorKey, shapeKey, shade) {
     shapeKey: sh.key,
     color: gray ? '#111111' : c.fill,
     edge: gray ? '#000000' : c.edge,
-    shape: sh.key,
     d: sh.d,
     name: gray ? sh.name : `${c.name} ${sh.name.toLowerCase()}`,
   };
@@ -96,21 +100,18 @@ export function markerFor(colorKey, shapeKey, shade) {
 
 export const METRICS = {
   deposits: {
-    label: 'Deposits',
     legend: 'Total deposits',
     value: (area) => area.deposits,
     format: (v) => formatThousands(v, { digits: v >= 1e9 ? 1 : 0 }),
     breaks: (values) => quantileBreaks(values, BLUE.length),
   },
   leader: {
-    label: 'Leader share',
     legend: 'Largest institution’s share',
     value: (area, entity) => area[entity].topShare,
     format: (v) => `${Math.round(v * 100)}%`,
     breaks: () => [0.15, 0.25, 0.35, 0.5, 0.7],
   },
   hhi: {
-    label: 'Concentration',
     legend: 'Concentration (HHI)',
     value: (area, entity) => area[entity].hhi,
     format: (v) => formatCount(v),
@@ -118,7 +119,6 @@ export const METRICS = {
     breaks: () => [1000, 1800, 2500, 4000, 6000],
   },
   count: {
-    label: 'Institutions',
     legend: 'Institutions with offices',
     value: (area, entity) => area[entity].n,
     format: (v) => formatCount(v),
@@ -132,4 +132,3 @@ export const METRIC_ORDER = ['deposits', 'leader', 'hhi', 'count'];
 export const SHARE_BREAKS = [0.02, 0.05, 0.1, 0.2, 0.35];
 export const formatShareTick = (v) => `${Math.round(v * 100)}%`;
 
-export { formatShare };

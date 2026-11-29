@@ -46,7 +46,7 @@ test('with nothing placed, the view is the whole frame', () => {
   assert.deepEqual(fitView({ branches: 0, points: [], states: [] }, null, 1.5), [0, 0, 1000, 662]);
 });
 
-test('the footprint link opens the map with only that company, in its home state when it has one', () => {
+test('the footprint link opens the map with only that company, locked, in its home state when it has one', () => {
   const home = new URL(footprintMapPath({ id: 'h1114940', home: 's50' }), 'https://x');
   assert.equal(home.pathname, '/deposit-market-share');
   assert.equal(home.searchParams.get('by'), 'hc');
@@ -54,6 +54,7 @@ test('the footprint link opens the map with only that company, in its home state
   assert.equal(home.searchParams.get('view'), 'h1114940');
   assert.equal(home.searchParams.get('area'), 's50');
   assert.equal(home.searchParams.get('geo'), 'county');
+  assert.equal(home.searchParams.get('lock'), 'on', 'selection starts locked');
 
   const national = new URL(footprintMapPath({ id: 'h1039502', home: null }), 'https://x');
   assert.equal(national.searchParams.get('inst'), 'h1039502');
@@ -62,7 +63,7 @@ test('the footprint link opens the map with only that company, in its home state
 });
 
 test('each BankSift ticker links to one company, and its footprint matches it', { skip: !existsSync(`${SOD}footprints.json`) }, () => {
-  const { year, tickers } = readJson('footprints.json');
+  const { year, cols, tickers } = readJson('footprints.json');
   const core = readJson(`${year}/core.json`);
   const col = Object.fromEntries(core.parentCols.map((c, i) => [c, i]));
   const byLink = new Map();
@@ -72,16 +73,26 @@ test('each BankSift ticker links to one company, and its footprint matches it', 
     assert.ok(!byLink.has(link), `${link} is linked to more than one company`);
     byLink.set(link, p);
   }
-  assert.deepEqual([...byLink.keys()].sort(), tickers);
-  for (const t of ['JPM', 'UNB']) {
-    if (!tickers.includes(t)) continue;
-    const fp = readJson(`${year}/footprints/${t}.json`);
+  assert.deepEqual([...byLink.keys()].sort(), Object.keys(tickers));
+  const field = Object.fromEntries(cols.map((c, i) => [c, i]));
+  for (const t of ['JPM', 'UNB', 'GOVB']) {
+    if (!tickers[t]) continue;
+    const sum = tickers[t];
     const p = byLink.get(t);
+    // The summary the bank page carries agrees with the year's data...
+    assert.equal(sum[field.id], p[col.id]);
+    assert.equal(sum[field.name], p[col.name]);
+    assert.equal(sum[field.branches], p[col.branches]);
+    assert.equal(sum[field.deposits], p[col.deposits]);
+    // ...and with the company's own map file
+    const fp = readJson(`${year}/footprints/${t}.json`);
     assert.equal(fp.id, p[col.id]);
     assert.equal(fp.branches, p[col.branches]);
     assert.ok(fp.points.length / 2 <= fp.branches);
-    const stateBranches = fp.states.reduce((s, r) => s + r[fp.stateCols.length + 1], 0);
-    assert.equal(stateBranches, fp.branches);
+    const b = fp.stateCols.indexOf('branches');
+    assert.equal(fp.states.reduce((s, r) => s + r[b], 0), fp.branches);
+    assert.equal(fp.states.length, sum[field.states]);
+    if (sum[field.states] === 1) assert.ok(sum[field.onlyState], 'a one-state company names its state');
   }
 });
 

@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useLayoutEffect, useCallback, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
-import { fetchBankData } from './data/sheets.js';
+import { fetchBankData, takeEarlyBankData } from './data/sheets.js';
 import { initializeGA4 } from './analytics/gtag.js';
 import { isAdFreePath, adScriptsLoaded, loadSiteAds } from './ads/adsense.js';
 
 // Layout and Navigation
 import Layout from './components/Layout.jsx';
+import ChunkErrorBoundary from './components/ChunkErrorBoundary.jsx';
 import ScrollToTop from './components/ScrollToTop.jsx';
 
 /**
@@ -73,19 +74,16 @@ import Search from './pages/Search.jsx';
 import ScreenerPage from './pages/ScreenerPage.jsx';
 import ScreenerGuide from './pages/ScreenerGuide.jsx';
 import BankDetail from './pages/BankDetail.jsx';
-import MetricsIndex from './pages/MetricsIndex.jsx';
-import MetricDetail from './pages/MetricDetail.jsx';
-import ValuationIndex from './pages/ValuationIndex.jsx';
-import ValuationDetail from './pages/ValuationDetail.jsx';
 import Privacy from './pages/Privacy.jsx';
 import Terms from './pages/Terms.jsx';
-import Glossary from './pages/Glossary.jsx';
-import FaqIndex from './pages/FaqIndex.jsx';
-import FaqDetail from './pages/FaqDetail.jsx';
-import InsightsIndex from './pages/InsightsIndex.jsx';
-import InsightHub from './pages/InsightHub.jsx';
-import InsightArticle from './pages/InsightArticle.jsx';
 import NotFound from './pages/NotFound.jsx';
+// Pages that carry the site's written content (and the deposit map) load on
+// demand, keeping that content out of every other page's download
+import {
+  MetricsIndex, MetricDetail, ValuationIndex, ValuationDetail, Glossary,
+  FaqIndex, FaqDetail, InsightsIndex, InsightHub, InsightArticle, DepositMap,
+  preloadPage,
+} from './routes/lazyPages.js';
 
 // Lazy-loaded routes (kept out of the main bundle)
 const Game = lazy(() => import('./pages/Game.jsx'));
@@ -93,7 +91,34 @@ const GamePlay = lazy(() => import('./pages/GamePlay.jsx'));
 const GameHowToPlay = lazy(() => import('./pages/GameHowToPlay.jsx'));
 const GameStrategy = lazy(() => import('./pages/GameStrategy.jsx'));
 const FakeBankNames = lazy(() => import('./pages/FakeBankNames.jsx'));
-const DepositMap = lazy(() => import('./pages/DepositMap.jsx'));
+
+/** What a page shows for the moment its code is still on the way. */
+function PageLoading({ label = 'Loading…' }) {
+  return (
+    <div className="page page-loading" aria-busy="true">
+      <div className="loading-state">
+        <div className="loading-spinner" />
+        <p>{label}</p>
+      </div>
+    </div>
+  );
+}
+/** What a page shows if its code couldn't be loaded even after a reload. */
+function PageFailed() {
+  return (
+    <div className="page page-loading">
+      <div className="loading-state">
+        <p>This page didn’t load.</p>
+        <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>Reload</button>
+      </div>
+    </div>
+  );
+}
+const lazyRoute = (element, label) => (
+  <ChunkErrorBoundary reload fallback={<PageFailed />}>
+    <Suspense fallback={<PageLoading label={label} />}>{element}</Suspense>
+  </ChunkErrorBoundary>
+);
 
 /**
  * Main Application Component
@@ -131,6 +156,24 @@ function App() {
     initializeGA4();
   }, []);
 
+  // A page that loads on demand starts loading as the pointer (or keyboard
+  // focus, or a finger) reaches a link to it, so it's usually there by the
+  // time the link is followed
+  useEffect(() => {
+    const onIntent = (e) => {
+      const a = e.target?.closest?.('a[href]');
+      if (a && a.origin === window.location.origin) preloadPage(a.pathname);
+    };
+    document.addEventListener('pointerover', onIntent, { passive: true });
+    document.addEventListener('touchstart', onIntent, { passive: true });
+    document.addEventListener('focusin', onIntent);
+    return () => {
+      document.removeEventListener('pointerover', onIntent);
+      document.removeEventListener('touchstart', onIntent);
+      document.removeEventListener('focusin', onIntent);
+    };
+  }, []);
+
   /**
    * Fetch bank data from static JSON file
    */
@@ -139,7 +182,8 @@ function App() {
     setError(null);
 
     try {
-      const banksResult = await fetchBankData();
+      // The first load was started before the app rendered (main.jsx)
+      const banksResult = await (takeEarlyBankData() || fetchBankData());
 
       if (banksResult.success) {
         // Only banks with a listed ticker are shown. The filers without one
@@ -210,34 +254,27 @@ function App() {
             />
 
             {/* Deposit market share map */}
-            <Route
-              path="deposit-market-share"
-              element={
-                <Suspense fallback={<div className="page" style={{ padding: 48, textAlign: 'center' }}>Loading map…</div>}>
-                  <DepositMap />
-                </Suspense>
-              }
-            />
+            <Route path="deposit-market-share" element={lazyRoute(<DepositMap />, 'Loading map…')} />
 
             {/* Metrics */}
-            <Route path="metrics" element={<MetricsIndex />} />
-            <Route path="metrics/:slug" element={<MetricDetail />} />
+            <Route path="metrics" element={lazyRoute(<MetricsIndex />)} />
+            <Route path="metrics/:slug" element={lazyRoute(<MetricDetail />)} />
 
             {/* Valuation */}
-            <Route path="valuation" element={<ValuationIndex />} />
-            <Route path="valuation/:slug" element={<ValuationDetail />} />
+            <Route path="valuation" element={lazyRoute(<ValuationIndex />)} />
+            <Route path="valuation/:slug" element={lazyRoute(<ValuationDetail />)} />
 
             {/* FAQ */}
-            <Route path="faq" element={<FaqIndex />} />
-            <Route path="faq/:faqSlug" element={<FaqDetail />} />
+            <Route path="faq" element={lazyRoute(<FaqIndex />)} />
+            <Route path="faq/:faqSlug" element={lazyRoute(<FaqDetail />)} />
 
             {/* Insights */}
-            <Route path="insights" element={<InsightsIndex />} />
-            <Route path="insights/:categorySlug" element={<InsightHub />} />
-            <Route path="insights/:categorySlug/:articleSlug" element={<InsightArticle />} />
+            <Route path="insights" element={lazyRoute(<InsightsIndex />)} />
+            <Route path="insights/:categorySlug" element={lazyRoute(<InsightHub />)} />
+            <Route path="insights/:categorySlug/:articleSlug" element={lazyRoute(<InsightArticle />)} />
 
             {/* Glossary */}
-            <Route path="glossary" element={<Glossary />} />
+            <Route path="glossary" element={lazyRoute(<Glossary />)} />
 
             {/* Simulation Game */}
             <Route

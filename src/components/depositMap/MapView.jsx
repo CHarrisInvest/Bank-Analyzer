@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { select } from 'd3-selection';
 import { zoom as d3zoom, zoomIdentity } from 'd3-zoom';
 import { easeCubicInOut } from 'd3-ease';
@@ -8,11 +8,11 @@ const DURATION = 750;
 
 /**
  * Office dot diameter in screen pixels for a zoom of k pixels per frame unit:
- * 2 px when zoomed out, growing gently to 4 px close in. Dots are drawn in
- * frame units and resized on every zoom frame, so they change size smoothly
- * and never balloon with the map.
+ * 1.5 px for the whole country on a phone, 2 px on a desktop, growing gently
+ * to 4 px close in. Dots are drawn in frame units and resized on every zoom
+ * frame, so they change size smoothly and never balloon with the map.
  */
-const dotDiameter = (k) => Math.min(4, Math.max(2, 2 + 0.5 * Math.log2(k)));
+const dotDiameter = (k) => Math.min(4, Math.max(1.5, 2 + 0.5 * Math.log2(k)));
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -37,53 +37,187 @@ const AreaLayer = memo(function AreaLayer({ shapes, fills, muted }) {
 });
 
 /**
- * Office marks. Ordinary branches are round-capped zero-length lines in one
- * flat color. A selected institution's branches are one invisible line
- * through all of them with an SVG marker (its shape and color) at every
- * vertex; markers scale with the stroke width, which follows the zoom, so
- * they stay the same size on screen. Selected layers come last, on top.
+ * Office marks, drawn on a canvas above the map's shapes. Ordinary branches
+ * are filled dots in one flat color; a selected institution's are its marker
+ * (shape and color), larger and on top. Both are redrawn on every zoom frame
+ * at a fixed size on screen. A canvas rather than SVG: zero-length stroked
+ * lines (the usual SVG dot) don't draw in Safari, and a canvas stays quick
+ * with many thousands of dots.
  */
 const MARK_SIZE = 1.6; // selected markers, in dot diameters
-const DotLayer = memo(function DotLayer({ dots, idBase }) {
-  if (!dots) return null;
-  const marks = dots.layers.filter((l) => l.marker);
-  return (
-    <>
-      {marks.length > 0 && (
-        <defs>
-          {marks.map((l) => (
-            <marker
-              key={l.key}
-              id={`${idBase}-${l.key}`}
-              viewBox="-1.35 -1.35 2.7 2.7"
-              markerUnits="strokeWidth"
-              markerWidth={MARK_SIZE * 1.35}
-              markerHeight={MARK_SIZE * 1.35}
-              refX="0"
-              refY="0"
-              orient="0"
-              overflow="visible"
-            >
-              <path d={l.marker.d} fill={l.marker.color} stroke={l.marker.edge} strokeWidth="0.22" strokeLinejoin="round" />
-            </marker>
-          ))}
-        </defs>
-      )}
-      {dots.layers.map((l) => (l.marker ? (
-        <path
-          key={l.key}
-          className="dm-marks"
-          d={l.d}
-          markerStart={`url(#${idBase}-${l.key})`}
-          markerMid={`url(#${idBase}-${l.key})`}
-          markerEnd={`url(#${idBase}-${l.key})`}
-        />
-      ) : (
-        <path key={l.key} className="dm-dot" d={l.d} stroke={l.color} strokeLinecap="round" />
-      )))}
-    </>
-  );
-});
+const TAU = Math.PI * 2;
+const shapePaths = new Map();
+const shapePath = (d) => {
+  if (!shapePaths.has(d)) shapePaths.set(d, new Path2D(d));
+  return shapePaths.get(d);
+};
+
+function drawDots(canvas, dots, t) {
+  const ctx = canvas?.getContext('2d');
+  if (!ctx) return;
+  const dpr = Number(canvas.dataset.dpr) || 1;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (!dots?.layers?.length) return;
+  const w = canvas.width / dpr;
+  const h = canvas.height / dpr;
+  const diam = dotDiameter(t.k);
+  for (const layer of dots.layers) {
+    const xy = layer.xy;
+    if (!layer.marker) {
+      const r = diam / 2;
+      // Tiny dots, or many on screen: written straight into the pixels,
+      // many times quicker than a path of tens of thousands of circles (the
+      // ordinary dots come first, onto a clear canvas, so nothing beneath is
+      // lost). A few at a time get smooth, antialiased circles instead.
+      let visible = 0;
+      for (let i = 0; i < xy.length && visible <= 3000; i += 2) {
+        const x = xy[i] * t.k + t.x;
+        const y = xy[i + 1] * t.k + t.y;
+        if (x >= -r && y >= -r && x <= w + r && y <= h + r) visible++;
+      }
+      if (diam <= 2.2 || visible > 3000) {
+        stampDots(ctx, canvas.width, canvas.height, xy, t, diam * dpr, dpr, layer.color);
+        continue;
+      }
+      // One path for every dot, filled once
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = layer.color;
+      ctx.beginPath();
+      for (let i = 0; i < xy.length; i += 2) {
+        const x = xy[i] * t.k + t.x;
+        const y = xy[i + 1] * t.k + t.y;
+        if (x < -r || y < -r || x > w + r || y > h + r) continue;
+        ctx.moveTo(x + r, y);
+        ctx.arc(x, y, r, 0, TAU);
+      }
+      ctx.fill();
+      continue;
+    }
+    // A selected institution's marker is drawn once, as a small image, and
+    // stamped at each of its offices: one call each instead of a shape to
+    // build, fill and outline thousands of times a frame
+    const m = layer.marker;
+    const sprite = markerSprite(m, (diam * MARK_SIZE * dpr) / 2);
+    const half = sprite.width / 2;
+    const reach = half / dpr;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    for (let i = 0; i < xy.length; i += 2) {
+      const x = xy[i] * t.k + t.x;
+      const y = xy[i + 1] * t.k + t.y;
+      if (x < -reach || y < -reach || x > w + reach || y > h + reach) continue;
+      ctx.drawImage(sprite, Math.round(x * dpr - half), Math.round(y * dpr - half));
+    }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+/** A CSS color as [r, g, b, a] bytes, read once through a 1px canvas. */
+const colorBytes = new Map();
+function rgba(color) {
+  let v = colorBytes.get(color);
+  if (!v) {
+    const c = document.createElement('canvas');
+    c.width = 1;
+    c.height = 1;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.fillStyle = color;
+    g.fillRect(0, 0, 1, 1);
+    v = g.getImageData(0, 0, 1, 1).data;
+    colorBytes.set(color, v);
+  }
+  return v;
+}
+
+/**
+ * For a dot `side` device pixels across, the [from, to) columns it covers in
+ * each of its rows: a square up to 2 px, a disc beyond.
+ */
+const discs = new Map();
+function discSpans(side) {
+  let spans = discs.get(side);
+  if (!spans) {
+    spans = [];
+    const c = side / 2;
+    for (let y = 0; y < side; y++) {
+      if (side <= 2) { spans.push([0, side]); continue; }
+      const dy = y + 0.5 - c;
+      const half = Math.sqrt(Math.max(0, (c + 0.15) ** 2 - dy * dy));
+      spans.push([Math.max(0, Math.round(c - half)), Math.min(side, Math.round(c + half))]);
+    }
+    discs.set(side, spans);
+  }
+  return spans;
+}
+
+/**
+ * Dots of one color, `size` device pixels across, written into a pixel buffer
+ * and put on the canvas in one go. Replaces what's on the canvas, so it's
+ * only used for the first layer drawn.
+ */
+let pixels = null;
+function stampDots(ctx, width, height, xy, t, size, dpr, color) {
+  if (!pixels || pixels.width !== width || pixels.height !== height) pixels = new ImageData(width, height);
+  const buf = new Uint32Array(pixels.data.buffer);
+  buf.fill(0);
+  const [r, g, b, a] = rgba(color);
+  // ImageData is RGBA in memory; on little-endian machines (all browsers in use) that's ABGR as a 32-bit word
+  const word = ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
+  const side = Math.max(1, Math.round(size));
+  const spans = discSpans(side);
+  const off = side / 2;
+  for (let i = 0; i < xy.length; i += 2) {
+    const x0 = Math.round((xy[i] * t.k + t.x) * dpr - off);
+    const y0 = Math.round((xy[i + 1] * t.k + t.y) * dpr - off);
+    if (x0 >= width || y0 >= height || x0 + side <= 0 || y0 + side <= 0) continue;
+    for (let j = 0; j < side; j++) {
+      const y = y0 + j;
+      if (y < 0 || y >= height) continue;
+      const xa = Math.max(0, x0 + spans[j][0]);
+      const xb = Math.min(width, x0 + spans[j][1]);
+      if (xb > xa) buf.fill(word, y * width + xa, y * width + xb);
+    }
+  }
+  ctx.putImageData(pixels, 0, 0);
+}
+
+/**
+ * A marker drawn at a scale (device pixels per marker unit; a circle's radius
+ * is one unit) on its own small canvas, kept for reuse. Scales are rounded to
+ * quarter pixels so a zoom reuses the same few images.
+ */
+const sprites = new Map();
+function markerSprite(m, scale) {
+  const q = Math.max(1, Math.round(scale * 4) / 4);
+  const key = `${m.d}|${m.color}|${m.edge}|${q}`;
+  let c = sprites.get(key);
+  if (!c) {
+    if (sprites.size > 96) sprites.clear();
+    // Shapes span -1.3..1.3 units, plus half the outline
+    const box = Math.ceil(q * 2.9) + 2;
+    c = document.createElement('canvas');
+    c.width = box;
+    c.height = box;
+    const g = c.getContext('2d');
+    g.setTransform(q, 0, 0, q, box / 2, box / 2);
+    g.fillStyle = m.color;
+    g.strokeStyle = m.edge;
+    g.lineWidth = 0.22;
+    g.lineJoin = 'round';
+    const path = shapePath(m.d);
+    g.fill(path);
+    g.stroke(path);
+    sprites.set(key, c);
+  }
+  return c;
+}
+
+/** How many offices a set of dots draws. */
+const dotCount = (dots) => (dots?.layers || []).reduce((n, l) => n + l.xy.length / 2, 0);
+
+// Past this many offices, a zoom in motion moves a snapshot of the dots
+// rather than redrawing them every frame; they're redrawn when it settles
+const HEAVY = 4000;
 
 /**
  * The map. Shapes are pre-projected into frame units; d3-zoom maps frame units
@@ -112,6 +246,7 @@ function MapView({
   onBackgroundClick,
   busy,
   ariaLabel,
+  resetKey = 0,
   mode,
   children,
 }) {
@@ -130,20 +265,74 @@ function MapView({
 
   const baseScale = size.w ? Math.min(size.w / fw, size.h / fh) * 0.97 : 1;
 
-  // Dot size follows the zoom: set on the dot group every frame, in frame units
-  const dotsRef = useRef(null);
-  const markerId = `dm-mk${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  const sizeDots = useCallback((t) => {
-    const g = dotsRef.current;
-    if (!g) return;
-    g.setAttribute('stroke-width', String(dotDiameter(t.k) / t.k));
+  // Office dots, on the canvas at a fixed size on screen. A light set is
+  // redrawn every zoom frame. A heavy one (the whole country, a big state)
+  // is drawn into a snapshot; while the map moves, the snapshot moves with
+  // it, and the dots are drawn afresh when the motion settles or the
+  // snapshot has drifted far from them.
+  const canvasRef = useRef(null);
+  const overRef = useRef(null);
+  const dotsNow = useRef(dots);
+  const heavy = useRef(false);
+  if (dotsNow.current !== dots) {
+    dotsNow.current = dots;
+    heavy.current = dotCount(dots) > HEAVY;
+  }
+  const snapshot = useRef(null); // { canvas, t }
+  const moving = useRef(false);
+  const lastFull = useRef(0);
+  const sizeDots = useCallback((t, inMotion = false) => {
+    const c = canvasRef.current;
+    if (!c || !c.width) return;
+    const dpr = Number(c.dataset.dpr) || 1;
+    const ctx = c.getContext('2d');
+    if (!heavy.current) {
+      snapshot.current = null;
+      drawDots(c, dotsNow.current, t);
+      return;
+    }
+    const snap = snapshot.current;
+    if (inMotion && snap && snap.canvas.width === c.width && snap.canvas.height === c.height) {
+      const r = t.k / snap.t.k;
+      const dx = t.x - snap.t.x * r;
+      const dy = t.y - snap.t.y * r;
+      // Close enough to move the snapshot (no more than about 1.5x scaled,
+      // a third of the map shifted), or redrawn at most every 120 ms
+      const near = Math.abs(Math.log(r)) < 0.4 && Math.abs(dx) < c.width / dpr / 3 && Math.abs(dy) < c.height / dpr / 3;
+      if (near || performance.now() - lastFull.current < 120) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, c.width, c.height);
+        ctx.setTransform(r, 0, 0, r, dx * dpr, dy * dpr);
+        ctx.drawImage(snap.canvas, 0, 0);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        return;
+      }
+    }
+    let canvas = snap?.canvas;
+    if (!canvas || canvas.width !== c.width || canvas.height !== c.height) {
+      canvas = document.createElement('canvas');
+      canvas.width = c.width;
+      canvas.height = c.height;
+    }
+    canvas.dataset.dpr = String(dpr);
+    drawDots(canvas, dotsNow.current, t);
+    snapshot.current = { canvas, t };
+    lastFull.current = performance.now();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.drawImage(canvas, 0, 0);
   }, []);
+  // The hovered dot, read by the zoom handler without re-subscribing
+  const hoverRef = useRef(null);
 
+  const calloutRef = useRef(null);
   const placeLabels = useCallback((t) => {
     const layer = labelRef.current;
     if (!layer) return;
     const k0 = fitRef.current?.k0 || t.k;
-    layer.classList.toggle('dm-labels-hidden', t.k > k0 * 1.25);
+    const hidden = t.k > k0 * 1.25;
+    layer.classList.toggle('dm-labels-hidden', hidden);
+    calloutRef.current?.classList.toggle('dm-labels-hidden', hidden);
     for (const el of layer.children) {
       const x = Number(el.dataset.x) * t.k + t.x;
       const y = Number(el.dataset.y) * t.k + t.y;
@@ -182,9 +371,20 @@ function MapView({
       .clickDistance(5)
       .on('zoom', (event) => {
         tRef.current = event.transform;
-        gRef.current?.setAttribute('transform', event.transform.toString());
-        sizeDots(event.transform);
+        const tf = event.transform.toString();
+        gRef.current?.setAttribute('transform', tf);
+        overRef.current?.setAttribute('transform', tf);
+        sizeDots(event.transform, moving.current);
         placeLabels(event.transform);
+        // The map moved under a still pointer: a dot's tooltip would name
+        // whatever office slid beneath it, so it goes until the pointer moves
+        if (hoverRef.current?.dot != null) setHover(null);
+      })
+      .on('start', () => { moving.current = true; })
+      // Settled: the dots drawn afresh where they now are
+      .on('end', (event) => {
+        moving.current = false;
+        sizeDots(event.transform);
       });
     svg.call(zoom).on('dblclick.zoom', null);
     svg.style('touch-action', 'pan-x pan-y');
@@ -203,7 +403,11 @@ function MapView({
     const [[x0, y0], [x1, y1]] = bounds;
     const dx = Math.max(x1 - x0, 0.5);
     const dy = Math.max(y1 - y0, 0.5);
-    const k = Math.max(k0, Math.min(k0 * 48, fill * Math.min(size.w / dx, size.h / dy)));
+    // On a small map (a phone, or a tablet's short, wide one) a county or
+    // metro area fills more of it, so its offices spread out rather than
+    // piling up; neighbors still show at the edges
+    const f = Math.min(size.w, size.h) < 620 && fill < 0.8 ? Math.min(0.8, fill * 3) : fill;
+    const k = Math.max(k0, Math.min(k0 * 48, f * Math.min(size.w / dx, size.h / dy)));
     return zoomIdentity
       .translate(size.w / 2 - (k * (x0 + x1)) / 2, size.h / 2 - (k * (y0 + y1)) / 2)
       .scale(k);
@@ -211,7 +415,8 @@ function MapView({
 
   // Move to the target whenever it (or the viewport) changes. The key
   // includes the bounds, so a target whose geometry arrives late still moves.
-  let targetKey = 'us';
+  // A Reset re-frames the map even when its market (the nation) hasn't changed
+  let targetKey = `us:${resetKey}`;
   if (target?.pending) targetKey = `pending:${target.key}`;
   else if (target?.bounds) targetKey = `${target.key}:${target.bounds.flat().map((v) => v.toFixed(1)).join(',')}`;
   const lastSize = useRef(null);
@@ -219,7 +424,7 @@ function MapView({
     if (!size.w || !zoomRef.current) return;
     const zoom = zoomRef.current;
     const k0 = baseScale;
-    fitRef.current = { k0 };
+    fitRef.current = { k0, kFit: fitRef.current?.kFit ?? k0 };
     zoom
       .scaleExtent([k0 * 0.85, k0 * 60])
       .translateExtent([[-fw * 0.3, -fh * 0.3], [fw * 1.3, fh * 1.3]]);
@@ -230,6 +435,7 @@ function MapView({
     // flying out to the nation and back (on first paint, show the nation).
     if (target?.pending && !resized) return;
     const t = fit(target?.pending ? null : target?.bounds, target?.fill ?? 0.9);
+    fitRef.current.kFit = t.k; // the view's own zoom, for when dots answer the pointer
     svg.interrupt();
     if (resized || prefersReducedMotion()) {
       svg.call(zoom.transform, t);
@@ -241,6 +447,17 @@ function MapView({
   }, [targetKey, size.w, size.h]);
 
   useEffect(() => { placeLabels(tRef.current); }, [labels, placeLabels]);
+
+  // The canvas matches the map at the screen's pixel density
+  useLayoutEffect(() => {
+    const c = canvasRef.current;
+    if (!c || !size.w) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    c.width = Math.round(size.w * dpr);
+    c.height = Math.round(size.h * dpr);
+    c.dataset.dpr = String(dpr);
+    sizeDots(tRef.current);
+  }, [size.w, size.h, sizeDots]);
   useLayoutEffect(() => { sizeDots(tRef.current); }, [dots, sizeDots]);
 
   const zoomBy = (factor) => {
@@ -257,18 +474,21 @@ function MapView({
   // selected institution's marker is drawn larger and on top, so it counts
   // as nearer than an ordinary dot at the same distance.
   const dotAt = (px, py, reachPx) => {
-    if (!dots?.points?.length) return -1;
+    if (!dots?.n) return -1;
     const t = tRef.current;
+    // Over a whole state or the nation, dots are only looked at, not
+    // pointed at, until zoomed in; a click there opens the market
+    if (dots.interactiveFrom && t.k < (fitRef.current?.kFit || t.k) * dots.interactiveFrom * 0.98) return -1;
     const fx = (px - t.x) / t.k;
     const fy = (py - t.y) / t.k;
     const reach = (reachPx * MARK_SIZE) / t.k;
     let best = -1;
     let bestD = Infinity;
-    const pts = dots.points;
+    const xy = dots.xy;
     const own = dots.own;
-    for (let i = 0; i < pts.length; i++) {
-      const ddx = pts[i][0] - fx;
-      const ddy = pts[i][1] - fy;
+    for (let i = 0; i < dots.n; i++) {
+      const ddx = xy[2 * i] - fx;
+      const ddy = xy[2 * i + 1] - fy;
       const d2 = ddx * ddx + ddy * ddy;
       if (d2 > reach * reach) continue;
       const score = own?.[i] ? d2 / (MARK_SIZE * MARK_SIZE) : d2;
@@ -277,15 +497,33 @@ function MapView({
     return best;
   };
   const lastPointer = useRef('mouse');
+  hoverRef.current = hover;
+
+  // New dots (a selection changed, others shown or hidden): a dot tooltip
+  // still points into the old list, so look again under the pointer, before
+  // the browser paints the stale one
+  const lastMove = useRef(null);
+  const prevDots = useRef(dots);
+  useLayoutEffect(() => {
+    if (prevDots.current === dots) return;
+    prevDots.current = dots;
+    const h = hoverRef.current;
+    if (h?.dot == null) return;
+    const best = lastMove.current && !h.touch ? dotAt(lastMove.current.x, lastMove.current.y, 7) : -1;
+    setHover(best >= 0 ? { dot: best, x: h.x, y: h.y } : null);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onPointerMove = (event) => {
-    if (event.pointerType === 'touch' || event.buttons) {
+    // A finger's tooltip comes from taps (onClick), not movement
+    if (event.pointerType === 'touch') return;
+    if (event.buttons) {
       if (hover) setHover(null);
       return;
     }
     const rect = wrapRef.current.getBoundingClientRect();
     const px = event.clientX - rect.left;
     const py = event.clientY - rect.top;
+    lastMove.current = { x: px, y: py };
     const best = dotAt(px, py, 7);
     if (best >= 0) {
       setHover({ dot: best, x: px, y: py });
@@ -303,15 +541,25 @@ function MapView({
     // An office dot takes the click before the market under it (a finger
     // gets a little more reach than a mouse)
     if (onDotClick) {
-      // With a mouse, the click acts on the dot its tooltip names
+      // Hit-tested where the click landed, with the same reach as the
+      // tooltip, so a click acts on the office the tooltip names
       const rect = wrapRef.current.getBoundingClientRect();
+      const px = event.clientX - rect.left;
+      const py = event.clientY - rect.top;
       const mouse = lastPointer.current === 'mouse';
-      const i = mouse && hover?.dot != null ? hover.dot
-        : dotAt(event.clientX - rect.left, event.clientY - rect.top, mouse ? 7 : 11);
+      const i = dotAt(px, py, mouse ? 7 : 11);
       if (i >= 0) {
+        // A finger has no hover: the first tap on a branch shows its
+        // tooltip, a second tap on the same branch acts
+        if (!mouse && !(hover?.touch && hover.dot === i)) {
+          setHover({ dot: i, x: px, y: py, touch: true });
+          return;
+        }
+        if (!mouse) setHover(null);
         onDotClick(i);
         return;
       }
+      if (!mouse && hover?.touch) setHover(null);
     }
     const key = event.target?.getAttribute?.('data-key');
     if (key) {
@@ -354,7 +602,7 @@ function MapView({
   }, [shapes, insets]);
 
   const hoverShape = hover?.key ? shapeByKey.get(hover.key) : null;
-  const tip = hover ? (hover.key ? tooltipFor(hover.key) : dotTooltip?.(hover.dot)) : null;
+  const tip = hover ? (hover.key ? tooltipFor(hover.key) : dotTooltip?.(hover.dot, hover.touch)) : null;
 
   // Place the tooltip by its measured size: above-right of the pointer,
   // flipping and clamping so it never leaves the map. Runs before paint.
@@ -390,7 +638,7 @@ function MapView({
         aria-label={ariaLabel}
         onPointerMove={onPointerMove}
         onPointerDown={(e) => { lastPointer.current = e.pointerType || 'mouse'; }}
-        onPointerLeave={() => setHover(null)}
+        onPointerLeave={(e) => { if (e.pointerType !== 'touch') setHover(null); }}
         onClick={onClick}
       >
         <g ref={gRef}>
@@ -428,9 +676,14 @@ function MapView({
             d={`M${-fw * 2},${-fh * 2}H${fw * 3}V${fh * 3}H${-fw * 2}Z${spotlight || ''}`}
             fillRule="evenodd"
           />
-          <g className="dm-dots" ref={dotsRef} aria-hidden="true">
-            <DotLayer dots={dots} idBase={markerId} />
-          </g>
+        </g>
+      </svg>
+
+      <canvas className="dm-dot-canvas" ref={canvasRef} aria-hidden="true" />
+
+      {/* Outlines above the dots: the selected market, and the one under the pointer */}
+      <svg className="dm-overlay" width={size.w || undefined} height={size.h || undefined} aria-hidden="true" focusable="false">
+        <g ref={overRef} transform={tRef.current.toString()}>
           {selected && (
             <g className="dm-selected">
               <path className="dm-selected-halo" d={selected} />
@@ -438,6 +691,12 @@ function MapView({
             </g>
           )}
           {hoverShape && <path className="dm-hover" d={hoverShape.d} />}
+          {/* Leader lines from small states to their labels in the Atlantic */}
+          <g className="dm-callouts" ref={calloutRef}>
+            {labels?.filter((l) => l.callout).map((l) => (
+              <path key={l.key} d={`M${l.callout[0]} ${l.callout[1]}L${l.x - 3} ${l.y}`} />
+            ))}
+          </g>
         </g>
       </svg>
 
@@ -445,7 +704,7 @@ function MapView({
         {labels?.map((l) => (
           <span
             key={l.key}
-            className={`dm-label${l.dark ? ' dm-label-light' : ''}${l.inset ? ' dm-label-inset' : ''}`}
+            className={`dm-label${l.inset ? ' dm-label-inset' : ''}${l.callout ? ' dm-label-callout' : ''}${l.small ? ' dm-label-small' : ''}`}
             data-x={l.x}
             data-y={l.y}
           >

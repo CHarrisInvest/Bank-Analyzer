@@ -130,6 +130,39 @@ export function loadBranches(year, stateAbbr) {
   return fetchJson(`${year}/branches/${stateAbbr}.json`);
 }
 
+/**
+ * Every office in the country, for the national view's dots: positions
+ * (frame units, interleaved x, y) and bank indexes, in the order of the
+ * state files, which hold the rest of each office's details. states gives
+ * each state's run: { abbr, start, count }.
+ */
+export function loadPoints(year) {
+  return once(`points:${year}`, async () => {
+    const raw = await fetchJson(`${year}/points.json`);
+    const n = raw.x.length;
+    const xy = new Float32Array(n * 2);
+    const bank = new Int32Array(n);
+    let x = 0;
+    let y = 0;
+    let b = 0;
+    for (let i = 0; i < n; i++) {
+      x += raw.x[i];
+      y += raw.y[i];
+      b += raw.bank[i];
+      xy[2 * i] = x / raw.scale;
+      xy[2 * i + 1] = y / raw.scale;
+      bank[i] = b;
+    }
+    const states = [];
+    let start = 0;
+    for (const [abbr, count] of raw.states) {
+      states.push({ abbr, start, count });
+      start += count;
+    }
+    return { n, xy, bank, states };
+  });
+}
+
 // ── Geometry ────────────────────────────────────────────────────────────
 
 const path = geoPath();
@@ -204,7 +237,7 @@ export function buildMetroGeometry(countyGeo, yearData) {
     const mb = marketOf.get(b.id) || `N${b.id.slice(0, 2)}`;
     return ma !== mb && !(ma.startsWith('N') && mb.startsWith('N'));
   }));
-  const result = { shapes, borders, marketOf };
+  const result = { shapes, borders };
   memo.set(key, result);
   return result;
 }
