@@ -54,14 +54,18 @@ export const THEMES = {
  * everyone else. Each color has a darker edge of its own hue, which keeps
  * the light ones (yellow, orange) visible on light fills.
  */
+// In the order institutions get them by default. Each default is the one
+// most distinct from those before it, for normal vision and the common forms
+// of color blindness alike: violet third and yellow fourth (orange, too close
+// to red, and green, too close to red for many, are left to the picker).
 export const COLORS = [
   { key: 'black', name: 'Black', fill: '#1a1a1a', edge: '#000000' },
   { key: 'red', name: 'Red', fill: '#d32f2f', edge: '#7f1414' },
-  { key: 'orange', name: 'Orange', fill: '#f07c13', edge: '#8f4300' },
   { key: 'violet', name: 'Violet', fill: '#7b3fc4', edge: '#3f1677' },
-  { key: 'green', name: 'Green', fill: '#2e9e44', edge: '#11521f' },
-  { key: 'navy', name: 'Navy', fill: '#1f3a93', edge: '#0c1c52' },
   { key: 'yellow', name: 'Yellow', fill: '#f6c915', edge: '#7d6200' },
+  { key: 'navy', name: 'Navy', fill: '#1f3a93', edge: '#0c1c52' },
+  { key: 'green', name: 'Green', fill: '#2e9e44', edge: '#11521f' },
+  { key: 'orange', name: 'Orange', fill: '#f07c13', edge: '#8f4300' },
 ];
 /** The order the color picker shows them in: the rainbow, then the neutrals. */
 export const COLOR_PICKER_ORDER = ['red', 'orange', 'yellow', 'green', 'navy', 'violet', 'black'];
