@@ -3894,6 +3894,10 @@ body {
 }
 
 /* The overview's cards, grid and full-width ones alike, sit one gap apart */
+.page-loading {
+  min-height: 60vh; /* the footer stays put while a page's code arrives */
+}
+
 .tab-overview {
   display: flex;
   flex-direction: column;
@@ -3917,7 +3921,7 @@ body {
   }
 }
 
-/* Branch Footprint: map of offices, counts and largest states */
+/* Branch Footprint: a map of the company's offices beside four figures */
 .footprint-head {
   display: flex;
   flex-wrap: wrap;
@@ -3943,18 +3947,20 @@ body {
 
 .footprint-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 13.5rem;
+  /* The map at most 840 x 420 (2:1, so a national footprint fills it); the
+     figures take the rest of the row */
+  grid-template-columns: minmax(0, 840px) minmax(220px, 1fr);
   grid-template-areas:
     "map stats"
     "link .";
-  column-gap: var(--spacing-6);
+  column-gap: var(--spacing-8);
 }
 
 .footprint-map {
   grid-area: map;
   position: relative;
   display: block;
-  aspect-ratio: 21 / 9;
+  aspect-ratio: 2 / 1;
   overflow: hidden;
   background: #f6f8fb;
   border: 1px solid var(--color-gray-200);
@@ -3965,11 +3971,6 @@ body {
 .footprint-map:hover {
   border-color: #9fb3cc;
   box-shadow: var(--shadow-md);
-}
-
-.footprint-map:focus-visible {
-  outline: 2px solid var(--color-primary-light);
-  outline-offset: 2px;
 }
 
 .footprint-svg,
@@ -4046,8 +4047,7 @@ body {
   stroke-linejoin: round;
 }
 
-.footprint-map:hover .footprint-open,
-.footprint-map:focus-visible .footprint-open {
+.footprint-map:hover .footprint-open {
   background: var(--color-primary);
   border-color: var(--color-primary);
   color: var(--color-white);
@@ -4081,35 +4081,42 @@ body {
   transition: transform var(--transition-fast);
 }
 
+/* Beside the map: one panel, a figure to a row, each label facing its value,
+   the rows sharing the map's height */
 .footprint-stats {
   grid-area: stats;
   display: grid;
   grid-template-rows: repeat(4, minmax(0, 1fr));
-  gap: var(--spacing-4);
   margin: 0;
+  padding: 0 var(--spacing-6);
+  background: var(--color-gray-50);
+  border: 1px solid var(--color-gray-100);
+  border-radius: var(--radius-lg);
 }
 
 .footprint-stats div {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4);
   min-width: 0;
-  padding: var(--spacing-3) var(--spacing-5);
-  background: var(--color-gray-50);
-  border: 1px solid var(--color-gray-100);
-  border-radius: var(--radius-md);
+  padding: var(--spacing-4) 0;
+}
+
+.footprint-stats div + div {
+  border-top: 1px solid var(--color-gray-200);
 }
 
 .footprint-stats dt {
-  font-size: var(--font-size-xs);
-  color: var(--color-gray-500);
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-600);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .footprint-stats dd {
-  margin: var(--spacing-1) 0 0;
+  margin: 0;
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-semibold);
   color: var(--color-gray-800);
@@ -4131,15 +4138,35 @@ body {
     aspect-ratio: 2 / 1;
   }
 
+  /* Below the map: four tiles in a row, label above value */
   .footprint-stats {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-rows: none;
     gap: var(--spacing-4);
     margin-top: var(--spacing-4);
+    padding: 0;
+    background: none;
+    border: 0;
   }
 
   .footprint-stats div {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: var(--spacing-1);
     padding: var(--spacing-3) var(--spacing-4);
+    background: var(--color-gray-50);
+    border: 1px solid var(--color-gray-100);
+    border-radius: var(--radius-md);
+  }
+
+  .footprint-stats div + div {
+    border-top: 1px solid var(--color-gray-100);
+  }
+
+  .footprint-stats dt {
+    font-size: var(--font-size-xs);
+    color: var(--color-gray-500);
   }
 
   .footprint-stats dd {

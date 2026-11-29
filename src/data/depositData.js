@@ -237,7 +237,7 @@ export function buildMetroGeometry(countyGeo, yearData) {
     const mb = marketOf.get(b.id) || `N${b.id.slice(0, 2)}`;
     return ma !== mb && !(ma.startsWith('N') && mb.startsWith('N'));
   }));
-  const result = { shapes, borders, marketOf };
+  const result = { shapes, borders };
   memo.set(key, result);
   return result;
 }

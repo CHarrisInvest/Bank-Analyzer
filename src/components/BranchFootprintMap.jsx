@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { loadStateGeometry } from '../data/depositData.js';
+import { loadFootprintMap } from '../data/depositFootprint.js';
 import { fitView } from '../utils/footprintView.js';
 
 /**
@@ -28,8 +29,11 @@ function dotsPath(pts, r) {
   return d;
 }
 
-export default function BranchFootprintMap({ fp }) {
+const NONE = { points: [], states: [], branches: 0 };
+
+export default function BranchFootprintMap({ fp: summary }) {
   const [geo, setGeo] = useState(null);
+  const [offices, setOffices] = useState(null);
   const [failed, setFailed] = useState(false);
   const [box2, setBox2] = useState({ w: 0, aspect: 1.5 });
   const { aspect } = box2;
@@ -40,6 +44,15 @@ export default function BranchFootprintMap({ fp }) {
     loadStateGeometry().then((g) => { if (live) setGeo(g); }).catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
   }, []);
+
+  // The company's offices, from its own small file
+  useEffect(() => {
+    let live = true;
+    setOffices(null);
+    loadFootprintMap(summary).then((o) => { if (live) setOffices(o); }).catch(() => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [summary]);
+  const fp = offices || NONE;
 
   // Frame the view to the box the page gives the map
   useEffect(() => {
@@ -53,7 +66,7 @@ export default function BranchFootprintMap({ fp }) {
     return () => ro.disconnect();
   }, []);
 
-  const view = useMemo(() => (geo ? fitView(fp, geo.states, aspect) : null), [fp, geo, aspect]);
+  const view = useMemo(() => (geo && offices ? fitView(fp, geo.states, aspect) : null), [fp, geo, offices, aspect]);
   const inFootprint = useMemo(() => new Set(fp.states.map((s) => s.code)), [fp]);
   // Dot size is set in screen pixels, so it's converted to frame units for the view
   const dots = useMemo(() => {

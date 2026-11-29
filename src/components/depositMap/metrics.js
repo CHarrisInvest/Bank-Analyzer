@@ -13,7 +13,7 @@
  * "No offices" and "outside metro areas" are kept clear of the lightest step.
  */
 
-import { formatThousands, formatShare, formatCount, quantileBreaks } from '../../utils/depositMarket.js';
+import { formatThousands, formatCount, quantileBreaks } from '../../utils/depositMarket.js';
 
 export const BLUE = ['#e0efff', '#c3ddfc', '#a5ccf8', '#87bbf4', '#68a9f0', '#4997eb'];
 export const GRAY = ['#e3e3e3', '#d0d0d0', '#bebebe', '#acacac', '#9a9a9a', '#888888'];
@@ -89,7 +89,6 @@ export function markerFor(colorKey, shapeKey, shade) {
     shapeKey: sh.key,
     color: gray ? '#111111' : c.fill,
     edge: gray ? '#000000' : c.edge,
-    shape: sh.key,
     d: sh.d,
     name: gray ? sh.name : `${c.name} ${sh.name.toLowerCase()}`,
   };
@@ -97,21 +96,18 @@ export function markerFor(colorKey, shapeKey, shade) {
 
 export const METRICS = {
   deposits: {
-    label: 'Deposits',
     legend: 'Total deposits',
     value: (area) => area.deposits,
     format: (v) => formatThousands(v, { digits: v >= 1e9 ? 1 : 0 }),
     breaks: (values) => quantileBreaks(values, BLUE.length),
   },
   leader: {
-    label: 'Leader share',
     legend: 'Largest institution’s share',
     value: (area, entity) => area[entity].topShare,
     format: (v) => `${Math.round(v * 100)}%`,
     breaks: () => [0.15, 0.25, 0.35, 0.5, 0.7],
   },
   hhi: {
-    label: 'Concentration',
     legend: 'Concentration (HHI)',
     value: (area, entity) => area[entity].hhi,
     format: (v) => formatCount(v),
@@ -119,7 +115,6 @@ export const METRICS = {
     breaks: () => [1000, 1800, 2500, 4000, 6000],
   },
   count: {
-    label: 'Institutions',
     legend: 'Institutions with offices',
     value: (area, entity) => area[entity].n,
     format: (v) => formatCount(v),
@@ -133,4 +128,3 @@ export const METRIC_ORDER = ['deposits', 'leader', 'hhi', 'count'];
 export const SHARE_BREAKS = [0.02, 0.05, 0.1, 0.2, 0.35];
 export const formatShareTick = (v) => `${Math.round(v * 100)}%`;
 
-export { formatShare };

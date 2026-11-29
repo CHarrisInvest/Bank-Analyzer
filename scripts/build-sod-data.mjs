@@ -445,11 +445,11 @@ function main() {
   }
 
   // ── Footprints of linked companies, for their BankSift pages ──
-  // Every office (pre-projected, as on the map's dot layer) plus where the
-  // company ranks: each state it's in, and its largest markets.
+  // Every office (pre-projected, as on the map's dot layer), the states it's
+  // in with how many offices in each, and how many counties.
   const footprints = new Map(); // parent index -> footprint
   parentList.forEach((p, pi) => {
-    if (p.link && /^[A-Z0-9.-]+$/i.test(p.link)) footprints.set(pi, { p, points: [], states: [], markets: [], counties: 0 });
+    if (p.link && /^[A-Z0-9.-]+$/i.test(p.link)) footprints.set(pi, { p, points: [], states: [], counties: 0 });
   });
 
   // ── Offices by state, pre-projected ──
@@ -470,21 +470,15 @@ function main() {
   }
   if (unplaced) console.warn(`  ${unplaced} offices without usable coordinates (left off the dot layer)`);
 
-  // Each linked company's position in every market it's in: deposits,
-  // offices, share of the market's deposits, and rank among owners there.
-  const stateName = new Map(states.map((r) => [r[0], [r[1], r[2]]]));
-  const msaName = new Map(msas.map((r) => [r[0], r[1]]));
-  for (const level of ['state', 'msa', 'county']) {
+  // Each linked company's offices in each state, and its count of counties
+  const stateAbbr = new Map(states.map((r) => [r[0], r[1]]));
+  for (const level of ['state', 'county']) {
     for (const [code, flat] of Object.entries(members[level])) {
       const owners = rollUp(flat, parentOf);
-      let total = 0;
-      for (let i = 1; i < owners.length; i += 3) total += owners[i];
       for (let i = 0; i < owners.length; i += 3) {
         const fp = footprints.get(owners[i]);
         if (!fp) continue;
-        const pos = [owners[i + 1], owners[i + 2], total ? round4(owners[i + 1] / total) : null, i / 3 + 1, owners.length / 3];
-        if (level === 'state') fp.states.push([code, ...stateName.get(code), ...pos]);
-        else if (level === 'msa') fp.markets.push([areaKey('msa', code), msaName.get(code), ...pos]);
+        if (level === 'state') fp.states.push([code, owners[i + 2]]);
         else fp.counties++;
       }
     }
@@ -604,38 +598,39 @@ function main() {
     y: delta(pointY),
     bank: delta(pointBank),
   });
+  // One small file per company for its bank page's map (offices and the
+  // states they're in), and one summary of them all, which the bank page
+  // carries in its own code so the card shows at once
   mkdirSync(join(yearDir, 'footprints'), { recursive: true });
   let footprintBytes = 0;
-  const byDeposits = (a, b) => b.at(-5) - a.at(-5) || String(a[0]).localeCompare(String(b[0]));
-  for (const { p, points, states: inStates, markets, counties: nCounties } of footprints.values()) {
-    inStates.sort(byDeposits);
-    markets.sort(byDeposits);
+  const summary = {};
+  for (const { p, points, states: inStates, counties: nCounties } of footprints.values()) {
+    inStates.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     // Where the map opens: the state with most of the offices, if one has
     // most of them; otherwise the whole country
-    const byBranches = [...inStates].sort((a, b) => b.at(-4) - a.at(-4));
-    const home = byBranches[0] && byBranches[0].at(-4) / p.branches >= 0.5 ? areaKey('state', byBranches[0][0]) : null;
+    const home = inStates[0] && inStates[0][1] / p.branches >= 0.5 ? areaKey('state', inStates[0][0]) : null;
     footprintBytes += write(`footprints/${p.link}.json`, {
-      v: 1,
+      v: 2,
       year,
-      asOf: core.asOf,
-      ticker: p.link,
       id: p.id,
-      name: p.name,
-      city: p.city,
-      st: p.st,
-      deposits: p.deposits,
       branches: p.branches,
-      banks: p.banks,
-      counties: nCounties,
-      home,
-      areaCols: ['deposits', 'branches', 'share', 'rank', 'of'],
-      stateCols: ['code', 'abbr', 'name'],
+      stateCols: ['code', 'branches'],
       states: inStates,
-      marketCols: ['key', 'name'],
-      markets: markets.slice(0, 6),
       points,
     });
+    summary[p.link] = [
+      p.id, p.name, p.branches, inStates.length, nCounties, p.deposits, home,
+      inStates.length === 1 ? stateAbbr.get(inStates[0][0]) : null,
+      inStates.some(([code]) => Number(code) > 56) ? 1 : 0,
+    ];
   }
+  const footprintIndex = {
+    year,
+    asOf: core.asOf,
+    cols: ['id', 'name', 'branches', 'states', 'counties', 'deposits', 'home', 'onlyState', 'territories'],
+    tickers: Object.fromEntries(Object.entries(summary).sort(([a], [b]) => a.localeCompare(b))),
+  };
+  footprintBytes += write('footprints/index.json', footprintIndex);
   for (const [k, v] of Object.entries(sizes)) console.log(`  ${k}: ${(v / 1024).toFixed(0)} KB`);
   console.log(`  branches/*.json: ${(branchBytes / 1024).toFixed(0)} KB across ${branchesByState.size} files`);
   console.log(`  points.json: ${(pointBytes / 1024).toFixed(0)} KB (${pointX.length.toLocaleString()} offices)`);
@@ -655,13 +650,11 @@ function main() {
   };
   writeFileSync(join(outRoot, 'index.json'), JSON.stringify(index, null, 2));
 
-  // Which BankSift pages have a footprint in the latest year, so a page can
-  // tell before asking for one
-  const latestDir = join(outRoot, String(index.latest), 'footprints');
-  const tickers = existsSync(latestDir)
-    ? readdirSync(latestDir).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort()
-    : [];
-  writeFileSync(join(outRoot, 'footprints.json'), JSON.stringify({ year: index.latest, tickers }));
+  // The latest year's footprint summary, for the bank pages
+  const latestIndex = join(outRoot, String(index.latest), 'footprints', 'index.json');
+  writeFileSync(join(outRoot, 'footprints.json'), existsSync(latestIndex)
+    ? readFileSync(latestIndex, 'utf-8')
+    : JSON.stringify({ year: index.latest, cols: [], tickers: {} }));
 
   console.log(`Done in ${((Date.now() - started) / 1000).toFixed(1)}s: ${bankList.length} banks, ` +
     `${parentList.length} top-tier owners, $${(totalDeposits / 1e9).toFixed(2)}T in deposits.`);

@@ -43,15 +43,19 @@ npm run sod:data -- path/to/FDIC_SOD_2027_branches.zip
 
 The year appears in the map's year menu automatically; the newest year is the
 default. The same run writes a branch footprint for every holding company
-matched to a BankSift filer (`public/data/sod/<year>/footprints/<TICKER>.json`,
-listed for the newest year in `public/data/sod/footprints.json`); bank pages
-show it as a map card that opens the deposit map with that company selected.
-It also writes `points.json`, every office's position and bank (about 200 KB
-gzipped), which the national view loads to draw all branches; each office's
-details stay in its state's file under `branches/`, in the same order.
-A filer is matched by name, and only when its SEC deposit total agrees with
-the FDIC's; when two companies share a name, the closer total wins. Map geometry (`public/data/sod/geo/`) only needs rebuilding if the
-county boundaries or the map layout change: `npm run sod:geo`. Neither command
+matched to a BankSift filer: its offices for the bank page's map
+(`public/data/sod/<year>/footprints/<TICKER>.json`) and, for the newest year,
+a summary of every company's figures (`public/data/sod/footprints.json`),
+which the bank pages build into their code so the card shows at once. The
+card's map opens the deposit map with that company selected. A filer is
+matched by name, and only when its SEC deposit total agrees with the FDIC's;
+when two companies share a name, the closer total wins. It also writes
+`points.json`, every office's position and bank (about 200 KB gzipped), which
+the national view loads to draw all branches; each office's details stay in
+its state's file under `branches/`, in the same order. Rebuild the site after
+`sod:data` so the bank pages pick up a new summary. Map geometry
+(`public/data/sod/geo/`) only needs rebuilding if the county boundaries or the
+map layout change: `npm run sod:geo`. Neither command
 needs the network or the Census downloads below.
 
 **Census sources.** Both build scripts read two small files committed in

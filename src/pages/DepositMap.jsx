@@ -1377,7 +1377,7 @@ function DepositMap() {
           {/* The lock shows wherever a click could change the selection: with
               branches on the map, or with a selection to keep */}
           <Legend
-            title={selSlots.length ? `${selSlots.length > 1 ? 'Combined share' : `${selNames} share`} of deposits` : METRICS[params.metric].legend}
+            title={METRICS[params.metric].legend}
             ramp={shading.ramp}
             breaks={shading.breaks}
             format={shading.format}

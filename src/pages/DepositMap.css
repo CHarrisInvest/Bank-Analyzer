@@ -9,7 +9,7 @@
   --dm-surface: #ffffff;
   --dm-plane: #f4f6f9;
   --dm-accent: var(--color-primary, #1a365d);
-  --dm-focus: #2f3640; /* the first selected institution's branch color */
+  --dm-focus: #2f3640; /* accent for a selection with no marker color of its own */
   --dm-focus-tint: #eef4fb;
   color: var(--dm-ink);
   display: flex;
