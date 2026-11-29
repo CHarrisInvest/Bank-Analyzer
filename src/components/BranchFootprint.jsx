@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { footprintSummary } from '../data/depositFootprint.js';
-import { formatCount, formatThousands } from '../utils/depositMarket.js';
+import { formatCount } from '../utils/depositMarket.js';
 import { footprintMapPath } from '../utils/footprintView.js';
 import ChunkErrorBoundary from './ChunkErrorBoundary.jsx';
 
@@ -33,12 +33,15 @@ function useNearViewport(ref, ready) {
 /**
  * Where a bank's offices are, from the FDIC Summary of Deposits: a map of
  * them that opens the deposit market share map with the company selected,
- * and how many offices, states and counties, and how much in deposits.
+ * and how many offices, states and counties. Deposits are left to the rest
+ * of the page, which gives the company's own (SEC) figures; the FDIC adds up
+ * the company it reports, which can be a parent above it (a mutual holding
+ * company, a trust).
  * The figures are part of the page's code, so the card appears at once at
  * its final size; only the map fills in, once it's near the screen.
  * Renders nothing for companies without offices in the data.
  */
-export default function BranchFootprint({ ticker }) {
+export default function BranchFootprint({ ticker, name }) {
   const fp = useMemo(() => footprintSummary(ticker), [ticker]);
   const mapRef = useRef(null);
   const near = useNearViewport(mapRef, Boolean(fp));
@@ -49,7 +52,7 @@ export default function BranchFootprint({ ticker }) {
   const to = footprintMapPath(fp);
   const statesLabel = fp.territories ? 'States & terr.' : fp.states === 1 ? 'State' : 'States';
   // The link's name starts with its visible words, for voice control
-  const label = `See branches on deposit share map: ${fp.name}`;
+  const label = `See branches on deposit share map: ${name || fp.name}`;
 
   return (
     <section className="info-card footprint-card" aria-labelledby={titleId}>
@@ -91,10 +94,6 @@ export default function BranchFootprint({ ticker }) {
           <div>
             <dt>Counties</dt>
             <dd>{formatCount(fp.counties)}</dd>
-          </div>
-          <div>
-            <dt>U.S. deposits</dt>
-            <dd>{formatThousands(fp.deposits)}</dd>
           </div>
         </dl>
       </div>

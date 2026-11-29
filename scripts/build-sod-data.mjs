@@ -367,16 +367,37 @@ function main() {
     b.parentId = id;
   }
 
-  // Link holding companies to BankSift's SEC-filer pages when the name matches
-  // one filer and the deposit totals agree, so a shared name can't mislink.
-  // SEC totals include foreign offices, so the window is generous; it only
-  // has to tell a $2B company from a $200B one. Unrelated companies can share
-  // a name (two Union Bankshares, two FB Bancorps), so when more than one is
-  // in the window the filer goes to the one whose deposits agree most closely.
+  // Link holding companies to BankSift's SEC-filer pages by the reviewed
+  // identifier crosswalk (scripts/data/bank-ids.json, built by
+  // scripts/build-bank-ids.mjs from SEC EINs and the Federal Reserve's NIC
+  // data): each filer's FDIC holder. A filer the crosswalk doesn't know (a
+  // new listing) falls back to matching names, only when the name matches
+  // one filer and the deposit totals agree, and is reported so it can be
+  // added to the crosswalk.
+  const idsPath = join(rootDir, 'scripts', 'data', 'bank-ids.json');
+  const crosswalk = existsSync(idsPath) ? JSON.parse(readFileSync(idsPath, 'utf-8')) : { filers: {} };
+  if (crosswalk.survey && crosswalk.survey !== `${year}-06-30`) {
+    console.warn(`  bank-ids.json was built for the ${crosswalk.survey} survey; links are checked against ${year}'s holders`);
+  }
+  let linked = 0;
+  const linkedTickers = new Set();
+  for (const [ticker, e] of Object.entries(crosswalk.filers || {})) {
+    const p = e.holder && parents.get(e.holder);
+    if (!p) continue;
+    if (p.link) {
+      console.warn(`  ${ticker} and ${p.link} both map to ${p.name}; kept ${p.link}`);
+      continue;
+    }
+    p.link = ticker;
+    linkedTickers.add(ticker);
+    linked++;
+  }
+  // Fallback: names, for filers the crosswalk doesn't have
   const claims = new Map(); // ticker -> [{ p, miss }]
   for (const p of parents.values()) {
+    if (p.link) continue;
     const f = secByKey.get(matchKey(p.rawName));
-    if (!f || !f.ticker) continue; // BankSift lists ticker-bearing filers only
+    if (!f || !f.ticker || linkedTickers.has(f.ticker) || crosswalk.filers?.[f.ticker]) continue;
     const ratio = f.totalDeposits
       ? f.totalDeposits / 1000 / p.deposits
       : f.totalAssets ? f.totalAssets / 1000 / p.assets : null;
@@ -385,7 +406,7 @@ function main() {
       claims.get(f.ticker).push({ p, miss: Math.abs(Math.log(ratio)) });
     }
   }
-  let linked = 0;
+  const byName = [];
   for (const [ticker, list] of claims) {
     list.sort((a, b) => a.miss - b.miss);
     // Two near-equal matches can't be told apart: link neither
@@ -393,14 +414,12 @@ function main() {
       console.warn(`  ${ticker}: ${list.map((c) => `${c.p.name} (${c.p.city}, ${c.p.st})`).join(' and ')} match equally; left unlinked`);
       continue;
     }
-    if (list.length > 1) {
-      console.log(`  ${ticker} -> ${list[0].p.name} (${list[0].p.city}, ${list[0].p.st}), not ` +
-        list.slice(1).map((c) => `${c.p.name} (${c.p.city}, ${c.p.st})`).join(', '));
-    }
     list[0].p.link = ticker;
+    byName.push(`${ticker} -> ${list[0].p.name}`);
     linked++;
   }
-  console.log(`Linked ${linked} holding companies to BankSift filer pages`);
+  console.log(`Linked ${linked} holding companies to BankSift filer pages (${linked - byName.length} by bank-ids.json)`);
+  if (byName.length) console.warn(`  Linked by name, not in bank-ids.json (add them: npm run bank-ids): ${byName.join('; ')}`);
 
   const parentList = [...parents.values()].sort((a, b) => b.deposits - a.deposits || a.id.localeCompare(b.id));
   const parentIndex = new Map(parentList.map((p, i) => [p.id, i]));

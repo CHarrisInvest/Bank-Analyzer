@@ -150,6 +150,37 @@ npm run sod:data -- path/to/FDIC_SOD_2026_branches.zip
 
 Either download can be given on its own. Don't commit the downloads themselves.
 
+## Bank identifiers
+
+`scripts/data/bank-ids.json` links each BankSift filer (SEC CIK and ticker)
+to the Federal Reserve's RSSD IDs and the FDIC's certificate numbers: the
+filer's own RSSD (the key for FR Y-9C), the FDIC holder its deposits are
+added up to on the survey date (the deposit map's holding company), the
+insured banks under it (RSSD and cert, the keys for Call Reports), its LEI,
+how it was linked, a deposit check, and, for a company merged away, the
+acquirer and date. `sod:data` links bank pages to the map by it; a filer it
+doesn't know falls back to matching names and is reported. Bank pages read
+`public/data/bank-ids.json` for the RSSD and certs and an "Acquired by" note.
+
+To rebuild it (after a new FDIC survey, NIC download or SEC quarter):
+
+```bash
+npm run bank-ids -- CSV_ATTRIBUTES_ACTIVE.zip CSV_ATTRIBUTES_CLOSED.zip \
+  CSV_RELATIONSHIPS.zip CSV_TRANSFORMATIONS.zip FDIC_SOD_2026_branches.zip \
+  2026q3.zip 2026q2.zip 2026q1.zip 2025q4.zip
+npm run sod:data -- FDIC_SOD_2026_branches.zip
+```
+
+The NIC files are the FFIEC National Information Center's bulk data
+(attributes of active and closed institutions, relationships,
+transformations); the quarterly zips are the SEC financial statement data
+sets on the `sec-data` release, read for each filer's EIN. A filer is linked
+by its EIN, else by its NIC legal name checked against its deposits;
+`scripts/data/bank-ids-overrides.json` takes a hand-checked answer
+(`{ "TICKER": { "holder": "h1234567", "note": "…" } }`). The run lists what
+needs review (deposit totals that disagree, a different EIN in NIC); review
+the diff of `bank-ids.json` before committing. Don't commit the downloads.
+
 ## Content pages
 
 The FAQs, metric guides, valuation methods and insights are written in

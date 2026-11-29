@@ -9,6 +9,9 @@ import BackButton from '../components/BackButton.jsx';
 import FinancialStatementTable from '../components/FinancialStatementTable.jsx';
 import SEO from '../components/SEO.jsx';
 import BranchFootprint from '../components/BranchFootprint.jsx';
+import { useBankIds } from '../data/bankIds.js';
+
+const longDate = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
 /**
  * Classify a security ticker by type based on naming conventions.
@@ -43,6 +46,8 @@ function BankDetail({ banks = [], loading = false }) {
     () => banks.find(b => matchesBank(b, ticker)),
     [banks, ticker]
   );
+  // Regulatory identifiers, and who acquired a company that was merged away
+  const ids = useBankIds(bank?.ticker);
 
   // Fetch raw data for this bank on-demand
   useEffect(() => {
@@ -185,6 +190,18 @@ function BankDetail({ banks = [], loading = false }) {
         </div>
       </div>
 
+      {/* A company merged into another: shown until its SEC filings drop it
+          from BankSift's list */}
+      {ids?.acquired && (
+        <p className="bank-acquired" role="note">
+          Acquired by{' '}
+          {ids.acquired.ticker
+            ? <Link to={`/bank/${encodeURIComponent(ids.acquired.ticker)}`}>{ids.acquired.name} ({ids.acquired.ticker})</Link>
+            : ids.acquired.name}
+          {' '}on {longDate(ids.acquired.date)}. The figures below are from its last SEC filings.
+        </p>
+      )}
+
       {/* Tabs */}
       <div className="bank-tabs">
         {tabs.map(tab => (
@@ -201,7 +218,7 @@ function BankDetail({ banks = [], loading = false }) {
       {/* Tab Content */}
       <div className="bank-tab-content">
         {activeTab === 'overview' && (
-          <OverviewTab bank={bank} associatedTickers={associatedTickers} formatCurrency={formatCurrency} formatPercent={formatPercent} formatNumber={formatNumber} />
+          <OverviewTab bank={bank} ids={ids} associatedTickers={associatedTickers} formatCurrency={formatCurrency} formatPercent={formatPercent} formatNumber={formatNumber} />
         )}
         {activeTab === 'ratios' && (
           <RatiosTab bank={bank} formatCurrency={formatCurrency} formatPercent={formatPercent} formatNumber={formatNumber} />
@@ -220,7 +237,7 @@ function BankDetail({ banks = [], loading = false }) {
 /**
  * Overview Tab - Filer info and key metrics
  */
-function OverviewTab({ bank, associatedTickers = [], formatCurrency, formatPercent, formatNumber }) {
+function OverviewTab({ bank, ids, associatedTickers = [], formatCurrency, formatPercent, formatNumber }) {
   // Group associated tickers by type
   const tickersByType = useMemo(() => {
     const groups = {};
@@ -255,6 +272,27 @@ function OverviewTab({ bank, associatedTickers = [], formatCurrency, formatPerce
             <dd>{bank.exchange}</dd>
             <dt>CIK</dt>
             <dd>{bank.cik}</dd>
+            {ids?.rssd && (
+              <>
+                <dt>RSSD ID</dt>
+                <dd>
+                  <a href={`https://www.ffiec.gov/npw/Institution/Profile/${ids.rssd}`} target="_blank" rel="noopener noreferrer">{ids.rssd}</a>
+                </dd>
+              </>
+            )}
+            {ids?.certs?.length > 0 && (
+              <>
+                <dt>{ids.certs.length === 1 ? 'FDIC Cert' : 'FDIC Certs'}</dt>
+                <dd>
+                  {ids.certs.map((c, i) => (
+                    <React.Fragment key={c}>
+                      {i > 0 && ', '}
+                      <a href={`https://banks.data.fdic.gov/bankfind-suite/bankfind/details/${c}`} target="_blank" rel="noopener noreferrer">{c}</a>
+                    </React.Fragment>
+                  ))}
+                </dd>
+              </>
+            )}
             <dt>SIC Code</dt>
             <dd>{bank.sic}</dd>
             <dt>Industry</dt>
@@ -315,7 +353,7 @@ function OverviewTab({ bank, associatedTickers = [], formatCurrency, formatPerce
       </div>
 
       {/* Branch Footprint (FDIC Summary of Deposits) */}
-      {bank.ticker && <BranchFootprint ticker={bank.ticker} />}
+      {bank.ticker && <BranchFootprint ticker={bank.ticker} name={bank.bankName} />}
 
       {/* Associated Securities */}
       {associatedTickers.length > 0 && (
