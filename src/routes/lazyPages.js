@@ -43,25 +43,39 @@ export const InsightHub = lazyPage(() => import('../pages/InsightHub.jsx'));
 export const InsightArticle = lazyPage(() => import('../pages/InsightArticle.jsx'));
 export const DepositMap = lazyPage(() => import('../pages/DepositMap.jsx'));
 
-// The paths each page answers (as App.jsx routes them)
+// The paths each page answers (as App.jsx routes them), and for an article
+// page, which article (src/data/content/articles.js): [kind, slug group]
 const ROUTES = [
   [/^\/metrics\/?$/, MetricsIndex],
-  [/^\/metrics\/[^/]+\/?$/, MetricDetail],
+  [/^\/metrics\/([^/]+)\/?$/, MetricDetail, ['metrics', 1]],
   [/^\/valuation\/?$/, ValuationIndex],
-  [/^\/valuation\/[^/]+\/?$/, ValuationDetail],
+  [/^\/valuation\/([^/]+)\/?$/, ValuationDetail, ['valuations', 1]],
   [/^\/glossary\/?$/, Glossary],
   [/^\/faq\/?$/, FaqIndex],
-  [/^\/faq\/[^/]+\/?$/, FaqDetail],
+  [/^\/faq\/([^/]+)\/?$/, FaqDetail, ['faqs', 1]],
   [/^\/insights\/?$/, InsightsIndex],
-  [/^\/insights\/[^/]+\/?$/, InsightHub],
-  [/^\/insights\/[^/]+\/[^/]+\/?$/, InsightArticle],
+  [/^\/insights\/([^/]+)\/?$/, InsightHub, ['hubs', 1]],
+  [/^\/insights\/[^/]+\/([^/]+)\/?$/, InsightArticle, ['insights', 1]],
   [/^\/deposit-market-share\/?$/, DepositMap],
 ];
 
-/** Fetch the code of the page at a path, if it's one of these. Never rejects. */
+/**
+ * Fetch the code of the page at a path, if it's one of these, and for an
+ * article page its article, side by side. Never rejects.
+ */
 export function preloadPage(pathname) {
   const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
   const path = base && pathname.startsWith(base) ? pathname.slice(base.length) || '/' : pathname;
-  const hit = ROUTES.find(([re]) => re.test(path));
-  return hit ? hit[1].preload().catch(() => {}) : Promise.resolve();
+  for (const [re, Page, article] of ROUTES) {
+    const m = re.exec(path);
+    if (!m) continue;
+    const loads = [Page.preload().catch(() => {})];
+    if (article) {
+      let slug = m[article[1]];
+      try { slug = decodeURIComponent(slug); } catch { /* keep it as it is */ }
+      loads.push(import('../data/content/articles.js').then((a) => a.loadArticle(article[0], slug)).catch(() => {}));
+    }
+    return Promise.all(loads).then(() => {});
+  }
+  return Promise.resolve();
 }

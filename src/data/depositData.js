@@ -93,6 +93,10 @@ export function loadYear(year) {
       areas: { state: states, msa: null, county: null },
       members: { state: null, msa: null, county: null },
       countyMarket: null,
+      // Single-office deposit concentrations the map can leave out
+      // (src/utils/marketAdjust.js), largest first
+      excludeRule: raw.excludeRule || null,
+      excluded: raw.excluded ? rowsToObjects(raw.excludedCols, raw.excluded) : [],
     };
   });
 }
@@ -101,23 +105,39 @@ export function loadYear(year) {
  * Load a market level's summaries and bank positions into the year object.
  * Resolves to the same year object, mutated in place (each level only once).
  */
+function decodeAreas(raw, level) {
+  const areas = new Map();
+  for (const o of rowsToObjects(raw.cols, raw.areas, summaryFields)) {
+    o.level = level;
+    o.key = level === 'county' ? `c${o.code}` : (o.code.startsWith('N') ? `n${o.code.slice(1)}` : `m${o.code}`);
+    o.state = level === 'county' ? o.code.slice(0, 2) : o.principal;
+    o.nonMetro = level === 'msa' && o.code.startsWith('N');
+    areas.set(o.code, o);
+  }
+  return areas;
+}
+
 export function loadLevel(yearData, level) {
   return once(`level:${yearData.year}:${level}`, async () => {
     const raw = await fetchJson(`${yearData.year}/${level}.json`);
     if (level !== 'state') {
-      const areas = new Map();
-      for (const o of rowsToObjects(raw.cols, raw.areas, summaryFields)) {
-        o.level = level;
-        o.key = level === 'county' ? `c${o.code}` : (o.code.startsWith('N') ? `n${o.code.slice(1)}` : `m${o.code}`);
-        o.state = level === 'county' ? o.code.slice(0, 2) : o.principal;
-        o.nonMetro = level === 'msa' && o.code.startsWith('N');
-        areas.set(o.code, o);
-      }
-      yearData.areas[level] = areas;
+      yearData.areas[level] = decodeAreas(raw, level);
       if (raw.countyMarket) yearData.countyMarket = raw.countyMarket;
     }
     yearData.members[level] = raw.members;
     return yearData;
+  });
+}
+
+/**
+ * One state's counties (summaries and bank positions), for a state or
+ * county view's first paint before county.json, which has them all:
+ * { areas: Map, members }. Kept apart from the year's data.
+ */
+export function loadCountyPart(year, st) {
+  return once(`countypart:${year}:${st}`, async () => {
+    const raw = await fetchJson(`${year}/county/${st}.json`);
+    return { areas: decodeAreas(raw, 'county'), members: raw.members };
   });
 }
 
@@ -128,6 +148,29 @@ export function loadLevel(yearData, level) {
  */
 export function loadBranches(year, stateAbbr) {
   return fetchJson(`${year}/branches/${stateAbbr}.json`);
+}
+
+/**
+ * More about each office in one state, in its branch file's order: the year
+ * it was established (or null) and its latitude and longitude. Loaded only
+ * by the radius tool and a profile's list of offices.
+ */
+export function loadOffices(year, stateAbbr) {
+  return once(`offices:${year}:${stateAbbr}`, async () => {
+    const raw = await fetchJson(`${year}/offices/${stateAbbr}.json`);
+    const n = raw.lat.length;
+    const lat = new Float64Array(n);
+    const lon = new Float64Array(n);
+    let a = 0;
+    let b = 0;
+    for (let i = 0; i < n; i++) {
+      a += raw.lat[i];
+      b += raw.lon[i];
+      lat[i] = a / raw.scale;
+      lon[i] = b / raw.scale;
+    }
+    return { established: raw.established, lat, lon };
+  });
 }
 
 /**
@@ -211,6 +254,18 @@ export function loadCountyGeometry() {
   });
 }
 
+/** One state's county shapes and the borders between them (see loadCountyPart). */
+export function loadCountyShapesPart(st) {
+  return once(`geo:counties:${st}`, async () => {
+    const topo = await fetchJson(`geo/counties/${st}.json`);
+    const counties = new Map();
+    for (const f of feature(topo, topo.objects.counties).features) {
+      counties.set(f.id, shapeFrom(f, { code: f.id, name: f.properties.n }));
+    }
+    return { counties, countyBorders: path(mesh(topo, topo.objects.counties, (a, b) => a !== b)) || '' };
+  });
+}
+
 /**
  * Metro-area outlines, merged from counties using a year's county-to-market
  * table (from msa.json). Counties outside any metro area merge into their
@@ -270,13 +325,30 @@ const whenIdle = (fn) => (typeof window !== 'undefined' && window.requestIdleCal
   : setTimeout(fn, 300));
 
 /**
+ * Whether to download files nobody has asked for yet. Never with Save-Data
+ * on or on a 2G connection. The heavier files (county and metro data and
+ * shapes, about 700 KB) also wait on cellular or anything slower than 4G,
+ * where they load only when a view needs them; the national branch file
+ * doesn't. Browsers that don't report their connection (Safari, Firefox)
+ * always get them.
+ * @param {{ heavy?: boolean }} [opts]
+ */
+export function mayPrefetch({ heavy = false } = {}) {
+  const conn = typeof navigator !== 'undefined' ? navigator.connection : null;
+  if (!conn) return true;
+  const type = conn.effectiveType || '';
+  if (conn.saveData || /2g/.test(type)) return false;
+  if (heavy && (conn.type === 'cellular' || type === '3g')) return false;
+  return true;
+}
+
+/**
  * Warm the cache for the heavier files once the first view is up, and merge
  * the metro outlines while the page is idle, so the first switch to metro
  * areas doesn't stall.
  */
 export function prefetchDeeperLevels(yearData) {
-  const conn = typeof navigator !== 'undefined' ? navigator.connection : null;
-  if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) return;
+  if (!mayPrefetch({ heavy: true })) return;
   loadLevel(yearData, 'county').catch(() => {});
   Promise.all([loadCountyGeometry(), loadLevel(yearData, 'msa')])
     .then(([countyGeo]) => whenIdle(() => buildMetroGeometry(countyGeo, yearData)))

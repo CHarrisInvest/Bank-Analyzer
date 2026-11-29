@@ -52,20 +52,24 @@ export const THEMES = {
  * per institution and never shared, so shape alone tells them apart (in
  * grayscale, and for readers who can't rely on color) and color helps
  * everyone else. Each color has a darker edge of its own hue, which keeps
- * the light ones (yellow, orange) visible on light fills.
+ * the light ones (yellow, orange, violet) visible on light fills.
  */
-// In the order institutions get them by default. Each default is the one
-// most distinct from those before it, for normal vision and the common forms
-// of color blindness alike: violet third and yellow fourth (orange, too close
-// to red, and green, too close to red for many, are left to the picker).
+// In the order institutions get them by default: black, violet, green,
+// yellow, orange. Measured in OKLab, under normal vision and simulated
+// deuteranopia, protanopia and tritanopia, the first four keep every pair
+// farther apart than black, orange, green, yellow does (orange and yellow
+// sit close, and orange and green all but merge for protanopia). The green
+// is a light, slightly blue one: it stands out from black and the blue
+// shading, and stays apart from orange, the fifth, where a yellower green
+// would merge with it. Red and navy are left to the picker.
 export const COLORS = [
   { key: 'black', name: 'Black', fill: '#1a1a1a', edge: '#000000' },
-  { key: 'red', name: 'Red', fill: '#d32f2f', edge: '#7f1414' },
-  { key: 'violet', name: 'Violet', fill: '#7b3fc4', edge: '#3f1677' },
+  { key: 'violet', name: 'Violet', fill: '#8a4fd3', edge: '#45197f' },
+  { key: 'green', name: 'Green', fill: '#2fbf71', edge: '#0e5a30' },
   { key: 'yellow', name: 'Yellow', fill: '#f6c915', edge: '#7d6200' },
-  { key: 'navy', name: 'Navy', fill: '#1f3a93', edge: '#0c1c52' },
-  { key: 'green', name: 'Green', fill: '#2e9e44', edge: '#11521f' },
   { key: 'orange', name: 'Orange', fill: '#f07c13', edge: '#8f4300' },
+  { key: 'red', name: 'Red', fill: '#d32f2f', edge: '#7f1414' },
+  { key: 'navy', name: 'Navy', fill: '#1f3a93', edge: '#0c1c52' },
 ];
 /** The order the color picker shows them in: the rainbow, then the neutrals. */
 export const COLOR_PICKER_ORDER = ['red', 'orange', 'yellow', 'green', 'navy', 'violet', 'black'];
@@ -127,6 +131,19 @@ export const METRICS = {
 };
 
 export const METRIC_ORDER = ['deposits', 'leader', 'hhi', 'count'];
+
+/** Breaks for the merger screen's change in HHI (100 and 200 are the screens' thresholds). */
+export const DELTA_BREAKS = [50, 100, 200, 500, 1000];
+
+/** Breaks for the share of each market a class of institution holds (the filter). */
+export const GROUP_BREAKS = [0.05, 0.15, 0.3, 0.5, 0.75];
+
+/**
+ * Branch dots colored by class (charter, size, ...): one color per class, in
+ * the order the classes are listed, each dark or strong enough to read as a
+ * small dot on every shade of blue and gray. No blue, which the shading uses.
+ */
+export const CLASS_COLORS = ['#1f2733', '#d1453b', '#1e9e5a', '#e07b00', '#7a3fc7', '#a07800'];
 
 /** Breaks for one institution's share of each market. */
 export const SHARE_BREAKS = [0.02, 0.05, 0.1, 0.2, 0.35];

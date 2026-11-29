@@ -1,9 +1,11 @@
 import React, { useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { INSIGHT_CATEGORIES, ALL_INSIGHT_ARTICLES } from '../data/content/insights.js';
-import { METRICS } from '../data/content/metrics.js';
-import { VALUATION_METHODS } from '../data/content/valuations.js';
-import { FAQS } from '../data/content/faqs.js';
+import {
+  ALL_INSIGHT_ARTICLES, FAQS, INSIGHT_CATEGORIES, METRICS, VALUATION_METHODS,
+} from '../data/content/contentIndex.js';
+import FAQ_SHORT from '../data/content/split/faq-short.json';
+import ContentLoading from '../components/ContentLoading.jsx';
+import { useArticle } from '../data/content/articles.js';
 import { trackInsightViewed } from '../analytics/events.js';
 import BackButton from '../components/BackButton.jsx';
 import NavigationLink from '../components/NavigationLink.jsx';
@@ -17,13 +19,18 @@ import { renderFormattedText } from '../utils/renderFormattedText.jsx';
 function InsightArticle() {
   const { categorySlug, articleSlug } = useParams();
   const category = INSIGHT_CATEGORIES.find(c => c.slug === categorySlug);
-  const article = category ? category.articles.find(a => a.slug === articleSlug) : null;
+  // The article in full, loaded on its own, if it's one of the category's
+  const listed = !!category?.articles.some(a => a.slug === articleSlug);
+  const full = useArticle('insights', listed ? articleSlug : '');
+  const article = listed ? full : null;
 
   useEffect(() => {
     if (article) {
       trackInsightViewed(articleSlug, 'article');
     }
   }, [articleSlug, article]);
+
+  if (article === undefined) return <ContentLoading />;
 
   if (!category || !article) {
     return (
@@ -112,7 +119,7 @@ function InsightArticle() {
                     >
                       <div className="related-item-card-content">
                         <span className="related-item-card-name">{faq.question}</span>
-                        <span className="related-item-card-desc">{faq.shortAnswer}</span>
+                        <span className="related-item-card-desc">{FAQ_SHORT[faq.slug]}</span>
                       </div>
                       <span className="related-item-card-arrow" aria-hidden="true">&rarr;</span>
                     </NavigationLink>

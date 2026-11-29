@@ -44,15 +44,78 @@ npm run sod:data -- path/to/FDIC_SOD_2027_branches.zip
 The year appears in the map's year menu automatically; the newest year is the
 default. The same run writes a branch footprint for every holding company
 matched to a BankSift filer: its offices for the bank page's map
-(`public/data/sod/<year>/footprints/<TICKER>.json`) and, for the newest year,
-a summary of every company's figures (`public/data/sod/footprints.json`),
+(`public/data/sod/<year>/footprints/<CIK>.json`) and, for the newest year,
+a summary of every company's figures (`public/data/sod/footprints.json`,
+keyed by SEC CIK, with the page's current ticker as a column),
 which the bank pages build into their code so the card shows at once. The
 card's map opens the deposit map with that company selected. A filer is
 matched by name, and only when its SEC deposit total agrees with the FDIC's;
 when two companies share a name, the closer total wins. It also writes
 `points.json`, every office's position and bank (about 200 KB gzipped), which
-the national view loads to draw all branches; each office's details stay in
-its state's file under `branches/`, in the same order. Rebuild the site after
+the national view uses to draw all branches; each office's details stay in
+its state's file under `branches/`, in the same order. Branches are off when
+the map opens and come on when an institution is picked (the bank pages' card
+opens the map with them on, `branches=on`); the national view loads
+`points.json` in the background once it has drawn, so they show at once.
+
+**Single-office concentrations and classes.** `sod:data` also lists, in
+`core.json`, every office that books deposits gathered nationally: one
+holding at least half the deposits of a bank with $10 billion or more (a
+quarter for a bank with $100 billion or more), or half of any bank that
+averages $1 billion or more per office (online, card and fintech-partner
+banks with few offices), unless the bank mostly serves that state (at least
+10 other offices, three-quarters of them there) (`CONCENTRATION_RULE` in the
+script; 107 offices, $5.64T in 2026), and each institution's charter class, asset-size class,
+specialization group and de novo flag. The map's "Exclude single-office
+deposit concentrations" switch (`excl=on`) subtracts those offices and works
+out shares, ranks and HHI again (`src/utils/marketAdjust.js`); the Show menu
+(`only=`) lists one class and shades markets by its share; branches can be
+colored by class (`color=`).
+
+**Tools.** The panel's switcher opens two tools. The merger screen
+(`tool=merger`) takes the first two institutions on the map and lists every
+county, metro area and state where both have offices, with the HHI before
+and after and flags against the 2023 Merger Guidelines (above 1,800, up more
+than 100) and the traditional bank screen (up more than 200), shading the
+map by the change (`src/utils/mergerScreen.js`). It's an indicative screen:
+regulators use Federal Reserve banking markets, which the map doesn't. The
+radius tool (`tool=radius&at=<state FIPS>_<lat>_<lon>&r=5|10|25`) ranks the
+institutions with offices within that many miles of a clicked point; the
+click becomes latitude and longitude by a linear fit to the nearest offices
+(`src/utils/radius.js`), whose coordinates `sod:data` writes per state to
+`offices/<ST>.json` with each office's established year (loaded only by the
+tools and a profile's list of offices).
+
+**Keyboard and phones.** The map takes keyboard focus: arrow keys move to the
+nearest area in that direction (outlined, with its tooltip, and announced to
+screen readers), Enter opens it, Escape goes up, plus and minus zoom.
+Phone-sized maps show a state's label wherever it fits at the current zoom.
+After a pick on a stacked layout, a "View profile" button over the map leads
+down to the profile.
+
+**Sharing and export.** Every setting is in the map's link, so Copy link
+shares the view. Download PNG draws the map as shown (shapes, branch dots,
+outlines, labels) with a title, legend and source line, at 2x
+(`src/components/depositMap/exportImage.js`; the map layers come from
+`MapView`'s `toImage`). Print / Save as PDF (and Ctrl/⌘+P) prints a report
+of the view: the map and legend, key figures, the ranking's top 25 and
+notes (`.dm-print` in `DepositMap.css`). Wide screens show the three buttons;
+narrower ones a single Share & export menu.
+
+**County data by state.** `sod:data` also writes each state's counties on
+their own (`<year>/county/<FIPS>.json`) and `sod:geo` their shapes
+(`geo/counties/<FIPS>.json`). A state or county view at county level draws
+from those first (a few KB instead of about 500 KB); `county.json` and
+`counties.json` follow when the view needs every county (the national county
+view, search, a selected institution's county list, the merger screen) or
+in the background on fast connections.
+
+**What loads when.** The pre-rendered map page carries preload hints for its
+code and first data (the year list, state shapes, and the latest year's
+`core.json` and `state.json`). After the first view, the page fetches the
+rest in the background: `points.json` on any connection except Save-Data or
+2G; the county and metro data and county shapes (about 700 KB) only off
+cellular and at 4G speeds, otherwise when a view needs them. Rebuild the site after
 `sod:data` so the bank pages pick up a new summary. Map geometry
 (`public/data/sod/geo/`) only needs rebuilding if the county boundaries or the
 map layout change: `npm run sod:geo`. Neither command
@@ -87,6 +150,115 @@ npm run sod:data -- path/to/FDIC_SOD_2026_branches.zip
 ```
 
 Either download can be given on its own. Don't commit the downloads themselves.
+
+## Bank identifiers
+
+`scripts/data/bank-ids.json` links each BankSift filer, keyed by its SEC CIK
+(which never changes; the ticker is a field the daily listing check keeps
+current), to the Federal Reserve's RSSD IDs and the FDIC's certificate numbers: the
+filer's own RSSD (the key for FR Y-9C), the FDIC holder its deposits are
+added up to on the survey date (the deposit map's holding company), the
+insured banks under it (RSSD and cert, the keys for Call Reports), its LEI,
+how it was linked, a deposit check, and, for a company merged away, the
+acquirer and date (and the acquirer's CIK when it is a filer here).
+`sod:data` links bank pages to the map by it (the map's `link` column is the
+CIK); a filer it doesn't know falls back to matching names and is reported.
+Bank pages read `public/data/bank-ids.json` (also by CIK) for the RSSD and
+certs and the "Acquired by" part of the page's note.
+
+To rebuild it (after a new FDIC survey, NIC download or SEC quarter):
+
+```bash
+npm run bank-ids -- CSV_ATTRIBUTES_ACTIVE.zip CSV_ATTRIBUTES_CLOSED.zip \
+  CSV_RELATIONSHIPS.zip CSV_TRANSFORMATIONS.zip FDIC_SOD_2026_branches.zip \
+  2026q3.zip 2026q2.zip 2026q1.zip 2025q4.zip
+npm run sod:data -- FDIC_SOD_2026_branches.zip
+```
+
+The NIC files are the FFIEC National Information Center's bulk data
+(attributes of active and closed institutions, relationships,
+transformations); the quarterly zips are the SEC financial statement data
+sets on the `sec-data` release, read for each filer's EIN. A filer is linked
+by its EIN, else by its NIC legal name checked against its deposits;
+`scripts/data/bank-ids-overrides.json` takes a hand-checked answer
+(`{ "0000012345": { "holder": "h1234567", "note": "…" } }`, by CIK). The run lists what
+needs review (deposit totals that disagree, a different EIN in NIC); review
+the diff of `bank-ids.json` before committing. Don't commit the downloads.
+
+## SEC listing status
+
+Every day the **Update SEC Data** workflow checks which filers SEC still
+lists (`scripts/update-sec-status.cjs`; the rules are in
+`scripts/lib/sec-tickers.cjs`). It downloads SEC's ticker list
+(`company_tickers.json`) and the same list with exchanges
+(`company_tickers_exchange.json`), two requests, and for each filer newly off
+the list one `data.sec.gov/submissions` request for its Form 25 (delisting)
+or Form 15 (deregistration). The record is `public/data/sec-status.json`,
+keyed by CIK and kept from run to run:
+
+| Field | Meaning |
+| --- | --- |
+| `ticker`, `formerTickers` | The ticker SEC lists for the CIK (kept while SEC still lists it, otherwise SEC's common-stock ticker), and the ones it had before |
+| `exchange` | Its exchange, from SEC's list |
+| `listed` | On SEC's ticker list at the last check |
+| `firstSeen`, `firstMissing` | When it was first tracked; when a check first found it missing |
+| `lastSeen` | For a filer off the list, the last recorded check that had it (the file is only rewritten when something changes, so this can be some days before `firstMissing`) |
+| `form25`, `form15` | The filing dates, when found (filed up to a year before it left the list) |
+| `retired`, `retiredReason` | When its page was retired: `delisted` (grace period over) or `no-filings` (it left banks.json) |
+
+The rules:
+
+- **Off the list:** the filer leaves the screener and search the next day.
+  Its page stays, with one note that also carries any acquisition from the
+  crosswalk: "Acquired by … on …. No longer listed on NASDAQ since … (Form 25
+  filed …)."
+- **Grace period:** 90 days after `firstMissing` the page is retired: the
+  filer leaves `banks.json` (and its statement file goes), and its address
+  becomes a small `noindex` page saying what became of it, with a link to the
+  acquirer's page when the acquirer is on BankSift. It is not in the sitemap.
+  Back on the list within the 90 days, the note goes.
+- **Backstop:** a filer whose latest 10-Q or 10-K is more than 240 days old
+  still drops out of the quarterly rebuild (`activeFilerThresholdDays` in
+  `fetch-sec-fs-datasets.cjs`); the check then retires it at once
+  (`no-filings`), with the same kind of page.
+- **Ticker changes** carry through to `banks.json` (`formerTickers` too), the
+  crosswalk's ticker field and the footprint summary. The old URL redirects
+  to the new one (a pre-rendered redirect, and in the app), search finds the
+  old ticker, and a watchlist entry moves over. `bank-keywords.json` stays
+  keyed by the ticker it was written for; pages look it up by former tickers
+  too. A ticker SEC gives to another company goes to that company.
+- **Fail-safe:** if the list doesn't download or parse, has fewer than 5,000
+  companies, or one run would delist, drop or re-ticker more than 5% of the
+  tracked filers (at least 3 are always allowed), nothing is written, the
+  step fails and the run goes red (`report-listing`), while other fresh data
+  still deploys. If the changes are real (the first run, a wave of mergers
+  closing together), re-run the workflow with **accept_status_changes**.
+- To see what a run would do without changing anything, run the **Probe SEC
+  Access** workflow: its `listing-dry-run` job runs the check with
+  `--dry-run` against SEC's real lists. The run also compares the exchange
+  list with the exchanges `update-exchanges.cjs` writes, one request per bank.
+
+## Content pages
+
+The FAQs, metric guides, valuation methods and insights are written in
+`src/data/content/*.js`, which `scripts/prerender.mjs` reads for the
+pre-rendered pages. `npm run build` and `npm run dev` first run
+`scripts/split-content.mjs`, which splits them into one small file per
+article plus a light index of names and slugs (`src/data/content/split/`,
+generated, not committed), so a page downloads only the article it shows.
+Edit the source modules as before; the split follows on the next build.
+
+## Ads
+
+Automatic ads (AdSense Auto ads and Infolinks) are switched off site-wide by
+one constant, `AUTO_ADS_ENABLED` in `src/ads/adsense.js`. While it's `false`,
+the ad tags in `index.html` (between the `ads:start` / `ads:end` markers) are
+stripped from the build, the dev server and every pre-rendered page, and the
+app never injects them, so moving between pages never reloads to shed ad
+code. To turn them back on, set it to `true` and rebuild: every page except
+the bank pages (`isAdFreePath`) then ships with them again. The BankCEO play
+page's own banner unit doesn't follow the switch. Consent handling is
+unchanged either way.
 
 ## Deployment Options
 

@@ -12,13 +12,20 @@
  * Output (public/data/sod/):
  *   index.json                 years available, newest first
  *   <year>/core.json           institutions, holding companies, national and
- *                              state summaries: everything the first view needs
+ *                              state summaries: everything the first view needs;
+ *                              also the single-office concentrations the map
+ *                              can leave out (CONCENTRATION_RULE)
  *   <year>/state.json          bank positions in each state
  *   <year>/msa.json            metro-area summaries and bank positions
  *   <year>/county.json         county summaries and bank positions
  *                              (the level files load only when that level is used)
+ *   <year>/county/<FIPS>.json  the same for one state's counties, for a state
+ *                              or county view's first paint
  *   <year>/branches/<ST>.json  office points for one state, pre-projected,
  *                              loaded when the map zooms into that state
+ *   <year>/offices/<ST>.json   the same offices' established year, latitude
+ *                              and longitude, for the radius tool and a
+ *                              profile's list of offices
  *
  * Dollar amounts stay in thousands, as published.
  */
@@ -74,6 +81,38 @@ function parseCsv(text) {
   if (field !== '' || row.length) { row.push(field); rows.push(row); }
   return rows;
 }
+
+// ── Rules ───────────────────────────────────────────────────────────────
+
+/**
+ * Single-office deposit concentrations, which the map can leave out of
+ * shares: offices that book deposits gathered nationally (online banks, card
+ * banks, brokerage sweep and trust banks, a large bank's head office), which
+ * would otherwise swamp their local market. An office counts when its bank
+ * has $10 billion or more in deposits and the office holds at least half of
+ * them, or at least a quarter for a bank with $100 billion or more. A bank
+ * with a thin branch network for its size, averaging $1 billion or more in
+ * deposits per office (online, card and fintech-partner banks, foreign
+ * banks' agencies, most of them under $10 billion), has an office counted
+ * when it holds at least half of the bank's deposits, whatever the bank's
+ * size. A bank that mostly serves the office's own state keeps it: one with
+ * at least 10 other offices, three-quarters or more of them in that state
+ * (Banco Popular in San Juan, say). Amounts in thousands.
+ */
+const CONCENTRATION_RULE = {
+  minBankDeposits: 10_000_000,
+  minShare: 0.5,
+  largeBankDeposits: 100_000_000,
+  largeMinShare: 0.25,
+  thinDepositsPerOffice: 1_000_000,
+  thinMinShare: 0.5,
+  localMinOffices: 10,
+  localMinShare: 0.75,
+};
+
+/** Asset-size classes, by total assets in thousands: under $1B, $1-10B, $10-100B, $100B+. */
+const SIZE_BOUNDS = [1_000_000, 10_000_000, 100_000_000];
+const sizeClass = (assets) => SIZE_BOUNDS.filter((b) => assets >= b).length;
 
 // ── Helpers ─────────────────────────────────────────────────────────────
 
@@ -188,6 +227,8 @@ function main() {
         branches: 0,
         reportedDeposits: 0,
         cls: get(r, 'BKCLASS'),
+        spec: Number(get(r, 'SPECGRP')) || 0,
+        denovo: get(r, 'DENOVO') === '1' ? 1 : 0,
         rssd: Number(get(r, 'RSSDID')) || null,
         hc: hcRssd && hcRssd !== '0' ? hcRssd : null,
         hcName: get(r, 'NAMEHCR'),
@@ -239,7 +280,8 @@ function main() {
     const type = (get(r, 'BKMO') === '1' ? 2 : 0) | (brServ >= 20 ? 1 : 0);
 
     offices.push({
-      cert, st, county, msa, dep, lat, lon, type,
+      cert, st, county, msa, dep, lat, lon, type, stAbbr: get(r, 'STALPBR'),
+      est: Number((get(r, 'SIMS_ESTABLISHED_DATE').match(/(\d{4})$/) || [])[1]) || null,
       msaName: get(r, 'MSANAMB'),
       name: get(r, 'NAMEBR').replace(/\s+/g, ' '),
       addr: get(r, 'ADDRESBR').replace(/\s+/g, ' '),
@@ -300,6 +342,7 @@ function main() {
   }
 
   const secFilers = loadSecFilers();
+  const secByCik = new Map(secFilers.filter((f) => f.cik).map((f) => [f.cik, f]));
   const secByKey = new Map();
   for (const f of secFilers) {
     const key = matchKey(f.bankName);
@@ -325,40 +368,61 @@ function main() {
     b.parentId = id;
   }
 
-  // Link holding companies to BankSift's SEC-filer pages when the name matches
-  // one filer and the deposit totals agree, so a shared name can't mislink.
-  // SEC totals include foreign offices, so the window is generous; it only
-  // has to tell a $2B company from a $200B one. Unrelated companies can share
-  // a name (two Union Bankshares, two FB Bancorps), so when more than one is
-  // in the window the filer goes to the one whose deposits agree most closely.
-  const claims = new Map(); // ticker -> [{ p, miss }]
+  // Link holding companies to BankSift's SEC-filer pages by the reviewed
+  // identifier crosswalk (scripts/data/bank-ids.json, built by
+  // scripts/build-bank-ids.mjs from SEC EINs and the Federal Reserve's NIC
+  // data): each filer's FDIC holder. A filer the crosswalk doesn't know (a
+  // new listing) falls back to matching names, only when the name matches
+  // one filer and the deposit totals agree, and is reported so it can be
+  // added to the crosswalk. Links are SEC CIKs, which never change; the
+  // ticker a page is addressed by goes in the footprint summary below.
+  const idsPath = join(rootDir, 'scripts', 'data', 'bank-ids.json');
+  const crosswalk = existsSync(idsPath) ? JSON.parse(readFileSync(idsPath, 'utf-8')) : { filers: {} };
+  if (crosswalk.survey && crosswalk.survey !== `${year}-06-30`) {
+    console.warn(`  bank-ids.json was built for the ${crosswalk.survey} survey; links are checked against ${year}'s holders`);
+  }
+  let linked = 0;
+  const linkedCiks = new Set();
+  const tickerOf = (cik) => secByCik.get(cik)?.ticker || crosswalk.filers?.[cik]?.ticker || cik;
+  for (const [cik, e] of Object.entries(crosswalk.filers || {})) {
+    const p = e.holder && parents.get(e.holder);
+    if (!p) continue;
+    if (p.link) {
+      console.warn(`  ${tickerOf(cik)} and ${tickerOf(p.link)} both map to ${p.name}; kept ${tickerOf(p.link)}`);
+      continue;
+    }
+    p.link = cik;
+    linkedCiks.add(cik);
+    linked++;
+  }
+  // Fallback: names, for filers the crosswalk doesn't have
+  const claims = new Map(); // cik -> [{ p, miss }]
   for (const p of parents.values()) {
+    if (p.link) continue;
     const f = secByKey.get(matchKey(p.rawName));
-    if (!f || !f.ticker) continue; // BankSift lists ticker-bearing filers only
+    if (!f || !f.ticker || !f.cik || linkedCiks.has(f.cik) || crosswalk.filers?.[f.cik]) continue;
     const ratio = f.totalDeposits
       ? f.totalDeposits / 1000 / p.deposits
       : f.totalAssets ? f.totalAssets / 1000 / p.assets : null;
     if (ratio && ratio > 0.5 && ratio < 2) {
-      if (!claims.has(f.ticker)) claims.set(f.ticker, []);
-      claims.get(f.ticker).push({ p, miss: Math.abs(Math.log(ratio)) });
+      if (!claims.has(f.cik)) claims.set(f.cik, []);
+      claims.get(f.cik).push({ p, miss: Math.abs(Math.log(ratio)) });
     }
   }
-  let linked = 0;
-  for (const [ticker, list] of claims) {
+  const byName = [];
+  for (const [cik, list] of claims) {
     list.sort((a, b) => a.miss - b.miss);
     // Two near-equal matches can't be told apart: link neither
     if (list.length > 1 && list[1].miss - list[0].miss < 0.02) {
-      console.warn(`  ${ticker}: ${list.map((c) => `${c.p.name} (${c.p.city}, ${c.p.st})`).join(' and ')} match equally; left unlinked`);
+      console.warn(`  ${tickerOf(cik)}: ${list.map((c) => `${c.p.name} (${c.p.city}, ${c.p.st})`).join(' and ')} match equally; left unlinked`);
       continue;
     }
-    if (list.length > 1) {
-      console.log(`  ${ticker} -> ${list[0].p.name} (${list[0].p.city}, ${list[0].p.st}), not ` +
-        list.slice(1).map((c) => `${c.p.name} (${c.p.city}, ${c.p.st})`).join(', '));
-    }
-    list[0].p.link = ticker;
+    list[0].p.link = cik;
+    byName.push(`${tickerOf(cik)} -> ${list[0].p.name}`);
     linked++;
   }
-  console.log(`Linked ${linked} holding companies to BankSift filer pages`);
+  console.log(`Linked ${linked} holding companies to BankSift filer pages (${linked - byName.length} by bank-ids.json)`);
+  if (byName.length) console.warn(`  Linked by name, not in bank-ids.json (add them: npm run bank-ids): ${byName.join('; ')}`);
 
   const parentList = [...parents.values()].sort((a, b) => b.deposits - a.deposits || a.id.localeCompare(b.id));
   const parentIndex = new Map(parentList.map((p, i) => [p.id, i]));
@@ -449,7 +513,7 @@ function main() {
   // in with how many offices in each, and how many counties.
   const footprints = new Map(); // parent index -> footprint
   parentList.forEach((p, pi) => {
-    if (p.link && /^[A-Z0-9.-]+$/i.test(p.link)) footprints.set(pi, { p, points: [], states: [], counties: 0 });
+    if (p.link && /^\d{10}$/.test(p.link)) footprints.set(pi, { p, points: [], states: [], counties: 0 });
   });
 
   // ── Offices by state, pre-projected ──
@@ -461,9 +525,12 @@ function main() {
     if (!p) { unplaced++; continue; }
     if (!branchesByState.has(o.st)) branchesByState.set(o.st, []);
     const bi = bankIndex.get(o.cert);
+    // The last three (established year, latitude, longitude) go to the
+    // on-demand office files and are dropped from the branch file
     branchesByState.get(o.st).push([
       round2(p[0]), round2(p[1]), bi, o.dep, countyLocal(o.county), o.type,
       o.name, o.addr, o.city,
+      o.est, o.lat, o.lon,
     ]);
     const fp = footprints.get(parentOf[bi]);
     if (fp) fp.points.push(round1(p[0]), round1(p[1]));
@@ -484,6 +551,33 @@ function main() {
     }
   }
 
+  // ── Single-office concentrations (see CONCENTRATION_RULE) ──
+  const R = CONCENTRATION_RULE;
+  const officesIn = new Map(); // cert -> state -> offices
+  for (const o of offices) {
+    if (!officesIn.has(o.cert)) officesIn.set(o.cert, new Map());
+    const m = officesIn.get(o.cert);
+    m.set(o.st, (m.get(o.st) || 0) + 1);
+  }
+  const concentrated = (o, b) => {
+    const large = b.deposits >= R.minBankDeposits
+      && o.dep >= (b.deposits >= R.largeBankDeposits ? R.largeMinShare : R.minShare) * b.deposits;
+    const thin = b.deposits / b.branches >= R.thinDepositsPerOffice && o.dep >= R.thinMinShare * b.deposits;
+    if (!large && !thin) return false;
+    const others = b.branches - 1;
+    const sameState = officesIn.get(o.cert).get(o.st) - 1;
+    return !(others >= R.localMinOffices && sameState >= R.localMinShare * others);
+  };
+  const excluded = offices
+    .map((o) => ({ o, b: banks.get(o.cert) }))
+    .filter(({ o, b }) => concentrated(o, b))
+    .sort((x, y) => y.o.dep - x.o.dep)
+    .map(({ o, b }) => [
+      bankIndex.get(o.cert), o.dep, round4(o.dep / b.deposits), o.st, o.county, o.msa, o.name, o.city, o.stAbbr,
+    ]);
+  const excludedTotal = excluded.reduce((t, r) => t + r[1], 0);
+  console.log(`Single-office concentrations: ${excluded.length} offices, $${(excludedTotal / 1e9).toFixed(2)}T`);
+
   // ── Totals ──
   let totalDeposits = 0;
   for (const b of bankList) totalDeposits += b.deposits;
@@ -492,7 +586,7 @@ function main() {
   const us = summaryRow(usFlat);
 
   const core = {
-    v: 1,
+    v: 2,
     year,
     asOf: `${year}-06-30`,
     source: 'FDIC Summary of Deposits',
@@ -502,10 +596,17 @@ function main() {
     // Total assets are used above only to confirm SEC name matches. They are
     // left out of the output: a holding company's figure would sum only its
     // insured banks, which understates it and invites misreading.
-    bankCols: ['cert', 'name', 'city', 'st', 'deposits', 'branches', 'parent', 'cls'],
-    banks: bankList.map((b, i) => [b.cert, b.name, b.city, b.st, b.deposits, b.branches, parentOf[i], b.cls]),
-    parentCols: ['id', 'name', 'city', 'st', 'deposits', 'branches', 'banks', 'link'],
-    parents: parentList.map((p) => [p.id, p.name, p.city, p.st, p.deposits, p.branches, p.banks, p.link || null]),
+    // Instead, each carries its size class (SIZE_BOUNDS): a holding company's
+    // by its insured banks' combined assets. Also each bank's charter class
+    // (BKCLASS), the FDIC's specialization group (SPECGRP) and de novo flag.
+    bankCols: ['cert', 'name', 'city', 'st', 'deposits', 'branches', 'parent', 'cls', 'size', 'spec', 'denovo'],
+    banks: bankList.map((b, i) => [b.cert, b.name, b.city, b.st, b.deposits, b.branches, parentOf[i], b.cls, sizeClass(b.assets), b.spec, b.denovo]),
+    parentCols: ['id', 'name', 'city', 'st', 'deposits', 'branches', 'banks', 'link', 'size'],
+    parents: parentList.map((p) => [p.id, p.name, p.city, p.st, p.deposits, p.branches, p.banks, p.link || null, sizeClass(p.assets)]),
+    // Offices the map can leave out as single-office concentrations
+    excludeRule: CONCENTRATION_RULE,
+    excludedCols: ['bank', 'deposits', 'shareOfBank', 'state', 'county', 'msa', 'name', 'city', 'st'],
+    excluded,
     stateCols: ['code', 'abbr', 'name', ...SUMMARY_COLS],
     states,
   };
@@ -550,11 +651,29 @@ function main() {
   const yearDir = join(outRoot, String(year));
   if (existsSync(yearDir)) rmSync(yearDir, { recursive: true });
   mkdirSync(join(yearDir, 'branches'), { recursive: true });
+  mkdirSync(join(yearDir, 'offices'), { recursive: true });
   const write = (rel, data) => {
     const json = JSON.stringify(data);
     writeFileSync(join(yearDir, rel), json);
     return json.length;
   };
+  // Each state's counties on their own, for a state or county view's first
+  // paint; county.json, which has them all, follows when a view needs it
+  mkdirSync(join(yearDir, 'county'), { recursive: true });
+  let countyPartBytes = 0;
+  const countiesByState = new Map();
+  for (const row of counties) {
+    const st = row[0].slice(0, 2);
+    if (!countiesByState.has(st)) countiesByState.set(st, []);
+    countiesByState.get(st).push(row);
+  }
+  for (const [st, rows] of countiesByState) {
+    countyPartBytes += write(`county/${st}.json`, {
+      cols: levelFiles.county.cols,
+      areas: rows,
+      members: Object.fromEntries(rows.map((r) => [r[0], members.county[r[0]]])),
+    });
+  }
   const sizes = {
     'core.json': write('core.json', core),
     'state.json': write('state.json', levelFiles.state),
@@ -566,6 +685,7 @@ function main() {
   // finds its office here by position. (The order also packs both files
   // well: a bank's offices sit together.)
   let branchBytes = 0;
+  const delta = (a) => a.map((v, i) => (i ? v - a[i - 1] : v));
   const pointStates = [];
   const pointX = [];
   const pointY = [];
@@ -574,8 +694,19 @@ function main() {
   const stateLists = [...branchesByState.entries()]
     .map(([st, list]) => [STATES.get(st)?.abbr || { 64: 'FM', 68: 'MH', 70: 'PW' }[Number(st)], list])
     .sort(([a], [b]) => a.localeCompare(b));
+  let officeBytes = 0;
+  const LATLON_SCALE = 1e5; // about a meter
   for (const [abbr, list] of stateLists) {
     list.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0] || a[3] - b[3]);
+    // More about each office, in the branch file's order, loaded only by the
+    // tools that use it (the radius tool, a profile's list of offices): the
+    // year it was established, and its latitude and longitude
+    const lat = list.map((r) => Math.round(r[10] * LATLON_SCALE));
+    const lon = list.map((r) => Math.round(r[11] * LATLON_SCALE));
+    officeBytes += write(`offices/${abbr}.json`, {
+      v: 1, scale: LATLON_SCALE, established: list.map((r) => r[9]), lat: delta(lat), lon: delta(lon),
+    });
+    for (const r of list) r.length = 9;
     branchBytes += write(`branches/${abbr}.json`, {
       cols: ['x', 'y', 'bank', 'deposits', 'county', 'type', 'name', 'address', 'city'],
       rows: list,
@@ -589,7 +720,6 @@ function main() {
   }
   // Every office in the country for the national view's dots: position and
   // bank only, delta-encoded, in the state files' order
-  const delta = (a) => a.map((v, i) => (i ? v - a[i - 1] : v));
   const pointBytes = write('points.json', {
     v: 1,
     scale: POINT_SCALE,
@@ -619,7 +749,7 @@ function main() {
       points,
     });
     summary[p.link] = [
-      p.id, p.name, p.branches, inStates.length, nCounties, p.deposits, home,
+      tickerOf(p.link), p.id, p.name, p.branches, inStates.length, nCounties, p.deposits, home,
       inStates.length === 1 ? stateAbbr.get(inStates[0][0]) : null,
       inStates.some(([code]) => Number(code) > 56) ? 1 : 0,
     ];
@@ -627,12 +757,16 @@ function main() {
   const footprintIndex = {
     year,
     asOf: core.asOf,
-    cols: ['id', 'name', 'branches', 'states', 'counties', 'deposits', 'home', 'onlyState', 'territories'],
-    tickers: Object.fromEntries(Object.entries(summary).sort(([a], [b]) => a.localeCompare(b))),
+    // By SEC CIK; the ticker column is kept current by the daily listing
+    // check (scripts/update-sec-status.cjs)
+    cols: ['ticker', 'id', 'name', 'branches', 'states', 'counties', 'deposits', 'home', 'onlyState', 'territories'],
+    ciks: Object.fromEntries(Object.entries(summary).sort(([a], [b]) => a.localeCompare(b))),
   };
   footprintBytes += write('footprints/index.json', footprintIndex);
   for (const [k, v] of Object.entries(sizes)) console.log(`  ${k}: ${(v / 1024).toFixed(0)} KB`);
+  console.log(`  county/<state>.json: ${(countyPartBytes / 1024).toFixed(0)} KB across ${countiesByState.size} files`);
   console.log(`  branches/*.json: ${(branchBytes / 1024).toFixed(0)} KB across ${branchesByState.size} files`);
+  console.log(`  offices/*.json: ${(officeBytes / 1024).toFixed(0)} KB`);
   console.log(`  points.json: ${(pointBytes / 1024).toFixed(0)} KB (${pointX.length.toLocaleString()} offices)`);
   console.log(`  footprints/*.json: ${(footprintBytes / 1024).toFixed(0)} KB across ${footprints.size} files`);
 
@@ -654,7 +788,7 @@ function main() {
   const latestIndex = join(outRoot, String(index.latest), 'footprints', 'index.json');
   writeFileSync(join(outRoot, 'footprints.json'), existsSync(latestIndex)
     ? readFileSync(latestIndex, 'utf-8')
-    : JSON.stringify({ year: index.latest, cols: [], tickers: {} }));
+    : JSON.stringify({ year: index.latest, cols: [], ciks: {} }));
 
   console.log(`Done in ${((Date.now() - started) / 1000).toFixed(1)}s: ${bankList.length} banks, ` +
     `${parentList.length} top-tier owners, $${(totalDeposits / 1e9).toFixed(2)}T in deposits.`);

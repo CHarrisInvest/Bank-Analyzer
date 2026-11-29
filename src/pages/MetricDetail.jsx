@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { METRICS } from '../data/content/metrics.js';
-import { VALUATION_METHODS } from '../data/content/valuations.js';
+import { METRICS, VALUATION_METHODS } from '../data/content/contentIndex.js';
+import ContentLoading from '../components/ContentLoading.jsx';
+import { useArticle } from '../data/content/articles.js';
 import { trackMetricViewed } from '../analytics/events.js';
 import BackButton from '../components/BackButton.jsx';
 import NavigationLink from '../components/NavigationLink.jsx';
@@ -86,7 +87,8 @@ function ShareButton({ url, title }) {
 function MetricDetail() {
   const { slug } = useParams();
 
-  const metric = METRICS.find(m => m.slug === slug);
+  // The metric in full, loaded on its own (the index has only names and slugs)
+  const metric = useArticle('metrics', slug);
 
   // Note: Schema (FAQPage) is provided by the prerender script
   // (scripts/prerender.mjs) in the static HTML for immediate crawler access.
@@ -97,6 +99,8 @@ function MetricDetail() {
       trackMetricViewed(slug);
     }
   }, [slug, metric]);
+
+  if (metric === undefined) return <ContentLoading />;
 
   if (!metric) {
     return (

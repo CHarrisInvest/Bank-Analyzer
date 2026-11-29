@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { bankPath, matchesBank } from '../utils/bankPath';
+import { bankPath, findBank, byAnyTicker } from '../utils/bankPath';
 import { formatNumber, formatCurrency, formatPercent } from '../utils/format.js';
-import { useParams, Link, useSearchParams } from 'react-router-dom';
+import { useParams, Link, useSearchParams, Navigate } from 'react-router-dom';
 import { trackBankViewed, trackBankTabChanged } from '../analytics/events.js';
 import { fetchBankRawData, fetchBankList } from '../data/sheets.js';
 import bankKeywords from '../../public/data/bank-keywords.json';
@@ -9,6 +9,27 @@ import BackButton from '../components/BackButton.jsx';
 import FinancialStatementTable from '../components/FinancialStatementTable.jsx';
 import SEO from '../components/SEO.jsx';
 import BranchFootprint from '../components/BranchFootprint.jsx';
+import { useBankIds } from '../data/bankIds.js';
+import { useRetiredFiler } from '../data/secStatus.js';
+import { listingNote } from '../utils/listingNote.js';
+
+/** The acquirer's BankSift page, when the acquirer is a filer here. */
+function acquirerLink(acquired, banks) {
+  const b = acquired?.cik && banks.find((x) => x.cik === acquired.cik);
+  return b ? { path: `/bank/${encodeURIComponent(bankPath(b))}`, label: `${acquired.name} (${b.ticker})` } : null;
+}
+
+/** The one note about an acquisition or a delisting, with its link. */
+function ListingNote({ parts }) {
+  if (!parts) return null;
+  return (
+    <p className="bank-acquired" role="note">
+      {parts.map((p, i) => (typeof p === 'string'
+        ? <React.Fragment key={i}>{p}</React.Fragment>
+        : <Link key={i} to={p.to}>{p.text}</Link>))}
+    </p>
+  );
+}
 
 /**
  * Classify a security ticker by type based on naming conventions.
@@ -31,6 +52,7 @@ function classifySecurityType(ticker) {
 function BankDetail({ banks = [], loading = false }) {
   const { ticker } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
+  const search = searchParams.toString();
   const activeTab = searchParams.get('tab') || 'overview';
 
   // State for on-demand raw data loading
@@ -38,11 +60,13 @@ function BankDetail({ banks = [], loading = false }) {
   const [rawDataLoading, setRawDataLoading] = useState(false);
   const [associatedTickers, setAssociatedTickers] = useState([]);
 
-  // Find the bank by ticker, padded CIK, or the unpadded CIK old links use.
-  const bank = useMemo(
-    () => banks.find(b => matchesBank(b, ticker)),
-    [banks, ticker]
-  );
+  // Find the bank by ticker, padded CIK, the unpadded CIK old links use, or
+  // a ticker it used to have
+  const bank = useMemo(() => findBank(banks, ticker), [banks, ticker]);
+  // A company no longer in the list: its retired record, if it has one
+  const retired = useRetiredFiler(!loading && !bank ? ticker : null);
+  // Regulatory identifiers, and who acquired a company that was merged away
+  const ids = useBankIds(bank?.cik || retired?.cik);
 
   // Fetch raw data for this bank on-demand
   useEffect(() => {
@@ -130,6 +154,21 @@ function BankDetail({ banks = [], loading = false }) {
     );
   }
 
+  if (!bank && retired === undefined) {
+    return (
+      <div className="page bank-detail-page">
+        <div className="loading-state">
+          <div className="loading-spinner" />
+          <p>Loading bank data...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!bank && retired) {
+    return <RetiredBank record={retired} ids={ids} banks={banks} />;
+  }
+
   if (!bank) {
     return (
       <div className="page bank-detail-page not-found-page">
@@ -140,6 +179,13 @@ function BankDetail({ banks = [], loading = false }) {
         </div>
       </div>
     );
+  }
+
+  // One address per bank: a former ticker, a CIK or another spelling moves
+  // to the canonical one
+  const canonicalSegment = bankPath(bank);
+  if (canonicalSegment && ticker !== canonicalSegment) {
+    return <Navigate to={`/bank/${encodeURIComponent(canonicalSegment)}${search ? `?${search}` : ''}`} replace />;
   }
 
   const tabs = [
@@ -155,7 +201,12 @@ function BankDetail({ banks = [], loading = false }) {
     bank.roaa != null ? `ROAA: ${bank.roaa.toFixed(2)}%` : null,
     bank.efficiencyRatio != null ? `Efficiency: ${bank.efficiencyRatio.toFixed(1)}%` : null,
   ].filter(Boolean).join(', ');
-  const descHint = bankKeywords[bank.ticker]?.descriptionHint;
+  const descHint = byAnyTicker(bankKeywords, bank)?.descriptionHint;
+  const note = listingNote({
+    delisted: bank.delisted,
+    acquired: ids?.acquired,
+    acquirer: acquirerLink(ids?.acquired, banks),
+  });
   const aliasFragment = descHint ? `, ${descHint},` : '';
 
   return (
@@ -175,7 +226,7 @@ function BankDetail({ banks = [], loading = false }) {
         <div className="bank-header-main">
           <div className="bank-title">
             <h1>{bank.ticker}</h1>
-            <span className="bank-exchange-badge">{bank.exchange}</span>
+            <span className="bank-exchange-badge">{bank.delisted ? 'Not listed' : bank.exchange}</span>
           </div>
           <p className="bank-full-name">{bank.bankName}</p>
         </div>
@@ -184,6 +235,10 @@ function BankDetail({ banks = [], loading = false }) {
           <span>SIC: {bank.sic} - {bank.sicDescription}</span>
         </div>
       </div>
+
+      {/* A company merged into another, or no longer on SEC's list of listed
+          companies: one note, shown until the page is retired */}
+      <ListingNote parts={note} />
 
       {/* Tabs */}
       <div className="bank-tabs">
@@ -201,7 +256,7 @@ function BankDetail({ banks = [], loading = false }) {
       {/* Tab Content */}
       <div className="bank-tab-content">
         {activeTab === 'overview' && (
-          <OverviewTab bank={bank} associatedTickers={associatedTickers} formatCurrency={formatCurrency} formatPercent={formatPercent} formatNumber={formatNumber} />
+          <OverviewTab bank={bank} ids={ids} associatedTickers={associatedTickers} formatCurrency={formatCurrency} formatPercent={formatPercent} formatNumber={formatNumber} />
         )}
         {activeTab === 'ratios' && (
           <RatiosTab bank={bank} formatCurrency={formatCurrency} formatPercent={formatPercent} formatNumber={formatNumber} />
@@ -218,9 +273,51 @@ function BankDetail({ banks = [], loading = false }) {
 }
 
 /**
+ * A retired bank page: a company that left SEC's list more than the grace
+ * period ago (or stopped filing). What became of it, and nothing to index.
+ */
+function RetiredBank({ record, ids, banks }) {
+  const name = record.name || record.ticker || record.cik;
+  const parts = listingNote({
+    delisted: record.listed ? null : { since: record.firstMissing, exchange: record.exchange, form25: record.form25, form15: record.form15 },
+    acquired: ids?.acquired,
+    acquirer: acquirerLink(ids?.acquired, banks),
+    noFilings: record.listed,
+    retired: true,
+  });
+  return (
+    <div className="page bank-detail-page">
+      <SEO
+        title={`${name}${record.ticker ? ` (${record.ticker})` : ''} - No Longer Listed`}
+        description={`${name} is no longer covered by BankSift.`}
+        noindex
+      />
+      <BackButton />
+      <div className="bank-header">
+        <div className="bank-header-main">
+          <div className="bank-title">
+            <h1>{record.ticker || name}</h1>
+            <span className="bank-exchange-badge">{record.listed ? record.exchange : 'Not listed'}</span>
+          </div>
+          <p className="bank-full-name">{name}</p>
+        </div>
+        <div className="bank-header-meta">
+          <span>CIK: {record.cik}</span>
+        </div>
+      </div>
+      <ListingNote parts={parts} />
+      <p>
+        <Link to="/screener" className="btn btn-primary">Bank Screener</Link>{' '}
+        <Link to="/search" className="btn btn-secondary">Search Banks</Link>
+      </p>
+    </div>
+  );
+}
+
+/**
  * Overview Tab - Filer info and key metrics
  */
-function OverviewTab({ bank, associatedTickers = [], formatCurrency, formatPercent, formatNumber }) {
+function OverviewTab({ bank, ids, associatedTickers = [], formatCurrency, formatPercent, formatNumber }) {
   // Group associated tickers by type
   const tickersByType = useMemo(() => {
     const groups = {};
@@ -255,14 +352,35 @@ function OverviewTab({ bank, associatedTickers = [], formatCurrency, formatPerce
             <dd>{bank.exchange}</dd>
             <dt>CIK</dt>
             <dd>{bank.cik}</dd>
+            {ids?.rssd && (
+              <>
+                <dt>RSSD ID</dt>
+                <dd>
+                  <a href={`https://www.ffiec.gov/npw/Institution/Profile/${ids.rssd}`} target="_blank" rel="noopener noreferrer">{ids.rssd}</a>
+                </dd>
+              </>
+            )}
+            {ids?.certs?.length > 0 && (
+              <>
+                <dt>{ids.certs.length === 1 ? 'FDIC Cert' : 'FDIC Certs'}</dt>
+                <dd>
+                  {ids.certs.map((c, i) => (
+                    <React.Fragment key={c}>
+                      {i > 0 && ', '}
+                      <a href={`https://banks.data.fdic.gov/bankfind-suite/bankfind/details/${c}`} target="_blank" rel="noopener noreferrer">{c}</a>
+                    </React.Fragment>
+                  ))}
+                </dd>
+              </>
+            )}
             <dt>SIC Code</dt>
             <dd>{bank.sic}</dd>
             <dt>Industry</dt>
             <dd>{bank.sicDescription}</dd>
-            {bankKeywords[bank.ticker]?.alternateNames?.length > 0 && (
+            {byAnyTicker(bankKeywords, bank)?.alternateNames?.length > 0 && (
               <>
                 <dt>Also Known As</dt>
-                <dd>{bankKeywords[bank.ticker].alternateNames.join(', ')}</dd>
+                <dd>{byAnyTicker(bankKeywords, bank).alternateNames.join(', ')}</dd>
               </>
             )}
           </dl>
@@ -315,7 +433,7 @@ function OverviewTab({ bank, associatedTickers = [], formatCurrency, formatPerce
       </div>
 
       {/* Branch Footprint (FDIC Summary of Deposits) */}
-      {bank.ticker && <BranchFootprint ticker={bank.ticker} />}
+      {bank.ticker && <BranchFootprint cik={bank.cik} name={bank.bankName} />}
 
       {/* Associated Securities */}
       {associatedTickers.length > 0 && (

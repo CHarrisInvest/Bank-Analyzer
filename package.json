@@ -4,9 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "node scripts/generate-sitemap.mjs && vite build && node scripts/prerender.mjs",
-    "build:vite": "vite build",
+    "dev": "node scripts/split-content.mjs && vite",
+    "build": "node scripts/generate-sitemap.mjs && node scripts/split-content.mjs && vite build && node scripts/prerender.mjs",
+    "build:vite": "node scripts/split-content.mjs && vite build",
     "prerender": "node scripts/prerender.mjs",
     "sitemap": "node scripts/generate-sitemap.mjs",
     "preview": "vite preview",
@@ -21,7 +21,9 @@
     "check": "npm test && node scripts/audit-labels.mjs --check && node scripts/audit-cells.mjs --check && node scripts/audit-presentation.mjs --check",
     "sod:data": "node scripts/build-sod-data.mjs",
     "sod:geo": "node scripts/build-sod-geo.mjs",
-    "sod:census": "node scripts/prep-census-sources.mjs"
+    "sod:census": "node scripts/prep-census-sources.mjs",
+    "content:split": "node scripts/split-content.mjs",
+    "bank-ids": "node scripts/build-bank-ids.mjs"
   },
   "dependencies": {
     "axios": "^1.13.2",

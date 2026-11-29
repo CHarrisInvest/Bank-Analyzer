@@ -2,9 +2,11 @@ import React from 'react';
 import { useParams, Link } from 'react-router-dom';
 import SEO from '../components/SEO.jsx';
 import NavigationLink from '../components/NavigationLink.jsx';
-import { FAQS, FAQ_CLUSTERS } from '../data/content/faqs.js';
-import { METRICS } from '../data/content/metrics.js';
-import { VALUATION_METHODS } from '../data/content/valuations.js';
+import {
+  FAQS, FAQ_CLUSTERS, METRICS, VALUATION_METHODS,
+} from '../data/content/contentIndex.js';
+import ContentLoading from '../components/ContentLoading.jsx';
+import { useArticle } from '../data/content/articles.js';
 import { renderFormattedText } from '../utils/renderFormattedText.jsx';
 
 /**
@@ -58,8 +60,11 @@ function getCtaButtonLabel(cta) {
 function FaqDetail() {
   const { faqSlug } = useParams();
 
-  const faq = FAQS.find(f => f.slug === faqSlug);
+  // The FAQ in full, loaded on its own (the index has only questions and slugs)
+  const faq = useArticle('faqs', faqSlug);
   const cluster = faq ? FAQ_CLUSTERS.find(c => c.slug === faq.cluster) : null;
+
+  if (faq === undefined) return <ContentLoading />;
 
   // Note: Schema (Question/Answer, BreadcrumbList) is provided by the prerender script
   // (scripts/prerender.mjs) in the static HTML for immediate crawler access.

@@ -89,13 +89,15 @@ function Search({ banks = [], loading = false }) {
     }
 
     // Filter by search query
-    // - Tickers: must start with the query
+    // - Tickers: must start with the query (or equal a former ticker)
     // - Names: any word in the name must start with the query
     // - CIK: must start with the query
     if (query.trim()) {
       const q = query.toLowerCase().trim();
       filtered = filtered.filter(bank => {
-        const tickerMatch = bank.ticker?.toLowerCase().startsWith(q);
+        // (a ticker the bank had before SEC's list changed it still finds it)
+        const tickerMatch = bank.ticker?.toLowerCase().startsWith(q)
+          || bank.formerTickers?.some((t) => t.toLowerCase() === q);
         const words = bank.bankName?.toLowerCase().split(/\s+/) || [];
         const nameMatch = words.some(word => word.startsWith(q));
         const cikMatch = bank.cik?.startsWith(q);

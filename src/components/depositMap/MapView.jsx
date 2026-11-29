@@ -1,4 +1,6 @@
-import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  forwardRef, memo, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState,
+} from 'react';
 import { select } from 'd3-selection';
 import { zoom as d3zoom, zoomIdentity } from 'd3-zoom';
 import { easeCubicInOut } from 'd3-ease';
@@ -219,6 +221,106 @@ const dotCount = (dots) => (dots?.layers || []).reduce((n, l) => n + l.xy.length
 // rather than redrawing them every frame; they're redrawn when it settles
 const HEAVY = 4000;
 
+/** The shape whose center is nearest a point (frame units). */
+function nearestShape(shapes, x, y) {
+  let best = null;
+  let bestD = Infinity;
+  for (const sh of shapes) {
+    if (!sh.bounds) continue;
+    const cx = (sh.bounds[0][0] + sh.bounds[1][0]) / 2;
+    const cy = (sh.bounds[0][1] + sh.bounds[1][1]) / 2;
+    const d = (cx - x) ** 2 + (cy - y) ** 2;
+    if (d < bestD) { bestD = d; best = sh.key; }
+  }
+  return best;
+}
+
+// ── Export: the map as an image ─────────────────────────────────────────
+
+const SVG_STYLE = [
+  'fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-width', 'stroke-opacity',
+  'stroke-linejoin', 'stroke-linecap', 'opacity', 'display', 'visibility',
+];
+
+/**
+ * An SVG layer of the map as a self-contained image at `scale` times its
+ * size on screen: each element's styles (from the page's stylesheet) are
+ * written onto it, and lines drawn at a fixed width on screen are given
+ * that width in map units at the current zoom k, so they look as they do
+ * on screen. Leaves out the outline under the pointer.
+ */
+function svgImage(svg, w, h, scale, k) {
+  const clone = svg.cloneNode(true);
+  const src = svg.querySelectorAll('*');
+  const dst = clone.querySelectorAll('*');
+  for (let i = 0; i < src.length; i++) {
+    const el = dst[i];
+    if (src[i].classList.contains('dm-hover')) { el.remove(); continue; }
+    const cs = getComputedStyle(src[i]);
+    let style = SVG_STYLE.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(';');
+    if (cs.getPropertyValue('vector-effect') === 'non-scaling-stroke') {
+      style += `;stroke-width:${parseFloat(cs.strokeWidth) / k}`;
+    }
+    el.setAttribute('style', style);
+    el.removeAttribute('class');
+  }
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  clone.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  clone.setAttribute('width', String(Math.round(w * scale)));
+  clone.setAttribute('height', String(Math.round(h * scale)));
+  clone.removeAttribute('style');
+  const img = new Image();
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`;
+  return img.decode().then(() => img);
+}
+
+/**
+ * The map as drawn on screen, as one canvas `pixelWidth` pixels wide: the
+ * shapes, the branch dots (drawn afresh at that resolution), the outlines
+ * over them and the labels. Controls, tooltips and notices are left out.
+ */
+async function renderMapImage({ wrap, svg, overlay, labels, dots, t, pixelWidth }) {
+  const { width: w, height: h } = wrap.getBoundingClientRect();
+  const scale = pixelWidth / w;
+  const out = document.createElement('canvas');
+  out.width = Math.round(w * scale);
+  out.height = Math.round(h * scale);
+  const ctx = out.getContext('2d');
+  const [base, over] = await Promise.all([svgImage(svg, w, h, scale, t.k), svgImage(overlay, w, h, scale, t.k)]);
+  ctx.drawImage(base, 0, 0, out.width, out.height);
+  const dotCanvas = document.createElement('canvas');
+  dotCanvas.width = out.width;
+  dotCanvas.height = out.height;
+  dotCanvas.dataset.dpr = String(scale);
+  drawDots(dotCanvas, dots, t);
+  ctx.drawImage(dotCanvas, 0, 0);
+  ctx.drawImage(over, 0, 0, out.width, out.height);
+  // Labels, with the light halo they have on screen
+  const origin = wrap.getBoundingClientRect();
+  ctx.lineJoin = 'round';
+  for (const el of labels?.children || []) {
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || Number(cs.opacity) < 0.5) continue;
+    const r = el.getBoundingClientRect();
+    if (r.right < origin.left || r.left > origin.right || r.bottom < origin.top || r.top > origin.bottom) continue;
+    const size = parseFloat(cs.fontSize) * scale;
+    ctx.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+    if ('letterSpacing' in ctx) ctx.letterSpacing = `${(parseFloat(cs.letterSpacing) || 0) * scale}px`;
+    ctx.textBaseline = 'middle';
+    const center = cs.textAlign === 'center';
+    ctx.textAlign = center ? 'center' : 'left';
+    const x = ((center ? r.left + r.width / 2 : r.left) - origin.left) * scale;
+    const y = (r.top + r.height / 2 - origin.top) * scale;
+    const text = el.innerText;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.lineWidth = 3 * scale;
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = cs.color;
+    ctx.fillText(text, x, y);
+  }
+  return { canvas: out, width: w, height: h };
+}
+
 /**
  * The map. Shapes are pre-projected into frame units; d3-zoom maps frame units
  * to screen pixels, and every selection change animates the zoom from where
@@ -248,8 +350,13 @@ function MapView({
   ariaLabel,
   resetKey = 0,
   mode,
+  onDotsLive,
+  pickPoint,
+  onMapPoint,
+  circle,
+  describeArea,
   children,
-}) {
+}, ref) {
   const wrapRef = useRef(null);
   const svgRef = useRef(null);
   const gRef = useRef(null);
@@ -261,6 +368,7 @@ function MapView({
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [hover, setHover] = useState(null);
   const [hint, setHint] = useState(false);
+  const kbHelpId = useId();
   const [fw, fh] = frame;
 
   const baseScale = size.w ? Math.min(size.w / fw, size.h / fh) * 0.97 : 1;
@@ -324,8 +432,28 @@ function MapView({
   }, []);
   // The hovered dot, read by the zoom handler without re-subscribing
   const hoverRef = useRef(null);
+  const shapeByKeyRef = useRef(shapeByKey);
+  shapeByKeyRef.current = shapeByKey;
+
+  // Whether the dots answer the pointer at this zoom (over a whole state or
+  // the nation they wait until zoomed in), told to the page as it changes
+  const onLiveRef = useRef(onDotsLive);
+  onLiveRef.current = onDotsLive;
+  const liveRef = useRef(null);
+  const reportLive = useCallback((t) => {
+    const from = dotsNow.current?.interactiveFrom;
+    const kFit = fitRef.current?.kFit;
+    const live = !from || !kFit || t.k >= kFit * from * 0.98;
+    if (live !== liveRef.current) {
+      liveRef.current = live;
+      onLiveRef.current?.(live);
+    }
+  }, []);
 
   const calloutRef = useRef(null);
+  // On a narrow (phone-sized) map, a state's label shows only where the
+  // state is wide and tall enough on screen to hold it at this zoom
+  const narrowRef = useRef(false);
   const placeLabels = useCallback((t) => {
     const layer = labelRef.current;
     if (!layer) return;
@@ -333,10 +461,15 @@ function MapView({
     const hidden = t.k > k0 * 1.25;
     layer.classList.toggle('dm-labels-hidden', hidden);
     calloutRef.current?.classList.toggle('dm-labels-hidden', hidden);
+    const narrow = narrowRef.current;
     for (const el of layer.children) {
       const x = Number(el.dataset.x) * t.k + t.x;
       const y = Number(el.dataset.y) * t.k + t.y;
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      if (el.dataset.fw) {
+        const fits = Number(el.dataset.fw) * t.k >= el.textContent.length * 7 + 6 && Number(el.dataset.fh) * t.k >= 14;
+        el.classList.toggle('dm-label-off', narrow && !fits);
+      }
     }
   }, []);
 
@@ -376,9 +509,17 @@ function MapView({
         overRef.current?.setAttribute('transform', tf);
         sizeDots(event.transform, moving.current);
         placeLabels(event.transform);
+        reportLive(event.transform);
         // The map moved under a still pointer: a dot's tooltip would name
         // whatever office slid beneath it, so it goes until the pointer moves
         if (hoverRef.current?.dot != null) setHover(null);
+        // A keyboard-focused area's tooltip follows it
+        const h = hoverRef.current;
+        const sh = h?.kb ? shapeByKeyRef.current?.get(h.key) : null;
+        if (sh?.bounds) {
+          const t = event.transform;
+          setHover({ ...h, x: ((sh.bounds[0][0] + sh.bounds[1][0]) / 2) * t.k + t.x, y: ((sh.bounds[0][1] + sh.bounds[1][1]) / 2) * t.k + t.y });
+        }
       })
       .on('start', () => { moving.current = true; })
       // Settled: the dots drawn afresh where they now are
@@ -393,7 +534,7 @@ function MapView({
       svg.on('.zoom', null);
       clearTimeout(hintTimer.current);
     };
-  }, [placeLabels, sizeDots]);
+  }, [placeLabels, sizeDots, reportLive]);
 
   const fit = useCallback((bounds, fill) => {
     const k0 = baseScale;
@@ -446,7 +587,8 @@ function MapView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetKey, size.w, size.h]);
 
-  useEffect(() => { placeLabels(tRef.current); }, [labels, placeLabels]);
+  narrowRef.current = !!size.w && size.w < 620;
+  useEffect(() => { placeLabels(tRef.current); }, [labels, placeLabels, size.w]);
 
   // The canvas matches the map at the screen's pixel density
   useLayoutEffect(() => {
@@ -458,7 +600,23 @@ function MapView({
     c.dataset.dpr = String(dpr);
     sizeDots(tRef.current);
   }, [size.w, size.h, sizeDots]);
-  useLayoutEffect(() => { sizeDots(tRef.current); }, [dots, sizeDots]);
+  useLayoutEffect(() => {
+    sizeDots(tRef.current);
+    reportLive(tRef.current);
+  }, [dots, sizeDots, reportLive]);
+
+  // The page asks for the map as an image (Download, Print)
+  useImperativeHandle(ref, () => ({
+    toImage: (pixelWidth) => renderMapImage({
+      wrap: wrapRef.current,
+      svg: svgRef.current,
+      overlay: overRef.current?.ownerSVGElement,
+      labels: labelRef.current,
+      dots: dotsNow.current,
+      t: tRef.current,
+      pixelWidth,
+    }),
+  }), []);
 
   const zoomBy = (factor) => {
     select(svgRef.current).transition().duration(300).call(zoomRef.current.scaleBy, factor);
@@ -538,6 +696,14 @@ function MapView({
   };
 
   const onClick = (event) => {
+    // Placing a point (the radius tool): the click's place on the map, in
+    // frame units, and the market under it
+    if (pickPoint && onMapPoint) {
+      const rect = wrapRef.current.getBoundingClientRect();
+      const t = tRef.current;
+      onMapPoint((event.clientX - rect.left - t.x) / t.k, (event.clientY - rect.top - t.y) / t.k);
+      return;
+    }
     // An office dot takes the click before the market under it (a finger
     // gets a little more reach than a mouse)
     if (onDotClick) {
@@ -601,6 +767,80 @@ function MapView({
     return out.sort((a, b) => b.w * b.h - a.w * a.h); // smaller targets on top
   }, [shapes, insets]);
 
+  // ── Keyboard: arrow keys move between areas, Enter opens one ──────────
+  // The focused area shows as if hovered (its outline and tooltip, at its
+  // center), and is announced to screen readers.
+  const [announce, setAnnounce] = useState('');
+  const kbKey = hover?.kb ? hover.key : null;
+  const centerOf = (sh) => [(sh.bounds[0][0] + sh.bounds[1][0]) / 2, (sh.bounds[0][1] + sh.bounds[1][1]) / 2];
+  const focusArea = (key) => {
+    const sh = shapeByKey.get(key);
+    if (!sh?.bounds) return;
+    const t = tRef.current;
+    const [cx, cy] = centerOf(sh);
+    let x = cx * t.k + t.x;
+    let y = cy * t.k + t.y;
+    // Off screen: bring it into view
+    if (x < 0 || y < 0 || x > size.w || y > size.h) {
+      select(svgRef.current).transition().duration(prefersReducedMotion() ? 0 : 300)
+        .call(zoomRef.current.translateTo, cx, cy);
+      x = size.w / 2;
+      y = size.h / 2;
+    }
+    setHover({ key, x, y, kb: true });
+    setAnnounce(describeArea ? describeArea(key) : '');
+  };
+  // The nearest area in an arrow's direction, from the focused one's center
+  const stepFrom = (key, dx, dy) => {
+    const from = shapeByKey.get(key);
+    if (!from?.bounds) return null;
+    const [fx, fy] = centerOf(from);
+    let best = null;
+    let bestScore = Infinity;
+    for (const sh of shapes) {
+      if (sh.key === key || !sh.bounds) continue;
+      const [x, y] = centerOf(sh);
+      const vx = x - fx;
+      const vy = y - fy;
+      const along = vx * dx + vy * dy;
+      if (along <= 0) continue;
+      const across = Math.abs(vx * dy - vy * dx);
+      if (across > along * 1.7) continue; // within about 60 degrees
+      const score = along + across * 2;
+      if (score < bestScore) { bestScore = score; best = sh.key; }
+    }
+    return best;
+  };
+  const onKeyDown = (event) => {
+    const dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    if (dirs[event.key]) {
+      event.preventDefault();
+      const start = kbKey || target?.key;
+      const startShape = start && shapeByKey.get(start) ? start : null;
+      if (!startShape) {
+        // Nothing focused yet: the area nearest the middle of the view
+        const t = tRef.current;
+        const mx = (size.w / 2 - t.x) / t.k;
+        const my = (size.h / 2 - t.y) / t.k;
+        const first = nearestShape(shapes, mx, my);
+        if (first) focusArea(first);
+        return;
+      }
+      const next = stepFrom(startShape, ...dirs[event.key]);
+      if (next) focusArea(next);
+    } else if ((event.key === 'Enter' || event.key === ' ') && kbKey) {
+      event.preventDefault();
+      // Placing a point (the radius tool): at the focused area's center
+      const sh = shapeByKey.get(kbKey);
+      if (pickPoint && onMapPoint && sh?.bounds) onMapPoint(...centerOf(sh));
+      else onAreaClick(kbKey);
+    } else if (event.key === '+' || event.key === '=') {
+      zoomBy(1.6);
+    } else if (event.key === '-' || event.key === '_') {
+      zoomBy(1 / 1.6);
+    }
+  };
+
   const hoverShape = hover?.key ? shapeByKey.get(hover.key) : null;
   const tip = hover ? (hover.key ? tooltipFor(hover.key) : dotTooltip?.(hover.dot, hover.touch)) : null;
 
@@ -631,11 +871,15 @@ function MapView({
     >
       <svg
         ref={svgRef}
-        className={`dm-svg${onDotClick && hover?.dot != null ? ' dm-svg-pick' : ''}`}
+        className={`dm-svg${pickPoint ? ' dm-svg-point' : onDotClick && hover?.dot != null ? ' dm-svg-pick' : ''}`}
         width={size.w || undefined}
         height={size.h || undefined}
         role="group"
         aria-label={ariaLabel}
+        aria-describedby={`${kbHelpId}`}
+        tabIndex={0}
+        onKeyDown={onKeyDown}
+        onBlur={() => { if (hoverRef.current?.kb) setHover(null); }}
         onPointerMove={onPointerMove}
         onPointerDown={(e) => { lastPointer.current = e.pointerType || 'mouse'; }}
         onPointerLeave={(e) => { if (e.pointerType !== 'touch') setHover(null); }}
@@ -691,6 +935,13 @@ function MapView({
             </g>
           )}
           {hoverShape && <path className="dm-hover" d={hoverShape.d} />}
+          {/* The radius tool's circle */}
+          {circle && (
+            <g className="dm-circle">
+              <circle cx={circle.cx} cy={circle.cy} r={circle.r} className="dm-circle-area" />
+              <circle cx={circle.cx} cy={circle.cy} r={circle.r} className="dm-circle-line" />
+            </g>
+          )}
           {/* Leader lines from small states to their labels in the Atlantic */}
           <g className="dm-callouts" ref={calloutRef}>
             {labels?.filter((l) => l.callout).map((l) => (
@@ -707,6 +958,8 @@ function MapView({
             className={`dm-label${l.inset ? ' dm-label-inset' : ''}${l.callout ? ' dm-label-callout' : ''}${l.small ? ' dm-label-small' : ''}`}
             data-x={l.x}
             data-y={l.y}
+            data-fw={l.fit ? l.fit[0] : undefined}
+            data-fh={l.fit ? l.fit[1] : undefined}
           >
             {l.text}
           </span>
@@ -736,9 +989,13 @@ function MapView({
       </div>
 
       {busy && <div className="dm-progress" aria-hidden="true" />}
+      <p id={kbHelpId} className="dm-visually-hidden">
+        Use the arrow keys to move between areas, Enter to open one, Escape to go back up, and plus or minus to zoom.
+      </p>
+      <p className="dm-visually-hidden" aria-live="polite">{announce}</p>
       {children}
     </div>
   );
 }
 
-export default memo(MapView);
+export default memo(forwardRef(MapView));

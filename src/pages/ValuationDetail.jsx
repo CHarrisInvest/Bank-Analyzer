@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { VALUATION_METHODS } from '../data/content/valuations.js';
-import { METRICS } from '../data/content/metrics.js';
+import { METRICS, VALUATION_METHODS } from '../data/content/contentIndex.js';
+import ContentLoading from '../components/ContentLoading.jsx';
+import { useArticle } from '../data/content/articles.js';
 import { trackValuationMethodViewed } from '../analytics/events.js';
 import BackButton from '../components/BackButton.jsx';
 import NavigationLink from '../components/NavigationLink.jsx';
@@ -19,7 +20,8 @@ import { renderFormattedText } from '../utils/renderFormattedText.jsx';
 function ValuationDetail() {
   const { slug } = useParams();
 
-  const method = VALUATION_METHODS.find(m => m.slug === slug);
+  // The method in full, loaded on its own (the index has only names and slugs)
+  const method = useArticle('valuations', slug);
 
   // Note: Schema (BreadcrumbList, FAQPage) is provided by the prerender script
   // (scripts/prerender.mjs) in the static HTML for immediate crawler access.
@@ -30,6 +32,8 @@ function ValuationDetail() {
       trackValuationMethodViewed(slug);
     }
   }, [slug, method]);
+
+  if (method === undefined) return <ContentLoading />;
 
   if (!method) {
     return (

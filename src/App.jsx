@@ -1,9 +1,11 @@
-import React, { useState, useEffect, useLayoutEffect, useCallback, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { fetchBankData, takeEarlyBankData } from './data/sheets.js';
+import { migrateFavorites } from './hooks/useFavorites.js';
+import { needsBankList } from './routes/bankListRoutes.js';
 import { initializeGA4 } from './analytics/gtag.js';
-import { isAdFreePath, adScriptsLoaded, loadSiteAds } from './ads/adsense.js';
+import { AUTO_ADS_ENABLED, isAdFreePath, adScriptsLoaded, loadSiteAds } from './ads/adsense.js';
 
 // Layout and Navigation
 import Layout from './components/Layout.jsx';
@@ -34,7 +36,8 @@ function SpaRedirectHandler() {
  * navigation. Ad scripts can't be unloaded once running, so
  * entering an ad-free route from a page that has them does a full load of
  * the pre-rendered, ad-free HTML. Going the other way, the scripts are
- * injected.
+ * injected, while automatic ads are on (AUTO_ADS_ENABLED). With them off no
+ * page loads ad scripts, so there's never anything to reload away from.
  */
 function AdRouteGuard() {
   const { pathname } = useLocation();
@@ -44,7 +47,7 @@ function AdRouteGuard() {
     const hasAds = adScriptsLoaded();
 
     if (!adFree) {
-      if (!hasAds) loadSiteAds();
+      if (!hasAds && AUTO_ADS_ENABLED) loadSiteAds();
       return;
     }
     // The dev server always serves index.html with the ad tags, so a reload
@@ -65,6 +68,84 @@ function AdRouteGuard() {
     window.location.reload();
   }, [pathname]);
 
+  return null;
+}
+
+/**
+ * Swaps the pre-rendered copy of the page (#seo-root) for the app, once the
+ * app shows the page's real content rather than a loading state: for the
+ * pages built on the bank list (search, screener, bank pages), once the list
+ * has loaded, so a crawler that runs scripts (Bingbot) never sees a spinner;
+ * for every other page, as soon as its own content renders, without waiting
+ * on the list. A route still waiting for its code is marked
+ * data-route-loading and is waited out too.
+ * Only when React Router matched a real route: when an archive or cache
+ * rewrites the URL (Internet Archive, Google Cache), the app renders
+ * NotFound, and the pre-rendered HTML is the right content to keep showing.
+ */
+function PrerenderSwap({ banksLoading }) {
+  const { pathname } = useLocation();
+  const waitForBanks = banksLoading && needsBankList(pathname);
+
+  useEffect(() => {
+    if (waitForBanks || document.body.classList.contains('react-ready')) return undefined;
+    const root = document.getElementById('root');
+    if (!root) return undefined;
+    // True once settled, one way or the other
+    const settle = () => {
+      if (root.querySelector('[data-route-loading]') || !root.firstElementChild) return false;
+      if (root.querySelector('.not-found-page, .not-found')) return true;
+      document.body.classList.add('react-ready');
+      // Remove the pre-rendered copy rather than hiding it: content left in
+      // the DOM but clipped out of view reads as hidden text to search and
+      // ad-network reviewers. Crawlers without JS still get it in the HTML.
+      document.getElementById('seo-root')?.remove();
+      return true;
+    };
+    if (settle()) return undefined;
+    const observer = new MutationObserver(() => { if (settle()) observer.disconnect(); });
+    observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-route-loading'] });
+    return () => observer.disconnect();
+  }, [pathname, waitForBanks]);
+
+  return null;
+}
+
+/**
+ * Starts the bank list: at once on a page that needs it, otherwise once the
+ * page has loaded and the browser is idle (so moving on to search or the
+ * screener is quick, without the list competing with what this page shows),
+ * and at once on moving to a page that needs it.
+ */
+function BankListLoader({ start }) {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (needsBankList(pathname)) {
+      start();
+      return undefined;
+    }
+    const conn = navigator.connection;
+    if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) return undefined;
+    // A couple of seconds after the page's load event, at an idle moment:
+    // by then a page that builds its view after loading (the deposit map)
+    // has done so
+    let wait = null;
+    let idle = null;
+    const later = () => {
+      wait = setTimeout(() => {
+        idle = window.requestIdleCallback ? window.requestIdleCallback(start, { timeout: 5000 }) : setTimeout(start, 0);
+      }, 2000);
+    };
+    if (document.readyState === 'complete') later();
+    else window.addEventListener('load', later, { once: true });
+    return () => {
+      window.removeEventListener('load', later);
+      clearTimeout(wait);
+      if (idle == null) return;
+      if (window.requestIdleCallback) window.cancelIdleCallback(idle);
+      else clearTimeout(idle);
+    };
+  }, [pathname, start]);
   return null;
 }
 
@@ -95,7 +176,7 @@ const FakeBankNames = lazy(() => import('./pages/FakeBankNames.jsx'));
 /** What a page shows for the moment its code is still on the way. */
 function PageLoading({ label = 'Loading…' }) {
   return (
-    <div className="page page-loading" aria-busy="true">
+    <div className="page page-loading" aria-busy="true" data-route-loading="">
       <div className="loading-state">
         <div className="loading-spinner" />
         <p>{label}</p>
@@ -129,28 +210,6 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Transition from pre-rendered SEO content to React app.
-  // Wait until bank data has loaded so React shows real content (not a loading spinner).
-  // This prevents Bingbot from seeing an empty/loading state when it renders JS.
-  // Only swap when React Router matched a valid route (not the catch-all NotFound).
-  // When the URL is rewritten by archives/caches (Internet Archive, Google Cache),
-  // React Router can't match routes and renders NotFound. In that case, the
-  // pre-rendered static HTML in #seo-root is the correct content to display.
-  useEffect(() => {
-    if (loading) return; // Wait for data before removing pre-rendered content
-
-    const root = document.getElementById('root');
-    const renderedNotFound = root && root.querySelector('.not-found-page, .not-found');
-    if (!renderedNotFound) {
-      document.body.classList.add('react-ready');
-      // Remove the pre-rendered copy rather than hiding it: content left in
-      // the DOM but clipped out of view reads as hidden text to search and
-      // ad-network reviewers. Crawlers without JS still get it in the HTML.
-      const seoRoot = document.getElementById('seo-root');
-      if (seoRoot) seoRoot.remove();
-    }
-  }, [loading]);
-
   // Initialize Google Analytics on mount
   useEffect(() => {
     initializeGA4();
@@ -182,7 +241,8 @@ function App() {
     setError(null);
 
     try {
-      // The first load was started before the app rendered (main.jsx)
+      // On a page that needs it, the first load was started before the app
+      // rendered (main.jsx)
       const banksResult = await (takeEarlyBankData() || fetchBankData());
 
       if (banksResult.success) {
@@ -192,6 +252,7 @@ function App() {
         // holding companies, so the absence of a listed common stock is a
         // usable proxy for "not in scope".
         const banksWithTickers = banksResult.data.filter(bank => bank.ticker);
+        migrateFavorites(banksWithTickers);
         setBanks(banksWithTickers);
         setError(null);
       } else {
@@ -206,10 +267,18 @@ function App() {
     }
   }, []);
 
-  // Load data on mount
-  useEffect(() => {
+  // The first load, when BankListLoader asks for it (retries call loadData)
+  const started = useRef(false);
+  const startBanks = useCallback(() => {
+    if (started.current) return;
+    started.current = true;
     loadData();
   }, [loadData]);
+
+  // The screener and search list only filers SEC still lists. One that has
+  // left SEC's ticker list keeps its page, with a note, for its grace
+  // period (scripts/lib/sec-tickers.cjs); then it leaves banks.json.
+  const listedBanks = useMemo(() => banks.filter((b) => !b.delisted), [banks]);
 
   // Get base path for router
   const basename = import.meta.env.BASE_URL || '/';
@@ -218,6 +287,8 @@ function App() {
     <HelmetProvider>
       <BrowserRouter basename={basename}>
         <SpaRedirectHandler />
+        <BankListLoader start={startBanks} />
+        <PrerenderSwap banksLoading={loading} />
         <AdRouteGuard />
         <ScrollToTop />
         <Routes>
@@ -225,7 +296,7 @@ function App() {
           <Route
             path="/game/BankCEO"
             element={
-              <Suspense fallback={<div style={{ padding: 48, textAlign: 'center', color: '#9aa7b8', background: '#0d1218', minHeight: '100vh' }}>Loading simulation…</div>}>
+              <Suspense fallback={<div data-route-loading="" style={{ padding: 48, textAlign: 'center', color: '#9aa7b8', background: '#0d1218', minHeight: '100vh' }}>Loading simulation…</div>}>
                 <GamePlay />
               </Suspense>
             }
@@ -237,13 +308,13 @@ function App() {
             {/* Bank Search */}
             <Route
               path="search"
-              element={<Search banks={banks} loading={loading} />}
+              element={<Search banks={listedBanks} loading={loading} />}
             />
 
             {/* Screener */}
             <Route
               path="screener"
-              element={<ScreenerPage banks={banks} loading={loading} />}
+              element={<ScreenerPage banks={listedBanks} loading={loading} />}
             />
             <Route path="screener/guide" element={<ScreenerGuide />} />
 
@@ -280,7 +351,7 @@ function App() {
             <Route
               path="game"
               element={
-                <Suspense fallback={<div className="page" style={{ padding: 48, textAlign: 'center' }}>Loading…</div>}>
+                <Suspense fallback={<div className="page" data-route-loading="" style={{ padding: 48, textAlign: 'center' }}>Loading…</div>}>
                   <Game />
                 </Suspense>
               }
@@ -288,7 +359,7 @@ function App() {
             <Route
               path="game/how-to-play"
               element={
-                <Suspense fallback={<div className="page" style={{ padding: 48, textAlign: 'center' }}>Loading…</div>}>
+                <Suspense fallback={<div className="page" data-route-loading="" style={{ padding: 48, textAlign: 'center' }}>Loading…</div>}>
                   <GameHowToPlay />
                 </Suspense>
               }
@@ -296,7 +367,7 @@ function App() {
             <Route
               path="game/strategy-guide"
               element={
-                <Suspense fallback={<div className="page" style={{ padding: 48, textAlign: 'center' }}>Loading…</div>}>
+                <Suspense fallback={<div className="page" data-route-loading="" style={{ padding: 48, textAlign: 'center' }}>Loading…</div>}>
                   <GameStrategy />
                 </Suspense>
               }
@@ -304,7 +375,7 @@ function App() {
             <Route
               path="game/fake-bank-names"
               element={
-                <Suspense fallback={<div className="page" style={{ padding: 48, textAlign: 'center' }}>Loading…</div>}>
+                <Suspense fallback={<div className="page" data-route-loading="" style={{ padding: 48, textAlign: 'center' }}>Loading…</div>}>
                   <FakeBankNames />
                 </Suspense>
               }

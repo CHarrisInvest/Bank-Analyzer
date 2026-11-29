@@ -8,9 +8,10 @@
  */
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
-import { bankPath } from '../src/utils/bankPath.js';
+import { bankPath, byAnyTicker } from '../src/utils/bankPath.js';
+import { listingNote } from '../src/utils/listingNote.js';
 import { BANKCEO_APP_HEAD } from '../src/data/bankceoApp.js';
-import { isAdFreePath, stripAdTags } from '../src/ads/adsense.js';
+import { pageHasAutoAds, stripAdTags } from '../src/ads/adsense.js';
 import { GAME_GUIDES } from '../src/data/content/gameGuides.js';
 import { parseInline } from '../src/utils/inlineMarkup.js';
 import { join, dirname } from 'path';
@@ -66,11 +67,101 @@ async function loadData() {
     bankKeywords = JSON.parse(readFileSync(keywordsPath, 'utf-8'));
   }
 
+  // SEC listing record (scripts/update-sec-status.cjs): retired filers' pages
+  const statusPath = join(dataDir, 'sec-status.json');
+  const secStatus = existsSync(statusPath) ? JSON.parse(readFileSync(statusPath, 'utf-8')) : { filers: {} };
+
+  // Bank identifiers (scripts/build-bank-ids.mjs): who acquired a company
+  const idsPath = join(dataDir, 'bank-ids.json');
+  const bankIds = existsSync(idsPath) ? JSON.parse(readFileSync(idsPath, 'utf-8')) : { cols: [], ciks: {} };
+
   // Load insights
   const insightsModule = await import(join(srcDir, 'data', 'content', 'insights.js'));
   const insightCategories = insightsModule.INSIGHT_CATEGORIES;
 
-  return { metrics, valuations, banks, bankKeywords, faqs, faqClusters, insightCategories };
+  return { metrics, valuations, banks, bankKeywords, secStatus, bankIds, faqs, faqClusters, insightCategories };
+}
+
+/**
+ * The built files a lazily loaded page needs (from Vite's manifest): its own
+ * code, the shared code it imports that the entry doesn't already carry, and
+ * its stylesheets. Null when the manifest is missing.
+ */
+let viteManifest;
+function pageAssets(srcPath) {
+  if (viteManifest === undefined) {
+    try {
+      viteManifest = JSON.parse(readFileSync(join(distDir, '.vite', 'manifest.json'), 'utf-8'));
+    } catch {
+      viteManifest = null;
+      console.warn('No Vite manifest in dist/.vite: pages ship without code preloads.');
+    }
+  }
+  const entry = viteManifest?.[srcPath];
+  if (!entry) return null;
+  const js = [entry.file];
+  const css = [...(entry.css || [])];
+  const seen = new Set([srcPath]);
+  const walk = (keys) => {
+    for (const key of keys || []) {
+      const chunk = viteManifest[key];
+      if (!chunk || seen.has(key) || chunk.isEntry) continue;
+      seen.add(key);
+      js.push(chunk.file);
+      css.push(...(chunk.css || []));
+      walk(chunk.imports);
+    }
+  };
+  walk(entry.imports);
+  return { js, css };
+}
+
+/**
+ * Hints for the deposit map page, so what its first view needs downloads
+ * alongside the site's code instead of after that code has run. One small
+ * script, placed right after the site's stylesheet so it runs as soon as
+ * that has loaded (the first paint waits on it, so nothing competes with
+ * it), preloads:
+ * - the map's code at once (the site's code would only ask for it once
+ *   running, and the map can't draw without it);
+ * - right after the first paint, the map's stylesheet and the data its first
+ *   view draws from: the year list, the state shapes, and the latest year's
+ *   core and state data.
+ * Timed on a throttled connection (CPU 4x, 10 Mbps), this drew the map about
+ * 15% sooner than without hints with the first paint unchanged; plain
+ * <link> preloads in the HTML delayed the first paint, and preloading the
+ * data from the start delayed the site's code without drawing the map any
+ * sooner. Every hint is a CORS request (crossOrigin), like the requests the
+ * page makes (module scripts, fetch(), and the stylesheets Vite adds), so
+ * the page reuses each one rather than downloading the file again.
+ */
+function depositMapHints(latestYear) {
+  const assets = pageAssets('src/pages/DepositMap.jsx');
+  const now = (assets?.js || []).map((file) => ['modulepreload', null, `/${file}`]);
+  const later = [
+    ...(assets?.css || []).map((file) => ['preload', 'style', `/${file}`]),
+    ...['index.json', 'geo/states.json', `${latestYear}/core.json`, `${latestYear}/state.json`]
+      .map((file) => ['preload', 'fetch', `/data/sod/${file}`]),
+  ];
+  return `<script>
+      // The map's code now, its styles and first data after the first paint (see scripts/prerender.mjs)
+      (function () {
+        var add = function (list) {
+          list.forEach(function (f) {
+            var l = document.createElement('link');
+            l.rel = f[0];
+            if (f[1]) l.as = f[1];
+            l.crossOrigin = 'anonymous';
+            l.href = f[2];
+            document.head.appendChild(l);
+          });
+        };
+        var later = function () { add(${JSON.stringify(later)}); };
+        add(${JSON.stringify(now)});
+        if (document.hidden) setTimeout(later, 0);
+        else requestAnimationFrame(function () { setTimeout(later, 0); });
+      })();
+    </script>`;
 }
 
 /**
@@ -88,11 +179,20 @@ function loadSodSummary() {
 /**
  * Create HTML for a route with proper SEO tags
  */
-function createPage({ path, title, description, canonical, type = 'website', schema, content, noindex = false, appHead }) {
+function createPage({ path, title, description, canonical, type = 'website', schema, content, noindex = false, appHead, hints }) {
   let html = template;
 
-  // Ad-free pages (bank pages) ship without any ad code
-  if (isAdFreePath(path)) {
+  // Resource hints that let the page's own requests start early: a script
+  // run once the site's stylesheet has loaded (see depositMapHints)
+  if (hints) {
+    const sheet = html.match(/<link rel="stylesheet"[^>]*>/);
+    if (sheet) html = html.replace(sheet[0], `${sheet[0]}\n    ${hints}`);
+    else console.warn(`No stylesheet link to place ${path}'s hints after; skipped.`);
+  }
+
+  // Ad-free pages (bank pages), and every page while automatic ads are
+  // off, ship without any ad code
+  if (!pageHasAutoAds(path)) {
     html = stripAdTags(html);
   }
 
@@ -486,15 +586,16 @@ function createBreadcrumbSchema(items) {
  * Generate all static pages
  */
 async function generatePages() {
-  const { metrics, valuations, banks, bankKeywords, faqs, faqClusters, insightCategories } = await loadData();
+  const { metrics, valuations, banks, bankKeywords, secStatus, bankIds, faqs, faqClusters, insightCategories } = await loadData();
   let count = 0;
 
   console.log('Pre-rendering pages for SEO...\n');
 
   // Build a list of all banks with tickers for use in the Search page,
-  // sorted by total assets so the largest banks appear first
+  // sorted by total assets so the largest banks appear first. Filers off
+  // SEC's ticker list are left out, as the app's search leaves them out.
   const linkedBanks = banks
-    .filter(b => b.ticker && b.totalAssets)
+    .filter(b => b.ticker && b.totalAssets && !b.delisted)
     .sort((a, b) => b.totalAssets - a.totalAssets);
 
   function generateBankLinksHtml(bankList) {
@@ -1632,6 +1733,7 @@ async function generatePages() {
       title: `Bank Deposit Market Share Map ${sod.year} by State, Metro Area and County | BankSift`,
       description: `Interactive map of bank deposit market share from the FDIC Summary of Deposits as of June 30, ${sod.year}. Rank ${sod.banks.length.toLocaleString()} banks and their holding companies by deposits, share and offices in every state, metro area, county and U.S. territory.`,
       canonical: `${SITE_URL}/deposit-market-share`,
+      hints: depositMapHints(sod.year),
       schema: {
         "@context": "https://schema.org",
         "@graph": [
@@ -2485,6 +2587,39 @@ async function generatePages() {
   // BANK DETAIL PAGES
   // ============================================
 
+  // Addresses live banks answer to (tickers and unpadded CIKs), which the
+  // redirects and retired pages below must not take over
+  const liveBanks = banks.filter((b) => b.ticker);
+  const liveSegments = new Set(liveBanks.flatMap((b) => [b.ticker.toUpperCase(), String(b.cik).replace(/^0+/, '')]));
+
+  // Who acquired a company, and the acquirer's page if it has one
+  const idCol = (name) => bankIds.cols.indexOf(name);
+  const acquiredOf = (cikPadded) => {
+    const row = bankIds.ciks?.[cikPadded];
+    return row && row[idCol('acquiredDate')] ? { date: row[idCol('acquiredDate')], name: row[idCol('acquiredBy')], cik: row[idCol('acquiredByCik')] } : null;
+  };
+  const acquirerOf = (cikPadded) => {
+    const a = acquiredOf(cikPadded);
+    const b = a?.cik && liveBanks.find((x) => x.cik === a.cik);
+    return b ? { path: `${SITE_URL}/bank/${encodeURIComponent(bankPath(b))}`, label: `${a.name} (${b.ticker})` } : null;
+  };
+  const noteHtml = (parts) => (parts
+    ? `<p class="bank-acquired" role="note">${parts.map((p) => (typeof p === 'string' ? escapeHtml(p) : `<a href="${p.to}">${escapeHtml(p.text)}</a>`)).join('')}</p>`
+    : '');
+  const writeRedirect = (fromPath, toPath, label) => writePage(fromPath, `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Redirecting to ${escapeHtml(label)}</title>
+<link rel="canonical" href="${SITE_URL}${toPath}">
+<meta http-equiv="refresh" content="0;url=${SITE_URL}${toPath}">
+<meta name="robots" content="noindex, follow">
+</head>
+<body>
+<p>This page has moved to <a href="${SITE_URL}${toPath}">${escapeHtml(label)}</a>.</p>
+</body>
+</html>`);
+
   let bankCount = 0;
   let bankSkipped = 0;
   for (const bank of banks) {
@@ -2502,7 +2637,7 @@ async function generatePages() {
     const tickerOnly = bank.ticker || '';
 
     // Look up alternate names / keywords for this bank
-    const keywordData = bankKeywords[tickerOnly] || null;
+    const keywordData = byAnyTicker(bankKeywords, bank) || null;
     const alternateNames = keywordData ? keywordData.alternateNames : [];
     const descHint = keywordData ? keywordData.descriptionHint : null;
 
@@ -2582,6 +2717,7 @@ async function generatePages() {
       content: `
         <article>
           <h1>${escapeHtml(bankName)}${escapeHtml(ticker)}</h1>
+          ${noteHtml(listingNote({ delisted: bank.delisted, acquired: acquiredOf(bank.cik), acquirer: acquirerOf(bank.cik) }))}
           <p>Comprehensive financial analysis for ${escapeHtml(bankName)}${escapeHtml(ticker)} based on SEC EDGAR filings. Data updated daily from official 10-K and 10-Q reports.</p>
           <h2>Company Information</h2>
           <dl>
@@ -2648,23 +2784,12 @@ async function generatePages() {
       `
     }));
     // Also generate a CIK-based redirect page for backward compatibility
-    // (old CIK URLs may be in Bing's crawl queue or external links)
+    // (old CIK URLs may be in Bing's crawl queue or external links), and one
+    // for each ticker the company had before (unless another bank has it now)
     const cikPath = `/bank/${cik}`;
-    if (cikPath !== path) {
-      const redirectHtml = `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<title>Redirecting to ${escapeHtml(bankName)}</title>
-<link rel="canonical" href="${SITE_URL}${path}">
-<meta http-equiv="refresh" content="0;url=${SITE_URL}${path}">
-<meta name="robots" content="noindex, follow">
-</head>
-<body>
-<p>This page has moved to <a href="${SITE_URL}${path}">${escapeHtml(bankName)}${escapeHtml(ticker)}</a>.</p>
-</body>
-</html>`;
-      writePage(cikPath, redirectHtml);
+    if (cikPath !== path) writeRedirect(cikPath, path, `${bankName}${ticker}`);
+    for (const former of bank.formerTickers || []) {
+      if (!liveSegments.has(former.toUpperCase())) writeRedirect(`/bank/${former}`, path, `${bankName}${ticker}`);
     }
 
     bankCount++;
@@ -2675,6 +2800,49 @@ async function generatePages() {
     }
   }
   console.log(`✓ Generated ${bankCount} bank pages (skipped ${bankSkipped} without tickers)`);
+
+  // ============================================
+  // RETIRED BANK PAGES
+  // A filer that left SEC's ticker list more than the grace period ago, or
+  // stopped filing (scripts/lib/sec-tickers.cjs), is no longer in banks.json.
+  // Its address keeps a small noindex page saying what became of it, rather
+  // than going dead; it is not in the sitemap. A ticker a live bank now uses
+  // is left to that bank.
+  // ============================================
+  let retiredCount = 0;
+  for (const [cikPadded, r] of Object.entries(secStatus.filers || {})) {
+    if (!r.retired || !r.ticker || liveSegments.has(r.ticker.toUpperCase())) continue;
+    const path = `/bank/${r.ticker}`;
+    const name = r.name || r.ticker;
+    const parts = listingNote({
+      delisted: r.listed ? null : { since: r.firstMissing, exchange: r.exchange, form25: r.form25, form15: r.form15 },
+      acquired: acquiredOf(cikPadded),
+      acquirer: acquirerOf(cikPadded),
+      noFilings: r.listed,
+      retired: true,
+    });
+    writePage(path, createPage({
+      path,
+      title: `${name} (${r.ticker}) - No Longer Listed | BankSift`,
+      description: `${name} (${r.ticker}) is no longer covered by BankSift.`,
+      canonical: `${SITE_URL}${path}`,
+      noindex: true,
+      content: `
+        <article>
+          <h1>${escapeHtml(name)} (${escapeHtml(r.ticker)})</h1>
+          ${noteHtml(parts)}
+          <p>CIK ${escapeHtml(cikPadded)}. <a href="${SITE_URL}/screener">Bank Screener</a> · <a href="${SITE_URL}/search">Search Banks</a></p>
+        </article>
+      `,
+    }));
+    const cikPath = `/bank/${cikPadded.replace(/^0+/, '')}`;
+    if (!liveSegments.has(cikPadded.replace(/^0+/, ''))) writeRedirect(cikPath, path, `${name} (${r.ticker})`);
+    for (const former of r.formerTickers || []) {
+      if (!liveSegments.has(former.toUpperCase())) writeRedirect(`/bank/${former}`, path, `${name} (${r.ticker})`);
+    }
+    retiredCount++;
+  }
+  console.log(`✓ Generated ${retiredCount} retired bank pages (noindex)`);
 
   // ============================================
   // SUMMARY

@@ -6,27 +6,44 @@ import Legend from '../components/depositMap/Legend.jsx';
 import { Segmented, SearchBox, Toggle } from '../components/depositMap/Controls.jsx';
 import { Marker, MarkerPicker } from '../components/depositMap/Marker.jsx';
 import {
-  Breadcrumbs, InstitutionProfile, InstitutionTable, MarketsTable, Stats, concentrationNote, slug,
+  Breadcrumbs, ExcludedMark, InstitutionProfile, InstitutionTable, MarketsTable, Stats, concentrationNote, excludedText, slug,
 } from '../components/depositMap/Panel.jsx';
 import {
-  COLORS, METRICS, SHADING_OPTIONS, SHAPES, SHARE_BREAKS, THEMES, formatShareTick, markerFor,
+  CLASS_COLORS, DELTA_BREAKS, GROUP_BREAKS, METRICS, SHADING_OPTIONS, SHARE_BREAKS, THEMES, formatShareTick, markerFor,
 } from '../components/depositMap/metrics.js';
 import {
   buildMetroGeometry, loadBranches, loadCountyGeometry, loadIndex, loadLevel, loadPoints, loadStateGeometry,
-  loadYear, prefetchDeeperLevels,
+  loadCountyPart, loadCountyShapesPart, loadOffices, loadYear, mayPrefetch, prefetchDeeperLevels,
 } from '../data/depositData.js';
 import {
-  areaKey, classify, formatCount, formatShare, formatThousands, parseAreaKey, rollUp,
+  areaKey, classify, formatCount, formatShare, formatThousands, parseAreaKey, rollUp, summarize,
 } from '../utils/depositMarket.js';
+import {
+  GEOS, MAX_SELECTED, readParams, withAdded, writeParams,
+} from '../utils/mapParams.js';
+import {
+  SCHEMES, classList, describeRule, excludedIn, groupShare, matchList, parseFilter, withExclusions,
+} from '../utils/marketAdjust.js';
+import { tickersByCompany } from '../data/depositFootprint.js';
+import ShareMenu from '../components/depositMap/ShareMenu.jsx';
+import MarketOptions from '../components/depositMap/MarketOptions.jsx';
+import MergerPanel from '../components/depositMap/MergerPanel.jsx';
+import RadiusPanel from '../components/depositMap/RadiusPanel.jsx';
+import { mergeMarket } from '../utils/mergerScreen.js';
+import {
+  fitAffine, formatPoint, miles, nearest, parsePoint,
+} from '../utils/radius.js';
+import {
+  EXPORT_MAP_WIDTH, composeMapImage, copyText, downloadCanvas,
+} from '../components/depositMap/exportImage.js';
 import './DepositMap.css';
-
-const GEOS = ['state', 'msa', 'county'];
 
 /**
  * Start the map's first files the moment this page's code arrives, rather
  * than after its first render: the year list, then that year's data, and the
  * state shapes; the county shapes too when the link opens metro areas or
- * counties. The loaders cache, so the page's own requests reuse these.
+ * counties (a state's own, for a state or county view). The loaders cache,
+ * so the page's own requests reuse these.
  */
 function prefetch() {
   if (typeof window === 'undefined' || !window.location.pathname.includes('deposit-market-share')) return;
@@ -44,12 +61,19 @@ function prefetch() {
       // level shown, the county shapes it's drawn with, and the offices of
       // a state or county the link opens
       loadLevel(yearData, 'state').catch(() => {});
-      if (geo !== 'state') loadLevel(yearData, geo).catch(() => {});
-      if (area && area.level !== 'state') loadLevel(yearData, area.level).catch(() => {});
-      if (geo !== 'state' || (area && area.level !== 'state')) loadCountyGeometry().catch(() => {});
       const st = area && (area.level === 'state' ? area.code : area.level === 'county' ? area.code.slice(0, 2) : null);
+      if (st && (geo === 'county' || area.level === 'county')) {
+        // A state or county view at county level: its state's own counties
+        loadCountyPart(yearData.year, st).catch(() => {});
+        loadCountyShapesPart(st).catch(() => {});
+        if (geo === 'msa') loadLevel(yearData, 'msa').catch(() => {});
+      } else {
+        if (geo !== 'state') loadLevel(yearData, geo).catch(() => {});
+        if (area && area.level !== 'state') loadLevel(yearData, area.level).catch(() => {});
+        if (geo !== 'state' || (area && area.level !== 'state')) loadCountyGeometry().catch(() => {});
+      }
       const abbr = st && yearData.areas.state.get(st)?.abbr;
-      if (abbr && sp.get('branches') !== 'off') loadBranches(yearData.year, abbr).catch(() => {});
+      if (abbr && sp.get('branches') === 'on') loadBranches(yearData.year, abbr).catch(() => {});
     })
     .catch(() => {});
 }
@@ -89,7 +113,7 @@ const LABEL_PLACES = {
   68: [489, 642], // MH
 };
 // No offices to draw (a constant, so it never reads as a change)
-const NO_ROWS = { rows: [], states: [] };
+const NO_ROWS = { rows: [], states: [], at: [] };
 
 // Territories by FIPS code, for the ones with no offices (so no data row)
 const TERRITORY_ABBR = { 60: 'AS', 64: 'FM', 66: 'GU', 68: 'MH', 69: 'MP', 70: 'PW', 72: 'PR', 78: 'VI' };
@@ -100,100 +124,14 @@ const NO_OFFICE_PLACES = { 60: 'American Samoa' };
 const LEVEL_LABEL = { state: 'State', msa: 'Metro area', county: 'County' };
 const LEVEL_PLURAL = { state: 'States', msa: 'Metro areas', county: 'Counties' };
 
+// "Concentration (HHI)" -> "concentration (HHI)", for use mid-sentence
+const lowerFirst = (t) => t.replace(/^[A-Z](?![A-Z])/, (c) => c.toLowerCase());
+
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const longDate = (iso) => {
   const [y, m, d] = String(iso || '').split('-').map(Number);
   return y ? `${MONTHS[m - 1]} ${d}, ${y}` : '';
 };
-
-// ── URL state ──────────────────────────────────────────────────────────
-
-// Institutions shown on the map at once, each with its own marker
-const MAX_SELECTED = 4;
-const COLOR_KEYS = COLORS.map((c) => c.key);
-const SHAPE_KEYS = SHAPES.map((sh) => sh.key);
-const SHADES = SHADING_OPTIONS.map((o) => o.value);
-
-/** Selected institutions, in the order they were chosen ("inst=628,3510"). */
-function parseSelection(raw) {
-  const ids = [];
-  for (const id of String(raw || '').split(',')) {
-    const v = id.trim();
-    if (v && !ids.includes(v) && ids.length < MAX_SELECTED) ids.push(v);
-  }
-  return ids;
-}
-
-/**
- * Each selected institution's color ("colors=red,navy") or shape
- * ("shapes=circle,triangle"): the one asked for if it's valid and not taken,
- * otherwise the first free one in the default order. They're stored, not
- * derived from position, so taking one institution off the map never changes
- * the others' markers.
- */
-function assignKeys(sel, wanted, options) {
-  const used = new Set();
-  const keys = sel.map((_, i) => {
-    const k = wanted?.[i];
-    if (k && options.includes(k) && !used.has(k)) { used.add(k); return k; }
-    return null;
-  });
-  return keys.map((k) => {
-    if (k) return k;
-    const free = options.find((o) => !used.has(o));
-    used.add(free);
-    return free;
-  });
-}
-
-function readParams(sp, index) {
-  const years = index?.years?.map((y) => y.year) || [];
-  const y = Number(sp.get('year'));
-  const geo = sp.get('geo');
-  const metric = sp.get('metric');
-  const sel = parseSelection(sp.get('inst'));
-  const view = sp.get('view');
-  const shade = sp.get('shade');
-  return {
-    year: years.includes(y) ? y : index?.latest ?? null,
-    by: sp.get('by') === 'hc' ? 'hc' : 'bank',
-    geo: GEOS.includes(geo) ? geo : 'state',
-    area: parseAreaKey(sp.get('area')),
-    sel,
-    colors: assignKeys(sel, String(sp.get('colors') || '').split(','), COLOR_KEYS),
-    shapes: assignKeys(sel, String(sp.get('shapes') || '').split(','), SHAPE_KEYS),
-    // The institution whose profile the panel shows: one of the selected.
-    // Older links say view=inst, meaning the first selected institution.
-    view: view === 'inst' ? sel[0] || null : (view && sel.includes(view) ? view : null),
-    shade: SHADES.includes(shade) ? shade : 'blue',
-    metric: Object.hasOwn(METRICS, metric) ? metric : 'deposits',
-    branches: sp.get('branches') !== 'off',
-    others: sp.get('others') !== 'off',
-    locked: sp.get('lock') === 'on',
-  };
-}
-
-function writeParams(p, index) {
-  const out = new URLSearchParams();
-  if (p.year && index && p.year !== index.latest) out.set('year', String(p.year));
-  if (p.by === 'hc') out.set('by', 'hc');
-  if (p.geo !== 'state') out.set('geo', p.geo);
-  if (p.area) out.set('area', typeof p.area === 'string' ? p.area : p.area.key);
-  const sel = parseSelection(p.sel.join(','));
-  if (sel.length) out.set('inst', sel.join(','));
-  // Markers only need saying when they differ from the defaults, in order
-  const colors = assignKeys(sel, p.colors, COLOR_KEYS);
-  if (colors.some((k, i) => k !== COLOR_KEYS[i])) out.set('colors', colors.join(','));
-  const shapes = assignKeys(sel, p.shapes, SHAPE_KEYS);
-  if (shapes.some((k, i) => k !== SHAPE_KEYS[i])) out.set('shapes', shapes.join(','));
-  if (p.view && sel.includes(p.view)) out.set('view', p.view);
-  if (p.shade !== 'blue') out.set('shade', p.shade);
-  if (p.metric !== 'deposits') out.set('metric', p.metric);
-  if (!p.branches) out.set('branches', 'off');
-  if (sel.length && !p.others) out.set('others', 'off'); // only means something with institutions selected
-  if (p.locked) out.set('lock', 'on');
-  return out;
-}
 
 // Holding-company positions are rolled up from bank positions on demand and
 // kept, so a footprint across 3,000 counties is computed once.
@@ -253,9 +191,19 @@ export default function DepositMapPage() {
 function DepositMap() {
   const [sp, setSp] = useSearchParams();
   const [index, setIndex] = useState(null);
-  const [data, setData] = useState(null);
+  // The year as loaded; data (below) is what the map counts, with any
+  // single-office concentrations left out
+  const [rawData, setData] = useState(null);
   const [stateGeo, setStateGeo] = useState(null);
-  const [countyGeo, setCountyGeo] = useState(null);
+  // County shapes for the whole country (countyGeo, below, is what's drawn:
+  // these, or one state's while they load)
+  const [fullCountyGeo, setCountyGeo] = useState(null);
+  // One state's counties (data and shapes) by "year:FIPS", for a state or
+  // county view's first paint
+  const [countyParts, setCountyParts] = useState({});
+  // Whether a state or county view also wants every county now (a profile's
+  // county list, say), once its own state's are drawn
+  const [fullCountyLater, setFullCountyLater] = useState(false);
   const [tick, setTick] = useState(0);
   const [error, setError] = useState(null);
   const [branchSets, setBranchSets] = useState({});
@@ -292,6 +240,39 @@ function DepositMap() {
   }, [sp, index]);
   const entity = params.by === 'hc' ? 'parent' : 'bank';
   const { geo } = params;
+  // A state or county view at county level draws from that state's own
+  // county files first (a few KB) instead of every county in the country
+  // (about 500 KB); county.json follows only when the view needs it
+  const partStates = useMemo(() => {
+    const a = params.area;
+    // Metro areas are drawn from every county's shapes, so a metro-level
+    // view never starts from a state's own
+    if (!a || geo === 'msa' || !(geo === 'county' || a.level === 'county')) return [];
+    const st = a.level === 'state' ? a.code : a.level === 'county' ? a.code.slice(0, 2) : null;
+    // Only a state with offices has county files (not American Samoa)
+    return st && rawData?.areas.state.has(st) ? [st] : [];
+  }, [params.area, geo, rawData]);
+  const parts = rawData ? partStates.map((st) => countyParts[`${rawData.year}:${st}`]).filter(Boolean) : [];
+  const partsReady = partStates.length > 0 && parts.length === partStates.length;
+  const partsKey = partsReady ? `${rawData.year}:${partStates.join(',')}` : '';
+  const data = useMemo(() => {
+    let base = rawData;
+    if (base && !base.members.county && partsReady) {
+      const areas = new Map();
+      const members = {};
+      for (const pt of parts) {
+        for (const [code, a] of pt.data.areas) areas.set(code, a);
+        Object.assign(members, pt.data.members);
+      }
+      base = {
+        ...base,
+        areas: { ...base.areas, county: areas },
+        members: { ...base.members, county: members },
+        countyPartial: true,
+      };
+    }
+    return params.excl ? withExclusions(base) : base;
+  }, [rawData, params.excl, tick, partsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const update = useCallback((patch, { push = false } = {}) => {
     setSp((prev) => {
@@ -344,44 +325,78 @@ function DepositMap() {
     if (params.area?.level === 'msa' && tab === 'markets') s.add('county');
     if (geo !== 'county' && params.area?.level === 'state' && tab === 'markets') s.add('county');
     if (searchWanted) { s.add('msa'); s.add('county'); }
+    if (params.tool === 'merger') { s.add('msa'); s.add('county'); }
+    if (params.tool === 'radius') s.add('county');
+    // A state or county view starts from its state's own counties
+    if (partStates.length && !(searchWanted || params.tool === 'merger' || fullCountyLater)) s.delete('county');
     return [...s].sort();
-  }, [geo, params.area, tab, searchWanted]);
-  const needsCountyGeo = geo !== 'state' || params.area?.level === 'county' || params.area?.level === 'msa';
+  }, [geo, params.area, tab, searchWanted, params.tool, partStates, fullCountyLater]);
+  const countyNow = !partStates.length || searchWanted || params.tool === 'merger' || fullCountyLater;
+  const needsCountyGeo = countyNow && (geo !== 'state' || params.area?.level === 'county' || params.area?.level === 'msa');
+
+  // A state's own county files, for a state or county view
+  useEffect(() => {
+    if (!rawData || rawData.members.county) return;
+    for (const st of partStates) {
+      const key = `${rawData.year}:${st}`;
+      if (countyParts[key]) continue;
+      Promise.all([loadCountyPart(rawData.year, st), loadCountyShapesPart(st)])
+        .then(([d, shapes]) => setCountyParts((c) => (c[key] ? c : { ...c, [key]: { data: d, shapes } })))
+        .catch((e) => setError(e.message));
+    }
+  }, [rawData, partStates, countyParts]);
 
   // Levels already reflected in a render. Re-rendering only when a level is
   // new keeps a click from repainting thousands of unchanged shapes.
   const shownLevels = useRef(new Set());
   useEffect(() => {
-    if (!data) return undefined;
+    if (!rawData) return undefined;
     let live = true;
-    Promise.all(neededLevels.map((l) => loadLevel(data, l)))
+    Promise.all(neededLevels.map((l) => loadLevel(rawData, l)))
       .then(() => {
         if (!live) return;
-        const fresh = neededLevels.filter((l) => !shownLevels.current.has(`${data.year}:${l}`));
+        const fresh = neededLevels.filter((l) => !shownLevels.current.has(`${rawData.year}:${l}`));
         if (!fresh.length) return;
-        fresh.forEach((l) => shownLevels.current.add(`${data.year}:${l}`));
+        fresh.forEach((l) => shownLevels.current.add(`${rawData.year}:${l}`));
         setTick((t) => t + 1);
       })
       .catch((e) => live && setError(e.message));
     return () => { live = false; };
-  }, [data, neededLevels]);
+  }, [rawData, neededLevels]);
 
   useEffect(() => {
-    if (!needsCountyGeo || countyGeo) return;
+    if (!needsCountyGeo || fullCountyGeo) return;
     loadCountyGeometry().then(setCountyGeo).catch((e) => setError(e.message));
-  }, [needsCountyGeo, countyGeo]);
+  }, [needsCountyGeo, fullCountyGeo]);
+
+  // The county shapes drawn: the whole country's once both its shapes and
+  // data are in (or when the view doesn't start from a state's own), else
+  // the state's own
+  const countyGeo = useMemo(() => {
+    if (fullCountyGeo && (rawData?.members.county || !partStates.length)) return fullCountyGeo;
+    if (partsReady) {
+      const counties = new Map();
+      for (const pt of parts) for (const [code, c] of pt.shapes.counties) counties.set(code, c);
+      return { counties, countyBorders: parts.map((pt) => pt.shapes.countyBorders).join(''), partial: true, states: partStates };
+    }
+    return fullCountyGeo;
+  }, [fullCountyGeo, rawData, partsKey, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Once the first view is up, fetch the deeper levels in the background so
-  // switching to metro areas or counties is instant.
+  // switching to metro areas or counties is instant (not on cellular or slow
+  // connections, where they load when a view needs them)
   useEffect(() => {
-    if (!data || !stateGeo) return undefined;
+    if (!rawData || !stateGeo || !mayPrefetch({ heavy: true })) return undefined;
     const run = () => {
-      prefetchDeeperLevels(data);
-      loadCountyGeometry().then(setCountyGeo).catch(() => {});
+      prefetchDeeperLevels(rawData);
+      // Every county, then drawn in place of the state's own
+      Promise.all([loadLevel(rawData, 'county'), loadCountyGeometry()])
+        .then(([, g]) => { setCountyGeo(g); setTick((t) => t + 1); })
+        .catch(() => {});
     };
     const id = window.requestIdleCallback ? window.requestIdleCallback(run, { timeout: 3000 }) : setTimeout(run, 1500);
     return () => (window.cancelIdleCallback ? window.cancelIdleCallback(id) : clearTimeout(id));
-  }, [data, stateGeo]);
+  }, [rawData, stateGeo]);
 
   // ── Selection ────────────────────────────────────────────────────────
 
@@ -414,6 +429,19 @@ function DepositMap() {
   const byId = data ? (entity === 'bank' ? data.bankById : data.parentById) : null;
 
   const theme = THEMES[params.shade];
+
+  // One class of institution only (the filter), and branch dots colored by
+  // class: each by index of the institutions ranked (bank or holding company)
+  const filter = useMemo(() => parseFilter(params.only), [params.only]);
+  const match = useMemo(() => (filter && entities ? matchList(entities, data, filter) : null), [filter, entities, data]);
+  const colorScheme = params.color ? SCHEMES[params.color] : null;
+  const classOf = useMemo(() => (params.color && entities ? classList(entities, data, params.color) : null), [params.color, entities, data]);
+  // Whether a bank's offices pass the filter, at the level ranked
+  const bankPasses = useCallback((b) => {
+    if (!match) return true;
+    return entity === 'bank' ? !!match[b] : !!match[data.parentOf[b]];
+  }, [match, entity, data]);
+  const filterLabel = filter ? (filter.cls.phrase || filter.cls.label.toLowerCase()) : null;
 
   // Selected institutions, in order, each with its marker as the current
   // shading draws it (color, shape, name)
@@ -468,12 +496,19 @@ function DepositMap() {
   // ── Geometry ─────────────────────────────────────────────────────────
 
   const metro = useMemo(() => (
-    geo === 'msa' && countyGeo && data?.countyMarket ? buildMetroGeometry(countyGeo, data) : null
+    geo === 'msa' && countyGeo && !countyGeo.partial && data?.countyMarket ? buildMetroGeometry(countyGeo, data) : null
   ), [geo, countyGeo, data, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const levelShapes = useMemo(() => {
     if (geo === 'county' && countyGeo) {
-      return [...countyGeo.counties.values()].map((c) => ({ key: `c${c.code}`, d: c.d, bounds: c.bounds }));
+      const out = [...countyGeo.counties.values()].map((c) => ({ key: `c${c.code}`, d: c.d, bounds: c.bounds }));
+      // With only a state's own counties, the other states as plain shapes
+      if (countyGeo.partial && stateGeo) {
+        for (const sh of stateGeo.states.values()) {
+          if (!countyGeo.states.includes(sh.code)) out.push({ key: `s${sh.code}`, d: sh.d, bounds: sh.bounds });
+        }
+      }
+      return out;
     }
     if (geo === 'msa' && metro) {
       return [...metro.shapes.values()].map((m) => ({ key: areaKey('msa', m.code), d: m.d, bounds: m.bounds }));
@@ -489,11 +524,32 @@ function DepositMap() {
     if (level === 'state') return stateGeo?.states.get(code) || null;
     if (level === 'county') return countyGeo?.counties.get(code) || null;
     if (level === 'msa') {
-      if (!countyGeo || !data?.countyMarket) return null;
+      if (!countyGeo || countyGeo.partial || !data?.countyMarket) return null;
       return buildMetroGeometry(countyGeo, data).shapes.get(code) || null;
     }
     return null;
   }, [stateGeo, countyGeo, data, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The merger: the first two institutions on the map, in every county,
+  // metro area and state where both have offices
+  const mergerPair = params.tool === 'merger' ? selSlots.slice(0, 2) : [];
+  const merger = useMemo(() => {
+    if (params.tool !== 'merger' || mergerPair.length < 2 || !data) return null;
+    const [a, b] = mergerPair.map((sl) => sl.e.i);
+    const levels = {};
+    for (const level of ['county', 'msa', 'state']) {
+      const mem = data.members[level];
+      if (!mem) { levels[level] = null; continue; }
+      const rows = new Map();
+      for (const [code, raw] of Object.entries(mem)) {
+        const r = mergeMarket(positionsOf(raw, entity, data.parentOf), a, b);
+        if (r) rows.set(code, r);
+      }
+      levels[level] = rows;
+    }
+    return { levels };
+  }, [params.tool, mergerPair[0]?.e, mergerPair[1]?.e, data, entity, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mergerLoading = params.tool === 'merger' && (!rawData?.members.county || !rawData?.members.msa);
 
   // ── Colors ───────────────────────────────────────────────────────────
 
@@ -502,6 +558,12 @@ function DepositMap() {
     const areas = data?.areas[drawnLevel];
     const base = theme.ramp || [];
     if (!areas || !theme.ramp) return { fills, ramp: theme.ramp, breaks: [], format: (v) => v };
+    if (merger) {
+      // The merger screen: how much HHI would rise in each market both are in
+      const rows = merger.levels[drawnLevel];
+      if (rows) for (const [code, r] of rows) fills.set(areaKey(drawnLevel, code), base[classify(r.delta, DELTA_BREAKS)]);
+      return { fills, ramp: base, breaks: DELTA_BREAKS, format: (v) => `+${formatCount(v)}` };
+    }
     if (selSlots.length) {
       // Selected institutions' combined share of each market
       if (drawnLevel === geo && footprint) {
@@ -512,6 +574,16 @@ function DepositMap() {
         }
       }
       return { fills, ramp: base, breaks: SHARE_BREAKS, format: formatShareTick };
+    }
+    if (match && data.members[drawnLevel]) {
+      // With a filter: the share of each market's deposits its class holds
+      const by = entity === 'bank' ? null : data.parentOf;
+      for (const a of areas.values()) {
+        const flat = data.members[drawnLevel][a.code];
+        if (!flat) continue;
+        fills.set(a.key, base[classify(groupShare(flat, match, by).share, GROUP_BREAKS)]);
+      }
+      return { fills, ramp: base, breaks: GROUP_BREAKS, format: formatShareTick };
     }
     const M = METRICS[params.metric];
     const values = [];
@@ -530,7 +602,7 @@ function DepositMap() {
       fills.set(a.key, ramp[c]);
     }
     return { fills, ramp, breaks, format: M.format };
-  }, [data, drawnLevel, geo, selSlots.length, footprint, params.metric, entity, theme, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data, drawnLevel, geo, selSlots.length, footprint, params.metric, entity, theme, match, merger, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Map target, outline and spotlight ────────────────────────────────
 
@@ -539,7 +611,19 @@ function DepositMap() {
     ? (current.level === 'county' ? shapeFor('state', current.state) : selectedShape)
     : null;
 
+  // The radius tool's point and what it found (computed further down)
+  const point = params.tool === 'radius' ? parsePoint(params.at) : null;
+  const [radius, setRadius] = useState(null); // { key, circle, inside, place } | { key, error }
+  const radiusKey = point && data ? `${data.year}:${point.value}:${params.r}` : null;
+  const radiusNow = radius?.key === radiusKey ? radius : null;
+  const radiusCircle = params.tool === 'radius' ? radiusNow?.circle || null : null;
+
   const target = useMemo(() => {
+    // The radius tool's circle, once placed, framed with room around it
+    if (radiusCircle) {
+      const { cx, cy, r } = radiusCircle;
+      return { key: `radius:${cx.toFixed(2)}:${cy.toFixed(2)}`, bounds: [[cx - r, cy - r], [cx + r, cy + r]], fill: 0.55 };
+    }
     // Still loading the selected market or its outline: hold the current view
     if (params.area && (!current || !selectedShape)) return { key: params.area.key, pending: true };
     if (!current || current.level === 'us') return null;
@@ -547,7 +631,7 @@ function DepositMap() {
     // Counties and metros stay small enough on screen to keep their neighbors in view
     const fill = { state: 0.88, msa: 0.55, county: 0.2 }[current.level];
     return { key: current.key, bounds: shape.bounds, fill };
-  }, [params.area, current, selectedShape]);
+  }, [params.area, current, selectedShape, radiusCircle]);
 
   // ── Office dots ──────────────────────────────────────────────────────
 
@@ -558,8 +642,10 @@ function DepositMap() {
     return current.states || [current.state];
   }, [current]);
 
+  // A state's offices load for its dots, and for a profile's list of offices
+  const wantOffices = !!params.view && current?.level !== 'us';
   useEffect(() => {
-    if (!data || !params.branches) return;
+    if (!data || !(params.branches || wantOffices)) return;
     for (const st of dotStates) {
       const abbr = areaOf('state', st)?.abbr;
       const key = `${data.year}:${abbr}`;
@@ -568,25 +654,53 @@ function DepositMap() {
         .then((json) => setBranchSets((s) => ({ ...s, [key]: json.rows })))
         .catch(() => {});
     }
-  }, [data, dotStates, branchSets, areaOf, params.branches]);
+  }, [data, dotStates, branchSets, areaOf, params.branches, wantOffices]);
 
-  // Every office in the country, for the national view, loaded only there,
-  // and only once the map has drawn: the markets come first, the dots after,
-  // so the file never competes with what the first paint needs
+  // More about each office (established year, latitude and longitude), by
+  // state, for the profile's list of offices and the radius tool
+  const [officeSets, setOfficeSets] = useState({});
+  const needOfficeStates = useCallback((states) => {
+    if (!data) return;
+    for (const st of states) {
+      const abbr = areaOf('state', st)?.abbr;
+      const key = `${data.year}:${abbr}`;
+      if (!abbr || officeSets[key]) continue;
+      loadOffices(data.year, abbr).then((o) => setOfficeSets((s) => (s[key] ? s : { ...s, [key]: o }))).catch(() => {});
+    }
+  }, [data, officeSets, areaOf]);
+  useEffect(() => { if (wantOffices) needOfficeStates(dotStates); }, [wantOffices, dotStates, needOfficeStates]);
+
+  // Every office in the country, for the national view, and only once the
+  // map has drawn: the markets come first, the dots after, so the file never
+  // competes with what the first paint needs. With branches off it still
+  // loads in the background (except with Save-Data or on 2G), so turning
+  // them on, or picking an institution, shows its offices at once.
   const [points, setPoints] = useState(null);
+  // Whether branch dots answer the pointer at the map's zoom (see MapView)
+  const [dotsLive, setDotsLive] = useState(true);
   const mapDrawn = !!(stateGeo && data?.members[geo] && drawnLevel === geo);
-  const wantPoints = !!(params.branches && mapDrawn && current?.level === 'us');
+  // Drawn from a state's own counties, with institutions on the map: their
+  // county lists need every county, which follows now
+  useEffect(() => {
+    if (mapDrawn && data?.countyPartial && (params.sel.length || params.view)) setFullCountyLater(true);
+  }, [mapDrawn, data, params.sel.length, params.view]);
+  const national = current?.level === 'us';
+  const wantPoints = !!(mapDrawn && national && (params.branches || mayPrefetch()));
   useEffect(() => {
     if (!wantPoints) return undefined;
     let live = true;
     const year = data.year;
-    const start = () => loadPoints(year).then((pts) => { if (live) setPoints({ ...pts, year }); }).catch(() => {});
-    const idle = window.requestIdleCallback ? window.requestIdleCallback(start, { timeout: 600 }) : setTimeout(start, 50);
+    const start = () => loadPoints(year)
+      .then((pts) => { if (live) setPoints((cur) => (cur?.year === year && cur.xy === pts.xy ? cur : { ...pts, year })); })
+      .catch(() => {});
+    // Wanted now, soon; in the background, once the page is idle
+    const timeout = params.branches ? 600 : 2500;
+    const idle = window.requestIdleCallback ? window.requestIdleCallback(start, { timeout }) : setTimeout(start, params.branches ? 50 : 1200);
     return () => {
       live = false;
       if (window.cancelIdleCallback) window.cancelIdleCallback(idle); else clearTimeout(idle);
     };
-  }, [wantPoints, data]);
+  }, [wantPoints, data, params.branches]);
 
   // A national dot's details (name, address, deposits) are in its state's
   // file: fetched the first time one of its dots is hovered
@@ -614,11 +728,13 @@ function DepositMap() {
     if (!data || !current || current.level === 'us') return NO_ROWS;
     const rows = [];
     const states = [];
+    const at = []; // each row's position in its state's file
     for (const st of dotStates) {
       const abbr = areaOf('state', st)?.abbr;
       const list = branchSets[`${data.year}:${abbr}`];
       if (!list) continue;
-      for (const r of list) {
+      for (let k = 0; k < list.length; k++) {
+        const r = list[k];
         if (current.level === 'county' && r[4] !== Number(current.code.slice(2))) continue;
         if (current.level === 'msa') {
           const county = `${st}${String(r[4]).padStart(3, '0')}`;
@@ -627,9 +743,10 @@ function DepositMap() {
         }
         rows.push(r);
         states.push(st);
+        at.push(k);
       }
     }
-    return { rows, states };
+    return { rows, states, at };
   }, [data, current, dotStates, branchSets, areaOf]);
 
   const dots = useMemo(() => {
@@ -656,6 +773,8 @@ function DepositMap() {
     let othersCount = 0;
     for (let i = 0; i < count; i++) {
       const isOwn = slotOf.has(bankAt(i));
+      // A filter keeps only its class's offices (selected ones always show)
+      if (!isOwn && match && !bankPasses(bankAt(i))) continue;
       if (!isOwn) othersCount++;
       if (ownOnly && !isOwn) continue;
       shown.push(i);
@@ -664,11 +783,13 @@ function DepositMap() {
     if (!shown.length && !othersAvailable) return null;
 
     // Frame coordinates for MapView's dot canvas: ordinary branches in one
-    // flat color, then each selected institution's as its marker, on top.
+    // flat color (or one per class, when colored by class), then each
+    // selected institution's as its marker, on top.
     const n = shown.length;
     const xy = new Float32Array(n * 2);
     const own = new Uint8Array(n);
     const others = [];
+    const byClass = !selecting && classOf ? colorScheme.classes.map(() => []) : null;
     const mine = selSlots.map(() => []);
     for (let j = 0; j < n; j++) {
       const i = shown[j];
@@ -676,12 +797,23 @@ function DepositMap() {
       const y = yAt(i);
       xy[2 * j] = x;
       xy[2 * j + 1] = y;
-      const k = slotOf.get(bankAt(i));
-      if (k == null) others.push(x, y);
-      else { own[j] = 1; mine[k].push(x, y); }
+      const b = bankAt(i);
+      const k = slotOf.get(b);
+      if (k != null) { own[j] = 1; mine[k].push(x, y); }
+      else if (byClass) byClass[classOf[entity === 'bank' ? b : data.parentOf[b]]].push(x, y);
+      else others.push(x, y);
     }
     const layers = [];
     if (others.length) layers.push({ key: 'others', xy: Float32Array.from(others), color: selecting ? theme.dotOther : theme.dot });
+    // The commonest class first, so the rarer ones are drawn over it
+    const classCounts = byClass ? byClass.map((list) => list.length / 2) : null;
+    if (byClass) {
+      byClass
+        .map((list, c) => ({ list, c }))
+        .filter(({ list }) => list.length)
+        .sort((a, b2) => b2.list.length - a.list.length)
+        .forEach(({ list, c }) => layers.push({ key: `class-${params.color}-${c}`, xy: Float32Array.from(list), color: CLASS_COLORS[c] }));
+    }
     mine.forEach((list, k) => {
       if (!list.length) return;
       const sl = selSlots[k];
@@ -715,6 +847,7 @@ function DepositMap() {
     return {
       layers,
       selecting,
+      classCounts,
       ownLayers: mine.map((list) => list.length > 0),
       // For each shown office: position, whether it's a selected
       // institution's (drawn larger), its bank, and where it is
@@ -728,7 +861,7 @@ function DepositMap() {
       // zoomed in this far past the view's fit, so clicks open markets
       interactiveFrom: national || current.level === 'state' ? 2 : 0,
     };
-  }, [params.branches, params.others, data, current, points, areaRows, selSlots, entity, theme, codeOfAbbr, areaOf]);
+  }, [params.branches, params.others, params.color, data, current, points, areaRows, selSlots, entity, theme, codeOfAbbr, areaOf, match, bankPasses, classOf, colorScheme]);
 
   // ── Labels ───────────────────────────────────────────────────────────
 
@@ -757,6 +890,9 @@ function DepositMap() {
         text,
         callout: ax != null ? [ax, ay] : null,
         small: Number(code) > 56,
+        // How much room the state gives its label (frame units), for narrow
+        // maps, which show a label only where it fits
+        fit: ax == null && s.bounds ? [(s.bounds[1][0] - s.bounds[0][0]) * 0.55, (s.bounds[1][1] - s.bounds[0][1]) * 0.55] : null,
       });
     }
     return out;
@@ -807,10 +943,7 @@ function DepositMap() {
   // Switching between banks and holding companies carries the selection
   // over: a bank becomes its holding company, a holding company its largest
   // bank. Two banks under one holding company become one selection.
-  const changeEntity = (next) => {
-    if (next === params.by) return;
-    // Until the year's data is in, there's nothing to map a selection onto
-    if (!dataReady) return;
+  const entityPatch = (next) => {
     const counterpart = (id) => {
       const e = id && byId?.get(id);
       if (!e || !data) return null;
@@ -828,7 +961,15 @@ function DepositMap() {
       colors.push(params.colors[i]);
       shapes.push(params.shapes[i]);
     });
-    update({ by: next, sel, colors, shapes, view: counterpart(params.view) });
+    return { by: next, sel, colors, shapes, view: counterpart(params.view) };
+  };
+  const changeEntity = (next) => {
+    if (next === params.by) return;
+    // Until the year's data is in, there's nothing to map a selection onto
+    if (!dataReady) return;
+    const patch = entityPatch(next);
+    const { sel } = patch;
+    update(patch);
     if (sel.length) {
       flash(next === 'hc'
         ? `Showing ${sel.length === 1 ? 'its holding company' : 'their holding companies'} instead`
@@ -840,12 +981,35 @@ function DepositMap() {
   // pick from a table, bring the map back into view so the move is visible.
   const mapColRef = useRef(null);
   const panelRef = useRef(null);
+  const smooth = () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+  const stacked = () => window.matchMedia('(max-width: 1020px)').matches;
   const revealMap = () => {
     const el = mapColRef.current;
-    if (!el || !window.matchMedia('(max-width: 1020px)').matches) return;
-    if (el.getBoundingClientRect().top < 0) {
-      el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-    }
+    if (!el || !stacked()) return;
+    if (el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: smooth(), block: 'start' });
+  };
+
+  // After a pick on a stacked layout the map is in view and the profile
+  // below it: a button over the map leads down to it, for a few seconds or
+  // until the profile comes into view
+  const [profileCue, setProfileCue] = useState(false);
+  const cueProfile = () => { if (stacked()) setProfileCue(true); };
+  useEffect(() => {
+    if (!profileCue) return undefined;
+    const done = setTimeout(() => setProfileCue(false), 8000);
+    const onScroll = () => {
+      const top = panelRef.current?.getBoundingClientRect().top;
+      if (top != null && top < window.innerHeight * 0.6) setProfileCue(false);
+    };
+    // Not while the page is still scrolling up to the map
+    const listen = setTimeout(() => window.addEventListener('scroll', onScroll, { passive: true }), 1000);
+    return () => { clearTimeout(done); clearTimeout(listen); window.removeEventListener('scroll', onScroll); };
+  }, [profileCue]);
+  useEffect(() => { if (!params.view) setProfileCue(false); }, [params.view]);
+  const showProfileBelow = () => {
+    setProfileCue(false);
+    panelRef.current?.scrollIntoView({ behavior: smooth(), block: 'start' });
+    panelRef.current?.querySelector('.dm-profile .dm-title')?.focus({ preventScroll: true });
   };
 
   // A new market, level or view starts the panel at its top (adding or
@@ -877,13 +1041,14 @@ function DepositMap() {
       view: params.view === id ? null : params.view,
     }, { push: true });
   };
-  // A new selection takes the first color and shape no other one is using
+  // A new selection takes the first color and shape no other one is using,
+  // and turns branches on so its offices show
   const toggleSelected = (id) => {
     if (params.locked) { flash(LOCKED_NOTE); return; }
     if (params.sel.includes(id)) { removeSelected(id); return; }
-    if (params.sel.length >= MAX_SELECTED) { flash(FULL_NOTE); return; }
-    const sel = [...params.sel, id];
-    update({ sel, colors: assignKeys(sel, params.colors, COLOR_KEYS), shapes: assignKeys(sel, params.shapes, SHAPE_KEYS) }, { push: true });
+    const added = withAdded(params, id);
+    if (!added) { flash(FULL_NOTE); return; }
+    update(added, { push: true });
   };
   // Choosing a color or shape another selection has trades the two
   const choose = (field) => (id, key) => {
@@ -903,17 +1068,13 @@ function DepositMap() {
   // there it joins them rather than replacing a comparison; with the map
   // full (or locked) it says so instead.
   const openInstitution = (id) => {
-    if (params.sel.includes(id)) { update({ view: id }, { push: true }); return; }
+    if (params.sel.includes(id)) { update({ view: id }, { push: true }); revealMap(); cueProfile(); return; }
     if (params.locked) { flash(LOCKED_NOTE); return; }
-    if (params.sel.length >= MAX_SELECTED) { flash(FULL_NOTE); return; }
-    const sel = [...params.sel, id];
-    update({
-      sel,
-      colors: assignKeys(sel, params.colors, COLOR_KEYS),
-      shapes: assignKeys(sel, params.shapes, SHAPE_KEYS),
-      view: id,
-    }, { push: true });
+    const added = withAdded(params, id);
+    if (!added) { flash(FULL_NOTE); return; }
+    update({ ...added, view: id }, { push: true });
     revealMap();
+    cueProfile();
   };
 
   // The institution a branch belongs to, at the level being ranked
@@ -958,6 +1119,8 @@ function DepositMap() {
     const s = a[entity];
     const fp = selSlots.length && p.level === geo ? footprint?.get(p.code) : null;
     const conc = concentrationNote(s.hhi);
+    const flat = match ? data.members[p.level]?.[p.code] : null;
+    const group = flat ? groupShare(flat, match, entity === 'bank' ? null : data.parentOf) : null;
     return (
       <>
         <div className="dm-tip-title">{a.name}</div>
@@ -994,10 +1157,49 @@ function DepositMap() {
             <tr><td><strong>{formatCount(s.n)}</strong></td><td>{entity === 'bank' ? 'banks' : 'holding cos.'}, {formatCount(a.branches)} offices</td></tr>
             <tr><td><strong>{formatShare(s.topShare)}</strong></td><td>{entityName(s.top)}</td></tr>
             <tr><td><strong>{s.hhi == null ? '–' : formatCount(s.hhi)}</strong></td><td>HHI{conc ? `, ${conc.toLowerCase()}` : ''}</td></tr>
+            {merger && p.level === drawnLevel && merger.levels[p.level]?.get(p.code) && (() => {
+              const r = merger.levels[p.level].get(p.code);
+              return (
+                <tr className="dm-tip-group">
+                  <td><strong>+{formatCount(Math.round(r.delta))}</strong></td>
+                  <td>HHI if combined, to {formatCount(Math.round(r.post))}{r.guidelines ? ' · above the 2023 screen' : ''}</td>
+                </tr>
+              );
+            })()}
+            {group && (
+              <tr className="dm-tip-group"><td><strong>{formatShare(group.share)}</strong></td><td>held by {filterLabel} ({formatCount(group.n)})</td></tr>
+            )}
+            {a.excludedHere && (
+              <tr className="dm-tip-excl"><td><strong>{formatThousands(a.excludedHere.deposits)}</strong></td><td>left out: {a.excludedHere.offices === 1 ? 'a single-office concentration' : `${a.excludedHere.offices} single-office concentrations`}</td></tr>
+            )}
           </tbody>
         </table>
       </>
     );
+  };
+
+  // The offices left out as single-office concentrations, to say so in
+  // their tooltips: bank index, deposits and county
+  const excludedOffices = useMemo(() => (data?.excluding
+    ? new Set(data.excluded.map((x) => `${x.bank}:${x.deposits}:${x.county}`)) : null), [data]);
+
+  // A market in words, for screen readers as the keyboard reaches it
+  const describeArea = (key) => {
+    const p = parseAreaKey(key);
+    const a = p && areaOf(p.level, p.code);
+    if (!a) {
+      const name = p?.level === 'county' ? countyGeo?.counties.get(p.code)?.name : NO_OFFICE_PLACES[p?.code];
+      return `${name || 'Area'}: no FDIC-insured offices.`;
+    }
+    const s = a[entity];
+    const fp = selSlots.length && p.level === geo ? footprint?.get(p.code) : null;
+    return [
+      `${a.name}: ${formatThousands(a.deposits)} in deposits, ${formatCount(a.branches)} offices`,
+      fp ? `selected institutions hold ${formatShare(fp.share)}` : null,
+      s?.top >= 0 ? `largest ${entityName(s.top)} with ${formatShare(s.topShare)}` : null,
+      s?.hhi != null ? `HHI ${formatCount(s.hhi)}` : null,
+      'Press Enter to open',
+    ].filter(Boolean).join('; ');
   };
 
   const dotTooltip = (i, touch) => {
@@ -1015,7 +1217,11 @@ function DepositMap() {
         </>
       );
     }
-    const tags = [r[5] & 2 ? 'Main office' : null, r[5] & 1 ? 'Limited service' : null].filter(Boolean);
+    const tags = [
+      r[5] & 2 ? 'Main office' : null,
+      r[5] & 1 ? 'Limited service' : null,
+      excludedOffices?.has(`${r[2]}:${r[3]}:${dots.place(i).st}${String(r[4]).padStart(3, '0')}`) ? 'Left out of shares' : null,
+    ].filter(Boolean);
     return (
       <>
         <div className="dm-tip-title">{r[6] || bank.name}</div>
@@ -1064,22 +1270,32 @@ function DepositMap() {
   const positions = useMemo(() => {
     if (!data || !current) return null;
     if (current.level === 'us') {
+      // Largest first (with exclusions the order can change), and only
+      // institutions with offices left to count
+      const order = entities.filter((e) => e.branches > 0);
+      if (data.excluding) order.sort((a, b) => b.deposits - a.deposits || a.i - b.i);
       const flat = [];
-      entities.forEach((e, i) => flat.push(i, e.deposits, e.branches));
+      for (const e of order) flat.push(e.i, e.deposits, e.branches);
       return flat;
     }
     const raw = data.members[current.level]?.[current.code];
     return raw ? positionsOf(raw, entity, data.parentOf) : null;
   }, [data, current, entity, entities, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The market's institutions, ranked among all of them; with a filter, only
+  // its class is listed (each keeps its rank and share of the whole market)
+  const excludedHere = useMemo(() => (data?.excluding && current
+    ? excludedIn(data, current.level, current.code, entity) : null), [data, current, entity]);
   const tableRows = useMemo(() => {
     if (!positions || !entities) return null;
     let total = 0;
     for (let i = 1; i < positions.length; i += 3) total += positions[i];
     const rows = [];
     for (let i = 0; i < positions.length; i += 3) {
+      if (match && !match[positions[i]]) continue;
       const e = entities[positions[i]];
       rows.push({
+        excluded: excludedHere?.get(positions[i]) || null,
         id: e.id,
         rank: i / 3 + 1,
         name: e.name,
@@ -1093,7 +1309,14 @@ function DepositMap() {
       });
     }
     return rows;
-  }, [positions, entities]);
+  }, [positions, entities, match, excludedHere]);
+  const marketCount = positions ? positions.length / 3 : 0;
+  // National ranks with exclusions (otherwise an institution's index is its rank)
+  const usRanking = useMemo(() => {
+    if (!data?.excluding || !entities) return null;
+    const order = entities.filter((e) => e.branches > 0).sort((a, b) => b.deposits - a.deposits || a.i - b.i);
+    return new Map(order.map((e, k) => [e.id, k + 1]));
+  }, [data, entities]);
 
   // Sub-markets of the current selection
   const childLevel = !current ? null
@@ -1102,6 +1325,8 @@ function DepositMap() {
         : 'county';
   const marketRows = useMemo(() => {
     if (!data || !current || !childLevel || !data.areas[childLevel]) return null;
+    // Only a state's own counties so far: enough for its counties' list
+    if (data.countyPartial && childLevel === 'county' && !(current.level === 'state' || current.level === 'county')) return null;
     const list = [];
     for (const a of data.areas[childLevel].values()) {
       if (current.level === 'state' && childLevel === 'county' && a.state !== current.code) continue;
@@ -1144,6 +1369,7 @@ function DepositMap() {
         hhi: s.hhi,
         leaderName: entityName(s.top),
         leaderShare: s.topShare,
+        excluded: a.excludedHere || null,
       };
     });
   }, [data, current, childLevel, entity, tick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1152,6 +1378,8 @@ function DepositMap() {
   const profileMarkets = useMemo(() => {
     const k = selSlots.findIndex((sl) => sl.e.id === params.view);
     if (k < 0 || !footprint || !data?.areas[geo]) return null;
+    // Only a state's own counties so far: the full list follows
+    if (data.countyPartial && geo === 'county') return null;
     const rows = [];
     for (const [code, m] of footprint) {
       const a = data.areas[geo].get(code);
@@ -1160,6 +1388,158 @@ function DepositMap() {
     }
     return rows;
   }, [selSlots, params.view, footprint, data, geo, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The profile's institution's offices in the market on screen
+  const profileOffices = useMemo(() => {
+    if (!profileEntity || !data || !current || current.level === 'us') return null;
+    const banks = new Set(entity === 'bank' ? [profileEntity.i] : profileEntity.children);
+    const out = [];
+    let pending = false;
+    for (const st of dotStates) {
+      const abbr = areaOf('state', st)?.abbr;
+      if (!branchSets[`${data.year}:${abbr}`]) pending = true;
+    }
+    if (pending) return 'loading';
+    areaRows.rows.forEach((r, j) => {
+      if (!banks.has(r[2])) return;
+      const st = areaRows.states[j];
+      const abbr = areaOf('state', st)?.abbr;
+      const extra = officeSets[`${data.year}:${abbr}`];
+      const county = `${st}${String(r[4]).padStart(3, '0')}`;
+      out.push({
+        key: `${abbr}-${areaRows.at[j]}`,
+        name: r[6] || data.banks[r[2]].name,
+        bank: data.banks[r[2]].name,
+        address: r[7],
+        city: r[8],
+        st: abbr,
+        county: data.areas.county?.get(county)?.name || null,
+        deposits: r[3],
+        main: !!(r[5] & 2),
+        limited: !!(r[5] & 1),
+        established: extra ? extra.established[areaRows.at[j]] ?? null : undefined,
+        excluded: !!excludedOffices?.has(`${r[2]}:${r[3]}:${county}`),
+      });
+    });
+    return out;
+  }, [profileEntity, data, current, entity, dotStates, areaRows, branchSets, officeSets, areaOf, excludedOffices]);
+
+  // ── Tools: merger screen and radius markets ──────────────────────────
+
+  // Opening a tool closes any profile. The merger screen works on holding
+  // companies unless banks are chosen once it's open; the radius tool shows
+  // branches.
+  const openTool = (tool) => {
+    if (tool === params.tool) return;
+    if (tool === 'merger') {
+      const patch = params.by === 'hc' || !dataReady ? {} : entityPatch('hc');
+      update({ ...patch, tool, view: null, branches: params.sel.length ? true : params.branches }, { push: true });
+    } else if (tool === 'radius') update({ tool, view: null, branches: true }, { push: true });
+    else update({ tool: null, at: null }, { push: true });
+  };
+  useEffect(() => { if (params.tool === 'merger') setSearchWanted(true); }, [params.tool]);
+
+  // The radius tool's point: a click on the map becomes latitude and
+  // longitude by a linear fit to the nearest offices (their places are known
+  // on the map and on the globe); the link keeps the point
+  const officesOf = useCallback(async (codes) => {
+    const out = [];
+    await Promise.all(codes.map(async (st) => {
+      const abbr = areaOf('state', st)?.abbr;
+      if (!abbr) return;
+      const [b, o] = await Promise.all([loadBranches(data.year, abbr), loadOffices(data.year, abbr)]);
+      b.rows.forEach((r, k) => out.push({ st, abbr, r, lat: o.lat[k], lon: o.lon[k] }));
+    }));
+    return out;
+  }, [data, areaOf]);
+  // States whose outline's box holds a box in frame units
+  const statesNear = useCallback((x0, y0, x1, y1) => {
+    const out = [];
+    for (const [code, sh] of stateGeo?.states || []) {
+      const [[a0, b0], [a1, b1]] = sh.bounds;
+      if (a0 <= x1 && a1 >= x0 && b0 <= y1 && b1 >= y0 && areaOf('state', code)) out.push(code);
+    }
+    return out;
+  }, [stateGeo, areaOf]);
+  // A click's files can arrive after the user has moved on: only the
+  // latest click, with the tool still open on this page, places the point
+  const pointClick = useRef(0);
+  const toolNow = useRef(params.tool);
+  toolNow.current = params.tool;
+  useEffect(() => () => { pointClick.current = -1; }, []);
+  const onMapPoint = useCallback(async (fx, fy) => {
+    if (!data || !stateGeo) return;
+    const near = statesNear(fx - 2, fy - 2, fx + 2, fy + 2);
+    if (!near.length) { flash('Click inside a state or territory to place the point'); return; }
+    const seq = ++pointClick.current;
+    const offices = await officesOf(near).catch(() => []);
+    if (seq !== pointClick.current || toolNow.current !== 'radius') return;
+    const pts = nearest(offices, (o) => (o.r[0] - fx) ** 2 + (o.r[1] - fy) ** 2, 12);
+    const fit = fitAffine(pts.map((o) => ({ x: o.r[0], y: o.r[1], u: o.lat, v: o.lon })));
+    if (!fit) { flash('There are no offices near enough to place a point there'); return; }
+    const [lat, lon] = fit(fx, fy);
+    update({ at: formatPoint(pts[0].st, lat, lon), branches: true }, { push: true });
+  }, [data, stateGeo, statesNear, officesOf, update, flash]);
+
+  useEffect(() => {
+    if (!radiusKey || !stateGeo) return undefined;
+    let live = true;
+    (async () => {
+      // Where the point is on the map, and how far the radius reaches there
+      const home = await officesOf([point.st]);
+      const near = nearest(home, (o) => miles(point.lat, point.lon, o.lat, o.lon), 12);
+      const toFrame = fitAffine(near.map((o) => ({ x: o.lat, y: o.lon, u: o.r[0], v: o.r[1] })));
+      if (!toFrame) { if (live) setRadius({ key: radiusKey, error: true }); return; }
+      const [cx, cy] = toFrame(point.lat, point.lon);
+      const dLat = params.r / 69.0;
+      const dLon = params.r / (69.17 * Math.cos((point.lat * Math.PI) / 180));
+      const [nx, ny] = toFrame(point.lat + dLat, point.lon);
+      const [ex, ey] = toFrame(point.lat, point.lon + dLon);
+      const r = (Math.hypot(nx - cx, ny - cy) + Math.hypot(ex - cx, ey - cy)) / 2;
+      // Every office within the radius, in this state or a neighbor
+      const states = [...new Set([point.st, ...statesNear(cx - r * 1.2, cy - r * 1.2, cx + r * 1.2, cy + r * 1.2)])];
+      const all = await officesOf(states);
+      const inside = all.filter((o) => miles(point.lat, point.lon, o.lat, o.lon) <= params.r);
+      const closest = near[0];
+      if (live) {
+        setRadius({
+          key: radiusKey,
+          circle: { cx, cy, r },
+          inside,
+          place: closest ? (data.areas.county?.get(`${closest.st}${String(closest.r[4]).padStart(3, '0')}`)?.name || areaOf('state', closest.st)?.name) : null,
+        });
+      }
+    })().catch(() => { if (live) setRadius({ key: radiusKey, error: true }); });
+    return () => { live = false; };
+  }, [radiusKey, stateGeo, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The radius market's ranking, at the level ranked, without any offices
+  // left out as concentrations
+  const radiusMarket = useMemo(() => {
+    if (!radiusNow?.inside || !data) return null;
+    const byBank = new Map();
+    for (const o of radiusNow.inside) {
+      const r = o.r;
+      if (excludedOffices?.has(`${r[2]}:${r[3]}:${o.st}${String(r[4]).padStart(3, '0')}`)) continue;
+      const cur = byBank.get(r[2]) || [0, 0];
+      cur[0] += r[3];
+      cur[1] += 1;
+      byBank.set(r[2], cur);
+    }
+    const bankFlat = [...byBank.entries()].sort((x, y) => y[1][0] - x[1][0] || x[0] - y[0]).flatMap(([b, [d, n]]) => [b, d, n]);
+    const flat = entity === 'bank' ? bankFlat : rollUp(bankFlat, data.parentOf);
+    const s = summarize(flat);
+    const rows = [];
+    for (let i = 0; i < flat.length; i += 3) {
+      if (match && !match[flat[i]]) continue;
+      const e = entities[flat[i]];
+      rows.push({
+        id: e.id, rank: i / 3 + 1, name: e.name, city: e.city, st: e.st, banks: e.banks,
+        share: s.deposits > 0 ? flat[i + 1] / s.deposits : 0, deposits: flat[i + 1], branches: flat[i + 2], totalDeposits: e.deposits,
+      });
+    }
+    return { rows, deposits: s.deposits, offices: s.branches, n: s.count, hhi: s.hhi };
+  }, [radiusNow, data, entity, entities, excludedOffices, match]);
 
   const pickMarket = (row) => {
     if (row.level !== geo) update({ geo: row.level, area: row.key, view: null }, { push: true });
@@ -1183,11 +1563,22 @@ function DepositMap() {
     return out;
   }, [data, tick, searchWanted]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const searchInstitutions = useMemo(() => (!searchWanted ? [] : (entities || []).map((e) => ({
-    type: 'inst', id: e.id, name: e.name,
-    meta: `${[e.city, e.st].filter(Boolean).join(', ')} · ${formatThousands(e.deposits)}`,
-    weight: e.deposits,
-  }))), [entities, searchWanted]);
+  // Companies listed on BankSift are found by ticker too: as holding
+  // companies, the company; as banks, its largest bank
+  const searchInstitutions = useMemo(() => {
+    if (!searchWanted || !entities || !data) return [];
+    const byCompany = tickersByCompany();
+    const tickersOf = (e) => {
+      if (entity === 'parent') return byCompany.get(e.id);
+      const p = data.parents[e.parent];
+      return p && p.children[0] === e.i ? byCompany.get(p.id) : undefined;
+    };
+    return entities.map((e) => ({
+      type: 'inst', id: e.id, name: e.name, tickers: tickersOf(e),
+      meta: `${[e.city, e.st].filter(Boolean).join(', ')} · ${formatThousands(e.deposits)}`,
+      weight: e.deposits,
+    }));
+  }, [entities, entity, data, searchWanted]);
 
   const onSearchPick = (r) => {
     focusAfter.current = { want: 'panel', at: Date.now() };
@@ -1250,7 +1641,7 @@ function DepositMap() {
     || (selSlots.length > 0 && !footprint);
 
   const selNames = selSlots.map((sl) => sl.e.name).join(', ');
-  const shadedBy = !selSlots.length ? METRICS[params.metric].legend.toLowerCase()
+  const shadedBy = !selSlots.length ? lowerFirst(METRICS[params.metric].legend)
     : selSlots.length === 1 ? `${selNames} share of deposits` : `combined share of deposits of ${selNames}`;
   const mapLabel = current
     ? `Map of ${LEVEL_PLURAL[geo].toLowerCase()}${theme.ramp ? ` shaded by ${shadedBy}` : ', unshaded'}, showing ${current.name}`
@@ -1262,6 +1653,141 @@ function DepositMap() {
     ? footprint?.get(current.code) || null : null;
   const childCount = marketRows?.length;
   const csvBase = `${slug(current?.name || 'us')}-${params.year}-${params.by}`;
+
+  const ruleWords = describeRule(rawData?.excludeRule);
+
+  // ── Share and export ─────────────────────────────────────────────────
+
+  const mapRef = useRef(null);
+  const [exporting, setExporting] = useState(null); // 'png' | 'print' | null
+  const [copied, setCopied] = useState(false);
+  const copiedTimer = useRef(null);
+  useEffect(() => () => clearTimeout(copiedTimer.current), []);
+
+  // Every setting is in the link, so the link is the view
+  const copyLink = async () => {
+    const ok = await copyText(window.location.href);
+    if (!ok) { flash('Couldn’t copy the link. Copy it from the address bar instead.'); return; }
+    setCopied(true);
+    flash('Link copied');
+    clearTimeout(copiedTimer.current);
+    copiedTimer.current = setTimeout(() => setCopied(false), 2200);
+  };
+
+  // What the picture and the printout say about the view
+  const viewName = current?.name || 'United States';
+  const shadingText = !theme.ramp ? 'Unshaded'
+    : merger ? `Shaded by the change in HHI if ${mergerPair[0].e.name} and ${mergerPair[1].e.name} combined`
+    : !selSlots.length && match ? `Shaded by the share held by ${filterLabel}`
+    : !selSlots.length ? `Shaded by ${lowerFirst(METRICS[params.metric].legend)}`
+      : selSlots.length === 1 ? `Shaded by ${selSlots[0].e.name}’s share of deposits` : 'Shaded by the selected institutions’ combined share of deposits';
+  const viewText = [
+    shadingText,
+    `${LEVEL_PLURAL[geo]}`,
+    entity === 'bank' ? 'Banks' : 'Holding companies',
+    match ? `Only ${filterLabel}` : null,
+    dots ? 'Branch offices shown' : null,
+    data?.excluding ? 'Single-office deposit concentrations left out' : null,
+  ].filter(Boolean).join(' · ');
+  const sourceText = `Source: FDIC Summary of Deposits${asOf ? `, as of ${asOf}` : ''}. FDIC-insured banks and savings institutions only.`;
+  const legendItems = () => {
+    const items = [];
+    if (shading.ramp) {
+      const title = merger ? 'Change in HHI if combined' : !selSlots.length ? (match ? `Share held by ${filterLabel}` : METRICS[params.metric].legend)
+        : selSlots.length === 1 ? 'Share of deposits' : 'Combined share of deposits';
+      items.push({ scale: { title, ramp: shading.ramp, ticks: shading.breaks.map((b) => shading.format(b)) } });
+    }
+    for (const sl of selSlots) items.push({ marker: sl, label: sl.e.name });
+    if (shading.ramp) items.push({ swatch: theme.noData, outline: true, label: selSlots.length ? 'No offices' : 'No FDIC-insured offices' });
+    if (shading.ramp && drawnLevel === 'msa' && !selSlots.length) items.push({ swatch: theme.nonMetro, outline: true, label: 'Outside metro areas' });
+    if (dots && !dots.selecting && dots.classCounts) {
+      colorScheme.classes.forEach((c, k) => { if (dots.classCounts[k]) items.push({ dot: CLASS_COLORS[k], label: c.label }); });
+    } else if (dots && !dots.selecting) items.push({ dot: theme.dot, label: match ? `Branch office (${filterLabel})` : 'Branch office' });
+    if (dots?.selecting && params.others && dots.othersAvailable) items.push({ dot: theme.dotOther, label: 'Other institutions’ branches' });
+    return items;
+  };
+  // The download: framed with title and source, 2x. The printout's: map and
+  // legend only (the page has the rest), narrower and sharper, so the
+  // legend prints at a readable size.
+  const mapPicture = async (framed) => {
+    const size = framed ? { mapWidth: EXPORT_MAP_WIDTH, scale: 2 } : { mapWidth: 600, scale: 4 };
+    const shot = await mapRef.current.toImage(size.mapWidth * size.scale);
+    return composeMapImage(shot, framed
+      ? { ...size, title: `Deposit market share · ${viewName}`, subtitle: viewText, legend: legendItems(), source: sourceText, site: 'banksift.org' }
+      : { ...size, legend: legendItems() });
+  };
+
+  const downloadImage = async () => {
+    if (exporting || !mapRef.current || loading) return;
+    setExporting('png');
+    try {
+      const canvas = await mapPicture(true);
+      await downloadCanvas(canvas, `deposit-market-share-${slug(viewName)}-${params.year || ''}.png`);
+    } catch (e) {
+      console.error('Map image failed', e);
+      flash('The map image couldn’t be made. Try again.');
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  // Print: the map as a picture in a print layout (see .dm-print), then the
+  // browser's print dialog, where it can also be saved as a PDF
+  const [printImage, setPrintImage] = useState(null);
+  useEffect(() => () => { if (printImage) URL.revokeObjectURL(printImage); }, [printImage]);
+  // A picture is good for the print it was made for: a later print from the
+  // browser's menu shows the note instead of an old view's map
+  useEffect(() => {
+    const done = () => setPrintImage(null);
+    window.addEventListener('afterprint', done);
+    return () => window.removeEventListener('afterprint', done);
+  }, []);
+  const printReport = async () => {
+    if (exporting || loading) return;
+    setExporting('print');
+    try {
+      const canvas = await mapPicture(false);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      const url = blob ? URL.createObjectURL(blob) : null;
+      setPrintImage(url);
+      // Once the layout holds the new picture
+      await new Promise((resolve) => { requestAnimationFrame(() => setTimeout(resolve, 0)); });
+      const img = document.querySelector('.dm-print-map img');
+      if (img) await img.decode().catch(() => {});
+    } catch (e) {
+      console.error('Map image failed', e);
+      setPrintImage(null);
+    } finally {
+      setExporting(null);
+    }
+    window.print();
+  };
+  // Ctrl/⌘+P prints the same layout, with the map's picture
+  const printRef = useRef(printReport);
+  printRef.current = printReport;
+  const canPrintRef = useRef(false);
+  canPrintRef.current = !exporting && !loading;
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'p' || e.key === 'P')) {
+        // While the map loads or a picture is being made, the browser prints as usual
+        if (!canPrintRef.current) return;
+        e.preventDefault();
+        printRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // The printout's ranking: the top 25, then any selected institution below them
+  const PRINT_TOP = 25;
+  const printRows = useMemo(() => {
+    if (!tableRows) return null;
+    const top = tableRows.slice(0, PRINT_TOP);
+    const more = tableRows.slice(PRINT_TOP).filter((r) => selColor.has(r.id));
+    return { top, more };
+  }, [tableRows, selColor]);
 
   return (
     <div className={`dm-page dm-shade-${params.shade}`}>
@@ -1276,6 +1802,7 @@ function DepositMap() {
         <div className="dm-heading">
           <h1>Deposit Market Share</h1>
           <p>FDIC Summary of Deposits{asOf ? ` · as of ${asOf}` : ''}</p>
+          <p className="dm-scope">FDIC-insured banks and savings institutions only</p>
         </div>
         <div className="dm-controls">
           <label className="dm-year">
@@ -1323,6 +1850,13 @@ function DepositMap() {
             Reset
           </button>
           </div>
+          <ShareMenu
+            onCopy={copyLink}
+            onDownload={downloadImage}
+            onPrint={printReport}
+            copied={copied}
+            busy={exporting}
+          />
         </div>
       </header>
 
@@ -1338,6 +1872,7 @@ function DepositMap() {
           <div className="dm-map-frame">
             {stateGeo ? (
               <MapView
+                ref={mapRef}
                 frame={stateGeo.frame}
                 insets={stateGeo.insets}
                 shapes={levelShapes}
@@ -1361,6 +1896,11 @@ function DepositMap() {
                 busy={busy}
                 ariaLabel={mapLabel}
                 mode={drawnLevel}
+                onDotsLive={setDotsLive}
+                pickPoint={params.tool === 'radius'}
+                onMapPoint={onMapPoint}
+                circle={radiusCircle}
+                describeArea={describeArea}
               >
                 {current && current.level !== 'us' && (
                   <button type="button" className="dm-up" onClick={goUp}>
@@ -1369,6 +1909,12 @@ function DepositMap() {
                   </button>
                 )}
                 <div className={`dm-hint dm-notice${notice ? ' is-on' : ''}`} role="status" aria-live="polite">{notice}</div>
+                {profileCue && params.view && (
+                  <button type="button" className="dm-cue" onClick={showProfileBelow}>
+                    View profile
+                    <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2.5v7M3 6.5l3 3 3-3" /></svg>
+                  </button>
+                )}
               </MapView>
             ) : (
               <div className="dm-map dm-map-loading">
@@ -1394,12 +1940,23 @@ function DepositMap() {
             theme={theme}
             showNonMetro={drawnLevel === 'msa'}
             dotKeys={!dots ? null : !dots.selecting
-              ? [{ color: theme.dot, label: 'Branch' }]
+              ? (dots.classCounts
+                ? colorScheme.classes.map((c, k) => (dots.classCounts[k] ? { color: CLASS_COLORS[k], label: c.short || c.label } : null)).filter(Boolean)
+                : [{ color: theme.dot, label: match ? `Branch (${filterLabel})` : 'Branch' }])
               : selSlots.length === 1 && dots.ownLayers[0] ? [{ marker: selSlots[0], label: 'Its branches' }] : []}
+            groupTitle={match ? `Share held by ${filterLabel}` : null}
+            selectionTitle={merger ? 'Change in HHI if the two combined' : null}
+            colorBy={dots && !dots.selecting ? {
+              value: params.color,
+              options: Object.entries(SCHEMES).map(([value, sc]) => ({ value, label: sc.label })),
+              onChange: (v) => update({ color: v }),
+            } : null}
+            excluding={!!data?.excluding}
             othersToggle={dots?.othersAvailable
               ? { on: params.others, color: theme.dotOther, onChange: (on) => update({ others: on }) }
               : null}
             lockToggle={dots || selSlots.length ? { on: params.locked, onChange: setLocked } : null}
+            hint={dots?.interactiveFrom && !dotsLive ? 'Zoom in to explore branches' : null}
           />
         </div>
 
@@ -1409,13 +1966,86 @@ function DepositMap() {
           </p>
           {loading && <div className="dm-panel-loading">Loading the {params.year || ''} Summary of Deposits…</div>}
 
+          {!loading && !showProfile && (
+            <div className="dm-toolbar">
+              <Segmented
+                label="Panel"
+                options={[
+                  { value: '', label: 'Market ranking', short: 'Ranking' },
+                  { value: 'merger', label: 'Merger screen', short: 'Merger' },
+                  { value: 'radius', label: 'Radius market', short: 'Radius' },
+                ]}
+                value={params.tool || ''}
+                onChange={(v) => openTool(v || null)}
+              />
+            </div>
+          )}
+
+          {!loading && !showProfile && params.tool === 'merger' && (
+            <MergerPanel
+              pair={[mergerPair[0] || null, mergerPair[1] || null]}
+              extra={Math.max(0, selSlots.length - 2)}
+              result={merger}
+              areas={data.areas}
+              entity={entity}
+              institutions={searchInstitutions}
+              onAdd={(id) => {
+                const added = withAdded(params, id);
+                if (params.sel.includes(id)) flash('That institution is already one of the two');
+                else if (params.locked) flash(LOCKED_NOTE);
+                else if (!added) flash(FULL_NOTE);
+                else update(added, { push: true });
+              }}
+              onRemove={removeSelected}
+              onPickMarket={pickMarket}
+              onClose={() => openTool(null)}
+              year={params.year}
+              asOf={asOf}
+              csvBase={`${params.year}-${params.by}`}
+              levelsLoading={mergerLoading}
+            />
+          )}
+
+          {!loading && !showProfile && params.tool === 'radius' && (
+            <RadiusPanel
+              radius={params.r}
+              onRadius={(r) => update({ r })}
+              point={point}
+              result={radiusNow && radiusMarket ? { ...radiusMarket, place: radiusNow.place } : null}
+              status={radiusNow?.error ? 'error' : null}
+              onClose={() => openTool(null)}
+              entity={entity}
+              excluding={!!data?.excluding}
+              tableProps={{
+                rows: radiusMarket?.rows || [],
+                entityLabel,
+                isUs: false,
+                selection: selColor,
+                canAdd: selSlots.length < MAX_SELECTED,
+                maxSelected: MAX_SELECTED,
+                onToggle: toggleSelected,
+                onFocus: openInstitution,
+                resetOn: radiusKey,
+                locked: params.locked,
+                onLock: setLocked,
+                csvName: `radius-${params.r}mi-${slug(radiusNow?.place || 'point')}-${params.year}-${params.by}`,
+                emptyText: match ? `No ${filterLabel} have offices within ${params.r} miles.` : 'No offices within this radius.',
+                excluding: false,
+              }}
+            />
+          )}
+
           {!loading && showProfile && (
             <InstitutionProfile
               inst={profileEntity}
               entity={entity}
               year={params.year}
-              nationalRank={profileEntity.i + 1}
-              nationalCount={entities.length}
+              nationalRank={usRanking ? usRanking.get(profileEntity.id) || null : profileEntity.i + 1}
+              nationalCount={usRanking ? usRanking.size : entities.length}
+              excluded={profileEntity.excluded || null}
+              offices={profileOffices}
+              marketName={current?.name}
+              isUs={current?.level === 'us'}
               usDeposits={data.us.deposits}
               markets={profileMarkets}
               levelLabel={LEVEL_LABEL[geo]}
@@ -1435,11 +2065,14 @@ function DepositMap() {
           {/* The ranking stays mounted under a profile, so its sort, filter
               and "Show all" are as they were on the way back */}
           {!loading && (
-            <div className="dm-market" hidden={showProfile}>
+            <div className="dm-market" hidden={showProfile || !!params.tool}>
               {crumbs.length > 1 && (
                 <Breadcrumbs crumbs={crumbs} onPick={(c) => update({ area: c.area, view: null }, { push: true })} />
               )}
-              <h2 className="dm-title" tabIndex={-1}>{current ? current.name : (params.area ? 'Loading…' : 'United States')}</h2>
+              <h2 className="dm-title" tabIndex={-1}>
+                {current ? current.name : (params.area ? 'Loading…' : 'United States')}
+                {current?.excludedHere && <ExcludedMark text={excludedText(current.excludedHere, true)} />}
+              </h2>
               <p className="dm-subtitle">
                 {current?.level === 'msa' && !current.nonMetro ? 'Metropolitan statistical area · ' : ''}
                 {current?.level === 'msa' && current.nonMetro ? 'Counties outside any metro area · ' : ''}
@@ -1509,6 +2142,19 @@ function DepositMap() {
                 </div>
               )}
 
+              <MarketOptions
+                filter={params.only}
+                onFilter={(v) => update({ only: v || null })}
+                filterLabel={filterLabel}
+                entity={entity}
+                excl={params.excl}
+                onExcl={(on) => update({ excl: on })}
+                excluded={rawData?.excluded}
+                rule={rawData?.excludeRule}
+                usDeposits={rawData?.us.deposits}
+                banks={rawData?.banks}
+              />
+
               <div className="dm-tabs" role="tablist" aria-label="Panel view" onKeyDown={onTabKey}>
                 <button
                   type="button"
@@ -1521,7 +2167,11 @@ function DepositMap() {
                   onClick={() => setTab('inst')}
                 >
                   {entity === 'bank' ? 'Banks' : 'Holding companies'}
-                  {tableRows && <span className="dm-tab-count">{formatCount(tableRows.length)}</span>}
+                  {tableRows && (
+                    <span className="dm-tab-count">
+                      {match ? `${formatCount(tableRows.length)} of ${formatCount(marketCount)}` : formatCount(tableRows.length)}
+                    </span>
+                  )}
                 </button>
                 {childLevel && (
                   <button
@@ -1556,7 +2206,8 @@ function DepositMap() {
                     locked={params.locked}
                     onLock={setLocked}
                     csvName={`deposit-share-${csvBase}`}
-                    emptyText="No offices reported here."
+                    emptyText={match ? `No ${filterLabel} have offices here.` : 'No offices reported here.'}
+                    excluding={!!data?.excluding}
                   />
                 ) : <p className="dm-empty">Loading…</p>
               )}
@@ -1612,6 +2263,50 @@ function DepositMap() {
             </p>
           </div>
           <div>
+            <h3>Single-office deposit concentrations</h3>
+            <p>
+              Some banks book deposits gathered across the country in one office: online banks, card banks, brokerage
+              sweep and trust banks, and the head offices of some large banks. The switch above the ranking can leave
+              out {ruleWords.offices}{ruleWords.local}
+              {rawData?.excluded?.length ? ` (${rawData.excluded.length} offices in ${params.year || ''})` : ''}. A
+              bank that mostly serves its own area keeps its deposits there, however concentrated. An excluded office’s
+              deposits and the office itself come out of every market it sits in, and shares, ranks and HHI are worked
+              out again; the bank’s other offices still count. Institutions and markets it changes are marked.
+            </p>
+          </div>
+          <div>
+            <h3>Merger screen</h3>
+            <p>
+              The merger screen combines two institutions in every county, metro area and state where both have offices
+              and shows how the HHI would change: combining shares of a% and b% raises it by 2 × a × b. A market is
+              flagged when the HHI after would be above 1,800 and the rise more than 100 points, the thresholds of the
+              2023 Merger Guidelines of the Justice Department and FTC, or more than 200 points, the screen bank
+              regulators have long used. Regulators apply these screens to the Federal Reserve’s banking markets, which
+              group counties by where people bank and commute and aren’t published in a form this map can use; they also
+              weigh thrift deposits, competition from credit unions and nonbanks, and much else. So a flag here is an
+              indicative screen of counties and metro areas, not a finding about any merger. Deposits follow the
+              holding company or bank view and the exclusion switch.
+            </p>
+          </div>
+          <div>
+            <h3>Radius markets</h3>
+            <p>
+              The radius tool ranks the institutions with offices within 5, 10 or 25 miles in a straight line of a point
+              you click, across county and state lines, using each office’s location as the FDIC reports it. Shares are
+              of the deposits held in those offices.
+            </p>
+          </div>
+          <div>
+            <h3>Classes of institution</h3>
+            <p>
+              The ranking can list one class only: by charter (national banks, state banks that are or aren’t Federal
+              Reserve members, savings institutions, U.S. branches of foreign banks), by total assets, by the FDIC’s
+              specialization group, or de novo banks, as the Summary of Deposits records them. Branches can be colored
+              by the same classes. A holding company is classed by its largest bank and sized by its banks’ combined
+              assets.
+            </p>
+          </div>
+          <div>
             <h3>Markets</h3>
             <p>
               Metro areas are the Census Bureau’s metropolitan statistical areas as the FDIC assigns them to each
@@ -1621,6 +2316,103 @@ function DepositMap() {
           </div>
         </div>
       </section>
+
+      {/* What prints (Print / Save as PDF, or Ctrl/⌘+P): the view as a
+          report. Hidden on screen. */}
+      {!loading && current && (
+        <section className="dm-print" aria-hidden="true">
+          <header className="dm-print-head">
+            <div>
+              <h1>Deposit market share · {viewName}</h1>
+              <p>{viewText}</p>
+            </div>
+            <p className="dm-print-date">
+              FDIC Summary of Deposits{asOf ? <><br />as of {asOf}</> : null}
+            </p>
+          </header>
+          <div className="dm-print-map">
+            {printImage
+              ? <img src={printImage} alt={`Map: ${mapLabel}`} />
+              : <p>To include the map, print with the page’s Print / Save as PDF button.</p>}
+          </div>
+          {summary && (
+            <dl className="dm-print-stats">
+              <div>
+                <dt>Deposits</dt>
+                <dd>{formatThousands(current.deposits)}</dd>
+                {parentForShare && <dd className="dm-print-note">{formatShare(current.deposits / parentForShare.deposits)} of {parentForShare.level === 'us' ? 'U.S.' : parentForShare.name}</dd>}
+              </div>
+              <div><dt>Offices</dt><dd>{formatCount(current.branches)}</dd></div>
+              <div><dt>{entity === 'bank' ? 'Banks' : 'Holding companies'}</dt><dd>{formatCount(summary.n)}</dd></div>
+              <div>
+                <dt>HHI</dt>
+                <dd>{summary.hhi == null ? '–' : formatCount(summary.hhi)}</dd>
+                {conc && <dd className="dm-print-note">{conc}</dd>}
+              </div>
+            </dl>
+          )}
+          {printRows && (
+            <>
+              <h2>
+                {printRows.top.length < tableRows.length ? `Largest ${printRows.top.length} ` : ''}
+                {entity === 'bank' ? 'banks' : 'holding companies'} by deposits{current.level === 'us' ? '' : ` in ${current.name}`}
+              </h2>
+              <table className="dm-print-table">
+                <thead>
+                  <tr>
+                    <th className="is-num">#</th>
+                    <th>{entityLabel}</th>
+                    <th className="is-num">Share</th>
+                    <th className="is-num">{current.level === 'us' ? 'Deposits' : 'Deposits here'}</th>
+                    <th className="is-num">Offices</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...printRows.top, ...(printRows.more.length ? [null] : []), ...printRows.more].map((r, i) => (r ? (
+                    <tr key={r.id} className={selColor.has(r.id) ? 'is-selected' : ''}>
+                      <td className="is-num">{r.rank}</td>
+                      <td>
+                        {r.name}
+                        {(r.city || r.st) && <span className="dm-print-place">{[r.city, r.st].filter(Boolean).join(', ')}</span>}
+                      </td>
+                      <td className="is-num">{formatShare(r.share)}</td>
+                      <td className="is-num">{formatThousands(r.deposits)}</td>
+                      <td className="is-num">{formatCount(r.branches)}</td>
+                    </tr>
+                  ) : (
+                    <tr key={`gap-${i}`} className="dm-print-gap"><td colSpan={5}>…</td></tr>
+                  )))}
+                </tbody>
+              </table>
+              {selSlots.length > 0 && <p className="dm-print-note">Selected institutions are in bold.</p>}
+            </>
+          )}
+          <div className="dm-print-notes">
+            <h2>Notes</h2>
+            <p>
+              A market share is an institution’s deposits in a market’s offices divided by all deposits in that
+              market’s offices, as reported to the FDIC for June 30. Deposits are booked to the office that holds the
+              account, so a bank that books accounts centrally shows them where those offices sit. In the holding
+              company view, banks owned by the same top-tier holding company are added together.
+            </p>
+            <p>
+              HHI is the Herfindahl-Hirschman index, the sum of squared percentage shares (10,000 for a single
+              institution); above 1,800 a market is highly concentrated under the 2023 Merger Guidelines. It is a
+              general measure of concentration here, not a regulatory finding: bank merger reviews use Federal
+              Reserve banking markets.
+            </p>
+          </div>
+          {data?.excluding && (
+            <p className="dm-print-note">
+              Single-office deposit concentrations are left out: {data.excluded.length} {ruleWords.offices}
+              {ruleWords.local}; {formatThousands(data.us.excludedHere?.deposits || 0)} in all.
+            </p>
+          )}
+          <p className="dm-print-source">
+            {sourceText} Interactive map: banksift.org/deposit-market-share{sp.toString() ? `?${sp}` : ''}
+          </p>
+        </section>
+      )}
     </div>
   );
 }

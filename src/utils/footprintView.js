@@ -64,8 +64,8 @@ export function fitView(fp, stateShapes, aspect) {
 
 /**
  * The deposit map with only this company selected and its profile open: in
- * its home state, by county, when one state has most of its offices (so the
- * dots show), otherwise the whole country. The selection starts locked, so
+ * its home state, by county, when one state has most of its offices,
+ * otherwise the whole country, with its branches showing. The selection starts locked, so
  * exploring the map (a tap near a branch, say) keeps the company on it.
  * @param {{id: string, home: string | null}} fp
  */
@@ -78,6 +78,7 @@ export function footprintMapPath(fp) {
   }
   q.set('inst', fp.id);
   q.set('view', fp.id);
+  q.set('branches', 'on');
   q.set('lock', 'on');
   return `/deposit-market-share?${q}`;
 }
