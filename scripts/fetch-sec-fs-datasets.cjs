@@ -412,7 +412,13 @@ function unquoteField(value) {
   return s;
 }
 
-async function parseTsvFile(filePath, filterFn = null) {
+/**
+ * Rows of a TSV file as objects. With onRow, each kept row goes to it and
+ * nothing is collected: the quarter's num.txt and pre.txt run to millions of
+ * rows, and holding them all as objects is what ran the processor out of
+ * memory once the data reached fifteen quarters.
+ */
+async function parseTsvFile(filePath, filterFn = null, onRow = null) {
   if (!fs.existsSync(filePath)) {
     console.warn(`  File not found: ${filePath}`);
     return [];
@@ -448,7 +454,8 @@ async function parseTsvFile(filePath, filterFn = null) {
         return;
       }
 
-      rows.push(row);
+      if (onRow) onRow(row);
+      else rows.push(row);
     });
 
     rl.on('close', () => {
@@ -499,22 +506,17 @@ async function processPresentation(extractDir, bankAdshs) {
 
   console.log(`  Parsing pre.txt (presentation linkbase)...`);
 
-  const preData = await parseTsvFile(prePath, (row) => {
-    // Filter to only filings we care about
-    return bankAdshs.has(row.adsh);
-  });
-
-  console.log(`    Found ${preData.length} presentation entries for banks`);
-
-  // First pass: Group by adsh -> stmt -> report -> items
+  // First pass, as the file streams: group by adsh -> stmt -> report -> items
   const rawPresentations = new Map();
+  let preCount = 0;
 
-  for (const row of preData) {
+  await parseTsvFile(prePath, (row) => bankAdshs.has(row.adsh), (row) => {
+    preCount++;
     const { adsh, stmt, report, tag, version, line, plabel, negating, inpth } = row;
 
     // Process Balance Sheet (BS), Income Statement (IS), Cash Flow (CF), and Equity (EQ)
     // CF and EQ are used for dividend data extraction but not shown on detail pages
-    if (!['BS', 'IS', 'CF', 'EQ'].includes(stmt)) continue;
+    if (!['BS', 'IS', 'CF', 'EQ'].includes(stmt)) return;
 
     // CRITICAL: inpth=1 means "in parenthetical" - these are parenthetical disclosures
     // like "Common stock, par value per share" that should NOT be in the main statement
@@ -522,7 +524,7 @@ async function processPresentation(extractDir, bankAdshs) {
     // instead of in columns within the financial statements"
     const isParenthetical = inpth === '1' || inpth === 1;
     if (isParenthetical) {
-      continue; // Skip parenthetical items - they're not main statement line items
+      return; // Skip parenthetical items - they're not main statement line items
     }
 
     if (!rawPresentations.has(adsh)) {
@@ -545,7 +547,9 @@ async function processPresentation(extractDir, bankAdshs) {
       negating: negating === '1',
       indent: 0, // Note: pre.txt doesn't have indent info; hierarchy inferred from structure
     });
-  }
+  });
+
+  console.log(`    Found ${preCount} presentation entries for banks`);
 
   // Second pass: Select the primary report for each statement type
   // The primary report is typically the one with:
@@ -666,55 +670,61 @@ async function processQuarterlyDataset(datasetInfo) {
   const presentations = await processPresentation(extractDir, bankAdshs);
   console.log(`    Parsed presentation for ${presentations.size} filings`);
 
-  // Parse num.txt for values
+  // Parse num.txt for values, straight into each bank's concept lists.
+  //
+  // Each value becomes one entry, in the shape aggregateBankData keeps,
+  // shared rather than copied from there on; repeated strings (dates, units,
+  // taxonomy versions, tags) are shared too. Only consolidated values are
+  // kept (coreg and segments empty): subsidiary and segment rows are most of
+  // the file and were dropped later anyway.
   console.log(`  Parsing num.txt (streaming)...`);
-  const numData = await parseTsvFile(
-    path.join(extractDir, 'num.txt'),
-    (row) => bankAdshs.has(row.adsh)
-  );
-  console.log(`    Found ${numData.length} numeric values`);
-
-  // CRITICAL: Filter for consolidated entity only (coreg=NULL, segments=NULL)
-  const bankNumData = numData.filter(num => {
-    const isConsolidated = !num.coreg || num.coreg.trim() === '';
-    const isNotSegment = !num.segments || num.segments.trim() === '';
+  const subLookup = new Map(bankSubmissions.map((sub) => [sub.adsh, sub]));
+  const strings = new Map();
+  const shared = (v) => {
+    let s = strings.get(v);
+    if (s === undefined) strings.set(v, (s = v));
+    return s;
+  };
+  const concepts = new Map(); // cik -> Map(tag -> entries)
+  let numCount = 0;
+  let consolidatedCount = 0;
+  await parseTsvFile(path.join(extractDir, 'num.txt'), (row) => {
+    if (!bankAdshs.has(row.adsh)) return false;
+    numCount++;
+    // CRITICAL: Filter for consolidated entity only (coreg=NULL, segments=NULL)
+    const isConsolidated = !row.coreg || row.coreg.trim() === '';
+    const isNotSegment = !row.segments || row.segments.trim() === '';
     return isConsolidated && isNotSegment;
-  });
-
-  const filteredOut = numData.length - bankNumData.length;
-  console.log(`    Filtered to ${bankNumData.length} consolidated values (removed ${filteredOut} subsidiary/segment entries)`);
-
-  // Create lookup structures
-  const subLookup = {};
-  bankSubmissions.forEach(sub => {
-    subLookup[sub.adsh] = sub;
-  });
-
-  // Enrich numeric data
-  const enrichedData = bankNumData.map(num => {
-    const sub = subLookup[num.adsh] || {};
-    return {
-      cik: sub.cik?.padStart(10, '0'),
-      companyName: sub.name,
-      adsh: num.adsh,
-      tag: num.tag,
-      version: num.version,
+  }, (num) => {
+    consolidatedCount++;
+    const sub = subLookup.get(num.adsh);
+    const cik = sub.cik?.padStart(10, '0');
+    if (!cik) return;
+    let byTag = concepts.get(cik);
+    if (!byTag) concepts.set(cik, (byTag = new Map()));
+    const tag = shared(num.tag);
+    let list = byTag.get(tag);
+    if (!list) byTag.set(tag, (list = []));
+    list.push({
       value: parseFloat(num.value) || 0,
-      ddate: num.ddate,
+      ddate: shared(num.ddate),
       qtrs: parseInt(num.qtrs) || 0,
-      uom: num.uom || 'USD',
       form: sub.form,
       fy: sub.fy,
       fp: sub.fp,
       filed: sub.filed,
       period: sub.period,
-      sic: sub.sic,
-    };
+      uom: shared(num.uom || 'USD'),
+      adsh: sub.adsh,
+      version: shared(num.version), // Needed for PRE-to-NUM joining per SEC docs
+    });
   });
+  console.log(`    Found ${numCount} numeric values`);
+  console.log(`    Filtered to ${consolidatedCount} consolidated values (removed ${numCount - consolidatedCount} subsidiary/segment entries)`);
 
   return {
     period,
-    data: enrichedData,
+    concepts, // cik -> Map(tag -> entries), in file order
     submissions: bankSubmissions,
     presentations,  // Include presentation structure
   };
@@ -786,29 +796,17 @@ function aggregateBankData(quarterlyResults, tickersByCik) {
   quarterlyResults.forEach(qResult => {
     if (!qResult) return;
 
-    // Add numeric data
-    qResult.data.forEach(item => {
-      const bankData = bankDataMap.get(item.cik);
-      if (!bankData) return;
-
-      if (!bankData.concepts[item.tag]) {
-        bankData.concepts[item.tag] = [];
+    // Add numeric data: the quarter's entries, appended in file order (the
+    // entries themselves are kept, not copied)
+    for (const [cik, byTag] of qResult.concepts) {
+      const bankData = bankDataMap.get(cik);
+      if (!bankData) continue;
+      for (const [tag, entries] of byTag) {
+        const list = bankData.concepts[tag] || (bankData.concepts[tag] = []);
+        for (const e of entries) list.push(e);
       }
-
-      bankData.concepts[item.tag].push({
-        value: item.value,
-        ddate: item.ddate,
-        qtrs: item.qtrs,
-        form: item.form,
-        fy: item.fy,
-        fp: item.fp,
-        filed: item.filed,
-        period: item.period,
-        uom: item.uom,
-        adsh: item.adsh,
-        version: item.version, // Needed for PRE-to-NUM joining per SEC docs
-      });
-    });
+    }
+    qResult.concepts = null; // the banks' lists hold them now
 
     // Add submissions
     qResult.submissions.forEach(sub => {
