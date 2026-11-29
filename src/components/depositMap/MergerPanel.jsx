@@ -1,17 +1,31 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Marker } from './Marker.jsx';
 import { SearchBox } from './Controls.jsx';
-import { Pager, SortHeader, downloadCsv, useSort } from './Panel.jsx';
+import { Pager, SortHeader, downloadCsv } from './Panel.jsx';
 import { SCREENS } from '../../utils/mergerScreen.js';
 import { formatCount, formatShare, formatThousands, sortRows } from '../../utils/depositMarket.js';
 
 const PAGE = 50;
-const LEVELS = [
+export const LEVELS = [
   { key: 'county', label: 'Counties', single: 'County', one: 'county', many: 'counties' },
   { key: 'msa', label: 'Metro areas', single: 'Metro area', one: 'metro area', many: 'metro areas' },
   { key: 'state', label: 'States', single: 'State', one: 'state', many: 'states' },
 ];
 const hhi = (v) => formatCount(Math.round(v));
+
+/** The markets at one level where both institutions have offices, as the panel and the printout list them. */
+export function mergerRows(result, level, areas, flaggedOnly) {
+  const m = result?.levels[level];
+  if (!m) return null;
+  const list = [];
+  for (const [code, r] of m) {
+    const a = areas[level]?.get(code);
+    if (!a) continue;
+    if (flaggedOnly && !r.guidelines) continue;
+    list.push({ key: a.key, level, code, name: a.name, ...r, screens: (r.guidelines ? 2 : 0) + (r.bank ? 1 : 0) });
+  }
+  return list;
+}
 const plural = (n, one, many) => `${formatCount(n)} ${n === 1 ? one : many}`;
 
 /**
@@ -24,11 +38,10 @@ const plural = (n, one, many) => `${formatCount(n)} ${n === 1 ? one : many}`;
  */
 export default function MergerPanel({
   pair, extra, result, areas, entity, institutions, onAdd, onRemove, onPickMarket, onClose, year, asOf, csvBase, levelsLoading,
+  // The level, filter and sort are the page's, so its printout and picture list what the panel shows
+  view: { level, flaggedOnly, sort }, setLevel, setFlaggedOnly, onSort,
 }) {
-  const [level, setLevel] = useState('county');
-  const [sort, onSort] = useSort({ key: 'delta', dir: 'desc' });
   const [limit, setLimit] = useState(PAGE);
-  const [flaggedOnly, setFlaggedOnly] = useState(false);
   useEffect(() => { setLimit(PAGE); }, [level, sort, flaggedOnly, result]);
 
   const counts = useMemo(() => {
@@ -45,18 +58,7 @@ export default function MergerPanel({
     return out;
   }, [result]);
 
-  const rows = useMemo(() => {
-    const m = result?.levels[level];
-    if (!m) return null;
-    const list = [];
-    for (const [code, r] of m) {
-      const a = areas[level]?.get(code);
-      if (!a) continue;
-      if (flaggedOnly && !r.guidelines) continue;
-      list.push({ key: a.key, level, code, name: a.name, ...r, screens: (r.guidelines ? 2 : 0) + (r.bank ? 1 : 0) });
-    }
-    return list;
-  }, [result, level, areas, flaggedOnly]);
+  const rows = useMemo(() => mergerRows(result, level, areas, flaggedOnly), [result, level, areas, flaggedOnly]);
   const sorted = useMemo(() => (rows ? sortRows(rows, sort.key, sort.dir) : []), [rows, sort]);
 
   const [A, B] = pair;

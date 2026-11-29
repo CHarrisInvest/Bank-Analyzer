@@ -22,7 +22,7 @@ const MINOR = new Set(['OF', 'AND', 'THE', 'FOR', 'IN', 'AT', 'ON', 'DE', 'DEL',
 // Acronyms that contain a vowel, so the no-vowel rule below can't spot them.
 const ACRONYMS = new Set([
   'BOK', 'BMO', 'CIBC', 'MUFG', 'BBVA', 'UBS', 'BNP', 'RBC', 'ICBC', 'OFG', 'UMB', 'BOH', 'NBT',
-  'WSFS', 'TFS', 'PCB', 'ESL', 'OCB', 'BOA', 'BCB', 'ACNB', 'BRT', 'CIT', 'SVB', 'BOTJ', 'FCB',
+  'WSFS', 'TFS', 'ENB', 'PCB', 'ESL', 'OCB', 'BOA', 'BCB', 'ACNB', 'BRT', 'CIT', 'SVB', 'BOTJ', 'FCB',
   'ISB', 'USAA', 'UBT', 'MVB', 'FVCB', 'QNB', 'CCB', 'ANB', 'ONB', 'AIB', 'IBC', 'FB', 'BV',
 ]);
 
@@ -169,4 +169,28 @@ export function countyDisplayName(fips, baseName) {
     name = /city$/i.test(baseName) ? baseName : `${baseName} (city)`;
   } else name = `${baseName} County`;
   return st === '11' ? name : `${name}, ${abbr}`;
+}
+
+/**
+ * Whether an SEC filer's name and the FDIC's name for its holder are the
+ * same company's name, written two ways ("FNB CORP/PA/" and "F.N.B.
+ * Corporation", "US BANCORP DE" and "U.S. Bancorp"), rather than two names
+ * ("HILLTOP HOLDINGS INC." and "Diamond HTH Stock Company GP, LLC").
+ */
+export function sameCompanyName(a, b) {
+  const compact = (s) => matchKey(s).replace(/ /g, '');
+  const x = compact(a);
+  const y = compact(b);
+  return !!x && !!y && (x.startsWith(y) || y.startsWith(x));
+}
+
+/**
+ * An SEC filer's name for display: EDGAR's trailing state tag dropped
+ * ("FNB CORP/PA/", "BROADWAY FINANCIAL CORP DE"), then re-cased.
+ */
+export function secDisplayName(name, dict) {
+  const text = String(name || '').trim()
+    .replace(/\s*\/[A-Z]{2,4}\/?\s*$/, '')
+    .replace(/\s+([A-Z]{2}|N Y)$/, (m, st) => (st === 'N Y' || [...STATES.values()].some((x) => x.abbr === st) ? '' : m));
+  return recase(text, dict);
 }

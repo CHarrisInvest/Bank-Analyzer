@@ -308,8 +308,12 @@ function main() {
         e.depositRatio = ratioTo(holder) && Math.round(ratioTo(holder) * 1000) / 1000;
       }
     }
+    // An override either gives the holder by hand ({ holder, note }) or
+    // confirms the automatic link after review ({ reviewed: "why" }), which
+    // keeps the link and stops listing the filer for review
     const o = overrides[cik];
-    if (o) {
+    if (o?.reviewed && o.holder === undefined) e.note = o.reviewed;
+    else if (o) {
       e.linkedBy = 'manual';
       e.holder = o.holder ?? null;
       e.note = o.note || null;
@@ -327,7 +331,7 @@ function main() {
     if (found && !e.holder && e.status !== 'acquired') why.push('no deposits in the FDIC survey');
     if (e.depositRatio && (e.depositRatio < RATIO_OK[0] || e.depositRatio > RATIO_OK[1])) why.push(`SEC/FDIC deposits ${e.depositRatio}`);
     if (linkedBy === 'nic-name' && ein && found && ein9(found.ID_TAX) && ein9(found.ID_TAX) !== ein) why.push('linked by name and deposits; NIC has a different EIN');
-    if (why.length) review.push({ ticker: f.ticker, cik, name: f.bankName, reasons: why });
+    if (why.length && !o?.reviewed) review.push({ ticker: f.ticker, cik, name: f.bankName, reasons: why });
     entries[cik] = e;
   }
 

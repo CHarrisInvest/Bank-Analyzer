@@ -38,7 +38,7 @@ import { geoBounds, geoContains, geoCentroid, geoDistance } from 'd3-geo';
 import { feature } from 'topojson-client';
 import { projectPoint, FAS_AREAS, FAS_STATES } from './lib/sod-geo-layout.mjs';
 import { loadCbsaTable, loadCountyTopology } from './lib/census-sources.mjs';
-import { buildCasingDictionary, recase, matchKey, STATES, countyDisplayName } from './lib/sod-names.mjs';
+import { buildCasingDictionary, recase, matchKey, STATES, countyDisplayName, sameCompanyName, secDisplayName } from './lib/sod-names.mjs';
 import { summarize, rollUp, areaKey } from '../src/utils/depositMarket.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -91,20 +91,27 @@ function parseCsv(text) {
  * would otherwise swamp their local market. An office counts when its bank
  * has $10 billion or more in deposits and the office holds at least half of
  * them, or at least a quarter for a bank with $100 billion or more. A bank
- * with a thin branch network for its size, averaging $1 billion or more in
+ * with a thin branch network for its size, averaging $2 billion or more in
  * deposits per office (online, card and fintech-partner banks, foreign
  * banks' agencies, most of them under $10 billion), has an office counted
  * when it holds at least half of the bank's deposits, whatever the bank's
  * size. A bank that mostly serves the office's own state keeps it: one with
  * at least 10 other offices, three-quarters or more of them in that state
  * (Banco Popular in San Juan, say). Amounts in thousands.
+ *
+ * The per-office bar was $1 billion until November 2026. That also caught
+ * about ten genuinely local one-office banks of $1-2 billion (Bank of Utica,
+ * Greene County Commercial, Truxton Trust, ...); at $2 billion they stay in,
+ * and so do the digital banks between $1 and $2 billion per office
+ * (Forbright, CFG, Grasshopper, Credit One, TAB, Pibank): the FDIC data has
+ * no field that tells an online bank from a large local office.
  */
 const CONCENTRATION_RULE = {
   minBankDeposits: 10_000_000,
   minShare: 0.5,
   largeBankDeposits: 100_000_000,
   largeMinShare: 0.25,
-  thinDepositsPerOffice: 1_000_000,
+  thinDepositsPerOffice: 2_000_000,
   thinMinShare: 0.5,
   localMinOffices: 10,
   localMinShare: 0.75,
@@ -748,10 +755,15 @@ function main() {
       states: inStates,
       points,
     });
+    // The SEC filer's own name, when the FDIC reports the company under
+    // another (a mutual holding company, a trust, a controlling LLC), for
+    // the map's profile
+    const secName = secByCik.get(p.link)?.bankName;
     summary[p.link] = [
       tickerOf(p.link), p.id, p.name, p.branches, inStates.length, nCounties, p.deposits, home,
       inStates.length === 1 ? stateAbbr.get(inStates[0][0]) : null,
       inStates.some(([code]) => Number(code) > 56) ? 1 : 0,
+      secName && !sameCompanyName(secName, p.rawName) ? secDisplayName(secName, casing) : null,
     ];
   }
   const footprintIndex = {
@@ -759,7 +771,7 @@ function main() {
     asOf: core.asOf,
     // By SEC CIK; the ticker column is kept current by the daily listing
     // check (scripts/update-sec-status.cjs)
-    cols: ['ticker', 'id', 'name', 'branches', 'states', 'counties', 'deposits', 'home', 'onlyState', 'territories'],
+    cols: ['ticker', 'id', 'name', 'branches', 'states', 'counties', 'deposits', 'home', 'onlyState', 'territories', 'secName'],
     ciks: Object.fromEntries(Object.entries(summary).sort(([a], [b]) => a.localeCompare(b))),
   };
   footprintBytes += write('footprints/index.json', footprintIndex);

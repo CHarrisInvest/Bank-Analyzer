@@ -69,6 +69,25 @@ export function tickersByCompany() {
   return out;
 }
 
+/**
+ * The SEC filer's own name for a linked company, when the FDIC reports it
+ * under another (a mutual holding company, a trust, a controlling LLC), or null.
+ */
+export function secNameForCik(cik) {
+  const at = summary.cols?.indexOf('secName') ?? -1;
+  return (at >= 0 && summary.ciks?.[cik]?.[at]) || null;
+}
+
+/** SEC filers' own names by the deposit map's holding-company id, where they differ from the FDIC's. */
+export function secNamesByCompany() {
+  const at = summary.cols?.indexOf('id') ?? -1;
+  const sn = summary.cols?.indexOf('secName') ?? -1;
+  const out = new Map();
+  if (at < 0 || sn < 0) return out;
+  for (const row of Object.values(summary.ciks || {})) if (row[sn]) out.set(row[at], row[sn]);
+  return out;
+}
+
 /** The ticker a linked company's BankSift page is addressed by (its CIK if none). */
 export function tickerForCik(cik) {
   const tk = summary.cols?.indexOf('ticker') ?? -1;

@@ -343,6 +343,30 @@ export function mayPrefetch({ heavy = false } = {}) {
 }
 
 /**
+ * Whether the heavier background downloads should wait until the page is
+ * used. Safari (iPhones and iPads) doesn't say whether it's on cellular, so
+ * on a touch device that doesn't, the ~700 KB waits for the first touch,
+ * scroll or key press: a visitor who only looks downloads nothing extra, and
+ * one who starts exploring gets it in the background as before, well before
+ * a switch to metro areas or counties needs it. Desktop browsers, and any
+ * browser that reports its connection, are unaffected.
+ */
+export function prefetchWaitsForUse() {
+  if (typeof navigator === 'undefined' || typeof window === 'undefined') return false;
+  if (navigator.connection) return false;
+  return !!window.matchMedia?.('(pointer: coarse)').matches;
+}
+
+/** Run fn on the page's first touch, scroll, wheel or key press; returns a cancel function. */
+export function onFirstUse(fn) {
+  const events = ['pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'];
+  const once = () => { stop(); fn(); };
+  const stop = () => events.forEach((e) => window.removeEventListener(e, once, true));
+  events.forEach((e) => window.addEventListener(e, once, { capture: true, passive: true }));
+  return stop;
+}
+
+/**
  * Warm the cache for the heavier files once the first view is up, and merge
  * the metro outlines while the page is idle, so the first switch to metro
  * areas doesn't stall.

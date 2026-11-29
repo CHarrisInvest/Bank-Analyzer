@@ -239,7 +239,7 @@ function nearestShape(shapes, x, y) {
 
 const SVG_STYLE = [
   'fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-width', 'stroke-opacity',
-  'stroke-linejoin', 'stroke-linecap', 'opacity', 'display', 'visibility',
+  'stroke-linejoin', 'stroke-linecap', 'stroke-dasharray', 'stroke-dashoffset', 'opacity', 'display', 'visibility',
 ];
 
 /**
@@ -260,6 +260,12 @@ function svgImage(svg, w, h, scale, k) {
     let style = SVG_STYLE.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(';');
     if (cs.getPropertyValue('vector-effect') === 'non-scaling-stroke') {
       style += `;stroke-width:${parseFloat(cs.strokeWidth) / k}`;
+      // Dashes drawn in screen pixels too (the radius circle's outline)
+      const dash = cs.getPropertyValue('stroke-dasharray');
+      if (dash && dash !== 'none') {
+        style += `;stroke-dasharray:${dash.split(/[\s,]+/).filter(Boolean).map((d) => parseFloat(d) / k).join(' ')}`;
+        style += `;stroke-dashoffset:${(parseFloat(cs.getPropertyValue('stroke-dashoffset')) || 0) / k}`;
+      }
     }
     el.setAttribute('style', style);
     el.removeAttribute('class');

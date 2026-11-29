@@ -4,7 +4,7 @@ import { LOCK_TITLE, Toggle } from './Controls.jsx';
 import {
   concentration, formatCount, formatShare, formatThousands, sortRows,
 } from '../../utils/depositMarket.js';
-import { tickerForCik } from '../../data/depositFootprint.js';
+import { tickerForCik, secNameForCik } from '../../data/depositFootprint.js';
 
 const PAGE = 50;
 
@@ -426,6 +426,8 @@ export function InstitutionProfile({
       sorted.map((m) => [m.name, m.deposits, (m.share * 100).toFixed(4), m.rank, m.n, m.branches]));
   };
 
+  const secName = entity === 'parent' && inst.link ? secNameForCik(inst.link) : null;
+
   let type;
   if (entity === 'bank') type = CHARTER[inst.cls] || 'Bank';
   else if (inst.isHc) type = inst.banks > 1 ? `Holding company · ${inst.banks} insured banks` : 'Holding company · 1 insured bank';
@@ -440,7 +442,11 @@ export function InstitutionProfile({
         </button>
         {onClear && <button type="button" className="dm-link-btn" onClick={onClear} aria-label={`Remove ${inst.name} from the map`}>Remove</button>}
       </div>
-      <h2 className="dm-title" tabIndex={-1}>{inst.name}</h2>
+      {/* A BankSift filer the FDIC reports under another name (its mutual
+          holding company, a trust, a controlling LLC): the filer's name,
+          with the FDIC's under it */}
+      <h2 className="dm-title" tabIndex={-1}>{secName || inst.name}</h2>
+      {secName && <p className="dm-subtitle dm-fdic-name">FDIC reports it as {inst.name}</p>}
       <p className="dm-subtitle">
         {[inst.city, inst.st].filter(Boolean).join(', ')}
         {type && <> · {type}</>}

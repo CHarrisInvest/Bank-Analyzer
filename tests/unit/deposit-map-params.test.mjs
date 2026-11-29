@@ -63,6 +63,18 @@ test('branches are written as branches=on, and older branches=off links still re
   assert.equal(writeParams(read('branches=off'), INDEX).toString(), '', 'the default says nothing');
 });
 
+test('an older link with a selection and no branches setting opens with branches on', () => {
+  // Branches used to be on by default, so such a link meant on
+  assert.equal(read('inst=h1').branches, true);
+  assert.equal(read('inst=h1&branches=off').branches, false);
+  assert.equal(read('').branches, false, 'no selection: off, as before');
+  // A selection with branches off now says so, so it reads back as off
+  const off = writeParams({ ...read('inst=h1'), branches: false }, INDEX).toString();
+  assert.equal(off, 'inst=h1&branches=off');
+  assert.equal(read(off).branches, false);
+  assert.equal(writeParams(read('inst=h1'), INDEX).toString(), 'inst=h1&branches=on');
+});
+
 test('the defaults write an empty link', () => {
   assert.equal(writeParams(read(''), INDEX).toString(), '');
   const full = 'by=hc&geo=county&area=s50&inst=h1&view=h1&branches=on&lock=on';

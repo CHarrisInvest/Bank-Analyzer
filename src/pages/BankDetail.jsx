@@ -15,7 +15,10 @@ import { listingNote } from '../utils/listingNote.js';
 
 /** The acquirer's BankSift page, when the acquirer is a filer here. */
 function acquirerLink(acquired, banks) {
-  const b = acquired?.cik && banks.find((x) => x.cik === acquired.cik);
+  let b = acquired?.cik && banks.find((x) => x.cik === acquired.cik);
+  // An acquirer that has since reorganized under a new registration (its
+  // ticker now belongs to the new one): link to the company that trades now
+  if (b?.tickerTakenBy) b = banks.find((x) => x.cik === b.tickerTakenBy) || b;
   return b ? { path: `/bank/${encodeURIComponent(bankPath(b))}`, label: `${acquired.name} (${b.ticker})` } : null;
 }
 

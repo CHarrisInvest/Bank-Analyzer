@@ -7,16 +7,18 @@ import { Segmented, SearchBox, Toggle } from '../components/depositMap/Controls.
 import { Marker, MarkerPicker } from '../components/depositMap/Marker.jsx';
 import {
   Breadcrumbs, ExcludedMark, InstitutionProfile, InstitutionTable, MarketsTable, Stats, concentrationNote, excludedText, slug,
+  useSort,
 } from '../components/depositMap/Panel.jsx';
 import {
   CLASS_COLORS, DELTA_BREAKS, GROUP_BREAKS, METRICS, SHADING_OPTIONS, SHARE_BREAKS, THEMES, formatShareTick, markerFor,
 } from '../components/depositMap/metrics.js';
 import {
   buildMetroGeometry, loadBranches, loadCountyGeometry, loadIndex, loadLevel, loadPoints, loadStateGeometry,
-  loadCountyPart, loadCountyShapesPart, loadOffices, loadYear, mayPrefetch, prefetchDeeperLevels,
+  loadCountyPart, loadCountyShapesPart, loadOffices, loadYear, mayPrefetch, onFirstUse, prefetchDeeperLevels,
+  prefetchWaitsForUse,
 } from '../data/depositData.js';
 import {
-  areaKey, classify, formatCount, formatShare, formatThousands, parseAreaKey, rollUp, summarize,
+  areaKey, classify, formatCount, formatShare, formatThousands, parseAreaKey, rollUp, sortRows, summarize,
 } from '../utils/depositMarket.js';
 import {
   GEOS, MAX_SELECTED, readParams, withAdded, writeParams,
@@ -24,10 +26,10 @@ import {
 import {
   SCHEMES, classList, describeRule, excludedIn, groupShare, matchList, parseFilter, withExclusions,
 } from '../utils/marketAdjust.js';
-import { tickersByCompany } from '../data/depositFootprint.js';
+import { tickersByCompany, secNamesByCompany } from '../data/depositFootprint.js';
 import ShareMenu from '../components/depositMap/ShareMenu.jsx';
 import MarketOptions from '../components/depositMap/MarketOptions.jsx';
-import MergerPanel from '../components/depositMap/MergerPanel.jsx';
+import MergerPanel, { LEVELS as MERGER_LEVELS, mergerRows } from '../components/depositMap/MergerPanel.jsx';
 import RadiusPanel from '../components/depositMap/RadiusPanel.jsx';
 import { mergeMarket } from '../utils/mergerScreen.js';
 import {
@@ -37,6 +39,10 @@ import {
   EXPORT_MAP_WIDTH, composeMapImage, copyText, downloadCanvas,
 } from '../components/depositMap/exportImage.js';
 import './DepositMap.css';
+
+// A tool's results in the downloaded picture, and in the printout
+const PNG_ROWS = 10;
+const PRINT_TOOL_ROWS = 40;
 
 /**
  * Start the map's first files the moment this page's code arrives, rather
@@ -394,8 +400,16 @@ function DepositMap() {
         .then(([, g]) => { setCountyGeo(g); setTick((t) => t + 1); })
         .catch(() => {});
     };
-    const id = window.requestIdleCallback ? window.requestIdleCallback(run, { timeout: 3000 }) : setTimeout(run, 1500);
-    return () => (window.cancelIdleCallback ? window.cancelIdleCallback(id) : clearTimeout(id));
+    let id = null;
+    const schedule = () => {
+      id = window.requestIdleCallback ? window.requestIdleCallback(run, { timeout: 3000 }) : setTimeout(run, 1500);
+    };
+    // (on an iPhone or iPad, from the first touch: see prefetchWaitsForUse)
+    const stopWaiting = prefetchWaitsForUse() ? onFirstUse(schedule) : (schedule(), null);
+    return () => {
+      stopWaiting?.();
+      if (id != null) (window.cancelIdleCallback ? window.cancelIdleCallback(id) : clearTimeout(id));
+    };
   }, [rawData, stateGeo]);
 
   // ── Selection ────────────────────────────────────────────────────────
@@ -550,6 +564,11 @@ function DepositMap() {
     return { levels };
   }, [params.tool, mergerPair[0]?.e, mergerPair[1]?.e, data, entity, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const mergerLoading = params.tool === 'merger' && (!rawData?.members.county || !rawData?.members.msa);
+  // What the merger panel lists (level, flagged-only, sort), kept here so the
+  // printout and the picture list the same markets
+  const [mergerLevel, setMergerLevel] = useState('county');
+  const [mergerFlagged, setMergerFlagged] = useState(false);
+  const [mergerSort, onMergerSort] = useSort({ key: 'delta', dir: 'desc' });
 
   // ── Colors ───────────────────────────────────────────────────────────
 
@@ -1568,6 +1587,7 @@ function DepositMap() {
   const searchInstitutions = useMemo(() => {
     if (!searchWanted || !entities || !data) return [];
     const byCompany = tickersByCompany();
+    const secNames = secNamesByCompany();
     const tickersOf = (e) => {
       if (entity === 'parent') return byCompany.get(e.id);
       const p = data.parents[e.parent];
@@ -1575,6 +1595,8 @@ function DepositMap() {
     };
     return entities.map((e) => ({
       type: 'inst', id: e.id, name: e.name, tickers: tickersOf(e),
+      // (a filer the FDIC reports under another name is found by its own)
+      aliases: entity === 'parent' && secNames.has(e.id) ? [secNames.get(e.id)] : undefined,
       meta: `${[e.city, e.st].filter(Boolean).join(', ')} · ${formatThousands(e.deposits)}`,
       weight: e.deposits,
     }));
@@ -1706,6 +1728,48 @@ function DepositMap() {
     if (dots?.selecting && params.others && dots.othersAvailable) items.push({ dot: theme.dotOther, label: 'Other institutions’ branches' });
     return items;
   };
+  // A tool's results, for the picture and the printout: the merger screen's
+  // markets as its panel lists them, or the radius market's ranking
+  const toolReport = (() => {
+    if (merger && mergerPair.length === 2) {
+      const lv = MERGER_LEVELS.find((l) => l.key === mergerLevel);
+      const list = mergerRows(merger, mergerLevel, data.areas, mergerFlagged);
+      if (!list) return null;
+      const rows = sortRows(list, mergerSort.key, mergerSort.dir);
+      const hhi = (v) => formatCount(Math.round(v));
+      return {
+        title: `Merger screen · ${mergerPair[0].e.name} and ${mergerPair[1].e.name}`,
+        heading: `${mergerFlagged ? `${lv.label} above the 2023 screen` : `${lv.label} where both have offices`} (${formatCount(rows.length)})`,
+        cols: [{ label: lv.single }, { label: 'Combined', num: true }, { label: 'HHI now', num: true }, { label: 'After', num: true },
+          { label: 'Change', num: true }, { label: 'Screens', num: true }],
+        rows: rows.map((r) => [r.name, formatShare(r.share), hhi(r.pre), hhi(r.post), `+${hhi(r.delta)}`,
+          [r.guidelines && '2023', r.bank && 'Bank'].filter(Boolean).join(' · ') || '–']),
+        empty: rows.length ? null : `${mergerPair[0].e.name} and ${mergerPair[1].e.name} have no offices in the same ${lv.one}.`,
+        note: 'A market is flagged when the combined institution would leave HHI above 1,800 and raise it by more than 100 '
+          + '(2023 Merger Guidelines) or 200 (the traditional bank screen). Regulators apply these to Federal Reserve banking '
+          + 'markets, which this map doesn’t use, so a flag here is a screen, not a finding.',
+      };
+    }
+    if (params.tool === 'radius' && radiusMarket && radiusNow?.place) {
+      const m = radiusMarket;
+      return {
+        title: `Within ${params.r} miles of a point in ${radiusNow.place}`,
+        heading: `${entity === 'bank' ? 'Banks' : 'Holding companies'} with offices within ${params.r} miles, by deposits there`,
+        stats: [
+          ['Deposits', formatThousands(m.deposits)], ['Offices', formatCount(m.offices)],
+          [entity === 'bank' ? 'Banks' : 'Holding companies', formatCount(m.n)],
+          ['HHI', m.hhi == null ? '–' : formatCount(Math.round(m.hhi)), concentrationNote(m.hhi)],
+        ],
+        cols: [{ label: '#', num: true }, { label: entityLabel }, { label: 'Share', num: true }, { label: 'Deposits here', num: true }, { label: 'Offices', num: true }],
+        rows: m.rows.map((r) => [String(r.rank), r.name, formatShare(r.share), formatThousands(r.deposits), formatCount(r.branches)]),
+        empty: m.rows.length ? null : `No FDIC-insured offices within ${params.r} miles.`,
+        note: `Counts every office whose location is within ${params.r} miles in a straight line, across county and state lines`
+          + `${data?.excluding ? ', except single-office deposit concentrations, which are left out' : ''}. Shares are of the deposits held in those offices.`,
+      };
+    }
+    return null;
+  })();
+
   // The download: framed with title and source, 2x. The printout's: map and
   // legend only (the page has the rest), narrower and sharper, so the
   // legend prints at a readable size.
@@ -1713,7 +1777,16 @@ function DepositMap() {
     const size = framed ? { mapWidth: EXPORT_MAP_WIDTH, scale: 2 } : { mapWidth: 600, scale: 4 };
     const shot = await mapRef.current.toImage(size.mapWidth * size.scale);
     return composeMapImage(shot, framed
-      ? { ...size, title: `Deposit market share · ${viewName}`, subtitle: viewText, legend: legendItems(), source: sourceText, site: 'banksift.org' }
+      ? {
+        ...size,
+        title: toolReport?.title || `Deposit market share · ${viewName}`,
+        subtitle: viewText,
+        legend: legendItems(),
+        // A tool's results under the map: its first rows (the printout has more)
+        table: toolReport ? { ...toolReport, rows: toolReport.rows.slice(0, PNG_ROWS), more: Math.max(0, toolReport.rows.length - PNG_ROWS) } : null,
+        source: sourceText,
+        site: 'banksift.org',
+      }
       : { ...size, legend: legendItems() });
   };
 
@@ -2003,6 +2076,10 @@ function DepositMap() {
               asOf={asOf}
               csvBase={`${params.year}-${params.by}`}
               levelsLoading={mergerLoading}
+              view={{ level: mergerLevel, flaggedOnly: mergerFlagged, sort: mergerSort }}
+              setLevel={setMergerLevel}
+              setFlaggedOnly={setMergerFlagged}
+              onSort={onMergerSort}
             />
           )}
 
@@ -2323,7 +2400,7 @@ function DepositMap() {
         <section className="dm-print" aria-hidden="true">
           <header className="dm-print-head">
             <div>
-              <h1>Deposit market share · {viewName}</h1>
+              <h1>{toolReport?.title || `Deposit market share · ${viewName}`}</h1>
               <p>{viewText}</p>
             </div>
             <p className="dm-print-date">
@@ -2335,7 +2412,42 @@ function DepositMap() {
               ? <img src={printImage} alt={`Map: ${mapLabel}`} />
               : <p>To include the map, print with the page’s Print / Save as PDF button.</p>}
           </div>
-          {summary && (
+          {toolReport && (
+            <>
+              {toolReport.stats && (
+                <dl className="dm-print-stats">
+                  {toolReport.stats.map(([label, value, note]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                      {note && <dd className="dm-print-note">{note}</dd>}
+                    </div>
+                  ))}
+                </dl>
+              )}
+              <h2>{toolReport.heading}</h2>
+              {toolReport.empty ? <p className="dm-print-note">{toolReport.empty}</p> : (
+                <table className="dm-print-table">
+                  <thead>
+                    <tr>{toolReport.cols.map((c) => <th key={c.label} className={c.num ? 'is-num' : undefined}>{c.label}</th>)}</tr>
+                  </thead>
+                  <tbody>
+                    {toolReport.rows.slice(0, PRINT_TOOL_ROWS).map((r, i) => (
+                      // eslint-disable-next-line react/no-array-index-key
+                      <tr key={i}>{r.map((v, j) => <td key={j} className={toolReport.cols[j].num ? 'is-num' : undefined}>{v}</td>)}</tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              {toolReport.rows.length > PRINT_TOOL_ROWS && (
+                <p className="dm-print-note">
+                  The first {formatCount(PRINT_TOOL_ROWS)} of {formatCount(toolReport.rows.length)}; the panel’s CSV download has them all.
+                </p>
+              )}
+              <p className="dm-print-note">{toolReport.note}</p>
+            </>
+          )}
+          {!toolReport && summary && (
             <dl className="dm-print-stats">
               <div>
                 <dt>Deposits</dt>
@@ -2351,7 +2463,7 @@ function DepositMap() {
               </div>
             </dl>
           )}
-          {printRows && (
+          {!toolReport && printRows && (
             <>
               <h2>
                 {printRows.top.length < tableRows.length ? `Largest ${printRows.top.length} ` : ''}

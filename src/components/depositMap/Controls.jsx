@@ -65,6 +65,10 @@ function score(name, q) {
  */
 function scoreItem(item, q) {
   let best = q.length >= 2 ? score(item.name, q) : -1;
+  for (const alias of item.aliases || []) {
+    const s = q.length >= 2 ? score(alias, q) : -1;
+    if (s >= 0 && (best < 0 || s < best)) best = s;
+  }
   for (const t of item.tickers || []) {
     const n = t.toLowerCase();
     const s = n === q ? 0 : q.length >= 2 && n.startsWith(q) ? 1.5 : -1;
