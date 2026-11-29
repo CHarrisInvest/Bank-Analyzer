@@ -94,18 +94,22 @@ test('the 2026 data lists the single-office concentrations by the rule', { skip:
   const r = core.excludeRule;
   for (const x of core.excluded) {
     const dep = depOf(x[at('bank')]);
-    assert.ok(dep >= r.minBankDeposits);
-    assert.ok(x[at('deposits')] >= (dep >= r.largeBankDeposits ? r.largeMinShare : r.minShare) * dep - 1);
+    const offices = core.banks[x[at('bank')]][core.bankCols.indexOf('branches')];
+    const large = dep >= r.minBankDeposits && x[at('deposits')] >= (dep >= r.largeBankDeposits ? r.largeMinShare : r.minShare) * dep - 1;
+    const thin = dep / offices >= r.thinDepositsPerOffice && x[at('deposits')] >= r.thinMinShare * dep - 1;
+    assert.ok(large || thin, `${core.banks[x[at('bank')]][1]}`);
   }
   const names = core.excluded.map((x) => `${core.banks[x[at('bank')]][1]} ${x[at('city')]}`);
   // A $100B+ bank's head office booking national deposits is left out...
   assert.ok(names.some((n) => /^JPMorgan Chase Bank/.test(n) && /New York/.test(n)));
+  // ...so is an online bank's single office, under $10 billion...
+  assert.ok(names.some((n) => /^First Internet Bank of Indiana/.test(n)));
   // ...a bank that mostly serves its own area keeps its deposits there
   assert.ok(!names.some((n) => /^Banco Popular de Puerto Rico/.test(n)));
 });
 
 test('the rule reads as a sentence', () => {
-  const w = describeRule({ minBankDeposits: 1e7, minShare: 0.5, largeBankDeposits: 1e8, largeMinShare: 0.25, localMinOffices: 10, localMinShare: 0.75 });
-  assert.equal(w.offices, 'offices that hold at least half the deposits of a bank with $10 billion or more (a quarter for a bank with $100 billion or more)');
+  const w = describeRule({ minBankDeposits: 1e7, minShare: 0.5, largeBankDeposits: 1e8, largeMinShare: 0.25, thinDepositsPerOffice: 1e6, thinMinShare: 0.5, localMinOffices: 10, localMinShare: 0.75 });
+  assert.equal(w.offices, 'offices that hold at least half the deposits of a bank with $10 billion or more (a quarter for a bank with $100 billion or more), or half of any bank averaging $1 billion or more per office (online and other banks with few offices)');
   assert.match(w.local, /at least 10 other offices, 75% or more of them there/);
 });

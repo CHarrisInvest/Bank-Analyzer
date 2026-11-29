@@ -90,6 +90,9 @@ export function describeRule(rule) {
   const pct = (v) => (v === 0.5 ? 'half' : v === 0.25 ? 'a quarter' : `${Math.round(v * 100)}%`);
   let text = `offices that hold at least ${pct(r.minShare ?? 0.5)} the deposits of a bank with ${bn(r.minBankDeposits ?? 1e7)} or more`;
   if (r.largeBankDeposits) text += ` (${pct(r.largeMinShare)} for a bank with ${bn(r.largeBankDeposits)} or more)`;
+  if (r.thinDepositsPerOffice) {
+    text += `, or ${pct(r.thinMinShare)} of any bank averaging ${bn(r.thinDepositsPerOffice)} or more per office (online and other banks with few offices)`;
+  }
   const local = r.localMinOffices
     ? `, unless the bank mostly serves that state (at least ${r.localMinOffices} other offices, ${Math.round(r.localMinShare * 100)}% or more of them there)`
     : '';

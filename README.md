@@ -60,9 +60,11 @@ opens the map with them on, `branches=on`); the national view loads
 **Single-office concentrations and classes.** `sod:data` also lists, in
 `core.json`, every office that books deposits gathered nationally: one
 holding at least half the deposits of a bank with $10 billion or more (a
-quarter for a bank with $100 billion or more), unless the bank mostly serves
-that state (at least 10 other offices, three-quarters of them there)
-(`CONCENTRATION_RULE` in the script; 50 offices, $5.41T in 2026), and each institution's charter class, asset-size class,
+quarter for a bank with $100 billion or more), or half of any bank that
+averages $1 billion or more per office (online, card and fintech-partner
+banks with few offices), unless the bank mostly serves that state (at least
+10 other offices, three-quarters of them there) (`CONCENTRATION_RULE` in the
+script; 107 offices, $5.64T in 2026), and each institution's charter class, asset-size class,
 specialization group and de novo flag. The map's "Exclude single-office
 deposit concentrations" switch (`excl=on`) subtracts those offices and works
 out shares, ranks and HHI again (`src/utils/marketAdjust.js`); the Show menu

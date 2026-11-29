@@ -89,15 +89,21 @@ function parseCsv(text) {
  * would otherwise swamp their local market. An office counts when its bank
  * has $10 billion or more in deposits and the office holds at least half of
  * them, or at least a quarter for a bank with $100 billion or more. A bank
- * that mostly serves the office's own state keeps it: one with at least 10
- * other offices, three-quarters or more of them in that state (Banco
- * Popular in San Juan, say). Amounts in thousands.
+ * with a thin branch network for its size, averaging $1 billion or more in
+ * deposits per office (online, card and fintech-partner banks, foreign
+ * banks' agencies, most of them under $10 billion), has an office counted
+ * when it holds at least half of the bank's deposits, whatever the bank's
+ * size. A bank that mostly serves the office's own state keeps it: one with
+ * at least 10 other offices, three-quarters or more of them in that state
+ * (Banco Popular in San Juan, say). Amounts in thousands.
  */
 const CONCENTRATION_RULE = {
   minBankDeposits: 10_000_000,
   minShare: 0.5,
   largeBankDeposits: 100_000_000,
   largeMinShare: 0.25,
+  thinDepositsPerOffice: 1_000_000,
+  thinMinShare: 0.5,
   localMinOffices: 10,
   localMinShare: 0.75,
 };
@@ -530,9 +536,10 @@ function main() {
     m.set(o.st, (m.get(o.st) || 0) + 1);
   }
   const concentrated = (o, b) => {
-    if (b.deposits < R.minBankDeposits) return false;
-    const share = b.deposits >= R.largeBankDeposits ? R.largeMinShare : R.minShare;
-    if (o.dep < share * b.deposits) return false;
+    const large = b.deposits >= R.minBankDeposits
+      && o.dep >= (b.deposits >= R.largeBankDeposits ? R.largeMinShare : R.minShare) * b.deposits;
+    const thin = b.deposits / b.branches >= R.thinDepositsPerOffice && o.dep >= R.thinMinShare * b.deposits;
+    if (!large && !thin) return false;
     const others = b.branches - 1;
     const sameState = officesIn.get(o.cert).get(o.st) - 1;
     return !(others >= R.localMinOffices && sameState >= R.localMinShare * others);
