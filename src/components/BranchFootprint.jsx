@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { footprintSummary } from '../data/depositFootprint.js';
 import { formatCount, formatThousands } from '../utils/depositMarket.js';
 import { footprintMapPath } from '../utils/footprintView.js';
+import ChunkErrorBoundary from './ChunkErrorBoundary.jsx';
 
 const BranchFootprintMap = lazy(() => import('./BranchFootprintMap.jsx'));
 
@@ -47,7 +48,8 @@ export default function BranchFootprint({ ticker }) {
 
   const to = footprintMapPath(fp);
   const statesLabel = fp.territories ? 'States & terr.' : fp.states === 1 ? 'State' : 'States';
-  const label = `See ${fp.name}'s branches on the deposit market share map`;
+  // The link's name starts with its visible words, for voice control
+  const label = `See branches on deposit share map: ${fp.name}`;
 
   return (
     <section className="info-card footprint-card" aria-labelledby={titleId}>
@@ -61,9 +63,11 @@ export default function BranchFootprint({ ticker }) {
             order and from screen readers, which get the text link below */}
         <Link to={to} className="footprint-map" ref={mapRef} tabIndex={-1} aria-hidden="true" title={label}>
           {near && (
-            <Suspense fallback={null}>
-              <BranchFootprintMap fp={fp} />
-            </Suspense>
+            <ChunkErrorBoundary fallback={null}>
+              <Suspense fallback={null}>
+                <BranchFootprintMap fp={fp} />
+              </Suspense>
+            </ChunkErrorBoundary>
           )}
           <span className="footprint-open" aria-hidden="true">
             Open map

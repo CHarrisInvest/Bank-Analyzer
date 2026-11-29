@@ -58,6 +58,22 @@ function sleep(ms) {
  * @param {number} options.maxRetries - Maximum number of retry attempts
  * @returns {Promise<Object>} Bank data and metadata
  */
+/**
+ * The bank list, started before the app first renders (main.jsx) so it loads
+ * alongside a page's code; the app's first request takes it over, and later
+ * ones (a retry) fetch afresh.
+ */
+let earlyBankData = null;
+export function startBankData() {
+  if (!earlyBankData) earlyBankData = fetchBankData();
+  return earlyBankData;
+}
+export function takeEarlyBankData() {
+  const p = earlyBankData;
+  earlyBankData = null;
+  return p;
+}
+
 export async function fetchBankData(options = {}) {
   const {
     maxRetries = 3,

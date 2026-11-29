@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useLayoutEffect, useCallback, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
-import { fetchBankData } from './data/sheets.js';
+import { fetchBankData, takeEarlyBankData } from './data/sheets.js';
 import { initializeGA4 } from './analytics/gtag.js';
 import { isAdFreePath, adScriptsLoaded, loadSiteAds } from './ads/adsense.js';
 
 // Layout and Navigation
 import Layout from './components/Layout.jsx';
+import ChunkErrorBoundary from './components/ChunkErrorBoundary.jsx';
 import ScrollToTop from './components/ScrollToTop.jsx';
 
 /**
@@ -102,7 +103,22 @@ function PageLoading({ label = 'Loading…' }) {
     </div>
   );
 }
-const lazyRoute = (element, label) => <Suspense fallback={<PageLoading label={label} />}>{element}</Suspense>;
+/** What a page shows if its code couldn't be loaded even after a reload. */
+function PageFailed() {
+  return (
+    <div className="page page-loading">
+      <div className="loading-state">
+        <p>This page didn’t load.</p>
+        <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>Reload</button>
+      </div>
+    </div>
+  );
+}
+const lazyRoute = (element, label) => (
+  <ChunkErrorBoundary reload fallback={<PageFailed />}>
+    <Suspense fallback={<PageLoading label={label} />}>{element}</Suspense>
+  </ChunkErrorBoundary>
+);
 
 /**
  * Main Application Component
@@ -166,7 +182,8 @@ function App() {
     setError(null);
 
     try {
-      const banksResult = await fetchBankData();
+      // The first load was started before the app rendered (main.jsx)
+      const banksResult = await (takeEarlyBankData() || fetchBankData());
 
       if (banksResult.success) {
         // Only banks with a listed ticker are shown. The filers without one

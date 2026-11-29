@@ -75,7 +75,6 @@ function Pager({ shown, total, onMore, onAll }) {
   );
 }
 
-/** Market ranking: who holds the deposits in the selected market. */
 /**
  * Institutions in a market, ranked. Clicking a row or name opens that
  * institution's profile: with nothing on the map it becomes the selection,

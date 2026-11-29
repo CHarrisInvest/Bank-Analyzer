@@ -49,6 +49,7 @@ export default function BranchFootprintMap({ fp: summary }) {
   useEffect(() => {
     let live = true;
     setOffices(null);
+    setFailed(false);
     loadFootprintMap(summary).then((o) => { if (live) setOffices(o); }).catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
   }, [summary]);

@@ -63,7 +63,6 @@ const ENTITY_OPTIONS = [
   { value: 'bank', label: 'Banks', short: 'Bank' },
   { value: 'hc', label: 'Holding companies', short: 'BHC', title: 'Bank holding companies, with banks that have no holding company counted on their own' },
 ];
-// Northeastern states too small at national scale to carry a label
 /**
  * Label places, in frame units, for the states too small to hold their names
  * where the rest sit (at their centroids), and for the territories in the
@@ -315,6 +314,11 @@ function DepositMap() {
     setNotice(null);
     setResetKey((k) => k + 1);
   };
+  // Reset disables itself, so keyboard focus moves on to the ranking it
+  // brought back (without scrolling the page)
+  useEffect(() => {
+    if (resetKey) panelRef.current?.querySelector('.dm-market .dm-title')?.focus({ preventScroll: true });
+  }, [resetKey]);
 
   // ── Loading ──────────────────────────────────────────────────────────
 
@@ -555,7 +559,7 @@ function DepositMap() {
   }, [current]);
 
   useEffect(() => {
-    if (!data) return;
+    if (!data || !params.branches) return;
     for (const st of dotStates) {
       const abbr = areaOf('state', st)?.abbr;
       const key = `${data.year}:${abbr}`;
@@ -564,7 +568,7 @@ function DepositMap() {
         .then((json) => setBranchSets((s) => ({ ...s, [key]: json.rows })))
         .catch(() => {});
     }
-  }, [data, dotStates, branchSets, areaOf]);
+  }, [data, dotStates, branchSets, areaOf, params.branches]);
 
   // Every office in the country, for the national view, loaded only there,
   // and only once the map has drawn: the markets come first, the dots after,
@@ -844,10 +848,11 @@ function DepositMap() {
     }
   };
 
-  // A new selection or view starts the panel at its top
+  // A new market, level or view starts the panel at its top (adding or
+  // removing an institution leaves the ranking where it was)
   useEffect(() => {
     if (panelRef.current) panelRef.current.scrollTop = 0;
-  }, [params.area?.key, params.view, params.sel.join(), params.geo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [params.area?.key, params.view, params.geo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onTabKey = (e) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
@@ -858,21 +863,8 @@ function DepositMap() {
     document.getElementById(`dm-tab-${next}`)?.focus();
   };
 
-  // Clicking an institution's name opens its profile. One that isn't on the
-  // map yet replaces the selection (unless selections are locked); one that
-  // is keeps the selection as it is. Its checkbox, or a click on one of its
-  // branches on the map, adds it alongside the others or takes it off.
   const LOCKED_NOTE = 'Selections are locked. Unlock them to change which institutions are shown.';
   const FULL_NOTE = `The map shows up to ${MAX_SELECTED} at a time. Remove one to add another.`;
-  const selectOnly = (id) => {
-    if (params.sel.includes(id)) {
-      update({ view: id }, { push: true });
-      return;
-    }
-    if (params.locked) { flash(LOCKED_NOTE); return; }
-    update({ sel: [id], colors: [], shapes: [], view: id }, { push: true });
-    revealMap();
-  };
   const setLocked = (on) => update({ locked: on });
   const removeSelected = (id) => {
     const at = params.sel.indexOf(id);
@@ -912,7 +904,6 @@ function DepositMap() {
   // full (or locked) it says so instead.
   const openInstitution = (id) => {
     if (params.sel.includes(id)) { update({ view: id }, { push: true }); return; }
-    if (!params.sel.length) { selectOnly(id); return; }
     if (params.locked) { flash(LOCKED_NOTE); return; }
     if (params.sel.length >= MAX_SELECTED) { flash(FULL_NOTE); return; }
     const sel = [...params.sel, id];
@@ -932,6 +923,12 @@ function DepositMap() {
     return entity === 'bank' ? data.banks[b] : data.parents[data.parentOf[b]];
   };
   const onDotClick = (i) => {
+    if (params.locked) {
+      // Locked, a branch opens the market its tooltip names
+      const m = dotMarket(i);
+      if (m && m.key !== current?.key) selectKey(m.key);
+      return;
+    }
     const owner = dotOwner(i);
     if (owner) toggleSelected(owner.id);
   };
@@ -1003,7 +1000,7 @@ function DepositMap() {
     );
   };
 
-  const dotTooltip = (i) => {
+  const dotTooltip = (i, touch) => {
     if (!dots || i < 0 || i >= dots.n) return null;
     const bank = data.banks[dots.bank(i)];
     const { abbr, row: r } = dots.place(i);
@@ -1014,7 +1011,7 @@ function DepositMap() {
         <>
           <div className="dm-tip-title">{bank.name}</div>
           <div className="dm-tip-addr">Loading this office’s details…</div>
-          {dotAction(i) && <div className="dm-tip-action">{dotAction(i)}</div>}
+          {dotAction(i, touch) && <div className="dm-tip-action">{dotAction(i, touch)}</div>}
         </>
       );
     }
@@ -1029,22 +1026,23 @@ function DepositMap() {
           </tbody>
         </table>
         <div className="dm-tip-bank">{bank.name}{tags.length ? ` · ${tags.join(' · ')}` : ''}</div>
-        {dotAction(i) && <div className="dm-tip-action">{dotAction(i)}</div>}
+        {dotAction(i, touch) && <div className="dm-tip-action">{dotAction(i, touch)}</div>}
       </>
     );
   };
-  // What clicking a branch would do, for its tooltip
-  const dotAction = (i) => {
+  // What clicking a branch would do, for its tooltip (on a touch screen the
+  // first tap shows the tooltip and a second tap does it)
+  const dotAction = (i, touch) => {
     const owner = dotOwner(i);
     if (!owner) return null;
+    const verb = touch ? 'Tap again' : 'Click';
     if (params.locked) {
-      // Locked, a click on a branch acts on the market under it instead
       const under = dotMarket(i);
-      return under && under.key !== current?.key ? `Selections locked · click to open ${under.name}` : 'Selections locked';
+      return under && under.key !== current?.key ? `Selections locked · ${verb.toLowerCase()} to open ${under.name}` : 'Selections locked';
     }
-    if (params.sel.includes(owner.id)) return `Click to remove ${owner.name} from the map`;
+    if (params.sel.includes(owner.id)) return `${verb} to remove ${owner.name} from the map`;
     if (params.sel.length >= MAX_SELECTED) return `Up to ${MAX_SELECTED} on the map at a time`;
-    return `Click to add ${owner.name} to the map`;
+    return `${verb} to add ${owner.name} to the map`;
   };
   // The market drawn under a branch, at the map's current level
   const dotMarket = (i) => {
@@ -1192,7 +1190,7 @@ function DepositMap() {
   }))), [entities, searchWanted]);
 
   const onSearchPick = (r) => {
-    focusAfter.current = 'panel';
+    focusAfter.current = { want: 'panel', at: Date.now() };
     if (r.type === 'inst') openInstitution(r.id);
     else if (r.level === 'state') update({ area: r.key, view: null }, { push: true });
     else update({ geo: r.level, area: r.key, view: null }, { push: true });
@@ -1206,28 +1204,31 @@ function DepositMap() {
   const loading = !data || !stateGeo;
 
   // Where keyboard focus goes as the panel changes: to a profile's heading
-  // when one opens, back to its row (or the ranking's heading) when it
-  // closes, and to the ranking's heading after a search pick. Never on the
-  // page's first load, so arriving with a profile open doesn't move it.
+  // when one opens; back to its row (or the ranking's heading) after the
+  // profile's own Back; to the ranking's heading after a search pick. Never
+  // on the page's first load, and not for other changes (Reset, removing an
+  // institution, switching banks and holding companies).
   const focusAfter = useRef(null);
   const prevView = useRef(params.view);
   useEffect(() => {
     const was = prevView.current;
     prevView.current = params.view;
     const panel = panelRef.current;
-    const want = focusAfter.current;
+    // A request is good for a moment: one whose change never came (a pick
+    // the lock refused, say) mustn't move focus on some later change
+    const want = focusAfter.current && Date.now() - focusAfter.current.at < 2000 ? focusAfter.current.want : null;
     focusAfter.current = null;
     if (!panel || loading) return;
     let el = null;
     let scroll = false;
-    if (params.view && params.view !== was) {
+    if (params.view && !was) {
       el = panel.querySelector('.dm-profile .dm-title');
-    } else if (!params.view && was) {
+    } else if (!params.view && was && want === 'row') {
       const row = [...panel.querySelectorAll('.dm-table tr[data-id]')].find((tr) => tr.dataset.id === was);
       el = row?.querySelector('.dm-name') || panel.querySelector('.dm-market .dm-title');
       scroll = !!row;
     } else if (want === 'panel') {
-      el = panel.querySelector('.dm-market .dm-title');
+      el = panel.querySelector(params.view ? '.dm-profile .dm-title' : '.dm-market .dm-title');
     }
     el?.focus({ preventScroll: !scroll });
   }, [params.view, params.area?.key, loading]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1354,7 +1355,8 @@ function DepositMap() {
                 tooltipFor={tooltipFor}
                 dotTooltip={dotTooltip}
                 onAreaClick={selectKey}
-                onDotClick={params.locked ? null : onDotClick}
+                onDotClick={onDotClick}
+                resetKey={resetKey}
                 onBackgroundClick={goUp}
                 busy={busy}
                 ariaLabel={mapLabel}
@@ -1420,7 +1422,10 @@ function DepositMap() {
               levelPlural={LEVEL_PLURAL[geo]}
               banks={entity === 'parent' ? profileEntity.children.map((i) => data.banks[i]) : null}
               onPickMarket={pickMarket}
-              onBack={() => update({ view: null }, { push: true })}
+              onBack={() => {
+                focusAfter.current = { want: 'row', at: Date.now() };
+                update({ view: null }, { push: true });
+              }}
               backLabel={current ? `${current.name} ranking` : 'Market ranking'}
               onClear={params.locked ? null : () => removeSelected(profileEntity.id)}
               currentKey={current?.key}
