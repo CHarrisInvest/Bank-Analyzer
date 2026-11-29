@@ -456,7 +456,8 @@
    ],
    "depositRatio": 2.453,
    "status": "active",
-   "acquired": null
+   "acquired": null,
+   "note": "Reviewed Nov 2026: SEC deposits include foreign offices; the FDIC survey counts US offices only"
   },
   "0000090498": {
    "ticker": "SFNC",
@@ -2362,7 +2363,8 @@
    ],
    "depositRatio": 1.605,
    "status": "active",
-   "acquired": null
+   "acquired": null,
+   "note": "Reviewed Nov 2026: SEC deposits include foreign offices; the FDIC survey counts US offices only"
   },
   "0000835324": {
    "ticker": "SYBT",
@@ -2698,7 +2700,8 @@
    ],
    "depositRatio": 0.994,
    "status": "active",
-   "acquired": null
+   "acquired": null,
+   "note": "Reviewed Nov 2026: same legal name in NIC and deposits agree with the FDIC; NIC carries a different EIN"
   },
   "0000885275": {
    "ticker": "WBHC",
@@ -3172,7 +3175,8 @@
    ],
    "depositRatio": 0.621,
    "status": "active",
-   "acquired": null
+   "acquired": null,
+   "note": "Reviewed Nov 2026: gap was the Flushing Financial merger between the two dates; SEC and FDIC deposits now agree"
   },
   "0001005817": {
    "ticker": "TMP",
@@ -3467,7 +3471,8 @@
    ],
    "depositRatio": 1.007,
    "status": "active",
-   "acquired": null
+   "acquired": null,
+   "note": "Reviewed Nov 2026: same legal name in NIC and deposits agree with the FDIC; NIC carries a different EIN"
   },
   "0001046025": {
    "ticker": "HFWA",
@@ -3870,7 +3875,8 @@
    ],
    "depositRatio": 0.867,
    "status": "active",
-   "acquired": null
+   "acquired": null,
+   "note": "Reviewed Nov 2026: same legal name in NIC and deposits agree with the FDIC; NIC carries a different EIN"
   },
   "0001098151": {
    "ticker": "FDBC",
@@ -4226,7 +4232,8 @@
    ],
    "depositRatio": 0.968,
    "status": "active",
-   "acquired": null
+   "acquired": null,
+   "note": "Reviewed Nov 2026: same legal name in NIC and deposits agree with the FDIC; NIC carries a different EIN"
   },
   "0001174850": {
    "ticker": "NIC",
@@ -5999,7 +6006,8 @@
    ],
    "depositRatio": 0.526,
    "status": "active",
-   "acquired": null
+   "acquired": null,
+   "note": "Reviewed Nov 2026: gap was the First Foundation merger between the two dates; SEC and FDIC deposits now agree"
   },
   "0001710482": {
    "ticker": "JMSB",
@@ -6445,7 +6453,8 @@
     "rssd": 584920,
     "name": "FIDELITY BANK, THE",
     "cik": null
-   }
+   },
+   "note": "Reviewed Nov 2026: same legal name in NIC and deposits agree with the FDIC; NIC carries a different EIN"
   },
   "0001823608": {
    "ticker": "AMAL",
@@ -6770,7 +6779,8 @@
     "rssd": 2687795,
     "name": "CAMBRIDGE FINANCIAL GROUP, INC.",
     "cik": null
-   }
+   },
+   "note": "Reviewed Nov 2026: same legal name in NIC and deposits agree with the FDIC; NIC carries a different EIN"
   },
   "0001951276": {
    "ticker": "SRBK",
@@ -7218,87 +7228,5 @@
    "acquired": null
   }
  },
- "review": [
-  {
-   "ticker": "AFBI",
-   "cik": "0001823406",
-   "name": "AFFINITY BANCSHARES, INC.",
-   "reasons": [
-    "linked by name and deposits; NIC has a different EIN"
-   ]
-  },
-  {
-   "ticker": "AUB",
-   "cik": "0000883948",
-   "name": "ATLANTIC UNION BANKSHARES CORP",
-   "reasons": [
-    "linked by name and deposits; NIC has a different EIN"
-   ]
-  },
-  {
-   "ticker": "BANC",
-   "cik": "0001169770",
-   "name": "BANC OF CALIFORNIA, INC.",
-   "reasons": [
-    "linked by name and deposits; NIC has a different EIN"
-   ]
-  },
-  {
-   "ticker": "C",
-   "cik": "0000831001",
-   "name": "CITIGROUP INC",
-   "reasons": [
-    "SEC/FDIC deposits 1.605"
-   ]
-  },
-  {
-   "ticker": "FSEA",
-   "cik": "0001943802",
-   "name": "FIRST SEACOAST BANCORP, INC.",
-   "reasons": [
-    "linked by name and deposits; NIC has a different EIN"
-   ]
-  },
-  {
-   "ticker": "FSUN",
-   "cik": "0001709442",
-   "name": "FIRSTSUN CAPITAL BANCORP",
-   "reasons": [
-    "SEC/FDIC deposits 0.526",
-    "linked by name and deposits; NIC has a different EIN"
-   ]
-  },
-  {
-   "ticker": "MBWM",
-   "cik": "0001042729",
-   "name": "MERCANTILE BANK CORP",
-   "reasons": [
-    "linked by name and deposits; NIC has a different EIN"
-   ]
-  },
-  {
-   "ticker": "NTRS",
-   "cik": "0000073124",
-   "name": "NORTHERN TRUST CORP",
-   "reasons": [
-    "SEC/FDIC deposits 2.453"
-   ]
-  },
-  {
-   "ticker": "OCFC",
-   "cik": "0001004702",
-   "name": "OCEANFIRST FINANCIAL CORP",
-   "reasons": [
-    "SEC/FDIC deposits 0.621"
-   ]
-  },
-  {
-   "ticker": "PNBK",
-   "cik": "0001098146",
-   "name": "PATRIOT NATIONAL BANCORP INC",
-   "reasons": [
-    "linked by name and deposits; NIC has a different EIN"
-   ]
-  }
- ]
+ "review": []
 }

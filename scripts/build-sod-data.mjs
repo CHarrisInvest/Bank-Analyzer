@@ -12,9 +12,7 @@
  * Output (public/data/sod/):
  *   index.json                 years available, newest first
  *   <year>/core.json           institutions, holding companies, national and
- *                              state summaries: everything the first view needs;
- *                              also the single-office concentrations the map
- *                              can leave out (CONCENTRATION_RULE)
+ *                              state summaries: everything the first view needs
  *   <year>/state.json          bank positions in each state
  *   <year>/msa.json            metro-area summaries and bank positions
  *   <year>/county.json         county summaries and bank positions
@@ -83,39 +81,6 @@ function parseCsv(text) {
 }
 
 // ── Rules ───────────────────────────────────────────────────────────────
-
-/**
- * Single-office deposit concentrations, which the map can leave out of
- * shares: offices that book deposits gathered nationally (online banks, card
- * banks, brokerage sweep and trust banks, a large bank's head office), which
- * would otherwise swamp their local market. An office counts when its bank
- * has $10 billion or more in deposits and the office holds at least half of
- * them, or at least a quarter for a bank with $100 billion or more. A bank
- * with a thin branch network for its size, averaging $2 billion or more in
- * deposits per office (online, card and fintech-partner banks, foreign
- * banks' agencies, most of them under $10 billion), has an office counted
- * when it holds at least half of the bank's deposits, whatever the bank's
- * size. A bank that mostly serves the office's own state keeps it: one with
- * at least 10 other offices, three-quarters or more of them in that state
- * (Banco Popular in San Juan, say). Amounts in thousands.
- *
- * The per-office bar was $1 billion until November 2026. That also caught
- * about ten genuinely local one-office banks of $1-2 billion (Bank of Utica,
- * Greene County Commercial, Truxton Trust, ...); at $2 billion they stay in,
- * and so do the digital banks between $1 and $2 billion per office
- * (Forbright, CFG, Grasshopper, Credit One, TAB, Pibank): the FDIC data has
- * no field that tells an online bank from a large local office.
- */
-const CONCENTRATION_RULE = {
-  minBankDeposits: 10_000_000,
-  minShare: 0.5,
-  largeBankDeposits: 100_000_000,
-  largeMinShare: 0.25,
-  thinDepositsPerOffice: 2_000_000,
-  thinMinShare: 0.5,
-  localMinOffices: 10,
-  localMinShare: 0.75,
-};
 
 /** Asset-size classes, by total assets in thousands: under $1B, $1-10B, $10-100B, $100B+. */
 const SIZE_BOUNDS = [1_000_000, 10_000_000, 100_000_000];
@@ -287,7 +252,7 @@ function main() {
     const type = (get(r, 'BKMO') === '1' ? 2 : 0) | (brServ >= 20 ? 1 : 0);
 
     offices.push({
-      cert, st, county, msa, dep, lat, lon, type, stAbbr: get(r, 'STALPBR'),
+      cert, st, county, msa, dep, lat, lon, type,
       est: Number((get(r, 'SIMS_ESTABLISHED_DATE').match(/(\d{4})$/) || [])[1]) || null,
       msaName: get(r, 'MSANAMB'),
       name: get(r, 'NAMEBR').replace(/\s+/g, ' '),
@@ -558,32 +523,6 @@ function main() {
     }
   }
 
-  // ── Single-office concentrations (see CONCENTRATION_RULE) ──
-  const R = CONCENTRATION_RULE;
-  const officesIn = new Map(); // cert -> state -> offices
-  for (const o of offices) {
-    if (!officesIn.has(o.cert)) officesIn.set(o.cert, new Map());
-    const m = officesIn.get(o.cert);
-    m.set(o.st, (m.get(o.st) || 0) + 1);
-  }
-  const concentrated = (o, b) => {
-    const large = b.deposits >= R.minBankDeposits
-      && o.dep >= (b.deposits >= R.largeBankDeposits ? R.largeMinShare : R.minShare) * b.deposits;
-    const thin = b.deposits / b.branches >= R.thinDepositsPerOffice && o.dep >= R.thinMinShare * b.deposits;
-    if (!large && !thin) return false;
-    const others = b.branches - 1;
-    const sameState = officesIn.get(o.cert).get(o.st) - 1;
-    return !(others >= R.localMinOffices && sameState >= R.localMinShare * others);
-  };
-  const excluded = offices
-    .map((o) => ({ o, b: banks.get(o.cert) }))
-    .filter(({ o, b }) => concentrated(o, b))
-    .sort((x, y) => y.o.dep - x.o.dep)
-    .map(({ o, b }) => [
-      bankIndex.get(o.cert), o.dep, round4(o.dep / b.deposits), o.st, o.county, o.msa, o.name, o.city, o.stAbbr,
-    ]);
-  const excludedTotal = excluded.reduce((t, r) => t + r[1], 0);
-  console.log(`Single-office concentrations: ${excluded.length} offices, $${(excludedTotal / 1e9).toFixed(2)}T`);
 
   // ── Totals ──
   let totalDeposits = 0;
@@ -610,10 +549,6 @@ function main() {
     banks: bankList.map((b, i) => [b.cert, b.name, b.city, b.st, b.deposits, b.branches, parentOf[i], b.cls, sizeClass(b.assets), b.spec, b.denovo]),
     parentCols: ['id', 'name', 'city', 'st', 'deposits', 'branches', 'banks', 'link', 'size'],
     parents: parentList.map((p) => [p.id, p.name, p.city, p.st, p.deposits, p.branches, p.banks, p.link || null, sizeClass(p.assets)]),
-    // Offices the map can leave out as single-office concentrations
-    excludeRule: CONCENTRATION_RULE,
-    excludedCols: ['bank', 'deposits', 'shareOfBank', 'state', 'county', 'msa', 'name', 'city', 'st'],
-    excluded,
     stateCols: ['code', 'abbr', 'name', ...SUMMARY_COLS],
     states,
   };

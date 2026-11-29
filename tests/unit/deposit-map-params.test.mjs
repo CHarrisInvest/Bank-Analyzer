@@ -81,12 +81,12 @@ test('the defaults write an empty link', () => {
   assert.equal(writeParams(read(full), INDEX).toString(), full);
 });
 
-test('the exclusion switch, filter and branch coloring round-trip through the link', () => {
-  const p = read('excl=on&only=cls-sav&color=size');
-  assert.equal(p.excl, true);
+test('the filter and branch coloring round-trip through the link; the old exclusion switch is ignored', () => {
+  assert.equal(writeParams(read('excl=on'), INDEX).toString(), '', 'the exclusion switch was removed');
+  const p = read('only=cls-sav&color=size');
   assert.equal(p.only, 'cls-sav');
   assert.equal(p.color, 'size');
-  assert.equal(writeParams(p, INDEX).toString(), 'excl=on&only=cls-sav&color=size');
-  const bad = read('excl=yes&only=cls-zz&color=rainbow');
-  assert.deepEqual([bad.excl, bad.only, bad.color], [false, null, null]);
+  assert.equal(writeParams(p, INDEX).toString(), 'only=cls-sav&color=size');
+  const bad = read('only=cls-zz&color=rainbow');
+  assert.deepEqual([bad.only, bad.color], [null, null]);
 });

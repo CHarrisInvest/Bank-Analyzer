@@ -6,7 +6,7 @@ import Legend from '../components/depositMap/Legend.jsx';
 import { Segmented, SearchBox, Toggle } from '../components/depositMap/Controls.jsx';
 import { Marker, MarkerPicker } from '../components/depositMap/Marker.jsx';
 import {
-  Breadcrumbs, ExcludedMark, InstitutionProfile, InstitutionTable, MarketsTable, Stats, concentrationNote, excludedText, slug,
+  Breadcrumbs, InstitutionProfile, InstitutionTable, MarketsTable, Stats, concentrationNote, slug,
   useSort,
 } from '../components/depositMap/Panel.jsx';
 import {
@@ -24,7 +24,7 @@ import {
   GEOS, MAX_SELECTED, readParams, withAdded, writeParams,
 } from '../utils/mapParams.js';
 import {
-  SCHEMES, classList, describeRule, excludedIn, groupShare, matchList, parseFilter, withExclusions,
+  SCHEMES, classList, groupShare, matchList, parseFilter,
 } from '../utils/marketAdjust.js';
 import { tickersByCompany, secNamesByCompany } from '../data/depositFootprint.js';
 import ShareMenu from '../components/depositMap/ShareMenu.jsx';
@@ -197,8 +197,7 @@ export default function DepositMapPage() {
 function DepositMap() {
   const [sp, setSp] = useSearchParams();
   const [index, setIndex] = useState(null);
-  // The year as loaded; data (below) is what the map counts, with any
-  // single-office concentrations left out
+  // The year as loaded; data (below) adds the county parts loaded so far
   const [rawData, setData] = useState(null);
   const [stateGeo, setStateGeo] = useState(null);
   // County shapes for the whole country (countyGeo, below, is what's drawn:
@@ -277,8 +276,8 @@ function DepositMap() {
         countyPartial: true,
       };
     }
-    return params.excl ? withExclusions(base) : base;
-  }, [rawData, params.excl, tick, partsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+    return base;
+  }, [rawData, tick, partsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const update = useCallback((patch, { push = false } = {}) => {
     setSp((prev) => {
@@ -1188,19 +1187,12 @@ function DepositMap() {
             {group && (
               <tr className="dm-tip-group"><td><strong>{formatShare(group.share)}</strong></td><td>held by {filterLabel} ({formatCount(group.n)})</td></tr>
             )}
-            {a.excludedHere && (
-              <tr className="dm-tip-excl"><td><strong>{formatThousands(a.excludedHere.deposits)}</strong></td><td>left out: {a.excludedHere.offices === 1 ? 'a single-office concentration' : `${a.excludedHere.offices} single-office concentrations`}</td></tr>
-            )}
           </tbody>
         </table>
       </>
     );
   };
 
-  // The offices left out as single-office concentrations, to say so in
-  // their tooltips: bank index, deposits and county
-  const excludedOffices = useMemo(() => (data?.excluding
-    ? new Set(data.excluded.map((x) => `${x.bank}:${x.deposits}:${x.county}`)) : null), [data]);
 
   // A market in words, for screen readers as the keyboard reaches it
   const describeArea = (key) => {
@@ -1239,7 +1231,6 @@ function DepositMap() {
     const tags = [
       r[5] & 2 ? 'Main office' : null,
       r[5] & 1 ? 'Limited service' : null,
-      excludedOffices?.has(`${r[2]}:${r[3]}:${dots.place(i).st}${String(r[4]).padStart(3, '0')}`) ? 'Left out of shares' : null,
     ].filter(Boolean);
     return (
       <>
@@ -1289,10 +1280,8 @@ function DepositMap() {
   const positions = useMemo(() => {
     if (!data || !current) return null;
     if (current.level === 'us') {
-      // Largest first (with exclusions the order can change), and only
-      // institutions with offices left to count
+      // Largest first, and only institutions with offices
       const order = entities.filter((e) => e.branches > 0);
-      if (data.excluding) order.sort((a, b) => b.deposits - a.deposits || a.i - b.i);
       const flat = [];
       for (const e of order) flat.push(e.i, e.deposits, e.branches);
       return flat;
@@ -1303,8 +1292,6 @@ function DepositMap() {
 
   // The market's institutions, ranked among all of them; with a filter, only
   // its class is listed (each keeps its rank and share of the whole market)
-  const excludedHere = useMemo(() => (data?.excluding && current
-    ? excludedIn(data, current.level, current.code, entity) : null), [data, current, entity]);
   const tableRows = useMemo(() => {
     if (!positions || !entities) return null;
     let total = 0;
@@ -1314,7 +1301,6 @@ function DepositMap() {
       if (match && !match[positions[i]]) continue;
       const e = entities[positions[i]];
       rows.push({
-        excluded: excludedHere?.get(positions[i]) || null,
         id: e.id,
         rank: i / 3 + 1,
         name: e.name,
@@ -1328,14 +1314,8 @@ function DepositMap() {
       });
     }
     return rows;
-  }, [positions, entities, match, excludedHere]);
+  }, [positions, entities, match]);
   const marketCount = positions ? positions.length / 3 : 0;
-  // National ranks with exclusions (otherwise an institution's index is its rank)
-  const usRanking = useMemo(() => {
-    if (!data?.excluding || !entities) return null;
-    const order = entities.filter((e) => e.branches > 0).sort((a, b) => b.deposits - a.deposits || a.i - b.i);
-    return new Map(order.map((e, k) => [e.id, k + 1]));
-  }, [data, entities]);
 
   // Sub-markets of the current selection
   const childLevel = !current ? null
@@ -1388,7 +1368,6 @@ function DepositMap() {
         hhi: s.hhi,
         leaderName: entityName(s.top),
         leaderShare: s.topShare,
-        excluded: a.excludedHere || null,
       };
     });
   }, [data, current, childLevel, entity, tick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1437,11 +1416,10 @@ function DepositMap() {
         main: !!(r[5] & 2),
         limited: !!(r[5] & 1),
         established: extra ? extra.established[areaRows.at[j]] ?? null : undefined,
-        excluded: !!excludedOffices?.has(`${r[2]}:${r[3]}:${county}`),
       });
     });
     return out;
-  }, [profileEntity, data, current, entity, dotStates, areaRows, branchSets, officeSets, areaOf, excludedOffices]);
+  }, [profileEntity, data, current, entity, dotStates, areaRows, branchSets, officeSets, areaOf]);
 
   // ── Tools: merger screen and radius markets ──────────────────────────
 
@@ -1539,7 +1517,6 @@ function DepositMap() {
     const byBank = new Map();
     for (const o of radiusNow.inside) {
       const r = o.r;
-      if (excludedOffices?.has(`${r[2]}:${r[3]}:${o.st}${String(r[4]).padStart(3, '0')}`)) continue;
       const cur = byBank.get(r[2]) || [0, 0];
       cur[0] += r[3];
       cur[1] += 1;
@@ -1558,7 +1535,7 @@ function DepositMap() {
       });
     }
     return { rows, deposits: s.deposits, offices: s.branches, n: s.count, hhi: s.hhi };
-  }, [radiusNow, data, entity, entities, excludedOffices, match]);
+  }, [radiusNow, data, entity, entities, match]);
 
   const pickMarket = (row) => {
     if (row.level !== geo) update({ geo: row.level, area: row.key, view: null }, { push: true });
@@ -1676,7 +1653,6 @@ function DepositMap() {
   const childCount = marketRows?.length;
   const csvBase = `${slug(current?.name || 'us')}-${params.year}-${params.by}`;
 
-  const ruleWords = describeRule(rawData?.excludeRule);
 
   // ── Share and export ─────────────────────────────────────────────────
 
@@ -1709,7 +1685,6 @@ function DepositMap() {
     entity === 'bank' ? 'Banks' : 'Holding companies',
     match ? `Only ${filterLabel}` : null,
     dots ? 'Branch offices shown' : null,
-    data?.excluding ? 'Single-office deposit concentrations left out' : null,
   ].filter(Boolean).join(' · ');
   const sourceText = `Source: FDIC Summary of Deposits${asOf ? `, as of ${asOf}` : ''}. FDIC-insured banks and savings institutions only.`;
   const legendItems = () => {
@@ -1763,8 +1738,8 @@ function DepositMap() {
         cols: [{ label: '#', num: true }, { label: entityLabel }, { label: 'Share', num: true }, { label: 'Deposits here', num: true }, { label: 'Offices', num: true }],
         rows: m.rows.map((r) => [String(r.rank), r.name, formatShare(r.share), formatThousands(r.deposits), formatCount(r.branches)]),
         empty: m.rows.length ? null : `No FDIC-insured offices within ${params.r} miles.`,
-        note: `Counts every office whose location is within ${params.r} miles in a straight line, across county and state lines`
-          + `${data?.excluding ? ', except single-office deposit concentrations, which are left out' : ''}. Shares are of the deposits held in those offices.`,
+        note: `Counts every office whose location is within ${params.r} miles in a straight line, across county and state lines.`
+          + ' Shares are of the deposits held in those offices.',
       };
     }
     return null;
@@ -2024,7 +1999,6 @@ function DepositMap() {
               options: Object.entries(SCHEMES).map(([value, sc]) => ({ value, label: sc.label })),
               onChange: (v) => update({ color: v }),
             } : null}
-            excluding={!!data?.excluding}
             othersToggle={dots?.othersAvailable
               ? { on: params.others, color: theme.dotOther, onChange: (on) => update({ others: on }) }
               : null}
@@ -2092,7 +2066,6 @@ function DepositMap() {
               status={radiusNow?.error ? 'error' : null}
               onClose={() => openTool(null)}
               entity={entity}
-              excluding={!!data?.excluding}
               tableProps={{
                 rows: radiusMarket?.rows || [],
                 entityLabel,
@@ -2107,7 +2080,6 @@ function DepositMap() {
                 onLock: setLocked,
                 csvName: `radius-${params.r}mi-${slug(radiusNow?.place || 'point')}-${params.year}-${params.by}`,
                 emptyText: match ? `No ${filterLabel} have offices within ${params.r} miles.` : 'No offices within this radius.',
-                excluding: false,
               }}
             />
           )}
@@ -2117,9 +2089,8 @@ function DepositMap() {
               inst={profileEntity}
               entity={entity}
               year={params.year}
-              nationalRank={usRanking ? usRanking.get(profileEntity.id) || null : profileEntity.i + 1}
-              nationalCount={usRanking ? usRanking.size : entities.length}
-              excluded={profileEntity.excluded || null}
+              nationalRank={profileEntity.i + 1}
+              nationalCount={entities.length}
               offices={profileOffices}
               marketName={current?.name}
               isUs={current?.level === 'us'}
@@ -2148,7 +2119,6 @@ function DepositMap() {
               )}
               <h2 className="dm-title" tabIndex={-1}>
                 {current ? current.name : (params.area ? 'Loading…' : 'United States')}
-                {current?.excludedHere && <ExcludedMark text={excludedText(current.excludedHere, true)} />}
               </h2>
               <p className="dm-subtitle">
                 {current?.level === 'msa' && !current.nonMetro ? 'Metropolitan statistical area · ' : ''}
@@ -2224,12 +2194,6 @@ function DepositMap() {
                 onFilter={(v) => update({ only: v || null })}
                 filterLabel={filterLabel}
                 entity={entity}
-                excl={params.excl}
-                onExcl={(on) => update({ excl: on })}
-                excluded={rawData?.excluded}
-                rule={rawData?.excludeRule}
-                usDeposits={rawData?.us.deposits}
-                banks={rawData?.banks}
               />
 
               <div className="dm-tabs" role="tablist" aria-label="Panel view" onKeyDown={onTabKey}>
@@ -2284,7 +2248,6 @@ function DepositMap() {
                     onLock={setLocked}
                     csvName={`deposit-share-${csvBase}`}
                     emptyText={match ? `No ${filterLabel} have offices here.` : 'No offices reported here.'}
-                    excluding={!!data?.excluding}
                   />
                 ) : <p className="dm-empty">Loading…</p>
               )}
@@ -2340,15 +2303,12 @@ function DepositMap() {
             </p>
           </div>
           <div>
-            <h3>Single-office deposit concentrations</h3>
+            <h3>Deposits booked in one office</h3>
             <p>
-              Some banks book deposits gathered across the country in one office: online banks, card banks, brokerage
-              sweep and trust banks, and the head offices of some large banks. The switch above the ranking can leave
-              out {ruleWords.offices}{ruleWords.local}
-              {rawData?.excluded?.length ? ` (${rawData.excluded.length} offices in ${params.year || ''})` : ''}. A
-              bank that mostly serves its own area keeps its deposits there, however concentrated. An excluded office’s
-              deposits and the office itself come out of every market it sits in, and shares, ranks and HHI are worked
-              out again; the bank’s other offices still count. Institutions and markets it changes are marked.
+              Some banks book deposits gathered across the country in a single office: online banks, card banks,
+              brokerage sweep and trust banks, and the head offices of some large banks. The FDIC reports those
+              deposits where that office sits, so they count in that office’s county, metro area and state, and can
+              make a bank look far larger there than its local business. The map shows the deposits as reported.
             </p>
           </div>
           <div>
@@ -2362,7 +2322,7 @@ function DepositMap() {
               group counties by where people bank and commute and aren’t published in a form this map can use; they also
               weigh thrift deposits, competition from credit unions and nonbanks, and much else. So a flag here is an
               indicative screen of counties and metro areas, not a finding about any merger. Deposits follow the
-              holding company or bank view and the exclusion switch.
+              holding company or bank view.
             </p>
           </div>
           <div>
@@ -2514,12 +2474,6 @@ function DepositMap() {
               Reserve banking markets.
             </p>
           </div>
-          {data?.excluding && (
-            <p className="dm-print-note">
-              Single-office deposit concentrations are left out: {data.excluded.length} {ruleWords.offices}
-              {ruleWords.local}; {formatThousands(data.us.excludedHere?.deposits || 0)} in all.
-            </p>
-          )}
           <p className="dm-print-source">
             {sourceText} Interactive map: banksift.org/deposit-market-share{sp.toString() ? `?${sp}` : ''}
           </p>

@@ -83,8 +83,6 @@ export function readParams(sp, index) {
     branches: sp.has('branches') ? sp.get('branches') === 'on' : sel.length > 0,
     others: sp.get('others') !== 'off',
     locked: sp.get('lock') === 'on',
-    // Leave out single-office deposit concentrations ("excl=on")
-    excl: sp.get('excl') === 'on',
     // Only one class of institution ("only=cls-n"), and branch dots colored
     // by a scheme ("color=size")
     only: parseFilter(sp.get('only'))?.value || null,
@@ -119,7 +117,6 @@ export function writeParams(p, index) {
   else if (sel.length) out.set('branches', 'off'); // (see readParams: without it, a selection means on)
   if (sel.length && !p.others) out.set('others', 'off'); // only means something with institutions selected
   if (p.locked) out.set('lock', 'on');
-  if (p.excl) out.set('excl', 'on');
   if (p.only && parseFilter(p.only)) out.set('only', p.only);
   if (p.color && Object.hasOwn(SCHEMES, p.color)) out.set('color', p.color);
   if (TOOLS.includes(p.tool)) out.set('tool', p.tool);

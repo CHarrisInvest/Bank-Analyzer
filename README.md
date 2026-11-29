@@ -61,20 +61,16 @@ selects institutions without saying opens with them on, as it did when they
 were on by default); the national view loads
 `points.json` in the background once it has drawn, so they show at once.
 
-**Single-office concentrations and classes.** `sod:data` also lists, in
-`core.json`, every office that books deposits gathered nationally: one
-holding at least half the deposits of a bank with $10 billion or more (a
-quarter for a bank with $100 billion or more), or half of any bank that
-averages $2 billion or more per office (online, card and fintech-partner
-banks with few offices), unless the bank mostly serves that state (at least
-10 other offices, three-quarters of them there) (`CONCENTRATION_RULE` in the
-script; 85 offices, $5.59T in 2026; the per-office bar was $1 billion until
-November 2026, which also caught about ten genuinely local one-office banks), and each institution's charter class, asset-size class,
-specialization group and de novo flag. The map's "Exclude single-office
-deposit concentrations" switch (`excl=on`) subtracts those offices and works
-out shares, ranks and HHI again (`src/utils/marketAdjust.js`); the Show menu
-(`only=`) lists one class and shades markets by its share; branches can be
-colored by class (`color=`).
+**Classes, and deposits booked in one office.** `sod:data` also writes
+each institution's charter class, asset-size class, specialization group and
+de novo flag to `core.json`. The Show menu (`only=`) lists one class and
+shades markets by its share; branches can be colored by class (`color=`)
+(`src/utils/marketAdjust.js`). Deposits are counted where the FDIC reports
+them, so an online, card, brokerage-sweep or trust bank that books deposits
+gathered nationally in one office shows them all in that office's county,
+metro area and state. Until November 2026 the map had a switch that left such
+offices out (`excl=on`); it was removed in favor of showing the data as
+reported, and older links with `excl=on` simply ignore it.
 
 **Tools.** The panel's switcher opens two tools. The merger screen
 (`tool=merger`) takes the first two institutions on the map and lists every
@@ -408,6 +404,13 @@ npm test               # unit tests only
 `npm run check` is what CI runs (`.github/workflows/checks.yml`), and the
 update-sec-data workflow runs the invariant half against freshly generated data
 before committing it.
+
+Every workflow runs on the Node version in `.nvmrc` (24, supported until
+April 2028); change it there to move them all, and use the same version
+locally. Dependabot (`.github/dependabot.yml`) opens a monthly pull request
+when the GitHub Actions the workflows use (checkout, setup-node, the Pages
+actions) have new releases; the Checks workflow runs on it, so merging is the
+whole job.
 
 The invariants are properties that are wrong at any count, whatever the
 quarter: a blank or mangled row label, a row whose own cells change unit
