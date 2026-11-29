@@ -85,6 +85,13 @@ click becomes latitude and longitude by a linear fit to the nearest offices
 `offices/<ST>.json` with each office's established year (loaded only by the
 tools and a profile's list of offices).
 
+**Keyboard and phones.** The map takes keyboard focus: arrow keys move to the
+nearest area in that direction (outlined, with its tooltip, and announced to
+screen readers), Enter opens it, Escape goes up, plus and minus zoom.
+Phone-sized maps show a state's label wherever it fits at the current zoom.
+After a pick on a stacked layout, a "View profile" button over the map leads
+down to the profile.
+
 **Sharing and export.** Every setting is in the map's link, so Copy link
 shares the view. Download PNG draws the map as shown (shapes, branch dots,
 outlines, labels) with a title, legend and source line, at 2x
