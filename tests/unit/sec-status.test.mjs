@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import lib from '../../scripts/lib/sec-tickers.cjs';
-import { findBank, findRetired } from '../../src/utils/bankPath.js';
+import { bankPath, findBank, findRetired } from '../../src/utils/bankPath.js';
 import { listingNote, listingNoteText } from '../../src/utils/listingNote.js';
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`../fixtures/sec-status/${name}`, import.meta.url), 'utf-8'));
@@ -138,6 +138,29 @@ test('a ticker change carries through, and the old ticker still finds the bank',
   // While SEC still lists the old ticker for the CIK, it is kept
   const both = { ...TICKERS, 9: { cik_str: 102, ticker: 'BETX', title: 'Beta' } };
   assert.deepEqual(lib.updateStatus(s0, BANKS, list(both), EXCHANGES, '2026-11-02').changes, []);
+});
+
+test('a ticker SEC has given to a new filer: the old one is addressed by its CIK', () => {
+  // A second-step conversion: the old registrant deregisters, a new CIK
+  // trades under the same ticker (Columbia Financial, CLBK, in 2026)
+  const s0 = first();
+  const NEW = { cik: '0000000300', ticker: 'GAMA', bankName: 'GAMMA BANKSHARES INC /MD/', exchange: 'NASDAQ' };
+  const banks = [...BANKS, NEW];
+  const listed = list(Object.fromEntries(Object.entries(TICKERS).map(([k, r]) => [k, r.cik_str === 103 ? { ...r, cik_str: 300 } : r])));
+  const { status } = lib.updateStatus(s0, banks, listed, EXCHANGES, '2026-11-02');
+  assert.equal(status.filers['0000000103'].listed, false);
+  assert.equal(status.filers['0000000300'].ticker, 'GAMA');
+  const out = lib.applyStatus(banks, status).banks;
+  const old = out.find((b) => b.cik === '0000000103');
+  const now = out.find((b) => b.cik === '0000000300');
+  assert.equal(old.tickerTakenBy, '0000000300');
+  assert.equal(now.tickerTakenBy, undefined);
+  assert.equal(bankPath(old), '0000000103');
+  assert.equal(bankPath(now), 'GAMA');
+  assert.equal(findBank(out, 'GAMA'), now);
+  assert.equal(findBank(out, '103'), old);
+  const note = listingNote({ delisted: old.delisted, tickerNow: { ticker: 'GAMA', path: '/bank/GAMA', label: NEW.bankName } });
+  assert.match(listingNoteText(note), /No longer listed on NASDAQ since November 2, 2026\. The ticker GAMA now belongs to GAMMA BANKSHARES INC \/MD\/\./);
 });
 
 test('the 240-day backstop: a filer that leaves banks.json is retired at once', () => {

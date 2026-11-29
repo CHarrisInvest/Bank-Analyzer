@@ -357,6 +357,7 @@ function applyStatus(banks, status) {
     const next = { ...b, ticker: r.ticker || b.ticker };
     delete next.formerTickers;
     delete next.delisted;
+    delete next.tickerTakenBy;
     if (r.formerTickers?.length) next.formerTickers = [...r.formerTickers];
     if (!r.listed) {
       next.delisted = {
@@ -368,6 +369,16 @@ function applyStatus(banks, status) {
       };
     }
     out.push(next);
+  }
+  // A filer off the list keeps its last ticker, which SEC may since have
+  // given to a listed filer (Columbia Financial's second-step conversion: the
+  // old registrant deregistered, the new one trades as CLBK). The listed
+  // filer gets the address; the other is addressed by its CIK.
+  const listedOwner = new Map();
+  for (const b of out) if (b.ticker && !b.delisted) listedOwner.set(b.ticker, pad(b.cik));
+  for (const b of out) {
+    const owner = b.delisted && listedOwner.get(b.ticker);
+    if (owner && owner !== pad(b.cik)) b.tickerTakenBy = owner;
   }
   return { banks: out, dropped };
 }

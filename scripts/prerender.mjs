@@ -2590,7 +2590,12 @@ async function generatePages() {
   // Addresses live banks answer to (tickers and unpadded CIKs), which the
   // redirects and retired pages below must not take over
   const liveBanks = banks.filter((b) => b.ticker);
-  const liveSegments = new Set(liveBanks.flatMap((b) => [b.ticker.toUpperCase(), String(b.cik).replace(/^0+/, '')]));
+  const liveSegments = new Set(liveBanks.flatMap((b) => [bankPath(b).toUpperCase(), String(b.cik).replace(/^0+/, '')]));
+  // The listed filer SEC now gives a delisted company's last ticker to
+  const tickerNowOf = (ticker, cikPadded) => {
+    const b = ticker && liveBanks.find((x) => x.ticker === ticker && x.cik !== cikPadded && !x.delisted && !x.tickerTakenBy);
+    return b ? { ticker, path: `${SITE_URL}/bank/${encodeURIComponent(bankPath(b))}`, label: b.bankName } : null;
+  };
 
   // Who acquired a company, and the acquirer's page if it has one
   const idCol = (name) => bankIds.cols.indexOf(name);
@@ -2717,7 +2722,7 @@ async function generatePages() {
       content: `
         <article>
           <h1>${escapeHtml(bankName)}${escapeHtml(ticker)}</h1>
-          ${noteHtml(listingNote({ delisted: bank.delisted, acquired: acquiredOf(bank.cik), acquirer: acquirerOf(bank.cik) }))}
+          ${noteHtml(listingNote({ delisted: bank.delisted, acquired: acquiredOf(bank.cik), acquirer: acquirerOf(bank.cik), tickerNow: bank.tickerTakenBy ? tickerNowOf(bank.ticker, bank.cik) : null }))}
           <p>Comprehensive financial analysis for ${escapeHtml(bankName)}${escapeHtml(ticker)} based on SEC EDGAR filings. Data updated daily from official 10-K and 10-Q reports.</p>
           <h2>Company Information</h2>
           <dl>
@@ -2811,13 +2816,16 @@ async function generatePages() {
   // ============================================
   let retiredCount = 0;
   for (const [cikPadded, r] of Object.entries(secStatus.filers || {})) {
-    if (!r.retired || !r.ticker || liveSegments.has(r.ticker.toUpperCase())) continue;
-    const path = `/bank/${r.ticker}`;
+    if (!r.retired || !r.ticker) continue;
+    // At its ticker, unless a live bank has that address now: then at its CIK
+    const tickerNow = liveSegments.has(r.ticker.toUpperCase()) ? tickerNowOf(r.ticker, cikPadded) : null;
+    const path = `/bank/${liveSegments.has(r.ticker.toUpperCase()) ? cikPadded : r.ticker}`;
     const name = r.name || r.ticker;
     const parts = listingNote({
       delisted: r.listed ? null : { since: r.firstMissing, exchange: r.exchange, form25: r.form25, form15: r.form15 },
       acquired: acquiredOf(cikPadded),
       acquirer: acquirerOf(cikPadded),
+      tickerNow,
       noFilings: r.listed,
       retired: true,
     });

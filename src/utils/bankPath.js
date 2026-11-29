@@ -11,7 +11,9 @@
  */
 export function bankPath(bank) {
   if (!bank) return '';
-  if (bank.ticker) return bank.ticker;
+  // A delisted filer whose ticker a listed one now has (tickerTakenBy, set
+  // by scripts/lib/sec-tickers.cjs) gives the address up and keeps its CIK
+  if (bank.ticker && !bank.tickerTakenBy) return bank.ticker;
   return bank.cik || '';
 }
 
@@ -26,7 +28,7 @@ export function bankPath(bank) {
 export function matchesBank(bank, segment) {
   if (!bank || !segment) return false;
   const seg = String(segment).trim();
-  if (bank.ticker && bank.ticker.toUpperCase() === seg.toUpperCase()) return true;
+  if (bank.ticker && !bank.tickerTakenBy && bank.ticker.toUpperCase() === seg.toUpperCase()) return true;
   if (!bank.cik) return false;
   const padded = String(bank.cik);
   return seg === padded || seg.replace(/^0+/, '') === padded.replace(/^0+/, '');
