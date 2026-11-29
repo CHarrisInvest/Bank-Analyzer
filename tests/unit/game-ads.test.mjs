@@ -5,7 +5,8 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { refreshesAd, bannerSizeFor, forceNonPersonalizedAds, isAdFreePath, stripAdTags, adIsServed } from '../../src/ads/adsense.js';
+import { refreshesAd, bannerSizeFor, forceNonPersonalizedAds, isAdFreePath, stripAdTags, adIsServed, pageHasAutoAds, AUTO_ADS_ENABLED } from '../../src/ads/adsense.js';
+import { needsBankList } from '../../src/routes/bankListRoutes.js';
 
 test('the banner counts as served only once AdSense reports a fill', () => {
   assert.equal(adIsServed('filled'), true);
@@ -67,4 +68,26 @@ test('content pages and the game keep their ads', () => {
 test('stripping ad tags removes every marked block and nothing else', () => {
   const html = '<head>\n  <!-- ads:start -->\n  <script src="a.js"></script>\n  <!-- ads:end -->\n  <title>t</title>\n</head><body>\n  <!-- ads:start -->\n  <script src="b.js"></script>\n  <!-- ads:end -->\n</body>';
   assert.equal(stripAdTags(html), '<head>\n  <title>t</title>\n</head><body>\n</body>');
+});
+
+test('automatic ads are off site-wide for now', () => {
+  assert.equal(AUTO_ADS_ENABLED, false);
+  for (const path of ['/', '/deposit-market-share', '/faq', '/game', '/bank/JPM']) {
+    assert.equal(pageHasAutoAds(path), false, path);
+  }
+});
+
+test('with automatic ads switched on, every page but the bank pages carries them', () => {
+  assert.equal(pageHasAutoAds('/', true), true);
+  assert.equal(pageHasAutoAds('/deposit-market-share', true), true);
+  assert.equal(pageHasAutoAds('/bank/JPM', true), false);
+});
+
+test('only search, the screener and bank pages wait on the bank list', () => {
+  for (const path of ['/search', '/screener', '/screener/', '/bank/JPM', '/bank']) {
+    assert.equal(needsBankList(path), true, path);
+  }
+  for (const path of ['/', '/deposit-market-share', '/faq', '/faq/what-are-bank-stocks', '/metrics/roe', '/insights', '/valuation', '/glossary', '/screener/guide', '/game']) {
+    assert.equal(needsBankList(path), false, path);
+  }
 });

@@ -50,3 +50,19 @@ export function loadFootprintMap(fp) {
   }
   return cache.get(path);
 }
+
+/**
+ * BankSift tickers by the deposit map's holding-company id ("h1039502"), for
+ * finding companies on the map by ticker and linking them to their pages.
+ * @returns {Map<string, string[]>}
+ */
+export function tickersByCompany() {
+  const at = summary.cols?.indexOf('id') ?? -1;
+  const out = new Map();
+  if (at < 0) return out;
+  for (const [ticker, row] of Object.entries(summary.tickers || {})) {
+    const id = row[at];
+    out.set(id, [...(out.get(id) || []), ticker]);
+  }
+  return out;
+}

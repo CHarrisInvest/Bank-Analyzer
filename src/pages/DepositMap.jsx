@@ -9,18 +9,20 @@ import {
   Breadcrumbs, InstitutionProfile, InstitutionTable, MarketsTable, Stats, concentrationNote, slug,
 } from '../components/depositMap/Panel.jsx';
 import {
-  COLORS, METRICS, SHADING_OPTIONS, SHAPES, SHARE_BREAKS, THEMES, formatShareTick, markerFor,
+  METRICS, SHADING_OPTIONS, SHARE_BREAKS, THEMES, formatShareTick, markerFor,
 } from '../components/depositMap/metrics.js';
 import {
   buildMetroGeometry, loadBranches, loadCountyGeometry, loadIndex, loadLevel, loadPoints, loadStateGeometry,
-  loadYear, prefetchDeeperLevels,
+  loadYear, mayPrefetch, prefetchDeeperLevels,
 } from '../data/depositData.js';
 import {
   areaKey, classify, formatCount, formatShare, formatThousands, parseAreaKey, rollUp,
 } from '../utils/depositMarket.js';
+import {
+  GEOS, MAX_SELECTED, readParams, withAdded, writeParams,
+} from '../utils/mapParams.js';
+import { tickersByCompany } from '../data/depositFootprint.js';
 import './DepositMap.css';
-
-const GEOS = ['state', 'msa', 'county'];
 
 /**
  * Start the map's first files the moment this page's code arrives, rather
@@ -49,7 +51,7 @@ function prefetch() {
       if (geo !== 'state' || (area && area.level !== 'state')) loadCountyGeometry().catch(() => {});
       const st = area && (area.level === 'state' ? area.code : area.level === 'county' ? area.code.slice(0, 2) : null);
       const abbr = st && yearData.areas.state.get(st)?.abbr;
-      if (abbr && sp.get('branches') !== 'off') loadBranches(yearData.year, abbr).catch(() => {});
+      if (abbr && sp.get('branches') === 'on') loadBranches(yearData.year, abbr).catch(() => {});
     })
     .catch(() => {});
 }
@@ -105,95 +107,6 @@ const longDate = (iso) => {
   const [y, m, d] = String(iso || '').split('-').map(Number);
   return y ? `${MONTHS[m - 1]} ${d}, ${y}` : '';
 };
-
-// ── URL state ──────────────────────────────────────────────────────────
-
-// Institutions shown on the map at once, each with its own marker
-const MAX_SELECTED = 4;
-const COLOR_KEYS = COLORS.map((c) => c.key);
-const SHAPE_KEYS = SHAPES.map((sh) => sh.key);
-const SHADES = SHADING_OPTIONS.map((o) => o.value);
-
-/** Selected institutions, in the order they were chosen ("inst=628,3510"). */
-function parseSelection(raw) {
-  const ids = [];
-  for (const id of String(raw || '').split(',')) {
-    const v = id.trim();
-    if (v && !ids.includes(v) && ids.length < MAX_SELECTED) ids.push(v);
-  }
-  return ids;
-}
-
-/**
- * Each selected institution's color ("colors=red,navy") or shape
- * ("shapes=circle,triangle"): the one asked for if it's valid and not taken,
- * otherwise the first free one in the default order. They're stored, not
- * derived from position, so taking one institution off the map never changes
- * the others' markers.
- */
-function assignKeys(sel, wanted, options) {
-  const used = new Set();
-  const keys = sel.map((_, i) => {
-    const k = wanted?.[i];
-    if (k && options.includes(k) && !used.has(k)) { used.add(k); return k; }
-    return null;
-  });
-  return keys.map((k) => {
-    if (k) return k;
-    const free = options.find((o) => !used.has(o));
-    used.add(free);
-    return free;
-  });
-}
-
-function readParams(sp, index) {
-  const years = index?.years?.map((y) => y.year) || [];
-  const y = Number(sp.get('year'));
-  const geo = sp.get('geo');
-  const metric = sp.get('metric');
-  const sel = parseSelection(sp.get('inst'));
-  const view = sp.get('view');
-  const shade = sp.get('shade');
-  return {
-    year: years.includes(y) ? y : index?.latest ?? null,
-    by: sp.get('by') === 'hc' ? 'hc' : 'bank',
-    geo: GEOS.includes(geo) ? geo : 'state',
-    area: parseAreaKey(sp.get('area')),
-    sel,
-    colors: assignKeys(sel, String(sp.get('colors') || '').split(','), COLOR_KEYS),
-    shapes: assignKeys(sel, String(sp.get('shapes') || '').split(','), SHAPE_KEYS),
-    // The institution whose profile the panel shows: one of the selected.
-    // Older links say view=inst, meaning the first selected institution.
-    view: view === 'inst' ? sel[0] || null : (view && sel.includes(view) ? view : null),
-    shade: SHADES.includes(shade) ? shade : 'blue',
-    metric: Object.hasOwn(METRICS, metric) ? metric : 'deposits',
-    branches: sp.get('branches') !== 'off',
-    others: sp.get('others') !== 'off',
-    locked: sp.get('lock') === 'on',
-  };
-}
-
-function writeParams(p, index) {
-  const out = new URLSearchParams();
-  if (p.year && index && p.year !== index.latest) out.set('year', String(p.year));
-  if (p.by === 'hc') out.set('by', 'hc');
-  if (p.geo !== 'state') out.set('geo', p.geo);
-  if (p.area) out.set('area', typeof p.area === 'string' ? p.area : p.area.key);
-  const sel = parseSelection(p.sel.join(','));
-  if (sel.length) out.set('inst', sel.join(','));
-  // Markers only need saying when they differ from the defaults, in order
-  const colors = assignKeys(sel, p.colors, COLOR_KEYS);
-  if (colors.some((k, i) => k !== COLOR_KEYS[i])) out.set('colors', colors.join(','));
-  const shapes = assignKeys(sel, p.shapes, SHAPE_KEYS);
-  if (shapes.some((k, i) => k !== SHAPE_KEYS[i])) out.set('shapes', shapes.join(','));
-  if (p.view && sel.includes(p.view)) out.set('view', p.view);
-  if (p.shade !== 'blue') out.set('shade', p.shade);
-  if (p.metric !== 'deposits') out.set('metric', p.metric);
-  if (!p.branches) out.set('branches', 'off');
-  if (sel.length && !p.others) out.set('others', 'off'); // only means something with institutions selected
-  if (p.locked) out.set('lock', 'on');
-  return out;
-}
 
 // Holding-company positions are rolled up from bank positions on demand and
 // kept, so a footprint across 3,000 counties is computed once.
@@ -372,9 +285,10 @@ function DepositMap() {
   }, [needsCountyGeo, countyGeo]);
 
   // Once the first view is up, fetch the deeper levels in the background so
-  // switching to metro areas or counties is instant.
+  // switching to metro areas or counties is instant (not on cellular or slow
+  // connections, where they load when a view needs them)
   useEffect(() => {
-    if (!data || !stateGeo) return undefined;
+    if (!data || !stateGeo || !mayPrefetch({ heavy: true })) return undefined;
     const run = () => {
       prefetchDeeperLevels(data);
       loadCountyGeometry().then(setCountyGeo).catch(() => {});
@@ -570,23 +484,32 @@ function DepositMap() {
     }
   }, [data, dotStates, branchSets, areaOf, params.branches]);
 
-  // Every office in the country, for the national view, loaded only there,
-  // and only once the map has drawn: the markets come first, the dots after,
-  // so the file never competes with what the first paint needs
+  // Every office in the country, for the national view, and only once the
+  // map has drawn: the markets come first, the dots after, so the file never
+  // competes with what the first paint needs. With branches off it still
+  // loads in the background (except with Save-Data or on 2G), so turning
+  // them on, or picking an institution, shows its offices at once.
   const [points, setPoints] = useState(null);
+  // Whether branch dots answer the pointer at the map's zoom (see MapView)
+  const [dotsLive, setDotsLive] = useState(true);
   const mapDrawn = !!(stateGeo && data?.members[geo] && drawnLevel === geo);
-  const wantPoints = !!(params.branches && mapDrawn && current?.level === 'us');
+  const national = current?.level === 'us';
+  const wantPoints = !!(mapDrawn && national && (params.branches || mayPrefetch()));
   useEffect(() => {
     if (!wantPoints) return undefined;
     let live = true;
     const year = data.year;
-    const start = () => loadPoints(year).then((pts) => { if (live) setPoints({ ...pts, year }); }).catch(() => {});
-    const idle = window.requestIdleCallback ? window.requestIdleCallback(start, { timeout: 600 }) : setTimeout(start, 50);
+    const start = () => loadPoints(year)
+      .then((pts) => { if (live) setPoints((cur) => (cur?.year === year && cur.xy === pts.xy ? cur : { ...pts, year })); })
+      .catch(() => {});
+    // Wanted now, soon; in the background, once the page is idle
+    const timeout = params.branches ? 600 : 2500;
+    const idle = window.requestIdleCallback ? window.requestIdleCallback(start, { timeout }) : setTimeout(start, params.branches ? 50 : 1200);
     return () => {
       live = false;
       if (window.cancelIdleCallback) window.cancelIdleCallback(idle); else clearTimeout(idle);
     };
-  }, [wantPoints, data]);
+  }, [wantPoints, data, params.branches]);
 
   // A national dot's details (name, address, deposits) are in its state's
   // file: fetched the first time one of its dots is hovered
@@ -877,13 +800,14 @@ function DepositMap() {
       view: params.view === id ? null : params.view,
     }, { push: true });
   };
-  // A new selection takes the first color and shape no other one is using
+  // A new selection takes the first color and shape no other one is using,
+  // and turns branches on so its offices show
   const toggleSelected = (id) => {
     if (params.locked) { flash(LOCKED_NOTE); return; }
     if (params.sel.includes(id)) { removeSelected(id); return; }
-    if (params.sel.length >= MAX_SELECTED) { flash(FULL_NOTE); return; }
-    const sel = [...params.sel, id];
-    update({ sel, colors: assignKeys(sel, params.colors, COLOR_KEYS), shapes: assignKeys(sel, params.shapes, SHAPE_KEYS) }, { push: true });
+    const added = withAdded(params, id);
+    if (!added) { flash(FULL_NOTE); return; }
+    update(added, { push: true });
   };
   // Choosing a color or shape another selection has trades the two
   const choose = (field) => (id, key) => {
@@ -905,14 +829,9 @@ function DepositMap() {
   const openInstitution = (id) => {
     if (params.sel.includes(id)) { update({ view: id }, { push: true }); return; }
     if (params.locked) { flash(LOCKED_NOTE); return; }
-    if (params.sel.length >= MAX_SELECTED) { flash(FULL_NOTE); return; }
-    const sel = [...params.sel, id];
-    update({
-      sel,
-      colors: assignKeys(sel, params.colors, COLOR_KEYS),
-      shapes: assignKeys(sel, params.shapes, SHAPE_KEYS),
-      view: id,
-    }, { push: true });
+    const added = withAdded(params, id);
+    if (!added) { flash(FULL_NOTE); return; }
+    update({ ...added, view: id }, { push: true });
     revealMap();
   };
 
@@ -1183,11 +1102,22 @@ function DepositMap() {
     return out;
   }, [data, tick, searchWanted]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const searchInstitutions = useMemo(() => (!searchWanted ? [] : (entities || []).map((e) => ({
-    type: 'inst', id: e.id, name: e.name,
-    meta: `${[e.city, e.st].filter(Boolean).join(', ')} · ${formatThousands(e.deposits)}`,
-    weight: e.deposits,
-  }))), [entities, searchWanted]);
+  // Companies listed on BankSift are found by ticker too: as holding
+  // companies, the company; as banks, its largest bank
+  const searchInstitutions = useMemo(() => {
+    if (!searchWanted || !entities || !data) return [];
+    const byCompany = tickersByCompany();
+    const tickersOf = (e) => {
+      if (entity === 'parent') return byCompany.get(e.id);
+      const p = data.parents[e.parent];
+      return p && p.children[0] === e.i ? byCompany.get(p.id) : undefined;
+    };
+    return entities.map((e) => ({
+      type: 'inst', id: e.id, name: e.name, tickers: tickersOf(e),
+      meta: `${[e.city, e.st].filter(Boolean).join(', ')} · ${formatThousands(e.deposits)}`,
+      weight: e.deposits,
+    }));
+  }, [entities, entity, data, searchWanted]);
 
   const onSearchPick = (r) => {
     focusAfter.current = { want: 'panel', at: Date.now() };
@@ -1361,6 +1291,7 @@ function DepositMap() {
                 busy={busy}
                 ariaLabel={mapLabel}
                 mode={drawnLevel}
+                onDotsLive={setDotsLive}
               >
                 {current && current.level !== 'us' && (
                   <button type="button" className="dm-up" onClick={goUp}>
@@ -1400,6 +1331,7 @@ function DepositMap() {
               ? { on: params.others, color: theme.dotOther, onChange: (on) => update({ others: on }) }
               : null}
             lockToggle={dots || selSlots.length ? { on: params.locked, onChange: setLocked } : null}
+            hint={dots?.interactiveFrom && !dotsLive ? 'Zoom in to explore branches' : null}
           />
         </div>
 

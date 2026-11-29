@@ -1,10 +1,22 @@
 /**
- * Ads. The AdSense (Auto ads) and Infolinks scripts ship in index.html and in
- * every pre-rendered page except the ad-free ones (see isAdFreePath);
- * the BankCEO play page (/game/BankCEO) also places its own banner unit,
- * which takes up space only while an ad is being served.
- * Kept free of imports so the pure helpers can be unit tested under plain Node.
+ * Ads. The automatic ad scripts, AdSense (Auto ads) and Infolinks, are
+ * written in index.html between ads:start / ads:end markers. With
+ * AUTO_ADS_ENABLED on, they ship in every pre-rendered page except the
+ * ad-free ones (see isAdFreePath) and are injected on client-side navigation
+ * to a page that should have them; with it off, they are stripped from every
+ * page (the build and the dev server alike) and never injected.
+ * The BankCEO play page (/game/BankCEO) places its own banner unit, which
+ * takes up space only while an ad is being served; it isn't an automatic ad
+ * and doesn't follow this switch.
+ * Kept free of imports so the pure helpers can be unit tested under plain
+ * Node (and read by vite.config.js and scripts/prerender.mjs).
  */
+
+/**
+ * The one switch for automatic ads site-wide. Off for now: no ads are
+ * running. Set it to true and rebuild to bring them back.
+ */
+export const AUTO_ADS_ENABLED = false;
 
 export const ADSENSE_CLIENT = 'ca-pub-1929910138338917';
 
@@ -25,6 +37,16 @@ const AD_FREE_PATHS = new Set();
 export function isAdFreePath(pathname) {
   const path = (pathname || '/').replace(/\/+$/, '') || '/';
   return path === '/bank' || path.startsWith('/bank/') || AD_FREE_PATHS.has(path);
+}
+
+/**
+ * Whether a page's HTML ships with the automatic ad scripts
+ * @param {string} pathname
+ * @param {boolean} [enabled] - the site-wide switch (AUTO_ADS_ENABLED)
+ * @returns {boolean}
+ */
+export function pageHasAutoAds(pathname, enabled = AUTO_ADS_ENABLED) {
+  return enabled && !isAdFreePath(pathname);
 }
 
 /**

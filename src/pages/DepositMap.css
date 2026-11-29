@@ -344,6 +344,21 @@
   flex-shrink: 0;
 }
 
+/* A BankSift ticker, right after the name it belongs to */
+.dm-search-ticker {
+  flex-shrink: 0;
+  margin: 0 auto 0 -6px;
+  padding: 0 5px;
+  border: 1px solid var(--dm-line-2);
+  border-radius: 4px;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.5;
+  color: var(--dm-ink-2);
+  background: var(--dm-surface-2, #f7f9fb);
+}
+
 /* ── Layout ─────────────────────────────────────────────────────────── */
 
 /* Header + map + panel fill the window below the site navigation */
@@ -1014,6 +1029,23 @@ rect.dm-hit[data-inset] {
 
 .dm-key-outline {
   box-shadow: inset 0 0 0 1px #cbd5e0;
+}
+
+/* Over a whole state or the nation: branches can be pointed at once zoomed in */
+.dm-legend-keys > .dm-legend-hint {
+  margin-left: auto;
+  color: var(--dm-ink-3);
+  font-style: italic;
+}
+
+.dm-legend-hint svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
 }
 
 /* Branch markers in the legend, panel and tooltips: a plain dot for ordinary

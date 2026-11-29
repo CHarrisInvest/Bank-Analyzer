@@ -46,7 +46,7 @@ test('with nothing placed, the view is the whole frame', () => {
   assert.deepEqual(fitView({ branches: 0, points: [], states: [] }, null, 1.5), [0, 0, 1000, 662]);
 });
 
-test('the footprint link opens the map with only that company, locked, in its home state when it has one', () => {
+test('the footprint link opens the map with only that company, locked, branches showing, in its home state when it has one', () => {
   const home = new URL(footprintMapPath({ id: 'h1114940', home: 's50' }), 'https://x');
   assert.equal(home.pathname, '/deposit-market-share');
   assert.equal(home.searchParams.get('by'), 'hc');
@@ -55,11 +55,13 @@ test('the footprint link opens the map with only that company, locked, in its ho
   assert.equal(home.searchParams.get('area'), 's50');
   assert.equal(home.searchParams.get('geo'), 'county');
   assert.equal(home.searchParams.get('lock'), 'on', 'selection starts locked');
+  assert.equal(home.searchParams.get('branches'), 'on', 'branches show from the start');
 
   const national = new URL(footprintMapPath({ id: 'h1039502', home: null }), 'https://x');
   assert.equal(national.searchParams.get('inst'), 'h1039502');
   assert.equal(national.searchParams.has('area'), false);
   assert.equal(national.searchParams.has('geo'), false);
+  assert.equal(national.searchParams.get('branches'), 'on');
 });
 
 test('each BankSift ticker links to one company, and its footprint matches it', { skip: !existsSync(`${SOD}footprints.json`) }, () => {

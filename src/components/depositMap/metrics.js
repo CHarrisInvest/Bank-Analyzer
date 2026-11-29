@@ -52,20 +52,23 @@ export const THEMES = {
  * per institution and never shared, so shape alone tells them apart (in
  * grayscale, and for readers who can't rely on color) and color helps
  * everyone else. Each color has a darker edge of its own hue, which keeps
- * the light ones (yellow, orange) visible on light fills.
+ * the light ones (yellow, orange, violet) visible on light fills.
  */
-// In the order institutions get them by default. Each default is the one
-// most distinct from those before it, for normal vision and the common forms
-// of color blindness alike: violet third and yellow fourth (orange, too close
-// to red, and green, too close to red for many, are left to the picker).
+// In the order institutions get them by default: black, violet, green,
+// yellow, orange. Measured in OKLab, under normal vision and simulated
+// deuteranopia, protanopia and tritanopia, the first four keep every pair
+// farther apart than black, orange, green, yellow does (orange and yellow
+// sit close, and orange and green all but merge for protanopia). The green
+// is a deep one so that it and orange, the fifth, still differ in lightness
+// where they look alike in hue. Red and navy are left to the picker.
 export const COLORS = [
   { key: 'black', name: 'Black', fill: '#1a1a1a', edge: '#000000' },
-  { key: 'red', name: 'Red', fill: '#d32f2f', edge: '#7f1414' },
-  { key: 'violet', name: 'Violet', fill: '#7b3fc4', edge: '#3f1677' },
+  { key: 'violet', name: 'Violet', fill: '#8a4fd3', edge: '#45197f' },
+  { key: 'green', name: 'Green', fill: '#1d7431', edge: '#0a3a16' },
   { key: 'yellow', name: 'Yellow', fill: '#f6c915', edge: '#7d6200' },
-  { key: 'navy', name: 'Navy', fill: '#1f3a93', edge: '#0c1c52' },
-  { key: 'green', name: 'Green', fill: '#2e9e44', edge: '#11521f' },
   { key: 'orange', name: 'Orange', fill: '#f07c13', edge: '#8f4300' },
+  { key: 'red', name: 'Red', fill: '#d32f2f', edge: '#7f1414' },
+  { key: 'navy', name: 'Navy', fill: '#1f3a93', edge: '#0c1c52' },
 ];
 /** The order the color picker shows them in: the rainbow, then the neutrals. */
 export const COLOR_PICKER_ORDER = ['red', 'orange', 'yellow', 'green', 'navy', 'violet', 'black'];

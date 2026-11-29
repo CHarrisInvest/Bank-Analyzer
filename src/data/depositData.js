@@ -270,13 +270,30 @@ const whenIdle = (fn) => (typeof window !== 'undefined' && window.requestIdleCal
   : setTimeout(fn, 300));
 
 /**
+ * Whether to download files nobody has asked for yet. Never with Save-Data
+ * on or on a 2G connection. The heavier files (county and metro data and
+ * shapes, about 700 KB) also wait on cellular or anything slower than 4G,
+ * where they load only when a view needs them; the national branch file
+ * doesn't. Browsers that don't report their connection (Safari, Firefox)
+ * always get them.
+ * @param {{ heavy?: boolean }} [opts]
+ */
+export function mayPrefetch({ heavy = false } = {}) {
+  const conn = typeof navigator !== 'undefined' ? navigator.connection : null;
+  if (!conn) return true;
+  const type = conn.effectiveType || '';
+  if (conn.saveData || /2g/.test(type)) return false;
+  if (heavy && (conn.type === 'cellular' || type === '3g')) return false;
+  return true;
+}
+
+/**
  * Warm the cache for the heavier files once the first view is up, and merge
  * the metro outlines while the page is idle, so the first switch to metro
  * areas doesn't stall.
  */
 export function prefetchDeeperLevels(yearData) {
-  const conn = typeof navigator !== 'undefined' ? navigator.connection : null;
-  if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) return;
+  if (!mayPrefetch({ heavy: true })) return;
   loadLevel(yearData, 'county').catch(() => {});
   Promise.all([loadCountyGeometry(), loadLevel(yearData, 'msa')])
     .then(([countyGeo]) => whenIdle(() => buildMetroGeometry(countyGeo, yearData)))

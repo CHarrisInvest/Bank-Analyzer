@@ -10,8 +10,12 @@ const DATA_CONFIG = {
   dataFile: import.meta.env.BASE_URL + 'data/banks.json',
   // Path to individual bank data files (loaded on-demand)
   bankDataDir: import.meta.env.BASE_URL + 'data/banks/',
-  // Cache-busting parameter
+  // Cache-busting parameter (the per-bank files and the ticker list)
   cacheBuster: true,
+  // The bank list is asked for by a fingerprint of its contents, set at
+  // build time (vite.config.js): a new list gets a new address, and the
+  // browser can reuse its copy until then
+  banksVersion: import.meta.env.VITE_BANKS_VERSION || '',
 };
 
 /**
@@ -84,18 +88,15 @@ export async function fetchBankData(options = {}) {
 
   while (attemptCount <= maxRetries) {
     try {
-      // Build URL with optional cache-busting
-      let url = DATA_CONFIG.dataFile;
-      if (DATA_CONFIG.cacheBuster) {
-        url += `?t=${Date.now()}`;
-      }
+      // A retry skips the cache, in case it holds a broken copy
+      const url = DATA_CONFIG.banksVersion
+        ? `${DATA_CONFIG.dataFile}?v=${DATA_CONFIG.banksVersion}`
+        : `${DATA_CONFIG.dataFile}?t=${Date.now()}`;
 
       const response = await fetch(url, {
         method: 'GET',
-        headers: {
-          'Accept': 'application/json',
-          'Cache-Control': 'no-cache',
-        },
+        headers: { 'Accept': 'application/json' },
+        cache: attemptCount > 0 ? 'no-cache' : 'default',
       });
 
       if (!response.ok) {

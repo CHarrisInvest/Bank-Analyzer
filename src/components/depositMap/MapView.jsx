@@ -248,6 +248,7 @@ function MapView({
   ariaLabel,
   resetKey = 0,
   mode,
+  onDotsLive,
   children,
 }) {
   const wrapRef = useRef(null);
@@ -325,6 +326,21 @@ function MapView({
   // The hovered dot, read by the zoom handler without re-subscribing
   const hoverRef = useRef(null);
 
+  // Whether the dots answer the pointer at this zoom (over a whole state or
+  // the nation they wait until zoomed in), told to the page as it changes
+  const onLiveRef = useRef(onDotsLive);
+  onLiveRef.current = onDotsLive;
+  const liveRef = useRef(null);
+  const reportLive = useCallback((t) => {
+    const from = dotsNow.current?.interactiveFrom;
+    const kFit = fitRef.current?.kFit;
+    const live = !from || !kFit || t.k >= kFit * from * 0.98;
+    if (live !== liveRef.current) {
+      liveRef.current = live;
+      onLiveRef.current?.(live);
+    }
+  }, []);
+
   const calloutRef = useRef(null);
   const placeLabels = useCallback((t) => {
     const layer = labelRef.current;
@@ -376,6 +392,7 @@ function MapView({
         overRef.current?.setAttribute('transform', tf);
         sizeDots(event.transform, moving.current);
         placeLabels(event.transform);
+        reportLive(event.transform);
         // The map moved under a still pointer: a dot's tooltip would name
         // whatever office slid beneath it, so it goes until the pointer moves
         if (hoverRef.current?.dot != null) setHover(null);
@@ -393,7 +410,7 @@ function MapView({
       svg.on('.zoom', null);
       clearTimeout(hintTimer.current);
     };
-  }, [placeLabels, sizeDots]);
+  }, [placeLabels, sizeDots, reportLive]);
 
   const fit = useCallback((bounds, fill) => {
     const k0 = baseScale;
@@ -458,7 +475,10 @@ function MapView({
     c.dataset.dpr = String(dpr);
     sizeDots(tRef.current);
   }, [size.w, size.h, sizeDots]);
-  useLayoutEffect(() => { sizeDots(tRef.current); }, [dots, sizeDots]);
+  useLayoutEffect(() => {
+    sizeDots(tRef.current);
+    reportLive(tRef.current);
+  }, [dots, sizeDots, reportLive]);
 
   const zoomBy = (factor) => {
     select(svgRef.current).transition().duration(300).call(zoomRef.current.scaleBy, factor);

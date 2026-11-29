@@ -59,8 +59,24 @@ function score(name, q) {
 }
 
 /**
+ * How well an item matches: by name, or by its BankSift ticker (exactly, the
+ * best match of all, or by its start). A one-letter query only finds a
+ * ticker of that one letter.
+ */
+function scoreItem(item, q) {
+  let best = q.length >= 2 ? score(item.name, q) : -1;
+  for (const t of item.tickers || []) {
+    const n = t.toLowerCase();
+    const s = n === q ? 0 : q.length >= 2 && n.startsWith(q) ? 1.5 : -1;
+    if (s >= 0 && (best < 0 || s < best)) best = s;
+  }
+  return best;
+}
+
+/**
  * Find a place or an institution. Places cover states, metro areas and
- * counties; institutions follow the bank / holding company toggle.
+ * counties; institutions follow the bank / holding company toggle, and
+ * those listed on BankSift can also be found by ticker.
  */
 export function SearchBox({ places, institutions, institutionLabel, onPick, onOpen }) {
   const [query, setQuery] = useState('');
@@ -71,9 +87,9 @@ export function SearchBox({ places, institutions, institutionLabel, onPick, onOp
 
   const results = useMemo(() => {
     const q = normalize(query.trim());
-    if (q.length < 2) return [];
+    if (!q) return [];
     const rank = (items, limit) => items
-      .map((item) => ({ item, s: score(item.name, q) }))
+      .map((item) => ({ item, s: scoreItem(item, q) }))
       .filter((r) => r.s >= 0)
       .sort((a, b) => a.s - b.s || (b.item.weight || 0) - (a.item.weight || 0))
       .slice(0, limit)
@@ -110,8 +126,8 @@ export function SearchBox({ places, institutions, institutionLabel, onPick, onOp
         ref={inputRef}
         type="search"
         value={query}
-        placeholder="Find a state, metro, county or bank"
-        aria-label="Find a place or institution"
+        placeholder="Place, bank or ticker"
+        aria-label="Find a state, metro area, county, institution or ticker"
         role="combobox"
         aria-expanded={open && results.length > 0}
         aria-controls={listId}
@@ -139,6 +155,7 @@ export function SearchBox({ places, institutions, institutionLabel, onPick, onOp
                   onMouseEnter={() => setActive(i)}
                 >
                   <span className="dm-search-name">{r.name}</span>
+                  {r.tickers?.length > 0 && <span className="dm-search-ticker">{r.tickers.join(' · ')}</span>}
                   <span className="dm-search-meta">{r.meta}</span>
                 </li>
               </React.Fragment>

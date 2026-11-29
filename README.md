@@ -51,8 +51,18 @@ card's map opens the deposit map with that company selected. A filer is
 matched by name, and only when its SEC deposit total agrees with the FDIC's;
 when two companies share a name, the closer total wins. It also writes
 `points.json`, every office's position and bank (about 200 KB gzipped), which
-the national view loads to draw all branches; each office's details stay in
-its state's file under `branches/`, in the same order. Rebuild the site after
+the national view uses to draw all branches; each office's details stay in
+its state's file under `branches/`, in the same order. Branches are off when
+the map opens and come on when an institution is picked (the bank pages' card
+opens the map with them on, `branches=on`); the national view loads
+`points.json` in the background once it has drawn, so they show at once.
+
+**What loads when.** The pre-rendered map page carries preload hints for its
+code and first data (the year list, state shapes, and the latest year's
+`core.json` and `state.json`). After the first view, the page fetches the
+rest in the background: `points.json` on any connection except Save-Data or
+2G; the county and metro data and county shapes (about 700 KB) only off
+cellular and at 4G speeds, otherwise when a view needs them. Rebuild the site after
 `sod:data` so the bank pages pick up a new summary. Map geometry
 (`public/data/sod/geo/`) only needs rebuilding if the county boundaries or the
 map layout change: `npm run sod:geo`. Neither command
@@ -87,6 +97,18 @@ npm run sod:data -- path/to/FDIC_SOD_2026_branches.zip
 ```
 
 Either download can be given on its own. Don't commit the downloads themselves.
+
+## Ads
+
+Automatic ads (AdSense Auto ads and Infolinks) are switched off site-wide by
+one constant, `AUTO_ADS_ENABLED` in `src/ads/adsense.js`. While it's `false`,
+the ad tags in `index.html` (between the `ads:start` / `ads:end` markers) are
+stripped from the build, the dev server and every pre-rendered page, and the
+app never injects them, so moving between pages never reloads to shed ad
+code. To turn them back on, set it to `true` and rebuild: every page except
+the bank pages (`isAdFreePath`) then ships with them again. The BankCEO play
+page's own banner unit doesn't follow the switch. Consent handling is
+unchanged either way.
 
 ## Deployment Options
 

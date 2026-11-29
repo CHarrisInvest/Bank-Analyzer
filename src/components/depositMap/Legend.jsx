@@ -10,7 +10,9 @@ import { Marker, MarkerPicker } from './Marker.jsx';
  * can be changed once two or more are selected, and a way to take it off the
  * map). When office dots are on the map, a key says what each dot is, and
  * with institutions selected a switch shows or hides every other
- * institution's offices. With shading off there is no scale.
+ * institution's offices. With shading off there is no scale. Over a whole
+ * state or the nation, a hint says to zoom in before the dots can be
+ * pointed at.
  */
 export default function Legend({
   title,
@@ -30,6 +32,7 @@ export default function Legend({
   dotKeys,
   othersToggle,
   lockToggle,
+  hint,
 }) {
   const locked = !!lockToggle?.on;
   const selecting = selection?.length > 0;
@@ -135,6 +138,12 @@ export default function Legend({
         )}
         {lockToggle && (
           <Toggle small label="Lock selections" pressed={lockToggle.on} onChange={lockToggle.onChange} title={LOCK_TITLE} />
+        )}
+        {hint && (
+          <span className="dm-legend-hint">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14M7 5v4M5 7h4" /></svg>
+            {hint}
+          </span>
         )}
       </div>
     </div>
