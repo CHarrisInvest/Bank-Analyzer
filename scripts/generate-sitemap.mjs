@@ -11,6 +11,7 @@ import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { execSync } from 'child_process';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { bankPath } from '../src/utils/bankPath.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = join(__dirname, '..');
@@ -153,7 +154,7 @@ async function generateSitemap() {
     for (const bank of banks) {
       if (!bank.ticker) continue; // Out of scope: no listed common stock
       urls.push({
-        loc: `${SITE_URL}/bank/${encodeURIComponent(bank.ticker)}`,
+        loc: `${SITE_URL}/bank/${encodeURIComponent(bankPath(bank))}`,
         lastmod: TODAY,
         changefreq: 'daily',
         priority: '0.7'

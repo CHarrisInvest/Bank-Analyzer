@@ -19,6 +19,12 @@ function acquirerLink(acquired, banks) {
   return b ? { path: `/bank/${encodeURIComponent(bankPath(b))}`, label: `${acquired.name} (${b.ticker})` } : null;
 }
 
+/** The listed filer that now has a delisted company's last ticker, if another does. */
+function tickerOwnerLink(ticker, cik, banks) {
+  const b = ticker && banks.find((x) => x.ticker === ticker && x.cik !== cik && !x.delisted);
+  return b ? { ticker, path: `/bank/${encodeURIComponent(bankPath(b))}`, label: b.bankName } : null;
+}
+
 /** The one note about an acquisition or a delisting, with its link. */
 function ListingNote({ parts }) {
   if (!parts) return null;
@@ -206,6 +212,7 @@ function BankDetail({ banks = [], loading = false }) {
     delisted: bank.delisted,
     acquired: ids?.acquired,
     acquirer: acquirerLink(ids?.acquired, banks),
+    tickerNow: bank.tickerTakenBy ? tickerOwnerLink(bank.ticker, bank.cik, banks) : null,
   });
   const aliasFragment = descHint ? `, ${descHint},` : '';
 
@@ -282,6 +289,7 @@ function RetiredBank({ record, ids, banks }) {
     delisted: record.listed ? null : { since: record.firstMissing, exchange: record.exchange, form25: record.form25, form15: record.form15 },
     acquired: ids?.acquired,
     acquirer: acquirerLink(ids?.acquired, banks),
+    tickerNow: tickerOwnerLink(record.ticker, record.cik, banks),
     noFilings: record.listed,
     retired: true,
   });

@@ -10,13 +10,15 @@
  *              { since, exchange, form25, form15 }
  *   acquired   { date, name } from the crosswalk, or null
  *   acquirer   { path, label } of the acquirer's BankSift page, or null
+ *   tickerNow  { ticker, path, label }: the listed filer SEC now gives this
+ *              company's last ticker to, or null
  *   retired    true on a retired page, which no longer shows any figures
  *   noFilings  retired because it stopped filing 10-Qs and 10-Ks
  */
 export const longDate = (iso) => new Date(`${iso}T12:00:00Z`)
   .toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
-export function listingNote({ delisted, acquired, acquirer, retired = false, noFilings = false }) {
+export function listingNote({ delisted, acquired, acquirer, tickerNow = null, retired = false, noFilings = false }) {
   if (!delisted && !acquired && !noFilings) return null;
   const parts = [];
   if (acquired) {
@@ -34,6 +36,11 @@ export function listingNote({ delisted, acquired, acquirer, retired = false, noF
       `${forms.length ? ` (${forms.join('; ')})` : ''}.`);
   } else if (noFilings) {
     parts.push(`${parts.length ? ' ' : ''}No 10-Q or 10-K filed with the SEC in over eight months.`);
+  }
+  if (tickerNow) {
+    parts.push(` The ticker ${tickerNow.ticker} now belongs to `);
+    parts.push({ text: tickerNow.label, to: tickerNow.path });
+    parts.push('.');
   }
   parts.push(retired
     ? ' BankSift covers listed banks that file with the SEC, so this page is no longer updated.'
