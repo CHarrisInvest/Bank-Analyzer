@@ -342,6 +342,7 @@ function main() {
   }
 
   const secFilers = loadSecFilers();
+  const secByCik = new Map(secFilers.filter((f) => f.cik).map((f) => [f.cik, f]));
   const secByKey = new Map();
   for (const f of secFilers) {
     const key = matchKey(f.bankName);
@@ -373,49 +374,51 @@ function main() {
   // data): each filer's FDIC holder. A filer the crosswalk doesn't know (a
   // new listing) falls back to matching names, only when the name matches
   // one filer and the deposit totals agree, and is reported so it can be
-  // added to the crosswalk.
+  // added to the crosswalk. Links are SEC CIKs, which never change; the
+  // ticker a page is addressed by goes in the footprint summary below.
   const idsPath = join(rootDir, 'scripts', 'data', 'bank-ids.json');
   const crosswalk = existsSync(idsPath) ? JSON.parse(readFileSync(idsPath, 'utf-8')) : { filers: {} };
   if (crosswalk.survey && crosswalk.survey !== `${year}-06-30`) {
     console.warn(`  bank-ids.json was built for the ${crosswalk.survey} survey; links are checked against ${year}'s holders`);
   }
   let linked = 0;
-  const linkedTickers = new Set();
-  for (const [ticker, e] of Object.entries(crosswalk.filers || {})) {
+  const linkedCiks = new Set();
+  const tickerOf = (cik) => secByCik.get(cik)?.ticker || crosswalk.filers?.[cik]?.ticker || cik;
+  for (const [cik, e] of Object.entries(crosswalk.filers || {})) {
     const p = e.holder && parents.get(e.holder);
     if (!p) continue;
     if (p.link) {
-      console.warn(`  ${ticker} and ${p.link} both map to ${p.name}; kept ${p.link}`);
+      console.warn(`  ${tickerOf(cik)} and ${tickerOf(p.link)} both map to ${p.name}; kept ${tickerOf(p.link)}`);
       continue;
     }
-    p.link = ticker;
-    linkedTickers.add(ticker);
+    p.link = cik;
+    linkedCiks.add(cik);
     linked++;
   }
   // Fallback: names, for filers the crosswalk doesn't have
-  const claims = new Map(); // ticker -> [{ p, miss }]
+  const claims = new Map(); // cik -> [{ p, miss }]
   for (const p of parents.values()) {
     if (p.link) continue;
     const f = secByKey.get(matchKey(p.rawName));
-    if (!f || !f.ticker || linkedTickers.has(f.ticker) || crosswalk.filers?.[f.ticker]) continue;
+    if (!f || !f.ticker || !f.cik || linkedCiks.has(f.cik) || crosswalk.filers?.[f.cik]) continue;
     const ratio = f.totalDeposits
       ? f.totalDeposits / 1000 / p.deposits
       : f.totalAssets ? f.totalAssets / 1000 / p.assets : null;
     if (ratio && ratio > 0.5 && ratio < 2) {
-      if (!claims.has(f.ticker)) claims.set(f.ticker, []);
-      claims.get(f.ticker).push({ p, miss: Math.abs(Math.log(ratio)) });
+      if (!claims.has(f.cik)) claims.set(f.cik, []);
+      claims.get(f.cik).push({ p, miss: Math.abs(Math.log(ratio)) });
     }
   }
   const byName = [];
-  for (const [ticker, list] of claims) {
+  for (const [cik, list] of claims) {
     list.sort((a, b) => a.miss - b.miss);
     // Two near-equal matches can't be told apart: link neither
     if (list.length > 1 && list[1].miss - list[0].miss < 0.02) {
-      console.warn(`  ${ticker}: ${list.map((c) => `${c.p.name} (${c.p.city}, ${c.p.st})`).join(' and ')} match equally; left unlinked`);
+      console.warn(`  ${tickerOf(cik)}: ${list.map((c) => `${c.p.name} (${c.p.city}, ${c.p.st})`).join(' and ')} match equally; left unlinked`);
       continue;
     }
-    list[0].p.link = ticker;
-    byName.push(`${ticker} -> ${list[0].p.name}`);
+    list[0].p.link = cik;
+    byName.push(`${tickerOf(cik)} -> ${list[0].p.name}`);
     linked++;
   }
   console.log(`Linked ${linked} holding companies to BankSift filer pages (${linked - byName.length} by bank-ids.json)`);
@@ -510,7 +513,7 @@ function main() {
   // in with how many offices in each, and how many counties.
   const footprints = new Map(); // parent index -> footprint
   parentList.forEach((p, pi) => {
-    if (p.link && /^[A-Z0-9.-]+$/i.test(p.link)) footprints.set(pi, { p, points: [], states: [], counties: 0 });
+    if (p.link && /^\d{10}$/.test(p.link)) footprints.set(pi, { p, points: [], states: [], counties: 0 });
   });
 
   // ── Offices by state, pre-projected ──
@@ -746,7 +749,7 @@ function main() {
       points,
     });
     summary[p.link] = [
-      p.id, p.name, p.branches, inStates.length, nCounties, p.deposits, home,
+      tickerOf(p.link), p.id, p.name, p.branches, inStates.length, nCounties, p.deposits, home,
       inStates.length === 1 ? stateAbbr.get(inStates[0][0]) : null,
       inStates.some(([code]) => Number(code) > 56) ? 1 : 0,
     ];
@@ -754,8 +757,10 @@ function main() {
   const footprintIndex = {
     year,
     asOf: core.asOf,
-    cols: ['id', 'name', 'branches', 'states', 'counties', 'deposits', 'home', 'onlyState', 'territories'],
-    tickers: Object.fromEntries(Object.entries(summary).sort(([a], [b]) => a.localeCompare(b))),
+    // By SEC CIK; the ticker column is kept current by the daily listing
+    // check (scripts/update-sec-status.cjs)
+    cols: ['ticker', 'id', 'name', 'branches', 'states', 'counties', 'deposits', 'home', 'onlyState', 'territories'],
+    ciks: Object.fromEntries(Object.entries(summary).sort(([a], [b]) => a.localeCompare(b))),
   };
   footprintBytes += write('footprints/index.json', footprintIndex);
   for (const [k, v] of Object.entries(sizes)) console.log(`  ${k}: ${(v / 1024).toFixed(0)} KB`);
@@ -783,7 +788,7 @@ function main() {
   const latestIndex = join(outRoot, String(index.latest), 'footprints', 'index.json');
   writeFileSync(join(outRoot, 'footprints.json'), existsSync(latestIndex)
     ? readFileSync(latestIndex, 'utf-8')
-    : JSON.stringify({ year: index.latest, cols: [], tickers: {} }));
+    : JSON.stringify({ year: index.latest, cols: [], ciks: {} }));
 
   console.log(`Done in ${((Date.now() - started) / 1000).toFixed(1)}s: ${bankList.length} banks, ` +
     `${parentList.length} top-tier owners, $${(totalDeposits / 1e9).toFixed(2)}T in deposits.`);

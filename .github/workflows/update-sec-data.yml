@@ -11,6 +11,11 @@ on:
         type: boolean
         default: false
         required: false
+      accept_status_changes:
+        description: 'Accept a listing check that delists, drops or re-tickers more than 5% of filers at once (the fail-safe)'
+        type: boolean
+        default: false
+        required: false
 
 permissions:
   contents: write
@@ -32,6 +37,7 @@ jobs:
       blocked: ${{ steps.check.outputs.blocked }}
       deploy: ${{ steps.commit.outputs.changed }}
       quality: ${{ steps.quality.outcome }}
+      listing: ${{ steps.listing.outcome }}
 
     steps:
       - name: Checkout repository
@@ -240,6 +246,31 @@ jobs:
           echo "Processing SEC Financial Statement Data Sets..."
           node --expose-gc scripts/fetch-sec-fs-datasets.cjs --verbose
 
+      # ============================================
+      # Which filers SEC still lists (scripts/update-sec-status.cjs; the rules
+      # are in scripts/lib/sec-tickers.cjs and the README). Every day: a
+      # filer that leaves SEC's ticker list leaves the screener and search the
+      # next morning, its page says so, and the page is retired 90 days later.
+      # Tickers follow SEC's list. Two requests, plus one per filer newly off
+      # the list (for its Form 25 or 15).
+      #
+      # continue-on-error, like the invariant check: the fail-safe (a list
+      # that won't download or looks wrong, or a run that would delist more
+      # than 5% of filers at once) changes nothing and exits 1, and the
+      # report-listing job turns that into a red run while fresher data
+      # still deploys. accept_status_changes lets a real mass change through.
+      # Runs before the exchange refresh so that refresh follows new tickers
+      # and skips retired filers.
+      # ============================================
+      - name: Check SEC listing status
+        id: listing
+        continue-on-error: true
+        env:
+          SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
+          VITE_CONTACT_EMAIL: ${{ secrets.VITE_CONTACT_EMAIL }}
+          SEC_STATUS_ACCEPT: ${{ inputs.accept_status_changes }}
+        run: node scripts/update-sec-status.cjs
+
       # Runs every day regardless of new quarterly data: exchange listings
       # change independently of the quarterly financial statement datasets.
       - name: Update exchange data from SEC EDGAR
@@ -283,10 +314,16 @@ jobs:
 
           # Add data files (individual bank files in banks/ directory, plus index)
           git add public/data/banks.json public/data/sec-data-index.json
-          # Add individual bank data files
+          # Add individual bank data files (and removals of retired ones)
           if [ -d "public/data/banks" ]; then
-            git add public/data/banks/
+            git add -A public/data/banks/
           fi
+          # The listing check's record, and the tickers it carries into the
+          # crosswalk and the footprint summary
+          for f in public/data/sec-status.json scripts/data/bank-ids.json \
+            public/data/sod/footprints.json public/data/sod/*/footprints/index.json; do
+            if [ -e "$f" ]; then git add "$f"; fi
+          done
 
           if git diff --staged --quiet; then
             echo "No changes to commit"
@@ -394,6 +431,34 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
           echo "::error::Generated data broke a statement invariant -- see the job summary."
+          exit 1
+
+  # ============================================
+  # Fail the run when the listing check's fail-safe held (or it could not
+  # reach SEC). Separate job, same reasoning as report-quality.
+  # ============================================
+  report-listing:
+    if: always() && needs.update-data.outputs.listing == 'failure'
+    runs-on: ubuntu-latest
+    needs: update-data
+    steps:
+      - name: Report the listing check
+        run: |
+          {
+            echo "## The SEC listing check changed nothing"
+            echo
+            echo "The **Check SEC listing status** step in the update-data job says why:"
+            echo "SEC's ticker list didn't download, looked wrong (under 5,000"
+            echo "companies), or would have delisted, dropped or re-tickered more than"
+            echo "5% of BankSift's filers in one run. Yesterday's status stays in force."
+            echo
+            echo "If the step's list of changes is real (a wave of mergers closing on"
+            echo "one day, or the first run), re-run this workflow by hand with"
+            echo "**accept_status_changes** ticked. To check what a run would do"
+            echo "without changing anything, run the **Probe SEC Access** workflow:"
+            echo "its listing job is a dry run."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::The SEC listing check changed nothing -- see the job summary."
           exit 1
 
   # ============================================

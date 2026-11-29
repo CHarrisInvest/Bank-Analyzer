@@ -19,6 +19,10 @@
  *   public/data/bank-ids.json   what the bank pages read (identifiers, and who
  *                               acquired a company that no longer files)
  *
+ * Both are keyed by SEC CIK, which never changes; the ticker is a field,
+ * kept current by the daily listing check (scripts/update-sec-status.cjs).
+ * Overrides are keyed by CIK too.
+ *
  * How a filer is linked, in order:
  *   1. its EIN (SEC) to an RSSD (NIC, active or closed institutions);
  *   2. its legal name to an RSSD (NIC), checked against its deposits;
@@ -304,7 +308,7 @@ function main() {
         e.depositRatio = ratioTo(holder) && Math.round(ratioTo(holder) * 1000) / 1000;
       }
     }
-    const o = overrides[f.ticker];
+    const o = overrides[cik];
     if (o) {
       e.linkedBy = 'manual';
       e.holder = o.holder ?? null;
@@ -323,14 +327,15 @@ function main() {
     if (found && !e.holder && e.status !== 'acquired') why.push('no deposits in the FDIC survey');
     if (e.depositRatio && (e.depositRatio < RATIO_OK[0] || e.depositRatio > RATIO_OK[1])) why.push(`SEC/FDIC deposits ${e.depositRatio}`);
     if (linkedBy === 'nic-name' && ein && found && ein9(found.ID_TAX) && ein9(found.ID_TAX) !== ein) why.push('linked by name and deposits; NIC has a different EIN');
-    if (why.length) review.push({ ticker: f.ticker, name: f.bankName, reasons: why });
-    entries[f.ticker] = e;
+    if (why.length) review.push({ ticker: f.ticker, cik, name: f.bankName, reasons: why });
+    entries[cik] = e;
   }
 
-  // Acquirers that are BankSift filers, for links on the acquired company's page
-  const tickerOfRssd = new Map(Object.values(entries).filter((e) => e.rssd && e.status === 'active').map((e) => [e.rssd, e.ticker]));
+  // Acquirers that are BankSift filers, for links on the acquired company's
+  // page (by CIK: the page finds the acquirer's current ticker)
+  const cikOfRssd = new Map(Object.values(entries).filter((e) => e.rssd && e.status === 'active').map((e) => [e.rssd, e.cik]));
   for (const e of Object.values(entries)) {
-    if (e.acquired) e.acquired.ticker = tickerOfRssd.get(e.acquired.rssd) || null;
+    if (e.acquired) e.acquired.cik = cikOfRssd.get(e.acquired.rssd) || null;
   }
   // Two filers on one holder: both kept, flagged
   const byHolder = new Map();
@@ -341,7 +346,7 @@ function main() {
 
   const sorted = Object.fromEntries(Object.entries(entries).sort(([a], [b]) => a.localeCompare(b)));
   writeFileSync(OUT, `${JSON.stringify({
-    v: 1,
+    v: 2,
     built: new Date().toISOString().slice(0, 10),
     survey: `${year}-06-30`,
     sources: {
@@ -355,11 +360,11 @@ function main() {
 
   // For the bank pages: identifiers, and who acquired a company
   const pub = {
-    v: 1,
-    cols: ['rssd', 'certs', 'lei', 'acquiredDate', 'acquiredBy', 'acquiredByTicker'],
-    tickers: Object.fromEntries(Object.values(sorted).filter((e) => e.rssd || e.acquired).map((e) => [e.ticker, [
+    v: 2,
+    cols: ['rssd', 'certs', 'lei', 'acquiredDate', 'acquiredBy', 'acquiredByCik'],
+    ciks: Object.fromEntries(Object.values(sorted).filter((e) => e.rssd || e.acquired).map((e) => [e.cik, [
       e.rssd, e.banks.map((b) => b.cert), e.lei, e.acquired?.date || null,
-      e.acquired?.name ? titleCase(e.acquired.name) : null, e.acquired?.ticker || null,
+      e.acquired?.name ? titleCase(e.acquired.name) : null, e.acquired?.cik || null,
     ]])),
   };
   writeFileSync(PUBLIC_OUT, JSON.stringify(pub));

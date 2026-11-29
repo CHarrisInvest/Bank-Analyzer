@@ -41,8 +41,8 @@ function useNearViewport(ref, ready) {
  * its final size; only the map fills in, once it's near the screen.
  * Renders nothing for companies without offices in the data.
  */
-export default function BranchFootprint({ ticker, name }) {
-  const fp = useMemo(() => footprintSummary(ticker), [ticker]);
+export default function BranchFootprint({ cik, name }) {
+  const fp = useMemo(() => footprintSummary(cik), [cik]);
   const mapRef = useRef(null);
   const near = useNearViewport(mapRef, Boolean(fp));
   const titleId = useId();

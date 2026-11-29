@@ -1,0 +1,11 @@
+{
+  "fields": ["cik", "name", "ticker", "exchange"],
+  "data": [
+    [101, "Alpha Bancorp", "ALPH", "Nasdaq"],
+    [101, "Alpha Bancorp", "ALPH-PA", "Nasdaq"],
+    [102, "Beta Financial Corp", "BETA", "NYSE"],
+    [103, "Gamma Bankshares Inc", "GAMA", "Nasdaq"],
+    [104, "Delta Bancorp", "DELT", "OTC"],
+    [999, "Unrelated Co", "ZZZZ", null]
+  ]
+}

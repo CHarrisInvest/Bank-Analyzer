@@ -35,12 +35,26 @@ test('every filer is linked, or was acquired before the survey', () => {
   }
 });
 
+test('the crosswalk is keyed by CIK, with the ticker as a field', () => {
+  for (const [key, e] of Object.entries(ids.filers)) {
+    assert.match(key, /^\d{10}$/, key);
+    assert.equal(e.cik, key);
+    assert.ok(e.ticker, `${key}: no ticker`);
+    if (e.acquired?.cik) assert.ok(ids.filers[e.acquired.cik], `${e.ticker}: acquirer ${e.acquired.cik} not a filer`);
+  }
+  const pub = read('public/data/bank-ids.json');
+  assert.equal(pub.cols.at(-1), 'acquiredByCik');
+  for (const cik of Object.keys(pub.ciks)) assert.ok(ids.filers[cik], `public bank-ids: ${cik} not in the crosswalk`);
+});
+
 test('the bank pages’ footprints follow the crosswalk', () => {
   const fps = read('public/data/sod/footprints.json');
-  for (const [ticker, row] of Object.entries(fps.tickers)) {
-    assert.equal(row[0], ids.filers[ticker]?.holder, ticker);
+  const col = Object.fromEntries(fps.cols.map((c, i) => [c, i]));
+  for (const [cik, row] of Object.entries(fps.ciks)) {
+    assert.equal(row[col.id], ids.filers[cik]?.holder, cik);
+    assert.equal(row[col.ticker], ids.filers[cik]?.ticker, `${cik}: footprint ticker`);
   }
-  for (const e of filers.filter((x) => x.holder)) assert.ok(fps.tickers[e.ticker], `${e.ticker}: no footprint`);
+  for (const e of filers.filter((x) => x.holder)) assert.ok(fps.ciks[e.cik], `${e.ticker}: no footprint`);
 });
 
 test('names compare without punctuation, suffixes or state tags', () => {

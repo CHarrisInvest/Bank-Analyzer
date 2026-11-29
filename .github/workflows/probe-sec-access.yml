@@ -211,3 +211,23 @@ jobs:
             echo "- A **404** on the zip (while other probes get through) would mean"
             echo "  SEC has not published that quarter, or has changed the URL."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # The daily listing check (scripts/update-sec-status.cjs) against SEC's
+  # real lists, as a dry run: it reports what it would change and writes
+  # nothing. A handful of requests (two lists, then one per filer off the list).
+  # Also compares company_tickers_exchange.json with banks.json's exchanges.
+  listing-dry-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Listing check, dry run
+        env:
+          SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
+          VITE_CONTACT_EMAIL: ${{ secrets.VITE_CONTACT_EMAIL }}
+        run: |
+          set -o pipefail
+          node scripts/update-sec-status.cjs --dry-run | tee listing.txt
+          { echo '## Listing check (dry run)'; echo; echo '```'; cat listing.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

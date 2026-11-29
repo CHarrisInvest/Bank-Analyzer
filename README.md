@@ -44,8 +44,9 @@ npm run sod:data -- path/to/FDIC_SOD_2027_branches.zip
 The year appears in the map's year menu automatically; the newest year is the
 default. The same run writes a branch footprint for every holding company
 matched to a BankSift filer: its offices for the bank page's map
-(`public/data/sod/<year>/footprints/<TICKER>.json`) and, for the newest year,
-a summary of every company's figures (`public/data/sod/footprints.json`),
+(`public/data/sod/<year>/footprints/<CIK>.json`) and, for the newest year,
+a summary of every company's figures (`public/data/sod/footprints.json`,
+keyed by SEC CIK, with the page's current ticker as a column),
 which the bank pages build into their code so the card shows at once. The
 card's map opens the deposit map with that company selected. A filer is
 matched by name, and only when its SEC deposit total agrees with the FDIC's;
@@ -152,15 +153,18 @@ Either download can be given on its own. Don't commit the downloads themselves.
 
 ## Bank identifiers
 
-`scripts/data/bank-ids.json` links each BankSift filer (SEC CIK and ticker)
-to the Federal Reserve's RSSD IDs and the FDIC's certificate numbers: the
+`scripts/data/bank-ids.json` links each BankSift filer, keyed by its SEC CIK
+(which never changes; the ticker is a field the daily listing check keeps
+current), to the Federal Reserve's RSSD IDs and the FDIC's certificate numbers: the
 filer's own RSSD (the key for FR Y-9C), the FDIC holder its deposits are
 added up to on the survey date (the deposit map's holding company), the
 insured banks under it (RSSD and cert, the keys for Call Reports), its LEI,
 how it was linked, a deposit check, and, for a company merged away, the
-acquirer and date. `sod:data` links bank pages to the map by it; a filer it
-doesn't know falls back to matching names and is reported. Bank pages read
-`public/data/bank-ids.json` for the RSSD and certs and an "Acquired by" note.
+acquirer and date (and the acquirer's CIK when it is a filer here).
+`sod:data` links bank pages to the map by it (the map's `link` column is the
+CIK); a filer it doesn't know falls back to matching names and is reported.
+Bank pages read `public/data/bank-ids.json` (also by CIK) for the RSSD and
+certs and the "Acquired by" part of the page's note.
 
 To rebuild it (after a new FDIC survey, NIC download or SEC quarter):
 
@@ -177,9 +181,62 @@ transformations); the quarterly zips are the SEC financial statement data
 sets on the `sec-data` release, read for each filer's EIN. A filer is linked
 by its EIN, else by its NIC legal name checked against its deposits;
 `scripts/data/bank-ids-overrides.json` takes a hand-checked answer
-(`{ "TICKER": { "holder": "h1234567", "note": "…" } }`). The run lists what
+(`{ "0000012345": { "holder": "h1234567", "note": "…" } }`, by CIK). The run lists what
 needs review (deposit totals that disagree, a different EIN in NIC); review
 the diff of `bank-ids.json` before committing. Don't commit the downloads.
+
+## SEC listing status
+
+Every day the **Update SEC Data** workflow checks which filers SEC still
+lists (`scripts/update-sec-status.cjs`; the rules are in
+`scripts/lib/sec-tickers.cjs`). It downloads SEC's ticker list
+(`company_tickers.json`) and the same list with exchanges
+(`company_tickers_exchange.json`), two requests, and for each filer newly off
+the list one `data.sec.gov/submissions` request for its Form 25 (delisting)
+or Form 15 (deregistration). The record is `public/data/sec-status.json`,
+keyed by CIK and kept from run to run:
+
+| Field | Meaning |
+| --- | --- |
+| `ticker`, `formerTickers` | The ticker SEC lists for the CIK (kept while SEC still lists it, otherwise SEC's common-stock ticker), and the ones it had before |
+| `exchange` | Its exchange, from SEC's list |
+| `listed` | On SEC's ticker list at the last check |
+| `firstSeen`, `firstMissing` | When it was first tracked; when a check first found it missing |
+| `lastSeen` | For a filer off the list, the last recorded check that had it (the file is only rewritten when something changes, so this can be some days before `firstMissing`) |
+| `form25`, `form15` | The filing dates, when found (filed up to a year before it left the list) |
+| `retired`, `retiredReason` | When its page was retired: `delisted` (grace period over) or `no-filings` (it left banks.json) |
+
+The rules:
+
+- **Off the list:** the filer leaves the screener and search the next day.
+  Its page stays, with one note that also carries any acquisition from the
+  crosswalk: "Acquired by … on …. No longer listed on NASDAQ since … (Form 25
+  filed …)."
+- **Grace period:** 90 days after `firstMissing` the page is retired: the
+  filer leaves `banks.json` (and its statement file goes), and its address
+  becomes a small `noindex` page saying what became of it, with a link to the
+  acquirer's page when the acquirer is on BankSift. It is not in the sitemap.
+  Back on the list within the 90 days, the note goes.
+- **Backstop:** a filer whose latest 10-Q or 10-K is more than 240 days old
+  still drops out of the quarterly rebuild (`activeFilerThresholdDays` in
+  `fetch-sec-fs-datasets.cjs`); the check then retires it at once
+  (`no-filings`), with the same kind of page.
+- **Ticker changes** carry through to `banks.json` (`formerTickers` too), the
+  crosswalk's ticker field and the footprint summary. The old URL redirects
+  to the new one (a pre-rendered redirect, and in the app), search finds the
+  old ticker, and a watchlist entry moves over. `bank-keywords.json` stays
+  keyed by the ticker it was written for; pages look it up by former tickers
+  too. A ticker SEC gives to another company goes to that company.
+- **Fail-safe:** if the list doesn't download or parse, has fewer than 5,000
+  companies, or one run would delist, drop or re-ticker more than 5% of the
+  tracked filers (at least 3 are always allowed), nothing is written, the
+  step fails and the run goes red (`report-listing`), while other fresh data
+  still deploys. If the changes are real (the first run, a wave of mergers
+  closing together), re-run the workflow with **accept_status_changes**.
+- To see what a run would do without changing anything, run the **Probe SEC
+  Access** workflow: its `listing-dry-run` job runs the check with
+  `--dry-run` against SEC's real lists. The run also compares the exchange
+  list with the exchanges `update-exchanges.cjs` writes, one request per bank.
 
 ## Content pages
 

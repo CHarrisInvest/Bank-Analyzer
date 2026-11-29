@@ -14,16 +14,17 @@ const BASE = `${import.meta.env.BASE_URL || '/'}data/sod`;
 const cache = new Map();
 
 /**
- * A company's footprint figures by BankSift ticker, or null when it has no
- * offices in the latest Summary of Deposits (or isn't matched to one):
- * { year, asOf, ticker, id, name, branches, states, counties, deposits,
+ * A company's footprint figures by SEC CIK (zero-padded, as in banks.json),
+ * or null when it has no offices in the latest Summary of Deposits (or isn't
+ * matched to one):
+ * { year, asOf, cik, ticker, id, name, branches, states, counties, deposits,
  *   home (area key of the state with most of its offices, or null),
  *   onlyState (abbreviation, for a one-state company), territories }
  */
-export function footprintSummary(ticker) {
-  const row = ticker && summary.tickers?.[ticker];
+export function footprintSummary(cik) {
+  const row = cik && summary.ciks?.[cik];
   if (!row) return null;
-  const fp = { year: summary.year, asOf: summary.asOf, ticker };
+  const fp = { year: summary.year, asOf: summary.asOf, cik };
   summary.cols.forEach((c, i) => { fp[c] = row[i]; });
   fp.territories = !!fp.territories;
   return fp;
@@ -34,7 +35,7 @@ export function footprintSummary(ticker) {
  * states: [{ code, branches }] }, most offices first.
  */
 export function loadFootprintMap(fp) {
-  const path = `${fp.year}/footprints/${encodeURIComponent(fp.ticker)}.json`;
+  const path = `${fp.year}/footprints/${encodeURIComponent(fp.cik)}.json`;
   if (!cache.has(path)) {
     const p = fetch(`${BASE}/${path}`)
       .then((r) => {
@@ -53,16 +54,23 @@ export function loadFootprintMap(fp) {
 
 /**
  * BankSift tickers by the deposit map's holding-company id ("h1039502"), for
- * finding companies on the map by ticker and linking them to their pages.
+ * finding companies on the map by ticker.
  * @returns {Map<string, string[]>}
  */
 export function tickersByCompany() {
   const at = summary.cols?.indexOf('id') ?? -1;
+  const tk = summary.cols?.indexOf('ticker') ?? -1;
   const out = new Map();
-  if (at < 0) return out;
-  for (const [ticker, row] of Object.entries(summary.tickers || {})) {
+  if (at < 0 || tk < 0) return out;
+  for (const row of Object.values(summary.ciks || {})) {
     const id = row[at];
-    out.set(id, [...(out.get(id) || []), ticker]);
+    out.set(id, [...(out.get(id) || []), row[tk]]);
   }
   return out;
+}
+
+/** The ticker a linked company's BankSift page is addressed by (its CIK if none). */
+export function tickerForCik(cik) {
+  const tk = summary.cols?.indexOf('ticker') ?? -1;
+  return (tk >= 0 && summary.ciks?.[cik]?.[tk]) || cik;
 }

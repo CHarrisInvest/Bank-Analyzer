@@ -239,30 +239,10 @@ if (!CONTACT_EMAIL) {
   console.warn('Warning: no SEC contact email set (SEC_CONTACT_EMAIL or VITE_CONTACT_EMAIL); SEC will reject every request with HTTP 403.');
 }
 
-/**
- * Check if ticker is a preferred stock ticker (not common)
- * Preferred tickers typically have -P, -PA, -PB suffix patterns
- */
-function isPreferredTicker(ticker) {
-  if (!ticker) return false;
-  // Only match hyphenated preferred patterns (-P suffix) to avoid false positives
-  if (/-P[A-Z]?$/i.test(ticker)) return true;
-  return false;
-}
-
-/**
- * Select the best (common stock) ticker from available options
- * Prefers non-preferred tickers, then selects shortest
- */
-function selectBestTicker(tickers) {
-  if (!tickers || tickers.length === 0) return null;
-  if (tickers.length === 1) return tickers[0];
-
-  const common = tickers.filter((t) => !isPreferredTicker(t));
-  const candidates = common.length > 0 ? common : tickers;
-
-  return candidates.sort((a, b) => a.length - b.length)[0];
-}
+// Ticker helpers and the ticker-list download are shared with the daily
+// listing check (scripts/update-sec-status.cjs).
+const secTickers = require('./lib/sec-tickers.cjs');
+const { selectBestTicker } = secTickers;
 
 /**
  * Log message if verbose mode is enabled
@@ -272,56 +252,10 @@ function verboseLog(...args) {
 }
 
 /**
- * Fetch SEC company tickers for ticker resolution
- * Returns a Map of CIK -> array of tickers
+ * SEC company tickers for ticker resolution: Map of CIK -> [tickers]
  */
-async function fetchSecCompanyTickers() {
-  const https = require('https');
-
-  return new Promise((resolve, reject) => {
-    const options = {
-      hostname: 'www.sec.gov',
-      path: '/files/company_tickers.json',
-      method: 'GET',
-      headers: {
-        'User-Agent': USER_AGENT,
-        'Accept': 'application/json',
-      },
-    };
-
-    const req = https.request(options, (res) => {
-      let data = '';
-      res.on('data', chunk => data += chunk);
-      res.on('end', () => {
-        if (res.statusCode !== 200) {
-          reject(new Error(`HTTP ${res.statusCode}`));
-          return;
-        }
-        try {
-          const json = JSON.parse(data);
-          const tickersByCik = new Map();
-
-          for (const key in json) {
-            const company = json[key];
-            const cik = String(company.cik_str).padStart(10, '0');
-            const ticker = company.ticker;
-
-            if (!tickersByCik.has(cik)) {
-              tickersByCik.set(cik, []);
-            }
-            tickersByCik.get(cik).push(ticker);
-          }
-
-          resolve(tickersByCik);
-        } catch (e) {
-          reject(e);
-        }
-      });
-    });
-
-    req.on('error', reject);
-    req.end();
-  });
+function fetchSecCompanyTickers() {
+  return secTickers.fetchSecCompanyTickers(USER_AGENT);
 }
 
 /**
@@ -2962,6 +2896,22 @@ async function main() {
   });
 
   console.log(`  Total: ${results.length} banks with data`);
+
+  // Listing status from the daily check (public/data/sec-status.json, written
+  // by scripts/update-sec-status.cjs, which runs after this and refreshes it):
+  // tickers as SEC lists them, a note on filers that have left the list, and
+  // filers whose grace period has run out left out altogether.
+  const statusPath = path.join(OUTPUT_DIR, 'sec-status.json');
+  if (fs.existsSync(statusPath)) {
+    const status = JSON.parse(fs.readFileSync(statusPath, 'utf8'));
+    const applied = secTickers.applyStatus(results, status);
+    results.length = 0;
+    results.push(...applied.banks);
+    for (const cik of applied.dropped) delete rawDataStore[cik];
+    for (const b of results) if (rawDataStore[b.cik]) rawDataStore[b.cik].ticker = b.ticker;
+    const off = results.filter((b) => b.delisted).length;
+    console.log(`  Listing status (${status.checked}): ${applied.dropped.length} retired filer(s) left out, ${off} off SEC's list in their grace period`);
+  }
 
   // Sort by ticker
   results.sort((a, b) => (a.ticker || '').localeCompare(b.ticker || ''));

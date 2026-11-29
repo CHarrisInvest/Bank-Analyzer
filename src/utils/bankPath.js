@@ -31,3 +31,36 @@ export function matchesBank(bank, segment) {
   const padded = String(bank.cik);
   return seg === padded || seg.replace(/^0+/, '') === padded.replace(/^0+/, '');
 }
+
+/**
+ * The bank a URL segment names: by current ticker or CIK first, then by a
+ * ticker it used to have (banks.json's formerTickers, from SEC's list), so a
+ * ticker SEC has since given to another company finds that company.
+ */
+export function findBank(banks, segment) {
+  if (!banks || !segment) return undefined;
+  const direct = banks.find((b) => matchesBank(b, segment));
+  if (direct) return direct;
+  const seg = String(segment).trim().toUpperCase();
+  return banks.find((b) => b.formerTickers?.some((t) => t.toUpperCase() === seg));
+}
+
+/** A ticker-keyed lookup (bank-keywords.json) by the current ticker, then former ones. */
+export function byAnyTicker(table, bank) {
+  if (!table || !bank) return undefined;
+  for (const t of [bank.ticker, ...(bank.formerTickers || [])]) {
+    if (t && table[t]) return table[t];
+  }
+  return undefined;
+}
+
+/** The retired record a URL segment (ticker, former ticker or CIK) names, with its cik, or null. */
+export function findRetired(status, segment) {
+  if (!status?.filers || !segment) return null;
+  const seg = String(segment).trim().toUpperCase();
+  const digits = /^\d+$/.test(seg) ? seg.padStart(10, '0') : null;
+  const all = Object.entries(status.filers).filter(([, r]) => r.retired);
+  const hit = all.find(([cik, r]) => cik === digits || (r.ticker && r.ticker.toUpperCase() === seg))
+    || all.find(([, r]) => r.formerTickers?.some((t) => t.toUpperCase() === seg));
+  return hit ? { cik: hit[0], ...hit[1] } : null;
+}

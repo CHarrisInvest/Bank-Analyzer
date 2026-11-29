@@ -64,8 +64,8 @@ test('the footprint link opens the map with only that company, locked, branches 
   assert.equal(national.searchParams.get('branches'), 'on');
 });
 
-test('each BankSift ticker links to one company, and its footprint matches it', { skip: !existsSync(`${SOD}footprints.json`) }, () => {
-  const { year, cols, tickers } = readJson('footprints.json');
+test('each BankSift filer (by CIK) links to one company, and its footprint matches it', { skip: !existsSync(`${SOD}footprints.json`) }, () => {
+  const { year, cols, ciks } = readJson('footprints.json');
   const core = readJson(`${year}/core.json`);
   const col = Object.fromEntries(core.parentCols.map((c, i) => [c, i]));
   const byLink = new Map();
@@ -75,19 +75,21 @@ test('each BankSift ticker links to one company, and its footprint matches it', 
     assert.ok(!byLink.has(link), `${link} is linked to more than one company`);
     byLink.set(link, p);
   }
-  assert.deepEqual([...byLink.keys()].sort(), Object.keys(tickers));
+  assert.deepEqual([...byLink.keys()].sort(), Object.keys(ciks));
   const field = Object.fromEntries(cols.map((c, i) => [c, i]));
+  const cikOf = Object.fromEntries(Object.entries(ciks).map(([cik, row]) => [row[field.ticker], cik]));
   for (const t of ['JPM', 'UNB', 'GOVB']) {
-    if (!tickers[t]) continue;
-    const sum = tickers[t];
-    const p = byLink.get(t);
+    const cik = cikOf[t];
+    if (!cik) continue;
+    const sum = ciks[cik];
+    const p = byLink.get(cik);
     // The summary the bank page carries agrees with the year's data...
     assert.equal(sum[field.id], p[col.id]);
     assert.equal(sum[field.name], p[col.name]);
     assert.equal(sum[field.branches], p[col.branches]);
     assert.equal(sum[field.deposits], p[col.deposits]);
     // ...and with the company's own map file
-    const fp = readJson(`${year}/footprints/${t}.json`);
+    const fp = readJson(`${year}/footprints/${cik}.json`);
     assert.equal(fp.id, p[col.id]);
     assert.equal(fp.branches, p[col.branches]);
     assert.ok(fp.points.length / 2 <= fp.branches);

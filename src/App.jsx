@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { fetchBankData, takeEarlyBankData } from './data/sheets.js';
+import { migrateFavorites } from './hooks/useFavorites.js';
 import { needsBankList } from './routes/bankListRoutes.js';
 import { initializeGA4 } from './analytics/gtag.js';
 import { AUTO_ADS_ENABLED, isAdFreePath, adScriptsLoaded, loadSiteAds } from './ads/adsense.js';
@@ -251,6 +252,7 @@ function App() {
         // holding companies, so the absence of a listed common stock is a
         // usable proxy for "not in scope".
         const banksWithTickers = banksResult.data.filter(bank => bank.ticker);
+        migrateFavorites(banksWithTickers);
         setBanks(banksWithTickers);
         setError(null);
       } else {
@@ -272,6 +274,11 @@ function App() {
     started.current = true;
     loadData();
   }, [loadData]);
+
+  // The screener and search list only filers SEC still lists. One that has
+  // left SEC's ticker list keeps its page, with a note, for its grace
+  // period (scripts/lib/sec-tickers.cjs); then it leaves banks.json.
+  const listedBanks = useMemo(() => banks.filter((b) => !b.delisted), [banks]);
 
   // Get base path for router
   const basename = import.meta.env.BASE_URL || '/';
@@ -301,13 +308,13 @@ function App() {
             {/* Bank Search */}
             <Route
               path="search"
-              element={<Search banks={banks} loading={loading} />}
+              element={<Search banks={listedBanks} loading={loading} />}
             />
 
             {/* Screener */}
             <Route
               path="screener"
-              element={<ScreenerPage banks={banks} loading={loading} />}
+              element={<ScreenerPage banks={listedBanks} loading={loading} />}
             />
             <Route path="screener/guide" element={<ScreenerGuide />} />
 

@@ -4,6 +4,7 @@ import { LOCK_TITLE, Toggle } from './Controls.jsx';
 import {
   concentration, formatCount, formatShare, formatThousands, sortRows,
 } from '../../utils/depositMarket.js';
+import { tickerForCik } from '../../data/depositFootprint.js';
 
 const PAGE = 50;
 
@@ -457,7 +458,7 @@ export function InstitutionProfile({
         </p>
       )}
       <p className="dm-links">
-        {inst.link && <Link to={`/bank/${inst.link}`}>BankSift profile ({inst.link})</Link>}
+        {inst.link && <Link to={`/bank/${encodeURIComponent(tickerForCik(inst.link))}`}>BankSift profile ({tickerForCik(inst.link)})</Link>}
         {cert && <a href={`https://banks.data.fdic.gov/bankfind-suite/bankfind/details/${cert}`} target="_blank" rel="noopener noreferrer">FDIC BankFind</a>}
         {rssd && <a href={`https://www.ffiec.gov/npw/Institution/Profile/${rssd}`} target="_blank" rel="noopener noreferrer">FFIEC NIC</a>}
       </p>
