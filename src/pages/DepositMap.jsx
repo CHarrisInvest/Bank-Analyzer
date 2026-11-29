@@ -245,11 +245,13 @@ function DepositMap() {
   // (about 500 KB); county.json follows only when the view needs it
   const partStates = useMemo(() => {
     const a = params.area;
-    if (!a || !(geo === 'county' || a.level === 'county')) return [];
-    if (a.level === 'state') return [a.code];
-    if (a.level === 'county') return [a.code.slice(0, 2)];
-    return [];
-  }, [params.area, geo]);
+    // Metro areas are drawn from every county's shapes, so a metro-level
+    // view never starts from a state's own
+    if (!a || geo === 'msa' || !(geo === 'county' || a.level === 'county')) return [];
+    const st = a.level === 'state' ? a.code : a.level === 'county' ? a.code.slice(0, 2) : null;
+    // Only a state with offices has county files (not American Samoa)
+    return st && rawData?.areas.state.has(st) ? [st] : [];
+  }, [params.area, geo, rawData]);
   const parts = rawData ? partStates.map((st) => countyParts[`${rawData.year}:${st}`]).filter(Boolean) : [];
   const partsReady = partStates.length > 0 && parts.length === partStates.length;
   const partsKey = partsReady ? `${rawData.year}:${partStates.join(',')}` : '';
@@ -1459,11 +1461,19 @@ function DepositMap() {
     }
     return out;
   }, [stateGeo, areaOf]);
+  // A click's files can arrive after the user has moved on: only the
+  // latest click, with the tool still open on this page, places the point
+  const pointClick = useRef(0);
+  const toolNow = useRef(params.tool);
+  toolNow.current = params.tool;
+  useEffect(() => () => { pointClick.current = -1; }, []);
   const onMapPoint = useCallback(async (fx, fy) => {
     if (!data || !stateGeo) return;
     const near = statesNear(fx - 2, fy - 2, fx + 2, fy + 2);
     if (!near.length) { flash('Click inside a state or territory to place the point'); return; }
-    const offices = await officesOf(near);
+    const seq = ++pointClick.current;
+    const offices = await officesOf(near).catch(() => []);
+    if (seq !== pointClick.current || toolNow.current !== 'radius') return;
     const pts = nearest(offices, (o) => (o.r[0] - fx) ** 2 + (o.r[1] - fy) ** 2, 12);
     const fit = fitAffine(pts.map((o) => ({ x: o.r[0], y: o.r[1], u: o.lat, v: o.lon })));
     if (!fit) { flash('There are no offices near enough to place a point there'); return; }
@@ -1725,6 +1735,13 @@ function DepositMap() {
   // browser's print dialog, where it can also be saved as a PDF
   const [printImage, setPrintImage] = useState(null);
   useEffect(() => () => { if (printImage) URL.revokeObjectURL(printImage); }, [printImage]);
+  // A picture is good for the print it was made for: a later print from the
+  // browser's menu shows the note instead of an old view's map
+  useEffect(() => {
+    const done = () => setPrintImage(null);
+    window.addEventListener('afterprint', done);
+    return () => window.removeEventListener('afterprint', done);
+  }, []);
   const printReport = async () => {
     if (exporting || loading) return;
     setExporting('print');
@@ -1748,9 +1765,13 @@ function DepositMap() {
   // Ctrl/⌘+P prints the same layout, with the map's picture
   const printRef = useRef(printReport);
   printRef.current = printReport;
+  const canPrintRef = useRef(false);
+  canPrintRef.current = !exporting && !loading;
   useEffect(() => {
     const onKey = (e) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'p' || e.key === 'P')) {
+        // While the map loads or a picture is being made, the browser prints as usual
+        if (!canPrintRef.current) return;
         e.preventDefault();
         printRef.current();
       }
@@ -1970,7 +1991,8 @@ function DepositMap() {
               institutions={searchInstitutions}
               onAdd={(id) => {
                 const added = withAdded(params, id);
-                if (params.locked) flash(LOCKED_NOTE);
+                if (params.sel.includes(id)) flash('That institution is already one of the two');
+                else if (params.locked) flash(LOCKED_NOTE);
                 else if (!added) flash(FULL_NOTE);
                 else update(added, { push: true });
               }}
@@ -1993,6 +2015,7 @@ function DepositMap() {
               status={radiusNow?.error ? 'error' : null}
               onClose={() => openTool(null)}
               entity={entity}
+              excluding={!!data?.excluding}
               tableProps={{
                 rows: radiusMarket?.rows || [],
                 entityLabel,

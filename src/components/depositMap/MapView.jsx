@@ -830,7 +830,10 @@ function MapView({
       if (next) focusArea(next);
     } else if ((event.key === 'Enter' || event.key === ' ') && kbKey) {
       event.preventDefault();
-      onAreaClick(kbKey);
+      // Placing a point (the radius tool): at the focused area's center
+      const sh = shapeByKey.get(kbKey);
+      if (pickPoint && onMapPoint && sh?.bounds) onMapPoint(...centerOf(sh));
+      else onAreaClick(kbKey);
     } else if (event.key === '+' || event.key === '=') {
       zoomBy(1.6);
     } else if (event.key === '-' || event.key === '_') {
