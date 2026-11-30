@@ -2605,7 +2605,9 @@ async function generatePages() {
   };
   const acquirerOf = (cikPadded) => {
     const a = acquiredOf(cikPadded);
-    const b = a?.cik && liveBanks.find((x) => x.cik === a.cik);
+    let b = a?.cik && liveBanks.find((x) => x.cik === a.cik);
+    // (reorganized under a new registration since: the company that trades now)
+    if (b?.tickerTakenBy) b = liveBanks.find((x) => x.cik === b.tickerTakenBy) || b;
     return b ? { path: `${SITE_URL}/bank/${encodeURIComponent(bankPath(b))}`, label: `${a.name} (${b.ticker})` } : null;
   };
   const noteHtml = (parts) => (parts

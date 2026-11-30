@@ -55,22 +55,22 @@ when two companies share a name, the closer total wins. It also writes
 the national view uses to draw all branches; each office's details stay in
 its state's file under `branches/`, in the same order. Branches are off when
 the map opens and come on when an institution is picked (the bank pages' card
-opens the map with them on, `branches=on`); the national view loads
+opens the map with them on, `branches=on`; a link with institutions
+selected always says `branches=on` or `branches=off`, and an older link that
+selects institutions without saying opens with them on, as it did when they
+were on by default); the national view loads
 `points.json` in the background once it has drawn, so they show at once.
 
-**Single-office concentrations and classes.** `sod:data` also lists, in
-`core.json`, every office that books deposits gathered nationally: one
-holding at least half the deposits of a bank with $10 billion or more (a
-quarter for a bank with $100 billion or more), or half of any bank that
-averages $1 billion or more per office (online, card and fintech-partner
-banks with few offices), unless the bank mostly serves that state (at least
-10 other offices, three-quarters of them there) (`CONCENTRATION_RULE` in the
-script; 107 offices, $5.64T in 2026), and each institution's charter class, asset-size class,
-specialization group and de novo flag. The map's "Exclude single-office
-deposit concentrations" switch (`excl=on`) subtracts those offices and works
-out shares, ranks and HHI again (`src/utils/marketAdjust.js`); the Show menu
-(`only=`) lists one class and shades markets by its share; branches can be
-colored by class (`color=`).
+**Classes, and deposits booked in one office.** `sod:data` also writes
+each institution's charter class, asset-size class, specialization group and
+de novo flag to `core.json`. The Show menu (`only=`) lists one class and
+shades markets by its share; branches can be colored by class (`color=`)
+(`src/utils/marketAdjust.js`). Deposits are counted where the FDIC reports
+them, so an online, card, brokerage-sweep or trust bank that books deposits
+gathered nationally in one office shows them all in that office's county,
+metro area and state. Until November 2026 the map had a switch that left such
+offices out (`excl=on`); it was removed in favor of showing the data as
+reported, and older links with `excl=on` simply ignore it.
 
 **Tools.** The panel's switcher opens two tools. The merger screen
 (`tool=merger`) takes the first two institutions on the map and lists every
@@ -99,7 +99,10 @@ outlines, labels) with a title, legend and source line, at 2x
 (`src/components/depositMap/exportImage.js`; the map layers come from
 `MapView`'s `toImage`). Print / Save as PDF (and Ctrl/⌘+P) prints a report
 of the view: the map and legend, key figures, the ranking's top 25 and
-notes (`.dm-print` in `DepositMap.css`). Wide screens show the three buttons;
+notes (`.dm-print` in `DepositMap.css`). With a tool open, both show its
+results instead: the merger screen's markets as its panel lists them (level,
+filter and sort), or the radius market's figures and ranking (the PNG the
+first 10 rows, the printout the first 40). Wide screens show the three buttons;
 narrower ones a single Share & export menu.
 
 **County data by state.** `sod:data` also writes each state's counties on
@@ -115,7 +118,10 @@ code and first data (the year list, state shapes, and the latest year's
 `core.json` and `state.json`). After the first view, the page fetches the
 rest in the background: `points.json` on any connection except Save-Data or
 2G; the county and metro data and county shapes (about 700 KB) only off
-cellular and at 4G speeds, otherwise when a view needs them. Rebuild the site after
+cellular and at 4G speeds, otherwise when a view needs them. Safari doesn't
+report its connection, so on a touch device that doesn't (iPhones, iPads)
+that download starts at the first touch, scroll or key press instead of at
+once (`prefetchWaitsForUse` in `src/data/depositData.js`). Rebuild the site after
 `sod:data` so the bank pages pick up a new summary. Map geometry
 (`public/data/sod/geo/`) only needs rebuilding if the county boundaries or the
 map layout change: `npm run sod:geo`. Neither command
@@ -181,9 +187,11 @@ transformations); the quarterly zips are the SEC financial statement data
 sets on the `sec-data` release, read for each filer's EIN. A filer is linked
 by its EIN, else by its NIC legal name checked against its deposits;
 `scripts/data/bank-ids-overrides.json` takes a hand-checked answer
-(`{ "0000012345": { "holder": "h1234567", "note": "…" } }`, by CIK). The run lists what
-needs review (deposit totals that disagree, a different EIN in NIC); review
-the diff of `bank-ids.json` before committing. Don't commit the downloads.
+(`{ "0000012345": { "holder": "h1234567", "note": "…" } }`, by CIK), or
+confirms an automatic link after review (`{ "0000012345": { "reviewed": "…" } }`),
+which keeps the link and stops listing it. The run lists what needs review
+(deposit totals that disagree, a different EIN in NIC); review the diff of
+`bank-ids.json` before committing. Don't commit the downloads.
 
 ## SEC listing status
 
@@ -396,6 +404,13 @@ npm test               # unit tests only
 `npm run check` is what CI runs (`.github/workflows/checks.yml`), and the
 update-sec-data workflow runs the invariant half against freshly generated data
 before committing it.
+
+Every workflow runs on the Node version in `.nvmrc` (24, supported until
+April 2028); change it there to move them all, and use the same version
+locally. Dependabot (`.github/dependabot.yml`) opens a monthly pull request
+when the GitHub Actions the workflows use (checkout, setup-node, the Pages
+actions) have new releases; the Checks workflow runs on it, so merging is the
+whole job.
 
 The invariants are properties that are wrong at any count, whatever the
 quarter: a blank or mangled row label, a row whose own cells change unit

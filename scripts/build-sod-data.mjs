@@ -12,9 +12,7 @@
  * Output (public/data/sod/):
  *   index.json                 years available, newest first
  *   <year>/core.json           institutions, holding companies, national and
- *                              state summaries: everything the first view needs;
- *                              also the single-office concentrations the map
- *                              can leave out (CONCENTRATION_RULE)
+ *                              state summaries: everything the first view needs
  *   <year>/state.json          bank positions in each state
  *   <year>/msa.json            metro-area summaries and bank positions
  *   <year>/county.json         county summaries and bank positions
@@ -38,7 +36,7 @@ import { geoBounds, geoContains, geoCentroid, geoDistance } from 'd3-geo';
 import { feature } from 'topojson-client';
 import { projectPoint, FAS_AREAS, FAS_STATES } from './lib/sod-geo-layout.mjs';
 import { loadCbsaTable, loadCountyTopology } from './lib/census-sources.mjs';
-import { buildCasingDictionary, recase, matchKey, STATES, countyDisplayName } from './lib/sod-names.mjs';
+import { buildCasingDictionary, recase, matchKey, STATES, countyDisplayName, sameCompanyName, secDisplayName } from './lib/sod-names.mjs';
 import { summarize, rollUp, areaKey } from '../src/utils/depositMarket.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -83,32 +81,6 @@ function parseCsv(text) {
 }
 
 // ── Rules ───────────────────────────────────────────────────────────────
-
-/**
- * Single-office deposit concentrations, which the map can leave out of
- * shares: offices that book deposits gathered nationally (online banks, card
- * banks, brokerage sweep and trust banks, a large bank's head office), which
- * would otherwise swamp their local market. An office counts when its bank
- * has $10 billion or more in deposits and the office holds at least half of
- * them, or at least a quarter for a bank with $100 billion or more. A bank
- * with a thin branch network for its size, averaging $1 billion or more in
- * deposits per office (online, card and fintech-partner banks, foreign
- * banks' agencies, most of them under $10 billion), has an office counted
- * when it holds at least half of the bank's deposits, whatever the bank's
- * size. A bank that mostly serves the office's own state keeps it: one with
- * at least 10 other offices, three-quarters or more of them in that state
- * (Banco Popular in San Juan, say). Amounts in thousands.
- */
-const CONCENTRATION_RULE = {
-  minBankDeposits: 10_000_000,
-  minShare: 0.5,
-  largeBankDeposits: 100_000_000,
-  largeMinShare: 0.25,
-  thinDepositsPerOffice: 1_000_000,
-  thinMinShare: 0.5,
-  localMinOffices: 10,
-  localMinShare: 0.75,
-};
 
 /** Asset-size classes, by total assets in thousands: under $1B, $1-10B, $10-100B, $100B+. */
 const SIZE_BOUNDS = [1_000_000, 10_000_000, 100_000_000];
@@ -280,7 +252,7 @@ function main() {
     const type = (get(r, 'BKMO') === '1' ? 2 : 0) | (brServ >= 20 ? 1 : 0);
 
     offices.push({
-      cert, st, county, msa, dep, lat, lon, type, stAbbr: get(r, 'STALPBR'),
+      cert, st, county, msa, dep, lat, lon, type,
       est: Number((get(r, 'SIMS_ESTABLISHED_DATE').match(/(\d{4})$/) || [])[1]) || null,
       msaName: get(r, 'MSANAMB'),
       name: get(r, 'NAMEBR').replace(/\s+/g, ' '),
@@ -551,32 +523,6 @@ function main() {
     }
   }
 
-  // ── Single-office concentrations (see CONCENTRATION_RULE) ──
-  const R = CONCENTRATION_RULE;
-  const officesIn = new Map(); // cert -> state -> offices
-  for (const o of offices) {
-    if (!officesIn.has(o.cert)) officesIn.set(o.cert, new Map());
-    const m = officesIn.get(o.cert);
-    m.set(o.st, (m.get(o.st) || 0) + 1);
-  }
-  const concentrated = (o, b) => {
-    const large = b.deposits >= R.minBankDeposits
-      && o.dep >= (b.deposits >= R.largeBankDeposits ? R.largeMinShare : R.minShare) * b.deposits;
-    const thin = b.deposits / b.branches >= R.thinDepositsPerOffice && o.dep >= R.thinMinShare * b.deposits;
-    if (!large && !thin) return false;
-    const others = b.branches - 1;
-    const sameState = officesIn.get(o.cert).get(o.st) - 1;
-    return !(others >= R.localMinOffices && sameState >= R.localMinShare * others);
-  };
-  const excluded = offices
-    .map((o) => ({ o, b: banks.get(o.cert) }))
-    .filter(({ o, b }) => concentrated(o, b))
-    .sort((x, y) => y.o.dep - x.o.dep)
-    .map(({ o, b }) => [
-      bankIndex.get(o.cert), o.dep, round4(o.dep / b.deposits), o.st, o.county, o.msa, o.name, o.city, o.stAbbr,
-    ]);
-  const excludedTotal = excluded.reduce((t, r) => t + r[1], 0);
-  console.log(`Single-office concentrations: ${excluded.length} offices, $${(excludedTotal / 1e9).toFixed(2)}T`);
 
   // ── Totals ──
   let totalDeposits = 0;
@@ -603,10 +549,6 @@ function main() {
     banks: bankList.map((b, i) => [b.cert, b.name, b.city, b.st, b.deposits, b.branches, parentOf[i], b.cls, sizeClass(b.assets), b.spec, b.denovo]),
     parentCols: ['id', 'name', 'city', 'st', 'deposits', 'branches', 'banks', 'link', 'size'],
     parents: parentList.map((p) => [p.id, p.name, p.city, p.st, p.deposits, p.branches, p.banks, p.link || null, sizeClass(p.assets)]),
-    // Offices the map can leave out as single-office concentrations
-    excludeRule: CONCENTRATION_RULE,
-    excludedCols: ['bank', 'deposits', 'shareOfBank', 'state', 'county', 'msa', 'name', 'city', 'st'],
-    excluded,
     stateCols: ['code', 'abbr', 'name', ...SUMMARY_COLS],
     states,
   };
@@ -748,10 +690,15 @@ function main() {
       states: inStates,
       points,
     });
+    // The SEC filer's own name, when the FDIC reports the company under
+    // another (a mutual holding company, a trust, a controlling LLC), for
+    // the map's profile
+    const secName = secByCik.get(p.link)?.bankName;
     summary[p.link] = [
       tickerOf(p.link), p.id, p.name, p.branches, inStates.length, nCounties, p.deposits, home,
       inStates.length === 1 ? stateAbbr.get(inStates[0][0]) : null,
       inStates.some(([code]) => Number(code) > 56) ? 1 : 0,
+      secName && !sameCompanyName(secName, p.rawName) ? secDisplayName(secName, casing) : null,
     ];
   }
   const footprintIndex = {
@@ -759,7 +706,7 @@ function main() {
     asOf: core.asOf,
     // By SEC CIK; the ticker column is kept current by the daily listing
     // check (scripts/update-sec-status.cjs)
-    cols: ['ticker', 'id', 'name', 'branches', 'states', 'counties', 'deposits', 'home', 'onlyState', 'territories'],
+    cols: ['ticker', 'id', 'name', 'branches', 'states', 'counties', 'deposits', 'home', 'onlyState', 'territories', 'secName'],
     ciks: Object.fromEntries(Object.entries(summary).sort(([a], [b]) => a.localeCompare(b))),
   };
   footprintBytes += write('footprints/index.json', footprintIndex);

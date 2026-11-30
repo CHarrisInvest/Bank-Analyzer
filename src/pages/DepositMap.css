@@ -219,64 +219,7 @@
   font-size: inherit;
 }
 
-.dm-excl-table {
-  margin-top: 8px;
-  font-size: 0.75rem;
-}
-
-.dm-excl-table td,
-.dm-excl-table th {
-  cursor: default;
-}
-
-/* Figures that leave out single-office concentrations: a small circle-slash
-   beside the name, explained in its tooltip */
-.dm-excl-mark {
-  display: inline-flex;
-  vertical-align: -1px;
-  margin-left: 5px;
-  color: #8a5a00;
-  cursor: help;
-}
-
-.dm-excl-mark svg {
-  width: 11px;
-  height: 11px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.4;
-  stroke-linecap: round;
-}
-
-.dm-title .dm-excl-mark {
-  margin-left: 8px;
-  vertical-align: 2px;
-}
-
-.dm-title .dm-excl-mark svg {
-  width: 14px;
-  height: 14px;
-}
-
-.dm-excl-mark-inline {
-  margin: 0 1px;
-  cursor: default;
-}
-
-.dm-excl-line {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  margin: -4px 0 10px;
-  font-size: 0.75rem;
-  color: var(--dm-ink-2);
-}
-
-.dm-excl-line .dm-excl-mark {
-  margin: 0 4px 0 0;
-}
-
-/* Legend: color branches by class; the exclusion note */
+/* Legend: color branches by class */
 .dm-legend-color {
   display: inline-flex;
   align-items: center;
@@ -290,11 +233,6 @@
   padding-right: 22px;
 }
 
-.dm-legend-keys > .dm-legend-note {
-  font-style: italic;
-}
-
-.dm-tip-excl td,
 .dm-tip-group td {
   color: var(--dm-ink-2);
 }

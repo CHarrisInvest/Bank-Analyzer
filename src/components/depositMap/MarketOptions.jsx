@@ -1,23 +1,11 @@
-import React, { useState } from 'react';
-import { Toggle } from './Controls.jsx';
-import { FILTER_SCHEMES, SCHEMES, describeRule } from '../../utils/marketAdjust.js';
-import { formatShare, formatThousands } from '../../utils/depositMarket.js';
-
-const EXCL_TITLE = 'Leave out offices that book deposits gathered nationally (online, card, brokerage and trust banks, and large banks’ head offices), and work out shares, ranks and HHI without them';
+import React from 'react';
+import { FILTER_SCHEMES, SCHEMES } from '../../utils/marketAdjust.js';
 
 /**
  * What the ranking counts: one class of institution only (charter, size,
- * specialization or de novo), and whether single-office deposit
- * concentrations are left out. When either is on, a note says what it does;
- * the exclusion's note can list every office it leaves out.
+ * specialization or de novo). When a class is picked, a note says what it does.
  */
-export default function MarketOptions({
-  filter, onFilter, filterLabel, entity, excl, onExcl, excluded, rule, usDeposits, banks,
-}) {
-  const [listOpen, setListOpen] = useState(false);
-  const total = (excluded || []).reduce((t, x) => t + x.deposits, 0);
-  const words = describeRule(rule);
-
+export default function MarketOptions({ filter, onFilter, filterLabel, entity }) {
   return (
     <div className="dm-options">
       <div className="dm-options-row">
@@ -34,9 +22,6 @@ export default function MarketOptions({
             ))}
           </select>
         </label>
-        {excluded?.length > 0 && (
-          <Toggle small label="Exclude single-office deposit concentrations" pressed={excl} onChange={onExcl} title={EXCL_TITLE} />
-        )}
       </div>
 
       {filter && (
@@ -46,48 +31,6 @@ export default function MarketOptions({
           {entity === 'parent' && ' A holding company is classed by its largest bank and sized by its banks’ combined assets.'}
           {' '}<button type="button" className="dm-link-btn" onClick={() => onFilter('')}>Show all</button>
         </p>
-      )}
-
-      {excl && excluded?.length > 0 && (
-        <div className="dm-options-note dm-excl-note">
-          <p>
-            Leaving out {excluded.length} {words.offices}{words.local}: {formatThousands(total)}
-            {usDeposits ? `, ${formatShare(total / usDeposits)} of U.S. deposits` : ''}. They book deposits gathered
-            nationally (online, card, brokerage and trust banks, large banks’ head offices). The banks’ other offices
-            still count. Figures that change are marked{' '}
-            <span className="dm-excl-mark dm-excl-mark-inline" aria-hidden="true">
-              <svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.6" /><path d="M2.8 9.2l6.4-6.4" /></svg>
-            </span>.
-            {' '}
-            <button type="button" className="dm-link-btn" aria-expanded={listOpen} onClick={() => setListOpen((o) => !o)}>
-              {listOpen ? 'Hide the offices' : `Show the ${excluded.length} offices`}
-            </button>
-          </p>
-          {listOpen && (
-            <div className="dm-table-scroll">
-              <table className="dm-table dm-table-compact dm-excl-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Bank</th>
-                    <th scope="col">Office</th>
-                    <th scope="col" className="is-num">Deposits</th>
-                    <th scope="col" className="is-num" title="The office’s share of its bank’s deposits">Of bank</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {excluded.map((x) => (
-                    <tr key={`${x.bank}-${x.county}-${x.deposits}`}>
-                      <td>{banks?.[x.bank]?.name}</td>
-                      <td>{x.city}, {x.st}</td>
-                      <td className="is-num">{formatThousands(x.deposits)}</td>
-                      <td className="is-num">{Math.round(x.shareOfBank * 100)}%</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
       )}
     </div>
   );

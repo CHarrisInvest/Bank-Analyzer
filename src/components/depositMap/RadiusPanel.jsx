@@ -10,7 +10,7 @@ import { formatCount, formatThousands } from '../../utils/depositMarket.js';
  * clicking the map; the link keeps it.
  */
 export default function RadiusPanel({
-  radius, onRadius, point, result, status, onClose, tableProps, entity, excluding,
+  radius, onRadius, point, result, status, onClose, tableProps, entity,
 }) {
   return (
     <div className="dm-tool-panel">
@@ -54,7 +54,7 @@ export default function RadiusPanel({
           ]} />
           <p className="dm-merger-rule">
             Counts every office whose location is within {radius} miles in a straight line, across county and state
-            lines{excluding ? ', except single-office deposit concentrations, which are left out' : ''}. Shares are of
+            lines. Shares are of
             the deposits held in those offices.
           </p>
           <InstitutionTable {...tableProps} />

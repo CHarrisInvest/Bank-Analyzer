@@ -4,7 +4,7 @@ import { LOCK_TITLE, Toggle } from './Controls.jsx';
 import {
   concentration, formatCount, formatShare, formatThousands, sortRows,
 } from '../../utils/depositMarket.js';
-import { tickerForCik } from '../../data/depositFootprint.js';
+import { tickerForCik, secNameForCik } from '../../data/depositFootprint.js';
 
 const PAGE = 50;
 
@@ -37,27 +37,6 @@ function downloadCsv(filename, header, rows) {
 }
 
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-
-/**
- * Marks an institution or market whose figures leave out single-office
- * deposit concentrations, with what was left out in its tooltip.
- */
-export function ExcludedMark({ text }) {
-  return (
-    <span className="dm-excl-mark" title={text} role="img" aria-label={text}>
-      <svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.6" /><path d="M2.8 9.2l6.4-6.4" /></svg>
-    </span>
-  );
-}
-
-/** "Deposits at its largest office excluded: $637.7B" */
-export function excludedText(x, market = false) {
-  if (!x) return '';
-  if (market) {
-    return `Leaves out ${formatThousands(x.deposits)} at ${x.offices === 1 ? 'a single-office concentration' : `${x.offices} single-office concentrations`}`;
-  }
-  return `Deposits at its ${x.offices === 1 ? 'largest office' : `${x.offices} largest offices`} excluded: ${formatThousands(x.deposits)}`;
-}
 
 function SortHeader({ col, sort, onSort }) {
   const active = sort.key === col.key;
@@ -107,7 +86,6 @@ function Pager({ shown, total, onMore, onAll }) {
  */
 export function InstitutionTable({
   rows, entityLabel, isUs, selection, canAdd, maxSelected, onToggle, onFocus, locked, onLock, csvName, emptyText, resetOn,
-  excluding = false,
 }) {
   const [sort, onSort, setSort] = useSort({ key: 'share', dir: 'desc' });
   const [filter, setFilter] = useState('');
@@ -159,10 +137,8 @@ export function InstitutionTable({
 
   const exportCsv = () => {
     downloadCsv(`${csvName}.csv`,
-      ['Rank', entityLabel, 'City', 'State', 'Share of market (%)', 'Deposits in market ($000)', 'Offices in market', 'Total deposits ($000)',
-        ...(excluding ? ['Excluded concentration deposits ($000)'] : [])],
-      sorted.map((r) => [r.rank, r.name, r.city, r.st, (r.share * 100).toFixed(4), r.deposits, r.branches, r.totalDeposits,
-        ...(excluding ? [r.excluded?.deposits || 0] : [])]));
+      ['Rank', entityLabel, 'City', 'State', 'Share of market (%)', 'Deposits in market ($000)', 'Offices in market', 'Total deposits ($000)'],
+      sorted.map((r) => [r.rank, r.name, r.city, r.st, (r.share * 100).toFixed(4), r.deposits, r.branches, r.totalDeposits]));
   };
 
   if (!rows.length) return <p className="dm-empty">{emptyText}</p>;
@@ -237,12 +213,10 @@ export function InstitutionTable({
                       {locked && !color ? (
                         <span className="dm-name dm-name-plain">
                           {r.name}
-                          {r.excluded && <ExcludedMark text={excludedText(r.excluded)} />}
                         </span>
                       ) : (
                         <button type="button" className="dm-name" onClick={(e) => { e.stopPropagation(); onFocus(r.id); }}>
                           {r.name}
-                          {r.excluded && <ExcludedMark text={excludedText(r.excluded)} />}
                         </button>
                       )}
                       <span className="dm-sub">
@@ -334,7 +308,6 @@ export function MarketsTable({ rows, levelLabel, levelPlural, parentLabel, onPic
                 <td className="dm-col-name">
                   <button type="button" className="dm-name" onClick={(e) => { e.stopPropagation(); onPick(r); }}>
                     {r.name}
-                    {r.excluded && <ExcludedMark text={excludedText(r.excluded, true)} />}
                   </button>
                   {r.note && <span className="dm-sub">{r.note}</span>}
                 </td>
@@ -401,7 +374,7 @@ export function concentrationNote(h) {
 /** One institution: what it is and where its deposits sit. */
 export function InstitutionProfile({
   inst, entity, nationalRank, nationalCount, usDeposits, markets, levelLabel, levelPlural, banks, onPickMarket,
-  onBack, backLabel, onClear, year, currentKey, excluded, offices, marketName, isUs,
+  onBack, backLabel, onClear, year, currentKey, offices, marketName, isUs,
 }) {
   const [sort, onSort] = useSort({ key: 'deposits', dir: 'desc' });
   const [limit, setLimit] = useState(PAGE);
@@ -426,6 +399,8 @@ export function InstitutionProfile({
       sorted.map((m) => [m.name, m.deposits, (m.share * 100).toFixed(4), m.rank, m.n, m.branches]));
   };
 
+  const secName = entity === 'parent' && inst.link ? secNameForCik(inst.link) : null;
+
   let type;
   if (entity === 'bank') type = CHARTER[inst.cls] || 'Bank';
   else if (inst.isHc) type = inst.banks > 1 ? `Holding company · ${inst.banks} insured banks` : 'Holding company · 1 insured bank';
@@ -440,7 +415,11 @@ export function InstitutionProfile({
         </button>
         {onClear && <button type="button" className="dm-link-btn" onClick={onClear} aria-label={`Remove ${inst.name} from the map`}>Remove</button>}
       </div>
-      <h2 className="dm-title" tabIndex={-1}>{inst.name}</h2>
+      {/* A BankSift filer the FDIC reports under another name (its mutual
+          holding company, a trust, a controlling LLC): the filer's name,
+          with the FDIC's under it */}
+      <h2 className="dm-title" tabIndex={-1}>{secName || inst.name}</h2>
+      {secName && <p className="dm-subtitle dm-fdic-name">FDIC reports it as {inst.name}</p>}
       <p className="dm-subtitle">
         {[inst.city, inst.st].filter(Boolean).join(', ')}
         {type && <> · {type}</>}
@@ -451,12 +430,6 @@ export function InstitutionProfile({
         { label: 'Offices', value: formatCount(inst.branches) },
         { label: `${levelPlural} with offices`, value: markets ? formatCount(markets.length) : '…' },
       ]} />
-      {excluded && (
-        <p className="dm-excl-line">
-          <ExcludedMark text={excludedText(excluded)} />
-          {excludedText(excluded)}
-        </p>
-      )}
       <p className="dm-links">
         {inst.link && <Link to={`/bank/${encodeURIComponent(tickerForCik(inst.link))}`}>BankSift profile ({tickerForCik(inst.link)})</Link>}
         {cert && <a href={`https://banks.data.fdic.gov/bankfind-suite/bankfind/details/${cert}`} target="_blank" rel="noopener noreferrer">FDIC BankFind</a>}
@@ -543,9 +516,9 @@ function OfficeList({ offices, isUs, marketName, showBank, csvName }) {
   ];
   const exportCsv = () => {
     downloadCsv(`${csvName}.csv`,
-      ['Office', ...(showBank ? ['Bank'] : []), 'Address', 'City', 'State', 'County', 'Deposits ($000)', 'Main office', 'Limited service', 'Established', 'Left out of shares'],
+      ['Office', ...(showBank ? ['Bank'] : []), 'Address', 'City', 'State', 'County', 'Deposits ($000)', 'Main office', 'Limited service', 'Established'],
       sorted.map((o) => [o.name, ...(showBank ? [o.bank] : []), o.address, o.city, o.st, o.county || '', o.deposits,
-        o.main ? 'Yes' : '', o.limited ? 'Yes' : '', o.established ?? '', o.excluded ? 'Yes' : '']));
+        o.main ? 'Yes' : '', o.limited ? 'Yes' : '', o.established ?? '']));
   };
   return (
     <section className="dm-section">
@@ -568,7 +541,6 @@ function OfficeList({ offices, isUs, marketName, showBank, csvName }) {
                         <td className="dm-col-name">
                           <span className="dm-office-name">
                             {o.name}
-                            {o.excluded && <ExcludedMark text="Left out of shares: a single-office deposit concentration" />}
                           </span>
                           <span className="dm-sub">
                             {o.address}, {o.city}, {o.st}

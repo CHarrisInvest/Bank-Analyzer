@@ -130,6 +130,79 @@ function wrapText(ctx, text, width) {
 }
 
 /**
+ * A tool's results under the map (the merger screen's markets, a radius
+ * market's ranking): a heading, a stats line, the first rows and how many
+ * more, and a note. Measures (draw = false) or draws; returns the height.
+ * The first text column takes what the others leave.
+ */
+function resultsTable(ctx, table, x0, y0, width, draw) {
+  let y = y0;
+  const line = (font, color, text, at = y, align = 'left', x = x0) => {
+    if (!draw) return;
+    ctx.font = font;
+    ctx.fillStyle = color;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'top';
+    ctx.fillText(text, x, at);
+  };
+  line(fontOf(700, 14), INK, table.heading);
+  y += 22;
+  if (table.stats) {
+    ctx.font = fontOf(400, 12);
+    const text = table.stats.map(([label, value]) => `${label} ${value}`).join('   ·   ');
+    line(fontOf(400, 12), INK_2, text);
+    y += 20;
+  }
+  if (table.empty) {
+    line(fontOf(400, 12), INK_2, table.empty);
+    y += 18;
+  } else {
+    // Number columns at a fixed width each, the first text column wide
+    ctx.font = fontOf(400, 12);
+    const numW = 96;
+    const textCols = table.cols.filter((c) => !c.num).length;
+    const numCols = table.cols.length - textCols;
+    const firstNum = table.cols[0].num ? 36 : 0;
+    const textW = (width - (numCols - (firstNum ? 1 : 0)) * numW - firstNum) / Math.max(1, textCols);
+    const xs = [];
+    let x = x0;
+    table.cols.forEach((c, i) => {
+      const w = c.num ? (i === 0 && firstNum ? firstNum : numW) : textW;
+      xs.push([x, w]);
+      x += w;
+    });
+    const cell = (text, i, font, color, at) => {
+      const [cx, w] = xs[i];
+      const num = table.cols[i].num;
+      ctx.font = font;
+      let t = String(text);
+      if (!num) while (t.length > 1 && ctx.measureText(t).width > w - 10) t = `${t.slice(0, -2)}…`;
+      line(font, color, t, at, num ? 'right' : 'left', num ? cx + w - 4 : cx + (i === 0 ? 0 : 8));
+    };
+    table.cols.forEach((c, i) => cell(c.label, i, fontOf(600, 11), INK_3, y));
+    y += 18;
+    if (draw) { ctx.fillStyle = LINE; ctx.fillRect(x0, y - 4, width, 1); }
+    for (const r of table.rows) {
+      r.forEach((v, i) => cell(v, i, fontOf(i === 1 || (i === 0 && !table.cols[0].num) ? 600 : 400, 12), INK, y));
+      y += 19;
+    }
+    if (table.more) {
+      line(fontOf(400, 11), INK_3, `and ${table.more.toLocaleString('en-US')} more`, y);
+      y += 17;
+    }
+  }
+  if (table.note) {
+    ctx.font = fontOf(400, 11);
+    for (const l of wrapText(ctx, table.note, width)) {
+      line(fontOf(400, 11), INK_3, l, y + 4);
+      y += 15;
+    }
+    y += 4;
+  }
+  return y - y0;
+}
+
+/**
  * The finished picture, as a canvas 2x EXPORT_WIDTH wide.
  * Without a title it's the map and legend alone (for the print layout,
  * which has its own heading and source line).
@@ -138,11 +211,12 @@ function wrapText(ctx, text, width) {
  * narrower at a higher scale, so its legend prints at a readable size.
  * @param {{ canvas: HTMLCanvasElement, width: number, height: number }} map
  *   - MapView's toImage(mapWidth * scale)
- * @param {{ title?: string, subtitle?: string, legend: object[], source?: string, site?: string,
+ * @param {{ title?: string, subtitle?: string, legend: object[], table?: object, source?: string, site?: string,
  *   mapWidth?: number, scale?: number }} text
+ *   (table: a tool's results, drawn under the legend; see resultsTable)
  */
 export function composeMapImage(map, {
-  title, subtitle, legend: items, source, site, mapWidth = EXPORT_MAP_WIDTH, scale = 2,
+  title, subtitle, legend: items, table, source, site, mapWidth = EXPORT_MAP_WIDTH, scale = 2,
 }) {
   const mapW = mapWidth;
   const W = title ? EXPORT_WIDTH : mapW;
@@ -153,11 +227,12 @@ export function composeMapImage(map, {
   measure.font = fontOf(400, 11);
   const sourceLines = wrapText(measure, source || '', mapW - 160);
   const legendH = items.length ? legend(measure, items, 0, 0, mapW, false) : 0;
+  const tableH = table ? resultsTable(measure, table, 0, 0, mapW, false) : 0;
 
   const pad = title ? PAD : 0;
   const headH = title ? 28 + 6 + subLines.length * 18 + 16 : 0;
   const footH = source ? 18 + 1 + 14 + sourceLines.length * 15 - 6 : 0;
-  const H = pad + headH + mapH + (legendH ? 16 + legendH : 0) + footH + pad;
+  const H = pad + headH + mapH + (legendH ? 16 + legendH : 0) + (tableH ? 24 + tableH : 0) + footH + pad;
 
   const canvas = document.createElement('canvas');
   canvas.width = W * scale;
@@ -194,6 +269,11 @@ export function composeMapImage(map, {
     y += 16;
     legend(ctx, items, pad, y, mapW, true);
     y += legendH;
+  }
+  if (tableH) {
+    y += 24;
+    resultsTable(ctx, table, pad, y, mapW, true);
+    y += tableH;
   }
   if (!source) return canvas;
   y += 18;

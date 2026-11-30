@@ -93,10 +93,6 @@ export function loadYear(year) {
       areas: { state: states, msa: null, county: null },
       members: { state: null, msa: null, county: null },
       countyMarket: null,
-      // Single-office deposit concentrations the map can leave out
-      // (src/utils/marketAdjust.js), largest first
-      excludeRule: raw.excludeRule || null,
-      excluded: raw.excluded ? rowsToObjects(raw.excludedCols, raw.excluded) : [],
     };
   });
 }
@@ -340,6 +336,30 @@ export function mayPrefetch({ heavy = false } = {}) {
   if (conn.saveData || /2g/.test(type)) return false;
   if (heavy && (conn.type === 'cellular' || type === '3g')) return false;
   return true;
+}
+
+/**
+ * Whether the heavier background downloads should wait until the page is
+ * used. Safari (iPhones and iPads) doesn't say whether it's on cellular, so
+ * on a touch device that doesn't, the ~700 KB waits for the first touch,
+ * scroll or key press: a visitor who only looks downloads nothing extra, and
+ * one who starts exploring gets it in the background as before, well before
+ * a switch to metro areas or counties needs it. Desktop browsers, and any
+ * browser that reports its connection, are unaffected.
+ */
+export function prefetchWaitsForUse() {
+  if (typeof navigator === 'undefined' || typeof window === 'undefined') return false;
+  if (navigator.connection) return false;
+  return !!window.matchMedia?.('(pointer: coarse)').matches;
+}
+
+/** Run fn on the page's first touch, scroll, wheel or key press; returns a cancel function. */
+export function onFirstUse(fn) {
+  const events = ['pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'];
+  const once = () => { stop(); fn(); };
+  const stop = () => events.forEach((e) => window.removeEventListener(e, once, true));
+  events.forEach((e) => window.addEventListener(e, once, { capture: true, passive: true }));
+  return stop;
 }
 
 /**

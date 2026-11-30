@@ -13,8 +13,7 @@ import { Marker, MarkerPicker } from './Marker.jsx';
  * institution's offices. With shading off there is no scale. Over a whole
  * state or the nation, a hint says to zoom in before the dots can be
  * pointed at. With a filter, the scale is the share of each market its class
- * holds; branches can be colored by class; a note says when single-office
- * concentrations are left out.
+ * holds; branches can be colored by class.
  */
 export default function Legend({
   title,
@@ -38,7 +37,6 @@ export default function Legend({
   groupTitle,
   selectionTitle,
   colorBy,
-  excluding,
 }) {
   const locked = !!lockToggle?.on;
   const selecting = selection?.length > 0;
@@ -159,7 +157,6 @@ export default function Legend({
         {lockToggle && (
           <Toggle small label="Lock selections" pressed={lockToggle.on} onChange={lockToggle.onChange} title={LOCK_TITLE} />
         )}
-        {excluding && <span className="dm-legend-note">Single-office concentrations left out</span>}
         {hint && (
           <span className="dm-legend-hint">
             <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14M7 5v4M5 7h4" /></svg>

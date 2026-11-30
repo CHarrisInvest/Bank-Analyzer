@@ -1,0 +1,13 @@
+# Keep the GitHub Actions the workflows use (checkout, setup-node, the Pages
+# actions) on current versions: Dependabot opens a pull request when one
+# has a new release, and the Checks workflow runs on it. The Node version
+# the workflows use for this project's own scripts is in .nvmrc.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
