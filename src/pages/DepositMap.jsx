@@ -26,7 +26,8 @@ import {
 import {
   SCHEMES, classList, groupShare, matchList, parseFilter,
 } from '../utils/marketAdjust.js';
-import { tickersByCompany, secNamesByCompany } from '../data/depositFootprint.js';
+import { latestSurveyYear, tickersByCompany, secNamesByCompany } from '../data/depositFootprint.js';
+import { depositMapDescription, depositMapTitle } from '../utils/depositMapMeta.js';
 import ShareMenu from '../components/depositMap/ShareMenu.jsx';
 import MarketOptions from '../components/depositMap/MarketOptions.jsx';
 import MergerPanel, { LEVELS as MERGER_LEVELS, mergerRows } from '../components/depositMap/MergerPanel.jsx';
@@ -248,15 +249,18 @@ function DepositMap() {
   // A state or county view at county level draws from that state's own
   // county files first (a few KB) instead of every county in the country
   // (about 500 KB); county.json follows only when the view needs it
-  const partStates = useMemo(() => {
+  // The state such a view names, known from the link alone
+  const partState = useMemo(() => {
     const a = params.area;
     // Metro areas are drawn from every county's shapes, so a metro-level
     // view never starts from a state's own
-    if (!a || geo === 'msa' || !(geo === 'county' || a.level === 'county')) return [];
-    const st = a.level === 'state' ? a.code : a.level === 'county' ? a.code.slice(0, 2) : null;
-    // Only a state with offices has county files (not American Samoa)
-    return st && rawData?.areas.state.has(st) ? [st] : [];
-  }, [params.area, geo, rawData]);
+    if (!a || geo === 'msa' || !(geo === 'county' || a.level === 'county')) return null;
+    return a.level === 'state' ? a.code : a.level === 'county' ? a.code.slice(0, 2) : null;
+  }, [params.area, geo]);
+  // Only a state with offices has county files (not American Samoa)
+  const partStates = useMemo(() => (
+    partState && rawData?.areas.state.has(partState) ? [partState] : []
+  ), [partState, rawData]);
   const parts = rawData ? partStates.map((st) => countyParts[`${rawData.year}:${st}`]).filter(Boolean) : [];
   const partsReady = partStates.length > 0 && parts.length === partStates.length;
   const partsKey = partsReady ? `${rawData.year}:${partStates.join(',')}` : '';
@@ -336,7 +340,12 @@ function DepositMap() {
     if (partStates.length && !(searchWanted || params.tool === 'merger' || fullCountyLater)) s.delete('county');
     return [...s].sort();
   }, [geo, params.area, tab, searchWanted, params.tool, partStates, fullCountyLater]);
-  const countyNow = !partStates.length || searchWanted || params.tool === 'merger' || fullCountyLater;
+  // Whether the view draws from its state's own counties. Until the year's
+  // data says whether the state the link names has any, it's taken to: asking
+  // for every county's shapes meanwhile would put that file ahead of the few
+  // KB the view starts from, on the connection its first paint is waiting on
+  const fromParts = partStates.length > 0 || (!rawData && !!partState);
+  const countyNow = !fromParts || searchWanted || params.tool === 'merger' || fullCountyLater;
   const needsCountyGeo = countyNow && (geo !== 'state' || params.area?.level === 'county' || params.area?.level === 'msa');
 
   // A state's own county files, for a state or county view
@@ -691,8 +700,11 @@ function DepositMap() {
   // Every office in the country, for the national view, and only once the
   // map has drawn: the markets come first, the dots after, so the file never
   // competes with what the first paint needs. With branches off it still
-  // loads in the background (except with Save-Data or on 2G), so turning
-  // them on, or picking an institution, shows its offices at once.
+  // loads in the background, so turning them on, or picking an institution,
+  // shows its offices at once; but, like the county and metro files, not on
+  // cellular or a slow connection, and on an iPhone or iPad only once the
+  // page is used (see mayPrefetch and prefetchWaitsForUse). There it loads
+  // when branches are turned on.
   const [points, setPoints] = useState(null);
   // Whether branch dots answer the pointer at the map's zoom (see MapView)
   const [dotsLive, setDotsLive] = useState(true);
@@ -703,7 +715,8 @@ function DepositMap() {
     if (mapDrawn && data?.countyPartial && (params.sel.length || params.view)) setFullCountyLater(true);
   }, [mapDrawn, data, params.sel.length, params.view]);
   const national = current?.level === 'us';
-  const wantPoints = !!(mapDrawn && national && (params.branches || mayPrefetch()));
+  const wantPoints = !!(mapDrawn && national && (params.branches || mayPrefetch({ heavy: true })));
+  const pageUsed = useRef(false);
   useEffect(() => {
     if (!wantPoints) return undefined;
     let live = true;
@@ -713,9 +726,17 @@ function DepositMap() {
       .catch(() => {});
     // Wanted now, soon; in the background, once the page is idle
     const timeout = params.branches ? 600 : 2500;
-    const idle = window.requestIdleCallback ? window.requestIdleCallback(start, { timeout }) : setTimeout(start, params.branches ? 50 : 1200);
+    let idle = null;
+    const schedule = () => {
+      pageUsed.current = true;
+      idle = window.requestIdleCallback ? window.requestIdleCallback(start, { timeout }) : setTimeout(start, params.branches ? 50 : 1200);
+    };
+    const waits = !params.branches && !pageUsed.current && prefetchWaitsForUse();
+    const stopWaiting = waits ? onFirstUse(schedule) : (schedule(), null);
     return () => {
       live = false;
+      stopWaiting?.();
+      if (idle == null) return;
       if (window.cancelIdleCallback) window.cancelIdleCallback(idle); else clearTimeout(idle);
     };
   }, [wantPoints, data, params.branches]);
@@ -1839,9 +1860,11 @@ function DepositMap() {
 
   return (
     <div className={`dm-page dm-shade-${params.shade}`}>
+      {/* The same title and description as the pre-rendered page. The year
+          is known before the year list loads; the count of banks comes with it */}
       <SEO
-        title="Deposit Market Share Map by State, Metro Area and County"
-        description="Interactive map of bank deposit market share from the FDIC Summary of Deposits. Rank banks and holding companies by deposits, share and offices in every state, metro area, county and U.S. territory."
+        title={depositMapTitle(params.year || latestSurveyYear())}
+        description={depositMapDescription(params.year || latestSurveyYear(), yearInfo?.banks)}
         canonical="/deposit-market-share"
       />
 

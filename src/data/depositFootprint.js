@@ -13,6 +13,9 @@ import summary from '../../public/data/sod/footprints.json';
 const BASE = `${import.meta.env.BASE_URL || '/'}data/sod`;
 const cache = new Map();
 
+/** The latest Summary of Deposits year, known without a download. */
+export const latestSurveyYear = () => summary.year || null;
+
 /**
  * A company's footprint figures by SEC CIK (zero-padded, as in banks.json),
  * or null when it has no offices in the latest Summary of Deposits (or isn't
