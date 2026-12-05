@@ -1,0 +1,258 @@
+/**
+ * Regulatory capital at a month end (10_capital_and_regulation.md §2-§5): capital components,
+ * risk-weighted assets, the four ratios, the prompt corrective action category, the community
+ * bank leverage ratio framework and the de novo leverage condition.
+ */
+import type { PcaCategory } from '@denovo/config';
+import { periodRecord } from '../accounting/ledger';
+import type { PlayerBank } from './bank';
+import { securityLadder, type Catalog } from './catalog';
+import { loanBalances } from './loan-book';
+import { totalAssets } from './measures';
+
+export interface RiskWeightedItem {
+  readonly id: string;
+  /** Exposure, cents. */
+  readonly exposure: number;
+  readonly weight: number;
+}
+
+export type CblrStatus = 'notElected' | 'qualifying' | 'grace' | 'notQualifying';
+
+export interface CapitalPosition {
+  /** The closed month this describes. */
+  readonly period: number;
+  /** Inputs carried so the position can be recomputed. */
+  readonly monthsIntoQuarter: number;
+  readonly monthsOpen: number;
+  readonly cblrElected: boolean;
+  readonly cblrGraceQuartersUsed: number;
+  /** Components, cents. */
+  readonly commonStockAndSurplus: number;
+  readonly retainedEarnings: number;
+  readonly accumulatedOci: number;
+  readonly accumulatedOciIncluded: number;
+  readonly deductedLossCarryforwardDta: number;
+  readonly deductedTimingDta: number;
+  readonly cet1: number;
+  readonly tier1: number;
+  readonly tier2: number;
+  readonly totalCapital: number;
+  readonly items: readonly RiskWeightedItem[];
+  readonly riskWeightedAssets: number;
+  readonly totalAssets: number;
+  /** Average assets of the quarter so far, less amounts deducted from Tier 1. */
+  readonly leverageAssets: number;
+  readonly tangibleEquity: number;
+  /** Ratios, decimal. */
+  readonly cet1Ratio: number;
+  readonly tier1Ratio: number;
+  readonly totalRatio: number;
+  readonly leverageRatio: number;
+  readonly tangibleEquityRatio: number;
+  /** The category under the risk-based rules. */
+  readonly category: PcaCategory;
+  readonly cblr: CblrStatus;
+  /** Well capitalized under whichever framework applies. */
+  readonly wellCapitalized: boolean;
+  /** True when the bank is inside its de novo period with a leverage ratio below the condition of its deposit insurance. */
+  readonly deNovoLeverageShortfall: boolean;
+}
+
+export interface CapitalInputs {
+  /** 1, 2 or 3: how many months of the quarter have closed, this one included. */
+  readonly monthsIntoQuarter: number;
+  readonly monthsOpen: number;
+}
+
+const ratio = (numerator: number, denominator: number) => (denominator > 0 ? numerator / denominator : 0);
+
+function pcaCategory(catalog: Catalog, r: { cet1: number; tier1: number; total: number; leverage: number; tangible: number }): PcaCategory {
+  const rules = catalog.config.capital;
+  if (r.tangible <= rules.criticallyUndercapitalizedTangibleEquityRatio) return 'criticallyUndercapitalized';
+  for (const row of rules.pca) {
+    if (r.cet1 >= (row.cet1 ?? -Infinity) && r.tier1 >= (row.tier1 ?? -Infinity) && r.total >= (row.total ?? -Infinity) && r.leverage >= (row.leverage ?? -Infinity)) return row.category;
+  }
+  return (rules.pca[rules.pca.length - 1] as (typeof rules.pca)[number]).category;
+}
+
+/**
+ * The exposures behind risk-weighted assets, from the bank's books as they stand. Take them
+ * right after the month closes, before the books move again.
+ */
+export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDta: number, timingDtaKept: number): RiskWeightedItem[] {
+  const rules = catalog.config.capital;
+  const closing = bank.ledger.balances;
+  const leaf = (code: string) => closing[catalog.chart.leafByCode.get(code) as number] as number;
+  const items: RiskWeightedItem[] = [];
+  const cash = leaf(catalog.roles.cash);
+  items.push({ id: 'cash', exposure: cash, weight: rules.riskWeights.cash });
+  let listed = cash;
+  const loans = new Float64Array(catalog.loans.length);
+  loanBalances(bank.loans, loans);
+  catalog.loans.forEach((p, i) => {
+    items.push({ id: `loan:${p.id}`, exposure: loans[i] as number, weight: p.riskWeight });
+    listed += loans[i] as number;
+  });
+  const { ladder } = bank.securities;
+  catalog.securities.forEach((c, classIndex) => {
+    let cost = 0;
+    for (const designation of ['afs', 'htm'] as const) {
+      const l = securityLadder(classIndex, designation);
+      const start = ladder.offsets[l] as number;
+      for (let i = start, end = start + (ladder.months[l] as number); i < end; i++) cost += ladder.balance[i] as number;
+    }
+    items.push({ id: `security:${c.id}`, exposure: cost, weight: c.riskWeight });
+    listed += cost;
+  });
+  items.push({ id: 'deferredTaxAssets', exposure: timingDtaKept, weight: rules.riskWeights.deferredTaxAssets });
+  // Everything else on the balance sheet, with loans before the allowance and securities at cost
+  // when accumulated OCI is left out of capital.
+  const tax = bank.tax;
+  const allowance = -leaf(catalog.roles.allowance);
+  const unrealized = rules.aociOptOut ? bank.securities.unrealized : 0;
+  const ociDta = rules.aociOptOut ? tax.dtaUnrealizedLosses : 0;
+  const other = totalAssets(catalog, closing) + allowance - unrealized - ociDta - deductedDta - timingDtaKept - listed;
+  items.push({ id: 'otherAssets', exposure: other, weight: rules.riskWeights.otherAssets });
+  return items;
+}
+
+/** Builds the position from its inputs and exposures; the invariant re-runs this to check what is stored. */
+export function capitalFrom(
+  catalog: Catalog,
+  bank: PlayerBank,
+  period: number,
+  inputs: CapitalInputs & { cblrElected: boolean; cblrGraceQuartersUsed: number },
+  dta: { lossCarryforward: number; timing: number },
+  allowance: number,
+  itemsFor: (deductedDta: number, timingDtaKept: number) => readonly RiskWeightedItem[],
+): CapitalPosition {
+  const rules = catalog.config.capital;
+  const record = periodRecord(bank.ledger, period);
+  const leaf = (code: string) => record.closing[catalog.chart.leafByCode.get(code) as number] as number;
+  const commonStockAndSurplus = -(leaf(catalog.roles.commonStock) + leaf(catalog.roles.surplus));
+  const retainedEarnings = -(record.closing[catalog.chart.retainedEarnings] as number);
+  const accumulatedOci = -(record.closing[catalog.chart.aoci] as number);
+  const accumulatedOciIncluded = rules.aociOptOut ? 0 : accumulatedOci;
+
+  // Deferred tax assets, net of the valuation allowance: carryforwards come out of capital in
+  // full, timing differences only above a share of CET1.
+  const before = commonStockAndSurplus + retainedEarnings + accumulatedOciIncluded - dta.lossCarryforward;
+  const deductedTimingDta = Math.max(0, dta.timing - Math.max(0, Math.round(before * rules.deferredTaxThresholdShareOfCet1)));
+  const cet1 = before - deductedTimingDta;
+  const tier1 = cet1;
+  const deducted = dta.lossCarryforward + deductedTimingDta;
+  const items = itemsFor(deducted, dta.timing - deductedTimingDta);
+  let riskWeightedAssets = 0;
+  for (const item of items) riskWeightedAssets += item.exposure * item.weight;
+  const tier2 = Math.max(0, Math.min(allowance, Math.round(riskWeightedAssets * rules.tier2AllowanceCapShareOfRwa)));
+  const totalCapital = tier1 + tier2;
+
+  let assets = 0;
+  for (let p = period, n = 0; n < inputs.monthsIntoQuarter; p--, n++) assets += totalAssets(catalog, periodRecord(bank.ledger, p).closing);
+  const leverageAssets = assets / inputs.monthsIntoQuarter - deducted;
+  const total = totalAssets(catalog, record.closing);
+  const tangibleEquity = commonStockAndSurplus + retainedEarnings + accumulatedOci;
+
+  const cet1Ratio = ratio(cet1, riskWeightedAssets);
+  const tier1Ratio = ratio(tier1, riskWeightedAssets);
+  const totalRatio = ratio(totalCapital, riskWeightedAssets);
+  const leverageRatio = ratio(tier1, leverageAssets);
+  const tangibleEquityRatio = ratio(tangibleEquity, total);
+  // With nothing at risk the risk-based ratios have no denominator; the leverage ratio decides.
+  const riskBased = riskWeightedAssets > 0 ? { cet1: cet1Ratio, tier1: tier1Ratio, total: totalRatio } : { cet1: Infinity, tier1: Infinity, total: Infinity };
+  const category = pcaCategory(catalog, { ...riskBased, leverage: leverageRatio, tangible: tangibleEquityRatio });
+
+  let cblr: CblrStatus = 'notElected';
+  if (inputs.cblrElected) {
+    const small = total < rules.cblr.maxTotalAssets * 100;
+    if (small && leverageRatio > rules.cblr.minLeverage) cblr = 'qualifying';
+    else if (small && leverageRatio > rules.cblr.graceMinLeverage && inputs.cblrGraceQuartersUsed < rules.cblr.graceQuarters) cblr = 'grace';
+    else cblr = 'notQualifying';
+  }
+  return {
+    period,
+    monthsIntoQuarter: inputs.monthsIntoQuarter,
+    monthsOpen: inputs.monthsOpen,
+    cblrElected: inputs.cblrElected,
+    cblrGraceQuartersUsed: inputs.cblrGraceQuartersUsed,
+    commonStockAndSurplus,
+    retainedEarnings,
+    accumulatedOci,
+    accumulatedOciIncluded,
+    deductedLossCarryforwardDta: dta.lossCarryforward,
+    deductedTimingDta,
+    cet1,
+    tier1,
+    tier2,
+    totalCapital,
+    items,
+    riskWeightedAssets,
+    totalAssets: total,
+    leverageAssets,
+    tangibleEquity,
+    cet1Ratio,
+    tier1Ratio,
+    totalRatio,
+    leverageRatio,
+    tangibleEquityRatio,
+    category,
+    cblr,
+    wellCapitalized: cblr === 'qualifying' || cblr === 'grace' || category === 'wellCapitalized',
+    deNovoLeverageShortfall: inputs.monthsOpen < rules.deNovo.months && leverageRatio < rules.deNovo.minLeverage,
+  };
+}
+
+/** What a stored position was measured from, kept so it can be recomputed. */
+export interface CapitalBasis {
+  readonly dta: { readonly lossCarryforward: number; readonly timing: number };
+  readonly allowance: number;
+  /** Unrealized securities gains and their deferred tax, left out of exposures when accumulated OCI is left out of capital. */
+  readonly excludedFromAssets: number;
+}
+
+/** Deferred tax assets net of the valuation allowance, which is all or nothing. */
+function netDta(bank: PlayerBank): { lossCarryforward: number; timing: number } {
+  const { tax } = bank;
+  return tax.valuationAllowanceInPlace ? { lossCarryforward: 0, timing: 0 } : { lossCarryforward: tax.dtaLossCarryforward, timing: tax.dtaTimingDifferences };
+}
+
+function allowanceOf(bank: PlayerBank): number {
+  let total = 0;
+  for (let i = 0; i < bank.loans.allowance.length; i++) total += bank.loans.allowance[i] as number;
+  return total;
+}
+
+/** Measures capital for the month just closed and stores it on the bank. Call right after the close. */
+export function measureCapital(catalog: Catalog, bank: PlayerBank, period: number, inputs: CapitalInputs): CapitalPosition {
+  const position = capitalFrom(catalog, bank, period, { ...inputs, cblrElected: bank.cblrElected, cblrGraceQuartersUsed: bank.cblrGraceQuartersUsed }, netDta(bank), allowanceOf(bank), (deducted, kept) =>
+    riskWeightedItems(catalog, bank, deducted, kept),
+  );
+  // A quarter spent in the grace range counts against the grace period; a quarter back above the line resets it.
+  if (inputs.monthsIntoQuarter === 3) {
+    if (position.cblr === 'grace') bank.cblrGraceQuartersUsed += 1;
+    else if (position.cblr === 'qualifying') bank.cblrGraceQuartersUsed = 0;
+  }
+  bank.capital = position;
+  const optOut = catalog.config.capital.aociOptOut;
+  bank.capitalBasis = { dta: netDta(bank), allowance: allowanceOf(bank), excludedFromAssets: optOut ? bank.securities.unrealized + bank.tax.dtaUnrealizedLosses : 0 };
+  return position;
+}
+
+/** Messages for every stored capital figure that does not follow from its components. */
+export function checkCapital(catalog: Catalog, bank: PlayerBank): string[] {
+  const stored = bank.capital;
+  const basis = bank.capitalBasis;
+  if (!stored || !basis) return [];
+  const again = capitalFrom(catalog, bank, stored.period, stored, basis.dta, basis.allowance, () => stored.items);
+  const failures: string[] = [];
+  for (const key of Object.keys(again) as (keyof CapitalPosition)[]) {
+    if (key === 'items') continue;
+    if (again[key] !== stored[key]) failures.push(`${bank.name}: stored ${key} ${String(stored[key])} does not reconcile with ${String(again[key])} from its components`);
+  }
+  let exposures = 0;
+  for (const item of stored.items) exposures += item.exposure;
+  const expected = stored.totalAssets + basis.allowance - basis.excludedFromAssets - stored.deductedLossCarryforwardDta - stored.deductedTimingDta;
+  if (exposures !== expected) failures.push(`${bank.name}: risk-weighted exposures add to ${exposures} cents, but the balance sheet gives ${expected}`);
+  return failures;
+}

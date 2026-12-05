@@ -21,3 +21,16 @@ export {
 } from './products';
 export { tiersConfig, tiersConfigSchema, type TiersConfig } from './credit';
 export { standinConfig, standinConfigSchema, type StandinConfig } from './standin';
+export {
+  capitalConfig,
+  capitalConfigSchema,
+  opexConfig,
+  opexConfigSchema,
+  PCA_CATEGORIES,
+  taxConfig,
+  taxConfigSchema,
+  type CapitalConfig,
+  type OpexConfig,
+  type PcaCategory,
+  type TaxConfig,
+} from './finance';

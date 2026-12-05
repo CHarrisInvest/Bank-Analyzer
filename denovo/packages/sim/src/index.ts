@@ -171,3 +171,17 @@ export {
   type Capitalization,
   type PlayerBank,
 } from './bank/bank';
+export { classTotal, grossLoans, netAssets, pretaxIncome, totalAssets, totalDeposits } from './bank/measures';
+export { accrueDepositInsurance, payOperatingExpenses } from './bank/opex';
+export { accrueIncomeTax, createTaxState, openTaxYear, taxRate, type TaxMonth, type TaxState } from './bank/tax';
+export {
+  capitalFrom,
+  checkCapital,
+  measureCapital,
+  riskWeightedItems,
+  type CapitalBasis,
+  type CapitalInputs,
+  type CapitalPosition,
+  type CblrStatus,
+  type RiskWeightedItem,
+} from './bank/capital';

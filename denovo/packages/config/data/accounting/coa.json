@@ -13,7 +13,16 @@
     "provision": "6110",
     "commonStock": "3110",
     "surplus": "3120",
-    "preOpeningCosts": "8350"
+    "preOpeningCosts": "8350",
+    "accruedExpenses": "2320",
+    "depositInsurance": "8340",
+    "currentTax": "9010",
+    "deferredTax": "9020",
+    "taxOnOci": "9520",
+    "taxesPayable": "2330",
+    "deferredTaxAsset": "1620",
+    "deferredTaxValuationAllowance": "1625",
+    "deferredTaxLiability": "2340"
   },
   "accounts": [
     { "code": "1", "name": "Assets", "class": "asset" },

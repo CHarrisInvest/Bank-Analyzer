@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "annualGrowth": 0.03,
+  "lines": [
+    {
+      "id": "salaries",
+      "name": "Salaries and benefits",
+      "account": "8110",
+      "annualFixed": 2800000,
+      "perDollar": {
+        "loans": 0.005,
+        "deposits": 0.0025
+      }
+    },
+    {
+      "id": "premises",
+      "name": "Premises and equipment",
+      "account": "8210",
+      "annualFixed": 360000,
+      "perDollar": {}
+    },
+    {
+      "id": "dataProcessing",
+      "name": "Data processing",
+      "account": "8310",
+      "annualFixed": 300000,
+      "perDollar": {
+        "deposits": 0.0006
+      }
+    },
+    {
+      "id": "marketing",
+      "name": "Marketing",
+      "account": "8320",
+      "annualFixed": 180000,
+      "perDollar": {}
+    },
+    {
+      "id": "professional",
+      "name": "Professional fees",
+      "account": "8330",
+      "annualFixed": 350000,
+      "perDollar": {}
+    },
+    {
+      "id": "other",
+      "name": "Other operating expenses",
+      "account": "8390",
+      "annualFixed": 250000,
+      "perDollar": {
+        "assets": 0.0005
+      }
+    }
+  ]
+}

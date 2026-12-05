@@ -12,6 +12,8 @@ import type { Catalog } from './catalog';
 import { createDepositBook, type DepositBook } from './deposit-book';
 import { createLoanBook, type LoanBook } from './loan-book';
 import { createSecuritiesBook, securitiesCost, type SecuritiesBook } from './securities-book';
+import { checkCapital, type CapitalBasis, type CapitalPosition } from './capital';
+import { createTaxState, openTaxYear, type TaxState } from './tax';
 
 export interface PlayerBank {
   name: string;
@@ -21,10 +23,19 @@ export interface PlayerBank {
   securities: SecuritiesBook;
   /** Cash at the start of the month, cents: half of the average balance that earns interest. */
   cashBegin: number;
+  tax: TaxState;
+  /** Deposit insurance accrued and not yet paid, cents. */
+  assessmentAccrued: number;
+  /** True when the bank has elected the community bank leverage ratio framework. */
+  cblrElected: boolean;
+  cblrGraceQuartersUsed: number;
+  /** Regulatory capital at the last month end, and what it was measured from. */
+  capital: CapitalPosition | null;
+  capitalBasis: CapitalBasis | null;
 }
 
 export function createPlayerBank(catalog: Catalog, name: string): PlayerBank {
-  return { name, ledger: createLedger(catalog.chart), loans: createLoanBook(catalog), deposits: createDepositBook(catalog), securities: createSecuritiesBook(catalog), cashBegin: 0 };
+  return { name, ledger: createLedger(catalog.chart), loans: createLoanBook(catalog), deposits: createDepositBook(catalog), securities: createSecuritiesBook(catalog), cashBegin: 0, tax: createTaxState(), assessmentAccrued: 0, cblrElected: false, cblrGraceQuartersUsed: 0, capital: null, capitalBasis: null };
 }
 
 /** The ledger balance of an account in the sign statements show for its side: debit-positive as stored. */
@@ -65,6 +76,7 @@ export function capitalize(catalog: Catalog, bank: PlayerBank, capital: Capitali
   });
   closePeriod(chart, bank.ledger);
   bank.cashBegin = cashBalance(catalog, bank);
+  openTaxYear(catalog, bank);
 }
 
 /** Call first each month, before anything moves cash. */
@@ -140,5 +152,14 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
   tie('held-to-maturity securities', cost.htm, accounts.heldToMaturity, 1);
   tie('unrealized gain on securities', securities.unrealized, accounts.unrealized, 1);
   tie('interest receivable', total(loans.accrued) + securities.accrued, catalog.roles.accruedInterestReceivable, 1);
+
+  // Deposit insurance and taxes.
+  const { tax } = bank;
+  tie('accrued deposit insurance', bank.assessmentAccrued, catalog.roles.accruedExpenses, -1);
+  tie('income taxes payable', tax.payable, catalog.roles.taxesPayable, -1);
+  tie('deferred tax assets', tax.dtaLossCarryforward + tax.dtaTimingDifferences + tax.dtaUnrealizedLosses, catalog.roles.deferredTaxAsset, 1);
+  tie('valuation allowance on deferred tax assets', tax.valuationAllowance, catalog.roles.deferredTaxValuationAllowance, -1);
+  tie('deferred tax liabilities', tax.dtlUnrealizedGains, catalog.roles.deferredTaxLiability, -1);
+  failures.push(...checkCapital(catalog, bank));
   return failures;
 }

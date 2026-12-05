@@ -2,7 +2,7 @@
  * The product catalog as the engine uses it: config resolved once into arrays indexed the way
  * the bank's books are. Derived from config, never stored in a save.
  */
-import type { CoaConfig, CohortsConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
+import type { CapitalConfig, CoaConfig, CohortsConfig, OpexConfig, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { smmFromCpr } from '../kernels/loan-kernels';
 
@@ -14,6 +14,9 @@ export interface BankConfig {
   readonly securities: SecuritiesConfig;
   readonly tiers: TiersConfig;
   readonly standin: StandinConfig;
+  readonly opex: OpexConfig;
+  readonly tax: TaxConfig;
+  readonly capital: CapitalConfig;
 }
 
 export type SecurityDesignation = 'afs' | 'htm';
@@ -59,6 +62,7 @@ export function buildCatalog(config: BankConfig): Catalog {
     if (config.standin.deposits.mix[p.id] === undefined) throw new RangeError(`markets/standin.json has no deposit mix for ${p.id}`);
     if (!(p.type in config.standin.deposits.behavior)) throw new RangeError(`markets/standin.json has no behavior for deposit type ${p.type}`);
   }
+  for (const line of config.opex.lines) need(`expense line ${line.id}`, line.account);
   for (const code of Object.values(config.securities.ledger)) need('securities', code);
   for (const c of config.securities.classes) need(`security class ${c.id}`, c.interestIncome);
 

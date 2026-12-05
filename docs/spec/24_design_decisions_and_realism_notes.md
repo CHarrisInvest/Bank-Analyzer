@@ -662,3 +662,47 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
 - **Files:** `denovo/packages/config/data/products/**`, `data/credit/tiers.json`,
   `data/markets/standin.json`, `denovo/packages/config/src/{products,credit,standin}.ts`,
   `denovo/packages/sim/src/bank/**`.
+
+### 2026-12-05 — Phase 1 operating expenses, tax and capital (`13`, `17`, `10`)
+
+- **Tax rates: the owner's simplified table (owner decision).** `17_tax.md` §1-§2 call for a 21%
+  federal rate, per-state bank taxes by apportionment, and separately modelled permanent
+  differences and credits. Instead `tax/rates.json` (from
+  `data/raw/tax/bank_tax_rates_2026_final.csv`) carries a 19.5% federal rate that already
+  reflects tax-exempt income and credits, plus an add-on for each state, weighted by the
+  organization's deposits by state. Tax-exempt income, credits and non-deductible items are
+  therefore **not** modelled separately. The mechanics of §3-§4 are kept: loss carryforwards
+  limited to 80% of taxable income, deferred taxes, and the valuation allowance.
+- **Current tax is accrued on year-to-date actual results,** not on an estimated annual
+  effective rate, so a month's tax can be negative when it reverses earlier accruals in the same
+  year. Payments are the accrued balance at each quarter start; there is no spring true-up, and
+  an over-accrual sits as a negative payable rather than a refund receivable.
+- **Timing differences modelled:** the allowance for loan losses (deducted on charge-off) and
+  unrealized gains and losses on available-for-sale securities (through OCI). Pre-opening costs
+  are deducted when incurred rather than amortized over 180 months, so they start the first
+  year's loss carryforward.
+- **Valuation allowance.** All or nothing on the carryforward and loan-loss deferred tax
+  assets. It is in place at opening and reviewed each quarter end: released when pre-tax income
+  is positive over the last 36 months and over the last 12 (the 12-month test stands in for
+  "forecast profitability" until the forecast engine exists), and restored if the 36-month sum
+  turns negative. Deferred tax on unrealized securities losses is not reserved.
+- **Operating expenses are a stand-in:** six expense lines, each a fixed annual amount growing
+  3% a year plus a rate on loans, deposits or assets (`costs/opex.json`), paid in cash each
+  month. No premises are owned, so there is no depreciation. Phase 5 replaces this with
+  staffing, facilities and vendors.
+- **Deposit insurance** is a flat 9 basis points while newly insured (risk category I) and 5
+  after five years, on average assets less average tangible equity, accrued monthly and paid at
+  the start of the next quarter. The scorecard and risk categories come with CAMELS (Phase 7).
+- **Capital.** Accumulated OCI is left out of regulatory capital (the opt-out election) and
+  securities are risk-weighted at cost. Carryforward deferred tax assets net of the valuation
+  allowance are deducted from CET1; timing-difference deferred tax assets are deducted above
+  25% of CET1 and weighted 250% below it. Assets that are not loans, securities or cash are
+  weighted 100%. The leverage ratio uses the average of month-end assets in the quarter so far.
+  With no risk-weighted assets, the category rests on the leverage ratio alone.
+- **CBLR.** The election, the 8% and 7% lines and a four-quarter grace period are modelled; the
+  limit of eight grace quarters in five years and the off-balance-sheet and trading tests are
+  not (the bank has neither yet). The de novo 8% leverage condition is measured and flagged;
+  its consequences arrive with the regulator events.
+- **Files:** `denovo/packages/config/data/{costs,tax,regulation}/**`,
+  `denovo/packages/config/src/finance.ts`,
+  `denovo/packages/sim/src/bank/{measures,opex,tax,capital}.ts`.
