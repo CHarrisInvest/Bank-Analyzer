@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "beaYear": 2025,
+  "incomeHistoryFromYear": 2015,
+  "growthYears": 5,
+  "unemployment": {
+    "annualFromYear": 2000,
+    "monthlyMonths": 24
+  },
+  "housePrices": {
+    "baseYear": 2000,
+    "toYear": 2025
+  },
+  "permitAverageYears": 3,
+  "vehiclesInTopClass": 4,
+  "soiHighIncomeStub": 8,
+  "metroMinDonors": 1,
+  "beaCombinedAreas": {
+    "15901": ["15009", "15005"],
+    "51901": ["51003", "51540"],
+    "51903": ["51005", "51580"],
+    "51907": ["51015", "51790", "51820"],
+    "51911": ["51031", "51680"],
+    "51913": ["51035", "51640"],
+    "51918": ["51053", "51570", "51730"],
+    "51919": ["51059", "51600", "51610"],
+    "51921": ["51069", "51840"],
+    "51923": ["51081", "51595"],
+    "51929": ["51089", "51690"],
+    "51931": ["51095", "51830"],
+    "51933": ["51121", "51750"],
+    "51939": ["51143", "51590"],
+    "51941": ["51149", "51670"],
+    "51942": ["51153", "51683", "51685"],
+    "51944": ["51161", "51775"],
+    "51945": ["51163", "51530", "51678"],
+    "51947": ["51165", "51660"],
+    "51949": ["51175", "51620"],
+    "51951": ["51177", "51630"],
+    "51953": ["51191", "51520"],
+    "51955": ["51195", "51720"],
+    "51958": ["51199", "51735"]
+  },
+  "populationOverrides": [
+    { "fips": "60030", "population": 0, "basis": "Rose Atoll, American Samoa: uninhabited (2020 Census)" },
+    { "fips": "60040", "population": 0, "basis": "Swains Island, American Samoa: no residents counted in the 2020 Census" },
+    { "fips": "69085", "population": 7, "basis": "Northern Islands Municipality, Northern Mariana Islands: 2020 Census" },
+    { "fips": "64002", "population": 48654, "basis": "Chuuk State: Federated States of Micronesia 2010 census" },
+    { "fips": "64005", "population": 6616, "basis": "Kosrae State: Federated States of Micronesia 2010 census" },
+    { "fips": "64040", "population": 36196, "basis": "Pohnpei State: Federated States of Micronesia 2010 census" },
+    { "fips": "64060", "population": 11377, "basis": "Yap State: Federated States of Micronesia 2010 census" },
+    { "fips": "68190", "population": 23156, "basis": "Majuro Atoll: Marshall Islands 2021 census" },
+    { "fips": "70150", "population": 11199, "basis": "Koror State: Palau 2020 census" }
+  ],
+  "incomeRelativeToNation": [
+    { "state": "60", "ratio": 0.2, "basis": "American Samoa: rough ratio of output per person to the U.S." },
+    { "state": "66", "ratio": 0.5, "basis": "Guam: rough ratio of output per person to the U.S." },
+    { "state": "69", "ratio": 0.3, "basis": "Northern Mariana Islands: rough ratio of output per person to the U.S." },
+    { "state": "78", "ratio": 0.5, "basis": "U.S. Virgin Islands: rough ratio of output per person to the U.S." },
+    { "state": "64", "ratio": 0.05, "basis": "Federated States of Micronesia: rough ratio of output per person to the U.S." },
+    { "state": "68", "ratio": 0.08, "basis": "Marshall Islands: rough ratio of output per person to the U.S." },
+    { "state": "70", "ratio": 0.2, "basis": "Palau: rough ratio of output per person to the U.S." }
+  ],
+  "gates": {
+    "minimumMatched": {
+      "popest": 3144,
+      "acs": 3222,
+      "bea": 3144,
+      "gdp": 3144,
+      "cbp": 3140,
+      "bps": 2990,
+      "laus": 3215,
+      "fhfa": 2600,
+      "soi": 3140,
+      "nri": 3232,
+      "rpp": 1150
+    },
+    "combinedAreaPopulation": 0.01,
+    "nationalTotals": 0.002
+  }
+}

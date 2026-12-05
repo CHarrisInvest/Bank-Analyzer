@@ -22,3 +22,13 @@ export {
   type HoldingCompaniesFile,
   type HoldingCompany,
 } from './institutions';
+export {
+  FEATURE_UNITS,
+  IMPUTATION_LEVELS,
+  countyFeaturesMetaSchema,
+  type CountyFeatureColumn,
+  type CountyFeatureSeries,
+  type CountyFeaturesMeta,
+  type FeatureUnit,
+  type ImputationLevel,
+} from './county-features';

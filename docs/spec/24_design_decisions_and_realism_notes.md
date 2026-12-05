@@ -202,3 +202,67 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
   names in the source often contain the bank's real name.
 - **Files:** `denovo/tools/data-pipeline/src/institutions/**`,
   `denovo/packages/data-schema/src/{institutions,columns}.ts`, `denovo/packages/config/src/names.ts`.
+
+### 2026-12-05 — County features stage (`02_data_pipeline.md` §7)
+
+- **Two files, not one.** `markets/county-features.bin` holds the current cross-section (118
+  values per county) and `markets/county-history.bin` the annual and monthly history (personal
+  income and GDP 2015-2025, unemployment 2000-2025 and the last 24 months, house prices
+  2000-2025, permits 2019-2025). History is only needed by charts, so it loads on demand.
+  `markets/county-features.json` lists every column with its unit, source and flag column.
+- **Every value carries an imputation level** in a `u8` flag column: reported, split, metro, state,
+  national, assumed. The spec's order (MSA, then state, then nation) is followed. Amounts are
+  filled as the donors' rate times a basis that is known everywhere (population, households, or
+  personal income); rates, shares and medians as the donors' weighted average.
+- **Personal income where BEA has none (Puerto Rico, territories)** is placed by households ×
+  median household income at the national ratio of personal income to that product, not by
+  population alone. Puerto Rico's ACS incomes therefore carry through to its income, GDP,
+  business and tax figures.
+- **No supplied file covers the island territories' incomes or the six point markets at all.**
+  Their dollar medians are the national figure times a ratio in
+  `config/county-features.json` (`incomeRelativeToNation`: Guam and the U.S. Virgin Islands 0.5,
+  Northern Marianas 0.3, American Samoa and Palau 0.2, Marshall Islands 0.08, Micronesia 0.05),
+  and nine populations come from `populationOverrides` (the six point markets from their national
+  censuses; Rose Atoll, Swains Island and the Northern Islands from the 2020 Census). These are
+  **rough figures entered by hand, flagged `assumed`, and listed in the report** for the owner to
+  replace. Everything else for these markets is the national rate (age mix, unemployment, house
+  price change, hazard scores), which is weak; the freely-associated-state disaster exposure of
+  `02_data_pipeline.md` §2.4 still has to be set in the Phase 2 disaster config.
+- **BEA combined areas.** BEA publishes 23 Virginia county-and-city groups and Maui with Kalawao as
+  single areas. Their values are divided by population (level `split`). The mapping is in config and
+  the build fails unless each area's population in the BEA file matches its counties.
+- **Withheld GDP sectors.** BEA withholds 19% of county-by-sector GDP values. Each county's
+  undisclosed remainder is divided among its withheld sectors in proportion to their size in the
+  state, so the 16 sectors always add to the county total.
+- **GDP is checked against the state lines**, not the U.S. line, which includes federal activity
+  abroad that no county receives.
+- **Connecticut.** Sources still on the eight former counties (FHFA county index; permits before
+  2024; BEA before 2020) give no county value for the planning regions; those values are estimated
+  from the state or, for BEA history, the nation, and flagged.
+- **Price parity outside metro areas.** BEA publishes parities for states and metropolitan areas
+  only. A county in a metro area takes the metro figure; elsewhere the state figure with its metro
+  areas backed out (weighted by personal income), held between the cheapest metro area in the
+  country and the state figure. The composite county cost index of `13_costs_staffing_operations.md`
+  §7 is not built here.
+- **House prices.** The annual county index is chained from 2000 = 100; a missing county-year takes
+  the metro area's change (metropolitan division where FHFA reports divisions), then the state's,
+  then the owner-household-weighted average of states. The change over the year to June 2026 is
+  the metro or state quarterly index, since the county index is annual.
+- **Permits.** A county absent from a year's file, in a state the file covers, has no
+  permit-issuing place and is zero, not missing.
+- **Establishment size classes.** County Business Patterns withholds classes with fewer than three
+  establishments; the establishments not accounted for are given to the withheld classes, smallest
+  first, at most two each.
+- **Only the seven ACS tables the spec requires are read** (B01001, B11001, B19013, B25003, B25077,
+  B08201, B28002). The other supplied tables, BLS OEWS wages, BEA farm income (CAINC45), unbanked
+  rates, HMDA and CRA are left to the stages that need them.
+- **Hazards.** Expected annual loss and events per year are shipped for the eight hazards the game
+  models (hurricane, coastal and inland flooding, tornado, hail, wildfire, earthquake, winter
+  weather). The index's composite scores do not exist for Puerto Rico and the territories and are
+  national estimates there.
+- **Column table encoder fix.** `encodeColumns` reserved too little room for its header when a
+  table had many columns and few rows, producing an unreadable file. Shipped files were not
+  affected; the header is now sized exactly.
+- **Files:** `denovo/tools/data-pipeline/src/features/**`,
+  `denovo/tools/data-pipeline/config/county-features.json`,
+  `denovo/packages/data-schema/src/{county-features,columns}.ts`.

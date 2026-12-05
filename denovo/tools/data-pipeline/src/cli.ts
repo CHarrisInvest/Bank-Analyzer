@@ -1,3 +1,5 @@
+import { runCountyFeaturesStage } from './features/build';
+import { loadCountyFeaturesConfig } from './features/config';
 import { loadGeographyConfig } from './geo/config';
 import { runGeographyStage } from './geo/build';
 import { loadInstitutionsConfig, runInstitutionsStage } from './institutions/build';
@@ -10,7 +12,6 @@ const CURRENT_PHASE = 0;
 
 /** Phase 0 stages still to be written. `data:build` is a partial build until this list is empty. */
 const PENDING_STAGES = [
-  'county features',
   'deposit TAM and credit unions',
   'loan and fee TAM seeds',
   'bank seeds',
@@ -59,6 +60,15 @@ async function main(): Promise<number> {
   console.log(`  listing: holding companies ${JSON.stringify(s.listing.holdingCompanies)}, banks ${JSON.stringify(s.listing.banks)}, ${s.listing.unmatched.length} unmatched rows`);
   for (const [label, count] of Object.entries(s.names.counts)) console.log(`  ${label}: ${count}`);
   for (const file of institutions.files) console.log(`  wrote ${file}`);
+
+  console.log('\nCounty features');
+  const countyFeatures = await runCountyFeaturesStage(rawDir(), processedDir(), geography.context, await loadCountyFeaturesConfig());
+  const f = countyFeatures.assets.summary;
+  for (const file of f.files) console.log(`  ${file.file}: ${file.columns} columns, ${(file.gzipBytes / 1024).toFixed(0)} KB gzipped`);
+  for (const source of f.joins) console.log(`  ${source.title}: ${source.matched} of ${f.counties} markets covered`);
+  for (const check of f.nationalChecks) console.log(`  ${check.label}: counties within ${(Math.abs(check.gap) * 100).toFixed(3)}% of the state totals`);
+  console.log(`  ${f.assumptions.length} figures rest on config assumptions (see reports/county-features.html)`);
+  for (const file of countyFeatures.files) console.log(`  wrote ${file}`);
 
   console.log(`\nPARTIAL BUILD: stages not yet implemented: ${PENDING_STAGES.join('; ')}.`);
   return 0;

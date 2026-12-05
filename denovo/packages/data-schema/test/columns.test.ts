@@ -30,6 +30,16 @@ describe('column table', () => {
     expect([...(decodeColumns(padded.subarray(3)).columns['x'] ?? [])]).toEqual([1.5, 2.5]);
   });
 
+  it('round-trips a wide table with few rows', () => {
+    // The header is far larger than the data, so column offsets have more digits than a first guess assumes.
+    for (const width of [1, 9, 10, 99, 100, 250, 1200]) {
+      const specs = Array.from({ length: width }, (_, c) => ({ name: `column${c}`, type: 'f64' as const, values: [c, c + 0.5] }));
+      const table = decodeColumns(encodeColumns(2, specs));
+      expect(Object.keys(table.columns).length).toBe(width);
+      expect([...(table.columns[`column${width - 1}`] ?? [])]).toEqual([width - 1, width - 0.5]);
+    }
+  });
+
   it('rejects values that do not fit, wrong lengths, duplicates and corrupt input', () => {
     expect(() => encodeColumns(1, [{ name: 'a', type: 'u8', values: [256] }])).toThrow(/does not fit u8/);
     expect(() => encodeColumns(1, [{ name: 'a', type: 'u16', values: [1.5] }])).toThrow(/does not fit u16/);
