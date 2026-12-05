@@ -6,6 +6,8 @@ import { loadCountyFeaturesConfig } from './features/config';
 import { loadGeographyConfig } from './geo/config';
 import { runGeographyStage } from './geo/build';
 import { loadInstitutionsConfig, runInstitutionsStage } from './institutions/build';
+import { runBankSeedsStage } from './seeds/build';
+import { loadBankSeedsConfig } from './seeds/config';
 import { runLoanFeeTamStage } from './tam/build';
 import { loadLoanFeeTamConfig } from './tam/config';
 import { processedDir, rawDir } from './paths';
@@ -17,7 +19,6 @@ const CURRENT_PHASE = 0;
 
 /** Phase 0 stages still to be written. `data:build` is a partial build until this list is empty. */
 const PENDING_STAGES = [
-  'bank seeds',
   'macro history and initial state',
   'asset manifest and shipping',
 ];
@@ -96,15 +97,8 @@ async function main(): Promise<number> {
   for (const file of deposits.files) console.log(`  wrote ${file}`);
 
   console.log('\nLoan and fee markets');
-  const tam = await runLoanFeeTamStage(
-    rawDir(),
-    processedDir(),
-    geography.context,
-    institutions.assets,
-    countyFeatures.assets,
-    deposits.assets,
-    await loadLoanFeeTamConfig(),
-  );
+  const tamConfig = await loadLoanFeeTamConfig();
+  const tam = await runLoanFeeTamStage(rawDir(), processedDir(), geography.context, institutions.assets, countyFeatures.assets, deposits.assets, tamConfig);
   const t = tam.assets.summary;
   const owed = t.loans.reduce((total, loan) => total + loan.stock, 0);
   const bankLoans = t.loans.reduce((total, loan) => total + loan.banks, 0);
@@ -117,6 +111,15 @@ async function main(): Promise<number> {
   for (const fee of t.fees) console.log(`  ${fee.label}: ${fee.unit === 'dollars' ? dollars(fee.national) : Math.round(fee.national).toLocaleString('en-US')}`);
   for (const gate of t.gates) console.log(`  ${gate.label}: ${gate.value} (${gate.limit})`);
   for (const file of tam.files) console.log(`  wrote ${file}`);
+
+  console.log('\nBank seeds');
+  const seeds = await runBankSeedsStage(rawDir(), processedDir(), institutions.assets, deposits.assets, tam.assets, tamConfig, await loadBankSeedsConfig());
+  const b = seeds.assets.summary;
+  console.log(`  ${b.filed} of ${b.banks} banks seeded from call reports of ${b.quarters[0]} to ${b.quarters.at(-1)}`);
+  console.log(`  assets ${dollars(b.totals.assets)}, loans ${dollars(b.totals.loans)}, deposits ${dollars(b.totals.deposits)}, equity ${dollars(b.totals.equity)}, net income ${dollars(b.totals.netIncome)} a year`);
+  console.log(`  ${b.footprintPairs} bank and county loan positions; ${b.holdingCompanies.count} holding companies, ${b.holdingCompanies.sources.find((source) => source.source === 'none')?.count ?? 0} without a filing`);
+  for (const gate of b.gates) console.log(`  ${gate.label}: ${gate.value} (${gate.limit})`);
+  for (const file of seeds.files) console.log(`  wrote ${file}`);
 
   console.log(`\nPARTIAL BUILD: stages not yet implemented: ${PENDING_STAGES.join('; ')}.`);
   return 0;

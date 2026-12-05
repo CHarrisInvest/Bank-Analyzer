@@ -392,3 +392,76 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
   `denovo/tools/data-pipeline/config/loan-fee-tam.json`,
   `denovo/tools/data-pipeline/mappings/call-report-mdrm.json`,
   `denovo/packages/data-schema/src/tam.ts`.
+
+### 2026-12-05 — Bank seeds stage (`02_data_pipeline.md` §6, `14_ai_banks_and_competition.md` §2)
+
+- **Files written.** `institutions/seeds.bin` (with `seeds.json`) as the spec names it, plus two
+  the spec does not: `institutions/loan-footprint.bin` (where each bank's loans are) and
+  `institutions/hc-seeds.bin` (holding companies), each with a `.json` description.
+- **What a seed holds.** A balance sheet at June 30, 2026 (59 lines, of which 25 are loan books);
+  a year of income (the latest four quarters); regulatory capital; for each loan book the shares
+  past due and on nonaccrual, a loss rate and six seasoning shares; repricing buckets for loans
+  and securities; and 35 revealed parameters.
+- **Tie-out.** Each group of lines ends in a line that takes what the named lines leave of the
+  reported total (other debt securities, other assets, other liabilities, other equity), so a
+  seed ties out to the cent whenever the filing does. All 4,239 filings tie out exactly. The
+  income lines likewise add up to reported net income, with one line (`incOneTime`) taking gains
+  on securities and other assets and anything else outside the named lines.
+- **Loan books.** The books are the 19 loan markets and 5 national pools of the loan and fee
+  market stage, built from the same call report lines and the same shares, plus one book for
+  loans booked in offices abroad ($0.66 trillion, 35 banks). The five investment property books
+  are one call report line divided by fixed shares, so they share one quality and seasoning.
+- **Ten banks file no call report** (insured branches of foreign banks). They start as cash
+  funded by their office deposits and their head office, with every parameter at its peer median.
+- **One-time items (§2.1).** Gains on securities and on other assets are kept out of the
+  run-rate, and goodwill impairment and intangible amortization are a line of their own outside
+  the efficiency ratio. Merger charges, unusual reserve builds, deferred tax swings and bargain
+  purchase gains are not separate lines of the call report and are not stripped.
+- **Run-rates use four quarters**, the low end of the spec's four to eight. Loss rates use twelve.
+- **Peers are computed, not UBPR.** Eight bands of total assets. The optional UBPR files are not
+  read.
+- **Deposit betas** compare the cost in the last quarter of each window with the first
+  (2022Q1 to 2023Q4, 2024Q3 to 2025Q4), not a regression over the window.
+- **Underwriting appetite is one number**, a credit standards level from 1 to 5, from the bank's
+  standing among peers on loan yield premium, charge-offs and problem loans. The tier mix that
+  follows from a level is `appendix_B_parameter_tables.md` §3.3 and is left to the engine.
+- **Seasoning.** A book's loans are dated from its balance over the 19 quarters: a quarter's
+  originations are its balance less what survived of the quarter before, at the market's yearly
+  turnover. Growth above 25% in a quarter is taken as acquired. Loans older than the history
+  take a steady-state shape.
+- **Loss rates for books with no line of their own** (leases, municipal, the national pools,
+  loans abroad) are what the named lines leave of the totals, shared among them.
+- **Marketing is thinly reported.** Banks itemise it only above a threshold, and most only in
+  December: 1,978 banks have their own figure. The rest take the peer median, capped at the
+  threshold they stayed under.
+- **Growth posture is the bank's own growth**, not growth relative to its footprint.
+- **Where the loans are.** Call reports do not say. A bank's book is laid over the counties of
+  its offices by adjusted deposits; where a county's banks would hold more than the county's
+  bank-held stock they are cut back together; what a bank cannot place at home is lent in the
+  counties left short. About a quarter of mortgages and half of card balances end up lent
+  outside office counties. Lending in neighbouring counties is not modelled separately.
+- **Holding companies.** Parent-only figures from the FR Y-9LP and Y-9SP, consolidated figures
+  from the FR Y-9C where filed. A holding company that does not file itself is read from the
+  largest filer among the companies above its banks (99 cases, mostly groups owned abroad).
+  27 have no filing and are taken to hold their banks' equity and nothing else. Parent
+  liabilities are one figure (assets less equity), not split into debt and other. Y-9C
+  schedules HC-R (capital) are read; HI-B (charge-offs) is not, since losses are seeded at the
+  banks.
+- **Left to later phases.** Customers per county (§2.3) follow from adjusted deposits and
+  segment averages and are derived by the engine. Goal weights and archetypes (§3) are inferred
+  from these parameters when AI behaviour is built. The backtest gate (§2.4) needs the engine;
+  `buildBankSeeds` takes the as-of quarter as an input so the harness can seed from 2024Q2.
+- **Size.** `seeds.bin` is 4.2 MB gzipped and `loan-footprint.bin` 1.6 MB, against a 15 MB
+  budget for the whole initial load (`01_architecture.md` §8). The asset manifest stage will
+  have to weigh this; the seasoning shares are the obvious thing to store more compactly.
+- **Judgment figures for the owner to review** (all in `config/bank-seeds.json`, listed in
+  `reports/bank-seeds.html`): the weights behind the credit standards level (yield premium 40%,
+  charge-offs 35%, problem loans 25%) and its spread; the 25% quarterly growth beyond which a
+  book is taken as acquired; yearly runoff of the books that are not county markets (warehouse
+  lines 90%, fund finance 50%, others 40%); the bounds on betas (0 to 1.2), yields and growth
+  rates; the thresholds for calling a bank a mortgage banker, card issuer or trading bank; and
+  the peer size bands.
+- **Files:** `denovo/tools/data-pipeline/src/seeds/**`,
+  `denovo/tools/data-pipeline/config/bank-seeds.json`,
+  `denovo/tools/data-pipeline/mappings/call-report-mdrm.json`,
+  `denovo/packages/data-schema/src/seeds.ts`.

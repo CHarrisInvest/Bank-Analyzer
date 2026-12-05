@@ -27,6 +27,8 @@ export const callReportMappingSchema = z.strictObject({
       /** Schedule name as in the bulk file names, for example `RCCI`. */
       schedule: z.string().regex(/^[A-Z]+$/),
       title: z.string().min(1),
+      /** What the cells hold: thousands of dollars (the default) or plain numbers such as counts and yes/no answers. */
+      unit: z.enum(['thousands', 'units']).optional(),
       items: z.record(z.string(), itemSchema),
     }),
   ),
@@ -111,4 +113,68 @@ export async function readCallReport(rawDir: string, asOf: string, mapping: Call
     if (missing.length > 0) throw new Error(`${path.basename(zip)}: Schedule ${entry.schedule} has no column ${missing.join(', ')}`);
   }
   return resolveItems(cells, mapping, sections);
+}
+
+/** One quarter's items for every filer, as a row of numbers per bank. */
+export interface CallQuarter {
+  /** Quarter end, YYYY-MM-DD. */
+  asOf: string;
+  /** Item names; `index` gives each one's position in a bank's row. */
+  items: readonly string[];
+  index: ReadonlyMap<string, number>;
+  /** By RSSD id. Dollars, or plain numbers for sections whose unit is `units`. */
+  rows: Map<number, Float64Array>;
+  /** Items the quarter's files have no column for (lines added to the form later, or dropped since). */
+  absent: Set<string>;
+}
+
+/** Turn the cells of one quarter into item rows. `present` lists the codes the files carry. */
+export function resolveQuarter(asOf: string, cells: CallCells, present: ReadonlySet<string>, mapping: CallReportMapping, sections: readonly string[]): CallQuarter {
+  const entries = sections.flatMap((section) => {
+    const entry = mapping.sections[section];
+    if (!entry) throw new Error(`mappings/call-report-mdrm.json has no section ${section}`);
+    return Object.entries(entry.items).map(([name, item]) => ({ name, item, scale: entry.unit === 'units' ? 1 / 1000 : 1 }));
+  });
+  const items = entries.map((entry) => entry.name);
+  const index = new Map(items.map((name, at) => [name, at]));
+  if (index.size !== items.length) throw new Error('mappings/call-report-mdrm.json: an item name is used in two sections');
+  const rows = new Map<number, Float64Array>();
+  for (const [rssd, bank] of cells) rows.set(rssd, Float64Array.from(entries, (entry) => itemValue(bank, entry.item) * entry.scale));
+  const absent = new Set(entries.filter((entry) => !entry.item.flat().some((code) => present.has(code))).map((entry) => entry.name));
+  return { asOf, items, index, rows, absent };
+}
+
+/**
+ * Read the sections' items for the quarter ending `asOf`. With `strict`, a code the files do not
+ * carry is an error; without it (older quarters, whose forms differ) the item is listed in `absent`.
+ */
+export async function readCallQuarter(rawDir: string, asOf: string, mapping: CallReportMapping, sections: readonly string[], strict: boolean): Promise<CallQuarter> {
+  const [year, month, day] = asOf.split('-');
+  const stamp = `${month}${day}${year}`;
+  const zip = (await findRawFiles(rawDir, 'call_reports', new RegExp(`^FFIEC CDR Call Bulk All Schedules ${stamp}\\.zip$`, 'i')))[0];
+  if (!zip) throw new Error(`data/raw/call_reports has no file for ${asOf}`);
+  const wantedBySchedule = new Map<string, Set<string>>();
+  for (const section of sections) {
+    const entry = mapping.sections[section];
+    if (!entry) throw new Error(`mappings/call-report-mdrm.json has no section ${section}`);
+    const wanted = wantedBySchedule.get(entry.schedule) ?? new Set<string>();
+    for (const code of Object.values(entry.items).flat(2)) wanted.add(code);
+    wantedBySchedule.set(entry.schedule, wanted);
+  }
+  const entries = await listZipEntries(zip);
+  const cells: CallCells = new Map();
+  const present = new Set<string>();
+  for (const [schedule, wanted] of wantedBySchedule) {
+    const parts = entries.filter((name) => new RegExp(`Schedule ${schedule} ${stamp}(\\(\\d+ of \\d+\\))?\\.txt$`, 'i').test(name)).sort();
+    if (parts.length === 0 && strict) throw new Error(`${path.basename(zip)}: no Schedule ${schedule}`);
+    const found = new Set<string>();
+    for (const part of parts) {
+      const exact = new RegExp(`^${part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+      for (const code of parseSchedule((await readZipEntry(zip, exact)).toString('latin1'), wanted, cells)) found.add(code);
+    }
+    const missing = [...wanted].filter((code) => !found.has(code));
+    if (missing.length > 0 && strict) throw new Error(`${path.basename(zip)}: Schedule ${schedule} has no column ${missing.join(', ')}`);
+    for (const code of found) present.add(code);
+  }
+  return resolveQuarter(asOf, cells, present, mapping, sections);
 }
