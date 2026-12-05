@@ -56,6 +56,7 @@ async function main(): Promise<number> {
   const s = institutions.assets.summary;
   console.log(`  ${s.banks} banks, ${s.holdingCompanies} holding companies, ${s.branches} offices, ${(s.totalDeposits / 1e12).toFixed(3)} trillion deposits`);
   console.log(`  ${s.countyRemaps.length} county remaps, ${s.centroidPlacements.length} offices placed at county centroid, ${s.depositMismatches.length} banks off the file total by more than rounding`);
+  console.log(`  listing: holding companies ${JSON.stringify(s.listing.holdingCompanies)}, banks ${JSON.stringify(s.listing.banks)}, ${s.listing.unmatched.length} unmatched rows`);
   for (const [label, count] of Object.entries(s.names.counts)) console.log(`  ${label}: ${count}`);
   for (const file of institutions.files) console.log(`  wrote ${file}`);
 

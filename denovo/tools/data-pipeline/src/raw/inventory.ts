@@ -243,10 +243,10 @@ export const RAW_INVENTORY: readonly RawItem[] = [
   },
   {
     id: 16,
-    title: 'Public bank market data as of June 30 2026',
+    title: 'Public bank listing and exchange',
     status: 'O',
-    rules: [pref('market data export', 'market', /\.(csv|xlsx)$/i)],
-    note: 'Dropped at the user\'s request; initial valuations are imputed.',
+    rules: [pref('public_banks_listing.csv', 'market', /^public_banks_listing\.csv$/i)],
+    note: 'Snapshot of the BankSift screener (pnpm data:snapshot-listing): listing and exchange only. No June 30 prices, so starting valuations are imputed.',
   },
   {
     id: 17,

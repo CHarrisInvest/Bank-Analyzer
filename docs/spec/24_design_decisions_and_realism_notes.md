@@ -124,7 +124,7 @@ The pipeline reads the files as supplied; the mapping from spec item to actual f
 | 10 | Separate Y-9LP / Y-9SP files | BHCP and BHSP columns inside the BHCF files of #9 | Extract from #9 |
 | 12 | Tab-delimited "UBPR Ratio -- Single Period" | Quarterly "UBPR Bulk XBRL" zips, 2024Q2-2026Q2, in three bundles | Optional item; parse XBRL if used |
 | 13 | `institutions.csv` | `fdic_institutions_all_asof_20261201.csv` | Either name accepted |
-| 16 | Market data export | Not supplied (dropped by the owner) | Valuations imputed, as the spec allows |
+| 16 | Market data export | Listing and exchange only, snapshotted once from the BankSift screener data into `data/raw/market/public_banks_listing.csv` | Listing status and exchange are real; prices and valuations are imputed, as the spec allows |
 | 30 | Building permits 2015-latest | Annual 2019-2025 | Construction TAM uses 2019-2025 |
 | 31 | `la.data.64.County` | `la.data.64.County.gz` | Read through gzip |
 | 32 | `HPI_AT_BDL_county.xlsx`, `HPI_AT_metro.csv`, `HPI_AT_state.csv` | `hpi_at_county.xlsx`, `hpi_at_metro.csv`, `hpi_at_state.csv` | Names matched case-insensitively |
@@ -183,9 +183,14 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
   banks the NIC control chain does not reach the SOD holding company, and 65 holding companies are
   not in the NIC attribute files at all (foreign parents and similar); those default to type BHC
   with no subsidiaries. All are listed in the report.
-- **Listing status is not set.** `holding-companies.json` has no listing field yet. The market
-  data (#16) was dropped, and NIC's `SEC_RPTG_STATUS` codes are kept in the private crosswalk but
-  not interpreted, because the code meanings are not in the supplied files.
+- **Listing status comes from the BankSift screener.** `pnpm data:snapshot-listing` copies the
+  screener's public-bank list (SEC filer, RSSD, FDIC certificates, exchange) once into
+  `data/raw/market/public_banks_listing.csv`; the build reads only that snapshot and never the
+  live site data. Each holding company and bank carries `listing` (`exchange`, `otc` or
+  `private`) and `exchange` (`NYSE`, `NASDAQ`, `TXSE` or null). 323 holding companies and 2 banks
+  without a holding company are public; everything else is private. A filer the screener marks as
+  acquired is matched only by its own RSSD, so its listing never passes to the buyer. The
+  screener file has no June 30, 2026 prices, so starting share prices are still imputed.
 - **Deposit model and the `digital` flag come later.** They are set by the deposit TAM stage (§4.2),
   which adds them to `banks.json`.
 - **Bank deposits are the sum of offices.** 392 banks differ from the file's bank total only by

@@ -70,6 +70,7 @@ function inputs(overrides: Partial<InstitutionInputs> = {}): InstitutionInputs {
     },
     fakeNames: [{ kind: 'bank', refId: 30, fakeName: 'Zed Bank' }, { kind: 'bank', refId: 20, fakeName: 'Real Bank 40' }, { kind: 'hc', refId: 900, fakeName: 'Zed HoldCo' }],
     nameOverrides: [],
+    listing: [],
     countyOverrides: new Map(),
     geo,
     nameBank,
@@ -139,7 +140,7 @@ describe('buildInstitutions', () => {
 
   it('builds the holding company from NIC: type, members and non-bank subsidiaries', () => {
     expect(assets.holdingCompanies.holdingCompanies).toEqual([
-      { id: 0, name: 'Zed HoldCo', type: 'FHC', foreignOwned: false, hqState: 0, banks: [1, 2], nonbankSubs: [{ type: 'DEO', count: 2 }, { type: 'SBD', count: 1 }] },
+      { id: 0, name: 'Zed HoldCo', type: 'FHC', foreignOwned: false, listing: 'private', exchange: null, hqState: 0, banks: [1, 2], nonbankSubs: [{ type: 'DEO', count: 2 }, { type: 'SBD', count: 1 }] },
     ]);
     expect(assets.summary.hcStructure).toMatchObject({ agree: 2, notTopTier: [], notAncestor: [], missingFromNic: [] });
   });
@@ -181,5 +182,48 @@ describe('buildInstitutions', () => {
     const again = buildInstitutions({ ...base, branches: [...base.branches].reverse() }, CONFIG);
     expect(JSON.stringify(again.banks)).toBe(JSON.stringify(assets.banks));
     expect([...again.branches]).toEqual([...assets.branches]);
+  });
+});
+
+describe('listing', () => {
+  const row = (cik: string, exchange: 'NYSE' | 'NASDAQ' | 'TXSE' | 'OTC' | null, rssd: number | null, certs: number[] = [], acquired = false) => ({ cik, rssd, certs, exchange, acquired });
+  const run = (listing: ReturnType<typeof row>[]) => buildInstitutions(inputs({ listing }), CONFIG);
+
+  it('marks everything private when no snapshot is supplied', () => {
+    const assets = run([]);
+    expect(assets.summary.listing).toMatchObject({ supplied: false, holdingCompanies: { private: 1 }, banks: { private: 3 } });
+  });
+
+  it('attaches a filer to its holding company by RSSD, or through its banks', () => {
+    for (const listing of [[row('c1', 'NYSE', 900)], [row('c1', 'NYSE', 12345, [30, 40])], [row('c1', 'NYSE', 300)]]) {
+      const assets = run(listing);
+      expect(assets.holdingCompanies.holdingCompanies[0]).toMatchObject({ listing: 'exchange', exchange: 'NYSE' });
+      // The banks themselves stay private: the holding company is what trades.
+      expect(assets.banks.banks.map((b) => b.listing)).toEqual(['private', 'private', 'private']);
+    }
+  });
+
+  it('attaches a filer to a bank that has no holding company', () => {
+    const assets = run([row('c2', 'OTC', null, [20])]);
+    expect(assets.banks.banks[0]).toMatchObject({ listing: 'otc', exchange: null });
+    expect(assets.summary.listing.banks).toEqual({ otc: 1, private: 2 });
+  });
+
+  it('prefers an exchange listing when two filers map to one institution, in either order', () => {
+    for (const listing of [[row('a', 'OTC', 900), row('b', 'NASDAQ', 900)], [row('b', 'NASDAQ', 900), row('a', 'OTC', 900)]]) {
+      expect(run(listing).holdingCompanies.holdingCompanies[0]).toMatchObject({ listing: 'exchange', exchange: 'NASDAQ' });
+    }
+  });
+
+  it('matches an acquired filer only by its own RSSD', () => {
+    // CERT 30 now belongs to holding company 900; the old filer's listing must not pass to it.
+    const stale = run([row('old', 'NYSE', 12345, [30], true), row('oldbank', 'NYSE', 300, [], true)]);
+    expect(stale.summary.listing).toMatchObject({ unmatched: ['old', 'oldbank'], holdingCompanies: { private: 1 } });
+    expect(run([row('still', 'NYSE', 900, [], true)]).holdingCompanies.holdingCompanies[0]?.listing).toBe('exchange');
+  });
+
+  it('reports rows that match nothing or have no exchange', () => {
+    const assets = run([row('lost', 'NYSE', 555, [999]), row('blank', null, 900)]);
+    expect(assets.summary.listing).toMatchObject({ unmatched: ['lost'], noExchange: 1, holdingCompanies: { private: 1 } });
   });
 });

@@ -32,6 +32,7 @@ import {
   type NameRequest,
 } from './names';
 import { readNic, type NicData } from './nic';
+import { readListing, type ListingRow } from './listing';
 import { renderInstitutionsReport } from './report';
 import { readSod, type SodBranch } from './sod';
 
@@ -61,6 +62,8 @@ export interface InstitutionInputs {
   nic: NicData;
   fakeNames: readonly FakeNameRow[];
   nameOverrides: readonly FakeNameRow[];
+  /** Public-bank listing snapshot (optional item #16); empty when not supplied. */
+  listing: readonly ListingRow[];
   /** Manual county assignments by office UNINUMBR (data/raw/overrides/county_remap.csv). */
   countyOverrides: ReadonlyMap<number, string>;
   geo: GeoContext;
@@ -111,6 +114,16 @@ export interface InstitutionsSummary {
     missingFromNic: number[];
   };
   established: { fromFdic: number; fromMainOffice: number };
+  listing: {
+    supplied: boolean;
+    /** Institutions by where their shares trade. */
+    holdingCompanies: Record<string, number>;
+    banks: Record<string, number>;
+    /** SEC CIKs of listing rows that matched no holding company or bank in the Summary of Deposits. */
+    unmatched: string[];
+    /** Rows with no exchange in the snapshot. */
+    noExchange: number;
+  };
 }
 
 export interface InstitutionAssets {
@@ -132,6 +145,12 @@ export interface InstitutionAssets {
 const BK_CLASSES = ['N', 'NM', 'SM', 'SB', 'SL', 'OI'] as const;
 const REGULATORS = ['OCC', 'FDIC', 'FED'] as const;
 const THOUSAND = 1000;
+
+function tally(values: readonly string[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const value of values) counts[value] = (counts[value] ?? 0) + 1;
+  return Object.fromEntries(Object.entries(counts).sort());
+}
 
 function oneOf<T extends string>(value: string, allowed: readonly T[], what: string): T {
   if (!(allowed as readonly string[]).includes(value)) throw new Error(`${what}: unexpected value "${value}"`);
@@ -305,6 +324,35 @@ export function buildInstitutions(inputs: InstitutionInputs, config: Institution
   const bankName = new Map(assigned.filter((a) => a.kind === 'bank').map((a) => [a.id, a]));
   const hcName = new Map(assigned.filter((a) => a.kind === 'hc').map((a) => [a.id, a]));
 
+  // Listing: each filer attaches to its holding company, else to a bank with no holding company.
+  type Listing = Pick<Bank, 'listing' | 'exchange'>;
+  const PRIVATE: Listing = { listing: 'private', exchange: null };
+  const hcListing = new Map<number, Listing>();
+  const bankListing = new Map<number, Listing>();
+  const unmatchedListing: string[] = [];
+  let noExchange = 0;
+  const instIdOfRssd = new Map(mains.map((main, instId) => [main.rssd, instId]));
+  for (const row of inputs.listing) {
+    if (row.exchange === null) {
+      noExchange += 1;
+      continue;
+    }
+    const value: Listing = row.exchange === 'OTC' ? { listing: 'otc', exchange: null } : { listing: 'exchange', exchange: row.exchange };
+    // Two filers on one institution: an exchange listing wins over OTC.
+    const put = (map: Map<number, Listing>, id: number | undefined) => {
+      if (id !== undefined && map.get(id)?.listing !== 'exchange') map.set(id, value);
+    };
+    // A filer since acquired is matched only by its own RSSD, so its listing never passes to the buyer.
+    const own = row.rssd !== null ? instIdOfRssd.get(row.rssd) : undefined;
+    const viaCerts = row.acquired ? [] : row.certs.flatMap((cert) => instIdOf.get(cert) ?? []);
+    const members = [...new Set([...(own !== undefined ? [own] : []), ...viaCerts])];
+    const parents = [...new Set(members.map((instId) => mains[instId]?.hcRssd ?? 0).filter((rssd) => rssd !== 0))];
+    if (row.rssd !== null && hcIdOf.has(row.rssd)) put(hcListing, hcIdOf.get(row.rssd));
+    else if (parents.length === 1 && !row.acquired) put(hcListing, hcIdOf.get(parents[0] ?? -1));
+    else if (parents.length === 0 && members.length === 1) put(bankListing, members[0]);
+    else unmatchedListing.push(row.cik);
+  }
+
   // 6. Banks.
   let fromFdic = 0;
   const depositMismatches: InstitutionsSummary['depositMismatches'] = [];
@@ -325,6 +373,7 @@ export function buildInstitutions(inputs: InstitutionInputs, config: Institution
       hqCounty: hqCounty.idx,
       established: fdic?.established ?? main.established,
       specGroup: main.specGroup,
+      ...(bankListing.get(instId) ?? PRIVATE),
       offices: (byCert.get(main.cert) ?? []).length,
       assets: (main.assets ?? 0) * THOUSAND,
       deposits: depositsOf(main.cert) * THOUSAND,
@@ -373,6 +422,7 @@ export function buildInstitutions(inputs: InstitutionInputs, config: Institution
       name: hcName.get(hcId)?.name ?? '',
       type,
       foreignOwned: entity ? !entity.domestic : false,
+      ...(hcListing.get(hcId) ?? PRIVATE),
       hqState: stateByAbbr.get(leadMain?.hcState ?? '')?.idx ?? null,
       banks: members,
       nonbankSubs: [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([kind, count]) => ({ type: kind, count })),
@@ -425,7 +475,7 @@ export function buildInstitutions(inputs: InstitutionInputs, config: Institution
   const banksFile = banksFileSchema.parse({ schemaVersion: 1, banks });
   const hcFile = holdingCompaniesFileSchema.parse({ schemaVersion: 1, holdingCompanies });
 
-  const codeKeys = new Set(['type', 'bkClass', 'regulator', 'charter']);
+  const codeKeys = new Set(['type', 'bkClass', 'regulator', 'charter', 'listing', 'exchange']);
   const leaked = [...findRealNames(banksFile, realNames, codeKeys), ...findRealNames(hcFile, realNames, codeKeys)];
   if (leaked.length > 0) {
     throw new Error(`Real institution names would be shipped: ${[...new Set(leaked)].slice(0, 20).join('; ')}`);
@@ -483,6 +533,13 @@ export function buildInstitutions(inputs: InstitutionInputs, config: Institution
       hcTypes,
       hcStructure,
       established: { fromFdic, fromMainOffice: banks.length - fromFdic },
+      listing: {
+        supplied: inputs.listing.length > 0,
+        holdingCompanies: tally(holdingCompanies.map((h) => h.exchange ?? h.listing)),
+        banks: tally(banks.map((b) => b.exchange ?? b.listing)),
+        unmatched: unmatchedListing,
+        noExchange,
+      },
     },
   };
 }
@@ -512,16 +569,17 @@ export async function runInstitutionsStage(
   config: InstitutionsConfig,
 ): Promise<{ assets: InstitutionAssets; files: string[] }> {
   const asOf = Number(gameConfig.dataAsOf.replaceAll('-', ''));
-  const [branches, fdic, nic, fakeNames, nameOverrides, countyOverrides] = await Promise.all([
+  const [branches, fdic, nic, fakeNames, nameOverrides, countyOverrides, listing] = await Promise.all([
     readSod(rawDir),
     readFdicInstitutions(rawDir),
     readNic(rawDir, asOf),
     readFakeNames(rawDir),
     readNameOverrides(rawDir),
     readCountyOverrides(rawDir),
+    readListing(rawDir),
   ]);
   const assets = buildInstitutions(
-    { branches, fdic, nic, fakeNames, nameOverrides, countyOverrides, geo, nameBank },
+    { branches, fdic, nic, fakeNames, nameOverrides, listing, countyOverrides, geo, nameBank },
     config,
   );
 

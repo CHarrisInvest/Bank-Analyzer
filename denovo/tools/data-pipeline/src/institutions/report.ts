@@ -54,6 +54,11 @@ ${table(
   ['Type', 'Real name', 'Supplied name', 'Shipped name', 'Reason'],
   s.names.review.map((r) => [r.kind === 'bank' ? 'Bank' : 'Holding company', r.realName, r.supplied ?? '', r.name, r.source]),
 )}
+<h2>Listing</h2>
+${s.listing.supplied ? '' : '<p class="warn">No listing snapshot in data/raw/market/: every institution is marked private. Run <code>pnpm data:snapshot-listing</code>.</p>'}
+${table(['Holding companies', 'Count'], Object.entries(s.listing.holdingCompanies))}
+${table(['Banks (own shares)', 'Count'], Object.entries(s.listing.banks))}
+<p>Listing rows with no exchange: ${s.listing.noExchange}. Rows matching no institution in the Summary of Deposits (SEC CIK): ${esc(s.listing.unmatched.join(', ') || 'none')}.</p>
 <h2>County remaps (${s.countyRemaps.length})</h2>
 ${table(['Office', 'County code in file', 'Assigned county', 'Method'], s.countyRemaps.map((r) => [r.uninum, r.from, countyName(r.to), r.method]))}
 <h2>Offices drawn at the county centroid (${s.centroidPlacements.length})</h2>

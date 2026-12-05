@@ -6,7 +6,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "check": "tsx src/cli.ts check",
-    "build": "tsx src/cli.ts build"
+    "build": "tsx src/cli.ts build",
+    "snapshot-listing": "tsx src/raw/snapshot-listing.ts"
   },
   "dependencies": {
     "@denovo/config": "workspace:*",

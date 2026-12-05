@@ -86,3 +86,23 @@ describe('parseFdicRows', () => {
     expect(map.get(5)).toMatchObject({ mutual: true, sCorp: false, trustPowers: false, established: null });
   });
 });
+
+describe('parseListingRows', async () => {
+  const { parseListingRows } = await import('../src/institutions/listing');
+  it('reads identifiers and the exchange', () => {
+    expect(
+      parseListingRows([
+        { cik: '0000019617', rssd: '1039502', certs: '21761 628', exchange: 'NYSE', status: 'active' },
+        { cik: '0000083246', rssd: '', certs: '', exchange: '' },
+        { cik: '1', rssd: '7', certs: '9', exchange: 'otc', status: 'acquired' },
+      ]),
+    ).toEqual([
+      { cik: '0000019617', rssd: 1039502, certs: [21761, 628], exchange: 'NYSE', acquired: false },
+      { cik: '0000083246', rssd: null, certs: [], exchange: null, acquired: false },
+      { cik: '1', rssd: 7, certs: [9], exchange: 'OTC', acquired: true },
+    ]);
+  });
+  it('rejects an exchange it does not know', () => {
+    expect(() => parseListingRows([{ cik: '5', rssd: '', certs: '', exchange: 'LSE' }])).toThrow(/unknown exchange "LSE" for CIK 5/);
+  });
+});

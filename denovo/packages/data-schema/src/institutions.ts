@@ -2,6 +2,12 @@ import { z } from 'zod';
 
 const index = z.number().int().nonnegative();
 
+/** Where an institution's shares trade. `exchange` is set only when `listing` is "exchange". */
+const listingFields = {
+  listing: z.enum(['exchange', 'otc', 'private']),
+  exchange: z.enum(['NYSE', 'NASDAQ', 'TXSE']).nullable(),
+};
+
 export const bankSchema = z.strictObject({
   /** InstId: position in CERT order. */
   id: index,
@@ -18,6 +24,8 @@ export const bankSchema = z.strictObject({
   established: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   /** FDIC asset-concentration group (SPECGRP), 0-9. */
   specGroup: z.number().int().min(0).max(9),
+  /** The bank's own shares; a bank owned by a listed holding company is "private" here. */
+  ...listingFields,
   offices: z.number().int().positive(),
   /** Dollars, June 30 2026. */
   assets: z.number().nonnegative(),
@@ -41,6 +49,7 @@ export const holdingCompanySchema = z.strictObject({
   name: z.string().min(1),
   type: z.enum(['BHC', 'FHC', 'SLHC']),
   foreignOwned: z.boolean(),
+  ...listingFields,
   /** State index of the head office, when known. */
   hqState: index.nullable(),
   banks: z.array(index).min(1),
