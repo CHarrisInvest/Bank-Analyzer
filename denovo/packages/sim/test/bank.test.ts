@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, gameConfig, newGameConfig, liquidityConfig, playerDefaults, opexConfig, taxConfig, depositProducts, loanProducts, securitiesConfig, standinConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, gameConfig, newGameConfig, liquidityConfig, playerDefaults, opexConfig, taxConfig, depositProducts, loanProducts, securitiesConfig, standinConfig, tiersConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -48,7 +48,7 @@ import {
   type PlayerBank,
 } from '../src/index';
 
-const catalog = buildCatalog({ coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig });
+const catalog = buildCatalog({ coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig });
 const $ = money.fromDollars;
 
 const june2026: MarketRates = marketRatesFromMacro({

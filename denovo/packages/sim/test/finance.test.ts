@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs';
-import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, gameConfig, newGameConfig, liquidityConfig, playerDefaults, depositProducts, loanProducts, opexConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, gameConfig, newGameConfig, liquidityConfig, playerDefaults, depositProducts, loanProducts, opexConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
   accrueCashInterest,
@@ -49,7 +49,7 @@ import {
   type PlayerBank,
 } from '../src/index';
 
-const catalog = buildCatalog({ coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig });
+const catalog = buildCatalog({ coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig });
 const { chart, roles } = catalog;
 const $ = money.fromDollars;
 const calendar = createCalendar('2026-07-01');

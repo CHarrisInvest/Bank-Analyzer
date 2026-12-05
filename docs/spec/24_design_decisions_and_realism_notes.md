@@ -1682,3 +1682,73 @@ automated check and was not measured again.
   a year (`22_calibration_and_validation.md` §1 and §3), both later in this phase.
 - **Files:** `denovo/tools/data-pipeline/src/institutions/sod.ts`,
   `denovo/tools/data-pipeline/src/raw/inventory.ts`, `denovo/tools/data-pipeline/test/sod-history.test.ts`.
+
+### 2026-12-05 — Phase 3 county markets at the start: who holds what (`05_markets_and_geography.md` §1-§2, §4.1, §6; `CLAUDE.md` §5.4-§5.5)
+
+- **Where.** `denovo/packages/sim/src/markets/` (model, state, read models) and
+  `denovo/packages/config/data/markets/structure.json`. The engine is given the market files as
+  `EngineAssets.markets` (the map index, offices, deposit pools, credit unions, the deposit and
+  loan market files and the loan footprint). They are used only together with the banks. Nothing
+  moves the markets yet: this is the starting position the sizing and clearing stages act on.
+- **Holders of a county's deposits.** In each county: every bank with an office there, every
+  credit union with an office there, and one holder for each of the three channels (corporate,
+  digital, custodial) through which deposits held away from branches reach a county. On the
+  supplied data that is 45,700 holders: 25,481 bank-and-county pairs, 10,496 credit union
+  pairs, and three channels in each of 3,241 counties.
+- **Deposits held away from branches are three national pools, not 77 banks in every county**
+  (`05` §1 lists them as national pools; §2 speaks of a "digital aggregate"). The 77 pools of
+  `deposit-models.json` hold $7.65 trillion, 40% of bank deposits. A channel's deposits in a
+  county are the pools' amounts spread by the channel's county weights; each pool bank holds a
+  share of its channel everywhere. A pool the file limits to some states is spread over those
+  states at the start, but its bank's share then applies to the whole channel: the state limit
+  is not kept after the start.
+- **Holder by segment is fitted, because no file has it.** The data gives a county's deposits
+  by holder and, separately, by the seven segments. Credit unions take their own mix of drafts,
+  savings and certificates, as the pipeline built the segments. Banks and channels are fitted
+  county by county so that holders add up to the segments and each holder keeps its total
+  (iterative proportional fitting), starting from how each kind of holder leans: a branch
+  equally to every segment, the corporate channel to commercial and public funds, the digital
+  channel to consumer savings and time, the custodial channel to wealth and commercial. **The
+  leanings are judgment figures** (`markets/structure.json`), with a floor of 0.02 so that every
+  county's fit has a solution. A branch bank therefore holds its county's mix of segments, less
+  what the channels lean to; a bank's own product mix is not used yet.
+- **What came out, nationally ($ trillion, in the order transaction, savings, time, small
+  business, commercial, public funds, wealth):** branches 1.98, 2.19, 1.52, 2.57, 1.98, 0.49,
+  0.67; credit unions 0.41, 1.01, 0.70; corporate channel 0.09, 0.10, 0.07, 0.52, 3.08, 0.30,
+  0.12; digital 0.15, 0.79, 0.32, 0.05, 0.02, 0.00, 0.07; custodial 0.05, 0.25, 0.04, 0.06,
+  0.86, 0.01, 0.74. Every county's segments match the pipeline's to within a part in a trillion.
+- **Offices as presence.** Service types 11 and 12 count as full-service branches; 22, 23 and 29
+  (military, drive-through, mobile) as limited offices; 13, 21 and 30 (internet, administrative,
+  trust) hold deposits and give no presence.
+- **Unbanked potential** ($6.3 billion) is part of a county's market and no holder's, and no
+  segment's, as in the pipeline.
+- **A bank's deposits in the markets against its balance sheet.** Offices and pools come from
+  the Summary of Deposits, the balance sheet from the call report. They agree to the dollar for
+  all but 675 banks, and within 1% for all but 6 (the widest is 26% apart). Each bank carries
+  the ratio of the two as a fixed scale, and the monthly check is balance sheet = scale ×
+  markets.
+- **Loans.** A bank's loans in a county where it has offices are the loan footprint's rows; what
+  its book holds beyond them is lent "away", and all such lending is one holder a county, placed
+  where banks' share of the county's stock exceeds what local banks hold. Each bank holds a
+  share of that lending in every county. The footprint is stored in single precision: a bank it
+  places a few dollars over its book is cut back to its book (the review of Phases 0 and 1 left
+  this to the decoder). Credit unions and other lenders hold the national share of every
+  county's stock: **credit union lending is a county aggregate, not placed by credit union**,
+  since the files give each credit union's loans in total only.
+- **Invariants, every month end:** no holding below zero; a county's holders add up to its
+  segment totals (so shares add to 1); each channel's shares and each loan market's away-shares
+  add to 1; every bank's deposits and loans in the markets are the ones on its balance sheet.
+  All pass on the supplied data.
+- **Read models:** a county's deposits by holder with shares and the Herfindahl index, for all
+  segments or one; a county's loans by local bank, banks from elsewhere, credit unions and other
+  lenders; national totals.
+- **Save version 6.** The state gains the markets. A version 5 game gets them as the starting
+  data shows them, and gets the banks as well if it had none. The golden hashes were re-pinned
+  for the new field, empty in those games, after the same check as before.
+- **Measured on the supplied data:** the layout builds in 120 ms and the starting state in
+  50 ms; the checks take 14 ms a month; the market state is 8.7 MB in memory. A save with banks
+  and markets is 23.8 MB (budget 40 MB after ten years). A month with all of it checked takes
+  19 ms.
+- **Files:** `denovo/packages/sim/src/markets/**`, `denovo/packages/sim/src/{game,save}/**`,
+  `denovo/packages/sim/bin/run.ts`, `denovo/packages/config/{src/markets.ts,data/markets/structure.json}`,
+  `denovo/packages/sim/test/{markets.test.ts,markets-fixture.ts}`.

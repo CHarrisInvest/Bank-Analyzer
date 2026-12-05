@@ -16,6 +16,8 @@ import { marketRatesOf } from '../macro/rates';
 import type { IndustryAssets, IndustryModel } from '../industry/model';
 import { createIndustryState, type IndustryState } from '../industry/state';
 import { createMacroState, type MacroState } from '../macro/state';
+import type { MarketAssets, MarketModel } from '../markets/model';
+import { createMarketState, type MarketState } from '../markets/state';
 import type { RegionalAssets, RegionalModel } from '../regional/model';
 import { createRegionalState, type RegionalState } from '../regional/state';
 import { defaultSettings, type PlayerDecisions, type PlayerSettings } from './decisions';
@@ -28,6 +30,8 @@ export interface EngineAssets {
   readonly regional?: RegionalAssets;
   /** Every bank as its filings showed it (`institutions/banks.json`, `institutions/seeds.*`). Without it a game has no other banks. */
   readonly industry?: IndustryAssets;
+  /** The county markets: offices, deposit pools, credit unions and loan markets. Used only together with `industry`. */
+  readonly markets?: MarketAssets;
 }
 
 export interface NewGameSetup {
@@ -142,6 +146,8 @@ export interface GameState {
   regional: RegionalState | null;
   /** The other banks; null in a game without them (no starting data for them). */
   industry: IndustryState | null;
+  /** The county markets; null in a game without the other banks or without market data. */
+  markets: MarketState | null;
 }
 
 /**
@@ -170,7 +176,7 @@ function checkedRates(rates: MarketRates): MarketRates {
   };
 }
 
-export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: EngineAssets | null = null, regional: RegionalModel | null = null, industry: IndustryModel | null = null): GameState {
+export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: EngineAssets | null = null, regional: RegionalModel | null = null, industry: IndustryModel | null = null, markets: MarketModel | null = null): GameState {
   if (setup.bankName.trim() === '') throw new RangeError('the bank needs a name');
   if (catalog.config.tax.stateRates[setup.homeState] === undefined) throw new RangeError(`unknown home state "${setup.homeState}"`);
   if (!(setup.countyDeposits > 0) || !Number.isFinite(setup.countyDeposits)) throw new RangeError(`county deposits must be a positive amount, got ${setup.countyDeposits}`);
@@ -213,5 +219,6 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     macro,
     regional: macro && regional ? createRegionalState(regional, catalog.macro, macro) : null,
     industry: industry ? createIndustryState(industry, rates) : null,
+    markets: industry && markets ? createMarketState(markets, industry) : null,
   };
 }

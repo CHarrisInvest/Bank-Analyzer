@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "deposits": {
+    "affinity": {
+      "branch": { "consumerTransaction": 1, "consumerSavings": 1, "consumerTime": 1, "smallBusiness": 1, "commercial": 1, "publicFunds": 1, "highBalanceWealth": 1 },
+      "corporate": { "consumerTransaction": 0, "consumerSavings": 0, "consumerTime": 0, "smallBusiness": 0.1, "commercial": 1, "publicFunds": 0.3, "highBalanceWealth": 0.1 },
+      "digital": { "consumerTransaction": 0.2, "consumerSavings": 1, "consumerTime": 0.6, "smallBusiness": 0.05, "commercial": 0, "publicFunds": 0, "highBalanceWealth": 0.3 },
+      "custodial": { "consumerTransaction": 0, "consumerSavings": 0.1, "consumerTime": 0, "smallBusiness": 0, "commercial": 0.5, "publicFunds": 0, "highBalanceWealth": 1 }
+    },
+    "affinityFloor": 0.02,
+    "creditUnionSegments": { "drafts": "consumerTransaction", "savings": "consumerSavings", "certificates": "consumerTime" },
+    "fit": { "maxIterations": 500, "tolerance": 1e-12 }
+  },
+  "offices": {
+    "fullService": [11, 12],
+    "limited": [22, 23, 29]
+  }
+}

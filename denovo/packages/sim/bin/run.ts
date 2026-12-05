@@ -20,7 +20,7 @@ import {
   gameConfig, newGameConfig,
   liquidityConfig,
   macroModelConfig,
-  outlookConfig, regionalModelConfig, industryConfig,
+  outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig,
   loanProducts,
   MANAGEMENT_STYLES,
   opexConfig,
@@ -33,12 +33,12 @@ import {
   type EconomicVolatility,
   type ManagementStyle,
 } from '@denovo/config';
-import { bankSeedsMetaSchema, banksFileSchema, currentDataSchema, decodeColumns, macroInitialStateSchema, regionalMetaSchema } from '@denovo/data-schema';
+import { bankSeedsMetaSchema, banksFileSchema, creditUnionsFileSchema, currentDataSchema, decodeColumns, depositModelsFileSchema, depositTamMetaSchema, geoIndexSchema, loanFeeTamMetaSchema, loanFootprintMetaSchema, macroInitialStateSchema, regionalMetaSchema } from '@denovo/data-schema';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { createEngine, industryTotals, money, monthIndex, readSaveHeader, type EngineAssets, type GameState, type MonthSummary } from '../src/index';
+import { createEngine, industryTotals, marketTotals, money, monthIndex, readSaveHeader, type EngineAssets, type GameState, type MonthSummary } from '../src/index';
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
@@ -94,7 +94,7 @@ if (!Number.isInteger(months)) fail('--months must be a whole number');
 if (!(MANAGEMENT_STYLES as readonly string[]).includes(args.style)) fail(`--style must be one of ${MANAGEMENT_STYLES.join(', ')}`);
 if (!(ECONOMIC_VOLATILITIES as readonly string[]).includes(args.volatility)) fail(`--volatility must be one of ${ECONOMIC_VOLATILITIES.join(', ')}`);
 
-/** The national starting point, the counties and the other banks, as the game loads them. */
+/** The national starting point, the counties, the other banks and the county markets, as the game loads them. */
 function startingData(): EngineAssets {
   const here = dirname(fileURLToPath(import.meta.url));
   const root = resolve(args.data ?? resolve(here, '../../../apps/web/public/data'));
@@ -109,7 +109,20 @@ function startingData(): EngineAssets {
   const current = currentDataSchema.parse(read('current.json'));
   const meta = regionalMetaSchema.parse(read(`${current.dataVersion}/markets/regional.json`));
   const seeds = bankSeedsMetaSchema.parse(read(`${current.dataVersion}/institutions/seeds.json`));
+  const table = (file: string) => decodeColumns(bytes(`${current.dataVersion}/${file}`));
+  const depositTam = depositTamMetaSchema.parse(read(`${current.dataVersion}/markets/deposit-tam.json`));
+  const loanTam = loanFeeTamMetaSchema.parse(read(`${current.dataVersion}/markets/loan-fee-tam.json`));
+  const loanFootprint = loanFootprintMetaSchema.parse(read(`${current.dataVersion}/institutions/loan-footprint.json`));
   return {
+    markets: {
+      geo: geoIndexSchema.parse(read(`${current.dataVersion}/geo/geo-index.json`)),
+      branches: table('institutions/branches.bin'),
+      depositModels: depositModelsFileSchema.parse(read(`${current.dataVersion}/institutions/deposit-models.json`)),
+      creditUnions: creditUnionsFileSchema.parse(read(`${current.dataVersion}/institutions/credit-unions.json`)),
+      depositTam: { meta: depositTam, table: table(`markets/${depositTam.file}`) },
+      loanTam: { meta: loanTam, table: table(`markets/${loanTam.file}`) },
+      loanFootprint: { meta: loanFootprint, table: table(`institutions/${loanFootprint.file}`) },
+    },
     industry: { banks: banksFileSchema.parse(read(`${current.dataVersion}/institutions/banks.json`)), seeds: { meta: seeds, table: decodeColumns(bytes(`${current.dataVersion}/institutions/${seeds.file}`)) } },
     macro: macroInitialStateSchema.parse(read(`${current.dataVersion}/macro/initial-state.json`)),
     regional: { meta, table: decodeColumns(bytes(`${current.dataVersion}/markets/${meta.file}`)) },
@@ -130,7 +143,7 @@ const engine = createEngine(
     capital: capitalConfig,
     liquidity: liquidityConfig,
     player: playerDefaults,
-    game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig,
+    game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig,
   },
   { checkInvariants: !args['no-check'], assets: startingData() },
 );
@@ -199,6 +212,10 @@ console.log(`${ran} months, ${alerts} alerts, ${(elapsed / ran).toFixed(2)} ms a
 if (state.industry && engine.industry) {
   const totals = industryTotals(engine.industry, state.industry);
   console.log(`${totals.banks} other banks with $${(totals.assets / 1e12).toFixed(2)} trillion of assets, each checked every month.`);
+}
+if (state.markets && engine.markets) {
+  const totals = marketTotals(engine.markets, state.markets);
+  console.log(`${engine.markets.counties} county markets with $${(totals.deposits / 1e12).toFixed(2)} trillion of deposits among ${engine.markets.holders} holders, each checked every month.`);
 }
 console.log(`State hash ${engine.hash(state)}`);
 if (args.save) {
