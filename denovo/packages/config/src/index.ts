@@ -69,3 +69,4 @@ export { economyUiConfig, economyUiSchema, type EconomyUiConfig } from './econom
 export { calibrationConfig, calibrationConfigSchema, type CalibrationBand, type CalibrationConfig } from './calibration';
 export { industryConfig, industryConfigSchema, type IndustryConfig } from './industry';
 export { marketStructureConfig, marketStructureSchema, type MarketStructureConfig } from './markets';
+export { marketDynamicsConfig, marketDynamicsSchema, type MarketDynamicsConfig } from './market-dynamics';
