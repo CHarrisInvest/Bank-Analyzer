@@ -113,6 +113,36 @@ export function monthlyPersistence(yearlyCorrelation: number, highest = 0.995): 
 }
 
 /**
+ * Year-to-year correlation of the growth of a level that departs from its path by a monthly term
+ * with carry-over `phi`: −0.5 when the departure is gone in a month, rising as it lingers, and
+ * above zero once it hardly fades at all (a wandering level grows in runs).
+ */
+export function deviationGrowthCorrelation(phi: number): number {
+  const r = yearlyAverageCorrelation(phi);
+  if (r >= 1) return 0;
+  return (2 * r - 1 - r * phi ** MONTHS) / (2 * (1 - r));
+}
+
+/** The monthly carry-over of a level's departure whose yearly growth has the given year-to-year correlation. */
+export function deviationPersistence(growthCorrelation: number, highest = 0.995): number {
+  if (growthCorrelation <= -0.5) return 0;
+  if (growthCorrelation >= deviationGrowthCorrelation(highest)) return highest;
+  let low = 0;
+  let high = highest;
+  for (let i = 0; i < 60; i += 1) {
+    const mid = (low + high) / 2;
+    if (deviationGrowthCorrelation(mid) < growthCorrelation) low = mid;
+    else high = mid;
+  }
+  return (low + high) / 2;
+}
+
+/** Variance of the yearly growth of such a level, as a multiple of the departure's own variance. */
+export function deviationGrowthVariance(phi: number): number {
+  return 2 * yearlyAverageVariance(phi) * (1 - yearlyAverageCorrelation(phi));
+}
+
+/**
  * Year-to-year correlation pooled over many short series of residuals, each with `fitted`
  * parameters already taken out. Short series understate it; the usual correction
  * (1 + 3r) / n per fitted mean is added back.

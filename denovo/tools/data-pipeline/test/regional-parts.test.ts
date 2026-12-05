@@ -4,6 +4,9 @@ import type { ColumnTable, MacroHistoryMeta } from '@denovo/data-schema';
 import { nationalYearly } from '../src/regional/build';
 import { loadRegionalConfig } from '../src/regional/config';
 import {
+  deviationGrowthCorrelation,
+  deviationGrowthVariance,
+  deviationPersistence,
   fitLine,
   monthlyPersistence,
   pooledYearlyCorrelation,
@@ -115,6 +118,30 @@ describe('a monthly term seen through yearly averages', () => {
     expect(pooledYearlyCorrelation([])).toBe(0);
     const steady = Array.from({ length: 50 }, () => 1);
     expect(pooledYearlyCorrelation([steady])).toBe(1);
+  });
+});
+
+describe('growth of a level that departs from its path and returns', () => {
+  it('reverses from year to year: by half when the departure is gone in a month, less as it lingers', () => {
+    expect(deviationGrowthCorrelation(0)).toBeCloseTo(-0.5, 12);
+    expect(deviationGrowthCorrelation(0.5)).toBeGreaterThan(-0.5);
+    expect(deviationGrowthCorrelation(0.9)).toBeLessThan(0);
+    // A departure that hardly fades is a wandering level, whose yearly averages grow in runs, not reversals.
+    expect(deviationGrowthCorrelation(0.99)).toBeGreaterThan(0);
+    expect(deviationGrowthCorrelation(0.99)).toBeLessThan(0.25);
+    // Yearly averages of unrelated months: growth is the difference of two of them.
+    expect(deviationGrowthVariance(0)).toBeCloseTo(2 / 12, 12);
+  });
+
+  it('finds the monthly carry-over behind a yearly reversal', () => {
+    fc.assert(
+      fc.property(fc.double({ min: 0.05, max: 0.99, noNaN: true }), (phi) => {
+        expect(deviationPersistence(deviationGrowthCorrelation(phi))).toBeCloseTo(phi, 5);
+      }),
+    );
+    expect(deviationPersistence(-0.7)).toBe(0);
+    expect(deviationGrowthCorrelation(deviationPersistence(0))).toBeCloseTo(0, 9);
+    expect(deviationPersistence(0.9)).toBe(0.995);
   });
 });
 

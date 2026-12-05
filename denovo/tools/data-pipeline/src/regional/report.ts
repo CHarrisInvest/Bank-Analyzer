@@ -50,7 +50,8 @@ ${table(['Figure', 'Lowest', '10th pct', 'Median', '90th pct', 'Highest'], [
 ${table(['Level', 'Average level', 'Response'], v.spread.map((entry) => [entry.level === 'state' ? 'states around the nation' : entry.level === 'area' ? 'areas around their state' : 'counties around their area', points(entry.center), entry.beta.toFixed(3)]))}
 <h3>The unexplained part</h3>
 <p>${pct(v.areaShare, 0)} of it is shared by the counties of an area. From one year to the next it correlates ${v.yearlyCorrelation.area.toFixed(2)} for the shared part and ${v.yearlyCorrelation.county.toFixed(2)} for a county's own,
-which a monthly term gives when it carries over ${v.persistence.area.toFixed(3)} and ${v.persistence.county.toFixed(3)} a month (half gone in ${half(v.persistence.area)} and ${half(v.persistence.county)}).</p>
+which a monthly term gives when it carries over ${v.persistence.area.toFixed(3)} and ${v.persistence.county.toFixed(3)} a month (half gone in ${half(v.persistence.area)} and ${half(v.persistence.county)}).
+${v.countyKind === 'deviation' ? "A county's own part reverses from year to year, so it is carried as a passing departure of the level from its path, not as a change in growth." : ''}</p>
 <div class="pair"><div>
 <h3>Strongest response</h3>
 ${table(['County', 'Response', 'Own weight'], v.highestBeta.map((row) => [countyName(row.county), row.beta.toFixed(2), row.weight.toFixed(2)]))}

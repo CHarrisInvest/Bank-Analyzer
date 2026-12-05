@@ -64,4 +64,5 @@ export {
   type ShockDefinition,
 } from './macro';
 export { outlookConfig, outlookConfigSchema, type OutlookConfig } from './outlook';
+export { regionalModelConfig, regionalModelSchema, type RegionalModelConfig } from './regional';
 export { calibrationConfig, calibrationConfigSchema, type CalibrationBand, type CalibrationConfig } from './calibration';

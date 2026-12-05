@@ -30,7 +30,7 @@ import { LEVEL } from '../features/impute';
 import type { GeoContext } from '../geo/context';
 import type { MacroAssets } from '../macro/build';
 import type { RegionalConfig } from './config';
-import { fitLine, monthlyPersistence, pooledYearlyCorrelation, shrink, spreadAroundPriors, weightedRegression, yearlyAverageVariance, type Fit } from './estimate';
+import { deviationGrowthVariance, deviationPersistence, fitLine, monthlyPersistence, pooledYearlyCorrelation, shrink, spreadAroundPriors, weightedRegression, yearlyAverageVariance, type Fit } from './estimate';
 import { renderRegionalReport } from './report';
 
 export interface RegionalInputs {
@@ -75,6 +75,8 @@ export interface VariableSummary {
   sd: Quantiles;
   ownWeight: Quantiles;
   yearlyCorrelation: { area: number; county: number };
+  /** Whether a county's own unexplained part is a term of the figure or a passing departure of its level. */
+  countyKind: 'term' | 'deviation';
   areaShare: number;
   persistence: { area: number; county: number };
   highestBeta: { county: number; beta: number; weight: number }[];
@@ -423,7 +425,9 @@ export function buildRegional(inputs: RegionalInputs, config: RegionalConfig): R
       area: areaSeries.length > 0 ? pooledYearlyCorrelation(areaSeries) : pooledYearlyCorrelation(allResiduals),
       county: countySeries.length > 0 ? pooledYearlyCorrelation(countySeries) : pooledYearlyCorrelation(allResiduals),
     };
-    const persistence = { area: monthlyPersistence(yearlyCorrelation.area), county: monthlyPersistence(yearlyCorrelation.county) };
+    // Growth whose unexplained part reverses from year to year is a passing departure of the level, not a lasting change in growth.
+    const countyKind: 'term' | 'deviation' = growth && yearlyCorrelation.county < 0 ? 'deviation' : 'term';
+    const persistence = { area: monthlyPersistence(yearlyCorrelation.area), county: countyKind === 'deviation' ? deviationPersistence(yearlyCorrelation.county) : monthlyPersistence(yearlyCorrelation.county) };
 
     // ---- What each sector's driver adds, for the report ----
     const sensitivities: VariableSummary['sensitivities'] = [];
@@ -469,8 +473,13 @@ export function buildRegional(inputs: RegionalInputs, config: RegionalConfig): R
       nationalMean: meanX,
       years: { from: years[0] as number, to: years.at(-1) as number, count: n },
       columns: names,
-      area: { share: areaShare, persistence: persistence.area, sdFactor: Math.sqrt(areaShare / yearlyAverageVariance(persistence.area)) },
-      county: { persistence: persistence.county, sdFactor: Math.sqrt((1 - areaShare) / yearlyAverageVariance(persistence.county)) },
+      area: { share: areaShare, yearlyCorrelation: yearlyCorrelation.area, persistence: persistence.area, sdFactor: Math.sqrt(areaShare / yearlyAverageVariance(persistence.area)) },
+      county: {
+        kind: countyKind,
+        yearlyCorrelation: yearlyCorrelation.county,
+        persistence: persistence.county,
+        sdFactor: Math.sqrt((1 - areaShare) / (countyKind === 'deviation' ? deviationGrowthVariance(persistence.county) : yearlyAverageVariance(persistence.county))),
+      },
     });
     const ranked = fittedCounties.map((c) => ({ county: c, beta: beta[c] as number, weight: ownWeight[c] as number })).sort((a, b) => b.beta - a.beta || a.county - b.county);
     const levels = IMPUTATION_LEVELS.map((_, l) => level.reduce((sum, value) => sum + (value === l ? 1 : 0), 0));
@@ -495,6 +504,7 @@ export function buildRegional(inputs: RegionalInputs, config: RegionalConfig): R
       yearlyCorrelation,
       areaShare,
       persistence,
+      countyKind,
       highestBeta: ranked.slice(0, 12),
       lowestBeta: ranked.slice(-12).reverse(),
       sensitivities,
@@ -517,17 +527,33 @@ export function buildRegional(inputs: RegionalInputs, config: RegionalConfig): R
   const unemploymentBeta = betaOf.unemployment as Float64Array;
   const reported = feature('unemploymentRate');
   let smoothed = 0;
+  // The same months a year earlier, where the history reaches: the change over the year, season taken out.
+  const earlierColumns = monthly.periods.length >= 2 * span ? monthly.columns.slice(-2 * span, -span).map(historyColumn) : null;
+  const unemploymentChange = new Float64Array(count);
   const startUnemployment = Float64Array.from({ length: count }, (_, c) => {
     if ((monthlyFlags[c] as number) > LEVEL.split) return clamp(reported[c] as number, config.startUnemploymentRange);
     smoothed += 1;
     const mean = monthlyColumns.reduce((sum, column) => sum + (column[c] as number), 0) / span;
+    if (earlierColumns) unemploymentChange[c] = mean - earlierColumns.reduce((sum, column) => sum + (column[c] as number), 0) / span;
     return clamp(mean + (unemploymentBeta[c] as number) * (nationalNow - nationalSpan), config.startUnemploymentRange);
   });
   const laborForce = feature('laborForce');
   const totalLaborForce = Array.from(laborForce).reduce((a, b) => a + b, 0);
-  const start = { unemploymentRate: 'startUnemploymentRate', laborForce: 'laborForce', population: 'population', populationGrowth: 'populationGrowth', personalIncome: 'personalIncome' };
+  const start = {
+    unemploymentRate: 'startUnemploymentRate',
+    unemploymentChange1y: 'startUnemploymentChange1y',
+    housePriceChange1y: 'housePriceChange1y',
+    personalIncomeGrowth: 'personalIncomeGrowth',
+    laborForce: 'laborForce',
+    population: 'population',
+    populationGrowth: 'populationGrowth',
+    personalIncome: 'personalIncome',
+  };
   specs.push(
     { name: start.unemploymentRate, type: 'f32', values: startUnemployment },
+    { name: start.unemploymentChange1y, type: 'f32', values: unemploymentChange },
+    { name: start.housePriceChange1y, type: 'f32', values: feature('housePriceChange1y') },
+    { name: start.personalIncomeGrowth, type: 'f32', values: feature('personalIncomeGrowth') },
     { name: start.laborForce, type: 'u32', values: laborForce },
     { name: start.population, type: 'u32', values: feature('population') },
     { name: start.populationGrowth, type: 'f32', values: feature('populationGrowth') },

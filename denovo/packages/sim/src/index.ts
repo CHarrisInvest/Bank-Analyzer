@@ -250,3 +250,7 @@ export { consensusPath, forecasterBand, perceivedEconomy, publicationLag, publis
 export { fanPath, scenarioPath, SCENARIOS, type CustomShock, type Scenario, type ScenarioId } from './macro/scenarios';
 export { FAN_FIGURES, type Fan, type FanFigure, type Forecast, type ForecastRequest } from './game/loop';
 export { againstBands, macroMeasures, type CalibrationRow } from './macro/calibration';
+export { buildRegionalModel, GROWTH_SERIES, TERM_VARIABLES, YEARLY_SERIES, type GrowthSeries, type HazardModel, type RegionalAssets, type RegionalModel, type SectorModel, type VariableModel, type YearlySeries } from './regional/model';
+export { createRegionalState, driverOf, employmentOf, GROWTH_AT, regionalStateProblem, sectorEffect, YEARLY_AT, type RegionalState } from './regional/state';
+export { stepRegional } from './regional/step';
+export { countyEconomy, countyHazards, disasterTable, hazardProbability, hazardYearlyProbability, regionalTable, type CountyEconomy, type CountyHazards, type CountyVariable, type DisasterTable, type Driver, type RegionalTable } from './regional/selectors';

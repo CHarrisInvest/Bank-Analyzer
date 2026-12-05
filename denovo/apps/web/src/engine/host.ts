@@ -10,7 +10,7 @@ import {
   gameConfig,
   liquidityConfig,
   macroModelConfig,
-  outlookConfig,
+  outlookConfig, regionalModelConfig,
   loanProducts,
   newGameConfig,
   opexConfig,
@@ -65,7 +65,7 @@ export function buildEngine(options: HostOptions & { readonly assets?: EngineAss
       liquidity: liquidityConfig,
       player: playerDefaults,
       game: gameConfig,
-      newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig,
+      newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig,
     },
     { checkInvariants: options.checkInvariants, ...(options.assets ? { assets: options.assets } : {}) },
   );

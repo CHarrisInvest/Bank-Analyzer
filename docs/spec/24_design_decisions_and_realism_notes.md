@@ -1294,3 +1294,98 @@ the save version, did not change: an existing save opens and plays on under the 
   `denovo/tools/data-pipeline/config/{regional,shipping,county-features}.json`,
   `denovo/tools/data-pipeline/src/cli.ts`, `denovo/packages/data-schema/src/regional.ts`,
   `denovo/tools/data-pipeline/test/regional-{parts,build}.test.ts`.
+
+### 2026-12-05 — Phase 2 regional economy and disaster probabilities in the engine (`04_macro_economy.md` §4-§5)
+
+- **Where.** `denovo/packages/sim/src/regional/` (model, state, monthly step, read models) and
+  `denovo/packages/config/data/macro/regional.json`. The engine is given the regional data as
+  `EngineAssets.regional`; without it a game has no counties, which is how the bank's own tests
+  run. The headless runner loads it; the web app loads it in the next step.
+- **The month.** After the national economy, for every county:
+  `figure = intercept + response × national figure + sector drivers + area term + own term`,
+  for unemployment (the rate), personal income and house prices (growth). The intercepts,
+  responses and the sizes of the two terms are the pipeline's estimates; the sector
+  sensitivities are config. Draws come from the `regional` stream in a fixed order, so the
+  counties never shift the nation's or the bank's numbers: a game with counties and one without
+  have the same bank and the same national economy, month for month (tested).
+- **Four of the seven variables are rules, not estimates** (`04` §4 lists seven; the supplied
+  files have county history for three):
+  - *Employment* is not a separate equation. A county's labor force grows with its population
+    and the unemployed are taken out. A separate equation could contradict the other two.
+  - *Commercial property* follows the national index with a response half as far from 1 as the
+    county's house price response, shares half of its area's house price term, and has a
+    passing departure of its own (4%, fading 3% a month). All assumed.
+  - *Population* grows at a trend that starts from the Census figures (held to −2% to +4% a
+    year) and drifts toward 0.2% a year, 5% of the gap a year; less 0.3 points for each point
+    its unemployment sits above what the nation explains, plus 0.05 for each point of its area's
+    house price term, plus a small shock. On two runs the nation's population reaches 410
+    million in 2066 (+18%). **For the owner:** the Census Bureau's main projection is lower,
+    about +8%; the long-run figure is `population.longRunGrowth`.
+  - *Deposits* grow with national deposits, shifted by half the gap between the county's income
+    growth and the nation's and half the gap in population growth, with a passing departure of
+    their own. Phase 3 replaces this with the deposit market itself.
+- **A county's own income and house price terms are departures of the level, not of growth.**
+  The history shows them reversing from year to year (−0.11 and −0.22), which is what a level
+  that strays and returns does. Carried as lasting changes in growth they would let a small
+  county's income wander without limit over 40 years. The pipeline finds the monthly carry-over
+  that reproduces the yearly reversal and ships which form each term takes.
+- **An area's house prices return to the nation's path.** With the persistence the history
+  shows (0.70 from year to year) and nothing else, areas drifted apart without limit: after 40
+  years some counties' prices were 60% below their start while the nation's had quadrupled.
+  Growth is now pulled back by 5% a year of how far (in logs) the area's price level has run
+  ahead (`housePrices.levelReversionPerYear`), so a boom is followed by a correction. After 40
+  years the middle 80% of counties span about 1.9 to 1 against 4 to 1 before, and none is below
+  its start. The figure is a judgment; nothing in the supplied data pins it down.
+- **Sector drivers.** Each is put in standard deviations and held inside ±3: oil, farm prices,
+  consumer spending and equities as the change in their 12-month average over the 12 months
+  before; business investment growth as it stands. The standard deviation is history's (the
+  unit the pipeline's estimate is in) and the mean is the model's own long-run figure, so a
+  driver averages zero in play and an energy county is not held down for ever by a model whose
+  oil price rises more slowly than history's did. Manufacturing was estimated on industrial
+  production (no business investment history is supplied) and is driven in play by business
+  investment growth, as `04` §4 says, in its own standard deviations. The model's consumer
+  spending is more volatile than history's (4.4 points against 2.7), so tourism counties swing
+  more than they did.
+- **The start continues the data.** Each county starts at its smoothed unemployment rate; what
+  the nation and the sectors do not explain of it is split between its area (the average of the
+  area's counties by labor force) and the county, and both fade. An area's house prices keep
+  half of last year's growth beyond what the nation explains, within 4 points. The year before
+  play is drawn back from the data (unemployment a year earlier, house prices and income over
+  the latest year, population at its recent pace), so the first twelve-month changes shown are
+  not blank or zero. The regional file gained three columns for this and the form of each
+  county term: data version `2026-06-30-e2e4226e10`, 13.11 MB of the 15 MB budget.
+- **Checks on the supplied data** (two seeds, 40 years, all 3,241 counties): the counties'
+  unemployment, weighted by labor force, stays within 0.3 points of the national rate; county
+  rates run from about 2.5% (10th percentile) to 6.5% (90th) with the national rate near 4.5%.
+  A month of the regional economy takes 4 to 10 ms; a 120-month game with counties resolves in
+  17.5 ms a month against the 100 ms budget.
+- **Projections carry no counties.** Nothing the bank does depends on them yet, and they are
+  most of the state (about 1.5 MB). A forecast, an impact preview and the fan run on a copy of
+  the game without them. Phase 3 will carry the player's own counties into a projection.
+- **Disaster probabilities** (`04` §5; no events and no effects yet). The risk index's events a
+  year are of any size. A *damaging* event is one costing at least 0.25% of the value of a
+  county's buildings (`hazards.damagingLossShare`). Losses per event are taken to follow a
+  heavy-tailed (Pareto) law whose mean is the county's expected loss per event, with a shape by
+  hazard (1.3 for hurricane, coastal flooding, wildfire and earthquake; 1.5 for inland flooding
+  and tornado; 1.6 for hail and winter weather); the share of events over the threshold follows.
+  A month's chance is `1 − e^(−damaging events a year × the month's share of the season)`.
+  What came out: the median county has a 6.5% chance of some damaging event in a year (3% at
+  the 10th percentile, 18% at the 90th); Miami-Dade 5.6% for a hurricane, Los Angeles 8.9% for
+  an earthquake, Guam 31% for a typhoon; in September the Outer Banks counties have a 13% to
+  16% chance. **The threshold and the shapes are judgments, for the owner to review with the
+  events of Phase 11.** At a threshold of 0.05% the median county had a 42% chance a year,
+  which is not what "disaster" means. The risk index's own loss figures drive the rest: its
+  inland flooding losses look high in some large counties (Los Angeles 5% a year).
+- **Save version 4.** The state gains the counties. A version 3 game gets counties that start
+  from the regional data in the month it is opened. A save with counties is refused by an
+  engine without regional data, or with a different set of counties. The golden hashes were
+  re-pinned: the state has a new field (empty in those games) and nothing else changed, which
+  was checked by hashing without the field.
+- **Kept for display only:** twelve month ends of seven series a county, in single precision.
+  Nothing in the simulation reads them.
+- **Not done.** No regional calibration bands (`22` §1). Permits, which `04` §10 lists for the
+  regional view, are not modeled by county. Disasters have no events, footprints or effects.
+- **Files:** `denovo/packages/sim/src/regional/**`, `denovo/packages/sim/src/{game,save}/**`,
+  `denovo/packages/sim/bin/run.ts`, `denovo/packages/config/{src/regional.ts,data/macro/regional.json}`,
+  `denovo/packages/sim/test/{regional.test.ts,regional-fixture.ts}`,
+  `denovo/tools/data-pipeline/src/regional/**`, `denovo/packages/data-schema/src/regional.ts`.

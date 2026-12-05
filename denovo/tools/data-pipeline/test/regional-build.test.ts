@@ -143,6 +143,8 @@ function countyInputs(shape: Shape = {}): Pick<RegionalInputs, 'features' | 'fea
   feature('laborForce', same(10_000));
   feature('population', [20_000, 20_000, 20_000, 20_000, 20_000, 20_000, 50_000]);
   feature('populationGrowth', [0.01, 0.02, 0, -0.01, 0.005, 0.003, 0]);
+  feature('housePriceChange1y', [0.03, 0.02, 0.01, 0, -0.01, 0.04, 0.016]);
+  feature('personalIncomeGrowth', same(0.05));
   feature('personalIncome', same(1e9));
   feature('households', same(8_000));
   feature('medianHomeValue', same(300_000));
@@ -292,6 +294,7 @@ describe('regional stage: areas and shrinkage', () => {
     expect(unemployment?.area.persistence).toBeGreaterThan(0.9);
     expect(unemployment?.area.persistence).toBeLessThan(1);
     expect(unemployment?.area.sdFactor).toBeGreaterThan(0);
+    expect(unemployment?.county.kind).toBe('term');
     expect(assets.meta.areas.sd.unemployment?.[0]).toBeGreaterThan((assets.meta.areas.sd.unemployment?.[1] as number) * 2);
   });
 
@@ -317,6 +320,11 @@ describe('regional stage: starting figures and sectors', () => {
     // No monthly history of its own: the rate the features stage estimated.
     expect(start[6]).toBeCloseTo(0.043, 6);
     expect(assets.summary.start.smoothed).toBe(6);
+    // Over the year the national rate moved from its 2024-25 average to its 2025-26 one; the season cancels.
+    const change = column('startUnemploymentChange1y');
+    for (const c of [0, 1, 2, 3, 4, 5]) expect(change[c]).toBeCloseTo((BETA[c] as number) * 0.5 * (nationalRate(2026) - nationalRate(2024)), 5);
+    expect(change[6]).toBe(0);
+    expect(column('housePriceChange1y')[5]).toBeCloseTo(0.04, 6);
     expect(assets.summary.start.unemploymentNational).toBeCloseTo(nationalRate(2026), 12);
   });
 

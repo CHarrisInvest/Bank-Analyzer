@@ -33,6 +33,8 @@ import { followPath, type MacroPath } from '../macro/path';
 import { fanPath, scenarioPath, type Scenario } from '../macro/scenarios';
 import { parseSeed } from '../core/rng';
 import { marketRatesOf } from '../macro/rates';
+import { buildRegionalModel, type RegionalModel } from '../regional/model';
+import { stepRegional } from '../regional/step';
 import { newGameState, type Alert, type ChangeEntry, type EngineAssets, type GameState, type MonthSummary, type NewGameSetup } from './state';
 
 /** The survey's own generator each month: its draws do not shift the economy's. */
@@ -97,6 +99,8 @@ export interface EngineOptions {
 export interface Engine {
   readonly catalog: Catalog;
   readonly calendar: Calendar;
+  /** The regional economy's fixed parts; null when the engine was given no regional data. */
+  readonly regional: RegionalModel | null;
   newGame(setup: NewGameSetup): GameState;
   /** Changes the player's settings for the coming month. Nothing changes unless the whole patch is valid. */
   submitDecisions(state: GameState, patch: DecisionPatch): ValidationResult;
@@ -155,6 +159,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const catalog = buildCatalog(config);
   const calendar = createCalendar(config.game.startDate);
   const { chart } = catalog;
+  const regional = options.assets?.regional ? buildRegionalModel(config.regional, options.assets.regional, catalog.macro) : null;
 
   const invariants: Invariant<GameState>[] = [
     { id: 'bank.books-tie-to-ledger', check: (state) => checkBank(catalog, state.bank) },
@@ -164,6 +169,24 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         if (!state.macro) return [];
         const bad = catalog.macro.layout.names.filter((_, i) => !Number.isFinite(state.macro?.values[i]));
         return bad.length > 0 ? [`the economy has no number for ${bad.join(', ')}`] : [];
+      },
+    },
+    {
+      id: 'regional.every-county-has-its-figures',
+      check: (state) => {
+        const counties = state.regional;
+        if (!counties || !regional) return [];
+        const [low, high] = regional.config.unemploymentRange;
+        const failures: string[] = [];
+        for (let c = 0; c < regional.count && failures.length < 5; c++) {
+          const rate = counties.unemployment[c] as number;
+          if (!(rate >= low && rate <= high)) failures.push(`county ${c}: unemployment is ${rate}`);
+          for (const [name, values] of [['population', counties.population], ['personal income', counties.personalIncome], ['house prices', counties.housePriceIndex], ['commercial property prices', counties.crePriceIndex], ['deposits', counties.depositIndex]] as const) {
+            const value = values[c] as number;
+            if (!Number.isFinite(value) || value < 0) failures.push(`county ${c}: ${name} is ${value}`);
+          }
+        }
+        return failures;
       },
     },
     {
@@ -210,14 +233,15 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           if (!state.macro) return;
           if (driven) {
             followPath(catalog.macro, state.macro, driven, ctx.month);
-            state.rates = marketRatesOf(catalog.macro, state.macro);
-            return;
+          } else {
+            const monthOfYear = calendar.monthOfYear(ctx.month);
+            stepNational(catalog.macro, state.macro, { month: ctx.month, monthOfYear, rng: ctx.mode === 'stochastic' ? ctx.rng('macro') : null });
+            // The survey is taken on the month just played. A projection runs on a survey already taken.
+            if (ctx.mode === 'stochastic') updateOutlook(catalog.macro, state.macro, { month: ctx.month, monthOfYear, year: calendar.year(ctx.month), rng: ctx.rngFor('macro', SURVEY) });
           }
-          const monthOfYear = calendar.monthOfYear(ctx.month);
-          stepNational(catalog.macro, state.macro, { month: ctx.month, monthOfYear, rng: ctx.mode === 'stochastic' ? ctx.rng('macro') : null });
-          // The survey is taken on the month just played. A projection runs on a survey already taken.
-          if (ctx.mode === 'stochastic') updateOutlook(catalog.macro, state.macro, { month: ctx.month, monthOfYear, year: calendar.year(ctx.month), rng: ctx.rngFor('macro', SURVEY) });
           state.rates = marketRatesOf(catalog.macro, state.macro);
+          // The counties follow the nation's month. A projection carries no counties (see `along`).
+          if (state.regional && regional) stepRegional(regional, catalog.macro, state.regional, state.macro, ctx.mode === 'stochastic' ? ctx.rng('regional') : null);
         },
       ],
       marketSizing: [
@@ -415,7 +439,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   };
   /** A copy of the game played forward on a given economy, with nothing random. */
   function along(state: GameState, economy: MacroPath | null, months: number): Forecast {
-    const copy = structuredClone(state);
+    // Nothing the bank does depends on the counties yet, and they are most of the state: a projection leaves them behind.
+    const copy = structuredClone({ ...state, regional: null });
     const projected: MonthSummary[] = [];
     projector.drive(economy);
     try {
@@ -434,7 +459,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   return {
     catalog,
     calendar,
-    newGame: (setup) => newGameState(catalog, setup, options.assets ?? null),
+    regional,
+    newGame: (setup) => newGameState(catalog, setup, options.assets ?? null, regional),
     submitDecisions(state, patch) {
       const { settings, result } = applyPatch(catalog, state.settings, patch);
       if (result.ok) state.settings = settings;
@@ -458,7 +484,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       };
     },
     save: (state, savedAt = null) => encodeSave(catalog, state, savedAt),
-    load: (bytes) => decodeSave(catalog, bytes, MIGRATIONS, options.assets ?? null),
+    load: (bytes) => decodeSave(catalog, bytes, MIGRATIONS, options.assets ?? null, regional),
     hash: (state) => stateHash(state),
     project: (state, months) => forecast(state, { months }).months,
     forecast,

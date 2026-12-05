@@ -14,11 +14,13 @@ import { checkBank, createPlayerBank } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
 import { fingerprint } from '../core/hash';
 import type { EngineAssets, GameState } from '../game/state';
-import { createMacroState } from '../macro/state';
+import { createMacroState, type MacroState } from '../macro/state';
+import type { RegionalModel } from '../regional/model';
+import { createRegionalState, regionalStateProblem } from '../regional/state';
 import { CodecError, decodeTree, encodeTree } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 const CONTAINER_VERSION = 1;
 const MAGIC = [0x44, 0x4e, 0x53, 0x56]; // "DNSV"
 const PREFIX = MAGIC.length + 1 + 4;
@@ -40,6 +42,8 @@ export class SaveError extends Error {
 export interface MigrationContext {
   readonly catalog: Catalog;
   readonly assets: EngineAssets | null;
+  /** The regional model, when the engine has regional data. */
+  readonly regional: RegionalModel | null;
 }
 
 /** Rewrites a decoded state tree of one save version into the next. Keyed by the version it reads. */
@@ -74,6 +78,13 @@ export const MIGRATIONS: Migrations = {
       setup: { ...setup, volatility: catalog.config.newGame.defaultVolatility },
       macro: tree.macro ?? (assets ? createMacroState(catalog.macro, assets.macro, catalog.config.newGame.defaultVolatility) : null),
     };
+  },
+  // Version 4 added the regional economy. A version 3 game had none, so its counties start from
+  // the regional data in the month it is opened, set against the national economy as it then
+  // stands; where the engine has no regional data, or the game no economy, it stays without one.
+  3: (tree, { catalog, regional }) => {
+    const macro = (tree.macro ?? null) as MacroState | null;
+    return { ...tree, regional: macro && regional ? createRegionalState(regional, catalog.macro, macro) : null };
   },
 };
 
@@ -190,7 +201,7 @@ function layoutMismatch(saved: unknown, fresh: unknown, path: string): string | 
  * or a tier or vintage count that has changed since the save was written, and a state whose own
  * parts disagree. Returns what is wrong, or null.
  */
-function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState): { code: SaveErrorCode; message: string } | null {
+function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, regional: RegionalModel | null): { code: SaveErrorCode; message: string } | null {
   const fresh = createPlayerBank(catalog, state.bank.name);
   const moved = layoutMismatch(state.bank.loans, fresh.loans, 'loans') ?? layoutMismatch(state.bank.deposits, fresh.deposits, 'deposits') ?? layoutMismatch(state.bank.securities, fresh.securities, 'securities');
   if (moved) return { code: 'incompatible', message: `this save was made with products of a different shape (${moved})` };
@@ -199,6 +210,12 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState): {
     const { layout } = catalog.macro;
     const whole = macro.values.length === layout.count && macro.history.length % layout.count === 0 && macro.historyRows * layout.count <= macro.history.length && macro.curveResidual.length === layout.tenors.length && macro.observedFrom.length === layout.count && macro.outlook.path.length === macro.outlook.pathMonths * layout.count && macro.outlook.errors.length === catalog.macro.outlook.series.length;
     if (!whole) return { code: 'incompatible', message: 'this save was made with a different set of economic series' };
+  }
+  if (state.regional) {
+    if (!macro) return { code: 'corrupt', message: 'the save has a regional economy and no national one' };
+    if (!regional) return { code: 'incompatible', message: 'this save has a regional economy, and the game was started here without regional data' };
+    const wrong = regionalStateProblem(regional, state.regional);
+    if (wrong) return { code: 'incompatible', message: wrong };
   }
   const lists: readonly (readonly [readonly unknown[] | undefined, number])[] = [
     [state.settings.depositRates, catalog.deposits.length],
@@ -216,7 +233,7 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState): {
   return null;
 }
 
-export function decodeSave(catalog: Catalog, bytes: Uint8Array, migrations: Migrations = MIGRATIONS, assets: EngineAssets | null = null): GameState {
+export function decodeSave(catalog: Catalog, bytes: Uint8Array, migrations: Migrations = MIGRATIONS, assets: EngineAssets | null = null, regional: RegionalModel | null = null): GameState {
   const { header, compressed } = split(bytes);
   if (header.saveVersion > SAVE_VERSION) throw new SaveError('newerVersion', 'this save was written by a newer version of the game');
   let body: Uint8Array;
@@ -238,7 +255,7 @@ export function decodeSave(catalog: Catalog, bytes: Uint8Array, migrations: Migr
   for (let version = header.saveVersion; version < SAVE_VERSION; version++) {
     const migrate = migrations[version];
     if (!migrate) throw new SaveError('noMigration', `saves of version ${version} can no longer be opened`);
-    tree = migrate(tree, { catalog, assets });
+    tree = migrate(tree, { catalog, assets, regional });
   }
   const now = catalogSignature(catalog);
   for (const key of ['loans', 'deposits', 'securities', 'accounts'] as const) {
@@ -251,7 +268,7 @@ export function decodeSave(catalog: Catalog, bytes: Uint8Array, migrations: Migr
   let failures: string[];
   let problem: ReturnType<typeof stateProblem>;
   try {
-    problem = stateProblem(catalog, header, state);
+    problem = stateProblem(catalog, header, state, regional);
     failures = problem ? [] : checkBank(catalog, state.bank);
   } catch {
     throw new SaveError('corrupt', 'the save does not hold a complete game');

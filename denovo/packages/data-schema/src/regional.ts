@@ -48,11 +48,17 @@ const variableSchema = z.strictObject({
   }),
   /**
    * The unexplained part is two terms that fade month by month, one shared by an area and one a
-   * county's own. `persistence` is each term's monthly carry-over; a term's monthly standard
-   * deviation is `sdFactor` times the yearly figure (the county's `sd` column, or `areas.sd`).
+   * county's own. `persistence` is each term's monthly carry-over; a term's standard deviation
+   * is `sdFactor` times the yearly figure (the county's `sd` column, or `areas.sd`).
+   * `yearlyCorrelation` is what the history showed from one year to the next.
    */
-  area: z.strictObject({ share, persistence: share, sdFactor: z.number().nonnegative() }),
-  county: z.strictObject({ persistence: share, sdFactor: z.number().nonnegative() }),
+  area: z.strictObject({ share, yearlyCorrelation: z.number().min(-1).max(1), persistence: share, sdFactor: z.number().nonnegative() }),
+  /**
+   * `term`: added to the figure itself (the rate, or the growth rate). `deviation`: a growth
+   * figure whose unexplained part reverses from year to year, which is a passing departure of the
+   * level from its path; the term is then that departure, in logs, and growth takes its change.
+   */
+  county: z.strictObject({ kind: z.enum(['term', 'deviation']), yearlyCorrelation: z.number().min(-1).max(1), persistence: share, sdFactor: z.number().nonnegative() }),
 });
 
 /**
@@ -79,7 +85,17 @@ export const regionalMetaSchema = z.strictObject({
     sd: z.record(z.enum(REGIONAL_VARIABLES), z.array(z.number().nonnegative())),
   }),
   /** Starting figures by column: the smoothed unemployment rate, labor force, population and its recent yearly growth, personal income. */
-  start: z.strictObject({ unemploymentRate: name, laborForce: name, population: name, populationGrowth: name, personalIncome: name }),
+  start: z.strictObject({
+    unemploymentRate: name,
+    /** Change in the smoothed unemployment rate over the year to `asOf`, and growth of house prices and income over the latest year the sources have. */
+    unemploymentChange1y: name,
+    housePriceChange1y: name,
+    personalIncomeGrowth: name,
+    laborForce: name,
+    population: name,
+    populationGrowth: name,
+    personalIncome: name,
+  }),
   variables: z.array(variableSchema),
   sectors: z.array(
     z.strictObject({

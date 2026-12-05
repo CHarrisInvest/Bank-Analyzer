@@ -19,7 +19,7 @@ import {
   gameConfig, newGameConfig,
   liquidityConfig,
   macroModelConfig,
-  outlookConfig,
+  outlookConfig, regionalModelConfig,
   loanProducts,
   MANAGEMENT_STYLES,
   opexConfig,
@@ -32,12 +32,12 @@ import {
   type EconomicVolatility,
   type ManagementStyle,
 } from '@denovo/config';
-import { currentDataSchema, macroInitialStateSchema, type MacroInitialState } from '@denovo/data-schema';
+import { currentDataSchema, decodeColumns, macroInitialStateSchema, regionalMetaSchema } from '@denovo/data-schema';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { createEngine, money, monthIndex, readSaveHeader, type GameState, type MonthSummary } from '../src/index';
+import { createEngine, money, monthIndex, readSaveHeader, type EngineAssets, type GameState, type MonthSummary } from '../src/index';
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
@@ -93,18 +93,24 @@ if (!Number.isInteger(months)) fail('--months must be a whole number');
 if (!(MANAGEMENT_STYLES as readonly string[]).includes(args.style)) fail(`--style must be one of ${MANAGEMENT_STYLES.join(', ')}`);
 if (!(ECONOMIC_VOLATILITIES as readonly string[]).includes(args.volatility)) fail(`--volatility must be one of ${ECONOMIC_VOLATILITIES.join(', ')}`);
 
-function startingData(): MacroInitialState {
+/** The national starting point and the counties, as the game loads them. */
+function startingData(): EngineAssets {
   const here = dirname(fileURLToPath(import.meta.url));
   const root = resolve(args.data ?? resolve(here, '../../../apps/web/public/data'));
-  const read = (file: string): unknown => {
+  const bytes = (file: string): Buffer => {
     try {
-      return JSON.parse(readFileSync(resolve(root, file), 'utf8'));
+      return readFileSync(resolve(root, file));
     } catch {
       return fail(`cannot read ${resolve(root, file)}. Build the data assets first, or point --data at them.`);
     }
   };
+  const read = (file: string): unknown => JSON.parse(bytes(file).toString('utf8'));
   const current = currentDataSchema.parse(read('current.json'));
-  return macroInitialStateSchema.parse(read(`${current.dataVersion}/macro/initial-state.json`));
+  const meta = regionalMetaSchema.parse(read(`${current.dataVersion}/markets/regional.json`));
+  return {
+    macro: macroInitialStateSchema.parse(read(`${current.dataVersion}/macro/initial-state.json`)),
+    regional: { meta, table: decodeColumns(bytes(`${current.dataVersion}/markets/${meta.file}`)) },
+  };
 }
 
 const engine = createEngine(
@@ -121,9 +127,9 @@ const engine = createEngine(
     capital: capitalConfig,
     liquidity: liquidityConfig,
     player: playerDefaults,
-    game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig,
+    game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig,
   },
-  { checkInvariants: !args['no-check'], assets: { macro: startingData() } },
+  { checkInvariants: !args['no-check'], assets: startingData() },
 );
 
 function open(): GameState {
