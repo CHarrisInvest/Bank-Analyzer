@@ -33,6 +33,8 @@ import { followPath, type MacroPath } from '../macro/path';
 import { fanPath, scenarioPath, type Scenario } from '../macro/scenarios';
 import { parseSeed } from '../core/rng';
 import { marketRatesOf } from '../macro/rates';
+import { buildIndustryModel, type IndustryModel } from '../industry/model';
+import { industryFailures } from '../industry/state';
 import { buildRegionalModel, type RegionalModel } from '../regional/model';
 import { stepRegional } from '../regional/step';
 import { newGameState, type Alert, type ChangeEntry, type EngineAssets, type GameState, type MonthSummary, type NewGameSetup } from './state';
@@ -101,6 +103,8 @@ export interface Engine {
   readonly calendar: Calendar;
   /** The regional economy's fixed parts; null when the engine was given no regional data. */
   readonly regional: RegionalModel | null;
+  /** The other banks' fixed parts; null when the engine was given no starting data for them. */
+  readonly industry: IndustryModel | null;
   newGame(setup: NewGameSetup): GameState;
   /** Changes the player's settings for the coming month. Nothing changes unless the whole patch is valid. */
   submitDecisions(state: GameState, patch: DecisionPatch): ValidationResult;
@@ -160,6 +164,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const calendar = createCalendar(config.game.startDate);
   const { chart } = catalog;
   const regional = options.assets?.regional ? buildRegionalModel(config.regional, options.assets.regional, catalog.macro) : null;
+  const industry = options.assets?.industry ? buildIndustryModel(config.industry, config.tiers, config.cohorts.aiSeasoningBucketMonths, options.assets.industry) : null;
 
   const invariants: Invariant<GameState>[] = [
     { id: 'bank.books-tie-to-ledger', check: (state) => checkBank(catalog, state.bank) },
@@ -188,6 +193,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         }
         return failures;
       },
+    },
+    {
+      id: 'industry.every-bank-ties',
+      check: (state) => (state.industry && industry ? industryFailures(industry, state.industry) : []),
     },
     {
       id: 'bank.cash-not-negative',
@@ -439,8 +448,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   };
   /** A copy of the game played forward on a given economy, with nothing random. */
   function along(state: GameState, economy: MacroPath | null, months: number): Forecast {
-    // Nothing the bank does depends on the counties yet, and they are most of the state: a projection leaves them behind.
-    const copy = structuredClone({ ...state, regional: null });
+    // Nothing the bank does depends on the counties or the other banks yet, and they are most of the state: a projection leaves them behind.
+    const copy = structuredClone({ ...state, regional: null, industry: null });
     const projected: MonthSummary[] = [];
     projector.drive(economy);
     try {
@@ -460,7 +469,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     catalog,
     calendar,
     regional,
-    newGame: (setup) => newGameState(catalog, setup, options.assets ?? null, regional),
+    industry,
+    newGame: (setup) => newGameState(catalog, setup, options.assets ?? null, regional, industry),
     submitDecisions(state, patch) {
       const { settings, result } = applyPatch(catalog, state.settings, patch);
       if (result.ok) state.settings = settings;
@@ -484,7 +494,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       };
     },
     save: (state, savedAt = null) => encodeSave(catalog, state, savedAt),
-    load: (bytes) => decodeSave(catalog, bytes, MIGRATIONS, options.assets ?? null, regional),
+    load: (bytes) => decodeSave(catalog, bytes, MIGRATIONS, options.assets ?? null, regional, industry),
     hash: (state) => stateHash(state),
     project: (state, months) => forecast(state, { months }).months,
     forecast,

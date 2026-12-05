@@ -5,17 +5,18 @@
  *   pnpm sim:calibrate
  *   pnpm sim:calibrate --layer macro --setting turbulent
  *   pnpm sim:calibrate --detail            (also the recessions by severity)
+ *   pnpm sim:calibrate --layer industry    (the seeded banks against the published start figures)
  *
  * Reads the starting data from the shipped data assets; nothing is fetched. Exits with an error
  * when a band is missed under the Historical setting, which the bands are for.
  */
-import { calibrationConfig, ECONOMIC_VOLATILITIES, macroModelConfig, outlookConfig, type EconomicVolatility } from '@denovo/config';
-import { currentDataSchema, decodeColumns, macroHistoryMetaSchema, macroInitialStateSchema, type MacroInitialState } from '@denovo/data-schema';
+import { calibrationConfig, cohortsConfig, ECONOMIC_VOLATILITIES, industryConfig, macroModelConfig, outlookConfig, tiersConfig, type EconomicVolatility } from '@denovo/config';
+import { bankSeedsMetaSchema, banksFileSchema, currentDataSchema, decodeColumns, macroHistoryMetaSchema, macroInitialStateSchema, type MacroInitialState } from '@denovo/data-schema';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { againstBands, buildMacroModel, macroMeasures, measureMacro, measureRecession, type CalibrationRow } from '../src/index';
+import { againstBands, buildIndustryModel, buildMacroModel, createIndustryState, createMacroState, industryFailures, industryStartChecks, industryTotals, macroMeasures, marketRatesOf, measureMacro, measureRecession, type CalibrationRow } from '../src/index';
 
 const { values: args } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== '--'),
@@ -32,7 +33,7 @@ function fail(message: string): never {
   console.error(`sim:calibrate: ${message}`);
   process.exit(1);
 }
-if (args.layer !== 'macro') fail(`only the macro layer exists so far, got "${args.layer}"`);
+if (args.layer !== 'macro' && args.layer !== 'industry') fail(`--layer must be macro or industry, got "${args.layer}"`);
 if (!(ECONOMIC_VOLATILITIES as readonly string[]).includes(args.setting)) fail(`--setting must be one of ${ECONOMIC_VOLATILITIES.join(', ')}`);
 const setting = args.setting as EconomicVolatility;
 
@@ -50,6 +51,36 @@ const current = currentDataSchema.parse(read('current.json'));
 function startingData(): MacroInitialState {
   return macroInitialStateSchema.parse(read(`${current.dataVersion}/macro/initial-state.json`));
 }
+
+/**
+ * The seeded industry against the figures published for the starting quarter
+ * (22_calibration_and_validation.md §2). Informative: the published figures are for one quarter,
+ * and the seeds hold a year of income.
+ */
+function industryLayer(): never {
+  const macro = buildMacroModel(macroModelConfig, outlookConfig);
+  const seeds = bankSeedsMetaSchema.parse(read(`${current.dataVersion}/institutions/seeds.json`));
+  const model = buildIndustryModel(industryConfig, tiersConfig, cohortsConfig.aiSeasoningBucketMonths, {
+    banks: banksFileSchema.parse(read(`${current.dataVersion}/institutions/banks.json`)),
+    seeds: { meta: seeds, table: decodeColumns(readBytes(`${current.dataVersion}/institutions/${seeds.file}`)) },
+  });
+  const state = createIndustryState(model, marketRatesOf(macro, createMacroState(macro, startingData(), 'historical')));
+  const totals = industryTotals(model, state);
+  const trillions = (amount: number) => `$${(amount / 1e12).toFixed(3)} trillion`;
+  console.log(`The industry as seeded for ${model.asOf}: ${totals.banks} banks, assets ${trillions(totals.assets)}, loans ${trillions(totals.loans)}, deposits ${trillions(totals.deposits)}, equity ${trillions(totals.equity)}.\n`);
+  const labels: Record<string, string> = { institutions: 'Insured institutions', netInterestMargin: 'Net interest margin, all banks', communityBankNetInterestMargin: 'Net interest margin, community banks', returnOnAssets: 'Return on assets, without one-time items' };
+  const checks = industryStartChecks(model, state);
+  for (const check of checks) {
+    const show = (value: number) => (check.id === 'institutions' ? String(value) : `${(value * 100).toFixed(2)}%`);
+    console.log(`${check.pass ? 'ok  ' : 'MISS'}  ${(labels[check.id] ?? check.id).padEnd(42)} ${show(check.value).padStart(8)}   published ${show(check.target)}, within ${show(check.tolerance)}`);
+  }
+  const failures = industryFailures(model, state);
+  console.log(`\n${failures.length === 0 ? 'Every bank ties: assets equal liabilities plus equity, cohorts add up to their books.' : `Banks that do not tie:\n  ${failures.join('\n  ')}`}`);
+  const missed = checks.filter((check) => !check.pass).length;
+  console.log(missed === 0 ? 'PASS: every figure is within its tolerance.' : `${missed} of ${checks.length} figures are outside their tolerance.`);
+  process.exit(failures.length > 0 ? 1 : 0);
+}
+if (args.layer === 'industry') industryLayer();
 
 /**
  * The same figures measured from the data's own history (monthly, 1985 on), where it has the

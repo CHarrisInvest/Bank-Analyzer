@@ -67,3 +67,4 @@ export { outlookConfig, outlookConfigSchema, type OutlookConfig } from './outloo
 export { regionalModelConfig, regionalModelSchema, type RegionalModelConfig } from './regional';
 export { economyUiConfig, economyUiSchema, type EconomyUiConfig } from './economy-ui';
 export { calibrationConfig, calibrationConfigSchema, type CalibrationBand, type CalibrationConfig } from './calibration';
+export { industryConfig, industryConfigSchema, type IndustryConfig } from './industry';

@@ -11,7 +11,7 @@ import {
   gameConfig,
   liquidityConfig,
   macroModelConfig,
-  outlookConfig, regionalModelConfig,
+  outlookConfig, regionalModelConfig, industryConfig,
   loanProducts,
   newGameConfig,
   opexConfig,
@@ -76,7 +76,7 @@ export function buildEngine(options: HostOptions & { readonly assets?: EngineAss
       liquidity: liquidityConfig,
       player: playerDefaults,
       game: gameConfig,
-      newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig,
+      newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig,
     },
     { checkInvariants: options.checkInvariants, ...(options.assets ? { assets: options.assets } : {}) },
   );
@@ -177,7 +177,7 @@ export function createHost(options: HostOptions): EngineApi {
       return { result, snapshot: result.ok ? changed() : snapshot() };
     },
     // The counties are most of a save and no forecast reads them.
-    forecastSnapshot: () => engine.save({ ...whole(), regional: null }),
+    forecastSnapshot: () => engine.save({ ...whole(), regional: null, industry: null }),
     advance(request) {
       const current = whole();
       const first = current.meta.monthIndex;

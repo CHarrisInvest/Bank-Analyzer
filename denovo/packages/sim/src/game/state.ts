@@ -13,6 +13,8 @@ import type { Cents } from '../core/money';
 import { initialStreamStates, parseSeed } from '../core/rng';
 import type { MetaState } from '../core/tick';
 import { marketRatesOf } from '../macro/rates';
+import type { IndustryAssets, IndustryModel } from '../industry/model';
+import { createIndustryState, type IndustryState } from '../industry/state';
 import { createMacroState, type MacroState } from '../macro/state';
 import type { RegionalAssets, RegionalModel } from '../regional/model';
 import { createRegionalState, type RegionalState } from '../regional/state';
@@ -24,6 +26,8 @@ export interface EngineAssets {
   readonly macro: MacroInitialState;
   /** How each county responds to the nation, and its hazards (`markets/regional.*`). Without it a game has no regional economy. */
   readonly regional?: RegionalAssets;
+  /** Every bank as its filings showed it (`institutions/banks.json`, `institutions/seeds.*`). Without it a game has no other banks. */
+  readonly industry?: IndustryAssets;
 }
 
 export interface NewGameSetup {
@@ -136,6 +140,8 @@ export interface GameState {
   macro: MacroState | null;
   /** The regional economy; null in a game without one (no regional data, or a frozen economy). */
   regional: RegionalState | null;
+  /** The other banks; null in a game without them (no starting data for them). */
+  industry: IndustryState | null;
 }
 
 /**
@@ -164,7 +170,7 @@ function checkedRates(rates: MarketRates): MarketRates {
   };
 }
 
-export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: EngineAssets | null = null, regional: RegionalModel | null = null): GameState {
+export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: EngineAssets | null = null, regional: RegionalModel | null = null, industry: IndustryModel | null = null): GameState {
   if (setup.bankName.trim() === '') throw new RangeError('the bank needs a name');
   if (catalog.config.tax.stateRates[setup.homeState] === undefined) throw new RangeError(`unknown home state "${setup.homeState}"`);
   if (!(setup.countyDeposits > 0) || !Number.isFinite(setup.countyDeposits)) throw new RangeError(`county deposits must be a positive amount, got ${setup.countyDeposits}`);
@@ -206,5 +212,6 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     failure: null,
     macro,
     regional: macro && regional ? createRegionalState(regional, catalog.macro, macro) : null,
+    industry: industry ? createIndustryState(industry, rates) : null,
   };
 }

@@ -9,7 +9,8 @@
  * turbulent), --state, --county-deposits, --capital, --pre-opening, --name, --data (folder of
  * shipped data assets), --save, --load, --no-check (skip the invariants).
  *
- * Reads the economy's starting point from the shipped data assets; nothing is fetched.
+ * Reads the economy's starting point and the other banks from the shipped data assets; nothing
+ * is fetched.
  */
 import {
   capitalConfig,
@@ -19,7 +20,7 @@ import {
   gameConfig, newGameConfig,
   liquidityConfig,
   macroModelConfig,
-  outlookConfig, regionalModelConfig,
+  outlookConfig, regionalModelConfig, industryConfig,
   loanProducts,
   MANAGEMENT_STYLES,
   opexConfig,
@@ -32,12 +33,12 @@ import {
   type EconomicVolatility,
   type ManagementStyle,
 } from '@denovo/config';
-import { currentDataSchema, decodeColumns, macroInitialStateSchema, regionalMetaSchema } from '@denovo/data-schema';
+import { bankSeedsMetaSchema, banksFileSchema, currentDataSchema, decodeColumns, macroInitialStateSchema, regionalMetaSchema } from '@denovo/data-schema';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { createEngine, money, monthIndex, readSaveHeader, type EngineAssets, type GameState, type MonthSummary } from '../src/index';
+import { createEngine, industryTotals, money, monthIndex, readSaveHeader, type EngineAssets, type GameState, type MonthSummary } from '../src/index';
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
@@ -93,7 +94,7 @@ if (!Number.isInteger(months)) fail('--months must be a whole number');
 if (!(MANAGEMENT_STYLES as readonly string[]).includes(args.style)) fail(`--style must be one of ${MANAGEMENT_STYLES.join(', ')}`);
 if (!(ECONOMIC_VOLATILITIES as readonly string[]).includes(args.volatility)) fail(`--volatility must be one of ${ECONOMIC_VOLATILITIES.join(', ')}`);
 
-/** The national starting point and the counties, as the game loads them. */
+/** The national starting point, the counties and the other banks, as the game loads them. */
 function startingData(): EngineAssets {
   const here = dirname(fileURLToPath(import.meta.url));
   const root = resolve(args.data ?? resolve(here, '../../../apps/web/public/data'));
@@ -107,7 +108,9 @@ function startingData(): EngineAssets {
   const read = (file: string): unknown => JSON.parse(bytes(file).toString('utf8'));
   const current = currentDataSchema.parse(read('current.json'));
   const meta = regionalMetaSchema.parse(read(`${current.dataVersion}/markets/regional.json`));
+  const seeds = bankSeedsMetaSchema.parse(read(`${current.dataVersion}/institutions/seeds.json`));
   return {
+    industry: { banks: banksFileSchema.parse(read(`${current.dataVersion}/institutions/banks.json`)), seeds: { meta: seeds, table: decodeColumns(bytes(`${current.dataVersion}/institutions/${seeds.file}`)) } },
     macro: macroInitialStateSchema.parse(read(`${current.dataVersion}/macro/initial-state.json`)),
     regional: { meta, table: decodeColumns(bytes(`${current.dataVersion}/markets/${meta.file}`)) },
   };
@@ -127,7 +130,7 @@ const engine = createEngine(
     capital: capitalConfig,
     liquidity: liquidityConfig,
     player: playerDefaults,
-    game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig,
+    game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig,
   },
   { checkInvariants: !args['no-check'], assets: startingData() },
 );
@@ -193,6 +196,10 @@ const elapsed = performance.now() - started;
 console.log('');
 if (state.failure) console.log(`The bank failed in ${engine.calendar.monthLabel(monthIndex(state.failure.month))} (${state.failure.reason}).`);
 console.log(`${ran} months, ${alerts} alerts, ${(elapsed / ran).toFixed(2)} ms a month${args['no-check'] ? '' : ', every invariant checked'}.`);
+if (state.industry && engine.industry) {
+  const totals = industryTotals(engine.industry, state.industry);
+  console.log(`${totals.banks} other banks with $${(totals.assets / 1e12).toFixed(2)} trillion of assets, each checked every month.`);
+}
 console.log(`State hash ${engine.hash(state)}`);
 if (args.save) {
   const bytes = engine.save(state);

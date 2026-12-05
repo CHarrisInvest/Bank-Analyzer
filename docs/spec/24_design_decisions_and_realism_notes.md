@@ -1575,3 +1575,86 @@ automated check and was not measured again.
 - **Files:** `denovo/tools/data-pipeline/src/{seeds,ship,raw}/**`,
   `denovo/tools/data-pipeline/config/shipping.json`, `denovo/tools/data-pipeline/test/**`,
   `docs/spec/REQUIRED_DATA_FILES.md`.
+
+### 2026-12-05 — Phase 3 industry state: every bank in the engine (`01_architecture.md` §4.1, `14_ai_banks_and_competition.md` §2.3, `22_calibration_and_validation.md` §2)
+
+- **Where.** `denovo/packages/sim/src/industry/` (model, state, read models) and
+  `denovo/packages/config/data/industry/books.json`. The engine is given the banks as
+  `EngineAssets.industry` (`institutions/banks.json` and `institutions/seeds.*`); without them a
+  game has no other banks, which is how the bank's own tests and, for now, the web app run. The
+  headless runner loads them.
+- **What is fixed and what is saved.** Everything read from the seeds and never changed by play
+  (names, peer groups, revealed traits, loss rates, starting yields) is in the model, built once
+  and not saved. The state holds what a month will change: each bank's balance sheet, its loan
+  cohorts, its allowance by book, its debt securities by maturity, and the rate on each deposit
+  line.
+- **A bank's balance sheet is the 59 lines of its seed**, bank × line, in dollars. The engine
+  names no line: `industry/books.json` says which line is cash, the allowance, retained
+  earnings, the borrowing line, the debt securities and each deposit line, as `coa.json` does
+  for the player's chart.
+- **Loan cohorts** are the player's cohort grid at AI resolution: bank × 25 books × 5 tiers × 6
+  seasoning buckets. At the start a book is spread
+  - over tiers by the applicant mix times the approval rate of the bank's credit standards
+    level (`appendix_B` §3.2-§3.3), taken between whole levels in proportion; and
+  - over buckets by the seasoning shares of the seed (a book with none sits in the oldest).
+  A tier's coupon is the bank's yield on the book's income line plus the tier's rate add, less
+  the bank's own average add, so the book earns what the filing shows. A floating book carries
+  the spread over its benchmark at the start. Months left are the book's term less the bucket's
+  average age, at least six.
+- **Book terms, rate types and benchmarks are judgment figures** (`industry/books.json`), read
+  from `appendix_B` §2 where a book is one product and chosen where it is several: revolving
+  books (cards, home equity, commercial lines) are floating; investment property, apartments,
+  farmland and owner-occupied property are fixed against the 5-year Treasury.
+- **The allowance is one figure a bank** in the filings. It is shared among the books by
+  balance × loss rate, with a floor of 0.1% a year so a book with no loss history still takes a
+  share, to give the per-book allowance of `CLAUDE.md` §5.3.
+- **Debt securities are six maturity buckets a bank**, the call report's, not classes on
+  ladders: the seed has one maturity split for all debt securities together. The five class
+  lines stay on the balance sheet. A bank whose filing dates none of its securities takes the
+  industry's split. The starting yield is a year of securities income over the holdings.
+- **Deposit rates at the start** are a year of interest over the balance, for the lines each
+  income line covers: savings and money market accounts share one, as do small and large time
+  deposits. A bank without a full year of filings pays its peers' cost of deposits and earns the
+  median bank's securities yield.
+- **Invariants, every bank, every month end** (`CLAUDE.md` §5.1, §5.3, §5.6): assets equal
+  liabilities plus equity within $1; a book's cohorts add up to its line; the allowance by book
+  adds up to the allowance; securities by maturity add up to the securities lines; no cohort,
+  securities bucket, deposit line, cash or borrowing line is below zero. On the supplied data
+  all 4,249 banks pass at the start.
+- **Start-of-game checks** (`22` §2), `pnpm sim:calibrate --layer industry`:
+
+  | Figure | Seeded | Published for Q2 2026 | Result |
+  |---|---|---|---|
+  | Insured institutions | 4,249 | 4,249 | met |
+  | Net interest margin, all banks | 3.23% | 3.32% ± 0.10 | met |
+  | Net interest margin, community banks | 3.66% | 3.81% ± 0.15 | missed by under a basis point |
+  | Return on assets, without one-time items | 1.27% | 1.37% ± 0.10 | missed by under a basis point |
+
+  The seeded figures are a year of income (the four quarters to June 2026) over the year's
+  average assets; the published ones are the second quarter alone, when margins were higher
+  than a year before. The margin's denominator is average assets times the share of assets that
+  earn interest today, since the seeds carry no average of earning assets. **These are
+  measurements of the seeds, not yet of the simulation:** the check that matters is the first
+  simulated quarter, taken when AI banks earn income (the AI bank month, later in this phase).
+  Problem banks and credit union shares are not checked here (CAMELS is Phase 6; credit unions
+  come with the markets).
+- **Save version 5.** The state gains the banks. A version 4 game gets them as seeded for June
+  2026 in the month it is opened, with floating coupons set against that month's rates (owner
+  decision). A save with banks is refused by an engine without their data, with a different set
+  of banks, or whose banks do not tie. The golden hashes were re-pinned: the state has a new
+  field, empty in those games; hashed without it, both games gave the hashes pinned before.
+- **Measured on the supplied data.** Reading and building the model takes about 50 ms and the
+  state 50 ms. The loan grid is 3.19 million cells, 1.96 million of them in use; the industry is
+  71 MB in memory. A save with all banks is 18.2 MB against a budget of 40 MB after ten years
+  (`01` §8), and writing it takes about 1.3 s, most of it compression. **Open:** an autosave
+  every month at that cost is slow; compressing less hard halves the time for 4% more size.
+  Checking every bank's invariants takes 8 ms a month.
+- **A projection leaves the banks behind**, as it does the counties: nothing in the player's
+  month reads them yet, and a game played with them matches the same game without them month
+  for month (tested).
+- **Not here yet, with the stage that uses each:** branches, credit unions and holding company
+  seeds (markets and presence); income, growth and decisions of AI banks (the AI bank month);
+  the web app loading the banks (when the player joins the market).
+- **Files:** `denovo/packages/sim/src/industry/**`, `denovo/packages/sim/src/{game,save}/**`,
+  `denovo/packages/sim/bin/{run,calibrate}.ts`, `denovo/packages/config/{src/industry.ts,data/industry/books.json}`,
+  `denovo/packages/sim/test/{industry.test.ts,industry-fixture.ts}`.

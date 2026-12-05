@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "lines": {
+    "cash": "cash",
+    "allowance": "allowance",
+    "retainedEarnings": "retainedEarnings",
+    "plugBorrowing": "otherBorrowings",
+    "debtSecurities": ["secTreasuryAgency", "secMunicipal", "secAgencyMbs", "secOtherMbs", "secOtherDebt"],
+    "otherEarningAssets": ["cash", "fedFundsSold", "equitySecurities", "tradingAssets"],
+    "deposits": [
+      { "line": "depNoninterest", "type": "nib", "expense": null },
+      { "line": "depInterestChecking", "type": "ib_transaction", "expense": "expTransaction" },
+      { "line": "depMoneyMarket", "type": "mmda", "expense": "expSavings" },
+      { "line": "depSavings", "type": "savings", "expense": "expSavings" },
+      { "line": "depTimeSmall", "type": "time", "expense": "expTime" },
+      { "line": "depTimeLarge", "type": "time", "expense": "expTime" },
+      { "line": "depForeign", "type": "foreign", "expense": "expForeignDeposits" }
+    ]
+  },
+  "income": {
+    "interestIncome": ["incLoans", "incSecurities", "incBalances", "incOtherInterest"],
+    "interestExpense": ["expTransaction", "expSavings", "expTime", "expForeignDeposits", "expFedFunds", "expBorrowings", "expOtherInterest"],
+    "securities": "incSecurities",
+    "netIncome": "incNetIncome",
+    "oneTime": "incOneTime",
+    "taxes": "expTaxes",
+    "averageAssets": "incAverageAssets",
+    "quarters": "incQuarters"
+  },
+  "parameters": {
+    "standardsLevel": "standardsLevel",
+    "depositCost": "depositCost"
+  },
+  "books": {
+    "mortgage": { "tiers": "consumer", "termMonths": 360, "rate": "fixed", "benchmark": "mortgage30y" },
+    "homeEquity": { "tiers": "consumer", "termMonths": 240, "rate": "floating", "benchmark": "prime" },
+    "auto": { "tiers": "consumer", "termMonths": 66, "rate": "fixed", "benchmark": "ust3y" },
+    "card": { "tiers": "consumer", "termMonths": 36, "rate": "floating", "benchmark": "prime" },
+    "personal": { "tiers": "consumer", "termMonths": 48, "rate": "fixed", "benchmark": "ust3y" },
+    "ci": { "tiers": "commercial", "termMonths": 60, "rate": "floating", "benchmark": "prime" },
+    "creOwnerOccupied": { "tiers": "commercial", "termMonths": 240, "rate": "fixed", "benchmark": "ust5y" },
+    "creOffice": { "tiers": "commercial", "termMonths": 300, "rate": "fixed", "benchmark": "ust5y" },
+    "creRetail": { "tiers": "commercial", "termMonths": 300, "rate": "fixed", "benchmark": "ust5y" },
+    "creIndustrial": { "tiers": "commercial", "termMonths": 300, "rate": "fixed", "benchmark": "ust5y" },
+    "creHotel": { "tiers": "commercial", "termMonths": 300, "rate": "fixed", "benchmark": "ust5y" },
+    "creOther": { "tiers": "commercial", "termMonths": 300, "rate": "fixed", "benchmark": "ust5y" },
+    "multifamily": { "tiers": "commercial", "termMonths": 300, "rate": "fixed", "benchmark": "ust5y" },
+    "construction1to4": { "tiers": "commercial", "termMonths": 12, "rate": "floating", "benchmark": "prime" },
+    "landDevelopment": { "tiers": "commercial", "termMonths": 24, "rate": "floating", "benchmark": "prime" },
+    "farmland": { "tiers": "commercial", "termMonths": 240, "rate": "fixed", "benchmark": "ust5y" },
+    "agProduction": { "tiers": "commercial", "termMonths": 12, "rate": "floating", "benchmark": "prime" },
+    "leases": { "tiers": "commercial", "termMonths": 48, "rate": "fixed", "benchmark": "ust3y" },
+    "municipal": { "tiers": "commercial", "termMonths": 120, "rate": "fixed", "benchmark": "ust10y" },
+    "mortgageWarehouse": { "tiers": "commercial", "termMonths": 3, "rate": "floating", "benchmark": "sofr" },
+    "fundFinance": { "tiers": "commercial", "termMonths": 24, "rate": "floating", "benchmark": "sofr" },
+    "otherNonbankFinancial": { "tiers": "commercial", "termMonths": 36, "rate": "floating", "benchmark": "sofr" },
+    "securitiesBased": { "tiers": "commercial", "termMonths": 36, "rate": "floating", "benchmark": "sofr" },
+    "otherLoans": { "tiers": "commercial", "termMonths": 60, "rate": "floating", "benchmark": "prime" },
+    "foreignOffice": { "tiers": "commercial", "termMonths": 60, "rate": "floating", "benchmark": "sofr" }
+  },
+  "minRemainingTermMonths": 6,
+  "openBucketExtraMonths": 24,
+  "rates": {
+    "maxLoanCoupon": 0.4,
+    "maxSecuritiesYield": 0.12,
+    "maxDepositRate": 0.12
+  },
+  "allowance": {
+    "minLossRateWeight": 0.001
+  },
+  "startChecks": {
+    "institutions": {
+      "target": 4249,
+      "tolerance": 0
+    },
+    "netInterestMargin": {
+      "target": 0.0332,
+      "tolerance": 0.001
+    },
+    "communityBankNetInterestMargin": {
+      "target": 0.0381,
+      "tolerance": 0.0015
+    },
+    "returnOnAssets": {
+      "target": 0.0137,
+      "tolerance": 0.001
+    }
+  }
+}
