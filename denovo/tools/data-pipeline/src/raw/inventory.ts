@@ -73,8 +73,11 @@ export const FRED_SERIES = [
   'USREC',
 ] as const;
 
-/** "Plus if available" in the spec. */
-export const FRED_SERIES_PREFERRED = ['GS3M', 'GS6M'] as const;
+/**
+ * "Plus if available" in the spec, and SP500: the stress test history (#18) stops at 2025Q4 and
+ * this carries the equity index on to the data date (otherwise the baseline scenario stands in).
+ */
+export const FRED_SERIES_PREFERRED = ['GS3M', 'GS6M', 'SP500'] as const;
 
 /** ACS 5-year county tables named in #28. */
 export const ACS_TABLES = ['B01001', 'B11001', 'B19013', 'B25003', 'B25077', 'B08201', 'B28002'] as const;

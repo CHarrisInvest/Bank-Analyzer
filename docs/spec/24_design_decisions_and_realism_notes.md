@@ -465,3 +465,56 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
   `denovo/tools/data-pipeline/config/bank-seeds.json`,
   `denovo/tools/data-pipeline/mappings/call-report-mdrm.json`,
   `denovo/packages/data-schema/src/seeds.ts`.
+
+### 2026-12-05 — Macro history and initial state stage (`02_data_pipeline.md` §1, `04_macro_economy.md` §7)
+
+- **Files written.** `macro/history.bin` and `macro/initial-state.json` as the spec names them,
+  plus `macro/history.json` (the description of the table) and `macro/scenarios.json`, which
+  the spec does not name: the Federal Reserve's 2026 baseline and severely adverse paths in engine
+  units, for calibrating recession severity in Phase 2 (`04_macro_economy.md` §3). The game does
+  not replay them.
+- **One table, monthly.** 77 series from January 1985 to June 2026, one row a month. Quarterly
+  series (GDP, the loan officer survey, the three series below) hold the quarter's value on each
+  of its months; the description says which are quarterly. Rates are decimals per year, dollar
+  amounts are dollars. Daily and weekly files become monthly averages, except the federal funds
+  target range and the rate on reserves, which are the last value of the month.
+- **The equity index for 2026 is not market data.** The spec takes equity history from the stress
+  test history file, which stops at 2025Q4, and no supplied file has an equity index after that
+  (FRED carries none in the required list). 2026Q1 and 2026Q2 are the Federal Reserve's baseline
+  scenario (+1.2% and +1.1%), marked as estimates in the files, in the report and on the build
+  console. Supplying the FRED series `SP500` as `data/raw/macro/fred/SP500.csv` replaces them:
+  the index is then carried on by that series' growth. It is listed as a preferred file of item 19.
+- **Commercial real estate prices for 2026** are the stress test level a year earlier times the
+  year-on-year change in FRED `COMREPUSQ159N` (a different source for the same market; over
+  2005-2025 the two differ by 0.4 points a year on average). Marked as estimates.
+- **The 10-year BBB yield for 2026** is the FRED bond index yield (`BAMLC0A4CBBBEY`, all
+  maturities, supplied from December 2023 only) plus 0.11 points, the average gap between the two
+  over the eight quarters both cover. Marked as an estimate. The index yield and spread are also
+  kept as monthly series of their own.
+- **House prices** are the Case-Shiller national index (monthly, to the data date), not the stress
+  test file's index (quarterly, to 2025Q4). The stress test index appears only in the scenario file.
+- **Months the source left blank** are filled on a straight line and listed: unemployment and the
+  consumer price index for October 2025.
+- **Regime.** Read from the NBER recession months: the expansion is dated from April 2020 and is
+  74 months old in June 2026, which the thresholds below call late expansion. The file also gives
+  the plain readings the recession hazard draws on (rise in unemployment, months with the curve
+  inverted, real policy rate, oil price change, equity drawdown, bank credit over GDP against its
+  ten-year average). Turning them into the model's terms (credit gap, policy tightness, output
+  gap, curve factors, Fed stance) is left to the engine in Phase 2, with the model's parameters.
+- **Check against the stress test history.** Quarterly figures rebuilt from the monthly series
+  must sit within a few hundredths of a point (rates) or three tenths (growth rates) of the stress
+  test file's own, as a median since 2010. This catches a wrong unit or series. All eleven pass.
+- **Not supplied, so not in the files** (`04_macro_economy.md` §1.2): 1-month, 3-year, 7-year and
+  20-year Treasury yields; new and used vehicle sales separately; business investment; money
+  market fund yield; farm income; commercial real estate vacancy and prices by property type;
+  bankruptcy filings; consumer sentiment. Existing home sales are supplied from October 2025 only.
+  The engine will have to start these from config defaults or model them from the series it has.
+- **Charge-off and delinquency rates** (item 20) are left to Phase 4, when the credit model is
+  calibrated, as the inventory already says.
+- **Judgment figures for the owner to review** (`config/macro.json`, listed in
+  `reports/macro.html`): recovery lasts 12 months after a recession ends, early expansion to 36,
+  mid expansion to 72, late after that; the curve inversion count looks back 36 months; 60 months
+  of history are repeated in the initial state.
+- **Files:** `denovo/tools/data-pipeline/src/macro/**`,
+  `denovo/tools/data-pipeline/config/macro.json`, `denovo/packages/data-schema/src/macro.ts`,
+  `denovo/tools/data-pipeline/src/raw/inventory.ts`.

@@ -6,6 +6,9 @@ import { loadCountyFeaturesConfig } from './features/config';
 import { loadGeographyConfig } from './geo/config';
 import { runGeographyStage } from './geo/build';
 import { loadInstitutionsConfig, runInstitutionsStage } from './institutions/build';
+import { runMacroStage } from './macro/build';
+import { loadMacroConfig } from './macro/config';
+import { formatValue } from './macro/report';
 import { runBankSeedsStage } from './seeds/build';
 import { loadBankSeedsConfig } from './seeds/config';
 import { runLoanFeeTamStage } from './tam/build';
@@ -18,10 +21,7 @@ import { RAW_INVENTORY } from './raw/inventory';
 const CURRENT_PHASE = 0;
 
 /** Phase 0 stages still to be written. `data:build` is a partial build until this list is empty. */
-const PENDING_STAGES = [
-  'macro history and initial state',
-  'asset manifest and shipping',
-];
+const PENDING_STAGES = ['asset manifest and shipping'];
 
 function phaseArg(args: readonly string[]): number {
   const index = args.indexOf('--phase');
@@ -120,6 +120,28 @@ async function main(): Promise<number> {
   console.log(`  ${b.footprintPairs} bank and county loan positions; ${b.holdingCompanies.count} holding companies, ${b.holdingCompanies.sources.find((source) => source.source === 'none')?.count ?? 0} without a filing`);
   for (const gate of b.gates) console.log(`  ${gate.label}: ${gate.value} (${gate.limit})`);
   for (const file of seeds.files) console.log(`  wrote ${file}`);
+
+  console.log('\nMacro history and initial state');
+  const macro = await runMacroStage(rawDir(), processedDir(), await loadMacroConfig());
+  const m = macro.assets.summary;
+  const now = (name: string): string => {
+    const series = m.series.find((entry) => entry.name === name);
+    return series ? formatValue(series.value, series.unit) : 'not built';
+  };
+  console.log(`  ${m.series.length} series, ${m.start} to ${m.end} (${m.rows} months); ${m.skipped.length} optional files not supplied`);
+  console.log(
+    `  at the start: federal funds target ${now('fedFundsTargetLower')} to ${now('fedFundsTargetUpper')}, 10-year Treasury ${now('treasury10y')}, ` +
+      `mortgage ${now('mortgage30y')}, unemployment ${now('unemploymentRate')}, inflation over 12 months ${now('cpiInflation12m')}`,
+  );
+  console.log(`  regime: ${m.regime.state}, ${m.regime.ageMonths} months since ${m.regime.lastTrough ?? m.regime.lastPeak}`);
+  if (m.splices.equity.method === 'baseline' && m.splices.equity.quarters.length > 0) {
+    console.log(
+      `  NOTE: no supplied file has an equity index after ${m.splices.equity.lastReported}; ${m.splices.equity.quarters.map((entry) => entry.quarter).join(' and ')} ` +
+        `use the Federal Reserve's baseline scenario. Supply ${m.splices.equity.chainFile} to replace them.`,
+    );
+  }
+  for (const gate of m.gates) console.log(`  ${gate.label}: ${gate.value} (${gate.limit})`);
+  for (const file of macro.files) console.log(`  wrote ${file}`);
 
   console.log(`\nPARTIAL BUILD: stages not yet implemented: ${PENDING_STAGES.join('; ')}.`);
   return 0;
