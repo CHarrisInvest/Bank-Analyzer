@@ -3,3 +3,21 @@ export { gameConfig, gameConfigSchema, type GameConfig } from './game';
 export { generateName, nameBank, nameBankSchema, type NameBank, type NameKind } from './names';
 export { cohortsConfig, cohortsConfigSchema, type CohortsConfig } from './cohorts';
 export { ACCOUNT_CLASSES, coaConfig, coaConfigSchema, parentCode, type AccountClass, type CoaAccount, type CoaConfig } from './coa';
+export {
+  BENCHMARKS,
+  DEPOSIT_TYPES,
+  depositProducts,
+  depositProductSchema,
+  loanProducts,
+  loanProductSchema,
+  securitiesConfig,
+  securitiesConfigSchema,
+  SEGMENTS,
+  type BenchmarkId,
+  type DepositProduct,
+  type DepositType,
+  type LoanProduct,
+  type SecuritiesConfig,
+} from './products';
+export { tiersConfig, tiersConfigSchema, type TiersConfig } from './credit';
+export { standinConfig, standinConfigSchema, type StandinConfig } from './standin';

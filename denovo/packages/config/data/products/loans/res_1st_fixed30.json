@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "res_1st_fixed30",
+  "name": "30-year fixed mortgages",
+  "family": "residential",
+  "callReport": { "rcLine": "RC-C 1.c.(2)(a)", "y9cLine": "HC-C 1.c.(2)(a)", "mdrm": ["RCON5367"] },
+  "ledger": { "balance": "1410", "interestIncome": "4110" },
+  "rate": { "type": "fixed", "benchmark": "mortgage30y", "spread": 0 },
+  "term": { "months": 360, "amortMonths": 360, "balloon": false },
+  "fees": { "upfront": 0.0075 },
+  "collateral": "residential1to4",
+  "riskWeight": 0.5,
+  "prepayment": { "model": "constantCpr", "cpr": 0.06 },
+  "credit": { "tiers": "consumer", "ttcNco": 0.0015, "lgd": 0.25 },
+  "segment": "consumer"
+}

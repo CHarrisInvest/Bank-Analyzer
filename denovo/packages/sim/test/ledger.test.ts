@@ -99,6 +99,7 @@ describe('chart of accounts', () => {
     const bad = {
       schemaVersion: 1,
       closing: { retainedEarnings: '11', accumulatedOtherComprehensiveIncome: '3310' },
+      roles: Object.fromEntries(Object.keys(coaConfig.roles).map((role) => [role, '11'])),
       accounts: [
         { code: '1', name: 'Assets', class: 'asset' },
         { code: '11', name: 'Cash' },

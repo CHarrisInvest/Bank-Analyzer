@@ -1,0 +1,496 @@
+import { coaConfig, cohortsConfig, depositProducts, loanProducts, securitiesConfig, standinConfig, tiersConfig } from '@denovo/config';
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import {
+  accrueCashInterest,
+  accrueDepositInterest,
+  accrueLoanInterest,
+  accrueSecuritiesInterest,
+  applyDepositFlows,
+  balanceSheet,
+  beginBankMonth,
+  beginDepositMonth,
+  beginLoanMonth,
+  beginSecuritiesMonth,
+  benchmarkRate,
+  buildCatalog,
+  bulletPrice,
+  buySecurities,
+  capitalize,
+  cashBalance,
+  chargeOffLoans,
+  checkBank,
+  closePeriod,
+  createDepositPlan,
+  createLoanPlan,
+  createPlayerBank,
+  incomeStatement,
+  ledgerBalance,
+  lifetimeLossShare,
+  loanBalances,
+  loanParams,
+  marketDepositRate,
+  marketRatesFromMacro,
+  markSecurities,
+  money,
+  originateLoans,
+  planDeposits,
+  planLoans,
+  provideForLoans,
+  rampFactor,
+  runOffLoans,
+  scheduledPrincipalShare,
+  securitiesCost,
+  sellSecurities,
+  treasuryYield,
+  unrealizedGain,
+  type MarketRates,
+  type PlayerBank,
+} from '../src/index';
+
+const catalog = buildCatalog({ coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig });
+const $ = money.fromDollars;
+
+const june2026: MarketRates = marketRatesFromMacro({
+  fedFundsEffective: 0.0363,
+  interestOnReserves: 0.0365,
+  sofr: 0.0363,
+  primeRate: 0.0675,
+  mortgage30y: 0.0649,
+  treasury3m: 0.0381,
+  treasury6m: 0.0387,
+  treasury1y: 0.0391,
+  treasury2y: 0.0411,
+  treasury5y: 0.0421,
+  treasury10y: 0.0447,
+  treasury30y: 0.0495,
+});
+const shifted = (rates: MarketRates, by: number): MarketRates => ({ ...rates, curveYields: rates.curveYields.map((y) => y + by) });
+
+function newBank(): PlayerBank {
+  const bank = createPlayerBank(catalog, 'Test Bank');
+  capitalize(catalog, bank, { commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000) });
+  return bank;
+}
+
+interface Script {
+  rates?: (month: number) => MarketRates;
+  /** Added to the market rate on every interest-bearing deposit product. */
+  depositPremium?: number;
+  pricingLevel?: number;
+  standardsLevel?: number;
+  /** Share of cash above $2M put into 3-year Treasury notes, available for sale, each month. */
+  invest?: number;
+}
+
+const loanPlan = createLoanPlan(catalog);
+const depositPlan = createDepositPlan(catalog);
+
+/** One month in the engine's phase order, as the month loop will run it. */
+function runMonth(bank: PlayerBank, month: number, script: Script = {}): void {
+  const rates = script.rates?.(month) ?? june2026;
+  const market = { countyDeposits: 2_000_000_000, monthsOpen: month };
+  const { ledger, loans, deposits, securities } = bank;
+  const params = loanParams(catalog, rates);
+  const levels = (level: number) => catalog.loans.map(() => level);
+
+  beginBankMonth(catalog, bank);
+  catalog.deposits.forEach((p, i) => (deposits.rate[i] = p.type === 'nib' ? 0 : Math.max(0, marketDepositRate(catalog, rates, i) + (script.depositPremium ?? 0))));
+  planDeposits(catalog, deposits, rates, market, depositPlan);
+  planLoans(catalog, rates, market, { pricingLevel: levels(script.pricingLevel ?? 3), standardsLevel: levels(script.standardsLevel ?? 3) }, loanPlan);
+
+  beginLoanMonth(catalog, loans, ledger, month, month % 3 === 0, params);
+  beginDepositMonth(catalog, deposits, ledger, month, depositPlan.renewalShare);
+  beginSecuritiesMonth(catalog, securities, ledger, month);
+  applyDepositFlows(catalog, deposits, ledger, month, depositPlan.inflow, depositPlan.outflow);
+  originateLoans(catalog, loans, ledger, month, loanPlan.volume, loanPlan.coupon, loanPlan.spread);
+  runOffLoans(catalog, loans, ledger, month, params);
+  const spare = cashBalance(catalog, bank) - $(2_000_000);
+  if (script.invest && spare > 0) {
+    buySecurities(catalog, securities, ledger, month, rates, { classIndex: 1, designation: 'afs', maturityMonths: 36, amount: Math.round(spare * script.invest) });
+  }
+  chargeOffLoans(catalog, loans, ledger, month);
+  provideForLoans(catalog, loans, ledger, month);
+  markSecurities(catalog, securities, ledger, month, rates);
+  accrueLoanInterest(catalog, loans, ledger, month);
+  accrueDepositInterest(catalog, deposits, ledger, month);
+  accrueSecuritiesInterest(catalog, securities, ledger, month);
+  accrueCashInterest(catalog, bank, month, rates.iorb);
+  closePeriod(catalog.chart, ledger);
+  const failures = checkBank(catalog, bank);
+  if (failures.length > 0) throw new Error(`month ${month}:\n${failures.join('\n')}`);
+}
+
+describe('catalog and market rates', () => {
+  it('resolves the shipped products', () => {
+    expect(catalog.loans.map((p) => p.id)).toEqual(['auto_direct', 'ci_term', 'res_1st_fixed30']);
+    expect(catalog.timeDeposits.map((i) => catalog.deposits[i]?.termMonths)).toEqual([3, 6, 12, 18, 24, 36, 60]);
+    expect(catalog.ladderOf.filter((l) => l < 0).length).toBe(5);
+    expect(catalog.loanSmm[0]).toBe(0.018);
+    expect(catalog.loanSmm[2]).toBeCloseTo(1 - Math.pow(0.94, 1 / 12), 12);
+  });
+
+  it('refuses a product whose account is not in the chart', () => {
+    const broken = { ...catalog.config, loanProducts: [{ ...(loanProducts[0] as (typeof loanProducts)[number]), ledger: { balance: '14', interestIncome: '4130' } }] };
+    expect(() => buildCatalog(broken)).toThrow(/auto_direct: account 14 is not a postable account/);
+  });
+
+  it('reads the Treasury curve between and beyond its points', () => {
+    expect(treasuryYield(june2026, 1)).toBe(0.0381);
+    expect(treasuryYield(june2026, 24)).toBe(0.0411);
+    expect(treasuryYield(june2026, 36)).toBeCloseTo(0.0411 + (0.0421 - 0.0411) / 3, 12);
+    expect(treasuryYield(june2026, 480)).toBe(0.0495);
+    expect(benchmarkRate(june2026, 'ust3y')).toBe(treasuryYield(june2026, 36));
+    expect(benchmarkRate(june2026, 'prime')).toBe(0.0675);
+    expect(() => marketRatesFromMacro({ fedFundsEffective: 0.03 })).toThrow(/interestOnReserves is missing/);
+  });
+});
+
+describe('formulas', () => {
+  it('lifetime loss share matches a month-by-month run-down of the loan', () => {
+    fc.assert(
+      fc.property(fc.double({ min: 0, max: 0.2, noNaN: true }), fc.integer({ min: 1, max: 360 }), fc.double({ min: 0, max: 0.05, noNaN: true }), fc.double({ min: 1e-6, max: 0.01, noNaN: true }), (rate, n, smm, loss) => {
+        let balance = 1;
+        let lost = 0;
+        for (let t = 0; t < n; t++) {
+          lost += balance * loss;
+          balance *= (1 - scheduledPrincipalShare(rate, n - t)) * (1 - smm) * (1 - loss);
+        }
+        expect(lifetimeLossShare(rate, n, smm, loss)).toBeCloseTo(lost, 7);
+      }),
+    );
+    expect(lifetimeLossShare(0.06, 60, 0.01, 0)).toBe(0);
+  });
+
+  it('prices a bond at par when its coupon is the market yield, and as its discounted payments otherwise', () => {
+    expect(bulletPrice(0.04, 0.04, 36)).toBeCloseTo(1, 12);
+    expect(bulletPrice(0.04, 0.05, 36)).toBeLessThan(1);
+    expect(bulletPrice(0.04, 0.03, 36)).toBeGreaterThan(1);
+    expect(bulletPrice(0.04, 0.09, 0)).toBe(1);
+    fc.assert(
+      fc.property(fc.double({ min: 0, max: 0.15, noNaN: true }), fc.double({ min: 0.0001, max: 0.15, noNaN: true }), fc.integer({ min: 1, max: 120 }), (coupon, y, months) => {
+        let value = 0;
+        for (let t = 1; t <= months; t++) value += (coupon / 12 + (t === months ? 1 : 0)) / Math.pow(1 + y / 12, t);
+        expect(bulletPrice(coupon, y, months)).toBeCloseTo(value, 9);
+      }),
+    );
+  });
+});
+
+describe('demand stand-in', () => {
+  it('ramps up from opening', () => {
+    expect(rampFactor(0, 18)).toBeCloseTo(1 / 18, 12);
+    expect(rampFactor(17, 18)).toBe(1);
+    expect(rampFactor(60, 18)).toBe(1);
+  });
+
+  it('brings in more deposits, and keeps more of them, when the bank pays above the market', () => {
+    const totals = (premium: number) => {
+      const bank = newBank();
+      for (let m = 0; m < 24; m++) runMonth(bank, m, { depositPremium: premium });
+      return balanceSheet(catalog.chart, bank.ledger, 23).totalLiabilities;
+    };
+    const below = totals(-0.005);
+    const atMarket = totals(0);
+    const above = totals(0.005);
+    expect(below).toBeLessThan(atMarket);
+    expect(atMarket).toBeLessThan(above);
+  });
+
+  it('lends more at aggressive pricing and loose standards, at lower coupons and to weaker tiers', () => {
+    const market = { countyDeposits: 2_000_000_000, monthsOpen: 30 };
+    const plan = (pricing: number, standards: number) => {
+      const p = createLoanPlan(catalog);
+      planLoans(catalog, june2026, market, { pricingLevel: [pricing, pricing, pricing], standardsLevel: [standards, standards, standards] }, p);
+      return p;
+    };
+    const sum = (a: Float64Array) => a.reduce((x, y) => x + y, 0);
+    const base = plan(3, 3);
+    expect(sum(plan(1, 3).volume)).toBeGreaterThan(sum(base.volume));
+    expect(sum(plan(5, 3).volume)).toBeLessThan(sum(base.volume));
+    expect(plan(1, 3).coupon[2]).toBeLessThan(base.coupon[2] as number);
+    expect(sum(plan(3, 1).volume)).toBeGreaterThan(sum(base.volume));
+    const weakShare = (p: { volume: Float64Array }) => (p.volume[4] as number) / (p.volume[0] as number);
+    expect(weakShare(plan(3, 1))).toBeGreaterThan(weakShare(base));
+    // Auto, middle tier, market pricing: the 3-year Treasury plus the product's spread.
+    expect(base.coupon[2]).toBeCloseTo(treasuryYield(june2026, 36) + 0.02, 12);
+    expect(base.coupon[4]).toBeCloseTo((base.coupon[2] as number) + 0.055, 12);
+    expect(() => planLoans(catalog, june2026, market, { pricingLevel: [0, 3, 3], standardsLevel: [3, 3, 3] }, createLoanPlan(catalog))).toThrow(RangeError);
+  });
+});
+
+describe('a bank over ten years', () => {
+  it('keeps every book tied to the ledger, to the cent, every month', () => {
+    const bank = newBank();
+    for (let m = 0; m < 120; m++) runMonth(bank, m, { invest: 0.5 });
+    const sheet = balanceSheet(catalog.chart, bank.ledger, 119);
+    expect(sheet.totalAssets).toBe(sheet.totalLiabilities + sheet.totalEquity);
+    expect(sheet.totalAssets).toBeGreaterThan($(100_000_000));
+    expect(cashBalance(catalog, bank)).toBeGreaterThan(0);
+
+    // Loans in the ledger are the cohorts, product by product.
+    const balances = new Float64Array(catalog.loans.length);
+    loanBalances(bank.loans, balances);
+    catalog.loans.forEach((p, i) => expect(ledgerBalance(catalog, bank.ledger, p.ledger.balance)).toBe(balances[i]));
+    expect(balances.every((b) => b > 0)).toBe(true);
+    // The oldest vintages have merged into the seasoned bucket of the 30-year mortgage.
+    const mortgageRow = (2 * catalog.tiers + 2) * bank.loans.grid.buckets;
+    expect(bank.loans.grid.balance[mortgageRow + bank.loans.grid.buckets - 2]).toBeGreaterThan(0);
+
+    const year10 = incomeStatement(catalog.chart, bank.ledger, 108, 119).totals;
+    expect(year10.interestIncome).toBeGreaterThan(year10.interestExpense);
+    expect(year10.provision).toBeGreaterThan(0);
+    // Allowance sits between half a percent and three percent of loans.
+    const loansTotal = balances.reduce((a, b) => a + b, 0);
+    const allowance = -ledgerBalance(catalog, bank.ledger, catalog.roles.allowance);
+    expect(allowance / loansTotal).toBeGreaterThan(0.005);
+    expect(allowance / loansTotal).toBeLessThan(0.03);
+  });
+
+  it('gives the same books from the same script', () => {
+    const run = () => {
+      const bank = newBank();
+      for (let m = 0; m < 36; m++) runMonth(bank, m, { invest: 0.5, depositPremium: 0.002 });
+      return bank;
+    };
+    const a = run();
+    const b = run();
+    expect(Array.from(a.ledger.balances)).toEqual(Array.from(b.ledger.balances));
+    expect(Array.from(a.loans.grid.balance)).toEqual(Array.from(b.loans.grid.balance));
+    expect(Array.from(a.loans.grid.coupon)).toEqual(Array.from(b.loans.grid.coupon));
+    expect(a.ledger.journal.length).toBe(b.ledger.journal.length);
+  });
+
+  it('runs a month well inside the budget', () => {
+    const bank = newBank();
+    for (let m = 0; m < 12; m++) runMonth(bank, m, { invest: 0.5 });
+    const start = performance.now();
+    for (let m = 12; m < 132; m++) runMonth(bank, m, { invest: 0.5 });
+    expect((performance.now() - start) / 120).toBeLessThan(100);
+  });
+});
+
+describe('loans', () => {
+  it('books a loan net of its fee, then collects principal and interest', () => {
+    const bank = newBank();
+    const params = loanParams(catalog, june2026);
+    const volume = new Float64Array(catalog.loans.length * catalog.tiers);
+    const coupon = new Float64Array(volume.length);
+    const mortgage = 2 * catalog.tiers + 2;
+    volume[mortgage] = $(1_000_000);
+    coupon[mortgage] = 0.06;
+    const cash = () => cashBalance(catalog, bank);
+    const opening = cash();
+
+    beginLoanMonth(catalog, bank.loans, bank.ledger, 0, true, params);
+    originateLoans(catalog, bank.loans, bank.ledger, 0, volume, coupon, new Float64Array(volume.length));
+    // 0.75% origination fee is kept back from the cash lent.
+    expect(opening - cash()).toBe($(992_500));
+    runOffLoans(catalog, bank.loans, bank.ledger, 0, params);
+    expect(opening - cash()).toBe($(992_500)); // no payment in the month a loan is booked
+    accrueLoanInterest(catalog, bank.loans, bank.ledger, 0);
+    // Half a month of interest on a loan booked during the month: 1,000,000 × 6% / 12 / 2.
+    expect(bank.loans.accrued[2]).toBe($(2_500));
+    closePeriod(catalog.chart, bank.ledger);
+    expect(incomeStatement(catalog.chart, bank.ledger, 0, 0).totals.interestIncome).toBe($(7_500 + 2_500));
+
+    const before = cash();
+    beginLoanMonth(catalog, bank.loans, bank.ledger, 1, false, params);
+    expect(cash() - before).toBe($(2_500)); // last month's interest arrives
+    runOffLoans(catalog, bank.loans, bank.ledger, 1, params);
+    const scheduled = bank.loans.flows.scheduled[2] as number;
+    const prepaid = bank.loans.flows.prepaid[2] as number;
+    // First payment of a 30-year loan at 6%: 5,995.51 less 5,000.00 of interest.
+    expect(scheduled).toBe($(995.51));
+    expect(prepaid).toBe(Math.round(($(1_000_000) - scheduled) * (catalog.loanSmm[2] as number)));
+    expect(ledgerBalance(catalog, bank.ledger, '1410')).toBe($(1_000_000) - scheduled - prepaid);
+    expect(checkBank(catalog, bank)).toEqual([]);
+  });
+
+  it('charges losses to the allowance and rebuilds it through the provision', () => {
+    const bank = newBank();
+    const params = loanParams(catalog, june2026);
+    const volume = new Float64Array(catalog.loans.length * catalog.tiers);
+    const coupon = new Float64Array(volume.length).fill(0.08);
+    volume[4] = $(2_000_000); // auto, weakest tier
+    beginLoanMonth(catalog, bank.loans, bank.ledger, 0, true, params);
+    originateLoans(catalog, bank.loans, bank.ledger, 0, volume, coupon, new Float64Array(volume.length));
+    chargeOffLoans(catalog, bank.loans, bank.ledger, 0);
+    expect(bank.loans.chargedOff[0]).toBe(0); // nothing is charged off in the month it is booked
+    provideForLoans(catalog, bank.loans, bank.ledger, 0);
+    const day1 = bank.loans.allowance[0] as number;
+    // 0.6% a year × 6 for the tier, over a life of about two years: several percent of the loan.
+    expect(day1 / $(2_000_000)).toBeGreaterThan(0.03);
+    expect(day1 / $(2_000_000)).toBeLessThan(0.09);
+    expect(bank.loans.provision[0]).toBe(day1);
+    closePeriod(catalog.chart, bank.ledger);
+
+    beginLoanMonth(catalog, bank.loans, bank.ledger, 1, false, params);
+    chargeOffLoans(catalog, bank.loans, bank.ledger, 1);
+    expect(bank.loans.chargedOff[0]).toBe($(2_000_000 * 0.006 * 6 / 12));
+    expect(bank.loans.allowance[0]).toBe(day1 - (bank.loans.chargedOff[0] as number));
+    provideForLoans(catalog, bank.loans, bank.ledger, 1);
+    closePeriod(catalog.chart, bank.ledger);
+    expect(checkBank(catalog, bank)).toEqual([]);
+    const income = incomeStatement(catalog.chart, bank.ledger, 0, 1).totals;
+    expect(income.provision).toBe((bank.loans.allowance[0] as number) + (bank.loans.chargedOff[0] as number));
+  });
+});
+
+describe('deposits', () => {
+  const index = (id: string) => catalog.deposits.findIndex((p) => p.id === id);
+  const flows = () => ({ inflow: new Float64Array(catalog.deposits.length), outflow: new Float64Array(catalog.deposits.length), renew: new Float64Array(catalog.deposits.length) });
+
+  it('pays savings interest into the account and certificate interest in cash, and renews or repays at maturity', () => {
+    const bank = newBank();
+    const { deposits, ledger } = bank;
+    const savings = index('savings');
+    const cd = index('cd_3m');
+    deposits.rate[savings] = 0.012;
+    deposits.rate[cd] = 0.036;
+    const f = flows();
+    f.inflow[savings] = $(1_000_000);
+    f.inflow[cd] = $(600_000);
+    f.renew[cd] = 0.75;
+
+    beginDepositMonth(catalog, deposits, ledger, 0, f.renew);
+    applyDepositFlows(catalog, deposits, ledger, 0, f.inflow, f.outflow);
+    accrueDepositInterest(catalog, deposits, ledger, 0);
+    // Half a month on money that arrived during the month.
+    expect(deposits.accrued[savings]).toBe($(500));
+    expect(deposits.accrued[cd]).toBe($(900));
+    closePeriod(catalog.chart, ledger);
+
+    const none = flows();
+    for (let m = 1; m <= 2; m++) {
+      const cash = cashBalance(catalog, bank);
+      beginDepositMonth(catalog, deposits, ledger, m, f.renew);
+      expect(cash - cashBalance(catalog, bank)).toBe(m === 1 ? $(900) : $(1_800));
+      applyDepositFlows(catalog, deposits, ledger, m, none.inflow, none.outflow);
+      accrueDepositInterest(catalog, deposits, ledger, m);
+      closePeriod(catalog.chart, ledger);
+      expect(checkBank(catalog, bank)).toEqual([]);
+    }
+    expect(deposits.balance[savings]).toBe($(1_000_000 + 500 + 1_000.5));
+    expect(deposits.balance[cd]).toBe($(600_000));
+
+    // Month 3: the certificate comes due; three quarters renew at the new rate.
+    deposits.rate[cd] = 0.03;
+    const cash = cashBalance(catalog, bank);
+    beginDepositMonth(catalog, deposits, ledger, 3, f.renew);
+    expect(deposits.matured[cd]).toBe($(600_000));
+    expect(deposits.renewed[cd]).toBe($(450_000));
+    expect(deposits.balance[cd]).toBe($(450_000));
+    expect(cash - cashBalance(catalog, bank)).toBe($(150_000 + 1_800));
+    accrueDepositInterest(catalog, deposits, ledger, 3);
+    expect(deposits.accrued[cd]).toBe($(450_000 * 0.03 / 12));
+    closePeriod(catalog.chart, ledger);
+    expect(checkBank(catalog, bank)).toEqual([]);
+  });
+
+  it('refuses a negative deposit rate', () => {
+    const bank = newBank();
+    bank.deposits.rate[index('savings')] = -0.001;
+    expect(() => beginDepositMonth(catalog, bank.deposits, bank.ledger, 0, flows().renew)).toThrow(/savings: offered rate/);
+  });
+
+  it('stops withdrawals at the balance and pays nothing on noninterest-bearing accounts', () => {
+    const bank = newBank();
+    const { deposits, ledger } = bank;
+    const dda = index('dda_consumer');
+    deposits.rate[dda] = 0.05; // ignored
+    const f = flows();
+    f.inflow[dda] = $(100_000);
+    beginDepositMonth(catalog, deposits, ledger, 0, f.renew);
+    applyDepositFlows(catalog, deposits, ledger, 0, f.inflow, f.outflow);
+    accrueDepositInterest(catalog, deposits, ledger, 0);
+    closePeriod(catalog.chart, ledger);
+    const out = flows();
+    out.outflow[dda] = $(250_000);
+    beginDepositMonth(catalog, deposits, ledger, 1, out.renew);
+    applyDepositFlows(catalog, deposits, ledger, 1, out.inflow, out.outflow);
+    expect(deposits.outflow[dda]).toBe($(100_000));
+    expect(deposits.balance[dda]).toBe(0);
+    accrueDepositInterest(catalog, deposits, ledger, 1);
+    closePeriod(catalog.chart, ledger);
+    expect(incomeStatement(catalog.chart, ledger, 0, 1).totals.interestExpense).toBe(0);
+    expect(checkBank(catalog, bank)).toEqual([]);
+  });
+});
+
+describe('securities', () => {
+  const note = 1;
+
+  function holdNotes(designation: 'afs' | 'htm'): PlayerBank {
+    const bank = newBank();
+    beginSecuritiesMonth(catalog, bank.securities, bank.ledger, 0);
+    buySecurities(catalog, bank.securities, bank.ledger, 0, june2026, { classIndex: note, designation, maturityMonths: 60, amount: $(10_000_000) });
+    return bank;
+  }
+  const endMonth = (bank: PlayerBank, month: number, rates: MarketRates) => {
+    markSecurities(catalog, bank.securities, bank.ledger, month, rates);
+    accrueSecuritiesInterest(catalog, bank.securities, bank.ledger, month);
+    const record = closePeriod(catalog.chart, bank.ledger);
+    expect(checkBank(catalog, bank)).toEqual([]);
+    return record;
+  };
+
+  it('marks available-for-sale holdings through OCI when rates move, and leaves held-to-maturity at cost', () => {
+    const up = shifted(june2026, 0.01);
+    const afs = holdNotes('afs');
+    const first = endMonth(afs, 0, up);
+    // Five-year note, yields up one point: a loss of about 4.4% of par, outside net income.
+    expect(first.otherComprehensiveIncome).toBeLessThan($(-400_000));
+    expect(first.otherComprehensiveIncome).toBeGreaterThan($(-480_000));
+    expect(first.netIncome).toBe($(10_000_000 * 0.0421 / 12 / 2));
+    expect(afs.securities.unrealized).toBe(first.otherComprehensiveIncome);
+    const sheet = balanceSheet(catalog.chart, afs.ledger, 0);
+    expect(sheet.equity.find((l) => l.code === '3310')?.amount).toBe(first.otherComprehensiveIncome);
+
+    const htm = holdNotes('htm');
+    const record = endMonth(htm, 0, up);
+    expect(record.otherComprehensiveIncome).toBe(0);
+    expect(securitiesCost(catalog, htm.securities)).toEqual({ afs: 0, htm: $(10_000_000) });
+    expect(() => buySecurities(catalog, htm.securities, htm.ledger, 1, june2026, { classIndex: 0, designation: 'afs', maturityMonths: 24, amount: $(1) })).toThrow(/1 to 12 months/);
+  });
+
+  it('pulls the loss back to zero as the note approaches maturity, and repays par', () => {
+    const up = shifted(june2026, 0.01);
+    const bank = holdNotes('afs');
+    endMonth(bank, 0, up);
+    let previous = bank.securities.unrealized;
+    for (let m = 1; m < 60; m++) {
+      beginSecuritiesMonth(catalog, bank.securities, bank.ledger, m);
+      endMonth(bank, m, up);
+      if (m > 6) expect(bank.securities.unrealized).toBeGreaterThanOrEqual(previous);
+      previous = bank.securities.unrealized;
+    }
+    expect(bank.securities.unrealized).toBe(0);
+    const cash = cashBalance(catalog, bank);
+    beginSecuritiesMonth(catalog, bank.securities, bank.ledger, 60);
+    expect(cashBalance(catalog, bank) - cash).toBe($(10_000_000) + bank.securities.interest.reduce((a, b) => a + b, 0) + $(10_000_000 * 0.0421 / 12));
+    expect(securitiesCost(catalog, bank.securities).afs).toBe(0);
+    const record = endMonth(bank, 60, up);
+    expect(record.netIncome).toBe(0);
+    expect(ledgerBalance(catalog, bank.ledger, '3310')).toBe(0);
+  });
+
+  it('realizes the loss in income when holdings are sold, releasing it from accumulated OCI', () => {
+    const up = shifted(june2026, 0.01);
+    const bank = holdNotes('afs');
+    endMonth(bank, 0, up);
+    const marked = bank.securities.unrealized;
+    beginSecuritiesMonth(catalog, bank.securities, bank.ledger, 1);
+    const expected = unrealizedGain(catalog, bank.securities, up) / 2;
+    const proceeds = sellSecurities(catalog, bank.securities, bank.ledger, 1, up, note, 0.5);
+    expect(proceeds).toBe($(5_000_000) + Math.round(expected));
+    const record = endMonth(bank, 1, up);
+    const income = incomeStatement(catalog.chart, bank.ledger, 1, 1).totals;
+    expect(income.securitiesGains).toBe(proceeds - $(5_000_000));
+    expect(income.securitiesGains).toBeLessThan(0);
+    // Half the earlier loss leaves accumulated OCI as it is realized.
+    expect(record.otherComprehensiveIncome).toBeGreaterThan(0);
+    expect(bank.securities.unrealized).toBeGreaterThan(marked / 2 - $(10_000));
+    expect(securitiesCost(catalog, bank.securities).afs).toBe($(5_000_000));
+  });
+});

@@ -1,0 +1,84 @@
+/**
+ * The product catalog as the engine uses it: config resolved once into arrays indexed the way
+ * the bank's books are. Derived from config, never stored in a save.
+ */
+import type { CoaConfig, CohortsConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
+import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
+import { smmFromCpr } from '../kernels/loan-kernels';
+
+export interface BankConfig {
+  readonly coa: CoaConfig;
+  readonly cohorts: CohortsConfig;
+  readonly loanProducts: readonly LoanProduct[];
+  readonly depositProducts: readonly DepositProduct[];
+  readonly securities: SecuritiesConfig;
+  readonly tiers: TiersConfig;
+  readonly standin: StandinConfig;
+}
+
+export type SecurityDesignation = 'afs' | 'htm';
+
+export interface Catalog {
+  readonly config: BankConfig;
+  readonly chart: ChartOfAccounts;
+  readonly roles: CoaConfig['roles'];
+  readonly tiers: number;
+  readonly loans: readonly LoanProduct[];
+  /** Per loan product: amortization term in months, and the share that prepays each month. */
+  readonly loanTermMonths: Float64Array;
+  readonly loanSmm: Float64Array;
+  readonly deposits: readonly DepositProduct[];
+  /** Deposit product positions of time deposits, in ladder order; and each product's ladder position (-1 if not a time deposit). */
+  readonly timeDeposits: readonly number[];
+  readonly ladderOf: readonly number[];
+  readonly securities: SecuritiesConfig['classes'];
+}
+
+/** Position of a security class and designation among the securities ladders. */
+export function securityLadder(classIndex: number, designation: SecurityDesignation): number {
+  return classIndex * 2 + (designation === 'htm' ? 1 : 0);
+}
+
+export function buildCatalog(config: BankConfig): Catalog {
+  const chart = buildChart(config.coa);
+  const need = (what: string, code: string) => {
+    try {
+      leafOf(chart, code);
+    } catch {
+      throw new RangeError(`${what}: account ${code} is not a postable account in the chart`);
+    }
+  };
+  for (const p of config.loanProducts) {
+    need(`loan product ${p.id}`, p.ledger.balance);
+    need(`loan product ${p.id}`, p.ledger.interestIncome);
+    if (config.standin.loans.annualDemandShareOfDeposits[p.id] === undefined) throw new RangeError(`markets/standin.json has no loan demand for ${p.id}`);
+  }
+  for (const p of config.depositProducts) {
+    need(`deposit product ${p.id}`, p.ledger.balance);
+    if (p.ledger.interestExpense) need(`deposit product ${p.id}`, p.ledger.interestExpense);
+    if (config.standin.deposits.mix[p.id] === undefined) throw new RangeError(`markets/standin.json has no deposit mix for ${p.id}`);
+    if (!(p.type in config.standin.deposits.behavior)) throw new RangeError(`markets/standin.json has no behavior for deposit type ${p.type}`);
+  }
+  for (const code of Object.values(config.securities.ledger)) need('securities', code);
+  for (const c of config.securities.classes) need(`security class ${c.id}`, c.interestIncome);
+
+  const timeDeposits: number[] = [];
+  const ladderOf = config.depositProducts.map((p, i) => {
+    if (p.type !== 'time') return -1;
+    timeDeposits.push(i);
+    return timeDeposits.length - 1;
+  });
+  return {
+    config,
+    chart,
+    roles: config.coa.roles,
+    tiers: config.tiers.labels.length,
+    loans: config.loanProducts,
+    loanTermMonths: Float64Array.from(config.loanProducts, (p) => p.term.amortMonths),
+    loanSmm: Float64Array.from(config.loanProducts, (p) => (p.prepayment.model === 'constantSmm' ? p.prepayment.smm : smmFromCpr(p.prepayment.cpr))),
+    deposits: config.depositProducts,
+    timeDeposits,
+    ladderOf,
+    securities: config.securities.classes,
+  };
+}

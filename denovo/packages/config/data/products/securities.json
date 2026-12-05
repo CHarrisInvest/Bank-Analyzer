@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "ledger": {
+    "availableForSale": "1320",
+    "heldToMaturity": "1310",
+    "unrealized": "1325",
+    "unrealizedOci": "9510",
+    "realizedGains": "7510"
+  },
+  "classes": [
+    { "id": "ust_bill", "name": "Treasury bills", "spread": 0, "minMaturityMonths": 1, "maxMaturityMonths": 12, "riskWeight": 0, "dayCount": "30/360", "interestIncome": "4220" },
+    { "id": "ust_note", "name": "Treasury notes", "spread": 0, "minMaturityMonths": 13, "maxMaturityMonths": 120, "riskWeight": 0, "dayCount": "30/360", "interestIncome": "4220" },
+    { "id": "agency_debt", "name": "Agency debentures", "spread": 0.0025, "minMaturityMonths": 12, "maxMaturityMonths": 120, "riskWeight": 0.2, "dayCount": "30/360", "interestIncome": "4220" }
+  ]
+}

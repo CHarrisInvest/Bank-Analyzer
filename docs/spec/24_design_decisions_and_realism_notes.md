@@ -622,3 +622,43 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
   forms before the Reports screens show them (Phase 11).
 - **Files:** `denovo/packages/config/data/accounting/coa.json`,
   `denovo/packages/config/src/coa.ts`, `denovo/packages/sim/src/accounting/**`.
+
+### 2026-12-05 — Phase 1 products and balance mechanics (`07`, `08`, `09`; `23_roadmap.md` Phase 1)
+
+- **Catalog.** Three loan products (`auto_direct`, `ci_term`, `res_1st_fixed30`), twelve deposit
+  products (two noninterest-bearing checking, interest checking, savings, money market, seven
+  certificate terms) and three security classes (Treasury bills, Treasury notes, agency
+  debentures). Product files carry only the fields the Phase 1 engine reads; channels, capacity,
+  gates and PD/LGD model references are added with the systems that use them.
+- **Market stand-in (`markets/standin.json`, `bank/demand.ts`).** No competitors exist yet, so
+  the bank wins a share of its home county's deposit and loan flows that ramps up from opening
+  and responds to its own rates. County loan demand is a configured share of county deposits.
+  Nothing in it is random. Phases 3 and 4 replace the module; its figures are not calibrated
+  (at market pricing a bank in a $2B county reaches about $200M of deposits and $80M of loans in
+  ten years).
+- **Credit stand-in.** Net charge-offs run at each product's through-the-cycle rate scaled by
+  credit tier, every month, with no delinquency stages, recoveries line or cycle. The allowance
+  is expected lifetime loss on that same rate over each cohort's remaining life (closed form for
+  a level-payment loan with prepayments). Credit standards change which tiers are approved, not
+  the loss rate within a tier. Phase 4 replaces this.
+- **Loan fees are income when the loan is booked,** in the product's interest and fee account,
+  rather than deferred and amortized over the loan's life.
+- **Interest timing.** All interest accrues monthly at one twelfth of the annual rate on the
+  average of opening and closing balances. Loan and securities interest is collected the next
+  month; deposit interest is credited to the account the next month, except on certificates,
+  where it is paid out in cash (certificates do not compound). Cash at the Federal Reserve earns
+  the interest-on-reserves rate, received in the month.
+- **Certificates of deposit** renew for the same term at the bank's current rate or are paid
+  out; there are no early withdrawals yet. All certificates post to the "$250,000 or less"
+  account until account sizes are modelled.
+- **Securities are bullet bonds bought at par** with a coupon equal to the market yield, paying
+  monthly. Treasury bills are treated the same way rather than as discount instruments, so there
+  is no premium or discount to amortize. Available-for-sale holdings are marked each month by
+  discounting at the curve plus the class spread; held-to-maturity holdings stay at cost and
+  cannot be sold. No tax effect on OCI until the tax step.
+- **Engine roles in the chart.** `accounting/coa.json` gained a `roles` block naming the
+  accounts the engine posts to directly (cash, accrued interest, allowance, provision, capital,
+  pre-opening costs), so no account code appears in engine code.
+- **Files:** `denovo/packages/config/data/products/**`, `data/credit/tiers.json`,
+  `data/markets/standin.json`, `denovo/packages/config/src/{products,credit,standin}.ts`,
+  `denovo/packages/sim/src/bank/**`.

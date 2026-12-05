@@ -57,6 +57,19 @@ export function parentCode(codes: ReadonlySet<string>, accountCode: string): str
 export const coaConfigSchema = versioned(1, {
   /** Where the month-end close puts net income and other comprehensive income. */
   closing: z.strictObject({ retainedEarnings: code, accumulatedOtherComprehensiveIncome: code }),
+  /** Accounts the engine posts to by role rather than through a product. */
+  roles: z.strictObject({
+    /** Where the bank keeps its cash: the interest-bearing balance at the Federal Reserve. */
+    cash: code,
+    cashInterestIncome: code,
+    accruedInterestReceivable: code,
+    accruedInterestPayable: code,
+    allowance: code,
+    provision: code,
+    commonStock: code,
+    surplus: code,
+    preOpeningCosts: code,
+  }),
   accounts: z.array(account).min(1),
 }).superRefine((coa, ctx) => {
   const codes = new Set<string>();
@@ -79,6 +92,11 @@ export const coaConfigSchema = versioned(1, {
       ctx.addIssue({ code: 'custom', path: ['accounts', i], message: `account ${a.code} has sub-accounts, so report lines belong on them` });
     }
   });
+  for (const [role, target] of Object.entries(coa.roles)) {
+    if (!codes.has(target) || hasChildren.has(target)) {
+      ctx.addIssue({ code: 'custom', path: ['roles', role], message: `${target} must be an account with no sub-accounts` });
+    }
+  }
   const classOf = (accountCode: string): AccountClass | undefined => {
     for (let c: string | null = accountCode; c; ) {
       const a = coa.accounts.find((x) => x.code === c);

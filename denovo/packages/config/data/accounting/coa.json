@@ -4,6 +4,17 @@
     "retainedEarnings": "3210",
     "accumulatedOtherComprehensiveIncome": "3310"
   },
+  "roles": {
+    "cash": "1120",
+    "cashInterestIncome": "4210",
+    "accruedInterestReceivable": "1610",
+    "accruedInterestPayable": "2310",
+    "allowance": "1490",
+    "provision": "6110",
+    "commonStock": "3110",
+    "surplus": "3120",
+    "preOpeningCosts": "8350"
+  },
   "accounts": [
     { "code": "1", "name": "Assets", "class": "asset" },
     { "code": "11", "name": "Cash and balances due from banks" },

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "dda_business",
+  "name": "Business checking",
+  "callReport": { "rcELine": "RC-E 7" },
+  "ledger": { "balance": "2110" },
+  "type": "nib",
+  "segments": ["smallBusiness", "commercial"]
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "auto_direct",
+  "name": "Auto loans (direct)",
+  "family": "consumer",
+  "callReport": { "rcLine": "RC-C 6.c", "y9cLine": "HC-C 6.c", "mdrm": ["RCONK137"] },
+  "ledger": { "balance": "1430", "interestIncome": "4130" },
+  "rate": { "type": "fixed", "benchmark": "ust3y", "spread": 0.02 },
+  "term": { "months": 66, "amortMonths": 66, "balloon": false },
+  "fees": { "upfront": 0 },
+  "collateral": "vehicle",
+  "riskWeight": 1.0,
+  "prepayment": { "model": "constantSmm", "smm": 0.018 },
+  "credit": { "tiers": "consumer", "ttcNco": 0.006, "lgd": 0.5 },
+  "segment": "consumer"
+}

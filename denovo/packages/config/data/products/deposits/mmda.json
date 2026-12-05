@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "mmda",
+  "name": "Money market accounts",
+  "callReport": { "rcELine": "RC-E M.2.a.(1)" },
+  "ledger": { "balance": "2140", "interestExpense": "5130" },
+  "type": "mmda",
+  "segments": ["consumer", "smallBusiness", "commercial"]
+}

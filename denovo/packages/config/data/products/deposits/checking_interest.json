@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "checking_interest",
+  "name": "Interest checking",
+  "callReport": { "rcELine": "RC-E 7" },
+  "ledger": { "balance": "2120", "interestExpense": "5110" },
+  "type": "ib_transaction",
+  "segments": ["consumer"]
+}

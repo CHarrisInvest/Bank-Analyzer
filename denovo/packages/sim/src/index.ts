@@ -116,3 +116,58 @@ export {
   type StatementLine,
 } from './accounting/selectors';
 export { checkLedger, ledgerInvariants, type NamedLedger } from './accounting/invariants';
+export { buildCatalog, securityLadder, type BankConfig, type Catalog, type SecurityDesignation } from './bank/catalog';
+export { benchmarkRate, marketRatesFromMacro, treasuryYield, type MarketRates } from './bank/market-rates';
+export {
+  accrueLoanInterest,
+  beginLoanMonth,
+  chargeOffLoans,
+  createLoanBook,
+  lifetimeLossShare,
+  loanBalances,
+  loanParams,
+  monthlyLossRate,
+  originateLoans,
+  provideForLoans,
+  requiredAllowance,
+  runOffLoans,
+  type LoanBook,
+} from './bank/loan-book';
+export { accrueDepositInterest, applyDepositFlows, beginDepositMonth, createDepositBook, type DepositBook } from './bank/deposit-book';
+export {
+  accrueSecuritiesInterest,
+  beginSecuritiesMonth,
+  bulletPrice,
+  buySecurities,
+  createSecuritiesBook,
+  markSecurities,
+  securitiesCost,
+  securityYield,
+  sellSecurities,
+  unrealizedGain,
+  type SecuritiesBook,
+  type SecurityPurchase,
+} from './bank/securities-book';
+export {
+  createDepositPlan,
+  createLoanPlan,
+  marketDepositRate,
+  planDeposits,
+  planLoans,
+  rampFactor,
+  type DepositPlan,
+  type HomeMarket,
+  type LendingDecisions,
+  type LoanPlan,
+} from './bank/demand';
+export {
+  accrueCashInterest,
+  beginBankMonth,
+  capitalize,
+  cashBalance,
+  checkBank,
+  createPlayerBank,
+  ledgerBalance,
+  type Capitalization,
+  type PlayerBank,
+} from './bank/bank';
