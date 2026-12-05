@@ -22,7 +22,7 @@ export const bankSeedsConfigSchema = z.strictObject({
   peerGroups: z.array(z.strictObject({ label: z.string().min(1), minAssets: z.number().nonnegative() })).min(1),
   /** A band with fewer banks able to give a figure falls back to the national median. */
   minPeers: z.number().int().positive(),
-  /** Quarters of income behind the run-rates. */
+  /** Quarters of income behind the run-rates. A bank with fewer has no run-rate of its own: its income-based traits are its peers' medians. */
   runRateQuarters: z.number().int().positive(),
   foreignOfficeLabel: z.string().min(1),
   /** Loans whose interest the income statement reports as one line; the last group is what is left of the total. */

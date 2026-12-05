@@ -14,6 +14,7 @@ import type { Gate } from '../deposits/build';
 import { normalizeName } from '../institutions/names';
 import type { ShippingConfig } from './config';
 import { renderShippingReport } from './report';
+import { checkAsset } from './validate';
 
 export interface ProcessedFile {
   /** Relative to data/processed, with forward slashes. */
@@ -37,6 +38,14 @@ export interface ShippingSummary {
     strings: number;
     realNames: number;
     hits: { path: string; text: string }[];
+  };
+  /** The check of each shipped file against its schema. */
+  schemas: {
+    /** Files read with a schema, and tables compared with their description. */
+    checked: number;
+    /** Shipped files that no schema covers. */
+    unchecked: string[];
+    problems: { path: string; problem: string }[];
   };
   gates: Gate[];
 }
@@ -159,6 +168,21 @@ export function buildManifest(files: readonly ProcessedFile[], realNames: Readon
     }
   }
 
+  // Every file must be what the game expects to read.
+  const shippedContent = new Map(shipped.map((file) => [file.path, file.content]));
+  const covered = new Set<string>();
+  const schemaProblems: ShippingSummary['schemas']['problems'] = [];
+  for (const entry of config.ship) {
+    const content = shippedContent.get(entry.path);
+    if (!entry.schema || !content) continue;
+    const folder = entry.path.includes('/') ? entry.path.slice(0, entry.path.lastIndexOf('/') + 1) : '';
+    const check = checkAsset(entry.schema, entry.path, content, (name) => shippedContent.get(`${folder}${name}`));
+    covered.add(entry.path);
+    for (const table of check.covers) covered.add(table);
+    for (const problem of check.problems) schemaProblems.push({ path: entry.path, problem });
+  }
+  const unchecked = shipped.map((file) => file.path).filter((file) => !covered.has(file));
+
   // Names the game can make up later must not be real ones either.
   const nameBankFile = shipped.find((file) => file.path === NAME_BANK_PATH);
   const unguarded = nameBankFile ? (({ blocked, real }) => real.filter((hash) => !blocked.has(hash)).length)(realAssemblable(nameBankFile.content, realNames)) : 0;
@@ -175,6 +199,8 @@ export function buildManifest(files: readonly ProcessedFile[], realNames: Readon
     { label: 'Real names the shipped name generator could still assemble', value: String(unguarded), limit: 'none', pass: unguarded === 0 },
     { label: 'Initial load on a wide screen, gzipped', value: megabytes(initialLoad.desktop), limit: `at most ${megabytes(limit)}`, pass: initialLoad.desktop <= limit },
     { label: 'Initial load on a narrow screen, gzipped', value: megabytes(initialLoad.mobile), limit: `at most ${megabytes(limit)}`, pass: initialLoad.mobile <= limit },
+    { label: 'Shipped files that do not match their schema', value: String(new Set(schemaProblems.map((entry) => entry.path)).size), limit: 'none', pass: schemaProblems.length === 0 },
+    { label: 'Shipped files that no schema covers', value: String(unchecked.length), limit: config.requireSchemas ? 'none' : 'reported only', pass: !config.requireSchemas || unchecked.length === 0 },
   ];
   return {
     manifest,
@@ -193,6 +219,7 @@ export function buildManifest(files: readonly ProcessedFile[], realNames: Readon
         realNames: realNames.size,
         hits,
       },
+      schemas: { checked: covered.size, unchecked, problems: schemaProblems },
       gates,
     },
   };

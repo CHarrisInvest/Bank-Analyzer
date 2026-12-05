@@ -109,6 +109,14 @@ equivalent and note it in `data/raw/macro/README.txt`):
 | 39 | State corporate income tax rates and brackets table, plus notes on states taxing banks via franchise/share taxes | Tax Foundation annual table (or state sources) | 2026 | **R+** (Phase 1) | `data/raw/tax/` | State tax config (`regulation/states.json`) |
 | 40 | Regulation II interchange fee data (average interchange by network, exempt vs covered) | Federal Reserve Board | 2023 report and latest network table | O | `data/raw/payments/` | Interchange calibration |
 
+## 9a. Backtest and market-share history (added for Phase 3)
+
+| # | File | Source | Period | Status | Place at | Used for |
+|---|---|---|---|---|---|---|
+| 41 | `FDIC_SOD_2024_branches.csv` and `FDIC_SOD_2025_branches.csv` (plain or zipped, same columns as #1) | FDIC Summary of Deposits | June 30, 2024 and 2025 | O | `data/raw/sod/` | Each bank's offices at the start of the AI-bank backtest (`22_calibration_and_validation.md` §3); how far market shares move in a year (§1, "Market shares") |
+| 17 | `call-report-data-2024-06.zip` (as #17) | NCUA | June 2024 | O | `data/raw/ncua/` | Credit unions at the start of the backtest |
+| 42 | `tom_codes.csv`: columns `TOM_CODE`, `description` | NCUA field-of-membership (type of membership) codes | Current | O | `data/raw/ncua/` | Whether a credit union serves a community or select groups (`14_ai_banks_and_competition.md` §8) |
+
 ## 10. Checklist summary
 
 Minimum to start Phase 0: #1–3, #6–9, #11, #13, #17–19, #22–24, #26–33, #37–38.

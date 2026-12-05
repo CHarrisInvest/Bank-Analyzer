@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { afterAll, describe, expect, it } from 'vitest';
-import { assetManifestSchema, currentDataSchema, encodeColumns } from '@denovo/data-schema';
+import { BRANCH_FILE_COLUMNS, assetManifestSchema, currentDataSchema, encodeColumns, encodeNeighbors } from '@denovo/data-schema';
 import { normalizeName } from '../src/institutions/names';
 import { assemblableNames, generateName, nameHash, type NameBank } from '@denovo/config';
 import { assetStrings, buildManifest, guardNameBank, NAME_BANK_PATH, runShippingStage, type ProcessedFile } from '../src/ship/build';
@@ -88,7 +88,7 @@ describe('asset manifest', () => {
 
   it('fails the budget for the client that goes over it', () => {
     const tight = buildManifest(FILES, REAL, '2026-06-30', { ...CONFIG, budget: { initialLoadGzipBytes: assets.summary.initialLoad.mobile } });
-    expect(tight.summary.gates.map((gate) => gate.pass)).toEqual([true, true, false, true]);
+    expect(tight.summary.gates.map((gate) => gate.pass)).toEqual([true, true, false, true, true, true]);
   });
 
   it('stops when a file is neither shipped nor excluded, or a listed file was not built', () => {
@@ -103,6 +103,74 @@ describe('asset manifest', () => {
     expect(() => buildManifest(FILES, REAL, '2026-06-30', { ...CONFIG, ship: [...CONFIG.ship, { path: 'private/id-crosswalk.json', variant: 'all', numericOnly: false, exemptKeys: [] }] })).toThrow(
       /listed to ship and also excluded by private\//,
     );
+  });
+});
+
+describe('schema check', () => {
+  const hcMeta = (overrides: Record<string, unknown> = {}) => ({
+    schemaVersion: 1, count: 2, asOf: '2026-06-30', file: 'hc-seeds.bin', sourceColumn: 'source', sources: ['none', 'consolidated'],
+    columns: [{ name: 'source', type: 'u8', unit: 'level', label: 'Which filing' }, { name: 'parentAssets', type: 'f64', unit: 'dollars', label: 'Parent assets' }],
+    ...overrides,
+  });
+  const hcTable = (columns: { name: string; type: 'u8' | 'f64' | 'f32' }[], rows = 2): ProcessedFile => ({ path: 'institutions/hc-seeds.bin', content: encodeColumns(rows, columns.map((column) => ({ ...column, values: Array.from({ length: rows }, () => 1) }))) });
+  const SOUND: ProcessedFile[] = [
+    json('geo/map.json', { type: 'Topology', objects: { counties: {} }, arcs: [[[0, 0], [1, 1]]] }),
+    { path: 'geo/pairs.bin', content: encodeNeighbors([{ a: 0, b: 1, miles: 12.5 }]) },
+    { path: 'institutions/branches.bin', content: encodeColumns(1, BRANCH_FILE_COLUMNS.map((column) => ({ name: column.name, type: column.type, values: [1] }))) },
+    json('institutions/hc-seeds.json', hcMeta()),
+    hcTable([{ name: 'source', type: 'u8' }, { name: 'parentAssets', type: 'f64' }]),
+  ];
+  const STRICT: ShippingConfig = shippingConfigSchema.parse({
+    schemaVersion: 1,
+    ship: [
+      { path: 'geo/map.json', schema: 'topology' },
+      { path: 'geo/pairs.bin', schema: 'neighbors', numericOnly: true },
+      { path: 'institutions/branches.bin', schema: 'branches' },
+      { path: 'institutions/hc-seeds.json', schema: 'hcSeeds' },
+      { path: 'institutions/hc-seeds.bin' },
+    ],
+    exclude: [],
+    scan: { codeKeys: [], vocabulary: [] },
+    requireSchemas: true,
+    budget: { initialLoadGzipBytes: 100_000 },
+  });
+  const check = (files: ProcessedFile[], config = STRICT) => buildManifest(files, new Set(), '2026-06-30', config).summary;
+  const swapFile = (file: ProcessedFile) => SOUND.map((entry) => (entry.path === file.path ? file : entry));
+
+  it('reads every file with its schema and every table through its description', () => {
+    const summary = check(SOUND);
+    expect(summary.schemas).toEqual({ checked: 5, unchecked: [], problems: [] });
+    expect(summary.gates.every((gate) => gate.pass)).toBe(true);
+  });
+
+  it('fails a file that its schema refuses, and says where', () => {
+    const summary = check(swapFile(json('institutions/hc-seeds.json', hcMeta({ count: 'two' }))));
+    expect(summary.schemas.problems).toEqual([{ path: 'institutions/hc-seeds.json', problem: expect.stringMatching(/^count: /) }]);
+    expect(summary.gates.find((gate) => gate.label === 'Shipped files that do not match their schema')).toMatchObject({ value: '1', pass: false });
+    expect(check(swapFile(json('geo/map.json', { arcs: [] }))).schemas.problems).toEqual([{ path: 'geo/map.json', problem: 'not a TopoJSON topology' }]);
+  });
+
+  it('fails a table that is short of its description: rows, a column, or a column of another type', () => {
+    const problems = (table: ProcessedFile) => check(swapFile(table)).schemas.problems.map((entry) => entry.problem);
+    expect(problems(hcTable([{ name: 'source', type: 'u8' }, { name: 'parentAssets', type: 'f64' }], 3))).toEqual(['institutions/hc-seeds.bin: 3 rows, described as 2']);
+    expect(problems(hcTable([{ name: 'source', type: 'u8' }]))).toEqual(['institutions/hc-seeds.bin: no column parentAssets']);
+    expect(problems(hcTable([{ name: 'source', type: 'u8' }, { name: 'parentAssets', type: 'f32' }]))).toEqual(['institutions/hc-seeds.bin: column parentAssets is f32, described as f64']);
+    const whole = hcTable([{ name: 'source', type: 'u8' }, { name: 'parentAssets', type: 'f64' }]);
+    expect(problems({ path: whole.path, content: whole.content.slice(0, whole.content.length - 4) })).toEqual(['institutions/hc-seeds.bin: not a readable table (Column parentAssets is truncated)']);
+    expect(check(swapFile({ path: 'institutions/branches.bin', content: encodeColumns(1, [{ name: 'inst', type: 'u16', values: [1] }]) })).schemas.problems[0]?.problem).toMatch(/no column county, x, y/);
+  });
+
+  it('fails a description whose table does not ship', () => {
+    const config = { ...STRICT, ship: STRICT.ship.slice(0, 4), exclude: [{ path: 'institutions/hc-seeds.bin', reason: 'Left out' }] };
+    expect(check(SOUND, config).schemas.problems).toEqual([{ path: 'institutions/hc-seeds.json', problem: 'institutions/hc-seeds.bin: the table it describes is not among the shipped files' }]);
+  });
+
+  it('stops for a shipped file that no schema covers, when the config asks for that', () => {
+    const loose = { ...STRICT, ship: STRICT.ship.map((entry) => (entry.path === 'geo/map.json' ? { ...entry, schema: undefined } : entry)) };
+    const gate = (config: ShippingConfig) => check(SOUND, config).gates.find((entry) => entry.label === 'Shipped files that no schema covers');
+    expect(check(SOUND, loose).schemas.unchecked).toEqual(['geo/map.json']);
+    expect(gate(loose)).toMatchObject({ value: '1', pass: false });
+    expect(gate({ ...loose, requireSchemas: false })).toMatchObject({ value: '1', pass: true });
   });
 });
 

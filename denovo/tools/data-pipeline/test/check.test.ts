@@ -136,8 +136,8 @@ describe('checkInventory', () => {
 });
 
 describe('RAW_INVENTORY', () => {
-  it('covers spec items #1-#40 exactly once, in order', () => {
-    expect(RAW_INVENTORY.map((i) => i.id)).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
+  it('covers spec items #1-#42 exactly once, in order', () => {
+    expect(RAW_INVENTORY.map((i) => i.id)).toEqual(Array.from({ length: 42 }, (_, i) => i + 1));
   });
 
   it('matches the Phase 0 minimum list in REQUIRED_DATA_FILES.md §10', () => {

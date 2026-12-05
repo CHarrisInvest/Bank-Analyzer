@@ -1510,3 +1510,68 @@ the controls built so far. All are in.
 own real names; page and panel titles one step below the spec; the long-run population growth
 figure (0.2% a year, giving +18% by 2066 against about +8% in the Census Bureau's main
 projection); the damage threshold that makes an event a disaster (0.25% of building value).
+
+### 2026-12-05 — Phase 3 plan: scope, owner decisions and the first pipeline changes (`23_roadmap.md` Phase 3, `02_data_pipeline.md` §6, §8)
+
+Phase 2 was checked again before this phase started: `pnpm check` (667 tests), `pnpm sim:calibrate`
+(every band) and `pnpm e2e` (14) pass at commit `6ad66fbe`. The impact preview's latency has no
+automated check and was not measured again.
+
+**How Phase 3 is scoped.** Each choice below keeps a later phase's work in that phase.
+
+- **AI banks run at continuation depth.** A bank carries its whole seeded balance sheet (25 loan
+  books), but its yields, deposit costs, loss rates and expenses carry on from its own filings,
+  moved by rates and by the cycle stand-in. Credit, funding and cost models arrive in Phases 4,
+  5 and 7, for the player and the AI banks alike.
+- **Deposits clear by county and by the seven segments of `markets/deposit-tam.bin`; a bank's
+  books stay by product.** A config table maps segments to product types, with an invariant that
+  the two add up. The full segment model (`08` §2) stays in Phase 5.
+- **All 19 county loan markets are sized and cleared among AI banks.** The player competes in
+  the three it has products for. The five national pools and loans booked abroad roll over at
+  their turnover.
+- **Attraction terms whose systems do not exist yet are neutral** (`05` §5): marketing,
+  satisfaction, features, capability and relationship have coefficients in config and no effect
+  until Phases 7 and 9. Brand is a stock built from presence, size and tenure.
+- **The industry's structure is fixed in this phase.** AI banks do not open or close branches,
+  fail, merge or enter (Phases 6 and 10). An AI bank short of cash borrows on a plug line.
+- **The forecast worker receives the player and a snapshot of its counties' markets**, with
+  competitors held at continuation, not the industry.
+
+**Decided by the owner (2026-12-05).**
+
+- **Player expansion in Phase 3 is a leased full-service branch or a loan production office**
+  (`13` §7.1 lists six ways to open). Building, buying, in-store branches and ATM sites come
+  with facilities in Phase 7.
+- **A version 4 save is carried forward** by giving it the industry as seeded for June 2026 in
+  the month it is opened, as version 3 saves were given their counties.
+- **Three more inputs will be supplied** (`REQUIRED_DATA_FILES.md` items 41, 17 and 42): the
+  Summary of Deposits for June 2024 and June 2025, the NCUA call report data for June 2024, and
+  NCUA's field-of-membership code table. `pnpm data:check` lists them. Until they arrive
+  nothing reads them, and nothing was invented in their place.
+
+**Pipeline changes made now** (data version `2026-06-30-16b951d3d4`).
+
+- **A bank with less than a full run of quarters takes its income-based traits from its peers**
+  (`02` §6, left open by the review of Phases 0 and 1). Nine banks with a call report have
+  fewer than the four quarters the run-rates use: eight opened between December 2025 and June
+  2026, and one filed for June 2026 but not for March. Their year to date at a yearly rate
+  carries their start-up costs (one showed a $41 million yearly loss on $39 million of assets,
+  and an efficiency ratio at the 300% cap). Their yearly income lines are kept as filed, so they
+  still add up to reported net income; yields, cost of deposits, efficiency, compensation,
+  service charges, fee shares, charge-off rate, payout and marketing are the peer group's
+  median, flagged in the `anchored` column like any other anchored figure. The two fee shares
+  have no flag of their own: `incQuarters` below 4 marks the bank. A new bank therefore starts
+  as an ordinary small bank, not as a start-up still losing money; how AI start-ups ramp belongs
+  with de novo entrants (`14` §7).
+- **The shipping stage reads every shipped file with its schema** (also left open by that
+  review). Each entry of `config/shipping.json` names what the file must be; a JSON file is
+  parsed with its schema from `packages/data-schema`, and a table is opened and compared with
+  the file that describes its rows, columns and column types. Two gates were added: no shipped
+  file may fail its schema, and no shipped file may be without one. The map files have no
+  schema of ours and are checked for being a TopoJSON topology with arcs.
+- **Not done here:** the 2024Q2 seeds for the backtest wait for the 2024 deposit file, since a
+  bank's offices and loan footprint come from it. `pnpm data:check` still lists as optional some
+  inputs the build stops without (the unbanked rates, at least).
+- **Files:** `denovo/tools/data-pipeline/src/{seeds,ship,raw}/**`,
+  `denovo/tools/data-pipeline/config/shipping.json`, `denovo/tools/data-pipeline/test/**`,
+  `docs/spec/REQUIRED_DATA_FILES.md`.

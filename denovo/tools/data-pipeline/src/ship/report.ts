@@ -44,6 +44,11 @@ ${table(['File', 'Properties', 'Why'], s.scan.exempt.map((entry) => [entry.path,
 <p>Words of the files' own schema that are also the whole name of some institution, excused when spelled exactly so: ${esc(s.scan.vocabulary.map((entry) => `${entry.word} (${entry.count})`).join(', ') || 'none')}.</p>
 ${s.scan.hits.length === 0 ? '<p class="none">No real name found.</p>' : `<p class="fail">Real names found:</p>${table(['File', 'Text'], s.scan.hits.map((hit) => [hit.path, hit.text]))}`}
 
+<h2>Schemas</h2>
+<p>${whole(s.schemas.checked)} of ${whole(s.assets.length)} shipped files were read with the schema the game reads them with; a table is compared with the file that describes its rows and columns.
+Not covered by any schema: ${esc(s.schemas.unchecked.join(', ') || 'none')}.</p>
+${s.schemas.problems.length === 0 ? '<p class="none">Every file checked matches its schema.</p>' : `<p class="fail">Files that do not match:</p>${table(['File', 'Problem'], s.schemas.problems.map((entry) => [entry.path, entry.problem]))}`}
+
 <h2>Initial load</h2>
 ${table(['Client', 'Gzipped', 'Budget'], [
     ['Wide screen', mb(s.initialLoad.desktop), mb(s.initialLoad.limit)],

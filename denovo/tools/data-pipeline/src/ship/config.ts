@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { ASSET_VARIANTS } from '@denovo/data-schema';
+import { ASSET_SCHEMAS } from './validate';
 
 /** A path inside data/processed: forward slashes, no "." or ".." steps. */
 const relativePath = z
@@ -18,6 +19,8 @@ export const shippingConfigSchema = z.strictObject({
       z.strictObject({
         path: relativePath,
         variant: z.enum(ASSET_VARIANTS).default('all'),
+        /** What the file must be: it is read with this schema before anything ships. A table is checked through the file that describes it. */
+        schema: z.enum(ASSET_SCHEMAS).optional(),
         /** A binary format that holds numbers only and no text, so there is nothing to scan for names. */
         numericOnly: z.boolean().default(false),
         /** JSON properties of this file left out of the name scan, and why they cannot hold an institution's name. */
@@ -38,6 +41,8 @@ export const shippingConfigSchema = z.strictObject({
      */
     vocabulary: z.array(z.string().regex(/^[a-z][A-Za-z0-9]*$/)),
   }),
+  /** When true, a shipped file that no schema covers stops the build. */
+  requireSchemas: z.boolean().default(false),
   budget: z.strictObject({
     /** Most a client may download before the first screen, gzipped (01_architecture.md §8). */
     initialLoadGzipBytes: z.number().int().positive(),

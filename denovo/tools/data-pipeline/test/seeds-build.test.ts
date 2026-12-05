@@ -48,7 +48,9 @@ const NEW_BANK = { cashInterest: 100, totalAssets: 100, domesticDeposits: 80, no
 const quarters = (change: (q: number, millions: Record<string, number>) => Record<string, number> = (_, millions) => millions): CallQuarter[] =>
   ENDS.map((asOf, q) => {
     const rows = new Map([[11, row(change(q, { ...BALANCES, ...yearToDate(q) }), { cblr: 1, employees: 120, accountsOver250: 10, accounts250OrLess: 990, depositsOver250: 4 * M })]]);
-    if (q >= 4) rows.set(12, row({ ...NEW_BANK, netIncome: q === 4 ? 1 : 3 }));
+    // The new bank earns 2 of interest a quarter and pays 1.5 in salaries, year to date.
+    const opened = q - 3;
+    if (q >= 4) rows.set(12, row({ ...NEW_BANK, netIncome: q === 4 ? 1 : 3, balancesInterest: 2 * opened, totalInterestIncome: 2 * opened, salaries: 1.5 * opened, totalNoninterestExpense: 1.5 * opened, serviceCharges: 0.5 * opened, totalNoninterestIncome: 0.5 * opened }));
     return { asOf, items: ITEMS, index: new Map(ITEMS.map((item, at) => [item, at])), rows, absent: new Set<string>() };
   });
 
@@ -166,6 +168,25 @@ describe('bank seeds build', () => {
     expect(assets.meta.balanceSheet.filter((line) => line.group === 'deposits').reduce((sum, line) => sum + at(line.column, 2), 0)).toBeCloseTo(60 * M, 3);
     expect(at('standardsLevel')).toBeGreaterThanOrEqual(1);
     expect(at('standardsLevel')).toBeLessThanOrEqual(5);
+  });
+
+  it('leaves a bank with less than a full run of quarters to its peers for everything that rests on income', () => {
+    const bit = (name: string) => assets.meta.parameters.find((entry) => entry.column === name)?.anchorBit ?? -1;
+    const flagged = (name: string, bank: number) => ((at('anchored', bank) >>> bit(name)) & 1) === 1;
+    // Its own two quarters would give 3 of salaries on 5 of revenue; it takes the established bank's ratios instead.
+    for (const name of ['efficiencyRatio', 'compensationToRevenue', 'serviceChargeRate', 'depositCost', 'chargeOffRate', 'payoutRatio']) {
+      expect([name, flagged(name, 1)]).toEqual([name, true]);
+      expect(at(name, 1)).toBeCloseTo(at(name, 0), 6);
+    }
+    expect(at('noninterestIncomeShare', 1)).toBeCloseTo(at('noninterestIncomeShare', 0), 6);
+    // Its yearly lines stay as filed.
+    expect([at('incBalances', 1), at('expSalaries', 1), at('incServiceCharges', 1)]).toEqual([8 * M, 6 * M, 2 * M]);
+    // With a run of two quarters asked for, the same bank speaks for itself.
+    const own = decodeColumns(buildBankSeeds(inputs(new History(quarters())), { ...CONFIG, runRateQuarters: 2 }).seeds);
+    const value = (name: string) => own.columns[name]?.[1] ?? Number.NaN;
+    expect(((value('anchored') >>> bit('efficiencyRatio')) & 1) === 1).toBe(false);
+    expect(value('efficiencyRatio')).toBeCloseTo(6 / 10, 6);
+    expect(value('noninterestIncomeShare')).toBeCloseTo(2 / 10, 6);
   });
 
   it('dates each book from its history', () => {
