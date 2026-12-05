@@ -1,3 +1,6 @@
+import { runDepositsStage } from './deposits/build';
+import { loadDepositsConfig } from './deposits/config';
+import { dollars } from './deposits/report';
 import { runCountyFeaturesStage } from './features/build';
 import { loadCountyFeaturesConfig } from './features/config';
 import { loadGeographyConfig } from './geo/config';
@@ -12,7 +15,6 @@ const CURRENT_PHASE = 0;
 
 /** Phase 0 stages still to be written. `data:build` is a partial build until this list is empty. */
 const PENDING_STAGES = [
-  'deposit TAM and credit unions',
   'loan and fee TAM seeds',
   'bank seeds',
   'macro history and initial state',
@@ -69,6 +71,28 @@ async function main(): Promise<number> {
   for (const check of f.nationalChecks) console.log(`  ${check.label}: counties within ${(Math.abs(check.gap) * 100).toFixed(3)}% of the state totals`);
   console.log(`  ${f.assumptions.length} figures rest on config assumptions (see reports/county-features.html)`);
   for (const file of countyFeatures.files) console.log(`  wrote ${file}`);
+
+  console.log('\nDeposit market and credit unions');
+  const deposits = await runDepositsStage(
+    rawDir(),
+    processedDir(),
+    geography.context,
+    institutions.assets,
+    countyFeatures.assets,
+    await loadDepositsConfig(),
+  );
+  const d = deposits.assets.summary;
+  console.log(
+    `  bank deposits ${dollars(d.totals.sod)}: ${dollars(d.totals.branch)} through branches, ${dollars(d.totals.channels.corporate)} corporate, ` +
+      `${dollars(d.totals.channels.digital)} digital, ${dollars(d.totals.channels.custodial)} custodial`,
+  );
+  console.log(`  ${d.classified.length} banks not classed as branch retail; deposit potential fitted on ${d.potential.fitCounties} counties`);
+  console.log(
+    `  ${d.creditUnions.kept} credit unions with ${dollars(d.totals.creditUnions)}; unbanked potential ${dollars(d.totals.unbanked)}; ` +
+      `deposit market ${dollars(d.totals.tam)}`,
+  );
+  for (const gate of d.gates) console.log(`  ${gate.label}: ${gate.value} (${gate.limit})`);
+  for (const file of deposits.files) console.log(`  wrote ${file}`);
 
   console.log(`\nPARTIAL BUILD: stages not yet implemented: ${PENDING_STAGES.join('; ')}.`);
   return 0;

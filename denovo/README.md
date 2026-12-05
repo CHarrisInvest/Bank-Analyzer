@@ -13,8 +13,8 @@ pnpm data:build   # raw-file gate, then every implemented stage; writes ../data/
 
 Raw data lives in `../data/raw/` and is never committed.
 
-Stages built so far: geography (`../data/processed/geo/`), institutions (`../data/processed/institutions/`) and county features (`../data/processed/markets/`). Each stage writes a validation report
-to `../data/processed/reports/`; open `geography.html` for the map, `institutions.html` for names, remaps and structure checks, and `county-features.html` for source coverage, estimated values and the figures that rest on config assumptions.
+Stages built so far: geography (`../data/processed/geo/`), institutions (`../data/processed/institutions/`), county features (`../data/processed/markets/`) and the deposit market with credit unions (both folders). Each stage writes a validation report
+to `../data/processed/reports/`; open `geography.html` for the map, `institutions.html` for names, remaps and structure checks, `county-features.html` for source coverage, estimated values and the figures that rest on config assumptions, and `deposits.html` for how each bank's deposits were moved, the banks not treated as branch banks, and the credit union joins.
 `../data/processed/private/` and `reports/` contain real institution names and are never shipped.
 
 `pnpm data:snapshot-listing` refreshes `../data/raw/market/public_banks_listing.csv` (which holding companies are public, and on which exchange) from the BankSift screener data. It is run by hand, once; the build only reads the snapshot.

@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "potential": {
+    "sizeClassWeights": [2.5, 7, 14.5, 35, 75, 175, 375, 1000],
+    "maxExcludedShare": 0.25,
+    "excludedModels": ["money_center_wholesale", "digital_national", "card_bank", "ilc_or_captive", "brokerage_sweep", "custodial_trust"],
+    "huberK": 1.345,
+    "scaleExponent": 0.5,
+    "maxIterations": 100
+  },
+  "classification": {
+    "custodialMaxOffices": 5,
+    "custodialMinDeposits": 20000000000,
+    "custodialSpecGroups": [1, 9],
+    "brokerageMaxOffices": 5,
+    "cardSpecGroup": 3,
+    "industrialMaxOffices": 3,
+    "digitalMinDepositsPerOffice": 2000000000,
+    "digitalMaxOffices": 10,
+    "cyberServiceType": 13,
+    "digitalMinCyberShare": 0.6,
+    "moneyCenterMinDeposits": 250000000000,
+    "nameKeywords": [
+      {
+        "model": "brokerage_sweep",
+        "keywords": ["SCHWAB", "MORGAN STANLEY", "RAYMOND JAMES", "STIFEL", "AMERIPRISE", "UBS "]
+      },
+      { "model": "custodial_trust", "keywords": ["BANK OF NEW YORK MELLON"] }
+    ]
+  },
+  "split": {
+    "populationTiers": [25000, 100000, 500000, 2000000],
+    "fullServiceType": 11,
+    "capQuantile": 0.99,
+    "kLocal": 1.5,
+    "nonBranchLocalShare": 0.02
+  },
+  "reallocation": {
+    "nationalFootprintStates": 25,
+    "corporateGdpExcluded": ["gdpMining"],
+    "digitalIncomeExponent": 0.5
+  },
+  "creditUnions": {
+    "insuredTypes": [1, 2],
+    "mainOfficeWeight": 1.5
+  },
+  "unbanked": { "potentialBalance": 1200 },
+  "segments": {
+    "wealthShareOfConsumerSavings": 0.25,
+    "wealthShareOfLargeTime": 0.5,
+    "smallBusinessShareOfBusiness": 0.35,
+    "smallBusinessMaxSizeClass": 4,
+    "iterations": 60
+  },
+  "gates": {
+    "conservationTolerance": 1,
+    "perCapitaMaxOverMedian": 10,
+    "perCapitaMinPopulation": 500,
+    "perCapitaAllow": [
+      { "fips": "56039", "reason": "Teton County, Wyoming: the highest investment income per resident in the country" }
+    ],
+    "minLogCorrelation": 0.95,
+    "creditUnionShares": { "target": 2130000000000, "tolerance": 0.01 },
+    "maxUnresolvedOfficeShare": 0.001
+  }
+}

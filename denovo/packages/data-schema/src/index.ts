@@ -32,3 +32,19 @@ export {
   type FeatureUnit,
   type ImputationLevel,
 } from './county-features';
+export {
+  BRANCH_FILE_COLUMNS,
+  DEPOSIT_CHANNELS,
+  DEPOSIT_MODELS,
+  DEPOSIT_SEGMENTS,
+  creditUnionsFileSchema,
+  depositModelsFileSchema,
+  depositTamMetaSchema,
+  type CreditUnion,
+  type CreditUnionsFile,
+  type DepositChannel,
+  type DepositModel,
+  type DepositModelsFile,
+  type DepositSegment,
+  type DepositTamMeta,
+} from './deposits';

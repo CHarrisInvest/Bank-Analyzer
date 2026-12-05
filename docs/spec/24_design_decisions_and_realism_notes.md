@@ -266,3 +266,63 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
 - **Files:** `denovo/tools/data-pipeline/src/features/**`,
   `denovo/tools/data-pipeline/config/county-features.json`,
   `denovo/packages/data-schema/src/{county-features,columns}.ts`.
+
+### 2026-12-05 — Deposit market and credit unions stage (`02_data_pipeline.md` §4)
+
+- **Files written.** `markets/deposit-tam.bin` (with `deposit-tam.json`) holds the county deposit
+  market; the loan and fee stage will add its own columns rather than this stage writing
+  `tam-seed.bin`. Deposits are a stock only: the annual flow is stock × churn from engine config
+  (`05_markets_and_geography.md` §3). `institutions/branches.bin` is rewritten with an
+  `adjustedDeposits` column beside the reported figure. `institutions/deposit-models.json` and
+  `institutions/credit-unions.json` are new.
+- **Virtual deposits are stored as pools, not bank-by-county rows.** Each non-branch bank has one
+  pool (amount, channel, states). Its deposits in a county are the amount times the county's
+  channel weight (a column of `deposit-tam.bin`) over the sum of weights in the pool's states.
+  This is exact and takes a few kilobytes instead of roughly 390,000 rows. A pool also covers
+  counties where the bank has branches; the spec calls deposits virtual only where it has none.
+- **Deposit potential fit.** Coefficients are held at zero or above, so potential can never be
+  negative. Residuals are compared after dividing by the square root of personal income, so large
+  counties do not decide the fit alone. Payroll drops out (it moves with size-weighted
+  establishments); the other three terms remain. Size classes are weighted by typical employment.
+- **Deposit model rules.** Differences from the table in §4.2:
+  - Name keywords (brokerage firms, and one custody bank with more than five offices) are checked
+    first. They are in `config/deposit-tam.json` and are matched against real names at build time
+    only.
+  - "At least 60% internet offices" is tested before the custodial rule, so a two-office internet
+    bank with $92 billion is digital, not custodial.
+  - "Trust-bank flag from NIC" and "captive finance owner" are not used: the institutions stage
+    has no such flag. Industrial banks are identified by charter type.
+  - The size and office-count rules sweep in some banks they were not written for: U.S. branches
+    of foreign banks and a few commercial banks with very few offices are classed digital, and
+    one large investment bank custodial. `reports/deposits.html` lists all 96 non-branch banks
+    with the rule that decided each; `data/raw/overrides/deposit_models.csv` (CERT,
+    deposit_model) changes any of them.
+- **Corporate deposits are spread by GDP without mining.** By GDP alone, oil-field counties with
+  a few hundred residents received hundreds of thousands of dollars a head.
+- **Per-person check.** Counties under 500 people are left out, and Teton County, Wyoming is on
+  the allow-list. The highest remaining county is New York County at 9.7 times the median.
+- **Credit unions.** The 85 that are not federally insured ($20 billion) are left out, leaving
+  4,214 with $2.127 trillion. An office's county is the ZIP's county in the HUD crosswalk; where a
+  ZIP spans counties, the county NCUA names, else the one with most business addresses. Offices
+  abroad (50, on military bases) are not used. Member business loans are account 400A; other
+  consumer loans are total loans less auto, real estate, card and business.
+- **Field of membership is shipped as NCUA's code**, with potential members, not as community or
+  select-group: the supplied files have no table explaining the codes, and none was invented.
+  `14_ai_banks_and_competition.md` §8 needs that table before Phase 2 uses reach.
+- **Unbanked rates** exist for the 50 states and DC. Puerto Rico and the territories take the
+  national rate. The survey file is listed as optional in `REQUIRED_DATA_FILES.md` but this stage
+  stops without it.
+- **Segments.** The national split comes from Schedule RC-E of the June 2026 call reports: public
+  funds, time deposits, and the consumer share of checking, savings and money market balances
+  (from the banks of $1 billion or more that report it, applied to all banks). RC-E does not
+  separate small business from commercial, or wealth from other consumers, so three shares in
+  config do: 25% of consumer savings and 50% of time deposits over $250,000 are high-balance
+  wealth, and 35% of business balances are small business. **These three are judgment figures
+  for the owner to review.** County splits start from a driver per segment (earnings and
+  transfers, income, income × share aged 65 and over, small-establishment employment, payroll at
+  large establishments, population, investment income) and are scaled until every county adds to
+  its total and the country to the national split. Credit union shares go to the three consumer
+  segments by each credit union's own mix.
+- **Files:** `denovo/tools/data-pipeline/src/deposits/**`,
+  `denovo/tools/data-pipeline/config/deposit-tam.json`,
+  `denovo/packages/data-schema/src/deposits.ts`.
