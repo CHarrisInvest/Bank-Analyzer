@@ -1,0 +1,55 @@
+name: De Novo checks
+
+# Lint, typecheck and unit tests for the De Novo game workspace in denovo/.
+# Runs only when the game changes. It does not build or deploy anything and is
+# independent of the BankSift site's workflows. The data pipeline itself is not
+# run here: raw data is never committed, so `pnpm data:build` is a local step.
+
+on:
+  pull_request:
+    paths:
+      - 'denovo/**'
+      - '.github/workflows/denovo-checks.yml'
+  push:
+    branches: [main, de-novo]
+    paths:
+      - 'denovo/**'
+      - '.github/workflows/denovo-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: denovo-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: denovo
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Install pnpm
+        run: npm install --global pnpm@12.26.0
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test

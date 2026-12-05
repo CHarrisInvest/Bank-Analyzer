@@ -91,3 +91,47 @@ July 1, 2026 throughout (`10_capital_and_regulation.md` §15).
 
 (Claude Code appends entries here when implementation departs from the spec, with date, reason,
 and affected files.)
+
+### 2026-12-05 — Workspace lives in `denovo/`, game served at `/game/de-novo/`
+
+- **Departs from:** `01_architecture.md` §3 (layout at the repo root) and `CLAUDE.md` §3.
+- **What:** `apps/`, `packages/` and `tools/` sit under `denovo/`, which is its own pnpm workspace
+  with its own lockfile. `data/raw`, `data/processed` and `docs/spec` stay at the repo root. The
+  web app will build with base path `/game/de-novo/`; shipped assets go to
+  `denovo/apps/web/public/data/<dataVersion>/`. Commands run from `denovo/` (`pnpm data:build`).
+- **Why:** this repo also holds the live BankSift site (npm, root `package.json`, deploys from
+  `main`). The owner's instruction is that the game must not affect the site, so nothing at the
+  root is shared with it. CI for the game is a separate workflow limited to `denovo/**`.
+- **Files:** `denovo/**`, `.github/workflows/denovo-checks.yml`.
+
+### 2026-12-05 — TypeScript 6.0, not the current 7.x
+
+- **What:** `typescript` is pinned to `~6.0`. `typescript-eslint` 8.x supports `<6.1.0` only.
+  Revisit when the linter supports 7.
+- **Files:** `denovo/package.json`.
+
+### 2026-12-05 — Raw data as supplied differs from `REQUIRED_DATA_FILES.md`
+
+The pipeline reads the files as supplied; the mapping from spec item to actual file is
+`denovo/tools/data-pipeline/src/raw/inventory.ts`.
+
+| # | Spec | Supplied | Handling |
+|---|---|---|---|
+| 1 | `FDIC_SOD_2026_branches.csv` | Same file inside `FDIC_SOD_2026_branches.zip` | Read from the zip |
+| 2 | Unzipped `cb_2023_us_county_500k/` folder | `cb_2023_us_county_500k.zip` in `data/raw/geo/` | Read from the zip |
+| 3 | Fake-name file with `CERT`/`RSSDID` columns | `fake-bank-names.xlsx` (copy of the website download): `Type`, `Ref ID` (RSSD on BHC rows, CERT on Bank rows), `Fake Bank Name` | Join on `Ref ID` by row type; some fake names repeat across charters and are disambiguated by the pipeline and listed in the name-join report |
+| 7 | `ZIP_COUNTY_*.xlsx`; `02_data_pipeline.md` §4.5 names `zip_county_crosswalk.csv` | `HUD_ZIP_COUNTY_2026Q2.csv` (HUD API) | Read the CSV |
+| 10 | Separate Y-9LP / Y-9SP files | BHCP and BHSP columns inside the BHCF files of #9 | Extract from #9 |
+| 12 | Tab-delimited "UBPR Ratio -- Single Period" | Quarterly "UBPR Bulk XBRL" zips, 2024Q2-2026Q2, in three bundles | Optional item; parse XBRL if used |
+| 13 | `institutions.csv` | `fdic_institutions_all_asof_20261201.csv` | Either name accepted |
+| 16 | Market data export | Not supplied (dropped by the owner) | Valuations imputed, as the spec allows |
+| 30 | Building permits 2015-latest | Annual 2019-2025 | Construction TAM uses 2019-2025 |
+| 31 | `la.data.64.County` | `la.data.64.County.gz` | Read through gzip |
+| 32 | `HPI_AT_BDL_county.xlsx`, `HPI_AT_metro.csv`, `HPI_AT_state.csv` | `hpi_at_county.xlsx`, `hpi_at_metro.csv`, `hpi_at_state.csv` | Names matched case-insensitively |
+| 34 | `NRI_Table_Counties.csv` | `NRI_Table_Counties_Dec2025.csv` | Any `NRI_Table_Counties*.csv` accepted |
+| 37 | County × purpose × loan type × lien | Two separate cuts per year (by purpose, by loan type), no lien; Connecticut and Alaska `02063`/`02066` at state level only | Purpose and type used as marginals; lien split from config; CT and the two AK areas allocated from the state totals by county housing features |
+| 39 | Tax Foundation rate and bracket table | `bank_tax_rates_2026_final.csv`, the owner's simplified system (flat federal rate plus a per-state add-on) | To be reconciled with `17_tax.md` when Phase 1 builds tax |
+
+Bundle `README.txt` files were renamed `README_<source folder>.txt` when copied so they do not
+collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own record) sit at the
+`data/raw/` root.
