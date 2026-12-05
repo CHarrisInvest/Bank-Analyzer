@@ -137,6 +137,17 @@ export function initialStreamStates(masterSeed: bigint): Record<RngStream, RngSt
  * created in any order and any number of times with the same result.
  */
 export function derivedRng(masterSeed: bigint, stream: RngStream, entity: number, month: number): Rng {
-  const key = mix64(streamKey(masterSeed, stream) ^ mix64((BigInt(entity) << 32n) | BigInt(month >>> 0)));
-  return new Rng(stateFrom(key));
+  return derivedRngFromKey(streamKey(masterSeed, stream), entity, month);
+}
+
+/** The per-stream keys behind `derivedRng`, for callers that derive many generators from one seed. */
+export function streamKeys(masterSeed: bigint): Record<RngStream, bigint> {
+  const keys = {} as Record<RngStream, bigint>;
+  for (const stream of RNG_STREAMS) keys[stream] = streamKey(masterSeed, stream);
+  return keys;
+}
+
+/** `derivedRng` given the stream's key from `streamKeys`. */
+export function derivedRngFromKey(key: bigint, entity: number, month: number): Rng {
+  return new Rng(stateFrom(mix64(key ^ mix64((BigInt(entity) << 32n) | BigInt(month >>> 0)))));
 }

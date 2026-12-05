@@ -7,6 +7,11 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "bench": "tsx bench/scale.ts"
+  },
+  "devDependencies": {
+    "@denovo/config": "workspace:*",
+    "@denovo/data-schema": "workspace:*"
   }
 }

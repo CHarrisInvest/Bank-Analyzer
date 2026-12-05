@@ -225,7 +225,14 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
-  packages/sim: {}
+  packages/sim:
+    devDependencies:
+      '@denovo/config':
+        specifier: workspace:*
+        version: link:../config
+      '@denovo/data-schema':
+        specifier: workspace:*
+        version: link:../data-schema
 
   tools/data-pipeline:
     dependencies:

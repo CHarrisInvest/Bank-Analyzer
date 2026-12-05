@@ -7,6 +7,7 @@ BankSift site at the repo root.
 ```
 pnpm install
 pnpm check        # lint, typecheck, unit tests
+pnpm sim:bench    # scale benchmark: 4,300 synthetic banks through a month
 pnpm data:check   # compare ../data/raw against the required-file inventory
 pnpm data:build   # raw-file gate, then every stage; writes ../data/processed/ and ships to apps/web/public/data/
 ```

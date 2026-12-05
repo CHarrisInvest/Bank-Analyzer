@@ -12,6 +12,7 @@
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "sim:bench": "pnpm --filter @denovo/sim run bench",
     "data:check": "pnpm --filter @denovo/data-pipeline run check",
     "data:build": "pnpm --filter @denovo/data-pipeline run build",
     "data:snapshot-listing": "pnpm --filter @denovo/data-pipeline run snapshot-listing"

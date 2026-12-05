@@ -5,7 +5,7 @@
  */
 import { monthIndex, type MonthIndex } from './ids';
 import { assertInvariants, type Invariant } from './invariants';
-import { derivedRng, parseSeed, Rng, RNG_STREAMS, type RngState, type RngStream } from './rng';
+import { derivedRngFromKey, parseSeed, Rng, RNG_STREAMS, streamKeys, type RngState, type RngStream } from './rng';
 import { createScratch, type Scratch } from './scratch';
 import type { Calendar } from './time';
 
@@ -108,7 +108,7 @@ export function createTickRunner<S extends { meta: MetaState }, C>(options: Tick
   return {
     advanceMonth(state) {
       const month = state.meta.monthIndex;
-      const masterSeed = parseSeed(state.meta.seed);
+      const keys = streamKeys(parseSeed(state.meta.seed));
       const streams = {} as Record<RngStream, Rng>;
       for (const stream of RNG_STREAMS) streams[stream] = new Rng(state.meta.rng[stream]);
 
@@ -118,7 +118,7 @@ export function createTickRunner<S extends { meta: MetaState }, C>(options: Tick
         config,
         mode,
         rng: (stream) => streams[stream],
-        rngFor: (stream, entity) => derivedRng(masterSeed, stream, entity, month),
+        rngFor: (stream, entity) => derivedRngFromKey(keys[stream], entity, month),
         scratch,
       };
 

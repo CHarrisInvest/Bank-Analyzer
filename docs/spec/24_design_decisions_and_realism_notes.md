@@ -558,3 +558,37 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
 - **Files:** `denovo/tools/data-pipeline/src/ship/**`,
   `denovo/tools/data-pipeline/config/shipping.json`, `denovo/packages/data-schema/src/manifest.ts`,
   `denovo/tools/data-pipeline/src/paths.ts`, `denovo/.gitignore`.
+
+### 2026-12-05 — Phase 1 engine core, state layout and scale benchmark (`01_architecture.md` §4, `03_time_and_turn_loop.md` §2, `07_lending_and_credit.md` §6)
+
+- **One cohort grid for the player and for AI banks.** Loan cohorts are cells of (bank, product,
+  tier, bucket) in typed arrays. The player's grid uses quarterly vintages and integer cents, with
+  every flow rounded to a cent; AI grids use seasoning buckets with Markov aging and dollars. The
+  kernels are the same code for both.
+- **Rates and remaining terms are 32-bit floats**, balances 64-bit. A cell's coupon is exact to
+  about seven digits, which halves the memory of the cohort arrays (102 MB for 4,300 banks at the
+  full 25-book catalog).
+- **Maturity ladders** hold certificates of deposit and bullet securities: one bucket per month to
+  maturity, shifted each month.
+- **A loan pays nothing in the month it is booked.** The spec orders originations before runoff
+  but does not say whether new loans run off that month; they do not, and they do not age either.
+- **Accrual averages balance × rate**, not balance alone: interest is the mean of Σ balance × rate
+  at the start and end of the month, for the month's days over 365. A floating-rate loan that
+  resets during the month therefore earns half a month at each rate.
+- **Level-payment schedule on averaged cells.** A cell carries a balance-weighted remaining term;
+  scheduled principal is the level-payment amount for that term. It is exact for a single
+  vintage and an approximation where a cell mixes terms (AI buckets, the player's seasoned bucket).
+  Balloon maturities are not yet modelled; the three Phase 1 loan products amortize fully.
+- **The scale benchmark runs early, on a stand-in loop.** `pnpm sim:bench` pushes 4,300 synthetic
+  banks through a month built from the real kernels and tick runner, with made-up growth and
+  rates. On the build machine a month takes about 40 ms with the Phase 1 products and about
+  180 ms at full-catalog size, against the 1.0 s budget. The acceptance figure is taken again
+  when the real Phase 1 loop is complete.
+- **Balance-sheet tie for AI banks in floating point.** After 120 months the largest gap for a
+  $3.5 trillion synthetic bank stays under a cent, against the $1 tolerance of `CLAUDE.md` §5.
+- **Transcendental functions.** Amortization uses `Math.expm1`/`Math.log1p` and the normal draw
+  uses `Math.log`/`Math.cos`. JavaScript does not promise these are bit-identical across engines,
+  so a golden hash is tied to one engine (V8: Node and Chrome). A save replayed in another
+  browser's engine could differ in the last digit. To be settled with the golden-run tests.
+- **Files:** `denovo/packages/sim/**`, `denovo/packages/config/data/credit/cohorts.json`,
+  `denovo/packages/config/src/cohorts.ts`, `denovo/eslint.config.js`.
