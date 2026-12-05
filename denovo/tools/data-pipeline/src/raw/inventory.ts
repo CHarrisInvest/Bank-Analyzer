@@ -457,14 +457,15 @@ export const RAW_INVENTORY: readonly RawItem[] = [
     title: 'FDIC Summary of Deposits, branch level, June 30 2024 and 2025',
     status: 'O',
     rules: [2024, 2025].map((year) => ({
-      label: `FDIC_SOD_${year}_branches.csv (plain or zipped)`,
+      label: `FDIC_SOD_${year}_branches.csv (plain or zipped), or the FDIC custom download SOD_CustomDownload_${year}_06_30.csv`,
       level: 'preferred' as const,
       anyOf: [
         { dir: 'sod', pattern: escape(`FDIC_SOD_${year}_branches.csv`) },
+        { dir: 'sod', pattern: escape(`SOD_CustomDownload_${year}_06_30.csv`) },
         { dir: 'sod', pattern: escape(`FDIC_SOD_${year}_branches.zip`), zipEntries: [new RegExp(`(^|/)FDIC_SOD_${year}_branches[.]csv$`, 'i')] },
       ],
     })),
-    note: 'Same columns as the 2026 file. 2024 gives each bank its offices at the start of the AI-bank backtest; the three years together show how far market shares move in a year.',
+    note: 'Supplied as the FDIC custom download: the columns of the 2026 file without the community bank flag. 2024 gives each bank its offices at the start of the AI-bank backtest; the three years together show how far market shares move in a year.',
   },
   {
     id: 42,

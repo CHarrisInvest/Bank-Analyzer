@@ -1658,3 +1658,27 @@ automated check and was not measured again.
 - **Files:** `denovo/packages/sim/src/industry/**`, `denovo/packages/sim/src/{game,save}/**`,
   `denovo/packages/sim/bin/{run,calibrate}.ts`, `denovo/packages/config/{src/industry.ts,data/industry/books.json}`,
   `denovo/packages/sim/test/{industry.test.ts,industry-fixture.ts}`.
+
+### 2026-12-05 — Phase 3 inputs received: earlier deposit surveys and the 2024 credit union data (`REQUIRED_DATA_FILES.md` items 41 and 17)
+
+- **Supplied:** `data/raw/sod/SOD_CustomDownload_2024_06_30.csv`, `SOD_CustomDownload_2025_06_30.csv`
+  and `data/raw/ncua/call-report-data-2024-06.zip`. They arrived in `data/raw/` itself and were
+  moved into their folders unchanged. `pnpm data:check` accepts the deposit files under the
+  FDIC's own download name as well as the game file's naming.
+- **Not supplied:** the NCUA field-of-membership code table (item 42). Until it is, a credit
+  union competes only in the counties of its offices.
+- **The deposit files are the FDIC's custom download**, which differs from the 2026 file in
+  three ways the reader absorbs (`readSodYear`): every field is wrapped in quotes; the
+  community bank flag (`CB`) is absent, and reads as false; and a quote inside a field is not
+  escaped (two addresses in the 2024 file), which stops a CSV parser, so rows are split on the
+  quote-comma-quote between fields and a row that does not then match the header stops the
+  build.
+- **What they hold:** June 2024, 76,727 offices of 4,548 banks with $17.405 trillion; June 2025,
+  76,097 offices of 4,431 banks with $18.103 trillion; against 75,859 offices of 4,249 banks with
+  $19.050 trillion in June 2026. Of the game's 4,249 banks, 4,233 are in the 2024 file and 4,241
+  in the 2025 file. The 2024 credit union archive reads with the existing reader.
+- **Nothing reads them in the game build yet.** They are for the AI-bank backtest (each bank's
+  offices and deposits by county at its start) and for measuring how far market shares move in
+  a year (`22_calibration_and_validation.md` §1 and §3), both later in this phase.
+- **Files:** `denovo/tools/data-pipeline/src/institutions/sod.ts`,
+  `denovo/tools/data-pipeline/src/raw/inventory.ts`, `denovo/tools/data-pipeline/test/sod-history.test.ts`.
