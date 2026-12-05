@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "surveyName": "Lodestar Consensus Economic Survey",
+  "pathMonths": 60,
+  "quarters": 8,
+  "years": 3,
+  "perception": {
+    "recessionLagMonths": [1, 3]
+  },
+  "extrapolation": {
+    "weightAtStart": 0.5,
+    "halfLifeMonths": 9,
+    "trendMonths": 6,
+    "trendFadeMonths": 12
+  },
+  "forecasters": {
+    "errorPersistence": 0.8,
+    "fullErrorAtMonths": 12,
+    "bandWidth": 1.3,
+    "bandStartShare": 0.4,
+    "bandGrowthMonths": 24
+  },
+  "series": [
+    { "id": "unemploymentRate", "kind": "level", "errorSd": 0.0012 },
+    { "id": "trendInflation", "kind": "level", "errorSd": 0.0015 },
+    { "id": "fedFundsTargetLower", "kind": "level", "errorSd": 0.0012 },
+    { "id": "treasury10y", "kind": "level", "errorSd": 0.0018 },
+    { "id": "mortgageSpread", "kind": "level", "errorSd": 0.0006 },
+    { "id": "bbbSpread", "kind": "level", "errorSd": 0.0008 },
+    { "id": "realGdp", "kind": "index", "errorSd": 0.003 },
+    { "id": "housePriceIndex", "kind": "index", "errorSd": 0.006 },
+    { "id": "crePriceIndex", "kind": "index", "errorSd": 0.008 },
+    { "id": "equityIndex", "kind": "index", "errorSd": 0.025 }
+  ],
+  "recessionProbability": {
+    "floor": 0.05,
+    "scale": 1.6,
+    "cap": 0.6,
+    "indicatorLagMonths": 2,
+    "smoothing": 0.35,
+    "inRecession": 0.9
+  },
+  "publication": {
+    "lagMonths": {
+      "unemploymentRate": 1,
+      "cpiInflation": 1,
+      "cpiInflation12m": 1,
+      "consumerPriceIndex": 1,
+      "retailSales": 1,
+      "consumerSpending": 1,
+      "realDisposableIncome": 1,
+      "disposableIncome": 1,
+      "savingRate": 1,
+      "housePriceIndex": 2,
+      "housePriceGrowth12m": 2,
+      "existingHomeSales": 1,
+      "newHomeSales": 1,
+      "housingStarts": 1,
+      "buildingPermits": 1,
+      "newVehicleSales": 1,
+      "usedVehicleSales": 1,
+      "consumerCredit": 2,
+      "bankDeposits": 1,
+      "retailMoneyFunds": 1,
+      "bankruptcyIndex": 2,
+      "farmIncomeIndex": 3,
+      "businessInvestmentGrowth": 2
+    },
+    "quarterly": {
+      "lagQuarters": 1,
+      "prefixes": ["crePrice", "creVacancy", "tightening"]
+    },
+    "gdp": { "advanceMonths": 1, "revisions": 2, "advanceErrorSd": 0.008, "revisionShrink": 0.5, "kept": 12 }
+  },
+  "fedProjections": {
+    "months": [3, 6, 9, 12],
+    "years": 3
+  },
+  "scenarios": {
+    "ratesShift": 0.02,
+    "adverse": { "severity": "moderate", "type": "demand", "months": 12, "unemploymentRise": 0.025, "housePrices": -0.1, "crePrices": -0.15, "equity": -0.25 },
+    "severelyAdverse": { "severity": "severe", "type": "financialCrisis", "months": 16, "unemploymentRise": 0.058, "housePrices": -0.3, "crePrices": -0.39, "equity": -0.45 }
+  },
+  "fan": { "paths": 50 }
+}

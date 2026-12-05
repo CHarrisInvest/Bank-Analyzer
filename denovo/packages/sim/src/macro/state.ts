@@ -3,20 +3,30 @@
  * (04_macro_economy.md §7): the latest value and recent history of every series the data carries,
  * and the model's own workings inferred so that the first months of play continue the data.
  */
-import type { EconomicVolatility, MacroModelConfig } from '@denovo/config';
+import type { EconomicVolatility, MacroModelConfig, OutlookConfig } from '@denovo/config';
 import type { MacroInitialState, RegimeState } from '@denovo/data-schema';
 import { exp, log } from '../core/dmath';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { buildMacroLayout, type CoreSeries, type MacroLayout } from './layout';
+import { emptyOutlook, updateOutlook, type OutlookState } from './outlook';
 
 /** Config and layout together: everything about the model that does not change during a game. */
 export interface MacroModel {
   readonly config: MacroModelConfig;
+  /** How the consensus survey is made, when data is published, and the forecast's scenarios. */
+  readonly outlook: OutlookConfig;
   readonly layout: MacroLayout;
 }
 
-export function buildMacroModel(config: MacroModelConfig): MacroModel {
-  return { config, layout: buildMacroLayout(config) };
+export function buildMacroModel(config: MacroModelConfig, outlook: OutlookConfig): MacroModel {
+  const layout = buildMacroLayout(config);
+  for (const series of outlook.series) {
+    if (layout.index[series.id] === undefined) throw new RangeError(`macro/outlook.json: no series "${series.id}" in the economy`);
+  }
+  for (const name of Object.keys(outlook.publication.lagMonths)) {
+    if (layout.index[name] === undefined) throw new RangeError(`macro/outlook.json: publication lag for "${name}", which is not a series of the economy`);
+  }
+  return { config, outlook, layout };
 }
 
 /** A recession in progress: what it was drawn as, and what it is heading for. */
@@ -84,8 +94,9 @@ export interface MacroState {
   recoverySpeed: number;
   /** Each maturity's yield over the fitted curve. */
   curveResidual: number[];
-  /** Price falls a recession leaves still to come, in logs a month. */
-  houseDrag: { perMonth: number; monthsLeft: number };
+  /** The fall in house prices a recession sets, in logs, spread over `months` of which `monthsLeft` remain. */
+  houseDrag: { total: number; months: number; monthsLeft: number };
+  /** Falls in commercial property prices still to come, in logs a month by property type. */
   creDrag: { perMonth: number[]; monthsLeft: number };
   oilDrift: { perMonth: number; monthsLeft: number };
   /** One-month changes waiting to be applied to the oil and farm price series, in logs. */
@@ -102,6 +113,8 @@ export interface MacroState {
   pendingAnnouncements: (TurningPoint & { announceIn: number })[];
   announced: (TurningPoint & { announcedIn: number })[];
   news: MacroNews[];
+  /** The consensus survey, the Federal Reserve's projections and GDP as published. */
+  outlook: OutlookState;
 }
 
 /** Stage of the business cycle (04_macro_economy.md §2.1). */
@@ -362,7 +375,9 @@ export function createMacroState(model: MacroModel, initial: MacroInitialState, 
   // The last row is today, exactly as set above.
   history.set(values, (rows - 1) * layout.count);
 
-  return {
+  set('consensusRecessionProbability', 0);
+  const [dataYear, dataMonth] = initial.month.split('-').map(Number) as [number, number];
+  const state: MacroState = {
     setting,
     values,
     history,
@@ -375,7 +390,7 @@ export function createMacroState(model: MacroModel, initial: MacroInitialState, 
     recession: initial.regime.inRecession ? startingRecession(config, initial.regime.ageMonths, gap, values[at.laborWedge] as number) : null,
     recoverySpeed: 1,
     curveResidual,
-    houseDrag: { perMonth: 0, monthsLeft: 0 },
+    houseDrag: { total: 0, months: 1, monthsLeft: 0 },
     creDrag: { perMonth: config.commercialRealEstate.types.map(() => 0), monthsLeft: 0 },
     oilDrift: { perMonth: 0, monthsLeft: 0 },
     oilImpulse: 0,
@@ -387,7 +402,12 @@ export function createMacroState(model: MacroModel, initial: MacroInitialState, 
     pendingAnnouncements: [],
     announced: [],
     news: [],
+    outlook: emptyOutlook(model),
   };
+  // The first survey: taken on the starting data, for the months of play.
+  state.values[at.consensusRecessionProbability] = model.outlook.recessionProbability.floor;
+  updateOutlook(model, state, { month: -1, monthOfYear: dataMonth, year: dataYear, rng: null });
+  return state;
 }
 
 function startingRecession(config: MacroModelConfig, monthsIn: number, gap: number, wedge: number): RecessionState {

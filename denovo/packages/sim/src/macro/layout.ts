@@ -69,6 +69,7 @@ const CORE = [
   ['applicantShift', 'share'],
   ['recessionHazard', 'rate', 'latent'],
   ['recessionProbability12m', 'share', 'latent'],
+  ['consensusRecessionProbability', 'share'],
   ['bankStress', 'level'],
 ] as const;
 

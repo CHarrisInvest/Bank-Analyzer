@@ -10,6 +10,7 @@ import {
   gameConfig,
   liquidityConfig,
   macroModelConfig,
+  outlookConfig,
   loanProducts,
   newGameConfig,
   opexConfig,
@@ -64,7 +65,7 @@ export function buildEngine(options: HostOptions & { readonly assets?: EngineAss
       liquidity: liquidityConfig,
       player: playerDefaults,
       game: gameConfig,
-      newGame: newGameConfig, macro: macroModelConfig,
+      newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig,
     },
     { checkInvariants: options.checkInvariants, ...(options.assets ? { assets: options.assets } : {}) },
   );
@@ -96,7 +97,7 @@ export function createHost(options: HostOptions): EngineApi {
   let state: GameState | null = null;
   let revision = 0;
   /** The next twelve months as things stand, kept until the game changes. */
-  let baseline: { revision: number; months: MonthSummary[] } | null = null;
+  let baseline: { revision: number; months: readonly MonthSummary[] } | null = null;
   /**
    * Set when a month stopped part-way through. The state is then neither the month before nor
    * the month after, so it is not played on or saved; opening a save or a new game clears it.

@@ -245,3 +245,7 @@ export { measureMacro, measureRecession, type MacroMoments, type RecessionRecord
 export { marketRatesOf } from './macro/rates';
 export type { EngineAssets } from './game/state';
 export { cycleEffects, NO_CYCLE, type CycleEffects } from './bank/cycle';
+export { cloneMacro, followPath, pathValue, projectPath, reshapePath, type MacroPath, type PathOptions, type PathStart } from './macro/path';
+export { consensusPath, forecasterBand, perceivedEconomy, publicationLag, publishedGrowth, updateOutlook, type FedProjections, type GdpRelease, type OutlookState } from './macro/outlook';
+export { fanPath, scenarioPath, SCENARIOS, type CustomShock, type Scenario, type ScenarioId } from './macro/scenarios';
+export { FAN_FIGURES, type Fan, type FanFigure, type Forecast, type ForecastRequest } from './game/loop';

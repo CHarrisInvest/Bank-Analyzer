@@ -1,4 +1,4 @@
-import { macroModelConfig } from '@denovo/config';
+import { macroModelConfig, outlookConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
   buildMacroModel,
@@ -17,7 +17,7 @@ import {
 } from '../src/index';
 import { macroFixture } from './macro-fixture';
 
-const model = buildMacroModel(macroModelConfig);
+const model = buildMacroModel(macroModelConfig, outlookConfig);
 const { layout, config } = model;
 const { at } = layout;
 const initial = macroFixture();

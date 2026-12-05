@@ -23,6 +23,13 @@ export interface DecisionPageProps {
   readonly children: ReactNode;
 }
 
+/** One line on what accounts for most of the change in net income. */
+const DRIVER_TEXT = {
+  netInterestIncome: 'Most of the change in net income comes from net interest income.',
+  provision: 'Most of the change in net income comes from the provision for credit losses.',
+  other: 'Most of the change in net income comes from expenses and taxes.',
+} as const;
+
 /** A change in a ratio, in percentage points. */
 const points = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value * 100).toFixed(2)} pts`;
 
@@ -51,7 +58,10 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
   }, [pending, applyLabel, setPendingDraft]);
   const view = impact.view;
   // Changes too small to show are shown as none.
-  const leverage = view && Math.abs(view.leverageRatio) >= 0.00005 ? view.leverageRatio : 0;
+  const shown = (ratio: number | undefined) => (ratio !== undefined && Math.abs(ratio) >= 0.00005 ? ratio : 0);
+  const leverage = shown(view?.leverageRatio);
+  const margin = shown(view?.netInterestMargin);
+  const liquidity = shown(view?.cashToDeposits);
   return (
     <div className={styles.page}>
       <div className={styles.controls}>
@@ -105,7 +115,10 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
               <Effect label="Loans at the end" value={view.loans} text={formatMoney(view.loans, { signed: true })} good="none" />
               <Effect label="Deposits at the end" value={view.deposits} text={formatMoney(view.deposits, { signed: true })} good="none" />
               <Effect label="Leverage ratio at the end" value={leverage} text={points(leverage)} />
+              <Effect label="Net interest margin" value={margin} text={points(margin)} />
+              <Effect label="Cash to deposits at the end" value={liquidity} text={points(liquidity)} good="none" />
             </dl>
+            {view.driver !== 'none' ? <p className={styles.muted}>{DRIVER_TEXT[view.driver]}</p> : null}
           </div>
         )}
         {guidance?.risks ? (

@@ -63,3 +63,4 @@ export {
   type RecessionType,
   type ShockDefinition,
 } from './macro';
+export { outlookConfig, outlookConfigSchema, type OutlookConfig } from './outlook';

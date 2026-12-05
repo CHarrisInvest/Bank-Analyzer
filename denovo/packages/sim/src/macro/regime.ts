@@ -139,6 +139,12 @@ export function equityPath(x: number, low: number, frontLoading: number, troughA
   return low * (1 - (reboundShare * (at - troughAt)) / (1 - troughAt));
 }
 
+/** Share of a fall completed a share `x` of the way through it, starting and ending gently (a raised cosine by its Taylor series would do; this is the cubic with the same ends). */
+export function easedShare(x: number): number {
+  const at = clamp(x, 0, 1);
+  return at * at * (3 - 2 * at);
+}
+
 /** How long after a turning point it is announced: drawn inside the range, or its middle when nothing is random. */
 export function announcementLag(range: readonly [number, number], rng: Rng | null): number {
   const [shortest, longest] = range;

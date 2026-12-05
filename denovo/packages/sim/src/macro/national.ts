@@ -14,6 +14,7 @@ import {
   announcementLag,
   drawRecession,
   drawRecessionOfType,
+  easedShare,
   equityPath,
   fallShare,
   humpShare,
@@ -101,7 +102,7 @@ function startRecession(model: MacroModel, state: MacroState, order: RecessionOr
   v[at.termPremium] = (v[at.termPremium] as number) + type.termPremiumAdd;
   state.oilDrift = { perMonth: log(1 + type.oilChange) / recession.duration, monthsLeft: recession.duration };
   const houseMonths = Math.round(recession.duration * config.housing.recessionAftermathMultiple);
-  state.houseDrag = { perMonth: log(1 + recession.housePrices) / houseMonths, monthsLeft: houseMonths };
+  state.houseDrag = { total: log(1 + recession.housePrices), months: houseMonths, monthsLeft: houseMonths };
   const creMonths = Math.round(recession.duration * config.commercialRealEstate.recessionAftermathMultiple);
   state.creDrag = { perMonth: config.commercialRealEstate.types.map((t) => log(1 + Math.max(LARGEST_FALL, recession.crePrices * t.recessionMultiple)) / creMonths), monthsLeft: creMonths };
   if (isCrisis(config, recession)) state.crisisMonths = Math.max(state.crisisMonths, recession.duration);
@@ -328,12 +329,18 @@ export function stepNational(model: MacroModel, state: MacroState, ctx: MacroSte
   // ---- 9. House prices ----
   const { housing } = config;
   const incomeTrend = housing.realIncomeTrendShare * (trend + get('potentialGrowth'));
-  // Prices head for income growth, faster or slower as houses are cheap or dear to buy; in a recession's
-  // aftermath they head for the fall it set instead.
-  const houseDragging = state.houseDrag.monthsLeft > 0;
-  if (houseDragging) state.houseDrag.monthsLeft -= 1;
-  const houseTarget = houseDragging ? state.houseDrag.perMonth : incomeTrend / MONTHS_PER_YEAR + housing.affordabilitySensitivity * (1 - get('affordability'));
-  const houseGrowth = housing.momentum * (get('housePriceGrowth') / MONTHS_PER_YEAR) + (1 - housing.momentum) * houseTarget + draw(housing.noiseSd);
+  // Prices head for income growth, faster or slower as houses are cheap or dear to buy. In a recession's
+  // aftermath they follow the fall it set instead: gently at first, fastest in the middle, gently at the end.
+  let houseGrowth: number;
+  if (state.houseDrag.monthsLeft > 0) {
+    const { total, months, monthsLeft } = state.houseDrag;
+    const done = months - monthsLeft;
+    houseGrowth = total * (easedShare((done + 1) / months) - easedShare(done / months)) + draw(housing.noiseSd);
+    state.houseDrag.monthsLeft -= 1;
+  } else {
+    const houseTarget = incomeTrend / MONTHS_PER_YEAR + housing.affordabilitySensitivity * (1 - get('affordability'));
+    houseGrowth = housing.momentum * (get('housePriceGrowth') / MONTHS_PER_YEAR) + (1 - housing.momentum) * houseTarget + draw(housing.noiseSd);
+  }
   put('housePriceGrowth', houseGrowth * MONTHS_PER_YEAR);
   const housePrices = get('housePriceIndex') * exp(houseGrowth);
   put('housePriceIndex', housePrices);

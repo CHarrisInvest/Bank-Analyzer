@@ -7,7 +7,7 @@
  *
  * Reads the starting data from the shipped data assets; nothing is fetched.
  */
-import { ECONOMIC_VOLATILITIES, macroModelConfig, type EconomicVolatility } from '@denovo/config';
+import { ECONOMIC_VOLATILITIES, macroModelConfig, outlookConfig, type EconomicVolatility } from '@denovo/config';
 import { currentDataSchema, macroInitialStateSchema, type MacroInitialState } from '@denovo/data-schema';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -48,7 +48,7 @@ function startingData(): MacroInitialState {
 }
 
 const pct = (value: number, digits = 1) => `${(value * 100).toFixed(digits)}%`;
-const model = buildMacroModel(macroModelConfig);
+const model = buildMacroModel(macroModelConfig, outlookConfig);
 const initial = startingData();
 const started = performance.now();
 const m = measureMacro(model, initial, { seeds: Number(args.seeds), years: Number(args.years), setting: args.setting as EconomicVolatility });

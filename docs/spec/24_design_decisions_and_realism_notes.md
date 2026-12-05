@@ -1058,3 +1058,50 @@ the save version, did not change: an existing save opens and plays on under the 
   `denovo/packages/sim/src/macro/**`, `denovo/packages/sim/src/bank/cycle.ts`,
   `denovo/packages/sim/src/{game,save}/**`, `denovo/packages/sim/bin/{run,calibrate}.ts`,
   `denovo/apps/web/src/{engine,data,state,screens/new-game}/**`.
+
+### 2026-12-05 — Phase 2 consensus survey, published data and forecasts (`04_macro_economy.md` §8-§9, `03_time_and_turn_loop.md` §5)
+
+- **Where.** `denovo/packages/config/data/macro/outlook.json`; `denovo/packages/sim/src/macro/{outlook,path,scenarios}.ts`;
+  forecasts and the fan in `denovo/packages/sim/src/game/loop.ts`.
+- **How the survey is made.** Each month, after the economy, the model is run forward 60 months
+  with nothing random from the economy *as forecasters see it*. On that path are laid the views
+  of ten series forecasters form their own opinion of (unemployment, inflation, the policy rate,
+  the 10-year yield, the mortgage and BBB spreads, GDP, house prices, commercial property,
+  equities): part of the way from the model's expectation toward "the latest published figure
+  and its recent trend", fading with the horizon, plus an error forecasters share that persists
+  from survey to survey. Every other rate on the path is then brought back into line with those
+  (the curve between the policy rate and the 10-year yield, prime, mortgage and BBB yields).
+- **How it lags turning points.** Forecasters do not see a recession until it has run one to
+  three months; until then their path has no recession in it, only the recent trend. The survey's
+  recession probability is the model's own, read two months late, scaled and capped at 60% until
+  they see one, then 90%. The survey never contains anything the random months ahead hold.
+- **The survey's path is the whole economy, monthly,** not only the nine series and eight
+  quarters of the spec's table: the forecast engine runs the bank on it. The table is a reading
+  of it for the Economy screens.
+- **Published data.** Lags by series are in config: unemployment, prices and spending one month,
+  house prices two, commercial property and lending standards a quarter. GDP is published a month
+  after the quarter with an error, revised a month later to half of it and final the month after.
+  The engine keeps true values; the lags are applied where data is shown and where forecasters
+  read it. The Federal Reserve's projections are the model's expectation from the true economy,
+  remade each March, June, September and December.
+- **Scenarios** (`03_time_and_turn_loop.md` §5.2). Consensus; the model's own expectation; rates
+  up and down 200 basis points on the consensus, with no rate taken below zero; adverse and
+  severely adverse, which are recessions run through the model with the spec's figures as their
+  targets (so every series moves together), starting next month from wherever the economy
+  stands; and custom shocks to named series laid over the consensus, at once or as a ramp. A
+  custom shock moves the named series only.
+- **The model's own expectation is built but not offered to the player.** The spec shows it only
+  after buying economic research, which does not exist until Phase 7.
+- **The fan** is 50 random economies from the economy as forecasters see it, drawn from the
+  cosmetic stream (`noise_ui`) by path number, so it cannot show the game's own random months.
+  The bank is run on each; the bands are the 10th, 50th and 90th percentiles by month.
+- **Forecast against what happens** (`23_roadmap.md`, Phase 2 acceptance). `Engine.playAlong`
+  plays the real month loop with the economy made to follow a given path; it is for tests and the
+  later backtest, never the game. With the economy on the consensus path the realized months
+  equal the forecast exactly, since nothing in the bank is random yet; the test will need a
+  tolerance once credit and deposits have random parts.
+- **Impact previews** now also give the change in net interest margin and in cash to deposits,
+  and name what accounts for most of the change in net income. A preview is two 12-month
+  forecasts on the consensus: about 25 ms against the 300 ms budget.
+- **Files:** as above, with `denovo/packages/sim/src/game/views.ts`,
+  `denovo/apps/web/src/components/DecisionPage.tsx`.

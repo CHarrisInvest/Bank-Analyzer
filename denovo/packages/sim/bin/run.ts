@@ -19,6 +19,7 @@ import {
   gameConfig, newGameConfig,
   liquidityConfig,
   macroModelConfig,
+  outlookConfig,
   loanProducts,
   MANAGEMENT_STYLES,
   opexConfig,
@@ -120,7 +121,7 @@ const engine = createEngine(
     capital: capitalConfig,
     liquidity: liquidityConfig,
     player: playerDefaults,
-    game: gameConfig, newGame: newGameConfig, macro: macroModelConfig,
+    game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig,
   },
   { checkInvariants: !args['no-check'], assets: { macro: startingData() } },
 );

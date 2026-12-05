@@ -513,6 +513,11 @@ export interface ImpactView {
   readonly loans: number;
   readonly deposits: number;
   readonly leverageRatio: number;
+  /** Change in the net interest margin over the months, and in cash to deposits at their end. */
+  readonly netInterestMargin: number;
+  readonly cashToDeposits: number;
+  /** What accounts for most of the change in net income. */
+  readonly driver: 'netInterestIncome' | 'provision' | 'other' | 'none';
 }
 
 export function impactBetween(base: readonly MonthSummary[], changed: readonly MonthSummary[]): ImpactView {
@@ -521,12 +526,31 @@ export function impactBetween(base: readonly MonthSummary[], changed: readonly M
   const sum = (list: readonly MonthSummary[], pick: (s: MonthSummary) => number) => list.slice(0, months).reduce((total, s) => total + pick(s), 0);
   const end = (list: readonly MonthSummary[]) => list[months - 1];
   const [a, b] = [end(base), end(changed)];
+  /** Net interest income at a yearly rate over the average of cash, loans and securities. */
+  const margin = (list: readonly MonthSummary[]): number => {
+    const earning = sum(list, (s) => s.cash + s.loans + s.securities) / Math.max(1, months);
+    return earning > 0 ? (sum(list, (s) => s.netInterestIncome) * MONTHS_PER_YEAR) / Math.max(1, months) / earning : 0;
+  };
+  const liquidity = (s: MonthSummary | undefined): number => (s && s.deposits > 0 ? s.cash / s.deposits : 0);
+  const income = sum(changed, (s) => s.netIncome) - sum(base, (s) => s.netIncome);
+  const interest = sum(changed, (s) => s.netInterestIncome) - sum(base, (s) => s.netInterestIncome);
+  const provision = sum(changed, (s) => s.provision) - sum(base, (s) => s.provision);
+  // Before tax, income changes by the interest change less the provision change, and by whatever else moved.
+  const parts = [
+    ['netInterestIncome', Math.abs(interest)],
+    ['provision', Math.abs(provision)],
+    ['other', Math.abs(income - interest + provision)],
+  ] as const;
+  const largest = parts.reduce((best, part) => (part[1] > best[1] ? part : best));
   return {
     months,
     closesBank: changed.length < base.length,
-    netIncome: dollars(sum(changed, (s) => s.netIncome) - sum(base, (s) => s.netIncome)),
-    netInterestIncome: dollars(sum(changed, (s) => s.netInterestIncome) - sum(base, (s) => s.netInterestIncome)),
-    provision: dollars(sum(changed, (s) => s.provision) - sum(base, (s) => s.provision)),
+    netInterestMargin: margin(changed) - margin(base),
+    cashToDeposits: liquidity(b) - liquidity(a),
+    driver: income === 0 || largest[1] === 0 ? 'none' : largest[0],
+    netIncome: dollars(income),
+    netInterestIncome: dollars(interest),
+    provision: dollars(provision),
     loans: dollars((b?.loans ?? 0) - (a?.loans ?? 0)),
     deposits: dollars((b?.deposits ?? 0) - (a?.deposits ?? 0)),
     leverageRatio: (b?.leverageRatio ?? 0) - (a?.leverageRatio ?? 0),

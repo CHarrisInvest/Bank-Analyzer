@@ -197,7 +197,7 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState): {
   const { macro } = state;
   if (macro) {
     const { layout } = catalog.macro;
-    const whole = macro.values.length === layout.count && macro.history.length % layout.count === 0 && macro.historyRows * layout.count <= macro.history.length && macro.curveResidual.length === layout.tenors.length && macro.observedFrom.length === layout.count;
+    const whole = macro.values.length === layout.count && macro.history.length % layout.count === 0 && macro.historyRows * layout.count <= macro.history.length && macro.curveResidual.length === layout.tenors.length && macro.observedFrom.length === layout.count && macro.outlook.path.length === macro.outlook.pathMonths * layout.count && macro.outlook.errors.length === catalog.macro.outlook.series.length;
     if (!whole) return { code: 'incompatible', message: 'this save was made with a different set of economic series' };
   }
   const lists: readonly (readonly [readonly unknown[] | undefined, number])[] = [
