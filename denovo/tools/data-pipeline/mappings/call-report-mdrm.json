@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "sections": {
+    "loans": {
+      "schedule": "RCCI",
+      "title": "Loans and leases held in domestic offices (Schedule RC-C Part I)",
+      "items": {
+        "construction1to4": [["RCONF158"]],
+        "otherConstruction": [["RCONF159"]],
+        "farmland": [["RCON1420"]],
+        "heloc": [["RCON1797"]],
+        "firstLien": [["RCON5367"]],
+        "juniorLien": [["RCON5368"]],
+        "multifamily": [["RCON1460"]],
+        "creOwnerOccupied": [["RCONF160"]],
+        "creNonOwner": [["RCONF161"]],
+        "depositories": [["RCONB531", "RCONB534", "RCONB535"], ["RCON1288"]],
+        "agProduction": [["RCON1590"]],
+        "ci": [["RCON1763", "RCON1764"], ["RCON1766"]],
+        "card": [["RCONB538"]],
+        "otherRevolving": [["RCONB539"]],
+        "auto": [["RCONK137"]],
+        "otherConsumer": [["RCONK207"]],
+        "foreignGovernments": [["RCON2081"]],
+        "municipal": [["RCON2107"]],
+        "nonbankFinancial": [["RCONJ454"]],
+        "nonbankFinancialMortgage": [["RCONPV05"]],
+        "nonbankFinancialPrivateEquity": [["RCONPV07"]],
+        "securities": [["RCON1545"]],
+        "allOther": [["RCONJ451"], ["RCONJ464"]],
+        "leases": [["RCON2165"]],
+        "unearnedIncome": [["RCON2123"]],
+        "totalLoans": [["RCON2122"]]
+      }
+    },
+    "smallLoans": {
+      "schedule": "RCCII",
+      "title": "Loans to small businesses and small farms (Schedule RC-C Part II)",
+      "items": {
+        "smallBusinessRealEstate": [["RCON5565", "RCON5567", "RCON5569"]],
+        "smallBusinessCommercial": [["RCON5571", "RCON5573", "RCON5575"]],
+        "smallFarmRealEstate": [["RCON5579", "RCON5581", "RCON5583"]],
+        "smallFarmProduction": [["RCON5585", "RCON5587", "RCON5589"]]
+      }
+    },
+    "fiduciary": {
+      "schedule": "RCT",
+      "title": "Fiduciary and related assets (Schedule RC-T)",
+      "items": {
+        "personalTrustManaged": [["RCFDB868"], ["RCONB868"]],
+        "personalTrustNonManaged": [["RCFDB869"], ["RCONB869"]],
+        "otherRetirementManaged": [["RCFDB880"], ["RCONB880"]],
+        "otherRetirementNonManaged": [["RCFDB881"], ["RCONB881"]],
+        "investmentAgencyManaged": [["RCFDB886"], ["RCONB886"]],
+        "investmentAdvisoryNonManaged": [["RCFDJ253"], ["RCONJ253"]]
+      }
+    }
+  }
+}

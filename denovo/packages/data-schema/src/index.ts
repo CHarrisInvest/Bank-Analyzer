@@ -33,6 +33,18 @@ export {
   type ImputationLevel,
 } from './county-features';
 export {
+  FEE_POOLS,
+  LOAN_MARKETS,
+  NATIONAL_LOAN_POOLS,
+  SMALL_LOAN_MARKETS,
+  loanFeeTamMetaSchema,
+  type FeePool,
+  type LoanFeeTamMeta,
+  type LoanMarket,
+  type NationalLoanPool,
+  type SmallLoanMarket,
+} from './tam';
+export {
   BRANCH_FILE_COLUMNS,
   DEPOSIT_CHANNELS,
   DEPOSIT_MODELS,

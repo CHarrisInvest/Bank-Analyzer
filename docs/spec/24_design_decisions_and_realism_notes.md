@@ -129,7 +129,7 @@ The pipeline reads the files as supplied; the mapping from spec item to actual f
 | 31 | `la.data.64.County` | `la.data.64.County.gz` | Read through gzip |
 | 32 | `HPI_AT_BDL_county.xlsx`, `HPI_AT_metro.csv`, `HPI_AT_state.csv` | `hpi_at_county.xlsx`, `hpi_at_metro.csv`, `hpi_at_state.csv` | Names matched case-insensitively |
 | 34 | `NRI_Table_Counties.csv` | `NRI_Table_Counties_Dec2025.csv` | Any `NRI_Table_Counties*.csv` accepted |
-| 37 | County × purpose × loan type × lien | Two separate cuts per year (by purpose, by loan type), no lien; Connecticut and Alaska `02063`/`02066` at state level only | Purpose and type used as marginals; lien split from config; CT and the two AK areas allocated from the state totals by county housing features |
+| 37 | County × purpose × loan type × lien | Two separate cuts per year (by purpose, by loan type), no lien; Connecticut and Alaska `02063`/`02066` at state level only | Purpose and type used as marginals; purposes 2 and 4 (home improvement, other) stand for home equity lending; CT and the two AK areas allocated from the state totals by county housing features |
 | 39 | Tax Foundation rate and bracket table | `bank_tax_rates_2026_final.csv`, the owner's simplified system (flat federal rate plus a per-state add-on) | To be reconciled with `17_tax.md` when Phase 1 builds tax |
 
 Bundle `README.txt` files were renamed `README_<source folder>.txt` when copied so they do not
@@ -326,3 +326,69 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
 - **Files:** `denovo/tools/data-pipeline/src/deposits/**`,
   `denovo/tools/data-pipeline/config/deposit-tam.json`,
   `denovo/packages/data-schema/src/deposits.ts`.
+
+### 2026-12-05 — Loan and fee TAM seeds stage (`02_data_pipeline.md` §5)
+
+- **Files written.** `markets/loan-fee-tam.bin` (with `loan-fee-tam.json`), not one
+  `tam-seed.bin`: deposits stay in `deposit-tam.bin`. Amounts are single precision, since they
+  are estimates. `tools/data-pipeline/mappings/call-report-mdrm.json` is started here with the
+  loan, small-loan and fiduciary lines; the bank seeds stage will extend it.
+- **Markets.** Nineteen county loan markets that add up along Schedule RC-C without overlap
+  (investment property is five markets by property type), two part-of markets (small business,
+  small farm) and five national pools with no county (warehouse lines, fund finance, other
+  non-bank financial, securities-based, other). Each market lists the loan catalog products that
+  draw on it.
+- **National stock = (banks + credit unions) ÷ (1 − share held elsewhere).** Bank loans are those
+  of the game's banks only, so the bank part of every market equals what the AI banks will hold.
+  Ten banks file no call report (insured branches of foreign banks) and contribute nothing.
+  Credit union loans are national sums from `credit-unions.json`.
+- **Domestic offices, not consolidated.** `02_data_pipeline.md` §6 says to use RCFD when present.
+  For county markets the stage reads the domestic-office column (RCON), which every bank fills
+  in for the loan schedule; loans booked in foreign offices ($0.66 trillion) are not a U.S.
+  county market. The loans placed reconcile to total domestic loans ($13.276 trillion) exactly.
+- **Stock and flow.** A county column of yearly lending exists only where a source counts
+  originations: mortgages and home equity (HMDA), small business and small farm (CRA).
+  Elsewhere the description file gives a turnover and the flow is stock × turnover.
+- **County figures carry no provider split.** Banks' loans are not reported by county, so the
+  stage sets each county's total and the national split between banks, credit unions and others.
+  Who holds what in a county is for the bank seeds stage.
+- **HMDA.** The level is 2025; counties share it in proportion to 2024 and 2025 together. The
+  supplied files have no lien or open-end split, so purposes 2 and 4 (home improvement, other)
+  stand for home equity lending and purposes 1, 31 and 32 for first mortgages; purpose 5
+  ($0.9 billion) is left out. Connecticut's nine planning regions and two Alaska areas take what
+  the state totals leave over, by the value of owner-occupied homes. Puerto Rico, the territories
+  and the freely associated states (97 markets) are not in HMDA and take the national ratio of
+  lending to home values; a flag column marks them.
+- **Small business and small farm.** Balances come from Schedule RC-C Part II. Banks that report
+  under CRA (683 of the game's banks) have their balances placed where CRA lending is made;
+  other banks' balances are placed at their offices by adjusted deposits, and they are taken to
+  lend at the reporters' turnover. County lending is the latest CRA year, with the county pattern
+  of all supplied years. These two markets are bank-only figures.
+- **Farm.** BEA farm cash receipts and production expenses (CAINC45, average of 2020-2022, the
+  latest published) drive farmland and production loans together with small farm balances.
+  Connecticut, Puerto Rico and the territories are estimated from farm output. Without the
+  optional file, farm output stands in everywhere.
+- **Fee pools.** Wealth: assets banks hold in personal trust, investment agency and retirement
+  accounts (Schedule RC-T, $7.0 trillion) grossed up for the share held elsewhere. Treasury
+  management: establishments with 20 or more employees. Merchant: a share of retail and
+  food-service sales over the 12 months to June 2026 (FRED `RSAFS`). Insurance: a national
+  premium figure in config, because no supplied file has one.
+- **Judgment figures for the owner to review** (all in `config/loan-fee-tam.json`, all listed in
+  `reports/loan-fee-tam.html`):
+  - Share held outside banks and credit unions. From `appendix_B_parameter_tables.md` §7: auto
+    50%, personal 40%, farm 65%, business loans 15%, investment property 40%, apartments 50%,
+    owner-occupied commercial property 35%. Not in the appendix, chosen here: mortgages 75%, home
+    equity 10%, construction and land 15%, leases 50%, cards and municipal 0%, wealth 90%.
+    The auto figure gives a $2.07 trillion market, which looks high.
+  - Turnover of every market without an origination source (12% for cards to 90% for home
+    construction), and the share of each fee pool that changes provider in a year.
+  - Investment property by type (office 20%, retail 22%, industrial 20%, hotel 8%, other 30%):
+    the call report has one line.
+  - Credit union real estate loans (75% first mortgage, 25% home equity) and member business
+    loans across seven markets: `credit-unions.json` has one figure for each.
+  - The mix of county features each market is spread by, the insurance premium total
+    ($1.04 trillion) and the card share of retail sales (65%).
+- **Files:** `denovo/tools/data-pipeline/src/tam/**`,
+  `denovo/tools/data-pipeline/config/loan-fee-tam.json`,
+  `denovo/tools/data-pipeline/mappings/call-report-mdrm.json`,
+  `denovo/packages/data-schema/src/tam.ts`.
