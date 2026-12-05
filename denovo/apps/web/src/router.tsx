@@ -1,4 +1,5 @@
 import { createHashHistory, createRootRoute, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router';
+import { ProblemDialog } from './components/ProblemDialog';
 import { DelegationScreen } from './screens/Delegation';
 import { DepositRatesScreen } from './screens/DepositRates';
 import { DisplayScreen } from './screens/Display';
@@ -13,7 +14,14 @@ import { StatementScreen } from './screens/Statement';
 import { TitleScreen } from './screens/Title';
 import { useGame } from './state/game';
 
-const root = createRootRoute({ component: Outlet });
+const root = createRootRoute({
+  component: () => (
+    <>
+      <Outlet />
+      <ProblemDialog />
+    </>
+  ),
+});
 const at = <P extends string>(path: P, component: () => JSX.Element | null) => createRoute({ getParentRoute: () => root, path, component });
 
 const title = at('/', TitleScreen);

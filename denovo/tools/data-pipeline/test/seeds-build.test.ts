@@ -43,7 +43,7 @@ const yearToDate = (q: number): Record<string, number> => {
   for (let k = q - (q % 4); k <= q; k += 1) for (const [item, value] of Object.entries(flows(k))) out[item] = (out[item] ?? 0) + value;
   return out;
 };
-const NEW_BANK = { cashInterest: 100, totalAssets: 100, domesticDeposits: 80, noninterestDeposits: 80, transactionAccounts: 80, totalLiabilities: 80, retainedEarnings: 20, totalEquity: 20, avgAssets: 100, tier1: 20, leverageAssets: 100 };
+const NEW_BANK = { cashInterest: 100, totalAssets: 100, domesticDeposits: 80, noninterestDeposits: 80, transactionAccounts: 80, totalLiabilities: 80, retainedEarnings: 20, totalEquity: 20, avgAssets: 100, tier1: 20, cet1: 20, leverageAssets: 100 };
 
 const quarters = (change: (q: number, millions: Record<string, number>) => Record<string, number> = (_, millions) => millions): CallQuarter[] =>
   ENDS.map((asOf, q) => {

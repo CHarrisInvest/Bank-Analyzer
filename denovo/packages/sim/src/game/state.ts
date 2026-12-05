@@ -114,10 +114,37 @@ export interface GameState {
   failure: { month: number; reason: 'liquidity' | 'capital' } | null;
 }
 
+/**
+ * The starting rates, checked and rebuilt field by field: a month must never start from a rate
+ * that is not a number, and the state's layout (and so its hash) must not depend on the order
+ * the caller happened to list the rates in.
+ */
+function checkedRates(rates: MarketRates): MarketRates {
+  const finite = (name: string, value: number): number => {
+    if (!Number.isFinite(value)) throw new RangeError(`starting rate ${name} must be a number, got ${value}`);
+    return value;
+  };
+  const { curveMonths, curveYields } = rates;
+  if (curveMonths.length === 0 || curveMonths.length !== curveYields.length) throw new RangeError('the starting Treasury curve needs one yield for each maturity');
+  curveMonths.forEach((months, i) => {
+    if (!(months > 0) || !Number.isFinite(months) || (i > 0 && months <= (curveMonths[i - 1] as number))) throw new RangeError('the starting Treasury curve must list its maturities in ascending order');
+  });
+  return {
+    fedFunds: finite('fedFunds', rates.fedFunds),
+    iorb: finite('iorb', rates.iorb),
+    sofr: finite('sofr', rates.sofr),
+    prime: finite('prime', rates.prime),
+    mortgage30y: finite('mortgage30y', rates.mortgage30y),
+    curveMonths: [...curveMonths],
+    curveYields: curveYields.map((y, i) => finite(`curve yield ${i}`, y)),
+  };
+}
+
 export function newGameState(catalog: Catalog, setup: NewGameSetup): GameState {
   if (setup.bankName.trim() === '') throw new RangeError('the bank needs a name');
   if (catalog.config.tax.stateRates[setup.homeState] === undefined) throw new RangeError(`unknown home state "${setup.homeState}"`);
-  if (!(setup.countyDeposits > 0)) throw new RangeError(`county deposits must be positive, got ${setup.countyDeposits}`);
+  if (!(setup.countyDeposits > 0) || !Number.isFinite(setup.countyDeposits)) throw new RangeError(`county deposits must be a positive amount, got ${setup.countyDeposits}`);
+  const rates = checkedRates(setup.rates);
   const charter = setup.charter ?? catalog.config.newGame.defaultCharter;
   if (!CHARTERS.includes(charter)) throw new RangeError(`unknown charter "${String(charter)}"`);
   if (setup.businessModel !== undefined && !BUSINESS_MODELS.includes(setup.businessModel)) throw new RangeError(`unknown business model "${String(setup.businessModel)}"`);
@@ -137,7 +164,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup): GameState {
       charterNumber,
       businessModel: setup.businessModel ?? null,
     },
-    rates: { ...setup.rates, curveMonths: [...setup.rates.curveMonths], curveYields: [...setup.rates.curveYields] },
+    rates,
     bank,
     settings: defaultSettings(catalog, startingRates, setup.style, setup.businessModel),
     decisions: null,

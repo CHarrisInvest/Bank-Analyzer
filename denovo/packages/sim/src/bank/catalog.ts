@@ -4,6 +4,7 @@
  */
 import type { BusinessModel, CapitalConfig, CoaConfig, NewGameConfig, CohortsConfig, GameConfig, LiquidityConfig, OpexConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
+import { MONTHS_PER_QUARTER } from '../core/time';
 import { smmFromCpr } from '../kernels/loan-kernels';
 
 export interface BankConfig {
@@ -72,9 +73,25 @@ export function buildCatalog(config: BankConfig): Catalog {
   for (const code of Object.values(config.securities.ledger)) need('securities', code);
   for (const c of config.securities.classes) need(`security class ${c.id}`, c.interestIncome);
 
-  if (!config.securities.classes.some((c) => c.id === config.player.securitiesPolicy.classId)) {
-    throw new RangeError(`player/defaults.json names security class ${config.player.securitiesPolicy.classId}, which is not in the catalog`);
+  for (const c of config.securities.classes) {
+    if (c.minMaturityMonths > c.maxMaturityMonths) throw new RangeError(`security class ${c.id}: the shortest maturity (${c.minMaturityMonths} months) is longer than the longest (${c.maxMaturityMonths})`);
   }
+  const house = config.player.securitiesPolicy;
+  const houseClass = config.securities.classes.find((c) => c.id === house.classId);
+  if (!houseClass) throw new RangeError(`player/defaults.json names security class ${house.classId}, which is not in the catalog`);
+  if (house.maturityMonths < houseClass.minMaturityMonths || house.maturityMonths > houseClass.maxMaturityMonths) {
+    throw new RangeError(`player/defaults.json buys ${houseClass.id} at ${house.maturityMonths} months; the class runs from ${houseClass.minMaturityMonths} to ${houseClass.maxMaturityMonths}`);
+  }
+  // Deposit mix and loan demand are keyed by product: a key that is no product would silently go unused.
+  for (const id of Object.keys(config.standin.deposits.mix)) {
+    if (!config.depositProducts.some((p) => p.id === id)) throw new RangeError(`markets/standin.json: deposit mix names "${id}", which is not a deposit product`);
+  }
+  for (const id of Object.keys(config.standin.loans.annualDemandShareOfDeposits)) {
+    if (!config.loanProducts.some((p) => p.id === id)) throw new RangeError(`markets/standin.json: loan demand names "${id}", which is not a loan product`);
+  }
+  // Quarters are counted from the start date, so the game must open on the first month of a quarter.
+  const startMonth = Number(config.game.startDate.slice(5, 7));
+  if ((startMonth - 1) % MONTHS_PER_QUARTER !== 0) throw new RangeError(`game.json: the start date ${config.game.startDate} is not the first month of a quarter`);
 
   const timeDeposits: number[] = [];
   const ladderOf = config.depositProducts.map((p, i) => {

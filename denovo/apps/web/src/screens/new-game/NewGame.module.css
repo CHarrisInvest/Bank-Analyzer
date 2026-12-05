@@ -80,6 +80,11 @@
   font-size: var(--text-panel);
 }
 
+/* A step's heading takes focus when the step opens, so it is read out; it is not a control. */
+.body h2:focus {
+  outline: none;
+}
+
 .footer {
   display: flex;
   align-items: center;
@@ -182,6 +187,12 @@
   background: var(--selection);
 }
 
+/* Muted ink falls below 4.5:1 on the selection wash in the light theme. */
+.choiceCurrent .muted,
+.choiceCurrent .facts dt {
+  color: var(--ink);
+}
+
 .choiceBody {
   display: flex;
   flex-direction: column;
@@ -226,6 +237,10 @@
 .note,
 .muted {
   color: var(--ink-muted);
+}
+
+.note {
+  max-width: 75ch;
 }
 
 .sealPanel .note {

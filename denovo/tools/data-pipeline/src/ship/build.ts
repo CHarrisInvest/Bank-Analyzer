@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { gameConfig } from '@denovo/config';
+import { assemblableNames, gameConfig, nameBankSchema, nameHash } from '@denovo/config';
 import { assetManifestSchema, currentDataSchema, type AssetEntry, type AssetManifest, type AssetVariant, type CurrentData } from '@denovo/data-schema';
 import type { Gate } from '../deposits/build';
 import { normalizeName } from '../institutions/names';
@@ -49,6 +49,32 @@ export interface ShippingAssets {
 }
 
 const COLUMN_TABLE_MAGIC = [0x44, 0x4e, 0x56, 0x43];
+/** The word lists the game makes new names from. */
+export const NAME_BANK_PATH = 'names/name-bank.json';
+
+/** Hashes of the names a name bank can assemble that are a real institution's name. */
+function realAssemblable(content: Uint8Array, realNames: ReadonlySet<string>): { blocked: Set<number>; real: number[] } {
+  const bank = nameBankSchema.parse(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(content)));
+  const real = assemblableNames(bank)
+    .filter((name) => realNames.has(normalizeName(name)))
+    .map(nameHash);
+  return { blocked: new Set(bank.blocked ?? []), real };
+}
+
+/**
+ * The name bank with every real name it could assemble put on its blocked list, as hashes: the
+ * game makes names in the browser, where it has no list of real names to check them against.
+ * Returns the same bytes when nothing needs blocking.
+ */
+export function guardNameBank(content: Uint8Array, realNames: ReadonlySet<string>): Uint8Array {
+  const { blocked, real } = realAssemblable(content, realNames);
+  const wanted = [...new Set(real)].sort((a, b) => a - b);
+  if (wanted.length === blocked.size && wanted.every((hash) => blocked.has(hash))) return content;
+  const bank = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(content)) as Record<string, unknown>;
+  if (wanted.length > 0) bank.blocked = wanted;
+  else delete bank.blocked;
+  return new TextEncoder().encode(JSON.stringify(bank));
+}
 const megabytes = (bytes: number): string => `${(bytes / 1024 / 1024).toFixed(2)} MB`;
 
 /**
@@ -133,6 +159,10 @@ export function buildManifest(files: readonly ProcessedFile[], realNames: Readon
     }
   }
 
+  // Names the game can make up later must not be real ones either.
+  const nameBankFile = shipped.find((file) => file.path === NAME_BANK_PATH);
+  const unguarded = nameBankFile ? (({ blocked, real }) => real.filter((hash) => !blocked.has(hash)).length)(realAssemblable(nameBankFile.content, realNames)) : 0;
+
   const digest = createHash('sha256');
   for (const asset of [...assets].sort((a, b) => (a.path < b.path ? -1 : 1))) digest.update(`${asset.path}\n${asset.sha256}\n${asset.variant}\n`);
   const manifest = assetManifestSchema.parse({ schemaVersion: 1, dataVersion: `${asOf}-${digest.digest('hex').slice(0, 10)}`, assets } satisfies AssetManifest);
@@ -142,6 +172,7 @@ export function buildManifest(files: readonly ProcessedFile[], realNames: Readon
   const initialLoad = { desktop: load('desktop'), mobile: load('mobile'), limit };
   const gates: Gate[] = [
     { label: 'Real institution names in shipped assets', value: String(hits.length), limit: 'none', pass: hits.length === 0 },
+    { label: 'Real names the shipped name generator could still assemble', value: String(unguarded), limit: 'none', pass: unguarded === 0 },
     { label: 'Initial load on a wide screen, gzipped', value: megabytes(initialLoad.desktop), limit: `at most ${megabytes(limit)}`, pass: initialLoad.desktop <= limit },
     { label: 'Initial load on a narrow screen, gzipped', value: megabytes(initialLoad.mobile), limit: `at most ${megabytes(limit)}`, pass: initialLoad.mobile <= limit },
   ];
@@ -193,6 +224,14 @@ export async function runShippingStage(
   const reportFile = path.join(processedDir, 'reports', 'assets.html');
   const files: ProcessedFile[] = [];
   for (const relative of await listFiles(processedDir)) files.push({ path: relative, content: await readFile(path.join(processedDir, relative)) });
+  const nameBankFile = files.find((file) => file.path === NAME_BANK_PATH);
+  if (nameBankFile) {
+    const guarded = guardNameBank(nameBankFile.content, realNames);
+    if (guarded !== nameBankFile.content) {
+      nameBankFile.content = guarded;
+      await writeFile(path.join(processedDir, NAME_BANK_PATH), guarded);
+    }
+  }
   const assets = buildManifest(files, realNames, gameConfig.dataAsOf, config);
   const manifestJson = JSON.stringify(assets.manifest);
   await mkdir(path.dirname(reportFile), { recursive: true });

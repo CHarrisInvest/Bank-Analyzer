@@ -253,7 +253,8 @@ export function buildBankSeeds(inputs: SeedInputs, config: BankSeedsConfig): See
   const groups = config.peerGroups.length;
   const assetsOf = (b: number): number => {
     const rssd = inputs.bankRssd[b] ?? 0;
-    return history.filed(rssd, latest) ? history.value(rssd, 'totalAssets') : (inputs.banks[b]?.assets ?? 0);
+    // A bank with no call report is sized as it is seeded: by its assets, or its deposits where the deposit file gives no asset figure.
+    return history.filed(rssd, latest) ? history.value(rssd, 'totalAssets') : Math.max(inputs.banks[b]?.assets ?? 0, inputs.banks[b]?.deposits ?? 0);
   };
   for (let b = 0; b < n; b += 1) {
     let group = 0;
@@ -691,6 +692,12 @@ export function buildBankSeeds(inputs: SeedInputs, config: BankSeedsConfig): See
   const hcWithFiling = hcValues.source.reduce((count, source) => count + (source > 0 ? 1 : 0), 0);
   const worstMarket = marketGaps.reduce((a, b) => (Math.abs(b.gap) > Math.abs(a.gap) ? b : a), { id: '', gap: 0 });
   const worstNetIncome = Math.max(0, ...Array.from({ length: n }, (_, b) => Math.abs((col('incNetIncome')[b] ?? 0) - total(INCOME_LINES.map((entry) => entry.sign * (col(entry.column)[b] ?? 0))))));
+  // The balance sheet lines tie out by construction, so a wrong code in the mapping shows up only here:
+  // a filer with tier 1 capital always reports common equity tier 1 (which can be negative, but not blank).
+  let banksWithoutCet1 = 0;
+  for (let b = 0; b < n; b += 1) if (filed[b] === 1 && (col('capTier1')[b] ?? 0) > 0 && (col('capCet1')[b] ?? 0) === 0) banksWithoutCet1 += 1;
+  let hcWithoutCet1 = 0;
+  for (let h = 0; h < hcCount; h += 1) if ((hcValues.tier1[h] ?? 0) > 0 && (hcValues.cet1[h] ?? 0) === 0) hcWithoutCet1 += 1;
   const gates: Gate[] = [
     {
       label: 'Largest gap between assets and liabilities plus equity, as reported by any bank',
@@ -733,6 +740,12 @@ export function buildBankSeeds(inputs: SeedInputs, config: BankSeedsConfig): See
       value: pct(nim, 2),
       limit: `${pct(config.gates.netInterestMargin.min, 1)} to ${pct(config.gates.netInterestMargin.max, 1)}`,
       pass: nim >= config.gates.netInterestMargin.min && nim <= config.gates.netInterestMargin.max,
+    },
+    {
+      label: 'Banks and holding companies reporting tier 1 capital but no common equity tier 1',
+      value: `${banksWithoutCet1} banks, ${hcWithoutCet1} holding companies`,
+      limit: 'none',
+      pass: banksWithoutCet1 === 0 && hcWithoutCet1 === 0,
     },
   ];
   const metaJson = JSON.stringify(meta);

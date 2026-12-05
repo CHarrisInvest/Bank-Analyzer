@@ -15,7 +15,8 @@ export function downloadBytes(fileName: string, bytes: Uint8Array): void {
   link.href = url;
   link.download = fileName;
   link.click();
-  URL.revokeObjectURL(url);
+  // Some browsers start the download after this function returns.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function SavesScreen() {
@@ -29,7 +30,10 @@ export function SavesScreen() {
   const [message, setMessage] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<SaveInfo | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [leaveFailed, setLeaveFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const savesList = useRef<HTMLDivElement>(null);
 
   // An autosave is written after each month: keep the list in step.
   useEffect(refresh, [refresh, revision, autosave]);
@@ -42,17 +46,49 @@ export function SavesScreen() {
     if (ok) setName('');
     refresh();
   };
-  const load = async (target: SaveInfo) => {
-    const problem = await open(target.id);
-    setMessage(problem ? LOAD_PROBLEMS[problem] : `Loaded ${target.bankName}.`);
-    if (!problem) void navigate({ to: '/play/home' });
+  /** One load at a time, with any failure put into words. */
+  const guarded = async (run: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await run();
+    } catch (error) {
+      setMessage(`That could not be done. ${error instanceof Error ? error.message : ''}`.trim());
+    } finally {
+      setBusy(false);
+      refresh();
+    }
   };
-  const onFile = async (file: File | undefined) => {
-    if (!file) return;
-    const problem = await importFile(new Uint8Array(await file.arrayBuffer()));
-    setMessage(problem ? LOAD_PROBLEMS[problem] : `Opened ${file.name}.`);
-    if (!problem) void navigate({ to: '/play/home' });
-    refresh();
+  const load = (target: SaveInfo) =>
+    guarded(async () => {
+      const problem = await open(target.id);
+      setMessage(problem ? LOAD_PROBLEMS[problem] : `Loaded ${target.bankName}.`);
+      if (!problem) void navigate({ to: '/play/home' });
+    });
+  const onFile = (file: File | undefined) =>
+    guarded(async () => {
+      if (!file) return;
+      const problem = await importFile(new Uint8Array(await file.arrayBuffer()));
+      setMessage(problem ? LOAD_PROBLEMS[problem] : `Opened ${file.name}.`);
+      if (!problem) void navigate({ to: '/play/home' });
+    });
+  const download = () =>
+    guarded(async () => {
+      const { bytes, fileName } = await exportFile();
+      downloadBytes(fileName, bytes);
+    });
+  const leave = async () => {
+    await close();
+    await navigate({ to: '/' });
+  };
+  const saveAndLeave = async () => {
+    // Leaving closes the game, so it only happens once the game is known to be kept.
+    if (await save('auto')) await leave();
+    else setLeaveFailed(true);
+  };
+  const closeLeaving = () => {
+    setLeaving(false);
+    setLeaveFailed(false);
   };
 
   return (
@@ -72,10 +108,15 @@ export function SavesScreen() {
       </Panel>
 
       <Panel title="Saved games" flush>
-        {failed ? (
-          <p className={styles.padded}>This browser is not letting the game store saves. Use a save file instead.</p>
-        ) : saves && saves.length > 0 ? (
-          <SaveList saves={saves} onOpen={(s) => void load(s)} onDelete={setToDelete} />
+        {failed || autosave === 'failed' ? (
+          <p className={styles.padded} role="status">
+            This browser is not letting the game store saves: it may be out of storage or in private browsing. Download a save file below to keep the game.
+          </p>
+        ) : null}
+        {failed ? null : saves && saves.length > 0 ? (
+          <div className="focus-target" ref={savesList} tabIndex={-1}>
+            <SaveList saves={saves} onOpen={(s) => void load(s)} onDelete={setToDelete} busy={busy} />
+          </div>
         ) : (
           <p className={styles.padded}>{saves ? 'No saved games yet.' : 'Reading saved games'}</p>
         )}
@@ -84,8 +125,12 @@ export function SavesScreen() {
       <Panel title="Save files">
         <p className={styles.muted}>A save file holds the whole game. Keep one as a backup, or move a game to another browser.</p>
         <div className={styles.buttons}>
-          <Button onClick={() => void exportFile().then(({ bytes, fileName }) => downloadBytes(fileName, bytes))}>Download a save file</Button>
-          <Button onClick={() => fileInput.current?.click()}>Open a save file</Button>
+          <Button onClick={() => void download()} disabled={busy}>
+            Download a save file
+          </Button>
+          <Button onClick={() => fileInput.current?.click()} disabled={busy}>
+            Open a save file
+          </Button>
           <input
             ref={fileInput}
             type="file"
@@ -120,7 +165,8 @@ export function SavesScreen() {
             <Button
               variant="primary"
               onClick={() => {
-                if (toDelete) void remove(toDelete.id);
+                // The button that opened this is about to go with its row: focus moves to the list.
+                if (toDelete) void remove(toDelete.id).then(() => savesList.current?.focus());
                 setToDelete(null);
               }}
             >
@@ -131,24 +177,27 @@ export function SavesScreen() {
       />
       <Dialog
         open={leaving}
-        onOpenChange={setLeaving}
+        onOpenChange={(isOpen) => (isOpen ? setLeaving(true) : closeLeaving())}
         title="Return to the title screen"
-        description="The game will be saved as it stands."
+        description={leaveFailed ? 'The game could not be saved in this browser. Download a save file to keep it, or leave without saving.' : 'The game will be saved as it stands.'}
         width="narrow"
         footer={
-          <>
-            <Button onClick={() => setLeaving(false)}>Stay in the game</Button>
-            <Button
-              variant="primary"
-              onClick={() => {
-                void save('auto')
-                  .then(() => close())
-                  .then(() => navigate({ to: '/' }));
-              }}
-            >
-              Save and leave
-            </Button>
-          </>
+          leaveFailed ? (
+            <>
+              <Button onClick={closeLeaving}>Stay in the game</Button>
+              <Button onClick={() => void leave()}>Leave without saving</Button>
+              <Button variant="primary" onClick={() => void download()}>
+                Download a save file
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button onClick={closeLeaving}>Stay in the game</Button>
+              <Button variant="primary" onClick={() => void saveAndLeave()}>
+                Save and leave
+              </Button>
+            </>
+          )
         }
       />
     </div>

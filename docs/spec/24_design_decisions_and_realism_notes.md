@@ -308,7 +308,7 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
   consumer loans are total loans less auto, real estate, card and business.
 - **Field of membership is shipped as NCUA's code**, with potential members, not as community or
   select-group: the supplied files have no table explaining the codes, and none was invented.
-  `14_ai_banks_and_competition.md` §8 needs that table before Phase 2 uses reach.
+  `14_ai_banks_and_competition.md` §8 needs that table before Phase 3 uses reach.
 - **Unbanked rates** exist for the 50 states and DC. Puerto Rico and the territories take the
   national rate. The survey file is listed as optional in `REQUIRED_DATA_FILES.md` but this stage
   stops without it.
@@ -412,7 +412,10 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
   loans booked in offices abroad ($0.66 trillion, 35 banks). The five investment property books
   are one call report line divided by fixed shares, so they share one quality and seasoning.
 - **Ten banks file no call report** (insured branches of foreign banks). They start as cash
-  funded by their office deposits and their head office, with every parameter at its peer median.
+  funded by their office deposits and their head office, with every peer-anchored parameter at its
+  peer median. The four ratios read straight from a filing (leverage ratio, noninterest income
+  share, mortgage banking share, fiduciary fee rate) and every capital figure are zero for them:
+  a branch has no capital of its own, and the engine has to treat these ten as branches.
 - **One-time items (§2.1).** Gains on securities and on other assets are kept out of the
   run-rate, and goodwill impairment and intangible amortization are a line of their own outside
   the efficiency ratio. Merger charges, unusual reserve builds, deferred tax swings and bargain
@@ -688,11 +691,11 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
   turns negative. Deferred tax on unrealized securities losses is not reserved.
 - **Operating expenses are a stand-in:** six expense lines, each a fixed annual amount growing
   3% a year plus a rate on loans, deposits or assets (`costs/opex.json`), paid in cash each
-  month. No premises are owned, so there is no depreciation. Phase 5 replaces this with
+  month. No premises are owned, so there is no depreciation. Phase 7 replaces this with
   staffing, facilities and vendors.
 - **Deposit insurance** is a flat 9 basis points while newly insured (risk category I) and 5
   after five years, on average assets less average tangible equity, accrued monthly and paid at
-  the start of the next quarter. The scorecard and risk categories come with CAMELS (Phase 7).
+  the start of the next quarter. The scorecard and risk categories come with CAMELS (Phase 6).
 - **Capital.** Accumulated OCI is left out of regulatory capital (the opt-out election) and
   securities are risk-weighted at cost. Carryforward deferred tax assets net of the valuation
   allowance are deducted from CET1; timing-difference deferred tax assets are deducted above
@@ -732,7 +735,7 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
 - **Funding waterfall has two sources:** overnight federal funds purchased (up to 10% of assets,
   at federal funds plus 10 basis points, repaid as soon as cash allows) and then sales of
   available-for-sale securities, the same share of each class. FHLB advances, brokered
-  certificates and the discount window come in Phase 4. If cash is still negative the bank fails.
+  certificates and the discount window come in Phase 5. If cash is still negative the bank fails.
 - **Failure.** Liquidity: cash below zero after the waterfall. Capital: tangible equity at or
   below zero, or three consecutive month ends critically undercapitalized. When both happen in
   one month the reason recorded is capital.
@@ -845,10 +848,10 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
   from version 1.
 - **Guidance panel** shows the explanation, what the control affects, risks and lags, and a
   projected effect over 12 months from running the engine forward with and without the change.
-  The peer range is omitted until the other banks are simulated (Phase 2).
+  The peer range is omitted until the other banks are simulated (Phase 3).
 - **Control modes.** Deposit rates, securities and funding work in Manual, Policy and Delegated.
   Loan pricing shows all three, but Policy and Delegated hold the levels last set: there is no
-  market to respond to until Phase 2.
+  market to respond to until Phase 3.
 - **Invariants** run every month in development and in the build the browser tests use, not in
   the production build.
 - **Visual regression** (19 §11) covers every screen in both themes at the default density, and
@@ -861,3 +864,133 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
 - **Files:** `denovo/apps/web/**`, `denovo/packages/config/data/player/new-game.json`,
   `denovo/packages/config/data/ui/guidance.json`, `denovo/packages/sim/src/game/views.ts`,
   `.github/workflows/denovo-checks.yml`.
+
+### 2026-12-05 — Review of Phases 0 and 1: corrections before Phase 2
+
+A review of the data pipeline, the engine and the web app, made before Phase 2 builds on them.
+Everything below was checked against the raw files or by running the engine.
+
+**Engine: results changed.** The golden hashes in `packages/sim/test/save.test.ts` were re-pinned
+(24 months `4faea876fe39a94b`, 120 months `aec1f3cfab39d99c`). The layout of the state, and so
+the save version, did not change: an existing save opens and plays on under the corrected rules.
+
+- **Securities and certificates of deposit earn interest for their whole term.** The month's
+  opening balances were taken after the bonds and certificates coming due had been removed, so
+  each lost half a month of interest at maturity. They are now taken before. A bond or a
+  certificate earns half a month in the month it starts and half in the month it comes due.
+- **Securities interest is accrued after the funding step.** Purchases made by automatic
+  investing, and sales made to raise cash, happen in the funding step, after interest had already
+  been accrued: a purchase earned nothing in its first month and a sale earned a full month. With
+  the item above, spare cash invested in one-month bills earned no interest at all. Purchases and
+  sales in the funding step now earn half a month, like every other trade.
+- **The quarterly tax payment is made before the funding step,** with the deposit insurance
+  payment. It was made after, so nothing was borrowed or sold to cover it: a profitable bank that
+  kept no spare cash was closed for lack of cash by its first tax payment, holding securities it
+  could have sold.
+- **Overnight borrowing covers its own interest.** The amount borrowed was sized before its
+  interest was paid, so every month with borrowing ended short by the interest, sold a few
+  hundred dollars of securities to cover it, and raised two alerts. The amount borrowed now
+  includes the interest. Securities are sold only when the borrowing line is used up.
+
+**Engine: no change to results.**
+
+- **Rates below zero.** A security's yield and the overnight borrowing rate are held at zero or
+  above, and a floating-rate loan resets to no less than its product's floor (the floor was
+  applied only when the loan was made). The Phase 1 products are all fixed-rate and rates do not
+  move yet, so nothing changes today; a path of falling rates used to stop the month with an error.
+- **A new game checks its starting figures** (county deposits and every rate must be numbers, the
+  curve in ascending order) and stores the rates in a fixed order, so the state hash does not
+  depend on the order the caller listed them in.
+- **The catalog checks more of its config when the engine starts:** the house investment rule's
+  maturity against its security class, each class's shortest maturity against its longest, deposit
+  mix and loan demand keys against the product lists, and that the start date is the first month
+  of a quarter.
+- **A save is checked against the shape of the catalog,** not only its product names: a
+  certificate term, a security's longest maturity, or the number of tiers or vintages that has
+  changed since the save was written is refused as incompatible instead of failing in the next
+  month. The header must agree with the state, and the ledger with the calendar.
+- **More is checked every month** (`CLAUDE.md` §5.6): no holding on the securities ladders, no
+  certificate, no accrued interest, overnight borrowing or accrued deposit insurance is negative.
+- **The decisions view shows the deposit rate the coming month will pay.** In Policy and
+  Delegated modes it showed the rate the month before used, which is the same only while market
+  rates do not move.
+- **The projected effect of a change compares equal spans.** When the changed plan closes the
+  bank early, its few months were compared with the full twelve of the unchanged plan, which
+  could show a large gain for a decision that closes the bank. The view now says so.
+- **A month that throws part-way** leaves the state half played. The web host then refuses to
+  play on or save until a save is opened, and the app goes back to the last autosave.
+- **A zero-rate threshold** in the lifetime loss formula was far above where the exact form
+  loses accuracy, which made a property test fail about one run in seven. A migrated version 1
+  save now has the same fingerprint as the game played natively.
+- **Not changed, for the phase that owns them:** the community bank leverage ratio grace period
+  does not check that the bank ever qualified (needs a state field: Phase 6); loan product files
+  accept hybrid rates, balloons and interest-only periods that the engine treats as fixed and
+  fully amortizing (Phase 4); the capital invariant recomputes from stored inputs rather than
+  from the books (Phase 6).
+
+**Data pipeline: shipped data changed** (the data version is new).
+
+- **Common equity tier 1 capital was zero for the largest banks and holding companies.** Banks
+  on the advanced approaches leave the usual line blank and report it on another
+  (`RCFWP859`, `BHCWP859`). 21 filers with $971 billion of it were affected. A build gate now
+  fails when a filer reports tier 1 capital and no common equity tier 1. (One bank reports a
+  negative figure, with additional tier 1 capital making up the difference; that is its filing.)
+- **Unused credit card lines were zero for 476 banks** ($41.8 billion): banks under $300 million
+  report only the total (`3815`), not the split the mapping read.
+- **`macro/history.json` names its table `history.bin`,** relative to its own folder like every
+  other description; it gave `macro/history.bin`.
+- **The name generator that ships carries a list of names it must not make,** as hashes. Five of
+  the names it can assemble are a real institution's name. The build checks them out when it
+  assigns names, but the game also makes names in the browser, where it has no list of real
+  names. The shipping stage writes the hashes into the shipped `names/name-bank.json` and a gate
+  fails if any is missing. No assigned name changed.
+- **A bank with no call report is put in a peer group by its deposits** when the deposit file
+  gives no asset figure (one bank), as it is seeded. Fifty interest-checking balances that were a
+  fraction of a cent below zero are zero.
+- **Found and left, with the reason:**
+  - Fiduciary assets are zero for about 500 banks that report trust detail only in December
+    (about 0.35% of the wealth pool). Using December changes two stages together; to be done
+    with the fee businesses.
+  - A bank filing for the first time has its year to date multiplied up to a year, start-up costs
+    included (nine banks). `02_data_pipeline.md` §6 calls for peer anchoring; to be done with
+    the AI-bank backtest of Phase 3, which will show what the right figure is.
+  - The loan footprint is stored in single precision, so a bank's rows and its remainder miss
+    its book by up to about $900. The decoder Phase 3 writes must absorb the difference.
+  - Sector establishment counts fall short of the total in small counties (about 0.1%).
+  - The shipping stage checks names and sizes but does not validate each file against its
+    schema, and `pnpm data:check` lists as optional three inputs the build stops without.
+  - **For the owner:** the real-name check compares whole names. About 60 banks ship a supplied
+    fictional name that contains, or is contained in, their own real name, and several hundred
+    share its distinctive words. All come from the supplied fake-name file. Whether that meets
+    "real names never ship" is the owner's call; `data/raw/names/overrides.csv` renames any of them.
+
+**Web app.**
+
+- **Continue asks first when the screen holds changes that were not applied,** and the note
+  beside the apply button names the button. A month was played with the old settings without a word.
+- **A run of several months ends in a recap** (`26_automation_and_delegation.md` §6): where the
+  bank stood before and after, every alert with its month, and the count of automated changes.
+- **Failures are said in words:** leaving a game whose save failed no longer discards it; a
+  failed autosave links to the save file; a screen, projection or plan the engine does not answer
+  for says so instead of staying blank; the engine worker failing to start is reported.
+- **Saves:** an autosave of an unchanged game replaces the one before instead of using another
+  of the three slots; loading a save keeps the open game's unsaved decisions in an autosave first.
+- **Keyboard and screen readers:** Ctrl+Enter is ignored behind a dialog and on a held key;
+  Alt+digit works on macOS; the browser tab names the page; each new-game step moves focus to its
+  heading; the month-close message stays announced on narrow windows; a selected row is scrolled
+  into view and the table keeps a tab stop when its active row scrolls away.
+- **Figures:** negative amounts outside statements use a minus sign (`19_ui_ux_spec.md` §7; they
+  were in parentheses). A ratio over 1,000% reads "Over 1,000%". Ledger entries are named in
+  words. The funding help text gave the order of borrowing and selling backwards.
+- **Layout:** the mode control on Delegation and the designation list on Securities were cut off
+  or wrapped at the default width.
+- **Type scale, a deviation left as built:** page titles inside the shell are 20 px and panel
+  titles 16.8 px, one step below the 24 and 20 of `19_ui_ux_spec.md` §1.4. Changing them moves
+  every screen, and the review did not find the larger sizes an improvement; statement titles use
+  the spec's 24 px. For the owner to confirm or reverse.
+- **Not built yet from the review:** the "/" shortcut (there is no global search to focus), and
+  a way to carry a draft from one screen to another.
+- **Files:** `denovo/packages/sim/src/{bank,game,kernels,save}/**`,
+  `denovo/packages/config/src/names.ts`, `denovo/tools/data-pipeline/src/{seeds,ship,macro}/**`,
+  `denovo/tools/data-pipeline/mappings/call-report-mdrm.json`, `denovo/apps/web/**`,
+  `denovo/packages/ui/src/{table/DataTable.tsx,components/Select.module.css}`.

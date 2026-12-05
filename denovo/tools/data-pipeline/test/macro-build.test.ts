@@ -83,7 +83,7 @@ describe('macro history', () => {
 
   it('has one row a month to the data date and a column for every series', () => {
     expect(table.count).toBe(ROWS);
-    expect(assets.historyMeta).toMatchObject({ file: 'macro/history.bin', count: ROWS, start: '2012-01', end: '2026-06', monthIndexOfLastRow: -1 });
+    expect(assets.historyMeta).toMatchObject({ file: 'history.bin', count: ROWS, start: '2012-01', end: '2026-06', monthIndexOfLastRow: -1 });
     expect(assets.historyMeta.columns).toHaveLength(config.series.length + 3 + config.derived.length);
     expect(Object.keys(table.columns)).toEqual(assets.historyMeta.columns.map((entry) => entry.name));
     expect(assets.summary.skipped).toEqual([]);

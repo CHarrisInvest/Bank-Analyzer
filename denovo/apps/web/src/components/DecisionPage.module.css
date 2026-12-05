@@ -64,6 +64,12 @@
   opacity: 0.55;
 }
 
+.warning {
+  margin-bottom: var(--space-4);
+  color: var(--negative);
+  font-weight: 500;
+}
+
 @media (max-width: 1100px) {
   .page {
     grid-template-columns: minmax(0, 1fr);

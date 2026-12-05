@@ -189,3 +189,37 @@ test('remembers the display settings', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'ledger');
   await expect(page.locator('html')).toHaveAttribute('data-density', 'compact');
 });
+
+test('asks before playing over changes not applied, and recaps a run of several months', async ({ page }) => {
+  await prepare(page);
+  await foundBank(page);
+  await rail(page, 'Deposits').click();
+  await expect(page).toHaveTitle('Deposits – Quarry Lane Bank – De Novo');
+
+  // A draft that has not been applied holds Continue back.
+  await page.getByLabel('Offset to the market median').fill('25');
+  await expect(page.getByText('Not yet in force. Select Set deposit rates to apply these changes to July 2026.')).toBeVisible();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  const ask = page.getByRole('dialog', { name: 'Changes on this screen are not in force' });
+  await expect(ask).toContainText('Select Set deposit rates to put them in force.');
+  // The keyboard shortcut does nothing behind a dialog.
+  await page.keyboard.press('Control+Enter');
+  await ask.getByRole('button', { name: 'Go back to the changes' }).click();
+  await expect(page.getByRole('banner')).toContainText('July 2026');
+  await page.getByRole('button', { name: 'Set deposit rates' }).click();
+  await expect(page.getByText('No changes to apply.')).toBeVisible();
+
+  // Several months at once end in a recap of the whole run.
+  await page.getByRole('button', { name: 'More ways to continue' }).click();
+  await page.getByRole('menuitem', { name: 'Play to the quarter end' }).click();
+  const recap = page.getByRole('dialog', { name: '3 months played' });
+  await expect(recap).toContainText('July 2026 to September 2026.');
+  await expect(recap.getByRole('row', { name: /^Total assets/ })).toContainText('$');
+  await expect(recap).toContainText('Your policies and department heads made');
+  await page.keyboard.press('Escape');
+  await expect(recap).toBeHidden();
+  await expect(page.getByRole('banner')).toContainText('October 2026');
+
+  // The applied offset was used: every priced account pays 25 bps over the market.
+  await expect(page.getByRole('row', { name: /^Savings/ })).toContainText('+25 bps');
+});

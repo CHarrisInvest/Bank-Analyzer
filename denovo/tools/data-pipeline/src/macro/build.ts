@@ -47,7 +47,9 @@ import {
   type StressRow,
 } from './series';
 
+/** Where the table is written, and its name beside its description: every description names its table relative to its own folder. */
 const HISTORY_FILE = 'macro/history.bin';
+const HISTORY_NAME = 'history.bin';
 const STRESS_DIR = 'macro/fed_stress_2026';
 const STRESS_FILES = {
   history: /^2026_Final_Historic_Domestic\.csv$/i,
@@ -442,7 +444,7 @@ export function buildMacro(inputs: MacroInputs, config: MacroConfig): MacroAsset
   const history = encodeColumns(count, all.map((entry) => ({ name: entry.name, type: 'f64' as const, values: entry.column.values })));
   const historyMeta = macroHistoryMetaSchema.parse({
     schemaVersion: 1,
-    file: HISTORY_FILE,
+    file: HISTORY_NAME,
     count,
     start: monthLabel(start),
     end: monthLabel(endMonth),

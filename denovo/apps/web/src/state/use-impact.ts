@@ -26,9 +26,15 @@ export function useImpact(patch: DecisionPatch | null): Impact {
     const timer = setTimeout(() => {
       void engine()
         .previewImpact(JSON.parse(key) as DecisionPatch)
-        .then((view) => {
-          if (current) setState({ view, pending: false });
-        });
+        .then(
+          (view) => {
+            if (current) setState({ view, pending: false });
+          },
+          // No projection is better than one that never finishes calculating.
+          () => {
+            if (current) setState({ view: null, pending: false });
+          },
+        );
     }, SETTLE_MS);
     return () => {
       current = false;

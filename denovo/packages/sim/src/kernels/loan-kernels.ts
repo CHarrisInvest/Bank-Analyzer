@@ -33,17 +33,18 @@ export function beginMonth(grid: LoanGrid, flows: LoanFlows): void {
   flows.prepaid.fill(0);
 }
 
-/** Floating-rate products take this month's index plus each cell's spread. */
+/** Floating-rate products take this month's index plus each cell's spread, and no less than the product's floor. */
 export function reprice(grid: LoanGrid, params: LoanProductParams): void {
   const { banks, products, coupon, spread, balance } = grid;
   const perProduct = grid.tiers * grid.buckets;
   for (let p = 0; p < products; p++) {
     if (params.floating[p] !== 1) continue;
     const index = params.indexRate[p] as number;
+    const floor = params.floorRate[p] as number;
     for (let b = 0; b < banks; b++) {
       const start = (b * products + p) * perProduct;
       for (let i = start, end = start + perProduct; i < end; i++) {
-        if ((balance[i] as number) !== 0) coupon[i] = index + (spread[i] as number);
+        if ((balance[i] as number) !== 0) coupon[i] = Math.max(floor, index + (spread[i] as number));
       }
     }
   }

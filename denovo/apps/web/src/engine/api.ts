@@ -60,6 +60,15 @@ export interface SavedGame {
   readonly stateHash: string;
 }
 
+/** Where the bank stood at a month end, in dollars. */
+export interface RecapPoint {
+  readonly totalAssets: number;
+  readonly loans: number;
+  readonly deposits: number;
+  readonly equity: number;
+  readonly leverageRatio: number;
+}
+
 /** What a run of months produced, in dollars. */
 export interface RecapView {
   readonly months: number;
@@ -67,7 +76,11 @@ export interface RecapView {
   readonly to: MonthRef;
   readonly stoppedBy: StopCondition | 'failure' | null;
   readonly netIncome: number;
-  readonly alerts: readonly Alert[];
+  /** The month end before the run; null when the run began at opening. */
+  readonly start: RecapPoint | null;
+  readonly end: RecapPoint;
+  /** Every alert of the run, oldest first, each with the month it was raised in. */
+  readonly alerts: readonly (Alert & { readonly when: MonthRef })[];
   readonly automatedChanges: number;
 }
 

@@ -8,6 +8,7 @@ import { balanceSheet, incomeStatement, postingsOf, type StatementLine } from '.
 import { cashBalance } from '../bank/bank';
 import type { CblrStatus } from '../bank/capital';
 import type { Catalog } from '../bank/catalog';
+import { decideDepositRates } from '../agents/assemble';
 import { marketDepositRate } from '../bank/demand';
 import { benchmarkRate } from '../bank/market-rates';
 import { netAssets, totalAssets } from '../bank/measures';
@@ -378,7 +379,7 @@ export interface DepositProductView {
   readonly offered: boolean;
   /** False for accounts that pay no interest. */
   readonly priced: boolean;
-  /** The rate in force: the player's own in Manual, the last one set for them otherwise. */
+  /** The rate the coming month will pay: the player's own in Manual, the one their policy or department head would set otherwise. */
   readonly rate: number;
   readonly marketRate: number;
   readonly balance: number;
@@ -422,6 +423,8 @@ export function decisionsView(catalog: Catalog, state: GameState): DecisionsView
   const { tiers, standin } = catalog.config;
   const middle = Math.floor(catalog.tiers / 2);
   const securities = catalog.securities[settings.securitiesPolicy.classIndex];
+  // What the coming month will pay: the player's own rates in Manual, today's market with the offset otherwise.
+  const depositRates = decideDepositRates(catalog, settings.modes.depositPricing, settings, rates);
   return {
     modes: { ...settings.modes },
     deposits: catalog.deposits.map((p, i) => ({
@@ -430,7 +433,7 @@ export function decisionsView(catalog: Catalog, state: GameState): DecisionsView
       type: p.type,
       offered: settings.depositOffered[i] === true,
       priced: p.type !== 'nib',
-      rate: p.type === 'nib' ? 0 : (settings.depositRates[i] as number),
+      rate: depositRates[i] as number,
       marketRate: marketDepositRate(catalog, rates, i),
       balance: dollars(bank.deposits.balance[i] as number),
     })),
@@ -500,7 +503,10 @@ export function planYears(calendar: Calendar, projection: readonly MonthSummary[
 
 /** The change a decision makes to the next twelve months, against leaving things as they are. */
 export interface ImpactView {
+  /** Months compared: fewer than asked for when either path ends with the bank closed. */
   readonly months: number;
+  /** True when the change closes the bank sooner than leaving things as they are would. */
+  readonly closesBank: boolean;
   readonly netIncome: number;
   readonly netInterestIncome: number;
   readonly provision: number;
@@ -510,11 +516,14 @@ export interface ImpactView {
 }
 
 export function impactBetween(base: readonly MonthSummary[], changed: readonly MonthSummary[]): ImpactView {
-  const sum = (list: readonly MonthSummary[], pick: (s: MonthSummary) => number) => list.reduce((total, s) => total + pick(s), 0);
-  const end = (list: readonly MonthSummary[]) => list[list.length - 1];
+  // A path that ends early (the bank fails) is compared over the months both paths have.
+  const months = Math.min(base.length, changed.length);
+  const sum = (list: readonly MonthSummary[], pick: (s: MonthSummary) => number) => list.slice(0, months).reduce((total, s) => total + pick(s), 0);
+  const end = (list: readonly MonthSummary[]) => list[months - 1];
   const [a, b] = [end(base), end(changed)];
   return {
-    months: Math.min(base.length, changed.length),
+    months,
+    closesBank: changed.length < base.length,
     netIncome: dollars(sum(changed, (s) => s.netIncome) - sum(base, (s) => s.netIncome)),
     netInterestIncome: dollars(sum(changed, (s) => s.netInterestIncome) - sum(base, (s) => s.netInterestIncome)),
     provision: dollars(sum(changed, (s) => s.provision) - sum(base, (s) => s.provision)),

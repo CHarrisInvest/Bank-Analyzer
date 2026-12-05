@@ -10,7 +10,7 @@
  */
 import { SAVE_FORMAT, saveHeaderSchema, type SaveHeader } from '@denovo/data-schema';
 import { unzlibSync, zlibSync } from 'fflate';
-import { checkBank } from '../bank/bank';
+import { checkBank, createPlayerBank } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
 import { fingerprint } from '../core/hash';
 import type { GameState } from '../game/state';
@@ -48,10 +48,12 @@ export const MIGRATIONS: Migrations = {
     const decisions = tree.decisions as Record<string, unknown> | null;
     const loanOffered = settings.loanPricingLevel.map(() => true);
     const depositOffered = settings.depositRates.map(() => true);
+    // Keys in the order a version 2 game writes them, so a migrated game hashes like one played natively.
+    const { orders, ...kept } = settings as typeof settings & { orders: unknown };
     return {
       ...tree,
       setup: { bankName: setup.bankName, homeState: setup.homeState, countyName: '', countyDeposits: setup.countyDeposits, charter: 'stateNonmember', charterNumber: 0, businessModel: null },
-      settings: { ...settings, loanOffered, depositOffered },
+      settings: { ...kept, loanOffered, depositOffered, orders },
       decisions: decisions ? { ...decisions, loanOffered, depositOffered } : null,
     };
   },
@@ -140,6 +142,55 @@ export function readSaveHeader(bytes: Uint8Array): SaveHeader {
 
 const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
+/**
+ * The first place a saved book is laid out differently from one built on today's catalog, or
+ * null when they match: every array of figures must have the same type and length, and every
+ * list that describes a layout (ladder lengths) the same values.
+ */
+function layoutMismatch(saved: unknown, fresh: unknown, path: string): string | null {
+  if (ArrayBuffer.isView(fresh)) {
+    const length = (view: unknown) => (view as { length: number }).length;
+    return ArrayBuffer.isView(saved) && saved.constructor === fresh.constructor && length(saved) === length(fresh) ? null : path;
+  }
+  if (Array.isArray(fresh)) {
+    if (!Array.isArray(saved) || saved.length !== fresh.length) return path;
+    return fresh.every((value, i) => typeof value !== 'number' || value === saved[i]) ? null : path;
+  }
+  if (fresh !== null && typeof fresh === 'object') {
+    if (saved === null || typeof saved !== 'object') return path;
+    for (const key of Object.keys(fresh)) {
+      const found = layoutMismatch((saved as Record<string, unknown>)[key], (fresh as Record<string, unknown>)[key], `${path}.${key}`);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+/**
+ * What a save's product ids cannot show: a product whose term, a security whose longest maturity,
+ * or a tier or vintage count that has changed since the save was written, and a state whose own
+ * parts disagree. Returns what is wrong, or null.
+ */
+function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState): { code: SaveErrorCode; message: string } | null {
+  const fresh = createPlayerBank(catalog, state.bank.name);
+  const moved = layoutMismatch(state.bank.loans, fresh.loans, 'loans') ?? layoutMismatch(state.bank.deposits, fresh.deposits, 'deposits') ?? layoutMismatch(state.bank.securities, fresh.securities, 'securities');
+  if (moved) return { code: 'incompatible', message: `this save was made with products of a different shape (${moved})` };
+  const lists: readonly (readonly [readonly unknown[] | undefined, number])[] = [
+    [state.settings.depositRates, catalog.deposits.length],
+    [state.settings.depositOffered, catalog.deposits.length],
+    [state.settings.loanPricingLevel, catalog.loans.length],
+    [state.settings.loanStandardsLevel, catalog.loans.length],
+    [state.settings.loanOffered, catalog.loans.length],
+    [state.decisions?.depositRates ?? state.settings.depositRates, catalog.deposits.length],
+    [state.decisions?.loanPricingLevel ?? state.settings.loanPricingLevel, catalog.loans.length],
+  ];
+  if (lists.some(([list, length]) => !Array.isArray(list) || list.length !== length)) return { code: 'corrupt', message: 'the save does not hold a setting for every product' };
+  if (state.meta.monthIndex !== header.monthIndex || state.meta.seed !== header.seed) return { code: 'corrupt', message: 'the save header does not describe the game inside it' };
+  // One period for opening and one for each month played.
+  if (state.bank.ledger.periods.length !== state.meta.monthIndex + 1) return { code: 'corrupt', message: 'the ledger and the calendar of the save disagree' };
+  return null;
+}
+
 export function decodeSave(catalog: Catalog, bytes: Uint8Array, migrations: Migrations = MIGRATIONS): GameState {
   const { header, compressed } = split(bytes);
   if (header.saveVersion > SAVE_VERSION) throw new SaveError('newerVersion', 'this save was written by a newer version of the game');
@@ -169,13 +220,16 @@ export function decodeSave(catalog: Catalog, bytes: Uint8Array, migrations: Migr
     if (!same(header.catalog[key], now[key])) throw new SaveError('incompatible', `this save was made with a different set of ${key}`);
   }
   const state = tree as unknown as GameState;
-  // The books must tie exactly as they did when the save was written.
+  // The books must be laid out as today's catalog lays them out, and tie exactly as they did when the save was written.
   let failures: string[];
+  let problem: ReturnType<typeof stateProblem>;
   try {
-    failures = checkBank(catalog, state.bank);
+    problem = stateProblem(catalog, header, state);
+    failures = problem ? [] : checkBank(catalog, state.bank);
   } catch {
     throw new SaveError('corrupt', 'the save does not hold a complete game');
   }
+  if (problem) throw new SaveError(problem.code, problem.message);
   if (failures.length > 0) throw new SaveError('corrupt', `the save does not tie out: ${failures[0]}`);
   return state;
 }

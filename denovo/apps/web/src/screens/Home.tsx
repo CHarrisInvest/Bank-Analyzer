@@ -8,8 +8,10 @@ import styles from './Home.module.css';
 
 const SPARK_MONTHS = 12;
 
-const money = (value: number) => formatMoney(value, { accounting: true });
-const ratio = (value: number | null) => formatPercent(value, { kind: 'ratio' });
+const money = (value: number) => formatMoney(value);
+/** Ratios of a bank a few weeks old run to thousands of percent, which says no more than "very high". */
+const RATIO_CEILING = 10;
+const ratio = (value: number | null) => (value !== null && value > RATIO_CEILING ? `Over ${formatPercent(RATIO_CEILING, { decimals: 0 })}` : formatPercent(value, { kind: 'ratio' }));
 
 function series(history: readonly MonthPoint[], pick: (p: MonthPoint) => number | null): (number | null)[] {
   return history.slice(-SPARK_MONTHS).map(pick);
@@ -41,7 +43,7 @@ function Opening({ view }: { readonly view: HomeView }) {
         </p>
         <Figures>
           <Figure label="Capital raised" value={formatMoney(view.opening.capitalRaised)} title={formatMoneyFull(view.opening.capitalRaised)} />
-          <Figure label="Costs before opening" value={money(-view.opening.preOpeningCosts)} title={formatMoneyFull(view.opening.preOpeningCosts)} />
+          <Figure label="Costs before opening" value={formatMoney(view.opening.preOpeningCosts)} title={formatMoneyFull(view.opening.preOpeningCosts)} />
           <Figure label="Equity at opening" value={formatMoney(view.opening.equity)} title={formatMoneyFull(view.opening.equity)} />
           <Figure label="Cash" value={formatMoney(view.opening.cash)} title={formatMoneyFull(view.opening.cash)} />
         </Figures>
@@ -125,7 +127,7 @@ export function HomeScreen() {
               {view.capital.cblr === 'grace' ? <span>In its grace period</span> : null}
             </Figure>
           ) : (
-            <Figure label="Total risk-based capital ratio" value={ratio(view.capital.totalRatio)}>
+            <Figure label="Total capital ratio" value={ratio(view.capital.totalRatio)}>
               <span>Minimum {ratio(view.capital.totalMinimum)}</span>
             </Figure>
           )}

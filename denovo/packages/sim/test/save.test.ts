@@ -211,16 +211,63 @@ describe('journal retention', () => {
   });
 });
 
+// Re-pinned 2026-12-05 with the review of Phase 1 (docs/spec/24, "Review of Phases 0 and 1"): securities and
+// certificates now earn interest for their whole term, the quarterly tax payment is made ahead of the funding step,
+// and overnight borrowing covers its own interest. Results changed; the layout of the state did not.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"396935a31c173bf3"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"4faea876fe39a94b"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"4198ab939699fa44"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"aec1f3cfab39d99c"`);
+  });
+});
+
+describe('a save and the catalog it is opened on', () => {
+  it('refuses a save whose products have changed shape, though their names have not', () => {
+    const bytes = engine.save(played(4));
+    const reshaped = (over: Partial<BankConfig>) => createEngine({ ...config, ...over }, { checkInvariants: true });
+    const longerCd = reshaped({ depositProducts: depositProducts.map((p) => (p.id === 'cd_3m' ? { ...p, termMonths: 4 } : p)) });
+    expect(codeOf(() => longerCd.load(bytes))).toBe('incompatible');
+    const longerNotes = reshaped({ securities: { ...securitiesConfig, classes: securitiesConfig.classes.map((c) => (c.id === 'ust_note' ? { ...c, maxMaturityMonths: 180 } : c)) } });
+    expect(codeOf(() => longerNotes.load(bytes))).toBe('incompatible');
+    const fewerVintages = reshaped({ cohorts: { ...cohortsConfig, playerVintageQuarters: cohortsConfig.playerVintageQuarters - 1 } });
+    expect(codeOf(() => fewerVintages.load(bytes))).toBe('incompatible');
+    expect(engine.load(bytes).meta.monthIndex).toBe(4);
+  });
+
+  it('refuses a state whose parts disagree with each other or with the header', () => {
+    const state = played(3);
+    const rest = withoutHash(readSaveHeader(engine.save(state)));
+    expect(codeOf(() => engine.load(packSave({ ...rest, monthIndex: 9 }, state)))).toBe('corrupt');
+    expect(codeOf(() => engine.load(packSave({ ...rest, seed: 'OTHER' }, state)))).toBe('corrupt');
+    const ahead = structuredClone(state);
+    ahead.meta.monthIndex = (ahead.meta.monthIndex + 1) as typeof ahead.meta.monthIndex;
+    expect(codeOf(() => engine.load(packSave({ ...rest, monthIndex: 4 }, ahead)))).toBe('corrupt');
+    const short = structuredClone(state);
+    short.settings.depositRates.pop();
+    expect(codeOf(() => engine.load(packSave(rest, short)))).toBe('corrupt');
+  });
+
+  it('gives a migrated version 1 save the same fingerprint as the game played natively', () => {
+    const state = played(3);
+    const rest = withoutHash(readSaveHeader(engine.save(state)));
+    const without = (value: object) => Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'loanOffered' && key !== 'depositOffered'));
+    // The same game as version 1 wrote it, part for part in the same order.
+    const old = Object.fromEntries(
+      Object.entries(structuredClone(state)).map(([key, value]) => {
+        if (key === 'setup') return [key, { bankName: state.setup.bankName, homeState: state.setup.homeState, countyDeposits: state.setup.countyDeposits }];
+        if (key === 'settings' || (key === 'decisions' && value)) return [key, without(value as object)];
+        return [key, value];
+      }),
+    );
+    const loaded = engine.load(packSave({ ...rest, saveVersion: 1 }, old));
+    // The founding record differs (a version 1 game had none); everything else is laid out identically.
+    expect(engine.hash({ ...loaded, setup: state.setup })).toBe(engine.hash(state));
   });
 });

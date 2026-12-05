@@ -383,7 +383,9 @@ describe('deposits', () => {
     expect(deposits.balance[cd]).toBe($(450_000));
     expect(cash - cashBalance(catalog, bank)).toBe($(150_000 + 1_800));
     accrueDepositInterest(catalog, deposits, ledger, 3);
-    expect(deposits.accrued[cd]).toBe($(450_000 * 0.03 / 12));
+    // Half a month on the certificate that came due, at its own rate, and half on what renewed, at the new one:
+    // the certificate that opened in month 0 has now been paid its three months.
+    expect(deposits.accrued[cd]).toBe($((600_000 * 0.036 + 450_000 * 0.03) / 2 / 12));
     closePeriod(catalog.chart, ledger);
     expect(checkBank(catalog, bank)).toEqual([]);
   });
@@ -457,11 +459,11 @@ describe('securities', () => {
   it('pulls the loss back to zero as the note approaches maturity, and repays par', () => {
     const up = shifted(june2026, 0.01);
     const bank = holdNotes('afs');
-    endMonth(bank, 0, up);
+    let earned: number = endMonth(bank, 0, up).netIncome;
     let previous = bank.securities.unrealized;
     for (let m = 1; m < 60; m++) {
       beginSecuritiesMonth(catalog, bank.securities, bank.ledger, m);
-      endMonth(bank, m, up);
+      earned += endMonth(bank, m, up).netIncome;
       if (m > 6) expect(bank.securities.unrealized).toBeGreaterThanOrEqual(previous);
       previous = bank.securities.unrealized;
     }
@@ -470,8 +472,11 @@ describe('securities', () => {
     beginSecuritiesMonth(catalog, bank.securities, bank.ledger, 60);
     expect(cashBalance(catalog, bank) - cash).toBe($(10_000_000) + bank.securities.interest.reduce((a, b) => a + b, 0) + $(10_000_000 * 0.0421 / 12));
     expect(securitiesCost(catalog, bank.securities).afs).toBe(0);
+    // Half a month's coupon in the month the note is repaid, as in the month it was bought.
     const record = endMonth(bank, 60, up);
-    expect(record.netIncome).toBe(0);
+    expect(record.netIncome).toBe($(10_000_000 * 0.0421 / 12 / 2));
+    // A 60-month note earns 60 months of coupon, to within the rounding of each month's accrual.
+    expect(Math.abs(earned + record.netIncome - $(10_000_000 * 0.0421 * 5))).toBeLessThan(60);
     expect(ledgerBalance(catalog, bank.ledger, '3310')).toBe(0);
   });
 

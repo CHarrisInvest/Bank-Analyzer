@@ -176,7 +176,7 @@ export {
 } from './bank/bank';
 export { classTotal, grossLoans, netAssets, pretaxIncome, totalAssets, totalDeposits } from './bank/measures';
 export { accrueDepositInsurance, payOperatingExpenses } from './bank/opex';
-export { accrueIncomeTax, createTaxState, openTaxYear, taxRate, type TaxMonth, type TaxState } from './bank/tax';
+export { accrueIncomeTax, createTaxState, openTaxYear, payIncomeTax, taxRate, type TaxMonth, type TaxState } from './bank/tax';
 export {
   capitalFrom,
   checkCapital,

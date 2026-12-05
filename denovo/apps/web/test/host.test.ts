@@ -212,4 +212,50 @@ describe('engine host', () => {
     expect(outcome.ok).toBe(false);
     expect(host.home().history).toEqual([]);
   });
+
+  it('recaps a run of months: where the bank stood before and after, and every alert with its month', () => {
+    const host = createHost({ checkInvariants: true });
+    host.newGame(request());
+    const first = host.advance({ target: { months: 2 }, stopOn: [] }).recap;
+    // Nothing had closed before the first run, so it has no starting point.
+    expect(first.start).toBeNull();
+    expect(first.end.totalAssets).toBe(host.home().history[1]?.totalAssets);
+    const second = host.advance({ target: { months: 4 }, stopOn: [] }).recap;
+    expect(second.start).toEqual(first.end);
+    const history = host.home().history;
+    expect(second.end).toEqual({ totalAssets: history[5]?.totalAssets, loans: history[5]?.loans, deposits: history[5]?.deposits, equity: history[5]?.equity, leverageRatio: history[5]?.leverageRatio });
+
+    // A purchase larger than the bank's cash is covered by borrowing: the alert carries the month it was raised in.
+    const strapped = createHost({ checkInvariants: true });
+    strapped.newGame(request({ style: 'handsOn' }));
+    strapped.submitDecisions({ orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 60, amount: 2_900_000_000 }] });
+    const { recap } = strapped.advance({ target: { months: 3 }, stopOn: [] });
+    const borrowed = recap.alerts.filter((a) => a.kind === 'borrowedFunds');
+    expect(borrowed.length).toBeGreaterThan(0);
+    expect(borrowed[0]?.when).toEqual({ period: 0, year: 2026, monthOfYear: 7 });
+    expect(borrowed.every((a) => a.when.period === a.month)).toBe(true);
+  });
+
+  it('will not play on or save a game whose last month did not finish, until a save is opened', () => {
+    const host = createHost({ checkInvariants: true });
+    host.newGame(request());
+    host.advance({ target: { months: 2 }, stopOn: [] });
+    const saved = host.saveGame('x');
+    expect(() => host.advance({ target: { months: 0 }, stopOn: [] })).toThrow();
+    expect(() => host.saveGame('x')).toThrow(/stopped part-way/);
+    expect(() => host.advance({ target: { months: 1 }, stopOn: [] })).toThrow(/stopped part-way/);
+    expect(host.previewImpact({ depositOffsetVsMarket: 0.001 })).toBeNull();
+    // The screens can still be read, and a save puts the game right.
+    expect(host.home().history).toHaveLength(2);
+    expect(host.loadGame(saved.bytes).ok).toBe(true);
+    expect(host.advance({ target: { months: 1 }, stopOn: [] }).recap.months).toBe(1);
+  });
+
+  it('projects the effect of a change over the months both paths last', () => {
+    const host = createHost({ checkInvariants: true });
+    host.newGame(request());
+    const impact = host.previewImpact({ depositOffsetVsMarket: 0.002 });
+    expect(impact).toMatchObject({ months: 12, closesBank: false });
+    expect(impact?.deposits).toBeGreaterThan(0);
+  });
 });

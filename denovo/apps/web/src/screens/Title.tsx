@@ -17,6 +17,7 @@ export function TitleScreen() {
   const [toDelete, setToDelete] = useState<SaveInfo | null>(null);
   const [displayOpen, setDisplayOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const savesList = useRef<HTMLDivElement>(null);
   const latest = saves?.find((s) => s.status === 'active');
 
   const load = async (run: () => Promise<keyof typeof LOAD_PROBLEMS | null>) => {
@@ -26,6 +27,8 @@ export function TitleScreen() {
       const failure = await run();
       if (failure) setProblem(LOAD_PROBLEMS[failure]);
       else await navigate({ to: '/play/home' });
+    } catch (error) {
+      setProblem(`The game could not be opened. ${error instanceof Error ? error.message : ''}`.trim());
     } finally {
       setBusy(false);
     }
@@ -80,7 +83,7 @@ export function TitleScreen() {
         {failed ? <p className={styles.note}>This browser is not letting the game store saves. A game can still be played and kept as a save file.</p> : null}
         {saves && saves.length > 0 ? (
           <Panel title="Saved games" flush>
-            <div className={styles.saves}>
+            <div className={`${styles.saves} focus-target`} ref={savesList} tabIndex={-1}>
               <SaveList saves={saves} onOpen={open} onDelete={setToDelete} busy={busy} />
             </div>
           </Panel>
@@ -99,7 +102,8 @@ export function TitleScreen() {
             <Button
               variant="primary"
               onClick={() => {
-                if (toDelete) void remove(toDelete.id);
+                // The button that opened this is about to go with its row: focus moves to the list.
+                if (toDelete) void remove(toDelete.id).then(() => savesList.current?.focus());
                 setToDelete(null);
               }}
             >

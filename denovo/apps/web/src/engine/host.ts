@@ -37,7 +37,7 @@ import {
   type MonthSummary,
   type NewGameSetup,
 } from '@denovo/sim';
-import type { EngineApi, NewGameRequest, Snapshot } from './api';
+import type { EngineApi, NewGameRequest, RecapPoint, RecapView, Snapshot } from './api';
 import { splitCapital } from './split-capital';
 
 const IMPACT_MONTHS = 12;
@@ -95,10 +95,19 @@ export function createHost(options: HostOptions): EngineApi {
   let revision = 0;
   /** The next twelve months as things stand, kept until the game changes. */
   let baseline: { revision: number; months: MonthSummary[] } | null = null;
+  /**
+   * Set when a month stopped part-way through. The state is then neither the month before nor
+   * the month after, so it is not played on or saved; opening a save or a new game clears it.
+   */
+  let halted = false;
 
   const game = (): GameState => {
     if (!state) throw new Error('no game is open');
     return state;
+  };
+  const whole = (): GameState => {
+    if (halted) throw new Error('The last month stopped part-way through. Load a save to go on.');
+    return game();
   };
   const snapshot = (): Snapshot => ({ shell: shellView(catalog, calendar, game()), revision });
   const changed = (): Snapshot => {
@@ -114,6 +123,7 @@ export function createHost(options: HostOptions): EngineApi {
   return {
     newGame(request) {
       state = engine.newGame(setupOf(request));
+      halted = false;
       return changed();
     },
     businessPlan(request) {
@@ -126,42 +136,56 @@ export function createHost(options: HostOptions): EngineApi {
         if (error instanceof SaveError) return { ok: false, code: error.code };
         throw error;
       }
+      halted = false;
       return { ok: true, value: changed() };
     },
     saveGame(savedAt) {
-      const bytes = engine.save(game(), savedAt);
+      const bytes = engine.save(whole(), savedAt);
       const header = readSaveHeader(bytes);
       return { bytes, bankName: header.bankName, monthIndex: header.monthIndex, month: monthOf(header.monthIndex), status: header.status, stateHash: header.stateHash };
     },
     closeGame() {
       state = null;
       baseline = null;
+      halted = false;
       revision += 1;
     },
     submitDecisions(patch) {
-      const result = engine.submitDecisions(game(), patch);
+      const result = engine.submitDecisions(whole(), patch);
       return { result, snapshot: result.ok ? changed() : snapshot() };
     },
     previewImpact(patch) {
       const current = game();
-      if (current.status !== 'active') return null;
+      if (halted || current.status !== 'active') return null;
       const copy = structuredClone(current);
       if (!engine.submitDecisions(copy, patch).ok) return null;
       if (baseline?.revision !== revision) baseline = { revision, months: engine.project(current, IMPACT_MONTHS) };
       return impactBetween(baseline.months, engine.project(copy, IMPACT_MONTHS));
     },
     advance(request) {
-      const current = game();
+      const current = whole();
       const first = current.meta.monthIndex;
-      const recap = engine.advance(current, request);
+      let recap: ReturnType<typeof engine.advance>;
+      try {
+        recap = engine.advance(current, request);
+      } catch (error) {
+        // The engine changes the state in place, so a month that throws leaves it half played.
+        halted = true;
+        baseline = null;
+        revision += 1;
+        throw error;
+      }
       const cents = 100;
-      const result = {
+      const point = (s: MonthSummary): RecapPoint => ({ totalAssets: s.totalAssets / cents, loans: s.loans / cents, deposits: s.deposits / cents, equity: s.equity / cents, leverageRatio: s.leverageRatio });
+      const result: RecapView = {
         months: recap.turns.length,
         from: monthOf(first),
         to: monthOf(recap.end.month),
         stoppedBy: recap.stoppedBy,
         netIncome: recap.turns.reduce((total, turn) => total + turn.summary.netIncome, 0) / cents,
-        alerts: recap.turns.flatMap((turn) => turn.alerts.map((a) => ({ ...a, ...(a.amount === undefined ? {} : { amount: a.amount / cents }) }))),
+        start: recap.start ? point(recap.start) : null,
+        end: point(recap.end),
+        alerts: recap.turns.flatMap((turn) => turn.alerts.map((a) => ({ ...a, ...(a.amount === undefined ? {} : { amount: a.amount / cents }), when: monthOf(a.month) }))),
         automatedChanges: recap.automatedChanges,
       };
       return { recap: result, snapshot: changed() };

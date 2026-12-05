@@ -13,6 +13,14 @@
   text-align: left;
 }
 
+/* The chosen value stays on one line; one too long for a narrow control is cut with an ellipsis. */
+.trigger > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .trigger:hover,
 .trigger[data-state='open'] {
   background: var(--surface-2);

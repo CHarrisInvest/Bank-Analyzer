@@ -52,6 +52,7 @@ export function loanParams(catalog: Catalog, rates: MarketRates): LoanProductPar
   catalog.loans.forEach((p, i) => {
     params.floating[i] = p.rate.type === 'floating' ? 1 : 0;
     params.indexRate[i] = benchmarkRate(rates, p.rate.benchmark);
+    params.floorRate[i] = p.rate.floor ?? 0;
     params.smm[i] = catalog.loanSmm[i] as number;
   });
   return params;
@@ -167,6 +168,9 @@ export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
  * loss rate applied to the balance each month until it is repaid, with the balance falling by
  * its schedule, by prepayments and by the losses themselves.
  */
+/** Monthly rates below this are treated as zero by `lifetimeLossShare`: numerical tolerance, not a tunable. */
+const ZERO_RATE = 1e-10;
+
 export function lifetimeLossShare(annualRate: number, monthsLeft: number, smm: number, monthlyLoss: number): number {
   if (!(monthlyLoss > 0) || !(monthsLeft > 0)) return 0;
   const n = monthsLeft;
@@ -175,7 +179,9 @@ export function lifetimeLossShare(annualRate: number, monthsLeft: number, smm: n
   // Σ x^t for t = 0..n-1.
   const series = (x: number) => (Math.abs(1 - x) < 1e-9 ? n : (1 - pow(x, n)) / (1 - x));
   let balanceMonths: number;
-  if (Math.abs(i) < 1e-7) {
+  // The level-payment form stays accurate far closer to a zero rate than any coupon comes; below
+  // that, a zero-rate loan repays in equal parts.
+  if (Math.abs(i) < ZERO_RATE) {
     // Straight-line schedule: the balance share at month t is 1 − t/n.
     const d = 1 - q;
     const weighted = d < 1e-9 ? (n * (n - 1)) / 2 : (q * (1 - n * pow(q, n - 1) + (n - 1) * pow(q, n))) / (d * d);

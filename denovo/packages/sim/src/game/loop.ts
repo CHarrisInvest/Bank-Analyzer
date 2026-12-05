@@ -16,7 +16,7 @@ import { accrueLoanInterest, beginLoanMonth, chargeOffLoans, loanParams, origina
 import { grossLoans, netAssets, totalAssets, totalDeposits } from '../bank/measures';
 import { accrueDepositInsurance, payOperatingExpenses } from '../bank/opex';
 import { accrueSecuritiesInterest, beginSecuritiesMonth, buySecurities, markSecurities, securitiesCost, sellSecurities } from '../bank/securities-book';
-import { accrueIncomeTax, taxRate } from '../bank/tax';
+import { accrueIncomeTax, payIncomeTax, taxRate } from '../bank/tax';
 import type { MonthIndex } from '../core/ids';
 import type { Invariant } from '../core/invariants';
 import { roundHalfAway } from '../core/money';
@@ -190,13 +190,15 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           const { bank } = state;
           accrueLoanInterest(catalog, bank.loans, bank.ledger, ctx.month);
           accrueDepositInterest(catalog, bank.deposits, bank.ledger, ctx.month);
-          accrueSecuritiesInterest(catalog, bank.securities, bank.ledger, ctx.month);
+          // Securities interest is accrued in the funding step, once its trades are done.
         },
       ],
       opex: [
         (state, ctx) => {
           payOperatingExpenses(catalog, state.bank, ctx.month);
           accrueDepositInsurance(catalog, state.bank, ctx.month, ctx.month, quarterStart(ctx.month));
+          // Paid here, ahead of funding, so the funding step finds the cash for it.
+          if (quarterStart(ctx.month)) payIncomeTax(catalog, state.bank, ctx.month);
         },
       ],
       funding: [
@@ -212,6 +214,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           if (funding.borrowedChange < 0) action(state, 'funding', 'funding.repaid', -funding.borrowedChange, true);
           if (funding.soldProceeds > 0) action(state, 'funding', 'funding.securitiesSold', funding.soldProceeds, true);
           if (funding.invested > 0) action(state, 'securities', 'securities.invested', funding.invested, true);
+          // Holdings are final for the month only now: purchases and sales made here earn half a month, like any other.
+          accrueSecuritiesInterest(catalog, bank.securities, bank.ledger, ctx.month);
           accrueCashInterest(catalog, bank, ctx.month, state.rates.iorb);
         },
       ],
@@ -219,7 +223,6 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         (state, ctx) => {
           accrueIncomeTax(catalog, state.bank, ctx.month, {
             rate: taxRate(catalog, { [state.setup.homeState]: 1 }),
-            quarterStart: quarterStart(ctx.month),
             quarterEnd: calendar.isQuarterEnd(ctx.month),
             yearEnd: calendar.isYearEnd(ctx.month),
           });

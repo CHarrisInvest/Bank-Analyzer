@@ -1,7 +1,7 @@
 /**
  * Operating expenses and deposit insurance (13_costs_staffing_operations.md §1,
  * 10_capital_and_regulation.md §8). Phase 1 costs are a fixed amount plus a rate on balances per
- * expense line; staffing and facilities replace them in Phase 5.
+ * expense line; staffing and facilities replace them in Phase 7.
  */
 import { pow } from '../core/dmath';
 import { credit, debit, post, type PostingLine } from '../accounting/ledger';

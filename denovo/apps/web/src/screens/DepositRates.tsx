@@ -55,8 +55,9 @@ function Editor({ view }: { readonly view: DecisionsView }) {
       const typed = draft.rates[p.id];
       if (typed === undefined || !p.priced) continue;
       const rate = parsePercent(typed);
-      if (rate === null) errors[p.id] = 'Enter a rate as a percentage, such as 3.25.';
-      else if (rate < 0 || rate > cap) errors[p.id] = `Enter a rate between 0% and ${formatPercent(cap, { decimals: 0 })}.`;
+      // The message names the account: the marked field alone is easy to miss in a long table.
+      if (rate === null) errors[p.id] = `${p.name}: enter a rate as a percentage, such as 3.25.`;
+      else if (rate < 0 || rate > cap) errors[p.id] = `${p.name}: enter a rate between 0% and ${formatPercent(cap, { decimals: 0 })}.`;
       else if (Math.abs(rate - p.rate) > 1e-9) changedRates[p.id] = rate;
     }
   }
@@ -113,7 +114,17 @@ function Editor({ view }: { readonly view: DecisionsView }) {
           mode === 'manual' ? (
             <div className={table.bulk}>
               <label htmlFor="bulk-offset">Set every rate to the market plus</label>
-              <TextField id="bulk-offset" numeric suffix="bps" inputMode="numeric" value={bulk} onChange={(e) => setBulk(e.target.value)} className={table.bulkInput} />
+              <TextField
+                id="bulk-offset"
+                numeric
+                suffix="bps"
+                inputMode="numeric"
+                value={bulk}
+                onChange={(e) => setBulk(e.target.value)}
+                className={table.bulkInput}
+                aria-invalid={bulkOffset === null ? true : undefined}
+                title={bulkOffset === null ? 'Enter a number of basis points, such as 25 or -10.' : undefined}
+              />
               <Button
                 disabled={bulkOffset === null}
                 onClick={() =>

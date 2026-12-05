@@ -6,7 +6,8 @@ import { gzipSync } from 'node:zlib';
 import { afterAll, describe, expect, it } from 'vitest';
 import { assetManifestSchema, currentDataSchema, encodeColumns } from '@denovo/data-schema';
 import { normalizeName } from '../src/institutions/names';
-import { assetStrings, buildManifest, runShippingStage, type ProcessedFile } from '../src/ship/build';
+import { assemblableNames, generateName, nameHash, type NameBank } from '@denovo/config';
+import { assetStrings, buildManifest, guardNameBank, NAME_BANK_PATH, runShippingStage, type ProcessedFile } from '../src/ship/build';
 import { loadShippingConfig, shippingConfigSchema, type ShippingConfig } from '../src/ship/config';
 import { renderShippingReport } from '../src/ship/report';
 
@@ -87,7 +88,7 @@ describe('asset manifest', () => {
 
   it('fails the budget for the client that goes over it', () => {
     const tight = buildManifest(FILES, REAL, '2026-06-30', { ...CONFIG, budget: { initialLoadGzipBytes: assets.summary.initialLoad.mobile } });
-    expect(tight.summary.gates.map((gate) => gate.pass)).toEqual([true, false, true]);
+    expect(tight.summary.gates.map((gate) => gate.pass)).toEqual([true, true, false, true]);
   });
 
   it('stops when a file is neither shipped nor excluded, or a listed file was not built', () => {
@@ -234,5 +235,32 @@ describe('shipping config and report', () => {
     expect(html).toContain('narrow screens only');
     expect(html).not.toContain('First Real Bank');
     expect(html).not.toContain('FAIL');
+  });
+});
+
+describe('the name generator that ships', () => {
+  const bank: NameBank = { schemaVersion: 1, stems: ['Alder', 'Real'], qualifiers: ['First'], forms: { bank: ['{stem} Bank', '{qualifier} {stem} Bank'], savingsBank: ['{stem} Savings Bank'], holdingCompany: ['{stem} Bancorp'], creditUnion: ['{stem} Credit Union'] } };
+  const file = json(NAME_BANK_PATH, bank);
+  const config: ShippingConfig = { ...CONFIG, ship: [...CONFIG.ship, { path: NAME_BANK_PATH, variant: 'all', numericOnly: false, exemptKeys: ['stems', 'qualifiers', 'forms'] }] };
+
+  it('blocks, by hash, the real names it could assemble, and nothing else', () => {
+    const guarded = JSON.parse(new TextDecoder().decode(guardNameBank(file.content, REAL))) as NameBank;
+    // "First Real Bank" is a real bank once its legal ending is set aside.
+    expect(guarded.blocked).toEqual([nameHash('First Real Bank')]);
+    expect(JSON.stringify(guarded)).not.toContain('First Real Bank');
+    const made = new Set(Array.from({ length: 400 }, (_, seed) => generateName('bank', seed, guarded, () => false)));
+    expect(made.has('First Real Bank')).toBe(false);
+    expect(made.has('First Alder Bank')).toBe(true);
+    // Guarding again changes nothing, and a bank with nothing to block is left as it is.
+    const again = guardNameBank(guardNameBank(file.content, REAL), REAL);
+    expect(JSON.parse(new TextDecoder().decode(again))).toEqual(guarded);
+    expect(guardNameBank(file.content, new Set())).toBe(file.content);
+  });
+
+  it('does not ship until every such name is blocked', () => {
+    const gate = (content: Uint8Array) => buildManifest([...FILES, { path: NAME_BANK_PATH, content }], REAL, '2026-06-30', config).summary.gates.find((g) => g.label.startsWith('Real names the shipped name generator'));
+    expect(gate(file.content)).toMatchObject({ value: '1', pass: false });
+    expect(gate(guardNameBank(file.content, REAL))).toMatchObject({ value: '0', pass: true });
+    expect(assemblableNames(bank)).toHaveLength(2 + 2 + 2 + 2 + 2);
   });
 });

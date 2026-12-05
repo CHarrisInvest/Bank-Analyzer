@@ -90,6 +90,12 @@ for (const theme of THEMES) {
     await shot(page, 'saves', setup, ['tbody td:nth-child(4)']);
     await visit(page, 'Settings', 'Display');
     await shot(page, 'display', setup);
+
+    // A run of several months ends in its recap.
+    await page.getByRole('button', { name: 'More ways to continue' }).click();
+    await page.getByRole('menuitem', { name: 'Play to the quarter end' }).click();
+    await expect(page.getByRole('dialog', { name: '2 months played' })).toBeVisible();
+    await shot(page, 'recap', setup);
   });
 
   for (const density of DENSITIES) {

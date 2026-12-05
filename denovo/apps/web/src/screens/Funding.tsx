@@ -11,7 +11,7 @@ import table from './decision-table.module.css';
 
 const MODE_NOTES: Record<ControlMode, string> = {
   manual: 'You set the least cash the bank keeps.',
-  policy: 'The bank keeps the minimum you set, selling securities or borrowing overnight when cash falls below it.',
+  policy: 'The bank keeps the minimum you set, borrowing overnight and then selling securities when cash falls below it.',
   delegated: `The treasurer keeps cash at ${formatPercent(playerDefaults.minimumCashShareOfDeposits, { decimals: 0 })} of deposits or more.`,
 };
 
@@ -61,7 +61,7 @@ function Editor({ view }: { readonly view: DecisionsView }) {
           {mode === 'delegated' ? (
             <p className={table.muted}>Set by the treasurer while funding is delegated.</p>
           ) : (
-            <Field label="Minimum cash, share of deposits" hint="When cash ends a month below this, the bank sells securities, then borrows overnight." error={error}>
+            <Field label="Minimum cash, share of deposits" hint="When cash ends a month below this, the bank borrows overnight, then sells available-for-sale securities." error={error}>
               {(control) => <TextField {...control} numeric suffix="%" inputMode="decimal" value={text} onChange={(e) => setDraft((d) => ({ ...d, minimum: e.target.value }))} />}
             </Field>
           )}
