@@ -1469,3 +1469,44 @@ the save version, did not change: an existing save opens and plays on under the 
 - **Files:** as above, with `denovo/apps/web/src/{engine,data,state,workers}/**`,
   `denovo/apps/web/src/{router.tsx,sections.ts}`, `denovo/apps/web/{e2e,test}/**`,
   `denovo/packages/config/src/economy-ui.ts`, `denovo/packages/ui/src/table/height.ts`.
+
+### 2026-12-05 — Phase 2 acceptance (`23_roadmap.md`, Phase 2)
+
+Checked on data version `2026-06-30-e2e4226e10` at the commit that adds this entry:
+`pnpm check` passes (667 tests), `pnpm e2e` passes (14), `pnpm data:build` passes every gate,
+`pnpm sim:calibrate` passes all 37 bands.
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| Macro moments within calibration bands over 30 seeds × 40 years | Met | `pnpm sim:calibrate` on the shipped data: every figure inside its band. `packages/sim/test/calibration.test.ts` asserts each band on the test's stand-in data |
+| Consensus lags turning points | Met | The survey sees a recession 2.15 months after it starts on average (band 1 to 3); it never gives more than 60% before it sees one; its unemployment forecasts miss by 9 times as much in the six months before a recession as in quiet times. `packages/sim/test/outlook.test.ts` |
+| Impact previews under 300 ms | Met | In the forecast worker, on the real data two years into a game: 10 ms with the baseline already worked out, 22 ms without, plus 39 ms to hand the game over and 16 ms to open it after a change: under 80 ms in all |
+| Forecast in expectation mode matches the realized path when the economy follows the consensus | Met, exactly | `outlook.test.ts`, "match what happens, month for month": nothing in the bank is random yet, so the tolerance is zero. It will need one when credit and deposits have random parts |
+
+Also measured: a 24-month forecast takes 9 ms and a 60-month one 22 ms (target 150 ms for 24
+months); the range of outcomes over 50 economies and 24 months takes 0.3 s; a month with all
+3,241 counties and every invariant checked takes 10 to 18 ms (budget 100 ms for one bank); a
+save with counties is 1.6 MB and the copy handed to the forecast worker 114 KB.
+
+**Scope of the phase** (`23`): the national model with regimes, the Federal Reserve, the curve,
+spreads and asset prices; shocks; the regional factor model; disaster probabilities; the
+consensus survey; the Economy screens; the forecast worker with scenarios; impact previews on
+the controls built so far. All are in.
+
+**What the phase leaves open, each recorded in its own entry above:**
+
+- The model is calmer than 1985-2026 on quarterly growth and on equity returns.
+- Four of the seven county variables follow from rules, not estimates, for want of county
+  history; the regional layer has no calibration bands.
+- Disaster odds rest on a damage threshold and tail shapes chosen by judgment, on seasons
+  entered by hand, and for the six freely associated markets on hand-entered exposure.
+- Two secondary national series (business investment growth, retail sales) swing too far.
+- Plan > Forecast has no comparison with last month's plan, no driver tree and no screen for
+  custom shocks. Regional and Disasters are tables.
+- Projections carry no counties, which is right only until markets depend on them (Phase 3).
+
+**For the owner to decide** (none blocks Phase 3): how a deployed build gets its data
+(13.11 MB, not committed); the roughly 60 supplied fictional bank names that resemble their
+own real names; page and panel titles one step below the spec; the long-run population growth
+figure (0.2% a year, giving +18% by 2066 against about +8% in the Census Bureau's main
+projection); the damage threshold that makes an event a disaster (0.25% of building value).
