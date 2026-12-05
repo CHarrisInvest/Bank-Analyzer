@@ -1105,3 +1105,77 @@ the save version, did not change: an existing save opens and plays on under the 
   forecasts on the consensus: about 25 ms against the 300 ms budget.
 - **Files:** as above, with `denovo/packages/sim/src/game/views.ts`,
   `denovo/apps/web/src/components/DecisionPage.tsx`.
+
+### 2026-12-05 — Phase 2 calibration of the economy (`22_calibration_and_validation.md` §1, `23_roadmap.md` Phase 2)
+
+- **Where.** The bands are `denovo/packages/config/data/macro/calibration.json`, each with the
+  range a figure must fall in and where the range comes from. The figures are measured in
+  `denovo/packages/sim/src/macro/{moments,calibration}.ts`. `pnpm sim:calibrate` prints them,
+  shows the same figure measured from the data's own history since 1985 where the data has the
+  series, and writes `data/processed/reports/calibration-macro.html`.
+  `denovo/packages/sim/test/calibration.test.ts` asserts every band, so `pnpm check` fails when
+  a change to the model takes a figure outside its range.
+- **What is run.** 30 seeds of 40 years under the Historical setting, as the roadmap asks. The
+  four figures about the survey use 10 seeds, because the survey is retaken every month and
+  costs most of the run time. The four recession shapes are one demand-led recession of each
+  severity, started in a quiet economy with nothing random. All 37 bands pass, on the shipped
+  starting data and on the test's stand-in for it.
+- **The bands are set to the spec where the spec gives a figure, not to history.** Where they
+  disagree the spec wins, and the model then differs from 1985-2026 as below. None of this is
+  hidden by the bands passing: the report prints the history beside the model.
+
+  | Figure | Model | 1985-2026 data | Why |
+  |---|---|---|---|
+  | Real growth by quarter, standard deviation | 2.1 points | 4.2 points (2.3 without the two 2020 quarters) | See the next item |
+  | Equity prices, mean yearly change | 5.5% | 10.6% | See the next item |
+  | Share of months in recession | 12.2% | 7.2% | The spec asks for 12-14% (`04_macro_economy.md` §2.1) |
+  | Real growth, mean | 1.9% | 2.7% | Potential growth today is 1.9%, not the 1990s' |
+  | Unemployment rate, mean | 4.7% | 5.7% | The natural rate starts at 4.2% |
+  | Policy rate, mean | 2.7% | 3.5% | Neutral real rate of 0.75% and a 2% target; the 1980s and 1990s were higher |
+  | Months with the policy rate at its floor | 6.9% | 21.9% | 2009-2015 and 2020-2021 are one long episode in the data |
+  | 10-year less 3-month yield, mean | 0.9 points | 1.5 points | The term premium returns to 0.5% |
+  | House prices, mean yearly change | 3.5% | 4.4% | Follows lower inflation and income growth |
+
+- **The model is calmer than 1985-2026 in two ways, and this is known, not an accident of the
+  bands.**
+  - *Quarterly growth.* The model's quarter-to-quarter growth varies by 2.1 points against 4.2
+    in the data. Nearly all of the gap is 2020: two quarters of −28% and +35%. Without them the
+    data gives 2.3. The model has pandemic-style recessions, about one in 57 years, but most
+    are mild: in the 1,200 years of the runs, four took 6% or more off output, and even those
+    spread the fall over two months or more and do not snap back in the next quarter. A typical
+    40-year run has no quarter like those two. The band (1.2 to 3.5) is set around history
+    without 2020. A player should not expect the game to produce a quarter as violent as
+    spring 2020.
+  - *Equity returns.* Share prices rise 5.5% in an average year against 10.6% in the data
+    (8.4% a year compounded). The data's period began with shares cheap and ended with them
+    dear, and had a recession in 7% of months; the model has one in 12%, each with its fall in
+    share prices. Matching 10.6% would need share prices to rise about 17% a year in every
+    expansion (they rise 9%; at 14% the average year gives 8.8%). The band (3% to 10%) accepts
+    the lower figure. What it means in the game: an equity-linked
+    business line (wealth fees, later phases) grows more slowly than it did over the last 40
+    years, and the swings around that growth are about as large as history's (a yearly
+    standard deviation of 19.5 points against 16.7).
+- **One band sits exactly on its edge by construction.** The survey's recession probability
+  before forecasters have seen a recession is capped at 60% in `macro/outlook.json`, and the
+  highest value the runs produce is that cap. The band's upper limit is the same 60%, so the
+  figure passes with no room: it tests that the cap holds, nothing more.
+- **Three targets in the spec cannot hold together** (recorded with the national economy,
+  above). The bands follow the choice made there: the share of months is kept at 11-14%, the
+  mean expansion is allowed down to 6 years, and the mean recession up to 13.5 months. Mild
+  recessions were lengthened from 8-14 to 9-14 months in this step to bring the share to 12%.
+- **Bands that are wide because nothing pins them down.** Inflation's correlation with a year
+  earlier (0.15 to 0.75), the share of recessions that follow an inverted curve (25% to 80%)
+  and the survey's error at turning points against quiet months (3 to 30 times) are ranges
+  inside which the behaviour is plausible, not estimates with a known error. They catch a model
+  that stops doing the thing at all.
+- **The settings are tested against each other, not against bands.** Calm must give fewer
+  months in recession and fewer severe ones than Historical, and Turbulent more (11.4%, 12.1%
+  and 13.1% of months on the test's data). The bands themselves apply to Historical only, and
+  `pnpm sim:calibrate --setting calm` reports without failing.
+- **Not in this step.** The regional, credit, deposit and later layers of
+  `22_calibration_and_validation.md` §1 are calibrated in the phases that build them; the
+  `--layer` option accepts only `macro`. The tool reports and does not write suggested
+  parameter changes (§7), since nothing was fitted by search.
+- **Files:** `denovo/packages/config/{src/calibration.ts,data/macro/calibration.json}`,
+  `denovo/packages/sim/src/macro/{moments,calibration}.ts`, `denovo/packages/sim/bin/calibrate.ts`,
+  `denovo/packages/sim/test/calibration.test.ts`.
