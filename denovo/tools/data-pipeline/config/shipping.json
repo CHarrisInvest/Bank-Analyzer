@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "ship": [
+    { "path": "geo/counties.topo.json", "variant": "desktop" },
+    { "path": "geo/counties.mobile.topo.json", "variant": "mobile" },
+    { "path": "geo/geo-index.json", "exemptKeys": ["name", "label"], "exemptReason": "County names from the Census Bureau and the place names that label the map insets; some institutions are named after a place" },
+    { "path": "geo/msas.json", "exemptKeys": ["title", "code"], "exemptReason": "Metro area titles and codes from the Office of Management and Budget" },
+    { "path": "geo/states.json", "exemptKeys": ["name", "abbr"], "exemptReason": "State names and postal abbreviations" },
+    { "path": "geo/neighbors.bin", "numericOnly": true },
+    { "path": "markets/county-features.json" },
+    { "path": "markets/county-features.bin" },
+    { "path": "markets/county-history.bin" },
+    { "path": "markets/deposit-tam.json" },
+    { "path": "markets/deposit-tam.bin" },
+    { "path": "markets/loan-fee-tam.json" },
+    { "path": "markets/loan-fee-tam.bin" },
+    { "path": "institutions/banks.json" },
+    { "path": "institutions/holding-companies.json" },
+    { "path": "institutions/branches.bin" },
+    { "path": "institutions/deposit-models.json" },
+    { "path": "institutions/credit-unions.json" },
+    { "path": "institutions/seeds.json" },
+    { "path": "institutions/seeds.bin" },
+    { "path": "institutions/loan-footprint.json" },
+    { "path": "institutions/loan-footprint.bin" },
+    { "path": "institutions/hc-seeds.json" },
+    { "path": "institutions/hc-seeds.bin" },
+    { "path": "macro/history.json" },
+    { "path": "macro/history.bin" },
+    { "path": "macro/initial-state.json" },
+    { "path": "names/name-bank.json", "exemptKeys": ["stems", "qualifiers"], "exemptReason": "Single words that fictional names are assembled from; each assembled name is checked against real names when it is made" }
+  ],
+  "exclude": [
+    { "path": "private/", "reason": "Crosswalks between real identifiers and game ids" },
+    { "path": "reports/", "reason": "Validation reports, which show real names" },
+    { "path": "macro/scenarios.json", "reason": "Calibration input for the macro model, not read by the game" },
+    { "path": "manifest.json", "reason": "Written by this stage" }
+  ],
+  "scan": {
+    "codeKeys": ["type", "bkClass", "regulator", "charter", "listing", "exchange", "membershipCode"],
+    "vocabulary": ["metro", "state", "county", "commercial", "consumer", "municipal", "employees", "trust", "none", "consolidated"]
+  },
+  "budget": {
+    "initialLoadGzipBytes": 15728640
+  }
+}

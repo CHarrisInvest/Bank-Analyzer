@@ -1,4 +1,13 @@
-export { assetEntrySchema, assetManifestSchema, type AssetEntry, type AssetManifest } from './manifest';
+export {
+  ASSET_VARIANTS,
+  assetEntrySchema,
+  assetManifestSchema,
+  currentDataSchema,
+  type AssetEntry,
+  type AssetManifest,
+  type AssetVariant,
+  type CurrentData,
+} from './manifest';
 export {
   geoCountySchema,
   geoIndexSchema,

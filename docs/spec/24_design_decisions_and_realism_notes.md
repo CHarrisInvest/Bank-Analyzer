@@ -518,3 +518,43 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
 - **Files:** `denovo/tools/data-pipeline/src/macro/**`,
   `denovo/tools/data-pipeline/config/macro.json`, `denovo/packages/data-schema/src/macro.ts`,
   `denovo/tools/data-pipeline/src/raw/inventory.ts`.
+
+### 2026-12-05 — Asset manifest and shipping stage (`02_data_pipeline.md` §1, §3.2, §8)
+
+- **What ships is a list.** `config/shipping.json` names every file that ships and every file or
+  folder kept back, with the reason. A file in `data/processed/` that is in neither list stops
+  the build, so a new output cannot ship, or fail to ship, by oversight. 28 files ship; `private/`,
+  `reports/` and `macro/scenarios.json` (calibration input) do not.
+- **Data version.** The data date and ten hex digits of a digest of the shipped files' hashes, for
+  example `2026-06-30-13b62883a2`. It changes whenever any shipped file does and not otherwise,
+  so the folder name can be cached forever.
+- **Manifest entries carry more than the spec lists:** the gzipped size (for load progress) and
+  which clients load the file (`all`, `desktop`, `mobile`). The county map ships at two levels
+  of detail and a client loads one.
+- **`current.json`.** Beside the version folders, naming the version the app should load. The spec
+  has no such file; without it the app would need the version compiled in.
+- **Earlier version folders are removed** when a new one is written (only folders whose names have
+  the version's shape).
+- **Shipped folder is not committed.** `denovo/apps/web/public/data/` is in `.gitignore`, as the
+  build is a local step and the web app does not exist yet. How a deployed build gets its data
+  (commit the folder, or build and upload at deploy) is for the owner to decide before Phase 1 ships.
+- **Real-name scan.** Every string in every shipped JSON file and every column-table header is
+  compared, in normalized form, with the 20,353 real names of banks, holding companies and credit
+  unions; three earlier stages already scan their own files, and this is the last gate over
+  everything. `geo/neighbors.bin` holds numbers only and is not scanned. Nothing is copied to the
+  app if a name is found.
+- **Coincidences excused, all listed in the config and the report.** Some institutions bear a
+  place's name or a common word as their whole name, credit unions above all (NCUA lists them
+  without "Credit Union"). Excused: county, state and metro names and codes and the map inset
+  labels in the three geography files (232 matches such as "Lee County", "Vermont", "Sterling,
+  CO"); the single words of the name bank (20, such as "Granite"); and ten lower-case words of the
+  files' own schema (`metro`, `state`, `county`, `commercial`, `consumer`, `municipal`,
+  `employees`, `trust`, `none`, `consolidated`), excused only in exactly that spelling. The
+  regulatory code properties the earlier stages excuse are excused here too.
+- **Size.** 12.33 MB gzipped on a wide screen and 11.82 MB on a narrow one, against the 15 MB
+  budget (`01_architecture.md` §8). Everything is counted as initial load; nothing is deferred.
+  `institutions/seeds.bin` is a third of it (4.2 MB). The sizes are gzip at level 9, so a server
+  that compresses less will send somewhat more.
+- **Files:** `denovo/tools/data-pipeline/src/ship/**`,
+  `denovo/tools/data-pipeline/config/shipping.json`, `denovo/packages/data-schema/src/manifest.ts`,
+  `denovo/tools/data-pipeline/src/paths.ts`, `denovo/.gitignore`.

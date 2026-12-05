@@ -118,6 +118,8 @@ export interface DepositAssets {
   creditUnions: CreditUnionsFile;
   /** Never shipped. */
   creditUnionCrosswalk: CreditUnionAssets['crosswalk'];
+  /** Normalized real credit union names, for scanning shipped assets. Never shipped. */
+  creditUnionRealNames: ReadonlySet<string>;
   summary: DepositsSummary;
 }
 
@@ -435,6 +437,7 @@ export function buildDeposits(inputs: DepositInputs, config: DepositsConfig): De
     tam: tamBytes,
     creditUnions,
     creditUnionCrosswalk: cu.crosswalk,
+    creditUnionRealNames: cu.realNames,
     summary: {
       counties: n,
       totals: {

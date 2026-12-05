@@ -11,17 +11,16 @@ import { loadMacroConfig } from './macro/config';
 import { formatValue } from './macro/report';
 import { runBankSeedsStage } from './seeds/build';
 import { loadBankSeedsConfig } from './seeds/config';
+import { runShippingStage } from './ship/build';
+import { loadShippingConfig } from './ship/config';
 import { runLoanFeeTamStage } from './tam/build';
 import { loadLoanFeeTamConfig } from './tam/config';
-import { processedDir, rawDir } from './paths';
+import { appDataDir, processedDir, rawDir } from './paths';
 import { checkInventory, formatReport } from './raw/check';
 import { RAW_INVENTORY } from './raw/inventory';
 
 /** Roadmap phase the build currently targets; raise it as later phases start consuming R+ files. */
 const CURRENT_PHASE = 0;
-
-/** Phase 0 stages still to be written. `data:build` is a partial build until this list is empty. */
-const PENDING_STAGES = ['asset manifest and shipping'];
 
 function phaseArg(args: readonly string[]): number {
   const index = args.indexOf('--phase');
@@ -143,7 +142,17 @@ async function main(): Promise<number> {
   for (const gate of m.gates) console.log(`  ${gate.label}: ${gate.value} (${gate.limit})`);
   for (const file of macro.files) console.log(`  wrote ${file}`);
 
-  console.log(`\nPARTIAL BUILD: stages not yet implemented: ${PENDING_STAGES.join('; ')}.`);
+  console.log('\nAsset manifest and shipping');
+  const realNames = new Set([...institutions.assets.realNames, ...deposits.assets.creditUnionRealNames]);
+  const shipping = await runShippingStage(processedDir(), appDataDir(), realNames, await loadShippingConfig());
+  const a = shipping.assets.summary;
+  console.log(`  data version ${a.dataVersion}: ${a.assets.length} files shipped, ${a.excluded.length} kept back`);
+  console.log(`  ${a.scan.strings} pieces of text in ${a.scan.files} files compared with ${a.scan.realNames} real names`);
+  for (const gate of a.gates) console.log(`  ${gate.label}: ${gate.value} (${gate.limit})`);
+  for (const file of shipping.files) console.log(`  wrote ${file}`);
+  for (const version of shipping.removed) console.log(`  removed earlier version ${version}`);
+
+  console.log('\nBUILD COMPLETE: every stage ran and every check passed.');
   return 0;
 }
 
