@@ -43,5 +43,7 @@ export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, ra
     autoInvest: decideAutoInvest(catalog, modes.securities, settings),
     minimumCashShareOfDeposits: modes.funding === 'delegated' ? catalog.config.player.minimumCashShareOfDeposits : settings.minimumCashShareOfDeposits,
     cblrElected: settings.cblrElected,
+    loanOffered: [...settings.loanOffered],
+    depositOffered: [...settings.depositOffered],
   };
 }

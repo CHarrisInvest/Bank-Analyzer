@@ -2,7 +2,7 @@
  * The whole game as one plain, serializable object (01_architecture.md §4.1). Phase 1 holds a
  * single player bank; the economy, markets and industry join in later phases.
  */
-import type { ControlMode, DecisionArea, ManagementStyle, PcaCategory } from '@denovo/config';
+import { BUSINESS_MODELS, CHARTERS, type BusinessModel, type Charter, type ControlMode, type DecisionArea, type ManagementStyle, type PcaCategory } from '@denovo/config';
 import { capitalize, createPlayerBank, type PlayerBank } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
 import { marketDepositRate } from '../bank/demand';
@@ -26,6 +26,25 @@ export interface NewGameSetup {
   /** Market rates at the start; held for the whole game until the macro model exists. */
   readonly rates: MarketRates;
   readonly style?: ManagementStyle;
+  /** Name of the home county, for display. */
+  readonly countyName?: string;
+  readonly charter?: Charter;
+  /** The number on the charter; the seed of the bank's seal. */
+  readonly charterNumber?: number;
+  /** Sets the products the bank opens with. Left out, every product in the catalog is offered. */
+  readonly businessModel?: BusinessModel;
+}
+
+/** What was fixed when the bank was founded. */
+export interface FoundingRecord {
+  bankName: string;
+  homeState: string;
+  countyName: string;
+  countyDeposits: number;
+  charter: Charter;
+  charterNumber: number;
+  /** Null when the game was started without one (headless runs): every product offered. */
+  businessModel: BusinessModel | null;
 }
 
 export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'notWellCapitalized', 'deNovoLeverageShortfall', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure'] as const;
@@ -78,7 +97,7 @@ export interface MonthSummary {
 
 export interface GameState {
   meta: MetaState;
-  setup: { bankName: string; homeState: string; countyDeposits: number };
+  setup: FoundingRecord;
   rates: MarketRates;
   bank: PlayerBank;
   settings: PlayerSettings;
@@ -99,15 +118,28 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup): GameState {
   if (setup.bankName.trim() === '') throw new RangeError('the bank needs a name');
   if (catalog.config.tax.stateRates[setup.homeState] === undefined) throw new RangeError(`unknown home state "${setup.homeState}"`);
   if (!(setup.countyDeposits > 0)) throw new RangeError(`county deposits must be positive, got ${setup.countyDeposits}`);
+  const charter = setup.charter ?? catalog.config.newGame.defaultCharter;
+  if (!CHARTERS.includes(charter)) throw new RangeError(`unknown charter "${String(charter)}"`);
+  if (setup.businessModel !== undefined && !BUSINESS_MODELS.includes(setup.businessModel)) throw new RangeError(`unknown business model "${String(setup.businessModel)}"`);
+  const charterNumber = setup.charterNumber ?? 0;
+  if (!Number.isInteger(charterNumber) || charterNumber < 0) throw new RangeError(`the charter number must be a whole number, got ${charterNumber}`);
   const bank = createPlayerBank(catalog, setup.bankName);
   capitalize(catalog, bank, { commonStock: setup.commonStock, surplus: setup.surplus, preOpeningCosts: setup.preOpeningCosts });
   const startingRates = catalog.deposits.map((p, i) => (p.type === 'nib' ? 0 : marketDepositRate(catalog, setup.rates, i)));
   return {
     meta: { seed: setup.seed, monthIndex: monthIndex(0), rng: initialStreamStates(parseSeed(setup.seed)) },
-    setup: { bankName: setup.bankName, homeState: setup.homeState, countyDeposits: setup.countyDeposits },
+    setup: {
+      bankName: setup.bankName,
+      homeState: setup.homeState,
+      countyName: setup.countyName ?? '',
+      countyDeposits: setup.countyDeposits,
+      charter,
+      charterNumber,
+      businessModel: setup.businessModel ?? null,
+    },
     rates: { ...setup.rates, curveMonths: [...setup.rates.curveMonths], curveYields: [...setup.rates.curveYields] },
     bank,
-    settings: defaultSettings(catalog, startingRates, setup.style),
+    settings: defaultSettings(catalog, startingRates, setup.style, setup.businessModel),
     decisions: null,
     changes: [],
     alerts: [],

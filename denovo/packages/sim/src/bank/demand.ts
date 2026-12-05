@@ -50,15 +50,15 @@ export function createDepositPlan(catalog: Catalog): DepositPlan {
   return { inflow: new Float64Array(n), outflow: new Float64Array(n), renewalShare: new Float64Array(n) };
 }
 
-/** The month's deposit flows given the rates in `book.rate`. */
-export function planDeposits(catalog: Catalog, book: DepositBook, rates: MarketRates, market: HomeMarket, plan: DepositPlan): void {
+/** The month's deposit flows given the rates in `book.rate`. Products the bank does not offer take in nothing. */
+export function planDeposits(catalog: Catalog, book: DepositBook, rates: MarketRates, market: HomeMarket, plan: DepositPlan, offered?: readonly boolean[]): void {
   const d = catalog.config.standin.deposits;
   const flow = market.countyDeposits * CENTS_PER_DOLLAR * d.contestableShareMonthly * d.matureShare * rampFactor(market.monthsOpen, d.rampMonths);
   catalog.deposits.forEach((p, i) => {
     // The bank's rate against the market's, in units of how far apart banks' rates usually are.
     const gap = p.type === 'nib' ? 0 : ((book.rate[i] as number) - marketDepositRate(catalog, rates, i)) / d.rateDispersion;
     const bounded = Math.max(-d.maxRateGapDispersions, Math.min(d.maxRateGapDispersions, gap));
-    plan.inflow[i] = roundHalfAway(flow * (d.mix[p.id] as number) * exp(d.priceSensitivity * bounded));
+    plan.inflow[i] = offered && !offered[i] ? 0 : roundHalfAway(flow * (d.mix[p.id] as number) * exp(d.priceSensitivity * bounded));
     if (p.type === 'time') {
       plan.outflow[i] = 0;
       plan.renewalShare[i] = Math.min(1, d.behavior.time.rollover * exp(d.behavior.time.rateSensitivity * bounded));
@@ -77,6 +77,8 @@ export interface LendingDecisions {
   readonly pricingLevel: ArrayLike<number>;
   /** Credit standards level 1 (very loose) to 5 (very tight), by loan product. */
   readonly standardsLevel: ArrayLike<number>;
+  /** Products the bank offers; all of them when left out. */
+  readonly offered?: readonly boolean[];
 }
 
 export interface LoanPlan {
@@ -108,7 +110,7 @@ export function planLoans(catalog: Catalog, rates: MarketRates, market: HomeMark
     for (let tier = 0; tier < catalog.tiers; tier++) {
       const row = product * catalog.tiers + tier;
       const spread = p.rate.spread + pricing.dispersions * l.rateDispersion + (tierSet.rateAdd[tier] as number);
-      plan.volume[row] = roundHalfAway(applications * (tierSet.applicantMix[tier] as number) * (standards.approval[tier] as number) * l.pullThrough);
+      plan.volume[row] = decisions.offered && !decisions.offered[product] ? 0 : roundHalfAway(applications * (tierSet.applicantMix[tier] as number) * (standards.approval[tier] as number) * l.pullThrough);
       plan.coupon[row] = Math.max(p.rate.floor ?? 0, base + spread);
       plan.spread[row] = spread;
     }

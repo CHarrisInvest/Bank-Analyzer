@@ -1,0 +1,525 @@
+/**
+ * Read models for the screens (01_architecture.md §5): compact, already aggregated, with money
+ * in dollars. The UI never reads the game state itself; it asks for these.
+ */
+import type { BusinessModel, Charter, ControlMode, DecisionArea, PcaCategory } from '@denovo/config';
+import { OPENING_PERIOD, journalFrom } from '../accounting/ledger';
+import { balanceSheet, incomeStatement, postingsOf, type StatementLine } from '../accounting/selectors';
+import { cashBalance } from '../bank/bank';
+import type { CblrStatus } from '../bank/capital';
+import type { Catalog } from '../bank/catalog';
+import { marketDepositRate } from '../bank/demand';
+import { benchmarkRate } from '../bank/market-rates';
+import { netAssets, totalAssets } from '../bank/measures';
+import { monthIndex } from '../core/ids';
+import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR, type Calendar } from '../core/time';
+import type { SecuritiesPolicy } from './decisions';
+import type { Alert, ChangeEntry, GameState, MonthSummary } from './state';
+
+const CENTS = 100;
+const dollars = (cents: number) => cents / CENTS;
+
+/** A calendar month, for the UI to label. */
+export interface MonthRef {
+  /** MonthIndex; −1 is the opening balance sheet. */
+  readonly period: number;
+  readonly year: number;
+  /** 1 = January. */
+  readonly monthOfYear: number;
+}
+
+function monthRef(calendar: Calendar, period: number): MonthRef {
+  // The opening balance sheet is dated the day before the first month.
+  if (period < 0) {
+    const first = monthIndex(0);
+    const month = calendar.monthOfYear(first);
+    return { period, year: month === 1 ? calendar.year(first) - 1 : calendar.year(first), monthOfYear: month === 1 ? MONTHS_PER_YEAR : month - 1 };
+  }
+  const m = monthIndex(period);
+  return { period, year: calendar.year(m), monthOfYear: calendar.monthOfYear(m) };
+}
+
+/** The last closed month, or −1 when only the opening balance sheet exists. */
+function lastClosed(state: GameState): number {
+  return OPENING_PERIOD + state.bank.ledger.periods.length - 1;
+}
+
+export interface ShellView {
+  readonly bankName: string;
+  readonly charter: Charter;
+  readonly charterNumber: number;
+  readonly countyName: string;
+  readonly homeState: string;
+  readonly businessModel: BusinessModel | null;
+  readonly seed: string;
+  /** The month about to be played. */
+  readonly month: MonthRef;
+  readonly monthsPlayed: number;
+  readonly status: 'active' | 'failed';
+  readonly failure: { readonly month: MonthRef; readonly reason: 'liquidity' | 'capital' } | null;
+  readonly cash: number;
+  readonly totalAssets: number;
+  readonly equity: number;
+  /** Null until the first month has closed. */
+  readonly leverageRatio: number | null;
+  readonly wellCapitalized: boolean | null;
+  readonly lastMonth: { readonly month: MonthRef; readonly netIncome: number } | null;
+  readonly modes: Readonly<Record<DecisionArea, ControlMode>>;
+  readonly alerts: readonly Alert[];
+  readonly changes: readonly ChangeEntry[];
+}
+
+export function shellView(catalog: Catalog, calendar: Calendar, state: GameState): ShellView {
+  const { bank, setup } = state;
+  const last = state.summaries[state.summaries.length - 1];
+  return {
+    bankName: setup.bankName,
+    charter: setup.charter,
+    charterNumber: setup.charterNumber,
+    countyName: setup.countyName,
+    homeState: setup.homeState,
+    businessModel: setup.businessModel,
+    seed: state.meta.seed,
+    month: monthRef(calendar, state.meta.monthIndex),
+    monthsPlayed: state.meta.monthIndex,
+    status: state.status,
+    failure: state.failure ? { month: monthRef(calendar, state.failure.month), reason: state.failure.reason } : null,
+    cash: dollars(cashBalance(catalog, bank)),
+    totalAssets: dollars(totalAssets(catalog, bank.ledger.balances)),
+    equity: dollars(netAssets(catalog, bank.ledger.balances)),
+    leverageRatio: bank.capital ? bank.capital.leverageRatio : null,
+    wellCapitalized: bank.capital ? bank.capital.wellCapitalized : null,
+    lastMonth: last ? { month: monthRef(calendar, last.month), netIncome: dollars(last.netIncome) } : null,
+    modes: { ...state.settings.modes },
+    alerts: state.alerts.map((a) => ({ ...a, ...(a.amount === undefined ? {} : { amount: dollars(a.amount) }) })),
+    changes: state.changes.map((c) => (c.unit === 'cents' ? { ...c, to: dollars(c.to as number), ...(c.from === undefined ? {} : { from: dollars(c.from as number) }) } : { ...c })),
+  };
+}
+
+/** One month end, in dollars, with the ratios the Home screen draws. */
+export interface MonthPoint {
+  readonly month: MonthRef;
+  readonly totalAssets: number;
+  readonly cash: number;
+  readonly loans: number;
+  readonly securities: number;
+  readonly deposits: number;
+  readonly borrowed: number;
+  readonly equity: number;
+  readonly netInterestIncome: number;
+  readonly provision: number;
+  readonly noninterestExpense: number;
+  readonly pretaxIncome: number;
+  readonly netIncome: number;
+  readonly leverageRatio: number;
+  /** Net interest income, annualized, over average earning assets. Null when there are none. */
+  readonly netInterestMargin: number | null;
+  /** Noninterest expense over revenue before provision. Null when revenue is not positive. */
+  readonly efficiencyRatio: number | null;
+  readonly loansToDeposits: number | null;
+  readonly category: PcaCategory;
+  readonly wellCapitalized: boolean;
+}
+
+export interface HomeView {
+  /** Month ends, oldest first; empty before the first Continue. */
+  readonly history: readonly MonthPoint[];
+  /** Net income of the calendar year of the last closed month. */
+  readonly netIncomeYearToDate: number;
+  readonly opening: { readonly totalAssets: number; readonly cash: number; readonly equity: number; readonly capitalRaised: number; readonly preOpeningCosts: number };
+  readonly capital: {
+    readonly leverageRatio: number | null;
+    /** The leverage ratio the bank must hold: its de novo condition while that applies, otherwise the well-capitalized line. */
+    readonly leverageMinimum: number;
+    readonly deNovoMonthsLeft: number;
+    readonly cblr: CblrStatus | null;
+    readonly totalRatio: number | null;
+    readonly totalMinimum: number;
+  };
+  readonly credit: { readonly allowance: number; readonly allowanceToLoans: number | null; readonly chargeOffsLastMonth: number };
+  readonly liquidity: { readonly cashToDeposits: number | null; readonly minimumCashToDeposits: number };
+}
+
+function point(calendar: Calendar, s: MonthSummary, before: MonthSummary | undefined): MonthPoint {
+  const earning = (m: MonthSummary) => m.cash + m.loans + m.securities;
+  const average = before ? (earning(s) + earning(before)) / 2 : earning(s);
+  const revenue = s.pretaxIncome + s.provision + s.noninterestExpense;
+  return {
+    month: monthRef(calendar, s.month),
+    totalAssets: dollars(s.totalAssets),
+    cash: dollars(s.cash),
+    loans: dollars(s.loans),
+    securities: dollars(s.securities),
+    deposits: dollars(s.deposits),
+    borrowed: dollars(s.borrowed),
+    equity: dollars(s.equity),
+    netInterestIncome: dollars(s.netInterestIncome),
+    provision: dollars(s.provision),
+    noninterestExpense: dollars(s.noninterestExpense),
+    pretaxIncome: dollars(s.pretaxIncome),
+    netIncome: dollars(s.netIncome),
+    leverageRatio: s.leverageRatio,
+    netInterestMargin: average > 0 ? (s.netInterestIncome * MONTHS_PER_YEAR) / average : null,
+    efficiencyRatio: revenue > 0 ? s.noninterestExpense / revenue : null,
+    loansToDeposits: s.deposits > 0 ? s.loans / s.deposits : null,
+    category: s.category,
+    wellCapitalized: s.wellCapitalized,
+  };
+}
+
+export function homeView(catalog: Catalog, calendar: Calendar, state: GameState): HomeView {
+  const { bank } = state;
+  const { chart, roles, config } = catalog;
+  const leaf = (code: string) => bank.ledger.balances[chart.leafByCode.get(code) as number] as number;
+  const history = state.summaries.map((s, i) => point(calendar, s, state.summaries[i - 1]));
+  const last = state.summaries[state.summaries.length - 1];
+  let yearToDate = 0;
+  if (last) {
+    const year = calendar.year(monthIndex(last.month));
+    for (const s of state.summaries) if (calendar.year(monthIndex(s.month)) === year) yearToDate += s.netIncome;
+  }
+  const opening = bank.ledger.periods[0];
+  const openingBalance = (code: string) => (opening ? (opening.closing[chart.leafByCode.get(code) as number] as number) : 0);
+  const openingActivity = (code: string) => (opening ? (opening.activity[chart.leafByCode.get(code) as number] as number) : 0);
+  const deNovoMonthsLeft = Math.max(0, config.capital.deNovo.months - state.meta.monthIndex);
+  const wellCapitalized = config.capital.pca.find((row) => row.category === 'wellCapitalized');
+  const loans = last ? last.loans : 0;
+  const deposits = last ? last.deposits : 0;
+  const allowance = -leaf(roles.allowance);
+  let chargeOffs = 0;
+  for (let i = 0; i < bank.loans.chargedOff.length; i++) chargeOffs += bank.loans.chargedOff[i] as number;
+  return {
+    history,
+    netIncomeYearToDate: dollars(yearToDate),
+    opening: {
+      totalAssets: dollars(opening ? totalAssets(catalog, opening.closing) : 0),
+      cash: dollars(openingBalance(roles.cash)),
+      equity: dollars(opening ? netAssets(catalog, opening.closing) : 0),
+      capitalRaised: dollars(-(openingBalance(roles.commonStock) + openingBalance(roles.surplus))),
+      preOpeningCosts: dollars(openingActivity(roles.preOpeningCosts)),
+    },
+    capital: {
+      leverageRatio: bank.capital ? bank.capital.leverageRatio : null,
+      leverageMinimum: deNovoMonthsLeft > 0 ? config.capital.deNovo.minLeverage : (wellCapitalized?.leverage ?? 0),
+      deNovoMonthsLeft,
+      cblr: bank.capital ? bank.capital.cblr : null,
+      totalRatio: bank.capital ? bank.capital.totalRatio : null,
+      totalMinimum: wellCapitalized?.total ?? 0,
+    },
+    credit: { allowance: dollars(allowance), allowanceToLoans: loans > 0 ? allowance / loans : null, chargeOffsLastMonth: dollars(last ? chargeOffs : 0) },
+    liquidity: { cashToDeposits: deposits > 0 && last ? last.cash / deposits : null, minimumCashToDeposits: state.settings.minimumCashShareOfDeposits },
+  };
+}
+
+export type StatementKind = 'balanceSheet' | 'incomeStatement';
+export type StatementGrouping = 'month' | 'quarter' | 'year';
+
+export interface StatementColumn {
+  /** Months covered; equal for a balance sheet date. */
+  readonly from: MonthRef;
+  readonly to: MonthRef;
+  /** The opening balance sheet, or the costs before opening. */
+  readonly opening: boolean;
+  /** A quarter or year that has not finished. */
+  readonly partial: boolean;
+}
+
+export interface StatementRow {
+  readonly key: string;
+  /** Account code, when the row is one account or a group of accounts. */
+  readonly code: string | null;
+  readonly name: string;
+  readonly depth: number;
+  /** `section` rows carry no amounts; `total` rows are sums or results. */
+  readonly kind: 'section' | 'group' | 'line' | 'total' | 'result';
+  /** Dollars, one per column; empty for a section. */
+  readonly amounts: readonly number[];
+  /** True when every amount is zero. */
+  readonly empty: boolean;
+  /** A single account, whose postings can be listed. */
+  readonly drillable: boolean;
+  readonly callReportLine: string | null;
+}
+
+export interface StatementView {
+  readonly kind: StatementKind;
+  readonly grouping: StatementGrouping;
+  readonly columns: readonly StatementColumn[];
+  readonly rows: readonly StatementRow[];
+}
+
+function statementColumns(calendar: Calendar, state: GameState, kind: StatementKind, grouping: StatementGrouping, count: number): { from: number; to: number; partial: boolean }[] {
+  const last = lastClosed(state);
+  const columns: { from: number; to: number; partial: boolean }[] = [];
+  const size = grouping === 'quarter' ? MONTHS_PER_QUARTER : MONTHS_PER_YEAR;
+  const groupOf = (m: number) => {
+    const mi = monthIndex(m);
+    return grouping === 'quarter' ? calendar.year(mi) * 4 + calendar.quarter(mi) : calendar.year(mi);
+  };
+  const groupEnd = (m: number) => (grouping === 'quarter' ? calendar.isQuarterEnd(monthIndex(m)) : calendar.isYearEnd(monthIndex(m)));
+  if (grouping === 'month') {
+    for (let m = OPENING_PERIOD; m <= last; m++) columns.push({ from: m, to: m, partial: false });
+  } else {
+    columns.push({ from: OPENING_PERIOD, to: OPENING_PERIOD, partial: false });
+    let start = 0;
+    for (let m = 0; m <= last; m++) {
+      if (m === last || groupOf(m + 1) !== groupOf(m)) {
+        columns.push({ from: start, to: m, partial: !groupEnd(m) || m - start + 1 > size });
+        start = m + 1;
+      }
+    }
+  }
+  const window = columns.slice(-Math.max(1, count));
+  // A balance sheet is a date, not a span.
+  return kind === 'balanceSheet' ? window.map((c) => ({ ...c, from: c.to })) : window;
+}
+
+/** A balance sheet or income statement across recent months, quarters or years, newest last. */
+export function statementView(catalog: Catalog, calendar: Calendar, state: GameState, kind: StatementKind, grouping: StatementGrouping, count: number): StatementView {
+  const { chart } = catalog;
+  const { ledger } = state.bank;
+  const spans = statementColumns(calendar, state, kind, grouping, count);
+  const columns: StatementColumn[] = spans.map((c) => ({ from: monthRef(calendar, c.from), to: monthRef(calendar, c.to), opening: c.to === OPENING_PERIOD, partial: c.partial }));
+  const rows: StatementRow[] = [];
+  const amountsOf = (pick: (index: number) => number) => spans.map((_, i) => dollars(pick(i)));
+  const push = (row: Omit<StatementRow, 'empty'>) => rows.push({ ...row, empty: row.amounts.every((a) => a === 0) });
+  const result = (key: string, name: string, kind: 'total' | 'result', pick: (index: number) => number) => push({ key, code: null, name, depth: 0, kind, amounts: amountsOf(pick), drillable: false, callReportLine: null });
+  /** A class of accounts: its heading, its lines, and (unless it is a single line) its total. */
+  const section = (lists: readonly (readonly StatementLine[])[], totalName: string | null) => {
+    const first = lists[0] as readonly StatementLine[];
+    first.forEach((line, i) => {
+      const amounts = amountsOf((c) => (lists[c] as readonly StatementLine[])[i]?.amount ?? 0);
+      if (line.depth === 0) {
+        if (totalName !== null) push({ key: `section-${line.code}`, code: null, name: line.name, depth: 0, kind: 'section', amounts: [], drillable: false, callReportLine: null });
+        return;
+      }
+      push({ key: line.code, code: line.code, name: line.name, depth: line.depth - (totalName === null ? 1 : 0), kind: line.leaf ? 'line' : 'group', amounts, drillable: line.leaf, callReportLine: line.callReportLine ?? null });
+    });
+    if (totalName !== null) result(`total-${first[0]?.code ?? totalName}`, totalName, 'total', (c) => (lists[c] as readonly StatementLine[])[0]?.amount ?? 0);
+  };
+
+  if (kind === 'balanceSheet') {
+    const sheets = spans.map((c) => balanceSheet(chart, ledger, c.to));
+    section(sheets.map((s) => s.assets), 'Total assets');
+    section(sheets.map((s) => s.liabilities), 'Total liabilities');
+    section(sheets.map((s) => s.equity), 'Total equity');
+    result('total-liabilities-equity', 'Total liabilities and equity', 'result', (c) => (sheets[c]?.totalLiabilities ?? 0) + (sheets[c]?.totalEquity ?? 0));
+  } else {
+    const statements = spans.map((c) => incomeStatement(chart, ledger, c.from, c.to));
+    const totals = (c: number) => (statements[c] as (typeof statements)[number]).totals;
+    section(statements.map((s) => s.interestIncome), 'Total interest income');
+    section(statements.map((s) => s.interestExpense), 'Total interest expense');
+    result('net-interest-income', 'Net interest income', 'result', (c) => totals(c).netInterestIncome);
+    section(statements.map((s) => s.provision), null);
+    section(statements.map((s) => s.noninterestIncome), 'Total noninterest income');
+    section(statements.map((s) => s.securitiesGains), null);
+    section(statements.map((s) => s.noninterestExpense), 'Total noninterest expense');
+    result('pretax-income', 'Income before income taxes', 'result', (c) => totals(c).pretaxIncome);
+    section(statements.map((s) => s.incomeTax), 'Total income tax');
+    result('net-income', 'Net income', 'result', (c) => totals(c).netIncome);
+    section(statements.map((s) => s.otherComprehensiveIncome), 'Other comprehensive income');
+    result('comprehensive-income', 'Comprehensive income', 'result', (c) => totals(c).comprehensiveIncome);
+  }
+  return { kind, grouping, columns, rows };
+}
+
+export interface PostingRow {
+  readonly entryId: number;
+  readonly month: MonthRef;
+  /** What produced the entry, e.g. "securities.interestCollected". */
+  readonly source: string;
+  /** Dollars; an increase in the account is positive. */
+  readonly amount: number;
+  /** Product, class and similar attributes of the posting. */
+  readonly detail: readonly { readonly key: string; readonly value: string }[];
+}
+
+export interface PostingsView {
+  readonly code: string;
+  readonly name: string;
+  readonly from: MonthRef;
+  readonly to: MonthRef;
+  readonly postings: readonly PostingRow[];
+  /** Months of the range older than the postings kept; their detail is no longer held. */
+  readonly monthsNotKept: number;
+}
+
+/** The postings to one account over a span of months: the drill-down behind a statement figure. */
+export function postingsView(catalog: Catalog, calendar: Calendar, state: GameState, code: string, from: number, to: number): PostingsView {
+  const { chart } = catalog;
+  const { ledger } = state.bank;
+  const account = chart.leaves[chart.leafByCode.get(code) ?? -1];
+  if (!account) throw new RangeError(`no account ${code} to list postings for`);
+  const kept = journalFrom(ledger);
+  const start = Math.max(from, kept);
+  const postings = to < start ? [] : postingsOf(chart, ledger, code, start, to);
+  return {
+    code,
+    name: account.name,
+    from: monthRef(calendar, from),
+    to: monthRef(calendar, to),
+    postings: postings.map((p) => ({
+      entryId: p.entryId,
+      month: monthRef(calendar, p.period),
+      source: p.source,
+      amount: dollars(p.amount),
+      detail: Object.keys(p.dims ?? {})
+        .sort()
+        .map((key) => ({ key, value: String((p.dims as Record<string, string | number>)[key]) })),
+    })),
+    monthsNotKept: Math.max(0, Math.min(to + 1, kept) - from),
+  };
+}
+
+export interface DepositProductView {
+  readonly id: string;
+  readonly name: string;
+  readonly type: string;
+  readonly offered: boolean;
+  /** False for accounts that pay no interest. */
+  readonly priced: boolean;
+  /** The rate in force: the player's own in Manual, the last one set for them otherwise. */
+  readonly rate: number;
+  readonly marketRate: number;
+  readonly balance: number;
+}
+
+export interface LoanProductView {
+  readonly id: string;
+  readonly name: string;
+  readonly offered: boolean;
+  readonly pricingLevel: number;
+  readonly standardsLevel: number;
+  /** The rate a middle-tier borrower is quoted at this pricing level. */
+  readonly quotedRate: number;
+  /** The same quote at each pricing level, lowest level first. */
+  readonly quotedRateByLevel: readonly number[];
+  readonly marketRate: number;
+  readonly balance: number;
+}
+
+export interface DecisionsView {
+  readonly modes: Readonly<Record<DecisionArea, ControlMode>>;
+  readonly deposits: readonly DepositProductView[];
+  readonly depositOffsetVsMarket: number;
+  readonly maxDepositRate: number;
+  readonly loans: readonly LoanProductView[];
+  readonly pricingLevels: readonly { readonly level: number; readonly name: string }[];
+  readonly standardsLevels: readonly { readonly level: number; readonly name: string }[];
+  readonly securitiesPolicy: Omit<SecuritiesPolicy, 'classIndex'> & { readonly classId: string; readonly className: string };
+  readonly securityClasses: readonly { readonly id: string; readonly name: string; readonly minMaturityMonths: number; readonly maxMaturityMonths: number }[];
+  /** Purchases queued for the coming month, dollars. */
+  readonly orders: readonly { readonly classId: string; readonly className: string; readonly designation: 'afs' | 'htm'; readonly maturityMonths: number; readonly amount: number }[];
+  /** Cash on hand, dollars. */
+  readonly cash: number;
+  readonly minimumCashShareOfDeposits: number;
+  readonly cblrElected: boolean;
+}
+
+/** The player's controls as they stand for the coming month. */
+export function decisionsView(catalog: Catalog, state: GameState): DecisionsView {
+  const { settings, bank, rates } = state;
+  const { tiers, standin } = catalog.config;
+  const middle = Math.floor(catalog.tiers / 2);
+  const securities = catalog.securities[settings.securitiesPolicy.classIndex];
+  return {
+    modes: { ...settings.modes },
+    deposits: catalog.deposits.map((p, i) => ({
+      id: p.id,
+      name: p.name,
+      type: p.type,
+      offered: settings.depositOffered[i] === true,
+      priced: p.type !== 'nib',
+      rate: p.type === 'nib' ? 0 : (settings.depositRates[i] as number),
+      marketRate: marketDepositRate(catalog, rates, i),
+      balance: dollars(bank.deposits.balance[i] as number),
+    })),
+    depositOffsetVsMarket: settings.depositOffsetVsMarket,
+    maxDepositRate: catalog.config.player.maxDepositRate,
+    loans: catalog.loans.map((p, i) => {
+      const level = tiers.pricingLevels[(settings.loanPricingLevel[i] as number) - 1];
+      const tierAdd = tiers[p.credit.tiers].rateAdd[middle] as number;
+      const market = benchmarkRate(rates, p.rate.benchmark) + p.rate.spread + tierAdd;
+      const quote = (dispersions: number) => Math.max(p.rate.floor ?? 0, market + dispersions * standin.loans.rateDispersion);
+      return {
+        id: p.id,
+        name: p.name,
+        offered: settings.loanOffered[i] === true,
+        pricingLevel: settings.loanPricingLevel[i] as number,
+        standardsLevel: settings.loanStandardsLevel[i] as number,
+        quotedRate: quote(level?.dispersions ?? 0),
+        quotedRateByLevel: tiers.pricingLevels.map((l) => quote(l.dispersions)),
+        marketRate: market,
+        balance: dollars(bank.ledger.balances[catalog.chart.leafByCode.get(p.ledger.balance) as number] as number),
+      };
+    }),
+    pricingLevels: tiers.pricingLevels.map((l) => ({ level: l.level, name: l.name })),
+    standardsLevels: tiers.standards.map((l) => ({ level: l.level, name: l.name })),
+    securitiesPolicy: {
+      targetCashShareOfAssets: settings.securitiesPolicy.targetCashShareOfAssets,
+      maturityMonths: settings.securitiesPolicy.maturityMonths,
+      designation: settings.securitiesPolicy.designation,
+      classId: securities?.id ?? '',
+      className: securities?.name ?? '',
+    },
+    securityClasses: catalog.securities.map((c) => ({ id: c.id, name: c.name, minMaturityMonths: c.minMaturityMonths, maxMaturityMonths: c.maxMaturityMonths })),
+    orders: settings.orders.flatMap((o) => {
+      const c = catalog.securities[o.classIndex];
+      return o.kind === 'buy' && c ? [{ classId: c.id, className: c.name, designation: o.designation, maturityMonths: o.maturityMonths, amount: dollars(o.amount) }] : [];
+    }),
+    cash: dollars(cashBalance(catalog, bank)),
+    minimumCashShareOfDeposits: settings.minimumCashShareOfDeposits,
+    cblrElected: settings.cblrElected,
+  };
+}
+
+/** Year-end figures of a projection, in dollars: the business plan, and the yardstick for impact previews. */
+export interface PlanYear {
+  readonly month: MonthRef;
+  readonly totalAssets: number;
+  readonly loans: number;
+  readonly deposits: number;
+  readonly equity: number;
+  /** Net income of the twelve months ending here. */
+  readonly netIncome: number;
+  readonly leverageRatio: number;
+}
+
+/** Every twelfth month of a projection, with the net income of the year it ends. */
+export function planYears(calendar: Calendar, projection: readonly MonthSummary[]): PlanYear[] {
+  const years: PlanYear[] = [];
+  let income = 0;
+  projection.forEach((s, i) => {
+    income += s.netIncome;
+    if ((i + 1) % MONTHS_PER_YEAR !== 0) return;
+    years.push({ month: monthRef(calendar, s.month), totalAssets: dollars(s.totalAssets), loans: dollars(s.loans), deposits: dollars(s.deposits), equity: dollars(s.equity), netIncome: dollars(income), leverageRatio: s.leverageRatio });
+    income = 0;
+  });
+  return years;
+}
+
+/** The change a decision makes to the next twelve months, against leaving things as they are. */
+export interface ImpactView {
+  readonly months: number;
+  readonly netIncome: number;
+  readonly netInterestIncome: number;
+  readonly provision: number;
+  readonly loans: number;
+  readonly deposits: number;
+  readonly leverageRatio: number;
+}
+
+export function impactBetween(base: readonly MonthSummary[], changed: readonly MonthSummary[]): ImpactView {
+  const sum = (list: readonly MonthSummary[], pick: (s: MonthSummary) => number) => list.reduce((total, s) => total + pick(s), 0);
+  const end = (list: readonly MonthSummary[]) => list[list.length - 1];
+  const [a, b] = [end(base), end(changed)];
+  return {
+    months: Math.min(base.length, changed.length),
+    netIncome: dollars(sum(changed, (s) => s.netIncome) - sum(base, (s) => s.netIncome)),
+    netInterestIncome: dollars(sum(changed, (s) => s.netInterestIncome) - sum(base, (s) => s.netInterestIncome)),
+    provision: dollars(sum(changed, (s) => s.provision) - sum(base, (s) => s.provision)),
+    loans: dollars((b?.loans ?? 0) - (a?.loans ?? 0)),
+    deposits: dollars((b?.deposits ?? 0) - (a?.deposits ?? 0)),
+    leverageRatio: (b?.leverageRatio ?? 0) - (a?.leverageRatio ?? 0),
+  };
+}

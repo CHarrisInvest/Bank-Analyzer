@@ -5,3 +5,7 @@ coverage/
 
 # Shipped data assets, written by `pnpm data:build`
 apps/web/public/data/
+
+# Playwright output
+apps/web/e2e/.results/
+apps/web/e2e/.dist/

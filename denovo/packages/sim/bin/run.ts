@@ -16,7 +16,7 @@ import {
   coaConfig,
   cohortsConfig,
   depositProducts,
-  gameConfig,
+  gameConfig, newGameConfig,
   liquidityConfig,
   loanProducts,
   MANAGEMENT_STYLES,
@@ -101,7 +101,7 @@ const engine = createEngine(
     capital: capitalConfig,
     liquidity: liquidityConfig,
     player: playerDefaults,
-    game: gameConfig,
+    game: gameConfig, newGame: newGameConfig,
   },
   { checkInvariants: !args['no-check'] },
 );

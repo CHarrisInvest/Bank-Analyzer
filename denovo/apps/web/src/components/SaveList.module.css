@@ -1,0 +1,50 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  height: calc(var(--control-height) + var(--space-4));
+  padding: 0 var(--pad-x);
+  border-bottom: 1px solid var(--rule);
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table thead th {
+  height: var(--row-height);
+  border-bottom-color: var(--rule-strong);
+  color: var(--ink-muted);
+  font-size: var(--text-legend);
+  font-weight: 500;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.bank {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.bank svg {
+  color: var(--brass);
+}
+
+.table .num {
+  text-align: right;
+}
+
+.table .actions {
+  text-align: right;
+}
+
+.actions button + button {
+  margin-left: var(--space-3);
+}

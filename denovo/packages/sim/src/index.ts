@@ -211,3 +211,29 @@ export * as dmath from './core/dmath';
 export { fingerprint } from './core/hash';
 export { CodecError, decodeTree, encodeTree, type EncodedTree } from './save/codec';
 export { decodeSave, encodeSave, MIGRATIONS, packSave, readSaveHeader, SAVE_VERSION, SaveError, stateHash, type Migrations, type SaveErrorCode } from './save/save';
+export {
+  decisionsView,
+  homeView,
+  impactBetween,
+  planYears,
+  postingsView,
+  shellView,
+  statementView,
+  type DecisionsView,
+  type DepositProductView,
+  type HomeView,
+  type ImpactView,
+  type LoanProductView,
+  type MonthPoint,
+  type MonthRef,
+  type PlanYear,
+  type PostingRow,
+  type PostingsView,
+  type ShellView,
+  type StatementColumn,
+  type StatementGrouping,
+  type StatementKind,
+  type StatementRow,
+  type StatementView,
+} from './game/views';
+export type { FoundingRecord } from './game/state';

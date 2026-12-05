@@ -3,7 +3,7 @@
  * §1, §10). `PlayerSettings` is what the player has set; `PlayerDecisions` is what the engine
  * resolved a month with, after policy and delegated areas had their say.
  */
-import { CONTROL_MODES, DECISION_AREAS, MANAGEMENT_STYLES, type ControlMode, type DecisionArea, type ManagementStyle } from '@denovo/config';
+import { CONTROL_MODES, DECISION_AREAS, MANAGEMENT_STYLES, type BusinessModel, type ControlMode, type DecisionArea, type ManagementStyle } from '@denovo/config';
 import type { Catalog, SecurityDesignation } from '../bank/catalog';
 
 export type Modes = Record<DecisionArea, ControlMode>;
@@ -33,6 +33,9 @@ export interface PlayerSettings {
   securitiesPolicy: SecuritiesPolicy;
   minimumCashShareOfDeposits: number;
   cblrElected: boolean;
+  /** Which loan and deposit products the bank offers, by product position. Set by the business model at opening. */
+  loanOffered: boolean[];
+  depositOffered: boolean[];
   /** Trades queued for the coming month; cleared when it resolves. */
   orders: SecurityOrder[];
 }
@@ -48,6 +51,8 @@ export interface PlayerDecisions {
   readonly autoInvest: SecuritiesPolicy | null;
   readonly minimumCashShareOfDeposits: number;
   readonly cblrElected: boolean;
+  readonly loanOffered: readonly boolean[];
+  readonly depositOffered: readonly boolean[];
 }
 
 /** A change to settings: only what is named changes. Products are named by id. */
@@ -79,7 +84,8 @@ export interface ValidationResult {
   readonly issues: readonly ValidationIssue[];
 }
 
-export function defaultSettings(catalog: Catalog, startingDepositRates: readonly number[], style?: ManagementStyle): PlayerSettings {
+/** Without a business model every product in the catalog is offered (headless runs and tests). */
+export function defaultSettings(catalog: Catalog, startingDepositRates: readonly number[], style?: ManagementStyle, model?: BusinessModel): PlayerSettings {
   const defaults = catalog.config.player;
   const tiers = catalog.config.tiers;
   return {
@@ -91,6 +97,8 @@ export function defaultSettings(catalog: Catalog, startingDepositRates: readonly
     securitiesPolicy: defaultSecuritiesPolicy(catalog),
     minimumCashShareOfDeposits: defaults.minimumCashShareOfDeposits,
     cblrElected: false,
+    loanOffered: model ? [...catalog.models[model].loans] : catalog.loans.map(() => true),
+    depositOffered: model ? [...catalog.models[model].deposits] : catalog.deposits.map(() => true),
     orders: [],
   };
 }
@@ -110,6 +118,8 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
     loanPricingLevel: [...settings.loanPricingLevel],
     loanStandardsLevel: [...settings.loanStandardsLevel],
     securitiesPolicy: { ...settings.securitiesPolicy },
+    loanOffered: [...settings.loanOffered],
+    depositOffered: [...settings.depositOffered],
     orders: [...settings.orders],
   };
   const inRange = (control: string, value: number, min: number, max: number): boolean => {
@@ -145,7 +155,7 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
     const i = catalog.deposits.findIndex((p) => p.id === id);
     const control = `depositRates.${id}`;
     if (i < 0) issues.push({ control, code: 'unknown' });
-    else if (catalog.deposits[i]?.type === 'nib') issues.push({ control, code: 'notAllowed' });
+    else if (catalog.deposits[i]?.type === 'nib' || !settings.depositOffered[i]) issues.push({ control, code: 'notAllowed' });
     else if (inRange(control, rate, 0, catalog.config.player.maxDepositRate)) next.depositRates[i] = rate;
   }
   if (patch.depositOffsetVsMarket !== undefined && inRange('depositOffsetVsMarket', patch.depositOffsetVsMarket, -0.05, 0.05)) next.depositOffsetVsMarket = patch.depositOffsetVsMarket;
@@ -153,6 +163,7 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
     for (const [id, level] of Object.entries(patch[key] ?? {})) {
       const i = catalog.loans.findIndex((p) => p.id === id);
       if (i < 0) issues.push({ control: `${key}.${id}`, code: 'unknown' });
+      else if (!settings.loanOffered[i]) issues.push({ control: `${key}.${id}`, code: 'notAllowed' });
       else if (whole(`${key}.${id}`, level, 1, 5)) target[i] = level;
     }
   }

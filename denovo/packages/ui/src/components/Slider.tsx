@@ -16,12 +16,13 @@ export interface SliderProps {
   readonly 'aria-labelledby'?: string;
   readonly 'aria-describedby'?: string;
   readonly disabled?: boolean;
+  readonly className?: string;
 }
 
 /** A value on a scale. Arrow keys step; Home and End jump to the ends. */
-export function Slider({ value, onValueChange, min, max, step = 1, marks, valueText, id, disabled, ...aria }: SliderProps) {
+export function Slider({ value, onValueChange, min, max, step = 1, marks, valueText, id, disabled, className, ...aria }: SliderProps) {
   return (
-    <div className={styles.wrap}>
+    <div className={className ? `${styles.wrap} ${className}` : styles.wrap}>
       <RadixSlider.Root className={styles.root} value={[value]} onValueChange={([next]) => next !== undefined && onValueChange(next)} min={min} max={max} step={step} {...(disabled ? { disabled } : {})}>
         <RadixSlider.Track className={styles.track}>
           <RadixSlider.Range className={styles.range} />

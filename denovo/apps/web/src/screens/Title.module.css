@@ -1,0 +1,49 @@
+.page {
+  height: 100%;
+  overflow: auto;
+  padding: clamp(var(--space-7), 9vh, 96px) var(--space-7) var(--space-8);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.masthead {
+  padding-bottom: var(--space-6);
+  border-bottom: 3px double var(--rule-strong);
+}
+
+.masthead h1 {
+  font-family: var(--font-document);
+  font-size: var(--text-cover);
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.masthead p {
+  margin-top: var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--text-section);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.problem {
+  color: var(--negative);
+}
+
+.note {
+  color: var(--ink-muted);
+}
+
+.saves {
+  overflow-x: auto;
+}

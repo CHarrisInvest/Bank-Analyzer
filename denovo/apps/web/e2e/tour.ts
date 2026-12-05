@@ -1,0 +1,119 @@
+/**
+ * Walks the app against the real data assets and saves a screenshot of every screen, for a
+ * person to look over. Start the app first (`pnpm --filter @denovo/web dev`).
+ *
+ *   pnpm --filter @denovo/web exec tsx e2e/tour.ts <output folder> [base url] [theme] [density]
+ */
+import { chromium, type Page } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const out = resolve(process.argv[2] ?? 'tour-shots');
+const base = process.argv[3] ?? 'http://localhost:5173/game/de-novo/';
+const theme = process.argv[4] ?? 'vault';
+const density = process.argv[5] ?? 'comfortable';
+mkdirSync(out, { recursive: true });
+
+let browser;
+for (const channel of ['msedge', 'chrome'] as const) {
+  try {
+    browser = await chromium.launch({ channel });
+    break;
+  } catch {
+    // Try the next browser.
+  }
+}
+if (!browser) {
+  console.error('tour: no Edge or Chrome found on this machine.');
+  process.exit(1);
+}
+
+const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+await context.addInitScript(([t, d]) => localStorage.setItem('de-novo.display', JSON.stringify({ theme: t, density: d })), [theme, density]);
+const page = await context.newPage();
+const problems: string[] = [];
+page.on('console', (message) => {
+  if (message.type() === 'error') problems.push(message.text());
+});
+page.on('pageerror', (error) => problems.push(String(error)));
+
+let n = 0;
+async function shot(name: string, target: Page = page) {
+  await target.evaluate(() => document.fonts.ready);
+  await target.waitForTimeout(250);
+  n += 1;
+  const file = resolve(out, `${String(n).padStart(2, '0')}-${name}.png`);
+  await target.screenshot({ path: file });
+  console.log(file);
+}
+const next = () => page.getByRole('button', { name: /^Next:/ }).click();
+
+await page.goto(base);
+await shot('title');
+await page.getByRole('button', { name: 'Found a new bank' }).click();
+await page.getByRole('heading', { name: 'When and how you will run it' }).waitFor();
+await shot('new-setup');
+await next();
+await page.getByRole('heading', { name: 'Where the bank opens' }).waitFor();
+await shot('new-county');
+await next();
+await shot('new-charter');
+await next();
+await shot('new-model');
+await next();
+await page.getByText(/required of a new bank/).waitFor();
+await shot('new-capital');
+await next();
+await page.getByRole('table').waitFor();
+await shot('new-plan');
+await next();
+await shot('new-certificate');
+await page.getByRole('button', { name: 'Open the bank' }).click();
+await page.getByRole('dialog').waitFor();
+await shot('founding');
+await page.getByRole('button', { name: /^Begin/ }).click();
+await shot('home-opening');
+
+const visit = async (hash: string, name: string) => {
+  await page.goto(`${base}#${hash}`);
+  await page.waitForTimeout(300);
+  await shot(name);
+};
+await visit('/play/deposits/rates', 'deposits-before');
+await visit('/play/lending/pricing', 'lending');
+await visit('/play/treasury/securities', 'securities');
+await visit('/play/treasury/funding', 'funding');
+await visit('/play/delegation', 'delegation');
+
+await page.goto(`${base}#/play/home`);
+for (let i = 0; i < 3; i++) {
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('status').filter({ hasText: 'closed' }).waitFor();
+}
+await shot('home-3-months');
+await page.getByRole('button', { name: 'More ways to continue' }).click();
+await page.getByRole('menuitem', { name: 'Play 12 months' }).click();
+await page.getByRole('status').filter({ hasText: 'months played' }).waitFor({ timeout: 30_000 });
+await shot('home-15-months');
+await page.getByRole('button', { name: /^Changes/ }).click();
+await shot('changes');
+await page.keyboard.press('Escape');
+await visit('/play/bank/balance-sheet', 'balance-sheet');
+await page.getByRole('button', { name: /Show entries/ }).first().click();
+await page.getByRole('dialog').getByRole('table').waitFor();
+await shot('postings');
+await page.keyboard.press('Escape');
+await visit('/play/bank/income-statement', 'income-statement');
+await page.getByRole('radio', { name: 'Quarterly' }).check();
+await page.waitForTimeout(300);
+await shot('income-statement-quarterly');
+await visit('/play/deposits/rates', 'deposits');
+await visit('/play/settings/saves', 'saves');
+await visit('/play/settings/display', 'display');
+
+await browser.close();
+if (problems.length > 0) {
+  console.error(`tour: ${problems.length} console errors`);
+  for (const p of problems) console.error(`  ${p}`);
+  process.exit(1);
+}

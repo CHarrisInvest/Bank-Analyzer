@@ -1,6 +1,6 @@
 .list {
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) max-content minmax(0, max-content);
+  grid-template-columns: minmax(0, 1fr) max-content max-content;
   column-gap: var(--space-6);
   margin: 0;
 }
@@ -11,6 +11,7 @@
   grid-template-columns: subgrid;
   align-items: center;
   min-height: var(--row-height);
+  padding: var(--space-1) 0;
   border-bottom: 1px solid var(--rule);
 }
 

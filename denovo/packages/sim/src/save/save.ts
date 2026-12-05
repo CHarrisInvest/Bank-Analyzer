@@ -17,7 +17,7 @@ import type { GameState } from '../game/state';
 import { CodecError, decodeTree, encodeTree } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 const CONTAINER_VERSION = 1;
 const MAGIC = [0x44, 0x4e, 0x53, 0x56]; // "DNSV"
 const PREFIX = MAGIC.length + 1 + 4;
@@ -38,8 +38,24 @@ export class SaveError extends Error {
 /** Rewrites a decoded state tree of one save version into the next. Keyed by the version it reads. */
 export type Migrations = Readonly<Record<number, (tree: Record<string, unknown>) => Record<string, unknown>>>;
 
-/** Migrations of shipped versions. Empty while version 1 is the only one. */
-export const MIGRATIONS: Migrations = {};
+/** Migrations of shipped versions. */
+export const MIGRATIONS: Migrations = {
+  // Version 2 added the founding record (county name, charter, business model) and the list of
+  // products offered. Version 1 games offered every product and had no charter choice.
+  1: (tree) => {
+    const setup = tree.setup as Record<string, unknown>;
+    const settings = tree.settings as { depositRates: unknown[]; loanPricingLevel: unknown[] };
+    const decisions = tree.decisions as Record<string, unknown> | null;
+    const loanOffered = settings.loanPricingLevel.map(() => true);
+    const depositOffered = settings.depositRates.map(() => true);
+    return {
+      ...tree,
+      setup: { bankName: setup.bankName, homeState: setup.homeState, countyName: '', countyDeposits: setup.countyDeposits, charter: 'stateNonmember', charterNumber: 0, businessModel: null },
+      settings: { ...settings, loanOffered, depositOffered },
+      decisions: decisions ? { ...decisions, loanOffered, depositOffered } : null,
+    };
+  },
+};
 
 const text = new TextEncoder();
 const fromText = new TextDecoder('utf-8', { fatal: true });

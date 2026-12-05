@@ -1,0 +1,60 @@
+.certificate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-8) var(--space-7);
+  background: var(--surface-1);
+  border: 1px solid var(--rule-strong);
+  outline: 1px solid var(--rule);
+  outline-offset: -7px;
+  border-radius: var(--radius-control);
+  font-family: var(--font-document);
+  text-align: center;
+}
+
+.authority {
+  color: var(--ink-muted);
+}
+
+.heading {
+  font-size: var(--text-page);
+  font-weight: 400;
+}
+
+.body {
+  max-width: 48ch;
+  line-height: 1.6;
+}
+
+.name {
+  padding: var(--space-3) var(--space-7);
+  border-bottom: 1px solid var(--rule-strong);
+  font-size: var(--text-cover);
+  line-height: 1.2;
+}
+
+.seal {
+  margin: var(--space-4) 0;
+  color: var(--brass);
+}
+
+.particulars {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-5) var(--space-8);
+  margin: 0;
+  font-family: var(--font-ui);
+}
+
+.particulars dt {
+  color: var(--ink-muted);
+  font-size: var(--text-legend);
+}
+
+.particulars dd {
+  font-weight: 500;
+}

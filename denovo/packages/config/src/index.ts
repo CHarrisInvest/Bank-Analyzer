@@ -48,3 +48,5 @@ export {
   type ManagementStyle,
   type PlayerDefaults,
 } from './player';
+export { BUSINESS_MODELS, CHARTERS, newGameConfig, newGameConfigSchema, type BusinessModel, type Charter, type NewGameConfig } from './new-game';
+export { guidanceConfig, guidanceConfigSchema, type GuidanceConfig } from './guidance';

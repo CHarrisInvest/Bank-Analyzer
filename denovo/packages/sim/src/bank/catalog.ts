@@ -2,7 +2,7 @@
  * The product catalog as the engine uses it: config resolved once into arrays indexed the way
  * the bank's books are. Derived from config, never stored in a save.
  */
-import type { CapitalConfig, CoaConfig, CohortsConfig, GameConfig, LiquidityConfig, OpexConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
+import type { BusinessModel, CapitalConfig, CoaConfig, NewGameConfig, CohortsConfig, GameConfig, LiquidityConfig, OpexConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { smmFromCpr } from '../kernels/loan-kernels';
 
@@ -20,6 +20,7 @@ export interface BankConfig {
   readonly liquidity: LiquidityConfig;
   readonly player: PlayerDefaults;
   readonly game: GameConfig;
+  readonly newGame: NewGameConfig;
 }
 
 export type SecurityDesignation = 'afs' | 'htm';
@@ -38,6 +39,8 @@ export interface Catalog {
   readonly timeDeposits: readonly number[];
   readonly ladderOf: readonly number[];
   readonly securities: SecuritiesConfig['classes'];
+  /** Which loan and deposit products each business model opens with, by product position. */
+  readonly models: Readonly<Record<BusinessModel, { readonly loans: readonly boolean[]; readonly deposits: readonly boolean[] }>>;
 }
 
 /** Position of a security class and designation among the securities ladders. */
@@ -79,6 +82,12 @@ export function buildCatalog(config: BankConfig): Catalog {
     timeDeposits.push(i);
     return timeDeposits.length - 1;
   });
+  const offered = (model: BusinessModel) => {
+    const { loans, deposits } = config.newGame.businessModels[model];
+    for (const id of loans) if (!config.loanProducts.some((x) => x.id === id)) throw new RangeError(`player/new-game.json: ${model} names unknown loan product "${id}"`);
+    for (const id of deposits) if (!config.depositProducts.some((x) => x.id === id)) throw new RangeError(`player/new-game.json: ${model} names unknown deposit product "${id}"`);
+    return { loans: config.loanProducts.map((x) => loans.includes(x.id)), deposits: config.depositProducts.map((x) => deposits.includes(x.id)) };
+  };
   return {
     config,
     chart,
@@ -91,5 +100,6 @@ export function buildCatalog(config: BankConfig): Catalog {
     timeDeposits,
     ladderOf,
     securities: config.securities.classes,
+    models: { consumer: offered('consumer'), commercial: offered('commercial') },
   };
 }

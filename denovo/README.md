@@ -9,12 +9,31 @@ pnpm install
 pnpm check        # lint, typecheck, unit tests
 pnpm sim:bench    # scale benchmark: 4,300 synthetic banks through a month
 pnpm sim:run      # headless game: --seed, --months, --save, --load (see --help)
+pnpm web          # the game at http://localhost:5173/game/de-novo/ (needs pnpm data:build first)
+pnpm web:build    # production build of the game to apps/web/dist
+pnpm e2e          # browser tests and screenshots of every screen (see below)
 pnpm ui:gallery    # design system gallery at http://localhost:5199 (themes, densities, every component)
 pnpm data:check   # compare ../data/raw against the required-file inventory
 pnpm data:build   # raw-file gate, then every stage; writes ../data/processed/ and ships to apps/web/public/data/
 ```
 
 Raw data lives in `../data/raw/` and is never committed.
+
+## The game (`apps/web`)
+
+The game reads its data from `apps/web/public/data/`, which `pnpm data:build` writes and which is
+not committed. Without it the game opens and says which file it could not read. The engine runs in
+a Web Worker; saves are kept in the browser (IndexedDB) and can be downloaded as `.denovo` files.
+The address it is served under is `/game/de-novo/`; set `DENOVO_BASE` to build for another.
+
+`pnpm e2e` builds the game with the accounting invariants switched on and drives it in a browser
+already on the machine (Edge on Windows, Chrome elsewhere; `DENOVO_BROWSER` chooses another
+channel). It serves a small invented data set (`apps/web/test/fixture-data.ts`) in place of the real
+one, so it needs neither the raw data nor a browser download. The screenshots in
+`apps/web/e2e/snapshots/` were taken with Edge on Windows and are compared only there; after an
+intended change to a screen, run `pnpm --filter @denovo/web e2e:update` and look at the new images
+before committing them. `apps/web/e2e/tour.ts` walks the game against the real data and saves a
+screenshot of every screen for a person to look over.
 
 Stages, in build order: geography (`../data/processed/geo/`), institutions (`../data/processed/institutions/`), county features (`../data/processed/markets/`), the deposit market with credit unions (both folders), the loan and fee markets (`../data/processed/markets/loan-fee-tam.*`) the bank seeds (`../data/processed/institutions/seeds.*`, `loan-footprint.*`, `hc-seeds.*`) the macro history and initial state (`../data/processed/macro/`) and the asset manifest (`../data/processed/manifest.json`). Each stage writes a validation report
 to `../data/processed/reports/`; open `geography.html` for the map, `institutions.html` for names, remaps and structure checks, `county-features.html` for source coverage, estimated values and the figures that rest on config assumptions, and `deposits.html` for how each bank's deposits were moved, the banks not treated as branch banks, and the credit union joins, and `loan-fee-tam.html` for the size of every loan market and fee pool, how each is spread over counties, and the config figures they rest on, and `bank-seeds.html` for tie-out, loan books, where the loans are, the revealed parameters and the holding companies, and `macro.html` for where every national series stands at the start, the stage of the business cycle, and the series estimated past the end of their source, and `assets.html` for what ships, how large it is and the scan for real names.

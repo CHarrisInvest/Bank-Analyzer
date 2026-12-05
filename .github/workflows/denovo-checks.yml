@@ -1,7 +1,7 @@
 name: De Novo checks
 
-# Lint, typecheck and unit tests for the De Novo game workspace in denovo/.
-# Runs only when the game changes. It does not build or deploy anything and is
+# Lint, typecheck, unit tests, a production build and browser tests for the De Novo
+# game workspace in denovo/. Runs only when the game changes. It deploys nothing and is
 # independent of the BankSift site's workflows. The data pipeline itself is not
 # run here: raw data is never committed, so `pnpm data:build` is a local step.
 
@@ -53,3 +53,10 @@ jobs:
 
       - name: Unit tests
         run: pnpm test
+
+      - name: Build the game
+        run: pnpm web:build
+
+      # Uses the runner's Chrome and an invented data set. Screenshots are not compared here.
+      - name: Browser tests
+        run: pnpm e2e

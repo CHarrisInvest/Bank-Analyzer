@@ -821,3 +821,43 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
   missing from `eslint.config.js` in that commit (the edit had not applied); it is in place
   from this commit. No engine code was using the banned functions.
 - **Files:** `denovo/packages/ui/**`, `denovo/eslint.config.js`, `denovo/vitest.config.ts`.
+
+### 2026-12-05 — Phase 1 web app: new game, shell, statements, decisions, saves (`01_architecture.md` §2–§7, `19`, `20`, `22`, `26`)
+
+- **Routing uses the address's hash** (`#/play/home`). The game is served from a folder of a
+  static site with no server rewrite rules, so a path-based address would fail on reload.
+- **New-game flow.** Built: start (opening date fixed at July 1, 2026, management style, seed),
+  county, name and charter, business model, capital, business plan, charter certificate, and the
+  founding message with the spec's wording. Not built: the opening-setup step, and the settings
+  the engine does not yet act on (economic volatility, competitor aggressiveness, guidance level,
+  save mode). They come with the mechanics they control; a control that did nothing was not shown.
+- **County is chosen from a sortable, filterable list**, not the map (the map arrives in Phase 3).
+  The county offered first is the one whose deposit market is nearest the configured
+  `recommendedCountyDeposits` ($3 billion).
+- **Bank name check** refuses a name already used by a bank in the game. It cannot refuse real
+  institution names, because those never ship (CLAUDE.md §2.3).
+- **Five Pacific areas are not offered as a home state** (American Samoa, Micronesia, Marshall
+  Islands, Northern Mariana Islands, Palau): the tax table has no rate for them.
+- **Business models** are limited to the products in the Phase 1 catalog: consumer (direct auto
+  loans, 30-year fixed mortgages) and commercial (commercial term loans). The model sets which
+  products the bank offers; the engine refuses a decision for a product not offered. The founding
+  choices are recorded in the game state, so the save format is now version 2, with a migration
+  from version 1.
+- **Guidance panel** shows the explanation, what the control affects, risks and lags, and a
+  projected effect over 12 months from running the engine forward with and without the change.
+  The peer range is omitted until the other banks are simulated (Phase 2).
+- **Control modes.** Deposit rates, securities and funding work in Manual, Policy and Delegated.
+  Loan pricing shows all three, but Policy and Delegated hold the levels last set: there is no
+  market to respond to until Phase 2.
+- **Invariants** run every month in development and in the build the browser tests use, not in
+  the production build.
+- **Visual regression** (19 §11) covers every screen in both themes at the default density, and
+  home, balance sheet and deposits again in compact and touch: 56 images rather than every
+  screen in all six combinations. They depend on the machine's font rendering, so they are
+  compared on Windows with Edge only and skipped in CI, where the same tests still run for
+  behavior. Browser tests use an invented data set, since the shipped data is not committed.
+- **Not in this step:** the map, markets and peer screens, charts beyond sparklines, the mobile
+  layout, and the deployed copy of the data (to be decided at the end of Phase 1).
+- **Files:** `denovo/apps/web/**`, `denovo/packages/config/data/player/new-game.json`,
+  `denovo/packages/config/data/ui/guidance.json`, `denovo/packages/sim/src/game/views.ts`,
+  `.github/workflows/denovo-checks.yml`.

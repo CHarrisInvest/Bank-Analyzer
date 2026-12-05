@@ -147,8 +147,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           const decisions = decisionsOf(state);
           const market = { countyDeposits: state.setup.countyDeposits, monthsOpen: ctx.month };
           for (let i = 0; i < decisions.depositRates.length; i++) state.bank.deposits.rate[i] = decisions.depositRates[i] as number;
-          planDeposits(catalog, state.bank.deposits, state.rates, market, depositPlan);
-          planLoans(catalog, state.rates, market, { pricingLevel: decisions.loanPricingLevel, standardsLevel: decisions.loanStandardsLevel }, loanPlan);
+          planDeposits(catalog, state.bank.deposits, state.rates, market, depositPlan, decisions.depositOffered);
+          planLoans(catalog, state.rates, market, { pricingLevel: decisions.loanPricingLevel, standardsLevel: decisions.loanStandardsLevel, offered: decisions.loanOffered }, loanPlan);
           params = loanParams(catalog, state.rates);
         },
       ],

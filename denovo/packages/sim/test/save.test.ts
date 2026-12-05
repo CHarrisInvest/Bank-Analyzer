@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, liquidityConfig, loanProducts, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, newGameConfig, liquidityConfig, loanProducts, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -22,7 +22,7 @@ import {
   type NewGameSetup,
 } from '../src/index';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig };
+const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig };
 const $ = money.fromDollars;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'GOLDEN-1', bankName: 'Golden State Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates, ...over });
@@ -159,20 +159,36 @@ describe('save and load', () => {
     expect(codeOf(() => engine.load(packSave(rest, { meta: state.meta })))).toBe('corrupt');
   });
 
-  it('migrates older saves one version at a time', () => {
+  it('opens a version 1 save, which had no founding record or product list', () => {
     const state = played(3);
     const rest = withoutHash(readSaveHeader(engine.save(state)));
-    // A pretend older layout that called the bank's display name `title`.
-    const { setup: oldSetup, ...others } = structuredClone(state);
-    const old = { ...others, setup: { title: oldSetup.bankName, homeState: oldSetup.homeState, countyDeposits: oldSetup.countyDeposits } };
-    const bytes = packSave({ ...rest, saveVersion: SAVE_VERSION - 1 }, old);
-    expect(codeOf(() => decodeSave(catalog, bytes))).toBe('noMigration');
-    const migrated = decodeSave(catalog, bytes, {
-      [SAVE_VERSION - 1]: (tree) => {
-        const { title, ...kept } = tree.setup as { title: string };
-        return { ...tree, setup: { bankName: title, ...kept } };
-      },
+    const { setup: now, settings, decisions, ...others } = structuredClone(state);
+    const strip = <T extends { loanOffered: unknown; depositOffered: unknown }>(value: T) => {
+      const { loanOffered: _loans, depositOffered: _deposits, ...kept } = value;
+      void _loans;
+      void _deposits;
+      return kept;
+    };
+    const old = { ...others, setup: { bankName: now.bankName, homeState: now.homeState, countyDeposits: now.countyDeposits }, settings: strip(settings), decisions: decisions && strip(decisions) };
+    const loaded = engine.load(packSave({ ...rest, saveVersion: 1 }, old));
+    expect(loaded.setup).toEqual({ bankName: 'Golden State Bank', homeState: 'CA', countyName: '', countyDeposits: 2_000_000_000, charter: 'stateNonmember', charterNumber: 0, businessModel: null });
+    expect(loaded).toEqual({ ...state, setup: loaded.setup });
+    // It plays on exactly as the game it came from.
+    engine.advance(state, { target: { months: 6 }, stopOn: [] });
+    engine.advance(loaded, { target: { months: 6 }, stopOn: [] });
+    expect(loaded.summaries).toEqual(state.summaries);
+  });
+
+  it('migrates one version at a time and refuses versions it has no path from', () => {
+    const state = played(3);
+    const rest = withoutHash(readSaveHeader(engine.save(state)));
+    expect(codeOf(() => decodeSave(catalog, packSave({ ...rest, saveVersion: 0 }, state)))).toBe('noMigration');
+    const steps: number[] = [];
+    const migrated = decodeSave(catalog, packSave({ ...rest, saveVersion: SAVE_VERSION - 2 }, state), {
+      [SAVE_VERSION - 2]: (tree) => (steps.push(SAVE_VERSION - 2), tree),
+      [SAVE_VERSION - 1]: (tree) => (steps.push(SAVE_VERSION - 1), tree),
     });
+    expect(steps).toEqual([SAVE_VERSION - 2, SAVE_VERSION - 1]);
     expect(migrated).toEqual(state);
   });
 });
@@ -200,11 +216,11 @@ describe('golden hashes', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"860a9230420cb0b6"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"396935a31c173bf3"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"89cd1f5658b62377"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"4198ab939699fa44"`);
   });
 });

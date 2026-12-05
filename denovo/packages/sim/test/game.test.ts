@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, liquidityConfig, loanProducts, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, newGameConfig, liquidityConfig, loanProducts, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -24,7 +24,7 @@ import {
   type StopCondition,
 } from '../src/index';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig };
+const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig };
 const $ = money.fromDollars;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'OAK-7', bankName: 'Test Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates, ...over });
@@ -43,6 +43,8 @@ describe('new game', () => {
     expect(state.settings.loanPricingLevel).toEqual([3, 3, 3]);
     expect(engine.newGame(setup({ style: 'chair' })).settings.modes.loanPricing).toBe('delegated');
     expect(() => engine.newGame(setup({ homeState: 'ZZ' }))).toThrow(/unknown home state/);
+    expect(() => engine.newGame(setup({ charter: 'thrift' as never }))).toThrow(/unknown charter/);
+    expect(() => engine.newGame(setup({ businessModel: 'trust' as never }))).toThrow(/unknown business model/);
     expect(() => engine.newGame(setup({ countyDeposits: 0 }))).toThrow(RangeError);
     expect(() => engine.newGame(setup({ bankName: ' ' }))).toThrow(RangeError);
   });
@@ -349,5 +351,48 @@ describe('projection', () => {
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
     expect(state.summaries).toEqual(projected);
     expect(() => engine.project(state, 0)).toThrow(RangeError);
+  });
+});
+
+describe('business model', () => {
+  const offered = (ids: readonly string[], flags: readonly boolean[]) => ids.filter((_, i) => flags[i]);
+  const loanIds = engine.catalog.loans.map((p) => p.id);
+  const depositIds = engine.catalog.deposits.map((p) => p.id);
+
+  it('records what the bank was founded as', () => {
+    const state = engine.newGame(setup({ countyName: 'Pulaski County', charter: 'national', charterNumber: 25017, businessModel: 'commercial' }));
+    expect(state.setup).toMatchObject({ countyName: 'Pulaski County', charter: 'national', charterNumber: 25017, businessModel: 'commercial' });
+    expect(engine.newGame(setup()).setup).toMatchObject({ charter: 'stateNonmember', charterNumber: 0, businessModel: null });
+  });
+
+  it('opens a consumer bank with consumer products only, and a commercial bank with business ones', () => {
+    const consumer = engine.newGame(setup({ businessModel: 'consumer' }));
+    const commercial = engine.newGame(setup({ businessModel: 'commercial' }));
+    expect(offered(loanIds, consumer.settings.loanOffered)).toEqual(['auto_direct', 'res_1st_fixed30']);
+    expect(offered(loanIds, commercial.settings.loanOffered)).toEqual(['ci_term']);
+    expect(offered(depositIds, consumer.settings.depositOffered)).not.toContain('dda_business');
+    expect(offered(depositIds, commercial.settings.depositOffered)).toEqual(expect.arrayContaining(['dda_business', 'mmda', 'cd_12m']));
+    expect(offered(depositIds, commercial.settings.depositOffered)).not.toContain('savings');
+    expect(engine.newGame(setup()).settings.loanOffered.every(Boolean)).toBe(true);
+  });
+
+  it('books loans and takes deposits only in products it offers', () => {
+    const state = engine.newGame(setup({ businessModel: 'commercial' }));
+    engine.advance(state, { target: { months: 12 }, stopOn: [] });
+    const loans = engine.catalog.loans.map((p) => state.bank.ledger.balances[engine.catalog.chart.leafByCode.get(p.ledger.balance) as number] as number);
+    expect(loans[loanIds.indexOf('ci_term')]).toBeGreaterThan(0);
+    expect(loans[loanIds.indexOf('auto_direct')]).toBe(0);
+    expect(loans[loanIds.indexOf('res_1st_fixed30')]).toBe(0);
+    state.settings.depositOffered.forEach((on, i) => {
+      if (on) expect(state.bank.deposits.balance[i], depositIds[i]).toBeGreaterThan(0);
+      else expect(state.bank.deposits.balance[i], depositIds[i]).toBe(0);
+    });
+  });
+
+  it('refuses a price or a rate for a product the bank does not offer', () => {
+    const state = engine.newGame(setup({ businessModel: 'consumer' }));
+    expect(engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 } }).issues).toEqual([{ control: 'loanPricingLevel.ci_term', code: 'notAllowed' }]);
+    expect(engine.submitDecisions(state, { depositRates: { dda_business: 0.01 } }).issues[0]?.code).toBe('notAllowed');
+    expect(engine.submitDecisions(state, { loanPricingLevel: { auto_direct: 2 } }).ok).toBe(true);
   });
 });
