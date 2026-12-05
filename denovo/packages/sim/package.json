@@ -10,8 +10,10 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "bench": "tsx bench/scale.ts"
   },
+  "dependencies": {
+    "@denovo/config": "workspace:*"
+  },
   "devDependencies": {
-    "@denovo/config": "workspace:*",
     "@denovo/data-schema": "workspace:*"
   }
 }

@@ -1,0 +1,99 @@
+import { z } from 'zod';
+import raw from '../data/accounting/coa.json' with { type: 'json' };
+import { parseConfig, versioned } from './parse';
+
+/**
+ * Chart of accounts (06_entities_accounting_reporting.md §2.1).
+ *
+ * Codes are digits and hierarchical: an account's parent is the account whose code is its longest
+ * proper prefix. An account that names a `class` starts a statement section of its own and has
+ * no parent; every other account takes the class of its parent. Accounts with no children are
+ * leaves: only leaves are posted to, and each maps to one call report line and one Y-9C line.
+ */
+export const ACCOUNT_CLASSES = [
+  'asset',
+  'liability',
+  'equity',
+  'interestIncome',
+  'interestExpense',
+  'provision',
+  'noninterestIncome',
+  'securitiesGains',
+  'noninterestExpense',
+  'incomeTax',
+  'oci',
+] as const;
+export type AccountClass = (typeof ACCOUNT_CLASSES)[number];
+
+const code = z.string().regex(/^\d{1,6}$/, 'expected 1 to 6 digits');
+
+const reportLine = z.strictObject({
+  /** Schedule and line as on the form, e.g. "RC 4.b". */
+  line: z.string().regex(/^[A-Z]{2}(-[A-Z])? \S+$/, 'expected a schedule and line such as "RC 4.b"'),
+  /** Supporting schedule line, e.g. "RC-C 6.c". */
+  detail: z.string().min(1).optional(),
+  /** MDRM codes of the line, as monospace references in report views. */
+  mdrm: z.array(z.string().regex(/^[A-Z]{4}[A-Z0-9]{4}$/)).min(1).optional(),
+});
+
+const account = z.strictObject({
+  code,
+  name: z.string().min(1),
+  class: z.enum(ACCOUNT_CLASSES).optional(),
+  callReport: reportLine.optional(),
+  y9c: reportLine.optional(),
+});
+export type CoaAccount = z.infer<typeof account>;
+
+/** The code of an account's parent among `codes`, or null when no proper prefix is an account. */
+export function parentCode(codes: ReadonlySet<string>, accountCode: string): string | null {
+  for (let length = accountCode.length - 1; length >= 1; length--) {
+    const prefix = accountCode.slice(0, length);
+    if (codes.has(prefix)) return prefix;
+  }
+  return null;
+}
+
+export const coaConfigSchema = versioned(1, {
+  /** Where the month-end close puts net income and other comprehensive income. */
+  closing: z.strictObject({ retainedEarnings: code, accumulatedOtherComprehensiveIncome: code }),
+  accounts: z.array(account).min(1),
+}).superRefine((coa, ctx) => {
+  const codes = new Set<string>();
+  coa.accounts.forEach((a, i) => {
+    if (codes.has(a.code)) ctx.addIssue({ code: 'custom', path: ['accounts', i, 'code'], message: `duplicate account code ${a.code}` });
+    codes.add(a.code);
+  });
+  const hasChildren = new Set<string>();
+  coa.accounts.forEach((a, i) => {
+    const parent = a.class ? null : parentCode(codes, a.code);
+    if (parent) hasChildren.add(parent);
+    else if (!a.class) ctx.addIssue({ code: 'custom', path: ['accounts', i], message: `account ${a.code} has no parent account and no class` });
+  });
+  coa.accounts.forEach((a, i) => {
+    const leaf = !hasChildren.has(a.code);
+    if (leaf && (!a.callReport || !a.y9c)) {
+      ctx.addIssue({ code: 'custom', path: ['accounts', i], message: `leaf account ${a.code} needs a callReport line and a y9c line` });
+    }
+    if (!leaf && (a.callReport || a.y9c)) {
+      ctx.addIssue({ code: 'custom', path: ['accounts', i], message: `account ${a.code} has sub-accounts, so report lines belong on them` });
+    }
+  });
+  const classOf = (accountCode: string): AccountClass | undefined => {
+    for (let c: string | null = accountCode; c; ) {
+      const a = coa.accounts.find((x) => x.code === c);
+      if (a?.class) return a.class;
+      c = parentCode(codes, c);
+    }
+    return undefined;
+  };
+  for (const key of ['retainedEarnings', 'accumulatedOtherComprehensiveIncome'] as const) {
+    const target = coa.closing[key];
+    if (!codes.has(target) || hasChildren.has(target) || classOf(target) !== 'equity') {
+      ctx.addIssue({ code: 'custom', path: ['closing', key], message: `${target} must be an equity account with no sub-accounts` });
+    }
+  }
+});
+export type CoaConfig = z.infer<typeof coaConfigSchema>;
+
+export const coaConfig: CoaConfig = parseConfig('accounting/coa.json', coaConfigSchema, raw);

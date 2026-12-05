@@ -592,3 +592,33 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
   browser's engine could differ in the last digit. To be settled with the golden-run tests.
 - **Files:** `denovo/packages/sim/**`, `denovo/packages/config/data/credit/cohorts.json`,
   `denovo/packages/config/src/cohorts.ts`, `denovo/eslint.config.js`.
+
+### 2026-12-05 — Phase 1 ledger and chart of accounts (`06_entities_accounting_reporting.md` §2-§3)
+
+- **Location.** The chart is `denovo/packages/config/data/accounting/coa.json` (the spec's
+  `packages/config/accounting/coa.json`, under this workspace's `data/` folder like the other
+  config files).
+- **A Phase 1 subset: 64 postable accounts.** Three loan lines, six deposit lines, Treasury and
+  agency securities, and the expense lines the opening team and platforms need. Later phases add
+  accounts; nothing in the engine lists accounts by name except the two closing accounts, which
+  are named in the config.
+- **Hierarchy by code prefix.** An account's parent is the account whose code is its longest
+  prefix. An account with a `class` starts its own statement section, which is how securities
+  gains (75), income taxes (90) and other comprehensive income (95) stand apart.
+- **The books close every month,** not once a year. Income accounts are moved to retained
+  earnings and OCI accounts to accumulated OCI at each month end, and each month's activity is
+  kept, so any span of months can be reported. A call report's year-to-date income is the sum of
+  the year's months.
+- **An opening period before month 0** holds the capital raise and the pre-opening costs, so the
+  June 30, 2026 balance sheet shows the accumulated deficit the spec describes
+  (`21_new_game_and_onboarding.md` §5).
+- **Postings only go to the open period.** A closed month cannot be changed; a correction is a
+  new entry.
+- **The allowance shows as a negative asset** in statements and on its report line (RC 4.c),
+  where the real form prints it as a positive figure to subtract. The report views will flip it.
+- **Report line references are from memory of the forms.** MDRM codes are the ones the data
+  pipeline already reads (`tools/data-pipeline/mappings/call-report-mdrm.json`). The RI-E, RC-F,
+  RC-G and RC-E memoranda item numbers, and the Y-9C lines, should be checked against the current
+  forms before the Reports screens show them (Phase 11).
+- **Files:** `denovo/packages/config/data/accounting/coa.json`,
+  `denovo/packages/config/src/coa.ts`, `denovo/packages/sim/src/accounting/**`.
