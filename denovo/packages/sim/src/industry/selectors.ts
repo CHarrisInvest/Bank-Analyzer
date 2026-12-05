@@ -3,7 +3,9 @@
  * industry must pass at the start of a game (22_calibration_and_validation.md §2).
  */
 import type { IndustryModel } from './model';
-import type { IndustryState } from './state';
+import { RESULT_AT, RESULT_LINES, RESULT_MONTHS, type IndustryState } from './state';
+
+const MONTHS_IN_YEAR = 12;
 
 export interface IndustryTotals {
   readonly banks: number;
@@ -102,4 +104,67 @@ export function industryStartChecks(model: IndustryModel, state: IndustryState):
     check('communityBankNetInterestMargin', community.earning > 0 ? community.interest / community.earning : 0),
     check('returnOnAssets', all.average > 0 ? all.core / all.average : 0),
   ];
+}
+
+export interface IndustryResults {
+  /** Months the figures cover, ending with the latest month played. */
+  readonly months: number;
+  /** Over the months, at a yearly rate, all banks together. */
+  readonly netInterestMargin: number;
+  readonly communityBankNetInterestMargin: number;
+  readonly returnOnAssets: number;
+  /** Noninterest expense over net interest income plus noninterest income. */
+  readonly efficiencyRatio: number;
+  /** Net charge-offs over loans at the end of the months. */
+  readonly chargeOffRate: number;
+  /** Dollars over the months. */
+  readonly netIncome: number;
+  readonly dividends: number;
+}
+
+/**
+ * What the banks earned over their latest months (1 to `RESULT_MONTHS`), all together: margins
+ * over the average of their month-end earning assets, return over the average of their
+ * month-end assets. Before a month has been played these are the year each bank reported.
+ */
+export function industryResults(model: IndustryModel, state: IndustryState, months: number = RESULT_MONTHS): IndustryResults {
+  if (!Number.isInteger(months) || months < 1 || months > RESULT_MONTHS) throw new RangeError(`results cover 1 to ${RESULT_MONTHS} months, got ${months}`);
+  const { count: n, sheet, books } = model;
+  const R = RESULT_LINES.length;
+  const L = sheet.count;
+  const total = { interest: 0, earning: 0, net: 0, assets: 0, fees: 0, costs: 0, lost: 0, dividends: 0 };
+  const community = { interest: 0, earning: 0 };
+  for (let back = 1; back <= months; back++) {
+    const slot = (((state.resultsAt - back) % RESULT_MONTHS) + RESULT_MONTHS) % RESULT_MONTHS;
+    for (let b = 0; b < n; b++) {
+      const at = (slot * n + b) * R;
+      const interest = (state.results[at + RESULT_AT.interestIncome] as number) - (state.results[at + RESULT_AT.interestExpense] as number);
+      total.interest += interest;
+      total.earning += state.results[at + RESULT_AT.earningAssets] as number;
+      total.net += state.results[at + RESULT_AT.netIncome] as number;
+      total.assets += state.results[at + RESULT_AT.assets] as number;
+      total.fees += state.results[at + RESULT_AT.noninterestIncome] as number;
+      total.costs += state.results[at + RESULT_AT.noninterestExpense] as number;
+      total.lost += state.results[at + RESULT_AT.chargeOffs] as number;
+      total.dividends += state.results[at + RESULT_AT.dividends] as number;
+      if (model.banks[b]?.flags.communityBank) {
+        community.interest += interest;
+        community.earning += state.results[at + RESULT_AT.earningAssets] as number;
+      }
+    }
+  }
+  let loans = 0;
+  for (let b = 0; b < n; b++) for (const book of books) loans += state.sheet[b * L + book.line] as number;
+  // Sums of month-end balances over the months: dividing a sum of monthly flows by them gives a monthly rate.
+  const yearly = (flow: number, balances: number) => (balances > 0 ? (flow / balances) * MONTHS_IN_YEAR : 0);
+  return {
+    months,
+    netInterestMargin: yearly(total.interest, total.earning),
+    communityBankNetInterestMargin: yearly(community.interest, community.earning),
+    returnOnAssets: yearly(total.net, total.assets),
+    efficiencyRatio: total.interest + total.fees > 0 ? total.costs / (total.interest + total.fees) : 0,
+    chargeOffRate: loans > 0 ? ((total.lost / months) * MONTHS_IN_YEAR) / loans : 0,
+    netIncome: total.net,
+    dividends: total.dividends,
+  };
 }

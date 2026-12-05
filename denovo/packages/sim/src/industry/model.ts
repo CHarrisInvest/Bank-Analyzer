@@ -30,6 +30,7 @@ export interface SheetLayout {
   readonly allowance: number;
   readonly retainedEarnings: number;
   readonly plugBorrowing: number;
+  readonly borrowings: readonly number[];
   readonly debtSecurities: readonly number[];
   readonly otherEarningAssets: readonly number[];
   readonly equity: readonly number[];
@@ -47,6 +48,8 @@ export interface BookModel {
   readonly termMonths: number;
   readonly floating: boolean;
   readonly benchmark: BenchmarkId;
+  /** What a new loan of the middle tier pays over the benchmark at a bank that prices with the market. */
+  readonly spread: number;
   /** Share of the balance that leaves in a year, as the seeds dated the book's loans with. */
   readonly runoff: number;
   /** By bank: what the bank earns on the book, decimal a year. Books of one income line share one figure. */
@@ -90,6 +93,28 @@ export interface IndustryModel {
   readonly securitiesBuckets: readonly ColumnArray[];
   /** Rate paid on each deposit line at the start: bank × deposit line. */
   readonly depositRate: Float64Array;
+  /** How far each deposit line's rate follows the policy rate up and down: bank × deposit line. */
+  readonly betaRising: Float64Array;
+  readonly betaFalling: Float64Array;
+  /**
+   * What each bank's filings show it earning and spending, carried forward as rates, by bank: a
+   * bank without a full year of filings takes the median of its peer group.
+   */
+  readonly rates: {
+    /** Interest on cash and balances over cash, a year. */
+    readonly cash: Float64Array;
+    /** Interest on the other earning assets over those assets. */
+    readonly otherAssets: Float64Array;
+    /** Interest on borrowed money over borrowed money; NaN-free: a bank that borrows nothing takes its peers' rate. */
+    readonly borrowings: Float64Array;
+    /** Noninterest income and noninterest expense over average assets. */
+    readonly noninterestIncome: Float64Array;
+    readonly noninterestExpense: Float64Array;
+    /** Income tax over income before tax. */
+    readonly tax: Float64Array;
+  };
+  /** Cash over assets at the start, by bank: what the bank keeps cash at. */
+  readonly cashShare: Float64Array;
   /** The seeds themselves, for whatever else a module reads by column name. */
   readonly seeds: ColumnTable;
   column(name: string): ColumnArray;
@@ -144,6 +169,7 @@ export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, s
     allowance: lineOf(config.lines.allowance, 'the allowance'),
     retainedEarnings: lineOf(config.lines.retainedEarnings, 'retained earnings'),
     plugBorrowing: lineOf(config.lines.plugBorrowing, 'the borrowing line'),
+    borrowings: config.lines.borrowings.map((name) => lineOf(name, 'borrowed money')),
     debtSecurities: config.lines.debtSecurities.map((name) => lineOf(name, 'a debt security')),
     otherEarningAssets: config.lines.otherEarningAssets.map((name) => lineOf(name, 'an earning asset')),
     equity: meta.balanceSheet.flatMap((line, at) => (line.side === 'equity' ? [at] : [])),
@@ -170,6 +196,7 @@ export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, s
       termMonths: entry.termMonths,
       floating: entry.rate === 'floating',
       benchmark: entry.benchmark,
+      spread: entry.spread,
       runoff: book.runoff,
       yield: yields,
       chargeOff: column(book.chargeOffColumn),
@@ -245,6 +272,55 @@ export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, s
     }
   }
 
+  // ---- Deposit betas, line by line ----
+  const betaRising = new Float64Array(n * D);
+  const betaFalling = new Float64Array(n * D);
+  config.lines.deposits.forEach((entry, d) => {
+    const betas = config.parameters.betas[entry.type];
+    if (!betas) return;
+    const rising = column(betas.rising);
+    const falling = column(betas.falling);
+    for (let b = 0; b < n; b++) {
+      betaRising[b * D + d] = rising[b] as number;
+      betaFalling[b * D + d] = falling[b] as number;
+    }
+  });
+
+  // ---- What a bank earns and spends beyond loans, securities and deposits, as rates it carries forward ----
+  const peerGroup = column(meta.peerGroupColumn);
+  const sumOf = (names: readonly string[]) => {
+    const columnsOf = names.map(column);
+    return (b: number) => columnsOf.reduce((total, values) => total + (values[b] as number), 0);
+  };
+  const lineSum = (lines: readonly number[]) => sumOf(lines.map((at) => columns[at] as string));
+  const averageAssets = column(config.income.averageAssets);
+  const netIncome = column(config.income.netIncome);
+  const taxes = column(config.income.taxes);
+  const carried = (over: (b: number) => number, base: (b: number) => number, highest: number): Float64Array => {
+    const own = new Float64Array(n).fill(Number.NaN);
+    for (let b = 0; b < n; b++) if (established1(b) && base(b) > 0) own[b] = Math.min(highest, Math.max(0, over(b) / base(b)));
+    // A bank that cannot show the figure takes the median of its peer group, or of all banks where the group has none.
+    const everyone = median(Array.from(own).filter(Number.isFinite));
+    const groups = new Map<number, number[]>();
+    for (let b = 0; b < n; b++) if (Number.isFinite(own[b])) groups.set(peerGroup[b] as number, [...(groups.get(peerGroup[b] as number) ?? []), own[b] as number]);
+    const peers = new Map([...groups].map(([group, values]) => [group, median(values)]));
+    return own.map((value, b) => (Number.isFinite(value) ? value : (peers.get(peerGroup[b] as number) ?? everyone)));
+  };
+  const cashLine = column(config.lines.cash);
+  const assetsAtStart = (b: number) => sheet.assetSign.reduce((total, sign, at) => total + sign * (column(columns[at] as string)[b] as number), 0);
+  const rates = {
+    cash: carried((b) => column(config.income.cash)[b] as number, (b) => cashLine[b] as number, config.rates.maxSecuritiesYield),
+    otherAssets: carried((b) => column(config.income.otherInterest)[b] as number, lineSum(sheet.otherEarningAssets.filter((at) => at !== sheet.cash)), config.rates.maxSecuritiesYield),
+    borrowings: carried(sumOf(config.income.borrowings), lineSum(sheet.borrowings), config.rates.maxSecuritiesYield),
+    noninterestIncome: carried(sumOf(config.income.noninterestIncome), (b) => averageAssets[b] as number, 1),
+    noninterestExpense: carried(sumOf(config.income.noninterestExpense), (b) => averageAssets[b] as number, 1),
+    tax: carried((b) => taxes[b] as number, (b) => (netIncome[b] as number) + (taxes[b] as number), config.behavior.tax.maxRate),
+  };
+  const cashShare = Float64Array.from({ length: n }, (_, b) => {
+    const assets = assetsAtStart(b);
+    return assets > 0 ? Math.min(1, Math.max(0, (cashLine[b] as number) / assets)) : 0;
+  });
+
   return {
     config,
     count: n,
@@ -265,6 +341,10 @@ export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, s
     securitiesYield,
     securitiesBuckets: meta.repricing.securitiesColumns.map(column),
     depositRate,
+    betaRising,
+    betaFalling,
+    rates,
+    cashShare,
     seeds: table,
     column,
   };

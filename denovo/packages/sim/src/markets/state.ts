@@ -288,3 +288,71 @@ export function marketFailures(model: MarketModel, industry: IndustryModel, stat
   }
   return failures;
 }
+
+/**
+ * Moves the markets with the banks, when nothing else decides who gains and who loses: each
+ * bank's deposits and loans in every county change by what its balance sheet changed by, and
+ * credit unions and other lenders by `others`. Shares of the channels and of lending away from
+ * offices follow. This is how the markets move until competition for the flows is cleared
+ * (05_markets_and_geography.md §5); it keeps every market tied to the banks' books.
+ */
+export function followBanks(model: MarketModel, industry: IndustryModel, state: MarketState, depositFactor: ArrayLike<number>, loanFactor: ArrayLike<number>, others: number): void {
+  const { counties: C, holders: H, pairs: P, segments } = model;
+  const S = segments.length;
+  const M = model.loanMarkets.length;
+  const n = industry.count;
+  const B = industry.books.length;
+
+  // Deposits: what each pool bank holds through its channel grows with the bank; the channel grows by the sum.
+  const channelTotal = new Float64Array(model.channels.length);
+  for (let h = 0; h < H; h++) {
+    if (model.holderKind[h] !== CHANNEL) continue;
+    let held = 0;
+    for (let s = 0; s < S; s++) held += state.deposits[h * S + s] as number;
+    channelTotal[model.holderOwner[h] as number] = (channelTotal[model.holderOwner[h] as number] as number) + held;
+  }
+  const channelAfter = new Float64Array(model.channels.length);
+  const pools = state.poolShare.length;
+  const amounts = new Float64Array(pools);
+  for (let k = 0; k < pools; k++) {
+    amounts[k] = (state.poolShare[k] as number) * (channelTotal[model.poolChannel[k] as number] as number) * (depositFactor[model.poolBank[k] as number] as number);
+    channelAfter[model.poolChannel[k] as number] = (channelAfter[model.poolChannel[k] as number] as number) + (amounts[k] as number);
+  }
+  for (let k = 0; k < pools; k++) {
+    const total = channelAfter[model.poolChannel[k] as number] as number;
+    if (total > 0) state.poolShare[k] = (amounts[k] as number) / total;
+  }
+  state.segments.fill(0);
+  for (let h = 0; h < H; h++) {
+    const kind = model.holderKind[h] as number;
+    const owner = model.holderOwner[h] as number;
+    const factor = kind === BANK ? (depositFactor[owner] as number) : kind === CREDIT_UNION ? others : (channelTotal[owner] as number) > 0 ? (channelAfter[owner] as number) / (channelTotal[owner] as number) : 1;
+    const county = model.holderCounty[h] as number;
+    for (let s = 0; s < S; s++) {
+      const held = (state.deposits[h * S + s] as number) * factor;
+      state.deposits[h * S + s] = held;
+      state.segments[county * S + s] = (state.segments[county * S + s] as number) + held;
+    }
+  }
+
+  // Loans, market by market.
+  const away = new Float64Array(n);
+  for (let m = 0; m < M; m++) {
+    const book = (model.loanMarkets[m] as MarketModel['loanMarkets'][number]).book;
+    for (let p = 0; p < P; p++) state.loanLocal[p * M + m] = (state.loanLocal[p * M + m] as number) * (loanFactor[(model.pairBank[p] as number) * B + book] as number);
+    let before = 0;
+    for (let c = 0; c < C; c++) before += state.loanRemote[c * M + m] as number;
+    let after = 0;
+    for (let b = 0; b < n; b++) {
+      away[b] = (state.remoteShare[b * M + m] as number) * before * (loanFactor[b * B + book] as number);
+      after += away[b] as number;
+    }
+    if (after > 0) for (let b = 0; b < n; b++) state.remoteShare[b * M + m] = (away[b] as number) / after;
+    const factor = before > 0 ? after / before : 1;
+    for (let c = 0; c < C; c++) {
+      state.loanRemote[c * M + m] = (state.loanRemote[c * M + m] as number) * factor;
+      state.loanCreditUnions[c * M + m] = (state.loanCreditUnions[c * M + m] as number) * others;
+      state.loanOther[c * M + m] = (state.loanOther[c * M + m] as number) * others;
+    }
+  }
+}

@@ -16,7 +16,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { againstBands, buildIndustryModel, buildMacroModel, createIndustryState, createMacroState, industryFailures, industryStartChecks, industryTotals, macroMeasures, marketRatesOf, measureMacro, measureRecession, type CalibrationRow } from '../src/index';
+import { againstBands, buildIndustryModel, buildMacroModel, createIndustryMonth, createIndustryState, createMacroState, industryFailures, industryResults, industryStartChecks, industryTotals, macroMeasures, marketRatesOf, measureMacro, measureRecession, NO_CYCLE, type CalibrationRow } from '../src/index';
 
 const { values: args } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== '--'),
@@ -54,8 +54,9 @@ function startingData(): MacroInitialState {
 
 /**
  * The seeded industry against the figures published for the starting quarter
- * (22_calibration_and_validation.md §2). Informative: the published figures are for one quarter,
- * and the seeds hold a year of income.
+ * (22_calibration_and_validation.md §2): first as the filings give them, a year of income, and
+ * then as the banks' first simulated quarter comes out with rates held where they start, which
+ * is the like-for-like figure, since the published ones are for one quarter.
  */
 function industryLayer(): never {
   const macro = buildMacroModel(macroModelConfig, outlookConfig);
@@ -64,7 +65,8 @@ function industryLayer(): never {
     banks: banksFileSchema.parse(read(`${current.dataVersion}/institutions/banks.json`)),
     seeds: { meta: seeds, table: decodeColumns(readBytes(`${current.dataVersion}/institutions/${seeds.file}`)) },
   });
-  const state = createIndustryState(model, marketRatesOf(macro, createMacroState(macro, startingData(), 'historical')));
+  const rates = marketRatesOf(macro, createMacroState(macro, startingData(), 'historical'));
+  const state = createIndustryState(model, rates);
   const totals = industryTotals(model, state);
   const trillions = (amount: number) => `$${(amount / 1e12).toFixed(3)} trillion`;
   console.log(`The industry as seeded for ${model.asOf}: ${totals.banks} banks, assets ${trillions(totals.assets)}, loans ${trillions(totals.loans)}, deposits ${trillions(totals.deposits)}, equity ${trillions(totals.equity)}.\n`);
@@ -76,9 +78,35 @@ function industryLayer(): never {
   }
   const failures = industryFailures(model, state);
   console.log(`\n${failures.length === 0 ? 'Every bank ties: assets equal liabilities plus equity, cohorts add up to their books.' : `Banks that do not tie:\n  ${failures.join('\n  ')}`}`);
-  const missed = checks.filter((check) => !check.pass).length;
-  console.log(missed === 0 ? 'PASS: every figure is within its tolerance.' : `${missed} of ${checks.length} figures are outside their tolerance.`);
-  process.exit(failures.length > 0 ? 1 : 0);
+  const reported = checks.filter((check) => !check.pass).length;
+  console.log(reported === 0 ? 'As reported: every figure is within its tolerance.' : `As reported: ${reported} of ${checks.length} figures are outside their tolerance.`);
+
+  // The first quarter of play (July to September), nothing in the economy moving.
+  const month = createIndustryMonth(model);
+  for (const daysInMonth of [31, 31, 30]) {
+    month.decide(state, rates);
+    month.resolve(state, { rates, cycle: NO_CYCLE, daysInMonth, quarterEnd: daysInMonth === 30 });
+  }
+  const quarter = industryResults(model, state, 3);
+  const untied = industryFailures(model, state);
+  const targets = industryConfig.startChecks;
+  const simulated = [
+    ['Net interest margin, all banks', quarter.netInterestMargin, targets.netInterestMargin],
+    ['Net interest margin, community banks', quarter.communityBankNetInterestMargin, targets.communityBankNetInterestMargin],
+    ['Return on assets', quarter.returnOnAssets, targets.returnOnAssets],
+  ] as const;
+  console.log('\nThe first simulated quarter, rates held at the start:');
+  let missed = 0;
+  for (const [label, value, target] of simulated) {
+    const pass = Math.abs(value - target.target) <= target.tolerance;
+    if (!pass) missed += 1;
+    console.log(`${pass ? 'ok  ' : 'MISS'}  ${label.padEnd(42)} ${(value * 100).toFixed(2).padStart(7)}%   published ${(target.target * 100).toFixed(2)}%, within ${(target.tolerance * 100).toFixed(2)}%`);
+  }
+  console.log(`      ${'Efficiency ratio'.padEnd(42)} ${(quarter.efficiencyRatio * 100).toFixed(1).padStart(7)}%`);
+  console.log(`      ${'Net charge-offs over loans, a year'.padEnd(42)} ${(quarter.chargeOffRate * 100).toFixed(2).padStart(7)}%`);
+  if (untied.length > 0) console.log(`Banks that do not tie after the quarter:\n  ${untied.join('\n  ')}`);
+  console.log(missed === 0 ? '\nPASS: the first simulated quarter is within tolerance of the published figures.' : `\n${missed} of ${simulated.length} simulated figures are outside their tolerance.`);
+  process.exit(failures.length > 0 || untied.length > 0 || missed > 0 ? 1 : 0);
 }
 if (args.layer === 'industry') industryLayer();
 

@@ -34,9 +34,10 @@ import { fanPath, scenarioPath, type Scenario } from '../macro/scenarios';
 import { parseSeed } from '../core/rng';
 import { marketRatesOf } from '../macro/rates';
 import { buildIndustryModel, type IndustryModel } from '../industry/model';
+import { createIndustryMonth } from '../industry/month';
 import { industryFailures } from '../industry/state';
 import { buildMarketModel, type MarketModel } from '../markets/model';
-import { marketFailures } from '../markets/state';
+import { followBanks, marketFailures } from '../markets/state';
 import { buildRegionalModel, type RegionalModel } from '../regional/model';
 import { stepRegional } from '../regional/step';
 import { newGameState, type Alert, type ChangeEntry, type EngineAssets, type GameState, type MonthSummary, type NewGameSetup } from './state';
@@ -170,6 +171,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const regional = options.assets?.regional ? buildRegionalModel(config.regional, options.assets.regional, catalog.macro) : null;
   const industry = options.assets?.industry ? buildIndustryModel(config.industry, config.tiers, config.cohorts.aiSeasoningBucketMonths, options.assets.industry) : null;
   const markets = industry && options.assets?.markets ? buildMarketModel(config.markets, industry, options.assets.markets) : null;
+  const industryMonth = industry ? createIndustryMonth(industry) : null;
 
   const invariants: Invariant<GameState>[] = [
     { id: 'bank.books-tie-to-ledger', check: (state) => checkBank(catalog, state.bank) },
@@ -234,6 +236,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     const steps: Partial<Record<PhaseId, PhaseStep<GameState, BankConfig>[]>> = {
       lockDecisions: [
         (state, ctx) => {
+          // The other banks decide on what they knew at the end of last month, as the player does.
+          if (state.industry && industryMonth) industryMonth.decide(state.industry, state.rates);
           const next = assembleDecisions(catalog, state.settings, state.rates, ctx.month);
           state.changes = diffDecisions(catalog, state.decisions, next);
           state.alerts = [];
@@ -274,6 +278,12 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         },
       ],
       originations: [
+        // The other banks' whole month, in one pass until the clearing of flows splits it by phase; the markets follow them.
+        (state, ctx) => {
+          if (!state.industry || !industry || !industryMonth) return;
+          const flows = industryMonth.resolve(state.industry, { rates: state.rates, cycle, daysInMonth: calendar.daysInMonth(ctx.month), quarterEnd: calendar.isQuarterEnd(ctx.month) });
+          if (state.markets && markets) followBanks(markets, industry, state.markets, flows.depositFactor, flows.loanFactor, 1 + config.industry.behavior.growth.longRun / 12);
+        },
         (state, ctx) => {
           const { bank } = state;
           beginBankMonth(catalog, bank);

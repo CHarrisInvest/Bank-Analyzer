@@ -4,15 +4,21 @@ import {
   bankAssets,
   buildIndustryModel,
   createEngine,
+  createIndustryMonth,
   createIndustryState,
   industryFailures,
+  industryResults,
   industryStartChecks,
   industryStateProblem,
   industryTotals,
   marketRatesFromMacro,
   money,
+  NO_CYCLE,
   packSave,
   readSaveHeader,
+  RESULT_AT,
+  RESULT_LINES,
+  RESULT_MONTHS,
   SAVE_VERSION,
   SaveError,
   TIER_SETS,
@@ -222,6 +228,201 @@ describe('the industry at the start', () => {
     expect(checks.returnOnAssets?.value).toBeCloseTo(core / ((780 + 9000 + 40 + 60) * M), 9);
     const wide = build(industryFixture(), { ...industryConfig, startChecks: { ...industryConfig.startChecks, institutions: { target: 4, tolerance: 0 } } });
     expect(industryStartChecks(wide, state)[0]).toMatchObject({ id: 'institutions', pass: true });
+  });
+});
+
+describe('a month of the banks', () => {
+  const D = model.sheet.deposits.length;
+  const R = RESULT_LINES.length;
+  const Q = model.securitiesBuckets.length;
+  const { behavior } = industryConfig;
+  const depositAt = (column: string) => model.sheet.deposits.findIndex((entry) => model.sheet.columns[entry.line] === column);
+  const quiet = { rates, cycle: NO_CYCLE, daysInMonth: 30, quarterEnd: false };
+  const fresh = () => ({ banks: createIndustryState(model, rates), month: createIndustryMonth(model) });
+  const result = (s: IndustryState, bank: number, id: keyof typeof RESULT_AT, monthsBack = 1) => s.results[((((s.resultsAt - monthsBack) % RESULT_MONTHS) + RESULT_MONTHS) % RESULT_MONTHS) * model.count * R + bank * R + RESULT_AT[id]] as number;
+  const up = { ...rates, fedFunds: rates.fedFunds + 0.01, prime: rates.prime + 0.01 };
+
+  it('moves what a bank offers on deposits by its own betas, more on the way up than down', () => {
+    const { banks: s, month } = fresh();
+    const before = Array.from(s.depositOffered.subarray(0, D));
+    month.decide(s, rates);
+    expect(Array.from(s.depositOffered.subarray(0, D))).toEqual(before);
+    month.decide(s, up);
+    const moved = (column: string) => (s.depositOffered[depositAt(column)] as number) - (before[depositAt(column)] as number);
+    expect(moved('depNoninterest')).toBe(0);
+    expect(moved('depInterestChecking')).toBeCloseTo(0.1 * 0.01, 6);
+    expect(moved('depSavings')).toBeCloseTo(0.2 * 0.01, 6);
+    expect(moved('depMoneyMarket')).toBeCloseTo(0.2 * 0.01, 6);
+    expect(moved('depTimeSmall')).toBeCloseTo(0.5 * 0.01, 6);
+    expect(s.policyRate).toBe(up.fedFunds);
+    expect(s.borrowingRate[0]).toBeCloseTo((model.rates.borrowings[0] as number) + behavior.borrowings.passThrough * 0.01, 6);
+    // Back down again: the falling betas are smaller, so the rates stay above where they began.
+    month.decide(s, rates);
+    expect(moved('depTimeSmall')).toBeCloseTo((0.5 - 0.4) * 0.01, 6);
+    expect(moved('depInterestChecking')).toBeCloseTo((0.1 - 0.05) * 0.01, 6);
+  });
+
+  it('lets a bank’s own pace of growth fade toward the long-run pace', () => {
+    const { banks: s, month } = fresh();
+    expect(s.loanGrowth[0]).toBeCloseTo(0.06, 6);
+    for (let i = 0; i < 12; i++) month.decide(s, rates);
+    const kept = (1 - behavior.growth.fadePerYear / 12) ** 12;
+    expect(s.loanGrowth[0]).toBeCloseTo(behavior.growth.longRun + (0.06 - behavior.growth.longRun) * kept, 6);
+    expect(s.depositGrowth[1]).toBeCloseTo(behavior.growth.longRun + (0.05 - behavior.growth.longRun) * kept, 6);
+  });
+
+  it('keeps every bank tied through months of lending, losses, interest and funding, and is the same every time', () => {
+    const a = fresh();
+    const b = fresh();
+    for (let i = 0; i < 24; i++) {
+      for (const run of [a, b]) {
+        run.month.decide(run.banks, i % 5 === 0 ? up : rates);
+        run.month.resolve(run.banks, { rates: i % 5 === 0 ? up : rates, cycle: i > 12 ? { lossMultiple: 3, allowanceMultiple: 2, demandMultiple: 0.6 } : NO_CYCLE, daysInMonth: 28 + (i % 4), quarterEnd: i % 3 === 2 });
+      }
+      expect(industryFailures(model, a.banks)).toEqual([]);
+    }
+    expect(a.banks.sheet).toEqual(b.banks.sheet);
+    expect(a.banks.loans.balance).toEqual(b.banks.loans.balance);
+    expect(a.banks.results).toEqual(b.banks.results);
+  });
+
+  it('grows each book at the bank’s pace, replacing what was repaid and charged off', () => {
+    const { banks: s, month } = fresh();
+    const flows = month.resolve(s, quiet);
+    // Alder lends at 6% a year, Birch at 2%: a twelfth of that in a month, whatever ran off.
+    expect(line(s, 0, 'loanMortgage')).toBeCloseTo(300 * M * (1 + 0.06 / 12), 0);
+    expect(line(s, 1, 'loanCi')).toBeCloseTo(3000 * M * (1 + 0.02 / 12), -1);
+    expect(flows.loanFactor[0 * B + bookAt('mortgage')]).toBeCloseTo(1 + 0.06 / 12, 9);
+    expect(flows.loanFactor[0 * B + bookAt('card')]).toBe(1);
+    // New loans sit in the youngest bucket, and the cohorts still add up to the book.
+    expect(sum(cells(s, 0, 'mortgage').flat())).toBeCloseTo(line(s, 0, 'loanMortgage'), 3);
+    // A weak economy slows the pace: demand 40% below normal takes four points off a year's growth.
+    const slow = fresh();
+    slow.month.resolve(slow.banks, { ...quiet, cycle: { ...NO_CYCLE, demandMultiple: 0.6 } });
+    expect(line(slow.banks, 0, 'loanMortgage')).toBeCloseTo(300 * M * (1 + (0.06 - behavior.growth.cycleSwing * 0.4) / 12), 0);
+  });
+
+  it('charges off each book at the bank’s own rate, scaled by the cycle, and keeps the allowance where the book calls for', () => {
+    const { banks: s, month } = fresh();
+    const allowanceBefore = line(s, 0, 'allowance');
+    month.resolve(s, quiet);
+    // A twelfth of 0.1% of mortgages, 0.6% of business loans and 0.8% of auto loans, on what was left after the month's repayments.
+    const most = (300 * 0.001 + 200 * 0.006 + 100 * 0.008) * M / 12;
+    expect(result(s, 0, 'chargeOffs')).toBeLessThan(most);
+    expect(result(s, 0, 'chargeOffs')).toBeGreaterThan(most * 0.9);
+    // The provision covers the charge-offs and a quarter of the way to the allowance the larger books call for.
+    const growth = (300 * 0.06 + 200 * 0.06 + 100 * 0.06 + 50 * 0.06) / 650 / 12;
+    expect(result(s, 0, 'provision') - result(s, 0, 'chargeOffs')).toBeCloseTo(behavior.credit.allowanceAdjustmentPerMonth * allowanceBefore * growth, -2);
+    expect(line(s, 0, 'allowance')).toBeCloseTo(allowanceBefore + result(s, 0, 'provision') - result(s, 0, 'chargeOffs'), 0);
+    const stressed = fresh();
+    stressed.month.resolve(stressed.banks, { ...quiet, cycle: { ...NO_CYCLE, lossMultiple: 3 } });
+    expect(result(stressed.banks, 0, 'chargeOffs') / result(s, 0, 'chargeOffs')).toBeCloseTo(3, 2);
+  });
+
+  it('resets floating loans to the month’s index and prices new fixed loans at the market', () => {
+    const { banks: s, month } = fresh();
+    const before = cells(s, 0, 'ci', 'coupon')[0]?.[1] as number;
+    const fixedBefore = cells(s, 0, 'mortgage', 'coupon')[2]?.[3] as number;
+    month.resolve(s, { ...quiet, rates: { ...up, mortgage30y: 0.1 } });
+    expect((cells(s, 0, 'ci', 'coupon')[0]?.[1] as number) - before).toBeCloseTo(0.01, 6);
+    // Seasoned mortgages keep their coupon; the youngest bucket blends in new loans at 10%.
+    expect(cells(s, 0, 'mortgage', 'coupon')[2]?.[3]).toBeCloseTo(fixedBefore, 6);
+    const youngest = cells(s, 0, 'mortgage', 'coupon')[2]?.[0] as number;
+    expect(youngest).toBeGreaterThan(fixedBefore);
+    expect(youngest).toBeLessThan(0.1 + (model.tierRateAdd[2] as number));
+  });
+
+  it('grows deposits at the bank’s pace and moves the rates paid toward the rates offered', () => {
+    const { banks: s, month } = fresh();
+    month.decide(s, up);
+    const savings = depositAt('depSavings');
+    const time = depositAt('depTimeSmall');
+    const paid = [s.depositRate[savings] as number, s.depositRate[time] as number];
+    const pace = s.depositGrowth[0] as number;
+    const flows = month.resolve(s, quiet);
+    expect(line(s, 0, 'depSavings')).toBeCloseTo(80 * M * (1 + pace / 12), 3);
+    expect(flows.depositFactor[0]).toBeCloseTo(1 + pace / 12, 12);
+    // Half the way in a month for an account without a term; an eighth for time deposits, as they come due.
+    expect((s.depositRate[savings] as number) - (paid[0] as number)).toBeCloseTo(behavior.deposits.passThroughPerMonth * 0.2 * 0.01, 6);
+    expect((s.depositRate[time] as number) - (paid[1] as number)).toBeCloseTo(behavior.deposits.timeRollPerMonth * 0.5 * 0.01, 6);
+  });
+
+  it('earns and pays a month of interest, and carries the rest of the income statement as a share of assets', () => {
+    const { banks: s, month } = fresh();
+    month.resolve(s, quiet);
+    // Dogwood is a branch holding $60M of cash against $50M of deposits; it has no filing, so its rates are its peers' (Alder's).
+    const year = 30 / 365;
+    const cashRate = Math.min(1, (1.5 / 40) / rates.iorb) * rates.iorb;
+    expect(result(s, 3, 'interestIncome')).toBeCloseTo(60 * M * cashRate * year, 0);
+    expect(result(s, 3, 'interestExpense')).toBeCloseTo(30 * M * 0.021 * year, 0);
+    const fees = ((3 * M) / (780 * M)) * 60 * M / 12;
+    const costs = ((22 * M) / (780 * M)) * 60 * M / 12;
+    expect(result(s, 3, 'noninterestIncome')).toBeCloseTo(fees, 0);
+    expect(result(s, 3, 'noninterestExpense')).toBeCloseTo(costs, 0);
+    const pretax = result(s, 3, 'interestIncome') - result(s, 3, 'interestExpense') + fees - costs;
+    expect(result(s, 3, 'incomeTax')).toBeCloseTo(pretax * (3 / 14.9), 0);
+    expect(result(s, 3, 'netIncome')).toBeCloseTo(pretax * (1 - 3 / 14.9), 0);
+    // What it earned is in its retained earnings.
+    expect(line(s, 3, 'retainedEarnings')).toBeCloseTo(result(s, 3, 'netIncome'), 0);
+    expect(result(s, 3, 'assets')).toBeCloseTo(60 * M + result(s, 3, 'netIncome'), -1);
+  });
+
+  it('declares dividends at a quarter’s end from the quarter’s earnings', () => {
+    const { banks: s, month } = fresh();
+    month.resolve(s, quiet);
+    expect(result(s, 0, 'dividends')).toBe(0);
+    const retained = line(s, 0, 'retainedEarnings');
+    month.resolve(s, { ...quiet, quarterEnd: true });
+    // This month, last month, and the month before the game, which the filing gives as a twelfth of the year.
+    const quarter = result(s, 0, 'netIncome') + result(s, 0, 'netIncome', 2) + (11.9 * M) / 12;
+    expect(result(s, 0, 'dividends')).toBeCloseTo(0.4 * quarter, -1);
+    expect(line(s, 0, 'retainedEarnings')).toBeCloseTo(retained + result(s, 0, 'netIncome') - result(s, 0, 'dividends'), -1);
+    // A bank that lost money in the quarter pays nothing.
+    expect(result(s, 2, 'dividends')).toBe(0);
+  });
+
+  it('moves securities toward maturity, invests spare cash and borrows when cash runs short', () => {
+    const { banks: s, month } = fresh();
+    const months = behavior.securities.bucketMonths;
+    const before = Array.from(s.securities.subarray(0, Q));
+    month.resolve(s, quiet);
+    const after = Array.from(s.securities.subarray(0, Q));
+    // The longest bucket Alder holds only loses what moved on; purchases follow its starting mix, which has nothing beyond it.
+    const bought = sum(after) - (sum(before) - (before[0] as number) / (months[0] as number));
+    expect(bought).toBeGreaterThan(0);
+    expect(after[3]).toBeCloseTo((before[3] as number) * (1 - 1 / (months[3] as number)) + bought * 0.4, 0);
+    expect(after[4]).toBe(0);
+    // Its cash is back at the share of assets it started with, and its securities lines add up to the buckets.
+    expect(line(s, 0, 'cash') / bankAssets(model, s, 0)).toBeCloseTo(model.cashShare[0] as number, 9);
+    expect(line(s, 0, 'secTreasuryAgency') + line(s, 0, 'secMunicipal')).toBeCloseTo(sum(after), 3);
+    expect(line(s, 0, 'secTreasuryAgency') / line(s, 0, 'secMunicipal')).toBeCloseTo(60 / 40, 9);
+    // A bank whose deposits run off faster than its cash borrows to keep 2% of its assets in cash, and repays when they return.
+    const short = fresh();
+    short.banks.depositGrowth[1] = -3;
+    short.month.resolve(short.banks, quiet);
+    expect(line(short.banks, 1, 'otherBorrowings')).toBeGreaterThan(500 * M);
+    expect(line(short.banks, 1, 'cash') / bankAssets(model, short.banks, 1)).toBeCloseTo(behavior.cash.floorShareOfAssets, 9);
+    expect(industryFailures(model, short.banks)).toEqual([]);
+    short.banks.depositGrowth[1] = 3;
+    const owed = line(short.banks, 1, 'otherBorrowings');
+    short.month.resolve(short.banks, quiet);
+    expect(line(short.banks, 1, 'otherBorrowings')).toBeLessThan(owed);
+  });
+
+  it('adds up what the banks earned over their latest months', () => {
+    const { banks: s, month } = fresh();
+    // Before any month is played: the year each bank reported.
+    const reported = industryResults(model, s);
+    expect(reported.netIncome).toBeCloseTo((11.9 + 100 - 6.6) * M, -1);
+    expect(reported.dividends).toBeCloseTo(44 * M, -1);
+    month.resolve(s, quiet);
+    const latest = industryResults(model, s, 1);
+    const net = sum([0, 1, 2, 3].map((bank) => result(s, bank, 'netIncome')));
+    expect(latest.netIncome).toBeCloseTo(net, -1);
+    expect(latest.returnOnAssets).toBeCloseTo((net * 12) / sum([0, 1, 2, 3].map((bank) => result(s, bank, 'assets'))), 9);
+    expect(latest.chargeOffRate).toBeGreaterThan(0);
+    expect(latest.netInterestMargin).toBeGreaterThan(0.02);
+    expect(() => industryResults(model, s, 13)).toThrow(/1 to 12 months/);
   });
 });
 

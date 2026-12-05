@@ -25,7 +25,7 @@ import { createRegionalState, regionalStateProblem } from '../regional/state';
 import { CodecError, decodeTree, encodeTree } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 const CONTAINER_VERSION = 1;
 const MAGIC = [0x44, 0x4e, 0x53, 0x56]; // "DNSV"
 const PREFIX = MAGIC.length + 1 + 4;
@@ -109,6 +109,14 @@ export const MIGRATIONS: Migrations = {
     const banks = tree.industry ?? (industry ? createIndustryState(industry, tree.rates as MarketRates) : null);
     return { ...tree, industry: banks, markets: banks && industry && markets ? createMarketState(markets, industry) : null };
   },
+  // Version 7 gave the banks a month of their own: what each offers on deposits, its pace of
+  // growth, and a year of results. Nothing had moved the banks or the markets before, so both
+  // are laid out afresh from the starting data in the month the game is opened.
+  6: (tree, { industry, markets }) => ({
+    ...tree,
+    industry: industry ? createIndustryState(industry, tree.rates as MarketRates) : null,
+    markets: industry && markets ? createMarketState(markets, industry) : null,
+  }),
 };
 
 const text = new TextEncoder();

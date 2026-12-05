@@ -28,6 +28,8 @@ export const industryConfigSchema = versioned(1, {
     otherEarningAssets: z.array(column),
     /** Deposit lines with the product type each behaves as and the income line that holds its interest; lines sharing one are priced together at the start. */
     deposits: z.array(z.strictObject({ line: column, type: z.enum([...DEPOSIT_TYPES, 'foreign']), expense: column.nullable() })).min(1),
+    /** Borrowed money: the lines that the borrowing expense lines of the seeds pay for together. */
+    borrowings: z.array(column).min(1),
   }),
   /** Income lines of the seeds, a year of each. */
   income: z.strictObject({
@@ -40,8 +42,29 @@ export const industryConfigSchema = versioned(1, {
     averageAssets: column,
     /** Quarters of filings behind the yearly lines; a bank short of a full year has no run-rate of its own. */
     quarters: column,
+    /** Interest paid on borrowed money, and earned on cash and on the other earning assets. */
+    borrowings: z.array(column).min(1),
+    cash: column,
+    otherInterest: column,
+    /** What a bank earns and spends outside interest, carried forward as a share of its assets. */
+    noninterestIncome: z.array(column).min(1),
+    noninterestExpense: z.array(column).min(1),
+    dividends: z.array(column).min(1),
   }),
-  parameters: z.strictObject({ standardsLevel: column, depositCost: column }),
+  /** Revealed traits of the seeds that the engine carries forward (14_ai_banks_and_competition.md §2.2). */
+  parameters: z.strictObject({
+    standardsLevel: column,
+    depositCost: column,
+    /** What the bank earns on loans above its peers; added to the market rate of its new fixed-rate loans. */
+    yieldPremium: column,
+    loanGrowth: column,
+    depositGrowth: column,
+    payoutRatio: column,
+    efficiencyRatio: column,
+    noninterestIncomeShare: column,
+    /** How far each kind of deposit line follows the policy rate when it rises and when it falls. Lines of a kind not listed do not move. */
+    betas: z.record(z.string(), z.strictObject({ rising: column, falling: column })),
+  }),
   books: z.record(
     z.string().regex(/^[a-z][A-Za-z0-9]*$/),
     z.strictObject({
@@ -52,6 +75,8 @@ export const industryConfigSchema = versioned(1, {
       /** A floating book resets every month to its benchmark plus each cohort's spread. */
       rate: z.enum(['fixed', 'floating']),
       benchmark: z.enum(BENCHMARKS),
+      /** What a new loan of the middle tier pays over the benchmark at a bank that prices with the market (appendix B §2). */
+      spread: z.number().min(-0.05).max(0.3),
     }),
   ),
   /** A seeded cohort has at least this many months left, however old its bucket. */
@@ -63,6 +88,50 @@ export const industryConfigSchema = versioned(1, {
   allowance: z.strictObject({
     /** A book with no loss history still takes a share of the bank's allowance, as if it lost this much a year. */
     minLossRateWeight: z.number().positive().max(0.1),
+  }),
+  /**
+   * How an AI bank carries on from month to month until the market, credit, funding and cost
+   * models of later stages replace each part (14_ai_banks_and_competition.md §1, §4.1).
+   */
+  behavior: z.strictObject({
+    deposits: z.strictObject({
+      /** Share of the way a rate on an account without a term moves each month toward where the bank's beta puts it. */
+      passThroughPerMonth: rate,
+      /** Share of time deposits that come due each month and take the rate then offered. */
+      timeRollPerMonth: rate,
+    }),
+    growth: z.strictObject({
+      /** Yearly growth a bank's own pace of lending and deposit gathering drifts toward. */
+      longRun: z.number().min(-0.1).max(0.2),
+      /** Share of the gap to the long-run pace closed in a year. */
+      fadePerYear: rate,
+      lowest: z.number().min(-0.5).max(0),
+      highest: z.number().min(0).max(1),
+      /** Points of yearly loan growth added or taken away for each unit the cycle moves loan demand from normal: at 0.1, demand 30% above normal adds 3 points. */
+      cycleSwing: z.number().min(0).max(1),
+    }),
+    credit: z.strictObject({
+      /** Share of the gap between the allowance and where the book's loss rate puts it that a month's provision closes. */
+      allowanceAdjustmentPerMonth: rate,
+    }),
+    securities: z.strictObject({
+      /** Months a holding spends in each maturity bucket of the seeds before moving to the next shorter one; from the shortest it comes due. */
+      bucketMonths: z.array(z.number().int().min(1)).min(1),
+      /** Maturity each bucket's purchases are priced at, in months, on the Treasury curve. */
+      reinvestAtMonths: z.array(z.number().int().min(1)).min(1),
+      /** What a bank's purchases yield over Treasuries of the same maturity. */
+      spread: z.number().min(0).max(0.05),
+    }),
+    cash: z.strictObject({
+      /** A bank whose cash falls below this share of its assets borrows enough to bring it back there. */
+      floorShareOfAssets: z.number().min(0).max(0.5),
+    }),
+    borrowings: z.strictObject({
+      /** Share of a change in the policy rate that reaches the cost of a bank's borrowed money within the month. */
+      passThrough: rate,
+    }),
+    tax: z.strictObject({ defaultRate: rate, maxRate: rate }),
+    dividends: z.strictObject({ maxPayout: z.number().min(0).max(2) }),
   }),
   /** What the seeded industry must look like at the start (22_calibration_and_validation.md §2). */
   startChecks: z.strictObject({

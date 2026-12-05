@@ -1752,3 +1752,80 @@ automated check and was not measured again.
 - **Files:** `denovo/packages/sim/src/markets/**`, `denovo/packages/sim/src/{game,save}/**`,
   `denovo/packages/sim/bin/run.ts`, `denovo/packages/config/{src/markets.ts,data/markets/structure.json}`,
   `denovo/packages/sim/test/{markets.test.ts,markets-fixture.ts}`.
+
+### 2026-12-05 — Phase 3 the banks' month: every bank carries on as its filings show (`14_ai_banks_and_competition.md` §1, §4.1; `22_calibration_and_validation.md` §2)
+
+- **Where.** `denovo/packages/sim/src/industry/month.ts`, with the settings under `behavior` in
+  `denovo/packages/config/data/industry/books.json`. Banks decide at the start of the month on
+  what they knew at the end of the month before, and their whole month then resolves in one
+  pass. **Banks do not yet compete with one another:** each grows at its own pace and the
+  county markets follow the banks (`followBanks`). Clearing the flows among banks is the next
+  stage; this is the continuation it acts on.
+- **A bank's month.**
+  - *Loans.* Floating books reset to their benchmark plus each cohort's spread. Every cohort
+    pays down (the level payment of its remaining term, plus a prepayment speed that brings the
+    book's turnover to the seeds' figure) and is charged off at the bank's own rate for the
+    book, scaled by the cycle stand-in. New loans replace what left and add the bank's own pace
+    of growth, which the cycle quickens or slows (`growth.cycleSwing`: demand 30% above normal
+    adds three points a year). A new floating loan takes the spread its book already pays; a
+    new fixed loan is priced at the market (benchmark plus the book's spread of `appendix_B` §2,
+    plus the bank's revealed yield premium and its tier's rate add).
+  - *Allowance.* The provision covers the month's charge-offs and a quarter of the gap between
+    the allowance and what the bank kept against the book at the start, scaled by the cycle.
+  - *Securities.* A share of each maturity bucket moves to the next shorter one each month and
+    of the shortest comes due (bucket lengths 3, 9, 24, 24, 120 and 180 months).
+  - *Deposits.* Every line grows at the bank's pace. What the bank offers moves with the policy
+    rate by its own beta for the line (rising or falling, as the seeds measured them); what it
+    pays moves half the way to that each month, and an eighth of the way on time deposits, as
+    they come due.
+  - *The rest of the income statement* keeps its share of assets: noninterest income and
+    expense as the filings show them over average assets, the bank's own tax rate, interest on
+    cash as a share of the rate on reserves, and the bank's own rates on other earning assets
+    and borrowed money, which follow 60% of a move in the policy rate. A bank without a full
+    year of filings takes its peer group's median for each.
+  - *Dividends* at each quarter end: the bank's payout ratio of the quarter's earnings, when
+    there are any.
+  - *Funding.* A bank keeps the share of assets in cash it started with: cash above that
+    repays what it borrowed and then buys securities in the mix of maturities it started with,
+    at the Treasury curve plus 40 basis points. A bank whose cash falls below 2% of assets
+    borrows to bring it back there. No bank sells securities.
+- **A bank's pace of growth** starts at its own of the last two years (held inside −10% to +25%)
+  and closes a quarter of the gap to 4% a year each year. Until markets are sized, 4% is also
+  what credit unions and other lenders grow at. **All of these are judgment figures.**
+- **The first simulated quarter against the published figures** (`22` §2, `pnpm sim:calibrate
+  --layer industry`, rates held at the start): net interest margin 3.26% (published 3.32%
+  ± 0.10), community banks 3.71% (3.81% ± 0.15), return on assets 1.31% (1.37% ± 0.10). All
+  three are met; the efficiency ratio is 55.4% and net charge-offs 0.54% of loans a year. The
+  year of filings, by comparison, gives 3.23%, 3.66% and 1.27%.
+- **What ten years of it look like, and what is not right yet** (one economy, the supplied
+  data):
+  - **The margin drifts up**, from 3.26% to about 3.7% after two years and 3.9% after four,
+    and return on assets with it to 1.6% to 1.9%. Most of it is real mechanics: fixed-rate loans
+    and securities made at lower rates roll over at today's, and deposit costs move only when
+    the policy rate does. What holds this back in practice, banks bidding for deposits as their
+    margins widen, comes with clearing and with pricing that answers to funding need. The
+    AI-bank backtest, which has the actual path of 2024 to 2026 to compare with, is the judge.
+  - **Loans grow faster than deposits** (about 7% a year against 6% over five years), because
+    banks' own paces differ. After five years 527 banks had borrowed $116 billion more than
+    they started with.
+  - **About 30 banks have negative equity after five years.** Nothing closes a bank until
+    Phase 6, and nothing yet pulls a loss-making bank's figures back toward its peers'
+    (`14` §4.5).
+- **Measured.** A month of all 4,249 banks with every check on takes about 170 ms (budget
+  1.5 s). **A save after ten years is 40.0 MB, at the 40 MB budget** (`01` §8), against 23.8 MB
+  at the start: the cohort arrays are most of it and compress less as the banks grow apart.
+  The month's new-loan scratch is now cleared before a save, which took 2.6 MB off. **Open:**
+  later phases will add to the save. The credit tier of an AI bank's cohorts carries nothing
+  until Phase 4 (every tier of a book moves alike), so it is the first place to look.
+- **Save version 7.** The banks' state gains what each offers on deposits, its paces of growth,
+  its allowance rates and a year of monthly results. Nothing had moved the banks or the markets
+  before, so a version 6 game has both laid out afresh from the starting data.
+- **Browser tests: a screenshot that depended on the time of day.** The Saves table shows when
+  each save was made; the cell was masked, but its text set the width of the column, so the
+  comparison passed at four in the afternoon and failed at five. The test now replaces the
+  text before masking it, and the two Saves images were regenerated.
+- **Files:** `denovo/packages/sim/src/industry/**`, `denovo/packages/sim/src/markets/state.ts`,
+  `denovo/packages/sim/src/{game,save}/**`, `denovo/packages/sim/bin/calibrate.ts`,
+  `denovo/packages/config/{src/industry.ts,data/industry/books.json}`,
+  `denovo/packages/sim/test/{industry.test.ts,industry-fixture.ts,markets.test.ts}`,
+  `denovo/apps/web/e2e/{visual.spec.ts,snapshots/*saves*}`.

@@ -310,7 +310,7 @@ describe('a game with county markets', () => {
     void _none;
     const opened = engine.load(packSave({ ...without(readSaveHeader(banksOnly.save(game))), saveVersion: 5 }, tree));
     expect(opened.markets?.deposits).toHaveLength(18 * S);
-    expect(opened.industry?.sheet).toEqual(game.industry?.sheet);
+    expect(opened.industry?.sheet).toHaveLength(4 * industry.sheet.count);
     engine.advanceMonth(opened);
     // A game that reached version 5 where there was no data for the banks.
     const bare = createEngine(config, { checkInvariants: true, assets: fixtureAssets() });

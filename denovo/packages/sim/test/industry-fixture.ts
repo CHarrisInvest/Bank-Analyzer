@@ -27,9 +27,15 @@ const SHEET: readonly (readonly [string, 'asset' | 'contraAsset' | 'liability' |
 const INCOME: readonly (readonly [string, 1 | -1])[] = [
   ['incLoans', 1], ['incSecurities', 1], ['incBalances', 1], ['incOtherInterest', 1],
   ['expTransaction', -1], ['expSavings', -1], ['expTime', -1], ['expForeignDeposits', -1], ['expFedFunds', -1], ['expBorrowings', -1], ['expOtherInterest', -1],
-  ['expProvision', -1], ['incServiceCharges', 1], ['incOneTime', 1], ['expSalaries', -1], ['expOtherNoninterest', -1], ['expTaxes', -1],
+  ['expProvision', -1], ['incServiceCharges', 1], ['incFiduciary', 1], ['incBrokerageInsurance', 1], ['incMortgageBanking', 1], ['incTrading', 1], ['incOtherNoninterest', 1], ['incOneTime', 1],
+  ['expSalaries', -1], ['expPremises', -1], ['expIntangibles', -1], ['expOtherNoninterest', -1], ['expTaxes', -1],
 ];
-const PARAMETERS = ['standardsLevel', 'depositCost', ...YIELD_GROUPS.map((group) => `yield${cap(group)}`)];
+/** Columns that are neither balance sheet nor income lines: dividends declared in the year. */
+const MEMO = ['divCommon', 'divPreferred'];
+const BETAS = ['betaRising', 'betaFalling', 'betaRisingTransaction', 'betaFallingTransaction', 'betaRisingSavings', 'betaFallingSavings', 'betaRisingTime', 'betaFallingTime'];
+const PARAMETERS = ['standardsLevel', 'depositCost', 'yieldPremium', 'loanGrowth', 'depositGrowth', 'payoutRatio', 'efficiencyRatio', 'noninterestIncomeShare', ...BETAS, ...YIELD_GROUPS.map((group) => `yield${cap(group)}`)];
+/** Betas every fixture bank has unless it says otherwise: a tenth of a rise in the policy rate reaches checking accounts, a fifth savings, half time deposits; less on the way down. */
+const DEFAULT_PARAMETERS: Readonly<Record<string, number>> = { betaRising: 0.35, betaFalling: 0.2, betaRisingTransaction: 0.1, betaFallingTransaction: 0.05, betaRisingSavings: 0.2, betaFallingSavings: 0.1, betaRisingTime: 0.5, betaFallingTime: 0.4, payoutRatio: 0.4, efficiencyRatio: 0.6, noninterestIncomeShare: 0.1 };
 
 /** What a fixture bank is given; every column left out is zero, and retained earnings take what makes the bank tie. */
 export interface FixtureBank {
@@ -42,7 +48,7 @@ export interface FixtureBank {
 /** Bank 0: a community lender with a year of income. Bank 1: a larger bank with tighter standards. Bank 2: opened this spring. Bank 3: a branch with no filing. */
 export const FIXTURE_BANKS: readonly FixtureBank[] = [
   {
-    name: 'Alder Bank', community: true, values: { filed: 1, incQuarters: 4, peerGroup: 0, standardsLevel: 3, depositCost: 0.02,
+    name: 'Alder Bank', community: true, values: { filed: 1, incQuarters: 4, peerGroup: 0, standardsLevel: 3, depositCost: 0.02, loanGrowth: 0.06, depositGrowth: 0.03, divCommon: 4 * M,
     cash: 40 * M, secTreasuryAgency: 60 * M, secMunicipal: 40 * M, equitySecurities: 2 * M,
     loanMortgage: 300 * M, loanCi: 200 * M, loanAuto: 100 * M, loanCreOffice: 50 * M, allowance: 8 * M, premises: 10 * M, otherAssets: 6 * M,
     depNoninterest: 150 * M, depInterestChecking: 100 * M, depMoneyMarket: 120 * M, depSavings: 80 * M, depTimeSmall: 150 * M, depTimeLarge: 50 * M, fhlbAdvances: 40 * M, otherLiabilities: 10 * M, commonStock: 20 * M,
@@ -55,7 +61,7 @@ export const FIXTURE_BANKS: readonly FixtureBank[] = [
     secRepriceMonths3: 0.1, secRepriceMonths12: 0.2, secRepriceYears3: 0.3, secRepriceYears5: 0.4,
   } },
   {
-    name: 'Birch National Bank', values: { filed: 1, incQuarters: 4, peerGroup: 1, standardsLevel: 4.5, depositCost: 0.025,
+    name: 'Birch National Bank', values: { filed: 1, incQuarters: 4, peerGroup: 1, standardsLevel: 4.5, depositCost: 0.025, loanGrowth: 0.02, depositGrowth: 0.05, yieldPremium: -0.002, divCommon: 40 * M,
     cash: 500 * M, secAgencyMbs: 2000 * M, tradingAssets: 100 * M,
     loanMortgage: 2000 * M, loanCi: 3000 * M, loanCard: 500 * M, loanMultifamily: 800 * M, loanFundFinance: 200 * M, allowance: 90 * M, goodwill: 150 * M, otherAssets: 140 * M,
     depNoninterest: 2000 * M, depInterestChecking: 1500 * M, depMoneyMarket: 2500 * M, depSavings: 500 * M, depTimeSmall: 600 * M, depTimeLarge: 400 * M, depForeign: 300 * M, otherBorrowings: 500 * M, subordinatedDebt: 100 * M, otherLiabilities: 100 * M, commonStock: 200 * M, aoci: -80 * M,
@@ -98,6 +104,7 @@ export function industryFixture(options: FixtureOptions = {}): IndustryAssets {
   add('incNetIncome', 'f64', 'dollarsPerYear');
   for (const [name] of SHEET) add(name, 'f64', 'dollars');
   for (const [name] of INCOME) add(name, 'f64', 'dollarsPerYear');
+  for (const name of MEMO) add(name, 'f64', 'dollarsPerYear');
   for (const book of LOAN_BOOKS) {
     for (const prefix of ['pastDue30', 'pastDue90', 'nonaccrual']) add(`${prefix}${cap(book)}`, 'f32', 'share');
     add(`chargeOff${cap(book)}`, 'f32', 'rate');
@@ -111,7 +118,7 @@ export function industryFixture(options: FixtureOptions = {}): IndustryAssets {
 
   // Retained earnings take whatever makes each bank's balance sheet tie.
   const valueOf = (bank: FixtureBank, name: string): number => {
-    if (name !== 'retainedEarnings' || bank.values.retainedEarnings !== undefined) return bank.values[name] ?? 0;
+    if (name !== 'retainedEarnings' || bank.values.retainedEarnings !== undefined) return bank.values[name] ?? DEFAULT_PARAMETERS[name] ?? 0;
     return SHEET.reduce((net, [line, side]) => (line === 'retainedEarnings' ? net : net + (side === 'asset' ? 1 : -1) * (bank.values[line] ?? 0)), 0);
   };
   const kept = columns.filter((column) => !options.without?.includes(column.name));

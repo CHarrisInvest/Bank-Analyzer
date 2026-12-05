@@ -10,6 +10,13 @@ import { TIER_SETS, type IndustryModel } from './model';
 /** Most a bank's books may be off by, in dollars (CLAUDE.md §5.1). */
 export const TIE_TOLERANCE = 1;
 
+/** What a bank's month came to, in the order the state keeps them. Dollars. */
+export const RESULT_LINES = ['interestIncome', 'interestExpense', 'provision', 'noninterestIncome', 'noninterestExpense', 'incomeTax', 'netIncome', 'chargeOffs', 'dividends', 'assets', 'earningAssets'] as const;
+export type ResultLine = (typeof RESULT_LINES)[number];
+export const RESULT_AT = Object.fromEntries(RESULT_LINES.map((id, i) => [id, i])) as Readonly<Record<ResultLine, number>>;
+/** Months of results kept for every bank. */
+export const RESULT_MONTHS = 12;
+
 export interface IndustryState {
   /** Bank × balance sheet line: the balance sheet as each bank's general ledger carries it. */
   sheet: Float64Array;
@@ -23,6 +30,22 @@ export interface IndustryState {
   securitiesYield: Float32Array;
   /** Bank × deposit line: the rate the bank pays, decimal a year. */
   depositRate: Float32Array;
+  /** Bank × deposit line: the rate the bank offers on new money, which the rate it pays moves toward. */
+  depositOffered: Float32Array;
+  /** Bank × book: the allowance the bank keeps against a dollar of the book in an ordinary economy. */
+  allowanceRate: Float32Array;
+  /** By bank: the pace, a year, at which the bank is growing its loans and its deposits; each fades toward the long-run pace. */
+  loanGrowth: Float32Array;
+  depositGrowth: Float32Array;
+  /** By bank: what its cash earns as a share of the rate on reserves, and the rates on its other earning assets and on its borrowed money. */
+  cashYieldShare: Float32Array;
+  otherAssetYield: Float32Array;
+  borrowingRate: Float32Array;
+  /** The policy rate the banks last priced against. */
+  policyRate: number;
+  /** The last `RESULT_MONTHS` months of every bank's results: month slot × bank × `RESULT_LINES`. `resultsAt` is the slot the next month takes. */
+  results: Float32Array;
+  resultsAt: number;
 }
 
 /** Puts what rounding left over on the largest of `count` cells from `start`, so that they add up to `total`. */
@@ -49,7 +72,25 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates): I
     securities: new Float64Array(n * model.securitiesBuckets.length),
     securitiesYield: new Float32Array(n * model.securitiesBuckets.length),
     depositRate: Float32Array.from(model.depositRate),
+    depositOffered: Float32Array.from(model.depositRate),
+    allowanceRate: new Float32Array(n * B),
+    loanGrowth: new Float32Array(n),
+    depositGrowth: new Float32Array(n),
+    cashYieldShare: new Float32Array(n),
+    otherAssetYield: Float32Array.from(model.rates.otherAssets),
+    borrowingRate: Float32Array.from(model.rates.borrowings),
+    policyRate: rates.fedFunds,
+    results: new Float32Array(RESULT_MONTHS * n * RESULT_LINES.length),
+    resultsAt: 0,
   };
+  const { growth } = config.behavior;
+  const paces = [model.column(config.parameters.loanGrowth), model.column(config.parameters.depositGrowth)] as const;
+  for (let b = 0; b < n; b++) {
+    state.loanGrowth[b] = Math.min(growth.highest, Math.max(growth.lowest, paces[0][b] as number));
+    state.depositGrowth[b] = Math.min(growth.highest, Math.max(growth.lowest, paces[1][b] as number));
+    // Part of a bank's cash earns nothing; what the whole earns is carried as a share of the rate on reserves.
+    state.cashYieldShare[b] = rates.iorb > 0 ? Math.min(1, (model.rates.cash[b] as number) / rates.iorb) : 0;
+  }
   sheet.columns.forEach((name, line) => {
     const values = model.column(name);
     for (let b = 0; b < n; b++) state.sheet[b * L + line] = values[b] as number;
@@ -96,7 +137,14 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates): I
     // A bank with an allowance and no loans keeps it against its first book.
     for (let p = 0; p < B; p++) state.allowance[b * B + p] = weights > 0 ? (held * (state.allowance[b * B + p] as number)) / weights : p === 0 ? held : 0;
     settle(state.allowance, b * B, B, held);
+    books.forEach((book, p) => {
+      const owed = state.sheet[b * L + book.line] as number;
+      state.allowanceRate[b * B + p] = owed > 0 ? (state.allowance[b * B + p] as number) / owed : 0;
+    });
   }
+
+  // ---- The year before the start, month by month, as the filings give it: so a bank's last twelve months begin at what it reported ----
+  seedResults(model, state);
 
   // ---- Debt securities by when they mature or reprice ----
   const R = model.securitiesBuckets.length;
@@ -123,6 +171,45 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates): I
   return state;
 }
 
+/** Fills the months of results with a twelfth of the year each bank reported, and its assets at the start. */
+function seedResults(model: IndustryModel, state: IndustryState): void {
+  const { count: n, sheet, books, config } = model;
+  const L = sheet.count;
+  const R = RESULT_LINES.length;
+  const yearly = (names: readonly string[]) => {
+    const columns = names.map(model.column);
+    return (b: number) => columns.reduce((total, values) => total + (values[b] as number), 0);
+  };
+  const income = yearly(config.income.interestIncome);
+  const expense = yearly(config.income.interestExpense);
+  const fees = yearly(config.income.noninterestIncome);
+  const costs = yearly(config.income.noninterestExpense);
+  const paid = yearly(config.income.dividends);
+  const tax = model.column(config.income.taxes);
+  const net = model.column(config.income.netIncome);
+  const earning = [...books.map((book) => book.line), ...sheet.debtSecurities, ...sheet.otherEarningAssets];
+  for (let b = 0; b < n; b++) {
+    let assets = 0;
+    for (let line = 0; line < L; line++) assets += (sheet.assetSign[line] as number) * (state.sheet[b * L + line] as number);
+    let earningAssets = 0;
+    for (const line of earning) earningAssets += state.sheet[b * L + line] as number;
+    const month: Record<ResultLine, number> = {
+      interestIncome: income(b) / RESULT_MONTHS,
+      interestExpense: expense(b) / RESULT_MONTHS,
+      provision: 0,
+      noninterestIncome: fees(b) / RESULT_MONTHS,
+      noninterestExpense: costs(b) / RESULT_MONTHS,
+      incomeTax: (tax[b] as number) / RESULT_MONTHS,
+      netIncome: (net[b] as number) / RESULT_MONTHS,
+      chargeOffs: 0,
+      dividends: paid(b) / RESULT_MONTHS,
+      assets,
+      earningAssets,
+    };
+    for (let slot = 0; slot < RESULT_MONTHS; slot++) RESULT_LINES.forEach((id, r) => (state.results[(slot * n + b) * R + r] = month[id]));
+  }
+}
+
 /** Why a saved industry cannot be played on this model, or null when it can. */
 export function industryStateProblem(model: IndustryModel, state: IndustryState): string | null {
   const { count: n, sheet, books, tiers, buckets } = model;
@@ -136,6 +223,14 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
     [state.securities, n * R],
     [state.securitiesYield, n * R],
     [state.depositRate, n * sheet.deposits.length],
+    [state.depositOffered, n * sheet.deposits.length],
+    [state.allowanceRate, n * books.length],
+    [state.loanGrowth, n],
+    [state.depositGrowth, n],
+    [state.cashYieldShare, n],
+    [state.otherAssetYield, n],
+    [state.borrowingRate, n],
+    [state.results, RESULT_MONTHS * n * RESULT_LINES.length],
     [loans.balance, cells],
     [loans.coupon, cells],
     [loans.spread, cells],
@@ -143,6 +238,7 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
     [loans.fresh, n * books.length * tiers],
   ];
   if (lengths.some(([list, length]) => !list || list.length !== length)) return 'this save was made with a different set of banks or loan books';
+  if (!Number.isFinite(state.policyRate) || !Number.isInteger(state.resultsAt) || state.resultsAt < 0 || state.resultsAt >= RESULT_MONTHS) return 'the banks of the save are not valid';
   return null;
 }
 

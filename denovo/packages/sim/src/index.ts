@@ -257,10 +257,11 @@ export { fanPath, scenarioPath, SCENARIOS, type CustomShock, type Scenario, type
 export { FAN_FIGURES, type Fan, type FanFigure, type Forecast, type ForecastRequest } from './game/loop';
 export { againstBands, macroMeasures, type CalibrationRow } from './macro/calibration';
 export { buildIndustryModel, TIER_SETS, type BookModel, type IndustryAssets, type IndustryModel, type SheetLayout, type TierSet } from './industry/model';
-export { createIndustryState, industryFailures, industryStateProblem, TIE_TOLERANCE, type IndustryState } from './industry/state';
-export { bankAssets, industryStartChecks, industryTotals, type IndustryTotals, type StartCheck } from './industry/selectors';
+export { createIndustryState, industryFailures, industryStateProblem, RESULT_AT, RESULT_LINES, RESULT_MONTHS, TIE_TOLERANCE, type IndustryState, type ResultLine } from './industry/state';
+export { createIndustryMonth, type IndustryFlows, type IndustryMonth, type IndustryMonthEnv } from './industry/month';
+export { bankAssets, industryResults, industryStartChecks, industryTotals, type IndustryResults, type IndustryTotals, type StartCheck } from './industry/selectors';
 export { BANK, buildMarketModel, CHANNEL, CREDIT_UNION, HOLDER_KINDS, type HolderKind, type LoanMarketModel, type MarketAssets, type MarketModel } from './markets/model';
-export { bankMarketDeposits, createMarketState, marketFailures, marketStateProblem, MARKET_TOLERANCE, type MarketState } from './markets/state';
+export { bankMarketDeposits, createMarketState, followBanks, marketFailures, marketStateProblem, MARKET_TOLERANCE, type MarketState } from './markets/state';
 export { countyDeposits, countyLoans, marketTotals, type CountyDeposits, type CountyLoans, type DepositHolder, type MarketTotals } from './markets/selectors';
 export { buildRegionalModel, GROWTH_SERIES, TERM_VARIABLES, YEARLY_SERIES, type GrowthSeries, type HazardModel, type RegionalAssets, type RegionalModel, type SectorModel, type VariableModel, type YearlySeries } from './regional/model';
 export { createRegionalState, driverOf, employmentOf, GROWTH_AT, regionalStateProblem, sectorEffect, YEARLY_AT, type RegionalState } from './regional/state';

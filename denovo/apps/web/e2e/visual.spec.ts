@@ -116,7 +116,8 @@ for (const theme of THEMES) {
     await shot(page, 'plan-forecast-statement', setup);
     await visit(page, 'Settings');
     await expect(page.getByRole('row', { name: /Autosave/ }).first()).toBeVisible();
-    // The time a save was made is today's.
+    // The time a save was made is today's: the cell is masked, and its text is replaced first, since its width moves every column beside it.
+    await page.locator('tbody td:nth-child(4)').evaluateAll((cells) => cells.forEach((cell) => (cell.textContent = 'Dec 5, 2026, 12:00 PM')));
     await shot(page, 'saves', setup, ['tbody td:nth-child(4)']);
     await visit(page, 'Settings', 'Display');
     await shot(page, 'display', setup);
