@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "savings",
+  "name": "Savings",
+  "callReport": { "rcELine": "RC-E M.2.a.(2)" },
+  "ledger": { "balance": "2130", "interestExpense": "5120" },
+  "type": "savings",
+  "segments": ["consumer", "smallBusiness"]
+}

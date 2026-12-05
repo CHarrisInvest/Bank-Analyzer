@@ -1,0 +1,49 @@
+.group {
+  display: inline-flex;
+  height: var(--control-height);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+}
+
+.option {
+  position: relative;
+  display: flex;
+}
+
+.option + .option {
+  border-left: 1px solid var(--rule-strong);
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.face {
+  display: grid;
+  place-items: center;
+  padding: 1px var(--pad-x) 0;
+  color: var(--ink-muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.input:hover + .face {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+/* Selected: a brass underline and full-strength ink. */
+.input:checked + .face {
+  background: var(--selection);
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--brass);
+}
+
+.input:focus-visible + .face {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}

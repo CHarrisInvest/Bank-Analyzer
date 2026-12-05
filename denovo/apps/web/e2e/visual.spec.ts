@@ -1,0 +1,109 @@
+/**
+ * Screenshots of every screen (19_ui_ux_spec.md §11): all of them in both themes at the default
+ * density, and the three densest screens again in compact and touch. Update the committed
+ * images with `pnpm --filter @denovo/web e2e:update` after an intended change, and look at them.
+ */
+import { expect, test, type Page } from '@playwright/test';
+import { foundBank, next, playMonth, prepare, rail, settle, type Setup } from './support';
+
+const THEMES = ['vault', 'ledger'] as const;
+const DENSITIES = ['compact', 'touch'] as const;
+
+async function shot(page: Page, name: string, setup: Required<Pick<Setup, 'theme' | 'density'>>, mask: Parameters<Page['locator']>[0][] = []) {
+  await settle(page);
+  await expect.soft(page).toHaveScreenshot(`${setup.theme}-${setup.density}-${name}.png`, { mask: mask.map((selector) => page.locator(selector)), maskColor: '#7f8a84' });
+}
+
+async function visit(page: Page, section: string, tab?: string) {
+  await rail(page, section).click();
+  if (tab) await page.getByRole('link', { name: tab, exact: true }).click();
+  await expect(page.getByRole('heading', { name: section, exact: true })).toBeVisible();
+}
+
+for (const theme of THEMES) {
+  test(`every screen, ${theme}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const setup = { theme, density: 'comfortable' } as const;
+    await prepare(page, setup);
+    await page.goto('');
+    await shot(page, 'title', setup);
+
+    await page.getByRole('button', { name: 'Found a new bank' }).click();
+    await page.getByLabel('Seed').fill('VISUAL-1');
+    await shot(page, 'new-1-start', setup);
+    await next(page);
+    await expect(page.getByText('12 rows')).toBeVisible();
+    await shot(page, 'new-2-county', setup);
+    await next(page);
+    await page.getByLabel('Bank name').fill('Quarry Lane Bank');
+    await shot(page, 'new-3-name-and-charter', setup);
+    await next(page);
+    await shot(page, 'new-4-business-model', setup);
+    await next(page);
+    await expect(page.getByText(/required of a new bank/)).toBeVisible();
+    await shot(page, 'new-5-capital', setup);
+    await next(page);
+    await expect(page.getByRole('columnheader', { name: /Year 3/ })).toBeVisible();
+    await shot(page, 'new-6-business-plan', setup);
+    await next(page);
+    await shot(page, 'new-7-charter', setup);
+    await page.getByRole('button', { name: 'Open the bank' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await shot(page, 'founding-message', setup);
+    await page.getByRole('button', { name: /^Begin/ }).click();
+    await expect(page.getByRole('banner').getByText('Saved', { exact: true })).toBeVisible();
+    await shot(page, 'home-at-opening', setup);
+
+    for (let i = 0; i < 4; i++) await playMonth(page);
+    await page.getByRole('heading', { name: 'Home' }).click();
+    await shot(page, 'home', setup);
+    await page.getByRole('button', { name: /^Changes/ }).click();
+    await shot(page, 'changes', setup);
+    await page.keyboard.press('Escape');
+
+    await visit(page, 'Bank');
+    await shot(page, 'balance-sheet', setup);
+    await page.getByRole('button', { name: /^Interest-bearing balances at the Federal Reserve, Oct 2026/ }).click();
+    await expect(page.getByRole('dialog').getByRole('table')).toBeVisible();
+    await shot(page, 'ledger-entries', setup);
+    await page.keyboard.press('Escape');
+    await visit(page, 'Bank', 'Income statement');
+    await shot(page, 'income-statement', setup);
+
+    await visit(page, 'Lending');
+    await page.getByRole('combobox', { name: 'Auto loans (direct) pricing' }).click();
+    await page.getByRole('option', { name: 'Aggressive' }).click();
+    await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
+    await expect(page.getByText('Calculating')).toHaveCount(0);
+    await shot(page, 'lending', setup);
+    await visit(page, 'Deposits');
+    await shot(page, 'deposits', setup);
+    await visit(page, 'Treasury');
+    await shot(page, 'securities', setup);
+    await visit(page, 'Treasury', 'Funding');
+    await shot(page, 'funding', setup);
+    await visit(page, 'Delegation');
+    await shot(page, 'delegation', setup);
+    await visit(page, 'Settings');
+    await expect(page.getByRole('row', { name: /Autosave/ }).first()).toBeVisible();
+    // The time a save was made is today's.
+    await shot(page, 'saves', setup, ['tbody td:nth-child(4)']);
+    await visit(page, 'Settings', 'Display');
+    await shot(page, 'display', setup);
+  });
+
+  for (const density of DENSITIES) {
+    test(`dense screens, ${theme}, ${density}`, async ({ page }) => {
+      const setup = { theme, density } as const;
+      await prepare(page, setup);
+      await foundBank(page);
+      for (let i = 0; i < 4; i++) await playMonth(page);
+      await page.getByRole('heading', { name: 'Home' }).click();
+      await shot(page, 'home', setup);
+      await visit(page, 'Bank');
+      await shot(page, 'balance-sheet', setup);
+      await visit(page, 'Deposits');
+      await shot(page, 'deposits', setup);
+    });
+  }
+}

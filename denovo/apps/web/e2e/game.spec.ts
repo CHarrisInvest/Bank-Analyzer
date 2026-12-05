@@ -1,0 +1,191 @@
+import { expect, test } from '@playwright/test';
+import { fixtureBankName } from '../test/fixture-data';
+import { foundBank, next, playMonth, prepare, rail } from './support';
+
+test('founds a bank, plays it, and finds the game again after a reload', async ({ page }) => {
+  await prepare(page);
+  await page.goto('');
+  await expect(page.getByRole('heading', { name: 'De Novo' })).toBeVisible();
+  await page.getByRole('button', { name: 'Found a new bank' }).click();
+
+  // Start
+  await page.getByLabel('Seed').fill('');
+  await expect(page.getByText('Enter a seed, or draw a new one.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Next:/ })).toBeDisabled();
+  await page.getByRole('button', { name: 'Draw a new seed' }).click();
+  await expect(page.getByLabel('Seed')).not.toHaveValue('');
+  await page.getByRole('radio', { name: /Hands-on/ }).check();
+  await next(page);
+
+  // County
+  await page.getByPlaceholder('Filter counties').fill('Cedar');
+  await page.getByText('Cedar County', { exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Cedar County, AR' })).toBeVisible();
+  await next(page);
+
+  // Name and charter
+  await page.getByLabel('Bank name').fill(fixtureBankName());
+  await expect(page.getByText(/already uses this name/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Next:/ })).toBeDisabled();
+  await page.getByLabel('Bank name').fill('Quarry Lane Bank');
+  await page.getByRole('radio', { name: /National bank/ }).check();
+  await next(page);
+
+  // Business model
+  await page.getByRole('radio', { name: /Commercial bank/ }).check();
+  await next(page);
+
+  // Capital and plan
+  // A fast-growing commercial bank in a large market outruns $30M of capital: the plan says so.
+  await expect(page.getByRole('status')).toContainText('The plan takes the leverage ratio below the 8% required of a new bank.');
+  const capital = page.getByRole('slider', { name: 'Capital raised' });
+  await capital.focus();
+  await page.keyboard.press('End');
+  await expect(page.getByText('Capital raised: $60M')).toBeVisible();
+  await expect(page.getByRole('term').filter({ hasText: 'Equity on opening day' }).locator('+ dd')).toHaveText('$58.5M');
+  await next(page);
+  await expect(page.getByRole('row', { name: /Tier 1 leverage ratio/ })).toBeVisible();
+  await next(page);
+
+  // Charter
+  const charter = page.getByRole('article', { name: 'Charter of Quarry Lane Bank' });
+  await expect(charter).toContainText('Office of the Comptroller of the Currency');
+  await expect(charter).toContainText('Cedar County, Arkansas');
+  await page.getByRole('button', { name: 'Open the bank' }).click();
+
+  // Founding message, once
+  const founding = page.getByRole('dialog', { name: 'Quarry Lane Bank is open' });
+  await expect(founding).toContainText('Congratulations to Quarry Lane Bank on completing its capital raise and initial customer gathering following the receipt of all necessary approvals. The doors have opened, and now the journey truly begins.');
+  await page.getByRole('button', { name: 'Begin July 2026' }).click();
+  await expect(founding).toBeHidden();
+
+  const header = page.getByRole('banner');
+  await expect(header).toContainText('Quarry Lane Bank');
+  await expect(header).toContainText('July 2026');
+  await expect(page.getByRole('heading', { name: 'Opening position' })).toBeVisible();
+
+  // A commercial bank lends to businesses only.
+  await rail(page, 'Lending').click();
+  await expect(page.getByRole('rowheader', { name: 'Commercial term loans' })).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: /Auto/ })).toHaveCount(0);
+
+  // Continue from the keyboard.
+  await page.keyboard.press('Control+Enter');
+  await expect(page.getByRole('status').filter({ hasText: 'July 2026 closed' })).toBeVisible();
+  await expect(header).toContainText('August 2026');
+
+  // Set a deposit rate by hand, with its projected effect shown first.
+  await rail(page, 'Deposits').click();
+  const rate = page.getByLabel('Money market accounts rate, percent');
+  await rate.fill('9.99');
+  await expect(page.getByText(/Not yet in force/)).toBeVisible();
+  await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
+  await rate.fill('abc');
+  await expect(page.getByRole('button', { name: 'Set deposit rates' })).toBeDisabled();
+  await rate.fill('4.50');
+  await page.getByRole('button', { name: 'Set deposit rates' }).click();
+  await expect(page.getByText('No changes to apply.')).toBeVisible();
+  await expect(rate).toHaveValue('4.50');
+  await playMonth(page);
+
+  // The change list says who changed what.
+  await page.getByRole('button', { name: /^Changes/ }).click();
+  const changes = page.getByRole('dialog', { name: 'Changes in August 2026' });
+  await expect(changes.getByRole('row', { name: /Money market accounts rate/ })).toContainText('4.50%');
+  await page.keyboard.press('Escape');
+
+  // The balance sheet balances, and an amount opens its entries.
+  await page.keyboard.press('Alt+2');
+  await expect(page.getByRole('heading', { name: 'Bank', exact: true })).toBeVisible();
+  const lastCell = (name: string) => page.getByRole('row', { name: new RegExp(`^${name} `) }).getByRole('cell').last();
+  const assets = await lastCell('Total assets').textContent();
+  expect(assets).toMatch(/^\d{2},\d{3},\d{3}$/);
+  await expect(lastCell('Total liabilities and equity')).toHaveText(assets ?? '');
+  await page.getByRole('button', { name: /^Common stock, Aug 2026.*Show entries/ }).click();
+  await expect(page.getByRole('dialog', { name: /Common stock, account 3110/ })).toContainText('No entries were posted');
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: 'Income statement' }).click();
+  await expect(page.getByRole('row', { name: /^Net income / })).toBeVisible();
+
+  // A reload returns to the title screen, where the autosave is waiting.
+  await expect(header.getByText('Saved', { exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue Quarry Lane Bank, September 2026' }).click();
+  await expect(header).toContainText('September 2026');
+  await rail(page, 'Deposits').click();
+  await expect(page.getByLabel('Money market accounts rate, percent')).toHaveValue('4.50');
+});
+
+test('says which data file is missing', async ({ page }) => {
+  await prepare(page, { noData: true });
+  await page.goto('#/new');
+  const alert = page.getByRole('alert');
+  await expect(alert).toContainText("The game's data could not be read");
+  await expect(alert).toContainText('data/current.json');
+  await page.getByRole('button', { name: 'Return to the title screen' }).click();
+  await expect(page.getByRole('button', { name: 'Found a new bank' })).toBeVisible();
+});
+
+test('a link into the game without a game open goes to the title screen', async ({ page }) => {
+  await prepare(page);
+  await page.goto('#/play/bank/balance-sheet');
+  await expect(page.getByRole('button', { name: 'Found a new bank' })).toBeVisible();
+});
+
+test('keeps named saves and save files, and deletes saves', async ({ page }) => {
+  await prepare(page);
+  await foundBank(page);
+  await playMonth(page);
+  await rail(page, 'Settings').click();
+  await page.getByLabel('Name for the save').fill('Before the rate change');
+  await page.getByRole('button', { name: 'Save game' }).click();
+  await expect(page.getByText('Saved as "Before the rate change".')).toBeVisible();
+  await expect(page.getByRole('row', { name: /Before the rate change/ })).toBeVisible();
+
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download a save file' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('Quarry-Lane-Bank-2026-08.denovo');
+  const path = await file.path();
+
+  // Play on, then go back to the named save.
+  await playMonth(page);
+  await playMonth(page);
+  await expect(page.getByRole('banner')).toContainText('October 2026');
+  await page.getByRole('button', { name: /^Load Quarry Lane Bank, August 2026, Before the rate change/ }).click();
+  await expect(page.getByRole('banner')).toContainText('August 2026');
+
+  // Leave, delete every save, and open the file.
+  await rail(page, 'Settings').click();
+  await page.getByRole('button', { name: 'Return to the title screen' }).click();
+  await page.getByRole('button', { name: 'Save and leave' }).click();
+  await expect(page.getByRole('heading', { name: 'De Novo' })).toBeVisible();
+  const removes = page.getByRole('button', { name: /^Delete the save/ });
+  await expect(removes).not.toHaveCount(0);
+  for (let left = await removes.count(); left > 0; left--) {
+    await removes.first().click();
+    await page.getByRole('button', { name: 'Delete save' }).click();
+    await expect(removes).toHaveCount(left - 1);
+  }
+  await expect(page.getByRole('button', { name: /^Continue Quarry/ })).toHaveCount(0);
+  await page.locator('input[type=file]').setInputFiles(path);
+  await expect(page.getByRole('banner')).toContainText('Quarry Lane Bank');
+  await expect(page.getByRole('banner')).toContainText('August 2026');
+
+  // A file that is not a save is refused in words.
+  await rail(page, 'Settings').click();
+  await page.locator('input[type=file]').setInputFiles({ name: 'notes.denovo', mimeType: 'application/octet-stream', buffer: Buffer.from('not a save at all') });
+  await expect(page.getByText('This file is not a De Novo save.')).toBeVisible();
+});
+
+test('remembers the display settings', async ({ page }) => {
+  await prepare(page);
+  await page.goto('');
+  await page.getByRole('button', { name: 'Display settings' }).click();
+  await page.getByRole('radio', { name: 'Ledger (light)' }).check();
+  await page.getByRole('radio', { name: 'Compact' }).check();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'ledger');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'ledger');
+  await expect(page.locator('html')).toHaveAttribute('data-density', 'compact');
+});

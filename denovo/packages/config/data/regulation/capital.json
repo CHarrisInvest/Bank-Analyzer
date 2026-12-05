@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "aociOptOut": true,
+  "riskWeights": {
+    "cash": 0,
+    "otherAssets": 1,
+    "deferredTaxAssets": 2.5
+  },
+  "deferredTaxThresholdShareOfCet1": 0.25,
+  "tier2AllowanceCapShareOfRwa": 0.0125,
+  "pca": [
+    {
+      "category": "wellCapitalized",
+      "name": "Well capitalized",
+      "cet1": 0.065,
+      "tier1": 0.08,
+      "total": 0.1,
+      "leverage": 0.05
+    },
+    {
+      "category": "adequatelyCapitalized",
+      "name": "Adequately capitalized",
+      "cet1": 0.045,
+      "tier1": 0.06,
+      "total": 0.08,
+      "leverage": 0.04
+    },
+    {
+      "category": "undercapitalized",
+      "name": "Undercapitalized",
+      "cet1": 0.03,
+      "tier1": 0.04,
+      "total": 0.06,
+      "leverage": 0.03
+    },
+    {
+      "category": "significantlyUndercapitalized",
+      "name": "Significantly undercapitalized",
+      "cet1": null,
+      "tier1": null,
+      "total": null,
+      "leverage": null
+    }
+  ],
+  "criticallyUndercapitalizedTangibleEquityRatio": 0.02,
+  "cblr": {
+    "minLeverage": 0.08,
+    "graceMinLeverage": 0.07,
+    "graceQuarters": 4,
+    "maxTotalAssets": 10000000000
+  },
+  "deNovo": {
+    "months": 36,
+    "minLeverage": 0.08
+  },
+  "depositInsurance": {
+    "newlyInsuredMonths": 60,
+    "newlyInsuredRate_bps": 9,
+    "establishedRate_bps": 5
+  }
+}

@@ -1,0 +1,65 @@
+/**
+ * Operating expenses and deposit insurance (13_costs_staffing_operations.md §1,
+ * 10_capital_and_regulation.md §8). Phase 1 costs are a fixed amount plus a rate on balances per
+ * expense line; staffing and facilities replace them in Phase 5.
+ */
+import { pow } from '../core/dmath';
+import { credit, debit, post, type PostingLine } from '../accounting/ledger';
+import { cents, roundHalfAway } from '../core/money';
+import { MONTHS_PER_YEAR } from '../core/time';
+import type { PlayerBank } from './bank';
+import type { Catalog } from './catalog';
+import { grossLoans, netAssets, totalAssets, totalDeposits } from './measures';
+
+const CENTS_PER_DOLLAR = 100;
+const BPS = 10_000;
+
+/** The month's operating expenses, paid in cash. */
+export function payOperatingExpenses(catalog: Catalog, bank: PlayerBank, period: number): void {
+  const { opex } = catalog.config;
+  const balances = bank.ledger.balances;
+  const growth = pow(1 + opex.annualGrowth, period / MONTHS_PER_YEAR);
+  const loans = grossLoans(catalog, balances);
+  const deposits = totalDeposits(catalog, balances);
+  const assets = totalAssets(catalog, balances);
+  const lines: PostingLine[] = [];
+  let total = 0;
+  for (const line of opex.lines) {
+    const annual = line.annualFixed * CENTS_PER_DOLLAR * growth + (line.perDollar.loans ?? 0) * loans + (line.perDollar.deposits ?? 0) * deposits + (line.perDollar.assets ?? 0) * assets;
+    const amount = Math.max(0, roundHalfAway(annual / MONTHS_PER_YEAR));
+    lines.push(debit(line.account, cents(amount), { line: line.id }));
+    total += amount;
+  }
+  lines.push(credit(catalog.roles.cash, cents(total)));
+  post(catalog.chart, bank.ledger, { period, phase: 'opex', source: 'opex.paid', lines });
+}
+
+/**
+ * Deposit insurance: accrued each month on average assets less average tangible equity, and
+ * paid at the start of each quarter for the quarter before.
+ */
+export function accrueDepositInsurance(catalog: Catalog, bank: PlayerBank, period: number, monthsOpen: number, quarterStart: boolean): void {
+  const { roles, chart } = catalog;
+  const pricing = catalog.config.capital.depositInsurance;
+  if (quarterStart && bank.assessmentAccrued > 0) {
+    post(chart, bank.ledger, {
+      period,
+      phase: 'opex',
+      source: 'depositInsurance.paid',
+      lines: [debit(roles.accruedExpenses, cents(bank.assessmentAccrued)), credit(roles.cash, cents(bank.assessmentAccrued))],
+    });
+    bank.assessmentAccrued = 0;
+  }
+  const previous = bank.ledger.periods[bank.ledger.periods.length - 1]?.closing ?? bank.ledger.balances;
+  const now = bank.ledger.balances;
+  const base = (totalAssets(catalog, previous) + totalAssets(catalog, now)) / 2 - (netAssets(catalog, previous) + netAssets(catalog, now)) / 2;
+  const rate = (monthsOpen < pricing.newlyInsuredMonths ? pricing.newlyInsuredRate_bps : pricing.establishedRate_bps) / BPS;
+  const amount = Math.max(0, roundHalfAway((base * rate) / MONTHS_PER_YEAR));
+  bank.assessmentAccrued += amount;
+  post(chart, bank.ledger, {
+    period,
+    phase: 'opex',
+    source: 'depositInsurance.accrued',
+    lines: [debit(roles.depositInsurance, cents(amount)), credit(roles.accruedExpenses, cents(amount))],
+  });
+}

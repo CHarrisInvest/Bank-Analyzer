@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "deposits": {
+    "contestableShareMonthly": 0.015,
+    "matureShare": 0.1,
+    "rampMonths": 18,
+    "priceSensitivity": 1,
+    "rateDispersion": 0.0075,
+    "maxRateGapDispersions": 3,
+    "marketRates": {
+      "ib_transaction": {
+        "benchmark": "fedFunds",
+        "multiple": 0.1
+      },
+      "savings": {
+        "benchmark": "fedFunds",
+        "multiple": 0.2
+      },
+      "mmda": {
+        "benchmark": "fedFunds",
+        "multiple": 0.6
+      },
+      "time": {
+        "benchmark": "treasuryAtTerm",
+        "multiple": 0.9
+      }
+    },
+    "behavior": {
+      "nib": {
+        "attritionMonthly": 0.006,
+        "rateSensitivity": 0
+      },
+      "ib_transaction": {
+        "attritionMonthly": 0.008,
+        "rateSensitivity": 0.3
+      },
+      "savings": {
+        "attritionMonthly": 0.01,
+        "rateSensitivity": 0.8
+      },
+      "mmda": {
+        "attritionMonthly": 0.015,
+        "rateSensitivity": 1.5
+      },
+      "time": {
+        "rollover": 0.8,
+        "rateSensitivity": 1
+      }
+    },
+    "mix": {
+      "dda_consumer": 0.16,
+      "dda_business": 0.12,
+      "checking_interest": 0.08,
+      "savings": 0.14,
+      "mmda": 0.28,
+      "cd_3m": 0.02,
+      "cd_6m": 0.05,
+      "cd_12m": 0.08,
+      "cd_18m": 0.02,
+      "cd_24m": 0.02,
+      "cd_36m": 0.015,
+      "cd_60m": 0.015
+    }
+  },
+  "loans": {
+    "matureShare": 0.1,
+    "rampMonths": 24,
+    "priceSensitivity": 1.2,
+    "rateDispersion": 0.005,
+    "pullThrough": 0.7,
+    "annualDemandShareOfDeposits": {
+      "auto_direct": 0.03,
+      "ci_term": 0.05,
+      "res_1st_fixed30": 0.1
+    }
+  },
+  "credit": {
+    "qFactor": 0
+  }
+}

@@ -1,0 +1,215 @@
+import { newGameConfig } from '@denovo/config';
+import { describe, expect, it } from 'vitest';
+import type { NewGameRequest } from '../src/engine/api';
+import { createHost } from '../src/engine/host';
+import { splitCapital } from '../src/engine/split-capital';
+
+const macro = {
+  fedFundsEffective: 0.0363,
+  interestOnReserves: 0.0365,
+  sofr: 0.0363,
+  primeRate: 0.0675,
+  mortgage30y: 0.0649,
+  treasury3m: 0.0381,
+  treasury6m: 0.0387,
+  treasury1y: 0.0391,
+  treasury2y: 0.0411,
+  treasury5y: 0.0421,
+  treasury10y: 0.0447,
+  treasury30y: 0.0495,
+};
+
+const request = (over: Partial<NewGameRequest> = {}): NewGameRequest => ({
+  seed: 'OAK-7',
+  bankName: 'Kestrel Bank',
+  homeState: 'AR',
+  countyName: 'Pulaski County',
+  countyDeposits: 3_000_000_000,
+  charter: 'stateNonmember',
+  charterNumber: 25017,
+  businessModel: 'consumer',
+  style: 'balanced',
+  capital: 30_000_000,
+  preOpeningCosts: 1_500_000,
+  macro,
+  ...over,
+});
+
+describe('splitting the capital raised', () => {
+  it('puts par value in common stock and the rest in surplus', () => {
+    const { shares, commonStock, surplus } = splitCapital(30_000_000);
+    expect(shares).toBe(30_000_000 / newGameConfig.share.price);
+    expect(commonStock).toBe(shares * newGameConfig.share.par);
+    expect(commonStock + surplus).toBe(30_000_000);
+  });
+});
+
+describe('engine host', () => {
+  it('starts a game and describes it for the shell', () => {
+    const host = createHost({ checkInvariants: true });
+    const { shell, revision } = host.newGame(request());
+    expect(shell).toMatchObject({ bankName: 'Kestrel Bank', charter: 'stateNonmember', charterNumber: 25017, countyName: 'Pulaski County', homeState: 'AR', businessModel: 'consumer', status: 'active', monthsPlayed: 0 });
+    expect(shell.month).toEqual({ period: 0, year: 2026, monthOfYear: 7 });
+    expect(shell.cash).toBe(28_500_000);
+    expect(shell.equity).toBe(28_500_000);
+    expect(shell.leverageRatio).toBeNull();
+    expect(shell.lastMonth).toBeNull();
+    expect(revision).toBe(1);
+    const home = host.home();
+    expect(home.history).toEqual([]);
+    expect(home.opening).toEqual({ totalAssets: 28_500_000, cash: 28_500_000, equity: 28_500_000, capitalRaised: 30_000_000, preOpeningCosts: 1_500_000 });
+  });
+
+  it('refuses to answer when no game is open', () => {
+    const host = createHost({ checkInvariants: true });
+    expect(() => host.home()).toThrow(/no game is open/);
+    host.newGame(request());
+    host.closeGame();
+    expect(() => host.decisions()).toThrow(/no game is open/);
+  });
+
+  it('plays months and reports them in dollars', () => {
+    const host = createHost({ checkInvariants: true });
+    host.newGame(request());
+    const { recap, snapshot } = host.advance({ target: { months: 3 }, stopOn: [] });
+    expect(recap.months).toBe(3);
+    expect(recap.from).toEqual({ period: 0, year: 2026, monthOfYear: 7 });
+    expect(recap.to).toEqual({ period: 2, year: 2026, monthOfYear: 9 });
+    expect(snapshot.shell.month).toEqual({ period: 3, year: 2026, monthOfYear: 10 });
+    expect(snapshot.revision).toBe(2);
+    const home = host.home();
+    expect(home.history).toHaveLength(3);
+    expect(recap.netIncome).toBeCloseTo(home.history.reduce((sum, p) => sum + p.netIncome, 0), 6);
+    expect(snapshot.shell.lastMonth?.netIncome).toBe(home.history[2]?.netIncome);
+    expect(snapshot.shell.leverageRatio).toBeGreaterThan(0.08);
+    // A new bank loses money while it builds its book.
+    expect(home.netIncomeYearToDate).toBeLessThan(0);
+    expect(home.capital.deNovoMonthsLeft).toBe(33);
+  });
+
+  it('lays out statements that add up', () => {
+    const host = createHost({ checkInvariants: true });
+    host.newGame(request());
+    host.advance({ target: { months: 7 }, stopOn: [] });
+    const sheet = host.statement('balanceSheet', 'month', 6);
+    expect(sheet.columns).toHaveLength(6);
+    expect(sheet.columns[5]?.to).toEqual({ period: 6, year: 2027, monthOfYear: 1 });
+    const row = (view: typeof sheet, key: string) => view.rows.find((r) => r.key === key)?.amounts ?? [];
+    expect(row(sheet, 'total-1')).toEqual(row(sheet, 'total-liabilities-equity'));
+    // Sub-accounts add up to their group, and groups to the total.
+    const loans = sheet.rows.filter((r) => r.kind === 'line' && r.code?.startsWith('14'));
+    const group = sheet.rows.find((r) => r.code === '14');
+    expect(loans.reduce((sum, r) => sum + (r.amounts[5] ?? 0), 0)).toBeCloseTo(group?.amounts[5] ?? Number.NaN, 2);
+
+    const all = host.statement('balanceSheet', 'month', 99);
+    expect(all.columns[0]?.opening).toBe(true);
+    expect(all.columns).toHaveLength(8);
+
+    const quarters = host.statement('incomeStatement', 'quarter', 8);
+    expect(quarters.columns.map((c) => [c.from.period, c.to.period, c.partial])).toEqual([
+      [-1, -1, false],
+      [0, 2, false],
+      [3, 5, false],
+      [6, 6, true],
+    ]);
+    const months = host.statement('incomeStatement', 'month', 99);
+    const net = (view: typeof months) => row(view, 'net-income').reduce((sum, v) => sum + v, 0);
+    expect(net(quarters)).toBeCloseTo(net(months), 2);
+    const years = host.statement('incomeStatement', 'year', 5);
+    expect(years.columns.map((c) => [c.from.period, c.to.period, c.partial])).toEqual([
+      [-1, -1, false],
+      [0, 5, false],
+      [6, 6, true],
+    ]);
+    expect(net(years)).toBeCloseTo(net(months), 2);
+  });
+
+  it('lists the entries behind a statement figure', () => {
+    const host = createHost({ checkInvariants: true });
+    host.newGame(request());
+    host.advance({ target: { months: 2 }, stopOn: [] });
+    const statement = host.statement('incomeStatement', 'month', 1);
+    const line = statement.rows.find((r) => r.drillable && !r.empty);
+    expect(line?.code).toBeTruthy();
+    const postings = host.postings(line?.code as string, 1, 1);
+    expect(postings.monthsNotKept).toBe(0);
+    expect(postings.postings.length).toBeGreaterThan(0);
+    expect(postings.postings.reduce((sum, p) => sum + p.amount, 0)).toBeCloseTo(line?.amounts[0] ?? Number.NaN, 2);
+    expect(() => host.postings('0000', 0, 1)).toThrow(/no account/);
+  });
+
+  it('takes decisions, and previews them without changing the game', () => {
+    const host = createHost({ checkInvariants: true });
+    host.newGame(request({ style: 'handsOn' }));
+    const before = host.decisions();
+    expect(before.loans.filter((p) => p.offered).map((p) => p.id)).toEqual(['auto_direct', 'res_1st_fixed30']);
+    expect(before.deposits.find((p) => p.id === 'dda_business')?.offered).toBe(false);
+    const auto = before.loans.find((p) => p.id === 'auto_direct');
+    expect(auto?.quotedRateByLevel).toHaveLength(before.pricingLevels.length);
+    expect(auto?.quotedRateByLevel[(auto?.pricingLevel ?? 1) - 1]).toBe(auto?.quotedRate);
+
+    const patch = { loanPricingLevel: { auto_direct: 1, res_1st_fixed30: 1 } };
+    const impact = host.previewImpact(patch);
+    expect(impact?.months).toBe(12);
+    expect(impact?.loans).toBeGreaterThan(0);
+    expect(host.decisions()).toEqual(before);
+    expect(host.previewImpact({ loanPricingLevel: { ci_term: 1 } })).toBeNull();
+    expect(host.previewImpact({})).toMatchObject({ netIncome: 0, loans: 0, deposits: 0, leverageRatio: 0 });
+
+    const refused = host.submitDecisions({ depositRates: { savings: 9 } });
+    expect(refused.result.ok).toBe(false);
+    expect(refused.snapshot.revision).toBe(1);
+    const accepted = host.submitDecisions({ ...patch, orders: [{ kind: 'buy', classIndex: 1, designation: 'afs', maturityMonths: 24, amount: 500_000_000 }] });
+    expect(accepted.result.ok).toBe(true);
+    expect(accepted.snapshot.revision).toBe(2);
+    const after = host.decisions();
+    expect(after.loans.find((p) => p.id === 'auto_direct')?.pricingLevel).toBe(1);
+    expect(after.orders).toEqual([{ classId: 'ust_note', className: 'Treasury notes', designation: 'afs', maturityMonths: 24, amount: 5_000_000 }]);
+    host.advance({ target: { months: 1 }, stopOn: [] });
+    expect(host.decisions().orders).toEqual([]);
+  });
+
+  it('projects a three-year business plan without starting a game', () => {
+    const host = createHost({ checkInvariants: true });
+    const plan = host.businessPlan(request());
+    expect(plan).toHaveLength(newGameConfig.planMonths / 12);
+    expect(plan.map((y) => y.month)).toEqual([
+      { period: 11, year: 2027, monthOfYear: 6 },
+      { period: 23, year: 2028, monthOfYear: 6 },
+      { period: 35, year: 2029, monthOfYear: 6 },
+    ]);
+    expect(plan[2]?.deposits).toBeGreaterThan(plan[0]?.deposits ?? Infinity);
+    expect(() => host.home()).toThrow(/no game is open/);
+    // More capital leaves a higher leverage ratio.
+    const richer = host.businessPlan(request({ capital: 60_000_000 }));
+    expect(richer[2]?.leverageRatio).toBeGreaterThan(plan[2]?.leverageRatio ?? Infinity);
+  });
+
+  it('saves and loads a game exactly', () => {
+    const host = createHost({ checkInvariants: true });
+    host.newGame(request());
+    host.advance({ target: { months: 5 }, stopOn: [] });
+    const saved = host.saveGame('2026-12-05T10:00:00.000Z');
+    expect(saved).toMatchObject({ bankName: 'Kestrel Bank', monthIndex: 5, month: { period: 5, year: 2026, monthOfYear: 12 }, status: 'active' });
+    const other = createHost({ checkInvariants: true });
+    const loaded = other.loadGame(saved.bytes);
+    expect(loaded.ok).toBe(true);
+    expect(other.saveGame('2026-12-05T10:00:00.000Z').stateHash).toBe(saved.stateHash);
+    expect(other.home()).toEqual(host.home());
+    host.advance({ target: { months: 4 }, stopOn: [] });
+    other.advance({ target: { months: 4 }, stopOn: [] });
+    expect(other.saveGame('x').stateHash).toBe(host.saveGame('x').stateHash);
+  });
+
+  it('says why a file cannot be opened and keeps the open game', () => {
+    const host = createHost({ checkInvariants: true });
+    host.newGame(request());
+    expect(host.loadGame(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]))).toEqual({ ok: false, code: 'notASave' });
+    const saved = host.saveGame('x');
+    const damaged = saved.bytes.slice();
+    damaged[damaged.length - 5] = (damaged[damaged.length - 5] as number) ^ 0xff;
+    const outcome = host.loadGame(damaged);
+    expect(outcome.ok).toBe(false);
+    expect(host.home().history).toEqual([]);
+  });
+});

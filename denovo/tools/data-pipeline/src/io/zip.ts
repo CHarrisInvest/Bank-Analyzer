@@ -45,3 +45,27 @@ export function readZipEntry(file: string, pattern: RegExp): Promise<Buffer> {
     });
   });
 }
+
+/** Open one entry (the first whose name matches) as a stream, for files too large to hold as text. */
+export function openZipEntry(file: string, pattern: RegExp): Promise<NodeJS.ReadableStream> {
+  return new Promise((resolve, reject) => {
+    yauzl.open(file, { lazyEntries: true, autoClose: true }, (openError, zip) => {
+      if (openError) return reject(openError);
+      let found = false;
+      zip.on('entry', (entry: yauzl.Entry) => {
+        if (!pattern.test(entry.fileName)) return zip.readEntry();
+        found = true;
+        zip.openReadStream(entry, (streamError, stream) => {
+          if (streamError) return reject(streamError);
+          stream.on('end', () => zip.close());
+          resolve(stream);
+        });
+      });
+      zip.on('end', () => {
+        if (!found) reject(new Error(`${file}: no entry matching ${String(pattern)}`));
+      });
+      zip.on('error', reject);
+      zip.readEntry();
+    });
+  });
+}

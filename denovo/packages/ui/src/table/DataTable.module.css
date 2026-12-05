@@ -1,0 +1,194 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-4) var(--space-5);
+}
+
+.filter {
+  width: 240px;
+}
+
+.count {
+  color: var(--ink-muted);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border-top: 1px solid var(--rule);
+  overscroll-behavior: contain;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--table-columns);
+  min-width: var(--table-width);
+  height: var(--row-height);
+}
+
+.head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  min-width: var(--table-width);
+}
+
+.head .row {
+  height: var(--table-header-height);
+}
+
+.body {
+  position: relative;
+  min-width: var(--table-width);
+}
+
+.body .row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+}
+
+.foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  min-width: var(--table-width);
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 var(--pad-x);
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--rule);
+}
+
+.cell:focus {
+  outline: none;
+}
+
+.cell:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: -2px;
+}
+
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.number {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.first {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  border-right: 1px solid var(--rule);
+}
+
+.header {
+  gap: var(--space-2);
+  border-bottom-color: var(--rule-strong);
+  color: var(--ink-muted);
+  font-weight: 500;
+  user-select: none;
+}
+
+.sortable {
+  cursor: pointer;
+}
+
+.sortable:hover {
+  color: var(--ink);
+}
+
+.header[aria-sort='ascending'],
+.header[aria-sort='descending'] {
+  color: var(--ink);
+}
+
+.unit {
+  font-weight: 400;
+}
+
+.sort {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: var(--brass);
+}
+
+.order {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.selectable {
+  cursor: pointer;
+}
+
+.body .row:hover .cell {
+  background: var(--surface-2);
+}
+
+.body .row[aria-selected='true'] .cell {
+  background:
+    linear-gradient(var(--selection), var(--selection)),
+    var(--surface-1);
+}
+
+.body .row[aria-selected='true'] .first {
+  box-shadow: inset 2px 0 0 var(--brass);
+}
+
+.positive {
+  color: var(--positive);
+}
+
+.negative {
+  color: var(--negative);
+}
+
+.caution {
+  color: var(--caution);
+}
+
+/* Totals take the bookkeeper's double rule. */
+.total {
+  border-top: 3px double var(--rule-strong);
+  border-bottom: 0;
+  font-weight: 600;
+}
+
+.empty {
+  padding: var(--space-8) var(--space-6);
+  color: var(--ink-muted);
+  text-align: center;
+}

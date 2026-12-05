@@ -1,0 +1,65 @@
+import { createHashHistory, createRootRoute, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router';
+import { DelegationScreen } from './screens/Delegation';
+import { DepositRatesScreen } from './screens/DepositRates';
+import { DisplayScreen } from './screens/Display';
+import { FundingScreen } from './screens/Funding';
+import { HomeScreen } from './screens/Home';
+import { LoanPricingScreen } from './screens/LoanPricing';
+import { NewGameScreen } from './screens/new-game/NewGame';
+import { SavesScreen } from './screens/Saves';
+import { SecuritiesScreen } from './screens/Securities';
+import { Shell } from './screens/Shell';
+import { StatementScreen } from './screens/Statement';
+import { TitleScreen } from './screens/Title';
+import { useGame } from './state/game';
+
+const root = createRootRoute({ component: Outlet });
+const at = <P extends string>(path: P, component: () => JSX.Element | null) => createRoute({ getParentRoute: () => root, path, component });
+
+const title = at('/', TitleScreen);
+const newGame = at('/new', NewGameScreen);
+const play = createRoute({
+  getParentRoute: () => root,
+  path: '/play',
+  component: Shell,
+  // Nothing under /play makes sense without a game: a reload or a pasted link goes to the title screen.
+  beforeLoad: () => {
+    if (!useGame.getState().shell) throw redirect({ to: '/' });
+  },
+});
+const under = <P extends string>(path: P, component: () => JSX.Element | null) => createRoute({ getParentRoute: () => play, path, component });
+
+const playIndex = createRoute({
+  getParentRoute: () => play,
+  path: '/',
+  beforeLoad: () => {
+    throw redirect({ to: '/play/home' });
+  },
+});
+
+const routeTree = root.addChildren([
+  title,
+  newGame,
+  play.addChildren([
+    playIndex,
+    under('home', HomeScreen),
+    under('bank/balance-sheet', () => <StatementScreen kind="balanceSheet" />),
+    under('bank/income-statement', () => <StatementScreen kind="incomeStatement" />),
+    under('lending/pricing', LoanPricingScreen),
+    under('deposits/rates', DepositRatesScreen),
+    under('treasury/securities', SecuritiesScreen),
+    under('treasury/funding', FundingScreen),
+    under('delegation', DelegationScreen),
+    under('settings/saves', SavesScreen),
+    under('settings/display', DisplayScreen),
+  ]),
+]);
+
+// Hash URLs work on any static host without server rewrites.
+export const router = createRouter({ routeTree, history: createHashHistory(), defaultPreload: false });
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router;
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "ci_term",
+  "name": "Commercial term loans",
+  "family": "commercial",
+  "callReport": { "rcLine": "RC-C 4", "y9cLine": "HC-C 4", "mdrm": ["RCON1766"] },
+  "ledger": { "balance": "1420", "interestIncome": "4120" },
+  "rate": { "type": "fixed", "benchmark": "ust5y", "spread": 0.0275 },
+  "term": { "months": 60, "amortMonths": 60, "balloon": false },
+  "fees": { "upfront": 0.005 },
+  "collateral": "businessAssets",
+  "riskWeight": 1.0,
+  "prepayment": { "model": "constantCpr", "cpr": 0.1 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.006, "lgd": 0.45 },
+  "segment": "commercial"
+}

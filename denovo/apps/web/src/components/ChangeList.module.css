@@ -1,0 +1,32 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  height: var(--row-height);
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.table thead th {
+  color: var(--ink-muted);
+  font-size: var(--text-legend);
+  border-bottom-color: var(--rule-strong);
+}
+
+.table tbody th {
+  white-space: normal;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.empty {
+  color: var(--ink-muted);
+}

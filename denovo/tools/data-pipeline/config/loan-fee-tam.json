@@ -1,0 +1,350 @@
+{
+  "schemaVersion": 1,
+  "privateGdpExcluded": ["gdpMining", "gdpGovernment"],
+  "largeEstablishmentColumns": ["establishments20to49", "establishments50to99", "establishments100to249", "establishments250to499", "establishments500Plus"],
+  "hmda": { "purposes": { "purchase": [1], "refinance": [31, 32], "homeEquity": [2, 4] }, "governmentTypes": [2, 3, 4] },
+  "farm": { "averageYears": 3 },
+  "smallLoans": [
+    {
+      "id": "smallBusiness",
+      "label": "Small business loans (original amount of $1 million or less)",
+      "partOf": ["ci", "creOwnerOccupied", "creOffice", "creRetail", "creIndustrial", "creHotel", "creOther"],
+      "items": ["smallBusinessRealEstate", "smallBusinessCommercial"]
+    },
+    {
+      "id": "smallFarm",
+      "label": "Small farm loans (original amount of $500,000 or less)",
+      "partOf": ["farmland", "agProduction"],
+      "items": ["smallFarmRealEstate", "smallFarmProduction"]
+    }
+  ],
+  "loans": [
+    {
+      "id": "mortgage",
+      "label": "Home mortgages (first liens)",
+      "products": ["res_1st_fixed30", "res_1st_fixed15", "res_1st_arm", "res_jumbo"],
+      "banks": [{ "item": "firstLien", "share": 1 }],
+      "creditUnions": [{ "type": "mortgage", "share": 0.75 }],
+      "otherShare": 0.75,
+      "driver": [
+        { "weight": 0.5, "factors": { "households": 1, "homeownershipRate": 1, "medianHomeValue": 1 } },
+        { "weight": 0.5, "factors": { "hmdaMortgage": 1 } }
+      ],
+      "flow": { "hmda": ["purchase", "refinance"] }
+    },
+    {
+      "id": "homeEquity",
+      "label": "Home equity lines and loans",
+      "products": ["heloc", "home_equity_closed"],
+      "banks": [{ "item": "heloc", "share": 1 }, { "item": "juniorLien", "share": 1 }],
+      "creditUnions": [{ "type": "mortgage", "share": 0.25 }],
+      "otherShare": 0.1,
+      "driver": [
+        { "weight": 0.6, "factors": { "households": 1, "homeownershipRate": 1, "medianHomeValue": 1 } },
+        { "weight": 0.4, "factors": { "hmdaHomeEquity": 1 } }
+      ],
+      "flow": { "hmda": ["homeEquity"] }
+    },
+    {
+      "id": "auto",
+      "label": "Auto loans",
+      "products": ["auto_direct", "auto_indirect"],
+      "banks": [{ "item": "auto", "share": 1 }],
+      "creditUnions": [{ "type": "auto", "share": 1 }],
+      "otherShare": 0.5,
+      "driver": [{ "weight": 1, "factors": { "households": 1, "vehiclesPerHousehold": 1, "medianHouseholdIncome": 0.5 } }],
+      "flow": { "turnover": 0.45 }
+    },
+    {
+      "id": "card",
+      "label": "Credit cards",
+      "products": ["credit_card_consumer"],
+      "banks": [{ "item": "card", "share": 1 }],
+      "creditUnions": [{ "type": "card", "share": 1 }],
+      "otherShare": 0,
+      "driver": [{ "weight": 1, "factors": { "households": 1, "medianHouseholdIncome": 1 } }],
+      "flow": { "turnover": 0.12 }
+    },
+    {
+      "id": "personal",
+      "label": "Personal and other consumer loans",
+      "products": ["personal_installment", "student_private"],
+      "banks": [{ "item": "otherRevolving", "share": 1 }, { "item": "otherConsumer", "share": 1 }],
+      "creditUnions": [{ "type": "otherConsumer", "share": 1 }],
+      "otherShare": 0.4,
+      "driver": [{ "weight": 1, "factors": { "households": 1 } }],
+      "flow": { "turnover": 0.55 }
+    },
+    {
+      "id": "ci",
+      "label": "Commercial and industrial loans",
+      "products": ["ci_line", "ci_term", "sba_7a", "abl", "credit_card_business"],
+      "banks": [{ "item": "ci", "share": 1 }],
+      "creditUnions": [{ "type": "memberBusiness", "share": 0.2 }],
+      "otherShare": 0.15,
+      "driver": [
+        { "weight": 0.15, "factors": { "smallBusinessBankStock": 1 } },
+        { "weight": 0.45, "factors": { "privateGdp": 1 } },
+        { "weight": 0.4, "factors": { "businessPayroll": 1 } }
+      ],
+      "flow": { "turnover": 0.4 }
+    },
+    {
+      "id": "creOwnerOccupied",
+      "label": "Owner-occupied commercial real estate",
+      "products": ["cre_owner_occ", "sba_504_first"],
+      "banks": [{ "item": "creOwnerOccupied", "share": 1 }],
+      "creditUnions": [{ "type": "memberBusiness", "share": 0.3 }],
+      "otherShare": 0.35,
+      "driver": [
+        { "weight": 0.2, "factors": { "smallBusinessBankStock": 1 } },
+        { "weight": 0.4, "factors": { "privateGdp": 1 } },
+        { "weight": 0.4, "factors": { "establishments": 1 } }
+      ],
+      "flow": { "turnover": 0.15 }
+    },
+    {
+      "id": "creOffice",
+      "label": "Office property",
+      "products": ["cre_nonowner_office"],
+      "banks": [{ "item": "creNonOwner", "share": 0.2 }],
+      "creditUnions": [{ "type": "memberBusiness", "share": 0.05 }],
+      "otherShare": 0.4,
+      "driver": [
+        { "weight": 0.4, "factors": { "gdpProfessional": 1 } },
+        { "weight": 0.35, "factors": { "gdpFinance": 1 } },
+        { "weight": 0.25, "factors": { "gdpInformation": 1 } }
+      ],
+      "flow": { "turnover": 0.18 }
+    },
+    {
+      "id": "creRetail",
+      "label": "Retail property",
+      "products": ["cre_nonowner_retail"],
+      "banks": [{ "item": "creNonOwner", "share": 0.22 }],
+      "creditUnions": [{ "type": "memberBusiness", "share": 0.1 }],
+      "otherShare": 0.4,
+      "driver": [{ "weight": 0.6, "factors": { "gdpRetail": 1 } }, { "weight": 0.4, "factors": { "establishmentsRetail": 1 } }],
+      "flow": { "turnover": 0.18 }
+    },
+    {
+      "id": "creIndustrial",
+      "label": "Industrial and warehouse property",
+      "products": ["cre_nonowner_industrial"],
+      "banks": [{ "item": "creNonOwner", "share": 0.2 }],
+      "creditUnions": [{ "type": "memberBusiness", "share": 0.05 }],
+      "otherShare": 0.4,
+      "driver": [
+        { "weight": 0.4, "factors": { "gdpManufacturing": 1 } },
+        { "weight": 0.3, "factors": { "gdpWholesale": 1 } },
+        { "weight": 0.3, "factors": { "gdpTransportation": 1 } }
+      ],
+      "flow": { "turnover": 0.18 }
+    },
+    {
+      "id": "creHotel",
+      "label": "Hotel property",
+      "products": ["cre_nonowner_hotel"],
+      "banks": [{ "item": "creNonOwner", "share": 0.08 }],
+      "creditUnions": [],
+      "otherShare": 0.4,
+      "driver": [{ "weight": 0.5, "factors": { "gdpLeisure": 1 } }, { "weight": 0.5, "factors": { "establishmentsAccommodationFood": 1 } }],
+      "flow": { "turnover": 0.18 }
+    },
+    {
+      "id": "creOther",
+      "label": "Other investment property",
+      "products": ["cre_nonowner_other"],
+      "banks": [{ "item": "creNonOwner", "share": 0.3 }],
+      "creditUnions": [{ "type": "memberBusiness", "share": 0.1 }],
+      "otherShare": 0.4,
+      "driver": [{ "weight": 0.5, "factors": { "gdpEducationHealth": 1 } }, { "weight": 0.5, "factors": { "privateGdp": 1 } }],
+      "flow": { "turnover": 0.18 }
+    },
+    {
+      "id": "multifamily",
+      "label": "Apartment buildings",
+      "products": ["multifamily"],
+      "banks": [{ "item": "multifamily", "share": 1 }],
+      "creditUnions": [{ "type": "memberBusiness", "share": 0.2 }],
+      "otherShare": 0.5,
+      "driver": [
+        { "weight": 0.8, "factors": { "renterHouseholds": 1, "priceParityHousing": 1 } },
+        { "weight": 0.2, "factors": { "permitUnitsMulti": 1, "medianHomeValue": 1 } }
+      ],
+      "flow": { "turnover": 0.15 }
+    },
+    {
+      "id": "construction1to4",
+      "label": "Home construction",
+      "products": ["construction_1to4"],
+      "banks": [{ "item": "construction1to4", "share": 1 }],
+      "creditUnions": [],
+      "otherShare": 0.15,
+      "driver": [{ "weight": 0.8, "factors": { "permitUnitsSingle": 1, "medianHomeValue": 1 } }, { "weight": 0.2, "factors": { "gdpConstruction": 1 } }],
+      "flow": { "turnover": 0.9 }
+    },
+    {
+      "id": "landDevelopment",
+      "label": "Land, development and other construction",
+      "products": ["land_development"],
+      "banks": [{ "item": "otherConstruction", "share": 1 }],
+      "creditUnions": [],
+      "otherShare": 0.15,
+      "driver": [
+        { "weight": 0.4, "factors": { "gdpConstruction": 1 } },
+        { "weight": 0.3, "factors": { "permitValue": 1 } },
+        { "weight": 0.3, "factors": { "permitUnitsMulti": 1, "medianHomeValue": 1 } }
+      ],
+      "flow": { "turnover": 0.5 }
+    },
+    {
+      "id": "farmland",
+      "label": "Farmland",
+      "products": ["farmland"],
+      "banks": [{ "item": "farmland", "share": 1 }],
+      "creditUnions": [],
+      "otherShare": 0.65,
+      "driver": [{ "weight": 0.35, "factors": { "smallFarmBankStock": 1 } }, { "weight": 0.65, "factors": { "farmCashReceipts": 1 } }],
+      "flow": { "turnover": 0.12 }
+    },
+    {
+      "id": "agProduction",
+      "label": "Farm production loans",
+      "products": ["ag_production"],
+      "banks": [{ "item": "agProduction", "share": 1 }],
+      "creditUnions": [],
+      "otherShare": 0.65,
+      "driver": [{ "weight": 0.35, "factors": { "smallFarmBankStock": 1 } }, { "weight": 0.65, "factors": { "farmProductionExpenses": 1 } }],
+      "flow": { "turnover": 0.8 }
+    },
+    {
+      "id": "leases",
+      "label": "Equipment leases",
+      "products": ["equipment_lease"],
+      "banks": [{ "item": "leases", "share": 1 }],
+      "creditUnions": [],
+      "otherShare": 0.5,
+      "driver": [
+        { "weight": 0.5, "factors": { "privateGdp": 1 } },
+        { "weight": 0.2, "factors": { "gdpManufacturing": 1 } },
+        { "weight": 0.15, "factors": { "gdpTransportation": 1 } },
+        { "weight": 0.15, "factors": { "gdpConstruction": 1 } }
+      ],
+      "flow": { "turnover": 0.3 }
+    },
+    {
+      "id": "municipal",
+      "label": "Loans to states and local governments",
+      "products": ["municipal_loans"],
+      "banks": [{ "item": "municipal", "share": 1 }],
+      "creditUnions": [],
+      "otherShare": 0,
+      "driver": [{ "weight": 0.5, "factors": { "population": 1 } }, { "weight": 0.5, "factors": { "gdpGovernment": 1 } }],
+      "flow": { "turnover": 0.15 }
+    }
+  ],
+  "nationalPools": [
+    {
+      "id": "mortgageWarehouse",
+      "label": "Loans to mortgage lenders (warehouse lines)",
+      "banks": [{ "item": "nonbankFinancialMortgage", "share": 1 }]
+    },
+    {
+      "id": "fundFinance",
+      "label": "Loans to private equity funds (subscription lines)",
+      "banks": [{ "item": "nonbankFinancialPrivateEquity", "share": 1 }]
+    },
+    {
+      "id": "otherNonbankFinancial",
+      "label": "Other loans to non-bank financial companies",
+      "banks": [
+        { "item": "nonbankFinancial", "share": 1 },
+        { "item": "nonbankFinancialMortgage", "share": -1 },
+        { "item": "nonbankFinancialPrivateEquity", "share": -1 }
+      ]
+    },
+    { "id": "securitiesBased", "label": "Loans for purchasing or carrying securities", "banks": [{ "item": "securities", "share": 1 }] },
+    {
+      "id": "otherLoans",
+      "label": "Loans to banks, to foreign governments and all other loans",
+      "banks": [{ "item": "allOther", "share": 1 }, { "item": "depositories", "share": 1 }, { "item": "foreignGovernments", "share": 1 }]
+    }
+  ],
+  "loanTotalItems": ["totalLoans", "unearnedIncome"],
+  "fees": [
+    {
+      "id": "wealth",
+      "label": "Investable assets of households (wealth, trust and brokerage)",
+      "unit": "dollars",
+      "switchRate": 0.055,
+      "pool": {
+        "source": "bankHoldings",
+        "items": [
+          "personalTrustManaged",
+          "personalTrustNonManaged",
+          "otherRetirementManaged",
+          "otherRetirementNonManaged",
+          "investmentAgencyManaged",
+          "investmentAdvisoryNonManaged"
+        ],
+        "otherShare": 0.9,
+        "driver": [
+          { "weight": 0.35, "factors": { "ordinaryDividends": 1 } },
+          { "weight": 0.25, "factors": { "capitalGains": 1 } },
+          { "weight": 0.25, "factors": { "retirementIncome": 1 } },
+          { "weight": 0.15, "factors": { "seniors": 1, "perCapitaPersonalIncome": 1 } }
+        ]
+      }
+    },
+    {
+      "id": "insurance",
+      "label": "Property and casualty insurance premiums in a year",
+      "unit": "dollars",
+      "switchRate": 0.1,
+      "pool": {
+        "source": "fixed",
+        "amount": 1040000000000,
+        "basis": "U.S. property and casualty premiums written in a year, personal and commercial lines; no supplied file gives this",
+        "driver": [
+          { "weight": 0.3, "factors": { "households": 1, "medianHomeValue": 0.5 } },
+          { "weight": 0.25, "factors": { "households": 1, "vehiclesPerHousehold": 1 } },
+          { "weight": 0.3, "factors": { "businessPayroll": 1 } },
+          { "weight": 0.15, "factors": { "establishments": 1 } }
+        ]
+      }
+    },
+    {
+      "id": "treasury",
+      "label": "Businesses with 20 or more employees (treasury management prospects)",
+      "unit": "count",
+      "switchRate": 0.08,
+      "pool": { "source": "column", "column": "establishments20Plus" }
+    },
+    {
+      "id": "merchant",
+      "label": "Card payments accepted by merchants in a year",
+      "unit": "dollars",
+      "switchRate": 0.1,
+      "pool": {
+        "source": "retailSales",
+        "share": 0.65,
+        "driver": [
+          { "weight": 0.5, "factors": { "gdpRetail": 1 } },
+          { "weight": 0.2, "factors": { "gdpLeisure": 1 } },
+          { "weight": 0.2, "factors": { "establishmentsRetail": 1 } },
+          { "weight": 0.1, "factors": { "establishmentsAccommodationFood": 1 } }
+        ]
+      }
+    }
+  ],
+  "gates": {
+    "callReportCoverage": 0.005,
+    "minBanksWithCallReport": 0.98,
+    "hmdaMinCounties": 3100,
+    "craMinCounties": 3200,
+    "mortgageLoanToValue": { "min": 0.15, "max": 0.5 },
+    "perCapitaMaxOverMedian": 15,
+    "perCapitaMinPopulation": 500
+  }
+}

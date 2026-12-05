@@ -1,0 +1,143 @@
+/** The open game as the UI holds it: the shell read model, a revision counter, and the actions. */
+import type { AdvanceRequest, DecisionPatch, ShellView, ValidationResult } from '@denovo/sim';
+import { create } from 'zustand';
+import type { LoadFailure, NewGameRequest, RecapView, Snapshot } from '../engine/api';
+import { engine } from '../engine/client';
+import { readSave, writeSave } from '../persist/db';
+
+export type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
+
+interface GameStore {
+  readonly gameId: string | null;
+  readonly shell: ShellView | null;
+  readonly revision: number;
+  /** A month is being played. */
+  readonly advancing: boolean;
+  readonly recap: RecapView | null;
+  /** True until the founding message has been read. */
+  readonly founding: boolean;
+  readonly autosave: SaveState;
+  /** Something went wrong that the player should know about, in plain words. */
+  readonly problem: string | null;
+
+  start(request: NewGameRequest): Promise<void>;
+  open(saveId: number): Promise<LoadFailure | 'gone' | null>;
+  importFile(bytes: Uint8Array): Promise<LoadFailure | null>;
+  close(): Promise<void>;
+  advance(request: AdvanceRequest): Promise<void>;
+  submit(patch: DecisionPatch): Promise<ValidationResult>;
+  save(kind: 'auto' | 'manual', name?: string): Promise<boolean>;
+  exportFile(): Promise<{ bytes: Uint8Array; fileName: string }>;
+  dismissFounding(): void;
+  dismissRecap(): void;
+  dismissProblem(): void;
+}
+
+const newId = () => (typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now()}-${Math.round(Math.random() * 1e9)}`);
+
+export const useGame = create<GameStore>((set, get) => {
+  const apply = (snapshot: Snapshot) => set({ shell: snapshot.shell, revision: snapshot.revision });
+
+  return {
+    gameId: null,
+    shell: null,
+    revision: 0,
+    advancing: false,
+    recap: null,
+    founding: false,
+    autosave: 'idle',
+    problem: null,
+
+    async start(request) {
+      const snapshot = await engine().newGame(request);
+      set({ gameId: newId(), founding: true, recap: null, autosave: 'idle', problem: null });
+      apply(snapshot);
+      await get().save('auto');
+    },
+
+    async open(saveId) {
+      const record = await readSave(saveId);
+      if (!record) return 'gone';
+      const outcome = await engine().loadGame(record.bytes);
+      if (!outcome.ok) return outcome.code;
+      set({ gameId: record.gameId, founding: false, recap: null, autosave: 'idle', problem: null });
+      apply(outcome.value);
+      return null;
+    },
+
+    async importFile(bytes) {
+      const outcome = await engine().loadGame(bytes);
+      if (!outcome.ok) return outcome.code;
+      set({ gameId: newId(), founding: false, recap: null, autosave: 'idle', problem: null });
+      apply(outcome.value);
+      await get().save('auto');
+      return null;
+    },
+
+    async close() {
+      await engine().closeGame();
+      set({ gameId: null, shell: null, recap: null, founding: false, autosave: 'idle' });
+    },
+
+    async advance(request) {
+      const { shell, advancing } = get();
+      if (!shell || advancing || shell.status !== 'active') return;
+      set({ advancing: true });
+      try {
+        const { recap, snapshot } = await engine().advance(request);
+        apply(snapshot);
+        set({ recap, founding: false });
+        await get().save('auto');
+      } catch (error) {
+        set({ problem: `The month could not be played. ${error instanceof Error ? error.message : ''}`.trim() });
+      } finally {
+        set({ advancing: false });
+      }
+    },
+
+    async submit(patch) {
+      const { result, snapshot } = await engine().submitDecisions(patch);
+      apply(snapshot);
+      return result;
+    },
+
+    async save(kind, name = '') {
+      const { gameId, shell } = get();
+      if (!gameId || !shell) return false;
+      if (kind === 'auto') set({ autosave: 'saving' });
+      try {
+        const savedAt = new Date().toISOString();
+        const saved = await engine().saveGame(savedAt);
+        await writeSave({
+          gameId,
+          kind,
+          name,
+          bankName: saved.bankName,
+          charterNumber: shell.charterNumber,
+          monthIndex: saved.monthIndex,
+          year: saved.month.year,
+          monthOfYear: saved.month.monthOfYear,
+          status: saved.status,
+          savedAt,
+          stateHash: saved.stateHash,
+          bytes: saved.bytes,
+        });
+        if (kind === 'auto') set({ autosave: 'saved' });
+        return true;
+      } catch {
+        if (kind === 'auto') set({ autosave: 'failed' });
+        return false;
+      }
+    },
+
+    async exportFile() {
+      const saved = await engine().saveGame(new Date().toISOString());
+      const stem = saved.bankName.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'bank';
+      return { bytes: saved.bytes, fileName: `${stem}-${saved.month.year}-${String(saved.month.monthOfYear).padStart(2, '0')}.denovo` };
+    },
+
+    dismissFounding: () => set({ founding: false }),
+    dismissRecap: () => set({ recap: null }),
+    dismissProblem: () => set({ problem: null }),
+  };
+});

@@ -64,7 +64,6 @@ export function encodeColumns(count: number, specs: readonly ColumnSpec[]): Uint
     names.add(spec.name);
     if (spec.values.length !== count) throw new Error(`Column ${spec.name} has ${spec.values.length} values, expected ${count}`);
   }
-  // Offsets depend on the header length, which depends on the offsets' digits: reserve a fixed width.
   const layout = (start: number) => {
     let offset = start;
     return specs.map((spec) => {
@@ -73,9 +72,15 @@ export function encodeColumns(count: number, specs: readonly ColumnSpec[]): Uint
       return { name: spec.name, type: spec.type, offset: at };
     });
   };
-  const draft = JSON.stringify({ count, columns: layout(0xffffffff) });
-  const headerLength = align8(8 + draft.length + 16) - 8;
-  const columns = layout(8 + headerLength);
+  // Offsets depend on the header length and the header length on the offsets' digits: grow until it fits.
+  let headerLength = 0;
+  let columns = layout(8);
+  for (;;) {
+    const needed = align8(8 + JSON.stringify({ count, columns }).length) - 8;
+    if (needed <= headerLength) break;
+    headerLength = needed;
+    columns = layout(8 + headerLength);
+  }
   const header = JSON.stringify({ count, columns }).padEnd(headerLength, ' ');
   const last = columns.at(-1);
   const lastSpec = specs.at(-1);

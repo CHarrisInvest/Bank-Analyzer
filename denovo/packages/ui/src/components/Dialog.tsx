@@ -1,0 +1,52 @@
+import * as RadixDialog from '@radix-ui/react-dialog';
+import { useRef, type ReactNode } from 'react';
+import { Button } from './Button';
+import styles from './Dialog.module.css';
+import { CloseIcon } from './icons';
+
+export interface DialogProps {
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly title: string;
+  /** One or two sentences under the title, read out with it. */
+  readonly description?: string;
+  /** The actions, primary last. */
+  readonly footer?: ReactNode;
+  readonly width?: 'narrow' | 'medium' | 'wide';
+  readonly children?: ReactNode;
+}
+
+/** A modal dialog: focus is held inside it, Escape closes it, and focus returns to what opened it. */
+export function Dialog({ open, onOpenChange, title, description, footer, width = 'medium', children }: DialogProps) {
+  // The dialog is opened from state, not from a trigger element, so it notes what had focus when
+  // it opened and hands focus back there on closing.
+  const opener = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
+  if (open && !wasOpen.current && typeof document !== 'undefined') opener.current = document.activeElement as HTMLElement | null;
+  wasOpen.current = open;
+  return (
+    <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
+      <RadixDialog.Portal>
+        <RadixDialog.Overlay className={styles.scrim} />
+        <RadixDialog.Content
+          className={styles.dialog}
+          data-width={width}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (opener.current?.isConnected) opener.current.focus();
+          }}
+          {...(description ? {} : { 'aria-describedby': undefined })}>
+          <header className={styles.header}>
+            <RadixDialog.Title className={styles.title}>{title}</RadixDialog.Title>
+            <RadixDialog.Close asChild>
+              <Button variant="quiet" icon={<CloseIcon />} aria-label="Close" />
+            </RadixDialog.Close>
+          </header>
+          {description ? <RadixDialog.Description className={styles.description}>{description}</RadixDialog.Description> : null}
+          {children ? <div className={styles.body}>{children}</div> : null}
+          {footer ? <footer className={styles.footer}>{footer}</footer> : null}
+        </RadixDialog.Content>
+      </RadixDialog.Portal>
+    </RadixDialog.Root>
+  );
+}

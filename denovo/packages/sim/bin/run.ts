@@ -1,0 +1,185 @@
+/**
+ * Headless runner: plays a game with fixed decisions and prints what happened.
+ *
+ *   pnpm sim:run --seed OAK-7 --months 120 --style balanced --state CA
+ *   pnpm sim:run --months 24 --save out.dnsave
+ *   pnpm sim:run --load out.dnsave --months 12
+ *
+ * Options: --seed, --months, --style (handsOn, balanced, chair), --state, --county-deposits,
+ * --capital, --pre-opening, --name, --data (folder of shipped data assets), --save, --load,
+ * --no-check (skip the invariants).
+ *
+ * Reads market rates from the shipped data assets; nothing is fetched.
+ */
+import {
+  capitalConfig,
+  coaConfig,
+  cohortsConfig,
+  depositProducts,
+  gameConfig, newGameConfig,
+  liquidityConfig,
+  loanProducts,
+  MANAGEMENT_STYLES,
+  opexConfig,
+  playerDefaults,
+  securitiesConfig,
+  standinConfig,
+  taxConfig,
+  tiersConfig,
+  type ManagementStyle,
+} from '@denovo/config';
+import { currentDataSchema, macroInitialStateSchema } from '@denovo/data-schema';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { createEngine, marketRatesFromMacro, money, monthIndex, readSaveHeader, type GameState, type MarketRates, type MonthSummary } from '../src/index';
+
+const USAGE = [
+  'Plays a game with fixed decisions and prints what happened.',
+  '',
+  '  pnpm sim:run --seed OAK-7 --months 120 --style balanced --state CA',
+  '  pnpm sim:run --months 24 --save out.dnsave',
+  '  pnpm sim:run --load out.dnsave --months 12',
+  '',
+  'Options: --seed, --months, --style (handsOn, balanced, chair), --state, --county-deposits,',
+  '--capital, --pre-opening, --name, --data (folder of shipped data assets), --save, --load,',
+  '--no-check (skip the invariants).',
+].join('\n');
+
+const { values: args } = parseArgs({
+  // pnpm hands the "--" separator through with the arguments.
+  args: process.argv.slice(2).filter((a) => a !== '--'),
+  options: {
+    seed: { type: 'string', default: 'DE-NOVO' },
+    months: { type: 'string', default: '120' },
+    style: { type: 'string', default: playerDefaults.defaultStyle },
+    state: { type: 'string', default: 'CA' },
+    'county-deposits': { type: 'string', default: '2000000000' },
+    capital: { type: 'string', default: '30000000' },
+    'pre-opening': { type: 'string', default: '1500000' },
+    name: { type: 'string', default: 'Headless Bank' },
+    data: { type: 'string' },
+    save: { type: 'string' },
+    load: { type: 'string' },
+    'no-check': { type: 'boolean', default: false },
+    help: { type: 'boolean', default: false },
+  },
+});
+
+function fail(message: string): never {
+  console.error(`sim:run: ${message}`);
+  process.exit(1);
+}
+
+if (args.help) {
+  console.log(USAGE);
+  process.exit(0);
+}
+
+function atLeast(name: string, text: string, min: number): number {
+  const n = Number(text);
+  if (!Number.isFinite(n) || n < min) fail(`--${name} must be a number of at least ${min}, got "${text}"`);
+  return n;
+}
+
+const months = atLeast('months', args.months, 1);
+if (!Number.isInteger(months)) fail('--months must be a whole number');
+if (!(MANAGEMENT_STYLES as readonly string[]).includes(args.style)) fail(`--style must be one of ${MANAGEMENT_STYLES.join(', ')}`);
+
+const engine = createEngine(
+  {
+    coa: coaConfig,
+    cohorts: cohortsConfig,
+    loanProducts,
+    depositProducts,
+    securities: securitiesConfig,
+    tiers: tiersConfig,
+    standin: standinConfig,
+    opex: opexConfig,
+    tax: taxConfig,
+    capital: capitalConfig,
+    liquidity: liquidityConfig,
+    player: playerDefaults,
+    game: gameConfig, newGame: newGameConfig,
+  },
+  { checkInvariants: !args['no-check'] },
+);
+
+function startingRates(): MarketRates {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const root = resolve(args.data ?? resolve(here, '../../../apps/web/public/data'));
+  const read = (file: string): unknown => {
+    try {
+      return JSON.parse(readFileSync(resolve(root, file), 'utf8'));
+    } catch {
+      return fail(`cannot read ${resolve(root, file)}. Build the data assets first, or point --data at them.`);
+    }
+  };
+  const current = currentDataSchema.parse(read('current.json'));
+  const initial = macroInitialStateSchema.parse(read(`${current.dataVersion}/macro/initial-state.json`));
+  return marketRatesFromMacro(Object.fromEntries(Object.entries(initial.values).map(([name, v]) => [name, v.value])));
+}
+
+function open(): GameState {
+  if (args.load) {
+    let bytes: Uint8Array;
+    try {
+      bytes = readFileSync(args.load);
+    } catch {
+      fail(`cannot read ${args.load}`);
+    }
+    const header = readSaveHeader(bytes);
+    const loaded = engine.load(bytes);
+    console.log(`Loaded ${header.bankName}, seed ${header.seed}, at ${engine.calendar.monthLabel(loaded.meta.monthIndex)}.`);
+    return loaded;
+  }
+  const capital = atLeast('capital', args.capital, 1);
+  const commonStock = money.fromDollars(Math.round(capital / 10));
+  console.log(`${args.name}: seed ${args.seed}, ${args.state}, ${args.style} style, $${(capital / 1e6).toFixed(1)}M of capital.`);
+  return engine.newGame({
+    seed: args.seed,
+    bankName: args.name,
+    homeState: args.state,
+    countyDeposits: atLeast('county-deposits', args['county-deposits'], 1),
+    commonStock,
+    surplus: money.cents(money.fromDollars(capital) - commonStock),
+    preOpeningCosts: money.fromDollars(atLeast('pre-opening', args['pre-opening'], 0)),
+    rates: startingRates(),
+    style: args.style as ManagementStyle,
+  });
+}
+
+const state = open();
+const millions = (cents: number) => (cents / 1e8).toFixed(1).padStart(9);
+const percent = (ratio: number) => `${(ratio * 100).toFixed(1)}%`.padStart(9);
+const headings = ['Assets', 'Loans', 'Deposits', 'Equity', 'NI (12m)', 'Leverage'].map((h) => h.padStart(9)).join('');
+console.log(`\n${'Month'.padEnd(16)}${headings}   $ millions`);
+
+const started = performance.now();
+let ran = 0;
+let alerts = 0;
+let trailing: MonthSummary[] = [];
+while (ran < months && state.status === 'active') {
+  const turn = engine.advanceMonth(state);
+  ran += 1;
+  alerts += turn.alerts.length;
+  trailing = [...trailing, turn.summary].slice(-12);
+  if (turn.yearEnd || ran === months || turn.failed) {
+    const s = turn.summary;
+    const income = trailing.reduce((sum, m) => sum + m.netIncome, 0);
+    const label = engine.calendar.monthLabel(monthIndex(turn.month)).padEnd(16);
+    console.log(`${label}${millions(s.totalAssets)}${millions(s.loans)}${millions(s.deposits)}${millions(s.equity)}${millions(income)}${percent(s.leverageRatio)}`);
+  }
+}
+const elapsed = performance.now() - started;
+
+console.log('');
+if (state.failure) console.log(`The bank failed in ${engine.calendar.monthLabel(monthIndex(state.failure.month))} (${state.failure.reason}).`);
+console.log(`${ran} months, ${alerts} alerts, ${(elapsed / ran).toFixed(2)} ms a month${args['no-check'] ? '' : ', every invariant checked'}.`);
+console.log(`State hash ${engine.hash(state)}`);
+if (args.save) {
+  const bytes = engine.save(state);
+  writeFileSync(args.save, bytes);
+  console.log(`Saved ${args.save} (${(bytes.length / 1024).toFixed(0)} KB).`);
+}

@@ -1,0 +1,51 @@
+/** The rail and its tabs (19_ui_ux_spec.md §3). Only sections that exist are listed. */
+import type { DecisionArea } from '@denovo/config';
+
+export interface SectionTab {
+  readonly to: string;
+  readonly label: string;
+}
+
+export interface Section {
+  readonly id: string;
+  readonly label: string;
+  /** The decision area whose control mode the rail shows beside the section. */
+  readonly area?: DecisionArea;
+  readonly tabs: readonly SectionTab[];
+}
+
+export const SECTIONS: readonly Section[] = [
+  { id: 'home', label: 'Home', tabs: [{ to: '/play/home', label: 'Dashboard' }] },
+  {
+    id: 'bank',
+    label: 'Bank',
+    tabs: [
+      { to: '/play/bank/balance-sheet', label: 'Balance sheet' },
+      { to: '/play/bank/income-statement', label: 'Income statement' },
+    ],
+  },
+  { id: 'lending', label: 'Lending', area: 'loanPricing', tabs: [{ to: '/play/lending/pricing', label: 'Pricing and standards' }] },
+  { id: 'deposits', label: 'Deposits', area: 'depositPricing', tabs: [{ to: '/play/deposits/rates', label: 'Products and rates' }] },
+  {
+    id: 'treasury',
+    label: 'Treasury',
+    area: 'securities',
+    tabs: [
+      { to: '/play/treasury/securities', label: 'Securities' },
+      { to: '/play/treasury/funding', label: 'Funding' },
+    ],
+  },
+  { id: 'delegation', label: 'Delegation', tabs: [{ to: '/play/delegation', label: 'Control modes' }] },
+  {
+    id: 'settings',
+    label: 'Settings',
+    tabs: [
+      { to: '/play/settings/saves', label: 'Save and load' },
+      { to: '/play/settings/display', label: 'Display' },
+    ],
+  },
+];
+
+export function sectionOf(pathname: string): Section | undefined {
+  return SECTIONS.find((s) => s.tabs.some((t) => pathname === t.to || pathname.startsWith(`${t.to}/`)));
+}

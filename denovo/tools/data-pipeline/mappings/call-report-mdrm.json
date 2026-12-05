@@ -1,0 +1,417 @@
+{
+  "schemaVersion": 1,
+  "sections": {
+    "loans": {
+      "schedule": "RCCI",
+      "title": "Loans and leases held in domestic offices (Schedule RC-C Part I)",
+      "items": {
+        "construction1to4": [["RCONF158"]],
+        "otherConstruction": [["RCONF159"]],
+        "farmland": [["RCON1420"]],
+        "heloc": [["RCON1797"]],
+        "firstLien": [["RCON5367"]],
+        "juniorLien": [["RCON5368"]],
+        "multifamily": [["RCON1460"]],
+        "creOwnerOccupied": [["RCONF160"]],
+        "creNonOwner": [["RCONF161"]],
+        "depositories": [["RCONB531", "RCONB534", "RCONB535"], ["RCON1288"]],
+        "agProduction": [["RCON1590"]],
+        "ci": [["RCON1763", "RCON1764"], ["RCON1766"]],
+        "card": [["RCONB538"]],
+        "otherRevolving": [["RCONB539"]],
+        "auto": [["RCONK137"]],
+        "otherConsumer": [["RCONK207"]],
+        "foreignGovernments": [["RCON2081"]],
+        "municipal": [["RCON2107"]],
+        "nonbankFinancial": [["RCONJ454"]],
+        "nonbankFinancialMortgage": [["RCONPV05"]],
+        "nonbankFinancialPrivateEquity": [["RCONPV07"]],
+        "securities": [["RCON1545"]],
+        "allOther": [["RCONJ451"], ["RCONJ464"]],
+        "leases": [["RCON2165"]],
+        "unearnedIncome": [["RCON2123"]],
+        "totalLoans": [["RCON2122"]]
+      }
+    },
+    "smallLoans": {
+      "schedule": "RCCII",
+      "title": "Loans to small businesses and small farms (Schedule RC-C Part II)",
+      "items": {
+        "smallBusinessRealEstate": [["RCON5565", "RCON5567", "RCON5569"]],
+        "smallBusinessCommercial": [["RCON5571", "RCON5573", "RCON5575"]],
+        "smallFarmRealEstate": [["RCON5579", "RCON5581", "RCON5583"]],
+        "smallFarmProduction": [["RCON5585", "RCON5587", "RCON5589"]]
+      }
+    },
+    "fiduciary": {
+      "schedule": "RCT",
+      "title": "Fiduciary and related assets (Schedule RC-T)",
+      "items": {
+        "personalTrustManaged": [["RCFDB868"], ["RCONB868"]],
+        "personalTrustNonManaged": [["RCFDB869"], ["RCONB869"]],
+        "otherRetirementManaged": [["RCFDB880"], ["RCONB880"]],
+        "otherRetirementNonManaged": [["RCFDB881"], ["RCONB881"]],
+        "investmentAgencyManaged": [["RCFDB886"], ["RCONB886"]],
+        "investmentAdvisoryNonManaged": [["RCFDJ253"], ["RCONJ253"]]
+      }
+    },
+    "loanMemoranda": {
+      "schedule": "RCCI",
+      "title": "Loans: consolidated total and repricing memoranda (Schedule RC-C Part I)",
+      "items": {
+        "totalLoansConsolidated": [["RCFD2122"], ["RCON2122"]],
+        "firstLienReprice3m": [["RCONA564"]],
+        "firstLienReprice12m": [["RCONA565"]],
+        "firstLienReprice3y": [["RCONA566"]],
+        "firstLienReprice5y": [["RCONA567"]],
+        "firstLienReprice15y": [["RCONA568"]],
+        "firstLienRepriceOver15y": [["RCONA569"]],
+        "otherLoansReprice3m": [["RCFDA570"], ["RCONA570"]],
+        "otherLoansReprice12m": [["RCFDA571"], ["RCONA571"]],
+        "otherLoansReprice3y": [["RCFDA572"], ["RCONA572"]],
+        "otherLoansReprice5y": [["RCFDA573"], ["RCONA573"]],
+        "otherLoansReprice15y": [["RCFDA574"], ["RCONA574"]],
+        "otherLoansRepriceOver15y": [["RCFDA575"], ["RCONA575"]]
+      }
+    },
+    "balanceSheet": {
+      "schedule": "RC",
+      "title": "Balance sheet (Schedule RC)",
+      "items": {
+        "cashNoninterest": [["RCFD0081"], ["RCON0081"]],
+        "cashInterest": [["RCFD0071"], ["RCON0071"]],
+        "htmSecurities": [["RCFDJJ34"], ["RCONJJ34"]],
+        "afsSecurities": [["RCFD1773"], ["RCON1773"]],
+        "equitySecurities": [["RCFDJA22"], ["RCONJA22"]],
+        "fedFundsSold": [["RCONB987"]],
+        "reverseRepos": [["RCFDB989"], ["RCONB989"]],
+        "loansHeldForSale": [["RCFD5369"], ["RCON5369"]],
+        "loansHeldForInvestment": [["RCFDB528"], ["RCONB528"]],
+        "allowance": [["RCFD3123"], ["RCON3123"]],
+        "tradingAssets": [["RCFD3545"], ["RCON3545"]],
+        "premises": [["RCFD2145"], ["RCON2145"]],
+        "otherRealEstate": [["RCFD2150"], ["RCON2150"]],
+        "intangibles": [["RCFD2143"], ["RCON2143"]],
+        "totalAssets": [["RCFD2170"], ["RCON2170"]],
+        "domesticDeposits": [["RCON2200"]],
+        "foreignDeposits": [["RCFN2200"]],
+        "noninterestDeposits": [["RCON6631"]],
+        "fedFundsPurchased": [["RCONB993"]],
+        "repos": [["RCFDB995"], ["RCONB995"]],
+        "tradingLiabilities": [["RCFD3548"], ["RCON3548"]],
+        "otherBorrowedMoney": [["RCFD3190"], ["RCON3190"]],
+        "subordinatedDebt": [["RCFD3200"], ["RCON3200"]],
+        "totalLiabilities": [["RCFD2948"], ["RCON2948"]],
+        "preferredStock": [["RCFD3838"], ["RCON3838"]],
+        "commonStock": [["RCFD3230"], ["RCON3230"]],
+        "surplus": [["RCFD3839"], ["RCON3839"]],
+        "retainedEarnings": [["RCFD3632"], ["RCON3632"]],
+        "aoci": [["RCFDB530"], ["RCONB530"]],
+        "otherEquity": [["RCFDA130"], ["RCONA130"]],
+        "noncontrollingInterests": [["RCFD3000"], ["RCON3000"]],
+        "totalEquity": [["RCFDG105"], ["RCONG105"]]
+      }
+    },
+    "securities": {
+      "schedule": "RCB",
+      "title": "Securities (Schedule RC-B)",
+      "items": {
+        "treasuryHtm": [["RCFD0211"], ["RCON0211"]],
+        "treasuryAfs": [["RCFD1287"], ["RCON1287"]],
+        "agencyHtm": [["RCFDHT50"], ["RCONHT50"]],
+        "agencyAfs": [["RCFDHT53"], ["RCONHT53"]],
+        "municipalHtm": [["RCFD8496"], ["RCON8496"]],
+        "municipalAfs": [["RCFD8499"], ["RCON8499"]],
+        "agencyPassThroughHtm": [["RCFDG300", "RCFDG304"], ["RCONG300", "RCONG304"], ["RCONHT54"]],
+        "agencyPassThroughAfs": [["RCFDG303", "RCFDG307"], ["RCONG303", "RCONG307"], ["RCONHT57"]],
+        "agencyCmoHtm": [["RCFDG312", "RCFDG316"], ["RCONG312", "RCONG316"]],
+        "agencyCmoAfs": [["RCFDG315", "RCFDG319"], ["RCONG315", "RCONG319"]],
+        "agencyCommercialMbsHtm": [["RCFDK142", "RCFDK150"], ["RCONK142", "RCONK150"]],
+        "agencyCommercialMbsAfs": [["RCFDK145", "RCFDK153"], ["RCONK145", "RCONK153"]],
+        "otherMbsHtm": [["RCFDG308", "RCFDG320", "RCFDK146", "RCFDK154"], ["RCONG308", "RCONG320", "RCONK146", "RCONK154"]],
+        "otherMbsAfs": [["RCFDG311", "RCFDG323", "RCFDK149", "RCFDK157"], ["RCONG311", "RCONG323", "RCONK149", "RCONK157"]],
+        "htmCost": [["RCFD1754"], ["RCON1754"]],
+        "htmFairValue": [["RCFD1771"], ["RCON1771"]],
+        "afsCost": [["RCFD1772"], ["RCON1772"]],
+        "pledgedSecurities": [["RCFD0416"], ["RCON0416"]],
+        "debtReprice3m": [["RCFDA549"], ["RCONA549"]],
+        "debtReprice12m": [["RCFDA550"], ["RCONA550"]],
+        "debtReprice3y": [["RCFDA551"], ["RCONA551"]],
+        "debtReprice5y": [["RCFDA552"], ["RCONA552"]],
+        "debtReprice15y": [["RCFDA553"], ["RCONA553"]],
+        "debtRepriceOver15y": [["RCFDA554"], ["RCONA554"]],
+        "passThroughReprice3m": [["RCFDA555"], ["RCONA555"]],
+        "passThroughReprice12m": [["RCFDA556"], ["RCONA556"]],
+        "passThroughReprice3y": [["RCFDA557"], ["RCONA557"]],
+        "passThroughReprice5y": [["RCFDA558"], ["RCONA558"]],
+        "passThroughReprice15y": [["RCFDA559"], ["RCONA559"]],
+        "passThroughRepriceOver15y": [["RCFDA560"], ["RCONA560"]],
+        "otherMbsLife3y": [["RCFDA561"], ["RCONA561"]],
+        "otherMbsLifeOver3y": [["RCFDA562"], ["RCONA562"]]
+      }
+    },
+    "deposits": {
+      "schedule": "RCE",
+      "title": "Deposits in domestic offices (Schedule RC-E)",
+      "items": {
+        "transactionAccounts": [["RCON2215"]],
+        "demandDeposits": [["RCON2210"]],
+        "nontransactionAccounts": [["RCON2385"]],
+        "moneyMarket": [["RCON6810"]],
+        "otherSavings": [["RCON0352"]],
+        "timeUnder100": [["RCON6648"]],
+        "time100to250": [["RCONJ473"]],
+        "timeOver250": [["RCONJ474"]],
+        "brokeredDeposits": [["RCON2365"]],
+        "reciprocalDeposits": [["RCONJH83"]],
+        "listingServiceDeposits": [["RCONK223"]],
+        "publicTransaction": [["RCON2203"]],
+        "publicNontransaction": [["RCON2530"]],
+        "retirementDeposits": [["RCON6835"]]
+      }
+    },
+    "depositInsurance": {
+      "schedule": "RCO",
+      "title": "Deposit accounts by size (Schedule RC-O)",
+      "items": {
+        "depositsOver250": [["RCONF051"]],
+        "uninsuredEstimate": [["RCON5597"]]
+      }
+    },
+    "depositAccounts": {
+      "schedule": "RCO",
+      "unit": "units",
+      "title": "Number of deposit accounts by size (Schedule RC-O)",
+      "items": {
+        "accounts250OrLess": [["RCONF050"]],
+        "accountsOver250": [["RCONF052"]]
+      }
+    },
+    "averages": {
+      "schedule": "RCK",
+      "title": "Quarterly averages (Schedule RC-K)",
+      "items": {
+        "avgAssets": [["RCFD3368"], ["RCON3368"]],
+        "avgLoans": [["RCON3360", "RCFN3360"]],
+        "avgInterestBalances": [["RCFD3381"], ["RCON3381"]],
+        "avgSecurities": [["RCFDB558", "RCFDB559", "RCFDB560"], ["RCONB558", "RCONB559", "RCONB560"]],
+        "avgFedFundsSold": [["RCFD3365"], ["RCON3365"]],
+        "avgResidentialLoans": [["RCON3465"]],
+        "avgOtherRealEstateLoans": [["RCON3466"]],
+        "avgCiLoans": [["RCON3387"]],
+        "avgCardLoans": [["RCONB561"]],
+        "avgConsumerLoans": [["RCONB562"]],
+        "avgLeases": [["RCFD3484"], ["RCON3484"]],
+        "avgTransaction": [["RCON3485"]],
+        "avgSavings": [["RCONB563"]],
+        "avgTimeSmall": [["RCONHK16"]],
+        "avgTimeLarge": [["RCONHK17"]],
+        "avgForeignDeposits": [["RCFN3404"]],
+        "avgFedFundsPurchased": [["RCFD3353"], ["RCON3353"]],
+        "avgBorrowings": [["RCFD3355"], ["RCON3355"]]
+      }
+    },
+    "commitments": {
+      "schedule": "RCL",
+      "title": "Unused commitments and letters of credit (Schedule RC-L)",
+      "items": {
+        "unusedHomeEquity": [["RCFD3814"], ["RCON3814"]],
+        "unusedCard": [["RCFDJ455", "RCFDJ456"], ["RCONJ455", "RCONJ456"]],
+        "unusedConstruction": [["RCFDF164", "RCFDF165"], ["RCONF164", "RCONF165"]],
+        "unusedCommercialRealEstate": [["RCFD6550"], ["RCON6550"]],
+        "unusedCommercial": [["RCFDJ457"], ["RCONJ457"]],
+        "unusedOther": [["RCFDJ459"], ["RCONJ459"]],
+        "standbyLetters": [["RCFD3819", "RCFD3821"], ["RCON3819", "RCON3821"]]
+      }
+    },
+    "memoranda": {
+      "schedule": "RCM",
+      "title": "Memoranda (Schedule RC-M)",
+      "items": {
+        "goodwill": [["RCFD3163"], ["RCON3163"]],
+        "servicingAssets": [["RCFD3164"], ["RCON3164"]],
+        "fhlbAdvances": [["RCFDF055", "RCFDF056", "RCFDF057", "RCFDF058"], ["RCONF055", "RCONF056", "RCONF057", "RCONF058"]],
+        "fhlbAdvancesWithinYear": [["RCFDF055"], ["RCONF055"]]
+      }
+    },
+    "pastDue": {
+      "schedule": "RCN",
+      "title": "Past due and nonaccrual loans (Schedule RC-N)",
+      "items": {
+        "construction1to4PastDue30": [["RCONF172"]],
+        "construction1to4PastDue90": [["RCONF174"]],
+        "construction1to4Nonaccrual": [["RCONF176"]],
+        "otherConstructionPastDue30": [["RCONF173"]],
+        "otherConstructionPastDue90": [["RCONF175"]],
+        "otherConstructionNonaccrual": [["RCONF177"]],
+        "farmlandPastDue30": [["RCON3493"]],
+        "farmlandPastDue90": [["RCON3494"]],
+        "farmlandNonaccrual": [["RCON3495"]],
+        "helocPastDue30": [["RCON5398"]],
+        "helocPastDue90": [["RCON5399"]],
+        "helocNonaccrual": [["RCON5400"]],
+        "firstLienPastDue30": [["RCONC236"]],
+        "firstLienPastDue90": [["RCONC237"]],
+        "firstLienNonaccrual": [["RCONC229"]],
+        "juniorLienPastDue30": [["RCONC238"]],
+        "juniorLienPastDue90": [["RCONC239"]],
+        "juniorLienNonaccrual": [["RCONC230"]],
+        "multifamilyPastDue30": [["RCON3499"]],
+        "multifamilyPastDue90": [["RCON3500"]],
+        "multifamilyNonaccrual": [["RCON3501"]],
+        "creOwnerOccupiedPastDue30": [["RCONF178"]],
+        "creOwnerOccupiedPastDue90": [["RCONF180"]],
+        "creOwnerOccupiedNonaccrual": [["RCONF182"]],
+        "creNonOwnerPastDue30": [["RCONF179"]],
+        "creNonOwnerPastDue90": [["RCONF181"]],
+        "creNonOwnerNonaccrual": [["RCONF183"]],
+        "ciPastDue30": [["RCFD1251", "RCFD1254"], ["RCON1606"]],
+        "ciPastDue90": [["RCFD1252", "RCFD1255"], ["RCON1607"]],
+        "ciNonaccrual": [["RCFD1253", "RCFD1256"], ["RCON1608"]],
+        "cardPastDue30": [["RCFDB575"], ["RCONB575"]],
+        "cardPastDue90": [["RCFDB576"], ["RCONB576"]],
+        "cardNonaccrual": [["RCFDB577"], ["RCONB577"]],
+        "autoPastDue30": [["RCFDK213"], ["RCONK213"]],
+        "autoPastDue90": [["RCFDK214"], ["RCONK214"]],
+        "autoNonaccrual": [["RCFDK215"], ["RCONK215"]],
+        "otherConsumerPastDue30": [["RCFDK216"], ["RCONK216"]],
+        "otherConsumerPastDue90": [["RCFDK217"], ["RCONK217"]],
+        "otherConsumerNonaccrual": [["RCFDK218"], ["RCONK218"]],
+        "agProductionPastDue30": [["RCFD1594"], ["RCON1594"]],
+        "agProductionPastDue90": [["RCFD1597"], ["RCON1597"]],
+        "agProductionNonaccrual": [["RCFD1583"], ["RCON1583"]],
+        "totalPastDue30": [["RCFD1406"], ["RCON1406"]],
+        "totalPastDue90": [["RCFD1407"], ["RCON1407"]],
+        "totalNonaccrual": [["RCFD1403"], ["RCON1403"]]
+      }
+    },
+    "capital": {
+      "schedule": "RCRI",
+      "title": "Regulatory capital (Schedule RC-R Part I)",
+      "items": {
+        "cet1": [["RCFAP859"], ["RCOAP859"]],
+        "tier1": [["RCFA8274"], ["RCOA8274"]],
+        "totalCapital": [["RCFA3792"], ["RCOA3792"]],
+        "riskWeightedAssets": [["RCFAA223"], ["RCOAA223"]],
+        "leverageAssets": [["RCFAA224"], ["RCOAA224"]]
+      }
+    },
+    "capitalElections": {
+      "schedule": "RCRI",
+      "unit": "units",
+      "title": "Community bank leverage ratio election (Schedule RC-R Part I)",
+      "items": {
+        "cblr": [["RCOALE74"]]
+      }
+    },
+    "income": {
+      "schedule": "RI",
+      "title": "Income statement, year to date (Schedule RI)",
+      "items": {
+        "loanInterest": [["RIAD4010"]],
+        "leaseIncome": [["RIAD4065"]],
+        "residentialLoanInterest": [["RIAD4435"]],
+        "otherRealEstateLoanInterest": [["RIAD4436"]],
+        "ciLoanInterest": [["RIAD4012"]],
+        "cardInterest": [["RIADB485"]],
+        "consumerLoanInterest": [["RIADB486"]],
+        "balancesInterest": [["RIAD4115"]],
+        "securitiesInterest": [["RIADB488", "RIADB489", "RIAD4060"]],
+        "fedFundsSoldInterest": [["RIAD4020"]],
+        "totalInterestIncome": [["RIAD4107"]],
+        "transactionInterest": [["RIAD4508"]],
+        "savingsInterest": [["RIAD0093"]],
+        "timeSmallInterest": [["RIADHK03"]],
+        "timeLargeInterest": [["RIADHK04"]],
+        "foreignDepositInterest": [["RIAD4172"]],
+        "fedFundsPurchasedInterest": [["RIAD4180"]],
+        "borrowingsInterest": [["RIAD4185"]],
+        "subordinatedDebtInterest": [["RIAD4200"]],
+        "totalInterestExpense": [["RIAD4073"]],
+        "netInterestIncome": [["RIAD4074"]],
+        "provision": [["RIADJJ33"]],
+        "fiduciaryIncome": [["RIAD4070"]],
+        "serviceCharges": [["RIAD4080"]],
+        "tradingRevenue": [["RIADA220"]],
+        "brokerageInsuranceIncome": [["RIADC886", "RIADC887", "RIADC888", "RIADC386", "RIADC387"], ["RIADHT73", "RIADHT74"]],
+        "servicingFees": [["RIADB492"]],
+        "loanSaleGains": [["RIAD5416"]],
+        "otherAssetGains": [["RIAD5415", "RIADB496"]],
+        "totalNoninterestIncome": [["RIAD4079"]],
+        "securitiesGains": [["RIAD3521", "RIAD3196"]],
+        "salaries": [["RIAD4135"]],
+        "premisesExpense": [["RIAD4217"]],
+        "goodwillImpairment": [["RIADC216"]],
+        "intangibleAmortization": [["RIADC232"]],
+        "totalNoninterestExpense": [["RIAD4093"]],
+        "pretaxIncome": [["RIAD4301"]],
+        "incomeTaxes": [["RIAD4302"]],
+        "netIncome": [["RIAD4340"]]
+      }
+    },
+    "staff": {
+      "schedule": "RI",
+      "unit": "units",
+      "title": "Full-time equivalent employees (Schedule RI)",
+      "items": {
+        "employees": [["RIAD4150"]]
+      }
+    },
+    "equityChanges": {
+      "schedule": "RIA",
+      "title": "Changes in equity, year to date (Schedule RI-A)",
+      "items": {
+        "commonDividends": [["RIAD4460"]],
+        "preferredDividends": [["RIAD4470"]],
+        "stockTransactions": [["RIADB509", "RIADB510"]],
+        "parentTransactions": [["RIAD4415"]],
+        "otherComprehensiveIncome": [["RIADB511"]],
+        "mergerEquity": [["RIAD4356"]]
+      }
+    },
+    "chargeOffs": {
+      "schedule": "RIBI",
+      "title": "Charge-offs and recoveries, year to date (Schedule RI-B Part I)",
+      "items": {
+        "construction1to4ChargeOffs": [["RIADC891"]],
+        "construction1to4Recoveries": [["RIADC892"]],
+        "otherConstructionChargeOffs": [["RIADC893"]],
+        "otherConstructionRecoveries": [["RIADC894"]],
+        "farmlandChargeOffs": [["RIAD3584"]],
+        "farmlandRecoveries": [["RIAD3585"]],
+        "helocChargeOffs": [["RIAD5411"]],
+        "helocRecoveries": [["RIAD5412"]],
+        "firstLienChargeOffs": [["RIADC234"]],
+        "firstLienRecoveries": [["RIADC217"]],
+        "juniorLienChargeOffs": [["RIADC235"]],
+        "juniorLienRecoveries": [["RIADC218"]],
+        "multifamilyChargeOffs": [["RIAD3588"]],
+        "multifamilyRecoveries": [["RIAD3589"]],
+        "creOwnerOccupiedChargeOffs": [["RIADC895"]],
+        "creOwnerOccupiedRecoveries": [["RIADC896"]],
+        "creNonOwnerChargeOffs": [["RIADC897"]],
+        "creNonOwnerRecoveries": [["RIADC898"]],
+        "ciChargeOffs": [["RIAD4645", "RIAD4646"], ["RIAD4638"]],
+        "ciRecoveries": [["RIAD4617", "RIAD4618"], ["RIAD4608"]],
+        "cardChargeOffs": [["RIADB514"]],
+        "cardRecoveries": [["RIADB515"]],
+        "autoChargeOffs": [["RIADK129"]],
+        "autoRecoveries": [["RIADK133"]],
+        "otherConsumerChargeOffs": [["RIADK205"]],
+        "otherConsumerRecoveries": [["RIADK206"]],
+        "agProductionChargeOffs": [["RIAD4655"]],
+        "agProductionRecoveries": [["RIAD4665"]],
+        "totalChargeOffs": [["RIAD4635"]],
+        "totalRecoveries": [["RIAD4605"]]
+      }
+    },
+    "expenseDetail": {
+      "schedule": "RIE",
+      "title": "Other noninterest expense detail, year to date (Schedule RI-E)",
+      "items": {
+        "marketingExpense": [["RIAD0497"]],
+        "dataProcessingExpense": [["RIADC017"]]
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "cd_6m",
+  "name": "6-month certificates of deposit",
+  "callReport": { "rcELine": "RC-E M.2.b and M.2.c" },
+  "ledger": { "balance": "2150", "interestExpense": "5140" },
+  "type": "time",
+  "termMonths": 6,
+  "earlyWithdrawalPenaltyMonths": 3,
+  "segments": ["consumer", "smallBusiness"]
+}

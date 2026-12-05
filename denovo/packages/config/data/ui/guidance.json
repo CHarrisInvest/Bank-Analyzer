@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "controls": {
+    "depositRate": {
+      "what": "The annual rate the bank pays on this account.",
+      "affects": ["Deposit inflows", "Interest expense", "Net interest margin"],
+      "risks": "Paying above the market brings balances quickly, and those balances leave as quickly when the premium ends."
+    },
+    "depositOffsetVsMarket": {
+      "what": "How far above or below the market median every deposit rate is set when pricing runs by policy.",
+      "affects": ["Deposit inflows", "Interest expense", "Net interest margin"],
+      "risks": "The policy follows the market each month, so interest expense rises with market rates without a decision from you."
+    },
+    "loanPricingLevel": {
+      "what": "Where the bank quotes against other lenders, from aggressive (below most of the market) to high.",
+      "affects": ["Loan originations", "Loan yield", "Net interest income"],
+      "risks": "Cheaper pricing wins more loans at thinner margins. The loans stay on the books at the rate they were made."
+    },
+    "loanStandardsLevel": {
+      "what": "How selective underwriting is, from very loose (most applicants approved) to very tight.",
+      "affects": ["Approval rate", "Loan originations", "Charge-offs", "Provision for credit losses"],
+      "risks": "Looser standards add volume now. The losses they bring appear two to six quarters after origination."
+    },
+    "mode": {
+      "what": "Who makes this area's decisions each month: you, a rule you set, or the department head.",
+      "affects": ["Month change list", "Delegation digest"],
+      "risks": "Automated areas act every month without asking. Their changes are listed after each month."
+    },
+    "targetCashShareOfAssets": {
+      "what": "Cash above this share of total assets is invested in securities each month.",
+      "affects": ["Cash", "Securities", "Interest income"],
+      "risks": "Less cash earns more but leaves less to meet withdrawals and fund loans. Securities sold early to raise cash can realize a loss."
+    },
+    "securityClass": {
+      "what": "The kind of security bought with spare cash.",
+      "affects": ["Securities yield", "Risk-weighted assets"],
+      "risks": "Agency debentures pay a little more than Treasuries and carry a 20% risk weight."
+    },
+    "maturityMonths": {
+      "what": "How long the securities bought run before they repay.",
+      "affects": ["Securities yield", "Unrealized gains and losses"],
+      "risks": "Longer securities usually pay more and lose more value when rates rise."
+    },
+    "designation": {
+      "what": "Available for sale securities are carried at market value through other comprehensive income. Held to maturity securities stay at cost.",
+      "affects": ["Accumulated other comprehensive income", "Equity"],
+      "risks": "Held to maturity securities are not sold to raise cash."
+    },
+    "minimumCashShareOfDeposits": {
+      "what": "The least cash the bank keeps, as a share of deposits. Below it, the bank sells securities or borrows overnight.",
+      "affects": ["Cash", "Borrowings", "Interest expense"],
+      "risks": "A low minimum leaves little room for a month of heavy withdrawals."
+    },
+    "cblrElected": {
+      "what": "The community bank leverage ratio framework: one leverage requirement in place of the risk-based capital ratios.",
+      "affects": ["Capital category", "Well-capitalized status"],
+      "risks": "The bank must keep its leverage ratio above the framework's minimum, which is higher than the ordinary well-capitalized line."
+    },
+    "securityOrder": {
+      "what": "A purchase of securities with cash, settled when the month is played.",
+      "affects": ["Cash", "Securities", "Interest income"],
+      "risks": "An order that takes cash below the operating minimum is followed the same month by a sale of securities or overnight borrowing to restore it."
+    }
+  }
+}

@@ -1,0 +1,23 @@
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.delta svg {
+  flex: none;
+  stroke-width: 1.75;
+}
+
+.neutral {
+  color: var(--ink-muted);
+}
+
+.positive {
+  color: var(--positive);
+}
+
+.negative {
+  color: var(--negative);
+}

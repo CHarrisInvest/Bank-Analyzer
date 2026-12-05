@@ -129,7 +129,7 @@ The pipeline reads the files as supplied; the mapping from spec item to actual f
 | 31 | `la.data.64.County` | `la.data.64.County.gz` | Read through gzip |
 | 32 | `HPI_AT_BDL_county.xlsx`, `HPI_AT_metro.csv`, `HPI_AT_state.csv` | `hpi_at_county.xlsx`, `hpi_at_metro.csv`, `hpi_at_state.csv` | Names matched case-insensitively |
 | 34 | `NRI_Table_Counties.csv` | `NRI_Table_Counties_Dec2025.csv` | Any `NRI_Table_Counties*.csv` accepted |
-| 37 | County × purpose × loan type × lien | Two separate cuts per year (by purpose, by loan type), no lien; Connecticut and Alaska `02063`/`02066` at state level only | Purpose and type used as marginals; lien split from config; CT and the two AK areas allocated from the state totals by county housing features |
+| 37 | County × purpose × loan type × lien | Two separate cuts per year (by purpose, by loan type), no lien; Connecticut and Alaska `02063`/`02066` at state level only | Purpose and type used as marginals; purposes 2 and 4 (home improvement, other) stand for home equity lending; CT and the two AK areas allocated from the state totals by county housing features |
 | 39 | Tax Foundation rate and bracket table | `bank_tax_rates_2026_final.csv`, the owner's simplified system (flat federal rate plus a per-state add-on) | To be reconciled with `17_tax.md` when Phase 1 builds tax |
 
 Bundle `README.txt` files were renamed `README_<source folder>.txt` when copied so they do not
@@ -202,3 +202,662 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
   names in the source often contain the bank's real name.
 - **Files:** `denovo/tools/data-pipeline/src/institutions/**`,
   `denovo/packages/data-schema/src/{institutions,columns}.ts`, `denovo/packages/config/src/names.ts`.
+
+### 2026-12-05 — County features stage (`02_data_pipeline.md` §7)
+
+- **Two files, not one.** `markets/county-features.bin` holds the current cross-section (118
+  values per county) and `markets/county-history.bin` the annual and monthly history (personal
+  income and GDP 2015-2025, unemployment 2000-2025 and the last 24 months, house prices
+  2000-2025, permits 2019-2025). History is only needed by charts, so it loads on demand.
+  `markets/county-features.json` lists every column with its unit, source and flag column.
+- **Every value carries an imputation level** in a `u8` flag column: reported, split, metro, state,
+  national, assumed. The spec's order (MSA, then state, then nation) is followed. Amounts are
+  filled as the donors' rate times a basis that is known everywhere (population, households, or
+  personal income); rates, shares and medians as the donors' weighted average.
+- **Personal income where BEA has none (Puerto Rico, territories)** is placed by households ×
+  median household income at the national ratio of personal income to that product, not by
+  population alone. Puerto Rico's ACS incomes therefore carry through to its income, GDP,
+  business and tax figures.
+- **No supplied file covers the island territories' incomes or the six point markets at all.**
+  Their dollar medians are the national figure times a ratio in
+  `config/county-features.json` (`incomeRelativeToNation`: Guam and the U.S. Virgin Islands 0.5,
+  Northern Marianas 0.3, American Samoa and Palau 0.2, Marshall Islands 0.08, Micronesia 0.05),
+  and nine populations come from `populationOverrides` (the six point markets from their national
+  censuses; Rose Atoll, Swains Island and the Northern Islands from the 2020 Census). These are
+  **rough figures entered by hand, flagged `assumed`, and listed in the report** for the owner to
+  replace. Everything else for these markets is the national rate (age mix, unemployment, house
+  price change, hazard scores), which is weak; the freely-associated-state disaster exposure of
+  `02_data_pipeline.md` §2.4 still has to be set in the Phase 2 disaster config.
+- **BEA combined areas.** BEA publishes 23 Virginia county-and-city groups and Maui with Kalawao as
+  single areas. Their values are divided by population (level `split`). The mapping is in config and
+  the build fails unless each area's population in the BEA file matches its counties.
+- **Withheld GDP sectors.** BEA withholds 19% of county-by-sector GDP values. Each county's
+  undisclosed remainder is divided among its withheld sectors in proportion to their size in the
+  state, so the 16 sectors always add to the county total.
+- **GDP is checked against the state lines**, not the U.S. line, which includes federal activity
+  abroad that no county receives.
+- **Connecticut.** Sources still on the eight former counties (FHFA county index; permits before
+  2024; BEA before 2020) give no county value for the planning regions; those values are estimated
+  from the state or, for BEA history, the nation, and flagged.
+- **Price parity outside metro areas.** BEA publishes parities for states and metropolitan areas
+  only. A county in a metro area takes the metro figure; elsewhere the state figure with its metro
+  areas backed out (weighted by personal income), held between the cheapest metro area in the
+  country and the state figure. The composite county cost index of `13_costs_staffing_operations.md`
+  §7 is not built here.
+- **House prices.** The annual county index is chained from 2000 = 100; a missing county-year takes
+  the metro area's change (metropolitan division where FHFA reports divisions), then the state's,
+  then the owner-household-weighted average of states. The change over the year to June 2026 is
+  the metro or state quarterly index, since the county index is annual.
+- **Permits.** A county absent from a year's file, in a state the file covers, has no
+  permit-issuing place and is zero, not missing.
+- **Establishment size classes.** County Business Patterns withholds classes with fewer than three
+  establishments; the establishments not accounted for are given to the withheld classes, smallest
+  first, at most two each.
+- **Only the seven ACS tables the spec requires are read** (B01001, B11001, B19013, B25003, B25077,
+  B08201, B28002). The other supplied tables, BLS OEWS wages, BEA farm income (CAINC45), unbanked
+  rates, HMDA and CRA are left to the stages that need them.
+- **Hazards.** Expected annual loss and events per year are shipped for the eight hazards the game
+  models (hurricane, coastal and inland flooding, tornado, hail, wildfire, earthquake, winter
+  weather). The index's composite scores do not exist for Puerto Rico and the territories and are
+  national estimates there.
+- **Column table encoder fix.** `encodeColumns` reserved too little room for its header when a
+  table had many columns and few rows, producing an unreadable file. Shipped files were not
+  affected; the header is now sized exactly.
+- **Files:** `denovo/tools/data-pipeline/src/features/**`,
+  `denovo/tools/data-pipeline/config/county-features.json`,
+  `denovo/packages/data-schema/src/{county-features,columns}.ts`.
+
+### 2026-12-05 — Deposit market and credit unions stage (`02_data_pipeline.md` §4)
+
+- **Files written.** `markets/deposit-tam.bin` (with `deposit-tam.json`) holds the county deposit
+  market; the loan and fee stage will add its own columns rather than this stage writing
+  `tam-seed.bin`. Deposits are a stock only: the annual flow is stock × churn from engine config
+  (`05_markets_and_geography.md` §3). `institutions/branches.bin` is rewritten with an
+  `adjustedDeposits` column beside the reported figure. `institutions/deposit-models.json` and
+  `institutions/credit-unions.json` are new.
+- **Virtual deposits are stored as pools, not bank-by-county rows.** Each non-branch bank has one
+  pool (amount, channel, states). Its deposits in a county are the amount times the county's
+  channel weight (a column of `deposit-tam.bin`) over the sum of weights in the pool's states.
+  This is exact and takes a few kilobytes instead of roughly 390,000 rows. A pool also covers
+  counties where the bank has branches; the spec calls deposits virtual only where it has none.
+- **Deposit potential fit.** Coefficients are held at zero or above, so potential can never be
+  negative. Residuals are compared after dividing by the square root of personal income, so large
+  counties do not decide the fit alone. Payroll drops out (it moves with size-weighted
+  establishments); the other three terms remain. Size classes are weighted by typical employment.
+- **Deposit model rules.** Differences from the table in §4.2:
+  - Name keywords (brokerage firms, and one custody bank with more than five offices) are checked
+    first. They are in `config/deposit-tam.json` and are matched against real names at build time
+    only.
+  - "At least 60% internet offices" is tested before the custodial rule, so a two-office internet
+    bank with $92 billion is digital, not custodial.
+  - "Trust-bank flag from NIC" and "captive finance owner" are not used: the institutions stage
+    has no such flag. Industrial banks are identified by charter type.
+  - The size and office-count rules sweep in some banks they were not written for: U.S. branches
+    of foreign banks and a few commercial banks with very few offices are classed digital, and
+    one large investment bank custodial. `reports/deposits.html` lists all 96 non-branch banks
+    with the rule that decided each; `data/raw/overrides/deposit_models.csv` (CERT,
+    deposit_model) changes any of them.
+- **Corporate deposits are spread by GDP without mining.** By GDP alone, oil-field counties with
+  a few hundred residents received hundreds of thousands of dollars a head.
+- **Per-person check.** Counties under 500 people are left out, and Teton County, Wyoming is on
+  the allow-list. The highest remaining county is New York County at 9.7 times the median.
+- **Credit unions.** The 85 that are not federally insured ($20 billion) are left out, leaving
+  4,214 with $2.127 trillion. An office's county is the ZIP's county in the HUD crosswalk; where a
+  ZIP spans counties, the county NCUA names, else the one with most business addresses. Offices
+  abroad (50, on military bases) are not used. Member business loans are account 400A; other
+  consumer loans are total loans less auto, real estate, card and business.
+- **Field of membership is shipped as NCUA's code**, with potential members, not as community or
+  select-group: the supplied files have no table explaining the codes, and none was invented.
+  `14_ai_banks_and_competition.md` §8 needs that table before Phase 2 uses reach.
+- **Unbanked rates** exist for the 50 states and DC. Puerto Rico and the territories take the
+  national rate. The survey file is listed as optional in `REQUIRED_DATA_FILES.md` but this stage
+  stops without it.
+- **Segments.** The national split comes from Schedule RC-E of the June 2026 call reports: public
+  funds, time deposits, and the consumer share of checking, savings and money market balances
+  (from the banks of $1 billion or more that report it, applied to all banks). RC-E does not
+  separate small business from commercial, or wealth from other consumers, so three shares in
+  config do: 25% of consumer savings and 50% of time deposits over $250,000 are high-balance
+  wealth, and 35% of business balances are small business. **These three are judgment figures
+  for the owner to review.** County splits start from a driver per segment (earnings and
+  transfers, income, income × share aged 65 and over, small-establishment employment, payroll at
+  large establishments, population, investment income) and are scaled until every county adds to
+  its total and the country to the national split. Credit union shares go to the three consumer
+  segments by each credit union's own mix.
+- **Files:** `denovo/tools/data-pipeline/src/deposits/**`,
+  `denovo/tools/data-pipeline/config/deposit-tam.json`,
+  `denovo/packages/data-schema/src/deposits.ts`.
+
+### 2026-12-05 — Loan and fee TAM seeds stage (`02_data_pipeline.md` §5)
+
+- **Files written.** `markets/loan-fee-tam.bin` (with `loan-fee-tam.json`), not one
+  `tam-seed.bin`: deposits stay in `deposit-tam.bin`. Amounts are single precision, since they
+  are estimates. `tools/data-pipeline/mappings/call-report-mdrm.json` is started here with the
+  loan, small-loan and fiduciary lines; the bank seeds stage will extend it.
+- **Markets.** Nineteen county loan markets that add up along Schedule RC-C without overlap
+  (investment property is five markets by property type), two part-of markets (small business,
+  small farm) and five national pools with no county (warehouse lines, fund finance, other
+  non-bank financial, securities-based, other). Each market lists the loan catalog products that
+  draw on it.
+- **National stock = (banks + credit unions) ÷ (1 − share held elsewhere).** Bank loans are those
+  of the game's banks only, so the bank part of every market equals what the AI banks will hold.
+  Ten banks file no call report (insured branches of foreign banks) and contribute nothing.
+  Credit union loans are national sums from `credit-unions.json`.
+- **Domestic offices, not consolidated.** `02_data_pipeline.md` §6 says to use RCFD when present.
+  For county markets the stage reads the domestic-office column (RCON), which every bank fills
+  in for the loan schedule; loans booked in foreign offices ($0.66 trillion) are not a U.S.
+  county market. The loans placed reconcile to total domestic loans ($13.276 trillion) exactly.
+- **Stock and flow.** A county column of yearly lending exists only where a source counts
+  originations: mortgages and home equity (HMDA), small business and small farm (CRA).
+  Elsewhere the description file gives a turnover and the flow is stock × turnover.
+- **County figures carry no provider split.** Banks' loans are not reported by county, so the
+  stage sets each county's total and the national split between banks, credit unions and others.
+  Who holds what in a county is for the bank seeds stage.
+- **HMDA.** The level is 2025; counties share it in proportion to 2024 and 2025 together. The
+  supplied files have no lien or open-end split, so purposes 2 and 4 (home improvement, other)
+  stand for home equity lending and purposes 1, 31 and 32 for first mortgages; purpose 5
+  ($0.9 billion) is left out. Connecticut's nine planning regions and two Alaska areas take what
+  the state totals leave over, by the value of owner-occupied homes. Puerto Rico, the territories
+  and the freely associated states (97 markets) are not in HMDA and take the national ratio of
+  lending to home values; a flag column marks them.
+- **Small business and small farm.** Balances come from Schedule RC-C Part II. Banks that report
+  under CRA (683 of the game's banks) have their balances placed where CRA lending is made;
+  other banks' balances are placed at their offices by adjusted deposits, and they are taken to
+  lend at the reporters' turnover. County lending is the latest CRA year, with the county pattern
+  of all supplied years. These two markets are bank-only figures.
+- **Farm.** BEA farm cash receipts and production expenses (CAINC45, average of 2020-2022, the
+  latest published) drive farmland and production loans together with small farm balances.
+  Connecticut, Puerto Rico and the territories are estimated from farm output. Without the
+  optional file, farm output stands in everywhere.
+- **Fee pools.** Wealth: assets banks hold in personal trust, investment agency and retirement
+  accounts (Schedule RC-T, $7.0 trillion) grossed up for the share held elsewhere. Treasury
+  management: establishments with 20 or more employees. Merchant: a share of retail and
+  food-service sales over the 12 months to June 2026 (FRED `RSAFS`). Insurance: a national
+  premium figure in config, because no supplied file has one.
+- **Judgment figures for the owner to review** (all in `config/loan-fee-tam.json`, all listed in
+  `reports/loan-fee-tam.html`):
+  - Share held outside banks and credit unions. From `appendix_B_parameter_tables.md` §7: auto
+    50%, personal 40%, farm 65%, business loans 15%, investment property 40%, apartments 50%,
+    owner-occupied commercial property 35%. Not in the appendix, chosen here: mortgages 75%, home
+    equity 10%, construction and land 15%, leases 50%, cards and municipal 0%, wealth 90%.
+    The auto figure gives a $2.07 trillion market, which looks high.
+  - Turnover of every market without an origination source (12% for cards to 90% for home
+    construction), and the share of each fee pool that changes provider in a year.
+  - Investment property by type (office 20%, retail 22%, industrial 20%, hotel 8%, other 30%):
+    the call report has one line.
+  - Credit union real estate loans (75% first mortgage, 25% home equity) and member business
+    loans across seven markets: `credit-unions.json` has one figure for each.
+  - The mix of county features each market is spread by, the insurance premium total
+    ($1.04 trillion) and the card share of retail sales (65%).
+- **Files:** `denovo/tools/data-pipeline/src/tam/**`,
+  `denovo/tools/data-pipeline/config/loan-fee-tam.json`,
+  `denovo/tools/data-pipeline/mappings/call-report-mdrm.json`,
+  `denovo/packages/data-schema/src/tam.ts`.
+
+### 2026-12-05 — Bank seeds stage (`02_data_pipeline.md` §6, `14_ai_banks_and_competition.md` §2)
+
+- **Files written.** `institutions/seeds.bin` (with `seeds.json`) as the spec names it, plus two
+  the spec does not: `institutions/loan-footprint.bin` (where each bank's loans are) and
+  `institutions/hc-seeds.bin` (holding companies), each with a `.json` description.
+- **What a seed holds.** A balance sheet at June 30, 2026 (59 lines, of which 25 are loan books);
+  a year of income (the latest four quarters); regulatory capital; for each loan book the shares
+  past due and on nonaccrual, a loss rate and six seasoning shares; repricing buckets for loans
+  and securities; and 35 revealed parameters.
+- **Tie-out.** Each group of lines ends in a line that takes what the named lines leave of the
+  reported total (other debt securities, other assets, other liabilities, other equity), so a
+  seed ties out to the cent whenever the filing does. All 4,239 filings tie out exactly. The
+  income lines likewise add up to reported net income, with one line (`incOneTime`) taking gains
+  on securities and other assets and anything else outside the named lines.
+- **Loan books.** The books are the 19 loan markets and 5 national pools of the loan and fee
+  market stage, built from the same call report lines and the same shares, plus one book for
+  loans booked in offices abroad ($0.66 trillion, 35 banks). The five investment property books
+  are one call report line divided by fixed shares, so they share one quality and seasoning.
+- **Ten banks file no call report** (insured branches of foreign banks). They start as cash
+  funded by their office deposits and their head office, with every parameter at its peer median.
+- **One-time items (§2.1).** Gains on securities and on other assets are kept out of the
+  run-rate, and goodwill impairment and intangible amortization are a line of their own outside
+  the efficiency ratio. Merger charges, unusual reserve builds, deferred tax swings and bargain
+  purchase gains are not separate lines of the call report and are not stripped.
+- **Run-rates use four quarters**, the low end of the spec's four to eight. Loss rates use twelve.
+- **Peers are computed, not UBPR.** Eight bands of total assets. The optional UBPR files are not
+  read.
+- **Deposit betas** compare the cost in the last quarter of each window with the first
+  (2022Q1 to 2023Q4, 2024Q3 to 2025Q4), not a regression over the window.
+- **Underwriting appetite is one number**, a credit standards level from 1 to 5, from the bank's
+  standing among peers on loan yield premium, charge-offs and problem loans. The tier mix that
+  follows from a level is `appendix_B_parameter_tables.md` §3.3 and is left to the engine.
+- **Seasoning.** A book's loans are dated from its balance over the 19 quarters: a quarter's
+  originations are its balance less what survived of the quarter before, at the market's yearly
+  turnover. Growth above 25% in a quarter is taken as acquired. Loans older than the history
+  take a steady-state shape.
+- **Loss rates for books with no line of their own** (leases, municipal, the national pools,
+  loans abroad) are what the named lines leave of the totals, shared among them.
+- **Marketing is thinly reported.** Banks itemise it only above a threshold, and most only in
+  December: 1,978 banks have their own figure. The rest take the peer median, capped at the
+  threshold they stayed under.
+- **Growth posture is the bank's own growth**, not growth relative to its footprint.
+- **Where the loans are.** Call reports do not say. A bank's book is laid over the counties of
+  its offices by adjusted deposits; where a county's banks would hold more than the county's
+  bank-held stock they are cut back together; what a bank cannot place at home is lent in the
+  counties left short. About a quarter of mortgages and half of card balances end up lent
+  outside office counties. Lending in neighbouring counties is not modelled separately.
+- **Holding companies.** Parent-only figures from the FR Y-9LP and Y-9SP, consolidated figures
+  from the FR Y-9C where filed. A holding company that does not file itself is read from the
+  largest filer among the companies above its banks (99 cases, mostly groups owned abroad).
+  27 have no filing and are taken to hold their banks' equity and nothing else. Parent
+  liabilities are one figure (assets less equity), not split into debt and other. Y-9C
+  schedules HC-R (capital) are read; HI-B (charge-offs) is not, since losses are seeded at the
+  banks.
+- **Left to later phases.** Customers per county (§2.3) follow from adjusted deposits and
+  segment averages and are derived by the engine. Goal weights and archetypes (§3) are inferred
+  from these parameters when AI behaviour is built. The backtest gate (§2.4) needs the engine;
+  `buildBankSeeds` takes the as-of quarter as an input so the harness can seed from 2024Q2.
+- **Size.** `seeds.bin` is 4.2 MB gzipped and `loan-footprint.bin` 1.6 MB, against a 15 MB
+  budget for the whole initial load (`01_architecture.md` §8). The asset manifest stage will
+  have to weigh this; the seasoning shares are the obvious thing to store more compactly.
+- **Judgment figures for the owner to review** (all in `config/bank-seeds.json`, listed in
+  `reports/bank-seeds.html`): the weights behind the credit standards level (yield premium 40%,
+  charge-offs 35%, problem loans 25%) and its spread; the 25% quarterly growth beyond which a
+  book is taken as acquired; yearly runoff of the books that are not county markets (warehouse
+  lines 90%, fund finance 50%, others 40%); the bounds on betas (0 to 1.2), yields and growth
+  rates; the thresholds for calling a bank a mortgage banker, card issuer or trading bank; and
+  the peer size bands.
+- **Files:** `denovo/tools/data-pipeline/src/seeds/**`,
+  `denovo/tools/data-pipeline/config/bank-seeds.json`,
+  `denovo/tools/data-pipeline/mappings/call-report-mdrm.json`,
+  `denovo/packages/data-schema/src/seeds.ts`.
+
+### 2026-12-05 — Macro history and initial state stage (`02_data_pipeline.md` §1, `04_macro_economy.md` §7)
+
+- **Files written.** `macro/history.bin` and `macro/initial-state.json` as the spec names them,
+  plus `macro/history.json` (the description of the table) and `macro/scenarios.json`, which
+  the spec does not name: the Federal Reserve's 2026 baseline and severely adverse paths in engine
+  units, for calibrating recession severity in Phase 2 (`04_macro_economy.md` §3). The game does
+  not replay them.
+- **One table, monthly.** 77 series from January 1985 to June 2026, one row a month. Quarterly
+  series (GDP, the loan officer survey, the three series below) hold the quarter's value on each
+  of its months; the description says which are quarterly. Rates are decimals per year, dollar
+  amounts are dollars. Daily and weekly files become monthly averages, except the federal funds
+  target range and the rate on reserves, which are the last value of the month.
+- **The equity index for 2026 is not market data.** The spec takes equity history from the stress
+  test history file, which stops at 2025Q4, and no supplied file has an equity index after that
+  (FRED carries none in the required list). 2026Q1 and 2026Q2 are the Federal Reserve's baseline
+  scenario (+1.2% and +1.1%), marked as estimates in the files, in the report and on the build
+  console. Supplying the FRED series `SP500` as `data/raw/macro/fred/SP500.csv` replaces them:
+  the index is then carried on by that series' growth. It is listed as a preferred file of item 19.
+- **Commercial real estate prices for 2026** are the stress test level a year earlier times the
+  year-on-year change in FRED `COMREPUSQ159N` (a different source for the same market; over
+  2005-2025 the two differ by 0.4 points a year on average). Marked as estimates.
+- **The 10-year BBB yield for 2026** is the FRED bond index yield (`BAMLC0A4CBBBEY`, all
+  maturities, supplied from December 2023 only) plus 0.11 points, the average gap between the two
+  over the eight quarters both cover. Marked as an estimate. The index yield and spread are also
+  kept as monthly series of their own.
+- **House prices** are the Case-Shiller national index (monthly, to the data date), not the stress
+  test file's index (quarterly, to 2025Q4). The stress test index appears only in the scenario file.
+- **Months the source left blank** are filled on a straight line and listed: unemployment and the
+  consumer price index for October 2025.
+- **Regime.** Read from the NBER recession months: the expansion is dated from April 2020 and is
+  74 months old in June 2026, which the thresholds below call late expansion. The file also gives
+  the plain readings the recession hazard draws on (rise in unemployment, months with the curve
+  inverted, real policy rate, oil price change, equity drawdown, bank credit over GDP against its
+  ten-year average). Turning them into the model's terms (credit gap, policy tightness, output
+  gap, curve factors, Fed stance) is left to the engine in Phase 2, with the model's parameters.
+- **Check against the stress test history.** Quarterly figures rebuilt from the monthly series
+  must sit within a few hundredths of a point (rates) or three tenths (growth rates) of the stress
+  test file's own, as a median since 2010. This catches a wrong unit or series. All eleven pass.
+- **Not supplied, so not in the files** (`04_macro_economy.md` §1.2): 1-month, 3-year, 7-year and
+  20-year Treasury yields; new and used vehicle sales separately; business investment; money
+  market fund yield; farm income; commercial real estate vacancy and prices by property type;
+  bankruptcy filings; consumer sentiment. Existing home sales are supplied from October 2025 only.
+  The engine will have to start these from config defaults or model them from the series it has.
+- **Charge-off and delinquency rates** (item 20) are left to Phase 4, when the credit model is
+  calibrated, as the inventory already says.
+- **Judgment figures for the owner to review** (`config/macro.json`, listed in
+  `reports/macro.html`): recovery lasts 12 months after a recession ends, early expansion to 36,
+  mid expansion to 72, late after that; the curve inversion count looks back 36 months; 60 months
+  of history are repeated in the initial state.
+- **Files:** `denovo/tools/data-pipeline/src/macro/**`,
+  `denovo/tools/data-pipeline/config/macro.json`, `denovo/packages/data-schema/src/macro.ts`,
+  `denovo/tools/data-pipeline/src/raw/inventory.ts`.
+
+### 2026-12-05 — Asset manifest and shipping stage (`02_data_pipeline.md` §1, §3.2, §8)
+
+- **What ships is a list.** `config/shipping.json` names every file that ships and every file or
+  folder kept back, with the reason. A file in `data/processed/` that is in neither list stops
+  the build, so a new output cannot ship, or fail to ship, by oversight. 28 files ship; `private/`,
+  `reports/` and `macro/scenarios.json` (calibration input) do not.
+- **Data version.** The data date and ten hex digits of a digest of the shipped files' hashes, for
+  example `2026-06-30-13b62883a2`. It changes whenever any shipped file does and not otherwise,
+  so the folder name can be cached forever.
+- **Manifest entries carry more than the spec lists:** the gzipped size (for load progress) and
+  which clients load the file (`all`, `desktop`, `mobile`). The county map ships at two levels
+  of detail and a client loads one.
+- **`current.json`.** Beside the version folders, naming the version the app should load. The spec
+  has no such file; without it the app would need the version compiled in.
+- **Earlier version folders are removed** when a new one is written (only folders whose names have
+  the version's shape).
+- **Shipped folder is not committed.** `denovo/apps/web/public/data/` is in `.gitignore`, as the
+  build is a local step and the web app does not exist yet. How a deployed build gets its data
+  (commit the folder, or build and upload at deploy) is for the owner to decide before Phase 1 ships.
+- **Real-name scan.** Every string in every shipped JSON file and every column-table header is
+  compared, in normalized form, with the 20,353 real names of banks, holding companies and credit
+  unions; three earlier stages already scan their own files, and this is the last gate over
+  everything. `geo/neighbors.bin` holds numbers only and is not scanned. Nothing is copied to the
+  app if a name is found.
+- **Coincidences excused, all listed in the config and the report.** Some institutions bear a
+  place's name or a common word as their whole name, credit unions above all (NCUA lists them
+  without "Credit Union"). Excused: county, state and metro names and codes and the map inset
+  labels in the three geography files (232 matches such as "Lee County", "Vermont", "Sterling,
+  CO"); the single words of the name bank (20, such as "Granite"); and ten lower-case words of the
+  files' own schema (`metro`, `state`, `county`, `commercial`, `consumer`, `municipal`,
+  `employees`, `trust`, `none`, `consolidated`), excused only in exactly that spelling. The
+  regulatory code properties the earlier stages excuse are excused here too.
+- **Size.** 12.33 MB gzipped on a wide screen and 11.82 MB on a narrow one, against the 15 MB
+  budget (`01_architecture.md` §8). Everything is counted as initial load; nothing is deferred.
+  `institutions/seeds.bin` is a third of it (4.2 MB). The sizes are gzip at level 9, so a server
+  that compresses less will send somewhat more.
+- **Files:** `denovo/tools/data-pipeline/src/ship/**`,
+  `denovo/tools/data-pipeline/config/shipping.json`, `denovo/packages/data-schema/src/manifest.ts`,
+  `denovo/tools/data-pipeline/src/paths.ts`, `denovo/.gitignore`.
+
+### 2026-12-05 — Phase 1 engine core, state layout and scale benchmark (`01_architecture.md` §4, `03_time_and_turn_loop.md` §2, `07_lending_and_credit.md` §6)
+
+- **One cohort grid for the player and for AI banks.** Loan cohorts are cells of (bank, product,
+  tier, bucket) in typed arrays. The player's grid uses quarterly vintages and integer cents, with
+  every flow rounded to a cent; AI grids use seasoning buckets with Markov aging and dollars. The
+  kernels are the same code for both.
+- **Rates and remaining terms are 32-bit floats**, balances 64-bit. A cell's coupon is exact to
+  about seven digits, which halves the memory of the cohort arrays (102 MB for 4,300 banks at the
+  full 25-book catalog).
+- **Maturity ladders** hold certificates of deposit and bullet securities: one bucket per month to
+  maturity, shifted each month.
+- **A loan pays nothing in the month it is booked.** The spec orders originations before runoff
+  but does not say whether new loans run off that month; they do not, and they do not age either.
+- **Accrual averages balance × rate**, not balance alone: interest is the mean of Σ balance × rate
+  at the start and end of the month, for the month's days over 365. A floating-rate loan that
+  resets during the month therefore earns half a month at each rate.
+- **Level-payment schedule on averaged cells.** A cell carries a balance-weighted remaining term;
+  scheduled principal is the level-payment amount for that term. It is exact for a single
+  vintage and an approximation where a cell mixes terms (AI buckets, the player's seasoned bucket).
+  Balloon maturities are not yet modelled; the three Phase 1 loan products amortize fully.
+- **The scale benchmark runs early, on a stand-in loop.** `pnpm sim:bench` pushes 4,300 synthetic
+  banks through a month built from the real kernels and tick runner, with made-up growth and
+  rates. On the build machine a month takes about 40 ms with the Phase 1 products and about
+  180 ms at full-catalog size, against the 1.0 s budget. The acceptance figure is taken again
+  when the real Phase 1 loop is complete.
+- **Balance-sheet tie for AI banks in floating point.** After 120 months the largest gap for a
+  $3.5 trillion synthetic bank stays under a cent, against the $1 tolerance of `CLAUDE.md` §5.
+- **Transcendental functions.** Amortization uses `Math.expm1`/`Math.log1p` and the normal draw
+  uses `Math.log`/`Math.cos`. JavaScript does not promise these are bit-identical across engines,
+  so a golden hash is tied to one engine (V8: Node and Chrome). A save replayed in another
+  browser's engine could differ in the last digit. To be settled with the golden-run tests.
+- **Files:** `denovo/packages/sim/**`, `denovo/packages/config/data/credit/cohorts.json`,
+  `denovo/packages/config/src/cohorts.ts`, `denovo/eslint.config.js`.
+
+### 2026-12-05 — Phase 1 ledger and chart of accounts (`06_entities_accounting_reporting.md` §2-§3)
+
+- **Location.** The chart is `denovo/packages/config/data/accounting/coa.json` (the spec's
+  `packages/config/accounting/coa.json`, under this workspace's `data/` folder like the other
+  config files).
+- **A Phase 1 subset: 64 postable accounts.** Three loan lines, six deposit lines, Treasury and
+  agency securities, and the expense lines the opening team and platforms need. Later phases add
+  accounts; nothing in the engine lists accounts by name except the two closing accounts, which
+  are named in the config.
+- **Hierarchy by code prefix.** An account's parent is the account whose code is its longest
+  prefix. An account with a `class` starts its own statement section, which is how securities
+  gains (75), income taxes (90) and other comprehensive income (95) stand apart.
+- **The books close every month,** not once a year. Income accounts are moved to retained
+  earnings and OCI accounts to accumulated OCI at each month end, and each month's activity is
+  kept, so any span of months can be reported. A call report's year-to-date income is the sum of
+  the year's months.
+- **An opening period before month 0** holds the capital raise and the pre-opening costs, so the
+  June 30, 2026 balance sheet shows the accumulated deficit the spec describes
+  (`21_new_game_and_onboarding.md` §5).
+- **Postings only go to the open period.** A closed month cannot be changed; a correction is a
+  new entry.
+- **The allowance shows as a negative asset** in statements and on its report line (RC 4.c),
+  where the real form prints it as a positive figure to subtract. The report views will flip it.
+- **Report line references are from memory of the forms.** MDRM codes are the ones the data
+  pipeline already reads (`tools/data-pipeline/mappings/call-report-mdrm.json`). The RI-E, RC-F,
+  RC-G and RC-E memoranda item numbers, and the Y-9C lines, should be checked against the current
+  forms before the Reports screens show them (Phase 11).
+- **Files:** `denovo/packages/config/data/accounting/coa.json`,
+  `denovo/packages/config/src/coa.ts`, `denovo/packages/sim/src/accounting/**`.
+
+### 2026-12-05 — Phase 1 products and balance mechanics (`07`, `08`, `09`; `23_roadmap.md` Phase 1)
+
+- **Catalog.** Three loan products (`auto_direct`, `ci_term`, `res_1st_fixed30`), twelve deposit
+  products (two noninterest-bearing checking, interest checking, savings, money market, seven
+  certificate terms) and three security classes (Treasury bills, Treasury notes, agency
+  debentures). Product files carry only the fields the Phase 1 engine reads; channels, capacity,
+  gates and PD/LGD model references are added with the systems that use them.
+- **Market stand-in (`markets/standin.json`, `bank/demand.ts`).** No competitors exist yet, so
+  the bank wins a share of its home county's deposit and loan flows that ramps up from opening
+  and responds to its own rates. County loan demand is a configured share of county deposits.
+  Nothing in it is random. Phases 3 and 4 replace the module; its figures are not calibrated
+  (at market pricing a bank in a $2B county reaches about $200M of deposits and $80M of loans in
+  ten years).
+- **Credit stand-in.** Net charge-offs run at each product's through-the-cycle rate scaled by
+  credit tier, every month, with no delinquency stages, recoveries line or cycle. The allowance
+  is expected lifetime loss on that same rate over each cohort's remaining life (closed form for
+  a level-payment loan with prepayments). Credit standards change which tiers are approved, not
+  the loss rate within a tier. Phase 4 replaces this.
+- **Loan fees are income when the loan is booked,** in the product's interest and fee account,
+  rather than deferred and amortized over the loan's life.
+- **Interest timing.** All interest accrues monthly at one twelfth of the annual rate on the
+  average of opening and closing balances. Loan and securities interest is collected the next
+  month; deposit interest is credited to the account the next month, except on certificates,
+  where it is paid out in cash (certificates do not compound). Cash at the Federal Reserve earns
+  the interest-on-reserves rate, received in the month.
+- **Certificates of deposit** renew for the same term at the bank's current rate or are paid
+  out; there are no early withdrawals yet. All certificates post to the "$250,000 or less"
+  account until account sizes are modelled.
+- **Securities are bullet bonds bought at par** with a coupon equal to the market yield, paying
+  monthly. Treasury bills are treated the same way rather than as discount instruments, so there
+  is no premium or discount to amortize. Available-for-sale holdings are marked each month by
+  discounting at the curve plus the class spread; held-to-maturity holdings stay at cost and
+  cannot be sold. No tax effect on OCI until the tax step.
+- **Engine roles in the chart.** `accounting/coa.json` gained a `roles` block naming the
+  accounts the engine posts to directly (cash, accrued interest, allowance, provision, capital,
+  pre-opening costs), so no account code appears in engine code.
+- **Files:** `denovo/packages/config/data/products/**`, `data/credit/tiers.json`,
+  `data/markets/standin.json`, `denovo/packages/config/src/{products,credit,standin}.ts`,
+  `denovo/packages/sim/src/bank/**`.
+
+### 2026-12-05 — Phase 1 operating expenses, tax and capital (`13`, `17`, `10`)
+
+- **Tax rates: the owner's simplified table (owner decision).** `17_tax.md` §1-§2 call for a 21%
+  federal rate, per-state bank taxes by apportionment, and separately modelled permanent
+  differences and credits. Instead `tax/rates.json` (from
+  `data/raw/tax/bank_tax_rates_2026_final.csv`) carries a 19.5% federal rate that already
+  reflects tax-exempt income and credits, plus an add-on for each state, weighted by the
+  organization's deposits by state. Tax-exempt income, credits and non-deductible items are
+  therefore **not** modelled separately. The mechanics of §3-§4 are kept: loss carryforwards
+  limited to 80% of taxable income, deferred taxes, and the valuation allowance.
+- **Current tax is accrued on year-to-date actual results,** not on an estimated annual
+  effective rate, so a month's tax can be negative when it reverses earlier accruals in the same
+  year. Payments are the accrued balance at each quarter start; there is no spring true-up, and
+  an over-accrual sits as a negative payable rather than a refund receivable.
+- **Timing differences modelled:** the allowance for loan losses (deducted on charge-off) and
+  unrealized gains and losses on available-for-sale securities (through OCI). Pre-opening costs
+  are deducted when incurred rather than amortized over 180 months, so they start the first
+  year's loss carryforward.
+- **Valuation allowance.** All or nothing on the carryforward and loan-loss deferred tax
+  assets. It is in place at opening and reviewed each quarter end: released when pre-tax income
+  is positive over the last 36 months and over the last 12 (the 12-month test stands in for
+  "forecast profitability" until the forecast engine exists), and restored if the 36-month sum
+  turns negative. Deferred tax on unrealized securities losses is not reserved.
+- **Operating expenses are a stand-in:** six expense lines, each a fixed annual amount growing
+  3% a year plus a rate on loans, deposits or assets (`costs/opex.json`), paid in cash each
+  month. No premises are owned, so there is no depreciation. Phase 5 replaces this with
+  staffing, facilities and vendors.
+- **Deposit insurance** is a flat 9 basis points while newly insured (risk category I) and 5
+  after five years, on average assets less average tangible equity, accrued monthly and paid at
+  the start of the next quarter. The scorecard and risk categories come with CAMELS (Phase 7).
+- **Capital.** Accumulated OCI is left out of regulatory capital (the opt-out election) and
+  securities are risk-weighted at cost. Carryforward deferred tax assets net of the valuation
+  allowance are deducted from CET1; timing-difference deferred tax assets are deducted above
+  25% of CET1 and weighted 250% below it. Assets that are not loans, securities or cash are
+  weighted 100%. The leverage ratio uses the average of month-end assets in the quarter so far.
+  With no risk-weighted assets, the category rests on the leverage ratio alone.
+- **CBLR.** The election, the 8% and 7% lines and a four-quarter grace period are modelled; the
+  limit of eight grace quarters in five years and the off-balance-sheet and trading tests are
+  not (the bank has neither yet). The de novo 8% leverage condition is measured and flagged;
+  its consequences arrive with the regulator events.
+- **Files:** `denovo/packages/config/data/{costs,tax,regulation}/**`,
+  `denovo/packages/config/src/finance.ts`,
+  `denovo/packages/sim/src/bank/{measures,opex,tax,capital}.ts`.
+
+### 2026-12-05 — Phase 1 month loop, decisions and automation (`03`, `26`, `08` §7.3)
+
+- **Phases with steps in Phase 1:** lock decisions, market sizing, originations, runoff,
+  securities, credit, accrual, operating expenses, funding, tax, posting and capital, risk
+  checks, reports. The other nine phases of `03_time_and_turn_loop.md` §2 exist in the runner
+  and have nothing to do yet. Month-start entries (interest collected and paid, certificates and
+  bonds coming due) run at the start of the originations phase, ahead of new business.
+- **Four decision areas:** deposit pricing, loan pricing and standards, securities, funding.
+  The rest of `26_automation_and_delegation.md` §2 arrive with their systems.
+- **Policy and Delegated modes are plain in Phase 1.** Deposit pricing follows the market median
+  plus an offset (the player's in Policy, zero when Delegated). Securities invests cash above a
+  target share of assets in one security (the player's rule in Policy, the default rule when
+  Delegated); in Manual spare cash is left alone. Loan pricing and credit standards are held
+  where the player left them in every mode. Funding differs only in whose cash minimum applies.
+  The assembly code is in `packages/sim/src/agents/`, where the AI-bank policies of Phase 3 take
+  it over. Standing orders are not built yet.
+- **Settings follow decisions.** Each month the deposit rates actually used are written back to
+  the player's settings, so switching an area to Manual starts from where automation left it.
+- **Change list.** It holds the last resolved month only: every setting or mode that differs
+  from the month before, and every action taken (trades, borrowing, sales for cash, automatic
+  investing), each tagged with who made it. The delegation digest is the non-Manual part. A
+  permanent log comes with the events phase.
+- **Funding waterfall has two sources:** overnight federal funds purchased (up to 10% of assets,
+  at federal funds plus 10 basis points, repaid as soon as cash allows) and then sales of
+  available-for-sale securities, the same share of each class. FHLB advances, brokered
+  certificates and the discount window come in Phase 4. If cash is still negative the bank fails.
+- **Failure.** Liquidity: cash below zero after the waterfall. Capital: tangible equity at or
+  below zero, or three consecutive month ends critically undercapitalized. When both happen in
+  one month the reason recorded is capital.
+- **Auto-advance.** Targets: N months, next quarter end, next year end. Stop conditions: any red
+  alert, any alert, quarter end, or any single alert kind; failure always stops. Reaching the
+  target is not reported as an early stop.
+- **Projection** clones the game and runs it in expectation mode with current settings. It is
+  the hook for the forecast engine of Phase 2; with nothing random yet it equals the real path.
+- **Files:** `denovo/packages/config/data/{player,funding}/**`,
+  `denovo/packages/config/src/player.ts`, `denovo/packages/sim/src/{agents,game}/**`,
+  `denovo/packages/sim/src/bank/funding.ts`.
+
+### 2026-12-05 — Phase 1 save and load, headless runner, cross-engine determinism (`01_architecture.md` §5, §7)
+
+- **Engine-independent math.** JavaScript guarantees identical results across engines only for
+  + − × ÷ and square root. The engine therefore uses its own `exp`, `log`, `log1p`, `expm1` and
+  `pow` (`core/dmath.ts`), built from those operations, instead of the `Math` versions. They
+  agree with the platform functions to a few units in the last place; they are not correctly
+  rounded. Lint bans the `Math` transcendental functions and the `**` operator in engine code.
+- **Normal draws** use the polar method (logarithm and square root only) instead of Box-Muller
+  (which needs a cosine). One value per call, no spare kept, so the generator state is still
+  four words. Each normal draw now consumes a variable number of uniforms.
+- **Journal retention.** The ledger keeps individual postings for the last 24 months
+  (`player/defaults.json`, `journalMonths`). Balances, period records and every statement keep
+  the bank's full history; each period record now carries the period's direct equity entries so
+  the statement of changes in equity does not need old postings. Only drill-down to individual
+  postings is limited to the retained months. Entry ids stay absolute.
+- **Save container.** "DNSV", a container version, a readable JSON header (bank name, seed,
+  month, status, save version, catalog ids, state hash, the host's timestamp), then the state
+  compressed with fflate. Numeric arrays are stored as raw bytes so every value returns bit for
+  bit. Saves are written on little-endian machines only (every supported platform is). The
+  engine has no clock: the timestamp is supplied by the host and is outside the state hash.
+- **Loading checks:** magic and versions, the state hash, the catalog (loan, deposit, security
+  and account ids must match), and that every book ties to the ledger. Older save versions run
+  through a chain of migrations, one version at a time; there are none yet at version 1.
+- **State hash** is a 64-bit fingerprint (two MurmurHash3 passes) of the uncompressed save body.
+  It detects differences; it is not a security measure. Golden hashes at 24 and 120 months are
+  pinned in `test/save.test.ts` and change whenever engine results change.
+- **Negative zero** is removed where equity and class totals are computed, so a state and its
+  saved copy compare equal.
+- **Files:** `denovo/packages/sim/src/core/{dmath,hash,rng}.ts`, `denovo/packages/sim/src/save/**`,
+  `denovo/packages/sim/src/accounting/{ledger,selectors}.ts`, `denovo/packages/sim/bin/run.ts`,
+  `denovo/packages/data-schema/src/save.ts`, `denovo/eslint.config.js`.
+
+### 2026-12-05 — Phase 1 design system (`19_ui_ux_spec.md` §1, §5, §7, §8; `01_architecture.md` §2)
+
+- **Tokens.** The six colors of the spec table are used as written. Tokens the table does not
+  list are derived from them: a hover surface, an overlay surface, a stronger rule for control
+  borders (the spec's `rule` is about 1.5:1 against a panel, below the 3:1 a control border
+  needs), text on brass, a selection wash, and four status inks (positive, caution, negative,
+  info) that meet 4.5:1 as text. `tokens.ts` is the source and `tokens.css` is generated from
+  it; a test fails if they drift. Brass is used for fills, rules and focus rings, not for body
+  text: on the Ledger ground it is 4.3:1.
+- **Chart colors.** Eight hues in a fixed order (steel blue, orange, sky, red, teal, violet,
+  green, magenta), a separate step of each per theme. The order was chosen by searching
+  orderings for the largest separation between neighbors under simulated protanopia and
+  deuteranopia; a test re-checks separation, 3:1 contrast on the panel surface and distance
+  from the brass hue. Sequential is one blue-green hue; diverging is blue, a neutral, orange.
+- **Fonts** are bundled from the `@fontsource` packages at build time (Public Sans variable,
+  Libre Caslon Text 400, 400 italic, 700); nothing is fetched at runtime.
+- **Seal.** A full seal (64 px and up) is an outer woven band, a main hypotrochoid rosette
+  drawn at six phases, and an inner rosette. Below 64 px a simplified mark is drawn instead (one
+  ring, one plain rosette, sometimes a center ring), because the fine lace fills in at small
+  sizes. The mark has about twenty forms, so in a long list it helps recognition but does not
+  identify a bank by itself; the full seal has several hundred. Seeded from the charter number
+  with a small local generator, separate from the engine's streams.
+- **Table.** Built now: virtualized rows, sticky header and first column, multi-sort
+  (Shift-click or Shift-Enter), quick text filter, column chooser, totals row, conditional
+  tones, sparkline and custom cells, keyboard grid navigation, copy (cell and table), CSV
+  export, density toggle. The arrangement (sort, hidden columns, filter) is one plain value a
+  screen can store. Not built yet: the saved-views picker and the advanced filter builder
+  (with the Markets list in Phase 3), column reordering and resizing, and the mobile row-card
+  layout (§9).
+- **TanStack Table is pinned to version 8.** Version 9 was current at install but changes the
+  API throughout; version 8 is the stable line the spec was written against.
+- **Charts and map components** (visx, uPlot, deck.gl) listed under `packages/ui` in the
+  architecture are not part of this step; they come with the screens that need them. Only the
+  sparkline is built.
+- **Visual checks.** `pnpm ui:gallery` serves a page with every token and component in both
+  themes and three densities; `pnpm --filter @denovo/ui gallery:shots` screenshots it with a
+  browser already on the machine. Playwright visual-regression snapshots (§11) start with the
+  web app in the next step.
+- **Dialogs** are opened from state rather than from a trigger element, so the component
+  records what had focus on opening and returns focus there on closing.
+- **Lint.** The engine's ban on platform `Math` functions, described in the previous entry, was
+  missing from `eslint.config.js` in that commit (the edit had not applied); it is in place
+  from this commit. No engine code was using the banned functions.
+- **Files:** `denovo/packages/ui/**`, `denovo/eslint.config.js`, `denovo/vitest.config.ts`.
+
+### 2026-12-05 — Phase 1 web app: new game, shell, statements, decisions, saves (`01_architecture.md` §2–§7, `19`, `20`, `22`, `26`)
+
+- **Routing uses the address's hash** (`#/play/home`). The game is served from a folder of a
+  static site with no server rewrite rules, so a path-based address would fail on reload.
+- **New-game flow.** Built: start (opening date fixed at July 1, 2026, management style, seed),
+  county, name and charter, business model, capital, business plan, charter certificate, and the
+  founding message with the spec's wording. Not built: the opening-setup step, and the settings
+  the engine does not yet act on (economic volatility, competitor aggressiveness, guidance level,
+  save mode). They come with the mechanics they control; a control that did nothing was not shown.
+- **County is chosen from a sortable, filterable list**, not the map (the map arrives in Phase 3).
+  The county offered first is the one whose deposit market is nearest the configured
+  `recommendedCountyDeposits` ($3 billion).
+- **Bank name check** refuses a name already used by a bank in the game. It cannot refuse real
+  institution names, because those never ship (CLAUDE.md §2.3).
+- **Five Pacific areas are not offered as a home state** (American Samoa, Micronesia, Marshall
+  Islands, Northern Mariana Islands, Palau): the tax table has no rate for them.
+- **Business models** are limited to the products in the Phase 1 catalog: consumer (direct auto
+  loans, 30-year fixed mortgages) and commercial (commercial term loans). The model sets which
+  products the bank offers; the engine refuses a decision for a product not offered. The founding
+  choices are recorded in the game state, so the save format is now version 2, with a migration
+  from version 1.
+- **Guidance panel** shows the explanation, what the control affects, risks and lags, and a
+  projected effect over 12 months from running the engine forward with and without the change.
+  The peer range is omitted until the other banks are simulated (Phase 2).
+- **Control modes.** Deposit rates, securities and funding work in Manual, Policy and Delegated.
+  Loan pricing shows all three, but Policy and Delegated hold the levels last set: there is no
+  market to respond to until Phase 2.
+- **Invariants** run every month in development and in the build the browser tests use, not in
+  the production build.
+- **Visual regression** (19 §11) covers every screen in both themes at the default density, and
+  home, balance sheet and deposits again in compact and touch: 56 images rather than every
+  screen in all six combinations. They depend on the machine's font rendering, so they are
+  compared on Windows with Edge only and skipped in CI, where the same tests still run for
+  behavior. Browser tests use an invented data set, since the shipped data is not committed.
+- **Not in this step:** the map, markets and peer screens, charts beyond sparklines, the mobile
+  layout, and the deployed copy of the data (to be decided at the end of Phase 1).
+- **Files:** `denovo/apps/web/**`, `denovo/packages/config/data/player/new-game.json`,
+  `denovo/packages/config/data/ui/guidance.json`, `denovo/packages/sim/src/game/views.ts`,
+  `.github/workflows/denovo-checks.yml`.

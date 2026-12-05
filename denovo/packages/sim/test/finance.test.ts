@@ -1,0 +1,451 @@
+import { writeFileSync } from 'node:fs';
+import { capitalConfig, coaConfig, cohortsConfig, gameConfig, newGameConfig, liquidityConfig, playerDefaults, depositProducts, loanProducts, opexConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { describe, expect, it } from 'vitest';
+import {
+  accrueCashInterest,
+  accrueDepositInsurance,
+  accrueDepositInterest,
+  accrueIncomeTax,
+  accrueLoanInterest,
+  accrueSecuritiesInterest,
+  applyDepositFlows,
+  balanceSheet,
+  beginBankMonth,
+  beginDepositMonth,
+  beginLoanMonth,
+  beginSecuritiesMonth,
+  buildCatalog,
+  buySecurities,
+  capitalize,
+  cashBalance,
+  chargeOffLoans,
+  checkBank,
+  closePeriod,
+  createCalendar,
+  createDepositPlan,
+  createLoanPlan,
+  createPlayerBank,
+  credit,
+  debit,
+  incomeStatement,
+  ledgerBalance,
+  loanParams,
+  marketDepositRate,
+  marketRatesFromMacro,
+  markSecurities,
+  measureCapital,
+  money,
+  monthIndex,
+  originateLoans,
+  payOperatingExpenses,
+  planDeposits,
+  planLoans,
+  post,
+  provideForLoans,
+  runOffLoans,
+  taxRate,
+  type MarketRates,
+  type PlayerBank,
+} from '../src/index';
+
+const catalog = buildCatalog({ coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig });
+const { chart, roles } = catalog;
+const $ = money.fromDollars;
+const calendar = createCalendar('2026-07-01');
+const rates: MarketRates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
+const california = taxRate(catalog, { CA: 1 });
+
+function newBank(): PlayerBank {
+  const bank = createPlayerBank(catalog, 'Test Bank');
+  capitalize(catalog, bank, { commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000) });
+  return bank;
+}
+const flags = (m: number) => {
+  const month = monthIndex(m);
+  return { quarterStart: calendar.monthOfYear(month) % 3 === 1, quarterEnd: calendar.isQuarterEnd(month), yearEnd: calendar.isYearEnd(month) };
+};
+const monthsIntoQuarter = (m: number) => ((calendar.monthOfYear(monthIndex(m)) - 1) % 3) + 1;
+const check = (bank: PlayerBank) => expect(checkBank(catalog, bank)).toEqual([]);
+
+/** A month whose only business is a given pre-tax result, then tax and the close. */
+function plainMonth(bank: PlayerBank, m: number, pretaxDollars: number, rate = california) {
+  const amount = $(Math.abs(pretaxDollars));
+  post(chart, bank.ledger, { period: m, phase: 'opex', source: 'test.result', lines: pretaxDollars >= 0 ? [debit(roles.cash, amount), credit('7190', amount)] : [debit('8390', amount), credit(roles.cash, amount)] });
+  accrueIncomeTax(catalog, bank, m, { rate, ...flags(m) });
+  const record = closePeriod(chart, bank.ledger);
+  measureCapital(catalog, bank, m, { monthsIntoQuarter: monthsIntoQuarter(m), monthsOpen: m });
+  check(bank);
+  return record;
+}
+
+describe('tax rate', () => {
+  it('is the federal rate plus state add-ons weighted by deposits', () => {
+    expect(taxRate(catalog, { WY: 1 })).toBe(0.195);
+    expect(california).toBeCloseTo(0.255, 12);
+    expect(taxRate(catalog, { CA: 300, WY: 100 })).toBeCloseTo(0.195 + 0.06 * 0.75, 12);
+    expect(taxRate(catalog, {})).toBe(0.195);
+    expect(() => taxRate(catalog, { ZZ: 1 })).toThrow(/no rate for ZZ/);
+    expect(Object.keys(taxConfig.stateRates).length).toBe(54);
+  });
+});
+
+describe('income tax', () => {
+  it('books no tax on early losses, carries them forward, and reserves the deferred tax asset in full', () => {
+    const bank = newBank();
+    for (let m = 0; m <= 5; m++) expect(plainMonth(bank, m, -200_000).netIncome).toBe($(-200_000));
+    // 2026: 1.5M of pre-opening costs and 1.2M of operating losses.
+    expect(bank.tax.nolAtYearStart).toBe($(2_700_000));
+    expect(bank.tax.ytdTaxableIncome).toBe(0);
+    expect(bank.tax.dtaLossCarryforward).toBe($(688_500));
+    expect(bank.tax.valuationAllowance).toBe($(688_500));
+    expect(bank.tax.valuationAllowanceInPlace).toBe(true);
+    const sheet = balanceSheet(chart, bank.ledger, 5);
+    expect(sheet.assets.find((l) => l.code === '1620')?.amount).toBe($(688_500));
+    expect(sheet.assets.find((l) => l.code === '1625')?.amount).toBe($(-688_500));
+    expect(sheet.totalEquity).toBe($(27_300_000));
+    expect(incomeStatement(chart, bank.ledger, 0, 5).totals.incomeTax).toBe(0);
+  });
+
+  it('lets carryforwards offset only 80% of taxable income, pays quarterly, and releases the reserve once profits are sustained', () => {
+    const bank = newBank();
+    for (let m = 0; m <= 5; m++) plainMonth(bank, m, -200_000);
+
+    // 2027: 150K a month. A fifth of it is taxed even with losses to use.
+    plainMonth(bank, 6, 150_000);
+    expect(bank.tax.currentExpense).toBe($(7_650));
+    expect(bank.tax.nol).toBe($(2_700_000 - 120_000));
+    plainMonth(bank, 7, 150_000);
+    plainMonth(bank, 8, 150_000);
+    expect(bank.tax.payable).toBe($(22_950));
+    const cash = cashBalance(catalog, bank);
+    plainMonth(bank, 9, 150_000);
+    // April: the first quarter's tax is paid.
+    expect(cashBalance(catalog, bank) - cash).toBe($(150_000 - 22_950));
+    expect(bank.tax.payable).toBe($(7_650));
+    for (let m = 10; m <= 17; m++) plainMonth(bank, m, 150_000);
+    expect(incomeStatement(chart, bank.ledger, 6, 17).totals.incomeTax).toBe($(91_800));
+    expect(bank.tax.nolAtYearStart).toBe($(1_260_000));
+    expect(bank.tax.valuationAllowanceInPlace).toBe(true); // three-year result is still a loss
+
+    // 2028: 250K a month. The three-year result turns positive in June.
+    for (let m = 18; m <= 22; m++) plainMonth(bank, m, 250_000);
+    expect(bank.tax.valuationAllowanceInPlace).toBe(true);
+    expect(bank.tax.deferredExpense).toBe(0);
+    const june = plainMonth(bank, 23, 250_000);
+    expect(bank.tax.valuationAllowanceInPlace).toBe(false);
+    expect(bank.tax.nol).toBe($(60_000));
+    expect(bank.tax.valuationAllowance).toBe(0);
+    expect(bank.tax.deferredExpense).toBe($(-15_300)); // the one-time benefit
+    expect(june.netIncome).toBe($(250_000 - 12_750 + 15_300));
+    expect(bank.capital?.deductedLossCarryforwardDta).toBe($(15_300));
+    expect(bank.capital?.cet1).toBe((bank.capital?.tangibleEquity ?? 0) - $(15_300));
+
+    // July: the rest of the carryforward is used, and its deferred tax asset with it.
+    plainMonth(bank, 24, 250_000);
+    expect(bank.tax.nol).toBe(0);
+    expect(bank.tax.deferredExpense).toBe($(15_300));
+    expect(bank.tax.ytdCurrentTax).toBe($(124_950));
+    expect(ledgerBalance(catalog, bank.ledger, roles.deferredTaxAsset)).toBe(0);
+  });
+
+  it('reverses the year\'s accrual when later months lose money, and restores the reserve after sustained losses', () => {
+    const bank = newBank();
+    for (let m = 0; m <= 5; m++) plainMonth(bank, m, 600_000); // 2026 ends 2.1M ahead after pre-opening costs
+    expect(bank.tax.nolAtYearStart).toBe(0);
+    expect(bank.tax.valuationAllowanceInPlace).toBe(false);
+    plainMonth(bank, 6, 400_000);
+    expect(bank.tax.currentExpense).toBe($(102_000));
+    plainMonth(bank, 7, -300_000);
+    expect(bank.tax.currentExpense).toBe($(-76_500));
+    plainMonth(bank, 8, -500_000);
+    // The year is now a loss: nothing is owed for it and the loss becomes a carryforward.
+    expect(bank.tax.ytdCurrentTax).toBe(0);
+    expect(bank.tax.payable).toBe(0);
+    expect(bank.tax.nol).toBe($(400_000));
+    expect(bank.tax.dtaLossCarryforward).toBe($(102_000));
+    expect(bank.tax.valuationAllowance).toBe(0);
+    for (let m = 9; m <= 14; m++) plainMonth(bank, m, -400_000);
+    expect(bank.tax.valuationAllowanceInPlace).toBe(true);
+    expect(bank.tax.valuationAllowance).toBe(bank.tax.dtaLossCarryforward);
+  });
+
+  it('defers the deduction for loan losses until they are charged off', () => {
+    const bank = newBank();
+    bank.tax.valuationAllowanceInPlace = false;
+    const volume = new Float64Array(catalog.loans.length * catalog.tiers);
+    volume[2] = $(5_000_000);
+    beginLoanMonth(catalog, bank.loans, bank.ledger, 0, true, loanParams(catalog, rates));
+    originateLoans(catalog, bank.loans, bank.ledger, 0, volume, new Float64Array(volume.length).fill(0.07), new Float64Array(volume.length));
+    provideForLoans(catalog, bank.loans, bank.ledger, 0);
+    const allowance = bank.loans.allowance[0] as number;
+    accrueIncomeTax(catalog, bank, 0, { rate: california, ...flags(0) });
+    // The provision is the only result, and it is not deductible yet.
+    expect(bank.tax.taxableIncome).toBe(0);
+    expect(bank.tax.dtaTimingDifferences).toBe(Math.round(allowance * california));
+    const record = closePeriod(chart, bank.ledger);
+    const pre = -allowance;
+    const openingBenefit = Math.round($(1_500_000) * california);
+    expect(record.netIncome).toBe(pre + bank.tax.dtaTimingDifferences + openingBenefit);
+    check(bank);
+  });
+
+  it('carries the tax on unrealized securities losses in OCI', () => {
+    const bank = newBank();
+    const up = { ...rates, curveYields: rates.curveYields.map((y) => y + 0.01) };
+    beginSecuritiesMonth(catalog, bank.securities, bank.ledger, 0);
+    buySecurities(catalog, bank.securities, bank.ledger, 0, rates, { classIndex: 1, designation: 'afs', maturityMonths: 60, amount: $(10_000_000) });
+    markSecurities(catalog, bank.securities, bank.ledger, 0, up);
+    accrueIncomeTax(catalog, bank, 0, { rate: california, ...flags(0) });
+    const loss = -bank.securities.unrealized;
+    expect(bank.tax.dtaUnrealizedLosses).toBe(Math.round(loss * california));
+    const record = closePeriod(chart, bank.ledger);
+    expect(record.otherComprehensiveIncome).toBe(-loss + bank.tax.dtaUnrealizedLosses);
+    measureCapital(catalog, bank, 0, { monthsIntoQuarter: 1, monthsOpen: 0 });
+    // Accumulated OCI is left out of regulatory capital.
+    expect(bank.capital?.accumulatedOci).toBe(record.otherComprehensiveIncome);
+    expect(bank.capital?.cet1).toBe($(28_500_000));
+    check(bank);
+    // Rates fall back: the loss and its tax reverse.
+    beginSecuritiesMonth(catalog, bank.securities, bank.ledger, 1);
+    markSecurities(catalog, bank.securities, bank.ledger, 1, { ...rates, curveYields: rates.curveYields.map((y) => y - 0.01) });
+    accrueIncomeTax(catalog, bank, 1, { rate: california, ...flags(1) });
+    expect(bank.tax.dtaUnrealizedLosses).toBe(0);
+    expect(bank.tax.dtlUnrealizedGains).toBe(Math.round(bank.securities.unrealized * california));
+    closePeriod(chart, bank.ledger);
+    check(bank);
+  });
+});
+
+describe('operating expenses and deposit insurance', () => {
+  it('pays each expense line from its fixed amount and its balance drivers, growing each year', () => {
+    const bank = newBank();
+    payOperatingExpenses(catalog, bank, 0);
+    closePeriod(chart, bank.ledger);
+    const first = incomeStatement(chart, bank.ledger, 0, 0);
+    expect(first.noninterestExpense.find((l) => l.code === '8110')?.amount).toBe($(2_800_000 / 12));
+    expect(first.noninterestExpense.find((l) => l.code === '8210')?.amount).toBe($(30_000));
+    // "Other" carries 0.05% a year of assets as well.
+    expect(first.noninterestExpense.find((l) => l.code === '8390')?.amount).toBe(Math.round(($(250_000) + 0.0005 * $(28_500_000)) / 12));
+    for (let m = 1; m <= 12; m++) {
+      payOperatingExpenses(catalog, bank, m);
+      closePeriod(chart, bank.ledger);
+    }
+    expect(incomeStatement(chart, bank.ledger, 12, 12).noninterestExpense.find((l) => l.code === '8210')?.amount).toBe($(30_900));
+  });
+
+  it('accrues deposit insurance monthly on assets less equity and pays it the next quarter', () => {
+    const bank = newBank();
+    const inflow = new Float64Array(catalog.deposits.length);
+    inflow[0] = $(100_000_000);
+    const none = new Float64Array(catalog.deposits.length);
+    beginDepositMonth(catalog, bank.deposits, bank.ledger, 0, none);
+    applyDepositFlows(catalog, bank.deposits, bank.ledger, 0, inflow, none);
+    accrueDepositInsurance(catalog, bank, 0, 0, true);
+    // Base is the average of nothing and 100M of deposits; 9 basis points a year.
+    expect(bank.assessmentAccrued).toBe($(50_000_000 * 0.0009 / 12));
+    closePeriod(chart, bank.ledger);
+    for (let m = 1; m <= 2; m++) {
+      accrueDepositInsurance(catalog, bank, m, m, false);
+      closePeriod(chart, bank.ledger);
+    }
+    const owed = bank.assessmentAccrued;
+    // Each accrual is an expense, so equity slips and the base creeps up by a few dollars.
+    expect(owed).toBeGreaterThan($(3_750 + 7_500 + 7_500));
+    expect(owed).toBeLessThan($(3_750 + 7_500 + 7_500 + 5));
+    const cash = cashBalance(catalog, bank);
+    accrueDepositInsurance(catalog, bank, 3, 3, true);
+    expect(cash - cashBalance(catalog, bank)).toBe(owed);
+    const afterPayment = bank.assessmentAccrued;
+    expect(Math.abs(afterPayment - $(7_500))).toBeLessThan($(2));
+    // After five years the established rate applies.
+    accrueDepositInsurance(catalog, bank, 3, 60, false);
+    expect(Math.abs(bank.assessmentAccrued - afterPayment - $(100_000_000 * 0.0005 / 12))).toBeLessThan($(2));
+    check(bank);
+  });
+});
+
+describe('regulatory capital', () => {
+  function sized(depositsDollars: number, lossDollars: number, loansDollars = 0): PlayerBank {
+    const bank = newBank();
+    const inflow = new Float64Array(catalog.deposits.length);
+    inflow[0] = $(depositsDollars);
+    const none = new Float64Array(catalog.deposits.length);
+    beginDepositMonth(catalog, bank.deposits, bank.ledger, 0, none);
+    applyDepositFlows(catalog, bank.deposits, bank.ledger, 0, inflow, none);
+    if (loansDollars > 0) {
+      const volume = new Float64Array(catalog.loans.length * catalog.tiers);
+      volume[catalog.tiers + 2] = $(loansDollars / 2); // commercial, 100% weight
+      volume[2 * catalog.tiers + 2] = $(loansDollars / 2); // mortgages, 50% weight
+      beginLoanMonth(catalog, bank.loans, bank.ledger, 0, true, loanParams(catalog, rates));
+      originateLoans(catalog, bank.loans, bank.ledger, 0, volume, new Float64Array(volume.length).fill(0.07), new Float64Array(volume.length));
+      provideForLoans(catalog, bank.loans, bank.ledger, 0);
+    }
+    if (lossDollars > 0) post(chart, bank.ledger, { period: 0, phase: 'opex', source: 'test.loss', lines: [debit('8390', $(lossDollars)), credit(roles.cash, $(lossDollars))] });
+    accrueIncomeTax(catalog, bank, 0, { rate: california, ...flags(0) });
+    closePeriod(chart, bank.ledger);
+    return bank;
+  }
+
+  it('measures a new bank holding only cash as well capitalized on its leverage ratio', () => {
+    const bank = sized(0, 0);
+    const capital = measureCapital(catalog, bank, 0, { monthsIntoQuarter: 1, monthsOpen: 0 });
+    expect(capital.cet1).toBe($(28_500_000));
+    expect(capital.riskWeightedAssets).toBe(0);
+    expect(capital.leverageRatio).toBe(1);
+    expect(capital.category).toBe('wellCapitalized');
+    expect(capital.deNovoLeverageShortfall).toBe(false);
+    check(bank);
+  });
+
+  it('weights assets by risk and counts the allowance as Tier 2 up to its cap', () => {
+    const bank = sized(200_000_000, 0, 160_000_000);
+    const capital = measureCapital(catalog, bank, 0, { monthsIntoQuarter: 1, monthsOpen: 0 });
+    const item = (id: string) => capital.items.find((i) => i.id === id);
+    expect(item('loan:ci_term')).toEqual({ id: 'loan:ci_term', exposure: $(80_000_000), weight: 1 });
+    expect(item('loan:res_1st_fixed30')?.weight).toBe(0.5);
+    expect(item('cash')?.weight).toBe(0);
+    expect(capital.riskWeightedAssets).toBe($(120_000_000));
+    const allowance = -ledgerBalance(catalog, bank.ledger, roles.allowance);
+    // The allowance is larger than 1.25% of risk-weighted assets, so only that much counts.
+    expect(allowance).toBeGreaterThan($(1_500_000));
+    expect(capital.tier2).toBe($(1_500_000));
+    expect(capital.cet1).toBe($(28_500_000) - allowance + $(600_000) + $(400_000)); // fees on the loans: 0.75% and 0.5%
+    expect(capital.cet1Ratio).toBeCloseTo(capital.cet1 / $(120_000_000), 12);
+    expect(capital.totalRatio).toBeGreaterThan(capital.tier1Ratio);
+    expect(capital.leverageRatio).toBeCloseTo(capital.tier1 / capital.totalAssets, 12);
+    expect(capital.category).toBe('wellCapitalized');
+    check(bank);
+  });
+
+  it('walks down the prompt corrective action categories as capital falls', () => {
+    const category = (loss: number) => measureCapital(catalog, sized(400_000_000, loss, 300_000_000), 0, { monthsIntoQuarter: 1, monthsOpen: 40 }).category;
+    expect(category(0)).toBe('wellCapitalized'); // leverage about 6.7%
+    expect(category(8_000_000)).toBe('adequatelyCapitalized'); // leverage under 5%
+    expect(category(13_000_000)).toBe('undercapitalized'); // leverage under 4%
+    expect(category(17_500_000)).toBe('significantlyUndercapitalized'); // leverage under 3%
+    expect(category(22_000_000)).toBe('criticallyUndercapitalized'); // tangible equity under 2% of assets
+  });
+
+  it('flags a leverage ratio under 8% during the first three years only', () => {
+    const bank = sized(400_000_000, 0, 300_000_000);
+    expect(measureCapital(catalog, bank, 0, { monthsIntoQuarter: 1, monthsOpen: 35 }).deNovoLeverageShortfall).toBe(true);
+    expect(measureCapital(catalog, bank, 0, { monthsIntoQuarter: 1, monthsOpen: 36 }).deNovoLeverageShortfall).toBe(false);
+    expect(measureCapital(catalog, sized(200_000_000, 0), 0, { monthsIntoQuarter: 1, monthsOpen: 5 }).deNovoLeverageShortfall).toBe(false);
+  });
+
+  it('applies the community bank leverage ratio framework with its grace period', () => {
+    const atQuarterEnd = (bank: PlayerBank) => {
+      closePeriod(chart, bank.ledger);
+      closePeriod(chart, bank.ledger);
+      return bank;
+    };
+    const strong = atQuarterEnd(sized(200_000_000, 0, 150_000_000));
+    expect(measureCapital(catalog, strong, 2, { monthsIntoQuarter: 3, monthsOpen: 40 }).cblr).toBe('notElected');
+    strong.cblrElected = true;
+    expect(measureCapital(catalog, strong, 2, { monthsIntoQuarter: 3, monthsOpen: 40 }).cblr).toBe('qualifying');
+
+    // About 7.6%: inside the grace range for four quarter ends, then out.
+    const slipping = atQuarterEnd(sized(320_000_000, 0, 250_000_000));
+    slipping.cblrElected = true;
+    for (let quarter = 0; quarter < 4; quarter++) {
+      const capital = measureCapital(catalog, slipping, 2, { monthsIntoQuarter: 3, monthsOpen: 40 });
+      expect(capital.leverageRatio).toBeGreaterThan(0.07);
+      expect(capital.leverageRatio).toBeLessThan(0.08);
+      expect(capital.cblr).toBe('grace');
+      expect(capital.wellCapitalized).toBe(true);
+    }
+    expect(slipping.cblrGraceQuartersUsed).toBe(4);
+    expect(measureCapital(catalog, slipping, 2, { monthsIntoQuarter: 3, monthsOpen: 40 }).cblr).toBe('notQualifying');
+    check(slipping);
+
+    const weak = atQuarterEnd(sized(450_000_000, 0, 300_000_000));
+    weak.cblrElected = true;
+    expect(measureCapital(catalog, weak, 2, { monthsIntoQuarter: 3, monthsOpen: 40 }).cblr).toBe('notQualifying');
+  });
+
+  it('averages assets over the quarter for the leverage ratio', () => {
+    const bank = sized(0, 0);
+    const inflow = new Float64Array(catalog.deposits.length);
+    inflow[0] = $(60_000_000);
+    const none = new Float64Array(catalog.deposits.length);
+    beginDepositMonth(catalog, bank.deposits, bank.ledger, 1, none);
+    applyDepositFlows(catalog, bank.deposits, bank.ledger, 1, inflow, none);
+    closePeriod(chart, bank.ledger);
+    const capital = measureCapital(catalog, bank, 1, { monthsIntoQuarter: 2, monthsOpen: 1 });
+    expect(capital.totalAssets).toBe($(88_500_000));
+    expect(capital.leverageAssets).toBe($(58_500_000));
+    expect(capital.leverageRatio).toBeCloseTo(28.5 / 58.5, 12);
+  });
+
+  it('catches a stored ratio that does not follow from its components', () => {
+    const bank = sized(200_000_000, 0, 160_000_000);
+    const capital = measureCapital(catalog, bank, 0, { monthsIntoQuarter: 1, monthsOpen: 0 });
+    check(bank);
+    bank.capital = { ...capital, cet1Ratio: capital.cet1Ratio + 0.01 };
+    expect(checkBank(catalog, bank).join('\n')).toContain('stored cet1Ratio');
+    bank.capital = { ...capital, items: capital.items.slice(1) };
+    expect(checkBank(catalog, bank).join('\n')).toMatch(/riskWeightedAssets|exposures add to/);
+  });
+});
+
+describe('a bank over ten years, with expenses, tax and capital', () => {
+  const loanPlan = createLoanPlan(catalog);
+  const depositPlan = createDepositPlan(catalog);
+
+  function fullMonth(bank: PlayerBank, m: number): void {
+    const market = { countyDeposits: 2_000_000_000, monthsOpen: m };
+    const { ledger, loans, deposits, securities } = bank;
+    const params = loanParams(catalog, rates);
+    const f = flags(m);
+    beginBankMonth(catalog, bank);
+    catalog.deposits.forEach((p, i) => (deposits.rate[i] = p.type === 'nib' ? 0 : marketDepositRate(catalog, rates, i)));
+    planDeposits(catalog, deposits, rates, market, depositPlan);
+    planLoans(catalog, rates, market, { pricingLevel: [3, 3, 3], standardsLevel: [3, 3, 3] }, loanPlan);
+    beginLoanMonth(catalog, loans, ledger, m, f.quarterStart, params);
+    beginDepositMonth(catalog, deposits, ledger, m, depositPlan.renewalShare);
+    beginSecuritiesMonth(catalog, securities, ledger, m);
+    applyDepositFlows(catalog, deposits, ledger, m, depositPlan.inflow, depositPlan.outflow);
+    originateLoans(catalog, loans, ledger, m, loanPlan.volume, loanPlan.coupon, loanPlan.spread);
+    runOffLoans(catalog, loans, ledger, m, params);
+    const spare = cashBalance(catalog, bank) - $(2_000_000);
+    if (spare > 0) buySecurities(catalog, securities, ledger, m, rates, { classIndex: 1, designation: 'afs', maturityMonths: 36, amount: Math.round(spare / 2) });
+    chargeOffLoans(catalog, loans, ledger, m);
+    provideForLoans(catalog, loans, ledger, m);
+    markSecurities(catalog, securities, ledger, m, rates);
+    accrueLoanInterest(catalog, loans, ledger, m);
+    accrueDepositInterest(catalog, deposits, ledger, m);
+    accrueSecuritiesInterest(catalog, securities, ledger, m);
+    payOperatingExpenses(catalog, bank, m);
+    accrueDepositInsurance(catalog, bank, m, m, f.quarterStart);
+    accrueCashInterest(catalog, bank, m, rates.iorb);
+    accrueIncomeTax(catalog, bank, m, { rate: california, ...f });
+    closePeriod(chart, ledger);
+    measureCapital(catalog, bank, m, { monthsIntoQuarter: monthsIntoQuarter(m), monthsOpen: m });
+    const failures = checkBank(catalog, bank);
+    if (failures.length > 0) throw new Error(`month ${m}:\n${failures.join('\n')}`);
+  }
+
+  it('ties every month, loses money early, and stays well capitalized', () => {
+    const bank = newBank();
+    const lines: string[] = [];
+    for (let m = 0; m < 120; m++) {
+      fullMonth(bank, m);
+      if ((m + 1) % 12 === 0) {
+        const t = incomeStatement(chart, bank.ledger, m - 11, m).totals;
+        const c = bank.capital;
+        const f = (x: number) => (x / 1e8).toFixed(2);
+        lines.push(`y${(m + 1) / 12} assets ${f(c?.totalAssets ?? 0)} pretax ${f(t.pretaxIncome)} tax ${f(t.incomeTax)} NI ${f(t.netIncome)} opex ${f(t.noninterestExpense)} lev ${((c?.leverageRatio ?? 0) * 100).toFixed(1)} cet1 ${((c?.cet1Ratio ?? 0) * 100).toFixed(1)} nol ${f(bank.tax.nol)} va ${bank.tax.valuationAllowanceInPlace}`);
+      }
+    }
+    if (process.env.DENOVO_PRINT) writeFileSync(process.env.DENOVO_PRINT, lines.join('\n'));
+    const first = incomeStatement(chart, bank.ledger, 0, 11).totals;
+    expect(first.netIncome).toBeLessThan(0);
+    expect(first.incomeTax).toBe(0);
+    expect(first.noninterestExpense).toBeGreaterThan($(4_000_000));
+    expect(bank.capital?.wellCapitalized).toBe(true);
+    expect(bank.capital?.deNovoLeverageShortfall).toBe(false);
+    expect(cashBalance(catalog, bank)).toBeGreaterThan(0);
+    const sheet = balanceSheet(chart, bank.ledger, 119);
+    expect(sheet.totalAssets).toBe(sheet.totalLiabilities + sheet.totalEquity);
+  });
+});

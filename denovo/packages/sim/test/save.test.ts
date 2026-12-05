@@ -1,0 +1,226 @@
+import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, newGameConfig, liquidityConfig, loanProducts, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import {
+  CodecError,
+  createEngine,
+  decodeSave,
+  decodeTree,
+  encodeTree,
+  equityRollForward,
+  fingerprint,
+  journalFrom,
+  marketRatesFromMacro,
+  money,
+  packSave,
+  postingsOf,
+  readSaveHeader,
+  SAVE_VERSION,
+  SaveError,
+  type BankConfig,
+  type GameState,
+  type NewGameSetup,
+} from '../src/index';
+
+const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig };
+const $ = money.fromDollars;
+const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
+const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'GOLDEN-1', bankName: 'Golden State Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates, ...over });
+const engine = createEngine(config, { checkInvariants: true });
+const { catalog } = engine;
+const played = (months: number, over: Partial<NewGameSetup> = {}): GameState => {
+  const state = engine.newGame(setup(over));
+  if (months > 0) engine.advance(state, { target: { months }, stopOn: [] });
+  return state;
+};
+const withoutHash = (header: ReturnType<typeof readSaveHeader>) => {
+  const rest: Partial<typeof header> = { ...header };
+  delete rest.stateHash;
+  return rest as Omit<typeof header, 'stateHash'>;
+};
+const codeOf = (run: () => unknown) => {
+  try {
+    run();
+  } catch (error) {
+    return error instanceof SaveError ? error.code : String(error);
+  }
+  return 'no error';
+};
+
+describe('fingerprint', () => {
+  it('is stable, and changes with any byte, the order of bytes, or the length', () => {
+    expect(fingerprint(new Uint8Array(0))).toMatchInlineSnapshot(`"ebb6c2283cd6e3f3"`);
+    expect(fingerprint(Uint8Array.of(1, 2, 3, 4, 5, 6, 7))).toMatchInlineSnapshot(`"2cf53aa41e1b37e1"`);
+    fc.assert(
+      fc.property(fc.uint8Array({ minLength: 1, maxLength: 200 }), fc.nat(), fc.integer({ min: 1, max: 255 }), (bytes, at, flip) => {
+        const changed = Uint8Array.from(bytes);
+        const i = at % bytes.length;
+        changed[i] = (changed[i] as number) ^ flip;
+        expect(fingerprint(changed)).not.toBe(fingerprint(bytes));
+        expect(fingerprint(Uint8Array.of(...bytes, 0))).not.toBe(fingerprint(bytes));
+      }),
+    );
+  });
+});
+
+describe('tree codec', () => {
+  it('brings every value back bit for bit', () => {
+    const tree = {
+      text: 'Ünïcode ✓',
+      n: 0.1 + 0.2,
+      big: Number.MAX_SAFE_INTEGER,
+      flags: [true, false, null],
+      nested: { f64: Float64Array.of(1.5, -0, NaN, Infinity, 5e-324), f32: Float32Array.of(0.0525, -1), u8: Uint8Array.of(0, 255), empty: new Float64Array(0), list: [{ a: Int32Array.of(-7) }] },
+    };
+    const { json, binary } = encodeTree(tree);
+    const back = decodeTree(json, binary) as typeof tree;
+    expect(back).toEqual(tree);
+    expect(Object.is(back.nested.f64[1], -0)).toBe(true);
+    expect(back.nested.f64).toBeInstanceOf(Float64Array);
+    expect(back.nested.f32).toBeInstanceOf(Float32Array);
+    expect(encodeTree(back)).toEqual({ json, binary });
+  });
+
+  it('drops absent optional fields and refuses what it cannot hold', () => {
+    expect(decodeTree(...(Object.values(encodeTree({ a: 1, b: undefined })) as [string, Uint8Array]))).toEqual({ a: 1 });
+    expect(() => encodeTree({ rate: NaN })).toThrow(/state.rate is NaN/);
+    expect(() => encodeTree({ when: new Map() })).toThrow(CodecError);
+    expect(() => encodeTree({ $array: 1 })).toThrow(/reserved key/);
+    expect(() => decodeTree('{"x":{"$array":["f64",0,4]}}', new Uint8Array(8))).toThrow(/past the end/);
+    expect(() => decodeTree('{"x":{"$array":["f99",0,1]}}', new Uint8Array(8))).toThrow(CodecError);
+    expect(() => decodeTree('{nope', new Uint8Array(0))).toThrow(CodecError);
+  });
+});
+
+describe('save and load', () => {
+  it('round-trips a game exactly, and both copies play on identically', () => {
+    const state = played(30);
+    const bytes = engine.save(state, '2026-12-05T10:00:00Z');
+    const loaded = engine.load(bytes);
+    expect(loaded).toEqual(state);
+    expect(engine.hash(loaded)).toBe(engine.hash(state));
+    // Saving the loaded game gives the same file.
+    expect(engine.save(loaded, '2026-12-05T10:00:00Z')).toEqual(bytes);
+
+    engine.submitDecisions(state, { depositOffsetVsMarket: 0.002 });
+    engine.submitDecisions(loaded, { depositOffsetVsMarket: 0.002 });
+    engine.advance(state, { target: { months: 30 }, stopOn: [] });
+    engine.advance(loaded, { target: { months: 30 }, stopOn: [] });
+    expect(engine.hash(loaded)).toBe(engine.hash(state));
+    expect(loaded.summaries).toEqual(state.summaries);
+  });
+
+  it('round-trips a new game, a game with queued trades, and a failed one', () => {
+    const fresh = played(0);
+    engine.submitDecisions(fresh, { orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 120, amount: $(28_400_000) }], modes: { securities: 'manual' } });
+    expect(engine.load(engine.save(fresh))).toEqual(fresh);
+    const failed = played(0, { style: 'handsOn', countyDeposits: 50_000_000 });
+    engine.submitDecisions(failed, { orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 120, amount: $(28_400_000) }] });
+    engine.advance(failed, { target: { months: 36 }, stopOn: [] });
+    expect(failed.status).toBe('failed');
+    const loaded = engine.load(engine.save(failed));
+    expect(loaded).toEqual(failed);
+    expect(readSaveHeader(engine.save(failed)).status).toBe('failed');
+  });
+
+  it('carries a readable header', () => {
+    const state = played(7);
+    const header = readSaveHeader(engine.save(state, '2026-12-05T10:00:00Z'));
+    expect(header).toMatchObject({ format: 'denovo-save', saveVersion: SAVE_VERSION, bankName: 'Golden State Bank', seed: 'GOLDEN-1', monthIndex: 7, status: 'active', savedAt: '2026-12-05T10:00:00Z', stateHash: engine.hash(state) });
+    expect(header.catalog.loans).toEqual(['auto_direct', 'ci_term', 'res_1st_fixed30']);
+    expect(readSaveHeader(engine.save(state)).savedAt).toBeNull();
+  });
+
+  it('stays small: ten years in well under a megabyte', () => {
+    const bytes = engine.save(played(120));
+    expect(bytes.length).toBeLessThan(400_000);
+  });
+
+  it('refuses files that are not saves, are damaged, or come from another catalog or a newer game', () => {
+    const state = played(3);
+    const bytes = engine.save(state);
+    expect(codeOf(() => engine.load(new Uint8Array(20)))).toBe('notASave');
+    expect(codeOf(() => engine.load(Uint8Array.of(1, 2, 3)))).toBe('notASave');
+    expect(codeOf(() => engine.load(bytes.subarray(0, bytes.length - 40)))).toBe('corrupt');
+    expect(codeOf(() => engine.load(bytes.subarray(0, 30)))).toBe('corrupt');
+    for (const at of [bytes.length - 9, bytes.length >> 1, bytes.length - 200]) {
+      const damaged = Uint8Array.from(bytes);
+      damaged[at] = (damaged[at] as number) ^ 0x40;
+      expect(codeOf(() => engine.load(damaged))).toBe('corrupt');
+    }
+    const header = readSaveHeader(bytes);
+    const rest = withoutHash(header);
+    expect(codeOf(() => engine.load(packSave({ ...rest, saveVersion: SAVE_VERSION + 1 }, state)))).toBe('newerVersion');
+    expect(codeOf(() => engine.load(packSave({ ...rest, catalog: { ...rest.catalog, loans: ['auto_direct'] } }, state)))).toBe('incompatible');
+    // A state whose books do not tie is not accepted, even with a valid hash.
+    const tampered = structuredClone(state);
+    tampered.bank.deposits.balance[0] = (tampered.bank.deposits.balance[0] as number) + 100;
+    expect(codeOf(() => engine.load(packSave(rest, tampered)))).toBe('corrupt');
+    expect(codeOf(() => engine.load(packSave(rest, { meta: state.meta })))).toBe('corrupt');
+  });
+
+  it('opens a version 1 save, which had no founding record or product list', () => {
+    const state = played(3);
+    const rest = withoutHash(readSaveHeader(engine.save(state)));
+    const { setup: now, settings, decisions, ...others } = structuredClone(state);
+    const strip = <T extends { loanOffered: unknown; depositOffered: unknown }>(value: T) => {
+      const { loanOffered: _loans, depositOffered: _deposits, ...kept } = value;
+      void _loans;
+      void _deposits;
+      return kept;
+    };
+    const old = { ...others, setup: { bankName: now.bankName, homeState: now.homeState, countyDeposits: now.countyDeposits }, settings: strip(settings), decisions: decisions && strip(decisions) };
+    const loaded = engine.load(packSave({ ...rest, saveVersion: 1 }, old));
+    expect(loaded.setup).toEqual({ bankName: 'Golden State Bank', homeState: 'CA', countyName: '', countyDeposits: 2_000_000_000, charter: 'stateNonmember', charterNumber: 0, businessModel: null });
+    expect(loaded).toEqual({ ...state, setup: loaded.setup });
+    // It plays on exactly as the game it came from.
+    engine.advance(state, { target: { months: 6 }, stopOn: [] });
+    engine.advance(loaded, { target: { months: 6 }, stopOn: [] });
+    expect(loaded.summaries).toEqual(state.summaries);
+  });
+
+  it('migrates one version at a time and refuses versions it has no path from', () => {
+    const state = played(3);
+    const rest = withoutHash(readSaveHeader(engine.save(state)));
+    expect(codeOf(() => decodeSave(catalog, packSave({ ...rest, saveVersion: 0 }, state)))).toBe('noMigration');
+    const steps: number[] = [];
+    const migrated = decodeSave(catalog, packSave({ ...rest, saveVersion: SAVE_VERSION - 2 }, state), {
+      [SAVE_VERSION - 2]: (tree) => (steps.push(SAVE_VERSION - 2), tree),
+      [SAVE_VERSION - 1]: (tree) => (steps.push(SAVE_VERSION - 1), tree),
+    });
+    expect(steps).toEqual([SAVE_VERSION - 2, SAVE_VERSION - 1]);
+    expect(migrated).toEqual(state);
+  });
+});
+
+describe('journal retention', () => {
+  it('keeps two years of postings and every month of statements', () => {
+    const state = played(60);
+    const { ledger } = state.bank;
+    expect(journalFrom(ledger)).toBe(36);
+    expect(ledger.journal[0]?.id).toBe(ledger.journalOffset);
+    expect(ledger.periods.length).toBe(61);
+    expect(postingsOf(catalog.chart, ledger, '1120', 59, 59).length).toBeGreaterThan(5);
+    expect(postingsOf(catalog.chart, ledger, '1120', 0, 10)).toEqual([]);
+    // The statement of changes in equity still adds up over the whole life of the bank.
+    const roll = equityRollForward(catalog.chart, ledger, 0, 59);
+    roll.accounts.forEach((_, c) => {
+      const moves = roll.rows.slice(0, -1).reduce((a, r) => a + (r.amounts[c] as number), 0);
+      expect(roll.rows[roll.rows.length - 1]?.amounts[c]).toBe(moves);
+    });
+  });
+});
+
+describe('golden hashes', () => {
+  it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
+    const state = played(0);
+    engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
+    engine.advance(state, { target: { months: 24 }, stopOn: [] });
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"396935a31c173bf3"`);
+    engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
+    engine.advance(state, { target: { months: 96 }, stopOn: [] });
+    expect(state.meta.monthIndex).toBe(120);
+    expect(state.status).toBe('active');
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"4198ab939699fa44"`);
+  });
+});

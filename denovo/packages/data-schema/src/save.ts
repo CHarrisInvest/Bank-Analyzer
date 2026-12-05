@@ -1,0 +1,30 @@
+import { z } from 'zod';
+
+export const SAVE_FORMAT = 'denovo-save';
+
+/**
+ * The uncompressed header at the front of a save file: enough to list saves and to decide
+ * whether one can be opened, without inflating the game state behind it.
+ */
+export const saveHeaderSchema = z.strictObject({
+  format: z.literal(SAVE_FORMAT),
+  /** Version of the state layout; older versions are migrated on load. */
+  saveVersion: z.number().int().nonnegative(),
+  bankName: z.string().min(1),
+  seed: z.string(),
+  /** The month about to be played (MonthIndex 0 is the first month of play). */
+  monthIndex: z.number().int().nonnegative(),
+  status: z.enum(['active', 'failed']),
+  /** When the save was written, as the host supplied it; the engine itself has no clock. */
+  savedAt: z.string().nullable(),
+  /** Fingerprint of the uncompressed state, checked on load. */
+  stateHash: z.string().regex(/^[0-9a-f]{16}$/),
+  /** The product catalog the state was built on: a save opens only on the same one. */
+  catalog: z.strictObject({
+    loans: z.array(z.string()),
+    deposits: z.array(z.string()),
+    securities: z.array(z.string()),
+    accounts: z.array(z.string()),
+  }),
+});
+export type SaveHeader = z.infer<typeof saveHeaderSchema>;

@@ -1,0 +1,46 @@
+.row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--control-height);
+}
+
+.box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  background: var(--surface-1);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.box[data-state='checked'] {
+  background: var(--brass);
+  border-color: var(--brass);
+  color: var(--on-brass);
+}
+
+.mark {
+  display: grid;
+}
+
+.mark svg {
+  stroke-width: 2;
+}
+
+.label {
+  cursor: pointer;
+}
+
+.row[data-disabled] {
+  opacity: 0.5;
+}
+
+.row[data-disabled] .box,
+.row[data-disabled] .label {
+  cursor: not-allowed;
+}

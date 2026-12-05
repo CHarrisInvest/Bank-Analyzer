@@ -1,22 +1,26 @@
+import { runDepositsStage } from './deposits/build';
+import { loadDepositsConfig } from './deposits/config';
+import { dollars } from './deposits/report';
+import { runCountyFeaturesStage } from './features/build';
+import { loadCountyFeaturesConfig } from './features/config';
 import { loadGeographyConfig } from './geo/config';
 import { runGeographyStage } from './geo/build';
 import { loadInstitutionsConfig, runInstitutionsStage } from './institutions/build';
-import { processedDir, rawDir } from './paths';
+import { runMacroStage } from './macro/build';
+import { loadMacroConfig } from './macro/config';
+import { formatValue } from './macro/report';
+import { runBankSeedsStage } from './seeds/build';
+import { loadBankSeedsConfig } from './seeds/config';
+import { runShippingStage } from './ship/build';
+import { loadShippingConfig } from './ship/config';
+import { runLoanFeeTamStage } from './tam/build';
+import { loadLoanFeeTamConfig } from './tam/config';
+import { appDataDir, processedDir, rawDir } from './paths';
 import { checkInventory, formatReport } from './raw/check';
 import { RAW_INVENTORY } from './raw/inventory';
 
 /** Roadmap phase the build currently targets; raise it as later phases start consuming R+ files. */
 const CURRENT_PHASE = 0;
-
-/** Phase 0 stages still to be written. `data:build` is a partial build until this list is empty. */
-const PENDING_STAGES = [
-  'county features',
-  'deposit TAM and credit unions',
-  'loan and fee TAM seeds',
-  'bank seeds',
-  'macro history and initial state',
-  'asset manifest and shipping',
-];
 
 function phaseArg(args: readonly string[]): number {
   const index = args.indexOf('--phase');
@@ -60,7 +64,95 @@ async function main(): Promise<number> {
   for (const [label, count] of Object.entries(s.names.counts)) console.log(`  ${label}: ${count}`);
   for (const file of institutions.files) console.log(`  wrote ${file}`);
 
-  console.log(`\nPARTIAL BUILD: stages not yet implemented: ${PENDING_STAGES.join('; ')}.`);
+  console.log('\nCounty features');
+  const countyFeatures = await runCountyFeaturesStage(rawDir(), processedDir(), geography.context, await loadCountyFeaturesConfig());
+  const f = countyFeatures.assets.summary;
+  for (const file of f.files) console.log(`  ${file.file}: ${file.columns} columns, ${(file.gzipBytes / 1024).toFixed(0)} KB gzipped`);
+  for (const source of f.joins) console.log(`  ${source.title}: ${source.matched} of ${f.counties} markets covered`);
+  for (const check of f.nationalChecks) console.log(`  ${check.label}: counties within ${(Math.abs(check.gap) * 100).toFixed(3)}% of the state totals`);
+  console.log(`  ${f.assumptions.length} figures rest on config assumptions (see reports/county-features.html)`);
+  for (const file of countyFeatures.files) console.log(`  wrote ${file}`);
+
+  console.log('\nDeposit market and credit unions');
+  const deposits = await runDepositsStage(
+    rawDir(),
+    processedDir(),
+    geography.context,
+    institutions.assets,
+    countyFeatures.assets,
+    await loadDepositsConfig(),
+  );
+  const d = deposits.assets.summary;
+  console.log(
+    `  bank deposits ${dollars(d.totals.sod)}: ${dollars(d.totals.branch)} through branches, ${dollars(d.totals.channels.corporate)} corporate, ` +
+      `${dollars(d.totals.channels.digital)} digital, ${dollars(d.totals.channels.custodial)} custodial`,
+  );
+  console.log(`  ${d.classified.length} banks not classed as branch retail; deposit potential fitted on ${d.potential.fitCounties} counties`);
+  console.log(
+    `  ${d.creditUnions.kept} credit unions with ${dollars(d.totals.creditUnions)}; unbanked potential ${dollars(d.totals.unbanked)}; ` +
+      `deposit market ${dollars(d.totals.tam)}`,
+  );
+  for (const gate of d.gates) console.log(`  ${gate.label}: ${gate.value} (${gate.limit})`);
+  for (const file of deposits.files) console.log(`  wrote ${file}`);
+
+  console.log('\nLoan and fee markets');
+  const tamConfig = await loadLoanFeeTamConfig();
+  const tam = await runLoanFeeTamStage(rawDir(), processedDir(), geography.context, institutions.assets, countyFeatures.assets, deposits.assets, tamConfig);
+  const t = tam.assets.summary;
+  const owed = t.loans.reduce((total, loan) => total + loan.stock, 0);
+  const bankLoans = t.loans.reduce((total, loan) => total + loan.banks, 0);
+  console.log(
+    `  ${t.loans.length} county loan markets: ${dollars(owed)} owed, ${dollars(bankLoans)} of it to banks; ` +
+      `${dollars(t.callReport.assigned - bankLoans)} of bank loans in national pools`,
+  );
+  for (const group of t.hmda.groups) console.log(`  HMDA ${group.group}: ${dollars(group.national)} a year`);
+  for (const entry of t.smallLoans) console.log(`  ${entry.label}: ${dollars(entry.bankStock)} owed to banks, ${dollars(entry.bankFlow)} lent in a year`);
+  for (const fee of t.fees) console.log(`  ${fee.label}: ${fee.unit === 'dollars' ? dollars(fee.national) : Math.round(fee.national).toLocaleString('en-US')}`);
+  for (const gate of t.gates) console.log(`  ${gate.label}: ${gate.value} (${gate.limit})`);
+  for (const file of tam.files) console.log(`  wrote ${file}`);
+
+  console.log('\nBank seeds');
+  const seeds = await runBankSeedsStage(rawDir(), processedDir(), institutions.assets, deposits.assets, tam.assets, tamConfig, await loadBankSeedsConfig());
+  const b = seeds.assets.summary;
+  console.log(`  ${b.filed} of ${b.banks} banks seeded from call reports of ${b.quarters[0]} to ${b.quarters.at(-1)}`);
+  console.log(`  assets ${dollars(b.totals.assets)}, loans ${dollars(b.totals.loans)}, deposits ${dollars(b.totals.deposits)}, equity ${dollars(b.totals.equity)}, net income ${dollars(b.totals.netIncome)} a year`);
+  console.log(`  ${b.footprintPairs} bank and county loan positions; ${b.holdingCompanies.count} holding companies, ${b.holdingCompanies.sources.find((source) => source.source === 'none')?.count ?? 0} without a filing`);
+  for (const gate of b.gates) console.log(`  ${gate.label}: ${gate.value} (${gate.limit})`);
+  for (const file of seeds.files) console.log(`  wrote ${file}`);
+
+  console.log('\nMacro history and initial state');
+  const macro = await runMacroStage(rawDir(), processedDir(), await loadMacroConfig());
+  const m = macro.assets.summary;
+  const now = (name: string): string => {
+    const series = m.series.find((entry) => entry.name === name);
+    return series ? formatValue(series.value, series.unit) : 'not built';
+  };
+  console.log(`  ${m.series.length} series, ${m.start} to ${m.end} (${m.rows} months); ${m.skipped.length} optional files not supplied`);
+  console.log(
+    `  at the start: federal funds target ${now('fedFundsTargetLower')} to ${now('fedFundsTargetUpper')}, 10-year Treasury ${now('treasury10y')}, ` +
+      `mortgage ${now('mortgage30y')}, unemployment ${now('unemploymentRate')}, inflation over 12 months ${now('cpiInflation12m')}`,
+  );
+  console.log(`  regime: ${m.regime.state}, ${m.regime.ageMonths} months since ${m.regime.lastTrough ?? m.regime.lastPeak}`);
+  if (m.splices.equity.method === 'baseline' && m.splices.equity.quarters.length > 0) {
+    console.log(
+      `  NOTE: no supplied file has an equity index after ${m.splices.equity.lastReported}; ${m.splices.equity.quarters.map((entry) => entry.quarter).join(' and ')} ` +
+        `use the Federal Reserve's baseline scenario. Supply ${m.splices.equity.chainFile} to replace them.`,
+    );
+  }
+  for (const gate of m.gates) console.log(`  ${gate.label}: ${gate.value} (${gate.limit})`);
+  for (const file of macro.files) console.log(`  wrote ${file}`);
+
+  console.log('\nAsset manifest and shipping');
+  const realNames = new Set([...institutions.assets.realNames, ...deposits.assets.creditUnionRealNames]);
+  const shipping = await runShippingStage(processedDir(), appDataDir(), realNames, await loadShippingConfig());
+  const a = shipping.assets.summary;
+  console.log(`  data version ${a.dataVersion}: ${a.assets.length} files shipped, ${a.excluded.length} kept back`);
+  console.log(`  ${a.scan.strings} pieces of text in ${a.scan.files} files compared with ${a.scan.realNames} real names`);
+  for (const gate of a.gates) console.log(`  ${gate.label}: ${gate.value} (${gate.limit})`);
+  for (const file of shipping.files) console.log(`  wrote ${file}`);
+  for (const version of shipping.removed) console.log(`  removed earlier version ${version}`);
+
+  console.log('\nBUILD COMPLETE: every stage ran and every check passed.');
   return 0;
 }
 

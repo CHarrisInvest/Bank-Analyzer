@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "history": {
+    "first": "2021Q4",
+    "sections": ["balanceSheet", "loans", "loanMemoranda", "deposits", "averages", "income", "equityChanges", "chargeOffs", "expenseDetail"]
+  },
+  "peerGroups": [
+    { "label": "Under $100 million", "minAssets": 0 },
+    { "label": "$100 million to $300 million", "minAssets": 100000000 },
+    { "label": "$300 million to $1 billion", "minAssets": 300000000 },
+    { "label": "$1 billion to $3 billion", "minAssets": 1000000000 },
+    { "label": "$3 billion to $10 billion", "minAssets": 3000000000 },
+    { "label": "$10 billion to $50 billion", "minAssets": 10000000000 },
+    { "label": "$50 billion to $250 billion", "minAssets": 50000000000 },
+    { "label": "$250 billion and over", "minAssets": 250000000000 }
+  ],
+  "minPeers": 8,
+  "runRateQuarters": 4,
+  "foreignOfficeLabel": "Loans booked in offices outside the United States",
+  "yieldGroups": [
+    { "id": "residential", "label": "Loans secured by homes", "interest": "residentialLoanInterest", "average": "avgResidentialLoans", "books": ["mortgage", "homeEquity"] },
+    {
+      "id": "commercialRealEstate",
+      "label": "Other real estate loans",
+      "interest": "otherRealEstateLoanInterest",
+      "average": "avgOtherRealEstateLoans",
+      "books": ["creOwnerOccupied", "creOffice", "creRetail", "creIndustrial", "creHotel", "creOther", "multifamily", "construction1to4", "landDevelopment", "farmland"]
+    },
+    { "id": "ci", "label": "Commercial and industrial loans", "interest": "ciLoanInterest", "average": "avgCiLoans", "books": ["ci"] },
+    { "id": "card", "label": "Credit cards", "interest": "cardInterest", "average": "avgCardLoans", "books": ["card"] },
+    { "id": "consumer", "label": "Other consumer loans", "interest": "consumerLoanInterest", "average": "avgConsumerLoans", "books": ["auto", "personal"] },
+    {
+      "id": "otherLoans",
+      "label": "All other loans and leases",
+      "interest": null,
+      "average": null,
+      "books": ["agProduction", "leases", "municipal", "mortgageWarehouse", "fundFinance", "otherNonbankFinancial", "securitiesBased", "otherLoans", "foreignOffice"]
+    }
+  ],
+  "yields": { "minBalanceShare": 0.005, "min": 0, "max": 0.4 },
+  "qualityGroups": [
+    { "id": "construction1to4", "loans": ["construction1to4"] },
+    { "id": "otherConstruction", "loans": ["otherConstruction"] },
+    { "id": "farmland", "loans": ["farmland"] },
+    { "id": "heloc", "loans": ["heloc"] },
+    { "id": "firstLien", "loans": ["firstLien"] },
+    { "id": "juniorLien", "loans": ["juniorLien"] },
+    { "id": "multifamily", "loans": ["multifamily"] },
+    { "id": "creOwnerOccupied", "loans": ["creOwnerOccupied"] },
+    { "id": "creNonOwner", "loans": ["creNonOwner"] },
+    { "id": "ci", "loans": ["ci"] },
+    { "id": "card", "loans": ["card"] },
+    { "id": "auto", "loans": ["auto"] },
+    { "id": "otherConsumer", "loans": ["otherRevolving", "otherConsumer"] },
+    { "id": "agProduction", "loans": ["agProduction"] }
+  ],
+  "chargeOffs": { "quarters": 12, "minBalance": 100000, "minRate": -0.02, "maxRate": 0.5 },
+  "seasoning": {
+    "maxRunoff": 0.9,
+    "maxQuarterlyGrowth": 0.25,
+    "runoff": { "mortgageWarehouse": 0.9, "fundFinance": 0.5, "otherNonbankFinancial": 0.4, "securitiesBased": 0.4, "otherLoans": 0.4, "foreignOffice": 0.4 }
+  },
+  "betas": {
+    "rising": { "from": "2022Q1", "to": "2023Q4" },
+    "falling": { "from": "2024Q3", "to": "2025Q4" },
+    "min": 0,
+    "max": 1.2,
+    "minBalanceShare": 0.01
+  },
+  "standards": { "weights": { "yieldPremium": 0.4, "chargeOffs": 0.35, "noncurrent": 0.25 }, "center": 3, "spread": 3 },
+  "efficiency": { "min": 0.2, "max": 3 },
+  "growth": { "quarters": 8, "min": -0.3, "max": 0.6, "maxVolatility": 0.5, "minVolatilityQuarters": 4 },
+  "payout": { "quarters": 8, "max": 1.5 },
+  "marketing": { "reportingFloor": 100000, "reportingShare": 0.07 },
+  "businesses": { "mortgageBankingRevenueShare": 0.02, "cardLoanShare": 0.01, "tradingAssetShare": 0.005 },
+  "securities": { "otherMbsShortBucket": "years3", "otherMbsLongBucket": "years15" },
+  "gates": {
+    "tieOutDollars": 1000,
+    "minBanksWithCallReport": 0.98,
+    "maxMarketGap": 0.001,
+    "minHoldingCompaniesWithFiling": 0.9,
+    "netInterestMargin": { "min": 0.02, "max": 0.045 }
+  }
+}

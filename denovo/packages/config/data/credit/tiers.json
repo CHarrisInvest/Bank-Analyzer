@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "labels": ["T1", "T2", "T3", "T4", "T5"],
+  "consumer": {
+    "names": ["Super-prime", "Prime plus", "Prime", "Near-prime", "Subprime"],
+    "pdMultiplier": [0.15, 0.35, 1.0, 2.6, 6.0],
+    "rateAdd": [-0.0075, -0.0035, 0, 0.02, 0.055],
+    "applicantMix": [0.22, 0.26, 0.24, 0.14, 0.14]
+  },
+  "commercial": {
+    "names": ["Strong", "Good", "Acceptable", "Watch-eligible", "Higher risk"],
+    "pdMultiplier": [0.3, 0.6, 1.0, 1.9, 3.5],
+    "rateAdd": [-0.005, -0.0025, 0, 0.0075, 0.0175],
+    "applicantMix": [0.12, 0.28, 0.32, 0.18, 0.1]
+  },
+  "standards": [
+    { "level": 1, "name": "Very loose", "approval": [0.97, 0.93, 0.85, 0.7, 0.5], "pdMultiplier": 1.35, "lgdMultiplier": 1.15 },
+    { "level": 2, "name": "Loose", "approval": [0.96, 0.91, 0.79, 0.58, 0.35], "pdMultiplier": 1.15, "lgdMultiplier": 1.07 },
+    { "level": 3, "name": "Standard", "approval": [0.95, 0.88, 0.72, 0.45, 0.2], "pdMultiplier": 1.0, "lgdMultiplier": 1.0 },
+    { "level": 4, "name": "Tight", "approval": [0.93, 0.82, 0.61, 0.3, 0.08], "pdMultiplier": 0.87, "lgdMultiplier": 0.92 },
+    { "level": 5, "name": "Very tight", "approval": [0.9, 0.75, 0.5, 0.15, 0.02], "pdMultiplier": 0.75, "lgdMultiplier": 0.85 }
+  ],
+  "defaultStandardsLevel": 3,
+  "pricingLevels": [
+    { "level": 1, "name": "Aggressive", "marketPercentile": 0.25, "dispersions": -0.674 },
+    { "level": 2, "name": "Competitive", "marketPercentile": 0.4, "dispersions": -0.253 },
+    { "level": 3, "name": "Market", "marketPercentile": 0.5, "dispersions": 0 },
+    { "level": 4, "name": "Premium", "marketPercentile": 0.65, "dispersions": 0.385 },
+    { "level": 5, "name": "High", "marketPercentile": 0.8, "dispersions": 0.842 }
+  ],
+  "defaultPricingLevel": 3
+}
