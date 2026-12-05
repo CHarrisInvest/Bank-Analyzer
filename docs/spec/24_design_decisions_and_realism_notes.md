@@ -135,3 +135,30 @@ The pipeline reads the files as supplied; the mapping from spec item to actual f
 Bundle `README.txt` files were renamed `README_<source folder>.txt` when copied so they do not
 collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own record) sit at the
 `data/raw/` root.
+
+### 2026-12-05 — Geography stage (`02_data_pipeline.md` §1-§2)
+
+- **Neighbor lists are a binary sidecar.** The distance-ranked neighbor list is `geo/neighbors.bin`
+  (each county pair within 150 miles once, distance in tenths of a mile), not a field of
+  `geo-index.json`. As JSON it made the index 1.3 MB gzipped; the sidecar is 0.3 MB. Format and
+  decoder: `denovo/packages/data-schema/src/neighbors.ts`. Distances are shipped rather than
+  recomputed in the browser so all engines use identical values.
+- **Territory insets are separate cells.** Instead of one "Pacific & Caribbean territories" frame,
+  Guam, the U.S. Virgin Islands, the Northern Marianas (main islands; Northern Islands) and
+  American Samoa (Tutuila; Manu'a; Rose Atoll; Swains Island) each get their own cell, because the
+  island groups are hundreds of miles apart and vanish when drawn to one scale. Layout is in
+  `denovo/tools/data-pipeline/config/geography.json`.
+- **Outlying parts not drawn.** The Northwestern Hawaiian Islands (part of Honolulu County) and the
+  Aleutian islands west of the 180th meridian are left off the map so Hawaii and Alaska can be
+  drawn larger. No county loses all of its geometry.
+- **Adjacency is a shared land border.** The boundary file stops at the shoreline, so counties
+  separated only by water (for example Staten Island, Nantucket, each Hawaiian county) have no
+  adjacent county; the distance-ranked neighbor list still relates them. Borders are matched on
+  exact coordinates: snapping to a grid first dropped nine short borders.
+- **Level-of-detail sizes.** Desktop 1.1 MB and mobile 0.5 MB gzipped (spec: about 1.5 and 0.6).
+  Thresholds are config; more detail is available within the budget if the map needs it.
+- **CBSAs come from the delineation file at this stage.** `msas.json` is built from
+  `list1_2023.xlsx`; the cross-check against SOD `MSABR`/`CSABR` (§2.5) runs in the SOD stage.
+- **Excel reader.** `read-excel-file` replaces `xlsx` from `01_architecture.md` §2: the npm `xlsx`
+  package is no longer maintained there.
+- **Files:** `denovo/tools/data-pipeline/src/geo/**`, `denovo/packages/data-schema/src/geo.ts`.

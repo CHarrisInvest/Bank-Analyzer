@@ -1,7 +1,7 @@
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { FileRule, Location, RawItem } from './inventory';
-import { listZipEntries } from './zip';
+import { listZipEntries } from '../io/zip';
 
 export interface RuleResult {
   rule: FileRule;
