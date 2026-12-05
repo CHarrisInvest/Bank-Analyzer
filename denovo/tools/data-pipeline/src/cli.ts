@@ -1,5 +1,6 @@
 import { loadGeographyConfig } from './geo/config';
 import { runGeographyStage } from './geo/build';
+import { loadInstitutionsConfig, runInstitutionsStage } from './institutions/build';
 import { processedDir, rawDir } from './paths';
 import { checkInventory, formatReport } from './raw/check';
 import { RAW_INVENTORY } from './raw/inventory';
@@ -9,7 +10,6 @@ const CURRENT_PHASE = 0;
 
 /** Phase 0 stages still to be written. `data:build` is a partial build until this list is empty. */
 const PENDING_STAGES = [
-  'SOD ingest, identity and fake names',
   'county features',
   'deposit TAM and credit unions',
   'loan and fee TAM seeds',
@@ -50,6 +50,14 @@ async function main(): Promise<number> {
   }
   console.log(`  geo-index.json: ${(g.geoIndexGzipBytes / 1024).toFixed(0)} KB gzipped; neighbors.bin: ${(g.neighborsGzipBytes / 1024).toFixed(0)} KB gzipped`);
   for (const file of geography.files) console.log(`  wrote ${file}`);
+
+  console.log('\nInstitutions');
+  const institutions = await runInstitutionsStage(rawDir(), processedDir(), geography.context, await loadInstitutionsConfig());
+  const s = institutions.assets.summary;
+  console.log(`  ${s.banks} banks, ${s.holdingCompanies} holding companies, ${s.branches} offices, ${(s.totalDeposits / 1e12).toFixed(3)} trillion deposits`);
+  console.log(`  ${s.countyRemaps.length} county remaps, ${s.centroidPlacements.length} offices placed at county centroid, ${s.depositMismatches.length} banks off the file total by more than rounding`);
+  for (const [label, count] of Object.entries(s.names.counts)) console.log(`  ${label}: ${count}`);
+  for (const file of institutions.files) console.log(`  wrote ${file}`);
 
   console.log(`\nPARTIAL BUILD: stages not yet implemented: ${PENDING_STAGES.join('; ')}.`);
   return 0;

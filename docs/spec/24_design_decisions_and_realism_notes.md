@@ -162,3 +162,38 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
 - **Excel reader.** `read-excel-file` replaces `xlsx` from `01_architecture.md` §2: the npm `xlsx`
   package is no longer maintained there.
 - **Files:** `denovo/tools/data-pipeline/src/geo/**`, `denovo/packages/data-schema/src/geo.ts`.
+
+### 2026-12-05 — Institutions stage (`02_data_pipeline.md` §2.2-§3)
+
+- **Fake-name join is by ID only.** The supplied file carries CERT and RSSD, which names 4,240 of
+  4,249 banks and 3,294 of 3,348 holding companies. The name-plus-state and fuzzy-match fallbacks
+  of §3.2 are not built: the institutions left over are new charters and foreign parents that the
+  file does not contain under any name. They get generated names, or for a holding company a name
+  derived from its largest bank ("Kips Bay Bank" -> "Kips Bay Bancshares").
+- **Supplied names that are real names are replaced.** 64 supplied names equal the real name of
+  some institution after ignoring case, punctuation and legal suffixes (for example a bank whose
+  parody name is its own real name). Per `CLAUDE.md` §2.3 they are not shipped; a generated name is
+  used and the case is listed in `reports/institutions.html`. To pick a different name, add a row
+  to `data/raw/names/overrides.csv` (`type`, `ref_id`, `fake_name`).
+- **Shared supplied names get a place.** Where several charters share one supplied name, the
+  largest keeps it and the others become "<name> of <state>" (21 banks). Where the file gives a
+  bank its holding company's "HoldCo" name, the bank becomes "<name> Bank" (3 banks).
+- **Holding company = SOD `RSSDHCR`, attributes from NIC as of June 30, 2026.** NIC attribute and
+  relationship rows are selected by date, since the NIC files are a November 2026 snapshot. For 11
+  banks the NIC control chain does not reach the SOD holding company, and 65 holding companies are
+  not in the NIC attribute files at all (foreign parents and similar); those default to type BHC
+  with no subsidiaries. All are listed in the report.
+- **Listing status is not set.** `holding-companies.json` has no listing field yet. The market
+  data (#16) was dropped, and NIC's `SEC_RPTG_STATUS` codes are kept in the private crosswalk but
+  not interpreted, because the code meanings are not in the supplied files.
+- **Deposit model and the `digital` flag come later.** They are set by the deposit TAM stage (§4.2),
+  which adds them to `banks.json`.
+- **Bank deposits are the sum of offices.** 392 banks differ from the file's bank total only by
+  rounding; 16 differ by more (banks with territory or foreign offices). The office sum is used
+  everywhere so county and bank totals reconcile.
+- **Non-bank subsidiaries** are counts by NIC entity type code (for example `DEO`, `SBD`), not
+  translated into game business lines yet.
+- **Branches carry no names or addresses.** `branches.bin` holds only the columns in §1; branch
+  names in the source often contain the bank's real name.
+- **Files:** `denovo/tools/data-pipeline/src/institutions/**`,
+  `denovo/packages/data-schema/src/{institutions,columns}.ts`, `denovo/packages/config/src/names.ts`.

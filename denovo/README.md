@@ -13,5 +13,6 @@ pnpm data:build   # raw-file gate, then every implemented stage; writes ../data/
 
 Raw data lives in `../data/raw/` and is never committed.
 
-Stages built so far: geography (`../data/processed/geo/`). Each stage writes a validation report
-to `../data/processed/reports/`; open `geography.html` in a browser to see the map and counts.
+Stages built so far: geography (`../data/processed/geo/`) and institutions (`../data/processed/institutions/`). Each stage writes a validation report
+to `../data/processed/reports/`; open `geography.html` for the map and `institutions.html` for names, remaps and structure checks.
+`../data/processed/private/` and `reports/` contain real institution names and are never shipped.

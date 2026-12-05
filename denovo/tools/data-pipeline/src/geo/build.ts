@@ -16,6 +16,7 @@ import {
   type GeoStates,
 } from '@denovo/data-schema';
 import type { GeographyConfig } from './config';
+import { buildGeoContext, type GeoContext } from './context';
 import { readCounties, type ShapeCounty } from './counties';
 import { readDelineation, type DelineationRow } from './delineation';
 import { buildLayout, findFrameCollisions, type Layout, type XY } from './layout';
@@ -366,7 +367,7 @@ export async function runGeographyStage(
   rawDir: string,
   processedDir: string,
   config: GeographyConfig,
-): Promise<{ summary: GeographySummary; files: string[] }> {
+): Promise<{ summary: GeographySummary; files: string[]; context: GeoContext }> {
   const [{ counties }, delineation] = await Promise.all([readCounties(rawDir), readDelineation(rawDir)]);
   const assets = buildGeography({ counties, delineation }, config);
 
@@ -383,5 +384,9 @@ export async function runGeographyStage(
     [path.join(reportDir, 'geography.html'), renderGeographyReport(assets)],
   ];
   for (const [file, content] of outputs) await writeFile(file, content);
-  return { summary: assets.summary, files: outputs.map(([file]) => file) };
+  return {
+    summary: assets.summary,
+    files: outputs.map(([file]) => file),
+    context: buildGeoContext(counties, assets.layout, assets),
+  };
 }
