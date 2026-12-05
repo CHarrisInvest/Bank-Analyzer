@@ -14,6 +14,7 @@ import { BANKCEO_APP_HEAD } from '../src/data/bankceoApp.js';
 import { pageHasAutoAds, stripAdTags } from '../src/ads/adsense.js';
 import { GAME_GUIDES } from '../src/data/content/gameGuides.js';
 import { parseInline } from '../src/utils/inlineMarkup.js';
+import { depositMapDescription, depositMapTitle } from '../src/utils/depositMapMeta.js';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -1730,8 +1731,9 @@ async function generatePages() {
     const shareIdx = sod.stateCols.indexOf('topShareBank');
     writePage('/deposit-market-share', createPage({
       path: '/deposit-market-share',
-      title: `Bank Deposit Market Share Map ${sod.year} by State, Metro Area and County | BankSift`,
-      description: `Interactive map of bank deposit market share from the FDIC Summary of Deposits as of June 30, ${sod.year}. Rank ${sod.banks.length.toLocaleString()} banks and their holding companies by deposits, share and offices in every state, metro area, county and U.S. territory.`,
+      // (the running page sets the same title and description: src/utils/depositMapMeta.js)
+      title: `${depositMapTitle(sod.year)} | BankSift`,
+      description: depositMapDescription(sod.year, sod.banks.length),
       canonical: `${SITE_URL}/deposit-market-share`,
       hints: depositMapHints(sod.year),
       schema: {

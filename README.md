@@ -59,7 +59,8 @@ opens the map with them on, `branches=on`; a link with institutions
 selected always says `branches=on` or `branches=off`, and an older link that
 selects institutions without saying opens with them on, as it did when they
 were on by default); the national view loads
-`points.json` in the background once it has drawn, so they show at once.
+`points.json` in the background once it has drawn, so they show at once
+(not on cellular: see "What loads when").
 
 **Classes, and deposits booked in one office.** `sod:data` also writes
 each institution's charter class, asset-size class, specialization group and
@@ -116,9 +117,10 @@ in the background on fast connections.
 **What loads when.** The pre-rendered map page carries preload hints for its
 code and first data (the year list, state shapes, and the latest year's
 `core.json` and `state.json`). After the first view, the page fetches the
-rest in the background: `points.json` on any connection except Save-Data or
-2G; the county and metro data and county shapes (about 700 KB) only off
-cellular and at 4G speeds, otherwise when a view needs them. Safari doesn't
+rest in the background: `points.json` and the county and metro data and
+county shapes (about 900 KB together) only off cellular and at 4G speeds,
+and never with Save-Data; otherwise each loads when a view needs it
+(`points.json` when branches are turned on). Safari doesn't
 report its connection, so on a touch device that doesn't (iPhones, iPads)
 that download starts at the first touch, scroll or key press instead of at
 once (`prefetchWaitsForUse` in `src/data/depositData.js`). Rebuild the site after

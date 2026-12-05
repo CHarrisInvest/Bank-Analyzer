@@ -323,10 +323,10 @@ const whenIdle = (fn) => (typeof window !== 'undefined' && window.requestIdleCal
 /**
  * Whether to download files nobody has asked for yet. Never with Save-Data
  * on or on a 2G connection. The heavier files (county and metro data and
- * shapes, about 700 KB) also wait on cellular or anything slower than 4G,
- * where they load only when a view needs them; the national branch file
- * doesn't. Browsers that don't report their connection (Safari, Firefox)
- * always get them.
+ * shapes, and the national branch file: about 900 KB) also wait on cellular
+ * or anything slower than 4G, where they load only when a view needs them.
+ * Browsers that don't report their connection (Safari, Firefox) always get
+ * them.
  * @param {{ heavy?: boolean }} [opts]
  */
 export function mayPrefetch({ heavy = false } = {}) {
@@ -341,7 +341,7 @@ export function mayPrefetch({ heavy = false } = {}) {
 /**
  * Whether the heavier background downloads should wait until the page is
  * used. Safari (iPhones and iPads) doesn't say whether it's on cellular, so
- * on a touch device that doesn't, the ~700 KB waits for the first touch,
+ * on a touch device that doesn't, the ~900 KB waits for the first touch,
  * scroll or key press: a visitor who only looks downloads nothing extra, and
  * one who starts exploring gets it in the background as before, well before
  * a switch to metro areas or counties needs it. Desktop browsers, and any

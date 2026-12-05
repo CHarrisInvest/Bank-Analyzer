@@ -5,6 +5,7 @@ import { select } from 'd3-selection';
 import { zoom as d3zoom, zoomIdentity } from 'd3-zoom';
 import { easeCubicInOut } from 'd3-ease';
 import 'd3-transition';
+import { stampInto } from './dotPixels.js';
 
 const DURATION = 750;
 
@@ -40,8 +41,9 @@ const AreaLayer = memo(function AreaLayer({ shapes, fills, muted }) {
 
 /**
  * Office marks, drawn on a canvas above the map's shapes. Ordinary branches
- * are filled dots in one flat color; a selected institution's are its marker
- * (shape and color), larger and on top. Both are redrawn on every zoom frame
+ * are filled dots in one flat color (or one per class, when colored by
+ * class); a selected institution's are its marker (shape and color), larger
+ * and on top. Both are redrawn on every zoom frame
  * at a fixed size on screen. A canvas rather than SVG: zero-length stroked
  * lines (the usual SVG dot) don't draw in Safari, and a canvas stays quick
  * with many thousands of dots.
@@ -64,27 +66,29 @@ function drawDots(canvas, dots, t) {
   const w = canvas.width / dpr;
   const h = canvas.height / dpr;
   const diam = dotDiameter(t.k);
-  for (const layer of dots.layers) {
-    const xy = layer.xy;
-    if (!layer.marker) {
-      const r = diam / 2;
-      // Tiny dots, or many on screen: written straight into the pixels,
-      // many times quicker than a path of tens of thousands of circles (the
-      // ordinary dots come first, onto a clear canvas, so nothing beneath is
-      // lost). A few at a time get smooth, antialiased circles instead.
-      let visible = 0;
-      for (let i = 0; i < xy.length && visible <= 3000; i += 2) {
-        const x = xy[i] * t.k + t.x;
-        const y = xy[i + 1] * t.k + t.y;
-        if (x >= -r && y >= -r && x <= w + r && y <= h + r) visible++;
-      }
-      if (diam <= 2.2 || visible > 3000) {
-        stampDots(ctx, canvas.width, canvas.height, xy, t, diam * dpr, dpr, layer.color);
-        continue;
-      }
-      // One path for every dot, filled once
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = layer.color;
+  const r = diam / 2;
+
+  // Ordinary branches first (one layer, or one per class when colored by
+  // class), drawn the same way so every layer shows. Tiny dots, or many on
+  // screen: written straight into the pixels, many times quicker than a path
+  // of tens of thousands of circles. A few at a time get smooth, antialiased
+  // circles instead.
+  const flat = dots.layers.filter((layer) => !layer.marker);
+  let visible = 0;
+  for (const { xy } of flat) {
+    for (let i = 0; i < xy.length && visible <= 3000; i += 2) {
+      const x = xy[i] * t.k + t.x;
+      const y = xy[i + 1] * t.k + t.y;
+      if (x >= -r && y >= -r && x <= w + r && y <= h + r) visible++;
+    }
+  }
+  if (flat.length && (diam <= 2.2 || visible > 3000)) {
+    stampDots(ctx, canvas.width, canvas.height, flat, t, diam * dpr, dpr);
+  } else {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (const { xy, color } of flat) {
+      // One path for every dot of a color, filled once
+      ctx.fillStyle = color;
       ctx.beginPath();
       for (let i = 0; i < xy.length; i += 2) {
         const x = xy[i] * t.k + t.x;
@@ -94,16 +98,19 @@ function drawDots(canvas, dots, t) {
         ctx.arc(x, y, r, 0, TAU);
       }
       ctx.fill();
-      continue;
     }
-    // A selected institution's marker is drawn once, as a small image, and
-    // stamped at each of its offices: one call each instead of a shape to
-    // build, fill and outline thousands of times a frame
-    const m = layer.marker;
-    const sprite = markerSprite(m, (diam * MARK_SIZE * dpr) / 2);
+  }
+
+  // Then each selected institution's marker, drawn once as a small image
+  // and stamped at each of its offices: one call each instead of a shape to
+  // build, fill and outline thousands of times a frame
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (const layer of dots.layers) {
+    if (!layer.marker) continue;
+    const xy = layer.xy;
+    const sprite = markerSprite(layer.marker, (diam * MARK_SIZE * dpr) / 2);
     const half = sprite.width / 2;
     const reach = half / dpr;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
     for (let i = 0; i < xy.length; i += 2) {
       const x = xy[i] * t.k + t.x;
       const y = xy[i + 1] * t.k + t.y;
@@ -111,7 +118,6 @@ function drawDots(canvas, dots, t) {
       ctx.drawImage(sprite, Math.round(x * dpr - half), Math.round(y * dpr - half));
     }
   }
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
 /** A CSS color as [r, g, b, a] bytes, read once through a 1px canvas. */
@@ -132,53 +138,21 @@ function rgba(color) {
 }
 
 /**
- * For a dot `side` device pixels across, the [from, to) columns it covers in
- * each of its rows: a square up to 2 px, a disc beyond.
- */
-const discs = new Map();
-function discSpans(side) {
-  let spans = discs.get(side);
-  if (!spans) {
-    spans = [];
-    const c = side / 2;
-    for (let y = 0; y < side; y++) {
-      if (side <= 2) { spans.push([0, side]); continue; }
-      const dy = y + 0.5 - c;
-      const half = Math.sqrt(Math.max(0, (c + 0.15) ** 2 - dy * dy));
-      spans.push([Math.max(0, Math.round(c - half)), Math.min(side, Math.round(c + half))]);
-    }
-    discs.set(side, spans);
-  }
-  return spans;
-}
-
-/**
- * Dots of one color, `size` device pixels across, written into a pixel buffer
- * and put on the canvas in one go. Replaces what's on the canvas, so it's
- * only used for the first layer drawn.
+ * Layers of dots, each in its own color and all `size` device pixels across,
+ * written into one pixel buffer in order (so later layers sit on top) and put
+ * on the canvas in one go. Replaces what's on the canvas, so it's used once
+ * a drawing, for the layers drawn first.
  */
 let pixels = null;
-function stampDots(ctx, width, height, xy, t, size, dpr, color) {
+function stampDots(ctx, width, height, layers, t, size, dpr) {
   if (!pixels || pixels.width !== width || pixels.height !== height) pixels = new ImageData(width, height);
   const buf = new Uint32Array(pixels.data.buffer);
   buf.fill(0);
-  const [r, g, b, a] = rgba(color);
-  // ImageData is RGBA in memory; on little-endian machines (all browsers in use) that's ABGR as a 32-bit word
-  const word = ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
-  const side = Math.max(1, Math.round(size));
-  const spans = discSpans(side);
-  const off = side / 2;
-  for (let i = 0; i < xy.length; i += 2) {
-    const x0 = Math.round((xy[i] * t.k + t.x) * dpr - off);
-    const y0 = Math.round((xy[i + 1] * t.k + t.y) * dpr - off);
-    if (x0 >= width || y0 >= height || x0 + side <= 0 || y0 + side <= 0) continue;
-    for (let j = 0; j < side; j++) {
-      const y = y0 + j;
-      if (y < 0 || y >= height) continue;
-      const xa = Math.max(0, x0 + spans[j][0]);
-      const xb = Math.min(width, x0 + spans[j][1]);
-      if (xb > xa) buf.fill(word, y * width + xa, y * width + xb);
-    }
+  for (const layer of layers) {
+    const [r, g, b, a] = rgba(layer.color);
+    // ImageData is RGBA in memory; on little-endian machines (all browsers in use) that's ABGR as a 32-bit word
+    const word = ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
+    stampInto(buf, width, height, layer.xy, t, dpr, size, word);
   }
   ctx.putImageData(pixels, 0, 0);
 }
