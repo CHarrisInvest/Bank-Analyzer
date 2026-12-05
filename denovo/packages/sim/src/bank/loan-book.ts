@@ -6,6 +6,7 @@
  * Month order: beginLoanMonth, originateLoans, runOffLoans, chargeOffLoans, provideForLoans,
  * accrueLoanInterest.
  */
+import { exp, log1p, pow } from '../core/dmath';
 import { credit, debit, post, type Ledger, type PostingLine } from '../accounting/ledger';
 import { cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
@@ -172,17 +173,17 @@ export function lifetimeLossShare(annualRate: number, monthsLeft: number, smm: n
   const i = annualRate / MONTHS_PER_YEAR;
   const q = (1 - smm) * (1 - monthlyLoss);
   // Σ x^t for t = 0..n-1.
-  const series = (x: number) => (Math.abs(1 - x) < 1e-9 ? n : (1 - Math.pow(x, n)) / (1 - x));
+  const series = (x: number) => (Math.abs(1 - x) < 1e-9 ? n : (1 - pow(x, n)) / (1 - x));
   let balanceMonths: number;
   if (Math.abs(i) < 1e-7) {
     // Straight-line schedule: the balance share at month t is 1 − t/n.
     const d = 1 - q;
-    const weighted = d < 1e-9 ? (n * (n - 1)) / 2 : (q * (1 - n * Math.pow(q, n - 1) + (n - 1) * Math.pow(q, n))) / (d * d);
+    const weighted = d < 1e-9 ? (n * (n - 1)) / 2 : (q * (1 - n * pow(q, n - 1) + (n - 1) * pow(q, n))) / (d * d);
     balanceMonths = series(q) - weighted / n;
   } else {
     // Level payments: the balance share at month t is (g^n − g^t) / (g^n − 1) with g = 1 + i.
     const g = 1 + i;
-    const gn = Math.exp(n * Math.log1p(i));
+    const gn = exp(n * log1p(i));
     balanceMonths = (gn * series(q) - series(g * q)) / (gn - 1);
   }
   return Math.min(1, monthlyLoss * balanceMonths);

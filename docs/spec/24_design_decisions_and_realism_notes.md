@@ -744,3 +744,35 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
 - **Files:** `denovo/packages/config/data/{player,funding}/**`,
   `denovo/packages/config/src/player.ts`, `denovo/packages/sim/src/{agents,game}/**`,
   `denovo/packages/sim/src/bank/funding.ts`.
+
+### 2026-12-05 — Phase 1 save and load, headless runner, cross-engine determinism (`01_architecture.md` §5, §7)
+
+- **Engine-independent math.** JavaScript guarantees identical results across engines only for
+  + − × ÷ and square root. The engine therefore uses its own `exp`, `log`, `log1p`, `expm1` and
+  `pow` (`core/dmath.ts`), built from those operations, instead of the `Math` versions. They
+  agree with the platform functions to a few units in the last place; they are not correctly
+  rounded. Lint bans the `Math` transcendental functions and the `**` operator in engine code.
+- **Normal draws** use the polar method (logarithm and square root only) instead of Box-Muller
+  (which needs a cosine). One value per call, no spare kept, so the generator state is still
+  four words. Each normal draw now consumes a variable number of uniforms.
+- **Journal retention.** The ledger keeps individual postings for the last 24 months
+  (`player/defaults.json`, `journalMonths`). Balances, period records and every statement keep
+  the bank's full history; each period record now carries the period's direct equity entries so
+  the statement of changes in equity does not need old postings. Only drill-down to individual
+  postings is limited to the retained months. Entry ids stay absolute.
+- **Save container.** "DNSV", a container version, a readable JSON header (bank name, seed,
+  month, status, save version, catalog ids, state hash, the host's timestamp), then the state
+  compressed with fflate. Numeric arrays are stored as raw bytes so every value returns bit for
+  bit. Saves are written on little-endian machines only (every supported platform is). The
+  engine has no clock: the timestamp is supplied by the host and is outside the state hash.
+- **Loading checks:** magic and versions, the state hash, the catalog (loan, deposit, security
+  and account ids must match), and that every book ties to the ledger. Older save versions run
+  through a chain of migrations, one version at a time; there are none yet at version 1.
+- **State hash** is a 64-bit fingerprint (two MurmurHash3 passes) of the uncompressed save body.
+  It detects differences; it is not a security measure. Golden hashes at 24 and 120 months are
+  pinned in `test/save.test.ts` and change whenever engine results change.
+- **Negative zero** is removed where equity and class totals are computed, so a state and its
+  saved copy compare equal.
+- **Files:** `denovo/packages/sim/src/core/{dmath,hash,rng}.ts`, `denovo/packages/sim/src/save/**`,
+  `denovo/packages/sim/src/accounting/{ledger,selectors}.ts`, `denovo/packages/sim/bin/run.ts`,
+  `denovo/packages/data-schema/src/save.ts`, `denovo/eslint.config.js`.

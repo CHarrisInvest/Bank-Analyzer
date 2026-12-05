@@ -88,12 +88,15 @@ export {
   debit,
   entriesBetween,
   isClosingEntry,
+  journalFrom,
   LedgerError,
   OPENING_PERIOD,
   openPeriod,
   periodRecord,
   post,
+  trimJournal,
   type Dimensions,
+  type EquityMove,
   type JournalEntry,
   type JournalLine,
   type Ledger,
@@ -204,3 +207,7 @@ export { ALERT_KINDS, newGameState, type Alert, type AlertKind, type ChangeEntry
 export { autoAdvance, STOP_CONDITIONS, stopReason, type AdvanceRequest, type AdvanceResult, type MonthOutcome, type StopCondition } from './game/advance';
 export { createEngine, diffDecisions, type AdvanceRecap, type Engine, type EngineOptions, type TurnResult } from './game/loop';
 export { delegationDigest, monthAlerts, monthChangeList, monthSummaries } from './game/selectors';
+export * as dmath from './core/dmath';
+export { fingerprint } from './core/hash';
+export { CodecError, decodeTree, encodeTree, type EncodedTree } from './save/codec';
+export { decodeSave, encodeSave, MIGRATIONS, packSave, readSaveHeader, SAVE_VERSION, SaveError, stateHash, type Migrations, type SaveErrorCode } from './save/save';

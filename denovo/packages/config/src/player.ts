@@ -36,6 +36,8 @@ export const playerDefaultsSchema = versioned(1, {
   maxDepositRate: share,
   /** Month-end summaries kept in the game state. */
   summaryMonths: z.number().int().min(1),
+  /** Months of individual ledger postings kept for drill-down; statements keep their full history regardless. */
+  journalMonths: z.number().int().min(1),
   failure: z.strictObject({
     /** Consecutive month ends critically undercapitalized before the bank is closed. */
     criticallyUndercapitalizedMonths: z.number().int().min(1),

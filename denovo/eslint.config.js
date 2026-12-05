@@ -25,6 +25,8 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         { selector: "NewExpression[callee.name='Date']", message: 'The engine never reads a clock; time is MonthIndex.' },
+        { selector: "BinaryExpression[operator='**']", message: 'Results differ between JavaScript engines; use pow from core/dmath.ts.' },
+        { selector: "AssignmentExpression[operator='**=']", message: 'Results differ between JavaScript engines; use pow from core/dmath.ts.' },
         { selector: 'ForInStatement', message: 'for…in order is not guaranteed for every key; iterate arrays or sorted keys.' },
       ],
     },

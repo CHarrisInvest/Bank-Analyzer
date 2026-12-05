@@ -5,7 +5,7 @@
  */
 import { assembleDecisions } from '../agents/assemble';
 import { incomeStatement } from '../accounting/selectors';
-import { closePeriod } from '../accounting/ledger';
+import { closePeriod, trimJournal } from '../accounting/ledger';
 import { accrueCashInterest, beginBankMonth, cashBalance, checkBank, ledgerBalance } from '../bank/bank';
 import { measureCapital } from '../bank/capital';
 import { buildCatalog, type BankConfig, type Catalog } from '../bank/catalog';
@@ -23,6 +23,7 @@ import { roundHalfAway } from '../core/money';
 import { createCalendar, MONTHS_PER_QUARTER, type Calendar } from '../core/time';
 import { createTickRunner, type PhaseId, type PhaseStep, type PhaseTiming, type TickMode } from '../core/tick';
 import type { LoanProductParams } from '../kernels/loan-grid';
+import { decodeSave, encodeSave, stateHash } from '../save/save';
 import { autoAdvance, type AdvanceRequest, type MonthOutcome, type StopCondition } from './advance';
 import { applyPatch, type DecisionPatch, type PlayerDecisions, type ValidationResult } from './decisions';
 import { newGameState, type Alert, type ChangeEntry, type GameState, type MonthSummary, type NewGameSetup } from './state';
@@ -61,6 +62,12 @@ export interface Engine {
   advance(state: GameState, request: AdvanceRequest): AdvanceRecap;
   /** Runs a copy of the game forward in expectation mode with today's settings; the game itself is untouched. */
   project(state: GameState, months: number): MonthSummary[];
+  /** A save file of the game as it stands; `savedAt` is the host's timestamp for the save list. */
+  save(state: GameState, savedAt?: string | null): Uint8Array;
+  /** Opens a save file; throws `SaveError` if it cannot be opened. */
+  load(bytes: Uint8Array): GameState;
+  /** Fingerprint of the whole state: equal for two games exactly when they are identical. */
+  hash(state: GameState): string;
 }
 
 /** What changed between two months' decisions. */
@@ -257,6 +264,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           state.summaries.push(summarize(state, ctx.month));
           const keep = catalog.config.player.summaryMonths;
           if (state.summaries.length > keep) state.summaries.splice(0, state.summaries.length - keep);
+          trimJournal(state.bank.ledger, ctx.month + 1 - catalog.config.player.journalMonths);
         },
       ],
     };
@@ -335,6 +343,9 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         automatedChanges: outcomes.reduce((n, t) => n + t.changes.filter((c) => c.mode !== 'manual').length, 0),
       };
     },
+    save: (state, savedAt = null) => encodeSave(catalog, state, savedAt),
+    load: (bytes) => decodeSave(catalog, bytes),
+    hash: (state) => stateHash(state),
     project(state, months) {
       if (!Number.isInteger(months) || months < 1) throw new RangeError(`months to project must be a positive whole number, got ${months}`);
       const copy = structuredClone(state);

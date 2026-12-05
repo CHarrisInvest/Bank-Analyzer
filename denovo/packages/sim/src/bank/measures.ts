@@ -10,7 +10,8 @@ import type { Catalog } from './catalog';
 export function classTotal(catalog: Catalog, balances: ArrayLike<number>, accountClass: AccountClass): number {
   let total = 0;
   for (const account of catalog.chart.leaves) if (account.class === accountClass) total += balances[account.leaf] as number;
-  return naturalSign(accountClass) * total;
+  // Adding zero turns −0 (an empty credit-side class) into 0.
+  return naturalSign(accountClass) * total + 0;
 }
 
 export function totalAssets(catalog: Catalog, balances: ArrayLike<number>): number {
@@ -30,7 +31,7 @@ export function pretaxIncome(catalog: Catalog, balances: ArrayLike<number>): num
     if (c === 'asset' || c === 'liability' || c === 'equity' || c === 'incomeTax' || c === 'oci') continue;
     debits += balances[account.leaf] as number;
   }
-  return -debits;
+  return 0 - debits;
 }
 
 function accountsTotal(catalog: Catalog, balances: ArrayLike<number>, codes: readonly string[]): number {
@@ -45,5 +46,5 @@ export function grossLoans(catalog: Catalog, balances: ArrayLike<number>): numbe
 }
 
 export function totalDeposits(catalog: Catalog, balances: ArrayLike<number>): number {
-  return -accountsTotal(catalog, balances, catalog.deposits.map((p) => p.ledger.balance));
+  return 0 - accountsTotal(catalog, balances, catalog.deposits.map((p) => p.ledger.balance));
 }

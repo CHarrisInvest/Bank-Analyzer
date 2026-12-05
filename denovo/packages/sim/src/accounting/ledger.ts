@@ -43,13 +43,27 @@ export interface PeriodRecord {
   readonly activity: Float64Array;
   readonly netIncome: Cents;
   readonly otherComprehensiveIncome: Cents;
-  /** Position in the journal of the period's first entry. */
-  readonly journalStart: number;
+  /**
+   * Entries posted straight to equity accounts in the period (share issues, dividends), summed
+   * by source and account, credit-positive. Kept here so the statement of changes in equity
+   * does not depend on journal detail that has been trimmed.
+   */
+  readonly equityMoves: readonly EquityMove[];
+}
+
+export interface EquityMove {
+  readonly source: string;
+  /** Leaf position of the equity account. */
+  readonly account: number;
+  readonly amount: Cents;
 }
 
 export interface Ledger {
   balances: Float64Array;
+  /** Recent journal entries; older months are trimmed (see `trimJournal`). */
   journal: JournalEntry[];
+  /** How many entries have been trimmed from the front: an entry's id less this is its position. */
+  journalOffset: number;
   /** Closed periods in order; the first is OPENING_PERIOD. */
   periods: PeriodRecord[];
 }
@@ -86,7 +100,7 @@ export function credit(account: string, amount: Cents, dims?: Dimensions): Posti
 }
 
 export function createLedger(chart: ChartOfAccounts): Ledger {
-  return { balances: new Float64Array(chart.leaves.length), journal: [], periods: [] };
+  return { balances: new Float64Array(chart.leaves.length), journal: [], journalOffset: 0, periods: [] };
 }
 
 /** The period that postings currently go to. */
@@ -133,7 +147,7 @@ export function post(chart: ChartOfAccounts, ledger: Ledger, posting: Posting): 
   }
   if (lines.length === 0) return null;
   const entry: JournalEntry = {
-    id: ledger.journal.length,
+    id: ledger.journalOffset + ledger.journal.length,
     period: posting.period,
     phase: posting.phase,
     source: posting.source,
@@ -178,14 +192,23 @@ export function closePeriod(chart: ChartOfAccounts, ledger: Ledger): PeriodRecor
     }
   }
   // A net debit in the income accounts is a loss: it is debited to retained earnings.
-  const journalStart = firstEntryOf(ledger, period);
+  const equityMoves: EquityMove[] = [];
+  for (let i = firstEntryOf(ledger, period); i < ledger.journal.length; i++) {
+    const entry = ledger.journal[i] as JournalEntry;
+    for (const line of entry.lines) {
+      if (chart.leaves[line.account]?.class !== 'equity') continue;
+      const at = equityMoves.findIndex((m) => m.source === entry.source && m.account === line.account);
+      if (at < 0) equityMoves.push({ source: entry.source, account: line.account, amount: cents(-line.amount) });
+      else equityMoves[at] = { source: entry.source, account: line.account, amount: cents((equityMoves[at] as EquityMove).amount - line.amount) };
+    }
+  }
   if (incomeLines.length > 0) {
     if (incomeDebits !== 0) incomeLines.push({ account: chart.retainedEarnings, amount: cents(incomeDebits) });
-    append(ledger, { id: ledger.journal.length, period, phase: 'close', source: CLOSE_NET_INCOME, lines: incomeLines });
+    append(ledger, { id: ledger.journalOffset + ledger.journal.length, period, phase: 'close', source: CLOSE_NET_INCOME, lines: incomeLines });
   }
   if (ociLines.length > 0) {
     if (ociDebits !== 0) ociLines.push({ account: chart.aoci, amount: cents(ociDebits) });
-    append(ledger, { id: ledger.journal.length, period, phase: 'close', source: CLOSE_OCI, lines: ociLines });
+    append(ledger, { id: ledger.journalOffset + ledger.journal.length, period, phase: 'close', source: CLOSE_OCI, lines: ociLines });
   }
   const record: PeriodRecord = {
     period,
@@ -193,7 +216,7 @@ export function closePeriod(chart: ChartOfAccounts, ledger: Ledger): PeriodRecor
     activity,
     netIncome: cents(-incomeDebits),
     otherComprehensiveIncome: cents(-ociDebits),
-    journalStart,
+    equityMoves,
   };
   ledger.periods.push(record);
   return record;
@@ -222,4 +245,22 @@ export function periodRecord(ledger: Ledger, period: number): PeriodRecord {
 /** Journal entries of periods `from` to `to` inclusive, in posting order. */
 export function entriesBetween(ledger: Ledger, from: number, to: number): readonly JournalEntry[] {
   return ledger.journal.slice(firstEntryOf(ledger, from), firstEntryOf(ledger, to + 1));
+}
+
+/**
+ * Drops journal entries of periods before `keepFrom`. Balances, period records and statements are
+ * unaffected; only the drill-down to individual postings is limited to the months kept.
+ */
+export function trimJournal(ledger: Ledger, keepFrom: number): void {
+  const drop = firstEntryOf(ledger, keepFrom);
+  if (drop === 0) return;
+  ledger.journal.splice(0, drop);
+  ledger.journalOffset += drop;
+}
+
+/** The earliest period whose postings are all still in the journal. */
+export function journalFrom(ledger: Ledger): number {
+  if (ledger.journalOffset === 0) return OPENING_PERIOD;
+  const first = ledger.journal[0];
+  return first ? first.period : openPeriod(ledger);
 }

@@ -130,9 +130,10 @@ export function capitalFrom(
   const rules = catalog.config.capital;
   const record = periodRecord(bank.ledger, period);
   const leaf = (code: string) => record.closing[catalog.chart.leafByCode.get(code) as number] as number;
-  const commonStockAndSurplus = -(leaf(catalog.roles.commonStock) + leaf(catalog.roles.surplus));
-  const retainedEarnings = -(record.closing[catalog.chart.retainedEarnings] as number);
-  const accumulatedOci = -(record.closing[catalog.chart.aoci] as number);
+  // Subtracting from zero, so that an empty account reads 0 and never −0.
+  const commonStockAndSurplus = 0 - (leaf(catalog.roles.commonStock) + leaf(catalog.roles.surplus));
+  const retainedEarnings = 0 - (record.closing[catalog.chart.retainedEarnings] as number);
+  const accumulatedOci = 0 - (record.closing[catalog.chart.aoci] as number);
   const accumulatedOciIncluded = rules.aociOptOut ? 0 : accumulatedOci;
 
   // Deferred tax assets, net of the valuation allowance: carryforwards come out of capital in

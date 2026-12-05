@@ -3,6 +3,7 @@
  * 10_capital_and_regulation.md §8). Phase 1 costs are a fixed amount plus a rate on balances per
  * expense line; staffing and facilities replace them in Phase 5.
  */
+import { pow } from '../core/dmath';
 import { credit, debit, post, type PostingLine } from '../accounting/ledger';
 import { cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
@@ -17,7 +18,7 @@ const BPS = 10_000;
 export function payOperatingExpenses(catalog: Catalog, bank: PlayerBank, period: number): void {
   const { opex } = catalog.config;
   const balances = bank.ledger.balances;
-  const growth = Math.pow(1 + opex.annualGrowth, period / MONTHS_PER_YEAR);
+  const growth = pow(1 + opex.annualGrowth, period / MONTHS_PER_YEAR);
   const loans = grossLoans(catalog, balances);
   const deposits = totalDeposits(catalog, balances);
   const assets = totalAssets(catalog, balances);

@@ -5,6 +5,7 @@
  * SplitMix64. Per-entity draws use a generator derived from (seed, stream, entity, month), so
  * adding or removing one bank does not shift anyone else's numbers.
  */
+import { log } from './dmath';
 import { hashString, mix64, splitMix64 } from './hash';
 
 export const RNG_STREAMS = [
@@ -87,13 +88,17 @@ export class Rng {
   }
 
   /**
-   * Standard normal (Box-Muller). Uses two uniforms and returns one value: no spare is kept, so
-   * the four state words are the whole state.
+   * Standard normal, by the polar method: pairs of uniforms are drawn until one falls inside the
+   * unit circle. One value is returned and no spare is kept, so the four state words are the
+   * whole state. Needs only a logarithm and a square root, which are the same on every engine.
    */
   normal(): number {
-    const u = 1 - this.uniform(); // (0, 1], so the log is finite
-    const v = this.uniform();
-    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+    for (;;) {
+      const u = 2 * this.uniform() - 1;
+      const v = 2 * this.uniform() - 1;
+      const s = u * u + v * v;
+      if (s > 0 && s < 1) return u * Math.sqrt((-2 * log(s)) / s);
+    }
   }
 }
 

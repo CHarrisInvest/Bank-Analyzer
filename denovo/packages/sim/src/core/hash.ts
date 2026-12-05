@@ -50,3 +50,39 @@ export function splitMix64(seed: bigint): () => bigint {
 export function hex64(value: bigint): string {
   return (value & MASK64).toString(16).padStart(16, '0');
 }
+
+function murmur32(bytes: Uint8Array, seed: number): number {
+  let h = seed | 0;
+  const whole = bytes.length & ~3;
+  for (let i = 0; i < whole; i += 4) {
+    let k = (bytes[i] as number) | ((bytes[i + 1] as number) << 8) | ((bytes[i + 2] as number) << 16) | ((bytes[i + 3] as number) << 24);
+    k = Math.imul(k, 0xcc9e2d51);
+    k = (k << 15) | (k >>> 17);
+    h ^= Math.imul(k, 0x1b873593);
+    h = (h << 13) | (h >>> 19);
+    h = (Math.imul(h, 5) + 0xe6546b64) | 0;
+  }
+  let k = 0;
+  for (let i = bytes.length - 1; i >= whole; i--) k = (k << 8) | (bytes[i] as number);
+  if (bytes.length > whole) {
+    k = Math.imul(k, 0xcc9e2d51);
+    k = (k << 15) | (k >>> 17);
+    h ^= Math.imul(k, 0x1b873593);
+  }
+  h ^= bytes.length;
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+/**
+ * A 64-bit fingerprint of a byte buffer as sixteen hex digits: two 32-bit MurmurHash3 passes
+ * with different seeds. Fast on megabytes (no big integers); for detecting any difference
+ * between two states, not for security.
+ */
+export function fingerprint(bytes: Uint8Array): string {
+  const hex = (n: number) => n.toString(16).padStart(8, '0');
+  return hex(murmur32(bytes, 0x9747b28c)) + hex(murmur32(bytes, 0x3c6ef372));
+}

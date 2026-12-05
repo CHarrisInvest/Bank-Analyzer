@@ -230,10 +230,12 @@ importers:
       '@denovo/config':
         specifier: workspace:*
         version: link:../config
-    devDependencies:
       '@denovo/data-schema':
         specifier: workspace:*
         version: link:../data-schema
+      fflate:
+        specifier: ^0.8.3
+        version: 0.8.3
 
   tools/data-pipeline:
     dependencies:

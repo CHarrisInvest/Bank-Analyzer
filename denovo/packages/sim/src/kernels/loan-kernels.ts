@@ -3,13 +3,14 @@
  * Order within a month: beginMonth, (rollVintages at a quarter start), reprice, originate,
  * runoff, age; `loanTotals` before and after gives the average-balance interest accrual.
  */
+import { expm1, log1p, pow } from '../core/dmath';
 import { roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
 import type { LoanFlows, LoanGrid, LoanProductParams } from './loan-grid';
 
 /** Single monthly mortality for an annual conditional prepayment rate. */
 export function smmFromCpr(cpr: number): number {
-  return 1 - Math.pow(1 - cpr, 1 / MONTHS_PER_YEAR);
+  return 1 - pow(1 - cpr, 1 / MONTHS_PER_YEAR);
 }
 
 /**
@@ -21,7 +22,7 @@ export function scheduledPrincipalShare(annualRate: number, monthsLeft: number):
   const i = annualRate / MONTHS_PER_YEAR;
   if (i === 0) return 1 / monthsLeft;
   // (1 + i)^n − 1 through expm1/log1p, which stays accurate when the rate is close to zero.
-  return i / Math.expm1(monthsLeft * Math.log1p(i));
+  return i / expm1(monthsLeft * log1p(i));
 }
 
 /** Start of a month: last month's originations become ordinary balance, and the flow totals clear. */

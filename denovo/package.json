@@ -15,7 +15,8 @@
     "sim:bench": "pnpm --filter @denovo/sim run bench",
     "data:check": "pnpm --filter @denovo/data-pipeline run check",
     "data:build": "pnpm --filter @denovo/data-pipeline run build",
-    "data:snapshot-listing": "pnpm --filter @denovo/data-pipeline run snapshot-listing"
+    "data:snapshot-listing": "pnpm --filter @denovo/data-pipeline run snapshot-listing",
+    "sim:run": "pnpm --filter @denovo/sim run run"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

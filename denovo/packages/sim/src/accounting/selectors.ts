@@ -205,19 +205,18 @@ export function equityRollForward(chart: ChartOfAccounts, ledger: Ledger, from: 
   const netIncome = row();
   const oci = row();
   const direct: { key: string; amounts: number[] }[] = [];
-  for (const entry of entriesBetween(ledger, from, to)) {
-    for (const line of entry.lines) {
-      const c = column.get(line.account);
+  const retained = column.get(chart.retainedEarnings) as number;
+  const accumulated = column.get(chart.aoci) as number;
+  for (let period = from; period <= to; period++) {
+    const record = periodRecord(ledger, period);
+    netIncome[retained] = (netIncome[retained] as number) + record.netIncome;
+    oci[accumulated] = (oci[accumulated] as number) + record.otherComprehensiveIncome;
+    for (const move of record.equityMoves) {
+      const c = column.get(move.account);
       if (c === undefined) continue;
-      let target: number[];
-      if (isClosingEntry(entry)) {
-        target = line.account === chart.aoci ? oci : netIncome;
-      } else {
-        let found = direct.find((d) => d.key === entry.source);
-        if (!found) direct.push((found = { key: entry.source, amounts: row() }));
-        target = found.amounts;
-      }
-      target[c] = (target[c] as number) - line.amount; // equity is credit-positive
+      let found = direct.find((d) => d.key === move.source);
+      if (!found) direct.push((found = { key: move.source, amounts: row() }));
+      found.amounts[c] = (found.amounts[c] as number) + move.amount;
     }
   }
   const make = (key: string, amounts: number[]): EquityRollForwardRow => ({

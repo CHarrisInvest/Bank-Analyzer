@@ -4,6 +4,7 @@
  * responds to its own pricing. Phases 3 and 4 replace this module with the real market model.
  * Nothing here is random, so it is the same in stochastic and expectation mode.
  */
+import { exp } from '../core/dmath';
 import { roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
 import type { Catalog } from './catalog';
@@ -57,14 +58,14 @@ export function planDeposits(catalog: Catalog, book: DepositBook, rates: MarketR
     // The bank's rate against the market's, in units of how far apart banks' rates usually are.
     const gap = p.type === 'nib' ? 0 : ((book.rate[i] as number) - marketDepositRate(catalog, rates, i)) / d.rateDispersion;
     const bounded = Math.max(-d.maxRateGapDispersions, Math.min(d.maxRateGapDispersions, gap));
-    plan.inflow[i] = roundHalfAway(flow * (d.mix[p.id] as number) * Math.exp(d.priceSensitivity * bounded));
+    plan.inflow[i] = roundHalfAway(flow * (d.mix[p.id] as number) * exp(d.priceSensitivity * bounded));
     if (p.type === 'time') {
       plan.outflow[i] = 0;
-      plan.renewalShare[i] = Math.min(1, d.behavior.time.rollover * Math.exp(d.behavior.time.rateSensitivity * bounded));
+      plan.renewalShare[i] = Math.min(1, d.behavior.time.rollover * exp(d.behavior.time.rateSensitivity * bounded));
     } else {
       const behavior = d.behavior[p.type as 'nib' | 'ib_transaction' | 'savings' | 'mmda'];
       // Paying below market speeds attrition; paying above it does not slow attrition below the base rate.
-      const attrition = Math.min(1, behavior.attritionMonthly * Math.exp(behavior.rateSensitivity * Math.max(0, -bounded)));
+      const attrition = Math.min(1, behavior.attritionMonthly * exp(behavior.rateSensitivity * Math.max(0, -bounded)));
       plan.outflow[i] = roundHalfAway((book.balance[i] as number) * attrition);
       plan.renewalShare[i] = 0;
     }
@@ -101,7 +102,7 @@ export function planLoans(catalog: Catalog, rates: MarketRates, market: HomeMark
     const standards = tiers.standards[(decisions.standardsLevel[product] as number) - 1];
     if (!pricing || !standards) throw new RangeError(`${p.id}: pricing and standards levels run from 1 to 5`);
     const countyMonthly = (market.countyDeposits * CENTS_PER_DOLLAR * (l.annualDemandShareOfDeposits[p.id] as number)) / MONTHS_PER_YEAR;
-    const applications = countyMonthly * l.matureShare * ramp * Math.exp(-l.priceSensitivity * pricing.dispersions);
+    const applications = countyMonthly * l.matureShare * ramp * exp(-l.priceSensitivity * pricing.dispersions);
     const tierSet = tiers[p.credit.tiers];
     const base = benchmarkRate(rates, p.rate.benchmark);
     for (let tier = 0; tier < catalog.tiers; tier++) {

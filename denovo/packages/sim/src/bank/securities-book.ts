@@ -7,6 +7,7 @@
  * Month order: beginSecuritiesMonth, buySecurities / sellSecurities, markSecurities,
  * accrueSecuritiesInterest.
  */
+import { exp, log1p } from '../core/dmath';
 import { credit, debit, post, type Ledger, type PostingLine } from '../accounting/ledger';
 import { cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
@@ -53,7 +54,7 @@ export function bulletPrice(coupon: number, marketYield: number, months: number)
   const y = marketYield / MONTHS_PER_YEAR;
   const c = coupon / MONTHS_PER_YEAR;
   if (Math.abs(y) < 1e-12) return 1 + c * months;
-  const v = Math.exp(-months * Math.log1p(y));
+  const v = exp(-months * log1p(y));
   return (c / y) * (1 - v) + v;
 }
 

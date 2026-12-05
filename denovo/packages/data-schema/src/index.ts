@@ -99,3 +99,4 @@ export {
   type MacroUnit,
   type RegimeState,
 } from './macro';
+export { SAVE_FORMAT, saveHeaderSchema, type SaveHeader } from './save';

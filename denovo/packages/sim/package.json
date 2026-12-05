@@ -8,12 +8,12 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "bench": "tsx bench/scale.ts"
+    "bench": "tsx bench/scale.ts",
+    "run": "tsx bin/run.ts"
   },
   "dependencies": {
-    "@denovo/config": "workspace:*"
-  },
-  "devDependencies": {
+    "@denovo/config": "workspace:*",
+    "fflate": "^0.8.3",
     "@denovo/data-schema": "workspace:*"
   }
 }
