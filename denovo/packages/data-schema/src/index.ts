@@ -100,3 +100,14 @@ export {
   type RegimeState,
 } from './macro';
 export { SAVE_FORMAT, saveHeaderSchema, type SaveHeader } from './save';
+export {
+  REGIONAL_HAZARDS,
+  REGIONAL_SECTORS,
+  REGIONAL_VARIABLES,
+  regionalMetaSchema,
+  type RegionalHazard,
+  type RegionalMeta,
+  type RegionalSector,
+  type RegionalVariable,
+  type RegionalVariableMeta,
+} from './regional';

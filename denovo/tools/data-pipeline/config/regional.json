@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "variables": [
+    {
+      "id": "unemployment",
+      "label": "Unemployment rate",
+      "form": "level",
+      "countySeries": "unemploymentRateAnnual",
+      "national": "unemploymentRate",
+      "fitTo": "national",
+      "weight": ["laborForce"],
+      "betaRange": [0.3, 2.5],
+      "gapRange": [-0.05, 0.2],
+      "minYears": 15
+    },
+    {
+      "id": "income",
+      "label": "Personal income growth",
+      "form": "growth",
+      "countySeries": "personalIncome",
+      "national": "disposableIncome",
+      "fitTo": "countySum",
+      "weight": ["personalIncome"],
+      "betaRange": [0.3, 2],
+      "gapRange": [-0.03, 0.03],
+      "minYears": 15
+    },
+    {
+      "id": "housePrices",
+      "label": "House price growth",
+      "form": "growth",
+      "countySeries": "housePriceIndex",
+      "national": "housePriceIndex",
+      "fitTo": "national",
+      "weight": ["households", "medianHomeValue"],
+      "betaRange": [0.2, 2.5],
+      "gapRange": [-0.03, 0.03],
+      "minYears": 15
+    }
+  ],
+  "shrinkage": {
+    "minSpread": { "center": 0.0005, "beta": 0.05 },
+    "residualPriorYears": 8
+  },
+  "startUnemploymentMonths": 12,
+  "startUnemploymentRange": [0.005, 0.4],
+  "sectors": [
+    { "id": "energy", "label": "Energy and mining", "gdpColumns": ["gdpMining"], "driver": "oilPrice" },
+    { "id": "agriculture", "label": "Agriculture", "gdpColumns": ["gdpAgriculture"], "driver": "farmPriceIndex" },
+    { "id": "manufacturing", "label": "Manufacturing", "gdpColumns": ["gdpManufacturing"], "driver": "industrialProduction" },
+    { "id": "tourism", "label": "Tourism and leisure", "gdpColumns": ["gdpLeisure"], "driver": "consumerSpending" },
+    { "id": "techFinance", "label": "Technology and finance", "gdpColumns": ["gdpInformation", "gdpFinance", "gdpProfessional"], "driver": "equityIndex" },
+    { "id": "government", "label": "Government", "gdpColumns": ["gdpGovernment"], "driver": null },
+    { "id": "healthEducation", "label": "Health care and education", "gdpColumns": ["gdpEducationHealth"], "driver": null }
+  ],
+  "hazards": {
+    "highestLossRate": 0.05,
+    "seasons": [
+      {
+        "hazard": "hurricane",
+        "profiles": [
+          { "id": "atlantic", "label": "Atlantic and Gulf, June to November", "basis": "04_macro_economy.md §5: June to November, peaking August to October. Shares by month follow the long record of U.S. hurricane landfalls; entered by hand.", "months": [0, 0, 0, 0, 0, 0.06, 0.09, 0.26, 0.37, 0.2, 0.02, 0] },
+          { "id": "centralPacific", "label": "Central Pacific, June to November", "basis": "Hawaii: the central Pacific season, peaking July to September; entered by hand.", "months": [0, 0, 0, 0, 0, 0.03, 0.2, 0.4, 0.25, 0.08, 0.04, 0], "states": ["15"] },
+          { "id": "westernPacific", "label": "Western Pacific, all year", "basis": "Guam, the Northern Marianas, Micronesia, the Marshall Islands and Palau: typhoons form in every month, most from July to November; entered by hand.", "months": [0.02, 0.01, 0.02, 0.03, 0.05, 0.07, 0.12, 0.16, 0.15, 0.16, 0.13, 0.08], "states": ["66", "69", "64", "68", "70"] },
+          { "id": "southPacific", "label": "South Pacific, November to April", "basis": "American Samoa lies south of the equator: its cyclone season is November to April; entered by hand.", "months": [0.25, 0.25, 0.2, 0.1, 0, 0, 0, 0, 0, 0, 0.05, 0.15], "states": ["60"] }
+        ]
+      },
+      {
+        "hazard": "coastalFlood",
+        "profiles": [
+          { "id": "stormSeason", "label": "Storm season and winter", "basis": "Highest with the tropical season and with winter coastal storms; entered by hand.", "months": [0.08, 0.08, 0.08, 0.05, 0.04, 0.05, 0.06, 0.1, 0.15, 0.14, 0.09, 0.08] }
+        ]
+      },
+      {
+        "hazard": "inlandFlood",
+        "profiles": [
+          { "id": "springSummer", "label": "Spring and summer", "basis": "Snowmelt and spring and summer rain; entered by hand.", "months": [0.05, 0.06, 0.09, 0.11, 0.13, 0.13, 0.1, 0.09, 0.08, 0.06, 0.05, 0.05] }
+        ]
+      },
+      {
+        "hazard": "tornado",
+        "profiles": [
+          { "id": "spring", "label": "March to June", "basis": "04_macro_economy.md §5: March to June. Shares by month follow the U.S. average count of tornadoes by month; entered by hand.", "months": [0.03, 0.04, 0.08, 0.16, 0.22, 0.18, 0.09, 0.06, 0.04, 0.04, 0.04, 0.02] }
+        ]
+      },
+      {
+        "hazard": "hail",
+        "profiles": [
+          { "id": "springSummer", "label": "April to July", "basis": "Severe hail follows the spring and summer storm season, peaking May and June; entered by hand.", "months": [0.01, 0.02, 0.08, 0.16, 0.24, 0.22, 0.12, 0.08, 0.04, 0.02, 0.005, 0.005] }
+        ]
+      },
+      {
+        "hazard": "wildfire",
+        "profiles": [
+          { "id": "summerAutumn", "label": "June to November", "basis": "04_macro_economy.md §5: June to November; entered by hand.", "months": [0.02, 0.02, 0.03, 0.04, 0.05, 0.1, 0.16, 0.18, 0.15, 0.13, 0.08, 0.04] }
+        ]
+      },
+      {
+        "hazard": "earthquake",
+        "profiles": [
+          { "id": "anyMonth", "label": "No season", "basis": "Earthquakes have no season: a twelfth of the year's chance each month, to four decimals.", "months": [0.0833, 0.0833, 0.0833, 0.0833, 0.0834, 0.0834, 0.0834, 0.0834, 0.0833, 0.0833, 0.0833, 0.0833] }
+        ]
+      },
+      {
+        "hazard": "winterWeather",
+        "profiles": [
+          { "id": "winter", "label": "December to March", "basis": "04_macro_economy.md §5: December to March; entered by hand.", "months": [0.27, 0.23, 0.13, 0.03, 0, 0, 0, 0, 0, 0.02, 0.09, 0.23] }
+        ]
+      }
+    ]
+  },
+  "freelyAssociated": [
+    {
+      "fips": "64002",
+      "basis": "Chuuk, Micronesia: in the typhoon belt (Chataan 2002, Maysak 2015); high islands and low atolls. Rough figures entered by hand, set beside Guam's and Saipan's from the risk index.",
+      "hazards": { "hurricane": { "perYear": 0.2, "lossRate": 0.004 }, "coastalFlood": { "perYear": 0.5, "lossRate": 0.0005 }, "inlandFlood": { "perYear": 1, "lossRate": 0.0003 }, "earthquake": { "perYear": 0.005, "lossRate": 0.0001 } }
+    },
+    {
+      "fips": "64005",
+      "basis": "Kosrae, Micronesia: near the equator, where typhoons form but are seldom strong. Rough figures entered by hand.",
+      "hazards": { "hurricane": { "perYear": 0.05, "lossRate": 0.001 }, "coastalFlood": { "perYear": 0.5, "lossRate": 0.0005 }, "inlandFlood": { "perYear": 1, "lossRate": 0.0003 }, "earthquake": { "perYear": 0.005, "lossRate": 0.0001 } }
+    },
+    {
+      "fips": "64040",
+      "basis": "Pohnpei, Micronesia: east of the main typhoon track; very heavy rain. Rough figures entered by hand.",
+      "hazards": { "hurricane": { "perYear": 0.1, "lossRate": 0.0015 }, "coastalFlood": { "perYear": 0.4, "lossRate": 0.0003 }, "inlandFlood": { "perYear": 1.5, "lossRate": 0.0004 }, "earthquake": { "perYear": 0.005, "lossRate": 0.0001 } }
+    },
+    {
+      "fips": "64060",
+      "basis": "Yap, Micronesia: on the main typhoon track (Sudal 2004, Maysak 2015) and near the Yap trench. Rough figures entered by hand.",
+      "hazards": { "hurricane": { "perYear": 0.25, "lossRate": 0.005 }, "coastalFlood": { "perYear": 0.5, "lossRate": 0.0005 }, "inlandFlood": { "perYear": 0.8, "lossRate": 0.0002 }, "earthquake": { "perYear": 0.02, "lossRate": 0.0002 } }
+    },
+    {
+      "fips": "68190",
+      "basis": "Majuro, Marshall Islands: a low atoll east of the typhoon belt; flooding by high tides and swell is the main hazard. Rough figures entered by hand.",
+      "hazards": { "hurricane": { "perYear": 0.05, "lossRate": 0.001 }, "coastalFlood": { "perYear": 1, "lossRate": 0.002 }, "inlandFlood": { "perYear": 0.2, "lossRate": 0.0001 } }
+    },
+    {
+      "fips": "70150",
+      "basis": "Koror, Palau: south of the main typhoon track but struck by Bopha (2012) and Haiyan (2013); near the Palau trench. Rough figures entered by hand.",
+      "hazards": { "hurricane": { "perYear": 0.15, "lossRate": 0.003 }, "coastalFlood": { "perYear": 0.4, "lossRate": 0.0004 }, "inlandFlood": { "perYear": 0.8, "lossRate": 0.0002 }, "earthquake": { "perYear": 0.02, "lossRate": 0.0002 } }
+    }
+  ],
+  "gates": {
+    "minimumOwn": { "unemployment": 3000, "income": 3000, "housePrices": 2200 },
+    "betaMeanTolerance": 0.25
+  }
+}

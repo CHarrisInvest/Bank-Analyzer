@@ -1179,3 +1179,118 @@ the save version, did not change: an existing save opens and plays on under the 
 - **Files:** `denovo/packages/config/{src/calibration.ts,data/macro/calibration.json}`,
   `denovo/packages/sim/src/macro/{moments,calibration}.ts`, `denovo/packages/sim/bin/calibrate.ts`,
   `denovo/packages/sim/test/calibration.test.ts`.
+
+### 2026-12-05 — Phase 2 regional stage of the data pipeline (`04_macro_economy.md` §4-§5, `02_data_pipeline.md` §2.4, `22_calibration_and_validation.md` §1 "Regional")
+
+- **Where.** `denovo/tools/data-pipeline/src/regional/`, with its judgment figures in
+  `denovo/tools/data-pipeline/config/regional.json`. It runs after the macro stage and writes
+  `markets/regional.bin` (53 columns, one row a county) and `markets/regional.json` (its
+  description, the areas, the seasons), both shipped, and `reports/regional.html`. The spec
+  names no such files; the engine needs one place to start the regional economy and the
+  disaster probabilities from. Data version `2026-06-30-87e3d33d61`; the load is 13.09 MB
+  gzipped on a wide screen against the 15 MB budget (it was 12.33).
+- **Three of the seven county variables are estimated: unemployment, personal income growth
+  and house price growth.** Those are the ones the county history covers. For each, a county's
+  figure is fitted to the nation's by least squares over 2000-2025 (unemployment, as the rate
+  itself), 2002-2025 (income) and 2001-2025 (house prices, both as yearly growth). The other
+  four have no county history in the supplied files and are left to the engine: commercial
+  property (from the house price response), population (its recent growth is carried in the
+  file), employment and deposits (from the others). See the next step's entry.
+- **Shrinkage** (`04` §4: "shrinkage to MSA/state estimates for small counties"). Each county's
+  response and average level is pulled toward its area's, the area's toward its state's, and
+  the state's toward the nation's. The pull is by noise, not by size: an estimate keeps the
+  share of its weight that the true spread at its level is of that spread plus its own sampling
+  variance, and the true spread is measured from the estimates themselves. Small counties are
+  pulled hardest because their histories are noisiest. What came out: unemployment keeps most
+  of each county's own estimate (median weight 0.82); income and house prices keep little
+  (0.04 and 0.13), so a county takes nearly its area's figure and the differences that
+  survive are between areas and states.
+- **"Area" is the metro or micro area, or the rest of the state.** A county outside any metro
+  or micro area would otherwise share nothing with its neighbours. 935 areas are metro or micro
+  areas and 52 are the rest of a state. The spec's "MSA term" is this area term.
+- **The counties add up to the nation.** After shrinkage the responses are rescaled so their
+  weighted average is 1, and the intercepts shifted so theirs is 0 (weights: labor force,
+  personal income, households times median home value). Before rescaling the averages were
+  0.99, 1.00 and 0.88. The last is because the national house price index (Case-Shiller) moves
+  more than the county index (FHFA); the rescaling takes that difference out.
+- **Income is fitted to the counties' own total, not to national disposable income.** County
+  income is before tax and the national series after; in 2022 a jump in tax payments moved one
+  and not the other, and the counties appeared to move 0.61 for 1. The engine applies the
+  response to its disposable income series, the nearest it has.
+- **The built county history was lengthened** (`config/county-features.json`,
+  `incomeHistoryFromYear` 2015 to 2001). On 2015-2025 the income responses were dominated by
+  the pandemic transfers: the strongest were poor rural counties, which is the opposite of how
+  transfers behave in a recession. On 2002-2025 the strongest are counties living on investment
+  income (Indian River and Collier FL, Blaine ID, Teton WY) and the weakest are government and
+  university counties (Athens OH, St. Mary's MD, Centre PA, Honolulu). `county-history.bin`
+  grows by about 0.34 MB gzipped. No new raw file is read.
+- **A county whose history was filled in takes its area's figure.** The history's flag says
+  only the weakest level used in any year, so a county with one year estimated from its state
+  is treated as having no history of its own (876 counties for house prices, 112 for
+  unemployment, 114 for income). The file says where each estimate comes from and how much of
+  it is the county's own.
+- **Limits in config.** Responses are held to 0.3-2.5 (unemployment; 199 counties at a limit,
+  nearly all at the bottom in the Dakotas, Wyoming and the Texas panhandle), 0.3-2 (income)
+  and 0.2-2.5 (house prices; 76). A county's average house price growth differs from the
+  nation's by at most −0.7 to +0.3 points a year after shrinkage: the model does not carry the
+  last 25 years' winners forward as winners.
+- **What the nation leaves unexplained** is measured for the engine's two fading terms: how
+  much of it an area shares (68% unemployment, 27% income, 82% house prices), and how long it
+  lasts. A monthly carry-over is found that gives yearly averages the year-to-year correlation
+  seen in the residuals (0.70 for an area's unemployment and house prices, so 0.955 a month,
+  half gone in 15 months; a county's own income and house price terms do not last at all).
+  Short series understate correlation; the usual correction is added back. The county history
+  is yearly averages, so this is an approximation for growth series, whose yearly figure blends
+  two years of monthly growth.
+- **Sector exposures are shares of county output (BEA GDP by industry), not of employment
+  (County Business Patterns)** as `04` §4 says. County Business Patterns leaves out farms and
+  government, two of the eight sectors. Seven groups are shipped: energy and mining 1.3% of
+  national output, agriculture 0.8%, manufacturing 9.6%, tourism and leisure 4.2%, technology
+  and finance 27.5% (information, finance, professional services), government 10.6%, health
+  care and education 8.7%. There is no military sector (decided earlier); the counties around
+  large bases have the highest government shares (Pulaski MO, Geary KS, Onslow NC).
+- **What each sector's driver adds is estimated for the report only.** Across counties each
+  year, then against the driver over the years: for a county with all its output in the sector
+  and a one-standard-deviation rise in the driver, income growth rises 9.6 points for energy
+  with oil (standard error 1.9), 5.8 for agriculture with farm prices (1.7), 6.1 for tourism
+  with consumer spending (1.8), 3.3 for technology and finance with equities (1.2) and 0.9 for
+  manufacturing with industrial production (0.7). For unemployment every sign is the expected
+  one and none is distinguishable from zero; for house prices nothing is. These go into the
+  engine's config by hand in the next step; the game reads none of it from this file.
+  Government and health care and education have no driver and act only by lowering a county's
+  response to the nation.
+- **Starting unemployment is smoothed.** County monthly rates are not seasonally adjusted. A
+  county starts from the average of its last 12 months, moved to June 2026 by its response to
+  the change in the national rate. The counties then average 4.22% against 4.20% nationally.
+- **Hazards.** Events a year and the season are shipped for the eight hazards, with expected
+  yearly loss as a share of building value. **The risk index's "events a year" are of any
+  size** (hail 12 a year in some counties, winter weather 56): they are not disasters. The
+  engine turns them into the chance of a damaging event in the next step.
+- **Seasons are entered by hand** (`config/regional.json`, listed in the report), following
+  the months `04` §5 names. Tropical cyclones have four: Atlantic and Gulf (June to November),
+  central Pacific for Hawaii, western Pacific for Guam, the Northern Marianas and the freely
+  associated states (all year, most from July to November), and South Pacific for American
+  Samoa, which is south of the equator (November to April). **For the owner:** the monthly
+  shares are from memory of the long-run records, not from a supplied file. A file of storm
+  events by month (NOAA Storm Events) would replace them.
+- **Freely associated states** (`02` §2.4, left open by the county features stage). The six
+  markets had the national average of every hazard, including nine winter storms a year. They
+  now take typhoon, coastal flooding, inland flooding and earthquake figures from
+  `config/regional.json` and nothing else: typhoons from 0.05 a year (Kosrae, Majuro) to 0.25
+  (Yap), set beside Guam's 0.37 and Saipan's 0.22 from the risk index. **Rough figures entered
+  by hand, flagged `assumed`, for the owner to replace.** The hazard columns of
+  `county-features.bin` still hold the national averages for these six; the engine and the
+  screens read hazards from the regional file.
+- **Words excused from the real-name scan** (`config/shipping.json`): `energy`,
+  `agriculture`, `atlantic`, `wildfire` and `area`, which are ids and a column name in the
+  regional file and also some credit union's whole name; and the `label` property of
+  `regional.json` ("Agriculture").
+- **Not done.** No county history of deposits, employment or commercial property is built, so
+  nothing is estimated for them. The regional layer of `22_calibration_and_validation.md` §1
+  has no bands yet: the report shows the fit, and nothing fails a build except the gates (too
+  few counties with their own history, a national series in the wrong unit, a market without
+  exposure).
+- **Files:** `denovo/tools/data-pipeline/src/regional/**`,
+  `denovo/tools/data-pipeline/config/{regional,shipping,county-features}.json`,
+  `denovo/tools/data-pipeline/src/cli.ts`, `denovo/packages/data-schema/src/regional.ts`,
+  `denovo/tools/data-pipeline/test/regional-{parts,build}.test.ts`.
