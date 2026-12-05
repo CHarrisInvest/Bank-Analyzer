@@ -1,0 +1,80 @@
+# 22 — Calibration and Validation
+
+Realism is measured, not asserted. Calibration runs headless (`pnpm sim:calibrate`) and
+produces an HTML report with pass/fail against targets.
+
+## 1. Calibration layers
+
+| Layer | What is tuned | Targets / data |
+|---|---|---|
+| Macro | Regime transitions, shock frequencies/severities, variable dynamics | Post-1985 moments: recession frequency and duration, unemployment peak changes, inflation persistence, curve slope distribution, equity drawdowns, HPI/CRE drawdown distribution; severe scenario shape vs the Fed's 2026 severely adverse (UR → ~10%, HPI −30%, CRE −39%) |
+| Regional | County betas and sector exposures | County unemployment, income, HPI history (LAUS, BEA, FHFA) |
+| Credit | PD/LGD intercepts and sensitivities by product and tier | FRED charge-off and delinquency rates by loan type (all banks, 1990–2026), peak-cycle loss rates, tier multipliers from consumer credit studies; seasoning curves |
+| Deposits | Betas, mix shift, attrition | 2022–2023 hike cycle and 2024–2025 cut cycle (call report cost of deposits vs fed funds); FDIC national deposit rates history |
+| Market shares | Logit coefficients, partial adjustment | Year-over-year SOD share changes distribution (stability), branch-share vs deposit-share relationship |
+| Fees | Interchange, service charges, mortgage banking, fiduciary | Call report RI/RI-E ratios by size class; Fed interchange report |
+| Costs | Efficiency by size, staffing ratios | Call report noninterest expense components by size class; FTE/assets |
+| AI agents | Continuation behavior, reaction speeds | Backtest (§3) |
+| Industry outcomes | Failure rates, M&A rates, de novo rates | 2024–2026 actuals (2, 2, 6 failures), historical crisis peaks, ~150+ deals/year, de novo counts |
+| Valuation | Multiples, betas | Bank index history; P/TBV vs ROTCE regression from seeded public banks (if market data supplied) |
+
+## 2. Industry targets at start (sanity checks after initialization)
+
+| Metric | Target (Q2 2026 actual) | Tolerance |
+|---|---|---|
+| Number of insured institutions | 4,238 (QBP) / 4,249 (SOD file) | Exact to data |
+| Industry NIM | 3.32% | ±10 bps |
+| Community bank NIM | 3.81% | ±15 bps |
+| Industry ROA (annualized) | 1.37% | ±10 bps (core) |
+| Problem banks (composite 4–5) | 47 | ±15 |
+| Credit union shares & deposits | $2.13T | ±1% |
+
+## 3. AI backtest
+
+1. Initialize all banks from 2024Q2 data.
+2. Drive the macro with actual 2024Q3–2026Q2 history (test harness override; never in the game).
+3. Run with continuation priors, no player.
+4. Compare to reported 2026Q2 per bank: core NIM ±15 bps, efficiency ±4 pts, loan growth ±4 pts,
+   deposit growth ±4 pts, NCO rate ±15 bps, leverage ±50 bps.
+5. Pass: ≥ 80% of banks by count and ≥ 90% by assets in band; aggregates within ±5% of actual.
+6. Iterate normalization/peer anchoring for failures; widen tolerance for proxy-flagged
+   parameters.
+
+## 4. Forward stability tests (no player, game macro)
+
+- 30 seeds × 20 years. Distribution checks: industry NIM range plausible (2.5–4.2%), ROA
+  (−0.5% in crises to 1.5%), failure counts by regime, consolidation rate (institution count
+  declines ~3–4%/yr in normal times, offset partly by de novos), market concentration drifts
+  gradually, no runaway deposit wars (rate dispersion bounded), credit cycles visible and
+  correlated across products and regions.
+- Severe-scenario test: force a severe recession at year 3; check peak NCO rates by product
+  are within historical crisis ranges, failures concentrate in high-CRE/high-uninsured/
+  high-duration banks, and the 2023-style archetype (long-duration securities + uninsured
+  deposits + rate shock) can fail.
+
+## 5. Player-path tests (scripted strategies)
+
+Scripted bots play standard strategies for 10 years over multiple seeds and must land in
+plausible ranges (and be distinguishable):
+- Conservative consumer de novo → profitable by month 18–36, ROA 0.6–1.1% by year 5.
+- Aggressive rate-buyer commercial → faster growth, higher failure probability in downturns.
+- Mortgage banker without staffing discipline → losses in rate spikes.
+- Serial acquirer → TBV dilution and integration risk visible; outperforms only with good
+  execution.
+- Failed-bank buyer in a crisis → bargain gains and franchise growth.
+Results also guard against dominant strategies (no strategy should beat all others across
+all macro paths).
+
+## 6. Accounting and invariant tests
+
+Per `CLAUDE.md` §5 plus: call report schedule cross-foots (RC totals tie to RC-C/RC-E/etc.),
+RI ties to RC equity roll-forward, consolidation eliminations net to zero, CECL roll-forward ties
+(begin + provision − NCO = end), tax provision ties to effective-rate walk, FTP nets to zero
+across segments including Treasury.
+
+## 7. Tuning workflow
+
+- All parameters in config with comments on source/target.
+- `pnpm sim:calibrate --layer credit` runs targeted calibrations and writes suggested
+  parameter updates with fit statistics; humans approve changes (no auto-commit).
+- Golden-run hashes updated deliberately with a changelog note.

@@ -1,0 +1,267 @@
+# 10 — Capital and Regulation
+
+Real U.S. rules where possible, abstracted where the paperwork adds nothing. Every threshold and
+rate is config. The rulebook is frozen as of July 1, 2026 (§15).
+
+## 1. Charters and supervisors
+
+| Charter | Chartering authority | Primary federal regulator | Notes in game |
+|---|---|---|---|
+| National bank | OCC | OCC | OCC assessments (asset-based schedule); trust powers via OCC approval; financial subsidiaries; preemption simplifies multi-state consumer compliance (lower per-state overhead) |
+| State member bank | State | Federal Reserve + state | State fees + Fed exams alternate with state; Fed membership requires Fed stock (6% subscription, half paid in) |
+| State nonmember bank | State | FDIC + state | State fees; FDIC exams alternate with state |
+| Federal savings association | OCC | OCC | Qualified thrift lender test (≥ 65% portfolio assets in housing-related); lending limits on commercial loans. Available only to AI seeds (not offered at new game) |
+| State savings bank (stock) | State | FDIC + state | As state nonmember |
+
+The player chooses national, state member, or state nonmember at new game (state determined by
+HQ county). Charter conversion later: application (3–6 months), legal cost, exam transition.
+
+## 2. Capital components
+
+```
+CET1 = common stock + surplus + retained earnings + AOCI (only if not opted out / Cat I–II)
+     − goodwill and other intangibles (net of associated DTLs)
+     − DTAs from NOL and tax-credit carryforwards (net of valuation allowance and DTLs)
+     − threshold deductions (non-advanced banks: MSRs, temporary-difference DTAs, and
+       significant investments in unconsolidated financial institutions each above 25% of CET1)
+Additional Tier 1 = noncumulative perpetual preferred (+ related surplus); legacy TruPS for
+     grandfathered AI HCs only
+Tier 2 = subordinated debt (original maturity ≥ 5y; amortized 20%/yr for capital in final 5 years)
+     + ACL up to 1.25% of standardized RWA
+Total capital = CET1 + AT1 + Tier 2
+```
+
+## 3. Risk-weighted assets (standardized approach)
+
+Defaults (config table): cash 0%; U.S. Treasuries 0%; balances at Fed 0%; GSE debt/MBS 20%;
+Ginnie 0%; due from U.S. banks 20%; GO munis 20%; revenue munis 50%; qualifying residential
+mortgages 50%; other residential 100%; HVCRE 150%; other CRE, C&I, consumer, cards 100%;
+past-due 90+ / nonaccrual (non-RE-qualifying) 150%; equity exposures 100–300%+; OREO 100%;
+premises 100%; securitization exposures via simplified SSFA (floor 20%); off-balance sheet via
+credit conversion factors (unconditionally cancellable 0%, ≤1y commitments 20%, >1y 50%,
+standby LCs 100% (financial)/50% (performance)); derivative counterparty exposure via simplified
+current exposure method.
+
+## 4. Ratios, PCA, buffers, and CBLR
+
+### 4.1 Prompt corrective action (bank level)
+
+| Category | CET1 | Tier 1 RBC | Total RBC | Leverage | Other |
+|---|---|---|---|---|---|
+| Well capitalized | ≥ 6.5% | ≥ 8% | ≥ 10% | ≥ 5% | Not subject to a capital directive |
+| Adequately capitalized | ≥ 4.5% | ≥ 6% | ≥ 8% | ≥ 4% | |
+| Undercapitalized | < 4.5% | < 6% | < 8% | < 4% | Capital restoration plan; growth limits; brokered prohibited |
+| Significantly undercapitalized | < 3% | < 4% | < 6% | < 3% | Mandatory restrictions; management changes possible |
+| Critically undercapitalized | Tangible equity / total assets ≤ 2% | | | | Receivership generally within 90 days |
+
+### 4.2 Capital conservation buffer
+
+Buffer = min(CET1 − 4.5%, T1 − 6%, Total − 8%) must be ≥ 2.5% to pay unrestricted
+distributions. Maximum payout ratio of eligible retained income: buffer > 2.5%: no limit;
+1.875–2.5%: 60%; 1.25–1.875%: 40%; 0.625–1.25%: 20%; ≤ 0.625%: 0%. Applies to dividends,
+buybacks, and discretionary bonus payments.
+
+### 4.3 Community bank leverage ratio (CBLR)
+
+Effective July 1, 2026: qualifying community banking organizations (< $10B total assets,
+off-balance-sheet exposures ≤ 25% of total assets, trading assets + liabilities ≤ 5% of assets)
+may elect the CBLR framework and are deemed well capitalized with a leverage ratio > 8%. If the
+ratio falls but stays > 7%, a 4-quarter grace period applies (limit 8 quarters in any 5 years);
+at ≤ 7% the bank must use the risk-based framework immediately. The player's de novo can elect
+CBLR (simpler reporting = small cost saving; risk-based ratios still computed for display).
+
+### 4.4 Holding company capital
+
+Consolidated capital applies to HCs ≥ $3B (Small BHC Policy Statement exempts smaller HCs);
+smaller HCs face parent debt guidance instead (`06_entities_accounting_reporting.md` §1).
+
+### 4.5 Internal targets
+
+Player sets target ratios (e.g., CET1 10.5%, leverage 9%) which drive the growth gate shown in
+forecasts and the board's capital comfort metric.
+
+## 5. De novo period (player and AI entrants)
+
+- Tier 1 leverage ratio ≥ 8% throughout the first three years of operation (FDIC deposit
+  insurance condition); breach → regulator letter, required capital plan, growth restrictions.
+- Business plan adherence: material deviations from the approved three-year plan (asset growth
+  > ±25% of plan, new lines of business, new product types with significant risk, material
+  changes in funding mix) require prior non-objection (2–3 months; approval probability
+  depends on capital, earnings trend, CAMELS, management quality).
+- More frequent exams (first full-scope within ~12 months, then 12-month cycle through year 3).
+- Dividends require regulator non-objection during the de novo period.
+- Deposit insurance pricing as a newly insured institution for 5 years (see §8).
+
+## 6. Examinations and CAMELS
+
+### 6.1 Ratings model
+
+Each component rated 1–5 from metrics (with examiner judgment noise and memory/lag):
+
+| Component | Key metrics |
+|---|---|
+| Capital | Ratios vs risk profile, trend, all-in capital (AOCI), capital planning quality |
+| Asset quality | Classified assets / (Tier 1 + ACL), NPAs, NCOs vs peer, concentrations, underwriting standards, loan review spend, ACL adequacy |
+| Management | Board/risk governance spend, policy compliance, limit breaches, prior findings remediation, growth vs capacity, de novo plan adherence, BSA/compliance staffing vs complexity |
+| Earnings | Core ROA vs peer, quality (one-time reliance), stability |
+| Liquidity | Liquidity ratio, wholesale reliance, uninsured concentration, contingency plan quality |
+| Sensitivity | NII/EVE exposure vs limits, hedging, model assumptions reasonableness |
+
+Composite = weighted judgment (not a simple average; management and asset quality dominate when
+weak). Ratings are confidential to the bank (the player sees their own; AI ratings are hidden but
+inferable from enforcement actions and behavior).
+
+### 6.2 Exam cycle
+
+- 12 months standard; 18 months for well-capitalized, well-managed (composite 1–2) banks below
+  an asset threshold ($3B). State/federal exams alternate for state banks.
+- Process: first-day letter (1 month prior), exam month (management distraction cost and
+  consulting/legal spend), report 1–2 months later with ratings, Matters Requiring Attention
+  (MRAs), and required actions with deadlines.
+- Targeted exams: IT/cyber, BSA/AML, consumer compliance, trust (if fiduciary), CRA (separate
+  cycle).
+
+### 6.3 Enforcement ladder and consequences
+
+| Level | Trigger examples | Consequences |
+|---|---|---|
+| MRAs | Weak practices | Remediation deadlines; management score risk |
+| Board resolution / MOU (informal) | Composite 3 | Growth/dividend discussions; expansion applications slower |
+| Formal agreement / written agreement | Composite 3–4, persistent issues | Restrictions on growth, dividends, new activities; public (if formal) |
+| Consent order / cease-and-desist | Composite 4–5, unsafe practices, BSA failures | Public, capital requirements (e.g., leverage ≥ 9%), management changes, CMPs |
+| Problem bank list | Composite 4–5 | Higher assessments, no M&A as acquirer, brokered restrictions likely |
+| PCA directives | Capital categories | Statutory restrictions |
+
+Consequences for ratings: FDIC assessment rates, M&A approval odds/timelines, FHC eligibility,
+branch/charter application odds, brokered and correspondent line availability, credit rating,
+board sentiment, and public reputation if public.
+
+## 7. Applications requiring approval (time, cost, approval odds)
+
+| Action | Typical time | Approval factors |
+|---|---|---|
+| New branch | 1–2 months | CAMELS, CRA, capital; state notice for state banks |
+| Branch closing | 90-day customer notice | Notice compliance (no approval) |
+| Relocate branch | 1 month | Notice/approval |
+| Form BHC | 2–3 months | Capital, management |
+| FHC election | 31 days | Well capitalized, well managed, CRA satisfactory at all IDIs |
+| Merger / acquisition | 3–12 months | CAMELS (both), CRA, capital pro forma, HHI, size, public comments |
+| Trust powers | 3–6 months | Management expertise (hired), capital, compliance |
+| Charter conversion | 3–6 months | Same as above |
+| New nonbank subsidiary (BHC) | 1–3 months (notice) | Activity permissibility, capital |
+| Brokered deposit waiver (adequately capitalized) | 1–2 months | FDIC discretion |
+| De novo business plan deviation | 2–3 months | De novo period rules |
+| Capital distribution under restriction | 1–2 months | Buffer, enforcement status |
+
+## 8. FDIC deposit insurance assessments
+
+- Assessment base: average consolidated total assets − average tangible equity (not deposits).
+- Established small institutions (insured ≥ 5 years, < $10B): initial base rate from a
+  statistical scorecard of seven financial measures (Tier 1 leverage, pre-tax income / assets,
+  nonperforming loans / loans, OREO / loans, core deposits / assets (brokered reliance),
+  one-year asset growth, loan mix index) plus weighted CAMELS components (C 25%, M 25%, A 20%,
+  E/L/S 10% each). Bounds by CAMELS composite: 1–2: 5–18 bps; 3: 8–32; 4–5: 18–32. Unsecured
+  debt adjustment −5 to 0. Total base: 2.5–18 / 4–32 / 13–32 bps.
+- Newly insured small institutions (< 5 years): by risk category I/II/III/IV: 9 / 14–24 /
+  21–31 / 32–42 bps (II–IV include a 0–10 bps brokered deposit adjustment).
+- Large and highly complex (≥ $10B): scorecard producing 5–32 bps initial, 2.5–42 bps total.
+- Depository Institution Debt Adjustment (DIDA) for holding other banks' long-term unsecured
+  debt.
+- Invoiced quarterly in arrears; accrued monthly.
+- Special assessments can occur
+  after systemic failures (DIF reserve-ratio driven).
+
+## 9. Size thresholds and supervisory step costs
+
+| Threshold | What changes | Modeling |
+|---|---|---|
+| $500M–$1B | Annual audit and internal-control reporting requirements step up (indexed thresholds) | Step cost: audit + SOX-like ICFR |
+| CRA small / intermediate / large (indexed annually; ≈ $1.6B small cutoff in 2025) | CRA test type | Step cost; CRA performance metrics change |
+| $3B | Small BHC policy statement ends (consolidated capital at HC); 18-month exam eligibility ends | Step cost + rules |
+| $10B | Durbin cap (from July 1 following year-end ≥ $10B); CFPB supervision (after 4 consecutive quarters); FDIC large-bank assessment scorecard; CBLR no longer available | Revenue haircut on debit interchange; step cost for compliance/model risk; assessment change |
+| $50B | IDI resolution plan; heightened risk-governance expectations | Step cost |
+| $100B | Category IV: supervisory stress test (biennial), stress capital buffer, capital planning, liquidity risk management; LCR/NSFR if wSTWF ≥ $50B | Large step cost; SCB raises requirement |
+| $250B | Category III | Larger step |
+| $700B / G-SIB | Category II / I | Full suite; G-SIB surcharge |
+
+Each tier: one-time build cost + ongoing annual cost scaling within the tier
+(`13_costs_staffing_operations.md` §5). Banks near a threshold may slow growth ("bunching");
+this behavior is intentionally preserved for AI banks and visible to the player.
+
+## 10. Failure and resolution
+
+- **Capital failure**: critically undercapitalized → receivership (engine: at the end of the
+  month the condition persists for 3 consecutive months, or immediately if tangible equity ≤ 0).
+- **Liquidity failure**: contingency waterfall exhausted and outflows exceed available
+  liquidity → closed at month end.
+- **Pre-failure marketing**: when an AI bank is critically undercapitalized or in a terminal
+  liquidity trend, the FDIC privately markets it 1–3 months before closing to eligible bidders
+  (the player receives a confidential invitation if eligible; see
+  `16_mergers_and_acquisitions.md` §7).
+- **Resolution types**: whole-bank P&A, P&A of insured deposits only, P&A of all deposits,
+  deposit payoff (no bidder). Least-cost test vs liquidation value. Loss-share agreements are
+  available only in crisis regimes (config).
+- **Systemic risk exception**: in a severe systemic panic event, policymakers may guarantee all
+  deposits of failing banks (event), affecting contagion and DIF costs (→ special assessment).
+- **Player failure** ends the game with a post-mortem report (timeline of key decisions, capital
+  and liquidity path, what went wrong).
+
+## 11. Geography rules (realism correction)
+
+- **Interstate branching is permitted** for national and state banks (de novo interstate
+  branching has been allowed since 2010). There is no charter "upgrade" needed to enter a new
+  state.
+- Entering a new state costs: one-time setup (legal review, state registrations, tax nexus,
+  escheat/consumer-law mapping, state bank host-state notice/fees, licenses for nonbank subs
+  such as mortgage and insurance) and ongoing per-state overhead (compliance, tax filings,
+  state exam coordination). National banks get lower ongoing overhead from preemption; state
+  banks get lower supervisory fees in some states. Values in `appendix_B_parameter_tables.md`.
+- Deposit concentration caps on interstate acquisitions: acquirer may not exceed 10% of
+  nationwide deposits or 30% of deposits in a state (state law may set a different cap);
+  financial-sector liability concentration limit (10%) for the largest firms.
+- Antitrust screens on mergers (`16_mergers_and_acquisitions.md` §8).
+
+## 12. Compliance programs (scale with size and complexity)
+
+BSA/AML (staffing and systems scale with accounts, wires, high-risk customers, BaaS partners,
+international activity); consumer compliance (fair lending, UDAAP, servicing rules); IT and
+cybersecurity; third-party risk management (scales with vendors and fintech partners);
+privacy. Under-investment raises probabilities of findings, fines (civil money penalties),
+consent orders, restitution, and operational losses; over-investment has diminishing returns.
+
+## 13. CRA
+
+- Performance driven by: share of lending (mortgage, small business, small farm) in low- and
+  moderate-income areas (county-level LMI share proxy), community development loans and
+  investments (LIHTC, CDFI deposits, CD loans), branch presence in LMI areas, services.
+- Ratings: Outstanding / Satisfactory / Needs to Improve / Substantial Noncompliance; exam cycle
+  by size. Ratings affect merger approvals, FHC eligibility, branch applications, and
+  reputation. The framework is the long-standing (1995-based) regulation in effect on July 1, 2026.
+
+## 14. Other rules implemented
+
+- Volcker: proprietary trading prohibited; covered fund investments restricted (affects the
+  merchant-banking and trading options).
+- Insider lending limits (Reg O) as a compliance check on executive loans (flavor; minimal).
+- Durbin (debit interchange) per `08_deposits_funding_liquidity.md` §5.
+- Brokered deposit restrictions by capital category.
+- Legal lending limit (`05_markets_and_geography.md` §4.4).
+- Reg W affiliate limits; bank dividend limits (`06_entities_accounting_reporting.md` §1).
+
+## 15. Frozen rulebook (design decision)
+
+The game uses the laws and regulations **in force on July 1, 2026** for the whole campaign.
+Proposals, litigation, and legislation that were unresolved on that date are not modeled, and no
+rule changes occur at random during play. Consequences:
+
+- Debit interchange cap for covered issuers stays 21¢ + 5 bps + 1¢.
+- FDIC assessment schedules and the $10B small/large threshold stay as in §8.
+- CBLR is 8% (already effective July 1, 2026). AOCI opt-out as in `09_securities_alm_irr.md` §3.
+- CRA uses the 1995-based framework. 18-month exam eligibility threshold stays $3B.
+- Public welfare investment limit stays 15% of capital and surplus.
+- Deposit insurance limit stays $250,000.
+- Dollar thresholds are not indexed during play.
+- Payment stablecoin activities are out of scope for now.
+
+All rule values remain in config, so a future content update (or editor) can ship a new
+rulebook vintage with a new start date.

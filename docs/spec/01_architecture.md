@@ -1,0 +1,201 @@
+# 01 — Architecture
+
+## 1. Goals
+
+- Runs entirely in the browser (PC first, mobile later) with no runtime server dependency.
+- Deterministic, testable simulation engine separate from the UI.
+- Handles ~4,249 fully simulated banks, ~4,200 credit unions, 3,235 counties, 75,859 branches,
+  monthly, within the performance budget in §8.
+- Data-driven content (products, businesses, events, parameters) so features and tuning can be
+  added without engine rewrites, and so a future editor can modify the same files.
+- Save files persist across sessions; schema versioned with migrations.
+
+## 2. Technology choices
+
+| Concern | Choice | Why |
+|---|---|---|
+| Language | TypeScript (strict, `noUncheckedIndexedAccess`) | One language for engine, UI, tooling |
+| Monorepo | pnpm workspaces | Shared types between engine, UI, pipeline |
+| Engine runtime | Web Worker + Comlink | Keeps UI at 60 fps while a month resolves |
+| Forecast runtime | Second Web Worker | Impact previews run without blocking turn processing |
+| Numeric storage | `Float64Array` / `Float32Array` structure-of-arrays | Cache-friendly loops over thousands of banks |
+| UI | React 18 + Vite | Mature, fast HMR, worker support |
+| Routing | TanStack Router | Typed routes for deep screen hierarchy |
+| Tables | TanStack Table + TanStack Virtual | Sorting, filtering, column customization, 75k-row lists |
+| UI primitives | Radix UI (unstyled) | Accessible menus, dialogs, tooltips, tabs |
+| Styling | CSS Modules + CSS custom properties (design tokens) | Full control over a distinctive look |
+| Charts | visx (custom charts), uPlot (long time series) | Bespoke look, high performance |
+| Map | deck.gl `OrthographicView` + pre-projected TopoJSON | WebGL picking/zoom, smooth on large polygon sets, works on mobile |
+| State (UI) | Zustand | Minimal UI-only state; sim state lives in the worker |
+| Persistence | Dexie (IndexedDB) + fflate compression | Large binary saves, offline |
+| Validation | zod | Config/data/save schemas, runtime checks |
+| Testing | Vitest, fast-check, Playwright | Unit, property, e2e, visual regression |
+| Data pipeline | Node scripts (TypeScript via tsx) + `shapefile`, `topojson-server`, `topojson-simplify`, `d3-geo`, `xlsx`, `csv-parse` | Offline transformation of user-supplied raw files |
+
+WASM is not used initially. Hot loops are isolated in `packages/sim/src/kernels/` so they can be
+ported to Rust/WASM later if profiling demands it.
+
+## 3. Repository layout
+
+```
+/apps/web                     React application
+  /src/routes                 screen routes (mirror nav sections in 19_ui_ux_spec.md)
+  /src/components             app-specific components
+  /src/workers                engine.worker.ts, forecast.worker.ts (Comlink endpoints)
+/packages/sim                 simulation engine (no DOM, no network)
+  /src/core                   rng, time, money, ids, config access, invariants, ledger
+  /src/macro                  national + regional economy, Fed, outlook
+  /src/markets                geography, TAM, demand, competition clearing
+  /src/customers              segments, satisfaction, fees/features
+  /src/lending                products, originations, cohorts, credit, CECL, workouts, sales
+  /src/deposits               products, flows, pricing, betas
+  /src/securities             portfolio, pricing, AOCI
+  /src/funding                wholesale funding, liquidity, contingency waterfall
+  /src/alm                    repricing gap, NII/EVE, hedges
+  /src/capital                RWA, ratios, PCA, CBLR
+  /src/regulation             exams, CAMELS, enforcement, assessments, thresholds, applications
+  /src/businesses             fee businesses and add-ons (engines per family)
+  /src/costs                  staffing, opex, facilities, tech
+  /src/tax                    taxes, NOL, DTA
+  /src/accounting             chart of accounts, posting, statements, call report/Y-9C mapping, consolidation
+  /src/corporate              capital actions, valuation, stock, ratings, analysts, board
+  /src/mna                    marketplace, deals, purchase accounting, integration, FDIC resolutions
+  /src/agents                 AI bank decision policies, credit unions, de novo entrants
+  /src/events                 event engine, inbox, log, disasters
+  /src/reports                periodic reports, walks, FTP profitability, peer groups
+  /src/forecast               expectation-mode runner, impact previews
+  /src/kernels                vectorized hot loops
+  /src/api.ts                 public engine API (see §5)
+/packages/config              default JSON config + zod schemas + migrations
+/packages/data-schema         types and zod schemas for processed data assets and saves
+/packages/ui                  design system (tokens, primitives, table, chart, map components)
+/tools/data-pipeline          raw → processed asset builders, validation reports
+/data/raw                     user-supplied raw files (gitignored)
+/data/processed               generated assets (gitignored; built by pipeline)
+/apps/web/public/data         versioned shipped assets copied from /data/processed
+/docs/spec                    this specification
+```
+
+## 4. Engine design
+
+### 4.1 State model
+
+`GameState` is a plain serializable object composed of:
+
+- `meta`: seed, RNG stream states, month index, config version, data version, settings.
+- `macro`: national variables (current + history ring buffer 240 months), regime state, Fed
+  state, outlook snapshots; regional state arrays per state/MSA/county.
+- `markets`: per county × product TAM stocks and flows, share arrays, rate surveys.
+- `industry`: structure-of-arrays for all banks (balance sheet aggregates, cohort arrays,
+  deposits by segment, customers, policies, agent memory), holding companies, credit unions,
+  branches.
+- `player`: organization tree (HC, banks, nonbank subs), full ledger, detailed cohorts
+  (quarterly vintages), businesses, staff, facilities, decisions, plans.
+- `mna`: marketplace listings, active deals, integrations, FDIC resolution queue.
+- `events`: inbox items, log entries (append-only, paged to IndexedDB), scheduled events.
+- `reports`: stored periodic reports (monthly summaries 24 months; quarterly and annual forever).
+
+The player bank and AI banks run through the **same engine code**. Differences are configuration:
+cohort resolution (player: quarterly vintages, 40 quarters kept; AI: 6 seasoning buckets; see
+`07_lending_and_credit.md` §6) and decision source (player UI vs agent policy).
+
+### 4.2 Tick phases
+
+A month resolves through ordered phases (`03_time_and_turn_loop.md` §2). Each module exposes
+`step(state, ctx)` for its phase. `ctx` carries the RNG streams, config, the month calendar, and
+a scratch allocator for temporaries. Phases mutate state in place inside the worker; the public
+API returns immutable read models.
+
+### 4.3 RNG streams
+
+One master seed; `xoshiro128**` generators derived per stream with SplitMix64:
+`macro`, `regional`, `markets`, `credit`, `deposits`, `agents`, `mna`, `events`, `disasters`,
+`noise_ui` (cosmetic only). Each AI bank draws from `credit`/`agents` streams using a
+counter-based derivation (`hash(seed, stream, instId, month)`) so adding or removing one bank does
+not perturb others.
+
+### 4.4 Expectation mode
+
+Any phase can run in `mode: 'expectation'`, which replaces random draws with their expected value
+and disables discrete shocks. The forecast engine uses this mode (see §6).
+
+### 4.5 Data-driven content
+
+`packages/config` holds: macro model parameters, product definitions, business-line definitions,
+marketing channels and fit matrix, cost tables, regulatory thresholds and rules, event
+definitions, AI archetypes, UI guidance strings (help text keyed by control ID). Each file has a
+zod schema and a `schemaVersion`. Adding a new product or business line should require only
+config plus (at most) a new revenue engine module registered by key.
+
+## 5. Public engine API (Comlink surface)
+
+```ts
+interface EngineApi {
+  loadAssets(manifestUrl: string): Promise<AssetSummary>;
+  newGame(setup: NewGameSetup): Promise<GameHandle>;
+  loadGame(save: Uint8Array): Promise<GameHandle>;
+  saveGame(): Promise<Uint8Array>;                 // compressed snapshot
+  submitDecisions(d: PlayerDecisions): Promise<ValidationResult>;
+  advanceMonth(): Promise<TurnResult>;             // events, summary, warnings
+  query<K extends SelectorKey>(key: K, args: SelectorArgs[K]): Promise<SelectorResult[K]>;
+  forecast(req: ForecastRequest): Promise<Projection>;      // via forecast worker
+  previewImpact(change: DecisionDelta): Promise<ImpactPreview>;
+}
+```
+
+The UI never reads raw engine state. It calls typed selectors that return compact view models
+(already aggregated, formatted-ready numbers, sparkline arrays). Selectors are memoized per month.
+
+## 6. Forecast worker
+
+- Receives a snapshot of the player organization plus the minimal market context (local
+  competitor aggregates for the player's markets), not the whole industry.
+- Runs N months (default 24, max 60) in expectation mode using the consensus macro path, or a
+  player-selected scenario (baseline, consensus, adverse, severely adverse, custom shocks).
+- `previewImpact` runs two forecasts (current plan vs plan + change) and returns deltas for key
+  metrics (NII, provision, NI, EPS, capital ratios, liquidity, NIM, efficiency) by month and
+  cumulative 12/24-month.
+- Target latency: 24-month player-only forecast < 150 ms; impact preview < 300 ms.
+
+## 7. Persistence
+
+- Saves: snapshot of `GameState` serialized as a binary container: JSON header (versions, seed,
+  month, settings, checksum) + typed array blobs, compressed with fflate (deflate level 6).
+- Autosave after each month (rolling 3 slots) plus named manual slots; optional "single save"
+  (ironman) setting.
+- Event log older than 24 months is paged into a separate IndexedDB store keyed by game ID.
+- Export/import `.denovo` files for moving between devices (until accounts exist).
+- Migrations: `packages/data-schema/migrations/*` transform old save versions forward; a save
+  newer than the app refuses to load with a clear message.
+
+## 8. Performance budget (mid-range laptop, Chrome)
+
+| Operation | Budget |
+|---|---|
+| Initial asset load (compressed transfer) | ≤ 15 MB; first screen interactive ≤ 4 s |
+| Month resolution, full industry | ≤ 1.5 s (target 0.8 s) |
+| Quarter-end month (reports, call reports for all banks, stock updates) | ≤ 3 s |
+| Map pan/zoom | 60 fps; county hover pick ≤ 16 ms |
+| Table of 75k branches: sort/filter | ≤ 150 ms |
+| Save size | ≤ 40 MB compressed after 10 years of play |
+| Memory (worker) | ≤ 600 MB |
+
+Profiling hooks: each tick phase reports elapsed time to a dev overlay.
+
+## 9. Determinism and testing infrastructure
+
+- Golden-run tests: fixed seed, scripted player decisions, 24 and 120 months; hash of key state
+  checked in. Any intentional change updates the golden hashes in the same commit with a note.
+- Invariant checks (`CLAUDE.md` §5) run in dev and CI on every tick.
+- Property tests for formulas (amortization, accrual, CECL, beta math, purchase accounting).
+- Calibration test suite (see `22_calibration_and_validation.md`) runs headless from the CLI:
+  `pnpm sim:calibrate`.
+- Headless CLI runner: `pnpm sim:run --seed 42 --months 120 --out run.json` for balancing.
+
+## 10. Mobile readiness
+
+- Engine is platform-neutral; only the UI adapts.
+- Design tokens include density scales (`compact`, `comfortable`, `touch`).
+- Every screen is built from layout primitives that collapse (left rail → bottom bar + drawer;
+  multi-pane → stacked; tables → row cards with chosen key columns).
+- Map supports touch gestures and a lower level-of-detail geometry set.

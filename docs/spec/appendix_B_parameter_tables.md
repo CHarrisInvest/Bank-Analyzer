@@ -1,0 +1,261 @@
+# Appendix B — Starting Parameter Tables
+
+All values are **initial estimates** for config defaults, chosen to be plausible for mid-2026.
+Every value is tunable and must be validated by the calibration suite
+(`22_calibration_and_validation.md`) against the supplied call report and FRED data. Ranges show
+the plausible band; the single value is the default.
+
+## 1. Global
+
+| Parameter | Default | Range |
+|---|---|---|
+| Comp loading factor (benefits, payroll tax) | 1.35 | 1.25–1.45 |
+| Annual merit/wage inflation | CPI + 0.5 pp | — |
+| Federal tax rate | 21% | statutory |
+| Long-term tax-exempt rate (§382) | 3.5% | 3–4.5% |
+| Cost of equity (base, small bank) | 11.5% | 9.5–14% |
+
+## 2. Loan products (market-median pricing for tier T3; through-the-cycle credit)
+
+| Product | Rate benchmark + spread | Upfront fee | TTC annual NCO | Severe-recession peak NCO | LGD (TTC) | Prepay / utilization |
+|---|---|---|---|---|---|---|
+| 30y fixed 1st lien | Market mortgage rate | 0.5–1.0% | 0.15% | 2.5% | 25% | CPR 6% base + refi S-curve |
+| Hybrid ARM | 5y UST + 2.10% | 0.5% | 0.20% | 3.0% | 25% | CPR 9% + reset incentive |
+| Jumbo | Mortgage rate − 0.10% | 0.25% | 0.10% | 1.8% | 25% | CPR 7% |
+| HELOC | Prime + 0.50% | 0–$500 | 0.30% | 3.0% | 60% | Utilization 45% (stress 55%) |
+| Closed-end home equity | 5y UST + 3.00% | 0.5% | 0.40% | 3.5% | 60% | CPR 10% |
+| 1–4 construction | Prime + 1.00% | 1.0% | 0.80% | 8.0% | 35% | Draw over 12 months |
+| Land & development | Prime + 1.50% | 1.0% | 1.20% | 10.0% | 50% | — |
+| Multifamily | 5y UST + 2.00% | 0.5% | 0.10% | 1.5% | 25% | Prepay penalty step-down |
+| Owner-occupied CRE | 5y UST + 2.50% | 0.5% | 0.25% | 2.0% | 30% | CPR 8% |
+| NOO CRE office / retail / industrial / hotel | 5y UST + 2.75 / 2.60 / 2.30 / 3.25% | 0.5–1.0% | 0.40 / 0.35 / 0.15 / 0.50% | 5.0 / 3.5 / 2.0 / 6.0% | 40 / 35 / 30 / 45% | Balloon refi at maturity |
+| Farmland | 5y UST + 2.00% | 0.5% | 0.10% | 2.5% | 20% | CPR 6% |
+| Ag production | Prime + 0.75% | 0.25% | 0.30% | 3.0% | 40% | Seasonal draw/paydown |
+| C&I line | Prime + 0.50% (or SOFR + 2.50%) | 0.25% + unused 0.25% | 0.50% | 2.8% | 40% | Utilization 42% (rises pre-default) |
+| C&I term | 5y UST + 2.75% | 0.5% | 0.60% | 3.0% | 45% | CPR 10% |
+| SBA 7(a) | Prime + 2.75% (capped) | Per SBA fee rules | PD 3.0%/yr on loan | PD 8% | 60% on unguaranteed portion | CPR 10% |
+| ABL | SOFR + 2.25% | 0.75% | 0.40% | 2.0% | 25% | Borrowing base |
+| Equipment lease | 3y UST + 2.75% | 0.5% | 0.40% | 2.0% | 40% | Scheduled |
+| Credit card (consumer) | Prime + 13.0% | Annual fee 0 | 4.0% | 10.5% | 90% | Payment rate 30%/mo; revolve 55% |
+| Auto direct | 3y UST + 2.00% | 0 | 0.60% | 2.0% | 50% | 1.8%/mo ABS |
+| Auto indirect | 3y UST + 2.50% (dealer reserve 1–2%) | Dealer flat fee 0.75% | 0.90% | 3.0% | 55% | 1.8%/mo ABS |
+| Personal installment | 3y UST + 7.00% | 1–5% | 3.0% | 7.0% | 85% | 2.5%/mo |
+| Securities-based lending | SOFR + 2.00% | 0 | 0.01% | 0.10% | 10% | Utilization 50% |
+| Municipal loans | Muni curve + 0.25% | 0 | 0.01% | 0.10% | 20% | — |
+| Mortgage warehouse | SOFR + 2.25% | 0.125% | 0.05% | 0.5% | 10% | Turnover 15–25 days |
+| Fund finance (subscription lines) | SOFR + 2.00% | 0.25% | 0.01% | 0.10% | 10% | Utilization 55% |
+
+## 3. Credit tiers
+
+### 3.1 PD multipliers (relative to T3) and price adds
+
+| Tier | Consumer PD × | Consumer rate add | Commercial PD × | Commercial rate add |
+|---|---|---|---|---|
+| T1 | 0.15 | −0.75% | 0.30 | −0.50% |
+| T2 | 0.35 | −0.35% | 0.60 | −0.25% |
+| T3 | 1.00 | 0 | 1.00 | 0 |
+| T4 | 2.60 | +2.00% | 1.90 | +0.75% |
+| T5 | 6.00 | +5.50% | 3.50 | +1.75% |
+
+### 3.2 Applicant mix (baseline; recession shifts 8–12 pts from T1–T2 to T4–T5 at peak)
+
+| | T1 | T2 | T3 | T4 | T5 |
+|---|---|---|---|---|---|
+| Consumer | 22% | 26% | 24% | 14% | 14% |
+| Commercial | 12% | 28% | 32% | 18% | 10% |
+
+### 3.3 Approval rates by credit-standards level (consumer; commercial similar shape)
+
+| Level | T1 | T2 | T3 | T4 | T5 | Within-tier PD × | LGD × |
+|---|---|---|---|---|---|---|---|
+| 1 Very loose | 0.97 | 0.93 | 0.85 | 0.70 | 0.50 | 1.35 | 1.15 |
+| 2 Loose | 0.96 | 0.91 | 0.79 | 0.58 | 0.35 | 1.15 | 1.07 |
+| 3 Standard | 0.95 | 0.88 | 0.72 | 0.45 | 0.20 | 1.00 | 1.00 |
+| 4 Tight | 0.93 | 0.82 | 0.61 | 0.30 | 0.08 | 0.87 | 0.92 |
+| 5 Very tight | 0.90 | 0.75 | 0.50 | 0.15 | 0.02 | 0.75 | 0.85 |
+
+Pricing adverse selection: +6% PD per +50 bps above market median (cap +30%).
+
+## 4. Deposit segments
+
+| Segment | Beta rising / falling | Base attrition (monthly) | Rate-gap sensitivity κ | Insured share | Avg balance |
+|---|---|---|---|---|---|
+| Primary consumer | 0.15 / 0.10 | 0.6% | 0.3 | 95% | $9K |
+| Secondary consumer | 0.35 / 0.25 | 1.0% | 0.8 | 92% | $15K |
+| Rate shopper | 0.90 / 0.85 | 2.5% | 3.0 | 85% | $60K |
+| Mass affluent / wealth | 0.55 / 0.45 | 0.8% | 1.2 | 65% | $180K |
+| Small business | 0.25 / 0.20 | 0.8% | 0.6 | 70% | $45K |
+| Commercial | 0.60 / 0.50 (via ECR/rates) | 0.7% | 1.0 | 20% | $1.2M |
+| Public funds | 0.85 / 0.85 | RFP cycle | 3.0 | Collateralized | $5M |
+
+Mix shift: when fed funds rises 100 bps, 3–6% of NIB balances migrate to IB/time over the next
+12 months (reversing partly when rates fall). MMF outflow pressure begins when MMF yield − bank
+savings/MMDA median > 150 bps.
+
+## 5. Securities spreads (vs Treasury at duration)
+
+Agency debt +15–40 bps; agency MBS nominal +100–150 (OAS +40–70); CMO +60–120; agency CMBS
++50–90; munis (tax-exempt) yield ratio 65–80% of Treasury; IG corporates A +90, BBB +130;
+senior ABS +50–100. Stress widening multiplies spreads by 1.5–3×.
+
+## 6. Fee and business economics
+
+| Item | Default |
+|---|---|
+| Debit: active cards per checking account | 0.75 |
+| Debit: purchases per active card per month | 24 |
+| Debit: average ticket | $47 |
+| Debit interchange (exempt) | $0.52 per transaction (network-set; drifts with inflation) |
+| Debit interchange (covered) | $0.21 + 0.05% × ticket + $0.01 |
+| Debit network + processing costs | $0.13 + $0.04 per transaction |
+| Debit fraud loss (issuer-borne) | 7 bps of purchase volume (system-wide total incl. merchants ≈ 15–17 bps) |
+| Credit card interchange | 2.0% of purchase volume |
+| Card rewards cost (cash back / premium) | 1.0% / 1.6% of volume |
+| Overdraft incidents per checking account per year | 2.0 at "high" fee level, falls with lower fees (behavioral) |
+| Overdraft fee (presets none/low/med/high) | $0 / $15 / $25 / $35 |
+| Mortgage gain-on-sale margin | 100 bps (cycle 50–250) |
+| Mortgage servicing fee | 25 bps conventional; 44 bps legacy Ginnie |
+| Servicing cost per loan per year | $90 performing; $1,200 delinquent |
+| Cost to originate (mortgage, all-in) | $11–13K per loan |
+| LO commission | 100 bps (range 75–125) |
+| Wealth advisory fee (blended) | 0.80% of AUM |
+| Personal trust fee (blended) | 0.75% of AUM; minimum $3K/yr |
+| Custody | 2–5 bps |
+| Insurance agency commission | 14% of premiums (P&C personal 12–15, commercial 12–18, benefits 4–8) |
+| Treasury management fees per commercial client per month | $250 (small) to $2,500 (middle market) |
+| Merchant acquiring net revenue | 0.45% of processing volume (own acquiring); 15% residual (referral) |
+| BaaS program fee per active account per month | $0.50–$2.00 |
+| BOLI crediting rate | 10y UST − 0.5% to + 0.5% (smoothed) |
+
+## 7. Non-bank and other provider shares (national baseline; local variation by features)
+
+| Product | Non-bank / other share | Notes |
+|---|---|---|
+| Mortgage originations | 62% independent mortgage companies | +10 pts in refi booms |
+| Auto loans | 50% captives & finance companies; CUs separately modeled | |
+| Personal loans | 40% fintech/consumer finance | Falls when spreads widen |
+| Farm debt | 45% Farm Credit System; 20% other (USDA, individuals, insurers) | Banks ≈ 35% |
+| CRE debt | 35–50% CMBS, life companies, GSE multifamily, private credit | Rises when bank standards tighten |
+| Middle-market C&I | 15% private credit | Rising trend |
+| Deposits | MMFs and T-bills as outflow sink; fintech accounts as a national digital provider | |
+
+## 8. Marketing
+
+| Channel | Base unit cost | Carryover (monthly) | Notes |
+|---|---|---|---|
+| Paid search | CPC: mortgage $25, deposits $10, cards $15, personal $20, SB $18 | 0 | Congestion exponent e = 0.6 |
+| Paid social/video | CPM $12 | 0.2 | |
+| Display | CPM $4 | 0.3 | |
+| Direct mail | $0.65 per piece; response 0.5% (cards 0.3%, CD promos 0.8%) | 0.1 | |
+| Local TV / radio / outdoor | Per media market spend; reach curve | 0.6–0.8 | Brand stock builder |
+| Rate tables/aggregators | Per click $4–8 (deposits), per lead $40–120 (mortgage) | 0 | Rank by rate |
+| Lead purchase | $40–150 per lead | 0 | Lower approval rates |
+| Email/CRM | ~$0 marginal; platform fixed | 0.1 | Capped by base |
+| Referral programs | $100–$500 per funded relationship | — | |
+| Events/sponsorships | Fixed per event | 0.4 | |
+
+CAC anchors (all-in, to validate emergent results): consumer checking $250–$500; digital
+savings $150–$300; credit card $200–$400; mortgage marketing cost per funded loan
+$1,500–$3,000; small business account $400–$900.
+
+## 9. Costs
+
+### 9.1 Role base salaries (national; × regional wage index)
+
+From the original notes: teller/CSR $42K; personal banker $62K; branch manager $105K; loan
+processor $62K; credit analyst $95K; underwriter $105K; commercial lender $165K; consumer
+lender $72K; mortgage LO $55K + commission; servicer $62K; servicing manager $105K; wealth
+advisor $140K; relationship support $60K; trust officer $130K; portfolio manager $170K; broker
+$60K + payout; IB analyst $150K; IB associate $200K; IB MD $500K; insurance producer $60K +
+commission; treasury sales $130K; cash management ops $75K; payments ops $78K; ops specialist
+$65K; software engineer $165K; compliance/BSA officer $130K; risk officer $150K; executive
+(small bank CxO) $350K (scales with size).
+
+### 9.2 Facilities
+
+| Item | Default |
+|---|---|
+| Full-service branch size | 3,000 sq ft |
+| Lease rate | $18–$90 per sq ft per year × county cost index |
+| Fit-out | $300–$500 per sq ft |
+| Build (land + construction) | $2.5–6.0M |
+| Branch staff | 4–7 FTE |
+| Branch non-staff opex | $60–120K/yr + occupancy |
+| ATM | $25K/yr all-in per machine |
+| LPO | 1,200 sq ft; 2–5 producers |
+
+### 9.3 Technology (monthly)
+
+| Platform | Basic | Standard | Premium |
+|---|---|---|---|
+| Core (service bureau) | $15K + $2.00/account | $25K + $2.75/account | $45K + $3.50/account |
+| Digital banking | $5K + $0.50/user | $15K + $1.00/user | $40K + $2.00/user |
+| Loan origination (per product family) | $3K + $60/app | $8K + $45/app | $20K + $35/app |
+
+### 9.4 Regulatory step costs (one-time / ongoing per year)
+
+| Threshold | One-time | Ongoing |
+|---|---|---|
+| $1B (audit/ICFR) | $0.3–0.6M | $0.4–0.8M |
+| $10B | $5–10M | $8–15M (+ Durbin haircut) |
+| $50B | $5–15M | $15–30M |
+| $100B | $50–100M | $60–120M |
+| $250B | $50–150M | $100–200M |
+| $700B | $150M+ | $300M+ |
+
+### 9.5 Multi-state
+
+New state: one-time $150–400K; ongoing $75–200K/yr (national banks ×0.7 ongoing).
+
+## 10. Capital markets
+
+| Item | Default |
+|---|---|
+| Sub debt spread over UST by rating | A 140 bps; BBB 210; BB 330; unrated private placement 400 |
+| Preferred coupon spread add vs sub debt | +125 bps |
+| Senior HoldCo spread vs sub debt | −60 bps |
+| Equity private placement discount to fair value | 10% (small/unprofitable up to 25%) |
+| IPO discount | 12% |
+| Index inclusion bump / persistent premium | +3% temporary / +1.5% persistent |
+| Dividend cut reaction | −10% (range −5% to −15%) |
+
+## 11. M&A
+
+| Item | Default |
+|---|---|
+| Core deposit premium (branch sales) | 4% (range 2–8%, higher with higher rates) |
+| CDI on acquired core deposits | 2.5% (range 1–4%) |
+| Cost saves (in-market / adjacent / out-of-market) | 35% / 25% / 15% of target noninterest expense (overlapping functions only) |
+| Integration costs | ≈ 1.0–1.5× annual cost saves |
+| Deposit attrition (normal / troubled integration) | 3% / 10% |
+| Break-up fee | 3.5% of deal value |
+| Stage costs | Stage 1: 0.10% of value (min $50K); Stage 2: 0.35% (min $150K); approvals: legal 0.15% |
+
+## 12. Macro model defaults
+
+| Parameter | Default |
+|---|---|
+| Potential real growth | 1.9% |
+| NAIRU | 4.2% (random-walk drift sd 0.05 pp/yr) |
+| Neutral real policy rate | 0.75% |
+| Inflation target | 2.0% |
+| Okun coefficient | 0.5 |
+| Policy smoothing per meeting | 0.3 |
+| Term premium mean / sd | 0.5% / 0.4% |
+| BBB spread mean | 1.4% |
+| Mortgage–10y spread mean (range) | 1.8% (1.4–3.0%) |
+| Equity drift / vol (expansion) | 7% / 15% annual |
+| Recession share of months | 12–14% |
+| Severity mix (mild/moderate/severe/extreme) | 55 / 30 / 12 / 3% |
+
+## 13. Event hazards (annual base, scaled by size and controls)
+
+| Event | Base annual probability |
+|---|---|
+| Cyber incident (material) | 2% small bank → 6% large |
+| Core/digital outage (> 1 day) | 4% |
+| Employee or borrower fraud (material) | 3% |
+| Wire fraud loss | 2% |
+| Lawsuit (material) | 2% |
+| Social-media rumor (run trigger, conditional on uninsured share) | 0.5–3% |
+| Key-person departure (producer team) | 5% per business line |

@@ -1,0 +1,1308 @@
+==============================================================================
+BANK / BHC / FHC BUSINESS SIMULATION — DESIGN NOTES
+Modeling salary/comp, startup costs, scale economics, and firm dynamics
+==============================================================================
+Companion files:
+  - bank_sim_config.json      (all tunable parameters: roles, businesses, macro)
+  - bank_sim.py               (static engine: staffing, comp, break-even, macro)
+  - bank_sim_dynamic.py       (quarterly firm sim: time-stepping, roll-up, synergy)
+Run:  python3 bank_sim.py     and     python3 bank_sim_dynamic.py
+
+
+==============================================================================
+PART 1 — HOW TO MODEL SALARY / COMP (THE FRAMEWORK)
+==============================================================================
+
+Stop thinking in "salary" and think in: ROLES -> STAFFING TEMPLATES -> SCALING
+RULES. Every business line is a set of roles, each with a fully-loaded cost,
+assembled into a minimum team that then grows with volume. That one abstraction
+gives you startup cost, ongoing comp, AND the scale dynamics at once.
+
+--- 1.1 The atomic unit: a role's fully-loaded cost ---
+
+  loaded_fixed_cost = base_salary x loading_factor
+     loading_factor ~ 1.25-1.45  (FICA 7.65% + health + 401k match + payroll admin)
+  total_comp = loaded_fixed_cost + variable_comp
+     variable_comp = production x payout_rate     (producers only)
+
+Split every role into FIXED (paid regardless of output) vs VARIABLE (paid on
+production). This split IS the risk profile of the business:
+  - high-fixed businesses are dangerous to start (you pay before revenue)
+  - high-variable businesses are cheap to start but only pay off with volume
+
+--- 1.2 Role library (US, order-of-magnitude, tunable) ---
+(base salary before the loading factor; "producer" = carries variable comp)
+
+  ROLE                     BASE $/yr   PRODUCER   CAPACITY ANCHOR (per FTE)
+  Teller / CSR             42k         no         branch-shared
+  Personal banker          62k         light      ~200-400 households
+  Branch manager           105k        no         1 branch
+  Loan processor / ops     62k         no         volume throughput
+  Credit analyst           95k         no         supports 1-2 lenders
+  Underwriter              105k        no         loans/month
+  Commercial lender (RM)   165k        YES        ~$55M loan book
+  Consumer lender          72k         YES        ~$40M book
+  Mortgage loan officer    55k         HEAVY      $15-40M orig/yr (rate-dep.)
+  Loan/mortgage servicer   62k         no         ~1,500 loans
+  Servicing manager        105k        no         team lead
+  Wealth advisor / PB      140k        HEAVY      ~$110M AUM
+  Relationship support     60k         no         2 advisors
+  Trust officer            130k        light      ~$220M / 50-150 accts
+  Portfolio manager        170k        some       pooled AUM
+  Broker / advisor         60k         HEAVY      book-dependent (~$80M)
+  IB analyst               150k        no         deal support
+  IB associate             200k        YES        deal execution
+  IB managing director     500k        HEAVY      deal origination
+  Insurance producer       60k         HEAVY      ~$6M premiums placed
+  Treasury/cash-mgmt sales 130k        YES        ~55 clients
+  Cash-mgmt ops            75k         no         client servicing
+  Payments ops             78k         no         automated throughput
+  Ops specialist           65k         no         general ops
+  Software engineer / IT   165k        no         platform
+  Compliance / BSA officer 130k        no         scales w/ complexity
+  Risk officer             150k        no         general
+  Executive (small CxO)    350k        some       whole firm
+
+Two structural ratios on top of producers (these make headcount grow FASTER
+than linear -> diseconomies if unmanaged):
+  - SUPPORT ratio     ~1 ops/support FTE per 2-4 producers
+  - MANAGEMENT ratio  ~1 manager per 6-10 FTEs
+
+--- 1.3 Staffing template per business (the scaling rule) ---
+
+Define per business: a min_team (fixed floor), a volume_metric (loans, AUM,
+accounts, deals), capacity_per_producer, revenue_per_unit, target comp ratio.
+Headcount is a STEP FUNCTION (add a whole producer when volume crosses capacity)
+-- that lumpiness is where the "needs scale" feel comes from.
+
+  producers_needed = ceil(volume / capacity_per_producer)
+  support_FTEs     = ceil(producers_needed / support_ratio)
+  managers         = ceil((producers + support) / management_ratio)
+  comp_fixed  = sum of loaded_fixed_cost across all of the above
+  comp_var    = revenue x producer_payout_rate
+  total_comp  = comp_fixed + comp_var
+
+--- 1.4 The scale dynamic (falls out for free) ---
+
+  profit = revenue - comp_fixed - comp_var - other_opex
+
+Because comp_fixed is a floor, the comp-to-revenue ratio starts absurd and
+converges toward target as volume climbs. Break-even is the balancing knob:
+
+  break_even_volume ~= comp_fixed
+                       / (revenue_per_unit x (1 - payout_rate) - variable_opex_per_unit)
+
+Tune comp_fixed (floor) and capacity_per_producer and each business self-sorts
+into "startable" vs "needs scale."
+
+--- 1.5 Where businesses land on the spectrum ---
+
+  COMMERCIAL LENDING  low fixed floor (1 lender + shared analyst), high per-head
+                      capacity, fat margin. Break-even ~$28M book. EASY STARTER.
+  DEPOSITS / BRANCH   high fixed floor (branch build-out + staff + occupancy),
+                      thin per-unit margin. Break-even ~$36M+/branch. SCALE BIZ.
+  WEALTH / TRUST      moderate-high floor, slow ramp (clients take quarters),
+                      ~40% comp ratio & sticky revenue at scale. Needs RUNWAY.
+  MORTGAGE            low FIXED risk (LOs commission) but volume swings violently
+                      with rates; servicing is a pure automation/scale play.
+  INVESTMENT BANKING  brutal fixed floor (~$1.5M+ comp before a deal) and lumpy
+                      revenue. HARD to start. Late-game unlock.
+
+--- 1.6 Startup cost ---
+
+  startup_cost = one_off_setup + (comp_fixed_monthly x ramp_months_to_breakeven)
+
+  one_off_setup: licensing/registration (broker-dealer, trust powers, insurance
+    licenses, FHC election -> model as cost + TIME DELAY), technology/platform
+    (often the real barrier), recruiting/signing bonuses (producer lift-outs are
+    real cash), physical build-out for branches.
+  RAMP RUNWAY (the J-curve): you pay the fixed team for months before revenue.
+    Wealth/IB have long ramps; lending is short. This makes "can I afford to
+    START this?" a decision separate from "is it profitable at SCALE?"
+
+Sanity anchors to keep it realistic:
+  REVENUE PER EMPLOYEE   retail ~$250-400k | commercial ~$400-700k |
+                         wealth/IB $600k-$1.5M+
+  COMP-TO-REVENUE RATIO  retail/ops 25-35% | wealth 35-50% | brokerage/IB 40-55%
+  If a player's config drifts outside these bands, they're under/over-scaled.
+
+
+==============================================================================
+PART 2 — THE DETAILED (STATIC) ENGINE
+==============================================================================
+
+Core abstraction: every business is a staffing template -- a fixed FLOOR team
+(min_team) plus PRODUCERS that scale in STEPS with volume. Comp = fixed (loaded
+salary, paid regardless) + variable (producer payout on revenue). The fixed-vs-
+variable split is the risk profile. Everything is data-driven from the JSON so
+you tune without touching code.
+
+--- 2.1 The three design levers (all fall out mechanically) ---
+
+  1. SCALE THRESHOLDS -> break_even_volume(). Fixed floor / per-unit margin sorts
+     businesses automatically. From the model run:
+        commercial lending  break-even ~$28M book, comp ratio 78% -> 29% at 10x
+        retail deposits     break-even ~$36M, comp ratio 61% -> 34%
+        merchant acquiring  break-even ~$600M processing (thin 30bps + platform)
+        BaaS                break-even ~275k accounts
+     The comp ratio converging from ~85% toward 20-40% at scale IS the "needs
+     scale to be profitable" texture.
+
+  2. SMALL-INSTITUTION UNSUITABILITY -> two independent gates:
+        (a) suitability_min_assets_M hard-locks a business below an asset size.
+            A $250M community bank in the demo CANNOT open: trust ($300M),
+            treasury ($300M), brokerage-ok, IB ($2B), merchant ($1B),
+            securitization ($5B), BaaS ($500M).
+        (b) heavy min_team floors price small players out even where allowed
+            (IB carries MD + 2 associates + 2 analysts = ~$156k/MONTH burn
+            before a single deal closes).
+        Licensing cost + licensing_delay_months add a TIME gate on top.
+
+  3. MORTGAGE VOLATILITY -> a power-law macro factor on rates. Same 300 $M/yr
+     operation, staffing held constant:
+        rate 5.0%  ->  volume x2.86  ->  profit +$9.0M
+        rate 6.5%  ->  volume x1.00  ->  profit +$2.0M   (baseline)
+        rate 8.5%  ->  volume x0.34  ->  profit -$0.44M
+     That's the active-management mechanic: a player who doesn't cut LOs/
+     processors as rates rise eats the fixed floor against collapsing volume.
+     Loan servicing is built as the counter-cyclical hedge (flat, scale-driven).
+
+--- 2.2 Config structure (bank_sim_config.json) ---
+
+  global        : loading_factor, firm_overhead_roles
+  macro_baseline: fed_funds, mortgage_rate, yield_curve_slope, equity_index,
+                  gdp_growth, unemployment, credit_spread
+  roles         : { base salary, producer? }  for each role
+  businesses    : each has ->
+      volume_metric, producer/support/manager_role
+      capacity_per_producer, producers_per_support, management_ratio
+      min_team (the fixed floor roster)
+      revenue_per_unit, producer_payout_rate, variable_opex_ratio,
+      fixed_opex_annual
+      ramp_months, one_off_setup, licensing_delay_months
+      suitability_min_assets_M
+      macro_factors (linear or power responses to macro vars)
+
+--- 2.3 Engine outputs (bank_sim.py) ---
+
+  roster(volume)          -> element-wise max(scaled requirement, min_team floor)
+  pnl(volume, macro)      -> revenue, fixed/variable comp, opex, profit,
+                             headcount, comp_ratio, rev_per_fte
+  break_even_volume()     -> scans upward (handles step comp)
+  startup_cost()          -> one_off + launch_monthly_burn x ramp_months
+  available_to(assets_M)  -> suitability gate
+
+--- 2.4 Tuning knobs that matter most ---
+  capacity_per_producer, revenue_per_unit  -> the slope
+  min_team + fixed_opex_annual             -> the floor (and break-even)
+  producer_payout_rate                     -> how much risk shifts to producers
+  ramp_months + one_off_setup              -> the entry barrier / J-curve
+  macro_factors                            -> cyclicality
+
+Calibration note: role salaries and per-unit revenues are order-of-magnitude
+estimates, internally consistent so the demo balances. Can be re-anchored to
+real BLS wage data + industry revenue-per-employee benchmarks.
+
+
+==============================================================================
+PART 3 — THE DYNAMIC ENGINE (TIME-STEP + ROLL-UP + SYNERGY)
+==============================================================================
+File: bank_sim_dynamic.py  (imports the static engine)
+
+--- 3.1 TIME-STEPPING (quarterly loop) ---
+
+Each quarter, for every active business:
+  - LICENSING gate: during licensing_delay_months it pays costs but earns $0.
+  - RAMP: volume approaches target on an S-curve (exponential approach with time
+    constant = ramp_months). This produces the J-curve automatically.
+  - HEADCOUNT LAGS: required roster is computed from current volume, but actual
+    roster moves toward it bounded by hire_fire_speed (~1/3 of the gap per
+    quarter, min 1). THIS is the mortgage mechanic -- when volume craters, staff
+    cuts lag, so fixed comp stays high and the line bleeds for a few quarters.
+  - P&L: revenue = volume x macro_multiplier x revenue_per_unit x synergy_uplift,
+    minus fixed comp, variable comp, opex. All annual figures /4.
+
+--- 3.2 FIRM-LEVEL ROLL-UP ---
+
+  - Shared overhead (executive / risk / compliance) is added ONCE at the firm
+    level and grows with total FTE:
+        executives  = 1 + biz_fte // 400
+        risk        = ceil(biz_fte / 75)
+        compliance  = ceil(biz_fte / 50)
+  - Firm net income = sum(business P&L) - overhead comp.
+  - CAPITAL CONSTRAINT: equity grows via retained earnings; a capital ratio
+    (equity / on-balance-sheet books) gates balance-sheet growth. If the ratio
+    falls below min_capital_ratio (~9%), lending/deposit asset growth PAUSES
+    until retained earnings rebuild capital. Scale needs capital, not just staff.
+
+--- 3.3 CROSS-BUSINESS SYNERGIES ---
+
+Evaluated every quarter against firm state (rules live in SYNERGIES in the .py):
+
+  FUNDING       Deposit franchise lowers cost of funds -> revenue_per_unit uplift
+                on lending, scaled by how much of the loan book deposits fund
+                (up to +20%).
+  LEAD_GEN      Commercial book generates treasury/cash-mgmt clients
+                (~1 client per $5M of commercial book).
+  FLOW_TO_STOCK Retained mortgage servicing: a share (~60%) of each quarter's
+                originations permanently adds to the serviced portfolio.
+                (Counter-cyclical: builds the servicing hedge over time.)
+  PIPELINE      Origination + consumer book feed securitization capacity (~50%).
+  CROSS_REFERRAL Wealth / brokerage / trust cross-refer: each present peer adds
+                ~8% AUM growth uplift to the others.
+
+--- 3.4 DEMO SCENARIO RESULTS (5-year / 20-quarter arc) ---
+
+Firm "Meridian Bank", $30M starting equity. Growth plan:
+  Q1  commercial lending + retail deposits   (spread + funding base first)
+  Q2  mortgage origination + loan servicing
+  Q5  treasury cash mgmt + wealth management
+  Q9  brokerage
+  Q13 insurance agency
+Macro arc: benign start, RATE SHOCK years 2-3 (mortgage 8.5%, equity -15%),
+partial recovery, then normalization + growth.
+
+Selected quarterly readout (rev/q, net/q, equity, FTE, capital ratio):
+  Q1   $0.98M   +$0.22M   $30.2M   15   34.9%
+  Q2   $2.83M   +$1.09M   $31.3M   31   22.5%
+  Q4   $3.49M   +$1.45M   $34.3M   45   18.0%   SHOCK begins
+  Q8   $4.46M   +$1.74M   $40.7M   60   18.8%   SHOCK peak
+  Q12  $5.38M   +$2.00M   $48.4M   68   22.1%
+  Q20  $7.42M   +$2.91M   $70.9M   76   32.2%
+
+Per-line at Q8 (peak rate shock) -- mortgage vs. servicing:
+  commercial_lending    rev/q $1.86M   profit/q +$1.14M
+  retail_deposits       rev/q $1.17M   profit/q +$0.61M
+  mortgage_origination  rev/q $0.38M   profit/q -$0.12M   <- collapsed, bleeding
+  loan_servicing        rev/q $0.69M   profit/q +$0.43M   <- the hedge, steady
+  wealth_management     rev/q $0.12M   profit/q -$0.07M   <- still ramping
+
+Per-line at Q20 (normalized, synergies matured):
+  mortgage_origination  vol 180   profit/q +$0.57M   (recovered w/ rates)
+  loan_servicing        vol 5,487  profit/q +$0.56M  (grew from 4,000 via retained
+                                                      originations -> flow_to_stock)
+  treasury_cash_mgmt    vol 84     (target was 40; +44 from commercial-book leads)
+
+Readouts:
+  - Q1-3: J-curve -- floor teams run ahead of revenue (net income thin/negative
+    for slower-ramping lines like wealth).
+  - Q4-8: rate shock -- origination collapses; servicing keeps paying (hedge).
+  - Capital gate pauses B/S growth when the ratio nears the floor (binds harder
+    with lower starting capital or faster asset targets).
+  - Treasury clients and securitization feed grow off the commercial/mortgage
+    books without being separately "sold" (synergy).
+  - Ending equity $70.9M (from $30M); ending FTE 76.
+
+
+==============================================================================
+PART 4 — SUGGESTED NEXT EXTENSIONS
+==============================================================================
+  - Player choices / events: rate scenarios as scripted or stochastic; let the
+    player hire/fire ahead of the cycle (reward active mortgage management).
+  - Deposit funding as an explicit balance-sheet constraint (loans need funding;
+    loan-to-deposit ratio caps lending growth).
+  - Fee-income diversification score and regulatory triggers (CRA, well-managed
+    status for FHC activities) as gates on the advanced businesses.
+  - Liquidity/cash runway separate from capital (a firm can be profitable on
+    paper but run out of cash during simultaneous launches).
+  - Move SYNERGIES and firm-overhead ratios into the JSON so the whole model is
+    data-driven and moddable.
+
+==============================================================================
+PARAMETER QUICK-REFERENCE (per business, in bank_sim_config.json)
+==============================================================================
+  volume_metric            the unit volume is measured in
+  capacity_per_producer    volume one producer covers before you add another
+  producers_per_support    producers per 1 support FTE
+  management_ratio         FTEs per 1 manager
+  min_team                 day-one floor roster (drives startup + break-even)
+  revenue_per_unit         annual $ revenue per unit of volume
+  producer_payout_rate     variable comp as a fraction of revenue
+  variable_opex_ratio      non-comp direct cost as a fraction of revenue
+                           (for lending, folds in expected credit loss/provision)
+  fixed_opex_annual        occupancy / platform / non-comp fixed
+  ramp_months              time constant of the volume S-curve (the J-curve)
+  one_off_setup            licensing + platform + recruiting + build-out (cash)
+  licensing_delay_months   time gate before the business may operate
+  suitability_min_assets_M institution asset size below which it's locked
+  macro_factors            linear or power responses of volume to macro vars
+==============================================================================
+
+
+==============================================================================
+==============================================================================
+APPENDICES — FULL SOURCE (copy-paste backup of the working model)
+==============================================================================
+==============================================================================
+To rebuild the runnable model from this file:
+  1. Create a folder.
+  2. Copy each appendix below into a file with the name shown, EXACTLY:
+       - bank_sim_config.json   (Appendix A)
+       - bank_sim.py            (Appendix B)
+       - bank_sim_dynamic.py    (Appendix C)
+  3. All three must sit in the same folder (dynamic imports static; static reads
+     the JSON from its own directory).
+  4. Run:  python3 bank_sim.py          (static tables)
+           python3 bank_sim_dynamic.py  (5-year firm simulation)
+  Requires Python 3.10+ (uses "X | None" type hints). No third-party packages.
+
+
+==============================================================================
+APPENDIX A — bank_sim_config.json
+==============================================================================
+{
+  "_comment": "Bank business-line simulation config. All numbers are order-of-magnitude, USD, and meant to be tuned. Units: money books/AUM/deposits/premiums are in $M (millions). Mortgage origination is $M originated per year. Servicing is # of loans. Treasury is # of clients. BaaS is # of end-user accounts.",
+
+  "global": {
+    "loading_factor": 1.35,
+    "_loading_note": "base_salary x loading_factor = fully-loaded fixed cost (FICA, health, 401k, payroll admin).",
+    "firm_overhead_roles": {
+      "_note": "These are firm-level, NOT per-business. Add once when the institution exists; grow with total FTE.",
+      "executive": 1,
+      "risk_officer": 1,
+      "compliance_officer": 1
+    }
+  },
+
+  "macro_baseline": {
+    "fed_funds": 0.0425,
+    "mortgage_rate": 0.065,
+    "yield_curve_slope": 0.010,
+    "equity_index": 1.00,
+    "gdp_growth": 0.020,
+    "unemployment": 0.041,
+    "credit_spread": 0.018
+  },
+
+  "roles": {
+    "teller":              {"base": 42000,  "producer": false},
+    "personal_banker":     {"base": 62000,  "producer": false},
+    "branch_manager":      {"base": 105000, "producer": false},
+    "loan_processor":      {"base": 62000,  "producer": false},
+    "credit_analyst":      {"base": 95000,  "producer": false},
+    "underwriter":         {"base": 105000, "producer": false},
+    "commercial_lender":   {"base": 165000, "producer": true},
+    "consumer_lender":     {"base": 72000,  "producer": true},
+    "mortgage_lo":         {"base": 55000,  "producer": true},
+    "servicer":            {"base": 62000,  "producer": false},
+    "servicing_manager":   {"base": 105000, "producer": false},
+    "wealth_advisor":      {"base": 140000, "producer": true},
+    "relationship_support":{"base": 60000,  "producer": false},
+    "trust_officer":       {"base": 130000, "producer": true},
+    "portfolio_manager":   {"base": 170000, "producer": false},
+    "broker":              {"base": 60000,  "producer": true},
+    "ib_analyst":          {"base": 150000, "producer": false},
+    "ib_associate":        {"base": 200000, "producer": true},
+    "ib_md":               {"base": 500000, "producer": true},
+    "insurance_producer":  {"base": 60000,  "producer": true},
+    "treasury_sales":      {"base": 130000, "producer": true},
+    "cash_mgmt_ops":       {"base": 75000,  "producer": false},
+    "payments_ops":        {"base": 78000,  "producer": false},
+    "ops_specialist":      {"base": 65000,  "producer": false},
+    "software_engineer":   {"base": 165000, "producer": false},
+    "compliance_officer":  {"base": 130000, "producer": false},
+    "risk_officer":        {"base": 150000, "producer": false},
+    "executive":           {"base": 350000, "producer": false}
+  },
+
+  "businesses": {
+    "commercial_lending": {
+      "name": "Commercial & CRE Lending",
+      "engine": "lending",
+      "volume_metric": "loan book ($M)",
+      "producer_role": "commercial_lender",
+      "support_role": "credit_analyst",
+      "manager_role": "branch_manager",
+      "capacity_per_producer": 55,
+      "producers_per_support": 2,
+      "management_ratio": 8,
+      "min_team": {"commercial_lender": 1, "credit_analyst": 1, "loan_processor": 1},
+      "revenue_per_unit": 30000,
+      "producer_payout_rate": 0.08,
+      "variable_opex_ratio": 0.12,
+      "fixed_opex_annual": 40000,
+      "ramp_months": 6,
+      "one_off_setup": 150000,
+      "licensing_delay_months": 0,
+      "suitability_min_assets_M": 0,
+      "macro_factors": [
+        {"var": "gdp_growth", "type": "linear", "coef": 8.0},
+        {"var": "credit_spread", "type": "linear", "coef": 4.0},
+        {"var": "unemployment", "type": "linear", "coef": -3.0}
+      ],
+      "notes": "Low fixed floor, high per-head capacity, fat margin. The natural starter business."
+    },
+
+    "consumer_lending": {
+      "name": "Consumer Lending (auto/personal/card)",
+      "engine": "lending",
+      "volume_metric": "loan book ($M)",
+      "producer_role": "consumer_lender",
+      "support_role": "underwriter",
+      "manager_role": "branch_manager",
+      "capacity_per_producer": 40,
+      "producers_per_support": 2,
+      "management_ratio": 8,
+      "min_team": {"consumer_lender": 1, "underwriter": 1, "loan_processor": 1},
+      "revenue_per_unit": 46000,
+      "producer_payout_rate": 0.05,
+      "variable_opex_ratio": 0.32,
+      "fixed_opex_annual": 60000,
+      "ramp_months": 6,
+      "one_off_setup": 250000,
+      "licensing_delay_months": 0,
+      "suitability_min_assets_M": 0,
+      "macro_factors": [
+        {"var": "unemployment", "type": "linear", "coef": -6.0},
+        {"var": "gdp_growth", "type": "linear", "coef": 5.0}
+      ],
+      "notes": "Higher yield but higher charge-offs (big variable_opex). Losses are unemployment-sensitive."
+    },
+
+    "retail_deposits": {
+      "name": "Retail Deposits / Branch Franchise",
+      "engine": "deposits",
+      "volume_metric": "deposits ($M)",
+      "producer_role": "personal_banker",
+      "support_role": "teller",
+      "manager_role": "branch_manager",
+      "capacity_per_producer": 40,
+      "producers_per_support": 0.5,
+      "management_ratio": 12,
+      "min_team": {"branch_manager": 1, "teller": 3, "personal_banker": 1},
+      "revenue_per_unit": 18000,
+      "producer_payout_rate": 0.0,
+      "variable_opex_ratio": 0.10,
+      "fixed_opex_annual": 165000,
+      "ramp_months": 9,
+      "one_off_setup": 900000,
+      "licensing_delay_months": 0,
+      "suitability_min_assets_M": 0,
+      "macro_factors": [
+        {"var": "fed_funds", "type": "linear", "coef": 6.0}
+      ],
+      "notes": "High fixed floor (branch build-out + staff + occupancy), thin per-unit margin. Classic scale business. Deposit value rises with rates."
+    },
+
+    "mortgage_origination": {
+      "name": "Mortgage Origination",
+      "engine": "mortgage",
+      "volume_metric": "annual origination ($M/yr)",
+      "producer_role": "mortgage_lo",
+      "support_role": "loan_processor",
+      "manager_role": "branch_manager",
+      "capacity_per_producer": 25,
+      "producers_per_support": 2,
+      "management_ratio": 10,
+      "min_team": {"mortgage_lo": 2, "loan_processor": 1},
+      "revenue_per_unit": 25000,
+      "producer_payout_rate": 0.40,
+      "variable_opex_ratio": 0.10,
+      "fixed_opex_annual": 50000,
+      "ramp_months": 3,
+      "one_off_setup": 200000,
+      "licensing_delay_months": 2,
+      "suitability_min_assets_M": 0,
+      "macro_factors": [
+        {"var": "mortgage_rate", "type": "power", "ref": 0.065, "exp": 4.0, "invert": true}
+      ],
+      "notes": "Low FIXED risk (LOs are commission) but volume swings violently with rates. The power factor makes volume ~2.9x at 5% and ~0.44x at 8%. Needs active headcount management across the cycle."
+    },
+
+    "loan_servicing": {
+      "name": "Loan / Mortgage Servicing",
+      "engine": "servicing",
+      "volume_metric": "loans serviced (#)",
+      "producer_role": "servicer",
+      "support_role": "ops_specialist",
+      "manager_role": "servicing_manager",
+      "capacity_per_producer": 1500,
+      "producers_per_support": 4,
+      "management_ratio": 8,
+      "min_team": {"servicer": 2, "servicing_manager": 1},
+      "revenue_per_unit": 625,
+      "producer_payout_rate": 0.0,
+      "variable_opex_ratio": 0.15,
+      "fixed_opex_annual": 130000,
+      "ramp_months": 4,
+      "one_off_setup": 400000,
+      "licensing_delay_months": 0,
+      "suitability_min_assets_M": 0,
+      "macro_factors": [],
+      "notes": "Pure automation/scale play. Fee per loan is tiny; only works with a big serviced portfolio + platform. Counter-cyclical hedge to origination."
+    },
+
+    "wealth_management": {
+      "name": "Wealth Management / Private Banking",
+      "engine": "wealth",
+      "volume_metric": "AUM ($M)",
+      "producer_role": "wealth_advisor",
+      "support_role": "relationship_support",
+      "manager_role": "portfolio_manager",
+      "capacity_per_producer": 110,
+      "producers_per_support": 2,
+      "management_ratio": 8,
+      "min_team": {"wealth_advisor": 1, "relationship_support": 1},
+      "revenue_per_unit": 8000,
+      "producer_payout_rate": 0.40,
+      "variable_opex_ratio": 0.06,
+      "fixed_opex_annual": 60000,
+      "ramp_months": 18,
+      "one_off_setup": 350000,
+      "licensing_delay_months": 3,
+      "suitability_min_assets_M": 0,
+      "macro_factors": [
+        {"var": "equity_index", "type": "linear", "coef": 1.0}
+      ],
+      "notes": "Moderate floor, LONG ramp (client acquisition takes quarters). Revenue tracks market levels. Runway matters more than headcount."
+    },
+
+    "trust_fiduciary": {
+      "name": "Trust & Fiduciary",
+      "engine": "wealth",
+      "volume_metric": "trust assets ($M)",
+      "producer_role": "trust_officer",
+      "support_role": "ops_specialist",
+      "manager_role": "portfolio_manager",
+      "capacity_per_producer": 220,
+      "producers_per_support": 2,
+      "management_ratio": 8,
+      "min_team": {"trust_officer": 1, "ops_specialist": 1, "compliance_officer": 1},
+      "revenue_per_unit": 5000,
+      "producer_payout_rate": 0.10,
+      "variable_opex_ratio": 0.06,
+      "fixed_opex_annual": 90000,
+      "ramp_months": 15,
+      "one_off_setup": 600000,
+      "licensing_delay_months": 9,
+      "suitability_min_assets_M": 300,
+      "macro_factors": [
+        {"var": "equity_index", "type": "linear", "coef": 0.7}
+      ],
+      "notes": "Requires trust powers (licensing cost + long delay) and a compliance officer from day one. Not realistic below a few hundred $M in assets."
+    },
+
+    "brokerage": {
+      "name": "Securities Brokerage",
+      "engine": "brokerage",
+      "volume_metric": "client assets ($M)",
+      "producer_role": "broker",
+      "support_role": "ops_specialist",
+      "manager_role": "portfolio_manager",
+      "capacity_per_producer": 80,
+      "producers_per_support": 3,
+      "management_ratio": 8,
+      "min_team": {"broker": 2, "ops_specialist": 1, "compliance_officer": 1},
+      "revenue_per_unit": 6000,
+      "producer_payout_rate": 0.40,
+      "variable_opex_ratio": 0.08,
+      "fixed_opex_annual": 120000,
+      "ramp_months": 12,
+      "one_off_setup": 500000,
+      "licensing_delay_months": 6,
+      "suitability_min_assets_M": 150,
+      "macro_factors": [
+        {"var": "equity_index", "type": "linear", "coef": 1.2}
+      ],
+      "notes": "Needs broker-dealer registration (cost + delay) and a compliance officer floor. Revenue is market-sensitive."
+    },
+
+    "investment_banking": {
+      "name": "Investment Banking / Advisory",
+      "engine": "capital_markets",
+      "volume_metric": "annual deal-fee revenue ($M/yr)",
+      "producer_role": "ib_associate",
+      "support_role": "ib_analyst",
+      "manager_role": "ib_md",
+      "capacity_per_producer": 4,
+      "producers_per_support": 1,
+      "management_ratio": 4,
+      "min_team": {"ib_md": 1, "ib_associate": 2, "ib_analyst": 2},
+      "revenue_per_unit": 1000000,
+      "producer_payout_rate": 0.45,
+      "variable_opex_ratio": 0.10,
+      "fixed_opex_annual": 250000,
+      "ramp_months": 12,
+      "one_off_setup": 750000,
+      "licensing_delay_months": 6,
+      "suitability_min_assets_M": 2000,
+      "macro_factors": [
+        {"var": "equity_index", "type": "linear", "coef": 1.5},
+        {"var": "gdp_growth", "type": "linear", "coef": 10.0},
+        {"var": "credit_spread", "type": "linear", "coef": -6.0}
+      ],
+      "notes": "Brutal fixed floor (MD + associates + analysts before one deal closes) and lumpy, market-driven revenue. Late-game unlock; punishing without deal flow."
+    },
+
+    "insurance_agency": {
+      "name": "Insurance Agency",
+      "engine": "insurance",
+      "volume_metric": "premiums placed ($M)",
+      "producer_role": "insurance_producer",
+      "support_role": "ops_specialist",
+      "manager_role": "branch_manager",
+      "capacity_per_producer": 6,
+      "producers_per_support": 3,
+      "management_ratio": 8,
+      "min_team": {"insurance_producer": 1, "ops_specialist": 1},
+      "revenue_per_unit": 120000,
+      "producer_payout_rate": 0.45,
+      "variable_opex_ratio": 0.05,
+      "fixed_opex_annual": 40000,
+      "ramp_months": 9,
+      "one_off_setup": 150000,
+      "licensing_delay_months": 3,
+      "suitability_min_assets_M": 0,
+      "macro_factors": [],
+      "notes": "Commission-heavy producers keep fixed risk low. Stable, non-cyclical fee stream."
+    },
+
+    "treasury_cash_mgmt": {
+      "name": "Treasury / Cash Management",
+      "engine": "payments",
+      "volume_metric": "commercial clients (#)",
+      "producer_role": "treasury_sales",
+      "support_role": "cash_mgmt_ops",
+      "manager_role": "branch_manager",
+      "capacity_per_producer": 55,
+      "producers_per_support": 2,
+      "management_ratio": 8,
+      "min_team": {"treasury_sales": 1, "cash_mgmt_ops": 1},
+      "revenue_per_unit": 15000,
+      "producer_payout_rate": 0.10,
+      "variable_opex_ratio": 0.10,
+      "fixed_opex_annual": 90000,
+      "ramp_months": 9,
+      "one_off_setup": 400000,
+      "licensing_delay_months": 0,
+      "suitability_min_assets_M": 300,
+      "macro_factors": [
+        {"var": "fed_funds", "type": "linear", "coef": 4.0}
+      ],
+      "notes": "Attach product to commercial relationships. Needs a commercial client base to sell into (suitability floor)."
+    },
+
+    "merchant_acquiring": {
+      "name": "Merchant Acquiring / Payments",
+      "engine": "payments",
+      "volume_metric": "processing volume ($M/yr)",
+      "producer_role": "payments_ops",
+      "support_role": "ops_specialist",
+      "manager_role": "servicing_manager",
+      "capacity_per_producer": 2000,
+      "producers_per_support": 3,
+      "management_ratio": 8,
+      "min_team": {"payments_ops": 2, "software_engineer": 1, "compliance_officer": 1},
+      "revenue_per_unit": 3000,
+      "producer_payout_rate": 0.0,
+      "variable_opex_ratio": 0.35,
+      "fixed_opex_annual": 300000,
+      "ramp_months": 12,
+      "one_off_setup": 1500000,
+      "licensing_delay_months": 6,
+      "suitability_min_assets_M": 1000,
+      "macro_factors": [
+        {"var": "gdp_growth", "type": "linear", "coef": 4.0}
+      ],
+      "notes": "Thin per-unit spread + heavy platform + network passthrough (big variable_opex). Only works at very large processing volume."
+    },
+
+    "securitization": {
+      "name": "Securitization",
+      "engine": "capital_markets",
+      "volume_metric": "securitized ($M/yr)",
+      "producer_role": "ib_associate",
+      "support_role": "risk_officer",
+      "manager_role": "ib_md",
+      "capacity_per_producer": 800,
+      "producers_per_support": 3,
+      "management_ratio": 5,
+      "min_team": {"ib_associate": 2, "risk_officer": 1, "ib_md": 1},
+      "revenue_per_unit": 5000,
+      "producer_payout_rate": 0.20,
+      "variable_opex_ratio": 0.20,
+      "fixed_opex_annual": 200000,
+      "ramp_months": 12,
+      "one_off_setup": 1000000,
+      "licensing_delay_months": 6,
+      "suitability_min_assets_M": 5000,
+      "macro_factors": [
+        {"var": "credit_spread", "type": "linear", "coef": -10.0},
+        {"var": "equity_index", "type": "linear", "coef": 0.8}
+      ],
+      "notes": "Requires a large origination pipeline to feed it + structuring team. Only unlocks at large scale; execution spread collapses when credit spreads widen."
+    },
+
+    "baas_sponsor_bank": {
+      "name": "Banking-as-a-Service / Sponsor Bank",
+      "engine": "payments",
+      "volume_metric": "end-user accounts (#)",
+      "producer_role": "software_engineer",
+      "support_role": "payments_ops",
+      "manager_role": "servicing_manager",
+      "capacity_per_producer": 250000,
+      "producers_per_support": 1,
+      "management_ratio": 6,
+      "min_team": {"software_engineer": 3, "compliance_officer": 2, "payments_ops": 2},
+      "revenue_per_unit": 8,
+      "producer_payout_rate": 0.0,
+      "variable_opex_ratio": 0.25,
+      "fixed_opex_annual": 250000,
+      "ramp_months": 15,
+      "one_off_setup": 1200000,
+      "licensing_delay_months": 6,
+      "suitability_min_assets_M": 500,
+      "macro_factors": [],
+      "notes": "Platform + heavy compliance floor (BSA/AML risk). Tiny revenue per account means it needs millions of accounts; heightened regulatory scrutiny modeled as a high compliance floor."
+    }
+  }
+}
+
+
+==============================================================================
+APPENDIX B — bank_sim.py
+==============================================================================
+"""
+bank_sim.py — Business-line economics engine for a bank/BHC/FHC simulation.
+
+Core idea: every business is a STAFFING TEMPLATE (a fixed floor team + producers
+that scale in steps with volume) priced with fully-loaded comp, plus a startup
+cost = one-off setup + fixed-burn during the ramp-to-breakeven (the J-curve).
+
+The three design levers the sim cares about all fall out of this:
+  1. SCALE THRESHOLDS      -> break_even_volume(): fixed floor / per-unit margin
+  2. SMALL-INST UNSUITABLE -> suitability_min_assets_M + heavy min_team floors
+  3. MORTGAGE VOLATILITY   -> macro_multiplier() power-law on rates -> active mgmt
+
+Everything is data-driven from bank_sim_config.json so you can tune without code.
+"""
+
+from __future__ import annotations
+import json
+import math
+from dataclasses import dataclass
+from pathlib import Path
+
+CONFIG_PATH = Path(__file__).parent / "bank_sim_config.json"
+
+
+# --------------------------------------------------------------------------- #
+# Loading / roles
+# --------------------------------------------------------------------------- #
+class Model:
+    def __init__(self, config_path: Path = CONFIG_PATH):
+        cfg = json.loads(Path(config_path).read_text())
+        self.loading = cfg["global"]["loading_factor"]
+        self.firm_overhead_roles = cfg["global"]["firm_overhead_roles"]
+        self.macro_baseline = cfg["macro_baseline"]
+        self.roles = cfg["roles"]
+        self.businesses = {k: Business(k, v, self) for k, v in cfg["businesses"].items()}
+
+    def loaded(self, role: str) -> float:
+        """Fully-loaded annual fixed cost of one FTE in `role`."""
+        return self.roles[role]["base"] * self.loading
+
+
+# --------------------------------------------------------------------------- #
+# Macro engine
+# --------------------------------------------------------------------------- #
+def macro_multiplier(business: "Business", macro: dict, baseline: dict) -> float:
+    """
+    Multiplier on a business's *volume* given the macro state.
+    - linear: 1 + coef * (value - baseline)           (deviations in absolute rate pts)
+    - power : (ref / value)^exp   if invert else (value / ref)^exp
+    Product of all factors, floored so volume never fully vanishes.
+    """
+    mult = 1.0
+    for f in business.macro_factors:
+        v = macro.get(f["var"], baseline[f["var"]])
+        b = baseline[f["var"]]
+        if f["type"] == "linear":
+            mult *= max(0.0, 1.0 + f["coef"] * (v - b))
+        elif f["type"] == "power":
+            ref = f.get("ref", b)
+            base_ratio = (ref / v) if f.get("invert") else (v / ref)
+            mult *= max(0.0, base_ratio) ** f["exp"]
+    return max(0.15, mult)  # floor: even in a bad cycle, some volume remains
+
+
+# --------------------------------------------------------------------------- #
+# Business line
+# --------------------------------------------------------------------------- #
+@dataclass
+class PnL:
+    volume: float
+    revenue: float
+    fixed_comp: float
+    variable_comp: float
+    other_opex: float
+    profit: float
+    headcount: int
+    comp_ratio: float          # total comp / revenue
+    rev_per_fte: float
+
+
+class Business:
+    def __init__(self, key: str, spec: dict, model: Model):
+        self.key = key
+        self.model = model
+        for k, v in spec.items():
+            setattr(self, k, v)
+        self.spec = spec
+
+    # ---- staffing --------------------------------------------------------- #
+    def roster(self, volume: float) -> dict:
+        """Element-wise max of (scaled requirement, min_team floor)."""
+        req_prod = math.ceil(volume / self.capacity_per_producer) if volume > 0 else 0
+        req_supp = math.ceil(req_prod / self.producers_per_support) if self.producers_per_support else 0
+        req_mgr = math.ceil((req_prod + req_supp) / self.management_ratio) if self.management_ratio else 0
+
+        roster = dict(self.min_team)  # start from the floor
+        roster[self.producer_role] = max(roster.get(self.producer_role, 0), req_prod)
+        roster[self.support_role] = max(roster.get(self.support_role, 0), req_supp)
+        roster[self.manager_role] = max(roster.get(self.manager_role, 0), req_mgr)
+        return roster
+
+    def fixed_comp(self, roster: dict) -> float:
+        return sum(self.model.loaded(r) * n for r, n in roster.items())
+
+    def headcount(self, roster: dict) -> int:
+        return sum(roster.values())
+
+    # ---- economics -------------------------------------------------------- #
+    def pnl(self, volume: float, macro: dict | None = None) -> PnL:
+        macro = macro or self.model.macro_baseline
+        mult = macro_multiplier(self, macro, self.model.macro_baseline)
+        eff_volume = volume * mult
+
+        revenue = eff_volume * self.revenue_per_unit
+        roster = self.roster(volume)            # staffing sized to *capacity* volume
+        fixed_comp = self.fixed_comp(roster)
+        variable_comp = revenue * self.producer_payout_rate
+        other_opex = revenue * self.variable_opex_ratio + self.fixed_opex_annual
+        profit = revenue - fixed_comp - variable_comp - other_opex
+        hc = self.headcount(roster)
+        total_comp = fixed_comp + variable_comp
+        return PnL(
+            volume=volume,
+            revenue=revenue,
+            fixed_comp=fixed_comp,
+            variable_comp=variable_comp,
+            other_opex=other_opex,
+            profit=profit,
+            headcount=hc,
+            comp_ratio=(total_comp / revenue) if revenue else float("inf"),
+            rev_per_fte=(revenue / hc) if hc else 0.0,
+        )
+
+    def break_even_volume(self, macro: dict | None = None) -> float | None:
+        """Smallest volume at which profit >= 0 (scans upward; handles step comp)."""
+        step = self.capacity_per_producer / 20 or 1
+        v = step
+        max_v = self.capacity_per_producer * 400
+        while v <= max_v:
+            if self.pnl(v, macro).profit >= 0:
+                return v
+            v += step
+        return None  # not profitable within scanned range
+
+    # ---- startup ---------------------------------------------------------- #
+    def launch_monthly_burn(self) -> float:
+        """Fixed monthly cost of the day-one floor team + occupancy (no revenue yet)."""
+        floor = self.fixed_comp(self.min_team) + self.fixed_opex_annual
+        return floor / 12.0
+
+    def startup_cost(self) -> float:
+        """One-off setup + fixed burn carried through the ramp to first revenue."""
+        return self.one_off_setup + self.launch_monthly_burn() * self.ramp_months
+
+    def available_to(self, institution_assets_M: float) -> bool:
+        return institution_assets_M >= self.suitability_min_assets_M
+
+
+# --------------------------------------------------------------------------- #
+# Demo / self-test
+# --------------------------------------------------------------------------- #
+def _fmt(n):
+    if n is None:
+        return "  n/a"
+    a = abs(n)
+    if a >= 1e6:
+        return f"{n/1e6:>7.1f}M"
+    if a >= 1e3:
+        return f"{n/1e3:>7.0f}k"
+    return f"{n:>7.0f}"
+
+
+def demo():
+    m = Model()
+
+    print("=" * 96)
+    print("STARTABILITY TABLE  (day-one floor, what it costs to open the doors)")
+    print("=" * 96)
+    hdr = f"{'business':32} {'floor FTE':>9} {'mo.burn':>9} {'one-off':>9} {'ramp':>5} {'startup$':>9} {'min$assets':>10}"
+    print(hdr)
+    print("-" * 96)
+    for b in m.businesses.values():
+        floor_hc = b.headcount(b.min_team)
+        row = (f"{b.name[:32]:32} {floor_hc:>9} {_fmt(b.launch_monthly_burn()):>9} "
+               f"{_fmt(b.one_off_setup):>9} {b.ramp_months:>4}m {_fmt(b.startup_cost()):>9} "
+               f"{('$'+str(int(b.suitability_min_assets_M))+'M') if b.suitability_min_assets_M else '   any':>10}")
+        print(row)
+
+    print("\n" + "=" * 96)
+    print("SCALE ECONOMICS  (break-even volume + comp ratio as it scales)")
+    print("=" * 96)
+    print(f"{'business':32} {'unit':22} {'break-even':>12} {'comp% @BE':>10} {'comp% @10x':>11}")
+    print("-" * 96)
+    for b in m.businesses.values():
+        be = b.break_even_volume()
+        if be is None:
+            print(f"{b.name[:32]:32} {b.volume_metric[:22]:22} {'>scan':>12}")
+            continue
+        cr_be = b.pnl(be).comp_ratio
+        cr_10 = b.pnl(be * 10).comp_ratio
+        print(f"{b.name[:32]:32} {b.volume_metric[:22]:22} {be:>12,.0f} "
+              f"{cr_be*100:>9.0f}% {cr_10*100:>10.0f}%")
+
+    print("\n" + "=" * 96)
+    print("MORTGAGE VOLATILITY  (same 300 $M/yr target book across a rate cycle)")
+    print("=" * 96)
+    mort = m.businesses["mortgage_origination"]
+    target = 300
+    print(f"{'mortgage_rate':>14} {'volume mult':>12} {'eff volume':>12} {'revenue':>10} {'profit':>10} {'FTE':>5}")
+    print("-" * 72)
+    for rate in [0.05, 0.06, 0.065, 0.075, 0.085]:
+        macro = dict(m.macro_baseline, mortgage_rate=rate)
+        mult = macro_multiplier(mort, macro, m.macro_baseline)
+        p = mort.pnl(target, macro)
+        print(f"{rate*100:>13.1f}% {mult:>12.2f} {target*mult:>10.0f}$M {_fmt(p.revenue):>10} "
+              f"{_fmt(p.profit):>10} {p.headcount:>5}")
+    print("\nNote: staffing here is held at the target book to show the P&L swing. In the sim,")
+    print("a player who does NOT cut LOs/processors as rates rise keeps paying the fixed floor")
+    print("against collapsing revenue -- that's the 'needs active management' mechanic.")
+
+    print("\n" + "=" * 96)
+    print("SUITABILITY GATE EXAMPLE  (what a $250M community bank can open)")
+    print("=" * 96)
+    assets = 250
+    for b in m.businesses.values():
+        ok = "OK" if b.available_to(assets) else f"LOCKED (needs ${int(b.suitability_min_assets_M)}M)"
+        print(f"  {b.name[:34]:34} {ok}")
+
+
+if __name__ == "__main__":
+    demo()
+
+
+==============================================================================
+APPENDIX C — bank_sim_dynamic.py
+==============================================================================
+"""
+bank_sim_dynamic.py — Time-stepped firm simulation on top of bank_sim.py.
+
+Adds the three dynamics a static break-even table can't show:
+
+  1. TIME-STEPPING     Quarterly loop. Volume ramps toward target on an S-curve;
+                       headcount LAGS (bounded hire/fire per quarter); licensing
+                       delays gate launch. The J-curve and the mortgage cliff play
+                       out over turns instead of as snapshots.
+
+  2. FIRM ROLL-UP      Shared executive/risk/compliance overhead added once and
+                       grown with total FTE; a simple capital ratio ties balance-
+                       sheet growth to retained earnings (scale needs capital).
+
+  3. SYNERGIES         Businesses feed each other: deposits cheapen lending funds,
+                       a commercial book generates treasury clients, originations
+                       feed the servicing portfolio and securitization pipeline,
+                       and wealth/brokerage/trust cross-refer.
+
+Run:  python3 bank_sim_dynamic.py
+"""
+
+from __future__ import annotations
+import math
+from dataclasses import dataclass, field
+from bank_sim import Model, Business, macro_multiplier
+
+QUARTER_MONTHS = 3
+
+
+# --------------------------------------------------------------------------- #
+# Synergy rules  (source business -> effect on a target business)
+# --------------------------------------------------------------------------- #
+# Each rule is evaluated every quarter against current firm state. Kept in code
+# (not JSON) so the effect functions are transparent; move to config if desired.
+SYNERGIES = [
+    # Deposit franchise lowers cost of funds -> uplift on lending revenue_per_unit.
+    # Effect scales with how much of the loan book the deposits can fund.
+    {"type": "funding", "source": "retail_deposits",
+     "targets": ["commercial_lending", "consumer_lending"],
+     "max_uplift": 0.20},
+
+    # Commercial book generates treasury/cash-mgmt leads: ~1 TM client per $5M book.
+    {"type": "lead_gen", "source": "commercial_lending", "target": "treasury_cash_mgmt",
+     "units_per_source_M": 0.20},
+
+    # Retained mortgage servicing: a share of each quarter's originations sticks to
+    # the serviced portfolio (flow -> stock). Counter-cyclical to origination.
+    {"type": "flow_to_stock", "source": "mortgage_origination", "target": "loan_servicing",
+     "avg_loan_size": 0.30, "retain_rate": 0.60},  # avg_loan_size in $M
+
+    # Origination + consumer pipeline feeds securitization capacity.
+    {"type": "pipeline", "source_sum": ["mortgage_origination", "consumer_lending"],
+     "target": "securitization", "share": 0.50},
+
+    # Wealth / brokerage / trust cross-referral: each present peer adds AUM growth.
+    {"type": "cross_referral",
+     "members": ["wealth_management", "brokerage", "trust_fiduciary"],
+     "uplift_per_peer": 0.08},
+]
+
+
+# --------------------------------------------------------------------------- #
+# A live instance of a business inside a firm
+# --------------------------------------------------------------------------- #
+@dataclass
+class Instance:
+    biz: Business
+    target_volume: float
+    current_volume: float = 0.0
+    roster: dict = field(default_factory=dict)
+    months_since_added: int = 0
+    licensing_left: int = 0          # months until it may begin operating
+    launched: bool = False
+    rev_uplift: float = 1.0          # synergy multiplier on revenue_per_unit (this quarter)
+    target_bonus: float = 0.0        # synergy additive to target volume (this quarter)
+
+    def required_roster(self, volume: float) -> dict:
+        return self.biz.roster(max(volume, 0.0))
+
+
+class Firm:
+    def __init__(self, model: Model, name="NewBank", equity_M=25.0,
+                 min_capital_ratio=0.09, hire_fire_speed=0.34):
+        self.m = model
+        self.name = name
+        self.equity_M = equity_M          # retained-earnings capital, $M
+        self.cash_M = equity_M            # simplifying: cash tracks equity at t0
+        self.min_capital_ratio = min_capital_ratio
+        self.hire_fire_speed = hire_fire_speed   # max fraction of head gap closed/qtr
+        self.instances: dict[str, Instance] = {}
+        self.quarter = 0
+        self.history = []
+
+    # ---- lifecycle ---- #
+    def add_business(self, key: str, target_volume: float):
+        b = self.m.businesses[key]
+        inst = Instance(biz=b, target_volume=target_volume,
+                        licensing_left=b.licensing_delay_months,
+                        roster=dict(b.min_team))         # hire the floor team on day one
+        self.instances[key] = inst
+        self.cash_M -= b.one_off_setup / 1e6             # pay one-off setup up front
+        return inst
+
+    def assets_M(self) -> float:
+        """Rough risk-weighted asset proxy: on-B/S lending & securities books."""
+        bal = 0.0
+        for k, inst in self.instances.items():
+            if inst.biz.engine in ("lending", "deposits") and "book" in inst.biz.volume_metric:
+                bal += inst.current_volume
+        return max(bal, 0.001)
+
+    def capital_ratio(self) -> float:
+        return self.equity_M / self.assets_M()
+
+    def total_fte(self) -> int:
+        return sum(sum(i.roster.values()) for i in self.instances.values()) + self.overhead_fte()
+
+    # ---- firm overhead (roll-up) ---- #
+    def overhead_fte(self) -> dict | int:
+        biz_fte = sum(sum(i.roster.values()) for i in self.instances.values())
+        execs = 1 + biz_fte // 400
+        risk = max(1, math.ceil(biz_fte / 75))
+        compliance = max(1, math.ceil(biz_fte / 50))
+        self._oh = {"executive": execs, "risk_officer": risk, "compliance_officer": compliance}
+        return execs + risk + compliance
+
+    def overhead_comp_q(self) -> float:
+        self.overhead_fte()
+        annual = sum(self.m.loaded(r) * n for r, n in self._oh.items())
+        return annual / 4.0
+
+    # ---- synergies ---- #
+    def apply_synergies(self):
+        for i in self.instances.values():      # reset each quarter
+            i.rev_uplift, i.target_bonus = 1.0, 0.0
+        vol = {k: i.current_volume for k, i in self.instances.items()}
+
+        for s in SYNERGIES:
+            if s["type"] == "funding" and s["source"] in self.instances:
+                dep = vol.get(s["source"], 0)
+                for t in s["targets"]:
+                    if t in self.instances:
+                        book = max(vol.get(t, 0), 1e-6)
+                        coverage = min(1.0, dep / book)
+                        self.instances[t].rev_uplift *= (1 + s["max_uplift"] * coverage)
+
+            elif s["type"] == "lead_gen" and s["source"] in self.instances and s["target"] in self.instances:
+                self.instances[s["target"]].target_bonus += vol[s["source"]] * s["units_per_source_M"]
+
+            elif s["type"] == "flow_to_stock" and s["source"] in self.instances and s["target"] in self.instances:
+                orig_annual = vol[s["source"]]                       # $M/yr originated
+                added_loans = (orig_annual / 4) / s["avg_loan_size"] * s["retain_rate"]
+                self.instances[s["target"]].target_volume += added_loans   # permanent stock growth
+
+            elif s["type"] == "pipeline" and s["target"] in self.instances:
+                feed = sum(vol.get(x, 0) for x in s["source_sum"])
+                self.instances[s["target"]].target_bonus += feed * s["share"]
+
+            elif s["type"] == "cross_referral":
+                present = [x for x in s["members"] if x in self.instances]
+                if len(present) > 1:
+                    for x in present:
+                        self.instances[x].rev_uplift *= (1 + s["uplift_per_peer"] * (len(present) - 1))
+
+    # ---- one quarterly step ---- #
+    def step(self, macro: dict):
+        self.quarter += 1
+        self.apply_synergies()
+        capital_ok = self.capital_ratio() >= self.min_capital_ratio
+
+        firm_rev = firm_fixed = firm_var = firm_opex = 0.0
+        lines = []
+
+        for k, i in self.instances.items():
+            i.months_since_added += QUARTER_MONTHS
+            if i.licensing_left > 0:
+                i.licensing_left -= QUARTER_MONTHS         # still paying, not operating
+            operating = i.licensing_left <= 0
+
+            eff_target = i.target_volume + i.target_bonus
+            if operating:
+                # S-curve approach; throttle asset growth if under-capitalized
+                tau = max(i.biz.ramp_months, 3)
+                approach = 1 - math.exp(-QUARTER_MONTHS / tau)
+                grow = eff_target > i.current_volume
+                if grow and not capital_ok and i.biz.engine in ("lending", "deposits"):
+                    approach = 0.0                         # capital gate pauses B/S growth
+                i.current_volume += (eff_target - i.current_volume) * approach
+
+            # headcount lags: move roster toward requirement, bounded per quarter
+            req = i.required_roster(i.current_volume)
+            for role in set(req) | set(i.roster):
+                cur = i.roster.get(role, 0)
+                want = req.get(role, 0)
+                gap = want - cur
+                move = math.copysign(max(1, math.ceil(abs(gap) * self.hire_fire_speed)), gap) if gap else 0
+                # don't overshoot
+                new = cur + move if abs(move) <= abs(gap) else want
+                if new > 0:
+                    i.roster[role] = new
+                elif role in i.roster:
+                    del i.roster[role]
+
+            # quarterly P&L for this line
+            mult = macro_multiplier(i.biz, macro, self.m.macro_baseline)
+            eff_vol = i.current_volume * mult if operating else 0.0
+            rev = eff_vol * i.biz.revenue_per_unit * i.rev_uplift / 4.0
+            fixed = i.biz.fixed_comp(i.roster) / 4.0
+            var = rev * i.biz.producer_payout_rate
+            opex = rev * i.biz.variable_opex_ratio + i.biz.fixed_opex_annual / 4.0
+            profit = rev - fixed - var - opex
+
+            firm_rev += rev; firm_fixed += fixed; firm_var += var; firm_opex += opex
+            lines.append((k, i.current_volume, rev, profit, sum(i.roster.values())))
+
+        overhead = self.overhead_comp_q()
+        net = firm_rev - firm_fixed - firm_var - firm_opex - overhead
+        self.equity_M += net / 1e6
+        self.cash_M += net / 1e6
+
+        snap = dict(q=self.quarter, revenue=firm_rev, comp=firm_fixed + firm_var,
+                    opex=firm_opex, overhead=overhead, net=net,
+                    equity_M=self.equity_M, fte=self.total_fte(),
+                    cap_ratio=self.capital_ratio(), capital_ok=capital_ok, lines=lines)
+        self.history.append(snap)
+        return snap
+
+
+# --------------------------------------------------------------------------- #
+# Demo scenario
+# --------------------------------------------------------------------------- #
+def scenario_macro(q: int, base: dict) -> dict:
+    """A 5-year arc: benign start, a rate spike years 2-3, normalization after."""
+    m = dict(base)
+    if 4 <= q <= 8:            # rate shock
+        m["mortgage_rate"] = 0.085
+        m["fed_funds"] = 0.055
+        m["unemployment"] = 0.055
+        m["equity_index"] = 0.85
+    elif 9 <= q <= 12:        # partial recovery
+        m["mortgage_rate"] = 0.070
+        m["equity_index"] = 0.95
+    elif q > 12:              # normalization + growth
+        m["mortgage_rate"] = 0.058
+        m["equity_index"] = 1.10
+        m["gdp_growth"] = 0.026
+    return m
+
+
+def demo():
+    model = Model()
+    firm = Firm(model, name="Meridian Bank", equity_M=30.0)
+
+    # A community bank's growth path: start with spread + deposits, add fee lines as it scales.
+    plan = {
+        1:  [("commercial_lending", 220), ("retail_deposits", 260)],
+        2:  [("mortgage_origination", 180), ("loan_servicing", 4000)],
+        5:  [("treasury_cash_mgmt", 40), ("wealth_management", 150)],
+        9:  [("brokerage", 200)],
+        13: [("insurance_agency", 20)],
+    }
+
+    print("=" * 100)
+    print(f"TIME-STEPPED FIRM SIMULATION — {firm.name}  (20 quarters / 5 years)")
+    print("=" * 100)
+    print(f"{'Q':>2} {'added':<34} {'rev/q':>8} {'net/q':>9} {'equity':>8} {'FTE':>5} {'cap%':>6} {'note':>6}")
+    print("-" * 100)
+
+    base = model.macro_baseline
+    for q in range(1, 21):
+        added = ""
+        if q in plan:
+            for key, tgt in plan[q]:
+                if firm.m.businesses[key].available_to(firm.assets_M() * 1000 or 0) or True:
+                    firm.add_business(key, tgt)
+            added = ", ".join(k for k, _ in plan[q])
+        snap = firm.step(scenario_macro(q, base))
+        note = "SHOCK" if 4 <= q <= 8 else ("gate" if not snap["capital_ok"] else "")
+        print(f"{snap['q']:>2} {added[:34]:<34} {snap['revenue']/1e6:>7.2f}M "
+              f"{snap['net']/1e6:>8.2f}M {snap['equity_M']:>7.1f}M {snap['fte']:>5} "
+              f"{snap['cap_ratio']*100:>5.1f}% {note:>6}")
+
+    print("\nPer-line snapshot at Q8 (peak of the rate shock) — watch mortgage vs. servicing:")
+    q8 = firm.history[7]
+    for k, vol, rev, profit, fte in q8["lines"]:
+        print(f"   {k:<26} vol={vol:>9,.0f}  rev/q={rev/1e6:>6.2f}M  profit/q={profit/1e6:>6.2f}M  FTE={fte}")
+
+    print("\nPer-line snapshot at Q20 (post-normalization) — synergies matured:")
+    q20 = firm.history[-1]
+    for k, vol, rev, profit, fte in q20["lines"]:
+        print(f"   {k:<26} vol={vol:>9,.0f}  rev/q={rev/1e6:>6.2f}M  profit/q={profit/1e6:>6.2f}M  FTE={fte}")
+
+    print("\nReadouts:")
+    print(f"   Ending equity: ${firm.equity_M:.1f}M (started $30.0M)  |  Ending FTE: {firm.total_fte()}")
+    print("   • Q1-3 show the J-curve: negative net income while floor teams run ahead of revenue.")
+    print("   • Q4-8 rate shock: mortgage origination collapses; servicing keeps paying (the hedge).")
+    print("   • Capital 'gate' quarters pause balance-sheet growth until retained earnings rebuild.")
+    print("   • Treasury clients and securitization feed grow off the commercial/mortgage books (synergy).")
+
+
+if __name__ == "__main__":
+    demo()
+
+
+==============================================================================
+END OF FILE
+==============================================================================

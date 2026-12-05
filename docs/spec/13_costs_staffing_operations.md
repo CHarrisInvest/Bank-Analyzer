@@ -1,0 +1,150 @@
+# 13 — Costs, Staffing, Operations, Facilities, and Technology
+
+Design decision (from the original notes, option 1): **no individual talent system**. Compensation
+and headcount scale with size and complexity; efficiency comes from choosing a focused, well-run
+set of activities and from scale. (The "department heads" used for delegation in
+`26_automation_and_delegation.md` are abstract roles with uniform median competence, not
+managed individuals.)
+
+## 1. Cost model per business and per function
+
+```
+cost = fixed_base + step_costs(thresholds crossed) + per_unit × volume + comp(fixed + variable)
+average_cost_per_unit = cost / volume       ← shown as the scale curve
+```
+Scale behaviors: economies (platform, compliance spread), constant (pass-through, fraud bps),
+diseconomies (regulatory thresholds, complexity, CAC saturation, legacy tech debt). Shared
+platforms (core, digital, data) are cost pools allocated by driver share, never purchased twice.
+
+## 2. Staffing
+
+### 2.1 Role library and templates
+
+Roles with base salary (regional wage index × national base, inflated annually by an
+employment-cost index tied to CPI and unemployment), loading factor 1.30–1.40 (taxes,
+benefits), and producer payout where applicable. Templates per business: minimum team, producer
+capacity anchors, support and management ratios (original Part 1–3 values as defaults in
+Appendix B).
+
+### 2.2 Headcount dynamics
+
+- Required headcount computed from volumes each month; actual headcount moves toward it with
+  hire/fire lags (hiring 1–3 months to fill; producers 2–4 months; severance on layoffs).
+- Player staffing posture per function: Lean (90% of required: lower cost, slower service,
+  higher error/operational-loss rates, examiner management concerns if chronic), Standard,
+  Generous (110%: better service and satisfaction, capacity for growth).
+- Explicit overrides for producer headcount (e.g., hold mortgage LOs through a downturn to be
+  ready for the recovery, or cut early).
+- Lift-outs: hire a team of producers with a book; signing bonuses, guaranteed comp for 12–24
+  months, partial book transfer (30–70%), litigation risk.
+
+### 2.3 Executive and corporate staff
+
+Executive team and corporate functions (finance, risk, compliance/BSA, audit, HR, IT, legal,
+marketing) scale with total assets, number of businesses, number of states, number of charters,
+public status, and regulatory tier. Example progression for a de novo: CEO, CFO, chief credit
+officer, chief lending officer, BSA/compliance officer, operations manager (≈ $2.5–4M/yr loaded
+including board fees). Executive comp rises with size and public status; incentive comp tied to
+performance vs plan (cost moves with results).
+
+### 2.4 Board of directors
+
+Director fees scale with size and public status; committees required by tier (audit, risk,
+compensation, nominating). Board spend contributes to Management (CAMELS) and governance.
+
+## 3. Back office and outsourcing
+
+| Function | Insource | Outsource | Notes |
+|---|---|---|---|
+| Core processing | Licensed in-house core (large fixed, cheaper per account at scale) | Service bureau (standard for de novos; per-account pricing) | Conversion projects 6–12 months, risky |
+| Digital banking | Vendor platform tiers (basic/standard/premium) or in-house build at scale | Vendor | Drives features & satisfaction |
+| Card processing | Processor | — | Per account/transaction |
+| BSA/AML monitoring | Staff + software | Managed service | Scales with accounts, wires, risk profile |
+| Internal audit | Internal team | Co-sourced / outsourced | Outsourced common below ~$1–2B |
+| Independent loan review | Internal | Outsourced annual reviews | Spend improves early detection |
+| IT security / SOC | Internal | MSSP | Cyber incident probability |
+| Compliance testing | Internal | Outsourced | |
+| Model validation (CECL, ALM, BSA models) | Internal | Outsourced | Step-up at $10B |
+| IRR/ALM modeling | Internal | Outsourced ALM provider | |
+| Payroll, HR, benefits | Internal | PEO/outsourced | |
+| Collections | Internal | Agencies (contingency fee) | |
+
+Each function: cost curve, quality score, and effects on CAMELS components, operational loss
+rates, and incident probabilities. Outsourcing lowers fixed cost and quality variance early;
+insourcing wins at scale.
+
+## 4. Technology
+
+- **Platform tiers** (core, digital, data/analytics, lending origination systems): basic,
+  standard, premium. Higher tiers raise satisfaction, conversion (pull-through), capacity per
+  employee, cross-sell, and cost.
+- **System upgrades** (from the notes): one-time investment that lowers per-unit costs or raises
+  satisfaction/capacity going forward (e.g., automated underwriting for consumer loans, digital
+  account opening, RPA in operations, data warehouse enabling better marketing attribution and
+  "true incremental" measurement).
+- **Tech debt**: platforms age; maintenance costs rise and incident probability grows unless
+  refreshed; acquired banks on different cores impose dual-run costs until converted.
+- **Cyber**: incident probability from security spend, size (target attractiveness), vendor
+  count, BaaS exposure; incidents cause direct costs, satisfaction shocks, regulatory findings.
+
+## 5. Regulatory step costs (from `10_capital_and_regulation.md` §9)
+
+One-time build and ongoing annual costs per tier, scaling within tier by assets. Default
+order-of-magnitude values are in Appendix B §9 (e.g., crossing $10B: one-time $5–10M,
+ongoing $8–15M/yr for compliance, model risk, CFPB readiness, plus the Durbin revenue haircut;
+crossing $100B: one-time $50–100M, ongoing $60–120M/yr).
+
+## 6. Headquarters and corporate facilities
+
+HQ space grows with corporate headcount: when headcount exceeds capacity, the player must lease,
+buy, or build more (lead time 3–12 months); crowding (over capacity) reduces productivity and
+raises turnover cost. Operations centers can be placed in lower-cost markets (cost index from
+regional price parities). Data centers only for in-house core/large banks (otherwise vendor).
+
+## 7. Branches and offices
+
+### 7.1 Opening options
+
+| Type | Lead time | One-time cost (indicative) | Ongoing |
+|---|---|---|---|
+| Build full-service branch (buy land + construct) | 9–15 months | $2.5–6.0M scaled by county CRE cost index | Depreciation, maintenance, utilities, staff |
+| Buy existing building and fit out | 4–6 months | $1.5–4.0M | same |
+| Lease and fit out | 4–6 months | $0.5–1.5M fit-out | Lease (2,500–4,000 sq ft × local rent), staff |
+| In-store / retail branch | 2–4 months | $0.2–0.5M | Lease, small staff |
+| Loan production office | 1–2 months | $50–200k | Small lease, producers |
+| ATM / ITM site | 1–2 months | $40–120k | Maintenance, cash logistics |
+
+Costs scale with the county cost index (regional price parity, metro size tier, median home
+value). Regulatory branch application adds 1–2 months for branches (not LPOs).
+
+### 7.2 Branch economics shown in the planner
+
+Projected deposits ramp by year (from market share model given location, brand, competition),
+loans originated, fee income, contribution after FTP credit, staffing cost, occupancy, and
+**break-even deposits** (typically $40–70M for a full-service branch at mid-cycle margins).
+Comparison of build vs buy vs lease NPV.
+
+### 7.3 Closing, selling, relocating
+
+- Closing: 90-day notice; lease termination (remaining lease × buyout factor) or property sale
+  (gain/loss vs book); severance; deposit attrition (10–30% of branch deposits lost unless a
+  nearby branch within a few miles; less with strong digital adoption).
+- Selling branches to another bank: deposit premium (core deposit premium 2–8% of deposits
+  depending on rate environment and deposit mix), buyer takes staff and leases.
+- Relocation and remodels: moderate cost; satisfaction and convenience effects.
+
+## 8. Efficiency metrics
+
+- Efficiency ratio = noninterest expense / (net interest income + noninterest income).
+- Operating expense ratio = noninterest expense / average assets (from the notes).
+- Revenue per FTE, assets per FTE, deposits per branch, cost per account, cost to originate by
+  product, servicing cost per loan.
+- Peer percentiles and decomposition of the gap to peers (comp, occupancy, tech, professional
+  fees, marketing, regulatory).
+
+## 9. Operational losses and incidents
+
+Base operational loss rate (bps of revenue) by business plus tail events (fraud schemes,
+check-kiting, wire fraud, cyber, compliance failures, litigation). Probabilities depend on
+staffing posture, controls spend, growth speed (rapid growth raises error and fraud rates),
+product complexity, and third-party exposure.

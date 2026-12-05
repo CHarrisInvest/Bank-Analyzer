@@ -1,0 +1,120 @@
+# 06 — Entities, Accounting, and Regulatory Reporting
+
+## 1. Organization structure
+
+```
+Holding company (optional; BHC → may elect FHC)
+├── Bank A (insured depository institution; charter: national / state member / state nonmember / federal savings)
+│   ├── Operating subsidiaries (same powers as bank: e.g., mortgage company, leasing co., REIT for OREO)
+│   └── Financial subsidiaries (national banks; "financial in nature" activities except insurance underwriting, merchant banking, real estate development)
+├── Bank B (additional charters — kept separate after an acquisition or merged later)
+├── Nonbank subsidiaries (BHC: Reg Y §225.28 list; FHC: GLBA §4(k) activities)
+│   ├── Trust company, RIA, broker-dealer, insurance agency, insurance underwriter (FHC),
+│   │   consumer finance co., mortgage co., leasing co., payments/processing, CDC, merchant banking (FHC)
+└── Parent-only assets/liabilities (investment in subs, cash, HC debt, preferred, trust preferred (legacy AI only))
+```
+
+The player starts with **one bank and no holding company**. Forming a BHC: application to the
+Federal Reserve (2–3 months, legal/application cost), one-time share exchange, ongoing parent
+costs. FHC election: must be well capitalized and well managed (CAMELS composite and management
+≥ 2 at every insured sub) with satisfactory CRA at every insured sub; effective 31 days after
+filing if no objection.
+
+Rules enforced:
+- Bank-level activities: deposits and deposit service charges arise only in banks.
+- Bank dividends to the parent: without approval, limited to current-year net income plus
+  retained net income of the prior two years, and never if it would breach capital requirements
+  or capital-conservation buffer limits.
+- Affiliate transactions (Reg W): covered transactions with any single affiliate ≤ 10% of bank
+  capital, all affiliates ≤ 20%, collateral requirements, market terms.
+- Source of strength: the parent is expected to support bank subsidiaries (event: regulator
+  requests capital injection when a bank sub is undercapitalized).
+- Small BHC policy statement (HC consolidated assets < $3B): parent may carry debt up to 1:1
+  debt-to-equity to fund acquisitions/capital (double leverage), with dividend restrictions
+  when above 1:1 and expectations to reduce over time.
+
+## 2. Ledger
+
+Each player entity has a double-entry ledger with an internal chart of accounts (CoA). AI banks
+use the same CoA but post aggregated monthly journal summaries rather than line-level postings
+(performance), still satisfying invariants.
+
+### 2.1 Chart of accounts design
+
+- Accounts are hierarchical codes; each leaf maps to exactly one call report line (RC/RI
+  schedules for banks) and one Y-9C line (HC/HI) for consolidated reporting, plus memo
+  attributes (product, segment, county, cohort, fixed/floating, repricing bucket, risk weight
+  class, FTP rate) carried as dimensions on postings.
+- Mapping table lives in `packages/config/accounting/coa.json` with MDRM line references.
+
+### 2.2 Posting sources (per tick phase)
+
+| Phase | Typical postings |
+|---|---|
+| Originations | Dr Loans / Cr Cash (or Dr Loans / Cr Deposits for in-house funding); deferred fees/costs (net, amortized as yield adjustment) |
+| Runoff | Dr Cash / Cr Loans (principal); prepayment penalties to fee income |
+| Securities | Purchases/sales, coupons, amortization of premium/discount, AOCI marks (Dr/Cr AOCI vs securities valuation allowance), realized G/L |
+| Credit | Dr Provision / Cr ACL; Dr ACL / Cr Loans (charge-off); Dr Loans→OREO transfers at fair value less cost to sell; recoveries Cr ACL |
+| Accrual | Interest income/expense receivable/payable |
+| Opex | Expense accounts / Cash or payables; depreciation; amortization of intangibles |
+| Tax | Current and deferred tax expense; DTA/DTL; tax in OCI |
+| Corporate | Equity issuances (net of costs), dividends declared/paid, buybacks (treasury stock or retirement), preferred, debt |
+| M&A | Purchase accounting entries (fair values, goodwill, CDI, deferred taxes) |
+| Consolidation | Eliminations (investment in sub vs sub equity; intercompany deposits/loans/fees/dividends) |
+
+### 2.3 Accounting policies implemented
+
+- CECL (ASC 326) for loans held for investment, HTM securities, and off-balance-sheet credit
+  exposures (unfunded commitments reserve as a liability).
+- Loans held for sale at lower of cost or fair value (or fair value option for mortgage HFS).
+- Nonaccrual: 90+ days past due or doubtful collectability; cash-basis or cost-recovery.
+- Deferred loan fees/costs amortized via effective-yield approximation.
+- AFS securities at fair value through AOCI; HTM at amortized cost (unrealized G/L disclosed);
+  trading at fair value through earnings (only if the player opens trading activity, Volcker
+  limited to market-making/hedging).
+- Derivatives at fair value; hedge accounting simplified: cash-flow hedges → AOCI; fair-value
+  hedges → offsetting earnings basis adjustment.
+- Leases (lessee): right-of-use asset and lease liability for branch leases.
+- Goodwill: not amortized; annual impairment test (market cap vs book value trigger for public;
+  discounted cash-flow proxy for private).
+- Core deposit intangible: amortized (accelerated, 10 years default).
+- MSRs: amortization method (default) or fair value election.
+- BOLI: cash surrender value increases in noninterest income.
+- Equity method / proportional amortization for LIHTC investments.
+- Stock-based compensation (simple: expense spread over vesting) for executive grants.
+
+## 3. Financial statements produced
+
+| Statement | Entity | Frequency |
+|---|---|---|
+| Balance sheet, income statement, comprehensive income, equity changes, cash flows (indirect) | Each bank, each nonbank sub, parent-only, consolidated | Monthly (management), quarterly (official) |
+| Call report-style schedules: RC, RC-A, RC-B, RC-C (I & II), RC-D (if trading), RC-E, RC-F, RC-G, RC-K, RC-L, RC-M, RC-N, RC-O (assessment base), RC-R (capital), RC-T (fiduciary, if trust), RI, RI-A, RI-B, RI-C, RI-E | Each bank | Quarterly |
+| Y-9C-style: HC, HC-B, HC-C, HC-E (summary), HC-N, HC-R, HI, HI-A, HI-B, HI-C | Consolidated HC (≥ $3B real threshold; game produces it for any HC so the screens are consistent) | Quarterly |
+| Parent-only (Y-9LP/SP style) | HC | Quarterly |
+| SOD-style branch deposits | Each bank | Annual (June 30) |
+
+Reports are rendered in the Reports section with the same line numbering as the real forms
+(labels paraphrased, no copied form text), drill-down to postings, and export to CSV.
+
+## 4. Consistency across bank / BHC / FHC
+
+One CoA, one ledger per legal entity, one consolidation engine:
+- A bank-only player sees bank statements and call report schedules.
+- A BHC/FHC player additionally sees consolidated and parent-only statements; the consolidated
+  Y-9C view is the default "company" view; bank call reports remain available per bank.
+- KPIs default to the top entity (consolidated) with a scope selector (company, each bank, each
+  sub, segment).
+
+## 5. Management accounting
+
+- Segments: Consumer Banking, Commercial Banking, Mortgage Banking, Wealth & Trust, Treasury &
+  Payments, Specialty Finance, Treasury/ALM (corporate), Other. Segment assignment by product/
+  business config.
+- Funds transfer pricing (FTP) and cost allocation in `20_reports_metrics_analytics.md` §5.
+
+## 6. AI bank accounting
+
+AI banks keep the same statement structure aggregated at product/segment level with monthly
+summary postings. Their quarterly call report and Y-9C views are generated from their state so
+the player can read competitor filings (with the one-month publication lag) exactly like real
+public data.

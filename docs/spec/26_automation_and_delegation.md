@@ -1,0 +1,160 @@
+# 26 — Automation, Delegation, and Quality of Life
+
+Players differ: some want to set every CD rate, others want to steer strategy and press
+Continue. Every decision area must be playable at three levels of involvement, switchable at any
+time, per area, without penalty for switching.
+
+## 1. Control modes (per decision area)
+
+| Mode | Who decides each month | Player effort |
+|---|---|---|
+| **Manual** | Player sets every control (simple or advanced view) | High |
+| **Policy** | Player sets targets and guardrails once; the engine adjusts the controls each month to follow them | Low; revisit when conditions change |
+| **Delegated** | A department head runs the area toward the bank's strategy and the board's risk limits; reports what was done | Minimal |
+
+Rules:
+- Mode is set per area (and can be set per product or per business inside an area).
+- A global **management style** preset sets all areas at once: *Hands-on* (all Manual),
+  *Balanced* (pricing and treasury on Policy; operations and staffing Delegated; strategy
+  Manual), *Chair* (everything Delegated except strategic actions in §4). Shown at new game and
+  in Settings; changeable any month.
+- Switching to Manual keeps the current settings as the starting point (no reset).
+- Delegated and Policy decisions use the **same decision policies as AI banks**
+  (`14_ai_banks_and_competition.md` §4) parameterized by the player's strategy, so behavior is
+  competent and explainable, not optimal. Quality is that of a solid, median management team:
+  it will not exploit niches, time the cycle, or take unusual risks. This keeps hands-on play
+  rewarding without making hands-off play a trap.
+- Delegated areas never break board limits or regulatory constraints, and never take an action
+  on the "always ask" list (§4).
+
+## 2. Areas and their policies
+
+| Area | Policy-mode targets and guardrails | Delegated behavior |
+|---|---|---|
+| Deposit pricing | Target cost of deposits vs market percentile, target deposit growth, max rate by product, loan-to-deposit band, new-money-only preference | Tracks market percentile for the chosen posture; reacts to funding need |
+| Loan pricing & standards | Target yield/RAROC floor by product, risk appetite (conservative / moderate / growth), max share by tier, concentration caps | Holds standards level; nudges pricing to hit growth within RAROC floor; tightens when delinquencies rise |
+| Tier allocation | Max % per tier per product | Fills best tiers first up to capacity |
+| Liquidity & funding | Minimum liquidity ratio, preferred funding order, tenor preferences, max wholesale share | Runs the contingency waterfall and invests excess cash per policy |
+| Securities | Target portfolio size (% of assets), duration target, allowed classes, ladder rule, AFS/HTM split | Reinvests maturities and cash flows along the ladder; no discretionary loss sales |
+| Interest-rate risk | NII and EVE limits; hedge ratio band | Adds or removes plain swaps to stay inside limits |
+| Marketing | Annual budget (% of assets or $), emphasis preset, geographic focus, CAC ceiling | Allocates across channels by marginal CAC vs LTV with partial adjustment |
+| Staffing | Posture per function (Lean / Standard / Generous), hiring freeze toggle | Hires and reduces toward required headcount with normal lags |
+| Fees & features | Fee preset; satisfaction floor | Keeps preset; flags when satisfaction floor is at risk |
+| Credit administration | Workout stance (patient / balanced / aggressive), OREO disposition preference, Q-factor rule (model / cautious) | Handles modifications, charge-offs timing options, OREO sales |
+| Material loans | Review cadence; auto-actions by rating (watch, require collateral, exit at maturity) | Applies the rule set; escalates large exposures |
+| Mortgage secondary marketing | Sell/hold rules by product; servicing retained/released rule; pipeline hedge ratio | Executes monthly sales and hedges |
+| Branch network | Minimum branch contribution; auto-renew leases; flag-only vs act on closures | Flags under-performers (closures always ask) |
+| Technology & back office | Refresh policy (run to failure / scheduled / leading edge); outsourcing preference | Renews vendors; schedules upgrades inside budget |
+| Capital distributions | Dividend policy (payout or growth rule), buyback rule above target capital | Declares per policy when constraints allow (changes to the policy always ask) |
+| CECL forecast | Scenario source and weights | Applies each quarter |
+| Businesses (each) | Growth target, staffing posture, pricing preset | Runs the line; add-ons and exits always ask |
+
+Every policy shows its projected effect through the same impact preview as manual controls.
+
+## 3. Standing orders and rules
+
+Simple if-then automation the player can add anywhere a control exists:
+
+- Triggers: a metric crossing a value (own or market), a calendar date, an event type.
+- Actions: set a control, change a mode, pause auto-advance, create an inbox reminder.
+- Examples: "If loan-to-deposit > 95%, raise CD posture one level." "If 30+ day delinquencies
+  in auto exceed 2.5%, tighten auto standards one level." "If the 10-year yield rises 50 bps
+  in a month, stop auto-advance." "Match the county median on 12-month CDs, never above
+  fed funds minus 25 bps."
+- Limits: max 50 rules; each rule logs when it fires; rules cannot perform "always ask"
+  actions; conflicts resolve by rule order with a warning.
+
+## 4. Always-ask actions (never automated)
+
+Whole-bank and whole-business acquisitions or sales; FDIC bids; equity, preferred, or debt
+issuance; listing changes; forming a BHC or electing FHC status; charter changes; entering a new
+state; launching or exiting a business line; opening or closing branches; changes to the board
+risk appetite statement; dividend **policy** changes; securities sales at a loss above a
+materiality threshold; responses to regulators; accepting an offer for the bank. Department
+heads may **recommend** these (inbox item with a pro forma), never execute them.
+
+## 5. Reporting on automated decisions
+
+- **Delegation digest** in the month briefing: what each delegated or policy area changed, why
+  (one line each), and the estimated effect. Collapsible; filter by area.
+- Every automated change is in the log with the rule or policy that caused it.
+- A badge on each rail section shows its mode (M / P / D).
+- "Take over" button on any digest line opens the control in Manual for that item only.
+- Quarterly **delegation scorecard**: results of each delegated area vs peers and vs plan, so
+  the player can see where stepping in might pay.
+
+## 6. Advancing time
+
+- **Continue**: one month.
+- **Auto-advance**: to next quarter end, next year end, N months, or until a chosen date.
+- **Stop conditions** (player-selected defaults): any blocking inbox item; any always-ask
+  recommendation; any red alert; board or regulator letter; deal milestone; failed bank in
+  footprint; macro regime change announcement; a standing-order stop; plan variance beyond a
+  tolerance; quarter end (optional).
+- During auto-advance the month-end summary is condensed to a ticker; a recap covers the whole
+  skipped period (KPIs start vs end, notable events, automated decisions count).
+- Speed is bounded only by processing time; no artificial delays.
+
+## 7. Advisors (recommendations without delegation)
+
+In Manual mode the same department-head logic can surface **suggestions** (toggle per area):
+"Treasurer suggests extending the ladder: $4M in 3-year agencies would lift NII by $38K over 12
+months and keep EVE within limits." One click applies; suggestions are never applied silently.
+Guidance level (Full / Standard / Minimal) controls how often suggestions appear.
+
+## 8. Planning and bulk tools
+
+- **Multi-period plan**: schedule future actions (branch openings, rate paths, hiring, capital
+  raises, dividend path) on a timeline; the forecast includes them; scheduled always-ask actions
+  prompt for confirmation when due.
+- **Templates and presets**: save and load setups for pricing/standards, marketing mixes,
+  securities ladders, dashboards, table views, peer sets, map views, stop-condition sets.
+- **Bulk edit**: multi-select rows in any product, branch, or county table and apply one change
+  (e.g., +10 bps on all CDs; standards level 4 on all CRE products).
+- **Copy settings** from one product, branch, or market to another.
+- **Compare**: before/after view of any pending change set; side-by-side scenarios in Plan.
+- **Month change list**: a review panel of everything changed this month with per-item revert
+  and "revert all", available until Continue.
+- **Annual budget wizard**: proposes next year's plan from current run-rates and the consensus
+  outlook; the player edits targets instead of building from scratch.
+
+## 9. Navigation and information QoL
+
+- **Command palette** (Ctrl/Cmd+K): jump to any screen, bank, county, product, or setting; run
+  common actions ("open branch planner in …", "set CD 12m rate").
+- Global search across banks, counties, MSAs, products, log, and inbox.
+- **Pins and watchlists**: pin any metric to the top bar or Home; watchlists for competitors,
+  counties, and listings with change alerts.
+- **Alert thresholds**: player-defined alerts on any KPI (above/below/changes by).
+- **Notes**: free-text notes on any bank, county, deal, loan, or month; searchable; shown in the
+  inspector.
+- Bookmarks and back/forward history; "recently viewed".
+- Glossary popovers on every term; "Why?" on every KPI (`19_ui_ux_spec.md` §6).
+- Inbox rules: auto-archive categories, auto-accept routine items (e.g., vendor renewals within
+  budget), default responses.
+- Notification preferences: which events appear as toasts, inbox, or log only.
+- Undo for in-month UI actions; confirmation prompts only for irreversible or always-ask
+  actions (each prompt can show the pro forma).
+- Autosave every month; named saves; optional single-save mode; export/import.
+- Display options: theme, density, number format, accounting-style negatives, colorblind
+  palettes, reduced motion.
+- Keyboard shortcuts for all rail sections, Continue, search, and table operations.
+
+## 10. Engine requirements
+
+- A `ControlMode` per decision area in player state; decision assembly at tick phase 0 merges
+  manual values, policy solvers, and delegated agent policies into one `PlayerDecisions` object.
+- Policy solvers and delegated logic live in `packages/sim/src/agents/` and are shared with AI
+  banks; no separate code path.
+- Standing orders are evaluated at phase 0 on last month's published state (same information
+  set as the player would have had).
+- All automation is deterministic under the seed and recorded in the save.
+- The forecast engine applies the same modes, so projections reflect what automation will do.
+
+## 11. Acceptance checks
+
+- A scripted player who sets the *Chair* style and only answers always-ask prompts with the
+  recommended option survives 10 years across seeds with median-peer results (not top quartile).
+- A *Hands-on* scripted expert outperforms *Chair* on average but with wider dispersion.
+- Switching modes mid-game never changes a setting without a visible entry in the change list.
+- Auto-advance always stops on every enabled stop condition (property test).
