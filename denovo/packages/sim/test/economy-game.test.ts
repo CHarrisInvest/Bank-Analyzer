@@ -1,0 +1,190 @@
+import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, liquidityConfig, loanProducts, macroModelConfig, newGameConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { describe, expect, it } from 'vitest';
+import { createEngine, cycleEffects, marketDepositRate, marketRatesFromMacro, marketRatesOf, money, NO_CYCLE, packSave, readSaveHeader, type BankConfig, type GameState, type NewGameSetup } from '../src/index';
+import { fixtureAssets } from './macro-fixture';
+
+const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig };
+const $ = money.fromDollars;
+const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'ECON-1', bankName: 'Tidewater Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), ...over });
+const engine = createEngine(config, { checkInvariants: true, assets: fixtureAssets() });
+const { catalog } = engine;
+const frozenRates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
+const frozen = createEngine(config, { checkInvariants: true });
+const played = (months: number, over: Partial<NewGameSetup> = {}): GameState => {
+  const state = engine.newGame(setup(over));
+  if (months > 0) engine.advance(state, { target: { months }, stopOn: [] });
+  return state;
+};
+const tenYear = (state: GameState) => state.rates.curveYields[state.rates.curveMonths.indexOf(120)] as number;
+
+describe('a game with an economy', () => {
+  it('opens on the rates of the starting data', () => {
+    const state = engine.newGame(setup());
+    expect(state.macro).not.toBeNull();
+    expect(state.setup.volatility).toBe('historical');
+    expect(state.rates).toMatchObject({ fedFunds: 0.0363, iorb: 0.0365, prime: 0.0675, mortgage30y: 0.0649 });
+    expect(state.rates.curveMonths).toEqual(macroModelConfig.curve.tenorsMonths);
+    expect(tenYear(state)).toBeCloseTo(0.0447, 12);
+    expect(engine.newGame(setup({ volatility: 'turbulent' })).macro?.setting).toBe('turbulent');
+  });
+
+  it('takes its rates from the economy or from the setup, never both and never neither', () => {
+    expect(() => engine.newGame(setup({ rates: frozenRates }))).toThrow(/starting data/);
+    expect(() => frozen.newGame(setup())).toThrow(/needs starting rates/);
+    expect(() => engine.newGame(setup({ volatility: 'wild' as never }))).toThrow(/unknown economic volatility/);
+  });
+
+  it('moves the rates the bank prices from, month by month', () => {
+    const state = engine.newGame(setup());
+    const seen = new Set<number>();
+    for (let m = 0; m < 60; m++) {
+      engine.advanceMonth(state);
+      expect(state.rates).toEqual(marketRatesOf(catalog.macro, state.macro as NonNullable<GameState['macro']>));
+      seen.add(tenYear(state));
+    }
+    expect(seen.size).toBe(60);
+    expect(state.macro?.historyRows).toBe(120);
+    // A frozen economy stays exactly where it was put.
+    const still = frozen.newGame(setup({ rates: frozenRates }));
+    frozen.advance(still, { target: { months: 24 }, stopOn: [] });
+    expect(still.macro).toBeNull();
+    expect(still.rates).toEqual(frozenRates);
+  });
+
+  it('prices deposits off the moving market when the area runs by policy', () => {
+    const state = played(36, { style: 'balanced' });
+    const mmda = catalog.deposits.findIndex((p) => p.id === 'mmda');
+    // Decisions are locked before the month's economy is known: last month's market, as the player would have seen it.
+    const before = structuredClone(state.rates);
+    engine.advanceMonth(state);
+    expect(state.decisions?.depositRates[mmda]).toBeCloseTo(marketDepositRate(catalog, before, mmda), 12);
+  });
+
+  it('passes every invariant for ten years under each setting, the same way each time', () => {
+    for (const volatility of ['calm', 'historical', 'turbulent'] as const) {
+      const [a, b] = [played(120, { volatility }), played(120, { volatility })];
+      expect(engine.hash(a)).toBe(engine.hash(b));
+      expect(a.meta.monthIndex).toBe(a.status === 'active' ? 120 : (a.failure?.month ?? 0) + 1);
+    }
+    expect(engine.hash(played(24, { seed: 'ECON-2' }))).not.toBe(engine.hash(played(24)));
+  });
+
+  it('projects without touching the game, and without knowing the random months ahead', () => {
+    const state = played(12);
+    const hash = engine.hash(state);
+    const projection = engine.project(state, 24);
+    expect(engine.hash(state)).toBe(hash);
+    expect(engine.project(state, 24)).toEqual(projection);
+    engine.advance(state, { target: { months: 24 }, stopOn: [] });
+    // What happened differs from what was expected: the projection had no random parts.
+    expect(state.summaries.map((s) => s.netInterestIncome)).not.toEqual(projection.map((s) => s.netInterestIncome));
+  });
+});
+
+describe('the business cycle and the bank', () => {
+  const { at } = catalog.macro.layout;
+  const economy = (slack: number, gap: number) => {
+    const macro = structuredClone(engine.newGame(setup()).macro) as NonNullable<GameState['macro']>;
+    macro.values[at.unemploymentRate] = (macro.values[at.nairu] as number) + slack;
+    macro.values[at.outputGap] = gap;
+    return macro;
+  };
+
+  it('raises loan losses with unemployment and cuts loan demand with the output gap, inside bounds', () => {
+    const { cycle } = standinConfig;
+    expect(cycleEffects(catalog, null)).toEqual(NO_CYCLE);
+    expect(cycleEffects(catalog, economy(0, 0))).toEqual({ lossMultiple: 1, allowanceMultiple: 1, demandMultiple: 1 });
+    const severe = cycleEffects(catalog, economy(0.05, -0.065));
+    expect(severe.lossMultiple).toBeCloseTo(1 + cycle.lossPerUnemploymentGap * 0.05, 12);
+    expect(severe.allowanceMultiple).toBeCloseTo(1 + cycle.allowanceShare * (severe.lossMultiple - 1), 12);
+    expect(severe.demandMultiple).toBeGreaterThan(0.6);
+    expect(severe.demandMultiple).toBeLessThan(0.75);
+    expect(cycleEffects(catalog, economy(0.3, -0.5))).toMatchObject({ lossMultiple: cycle.highestLossMultiple, demandMultiple: cycle.lowestDemandMultiple });
+    expect(cycleEffects(catalog, economy(-0.05, 0.2))).toMatchObject({ lossMultiple: cycle.lowestLossMultiple, demandMultiple: cycle.highestDemandMultiple });
+  });
+
+  it('makes a bank in a slump lend less, lose more and provide more than the same bank in a quiet economy', () => {
+    const run = (slack: number, gap: number) => {
+      const state = played(36);
+      // Hold the economy still at the given slack for a year, so only the cycle differs between the two runs.
+      let lost = 0;
+      let provided = 0;
+      const loansBefore = state.summaries.at(-1)?.loans ?? 0;
+      for (let m = 0; m < 12; m++) {
+        const macro = state.macro as NonNullable<GameState['macro']>;
+        const pinned = economy(slack, gap).values;
+        for (const name of ['unemploymentRate', 'nairu', 'outputGap', 'outputGapCore', 'outputGapNoise', 'laborWedge'] as const) macro.values[at[name]] = pinned[at[name]] as number;
+        macro.values[at.outputGapCore] = gap;
+        macro.values[at.outputGapNoise] = 0;
+        macro.values[at.laborWedge] = slack + catalog.config.macro.real.okun * gap;
+        engine.advanceMonth(state);
+        lost += state.bank.loans.chargedOff.reduce((a, b) => a + b, 0);
+        provided += state.summaries.at(-1)?.provision ?? 0;
+      }
+      return { lost, provided, lent: (state.summaries.at(-1)?.loans ?? 0) - loansBefore };
+    };
+    const [quiet, slump] = [run(0, 0), run(0.04, -0.05)];
+    expect(slump.lost).toBeGreaterThan(1.8 * quiet.lost);
+    expect(slump.provided).toBeGreaterThan(quiet.provided);
+    expect(slump.lent).toBeLessThan(quiet.lent);
+  });
+});
+
+describe('saving a game with an economy', () => {
+  it('round-trips exactly and plays on identically', () => {
+    const state = played(30);
+    const bytes = engine.save(state);
+    const loaded = engine.load(bytes);
+    expect(loaded).toEqual(state);
+    expect(engine.save(loaded)).toEqual(bytes);
+    expect(readSaveHeader(bytes).catalog.macro).toEqual(catalog.macro.layout.names);
+    engine.advance(state, { target: { months: 18 }, stopOn: [] });
+    engine.advance(loaded, { target: { months: 18 }, stopOn: [] });
+    expect(engine.hash(loaded)).toBe(engine.hash(state));
+  });
+
+  it('gives a version 2 save an economy that starts when it is opened', () => {
+    const old = frozen.newGame(setup({ rates: frozenRates }));
+    frozen.advance(old, { target: { months: 5 }, stopOn: [] });
+    const { stateHash: _hash, ...header } = readSaveHeader(frozen.save(old));
+    void _hash;
+    const { macro: _macro, setup: founding, ...rest } = structuredClone(old);
+    void _macro;
+    const { volatility: _volatility, ...foundingV2 } = founding;
+    void _volatility;
+    const { macro: _names, ...catalogV2 } = header.catalog;
+    void _names;
+    const bytes = packSave({ ...header, saveVersion: 2, catalog: catalogV2 }, { ...rest, setup: foundingV2 });
+
+    const opened = engine.load(bytes);
+    expect(opened.setup.volatility).toBe('historical');
+    expect(opened.macro?.historyFirstMonth).toBe(-60);
+    expect(opened.meta.monthIndex).toBe(5);
+    // Its rates were the starting data's all along, so the economy takes over without a jump.
+    expect(opened.rates.fedFunds).toBe(opened.macro?.values[catalog.macro.layout.at.fedFundsEffective]);
+    engine.advance(opened, { target: { months: 12 }, stopOn: [] });
+    expect(opened.rates).toEqual(marketRatesOf(catalog.macro, opened.macro as NonNullable<GameState['macro']>));
+    // Without starting data the rates stay frozen, as the game was played.
+    expect(frozen.load(bytes).macro).toBeNull();
+  });
+
+  it('refuses a save whose economy has a different set of series', () => {
+    const bytes = engine.save(played(3));
+    const fewer = createEngine({ ...config, macro: { ...macroModelConfig, auxiliary: macroModelConfig.auxiliary.slice(0, -1) } }, { checkInvariants: true, assets: fixtureAssets() });
+    expect(() => fewer.load(bytes)).toThrow(/different set of economic series/);
+  });
+});
+
+describe('golden hashes, with an economy', () => {
+  // Pinned 2026-12-05 with the national model (docs/spec/24, Phase 2). These move with any change to
+  // the economy or the bank; the hashes in save.test.ts cover the bank alone, with rates frozen.
+  it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
+    const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
+    engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
+    engine.advance(state, { target: { months: 24 }, stopOn: [] });
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"f018b95d8a9d358c"`);
+    engine.advance(state, { target: { months: 96 }, stopOn: [] });
+    expect(state.meta.monthIndex).toBe(120);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"7378f511ddc0c949"`);
+  });
+});

@@ -114,6 +114,14 @@
   max-width: 900px;
 }
 
+/* Two columns of equal standing. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 560px));
+  gap: var(--space-8);
+  align-items: start;
+}
+
 .split {
   display: grid;
   grid-template-columns: minmax(0, 600px) minmax(280px, 380px);
@@ -334,6 +342,7 @@
 }
 
 @media (max-width: 1000px) {
+  .pair,
   .split,
   .countyStep,
   .choicesWide {

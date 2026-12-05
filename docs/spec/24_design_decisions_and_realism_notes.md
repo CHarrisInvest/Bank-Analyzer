@@ -994,3 +994,67 @@ the save version, did not change: an existing save opens and plays on under the 
   `denovo/packages/config/src/names.ts`, `denovo/tools/data-pipeline/src/{seeds,ship,macro}/**`,
   `denovo/tools/data-pipeline/mappings/call-report-mdrm.json`, `denovo/apps/web/**`,
   `denovo/packages/ui/src/{table/DataTable.tsx,components/Select.module.css}`.
+
+### 2026-12-05 — Phase 2 national economy (`04_macro_economy.md` §1-§3, §7; `appendix_B_parameter_tables.md` §12)
+
+- **Where.** Parameters are `denovo/packages/config/data/macro/model.json`; the model is
+  `denovo/packages/sim/src/macro/`. `pnpm sim:calibrate` runs it over many seeds and prints what
+  it does. Published-data lags, the consensus survey, the regional model and disaster
+  probabilities are the next steps of this phase and are not in this entry.
+- **Three calibration targets cannot hold together.** A recession share of 12-14% of months, a
+  mean expansion of 7-9 years and a mean recession of about 10 months are inconsistent (10 months
+  after 8 years is 9%). The share is stated twice in the spec and is kept: the model gives about
+  12% of months, expansions of about 6.8 years on average (2 to 13) and recessions of about 11.5
+  months (6 to 18). The bands are fixed in the calibration step.
+- **Unemployment rises by more than the output gap explains in a recession.** With an Okun
+  coefficient of 0.5 alone, a 5.5-point rise in unemployment needs output to fall about 9%, twice
+  the 4.6% of the severely adverse scenario. 35% of a recession's rise in unemployment comes on
+  top of the gap (`regime.wedgeShare`) and fades in the recovery. A severe recession then gives
+  unemployment up about 5.2 points, GDP down about 4%, house prices down about 27% and commercial
+  property down about 37%.
+- **Equity drift in an expansion is 9% a year, not 7%.** At 7% the long-run price return with
+  recessions and shocks is under 4%; at 9% it is about 5.5%, with a yearly standard deviation near 20%.
+- **Rates that start from the data, not from the appendix.** The effective federal funds rate
+  sits 13 basis points over the bottom of the range, as it did in June 2026 (the spec says about
+  8). The term premium starts at whatever the data leaves once the expected policy path is taken
+  out of the 10-year yield, about 1.4%, and returns slowly to its 0.5% mean, so the model expects
+  long yields to drift down over the first years. The Federal Reserve's lean starts at whatever
+  makes its rule give June's policy rate.
+- **The curve is Nelson-Siegel plus a gap at each maturity.** Each maturity keeps its starting
+  distance from the fitted curve and closes it slowly; 20- and 30-year yields keep a standing
+  premium (`curve.longEndPremium`), which the three-factor curve cannot give. Maturities the data
+  lacks (1 month, 3, 7 and 20 years) start between their neighbours.
+- **Recessions last 6 to 18 months whatever their type,** so a pandemic-style recession lasts at
+  least 6 months, with its fall in the first third.
+- **House and commercial property prices fall over a recession's aftermath,** not only during it
+  (2 and 1.6 times its length). Commercial property then returns toward a fair value that grows
+  with prices; without that it never recovered.
+- **The series of §1.2 follow the core by rules in config** (`auxiliary`): each grows or moves
+  toward a target by weights on the output gap, rates, house prices and so on. Series the data
+  does not carry start from a configured level and have no history before July 2026: business
+  investment, money fund yield, farm income, bankruptcies, consumer sentiment, used vehicle
+  sales, and prices and vacancy by commercial property type.
+- **Without random numbers** (expectation mode) every random part is zero, no shock arrives, no
+  recession starts, and a recession under way runs to its planned end. This is the path
+  projections are built on until the consensus survey replaces it.
+- **Seasonal patterns (§6)** belong to product flows and come with market sizing in Phase 3; the
+  national series are seasonally adjusted.
+- **Banks feel the cycle through a stand-in** (`markets/standin.json`, `cycle`): charge-off rates
+  are multiplied by 1 + 40 × (unemployment over its natural rate), between 0.6 and 4, the
+  allowance looks through to half of that, and loan applications are multiplied by
+  e^(6 × output gap). The roadmap puts macro-driven credit in Phase 4; without this a recession
+  would reach the bank through interest rates alone. Phase 3 and 4 replace it.
+- **A frozen economy for tests.** An engine built without the starting data gives games whose
+  rates stay where they are put, with no economy in the state. The bank's own tests use it, and
+  their golden hashes (`test/save.test.ts`) cover the bank alone; `test/economy-game.test.ts`
+  pins a second pair with the economy running.
+- **Save version 3.** The state gains the economy and the founding record its volatility
+  setting. A version 2 game was played on rates frozen at the starting data's, so on opening it
+  gets an economy that starts from that data in that month. Saves list the economy's series, and
+  a save with a different set is refused.
+- **New game.** The economy choice (Calm, Historical, Turbulent) is on the first step. The web
+  app hands the engine the starting data once it has read it; a bank cannot be founded without it.
+- **Files:** `denovo/packages/config/{src/macro.ts,data/macro/model.json}`,
+  `denovo/packages/sim/src/macro/**`, `denovo/packages/sim/src/bank/cycle.ts`,
+  `denovo/packages/sim/src/{game,save}/**`, `denovo/packages/sim/bin/{run,calibrate}.ts`,
+  `denovo/apps/web/src/{engine,data,state,screens/new-game}/**`.

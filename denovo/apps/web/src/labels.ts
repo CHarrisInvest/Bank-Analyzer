@@ -1,5 +1,5 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
-import type { BusinessModel, Charter, ControlMode, DecisionArea, ManagementStyle } from '@denovo/config';
+import type { BusinessModel, Charter, ControlMode, DecisionArea, EconomicVolatility, ManagementStyle } from '@denovo/config';
 import type { Alert, ChangeEntry, MonthRef, StopCondition } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
 import type { LoadFailure } from './engine/api';
@@ -23,6 +23,14 @@ export const STYLE_NOTES: Record<ManagementStyle, string> = {
   handsOn: 'You make every decision yourself each month.',
   balanced: 'You set loan pricing yourself. Deposit rates, investments and funding follow rules you set.',
   chair: 'Department heads run day-to-day decisions. You set direction and step in when you choose.',
+};
+
+export const VOLATILITY_NAMES: Record<EconomicVolatility, string> = { calm: 'Calm', historical: 'Historical', turbulent: 'Turbulent' };
+
+export const VOLATILITY_NOTES: Record<EconomicVolatility, string> = {
+  calm: 'Recessions come less often and are more often mild. Fewer shocks.',
+  historical: 'Recessions and shocks come about as often, and as hard, as they have since 1985.',
+  turbulent: 'Recessions come more often and more of them are severe. More shocks.',
 };
 
 export const CHARTER_NAMES: Record<Charter, string> = { national: 'National bank', stateMember: 'State member bank', stateNonmember: 'State nonmember bank' };

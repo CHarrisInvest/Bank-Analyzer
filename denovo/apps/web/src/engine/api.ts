@@ -3,7 +3,8 @@
  * of this interface, in a worker; the UI sends decisions and asks for read models. Money crosses
  * in dollars.
  */
-import type { BusinessModel, Charter, ManagementStyle } from '@denovo/config';
+import type { BusinessModel, Charter, EconomicVolatility, ManagementStyle } from '@denovo/config';
+import type { MacroInitialState } from '@denovo/data-schema';
 import type {
   AdvanceRequest,
   Alert,
@@ -40,8 +41,8 @@ export interface NewGameRequest {
   readonly capital: number;
   /** Costs before opening, dollars. */
   readonly preOpeningCosts: number;
-  /** Values of the macro series at the start, by series name. */
-  readonly macro: Readonly<Record<string, number>>;
+  /** How eventful the economy is. */
+  readonly volatility: EconomicVolatility;
 }
 
 /** What every screen needs after anything changes. */
@@ -92,6 +93,11 @@ export interface EngineApi {
   newGame(request: NewGameRequest): Snapshot;
   /** The three-year projection of a bank founded with these choices; no game is started. */
   businessPlan(request: NewGameRequest): readonly PlanYear[];
+  /**
+   * Hands the engine the starting data (the data pipeline's `macro/initial-state.json`). New games
+   * need it; a save from before the economy was simulated gets its economy from it when opened.
+   */
+  setStartingData(macro: MacroInitialState): void;
   loadGame(bytes: Uint8Array): Outcome<Snapshot>;
   saveGame(savedAt: string): SavedGame;
   closeGame(): void;

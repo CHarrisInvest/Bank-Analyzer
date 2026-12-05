@@ -19,6 +19,7 @@ import {
   macroInitialStateSchema,
   type ColumnSpec,
 } from '@denovo/data-schema';
+import { macroFixture } from '../../../packages/sim/test/macro-fixture';
 
 export const FIXTURE_VERSION = '2026-06-30-0123456789';
 
@@ -43,21 +44,6 @@ const COUNTIES: readonly (readonly [string, number, number, number, number, numb
   ['Koa County', 2, 870_000_000, 44_000, 15_800, 0.001],
   ['Larch County', 2, 2_300_000_000, 96_000, 34_000, 0.009],
 ];
-
-const MACRO: Readonly<Record<string, number>> = {
-  fedFundsEffective: 0.0363,
-  interestOnReserves: 0.0365,
-  sofr: 0.0363,
-  primeRate: 0.0675,
-  mortgage30y: 0.0649,
-  treasury3m: 0.0381,
-  treasury6m: 0.0387,
-  treasury1y: 0.0391,
-  treasury2y: 0.0411,
-  treasury5y: 0.0421,
-  treasury10y: 0.0447,
-  treasury30y: 0.0495,
-};
 
 export interface FixtureFile {
   readonly body: Uint8Array;
@@ -169,21 +155,7 @@ export function buildFixtureData(): Map<string, FixtureFile> {
     })),
   });
 
-  const macro = macroInitialStateSchema.parse({
-    schemaVersion: 1,
-    asOf: '2026-06-30',
-    month: '2026-06',
-    values: Object.fromEntries(Object.entries(MACRO).map(([name, value]) => [name, { value, estimated: false }])),
-    recent: { start: '2026-06', months: 1, series: Object.fromEntries(Object.entries(MACRO).map(([name, value]) => [name, [value]])) },
-    regime: {
-      state: 'expansion_mid',
-      inRecession: false,
-      lastPeak: '2020-02',
-      lastTrough: '2020-04',
-      ageMonths: 74,
-      indicators: { unemploymentRise: 0.001, termSpread: 0.008, curveInversionMonths: 0, curveInversionWindowMonths: 18, realPolicyRate: 0.009, oilPriceChange12m: -0.04, equityDrawdown: -0.03, creditToGdpGap: -0.01, creditToGdpGapYears: 10 },
-    },
-  });
+  const macro = macroInitialStateSchema.parse(macroFixture());
 
   const files = new Map<string, FixtureFile>();
   const root = FIXTURE_VERSION;

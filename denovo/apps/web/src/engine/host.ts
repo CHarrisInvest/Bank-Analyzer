@@ -9,6 +9,7 @@ import {
   depositProducts,
   gameConfig,
   liquidityConfig,
+  macroModelConfig,
   loanProducts,
   newGameConfig,
   opexConfig,
@@ -23,7 +24,6 @@ import {
   decisionsView,
   homeView,
   impactBetween,
-  marketRatesFromMacro,
   money,
   planYears,
   postingsView,
@@ -32,6 +32,7 @@ import {
   shellView,
   statementView,
   type Engine,
+  type EngineAssets,
   type GameState,
   type MonthRef,
   type MonthSummary,
@@ -47,7 +48,7 @@ export interface HostOptions {
   readonly checkInvariants: boolean;
 }
 
-export function buildEngine(options: HostOptions): Engine {
+export function buildEngine(options: HostOptions & { readonly assets?: EngineAssets }): Engine {
   return createEngine(
     {
       coa: coaConfig,
@@ -63,9 +64,9 @@ export function buildEngine(options: HostOptions): Engine {
       liquidity: liquidityConfig,
       player: playerDefaults,
       game: gameConfig,
-      newGame: newGameConfig,
+      newGame: newGameConfig, macro: macroModelConfig,
     },
-    { checkInvariants: options.checkInvariants },
+    { checkInvariants: options.checkInvariants, ...(options.assets ? { assets: options.assets } : {}) },
   );
 }
 
@@ -84,12 +85,13 @@ function setupOf(request: NewGameRequest): NewGameSetup {
     commonStock: money.fromDollars(commonStock),
     surplus: money.fromDollars(surplus),
     preOpeningCosts: money.fromDollars(request.preOpeningCosts),
-    rates: marketRatesFromMacro(request.macro),
+    volatility: request.volatility,
   };
 }
 
 export function createHost(options: HostOptions): EngineApi {
-  const engine = buildEngine(options);
+  // The engine is built again when the starting data arrives or changes; the catalog and calendar do not depend on it.
+  let engine = buildEngine(options);
   const { catalog, calendar } = engine;
   let state: GameState | null = null;
   let revision = 0;
@@ -121,6 +123,9 @@ export function createHost(options: HostOptions): EngineApi {
   };
 
   return {
+    setStartingData(macro) {
+      engine = buildEngine({ ...options, assets: { macro } });
+    },
     newGame(request) {
       state = engine.newGame(setupOf(request));
       halted = false;

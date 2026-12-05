@@ -1,4 +1,4 @@
-import { BUSINESS_MODELS, CHARTERS, MANAGEMENT_STYLES, capitalConfig, gameConfig, newGameConfig, playerDefaults, taxConfig, type BusinessModel, type Charter, type ManagementStyle } from '@denovo/config';
+import { BUSINESS_MODELS, CHARTERS, ECONOMIC_VOLATILITIES, MANAGEMENT_STYLES, capitalConfig, gameConfig, newGameConfig, playerDefaults, taxConfig, type BusinessModel, type Charter, type EconomicVolatility, type ManagementStyle } from '@denovo/config';
 import type { PlanYear } from '@denovo/sim';
 import { Button, DataTable, Field, Figure, Figures, Panel, Seal, Select, Slider, TextField, cx, formatCount, formatMoney, formatMoneyFull, formatNumber, formatPercent, type DataColumn } from '@denovo/ui';
 import { useNavigate } from '@tanstack/react-router';
@@ -8,7 +8,7 @@ import { useGameData } from '../../data/use-game-data';
 import type { NewGameRequest } from '../../engine/api';
 import { engine } from '../../engine/client';
 import { splitCapital } from '../../engine/split-capital';
-import { CHARTER_FACTS, CHARTER_NAMES, MODEL_FACTS, MODEL_NAMES, STYLE_NAMES, STYLE_NOTES } from '../../labels';
+import { CHARTER_FACTS, CHARTER_NAMES, MODEL_FACTS, MODEL_NAMES, STYLE_NAMES, STYLE_NOTES, VOLATILITY_NAMES, VOLATILITY_NOTES } from '../../labels';
 import { nameOf } from '../../names';
 import { useGame } from '../../state/game';
 import { Certificate } from './Certificate';
@@ -52,11 +52,12 @@ interface Choices {
   readonly model: BusinessModel;
   readonly capital: number;
   readonly preOpeningCosts: number;
+  readonly volatility: EconomicVolatility;
 }
 
 const millions = (dollars: number) => `$${dollars / 1_000_000}M`;
 
-function requestOf(data: GameData, choices: Choices, county: CountyOption): NewGameRequest {
+function requestOf(choices: Choices, county: CountyOption): NewGameRequest {
   return {
     seed: choices.seed.trim(),
     bankName: choices.name.trim(),
@@ -69,13 +70,13 @@ function requestOf(data: GameData, choices: Choices, county: CountyOption): NewG
     style: choices.style,
     capital: choices.capital,
     preOpeningCosts: choices.preOpeningCosts,
-    macro: data.macro,
+    volatility: choices.volatility,
   };
 }
 
 /** The business plan for the choices so far, recalculated shortly after they change. */
 function usePlan(request: NewGameRequest | null): { plan: readonly PlanYear[] | null; pending: boolean } {
-  const key = request ? JSON.stringify({ ...request, macro: undefined, bankName: '', charterNumber: 0, seed: request.seed }) : '';
+  const key = request ? JSON.stringify({ ...request, bankName: '', charterNumber: 0, seed: request.seed }) : '';
   const [state, setState] = useState<{ plan: readonly PlanYear[] | null; pending: boolean }>({ plan: null, pending: false });
   useEffect(() => {
     if (!request) return;
@@ -232,14 +233,15 @@ function Flow({ data }: { readonly data: GameData }) {
       model: newGameConfig.defaultBusinessModel,
       capital: newGameConfig.capital.default,
       preOpeningCosts: newGameConfig.preOpeningCosts.default,
+      volatility: newGameConfig.defaultVolatility,
     };
   });
   const set = <K extends keyof Choices>(key: K, value: Choices[K]) => setChoices((c) => ({ ...c, [key]: value }));
   const county = data.counties.find((c) => c.idx === choices.county) ?? (data.counties[0] as CountyOption);
   const nameError = nameProblem(data, choices.name);
   const seedError = choices.seed.trim() === '' ? 'Enter a seed, or draw a new one.' : null;
-  const request = useMemo(() => (nameError || seedError ? null : requestOf(data, choices, county)), [data, choices, county, nameError, seedError]);
-  const planRequest = useMemo(() => requestOf(data, { ...choices, name: 'Plan', seed: choices.seed.trim() || 'plan' }, county), [data, choices, county]);
+  const request = useMemo(() => (nameError || seedError ? null : requestOf(choices, county)), [choices, county, nameError, seedError]);
+  const planRequest = useMemo(() => requestOf({ ...choices, name: 'Plan', seed: choices.seed.trim() || 'plan' }, county), [choices, county]);
   const index = STEPS.findIndex((s) => s.id === step);
   const needsPlan = step === 'capital' || step === 'plan';
   const { plan, pending } = usePlan(needsPlan ? planRequest : null);
@@ -299,25 +301,40 @@ function Flow({ data }: { readonly data: GameData }) {
 
       <main className={styles.body} ref={body}>
         {step === 'setup' ? (
-          <div className={styles.narrow}>
+          <div className={styles.stack}>
             <h2 tabIndex={-1}>When and how you will run it</h2>
-            <Field label="Opening date" hint={`The economy and every other bank start from data as of ${longDate(gameConfig.dataAsOf)}.`}>
-              {(control) => <Select {...control} value={gameConfig.startDate} onValueChange={() => undefined} options={[{ value: gameConfig.startDate, label: longDate(gameConfig.startDate) }]} />}
-            </Field>
-            <fieldset className={styles.choices}>
-              <legend>Management style</legend>
-              {MANAGEMENT_STYLES.map((style) => (
-                <Choice key={style} name="style" value={style} current={choices.style} onChange={(v) => set('style', v)} title={STYLE_NAMES[style]}>
-                  <span>{STYLE_NOTES[style]}</span>
-                </Choice>
-              ))}
-              <p className={styles.note}>This sets who makes each recurring decision to begin with. It can be changed area by area at any time.</p>
-            </fieldset>
-            <div className={styles.inlineRow}>
-              <Field label="Seed" hint="The same seed and the same decisions always give the same game." error={seedError ?? undefined}>
-                {(control) => <TextField {...control} className="full-width" value={choices.seed} maxLength={32} onChange={(e) => set('seed', e.target.value)} />}
-              </Field>
-              <Button onClick={() => set('seed', newSeed())}>Draw a new seed</Button>
+            <div className={styles.pair}>
+              <div className={styles.stack}>
+                <Field label="Opening date" hint={`The economy and every other bank start from data as of ${longDate(gameConfig.dataAsOf)}.`}>
+                  {(control) => <Select {...control} value={gameConfig.startDate} onValueChange={() => undefined} options={[{ value: gameConfig.startDate, label: longDate(gameConfig.startDate) }]} />}
+                </Field>
+                <fieldset className={styles.choices}>
+                  <legend>Management style</legend>
+                  {MANAGEMENT_STYLES.map((style) => (
+                    <Choice key={style} name="style" value={style} current={choices.style} onChange={(v) => set('style', v)} title={STYLE_NAMES[style]}>
+                      <span>{STYLE_NOTES[style]}</span>
+                    </Choice>
+                  ))}
+                  <p className={styles.note}>This sets who makes each recurring decision to begin with. It can be changed area by area at any time.</p>
+                </fieldset>
+              </div>
+              <div className={styles.stack}>
+                <fieldset className={styles.choices}>
+                  <legend>The economy</legend>
+                  {ECONOMIC_VOLATILITIES.map((volatility) => (
+                    <Choice key={volatility} name="volatility" value={volatility} current={choices.volatility} onChange={(v) => set('volatility', v)} title={VOLATILITY_NAMES[volatility]}>
+                      <span>{VOLATILITY_NOTES[volatility]}</span>
+                    </Choice>
+                  ))}
+                  <p className={styles.note}>This is fixed for the whole game. The economy starts from where it stood on {longDate(gameConfig.dataAsOf)} whichever you choose.</p>
+                </fieldset>
+                <div className={styles.inlineRow}>
+                  <Field label="Seed" hint="The same seed and the same decisions always give the same game." error={seedError ?? undefined}>
+                    {(control) => <TextField {...control} className="full-width" value={choices.seed} maxLength={32} onChange={(e) => set('seed', e.target.value)} />}
+                  </Field>
+                  <Button onClick={() => set('seed', newSeed())}>Draw a new seed</Button>
+                </div>
+              </div>
             </div>
           </div>
         ) : null}
@@ -459,7 +476,7 @@ function Flow({ data }: { readonly data: GameData }) {
                 Calculating the plan
               </p>
             )}
-            <p className={styles.note}>The plan assumes ordinary conditions, interest rates staying where they are today, and the pricing the bank opens with. Results in play will differ.</p>
+            <p className={styles.note}>The plan assumes the economy follows its expected course from today, with no recession and no surprises, and the pricing the bank opens with. Results in play will differ.</p>
           </div>
         ) : null}
 

@@ -36,7 +36,7 @@ describe('loading the new-game data', () => {
     expect(data.counties[2]).toMatchObject({ idx: 2, name: 'Cedar County', state: 'AR', stateName: 'Arkansas', deposits: 14_200_000_000, population: 401_000, households: 158_000, banksBased: 1 });
     expect(data.counties[2]?.creditUnionDeposits).toBeCloseTo(14_200_000_000 * 0.13, 0);
     expect(data.counties[2]?.populationGrowth).toBeCloseTo(0.011, 6);
-    expect(data.macro.primeRate).toBe(0.0675);
+    expect(data.macro.values.primeRate?.value).toBe(0.0675);
     expect(requested[0]).toBe('current.json');
     // Only files inside the data set are asked for.
     expect(requested.slice(1).every((path) => path.startsWith(`${FIXTURE_VERSION}/`))).toBe(true);

@@ -14,6 +14,7 @@ import {
   geoStatesSchema,
   macroInitialStateSchema,
   type ColumnTable,
+  type MacroInitialState,
 } from '@denovo/data-schema';
 import type { ZodType } from 'zod';
 
@@ -42,8 +43,8 @@ export interface GameData {
   readonly counties: readonly CountyOption[];
   readonly states: readonly { readonly abbr: string; readonly name: string }[];
   readonly nameBank: NameBank;
-  /** Starting values of the macro series, by name. */
-  readonly macro: Readonly<Record<string, number>>;
+  /** Where the national economy stands at the start. */
+  readonly macro: MacroInitialState;
   /** True when another institution already uses the name. */
   isNameTaken(name: string): boolean;
 }
@@ -189,7 +190,7 @@ export async function loadGameData(fetcher: Fetcher): Promise<GameData> {
     counties,
     states: states.states.filter((s) => offered.has(s.abbr)).map((s) => ({ abbr: s.abbr, name: s.name })),
     nameBank,
-    macro: Object.fromEntries(Object.entries(macro.values).map(([name, v]) => [name, v.value])),
+    macro,
     isNameTaken: (name) => taken.has(normalizeName(name)),
   };
 }

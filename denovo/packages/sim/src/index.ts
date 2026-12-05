@@ -237,3 +237,11 @@ export {
   type StatementView,
 } from './game/views';
 export type { FoundingRecord } from './game/state';
+export { buildMacroLayout, treasuryName, type CoreSeries, type MacroLayout, type MacroUnit } from './macro/layout';
+export { buildMacroModel, createMacroState, past, regimeOf, type MacroModel, type MacroNews, type MacroState, type RecessionOrder, type RecessionState, type TurningPoint } from './macro/state';
+export { stepNational, type MacroStepContext } from './macro/national';
+export { imbalances, recessionHazard } from './macro/regime';
+export { measureMacro, measureRecession, type MacroMoments, type RecessionRecord } from './macro/moments';
+export { marketRatesOf } from './macro/rates';
+export type { EngineAssets } from './game/state';
+export { cycleEffects, NO_CYCLE, type CycleEffects } from './bank/cycle';

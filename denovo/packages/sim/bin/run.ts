@@ -5,11 +5,11 @@
  *   pnpm sim:run --months 24 --save out.dnsave
  *   pnpm sim:run --load out.dnsave --months 12
  *
- * Options: --seed, --months, --style (handsOn, balanced, chair), --state, --county-deposits,
- * --capital, --pre-opening, --name, --data (folder of shipped data assets), --save, --load,
- * --no-check (skip the invariants).
+ * Options: --seed, --months, --style (handsOn, balanced, chair), --volatility (calm, historical,
+ * turbulent), --state, --county-deposits, --capital, --pre-opening, --name, --data (folder of
+ * shipped data assets), --save, --load, --no-check (skip the invariants).
  *
- * Reads market rates from the shipped data assets; nothing is fetched.
+ * Reads the economy's starting point from the shipped data assets; nothing is fetched.
  */
 import {
   capitalConfig,
@@ -18,6 +18,7 @@ import {
   depositProducts,
   gameConfig, newGameConfig,
   liquidityConfig,
+  macroModelConfig,
   loanProducts,
   MANAGEMENT_STYLES,
   opexConfig,
@@ -26,14 +27,16 @@ import {
   standinConfig,
   taxConfig,
   tiersConfig,
+  ECONOMIC_VOLATILITIES,
+  type EconomicVolatility,
   type ManagementStyle,
 } from '@denovo/config';
-import { currentDataSchema, macroInitialStateSchema } from '@denovo/data-schema';
+import { currentDataSchema, macroInitialStateSchema, type MacroInitialState } from '@denovo/data-schema';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { createEngine, marketRatesFromMacro, money, monthIndex, readSaveHeader, type GameState, type MarketRates, type MonthSummary } from '../src/index';
+import { createEngine, money, monthIndex, readSaveHeader, type GameState, type MonthSummary } from '../src/index';
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
@@ -42,9 +45,9 @@ const USAGE = [
   '  pnpm sim:run --months 24 --save out.dnsave',
   '  pnpm sim:run --load out.dnsave --months 12',
   '',
-  'Options: --seed, --months, --style (handsOn, balanced, chair), --state, --county-deposits,',
-  '--capital, --pre-opening, --name, --data (folder of shipped data assets), --save, --load,',
-  '--no-check (skip the invariants).',
+  'Options: --seed, --months, --style (handsOn, balanced, chair), --volatility (calm, historical,',
+  'turbulent), --state, --county-deposits, --capital, --pre-opening, --name, --data (folder of',
+  'shipped data assets), --save, --load, --no-check (skip the invariants).',
 ].join('\n');
 
 const { values: args } = parseArgs({
@@ -54,6 +57,7 @@ const { values: args } = parseArgs({
     seed: { type: 'string', default: 'DE-NOVO' },
     months: { type: 'string', default: '120' },
     style: { type: 'string', default: playerDefaults.defaultStyle },
+    volatility: { type: 'string', default: newGameConfig.defaultVolatility },
     state: { type: 'string', default: 'CA' },
     'county-deposits': { type: 'string', default: '2000000000' },
     capital: { type: 'string', default: '30000000' },
@@ -86,6 +90,21 @@ function atLeast(name: string, text: string, min: number): number {
 const months = atLeast('months', args.months, 1);
 if (!Number.isInteger(months)) fail('--months must be a whole number');
 if (!(MANAGEMENT_STYLES as readonly string[]).includes(args.style)) fail(`--style must be one of ${MANAGEMENT_STYLES.join(', ')}`);
+if (!(ECONOMIC_VOLATILITIES as readonly string[]).includes(args.volatility)) fail(`--volatility must be one of ${ECONOMIC_VOLATILITIES.join(', ')}`);
+
+function startingData(): MacroInitialState {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const root = resolve(args.data ?? resolve(here, '../../../apps/web/public/data'));
+  const read = (file: string): unknown => {
+    try {
+      return JSON.parse(readFileSync(resolve(root, file), 'utf8'));
+    } catch {
+      return fail(`cannot read ${resolve(root, file)}. Build the data assets first, or point --data at them.`);
+    }
+  };
+  const current = currentDataSchema.parse(read('current.json'));
+  return macroInitialStateSchema.parse(read(`${current.dataVersion}/macro/initial-state.json`));
+}
 
 const engine = createEngine(
   {
@@ -101,25 +120,10 @@ const engine = createEngine(
     capital: capitalConfig,
     liquidity: liquidityConfig,
     player: playerDefaults,
-    game: gameConfig, newGame: newGameConfig,
+    game: gameConfig, newGame: newGameConfig, macro: macroModelConfig,
   },
-  { checkInvariants: !args['no-check'] },
+  { checkInvariants: !args['no-check'], assets: { macro: startingData() } },
 );
-
-function startingRates(): MarketRates {
-  const here = dirname(fileURLToPath(import.meta.url));
-  const root = resolve(args.data ?? resolve(here, '../../../apps/web/public/data'));
-  const read = (file: string): unknown => {
-    try {
-      return JSON.parse(readFileSync(resolve(root, file), 'utf8'));
-    } catch {
-      return fail(`cannot read ${resolve(root, file)}. Build the data assets first, or point --data at them.`);
-    }
-  };
-  const current = currentDataSchema.parse(read('current.json'));
-  const initial = macroInitialStateSchema.parse(read(`${current.dataVersion}/macro/initial-state.json`));
-  return marketRatesFromMacro(Object.fromEntries(Object.entries(initial.values).map(([name, v]) => [name, v.value])));
-}
 
 function open(): GameState {
   if (args.load) {
@@ -136,7 +140,7 @@ function open(): GameState {
   }
   const capital = atLeast('capital', args.capital, 1);
   const commonStock = money.fromDollars(Math.round(capital / 10));
-  console.log(`${args.name}: seed ${args.seed}, ${args.state}, ${args.style} style, $${(capital / 1e6).toFixed(1)}M of capital.`);
+  console.log(`${args.name}: seed ${args.seed}, ${args.state}, ${args.style} style, ${args.volatility} economy, $${(capital / 1e6).toFixed(1)}M of capital.`);
   return engine.newGame({
     seed: args.seed,
     bankName: args.name,
@@ -145,15 +149,19 @@ function open(): GameState {
     commonStock,
     surplus: money.cents(money.fromDollars(capital) - commonStock),
     preOpeningCosts: money.fromDollars(atLeast('pre-opening', args['pre-opening'], 0)),
-    rates: startingRates(),
     style: args.style as ManagementStyle,
+    volatility: args.volatility as EconomicVolatility,
   });
 }
 
 const state = open();
-const millions = (cents: number) => (cents / 1e8).toFixed(1).padStart(9);
-const percent = (ratio: number) => `${(ratio * 100).toFixed(1)}%`.padStart(9);
-const headings = ['Assets', 'Loans', 'Deposits', 'Equity', 'NI (12m)', 'Leverage'].map((h) => h.padStart(9)).join('');
+const millions = (cents: number) => (cents / 1e8).toFixed(1).padStart(10);
+const percent = (ratio: number) => `${(ratio * 100).toFixed(1)}%`.padStart(10);
+const headings = ['Assets', 'Loans', 'Deposits', 'Equity', 'NI (12m)', 'Leverage', 'Fed funds', '10-year', 'Unemploy.'].map((h) => h.padStart(10)).join('');
+const series = (name: string): string => {
+  const at = engine.catalog.macro.layout.index[name];
+  return state.macro && at !== undefined ? `${((state.macro.values[at] as number) * 100).toFixed(2)}%`.padStart(10) : ''.padStart(10);
+};
 console.log(`\n${'Month'.padEnd(16)}${headings}   $ millions`);
 
 const started = performance.now();
@@ -169,7 +177,8 @@ while (ran < months && state.status === 'active') {
     const s = turn.summary;
     const income = trailing.reduce((sum, m) => sum + m.netIncome, 0);
     const label = engine.calendar.monthLabel(monthIndex(turn.month)).padEnd(16);
-    console.log(`${label}${millions(s.totalAssets)}${millions(s.loans)}${millions(s.deposits)}${millions(s.equity)}${millions(income)}${percent(s.leverageRatio)}`);
+    const mark = state.macro?.inRecession ? '  recession' : '';
+    console.log(`${label}${millions(s.totalAssets)}${millions(s.loans)}${millions(s.deposits)}${millions(s.equity)}${millions(income)}${percent(s.leverageRatio)}${series('fedFundsEffective')}${series('treasury10y')}${series('unemploymentRate')}${mark}`);
   }
 }
 const elapsed = performance.now() - started;

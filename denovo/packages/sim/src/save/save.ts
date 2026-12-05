@@ -13,11 +13,12 @@ import { unzlibSync, zlibSync } from 'fflate';
 import { checkBank, createPlayerBank } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
 import { fingerprint } from '../core/hash';
-import type { GameState } from '../game/state';
+import type { EngineAssets, GameState } from '../game/state';
+import { createMacroState } from '../macro/state';
 import { CodecError, decodeTree, encodeTree } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 const CONTAINER_VERSION = 1;
 const MAGIC = [0x44, 0x4e, 0x53, 0x56]; // "DNSV"
 const PREFIX = MAGIC.length + 1 + 4;
@@ -35,8 +36,14 @@ export class SaveError extends Error {
   }
 }
 
+/** What a migration may draw on: the catalog the save is opened on, and the starting data when the engine has it. */
+export interface MigrationContext {
+  readonly catalog: Catalog;
+  readonly assets: EngineAssets | null;
+}
+
 /** Rewrites a decoded state tree of one save version into the next. Keyed by the version it reads. */
-export type Migrations = Readonly<Record<number, (tree: Record<string, unknown>) => Record<string, unknown>>>;
+export type Migrations = Readonly<Record<number, (tree: Record<string, unknown>, context: MigrationContext) => Record<string, unknown>>>;
 
 /** Migrations of shipped versions. */
 export const MIGRATIONS: Migrations = {
@@ -57,6 +64,17 @@ export const MIGRATIONS: Migrations = {
       decisions: decisions ? { ...decisions, loanOffered, depositOffered } : null,
     };
   },
+  // Version 3 added the economy. A version 2 game was played with rates frozen at the starting
+  // data's, so its economy starts from that same data in the month it is opened; where the engine
+  // has no starting data its rates stay frozen.
+  2: (tree, { catalog, assets }) => {
+    const setup = tree.setup as Record<string, unknown>;
+    return {
+      ...tree,
+      setup: { ...setup, volatility: catalog.config.newGame.defaultVolatility },
+      macro: tree.macro ?? (assets ? createMacroState(catalog.macro, assets.macro, catalog.config.newGame.defaultVolatility) : null),
+    };
+  },
 };
 
 const text = new TextEncoder();
@@ -68,6 +86,7 @@ function catalogSignature(catalog: Catalog): SaveHeader['catalog'] {
     deposits: catalog.deposits.map((p) => p.id),
     securities: catalog.securities.map((c) => c.id),
     accounts: catalog.chart.leaves.map((a) => a.code),
+    macro: [...catalog.macro.layout.names],
   };
 }
 
@@ -175,6 +194,12 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState): {
   const fresh = createPlayerBank(catalog, state.bank.name);
   const moved = layoutMismatch(state.bank.loans, fresh.loans, 'loans') ?? layoutMismatch(state.bank.deposits, fresh.deposits, 'deposits') ?? layoutMismatch(state.bank.securities, fresh.securities, 'securities');
   if (moved) return { code: 'incompatible', message: `this save was made with products of a different shape (${moved})` };
+  const { macro } = state;
+  if (macro) {
+    const { layout } = catalog.macro;
+    const whole = macro.values.length === layout.count && macro.history.length % layout.count === 0 && macro.historyRows * layout.count <= macro.history.length && macro.curveResidual.length === layout.tenors.length && macro.observedFrom.length === layout.count;
+    if (!whole) return { code: 'incompatible', message: 'this save was made with a different set of economic series' };
+  }
   const lists: readonly (readonly [readonly unknown[] | undefined, number])[] = [
     [state.settings.depositRates, catalog.deposits.length],
     [state.settings.depositOffered, catalog.deposits.length],
@@ -191,7 +216,7 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState): {
   return null;
 }
 
-export function decodeSave(catalog: Catalog, bytes: Uint8Array, migrations: Migrations = MIGRATIONS): GameState {
+export function decodeSave(catalog: Catalog, bytes: Uint8Array, migrations: Migrations = MIGRATIONS, assets: EngineAssets | null = null): GameState {
   const { header, compressed } = split(bytes);
   if (header.saveVersion > SAVE_VERSION) throw new SaveError('newerVersion', 'this save was written by a newer version of the game');
   let body: Uint8Array;
@@ -213,12 +238,14 @@ export function decodeSave(catalog: Catalog, bytes: Uint8Array, migrations: Migr
   for (let version = header.saveVersion; version < SAVE_VERSION; version++) {
     const migrate = migrations[version];
     if (!migrate) throw new SaveError('noMigration', `saves of version ${version} can no longer be opened`);
-    tree = migrate(tree);
+    tree = migrate(tree, { catalog, assets });
   }
   const now = catalogSignature(catalog);
   for (const key of ['loans', 'deposits', 'securities', 'accounts'] as const) {
     if (!same(header.catalog[key], now[key])) throw new SaveError('incompatible', `this save was made with a different set of ${key}`);
   }
+  // Saves from before the economy list no series; they gain today's when they are migrated.
+  if (header.catalog.macro && !same(header.catalog.macro, now.macro ?? [])) throw new SaveError('incompatible', 'this save was made with a different set of economic series');
   const state = tree as unknown as GameState;
   // The books must be laid out as today's catalog lays them out, and tie exactly as they did when the save was written.
   let failures: string[];

@@ -2,7 +2,8 @@
  * The whole game as one plain, serializable object (01_architecture.md §4.1). Phase 1 holds a
  * single player bank; the economy, markets and industry join in later phases.
  */
-import { BUSINESS_MODELS, CHARTERS, type BusinessModel, type Charter, type ControlMode, type DecisionArea, type ManagementStyle, type PcaCategory } from '@denovo/config';
+import { BUSINESS_MODELS, CHARTERS, ECONOMIC_VOLATILITIES, type BusinessModel, type Charter, type ControlMode, type DecisionArea, type EconomicVolatility, type ManagementStyle, type PcaCategory } from '@denovo/config';
+import type { MacroInitialState } from '@denovo/data-schema';
 import { capitalize, createPlayerBank, type PlayerBank } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
 import { marketDepositRate } from '../bank/demand';
@@ -11,7 +12,15 @@ import { monthIndex } from '../core/ids';
 import type { Cents } from '../core/money';
 import { initialStreamStates, parseSeed } from '../core/rng';
 import type { MetaState } from '../core/tick';
+import { marketRatesOf } from '../macro/rates';
+import { createMacroState, type MacroState } from '../macro/state';
 import { defaultSettings, type PlayerDecisions, type PlayerSettings } from './decisions';
+
+/** The data a game starts from, built by the data pipeline and loaded by the host. */
+export interface EngineAssets {
+  /** Where the national economy stands at the start (`macro/initial-state.json`). */
+  readonly macro: MacroInitialState;
+}
 
 export interface NewGameSetup {
   readonly seed: string;
@@ -23,8 +32,14 @@ export interface NewGameSetup {
   readonly commonStock: Cents;
   readonly surplus: Cents;
   readonly preOpeningCosts: Cents;
-  /** Market rates at the start; held for the whole game until the macro model exists. */
-  readonly rates: MarketRates;
+  /**
+   * Market rates for an engine without starting data: they are then held for the whole game (a
+   * frozen economy, for tests of the bank's own mechanics). An engine with starting data takes
+   * its rates from the economy and refuses these.
+   */
+  readonly rates?: MarketRates;
+  /** How eventful the economy is. */
+  readonly volatility?: EconomicVolatility;
   readonly style?: ManagementStyle;
   /** Name of the home county, for display. */
   readonly countyName?: string;
@@ -45,6 +60,7 @@ export interface FoundingRecord {
   charterNumber: number;
   /** Null when the game was started without one (headless runs): every product offered. */
   businessModel: BusinessModel | null;
+  volatility: EconomicVolatility;
 }
 
 export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'notWellCapitalized', 'deNovoLeverageShortfall', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure'] as const;
@@ -112,6 +128,8 @@ export interface GameState {
   criticalMonths: number;
   status: 'active' | 'failed';
   failure: { month: number; reason: 'liquidity' | 'capital' } | null;
+  /** The national economy; null in a game whose rates are frozen. */
+  macro: MacroState | null;
 }
 
 /**
@@ -140,11 +158,16 @@ function checkedRates(rates: MarketRates): MarketRates {
   };
 }
 
-export function newGameState(catalog: Catalog, setup: NewGameSetup): GameState {
+export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: EngineAssets | null = null): GameState {
   if (setup.bankName.trim() === '') throw new RangeError('the bank needs a name');
   if (catalog.config.tax.stateRates[setup.homeState] === undefined) throw new RangeError(`unknown home state "${setup.homeState}"`);
   if (!(setup.countyDeposits > 0) || !Number.isFinite(setup.countyDeposits)) throw new RangeError(`county deposits must be a positive amount, got ${setup.countyDeposits}`);
-  const rates = checkedRates(setup.rates);
+  const volatility = setup.volatility ?? catalog.config.newGame.defaultVolatility;
+  if (!ECONOMIC_VOLATILITIES.includes(volatility)) throw new RangeError(`unknown economic volatility "${String(volatility)}"`);
+  if (assets && setup.rates) throw new RangeError('this engine takes its starting rates from the starting data; a new game cannot supply its own');
+  if (!assets && !setup.rates) throw new RangeError('a new game needs starting rates when the engine has no starting data');
+  const macro = assets ? createMacroState(catalog.macro, assets.macro, volatility) : null;
+  const rates = macro ? marketRatesOf(catalog.macro, macro) : checkedRates(setup.rates as MarketRates);
   const charter = setup.charter ?? catalog.config.newGame.defaultCharter;
   if (!CHARTERS.includes(charter)) throw new RangeError(`unknown charter "${String(charter)}"`);
   if (setup.businessModel !== undefined && !BUSINESS_MODELS.includes(setup.businessModel)) throw new RangeError(`unknown business model "${String(setup.businessModel)}"`);
@@ -152,7 +175,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup): GameState {
   if (!Number.isInteger(charterNumber) || charterNumber < 0) throw new RangeError(`the charter number must be a whole number, got ${charterNumber}`);
   const bank = createPlayerBank(catalog, setup.bankName);
   capitalize(catalog, bank, { commonStock: setup.commonStock, surplus: setup.surplus, preOpeningCosts: setup.preOpeningCosts });
-  const startingRates = catalog.deposits.map((p, i) => (p.type === 'nib' ? 0 : marketDepositRate(catalog, setup.rates, i)));
+  const startingRates = catalog.deposits.map((p, i) => (p.type === 'nib' ? 0 : marketDepositRate(catalog, rates, i)));
   return {
     meta: { seed: setup.seed, monthIndex: monthIndex(0), rng: initialStreamStates(parseSeed(setup.seed)) },
     setup: {
@@ -163,6 +186,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup): GameState {
       charter,
       charterNumber,
       businessModel: setup.businessModel ?? null,
+      volatility,
     },
     rates,
     bank,
@@ -174,5 +198,6 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup): GameState {
     criticalMonths: 0,
     status: 'active',
     failure: null,
+    macro,
   };
 }

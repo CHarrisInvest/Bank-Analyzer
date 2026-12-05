@@ -18,6 +18,8 @@ export interface HomeMarket {
   readonly countyDeposits: number;
   /** Whole months since the bank opened; 0 in its first month. */
   readonly monthsOpen: number;
+  /** What the business cycle multiplies loan applications by; 1 when left out. */
+  readonly loanDemandMultiple?: number;
 }
 
 /** Share of its mature footprint a bank has reached: a straight ramp from opening. */
@@ -104,7 +106,7 @@ export function planLoans(catalog: Catalog, rates: MarketRates, market: HomeMark
     const standards = tiers.standards[(decisions.standardsLevel[product] as number) - 1];
     if (!pricing || !standards) throw new RangeError(`${p.id}: pricing and standards levels run from 1 to 5`);
     const countyMonthly = (market.countyDeposits * CENTS_PER_DOLLAR * (l.annualDemandShareOfDeposits[p.id] as number)) / MONTHS_PER_YEAR;
-    const applications = countyMonthly * l.matureShare * ramp * exp(-l.priceSensitivity * pricing.dispersions);
+    const applications = countyMonthly * l.matureShare * ramp * exp(-l.priceSensitivity * pricing.dispersions) * (market.loanDemandMultiple ?? 1);
     const tierSet = tiers[p.credit.tiers];
     const base = benchmarkRate(rates, p.rate.benchmark);
     for (let tier = 0; tier < catalog.tiers; tier++) {

@@ -1,22 +1,15 @@
 import { newGameConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import type { NewGameRequest } from '../src/engine/api';
-import { createHost } from '../src/engine/host';
+import { createHost as createBareHost } from '../src/engine/host';
 import { splitCapital } from '../src/engine/split-capital';
+import { macroFixture } from '../../../packages/sim/test/macro-fixture';
 
-const macro = {
-  fedFundsEffective: 0.0363,
-  interestOnReserves: 0.0365,
-  sofr: 0.0363,
-  primeRate: 0.0675,
-  mortgage30y: 0.0649,
-  treasury3m: 0.0381,
-  treasury6m: 0.0387,
-  treasury1y: 0.0391,
-  treasury2y: 0.0411,
-  treasury5y: 0.0421,
-  treasury10y: 0.0447,
-  treasury30y: 0.0495,
+/** A host that has been handed the starting data, as the app does once its data is read. */
+const createHost = (options: { checkInvariants: boolean }) => {
+  const host = createBareHost(options);
+  host.setStartingData(macroFixture());
+  return host;
 };
 
 const request = (over: Partial<NewGameRequest> = {}): NewGameRequest => ({
@@ -31,7 +24,7 @@ const request = (over: Partial<NewGameRequest> = {}): NewGameRequest => ({
   style: 'balanced',
   capital: 30_000_000,
   preOpeningCosts: 1_500_000,
-  macro,
+  volatility: 'historical',
   ...over,
 });
 
@@ -257,5 +250,18 @@ describe('engine host', () => {
     const impact = host.previewImpact({ depositOffsetVsMarket: 0.002 });
     expect(impact).toMatchObject({ months: 12, closesBank: false });
     expect(impact?.deposits).toBeGreaterThan(0);
+  });
+});
+
+describe('the engine host and the starting data', () => {
+  it('cannot found a bank until it has the starting data, and then gives it a simulated economy', () => {
+    const host = createBareHost({ checkInvariants: true });
+    expect(() => host.newGame(request())).toThrow(/starting rates/);
+    host.setStartingData(macroFixture());
+    host.newGame(request({ volatility: 'turbulent' }));
+    const before = host.decisions().deposits.find((p) => p.id === 'mmda')?.marketRate;
+    host.advance({ target: { months: 12 }, stopOn: [] });
+    // Market rates move with the economy.
+    expect(host.decisions().deposits.find((p) => p.id === 'mmda')?.marketRate).not.toBe(before);
   });
 });

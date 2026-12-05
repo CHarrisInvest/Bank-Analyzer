@@ -50,3 +50,16 @@ export {
 } from './player';
 export { BUSINESS_MODELS, CHARTERS, newGameConfig, newGameConfigSchema, type BusinessModel, type Charter, type NewGameConfig } from './new-game';
 export { guidanceConfig, guidanceConfigSchema, type GuidanceConfig } from './guidance';
+export {
+  ECONOMIC_VOLATILITIES,
+  MACRO_INPUTS,
+  macroModelConfig,
+  macroModelSchema,
+  type AuxiliarySeries,
+  type EconomicVolatility,
+  type MacroInput,
+  type MacroModelConfig,
+  type RecessionSeverity,
+  type RecessionType,
+  type ShockDefinition,
+} from './macro';

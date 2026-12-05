@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "defaultCharter": "stateNonmember",
   "defaultBusinessModel": "consumer",
+  "defaultVolatility": "historical",
   "businessModels": {
     "consumer": {
       "loans": ["auto_direct", "res_1st_fixed30"],

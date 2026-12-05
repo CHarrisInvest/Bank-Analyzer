@@ -2,10 +2,11 @@
  * The product catalog as the engine uses it: config resolved once into arrays indexed the way
  * the bank's books are. Derived from config, never stored in a save.
  */
-import type { BusinessModel, CapitalConfig, CoaConfig, NewGameConfig, CohortsConfig, GameConfig, LiquidityConfig, OpexConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
+import type { BusinessModel, CapitalConfig, CoaConfig, NewGameConfig, CohortsConfig, GameConfig, LiquidityConfig, MacroModelConfig, OpexConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { MONTHS_PER_QUARTER } from '../core/time';
 import { smmFromCpr } from '../kernels/loan-kernels';
+import { buildMacroModel, type MacroModel } from '../macro/state';
 
 export interface BankConfig {
   readonly coa: CoaConfig;
@@ -22,6 +23,7 @@ export interface BankConfig {
   readonly player: PlayerDefaults;
   readonly game: GameConfig;
   readonly newGame: NewGameConfig;
+  readonly macro: MacroModelConfig;
 }
 
 export type SecurityDesignation = 'afs' | 'htm';
@@ -40,6 +42,8 @@ export interface Catalog {
   readonly timeDeposits: readonly number[];
   readonly ladderOf: readonly number[];
   readonly securities: SecuritiesConfig['classes'];
+  /** The national economy's model: its config and the layout of its series. */
+  readonly macro: MacroModel;
   /** Which loan and deposit products each business model opens with, by product position. */
   readonly models: Readonly<Record<BusinessModel, { readonly loans: readonly boolean[]; readonly deposits: readonly boolean[] }>>;
 }
@@ -117,6 +121,7 @@ export function buildCatalog(config: BankConfig): Catalog {
     timeDeposits,
     ladderOf,
     securities: config.securities.classes,
+    macro: buildMacroModel(config.macro),
     models: { consumer: offered('consumer'), commercial: offered('commercial') },
   };
 }

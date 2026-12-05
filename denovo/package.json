@@ -20,7 +20,8 @@
     "ui:gallery": "pnpm --filter @denovo/ui run gallery",
     "web": "pnpm --filter @denovo/web run dev",
     "web:build": "pnpm --filter @denovo/web run build",
-    "e2e": "pnpm --filter @denovo/web run e2e"
+    "e2e": "pnpm --filter @denovo/web run e2e",
+    "sim:calibrate": "pnpm --filter @denovo/sim run calibrate"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

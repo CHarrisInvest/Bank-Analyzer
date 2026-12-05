@@ -9,6 +9,7 @@ import { closePeriod, trimJournal } from '../accounting/ledger';
 import { accrueCashInterest, beginBankMonth, cashBalance, checkBank, ledgerBalance } from '../bank/bank';
 import { measureCapital } from '../bank/capital';
 import { buildCatalog, type BankConfig, type Catalog } from '../bank/catalog';
+import { cycleEffects, NO_CYCLE } from '../bank/cycle';
 import { createDepositPlan, createLoanPlan, planDeposits, planLoans } from '../bank/demand';
 import { accrueDepositInterest, applyDepositFlows, beginDepositMonth } from '../bank/deposit-book';
 import { fundBank, type FundingResult } from '../bank/funding';
@@ -23,10 +24,12 @@ import { roundHalfAway } from '../core/money';
 import { createCalendar, MONTHS_PER_QUARTER, type Calendar } from '../core/time';
 import { createTickRunner, type PhaseId, type PhaseStep, type PhaseTiming, type TickMode } from '../core/tick';
 import type { LoanProductParams } from '../kernels/loan-grid';
-import { decodeSave, encodeSave, stateHash } from '../save/save';
+import { decodeSave, encodeSave, MIGRATIONS, stateHash } from '../save/save';
 import { autoAdvance, type AdvanceRequest, type MonthOutcome, type StopCondition } from './advance';
 import { applyPatch, type DecisionPatch, type PlayerDecisions, type ValidationResult } from './decisions';
-import { newGameState, type Alert, type ChangeEntry, type GameState, type MonthSummary, type NewGameSetup } from './state';
+import { stepNational } from '../macro/national';
+import { marketRatesOf } from '../macro/rates';
+import { newGameState, type Alert, type ChangeEntry, type EngineAssets, type GameState, type MonthSummary, type NewGameSetup } from './state';
 
 export interface TurnResult extends MonthOutcome {
   readonly alerts: readonly Alert[];
@@ -50,6 +53,11 @@ export interface EngineOptions {
   /** Assert every invariant at each month end: on in dev and test builds. */
   readonly checkInvariants: boolean;
   readonly clock?: () => number;
+  /**
+   * The starting data. With it, new games have a simulated economy; without it their rates are
+   * frozen at the ones they are given.
+   */
+  readonly assets?: EngineAssets;
 }
 
 export interface Engine {
@@ -108,6 +116,14 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const invariants: Invariant<GameState>[] = [
     { id: 'bank.books-tie-to-ledger', check: (state) => checkBank(catalog, state.bank) },
     {
+      id: 'macro.every-series-is-a-number',
+      check: (state) => {
+        if (!state.macro) return [];
+        const bad = catalog.macro.layout.names.filter((_, i) => !Number.isFinite(state.macro?.values[i]));
+        return bad.length > 0 ? [`the economy has no number for ${bad.join(', ')}`] : [];
+      },
+    },
+    {
       id: 'bank.cash-not-negative',
       check: (state) => (state.status === 'active' && cashBalance(catalog, state.bank) < 0 ? [`${state.bank.name}: cash is ${cashBalance(catalog, state.bank)} cents at month end`] : []),
     },
@@ -119,6 +135,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     const depositPlan = createDepositPlan(catalog);
     let params: LoanProductParams | null = null;
     let funding: FundingResult | null = null;
+    let cycle = NO_CYCLE;
     const decisionsOf = (state: GameState): PlayerDecisions => {
       if (!state.decisions) throw new Error('decisions are locked before any other phase');
       return state.decisions;
@@ -142,10 +159,19 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           funding = null;
         },
       ],
+      macro: [
+        (state, ctx) => {
+          // A frozen economy has nothing to advance: its rates stay as the game was given them.
+          if (!state.macro) return;
+          stepNational(catalog.macro, state.macro, { month: ctx.month, monthOfYear: calendar.monthOfYear(ctx.month), rng: ctx.mode === 'stochastic' ? ctx.rng('macro') : null });
+          state.rates = marketRatesOf(catalog.macro, state.macro);
+        },
+      ],
       marketSizing: [
         (state, ctx) => {
           const decisions = decisionsOf(state);
-          const market = { countyDeposits: state.setup.countyDeposits, monthsOpen: ctx.month };
+          cycle = cycleEffects(catalog, state.macro);
+          const market = { countyDeposits: state.setup.countyDeposits, monthsOpen: ctx.month, loanDemandMultiple: cycle.demandMultiple };
           for (let i = 0; i < decisions.depositRates.length; i++) state.bank.deposits.rate[i] = decisions.depositRates[i] as number;
           planDeposits(catalog, state.bank.deposits, state.rates, market, depositPlan, decisions.depositOffered);
           planLoans(catalog, state.rates, market, { pricingLevel: decisions.loanPricingLevel, standardsLevel: decisions.loanStandardsLevel, offered: decisions.loanOffered }, loanPlan);
@@ -181,8 +207,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       ],
       credit: [
         (state, ctx) => {
-          chargeOffLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month);
-          provideForLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month);
+          chargeOffLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, cycle.lossMultiple);
+          provideForLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, cycle.allowanceMultiple);
         },
       ],
       accrual: [
@@ -323,7 +349,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   return {
     catalog,
     calendar,
-    newGame: (setup) => newGameState(catalog, setup),
+    newGame: (setup) => newGameState(catalog, setup, options.assets ?? null),
     submitDecisions(state, patch) {
       const { settings, result } = applyPatch(catalog, state.settings, patch);
       if (result.ok) state.settings = settings;
@@ -347,7 +373,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       };
     },
     save: (state, savedAt = null) => encodeSave(catalog, state, savedAt),
-    load: (bytes) => decodeSave(catalog, bytes),
+    load: (bytes) => decodeSave(catalog, bytes, MIGRATIONS, options.assets ?? null),
     hash: (state) => stateHash(state),
     project(state, months) {
       if (!Number.isInteger(months) || months < 1) throw new RangeError(`months to project must be a positive whole number, got ${months}`);

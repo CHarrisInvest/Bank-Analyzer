@@ -9,7 +9,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "bench": "tsx bench/scale.ts",
-    "run": "tsx bin/run.ts"
+    "run": "tsx bin/run.ts",
+    "calibrate": "tsx bin/calibrate.ts"
   },
   "dependencies": {
     "@denovo/config": "workspace:*",

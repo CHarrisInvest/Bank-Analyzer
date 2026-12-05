@@ -2,6 +2,7 @@
 import type { AdvanceRequest, DecisionPatch, ShellView, ValidationResult } from '@denovo/sim';
 import { create } from 'zustand';
 import type { LoadFailure, NewGameRequest, RecapView, Snapshot } from '../engine/api';
+import { gameDataIfAvailable } from '../data/use-game-data';
 import { engine, onEngineFailure } from '../engine/client';
 import { latestAutosave, readSave, writeSave } from '../persist/db';
 
@@ -75,6 +76,8 @@ export const useGame = create<GameStore>((set, get) => {
       if (!record) return 'gone';
       // Decisions made since the last month closed are in no save yet: keep them before the game is replaced.
       if (get().shell) await get().save('auto');
+      // A save from before the economy was simulated needs the starting data to gain one.
+      await gameDataIfAvailable();
       const outcome = await engine().loadGame(record.bytes);
       if (!outcome.ok) return outcome.code;
       set({ gameId: record.gameId, founding: false, recap: null, recapUnread: false, autosave: 'idle', problem: null });
@@ -83,6 +86,7 @@ export const useGame = create<GameStore>((set, get) => {
     },
 
     async importFile(bytes) {
+      await gameDataIfAvailable();
       const outcome = await engine().loadGame(bytes);
       if (!outcome.ok) return outcome.code;
       set({ gameId: newId(), founding: false, recap: null, recapUnread: false, autosave: 'idle', problem: null });
