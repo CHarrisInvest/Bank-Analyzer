@@ -21,7 +21,7 @@
     },
     "wedgeShare": 0.35,
     "severities": [
-      { "id": "mild", "weight": 0.55, "months": [8, 14], "unemploymentRise": 0.015, "equity": -0.14, "housePrices": -0.02, "crePrices": -0.06, "spreadAdd": 0.007, "volatilityPeak": 28 },
+      { "id": "mild", "weight": 0.55, "months": [9, 14], "unemploymentRise": 0.015, "equity": -0.14, "housePrices": -0.02, "crePrices": -0.06, "spreadAdd": 0.007, "volatilityPeak": 28 },
       { "id": "moderate", "weight": 0.3, "months": [10, 16], "unemploymentRise": 0.03, "equity": -0.25, "housePrices": -0.1, "crePrices": -0.16, "spreadAdd": 0.014, "volatilityPeak": 38 },
       { "id": "severe", "weight": 0.12, "months": [13, 18], "unemploymentRise": 0.052, "equity": -0.42, "housePrices": -0.35, "crePrices": -0.43, "spreadAdd": 0.024, "volatilityPeak": 55, "crisis": true },
       { "id": "extreme", "weight": 0.03, "months": [16, 18], "unemploymentRise": 0.07, "equity": -0.5, "housePrices": -0.4, "crePrices": -0.49, "spreadAdd": 0.034, "volatilityPeak": 68, "crisis": true }

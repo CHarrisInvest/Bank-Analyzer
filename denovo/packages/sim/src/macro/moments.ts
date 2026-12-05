@@ -9,6 +9,7 @@ import type { MacroInitialState } from '@denovo/data-schema';
 import { derivedRng, parseSeed } from '../core/rng';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { stepNational } from './national';
+import { updateOutlook } from './outlook';
 import { createMacroState, type MacroModel, type RecessionOrder } from './state';
 
 export interface RecessionRecord {
@@ -234,5 +235,88 @@ export function measureRecession(model: MacroModel, initial: MacroInitialState, 
     spread: extreme('bbbSpread', Math.max),
     volatility: extreme('volatilityIndex', Math.max),
     inversionBefore: false,
+  };
+}
+
+export interface ConsensusMoments {
+  readonly recessions: number;
+  /** Months a recession ran before the survey's forecasters saw it: mean, shortest and longest. */
+  readonly monthsToSee: { readonly mean: number; readonly shortest: number; readonly longest: number };
+  /** The highest recession probability the survey gave before forecasters saw a recession. */
+  readonly highestProbabilityUnseen: number;
+  /** Mean of the survey's probability in the month before a recession began, and in quiet months. */
+  readonly probabilityBeforeRecession: number;
+  readonly probabilityInQuietMonths: number;
+  /**
+   * Mean absolute error of the survey's unemployment forecast twelve months ahead: for forecasts
+   * made in the six months before a recession began, and for those made in quiet months (two
+   * years or more from any recession).
+   */
+  readonly unemploymentErrorAtTurns: number;
+  readonly unemploymentErrorInQuietMonths: number;
+}
+
+/** How the consensus survey behaves around turning points, over `seeds` runs of `years` each with the survey taken every month. */
+export function measureConsensus(model: MacroModel, initial: MacroInitialState, run: MomentsRun, startMonthOfYear = 7): ConsensusMoments {
+  const months = run.years * MONTHS_PER_YEAR;
+  const { layout } = model;
+  const { at, count } = layout;
+  const lags: number[] = [];
+  const before: number[] = [];
+  const quiet: number[] = [];
+  const turnErrors: number[] = [];
+  const quietErrors: number[] = [];
+  let highestUnseen = 0;
+  for (let s = 0; s < run.seeds; s++) {
+    const state = createMacroState(model, initial, run.setting);
+    const master = parseSeed(`${run.seedPrefix ?? 'consensus'}-${s}`);
+    const unemployment = new Float64Array(months);
+    const forecast = new Float64Array(months);
+    const probability = new Float64Array(months);
+    const inRecession = new Uint8Array(months);
+    const starts: number[] = [];
+    let waiting = -1;
+    for (let month = 0; month < months; month++) {
+      const monthOfYear = ((startMonthOfYear - 1 + month) % MONTHS_PER_YEAR) + 1;
+      const was = state.inRecession;
+      stepNational(model, state, { month, monthOfYear, rng: derivedRng(master, 'macro', 0, month) });
+      updateOutlook(model, state, { month, monthOfYear, year: Math.floor(month / MONTHS_PER_YEAR), rng: derivedRng(master, 'macro', 1, month) });
+      if (!was && state.inRecession) {
+        starts.push(month);
+        waiting = month;
+      }
+      if (waiting >= 0 && (state.outlook.perceivedRecession || !state.inRecession)) {
+        if (state.outlook.perceivedRecession) lags.push(month - waiting);
+        waiting = -1;
+      }
+      unemployment[month] = state.values[at.unemploymentRate] as number;
+      probability[month] = state.values[at.consensusRecessionProbability] as number;
+      inRecession[month] = state.inRecession ? 1 : 0;
+      forecast[month] = state.outlook.path[(MONTHS_PER_YEAR - 1) * count + at.unemploymentRate] as number;
+      if (!state.outlook.perceivedRecession && !(was && !state.inRecession)) highestUnseen = Math.max(highestUnseen, state.inRecession || waiting >= 0 ? (probability[month] as number) : 0);
+    }
+    const nearest = (month: number) => {
+      let distance = Infinity;
+      for (let m = Math.max(0, month - 2 * MONTHS_PER_YEAR); m < Math.min(months, month + 2 * MONTHS_PER_YEAR); m++) if (inRecession[m] === 1) distance = Math.min(distance, Math.abs(m - month));
+      return distance;
+    };
+    for (const start of starts) if (start > 0) before.push(probability[start - 1] as number);
+    for (let month = 0; month + MONTHS_PER_YEAR < months; month++) {
+      const error = Math.abs((forecast[month] as number) - (unemployment[month + MONTHS_PER_YEAR] as number));
+      if (starts.some((start) => month < start && month >= start - 6)) turnErrors.push(error);
+      else if (nearest(month) === Infinity) {
+        quietErrors.push(error);
+        quiet.push(probability[month] as number);
+      }
+    }
+  }
+  return {
+    recessions: lags.length,
+    monthsToSee: { mean: mean(lags), shortest: Math.min(...lags), longest: Math.max(...lags) },
+    highestProbabilityUnseen: highestUnseen,
+    probabilityBeforeRecession: mean(before),
+    probabilityInQuietMonths: mean(quiet),
+    unemploymentErrorAtTurns: mean(turnErrors),
+    unemploymentErrorInQuietMonths: mean(quietErrors),
   };
 }

@@ -1,28 +1,30 @@
 /**
- * Calibration report (22_calibration_and_validation.md): runs the model many times and prints what
- * it does against the bands in config.
+ * Calibration report (22_calibration_and_validation.md): runs the model many times, sets what it
+ * does against the bands in config, and writes the result to the console and to an HTML report.
  *
- *   pnpm sim:calibrate --layer macro
- *   pnpm sim:calibrate --layer macro --seeds 30 --years 40 --setting turbulent
+ *   pnpm sim:calibrate
+ *   pnpm sim:calibrate --layer macro --setting turbulent
+ *   pnpm sim:calibrate --detail            (also the recessions by severity)
  *
- * Reads the starting data from the shipped data assets; nothing is fetched.
+ * Reads the starting data from the shipped data assets; nothing is fetched. Exits with an error
+ * when a band is missed under the Historical setting, which the bands are for.
  */
-import { ECONOMIC_VOLATILITIES, macroModelConfig, outlookConfig, type EconomicVolatility } from '@denovo/config';
-import { currentDataSchema, macroInitialStateSchema, type MacroInitialState } from '@denovo/data-schema';
-import { readFileSync } from 'node:fs';
+import { calibrationConfig, ECONOMIC_VOLATILITIES, macroModelConfig, outlookConfig, type EconomicVolatility } from '@denovo/config';
+import { currentDataSchema, decodeColumns, macroHistoryMetaSchema, macroInitialStateSchema, type MacroInitialState } from '@denovo/data-schema';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { buildMacroModel, measureMacro, measureRecession } from '../src/index';
+import { againstBands, buildMacroModel, macroMeasures, measureMacro, measureRecession, type CalibrationRow } from '../src/index';
 
 const { values: args } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== '--'),
   options: {
     layer: { type: 'string', default: 'macro' },
-    seeds: { type: 'string', default: '30' },
-    years: { type: 'string', default: '40' },
     setting: { type: 'string', default: 'historical' },
     data: { type: 'string' },
+    out: { type: 'string' },
+    detail: { type: 'boolean', default: false },
   },
 });
 
@@ -32,54 +34,134 @@ function fail(message: string): never {
 }
 if (args.layer !== 'macro') fail(`only the macro layer exists so far, got "${args.layer}"`);
 if (!(ECONOMIC_VOLATILITIES as readonly string[]).includes(args.setting)) fail(`--setting must be one of ${ECONOMIC_VOLATILITIES.join(', ')}`);
+const setting = args.setting as EconomicVolatility;
 
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(args.data ?? resolve(here, '../../../apps/web/public/data'));
+const readBytes = (file: string): Buffer => {
+  try {
+    return readFileSync(resolve(root, file));
+  } catch {
+    return fail(`cannot read ${resolve(root, file)}. Build the data assets first, or point --data at them.`);
+  }
+};
+const read = (file: string): unknown => JSON.parse(readBytes(file).toString('utf8'));
+const current = currentDataSchema.parse(read('current.json'));
 function startingData(): MacroInitialState {
-  const here = dirname(fileURLToPath(import.meta.url));
-  const root = resolve(args.data ?? resolve(here, '../../../apps/web/public/data'));
-  const read = (file: string): unknown => {
-    try {
-      return JSON.parse(readFileSync(resolve(root, file), 'utf8'));
-    } catch {
-      return fail(`cannot read ${resolve(root, file)}. Build the data assets first, or point --data at them.`);
-    }
-  };
-  const current = currentDataSchema.parse(read('current.json'));
   return macroInitialStateSchema.parse(read(`${current.dataVersion}/macro/initial-state.json`));
 }
 
+/**
+ * The same figures measured from the data's own history (monthly, 1985 on), where it has the
+ * series: what the bands' "since 1985" ranges are set against.
+ */
+function historical(): Record<string, number> {
+  const meta = macroHistoryMetaSchema.parse(read(`${current.dataVersion}/macro/history.json`));
+  const table = decodeColumns(readBytes(`${current.dataVersion}/macro/${meta.file}`));
+  const series = (name: string): number[] => {
+    const column = meta.columns.find((c) => c.name === name);
+    const values = table.columns[name];
+    if (!column || !values) return [];
+    return Array.from(values).slice(column.firstRow, column.lastRow + 1);
+  };
+  const mean = (v: readonly number[]) => (v.length > 0 ? v.reduce((a, b) => a + b, 0) / v.length : Number.NaN);
+  const sd = (v: readonly number[]) => Math.sqrt(mean(v.map((x) => (x - mean(v)) ** 2)));
+  const share = (v: readonly number[], test: (x: number) => boolean) => (v.length > 0 ? v.filter(test).length / v.length : Number.NaN);
+  const every = (v: readonly number[], step: number) => v.filter((_, i) => i % step === step - 1);
+  const yearly = (v: readonly number[]) => every(v, 12).map((x, i, all) => (i === 0 ? Number.NaN : x / (all[i - 1] as number) - 1)).slice(1);
+  const inflation = series('cpiInflation12m');
+  const lagged = inflation.slice(0, -12);
+  const now = inflation.slice(12);
+  const [mNow, mLag] = [mean(now), mean(lagged)];
+  const tenYear = series('treasury10y');
+  const threeMonth = series('treasury3m');
+  const slope = tenYear.slice(-Math.min(tenYear.length, threeMonth.length)).map((y, i, all) => y - (threeMonth.slice(-all.length)[i] as number));
+  const growth = every(series('realGdpGrowth'), 3);
+  return {
+    recessionShare: mean(series('recession')),
+    unemploymentMean: mean(series('unemploymentRate')),
+    inflationMean: mean(inflation),
+    inflationSd: sd(inflation),
+    inflationPersistence: mean(now.map((x, i) => (x - mNow) * ((lagged[i] as number) - mLag))) / (sd(now) * sd(lagged)),
+    policyRateMean: mean(series('fedFundsEffective')),
+    policyAtFloor: share(series('fedFundsEffective'), (x) => x <= 0.0025),
+    slopeMean: mean(slope),
+    slopeInverted: share(slope, (x) => x < 0),
+    growthMean: mean(growth),
+    growthQuarterlySd: sd(growth),
+    equityReturn: mean(yearly(series('equityIndex'))),
+    equitySd: sd(yearly(series('equityIndex'))),
+    housePriceGrowth: mean(series('housePriceGrowth12m')),
+    volatilityMean: mean(series('volatilityIndex')),
+  };
+}
+
 const pct = (value: number, digits = 1) => `${(value * 100).toFixed(digits)}%`;
+const shown = (row: Pick<CalibrationRow, 'unit'>, value: number) => (Number.isFinite(value) ? (row.unit === 'percent' ? pct(value, Math.abs(value) < 0.1 ? 2 : 1) : value.toFixed(2)) : 'not measured');
+
 const model = buildMacroModel(macroModelConfig, outlookConfig);
 const initial = startingData();
+const { run, bands } = calibrationConfig;
 const started = performance.now();
-const m = measureMacro(model, initial, { seeds: Number(args.seeds), years: Number(args.years), setting: args.setting as EconomicVolatility });
-console.log(`${args.seeds} seeds x ${args.years} years, ${args.setting} (${((performance.now() - started) / 1000).toFixed(1)} s)\n`);
-console.log(`Recession share of months      ${pct(m.recessionShare)}`);
-console.log(`Expansion length, years        mean ${m.expansionYears.mean.toFixed(1)}, p10 ${m.expansionYears.p10.toFixed(1)}, p90 ${m.expansionYears.p90.toFixed(1)}  (${m.expansionYears.count} expansions)`);
-console.log(`Recession length, months       mean ${m.recessionMonths.mean.toFixed(1)}, ${m.recessionMonths.shortest} to ${m.recessionMonths.longest}`);
-console.log(`Severity mix                   ${Object.entries(m.severityShares).map(([k, v]) => `${k} ${pct(v, 0)}`).join(', ')}`);
-console.log(`Recessions after an inversion  ${pct(m.shareOfRecessionsAfterInversion, 0)}`);
-console.log(`Unemployment                   mean ${pct(m.unemployment.mean)}, sd ${pct(m.unemployment.sd)}, ${pct(m.unemployment.lowest)} to ${pct(m.unemployment.highest)}`);
-console.log(`Inflation, 12 months           mean ${pct(m.inflation.mean)}, sd ${pct(m.inflation.sd)}, over 4% in ${pct(m.inflation.shareOver4, 0)} of months, year-on-year correlation ${m.inflation.yearOnYearCorrelation.toFixed(2)}`);
-console.log(`Policy rate (lower bound)      mean ${pct(m.policyRate.mean, 2)}, sd ${pct(m.policyRate.sd, 2)}, at the floor ${pct(m.policyRate.shareAtFloor, 0)}`);
-console.log(`10-year yield                  mean ${pct(m.tenYear.mean, 2)}, sd ${pct(m.tenYear.sd, 2)}`);
-console.log(`10-year less 3-month           mean ${pct(m.slope.mean, 2)}, sd ${pct(m.slope.sd, 2)}, inverted ${pct(m.slope.shareInverted, 0)}`);
-console.log(`Real growth                    mean ${pct(m.realGrowth.mean)}, quarterly sd ${pct(m.realGrowth.quarterlySd)}`);
-console.log(`Equities                       ${pct(m.equity.yearlyReturn)} a year, sd ${pct(m.equity.yearlySd)}, worst drawdown ${pct(m.equity.worstDrawdown, 0)}`);
-console.log(`House prices                   ${pct(m.housePrices.yearlyGrowth)} a year, falling in ${pct(m.housePrices.shareOfYearsFalling, 0)} of years`);
-console.log(`Commercial property            ${pct(m.crePrices.yearlyGrowth)} a year`);
-console.log(`BBB spread                     mean ${pct(m.spread.mean, 2)}, p95 ${pct(m.spread.p95, 2)}`);
-console.log(`Volatility index               mean ${m.volatilityIndex.mean.toFixed(1)}, p95 ${m.volatilityIndex.p95.toFixed(1)}`);
-console.log(`Mortgage spread                mean ${pct(m.mortgageSpread.mean, 2)}\n`);
+const rows = againstBands(macroMeasures(model, initial, run, setting), bands);
+const history = historical();
+const past = (row: CalibrationRow) => (history[row.id] === undefined ? '' : shown(row, history[row.id] as number));
+const seconds = ((performance.now() - started) / 1000).toFixed(1);
+const missed = rows.filter((row) => !row.pass);
 
-console.log('By severity (stochastic runs):  n   months  unemployment  equities  houses  property   GDP   spread  volatility');
-for (const severity of macroModelConfig.regime.severities) {
-  const group = m.recessions.filter((r) => r.severity === severity.id);
-  if (group.length === 0) continue;
-  const avg = (pick: (r: (typeof group)[number]) => number) => group.reduce((sum, r) => sum + pick(r), 0) / group.length;
-  console.log(`  ${severity.id.padEnd(10)} ${String(group.length).padStart(20)} ${avg((r) => r.months).toFixed(0).padStart(7)} ${('+' + pct(avg((r) => r.unemploymentRise))).padStart(12)} ${pct(avg((r) => r.equity), 0).padStart(9)} ${pct(avg((r) => r.housePrices), 0).padStart(7)} ${pct(avg((r) => r.crePrices), 0).padStart(9)} ${pct(avg((r) => r.realGdp)).padStart(6)} ${pct(avg((r) => r.spread), 2).padStart(8)} ${avg((r) => r.volatility).toFixed(0).padStart(8)}`);
+console.log(`The economy over ${run.seeds} seeds of ${run.years} years, ${setting} setting (${seconds} s). The survey's figures use ${run.consensusSeeds} seeds.\n`);
+const width = Math.max(...rows.map((row) => row.label.length));
+console.log(`${''.padEnd(6)}${''.padEnd(width)}  ${'model'.padStart(8)}   ${'band'.padEnd(18)} ${'1985-2026'.padStart(9)}`);
+for (const row of rows) console.log(`${row.pass ? 'ok  ' : 'MISS'}  ${row.label.padEnd(width)}  ${shown(row, row.value).padStart(8)}   ${`${shown(row, row.low)} to ${shown(row, row.high)}`.padEnd(18)} ${past(row).padStart(9)}`);
+console.log(`\n${missed.length === 0 ? 'PASS: every figure is inside its band.' : `${missed.length} of ${rows.length} figures are outside their bands.`}`);
+
+if (args.detail) {
+  const m = measureMacro(model, initial, { seeds: run.seeds, years: run.years, setting });
+  console.log('\nRecessions of the runs, by severity:    n  months  unemployment  equities  houses  property    GDP  spread  volatility');
+  for (const severity of macroModelConfig.regime.severities) {
+    const group = m.recessions.filter((r) => r.severity === severity.id);
+    if (group.length === 0) continue;
+    const avg = (pick: (r: (typeof group)[number]) => number) => group.reduce((sum, r) => sum + pick(r), 0) / group.length;
+    console.log(`  ${severity.id.padEnd(34)} ${String(group.length).padStart(3)} ${avg((r) => r.months).toFixed(0).padStart(7)} ${('+' + pct(avg((r) => r.unemploymentRise))).padStart(13)} ${pct(avg((r) => r.equity), 0).padStart(9)} ${pct(avg((r) => r.housePrices), 0).padStart(7)} ${pct(avg((r) => r.crePrices), 0).padStart(9)} ${pct(avg((r) => r.realGdp)).padStart(6)} ${pct(avg((r) => r.spread), 2).padStart(7)} ${avg((r) => r.volatility).toFixed(0).padStart(11)}`);
+  }
+  console.log('\nA recession of each severity and type, started in a quiet economy with nothing random:');
+  for (const severity of macroModelConfig.regime.severities) {
+    for (const type of macroModelConfig.regime.types) {
+      const r = measureRecession(model, initial, { severity: severity.id, type: type.id });
+      console.log(`  ${`${severity.id}, ${type.id}`.padEnd(32)} ${String(r.months).padStart(2)} months, unemployment +${pct(r.unemploymentRise)} to ${pct(r.peakUnemployment)}, equities ${pct(r.equity, 0)}, houses ${pct(r.housePrices, 0)}, property ${pct(r.crePrices, 0)}, GDP ${pct(r.realGdp)}`);
+    }
+  }
 }
-console.log('\nA recession of each severity started in a quiet economy (no random parts), demand-led:');
-for (const severity of macroModelConfig.regime.severities) {
-  const r = measureRecession(model, initial, { severity: severity.id, type: 'demand' });
-  console.log(`  ${severity.id.padEnd(10)} ${String(r.months).padStart(3)} months, unemployment +${pct(r.unemploymentRise)} to ${pct(r.peakUnemployment)}, equities ${pct(r.equity, 0)}, houses ${pct(r.housePrices, 0)}, property ${pct(r.crePrices, 0)}, GDP ${pct(r.realGdp)}, spread ${pct(r.spread, 2)}, volatility ${r.volatility.toFixed(0)}`);
+
+const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const html = `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Calibration of the economy</title>
+<style>
+  body { font: 14px/1.45 system-ui, sans-serif; margin: 32px; color: #1d2a26; }
+  h1 { font-size: 22px; } p { max-width: 75ch; }
+  table { border-collapse: collapse; margin-top: 16px; }
+  th, td { padding: 4px 12px; border-bottom: 1px solid #c8d3cb; text-align: left; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.miss td { background: #fbe9e7; } .miss .verdict { font-weight: 600; }
+</style>
+<h1>Calibration of the economy</h1>
+<p>${run.seeds} seeds of ${run.years} years, ${escape(setting)} setting. The survey's figures use ${run.consensusSeeds} seeds. ${missed.length === 0 ? 'Every figure is inside its band.' : `${missed.length} of ${rows.length} figures are outside their bands.`}</p>
+<table>
+<thead><tr><th>Figure</th><th class="n">Model</th><th class="n">Low</th><th class="n">High</th><th>Result</th><th class="n">Data, 1985 to 2026</th><th>Where the band comes from</th></tr></thead>
+<tbody>
+${rows.map((row) => `<tr class="${row.pass ? 'ok' : 'miss'}"><td>${escape(row.label)}</td><td class="n">${shown(row, row.value)}</td><td class="n">${shown(row, row.low)}</td><td class="n">${shown(row, row.high)}</td><td class="verdict">${row.pass ? 'Inside' : 'Outside'}</td><td class="n">${past(row)}</td><td>${escape(row.source)}</td></tr>`).join('\n')}
+</tbody>
+</table>
+</html>
+`;
+const out = resolve(args.out ?? resolve(here, '../../../../data/processed/reports/calibration-macro.html'));
+try {
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(out, html);
+  console.log(`Report written to ${out}`);
+} catch {
+  console.error(`sim:calibrate: could not write the report to ${out}`);
 }
+if (setting === 'historical' && missed.length > 0) process.exit(1);
