@@ -22,7 +22,7 @@ async function visit(page: Page, section: string, tab?: string) {
 
 for (const theme of THEMES) {
   test(`every screen, ${theme}`, async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(300_000);
     const setup = { theme, density: 'comfortable' } as const;
     await prepare(page, setup);
     await page.goto('');
@@ -84,6 +84,36 @@ for (const theme of THEMES) {
     await shot(page, 'funding', setup);
     await visit(page, 'Delegation');
     await shot(page, 'delegation', setup);
+
+    // The economy and the forecast. A chart is drawn once its plotting code has loaded.
+    const drawn = (count: number) => expect(page.locator('.uplot canvas')).toHaveCount(count);
+    await visit(page, 'Economy');
+    await expect(page.getByRole('heading', { name: 'What is driving this' })).toBeVisible();
+    await drawn(1);
+    await shot(page, 'economy-national', setup);
+    await visit(page, 'Economy', 'Rates and curve');
+    await drawn(1);
+    await shot(page, 'economy-rates', setup);
+    await visit(page, 'Economy', 'Consensus outlook');
+    await drawn(1);
+    await shot(page, 'economy-consensus', setup);
+    await visit(page, 'Economy', 'Fed');
+    await drawn(1);
+    await shot(page, 'economy-fed', setup);
+    await visit(page, 'Economy', 'Regional');
+    await expect(page.getByRole('heading', { name: 'Alder County, AR' })).toBeVisible();
+    await shot(page, 'economy-regional', setup);
+    await visit(page, 'Economy', 'Disasters');
+    await expect(page.getByRole('heading', { name: 'Alder County, AR' })).toBeVisible();
+    await shot(page, 'economy-disasters', setup);
+    await visit(page, 'Plan');
+    await drawn(1);
+    await page.getByRole('button', { name: 'Show the range of outcomes' }).click();
+    await expect(page.getByText(/random economies\. The wash covers/)).toBeVisible({ timeout: 30_000 });
+    await shot(page, 'plan-forecast', setup);
+    await page.getByRole('radio', { name: 'Statement' }).check();
+    await expect(page.getByRole('row', { name: /^Net interest income/ })).toBeVisible();
+    await shot(page, 'plan-forecast-statement', setup);
     await visit(page, 'Settings');
     await expect(page.getByRole('row', { name: /Autosave/ }).first()).toBeVisible();
     // The time a save was made is today's.

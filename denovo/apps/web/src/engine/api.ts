@@ -8,10 +8,22 @@ import type { MacroInitialState } from '@denovo/data-schema';
 import type {
   AdvanceRequest,
   Alert,
+  ConsensusView,
+  CountyEconomy,
+  CountyHazards,
   DecisionPatch,
   DecisionsView,
+  DisasterTable,
+  EconomyView,
+  FanView,
+  FedView,
+  ForecastView,
   HomeView,
   ImpactView,
+  RatesView,
+  RegionalAssets,
+  RegionalTable,
+  ScenarioId,
   MonthRef,
   PlanYear,
   PostingsView,
@@ -96,17 +108,50 @@ export interface EngineApi {
   /**
    * Hands the engine the starting data (the data pipeline's `macro/initial-state.json`). New games
    * need it; a save from before the economy was simulated gets its economy from it when opened.
+   * With the regional data (`markets/regional.*`) new games have counties too.
    */
-  setStartingData(macro: MacroInitialState): void;
+  setStartingData(macro: MacroInitialState, regional?: RegionalAssets): void;
   loadGame(bytes: Uint8Array): Outcome<Snapshot>;
   saveGame(savedAt: string): SavedGame;
   closeGame(): void;
   submitDecisions(patch: DecisionPatch): { readonly result: ValidationResult; readonly snapshot: Snapshot };
-  /** The change the patch would make to the next twelve months; null if the patch is not valid. */
-  previewImpact(patch: DecisionPatch): ImpactView | null;
+  /** The game without its counties, as a save file: what the forecast worker plays forward. */
+  forecastSnapshot(): Uint8Array;
   advance(request: AdvanceRequest): { readonly recap: RecapView; readonly snapshot: Snapshot };
   home(): HomeView;
   statement(kind: StatementKind, grouping: StatementGrouping, count: number): StatementView;
   postings(code: string, from: number, to: number): PostingsView;
   decisions(): DecisionsView;
+  /** The Economy screens. Each is null in a game without a simulated economy; the last four in one without counties. */
+  economy(): EconomyView | null;
+  rates(): RatesView | null;
+  consensus(): ConsensusView | null;
+  fed(): FedView | null;
+  regional(): RegionalTable | null;
+  county(index: number): CountyEconomy | null;
+  /** The chance of a damaging event by county in a month of the year; left out, the month about to be played. */
+  disasters(monthOfYear?: number): DisasterTable | null;
+  countyHazards(index: number): CountyHazards | null;
+}
+
+export interface ForecastRequest {
+  readonly months: number;
+  readonly scenario: ScenarioId;
+}
+
+/**
+ * The forecast worker (01_architecture.md §6): a second engine that plays copies of the game
+ * forward, so a long forecast never holds up the game itself. It is handed the game as a save
+ * file whenever the game has changed.
+ */
+export interface ForecastApi {
+  setGame(bytes: Uint8Array, revision: number): void;
+  clearGame(): void;
+  /** The revision of the game it holds; null when it holds none. */
+  revision(): number | null;
+  forecast(request: ForecastRequest): ForecastView;
+  /** The spread of outcomes over many random economies. */
+  fan(months: number): FanView;
+  /** The change the patch would make to the next twelve months; null if the patch is not valid or the bank is closed. */
+  previewImpact(patch: DecisionPatch): ImpactView | null;
 }

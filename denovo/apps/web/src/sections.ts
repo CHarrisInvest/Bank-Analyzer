@@ -35,6 +35,19 @@ export const SECTIONS: readonly Section[] = [
       { to: '/play/treasury/funding', label: 'Funding' },
     ],
   },
+  {
+    id: 'economy',
+    label: 'Economy',
+    tabs: [
+      { to: '/play/economy/national', label: 'National dashboard' },
+      { to: '/play/economy/rates', label: 'Rates and curve' },
+      { to: '/play/economy/consensus', label: 'Consensus outlook' },
+      { to: '/play/economy/fed', label: 'Fed' },
+      { to: '/play/economy/regional', label: 'Regional' },
+      { to: '/play/economy/disasters', label: 'Disasters' },
+    ],
+  },
+  { id: 'plan', label: 'Plan', tabs: [{ to: '/play/plan/forecast', label: 'Forecast' }] },
   { id: 'delegation', label: 'Delegation', tabs: [{ to: '/play/delegation', label: 'Control modes' }] },
   {
     id: 'settings',

@@ -42,6 +42,8 @@ const HAZARDS: Record<string, { frequency: number[]; lossRate: number[]; season?
 };
 
 export interface RegionalFixtureOptions {
+  /** A different number of counties: the eight are repeated in order to fill it. */
+  readonly counties?: number;
   /** Replace columns of the table by name. */
   readonly columns?: Readonly<Record<string, readonly number[]>>;
   /** Leave these columns out, as a broken build would. */
@@ -87,7 +89,12 @@ export function regionalFixture(options: RegionalFixtureOptions = {}): RegionalA
   }
   add('hazardLevel', [0, 0, 0, 0, 0, 0, 0, 5]);
   for (const [name, values] of Object.entries(options.columns ?? {})) add(name, values);
-  const kept = Object.fromEntries(Object.entries(columns).filter(([name]) => !options.without?.includes(name)));
+  const total = options.counties ?? COUNTIES;
+  const kept = Object.fromEntries(
+    Object.entries(columns)
+      .filter(([name]) => !options.without?.includes(name))
+      .map(([name, values]) => [name, values.length === total ? values : Float64Array.from({ length: total }, (_, c) => values[c % COUNTIES] as number)]),
+  );
 
   const variable = (id: 'unemployment' | 'income' | 'housePrices', label: string, form: 'level' | 'growth', national: string, nationalMean: number, area: RegionalMeta['variables'][number]['area'], county: RegionalMeta['variables'][number]['county']): RegionalMeta['variables'][number] => ({
     id, label, form, national, nationalMean, years: { from: 2001, to: 2025, count: 25 },
@@ -97,7 +104,7 @@ export function regionalFixture(options: RegionalFixtureOptions = {}): RegionalA
   const meta = regionalMetaSchema.parse({
     schemaVersion: 1,
     file: 'regional.bin',
-    count: COUNTIES,
+    count: options.counties ?? COUNTIES,
     asOf: '2026-06',
     levels: [...IMPUTATION_LEVELS],
     areas: {
@@ -127,7 +134,7 @@ export function regionalFixture(options: RegionalFixtureOptions = {}): RegionalA
     })),
     hazardLevel: 'hazardLevel',
   });
-  const table: ColumnTable = { count: COUNTIES, columns: kept, types: Object.fromEntries(Object.keys(kept).map((name) => [name, 'f64' as const])) };
+  const table: ColumnTable = { count: total, columns: kept, types: Object.fromEntries(Object.keys(kept).map((name) => [name, 'f64' as const])) };
   return { meta: options.meta ? options.meta(meta) : meta, table };
 }
 

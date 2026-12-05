@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "groups": [
+    { "id": "activity", "label": "Activity and jobs" },
+    { "id": "prices", "label": "Prices" },
+    { "id": "rates", "label": "Interest rates" },
+    { "id": "housing", "label": "Housing and property" },
+    { "id": "markets", "label": "Financial markets" },
+    { "id": "credit", "label": "Households, credit and deposits" }
+  ],
+  "indicators": [
+    { "id": "unemploymentRate", "label": "Unemployment rate", "group": "activity", "show": "level", "format": "percent", "what": "The share of people in the labor force who are out of work and looking for it.", "affects": ["Loan losses on consumer and small business loans", "Loan demand", "The Federal Reserve's policy rate"] },
+    { "id": "realGdp", "label": "Real GDP", "group": "activity", "show": "yearlyChange", "format": "change", "what": "The economy's output after inflation, against a year earlier. It is published a month after each quarter and revised twice.", "affects": ["Loan demand", "Business borrowers' ability to repay", "Deposit growth"] },
+    { "id": "disposableIncome", "label": "Disposable personal income", "group": "activity", "show": "yearlyChange", "format": "change", "what": "What households have left after taxes, against a year earlier.", "affects": ["Deposit growth", "Consumer loan repayment"] },
+    { "id": "consumerSpending", "label": "Consumer spending", "group": "activity", "show": "yearlyChange", "format": "change", "what": "What households spend on goods and services, against a year earlier.", "affects": ["Card and payment volumes", "Tourism and leisure counties"] },
+    { "id": "retailSales", "label": "Retail sales", "group": "activity", "show": "yearlyChange", "format": "change", "what": "Sales at stores and restaurants, against a year earlier.", "affects": ["Merchant and small business revenue", "Commercial loan demand"] },
+    { "id": "businessInvestmentGrowth", "label": "Business investment growth", "group": "activity", "show": "level", "format": "percent", "what": "How fast firms are adding equipment and buildings, at a yearly rate.", "affects": ["Commercial and equipment loan demand", "Manufacturing counties"] },
+    { "id": "consumerSentiment", "label": "Consumer sentiment", "group": "activity", "show": "level", "format": "number", "what": "A survey index of how households feel about their finances and the economy.", "affects": ["Willingness to borrow", "Response to marketing"] },
+
+    { "id": "cpiInflation12m", "label": "Consumer price inflation", "group": "prices", "show": "level", "format": "percent", "what": "The rise in consumer prices over twelve months.", "affects": ["The Federal Reserve's policy rate", "Operating costs", "Long-term interest rates"] },
+    { "id": "oilPrice", "label": "Oil price", "group": "prices", "show": "level", "format": "price", "what": "The price of a barrel of crude oil.", "affects": ["Energy counties' incomes and jobs", "Inflation"] },
+    { "id": "farmPriceIndex", "label": "Farm prices", "group": "prices", "show": "yearlyChange", "format": "change", "what": "Prices farmers receive for crops and livestock, against a year earlier.", "affects": ["Farm income and agricultural loan repayment", "Agricultural counties"] },
+    { "id": "usedVehiclePriceIndex", "label": "Used vehicle prices", "group": "prices", "show": "yearlyChange", "format": "change", "what": "Prices of used cars and trucks, against a year earlier.", "affects": ["What the bank recovers on a defaulted auto loan"] },
+
+    { "id": "treasury10y", "label": "10-year Treasury yield", "group": "rates", "show": "level", "format": "percent", "what": "The yield on a 10-year Treasury note, the benchmark for long-term borrowing.", "affects": ["Mortgage rates", "The value of the bank's securities", "Yields on new long-term assets"] },
+    { "id": "mortgage30y", "label": "30-year mortgage rate", "group": "rates", "show": "level", "format": "percent", "what": "The average rate on a new 30-year fixed-rate conforming mortgage.", "affects": ["Mortgage applications and refinancing", "House prices"] },
+    { "id": "primeRate", "label": "Prime rate", "group": "rates", "show": "level", "format": "percent", "what": "The rate banks quote their best business borrowers, three points over the top of the Federal Reserve's target range.", "affects": ["Yields on floating-rate loans"] },
+
+    { "id": "housePriceIndex", "label": "House prices", "group": "housing", "show": "yearlyChange", "format": "change", "what": "National house prices against a year earlier. Published with a two-month lag.", "affects": ["Collateral behind mortgages and home equity loans", "Mortgage losses", "Construction lending"] },
+    { "id": "existingHomeSales", "label": "Existing home sales", "group": "housing", "show": "level", "format": "count", "what": "Homes resold, at a yearly rate.", "affects": ["Purchase mortgage volume"] },
+    { "id": "housingStarts", "label": "Housing starts", "group": "housing", "show": "level", "format": "count", "what": "New homes begun, at a yearly rate.", "affects": ["Construction loan demand"] },
+    { "id": "crePriceIndex", "label": "Commercial property prices", "group": "housing", "show": "yearlyChange", "format": "change", "what": "Prices of commercial buildings against a year earlier. Published quarterly.", "affects": ["Collateral behind commercial real estate loans", "Commercial real estate losses"] },
+    { "id": "creVacancyOffice", "label": "Office vacancy", "group": "housing", "show": "level", "format": "percent", "what": "The share of office space standing empty.", "affects": ["Office loan repayment and collateral"] },
+    { "id": "creVacancyMultifamily", "label": "Apartment vacancy", "group": "housing", "show": "level", "format": "percent", "what": "The share of rental apartments standing empty.", "affects": ["Multifamily loan repayment and collateral"] },
+
+    { "id": "equityIndex", "label": "Share prices", "group": "markets", "show": "yearlyChange", "format": "change", "what": "The stock market against a year earlier.", "affects": ["Household wealth", "Technology and finance counties", "Fees on assets under management"] },
+    { "id": "volatilityIndex", "label": "Volatility index", "group": "markets", "show": "level", "format": "number", "what": "How large a move in share prices options traders are paying to insure against. Around 17 is ordinary; above 30 is stress.", "affects": ["Credit spreads", "Mortgage spreads"] },
+    { "id": "bbbSpread", "label": "BBB corporate spread", "group": "markets", "show": "level", "format": "percent", "what": "The extra yield investors ask of a BBB-rated company over the Treasury.", "affects": ["The cost of the bank's own debt", "Yields on corporate bonds"] },
+    { "id": "mortgageSpread", "label": "Mortgage spread", "group": "markets", "show": "level", "format": "percent", "what": "The mortgage rate less the 10-year Treasury yield.", "affects": ["Mortgage rates at a given Treasury yield"] },
+
+    { "id": "tighteningBusiness", "label": "Banks tightening on business loans", "group": "credit", "show": "level", "format": "percent", "what": "The share of banks tightening standards on business loans, less the share easing them.", "affects": ["How selective competitors are", "The quality of applicants who reach the bank"] },
+    { "id": "tighteningCommercialRealEstate", "label": "Banks tightening on commercial real estate", "group": "credit", "show": "level", "format": "percent", "what": "The share of banks tightening standards on commercial real estate loans, less the share easing them.", "affects": ["Competition for commercial real estate loans"] },
+    { "id": "tighteningConsumer", "label": "Banks tightening on consumer loans", "group": "credit", "show": "level", "format": "percent", "what": "The share of banks tightening standards on consumer loans, less the share easing them.", "affects": ["Competition for consumer loans"] },
+    { "id": "savingRate", "label": "Personal saving rate", "group": "credit", "show": "level", "format": "percent", "what": "The share of disposable income households do not spend.", "affects": ["Deposit growth"] },
+    { "id": "bankDeposits", "label": "Bank deposits", "group": "credit", "show": "yearlyChange", "format": "change", "what": "Deposits at all banks against a year earlier.", "affects": ["How fast the deposit market the bank competes in is growing"] },
+    { "id": "moneyFundYield", "label": "Money market fund yield", "group": "credit", "show": "level", "format": "percent", "what": "What a retail money market fund pays.", "affects": ["Pressure on deposit rates", "Deposits leaving for funds"] },
+    { "id": "consumerCredit", "label": "Consumer credit", "group": "credit", "show": "yearlyChange", "format": "change", "what": "What households owe on cards, auto loans and other credit, against a year earlier.", "affects": ["Consumer loan demand"] },
+    { "id": "bankruptcyIndex", "label": "Bankruptcy filings", "group": "credit", "show": "level", "format": "number", "what": "Personal bankruptcy filings as an index, 100 being ordinary.", "affects": ["Consumer loan losses"] }
+  ],
+  "drivers": {
+    "tenYearYield": "the 10-year Treasury yield",
+    "spread": "the spread over the 10-year yield",
+    "expectedPolicy": "the expected path of the policy rate",
+    "termPremium": "the term premium, what investors ask for lending long",
+    "policyRate": "the Federal Reserve's target range",
+    "slack": "slack in the economy",
+    "naturalRate": "the rate the economy settles at",
+    "beyondSlack": "job losses beyond what the fall in output explains",
+    "surveyNoise": "month-to-month noise in the survey",
+    "other": "other influences"
+  },
+  "shocks": {
+    "oilSpike": "Oil prices jumped.",
+    "financialPanic": "A panic hit financial markets.",
+    "rateShock": "Long-term interest rates jumped.",
+    "fiscalStandoff": "A standoff over the federal budget unsettled markets.",
+    "pandemic": "A pandemic shut down much of the economy.",
+    "tariffSupply": "New tariffs and supply problems pushed prices up.",
+    "regionalBankStress": "Several regional banks came under pressure from depositors.",
+    "officeCrisis": "Office property values fell sharply.",
+    "farmBust": "Farm prices fell sharply."
+  },
+  "notes": {
+    "published": "Figures are shown as they are published. Jobs, prices and spending come out a month late, house prices two, and GDP a month after its quarter, revised twice. Market prices are known at once.",
+    "consensus": "A monthly survey of forecasters. It is the best guide to the months ahead and it lags turning points: it does not see a recession until one has run for a month or more, and it never knows what shocks lie ahead.",
+    "recessionProbability": "The survey's chance that a recession starts within twelve months. It rises only once the signs are already worsening.",
+    "fedTone": "How far the Federal Reserve's rate sits from where its own rule of thumb would put it. Hawkish means it is holding rates higher than the rule; dovish, lower.",
+    "fedProjections": "Published each March, June, September and December. They are the Federal Reserve's own expectations with no new shock, and it is not bound by them.",
+    "curve": "Yields by maturity. A curve that slopes up is ordinary. When short rates sit above long ones the curve is inverted, which has often come before a recession, and it squeezes a bank that funds itself short and lends long.",
+    "regional": "Each county moves with the nation by its own measure, with the industries it depends on, and with terms shared by its area and its own. The first three figures are estimated from each county's history; the rest follow from them.",
+    "regionalSource": "How much of a county's response rests on its own history. Small counties, and those whose history was incomplete, take most of theirs from their metro area or state.",
+    "disasters": "The chance of at least one damaging event of each kind, in the month chosen and within a year. A hazard with a season has most of its chance in a few months.",
+    "disasterSource": "Frequencies and losses are from the federal risk index. The freely associated states are not covered by it and use rough figures entered by hand.",
+    "scenario": "The economy the forecast runs on. The consensus is what forecasters expect. The others move rates two points either way or put the economy through a recession, starting next month.",
+    "horizon": "How many months ahead to run. A forecast takes today's settings as fixed for the whole period.",
+    "fan": "Runs the bank on fifty randomly drawn economies and shows where the middle 80% of them land. It takes a few seconds.",
+    "forecast": "A forecast holds today's settings fixed and plays the bank forward with nothing random in the bank itself. It is a plan, not a prediction: the economy will not follow any one path."
+  }
+}

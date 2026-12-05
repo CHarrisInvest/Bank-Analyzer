@@ -61,3 +61,7 @@ export {
   type ThemeName,
   type TypeStep,
 } from './tokens/tokens';
+export { ChartFrame, type ChartFrameProps, type ChartTable, type LegendItem } from './charts/ChartFrame';
+export { ColumnChart, Gauge, PointChart, type ColumnChartProps, type GaugeProps, type PointChartProps, type PointSeries } from './charts/CategoryCharts';
+export { tableHeight } from './table/height';
+export { TimeSeriesChart, type TimeBand, type TimeSeries, type TimeSeriesChartProps } from './charts/TimeSeriesChart';

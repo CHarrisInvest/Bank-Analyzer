@@ -65,4 +65,5 @@ export {
 } from './macro';
 export { outlookConfig, outlookConfigSchema, type OutlookConfig } from './outlook';
 export { regionalModelConfig, regionalModelSchema, type RegionalModelConfig } from './regional';
+export { economyUiConfig, economyUiSchema, type EconomyUiConfig } from './economy-ui';
 export { calibrationConfig, calibrationConfigSchema, type CalibrationBand, type CalibrationConfig } from './calibration';

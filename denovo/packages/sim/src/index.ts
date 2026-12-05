@@ -213,6 +213,9 @@ export { CodecError, decodeTree, encodeTree, type EncodedTree } from './save/cod
 export { decodeSave, encodeSave, MIGRATIONS, packSave, readSaveHeader, SAVE_VERSION, SaveError, stateHash, type Migrations, type SaveErrorCode } from './save/save';
 export {
   decisionsView,
+  fanView,
+  FORECAST_ECONOMY,
+  forecastView,
   homeView,
   impactBetween,
   planYears,
@@ -220,6 +223,9 @@ export {
   shellView,
   statementView,
   type DecisionsView,
+  type FanView,
+  type ForecastEconomySeries,
+  type ForecastView,
   type DepositProductView,
   type HomeView,
   type ImpactView,
@@ -254,3 +260,26 @@ export { buildRegionalModel, GROWTH_SERIES, TERM_VARIABLES, YEARLY_SERIES, type 
 export { createRegionalState, driverOf, employmentOf, GROWTH_AT, regionalStateProblem, sectorEffect, YEARLY_AT, type RegionalState } from './regional/state';
 export { stepRegional } from './regional/step';
 export { countyEconomy, countyHazards, disasterTable, hazardProbability, hazardYearlyProbability, regionalTable, type CountyEconomy, type CountyHazards, type CountyVariable, type DisasterTable, type Driver, type RegionalTable } from './regional/selectors';
+export {
+  consensusView,
+  economyView,
+  fedView,
+  RATE_SERIES,
+  ratesView,
+  SURVEY_SERIES,
+  type ConsensusView,
+  type EconomyMonth,
+  type EconomyNews,
+  type EconomyView,
+  type FedView,
+  type GdpView,
+  type IndicatorDriver,
+  type IndicatorRequest,
+  type IndicatorShow,
+  type IndicatorView,
+  type RateSeries,
+  type RatesView,
+  type SurveyFigure,
+  type SurveyRow,
+  type SurveySeries,
+} from './macro/views';

@@ -15,6 +15,7 @@ import { netAssets, totalAssets } from '../bank/measures';
 import { monthIndex } from '../core/ids';
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR, type Calendar } from '../core/time';
 import type { SecuritiesPolicy } from './decisions';
+import { FAN_FIGURES, type Fan, type FanFigure, type Forecast } from './loop';
 import type { Alert, ChangeEntry, GameState, MonthSummary } from './state';
 
 const CENTS = 100;
@@ -554,5 +555,77 @@ export function impactBetween(base: readonly MonthSummary[], changed: readonly M
     loans: dollars((b?.loans ?? 0) - (a?.loans ?? 0)),
     deposits: dollars((b?.deposits ?? 0) - (a?.deposits ?? 0)),
     leverageRatio: (b?.leverageRatio ?? 0) - (a?.leverageRatio ?? 0),
+  };
+}
+
+/** Series of the economy a forecast is shown with: rates and the unemployment rate as they stand, prices as their change from today. */
+export const FORECAST_ECONOMY = ['policyRate', 'treasury2y', 'treasury10y', 'mortgage30y', 'primeRate', 'unemploymentRate', 'housePrices', 'commercialRealEstate', 'equities'] as const;
+export type ForecastEconomySeries = (typeof FORECAST_ECONOMY)[number];
+
+/** The bank's months ahead on one economy, in dollars. */
+export interface ForecastView {
+  /** The last month end before the forecast; null at the start of a game. */
+  readonly start: MonthPoint | null;
+  readonly months: readonly MonthPoint[];
+  /** Set when the bank is closed before the last month asked for. */
+  readonly failure: { readonly month: MonthRef; readonly reason: 'liquidity' | 'capital' } | null;
+  /** The economy the forecast ran on, month by month; null in a game whose rates are frozen. */
+  readonly economy: Readonly<Record<ForecastEconomySeries, readonly number[]>> | null;
+}
+
+export function forecastView(catalog: Catalog, calendar: Calendar, state: GameState, forecast: Forecast): ForecastView {
+  const last = state.summaries[state.summaries.length - 1];
+  const months = forecast.months.map((s, i) => point(calendar, s, i === 0 ? last : forecast.months[i - 1]));
+  const path = forecast.economy;
+  let economy: ForecastView['economy'] = null;
+  if (path && state.macro) {
+    const { layout } = catalog.macro;
+    const { at, count } = layout;
+    const now = state.macro.values;
+    const cell = (series: number, h: number) => path.values[h * count + series] as number;
+    const level = (series: number) => Array.from({ length: forecast.months.length }, (_, h) => cell(series, h));
+    const change = (series: number) => Array.from({ length: forecast.months.length }, (_, h) => cell(series, h) / (now[series] as number) - 1);
+    economy = {
+      policyRate: Array.from({ length: forecast.months.length }, (_, h) => (cell(at.fedFundsTargetLower, h) + cell(at.fedFundsTargetUpper, h)) / 2),
+      treasury2y: level(layout.yieldAt[layout.tenor2y] as number),
+      treasury10y: level(layout.yieldAt[layout.tenor10y] as number),
+      mortgage30y: level(at.mortgage30y),
+      primeRate: level(at.primeRate),
+      unemploymentRate: level(at.unemploymentRate),
+      housePrices: change(at.housePriceIndex),
+      commercialRealEstate: change(at.crePriceIndex),
+      equities: change(at.equityIndex),
+    };
+  }
+  return {
+    start: last ? point(calendar, last, state.summaries[state.summaries.length - 2]) : null,
+    months,
+    failure: forecast.failure ? { month: monthRef(calendar, forecast.failure.month), reason: forecast.failure.reason } : null,
+    economy,
+  };
+}
+
+/** The spread of outcomes over many random economies, in dollars: for each month the 10th, 50th and 90th percentile of each figure. */
+export interface FanView {
+  readonly paths: number;
+  readonly months: readonly MonthRef[];
+  readonly figures: Readonly<Record<FanFigure, { readonly p10: readonly number[]; readonly p50: readonly number[]; readonly p90: readonly number[] }>>;
+  /** Share of the paths on which the bank is closed within the months. */
+  readonly shareClosed: number;
+}
+
+export function fanView(calendar: Calendar, fan: Fan): FanView {
+  const scale = (figure: FanFigure) => (figure === 'leverageRatio' ? 1 : 1 / CENTS);
+  return {
+    paths: fan.paths,
+    months: fan.months.map((month) => monthRef(calendar, month)),
+    figures: Object.fromEntries(
+      FAN_FIGURES.map((figure) => {
+        const band = fan.figures[figure];
+        const to = (values: readonly number[]) => values.map((value) => value * scale(figure));
+        return [figure, { p10: to(band.p10), p50: to(band.p50), p90: to(band.p90) }];
+      }),
+    ) as unknown as FanView['figures'],
+    shareClosed: fan.shareClosed,
   };
 }

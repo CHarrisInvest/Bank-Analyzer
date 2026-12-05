@@ -1,0 +1,269 @@
+.frame {
+  margin: 0;
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  min-height: var(--control-height);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-legend);
+  color: var(--ink-muted);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* A short stroke of the series color: lines are keyed by lines. */
+.key {
+  flex: none;
+  width: 16px;
+  height: 0;
+  border-top: 2px solid currentColor;
+}
+
+.key.dashed {
+  border-top-style: dashed;
+}
+
+.key.band {
+  height: 10px;
+  border-top: 0;
+  background: currentColor;
+  opacity: 0.25;
+  border-radius: 2px;
+}
+
+.chart {
+  position: relative;
+  min-width: 0;
+}
+
+.plot {
+  position: relative;
+  width: 100%;
+  outline: none;
+}
+
+.plot:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+  border-radius: var(--radius-control);
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  font-size: var(--text-legend);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.grid {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.axisText {
+  fill: var(--ink-muted);
+}
+
+.valueText {
+  fill: var(--ink);
+}
+
+.line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.line.dashedLine {
+  stroke-dasharray: 5 4;
+}
+
+/* Markers carry a ring of the surface so they stay legible where lines cross. */
+.marker {
+  stroke: var(--surface-1);
+  stroke-width: 2;
+}
+
+.column {
+  fill: var(--data-1);
+}
+
+.column[data-active='true'] {
+  filter: brightness(1.18);
+}
+
+.hit {
+  fill: transparent;
+}
+
+.hit:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 1px;
+}
+
+.crosshair {
+  stroke: var(--rule-strong);
+  stroke-width: 1;
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  min-width: 12ch;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-overlay);
+  color: var(--ink);
+  font-size: var(--text-legend);
+  line-height: 1.45;
+  border-radius: var(--radius-control);
+  box-shadow: var(--overlay-shadow);
+  transform: translate(12px, -50%);
+  white-space: nowrap;
+}
+
+.tooltip.flip {
+  transform: translate(calc(-100% - 12px), -50%);
+}
+
+.tooltipTitle {
+  color: var(--ink-muted);
+  margin-bottom: var(--space-1);
+}
+
+.tooltipRow {
+  display: grid;
+  grid-template-columns: 16px auto 1fr;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.tooltipValue {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+  text-align: right;
+}
+
+.tooltipLabel {
+  color: var(--ink-muted);
+}
+
+.tableWrap {
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--rule);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-1);
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.table th:first-child {
+  text-align: left;
+  font-weight: 400;
+}
+
+.table tbody tr:last-child th,
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.note {
+  font-size: var(--text-legend);
+  color: var(--ink-muted);
+  max-width: 75ch;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The gauge: a track with a marker, and words at its ends and under the marker. */
+.gauge {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 420px;
+}
+
+.gaugeTrack {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--rule);
+}
+
+.gaugeCenter {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: 50%;
+  width: 1px;
+  background: var(--rule-strong);
+}
+
+.gaugeMarker {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--data-1);
+  border: 2px solid var(--surface-1);
+  transform: translate(-50%, -50%);
+}
+
+.gaugeEnds {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-legend);
+  color: var(--ink-muted);
+}

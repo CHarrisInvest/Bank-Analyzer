@@ -1,0 +1,168 @@
+.page {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 1480px;
+  align-items: start;
+}
+
+/* A table or chart with its explanation beside it. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.tableBox {
+  height: min(62vh, 640px);
+  min-height: 320px;
+}
+
+.prose {
+  max-width: 75ch;
+}
+
+.muted {
+  color: var(--ink-muted);
+}
+
+.small {
+  font-size: var(--text-legend);
+  color: var(--ink-muted);
+  max-width: 75ch;
+}
+
+.guidance {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+  margin-top: var(--space-5);
+  border-top: 1px solid var(--rule);
+}
+
+.guidance:first-child {
+  padding-top: 0;
+  margin-top: 0;
+  border-top: 0;
+}
+
+.guidance h4 {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.guidance p,
+.guidance ul {
+  margin: 0;
+  max-width: 62ch;
+}
+
+.guidance ul {
+  padding-left: var(--space-6);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-5) var(--space-6);
+}
+
+.controls > * {
+  min-width: 0;
+}
+
+.news {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.news li {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.news time,
+.news .when {
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* A small ruled table of figures, for projections and breakdowns. */
+.ledger {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.ledger th,
+.ledger td {
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--rule);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ledger thead th {
+  font-weight: 500;
+  color: var(--ink-muted);
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+.ledger th:first-child,
+.ledger td:first-child {
+  padding-left: 0;
+  text-align: left;
+  white-space: normal;
+}
+
+.ledger tbody th {
+  font-weight: 400;
+}
+
+.ledger tbody tr:last-child th,
+.ledger tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ledger td.text {
+  text-align: left;
+  white-space: normal;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.warning {
+  padding: var(--space-4) var(--space-5);
+  border-left: 3px solid var(--caution);
+  background: var(--surface-2);
+  max-width: 75ch;
+}
+
+@media (max-width: 1180px) {
+  .split,
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

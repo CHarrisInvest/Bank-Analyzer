@@ -1,6 +1,6 @@
 import type { DecisionPatch, ImpactView } from '@denovo/sim';
 import { useEffect, useState } from 'react';
-import { engine } from '../engine/client';
+import { forecaster } from '../engine/forecast-client';
 import { useGame } from './game';
 
 const SETTLE_MS = 200;
@@ -11,7 +11,7 @@ export interface Impact {
   readonly pending: boolean;
 }
 
-/** The projected effect of a draft change, asked of the engine once the draft has settled. */
+/** The projected effect of a draft change, asked of the forecast worker once the draft has settled. */
 export function useImpact(patch: DecisionPatch | null): Impact {
   const revision = useGame((s) => s.revision);
   const key = patch ? JSON.stringify(patch) : '';
@@ -24,8 +24,8 @@ export function useImpact(patch: DecisionPatch | null): Impact {
     let current = true;
     setState((s) => ({ view: s.view, pending: true }));
     const timer = setTimeout(() => {
-      void engine()
-        .previewImpact(JSON.parse(key) as DecisionPatch)
+      void forecaster(revision)
+        .then((worker) => worker.previewImpact(JSON.parse(key) as DecisionPatch))
         .then(
           (view) => {
             if (current) setState({ view, pending: false });

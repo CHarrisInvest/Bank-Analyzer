@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import type { LoadFailure, NewGameRequest, RecapView, Snapshot } from '../engine/api';
 import { gameDataIfAvailable } from '../data/use-game-data';
 import { engine, onEngineFailure } from '../engine/client';
+import { forgetForecastGame } from '../engine/forecast-client';
 import { latestAutosave, readSave, writeSave } from '../persist/db';
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
@@ -97,6 +98,7 @@ export const useGame = create<GameStore>((set, get) => {
 
     async close() {
       await engine().closeGame();
+      forgetForecastGame();
       set({ gameId: null, shell: null, recap: null, recapUnread: false, pendingDraft: null, founding: false, autosave: 'idle' });
     },
 

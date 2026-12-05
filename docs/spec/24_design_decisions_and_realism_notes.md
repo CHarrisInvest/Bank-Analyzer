@@ -1389,3 +1389,83 @@ the save version, did not change: an existing save opens and plays on under the 
   `denovo/packages/sim/bin/run.ts`, `denovo/packages/config/{src/regional.ts,data/macro/regional.json}`,
   `denovo/packages/sim/test/{regional.test.ts,regional-fixture.ts}`,
   `denovo/tools/data-pipeline/src/regional/**`, `denovo/packages/data-schema/src/regional.ts`.
+
+### 2026-12-05 — Phase 2 web: forecast worker, Plan > Forecast and the Economy section (`01_architecture.md` §5-§6, `04_macro_economy.md` §10, `19_ui_ux_spec.md` §3-§8)
+
+- **Where.** Screens: `denovo/apps/web/src/screens/economy/*` and `screens/Forecast.tsx`.
+  Read models: `denovo/packages/sim/src/macro/views.ts`, `regional/selectors.ts` and the
+  forecast views in `game/views.ts`. Charts: `denovo/packages/ui/src/charts/`. Text:
+  `denovo/packages/config/data/ui/economy.json`.
+- **A second worker.** `workers/forecast.worker.ts` runs an engine of its own. The page hands it
+  the game as a save file, without its counties, the first time a forecast is wanted after the
+  game changes; forecasts, the range of outcomes and the projected effect beside each decision
+  all run there, so none of them holds up the game's worker. `previewImpact` moved off the
+  game's interface for this. The architecture has the worker receive "the player organization
+  plus minimal market context": today that is the whole game less the counties.
+- **Plan > Forecast.** Scenario (consensus, rates up or down two points, adverse, severely
+  adverse), horizon (12, 24, 36 or 60 months), one figure over time or a statement by quarter
+  (by year beyond 24 months), and the range of outcomes on request: the bank on 50 random
+  economies, drawn as the middle 80% with its median, and the share of them on which the bank
+  is closed. Below, the economy the forecast runs on. **Not built from `19` §4.4:** plan against
+  last month's plan, and the driver tree. Custom shocks exist in the engine and have no screen.
+  The "model" scenario stays hidden (decided earlier).
+- **Economy section, six tabs.**
+  - *National dashboard:* 32 indicators as published, each with its change over a month and a
+    year, the survey's figure a year ahead and five years of history; GDP with which estimate
+    it is; the survey's recession chance; rate decisions, shocks and recession dates as lines
+    of news. Selecting a row explains it.
+  - *Rates and curve:* the Treasury curve now, a month ago and a year ago; policy and money
+    market rates; spreads; ten years of the main rates with the survey's path after a rule.
+  - *Consensus outlook:* the survey's table (nine figures, eight quarters, three years), the
+    range of forecasters for the row selected, the recession chance over time, and the dating
+    committee's announcements.
+  - *Fed:* target range, next meeting, a tone gauge with its reading in words and what the
+    lean amounts to in basis points, its projections, and its changes to the range.
+  - *Regional and Disasters:* tables of all 3,241 counties (decided: the map is Phase 3), with
+    the bank's home county selected first and a panel beside the table for the county chosen.
+- **"What is driving this" comes from the model's own breakdown, not from written text.** A
+  rate is split as the model builds it (the mortgage rate into the 10-year yield and its
+  spread; the 10-year yield into the expected policy path and the term premium; unemployment
+  into slack, the natural rate, job losses beyond slack, and the survey's own month-to-month
+  noise). A county's figure is split into the nation at the county's response, each sector's
+  driver, the term shared with its area and the county's own. The model's workings are shown
+  only this way, as what moved a published figure; they are never listed as data.
+- **Figures are shown as published.** Each series has its publication lag, the dashboard says
+  which month a figure is for, and GDP says which estimate it is. A series the supplied data
+  has no history of starts with an empty chart that fills as months are played.
+- **Guidance** (`19` §6). Every indicator has "what it is" and "what it affects" in config;
+  each screen's controls and readings have a note there too. The projected-impact part of the
+  pattern does not apply: nothing in the Economy section is a decision. No peer ranges exist
+  until Phase 3.
+- **Charts** (`01` §3). Time series are uPlot, loaded when the first chart is shown; the yield
+  curve, the forecasters' range and the hazard season are visx. Every chart sits in one frame
+  that gives it a legend when it has two or more series and a switch to the same figures as a
+  table, which is always in the page for a screen reader (`19` §8). A chart can be focused and
+  read with the arrow keys; the readout lists every series at the point. One y axis per chart.
+  A series keeps its color whatever else is shown. Projections and earlier periods are dashed;
+  the range of outcomes is a wash. The first four data colors were checked against both
+  themes' panel surfaces for color-blind separation and contrast.
+- **The detail panel stands in for the inspector.** `19` §2 has a toggleable inspector on the
+  right of every screen. The shell has none yet; these screens put the selected row's
+  explanation in a panel beside the table.
+- **Data.** The app now loads `markets/regional.*` and `geo/msas.json` with the rest. A data
+  set built before the regional stage still founds a bank; its Regional and Disasters tabs say
+  there is no county data instead of failing.
+- **Seen on the screens and not changed.** Two of the national model's secondary series move
+  more than they should: business investment growth reached its 30% ceiling and retail sales
+  rose 22% in a year, both in a recovery. They are outside the calibration bands, which cover
+  the core series. Business investment is the manufacturing counties' driver, held to three
+  standard deviations. To be fixed with the national model, not here.
+- **Not shown.** Building permits by county (`04` §10) are not modeled. Disasters have odds
+  and no tracker of events, since there are none.
+- **Tests.** Read models and the worker's side are unit-tested; two browser tests cover the
+  Economy section and the forecast by keyboard and pointer; every new screen has a screenshot
+  in both themes (74 images in all, regenerated because the rail gained two sections). The
+  walk-through script `e2e/tour.ts` had been waiting on a status line that the recap dialog
+  now covers; it waits for the dialog.
+- **For the owner, unchanged from before:** page and panel titles on the new screens use the
+  same sizes as the rest of the app (one step below `19` §1.4); the deployed build's data now
+  includes the regional file (13.11 MB of the 15 MB budget).
+- **Files:** as above, with `denovo/apps/web/src/{engine,data,state,workers}/**`,
+  `denovo/apps/web/src/{router.tsx,sections.ts}`, `denovo/apps/web/{e2e,test}/**`,
+  `denovo/packages/config/src/economy-ui.ts`, `denovo/packages/ui/src/table/height.ts`.

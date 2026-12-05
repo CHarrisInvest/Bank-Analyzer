@@ -12,7 +12,7 @@ export type GameDataState = { readonly status: 'loading' } | { readonly status: 
 /** Reads the data and hands the engine the part it starts from. */
 async function load(): Promise<GameData> {
   const data = await loadGameData(fetchAsset);
-  await engine().setStartingData(data.macro);
+  await engine().setStartingData(data.macro, data.regional ?? undefined);
   return data;
 }
 

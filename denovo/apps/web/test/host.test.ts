@@ -1,15 +1,23 @@
 import { newGameConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
-import type { NewGameRequest } from '../src/engine/api';
-import { createHost as createBareHost } from '../src/engine/host';
+import type { EngineApi, NewGameRequest } from '../src/engine/api';
+import { createForecastHost, createHost as createBareHost } from '../src/engine/host';
 import { splitCapital } from '../src/engine/split-capital';
 import { macroFixture } from '../../../packages/sim/test/macro-fixture';
+import { regionalFixture } from '../../../packages/sim/test/regional-fixture';
 
 /** A host that has been handed the starting data, as the app does once its data is read. */
 const createHost = (options: { checkInvariants: boolean }) => {
   const host = createBareHost(options);
   host.setStartingData(macroFixture());
   return host;
+};
+
+/** The forecast worker's side, handed the game as the app hands it over: as a save without its counties. */
+const forecasting = (host: EngineApi) => {
+  const worker = createForecastHost();
+  worker.setGame(host.forecastSnapshot(), 1);
+  return worker;
 };
 
 const request = (over: Partial<NewGameRequest> = {}): NewGameRequest => ({
@@ -142,12 +150,13 @@ describe('engine host', () => {
     expect(auto?.quotedRateByLevel[(auto?.pricingLevel ?? 1) - 1]).toBe(auto?.quotedRate);
 
     const patch = { loanPricingLevel: { auto_direct: 1, res_1st_fixed30: 1 } };
-    const impact = host.previewImpact(patch);
+    const worker = forecasting(host);
+    const impact = worker.previewImpact(patch);
     expect(impact?.months).toBe(12);
     expect(impact?.loans).toBeGreaterThan(0);
     expect(host.decisions()).toEqual(before);
-    expect(host.previewImpact({ loanPricingLevel: { ci_term: 1 } })).toBeNull();
-    expect(host.previewImpact({})).toMatchObject({ netIncome: 0, loans: 0, deposits: 0, leverageRatio: 0 });
+    expect(worker.previewImpact({ loanPricingLevel: { ci_term: 1 } })).toBeNull();
+    expect(worker.previewImpact({})).toMatchObject({ netIncome: 0, loans: 0, deposits: 0, leverageRatio: 0 });
 
     const refused = host.submitDecisions({ depositRates: { savings: 9 } });
     expect(refused.result.ok).toBe(false);
@@ -237,7 +246,8 @@ describe('engine host', () => {
     expect(() => host.advance({ target: { months: 0 }, stopOn: [] })).toThrow();
     expect(() => host.saveGame('x')).toThrow(/stopped part-way/);
     expect(() => host.advance({ target: { months: 1 }, stopOn: [] })).toThrow(/stopped part-way/);
-    expect(host.previewImpact({ depositOffsetVsMarket: 0.001 })).toBeNull();
+    // A half-played month is not handed to the forecast worker either.
+    expect(() => host.forecastSnapshot()).toThrow(/stopped part-way/);
     // The screens can still be read, and a save puts the game right.
     expect(host.home().history).toHaveLength(2);
     expect(host.loadGame(saved.bytes).ok).toBe(true);
@@ -247,9 +257,77 @@ describe('engine host', () => {
   it('projects the effect of a change over the months both paths last', () => {
     const host = createHost({ checkInvariants: true });
     host.newGame(request());
-    const impact = host.previewImpact({ depositOffsetVsMarket: 0.002 });
+    const impact = forecasting(host).previewImpact({ depositOffsetVsMarket: 0.002 });
     expect(impact).toMatchObject({ months: 12, closesBank: false });
     expect(impact?.deposits).toBeGreaterThan(0);
+  });
+});
+
+describe('the engine host and the economy screens', () => {
+  const withCounties = () => {
+    const host = createBareHost({ checkInvariants: true });
+    host.setStartingData(macroFixture(), regionalFixture());
+    host.newGame(request());
+    return host;
+  };
+
+  it('answers the national screens from the economy as published', () => {
+    const host = createHost({ checkInvariants: true });
+    host.newGame(request());
+    host.advance({ target: { months: 6 }, stopOn: [] });
+    const economy = host.economy();
+    expect(economy?.month).toMatchObject({ year: 2026, monthOfYear: 12 });
+    expect(economy?.indicators.map((row) => row.id)).toContain('unemploymentRate');
+    expect(economy?.indicators.find((row) => row.id === 'unemploymentRate')?.lagMonths).toBe(1);
+    expect(host.rates()?.curve.months).toContain(120);
+    expect(host.consensus()?.rows).toHaveLength(9);
+    expect(host.fed()?.meetingsPerYear).toBe(8);
+    // No regional data was handed over: the county screens say so instead of failing.
+    expect(host.regional()).toBeNull();
+    expect(host.county(0)).toBeNull();
+    expect(host.disasters()).toBeNull();
+    expect(host.countyHazards(0)).toBeNull();
+  });
+
+  it('answers the county screens when the regional data is there', () => {
+    const host = withCounties();
+    host.advance({ target: { months: 3 }, stopOn: [] });
+    const table = host.regional();
+    expect(table?.count).toBe(8);
+    expect(table?.unemployment).toHaveLength(8);
+    const county = host.county(0);
+    expect(county?.variables.map((variable) => variable.id)).toEqual(['unemployment', 'income', 'housePrices']);
+    expect(county?.sectors.find((sector) => sector.id === 'energy')?.share).toBeCloseTo(0.6, 6);
+    // Left out, the month is the one about to be played: October, three months after the July start.
+    expect(host.disasters()?.monthOfYear).toBe(10);
+    expect(host.disasters(9)?.hazards.find((hazard) => hazard.id === 'hurricane')?.countiesInSeason).toBe(3);
+    expect(host.countyHazards(7)?.source).toBe('assumed');
+  });
+
+  it('hands the forecast worker the game without its counties, and the worker forecasts it', () => {
+    const host = withCounties();
+    host.advance({ target: { months: 4 }, stopOn: [] });
+    const whole = host.saveGame('x').bytes;
+    const snapshot = host.forecastSnapshot();
+    expect(snapshot.byteLength).toBeLessThan(whole.byteLength);
+    const worker = createForecastHost();
+    expect(worker.revision()).toBeNull();
+    expect(() => worker.forecast({ months: 12, scenario: 'consensus' })).toThrow(/no game/);
+    worker.setGame(snapshot, 7);
+    expect(worker.revision()).toBe(7);
+    const base = worker.forecast({ months: 24, scenario: 'consensus' });
+    expect(base.months).toHaveLength(24);
+    expect(base.start?.month).toMatchObject({ year: 2026, monthOfYear: 10 });
+    expect(base.economy?.policyRate).toHaveLength(24);
+    const severe = worker.forecast({ months: 24, scenario: 'severelyAdverse' });
+    expect(severe.economy?.unemploymentRate[18]).toBeGreaterThan(base.economy?.unemploymentRate[18] ?? 1);
+    const fan = worker.fan(12);
+    expect(fan.months).toHaveLength(12);
+    expect(fan.figures.netIncome.p10[11]).toBeLessThanOrEqual(fan.figures.netIncome.p90[11] ?? -Infinity);
+    // The game itself is untouched by any of it.
+    expect(host.saveGame('x').stateHash).toBe(host.saveGame('y').stateHash);
+    worker.clearGame();
+    expect(worker.revision()).toBeNull();
   });
 });
 

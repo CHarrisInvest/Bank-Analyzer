@@ -7,6 +7,7 @@ import {
   coaConfig,
   cohortsConfig,
   depositProducts,
+  economyUiConfig,
   gameConfig,
   liquidityConfig,
   macroModelConfig,
@@ -21,11 +22,21 @@ import {
   tiersConfig,
 } from '@denovo/config';
 import {
+  consensusView,
+  countyEconomy,
+  countyHazards,
   createEngine,
   decisionsView,
+  disasterTable,
+  economyView,
+  fanView,
+  fedView,
+  forecastView,
   homeView,
   impactBetween,
   money,
+  ratesView,
+  regionalTable,
   planYears,
   postingsView,
   readSaveHeader,
@@ -39,7 +50,7 @@ import {
   type MonthSummary,
   type NewGameSetup,
 } from '@denovo/sim';
-import type { EngineApi, NewGameRequest, RecapPoint, RecapView, Snapshot } from './api';
+import type { EngineApi, ForecastApi, NewGameRequest, RecapPoint, RecapView, Snapshot } from './api';
 import { splitCapital } from './split-capital';
 
 const IMPACT_MONTHS = 12;
@@ -96,8 +107,6 @@ export function createHost(options: HostOptions): EngineApi {
   const { catalog, calendar } = engine;
   let state: GameState | null = null;
   let revision = 0;
-  /** The next twelve months as things stand, kept until the game changes. */
-  let baseline: { revision: number; months: readonly MonthSummary[] } | null = null;
   /**
    * Set when a month stopped part-way through. The state is then neither the month before nor
    * the month after, so it is not played on or saved; opening a save or a new game clears it.
@@ -115,8 +124,16 @@ export function createHost(options: HostOptions): EngineApi {
   const snapshot = (): Snapshot => ({ shell: shellView(catalog, calendar, game()), revision });
   const changed = (): Snapshot => {
     revision += 1;
-    baseline = null;
     return snapshot();
+  };
+  const indicators = economyUiConfig.indicators.map(({ id, show }) => ({ id, show }));
+  const economyOf = <T>(view: (macro: NonNullable<GameState['macro']>) => T): T | null => {
+    const { macro } = game();
+    return macro ? view(macro) : null;
+  };
+  const countiesOf = <T>(view: (model: NonNullable<Engine['regional']>, counties: NonNullable<GameState['regional']>, macro: NonNullable<GameState['macro']>) => T): T | null => {
+    const { regional, macro } = game();
+    return regional && macro && engine.regional ? view(engine.regional, regional, macro) : null;
   };
   const monthOf = (period: number): MonthRef => {
     const m = period as Parameters<typeof calendar.year>[0];
@@ -124,8 +141,8 @@ export function createHost(options: HostOptions): EngineApi {
   };
 
   return {
-    setStartingData(macro) {
-      engine = buildEngine({ ...options, assets: { macro } });
+    setStartingData(macro, regional) {
+      engine = buildEngine({ ...options, assets: { macro, ...(regional ? { regional } : {}) } });
     },
     newGame(request) {
       state = engine.newGame(setupOf(request));
@@ -152,7 +169,6 @@ export function createHost(options: HostOptions): EngineApi {
     },
     closeGame() {
       state = null;
-      baseline = null;
       halted = false;
       revision += 1;
     },
@@ -160,14 +176,8 @@ export function createHost(options: HostOptions): EngineApi {
       const result = engine.submitDecisions(whole(), patch);
       return { result, snapshot: result.ok ? changed() : snapshot() };
     },
-    previewImpact(patch) {
-      const current = game();
-      if (halted || current.status !== 'active') return null;
-      const copy = structuredClone(current);
-      if (!engine.submitDecisions(copy, patch).ok) return null;
-      if (baseline?.revision !== revision) baseline = { revision, months: engine.project(current, IMPACT_MONTHS) };
-      return impactBetween(baseline.months, engine.project(copy, IMPACT_MONTHS));
-    },
+    // The counties are most of a save and no forecast reads them.
+    forecastSnapshot: () => engine.save({ ...whole(), regional: null }),
     advance(request) {
       const current = whole();
       const first = current.meta.monthIndex;
@@ -177,7 +187,6 @@ export function createHost(options: HostOptions): EngineApi {
       } catch (error) {
         // The engine changes the state in place, so a month that throws leaves it half played.
         halted = true;
-        baseline = null;
         revision += 1;
         throw error;
       }
@@ -200,5 +209,51 @@ export function createHost(options: HostOptions): EngineApi {
     statement: (kind, grouping, count) => statementView(catalog, calendar, game(), kind, grouping, count),
     postings: (code, from, to) => postingsView(catalog, calendar, game(), code, from, to),
     decisions: () => decisionsView(catalog, game()),
+    economy: () => economyOf((macro) => economyView(catalog.macro, calendar, macro, indicators)),
+    rates: () => economyOf((macro) => ratesView(catalog.macro, calendar, macro)),
+    consensus: () => economyOf((macro) => consensusView(catalog.macro, calendar, macro)),
+    fed: () => economyOf((macro) => fedView(catalog.macro, calendar, macro)),
+    regional: () => countiesOf((model, counties) => regionalTable(model, counties)),
+    county: (index) => countiesOf((model, counties, macro) => countyEconomy(model, catalog.macro, counties, macro, index)),
+    disasters: (monthOfYear) => (engine.regional && state ? disasterTable(engine.regional, monthOfYear ?? calendar.monthOfYear(game().meta.monthIndex)) : null),
+    countyHazards: (index) => (engine.regional && state ? countyHazards(engine.regional, index) : null),
+  };
+}
+
+/**
+ * The forecast worker's side: an engine of its own that holds a copy of the game and plays it
+ * forward. It needs no starting data: the copy carries its economy with it.
+ */
+export function createForecastHost(): ForecastApi {
+  // Invariants are the game's business; a projection that broke one would already have failed there.
+  const engine = buildEngine({ checkInvariants: false });
+  const { catalog, calendar } = engine;
+  let held: { state: GameState; revision: number } | null = null;
+  /** The next twelve months as things stand, kept until the game changes. */
+  let baseline: readonly MonthSummary[] | null = null;
+  const game = (): GameState => {
+    if (!held) throw new Error('the forecast worker has no game');
+    return held.state;
+  };
+  return {
+    setGame(bytes, revision) {
+      held = { state: engine.load(bytes), revision };
+      baseline = null;
+    },
+    clearGame() {
+      held = null;
+      baseline = null;
+    },
+    revision: () => held?.revision ?? null,
+    forecast: (request) => forecastView(catalog, calendar, game(), engine.forecast(game(), { months: request.months, scenario: request.scenario })),
+    fan: (months) => fanView(calendar, engine.fan(game(), months)),
+    previewImpact(patch) {
+      const current = game();
+      if (current.status !== 'active') return null;
+      const copy = structuredClone(current);
+      if (!engine.submitDecisions(copy, patch).ok) return null;
+      baseline ??= engine.project(current, IMPACT_MONTHS);
+      return impactBetween(baseline, engine.project(copy, IMPACT_MONTHS));
+    },
   };
 }

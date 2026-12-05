@@ -15,11 +15,13 @@ import {
   depositTamMetaSchema,
   encodeColumns,
   geoIndexSchema,
+  geoMsasSchema,
   geoStatesSchema,
   macroInitialStateSchema,
   type ColumnSpec,
 } from '@denovo/data-schema';
 import { macroFixture } from '../../../packages/sim/test/macro-fixture';
+import { regionalFixture } from '../../../packages/sim/test/regional-fixture';
 
 export const FIXTURE_VERSION = '2026-06-30-0123456789';
 
@@ -68,7 +70,8 @@ export function buildFixtureData(): Map<string, FixtureFile> {
       fips: `${STATES[state]?.fips ?? '00'}${String(idx * 2 + 1).padStart(3, '0')}`,
       name,
       state,
-      cbsa: null,
+      // The first three counties of each state share a metro area.
+      cbsa: idx % 4 < 3 ? state : null,
       frame: 'lower48',
       lon: -95 + idx,
       lat: 34 + idx / 10,
@@ -156,6 +159,12 @@ export function buildFixtureData(): Map<string, FixtureFile> {
   });
 
   const macro = macroInitialStateSchema.parse(macroFixture());
+  const metros = geoMsasSchema.parse({
+    schemaVersion: 1,
+    cbsas: STATES.map((s, idx) => ({ idx, code: `${10000 + idx * 100}`, title: `${COUNTIES[idx * 4]?.[0].replace(' County', '') ?? 'Metro'} City, ${s.abbr}`, type: 'metro', csa: null, counties: [idx * 4, idx * 4 + 1, idx * 4 + 2], centralCounties: [idx * 4], divisions: [] })),
+    csas: [],
+  });
+  const regional = regionalFixture({ counties: count });
 
   const files = new Map<string, FixtureFile>();
   const root = FIXTURE_VERSION;
@@ -168,6 +177,9 @@ export function buildFixtureData(): Map<string, FixtureFile> {
   files.set(`${root}/institutions/banks.json`, json(banks));
   files.set(`${root}/names/name-bank.json`, json(nameBank));
   files.set(`${root}/macro/initial-state.json`, json(macro));
+  files.set(`${root}/geo/msas.json`, json(metros));
+  files.set(`${root}/markets/regional.json`, json(regional.meta));
+  files.set(`${root}/markets/${regional.meta.file}`, binary(encodeColumns(count, Object.entries(regional.table.columns).map(([name, values]) => ({ name, type: 'f64' as const, values })))));
   const manifest = assetManifestSchema.parse({
     schemaVersion: 1,
     dataVersion: root,

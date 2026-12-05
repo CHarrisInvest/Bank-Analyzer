@@ -3,6 +3,13 @@ import { ProblemDialog } from './components/ProblemDialog';
 import { DelegationScreen } from './screens/Delegation';
 import { DepositRatesScreen } from './screens/DepositRates';
 import { DisplayScreen } from './screens/Display';
+import { ConsensusScreen } from './screens/economy/Consensus';
+import { DisastersScreen } from './screens/economy/Disasters';
+import { FedScreen } from './screens/economy/Fed';
+import { NationalScreen } from './screens/economy/National';
+import { RatesScreen } from './screens/economy/Rates';
+import { RegionalScreen } from './screens/economy/Regional';
+import { ForecastScreen } from './screens/Forecast';
 import { FundingScreen } from './screens/Funding';
 import { HomeScreen } from './screens/Home';
 import { LoanPricingScreen } from './screens/LoanPricing';
@@ -57,6 +64,13 @@ const routeTree = root.addChildren([
     under('deposits/rates', DepositRatesScreen),
     under('treasury/securities', SecuritiesScreen),
     under('treasury/funding', FundingScreen),
+    under('economy/national', NationalScreen),
+    under('economy/rates', RatesScreen),
+    under('economy/consensus', ConsensusScreen),
+    under('economy/fed', FedScreen),
+    under('economy/regional', RegionalScreen),
+    under('economy/disasters', DisastersScreen),
+    under('plan/forecast', ForecastScreen),
     under('delegation', DelegationScreen),
     under('settings/saves', SavesScreen),
     under('settings/display', DisplayScreen),

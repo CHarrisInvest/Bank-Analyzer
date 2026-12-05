@@ -11,11 +11,14 @@ import {
   decodeColumns,
   depositTamMetaSchema,
   geoIndexSchema,
+  geoMsasSchema,
   geoStatesSchema,
   macroInitialStateSchema,
+  regionalMetaSchema,
   type ColumnTable,
   type MacroInitialState,
 } from '@denovo/data-schema';
+import type { RegionalAssets } from '@denovo/sim';
 import type { ZodType } from 'zod';
 
 export interface CountyOption {
@@ -36,6 +39,16 @@ export interface CountyOption {
   readonly banksBased: number;
 }
 
+/** A county as the Economy screens name it. Position in the list is the county's index everywhere. */
+export interface Place {
+  readonly name: string;
+  /** Two-letter state or territory. */
+  readonly state: string;
+  readonly stateName: string;
+  /** Title of its metro or micro area; null outside one. */
+  readonly area: string | null;
+}
+
 export interface GameData {
   readonly dataVersion: string;
   /** Date of the data, `YYYY-MM-DD`. */
@@ -45,6 +58,10 @@ export interface GameData {
   readonly nameBank: NameBank;
   /** Where the national economy stands at the start. */
   readonly macro: MacroInitialState;
+  /** Every county, by index. */
+  readonly places: readonly Place[];
+  /** How each county responds to the nation, and its hazards; null in a data set built before the regional stage. */
+  readonly regional: RegionalAssets | null;
   /** True when another institution already uses the name. */
   isNameTaken(name: string): boolean;
 }
@@ -141,6 +158,22 @@ export async function loadGameData(fetcher: Fetcher): Promise<GameData> {
     fetchJson(fetcher, at('names/name-bank.json'), nameBankSchema),
     fetchJson(fetcher, at('macro/initial-state.json'), macroInitialStateSchema),
   ]);
+  // The regional economy is newer than the rest: a data set without it still founds a bank, without counties.
+  const regionalMeta = listed.has('markets/regional.json') ? await fetchJson(fetcher, at('markets/regional.json'), regionalMetaSchema) : null;
+  const metros = listed.has('geo/msas.json') ? await fetchJson(fetcher, at('geo/msas.json'), geoMsasSchema) : null;
+  let regional: RegionalAssets | null = null;
+  if (regionalMeta) {
+    const regionalPath = at(`markets/${regionalMeta.file}`);
+    let table: ColumnTable;
+    try {
+      table = decodeColumns(await fetchBytes(fetcher, regionalPath));
+    } catch (error) {
+      if (error instanceof DataError) throw error;
+      throw new DataError(regionalPath, 'invalid', `The data file ${regionalPath} could not be read.`);
+    }
+    if (regionalMeta.count !== geo.counties.length || table.count !== regionalMeta.count) throw new DataError(regionalPath, 'invalid', `The data file ${regionalPath} does not hold one row for every county.`);
+    regional = { meta: regionalMeta, table };
+  }
   const tamPath = at(`markets/${tamMeta.file}`);
   const featuresPath = at(`markets/${featuresMeta.features.file}`);
   const [tamBytes, featureBytes] = await Promise.all([fetchBytes(fetcher, tamPath), fetchBytes(fetcher, featuresPath)]);
@@ -191,6 +224,11 @@ export async function loadGameData(fetcher: Fetcher): Promise<GameData> {
     states: states.states.filter((s) => offered.has(s.abbr)).map((s) => ({ abbr: s.abbr, name: s.name })),
     nameBank,
     macro,
+    places: geo.counties.map((county) => {
+      const state = states.states[county.state];
+      return { name: county.name, state: state?.abbr ?? '', stateName: state?.name ?? '', area: county.cbsa === null ? null : (metros?.cbsas[county.cbsa]?.title ?? null) };
+    }),
+    regional,
     isNameTaken: (name) => taken.has(normalizeName(name)),
   };
 }
