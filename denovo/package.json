@@ -16,12 +16,14 @@
     "data:check": "pnpm --filter @denovo/data-pipeline run check",
     "data:build": "pnpm --filter @denovo/data-pipeline run build",
     "data:snapshot-listing": "pnpm --filter @denovo/data-pipeline run snapshot-listing",
-    "sim:run": "pnpm --filter @denovo/sim run run"
+    "sim:run": "pnpm --filter @denovo/sim run run",
+    "ui:gallery": "pnpm --filter @denovo/ui run gallery"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.4",
     "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "fast-check": "^4.11.0",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",

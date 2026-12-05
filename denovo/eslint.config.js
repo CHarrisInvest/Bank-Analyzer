@@ -1,4 +1,5 @@
 import js from '@eslint/js';
+import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
@@ -21,6 +22,11 @@ export default tseslint.config(
         { object: 'Math', property: 'random', message: 'Use the seeded streams in core/rng.ts.' },
         { object: 'Date', property: 'now', message: 'The engine never reads a clock; time is MonthIndex.' },
         { object: 'performance', property: 'now', message: 'Profiling clocks are supplied by the host (TickRunnerOptions.clock).' },
+        ...['pow', 'exp', 'expm1', 'log', 'log1p', 'log2', 'log10', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh', 'cbrt', 'hypot'].map((property) => ({
+          object: 'Math',
+          property,
+          message: 'Results differ between JavaScript engines; use core/dmath.ts.',
+        })),
       ],
       'no-restricted-syntax': [
         'error',
@@ -30,5 +36,10 @@ export default tseslint.config(
         { selector: 'ForInStatement', message: 'for…in order is not guaranteed for every key; iterate arrays or sorted keys.' },
       ],
     },
+  },
+  {
+    files: ['packages/ui/**/*.{ts,tsx}', 'apps/web/**/*.{ts,tsx}'],
+    plugins: { 'react-hooks': reactHooks },
+    rules: { 'react-hooks/rules-of-hooks': 'error', 'react-hooks/exhaustive-deps': 'error' },
   },
 );

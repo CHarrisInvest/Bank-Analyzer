@@ -1,0 +1,63 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 160px;
+}
+
+.root {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--control-height);
+  touch-action: none;
+  user-select: none;
+}
+
+.root[data-disabled] {
+  opacity: 0.5;
+}
+
+.track {
+  position: relative;
+  flex: 1;
+  height: 2px;
+  background: var(--rule-strong);
+}
+
+.range {
+  position: absolute;
+  height: 100%;
+  background: var(--brass);
+}
+
+.thumb {
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: var(--brass);
+  border: 2px solid var(--surface-1);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--brass);
+  cursor: grab;
+}
+
+.thumb:active {
+  cursor: grabbing;
+}
+
+.marks {
+  display: flex;
+  justify-content: space-between;
+  /* The thumb's center stops half a thumb short of each end of the track. */
+  margin: 0 8px;
+  color: var(--ink-muted);
+  font-size: var(--text-legend);
+}
+
+.marks span {
+  display: flex;
+  justify-content: center;
+  width: 0;
+  white-space: nowrap;
+}

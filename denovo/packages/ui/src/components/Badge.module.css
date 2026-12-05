@@ -1,0 +1,39 @@
+.mode {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  color: var(--ink-muted);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* Delegated areas run without the player: the filled badge makes them easy to spot. */
+.mode[data-mode='delegated'] {
+  background: var(--ink-muted);
+  border-color: var(--ink-muted);
+  color: var(--surface-1);
+}
+
+.mode[data-mode='policy'] {
+  border-style: dashed;
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 18px;
+  height: 18px;
+  padding: 1px 5px 0;
+  background: var(--brass);
+  border-radius: 9px;
+  color: var(--on-brass);
+  font-size: var(--text-legend);
+  font-weight: 600;
+  line-height: 1;
+}

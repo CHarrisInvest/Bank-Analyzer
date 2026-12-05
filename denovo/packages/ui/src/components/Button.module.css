@@ -1,0 +1,75 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  height: var(--control-height);
+  padding: 0 calc(var(--pad-x) + 2px);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease);
+}
+
+.label {
+  /* Public Sans sits a touch high in its box. */
+  padding-top: 1px;
+}
+
+.iconOnly {
+  width: var(--control-height);
+  padding: 0;
+}
+
+.primary {
+  background: var(--brass);
+  color: var(--on-brass);
+  font-weight: 600;
+}
+
+.primary:hover {
+  background: color-mix(in srgb, var(--brass) 88%, var(--ink));
+}
+
+.primary:focus-visible {
+  outline-offset: 3px;
+}
+
+.secondary {
+  border-color: var(--rule-strong);
+}
+
+.secondary:hover,
+.quiet:hover,
+.secondary[data-state='open'],
+.quiet[data-state='open'] {
+  background: var(--surface-2);
+}
+
+.quiet {
+  color: var(--ink-muted);
+}
+
+.quiet:hover,
+.quiet[data-state='open'] {
+  color: var(--ink);
+}
+
+.button:active {
+  transform: translateY(0.5px);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.button:disabled:active {
+  transform: none;
+}

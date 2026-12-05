@@ -776,3 +776,48 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
 - **Files:** `denovo/packages/sim/src/core/{dmath,hash,rng}.ts`, `denovo/packages/sim/src/save/**`,
   `denovo/packages/sim/src/accounting/{ledger,selectors}.ts`, `denovo/packages/sim/bin/run.ts`,
   `denovo/packages/data-schema/src/save.ts`, `denovo/eslint.config.js`.
+
+### 2026-12-05 — Phase 1 design system (`19_ui_ux_spec.md` §1, §5, §7, §8; `01_architecture.md` §2)
+
+- **Tokens.** The six colors of the spec table are used as written. Tokens the table does not
+  list are derived from them: a hover surface, an overlay surface, a stronger rule for control
+  borders (the spec's `rule` is about 1.5:1 against a panel, below the 3:1 a control border
+  needs), text on brass, a selection wash, and four status inks (positive, caution, negative,
+  info) that meet 4.5:1 as text. `tokens.ts` is the source and `tokens.css` is generated from
+  it; a test fails if they drift. Brass is used for fills, rules and focus rings, not for body
+  text: on the Ledger ground it is 4.3:1.
+- **Chart colors.** Eight hues in a fixed order (steel blue, orange, sky, red, teal, violet,
+  green, magenta), a separate step of each per theme. The order was chosen by searching
+  orderings for the largest separation between neighbors under simulated protanopia and
+  deuteranopia; a test re-checks separation, 3:1 contrast on the panel surface and distance
+  from the brass hue. Sequential is one blue-green hue; diverging is blue, a neutral, orange.
+- **Fonts** are bundled from the `@fontsource` packages at build time (Public Sans variable,
+  Libre Caslon Text 400, 400 italic, 700); nothing is fetched at runtime.
+- **Seal.** A full seal (64 px and up) is an outer woven band, a main hypotrochoid rosette
+  drawn at six phases, and an inner rosette. Below 64 px a simplified mark is drawn instead (one
+  ring, one plain rosette, sometimes a center ring), because the fine lace fills in at small
+  sizes. The mark has about twenty forms, so in a long list it helps recognition but does not
+  identify a bank by itself; the full seal has several hundred. Seeded from the charter number
+  with a small local generator, separate from the engine's streams.
+- **Table.** Built now: virtualized rows, sticky header and first column, multi-sort
+  (Shift-click or Shift-Enter), quick text filter, column chooser, totals row, conditional
+  tones, sparkline and custom cells, keyboard grid navigation, copy (cell and table), CSV
+  export, density toggle. The arrangement (sort, hidden columns, filter) is one plain value a
+  screen can store. Not built yet: the saved-views picker and the advanced filter builder
+  (with the Markets list in Phase 3), column reordering and resizing, and the mobile row-card
+  layout (§9).
+- **TanStack Table is pinned to version 8.** Version 9 was current at install but changes the
+  API throughout; version 8 is the stable line the spec was written against.
+- **Charts and map components** (visx, uPlot, deck.gl) listed under `packages/ui` in the
+  architecture are not part of this step; they come with the screens that need them. Only the
+  sparkline is built.
+- **Visual checks.** `pnpm ui:gallery` serves a page with every token and component in both
+  themes and three densities; `pnpm --filter @denovo/ui gallery:shots` screenshots it with a
+  browser already on the machine. Playwright visual-regression snapshots (§11) start with the
+  web app in the next step.
+- **Dialogs** are opened from state rather than from a trigger element, so the component
+  records what had focus on opening and returns focus there on closing.
+- **Lint.** The engine's ban on platform `Math` functions, described in the previous entry, was
+  missing from `eslint.config.js` in that commit (the edit had not applied); it is in place
+  from this commit. No engine code was using the banned functions.
+- **Files:** `denovo/packages/ui/**`, `denovo/eslint.config.js`, `denovo/vitest.config.ts`.
