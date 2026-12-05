@@ -1,0 +1,204 @@
+# 24 — Design Decisions, Realism Corrections, and Open Items
+
+## 1. Decisions confirmed with the designer (December 2026)
+
+| Topic | Decision |
+|---|---|
+| Platform | Browser-based game; engine and stack chosen for browser (TypeScript, Web Workers, WebGL map); PC first, mobile later |
+| Existing code | Do not reuse the old prototype or the old deposit-map code |
+| Spec format | Modular Markdown pack for Claude Code |
+| AOCI | Real regulatory rules (opt-out below Category I/II) plus an always-visible all-in economic capital view that markets, depositors, rating agency, board, and buyers react to |
+| AI fidelity | Full detail for every AI bank; minimal detail for credit unions |
+| Economy | Simulated from day one starting July 2026 (June 2026 data); no historical replay |
+| End states | Open-ended; failure, board removal, sale, retirement; legacy summary |
+| Starting setup | Private stock company; capital chosen within a realistic range; charter choice national / state member / state nonmember; **no S-corp**, no mutual; real rules where possible |
+| Credit unions | Named fictional CUs, not acquirable; occasionally acquire small banks |
+| Visual direction | Dark, data-dense, Football Manager-like layout with a distinctive banking identity |
+| Data | User supplies all raw files; pipeline does not fetch (see `REQUIRED_DATA_FILES.md`) |
+| Rule changes | None during play; rulebook frozen at July 1, 2026 |
+| Hands-on vs hands-off play | Every decision area can be run manually, by policy, or delegated (`26_automation_and_delegation.md`) |
+| Payment stablecoins | Out of scope for now |
+| SOD vintage | June 2026 SOD (supplied); MSAs as in the existing deposit map (SOD `MSABR`, 2023 delineations) |
+
+## 2. Realism corrections to the original notes
+
+| Original note | Correction in this spec | Why |
+|---|---|---|
+| A state bank moving out of state must pay to "upgrade" its charter | Interstate de novo branching is allowed for national and state banks; friction is per-state setup and ongoing compliance/tax/licensing cost, plus deposit caps for interstate acquisitions | Dodd-Frank (2010) removed the de novo interstate branching barrier |
+| FDIC assessment ≈ 1.5–4 bps of deposits | Assessment base is average total assets − average tangible equity; rates 2.5–42 bps by size and risk; newly insured banks priced by risk category for 5 years | FDIC rules |
+| Durbin: interchange ≈ $0.50 → $0.23 | Exempt issuers average ≈ $0.52/transaction; covered issuers capped at 21¢ + 5 bps + 1¢ (≈ $0.24 at average ticket); coverage starts July 1 after a year-end ≥ $10B | Fed Reg II data and rule |
+| HTM and AFS losses always hit CET1 | Real opt-out rules plus all-in economic view (decision above) | Keeps seeded banks' reported ratios consistent with reality while still making 2023-style stress bite |
+| "Perpetual sub-debt may qualify as AT2" | U.S. terms: noncumulative perpetual preferred = Additional Tier 1; subordinated debt with ≥ 5-year original maturity = Tier 2 (amortizes in last 5 years); perpetual cumulative sub debt can be Tier 2 but not AT1 | U.S. capital rule |
+| Insurance underwriting as a bank/BHC business | Underwriting only through an FHC subsidiary (plus credit-related insurance); agency limited for banks (place < 5,000 population) and BHCs; full agency for FHCs | GLBA, 12 USC 92, Reg Y |
+| Exchange thresholds ($50M OTC, $100M national, $200M premier) | Kept as game rules, labeled as simplifications; real SEC registration (2,000 holders) and SOX 404(b) (≥ $75M float) costs added; fictional exchange names | Real listing standards differ and use brands |
+| De novo starts "with basic choices" | Added the real de novo period: Tier 1 leverage ≥ 8% for 3 years, business-plan adherence, more frequent exams, dividend non-objection, newly-insured assessment pricing, pre-opening costs, valuation allowance on early NOLs | FDIC policy |
+| Quarterly simulation references in the notes | All mechanics converted to monthly ticks; quarterly items (reports, earnings, dividends, assessments invoicing, M&A stages ~3 months) run on the monthly calendar | User direction |
+| Mortgage volume only rate-driven | Added purchase vs refi split, home sales, seasonality, nonbank lender share, industry capacity effects on gain-on-sale | Realism |
+| Credit unions "not in the game" | Included as minimal competitors with deposit and consumer-loan shares; plus non-bank aggregates (MMFs, nonbank mortgage, captives, Farm Credit, private credit, fintech) | Needed for honest TAMs and shares |
+| FDIC failed-bank deals close in one quarter | Realistic pre-failure confidential marketing (1–3 months), sealed bids, least-cost selection, weekend close; loss share only in crisis regimes | FDIC practice |
+| Brokered deposits as a default plug | Allowed only when well capitalized (waiver needed when adequately capitalized; prohibited below) | FDI Act §29 |
+| Exam/regulatory burden only as cost tiers | Kept the tier costs (from Part 7.6) and added real thresholds ($3B small BHC, $10B Durbin/CFPB/CBLR, $50B resolution plans, $100B/$250B/$700B categories) | Real thresholds |
+| Natural disasters possibly only negative | Modeled both: damage and delinquency, but also insurance/aid deposit inflows and rebuilding loan demand | Documented post-disaster patterns |
+
+## 3. Mechanics the original notes did not fully develop (added here)
+
+- Deposit TAM reallocation algorithm for HQ-booked, digital, card, custodial, brokerage-sweep,
+  and money-center corporate deposits, with conservation and diagnostics (`02` §4).
+- Competition clearing as a simultaneous multinomial logit with partial adjustment across all
+  providers including CUs and non-banks (`05` §5).
+- Applicant mix shifting with the cycle; tier allocation sliders combined with pricing and
+  standards dials (`07` §3–4).
+- PCD vs non-PCD purchase accounting, day-2 CECL, CDI, Section 382 (`16`, `17`).
+- HTM tainting; bank-qualified munis and TEFRA; §582(c) ordinary securities losses (`09`, `17`).
+- Funds transfer pricing and RAROC for product/branch/business profitability (`20` §5).
+- Board risk appetite statement, approvals, and CEO removal (`18` §6).
+- Consensus forecast that lags turning points and official recession dating with lag (`04` §8).
+- Expectation-mode forecast engine shared with impact previews (`03` §5).
+- Material loan records for commercial portfolios with discrete loss events (`07` §10).
+- Legal lending limit, Reg W, bank dividend limits, small BHC double leverage (`05`, `06`).
+- HQ capacity, operations centers, tech debt and cyber (`13`).
+- Analyst consensus, guidance credibility, and index reconstitution (`15`).
+- Mutual conversions as M&A preconditions (`16` §10).
+
+## 4. Mechanics from the notes that were reshaped
+
+| Note | Reshaped as |
+|---|---|
+| Single "reputation/scale" level | Distinct channels: brand stocks (county/MSA/national), presence/convenience, product breadth, balance-sheet capacity, rating/listing, regulatory tiers (`05` §4) |
+| Customer satisfaction (simple BankCEO model) | Kept the target-and-hysteresis core; added drivers (features, service, convenience, incidents), two scores, and effects on betas and cross-sell (`11` §2) |
+| Pricing & underwriting at "~5 levels" | Two independent 5-level dials per product with a "set all" control and an advanced term sheet that maps to the same internals (`07` §3) |
+| Marketing (Part 6 + appendix) | Adopted nearly whole; converted to monthly; added measurement noise/attribution and the simple/advanced split (`11` §4) |
+| Firm overhead step formulas from the prototype | Replaced by size/complexity-scaled corporate functions and regulatory tier costs (`13` §2–5) |
+| M&A stages by quarter | Same stages in month units (~3 months each), with concurrency rule, break-up fees, and approvals model (`16` §2) |
+| ETF qualifications | Fictional indices with modest, realistic valuation effects; dividend consistency factor; cuts penalized (`15` §4, §8.4) |
+
+## 5. Frozen rulebook
+
+By designer decision (December 2026), rules pending or in litigation at the start date are
+**not** modeled and no rule changes happen at random. The campaign uses the rules in force on
+July 1, 2026 throughout (`10_capital_and_regulation.md` §15).
+
+## 6. Open items for the designer (non-blocking; defaults chosen)
+
+| Item | Default chosen |
+|---|---|
+| Fake names for credit unions and new entrants | Generated by the name generator |
+| Placeholder names: rating agency, exchanges, indices, consensus survey | *Arbor & Vale Ratings*, *Continental Securities Market*, *Atlantic Stock Exchange*, *Lodestar Consensus Economic Survey* (rename freely in config) |
+| Public market data for seeded public banks (prices, shares) | Optional file; if absent, initial prices imputed from P/TBV vs ROTCE |
+| Additional start dates | Framework supports them; only July 2026 shipped |
+
+## 7. Implementation deviations
+
+(Claude Code appends entries here when implementation departs from the spec, with date, reason,
+and affected files.)
+
+### 2026-12-05 — Workspace lives in `denovo/`, game served at `/game/de-novo/`
+
+- **Departs from:** `01_architecture.md` §3 (layout at the repo root) and `CLAUDE.md` §3.
+- **What:** `apps/`, `packages/` and `tools/` sit under `denovo/`, which is its own pnpm workspace
+  with its own lockfile. `data/raw`, `data/processed` and `docs/spec` stay at the repo root. The
+  web app will build with base path `/game/de-novo/`; shipped assets go to
+  `denovo/apps/web/public/data/<dataVersion>/`. Commands run from `denovo/` (`pnpm data:build`).
+- **Why:** this repo also holds the live BankSift site (npm, root `package.json`, deploys from
+  `main`). The owner's instruction is that the game must not affect the site, so nothing at the
+  root is shared with it. CI for the game is a separate workflow limited to `denovo/**`.
+- **Files:** `denovo/**`, `.github/workflows/denovo-checks.yml`.
+
+### 2026-12-05 — TypeScript 6.0, not the current 7.x
+
+- **What:** `typescript` is pinned to `~6.0`. `typescript-eslint` 8.x supports `<6.1.0` only.
+  Revisit when the linter supports 7.
+- **Files:** `denovo/package.json`.
+
+### 2026-12-05 — Raw data as supplied differs from `REQUIRED_DATA_FILES.md`
+
+The pipeline reads the files as supplied; the mapping from spec item to actual file is
+`denovo/tools/data-pipeline/src/raw/inventory.ts`.
+
+| # | Spec | Supplied | Handling |
+|---|---|---|---|
+| 1 | `FDIC_SOD_2026_branches.csv` | Same file inside `FDIC_SOD_2026_branches.zip` | Read from the zip |
+| 2 | Unzipped `cb_2023_us_county_500k/` folder | `cb_2023_us_county_500k.zip` in `data/raw/geo/` | Read from the zip |
+| 3 | Fake-name file with `CERT`/`RSSDID` columns | `fake-bank-names.xlsx` (copy of the website download): `Type`, `Ref ID` (RSSD on BHC rows, CERT on Bank rows), `Fake Bank Name` | Join on `Ref ID` by row type; some fake names repeat across charters and are disambiguated by the pipeline and listed in the name-join report |
+| 7 | `ZIP_COUNTY_*.xlsx`; `02_data_pipeline.md` §4.5 names `zip_county_crosswalk.csv` | `HUD_ZIP_COUNTY_2026Q2.csv` (HUD API) | Read the CSV |
+| 10 | Separate Y-9LP / Y-9SP files | BHCP and BHSP columns inside the BHCF files of #9 | Extract from #9 |
+| 12 | Tab-delimited "UBPR Ratio -- Single Period" | Quarterly "UBPR Bulk XBRL" zips, 2024Q2-2026Q2, in three bundles | Optional item; parse XBRL if used |
+| 13 | `institutions.csv` | `fdic_institutions_all_asof_20261201.csv` | Either name accepted |
+| 16 | Market data export | Listing and exchange only, snapshotted once from the BankSift screener data into `data/raw/market/public_banks_listing.csv` | Listing status and exchange are real; prices and valuations are imputed, as the spec allows |
+| 30 | Building permits 2015-latest | Annual 2019-2025 | Construction TAM uses 2019-2025 |
+| 31 | `la.data.64.County` | `la.data.64.County.gz` | Read through gzip |
+| 32 | `HPI_AT_BDL_county.xlsx`, `HPI_AT_metro.csv`, `HPI_AT_state.csv` | `hpi_at_county.xlsx`, `hpi_at_metro.csv`, `hpi_at_state.csv` | Names matched case-insensitively |
+| 34 | `NRI_Table_Counties.csv` | `NRI_Table_Counties_Dec2025.csv` | Any `NRI_Table_Counties*.csv` accepted |
+| 37 | County × purpose × loan type × lien | Two separate cuts per year (by purpose, by loan type), no lien; Connecticut and Alaska `02063`/`02066` at state level only | Purpose and type used as marginals; lien split from config; CT and the two AK areas allocated from the state totals by county housing features |
+| 39 | Tax Foundation rate and bracket table | `bank_tax_rates_2026_final.csv`, the owner's simplified system (flat federal rate plus a per-state add-on) | To be reconciled with `17_tax.md` when Phase 1 builds tax |
+
+Bundle `README.txt` files were renamed `README_<source folder>.txt` when copied so they do not
+collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own record) sit at the
+`data/raw/` root.
+
+### 2026-12-05 — Geography stage (`02_data_pipeline.md` §1-§2)
+
+- **Neighbor lists are a binary sidecar.** The distance-ranked neighbor list is `geo/neighbors.bin`
+  (each county pair within 150 miles once, distance in tenths of a mile), not a field of
+  `geo-index.json`. As JSON it made the index 1.3 MB gzipped; the sidecar is 0.3 MB. Format and
+  decoder: `denovo/packages/data-schema/src/neighbors.ts`. Distances are shipped rather than
+  recomputed in the browser so all engines use identical values.
+- **Territory insets are separate cells.** Instead of one "Pacific & Caribbean territories" frame,
+  Guam, the U.S. Virgin Islands, the Northern Marianas (main islands; Northern Islands) and
+  American Samoa (Tutuila; Manu'a; Rose Atoll; Swains Island) each get their own cell, because the
+  island groups are hundreds of miles apart and vanish when drawn to one scale. Layout is in
+  `denovo/tools/data-pipeline/config/geography.json`.
+- **Outlying parts not drawn.** The Northwestern Hawaiian Islands (part of Honolulu County) and the
+  Aleutian islands west of the 180th meridian are left off the map so Hawaii and Alaska can be
+  drawn larger. No county loses all of its geometry.
+- **Adjacency is a shared land border.** The boundary file stops at the shoreline, so counties
+  separated only by water (for example Staten Island, Nantucket, each Hawaiian county) have no
+  adjacent county; the distance-ranked neighbor list still relates them. Borders are matched on
+  exact coordinates: snapping to a grid first dropped nine short borders.
+- **Level-of-detail sizes.** Desktop 1.1 MB and mobile 0.5 MB gzipped (spec: about 1.5 and 0.6).
+  Thresholds are config; more detail is available within the budget if the map needs it.
+- **CBSAs come from the delineation file at this stage.** `msas.json` is built from
+  `list1_2023.xlsx`; the cross-check against SOD `MSABR`/`CSABR` (§2.5) runs in the SOD stage.
+- **Excel reader.** `read-excel-file` replaces `xlsx` from `01_architecture.md` §2: the npm `xlsx`
+  package is no longer maintained there.
+- **Files:** `denovo/tools/data-pipeline/src/geo/**`, `denovo/packages/data-schema/src/geo.ts`.
+
+### 2026-12-05 — Institutions stage (`02_data_pipeline.md` §2.2-§3)
+
+- **Fake-name join is by ID only.** The supplied file carries CERT and RSSD, which names 4,240 of
+  4,249 banks and 3,294 of 3,348 holding companies. The name-plus-state and fuzzy-match fallbacks
+  of §3.2 are not built: the institutions left over are new charters and foreign parents that the
+  file does not contain under any name. They get generated names, or for a holding company a name
+  derived from its largest bank ("Kips Bay Bank" -> "Kips Bay Bancshares").
+- **Supplied names that are real names are replaced.** 64 supplied names equal the real name of
+  some institution after ignoring case, punctuation and legal suffixes (for example a bank whose
+  parody name is its own real name). Per `CLAUDE.md` §2.3 they are not shipped; a generated name is
+  used and the case is listed in `reports/institutions.html`. To pick a different name, add a row
+  to `data/raw/names/overrides.csv` (`type`, `ref_id`, `fake_name`).
+- **Shared supplied names get a place.** Where several charters share one supplied name, the
+  largest keeps it and the others become "<name> of <state>" (21 banks). Where the file gives a
+  bank its holding company's "HoldCo" name, the bank becomes "<name> Bank" (3 banks).
+- **Holding company = SOD `RSSDHCR`, attributes from NIC as of June 30, 2026.** NIC attribute and
+  relationship rows are selected by date, since the NIC files are a November 2026 snapshot. For 11
+  banks the NIC control chain does not reach the SOD holding company, and 65 holding companies are
+  not in the NIC attribute files at all (foreign parents and similar); those default to type BHC
+  with no subsidiaries. All are listed in the report.
+- **Listing status comes from the BankSift screener.** `pnpm data:snapshot-listing` copies the
+  screener's public-bank list (SEC filer, RSSD, FDIC certificates, exchange) once into
+  `data/raw/market/public_banks_listing.csv`; the build reads only that snapshot and never the
+  live site data. Each holding company and bank carries `listing` (`exchange`, `otc` or
+  `private`) and `exchange` (`NYSE`, `NASDAQ`, `TXSE` or null). 323 holding companies and 2 banks
+  without a holding company are public; everything else is private. A filer the screener marks as
+  acquired is matched only by its own RSSD, so its listing never passes to the buyer. The
+  screener file has no June 30, 2026 prices, so starting share prices are still imputed.
+- **Deposit model and the `digital` flag come later.** They are set by the deposit TAM stage (§4.2),
+  which adds them to `banks.json`.
+- **Bank deposits are the sum of offices.** 392 banks differ from the file's bank total only by
+  rounding; 16 differ by more (banks with territory or foreign offices). The office sum is used
+  everywhere so county and bank totals reconcile.
+- **Non-bank subsidiaries** are counts by NIC entity type code (for example `DEO`, `SBD`), not
+  translated into game business lines yet.
+- **Branches carry no names or addresses.** `branches.bin` holds only the columns in §1; branch
+  names in the source often contain the bank's real name.
+- **Files:** `denovo/tools/data-pipeline/src/institutions/**`,
+  `denovo/packages/data-schema/src/{institutions,columns}.ts`, `denovo/packages/config/src/names.ts`.

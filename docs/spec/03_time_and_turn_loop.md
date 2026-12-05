@@ -1,0 +1,125 @@
+# 03 — Time, Turn Loop, and Forecasting
+
+## 1. Calendar
+
+- One turn = one calendar month. Turn 1 = July 2026. The player makes decisions for the month,
+  presses **Continue**, the month resolves, and month-end results appear.
+- Quarter ends: March, June, September, December (first quarter end = September 30, 2026).
+- Fiscal year = calendar year.
+- Fixed calendar items:
+  - FOMC meetings: 8 per year in Jan, Mar, Apr/May, Jun, Jul, Sep, Oct/Nov, Dec (config table of
+    months; policy rate can change only in those months, except emergency intermeeting cuts in
+    crisis regimes).
+  - Call reports / Y-9C: generated at each quarter end; "filed" at month +1 (published data that
+    AI banks and the player see about competitors lags one month).
+  - Earnings releases for public companies: month after quarter end.
+  - Summary of Deposits snapshot: June 30 each year (official market-share tables refresh in
+    the July turn; live estimates update monthly).
+  - FDIC assessment invoices: quarterly, paid in the last month of the following quarter.
+  - Tax: estimated payments in Apr, Jun, Sep, Dec; annual true-up in the following March/April.
+  - Exams: scheduled per exam cycle; preceded by a "first-day letter" one month ahead.
+  - Annual events: budget/plan (Dec), proxy/annual meeting (Apr–May for public), ETF/index
+    reconstitution (June), CRA exam cycle, comp/hiring cycle (Jan merit increases).
+
+## 2. Monthly tick order
+
+Decisions from all actors are locked before resolution and resolved simultaneously (no actor sees
+another's same-month decisions).
+
+| # | Phase | Summary |
+|---|---|---|
+| 0 | Lock decisions | Standing orders evaluated; manual, policy, and delegated settings merged into the player decision set and validated; AI agents compute decisions from end-of-last-month state and lagged public data |
+| 1 | Macro | Advance national state (regime, shocks, variables); FOMC decision if meeting month; regional variables (state → MSA → county) |
+| 2 | Regulatory calendar | Scheduled exams start/finish; size thresholds re-evaluated; scheduled statutory dates take effect |
+| 3 | Market sizing | County × product TAM flows for the month (seasonality, macro, disasters) |
+| 4 | Clearing | Marketing auctions (channel prices), deposit and loan share clearing per market and segment (`05_markets_and_geography.md` §5) |
+| 5 | Originations & acquisitions | Applications → approvals by tier → bookings → new cohorts; new deposit accounts and balances; fee-business new clients/AUM |
+| 6 | Runoff & repricing | Amortization, prepayments, maturities, line utilization, deposit attrition/drift, CD maturities & rollovers, floating-rate resets |
+| 7 | Securities | Coupons, MBS paydowns, maturities, executed trades, mark-to-market, hedge MTM |
+| 8 | Credit | Delinquency migration, defaults, charge-offs, recoveries, OREO transfers/sales, modifications; CECL ACL re-measurement → provision |
+| 9 | Fee businesses & customers | Volumes, revenues, payouts; satisfaction update; brand equity update; churn |
+| 10 | Interest accrual | Income/expense from average balances (beginning + end)/2, day-count by product |
+| 11 | Operating expenses | Staffing (hire/fire lags), occupancy, tech, marketing, professional fees, FDIC assessment accrual, regulatory step costs, M&A costs |
+| 12 | Funding & liquidity | Cash position; contingency waterfall to cover shortfalls; auto-invest excess per policy; collateral encumbrance |
+| 13 | Tax | Monthly provision using estimated annual effective rate; deferred taxes |
+| 14 | Posting & capital | Ledger posting; consolidation; regulatory capital and ratios (monthly internal; official at quarter end) |
+| 15 | Risk checks | Liquidity stress, run triggers, PCA category, CBLR status, limit breaches, failure determination |
+| 16 | Corporate | Stock prices (monthly), dividends/buybacks executed; at quarter end + 1 month: earnings releases, analyst revisions, rating reviews |
+| 17 | M&A & resolutions | Deal stage progress, approvals, closings, integrations, FDIC failed-bank resolutions, marketplace refresh |
+| 18 | Agents (strategic) | Quarterly/annual strategic decisions for AI banks (branches, businesses, capital actions, M&A intent) take effect next month |
+| 19 | Events | Event generation (inbox items, log entries), board sentiment update |
+| 20 | Reports | Month-end summary; quarter-end statements, call report/Y-9C, peer refresh; annual report |
+| 21 | Invariants & autosave | Assertions (dev/test); autosave |
+
+Notes:
+- Average-balance accrual: phases 5–8 change balances; accrual in phase 10 uses
+  `(begin + end) / 2` per account class, which is accurate enough monthly.
+- Day count: actual/365 for consumer and most commercial; 30/360 for securities where
+  conventional; display APY vs rate distinctions only in UI.
+
+## 3. Cadence of decisions
+
+| Cadence | Player | AI banks |
+|---|---|---|
+| Monthly | Deposit rates, loan pricing/standards, tier allocations, marketing budgets, securities trades, funding actions, hedges, hiring targets, fees, branch actions, deal actions | Rates, pricing, standards, marketing (partial adjustment) |
+| Quarterly | Dividends, capital actions, budget revisions (any time allowed; quarterly is natural) | Dividends, buybacks, branch plans, securities strategy, hiring plans |
+| Annual | Plan/budget, guidance (if public), board risk-appetite review | Strategic posture, market entry/exit, business launches, M&A appetite, sell decision |
+
+The player can change anything any month; some actions have lead times (branch build, licenses,
+approvals, system conversions, new businesses: 1–2 quarters per `12_business_lines.md`).
+
+## 4. Turn flow (UI)
+
+1. Month opens with the **Month briefing** (inbox highlights, items requiring a decision, key
+   changes since last month).
+2. Player works in screens; every change marks the plan "modified" and enables impact previews.
+3. **Continue** runs pre-flight checks: blocking inbox items (e.g., regulator letter needing a
+   response), projected liquidity shortfall without a funding plan, limit breaches, unconfirmed
+   large transactions. Player can resolve or proceed (some items are non-blocking warnings).
+4. Processing overlay with phase progress (no artificial delays).
+5. **Month-end summary**: KPIs vs plan and last month, notable events, quarter-end report link
+   when applicable. Dismiss to start the next month.
+6. Auto-advance with player-selected stop conditions, and per-area Manual / Policy / Delegated
+   control modes (`26_automation_and_delegation.md`).
+
+## 5. Forecast engine
+
+Purpose: "You get a forecast based on current selections, then move forward." The forecast is
+the main teaching tool and must be accurate in expectation for the player's own decisions.
+
+### 5.1 Mechanics
+
+- Runs the same engine for the player organization in expectation mode
+  (`01_architecture.md` §4.4) using:
+  - Macro path: consensus outlook (default) or a selected scenario.
+  - Competitor behavior: continuation of each local competitor's current pricing posture with
+    the AI policy's expected reaction to the macro path; competitor shocks off.
+  - Player decisions: the current plan held constant, or a saved multi-period plan (e.g., planned
+    branch openings, capital raises, dividend path).
+- Horizon: 24 months default; 60 max; monthly granularity with quarterly roll-ups.
+- Outputs: full projected financial statements, regulatory ratios, liquidity metrics, NIM
+  decomposition, credit (provision, NCOs, ACL), EPS, valuation estimate, board sentiment drift.
+
+### 5.2 Scenario set
+
+| Scenario | Definition |
+|---|---|
+| Consensus | The in-game consensus survey path (`04_macro_economy.md` §8) |
+| Baseline (model) | Model's own conditional expectation (slightly better informed than consensus) — visible only after buying "economic research" (tech/advisory spend) |
+| Rates +200 / −200 | Parallel shocks layered on consensus (also used for IRR) |
+| Adverse | Mild recession: UR +2.5 pp, HPI −10%, CRE −15%, equity −25% |
+| Severely adverse | Calibrated to the Fed's 2026 severely adverse shape: UR to ~10%, HPI −30%, CRE −39%, equity −45% |
+| Custom | Player-defined shocks to any macro variable with a shape (instant/ramp) |
+
+### 5.3 Impact preview
+
+Every control that changes economics shows an inline preview: Δ next 12 months NI, Δ NIM,
+Δ provision, Δ CET1/leverage, Δ liquidity ratio, and a one-line explanation of the main driver.
+Previews update after a short debounce (250 ms) using the forecast worker.
+
+### 5.4 Forecast honesty
+
+- Forecast error grows with horizon because the macro path will differ; the UI shows a fan
+  (P10–P90) from a quick Monte Carlo (50 paths, player-only, macro stochastic) on demand.
+- After each quarter, a **forecast vs actual** variance table attributes the miss to macro,
+  competition, credit, and decisions changed (see `20_reports_metrics_analytics.md` §4).

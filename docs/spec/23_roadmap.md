@@ -1,0 +1,161 @@
+# 23 — Build Roadmap (phases and acceptance criteria)
+
+Each phase ends with a playable build, passing tests, and updated docs. Do not start a phase
+until the previous phase's acceptance criteria pass. Estimates are relative sizes (S/M/L/XL).
+
+## Phase 0 — Foundations and data pipeline (L)
+
+Scope: monorepo scaffold, CI (lint, typecheck, test), config + zod infrastructure, data pipeline
+for geography (TopoJSON with insets, adjacency, centroids), SOD ingest, CT/territory remaps,
+fake-name join, internal IDs, county features, deposit TAM reallocation, credit union
+allocation, call report/Y-9C extraction to seeds, macro history and initial state, validation
+reports, shipped asset manifest.
+
+Acceptance:
+- `pnpm data:build` completes from `data/raw/` with no network access; build gates pass
+  (`02_data_pipeline.md` §8).
+- Validation report shows deposit conservation, adjusted-TAM outlier checks, and the 25
+  largest reallocations for review.
+- No real institution names in shipped assets (automated scan).
+- Asset sizes within budget.
+
+## Phase 1 — Engine core and a single bank (L)
+
+Scope: RNG streams, calendar, ledger and CoA (subset), player bank with core deposit products
+(checking, savings, MMDA, CDs) and core loan products (one consumer, one commercial, one
+mortgage), securities (Treasuries/agency), accrual, simple opex, tax (federal + state),
+capital (leverage/CBLR + basic RWA), statements, month loop, save/load, minimal UI shell (rail,
+top bar with Continue, Home basic, Bank statements), new-game flow (county pick via list,
+charter, model, capital).
+
+Also in this phase: design tokens, table component, and the seal generator (so every later
+screen is built on the real design system), the `ControlMode` plumbing and month change list
+(`26_automation_and_delegation.md` §10), auto-advance with stop conditions, and a **scale
+benchmark**: 4,300 synthetic banks through the Phase 1 loop to prove the month budget before
+anything depends on it.
+
+Acceptance: 120-month headless run with fixed decisions passes all invariants; golden hash
+stable; save/load round-trip identical; month resolution < 100 ms for one bank; synthetic
+4,300-bank month < 1.0 s.
+
+## Phase 2 — Macro, outlook, and forecasting (M)
+
+Scope: full national model (regimes, Fed, curve, spreads, assets), shocks, regional factor
+model, disasters (probabilities only), consensus survey, Economy screens, forecast worker with
+scenarios, impact previews wired to controls built so far.
+
+Acceptance: macro moments within calibration bands over 30 seeds × 40 years; consensus lags
+turning points; impact previews < 300 ms; forecast of the player bank in expectation mode matches
+the realized path within tolerance when the macro follows the consensus path (test harness).
+
+## Phase 3 — Markets, AI banks, credit unions (XL)
+
+Scope: TAM dynamics for deposits and core loans, competition clearing, AI banks initialized from
+seeds with continuation policies (monthly tactical), branches, credit unions (minimal), non-bank
+shares, Markets map (deck.gl) and list, market share reports, Industry competitors list, peer
+group.
+
+Also: Policy and Delegated modes for deposit and loan pricing (they reuse the AI policies built
+here), delegation digest.
+
+Acceptance: full-industry month < 1.5 s; shares sum to 1 everywhere; AI backtest
+(`22_calibration_and_validation.md` §3) passes; map interactions at 60 fps; player can open
+branches and LPOs; market share responds sensibly to price and presence.
+
+## Phase 4 — Lending and credit depth (L)
+
+Scope: full loan catalog, credit tiers, pricing/standards dials, advanced term sheet, tier
+allocation, funnel and capacity, cohorts/vintages, PD/LGD/EAD with macro and regional factors,
+delinquency migration, charge-off rules, CECL with Q-factors and unfunded reserve, OREO and
+workouts, material loan review, HFS/loan sales, participations, government-guaranteed lending,
+indirect programs.
+
+Acceptance: credit calibration within targets; vintage curves plausible; growth produces day-1
+provision; severe scenario NCO peaks within historical ranges; lending screens complete with
+guidance and previews.
+
+## Phase 5 — Deposits, liquidity, ALM (L)
+
+Scope: segment model, pricing controls, beta emergence, mix shift, insured/uninsured,
+reciprocal/brokered/listing/public funds, fees, interchange (Durbin), wholesale funding (FHLB,
+discount window, repo, fed funds), contingency waterfall, runs and contagion, securities depth
+(MBS prepay, munis, HTM tainting), AOCI and all-in capital, gap/NII/EVE, hedges.
+
+Acceptance: beta backtest within tolerance; runs reproduce a 2023-style failure archetype in a
+stress test; IRR reports tie to forecasts; treasury screens complete.
+
+## Phase 6 — Regulation (L)
+
+Scope: full RWA, PCA, buffers, CBLR rules, de novo period, CAMELS and exams, enforcement, FDIC
+assessments (small/large/new), thresholds and step costs, applications, CRA, compliance
+programs, failure and resolution, interstate rules.
+
+Acceptance: regulatory calculations unit-tested against hand examples; exam outcomes respond
+to inputs plausibly; failures occur endogenously at calibrated rates; Risk screens complete.
+
+## Phase 7 — Customers, marketing, operations (M)
+
+Scope: customer counts/holdings, cross-sell, satisfaction, fees & features, ATM reimbursement,
+marketing channels with auctions, brand stocks, simple/advanced marketing UI, staffing
+templates and lags, back office/outsourcing, technology tiers and upgrades, facilities/HQ,
+branch planner and branch P&L, operational losses.
+
+Acceptance: marketing response saturates and congests; CAC/LTV shown; satisfaction dynamics
+match spec; branch break-even outputs plausible; efficiency ratios by size near peer medians.
+
+## Phase 8 — Corporate structure and capital markets (L)
+
+Scope: BHC formation, FHC election, multi-entity ledger and consolidation, parent-only
+statements, double leverage, dividends (bank → parent → shareholders), equity actions, listings,
+SEC registration costs, preferred and sub debt, ratings, valuation and stock price, analysts and
+guidance, indices, board sentiment and approvals.
+
+Acceptance: consolidation invariants; capital instruments counted correctly; stock reacts to
+earnings surprises and dividend changes as specified; board can block actions; Corporate
+screens complete.
+
+## Phase 9 — Business lines (XL, two batches)
+
+Batch A: mortgage banking and servicing (MSR), SBA desk and guaranteed-portion sales, treasury
+management modules, cards (agent and own), trust department, wealth (networking → RIA),
+brokerage add-on tree, insurance agency (by entity rules), equipment leasing.
+Batch B: broker-dealer sub, warehouse lending, ABL/NDFI, BaaS sponsor, merchant acquiring
+(three tiers), securitization, customer derivatives, syndications, capital markets/advisory,
+insurance underwriting (FHC), CDC/LIHTC, title, data processing.
+
+Acceptance: each business has config, engine, P&L, KPIs, add-ons, recommendation notes,
+launch modes, and exit paths; break-even curves match spec ranges.
+
+## Phase 10 — M&A (L)
+
+Scope: marketplace, listings with hidden risks, deal stages and costs, pro forma tools,
+approvals model with HHI, purchase accounting (PCD/non-PCD, CDI, goodwill, DTAs), integration
+choices and outcomes, divestitures, AI M&A matching, player as seller/target, FDIC failed-bank
+invitations and bidding.
+
+Acceptance: purchase accounting ties; consolidation rates near targets; failed-bank auctions
+resolve least-cost; integration outcomes vary with budget; Deals screens complete.
+
+## Phase 11 — Events, reports, end states (M)
+
+Scope: full event catalog, inbox/log polish, quarterly/annual reports,
+NI/EPS walks, forecast vs actual, FTP profitability views, history, legacy summary and end
+states, practice mode; remaining QoL from `26_automation_and_delegation.md` (standing orders,
+advisors, command palette, watchlists, notes, templates, budget wizard, delegation scorecard).
+From Phase 4 on, each phase delivers Policy and Delegated modes for the areas it adds.
+
+Acceptance: every major mechanic produces log entries; reports tie to ledger; end states reachable
+in scripted tests.
+
+## Phase 12 — Calibration, performance, polish, QA (L)
+
+Scope: calibration pass across all layers, balancing with scripted strategies, performance
+profiling and optimization, visual polish to `19_ui_ux_spec.md`, accessibility audit, visual
+regression suite, save migration tests, release candidate.
+
+Acceptance: all calibration targets pass; budgets met; WCAG AA audit passes; no dominant
+strategy across seeds; delegation acceptance checks (`26_automation_and_delegation.md` §11); zero known invariant failures in 1,000 simulated years.
+
+## Phase 13 — Mobile (later)
+
+Responsive layouts, touch interactions, mobile asset LODs, performance on mid-range phones.

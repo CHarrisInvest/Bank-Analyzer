@@ -1,0 +1,166 @@
+# Appendix A — Configuration Layout and Schema Sketches
+
+All tunables live in `packages/config/`. Each file carries `schemaVersion` and is validated by a
+zod schema in `packages/config/schemas/`. The sketches below are TypeScript-style; field names
+are normative, exact zod definitions are implementation detail.
+
+## 1. Layout
+
+```
+packages/config/
+  game.json                     # global settings, difficulty presets, calendar (FOMC months, report timing)
+  macro/model.json              # national model parameters, regimes, shocks
+  macro/regional.json           # sector factor definitions, shrinkage settings
+  macro/disasters.json          # hazard mapping from NRI, seasonality, effect sizes
+  macro/outlook.json            # consensus construction parameters, survey name
+  markets/tam.json              # TAM flows, contestable fractions, seasonality
+  markets/clearing.json         # logit coefficients by segment, partial adjustment
+  markets/nonbank.json          # non-bank provider shares and dynamics
+  products/loans/*.json         # one file per loan product
+  products/deposits/*.json      # one file per deposit product
+  products/securities.json
+  credit/tiers.json             # tier definitions, multipliers, applicant mix, approval tables
+  credit/pd-lgd.json            # coefficients by product family
+  credit/cecl.json
+  customers/segments.json
+  customers/satisfaction.json
+  marketing/channels.json
+  marketing/fit-matrix.json
+  businesses/*.json             # one file per business line
+  costs/roles.json
+  costs/templates.json          # staffing templates
+  costs/tech.json
+  costs/facilities.json
+  costs/regulatory-steps.json
+  regulation/capital.json       # risk weights, CCFs, PCA, buffers, CBLR
+  regulation/assessments.json
+  regulation/exams.json
+  regulation/thresholds.json
+  regulation/applications.json
+  regulation/states.json        # per-state: tax, judicial foreclosure, entry costs, small-place insurance rule
+  tax/federal.json
+  corporate/capital-markets.json
+  corporate/valuation.json
+  corporate/ratings.json
+  corporate/indices.json
+  mna/marketplace.json
+  mna/integration.json
+  agents/archetypes.json
+  agents/policies.json
+  agents/credit-unions.json
+  agents/entrants.json
+  events/*.json
+  accounting/coa.json           # chart of accounts with call report / Y-9C mappings
+  ui/help-text.json             # guidance strings keyed by control ID
+  ui/presets.json               # map/list presets, dashboard default layouts
+  names/placeholders.json       # rating agency, exchanges, indices, survey names
+```
+
+## 2. Schema sketches
+
+```ts
+type Rate = number;            // decimal annual
+type Money = number;           // dollars in config
+type Bps = number;
+
+interface LoanProduct {
+  schemaVersion: 1;
+  id: string; name: string; family: 'residential'|'consumer'|'commercial'|'cre'|'ag'|'specialty';
+  callReport: { rcLine: string; y9cLine: string; mdrm?: string[] };
+  rate: { type: 'fixed'|'floating'|'hybrid'|'reset'; benchmark: BenchmarkId; spread: Rate;
+          floor?: Rate; caps?: { periodic: Rate; lifetime: Rate } };
+  term: { months: number; amortMonths: number; ioMonths?: number; balloon: boolean };
+  fees: { upfront: Rate; unusedLine?: Rate; prepayPenalty?: PenaltySchedule };
+  collateral: CollateralType; riskWeight: number; hvcreEligible?: boolean;
+  prepayment: PrepayModelRef; utilization?: UtilizationModelRef;
+  credit: { tiers: 'consumer'|'commercial'; ttcNco: Rate; pdModel: string; lgdModel: string;
+            seasoningCurve: number[] };
+  channels: ChannelId[]; capacity: { role: RoleId; unitsPerFtePerMonth: number };
+  gates: Gate[];               // legal gates only
+  recommendation?: { minAssets?: Money; note: string };
+  segment: SegmentId;          // management reporting
+}
+
+interface DepositProduct {
+  schemaVersion: 1;
+  id: string; name: string; callReport: { rcELine: string };
+  type: 'nib'|'ib_transaction'|'savings'|'mmda'|'time'|'brokered'|'reciprocal'|'sweep'|'public';
+  termMonths?: number; tiers?: { minBalance: Money }[];
+  segments: SegmentId[]; earlyWithdrawalPenaltyMonths?: number;
+  feesRef?: string; collateralRequired?: number;   // public funds
+}
+
+interface BusinessLine {
+  schemaVersion: 1;
+  id: string; name: string; family: string;
+  entity: 'bank'|'bank_sub'|'bhc_sub'|'fhc_sub';
+  legalGates: Gate[]; approvals: ApprovalRef[];
+  licenses: { name: string; cost: Money; delayMonths: number }[];
+  recommendation: { minAssets?: Money; minCustomers?: number; note: string };
+  launchModes: Partial<Record<'partner'|'build'|'liftout'|'buy',
+                { oneTimeCost: Money; delayMonths: number; rampMonths: number;
+                  initialVolume?: number; revenueShare?: Rate }>>;
+  volumeMetric: string;
+  revenueModel: { engine: string; params: Record<string, number> };
+  staffing: { templateId: string };
+  costs: { fixed: Record<string, Money>; perUnit: Record<string, Money>;
+           steps: { trigger: string; oneTime: Money; ongoing: Money }[] };
+  capital: { method: 'rwa'|'statutory'|'none'; riskWeight?: number };
+  macroFactors: { variable: MacroVar; type: 'linear'|'power'; coef?: number; ref?: number;
+                  exp?: number; invert?: boolean }[];
+  synergies: SynergyRef[];
+  addons: { id: string; name: string; prereqs: string[]; cost: Money; delayMonths: number;
+            effects: EffectRef[] }[];
+  kpis: string[];
+  exit: { valuationBasis: 'revenue'|'ebitda'|'aum'|'book'; cycleSensitivity: number };
+}
+
+interface Gate {               // hard legal/regulatory requirement
+  kind: 'structure'|'charterPower'|'license'|'approval'|'capitalCategory'|'camels'|'cra'|'date';
+  value: string | number;
+  message: string;             // shown when locked
+}
+
+interface MarketingChannel {
+  schemaVersion: 1;
+  id: string; name: string;
+  pricing: { unit: 'cpc'|'cpm'|'piece'|'lead'|'fixed'; base: Money; congestionExp: number;
+             capacityPerMarket: number };
+  carryover: number; leadQuality: number; retention: number;
+  response: { vmaxByProduct: Record<ProductId, number>; kByProduct: Record<ProductId, number>; h: number };
+  compliance: { costPerCampaign: Money; fairLendingFlag: boolean };
+}
+
+interface EventDef {
+  schemaVersion: 1;
+  id: string; category: string; scope: 'national'|'state'|'msa'|'county'|'bank'|'player';
+  trigger: { hazardPerYear?: number; conditions?: string[]; seasonality?: number[];
+             cooldownMonths?: number };
+  effects: EffectRef[];
+  choices?: { label: string; effects: EffectRef[]; cost?: Money }[];
+  inbox?: { folder: string; severity: 'info'|'warning'|'critical'; blocking: boolean;
+            expiresInMonths?: number; template: string };
+  log?: { importance: 1|2|3; template: string };
+}
+
+interface Archetype {
+  schemaVersion: 1;
+  id: string; goalWeights: Record<'profit'|'assetGrowth'|'depositGrowth'|'shareholderReturn'|'safety'|'independence', number>;
+  adjustmentSpeed: { deposits: number; loans: number; marketing: number };
+  channelMix: Record<ChannelId, number>;
+  maPropensity: { buy: number; sell: number };
+  businessAdoption: Record<BusinessId, { minAssets: Money; annualProbability: number }>;
+}
+
+interface SaveHeader {
+  format: 'denovo-save'; formatVersion: number; configVersion: string; dataVersion: string;
+  gameId: string; seed: string; monthIndex: number; createdAt: string; checksum: string;
+}
+```
+
+## 3. Config change rules
+
+- Every config change increments `configVersion` (semver). Saves store it; on load, the game
+  uses the save's config unless a migration explicitly upgrades it.
+- Rule values are frozen per `10_capital_and_regulation.md` §15; no runtime rule patches.
+- A future editor reads/writes these same files; schema validation errors are shown inline.

@@ -1,0 +1,373 @@
+{
+  "schemaVersion": 1,
+  "expectedShapefileCounties": 3235,
+  "mainFrame": "lower48",
+  "canvas": {
+    "width": 1000,
+    "height": 640
+  },
+  "frames": [
+    {
+      "id": "lower48",
+      "label": "Contiguous United States",
+      "box": [
+        10,
+        6,
+        990,
+        594
+      ],
+      "projection": {
+        "type": "conicEqualArea",
+        "rotate": [
+          96,
+          0
+        ],
+        "parallels": [
+          29.5,
+          45.5
+        ]
+      }
+    },
+    {
+      "id": "ak",
+      "label": "Alaska",
+      "states": [
+        "02"
+      ],
+      "box": [
+        4,
+        452,
+        236,
+        632
+      ],
+      "fitBounds": [
+        -180,
+        51,
+        -129.9,
+        71.5
+      ],
+      "projection": {
+        "type": "conicEqualArea",
+        "rotate": [
+          154,
+          0
+        ],
+        "parallels": [
+          55,
+          65
+        ]
+      }
+    },
+    {
+      "id": "hi",
+      "label": "Hawaii",
+      "states": [
+        "15"
+      ],
+      "box": [
+        246,
+        548,
+        366,
+        632
+      ],
+      "fitBounds": [
+        -160.6,
+        18.8,
+        -154.7,
+        22.4
+      ],
+      "projection": {
+        "type": "conicEqualArea",
+        "rotate": [
+          157,
+          0
+        ],
+        "parallels": [
+          8,
+          18
+        ]
+      }
+    },
+    {
+      "id": "gu",
+      "label": "Guam",
+      "states": [
+        "66"
+      ],
+      "box": [
+        376,
+        604,
+        404,
+        634
+      ],
+      "projection": {
+        "type": "mercator",
+        "rotate": [
+          -144.8,
+          0
+        ]
+      }
+    },
+    {
+      "id": "mp-main",
+      "label": "Northern Mariana Islands: Saipan, Tinian, Rota",
+      "geoids": [
+        "69100",
+        "69110",
+        "69120"
+      ],
+      "box": [
+        410,
+        604,
+        438,
+        634
+      ],
+      "projection": {
+        "type": "mercator",
+        "rotate": [
+          -145.6,
+          0
+        ]
+      }
+    },
+    {
+      "id": "mp-north",
+      "label": "Northern Mariana Islands: Northern Islands",
+      "geoids": [
+        "69085"
+      ],
+      "box": [
+        444,
+        604,
+        460,
+        634
+      ],
+      "projection": {
+        "type": "mercator",
+        "rotate": [
+          -145.7,
+          0
+        ]
+      }
+    },
+    {
+      "id": "as-tutuila",
+      "label": "American Samoa: Tutuila",
+      "geoids": [
+        "60010",
+        "60050"
+      ],
+      "box": [
+        468,
+        604,
+        512,
+        634
+      ],
+      "projection": {
+        "type": "mercator",
+        "rotate": [
+          170.7,
+          0
+        ]
+      }
+    },
+    {
+      "id": "as-manua",
+      "label": "American Samoa: Manu'a",
+      "geoids": [
+        "60020"
+      ],
+      "box": [
+        518,
+        604,
+        540,
+        634
+      ],
+      "projection": {
+        "type": "mercator",
+        "rotate": [
+          169.5,
+          0
+        ]
+      }
+    },
+    {
+      "id": "as-rose",
+      "label": "American Samoa: Rose Atoll",
+      "geoids": [
+        "60030"
+      ],
+      "box": [
+        546,
+        612,
+        560,
+        626
+      ],
+      "projection": {
+        "type": "mercator",
+        "rotate": [
+          168.15,
+          0
+        ]
+      }
+    },
+    {
+      "id": "as-swains",
+      "label": "American Samoa: Swains Island",
+      "geoids": [
+        "60040"
+      ],
+      "box": [
+        566,
+        612,
+        580,
+        626
+      ],
+      "projection": {
+        "type": "mercator",
+        "rotate": [
+          171.08,
+          0
+        ]
+      }
+    },
+    {
+      "id": "pr",
+      "label": "Puerto Rico",
+      "states": [
+        "72"
+      ],
+      "box": [
+        700,
+        602,
+        800,
+        634
+      ],
+      "projection": {
+        "type": "conicEqualArea",
+        "rotate": [
+          66.4,
+          0
+        ],
+        "parallels": [
+          17.8,
+          18.5
+        ]
+      }
+    },
+    {
+      "id": "vi",
+      "label": "U.S. Virgin Islands",
+      "states": [
+        "78"
+      ],
+      "box": [
+        808,
+        604,
+        850,
+        634
+      ],
+      "projection": {
+        "type": "mercator",
+        "rotate": [
+          64.8,
+          0
+        ]
+      }
+    }
+  ],
+  "pointMarketFrame": {
+    "id": "fas",
+    "label": "Freely associated states",
+    "box": [
+      590,
+      604,
+      690,
+      634
+    ],
+    "radius": 6
+  },
+  "pointMarkets": [
+    {
+      "fips": "64002",
+      "name": "Chuuk",
+      "state": "64",
+      "lon": 151.85,
+      "lat": 7.45
+    },
+    {
+      "fips": "64005",
+      "name": "Kosrae",
+      "state": "64",
+      "lon": 162.98,
+      "lat": 5.32
+    },
+    {
+      "fips": "64040",
+      "name": "Pohnpei",
+      "state": "64",
+      "lon": 158.22,
+      "lat": 6.88
+    },
+    {
+      "fips": "64060",
+      "name": "Yap",
+      "state": "64",
+      "lon": 138.13,
+      "lat": 9.51
+    },
+    {
+      "fips": "68190",
+      "name": "Majuro",
+      "state": "68",
+      "lon": 171.38,
+      "lat": 7.09
+    },
+    {
+      "fips": "70150",
+      "name": "Koror",
+      "state": "70",
+      "lon": 134.48,
+      "lat": 7.34
+    }
+  ],
+  "freelyAssociatedStates": [
+    {
+      "fips": "64",
+      "abbr": "FM",
+      "name": "Federated States of Micronesia"
+    },
+    {
+      "fips": "68",
+      "abbr": "MH",
+      "name": "Marshall Islands"
+    },
+    {
+      "fips": "70",
+      "abbr": "PW",
+      "name": "Palau"
+    }
+  ],
+  "lods": [
+    {
+      "id": "desktop",
+      "file": "counties.topo.json",
+      "minArea": 0.0002,
+      "minPartArea": 0.005,
+      "outputQuantization": 100000,
+      "maxGzipBytes": 1800000
+    },
+    {
+      "id": "mobile",
+      "file": "counties.mobile.topo.json",
+      "minArea": 0.003,
+      "minPartArea": 0.05,
+      "outputQuantization": 50000,
+      "maxGzipBytes": 750000
+    }
+  ],
+  "neighbors": {
+    "maxMiles": 150,
+    "file": "neighbors.bin"
+  }
+}

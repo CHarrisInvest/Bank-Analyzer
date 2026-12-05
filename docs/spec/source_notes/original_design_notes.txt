@@ -1,0 +1,1755 @@
+
+
+- !!!!see if there is a way to strip out/allocate a majority of online only deposits, add unbanked balances, add credit union or other institution balances, or other adjustments to get a TAM for deposits in markets that is not disproportionate to the demographics and populations of an area (i.e. states/msa/counties with a hq or single branch that aggregate deposits or hold online customer deposits from across the country)
+- Number of De novo banks should enter the game from time to time in areas that seem low competition; I guess some banks should excel in various things but they also may not be great at other areas which could cause problems; not sure how to end up with failed banks every so often that are realistic
+- “De Novo” I’m thinking turn based with each turn being a month and then having a quarterly and annual report. This game should be developer quality with no indications of AI development or UI/UX giveaways. It should be playable almost exclusively menu/tab based (menu/tab listing on left side of screen of various tabs/menus that can be selected similar to how the game Football Manager has various menus/tabs that can be seen on left side that govern different parts of managing or seeing other stats/competitions which would me more of the map feature and ability to drill down into counties and MSAs to find out more or see if there are opportunities) other than confirmation prompts, but a log of events should be kept (major macro events/changes, major transactions around, businesses/service/product/activity started, entered or added, etc). You get a forecast based on current selections then move forward focusing on managing capital, liquidity, interest rate, and other risks while navigating economic cycles, M&A, new branches, various products, buying/starting new businesses (insurance and brokers, mortgage, trust services, treasury management services, etc). Plan to offer various starting dates using fdic data for counties, first starting date is going to be after Q2 2025 (July 1, 2025) since that is an easy date to be sure data is available as of June 2025 quarterend. Need to have US map by counties and msa’s that can be interactive and filtered by various metrics to help identify potentially underserved areas or just get an understanding of current market dynamics for the various businesses/activities/services/products (a toggle to switch to a list and filter for various items with columns that can be added or customized but has useful pre-selected filters for finding various bus/act/serv/prod to pursue, one column should be proximity to current footprint). I plan to make routine updates, additions, new features, etc so this needs to be designed in a way that additions or tweaks can be made. Players may play over the course of multiple sessions so the ability to keep game progress will need to be incorporated if possible but not to the point of making accounts (although accounts may be added later to provide for multiple/cross-device save files, access to an editor, or other additional features)
+- Part of the goal is to have a detailed simulation that allows a bank to operate and do a vast majority of the things a US bank/bhc can legally do while keeping the game manageable and realistic; this means an extensive amount of options and decisions with various ways of opportunities presenting themselves (new products, new business lines or subsidiaries, failed banks, for sale banks, for sale subsidiaries that can be new or existing to the bank with different impacts)
+- /game has a simple single branch community bank sim for an example but this game should be unrecognizable from that game with vastly different and improved mechanics, much more depth and realism, and an overall polished UI/UX that does not appear to be AI generated. Certain features should be in this new game that would be helpful such as a net income or eps walk, forecasting various metrics/impacts from decisions, context/guidance on setting decisions to help user understanding and not be a blackbox on what impacts various selections or operational settings would have, etc. Do not feel the need to lean too much on the simple example game as this new game being created will go into far greater detail and depth; ***Use games like Wall Street Raider and Football Manager as inspiration but the game look should be be much better than those. The idea of an underlying economy and the ability to do various corporate and strategic actions should take some inspiration of realism and structure from wall street raider such as org structures with a bhc owning a bank or multiple banks along with other types of allowed businesses/subsidiaries (wealth, trust, insurance etc as noted in other locations)
+- Start a de novo bank with basic choices on starting as more consumer bank with consumer loan/deposit product or commercial bank with basic commercial deposit/loan product in a county of person’s choosing (click county and relevant stats appear, then select and confirm county; alternatively, view as list where user can filter counties by the various statistics and states to find a county then click county to view relevant stats and then select and confirm county prompt). Later in order to do more, player will need to start a BHC or FHC to acquire various businesses (businesses possible is touched elsewhere); start with minimal offerings so user has flexibility to build out as they want and grow since not every product is ideal for every bank size or type
+- Intro message about Congratulations to XXX bank for completing capital raise and initial customer gathering following the receipt of all necessary approvals. The doors have opened and now the journey truly begins.
+- Base off call reports and fr y9c reports (info further down here on how to handle consistently across bank/bhc/fhc structures to keep simple)
+- Other banks each will have a combination of focuses such as profitability, asset growth, deposit growth, shareholder return, safety & soundness which will dictate how they tend to react and compete for loans and deposits; some smaller banks will just always be inefficient due to poor management and board control but will persist mostly unless bought out but some resist buy outs (trying to bring some realism as there are some small and tiny banks that will be around somewhat perennially with lackluster returns but be safe from possibly failing; most will stay mostly profitable but a few would have credit issues as well)
+- see if possible to run similarly to how banking thought of now in terms of counties and MSAs, having deposit market shares and product/service market shares where banks trying to grow their shares of these markets while the markets are also changing as well themselves based on macro (county/msa deposit and other product/business/service growth based on overall economy and macro dynamics that might impact that product or cyclicality/seasonality of service/activity/business/product/etc)
+- include various deposit share competitors for area (msa/county) connection between deposit share, organic loan generation, service and aum/business growth for banks along with aggressiveness of credit standards, marketing spend, etc
+- add etf qualifications for the bank/bhc/fhc that boost the stock price such as consecutive yearly dividend increases with options for dividends to increase by certain percentage or dollar value, or maintaining strong results for a longer period, etf inclusion, etc (these should be only slight bumps to typical valuations the bank would otherwise have, should not be arbitrary but things that tend to drive valuations higher), this may not be necessary but is an option; cutting dividends should hurt stock price
+- Economic outlook phrased as blue chip economist outlook
+- Once have bhc or fhc allow for additional sources of noninterest income/expense with more sba, mortgage , and other opportunities as well as adding insurance (selling and underwriting?) and wealth management services, trust services; these should be realistic and based on what is permissible
+- have options such as building a branch (choose county/msa impacting TAM?, cost somewhat tied to the general setup of county selected such as largely populated counties in largely populated msa’s will cost more than in a less populated county not in an msa), buying a group or single branch, buying a local competitor;
+- Opportunities to buy a failed competitor; log alert if one or more banks fail, more would be expected during recession timing; allows player to purchase assets and deposits of a failed bank in listings with all of the other available for sale bus/serv/act and branches and loan offices (loan offices have ability to be converted to full branch, similar to like add-on and then it can begin taking deposits)
+- Have ongoing m&a opportunities that are available each quarter, some stay on or go quick (for sale, receivership, ); could be multiple kinds of businesses such as trust, wealth, insurance, lending, ; opportunities have estimated time to close, which can be impacted by current regulatory standing and metric management similar to exams
+- Make M & A an ongoing item where the first quarter is establishing contact and initial due diligence to get updated values and pro forma projections, then the second step is full due diligence where you know what you’re getting and likely pan out, then a quarter for approvals from regulators and stakeholders, then expense is incurred following the acquisition; each stage has cost, and someone can back out at any time, but be required to have paid certain costs to pursue the deal once past initial due diligence (goal again is realism where possible but still making this an interesting and if done right rewarding part of the game), no deal can be passed initial due diligence in the same business/whole bank (mostly just for whole businesses or banks, okay to buy loan books, books of business, add-ons, etc; trying to not have people buy multiple banks at once or whole trust or wealth services at once but can buy multiple loan books or branches, etc, receivership deals are an exception but likely harder to get multiple in single quarter unless plenty of excess capital, receivership deals should bypass the due diligence and be able to be closed in 1 quarter then can make election on if desired to consolidate and rebrand)
+- Make indirect or third-party originations be considered for some form of indirect/third party origination or credit risk
+- Market Share section or tab somewhere with lists of market share by deposits, loan products, other businesses or services. This can be broken down by state, msa, and county
+- If counties are in same msa, then easier to try to go to other counties in same msa; additional costs and less synergies if have branches across state lines; moving into an msa at 0 market share makes it tougher to build market share but you can build presence in single county and overall msa which makes it easier over time and helps conceptualize the idea of scaling in banking as well
+- Create a “peer” group (8-10) that can be compared to for various things (group with similar structure, branch/presence footprints, market caps), this can help identify what might be working for others or where those companies dominate market shares of business/services/activities/products
+- Following successful M&A deal, decide how to consolidate the new bank or other entity, but if left unconsolidated and not rebranded, this can be done at later time for costs; simplest is no system change or integration which saves initial costs but has ongoing upkeep of original bank’s systems and costs; selection on removal of legacy back office staff (accounting, auditing, etc); 
+- TAM metric (for deposits in county, maybe other stuff) that is influenced by general economic activity, branches owned, any m&a, 
+- If attempt is someone can start small and grow big then will need some way to see scaling or sort of reputation (maybe market cap and customer satisfaction???) level that impact growth or market share of new deposits/loans/services to see or estimate building new branch, entering new county/msa, or how far reach could be (increase in TAM?? Or just makes deposit, customer, and loan gathering easier as you increase)
+- If go map with county or similar grid-ish setup then can have proximity (touching, within X miles, ) and reputation?? Or size dictate ability to pull from various counties or how much pull when moving into an area or reaction to an m&a deal; 
+- Marketing could have focus to be within current footprint or trying to expand footprint or realistic TAM?
+- Split out loans by a reasonable cohort type (by credit and loan type??? Such as nfnr cre noo & oo, mortgage, revolving residential, commercial and industrial (c&i), construction and development (c&d), credit card, sba, auto, farm, agriculture, multifamily, lease financing, etc) that pay various interest rates and potential loss rates (capitalism lab has a setup that the user can adjust the go forward allocation for new loans)
+- add backend system upgrades to reduce costs after 1 time investment or increase satisfaction with ongoing tech spend
+- Ability for user to choose starting loan type setup and then add products or lines of business as they want
+- ability to review individual material loans for certain loan types such as CRE, certain items like mortgages include options for selling or HFI
+- Ability to understand what the volume (or percentage??) of various activity is in each county/TAM to understand where/what products might be best to stay in, get in, or get out of (these can fluctuate with cycles as well, like mortgages for example)
+- Ability to customize what metrics users want presented in overview tab; or Ability for users to build custom dashboard for Overview tab
+- Consider inclusion of analyst expectations for growth and EPS, the user can focus their forecast as well on beating expectations as way to get increased stock valuation which paired with issuing capital could play into someone’s strategy of growing loans and capital along with it
+- Additional services such as investment services, funds?, Advisory services, debt/capital raises, M&A, treasury services, loan pass-through origination with retained servicing rights for a period, 
+- Consider incorporating the idea of competitive positioning such as consumer vs business, relationship based, 
+- Expand lending where could use current slider or could customize the lending terms (like payment vs income ltv max, credit card limits, ) or add-ons (personal guarantees, collateral, types of covenants, required ltv with appraisal, 
+- Back-office expenses (including some options to outsource) such as IT/core, aml/bsa, regulatory, internal audit, irm, kpi/kri monitoring, forecasting, compliance, 
+- Expansion of marketing options which draw in certain clients or have certain long term implications; allow use of radio, tv, web, mobile, influencer, ; positioning and messaging that drives impact to a mix of deposits and loans or increasing awareness/TAM or increase reputation
+- For fixed rate loans, ability to hedge a general percentage of loans with expected costs
+- Maybe not necessary, but email inbox style setup where emails can be archived??? Common but could be advantageous if need prompted actions
+- Consider need for a churn rate for various things like loan prepayments??, deposits, employee?,
+- Consideration of branch economics and amount of deposits/loans needed to be profitable with a given fixed cost, maintenance, and staffing expenses
+- A few options here but we could possibly skip (2) as this may be be a better potion unless it should be included, I think I want to shy away from the talent metric described at (2) and instead do (1) - (1) make comp be much more basic or just fluctuates with size and complexity, i.e. more businesses need more execs, accountants, auditors, irm teams, etc; however a few basic products handled efficiently can lead to lower costs associated with running business which is possibly how efficiency ratio can be handled; or (2) Eventually will need to address the fact that the CEO comp and other compensation is not included or addressed; this could be something that is just used as a lever for talent and getting good executives (selection to repurchase all stock issued as comp); could be something where start of game ceo has certain amount of stock and then pay/stock comp is adjusted; ability to buy more of stock,
+- As de novo’s enter, the initial deposits and loans should be added in addition of the current market’s TAM
+- If showing potential takeovers, include loss of synergies???,
+- Have a detailed securities tab with the current AOCI impact and estimated/loss on sale tax?
+- Allow ability to start as a private or public bank with option of ipo/take private; could also start as mutual???
+- Fed policy/stances and outlook (dovish, hawkish)
+- Board happiness indicator, could be used to also further warn about concerns of capital levels or other concerns
+- Assuming banks go above $10 billion in assets, then have indicator of if Durbin is in effect or not driving interchange fees from around .50 to .23
+- If have indirect loan programs, make it a quarter by quarter process to add that program and to explore other programs with varying stats but looking has a cost as do taking on the loans (have various types of partners emerge with different kinds of loans and various characteristics for maturity, loan type, creditworthiness, etc.)
+- Ways to execute loan sales with dynamic pricing based on interest rates and credit expectations
+- Costs to do various transactions like in real-life (securitizations, share issuances, debt issuances, exploring opportunities, etc)
+- If trying to do counties or MSAs, competition or density per capita may come into play so when someone is considering a takeover or opening of a new branch that would want to be considered;
+- Each county and state/territory should have an addressable market for at least deposits. This will need to be modeled out and will be part of dictating how much in deposits are available for a bank to go after. There could be cases where no bank is in a county or state/territory and so no bank is collecting those deposits but there may be a reason for this (low population or low deposit/loan/fee/business/activity/service volume, expensive additional reg burden, expensive to run branch in location, additional volatility for island territories that can be impacted by natural disasters such as hurricanes/tsunamis/etc, etc)
+- Mechanism for customer or reputation loss if integration doesn’t go well, integration spend could be a consideration and less spent could result in longer integration or even potential failed integration, resulting in large one time fee or small customer flights; during integration, ability to handle competition or growth is somewhat hindered as is true in real world so others in msa may see slight bumps to numbers/growth during that time
+- If doing loan securitizations (for mortgage, auto loans, and any other commonly securitized loan/asset types from banks) then have it show loans available for it by credit tier and user can select how much of each and see likely impacts to pricing (pricing outcome/surprise is also impacted slightly by management quality)
+- Potential for new de novo’s to enter the game starting as single branch banks and following somewhat logical routes to growth and evolving as a typical bank might (grow deposits/customers, build/buy branches/loan offices, scale up, create bhc/fhc, expand offerings, consider offers from other banks along the way)
+- Fake names (jp mulligans, 
+- Tam for possible markets and products, projected competition impacts marketing efficiency
+- Branch level data needs to be available in a table with sorting and filtering as well as the ability to close a branch with varying costs depending on lease or owned property
+- The idea of a hq or corporate office that must scale with bank size will need to be addressed, mostly applicable after starting bhc but if staying a bank it would need to come up at some point I would think
+- Contemplate operating expense ratio as a metric to include, shows how efficiently expenses are being handled based on assets
+- When deciding marketing for businesses and services, there should be some relative projection of return on dollars for various businesses/services, general can benefit all or specific/targeted can have varying results based on competition, market share, rep?, customer satisfaction?, etc; impacts could be customer increases, more loan applications, balance increases in aum or similar, or another relevant metric that is consistent with what marketing and advertising would typically drive
+- Ensure incorporating the following variables which will be modeled and change each turn. They are projected based on current expectations and can be seen by user. They actually unfold differently over the long term generally but somewhat accurate for the short term (goal is to be realistic to how the real world works in both actual values and banks ability to “project”. These variables drive performance/volumes of various products, services, activities, and income streams. This should be modeled intentionally. Additional items may be needed such as home sales, new and used vehicle sales, new and used vehicle pricing index, etc) Six measures of economic activity and prices: quarterly percent changes (at an annualized rate) in real and nominal GDP, real and nominal disposable personal income, the Consumer Price Index for All Urban Consumers (CPI), and the unemployment rate of the civilian non-institutional population aged 16 years and over. Four aggregate measures of asset prices or financial conditions: indexes of house prices, commercial real estate prices, equity prices, and stock market volatility. Six measures of interest rates: the rate on 3-month Treasury securities; the yield on 5-year Treasury securities; the yield on 10-year Treasury securities; the yield on 10-year BBB-rated corporate securities; the interest rate associated with conforming, conventional, 30-year fixed-rate mortgages; and the prime rate.
+- Reference below for the BANK / BHC / FHC — ACTIVITY & INCOME MAPPING which outlines most of the activities, businesses, services, and sources of income for banks. Most or all should hopefully be able to be included. Typically accessible when appropriate size has been reached or once a a bhc or fhc has been established. Similar done for expenses below as well.
+- See the income and expense mapping below labeled as BANK / BHC / FHC — INTEGRATED P&L MAP (INCOME + PAIRED EXPENSES)
+- Attached is a txt file that captures a chat session with some potentially helpful guidance on the side businesses/verticals/products/services/activities getting started and scaling. Consider this info if it is helpful but it does not need to be incorporated exactly as presented, tailor, update, or disregard to fit needs and purpose of this simulation
+- For the various types of income, there will need to be thought on how to determine volumes, customers, performance, etc. For ex. - Model debit and credit card interchange fees with econ cycle or other indicators to incorporate a dynamic there; what are interchange fees typically driven by; ~$.50 per transaction for non-durbin; ~$17 in every $10,000 in transaction volume lost due to fraud; model transaction volume based on economy and the unemployment??; 
+- Various activities, products, services, businesses will have startup costs and additional employment needs; scale will be a factor here
+- For various loan originations, there should be sliders for the various credit tiers based on credit score for individuals and a credit rating for companies. That’s for each loan type, the user selects how much up to 100% of each tier they’d like to fill for volume expected based on marketing and projections. For simplicity, this will have to drive the loan vintages and loss rates. Loss rates will be tied to credit rating, unemployment, and/or gdp, or possibly other factors too if relevant and realistic. Vintages should be on a quarterly basis and securities done similarly
+- Loan losses use cecl so they need to act where loan growth generally results in a higher provision for current quarter and aggressive loan growth especially with lower credit tiers will result in higher provision in current quarter, lower credit tier vintages can cause issues a few quarters after origination and last a few quarters especially if economy/consumer health starts to deteriorate, this helps with realism and that credit can rear it’s head later too if not managed well
+- Certain businesses/activities/products/services will be easier than others to hit scale or be profitable, sometimes dependent on market conditions or competition (one interesting thing would be to be able to gain market in mortgage business in bad mortgage times much easier than in good times, possibility to buy businesses or other assets at discount if they are off-cycle which is true to real life.). If something is allowed at any size allow the player to do it, however provide a note near where user is seeing info that business/product/service is only are recommended if X deposit or certain volume of something that would help shy players away but not prevent them from doing what they want.
+- If a peer or smaller market cap company in same county/msa goes through m&a then their ability to grow market share for a period after closing occurs. Could still grow dollar amount of loans/deposits for example but maybe not as high as it might have independently, this should ween away after a couple quarters following successful integration. Unsuccessful integration could result in losses of customers/deposits/loans/other revenue sources possibly.
+- Needs to be a way to see and quantify how well each specific business, activity, product, or service is performing financially. 
+- Interest rate risk needs to be handled (metrics somewhere need to be provided with things like rate sensitivity provided to the player so this isn’t supposed to be a black box or set the player up for failure on that), loans should be clear if they are fixed or floating rate; securities can be chosen which type is preferred based on what kind of payments typically offered by that security, securities portfolio provides flexibility on rates and duration to manage liquidity and interest rate risk
+- Capital and debt structures will need to be incorporated, common and basic preferred (has to be non-cumulative) share issuances should be allowed; buybacks can be performed, preferred should have ability for some to be bought back in open market at slight premium which increases as you buy more but this should be limited to ~4-6% because not all would be available but a tender offer can be made for a chunk between 10-25% with premium increasing as buy more and redemption options after 5 years at 100% par; for issuing preferred offer 3 options for rates at fixed, fixed-to-floating, rate-reset with the change to floating and reset being 5 years from issuance, floating will be based on sofr and rate reset is based on 5-year treasury, the pricing/rate paid will be based on the bank’s credit rating; sub-debt and debt should work probably in similar ways with fixed, floating, and other options like the maturity (5 years to 60+ years, or possibly perpetual which may qualify as like AT2 debt maybe?).
+- Find a way to get a credit rating for each bank which will impact debt and preferred issuance rates (moody’s or other agency may have a way to get a starting point??)
+- In bad macro econ/consumer times, available pristine credit should be lower and general shift towards worse credit being available impacting loan growth/origination volume, or for example if it’s a bad macro/time for mortgage business then less volume should be available to fill
+- Ability to set loan pricing & underwriting standards at like 5 levels possibly to set ; there needs to be some sort of give and take on this where loans aren’t a free lunch, maybe split out pricing and standards where high pricing and high standards are very limiting and can erode available volume if not handled a bit more intentionally, I’m open to exploring other ways to accomplish this. The pricing and underwriting should be at each product or offering level for like loans/credit in particular, there could be an option to set for all as a way for users who truly just want to look from a certain risk/pricing for all loan/credit products
+- Offering margin accounts and whatever it’s called where wealthy people borrow against their portfolio accounts should be an activity that can be done when offering wealth management or a brokerage I think. Starting a brokerage only starts basic equity trading but to add sweep accounts (additional deposits that grow based on aum), options trading, crypto trading. Brokerage also provides customer satisfaction as some brokerages will not necessarily be profitable but can provide deposit customer satisfaction as well as sweep accounts once added provide deposits. This sort of breakout should be done for all businesses and additional services or activities where they become add-ons and then will require scaling from there. It should take a quarter or maybe two depending on what the new prod/serv/act/business is. New business might take two quarters while adding something to an existing product may only take 1 quarter
+- Various businesses, lending teams/divisions, branches, etc will be available to purchase for various reasons, there should be a menu with these that can be seen on the map or in a filterable list with things like proximity, current profitability, etc are available to help make decisions. Some could be easy ways to break into something new or expand presence, user player can do the same where they can flip a business or sell off credit card or mortgage business along with book or way to get out of something unprofitable but will be likely bought at discount if not profitable or really bad credit outcomes. Idea is to be realistic.
+- Potential to have a default source if there is a funding shortfall (sell securities, plug gap with 1 quarter brokered cd’s, borrow against collateral at frb or fhlb or repo market
+- Tax implications need to be relevant and considered for everything. Tax implications for all transactions, income, lifetime loss tax reductions after starting bank or after any losses, gain/loss on sale of securities,  consolidation treatment for banks and various businesses too maybe???, 
+- Potential to drive mix of products for customers, for consumers for example checking promotes transactions and lower interest rates (can offer various checking incentives as well as part of targeted marketing), savings are easier to get through interest rate setting and marketing is more effiecient on savings accounts in terms of volume, it might be an interesting dynamic to see the connection and maybe ability to manage mix which has impact on NIM and profitability but would be much slower growth focusing only on checking and keeping a super low deposit rate (strategy could be to mix low rate sensitive customers and keeping rates low for consumers with driving checking as well as targeting low rate commercial and maybe muni funds/savings with other services, etc); concept of uninsured deposits that really only becomes a problem with deposit customers with balances above $250k such as deposit accounts from wealth mgmt customers or if a sweep account feature has been added (not sure if sweep accounts fall under fdic or sipc or similar protection but some of that may qualify as uninsured and quickest to go in times of stress possibly??)
+- OREO and work outs or flow to losses needs to be figured out and handled gracefully and seamlessly for various loan types and collateral types
+- Add loan participations and syndications, which carry their own unique credit and underwriting for risk risks
+- Ability to set various fees on deposit accounts which can default to no fees, low fees, medium fees, and high fees which impact satisfaction or can be customized if user has preference (deposit account fees such as service charge, overdraft, nsf, minimum account balances?, ; invest fees like account fee, minimum balance fees which impact number of accounts, intro of premium features like premium market data, advanced charting, and roboadvisors would be an add-on to wealth or invest/securities brokerage which can have prices adjusted based on desire to increase satisfaction or income as these will carry costs with an option to charge this to customers or benefit satisfaction which helps draw in customers who would be less rate sensitive, 
+- Rate sensitive deposit customers will be impacted more by rate sensitivity but a bank can build a resilient interest rate insensitive deposit base (deposit betas should be shown when making decisions so users aren’t surprised and can choose to manage this if they want); idea is a bank can grow deposits through aggressive deposit pricing but the risk is those customers will be more rate sensitive driving deposit betas up which these high rates should deflate income
+- A very basic example of customer satisfaction is below at “BankCEO — Customer Satisfaction Mechanics (current)”; this doesn’t have to be followed exactly or incorporated in the exact same way and is very simplistic; deposit customer satisfaction should be a metric and incorporated as a way to impact/influence marketing/gathering ability and cross-sell ability on consumer products; deposit customer satisfaction is influenced by a lot of factors and can be influenced by feature richness, fee levels, rates offered, etc with the idea being the user can build a deposit base through several mechanisms and strategies; idea is it takes investment to build resilience through satisfaction alone but rates can still drive growth at a cost to nim and deposit betas
+- Additional programs can be added on such as fha/hud for mortgage and sba for small business lending (maybe small/mid sized in one bucket if need to do that); an additional dynamic would be to include the potential to sell guaranteed portions for government guaranteed programs such as FHA/hud and SBA
+- See “PART 6 — MARKETING / ADVERTISING” below for some thoughts on how marketing/advertising can impact various products/business/serv/activity/etc or various volumes. Marketing should be able to be simple or strategically managed, possibly have a slider for various levels of general marketing (for those not interested in being specific/custom) and then have a fully customizable setup if user prefers more control over specific products to push or desired outcomes, marketing channel selections have an impact on this as well; for loan products, marketing generally has the impact of increasing application volume which is then still filtered by acceptable credit rating
+- When doing m&a, only certain costs (back-office such as execs, accountants, auditors, irm, operations personnel, etc) from acquired bank/bhc/fhc that overlap with the acquiring bank/bhc/fhc will be removed, for example if both have the same service/activity/business provided can the back-office expenses be removed, new capabilities or offerings will need to maintain their relevant costs since being added to existing offerings but these should ideally benefit from additional synergies or scale from new customers to cross-sell over coming quarters or etc;
+- Regulators/charters might need to be handled, such as a state bank trying to move out of state will need to pay costs or “upgrade” charter maybe and have harder time entering a new state unless there appeared a lot of unaddressed market share or a good opportunity; want this to not be overly limiting if this is included as a decision/dynamic
+- I imagine in some ways that certain decisions will want to be left up to a slider versus detailed strategy by the user, so this needs to be contemplated as part of the general incorporation of the various dynamics and mechanisms as well as controls for pricing/underwriting/features/etc; detailed decisions should be available as well
+- Interest rate hedging will need to be incorporated or available for banks to help manage interest rate risk
+- See “PART 7 — BALANCE SHEET, RISK, GEOGRAPHY & SYSTEMS ARCHITECTURE” for some notes on potential dynamics to include in the sim or model out. The thresholds for supervisory burden seem appropriate to be incorporated.
+- Banks/bhc’s/fhc’s can all go public once equity breaks $50 million but that would be to list on OTC which increases reporting cost related expenses and only 95 (IPO) and 97% (additional issuance or uplisting to NASDAQ (available starting at $100 million equity with higher reporting costs than OTC) or NYSE (available starting at $200 million equity with highest reporting costs I believe?)) of proceeds from issuance received, of which generally results in more equity as in real life and makes their value more easy to track as there will be a corresponding stock price which serves as a starting point for m&a along with other factors such as tbv, profitability, etc.; however, going public can have it’s drawbacks and doing it too early just above the threshold could be an unnecessary drag on earnings unless entity needs more capital to grow and are currently very profitable
+- Deposit change and growth will need to be modeled at the state, msa, and county level. Same with businesses, services, loan products, activities, etc. some will be based on metrics like number of customers or deposits but others may need some sort of independent or correlated modeling for either the market or the in-bank correlation (cross-sell, fee likelihood, usage rate, etc)
+- Atm reimbursement is another item that could have a scale to select how many or much to cover in atm fees with resulting cost based on customers and account type but resulting in increased satisfaction on that
+- CRE costs should impact the cost of starting or opening a new branch in a given msa/county, including the de novo starts for the player and others. I’m guessing build, buy, or lease may need to be options presented when the user goes down that path, production offices vs full-service banks would have different costs to start and ongoing costs
+- See “PART 8 — CALIBRATION & AGENT SEEDING FROM REAL FINANCIALS” for thoughts on aligning go forward selections/choices for each individual bank/bhc with recent earnings and balance sheet data.
+- Consider geographic events or natural disasters (flooding, wildfires, hurricane, tornado, hail, etc) that might hit certain regions, msa’s, counties, etc impacting gdp, insurance claims, and other macros of the area negatively but also provide opportunity later if that is realistic at all on later opportunities (but make sure this is realistic as events possibly might only have negative impacts and potential credit issues but not sure how that might pan out in the actual world or if this should be ignored altogether)
+- There should be an area or tab for breaking down profitability of each product, segment, business, activity, service, etc. This helps users see where to focus or what might be lagging or harder to build out/invest/put capital towards to get results
+- A realistic way to model FDIC deposit insurance assessments for banking industry and individual banks, should be realistic
+
+
+
+
+
+
+================================================================================
+BANK / BHC / FHC — ACTIVITY & INCOME MAPPING
+Aligned to FFIEC 031/041 Schedule RI  &  FR Y-9C Schedule HI
+================================================================================
+
+LEGEND (entity-level permissibility)
+  B = Insured bank, directly or via operating/financial sub
+  H = BHC (non-FHC), via nonbank subs — Reg Y 225.28
+  F = FHC, via GLBA §4(k)
+  ✓ generally permissible   ~ limited/conditional   ✗ generally not
+================================================================================
+
+
+PART A — INTEREST INCOME  (Schedule RI / HI, item 1)
+--------------------------------------------------------------------------------
+RI/HI 1.a — Interest & fee income on loans
+  1.a.(1) Loans secured by real estate                              B ✓  H ✓  F ✓
+          - 1-4 family residential mortgages (incl. HELOCs)
+          - Construction & land development
+          - Multifamily / commercial real estate
+          - Farmland
+  1.a.(2) Commercial & industrial (C&I) loans                       B ✓  H ✓  F ✓
+  1.a.(3) Loans to individuals (consumer)                           B ✓  H ✓  F ✓
+          - Credit cards
+          - Auto (direct & indirect)
+          - Other consumer / installment / student
+  1.a.(5) All other loans                                           B ✓  H ✓  F ✓
+          - Agricultural production loans
+          - Loans to depository institutions
+          - Obligations of states & political subdivisions
+          - Loans to nondepository financial institutions
+          - Securities-based / margin lending
+          - Warehouse lending, ABL, trade finance, SBA, syndicated
+RI/HI 1.b — Income from lease financing receivables                 B ✓  H ✓  F ✓
+RI/HI 1.c — Interest on balances due from depository institutions   B ✓  H ✓  F ✓
+RI/HI 1.d — Interest & dividend income on securities                B ✓  H ✓  F ✓
+          - U.S. Treasuries & agency obligations
+          - Mortgage-backed securities
+          - All other bank-permissible investment securities
+RI/HI 1.f — Interest on fed funds sold & reverse repos              B ✓  H ✓  F ✓
+RI/HI 1.g — Other interest income                                   B ✓  H ✓  F ✓
+RI/HI 1.h — Total interest income
+
+
+PART B — NONINTEREST INCOME  (Schedule RI / HI, item 5)
+--------------------------------------------------------------------------------
+
+RI/HI 5.a — Income from fiduciary activities                        B ✓  H ✓  F ✓
+  (trust, estate/settlement, custody, investment mgmt, employee-benefit &
+   retirement plan admin; fiduciary-capacity annuity commissions)
+  Common at large/mid-size banks; many small community banks have no trust dept.
+
+RI/HI 5.b — Service charges on deposit accounts (domestic offices)  B ✓  H –  F –
+  (monthly maintenance, overdraft/NSF, stop-pay, account analysis/earnings
+   credit, dormancy, returned-item)
+  Arises only at the insured bank; flows onto the consolidated BHC/FHC statement.
+
+RI/HI 5.d — Income from securities-related & insurance activities
+  5.d.(1) Fees & commissions from securities brokerage             B ✓  H ✓  F ✓
+          (brokerage; mutual fund sales/servicing; securities lending)
+  5.d.(2) Investment banking, advisory & underwriting fees/comm.   B ✓  H ✓  F ✓
+          (advisory + underwriting/dealing in BANK-ELIGIBLE securities:
+           Treasuries, GO munis, agency — Type I)
+  5.d.(3) Fees & commissions from annuity sales                    B ✓  H ✓  F ✓
+  5.d.(5) Income from other insurance activities (agency/sales)    B ~  H ~  F ✓
+          (bank agency limited — 12 USC 92 "place of <5,000" + credit
+           insurance; full agency is an FHC/financial-sub activity)
+
+RI/HI 5.f — Net servicing fees                                      B ✓  H ✓  F ✓
+  (loan servicing income incl. mortgage servicing rights)
+
+RI/HI 5.g — Net securitization income                              B ✓  H ✓  F ✓
+  (limited to banks that actually securitize — large mortgage/card issuers)
+
+RI/HI 5.h — Not applicable (reserved slot in current forms)
+
+RI/HI 5.i — Net gains (losses) on sales of loans and leases        B ✓  H ✓  F ✓
+  (incl. gain-on-sale in mortgage banking)
+
+RI/HI 5.j — Net gains (losses) on sales of other real estate owned B ✓  H ✓  F ✓
+
+RI/HI 5.k — Net gains (losses) on sales of other assets (excl.
+            securities)                                            B ✓  H ✓  F ✓
+
+RI/HI 5.l — Other noninterest income
+--------------------------------------------------------------------------------
+  Detail location differs by form:
+    • Call Report (031/041): Schedule RI-E, item 1 (>$100,000 AND >7%; Dec report)
+    • FR Y-9C: Schedule HI, Memoranda item 6 (>$25,000 AND >3%; quarterly)
+
+  Preprinted captions common to BOTH forms:
+     - Income/fees from printing & sale of checks                  B ✓  H ✓  F ✓
+     - Earnings on cash-surrender value of BOLI                    B ✓  H ✓  F ✓
+     - Income & fees from ATMs                                     B ✓  H ✓  F ✓
+     - Rent & other income from OREO                               B ✓  H ✓  F ✓
+     - Safe deposit box rent                                       B ✓  H ✓  F ✓
+     - Bank card & credit card interchange fees                    B ✓  H ✓  F ✓
+  Call Report additionally preprints:
+     - Income & fees from wire transfers                           B ✓  H ✓  F ✓
+  Y-9C additionally preprints:
+     - Net change in fair values under the fair value option       B ✓  H ✓  F ✓
+     - Gains on bargain purchases                                  B ✓  H ✓  F ✓
+
+  Common write-in components of 5.l:
+     - Merchant acquiring / payment processing                    B ✓  H ✓  F ✓
+     - Cash / treasury management & lockbox fees                  B ✓  H ✓  F ✓
+     - Letter-of-credit & standby LC fees                         B ✓  H ✓  F ✓
+     - Loan commitment / unused-line fees                         B ✓  H ✓  F ✓
+     - Prepayment penalties / late fees                           B ✓  H ✓  F ✓
+     - Investment advisory fees (non-fiduciary)                   B ✓  H ✓  F ✓
+     - Correspondent banking service fees                         B ✓  H ✓  F ✓
+     - Dividends on Federal Reserve & FHLB stock                  B ✓  H ✓  F ✓
+
+RI/HI 5.m — Total noninterest income (sum of 5.a–5.l)
+
+
+PART C — SPECIALIZED / ANCILLARY BUSINESSES (subsidiary or affiliate vehicles)
+--------------------------------------------------------------------------------
+  - Broker-dealer subsidiary                                       B ~  H ✓  F ✓
+  - Registered investment advisor (RIA)                            B ✓  H ✓  F ✓
+  - Trust company                                                  B ✓  H ✓  F ✓
+  - Insurance AGENCY subsidiary                                    B ~  H ~  F ✓
+  - Title insurance / settlement services                         B ~  H ~  F ✓
+  - Leasing company (equipment, auto, aircraft)                    B ✓  H ✓  F ✓
+  - Merchant acquiring / payment processing entity                B ✓  H ✓  F ✓
+  - Mortgage company                                              B ✓  H ✓  F ✓
+  - Community Development Corp (CDC) / CD banking                  B ✓  H ✓  F ✓
+  - Banking-as-a-Service / embedded finance / sponsor-bank        B ✓  H ✓  F ✓
+
+
+================================================================================
+KEY CAVEATS
+================================================================================
+1. "How" matters as much as "who." An activity may be conducted (a) directly by
+   the bank, (b) through an operating subsidiary (same powers as the bank), or
+   (c) through a financial subsidiary (most "financial in nature" activities).
+2. Charter matters. State banks may have added powers under state law, subject to
+   FDIC §24 limits for insured state banks; national banks follow OCC authority.
+3. BHC (non-FHC) nonbank activities = the Reg Y §225.28(b) "closely related to
+   banking" list. FHC status (GLBA §4(k)) unlocks the broadest set, subject to
+   well-capitalized / well-managed status and satisfactory CRA ratings.
+4. Volcker Rule (§13 BHC Act) still governs any trading / covered-fund activity a
+   banking entity undertakes, including dealing within line 5.d.
+5. Consolidation effect. BHC/FHC reports (Y-9C) consolidate bank-level income, so
+   bank-only lines (e.g., 5.b deposit charges) appear on the holding-company
+   statement even though the parent can't conduct them directly.
+6. Permissibility flags are a general regulatory summary, not legal advice.
+================================================================================
+
+================================================================================
+BANK / BHC / FHC — EXPENSE MAPPING (SCOPED TO KEPT INCOME SIDE)
+Aligned to FFIEC 031/041 Schedule RI  &  FR Y-9C Schedule HI
+================================================================================
+
+TAGS
+  [TIED → X]  = arises directly from, and offsets, income stream X
+  [GENERAL]   = overhead/infrastructure; driver noted
+================================================================================
+
+
+PART A — INTEREST EXPENSE  (item 2)  — "cost of funds"
+--------------------------------------------------------------------------------
+Whole block is [TIED → interest income 1.a–1.g]; net interest income is the spread.
+
+RI/HI 2.a — Interest on deposits            [TIED → funds loans/securities book]
+   Bank-level. Driver: deposit balances & rates.
+     - Interest-bearing transaction accounts (NOW/ATS)
+     - Savings & money market deposit accounts
+     - Time deposits / CDs (retail and jumbo)
+     - Brokered deposits (typically higher cost)
+RI/HI 2.b — Expense on fed funds purchased & repos    [TIED → wholesale funding]
+   Driver: short-term wholesale borrowing balances & rates.
+RI/HI 2.c — Interest on other borrowed money
+   Driver: borrowing balances & rates.
+     - FHLB advances (very common funding source)
+     - Other borrowed money / notes
+RI/HI 2.d — Interest on subordinated notes & debentures   [TIED → capital struct.]
+   Driver: subordinated/mandatory-convertible debt outstanding & coupon.
+RI/HI 2.e — Other interest expense                    [GENERAL funding residual]
+RI/HI 2.f — Total interest expense (sum of 2.a–2.e)
+
+
+PART B — PROVISION FOR CREDIT LOSSES  (item 4)
+--------------------------------------------------------------------------------
+RI/HI 4 — Provision for credit losses    [TIED → lending income (1.a, 1.b)]
+   (CECL for adopters; from Schedule RI-B / HI-B). The expense most directly tied
+   to the loan income stream. Driver: loan growth, credit quality, CECL lifetime-
+   loss estimates, net charge-off expectations, economic forecast.
+   May also include provision for off-balance-sheet exposures (unfunded
+   commitments) and held-to-maturity securities under CECL.
+
+
+PART C — NONINTEREST EXPENSE  (item 7)
+--------------------------------------------------------------------------------
+
+RI/HI 7.a — Salaries & employee benefits
+   PARTLY GENERAL (corporate/admin staff); large share [TIED] to revenue-producing
+   headcount, with incentive/commission comp mapping to specific streams:
+     - Lending & credit officers        [TIED → 1.a interest & loan fees]
+     - Branch / deposit-ops staff       [TIED → 5.b deposit service charges]
+     - Mortgage originators (commission)[TIED → 5.f servicing, 5.i gain-on-sale]
+     - Wealth / trust / fiduciary staff [TIED → 5.a fiduciary income]
+     - Brokerage / advisory staff       [TIED → 5.d.(1)/(2) securities income]
+     - Insurance agency producers       [TIED → 5.d.(3)/(5) insurance income]
+   [GENERAL] base: executive, finance, risk, compliance, HR, IT staff.
+   Driver: headcount, comp levels, incentive payout, benefits/pension, payroll tax.
+
+RI/HI 7.b — Expenses of premises & fixed assets (net of rental income)
+   [GENERAL] infrastructure. Driver: branch footprint, corporate real estate,
+   rent/depreciation, utilities, maintenance, furniture & equipment.
+     - Branch network                   (supports 5.b deposits & retail lending)
+     - Data centers / technology hardware
+     - Corporate offices
+
+RI/HI 7.c — Goodwill & other intangibles
+   7.c.(1) Goodwill impairment losses      [TIED → acquisitions]
+   7.c.(2) Amortization & impairment of other intangibles
+           - Core deposit intangible amort. [TIED → acquired deposit franchise (5.b)]
+           - Customer-relationship / other intangible amortization
+   Driver: acquisition activity and post-deal performance.
+
+RI/HI 7.d — Other noninterest expense
+--------------------------------------------------------------------------------
+   Detail location differs by form:
+     • Call Report (031/041): Schedule RI-E, item 2 (2.a–2.m preprinted, 2.n–2.p
+       write-ins); component > $100,000 AND > 7% of other noninterest expense
+     • FR Y-9C: Schedule HI, Memoranda item 7 (7.a–7.k preprinted, 7.l–7.n
+       write-ins); component > $25,000 AND > 3%; reported quarterly
+
+   Preprinted captions common to BOTH forms:
+     - Data processing expenses         [GENERAL infra; scales w/ account & txn
+                                         volume — payments, card, deposit svcg]
+     - Advertising & marketing          [GENERAL; often tied to deposit-gathering,
+                                         card acquisition, mortgage campaigns]
+     - Directors' fees                  [GENERAL — governance]
+     - Printing, stationery & supplies  [GENERAL; partly → 5.b (checks/statements)]
+     - Postage                          [GENERAL; scales w/ statement/account vol]
+     - Legal fees & expenses            [GENERAL; spikes w/ litigation, loan
+                                         workouts (→ Part B / OREO), M&A]
+     - FDIC deposit insurance assessм.  [TIED → deposit base; BANK-LEVEL only]
+                                         Driver: assessment base, rate, risk profile
+     - Accounting & auditing            [GENERAL — corporate]
+     - Consulting & advisory            [GENERAL — projects, regulatory, strategy]
+     - ATM & interchange expenses       [TIED → 5.l interchange & ATM income]
+                                         Driver: card/ATM txn volume, network fees
+     - Telecommunications               [GENERAL — infrastructure]
+
+   Call Report ADDITIONALLY preprints (Y-9C puts these in write-ins):
+     - Other real estate owned expenses [TIED → 5.j OREO; problem-asset holding,
+                                         maintenance, writedowns]
+     - Insurance expenses (non-employee)[GENERAL — corporate insurance/D&O/E&O]
+
+   Common WRITE-IN components of 7.d:
+     - Mortgage/loan servicing rights amort./impairment & servicing costs
+                                         [TIED → 5.f net servicing fees]
+     - Merchant / card processing & network expenses
+                                         [TIED → merchant acquiring income (5.l)]
+     - Card rewards / loyalty program costs
+                                         [TIED → card interchange & fee income (5.l)]
+     - Loan origination / collection / foreclosure costs (not deferred)
+                                         [TIED → 1.a lending; Part B credit]
+     - Amortization of low-income-housing / tax-credit investments
+                                         [TIED → CD banking (Part C); offsets tax
+                                          benefit in item 9]
+     - Franchise & other taxes not on net income   [GENERAL]
+     - Travel & entertainment                       [GENERAL]
+     - Charitable contributions                     [GENERAL]
+     - Operational losses / fraud / restitution     [GENERAL; risk-driven]
+     - Impairment of other assets                   [GENERAL]
+
+RI/HI 7.e — Total noninterest expense (sum of 7.a–7.d)
+
+
+PART D — INCOME TAXES  (item 9)
+--------------------------------------------------------------------------------
+RI/HI 9 — Applicable income taxes (foreign & domestic)   [GENERAL]
+   Driver: pre-tax income, statutory rates, tax-exempt income (muni loans/
+   securities, BOLI), and tax credits (LIHTC/NMTC/renewable) — the latter reduce
+   this line while their amortization sits in 7.d.
+
+
+PART E — HOLDING-COMPANY / FHC-SPECIFIC EXPENSES  (Y-9C, not bank RI)
+--------------------------------------------------------------------------------
+   - Interest on parent-company debt / trust-preferred / sub notes issued by the
+     HC                                  [TIED → HC capital structure; parent-level]
+   - Holding-company overhead / management fees        [GENERAL — parent-level]
+   - Merger & acquisition transaction costs            [TIED → acquisitions]
+   - Broker-dealer clearing, execution & regulatory (FINRA/SIPC) expenses
+                                         [TIED → 5.d.(1)/(2) brokerage/IB income]
+   - RIA / fund-management operating expenses
+                                         [TIED → 5.a fiduciary & advisory income]
+
+
+================================================================================
+KEY NOTES
+================================================================================
+1. Matching. Interest expense (Part A) and provision (Part B) are the two blocks
+   most cleanly tied to income — the direct cost of funding and of extending the
+   loan book that generate net interest income.
+2. Salaries (7.a) is mixed: a general base plus revenue-tied producer comp. In
+   fee-heavy businesses (wealth, mortgage, brokerage, insurance agency) comp is
+   the dominant cost of that income stream.
+3. Entity level. Deposit interest (2.a) and FDIC assessments (7.d) arise only at
+   the insured bank; parent debt service and M&A costs (Part E) arise at the
+   BHC/FHC and flow onto the consolidated Y-9C.
+4. Some costs are netted against income rather than shown as expense (e.g., certain
+   card rewards, MSR fair-value changes), so placement depends on accounting policy.
+5. Line numbering reflects the current FFIEC 031/041 and FR Y-9C framework; verify
+   the 7.d / RI-E-2 / HI-M.7 detail set against the instructions for your date.
+================================================================================
+
+
+
+================================================================================
+BANK / BHC / FHC — INTEGRATED P&L MAP (INCOME + PAIRED EXPENSES)
+Form refs:  RI = Call Report Sch. RI  |  HI = Y-9C Sch. HI  (same item numbers)
+            RI-E = Call Report detail  |  HI-M = Y-9C Memoranda
+Tags: [TIED] paired to that engine's income   [GEN] general/allocated
+================================================================================
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ENGINE 1 — LENDING (net interest + credit)              ← core spread business
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ INCOME
+   RI/HI 1.a   Interest & fee income on loans (RE, C&I, consumer, other)
+   RI/HI 1.b   Lease financing income
+ DRIVERS   loan balances/growth, asset yields, mix, new-loan spreads, fee
+           generation, prepayment, deposit beta (spread capture)
+ MACRO     Fed funds rate, yield-curve shape/slope, unemployment, GDP growth,
+           CRE & home prices, business/consumer credit demand, credit spreads
+ PAIRED EXPENSES
+   RI/HI 2.a   Interest on deposits          [TIED] cost of funds; bal & rates
+   RI/HI 2.b   Fed funds purchased & repos   [TIED] wholesale funding rates
+   RI/HI 2.c   Other borrowed money (FHLB advances, notes)  [TIED]
+   RI/HI 2.d   Interest on subordinated notes/debentures    [TIED] cap structure
+   RI/HI 4     Provision for credit losses   [TIED] loan growth, CECL life-of-
+               loan loss est., charge-off outlook, economic forecast
+   RI-E 2 /    Loan origination, collection & foreclosure costs (not deferred)
+   HI-M 7      [TIED] volume, delinquency, workout activity
+   RI/HI 7.a   Lending & credit-officer comp (portion)  [TIED] headcount, incentive
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ENGINE 2 — SECURITIES / LIQUIDITY PORTFOLIO
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ INCOME
+   RI/HI 1.c   Interest on balances due from depositories
+   RI/HI 1.d   Interest & dividend income on securities (UST/agency, MBS, other)
+   RI/HI 1.f   Fed funds sold & reverse repos
+   RI/HI 1.g   Other interest income
+   RI/HI 6.a/b Realized gains/losses on securities (AFS/HTM)  ← gains, not fee inc.
+ DRIVERS   portfolio size, book yield, duration/reinvestment, dividends (FRB/FHLB)
+ MACRO     rates & curve, MBS prepayment speeds, spread levels, liquidity
+ PAIRED EXPENSES
+   RI/HI 2.c   Funding cost of the portfolio (shares deposit/FHLB funding w/ Eng.1)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ENGINE 3 — DEPOSITS & PAYMENTS (transaction franchise)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ INCOME
+   RI/HI 5.b   Service charges on deposit accounts (maint., OD/NSF, analysis)
+   RI/HI 5.l   Card & credit-card interchange       (RI-E 1.f / HI-M 6.g)
+   RI/HI 5.l   ATM income                           (RI-E 1.c / HI-M 6.c)
+   RI/HI 5.l   Wire transfer fees (RI-E preprint), treasury mgmt, lockbox
+   RI/HI 5.l   Merchant acquiring / payment processing
+   RI/HI 5.l   BaaS / sponsor-bank / embedded-finance program fees
+ DRIVERS   account counts, balances, transaction & card-spend volume, active
+           users, OD frequency, earnings-credit rate, program partners
+ MACRO     consumer spending, employment/incomes, rate level (OD & ECR behavior)
+ PAIRED EXPENSES
+   RI-E 2 / HI-M 7  Data processing                 [TIED] account/txn volume
+   RI-E 2 / HI-M 7  ATM & interchange expense        [TIED] card/ATM network fees
+   RI-E 2 / HI-M 7  Card rewards / loyalty (write-in) [TIED] card spend
+   RI-E 2 / HI-M 7  Merchant / card processing (write-in) [TIED]
+   RI-E 2 / HI-M 7  Printing, stationery & postage   [TIED] statement/check volume
+   RI-E 2 / HI-M 7  FDIC deposit insurance assessments [TIED] base × rate × risk
+   RI/HI 7.b        Branch premises & fixed assets   [TIED] footprint, depreciation
+   RI/HI 7.a        Branch / deposit-ops staff       [TIED] headcount
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ENGINE 4 — MORTGAGE BANKING & LOAN SERVICING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ INCOME
+   RI/HI 5.f   Net servicing fees (incl. mortgage servicing rights)
+   RI/HI 5.i   Net gains on sales of loans & leases (gain-on-sale)
+ DRIVERS   origination volume, gain-on-sale margin, servicing portfolio (UPB),
+           MSR valuation, hedge performance
+ MACRO     mortgage rates, refi/purchase activity, home prices, prepay speeds
+ PAIRED EXPENSES
+   RI-E 2 / HI-M 7  MSR/loan-servicing amort. & impairment + servicing costs
+               [TIED] portfolio size, prepay-driven MSR marks
+   RI/HI 7.a        Originator commissions (write-in comp)  [TIED] volume
+   RI-E 2 / HI-M 7  Foreclosure / collection costs  [TIED] delinquency
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ENGINE 5 — WEALTH / TRUST / FIDUCIARY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ INCOME
+   RI/HI 5.a   Income from fiduciary activities (trust, custody, inv. mgmt, EB)
+   RI/HI 5.l   Non-fiduciary investment advisory fees (write-in)
+ DRIVERS   AUM/AUA, fee rate (bps), net flows, account growth, performance fees
+ MACRO     equity & bond market levels, rates, market volatility
+ PAIRED EXPENSES
+   RI/HI 7.a        Trust / wealth / advisory staff comp   [TIED] headcount, incentive
+   Part E (Y-9C)    RIA / fund-management operating expenses [TIED]
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ENGINE 6 — BROKERAGE / INVESTMENT BANKING / INSURANCE AGENCY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ INCOME
+   RI/HI 5.d.(1)  Fees & commissions from securities brokerage
+   RI/HI 5.d.(2)  Investment banking, advisory & underwriting (bank-eligible)
+   RI/HI 5.d.(3)  Fees & commissions from annuity sales
+   RI/HI 5.d.(5)  Income from other insurance activities (agency/sales)
+ DRIVERS   transaction volume, AUM, commission/advisory rates, deal flow,
+           policy count & premiums placed
+ MACRO     market levels & volatility, rates, issuance/M&A activity, credit access
+ PAIRED EXPENSES
+   RI/HI 7.a        Producer / advisor / agent comp (commission)  [TIED]
+   Part E (Y-9C)    Broker-dealer clearing, execution, FINRA/SIPC  [TIED]
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ENGINE 7 — SECURITIZATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ INCOME
+   RI/HI 5.g   Net securitization income
+ DRIVERS   securitization volume, execution spread, retained-interest marks
+ MACRO     ABS/MBS spreads, investor demand, rate environment
+ PAIRED EXPENSES  (deal & servicing costs largely sit within Engines 1 & 4)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ENGINE 8 — PROBLEM-ASSET & OTHER DISPOSITIONS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ INCOME
+   RI/HI 5.j   Net gains on sales of other real estate owned (OREO)
+   RI/HI 5.k   Net gains on sales of other assets (excl. securities)
+ DRIVERS   volume of foreclosed/held assets, disposition marks vs. carrying value
+ MACRO     CRE/residential values, absorption, local market liquidity
+ PAIRED EXPENSES
+   RI-E 2 (preprint) / HI-M 7 (write-in)  OREO holding, maintenance & writedowns
+               [TIED] inventory level, valuation trend
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ENGINE 9 — BALANCE-SHEET / MISC INCOME
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ INCOME
+   RI/HI 5.l   BOLI earnings (RI-E 1.b / HI-M 6.b)
+   RI/HI 5.l   Safe deposit box rent, check printing/sale, misc service fees
+   RI/HI 5.l   FRB & FHLB stock dividends (write-in)
+   RI/HI 5.l   Letter-of-credit / standby LC & unused-commitment fees
+ DRIVERS   BOLI cash-surrender value, box rentals, LC/commitment volume
+ MACRO     crediting rates (BOLI), rate environment (commitment demand)
+ PAIRED EXPENSES  (generally within general overhead below)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+GENERAL / NON-ENGINE-SPECIFIC (allocated across all engines)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   RI/HI 7.a   Corporate staff base comp — exec, finance, risk, compliance, HR, IT
+               [GEN] driver: total headcount, comp levels, benefits/pension
+   RI/HI 7.b   Corporate premises, data centers, equipment  [GEN] real estate,
+               depreciation, utilities
+   RI/HI 7.c   Goodwill impairment & intangible amortization  [GEN→M&A] driver:
+               acquisition activity, core-deposit intangibles, post-deal perf.
+   RI-E 2 / HI-M 7  Advertising & marketing        [GEN] campaigns, growth targets
+   RI-E 2 / HI-M 7  Legal fees & expenses          [GEN] litigation, workouts, M&A
+   RI-E 2 / HI-M 7  Directors' fees, accounting/auditing, consulting/advisory,
+                    telecommunications, corporate insurance  [GEN]
+   RI-E 2 / HI-M 7  Franchise & non-income taxes, T&E, charitable contributions,
+                    operational losses/fraud, other-asset impairment  [GEN]
+   RI-E 2 / HI-M 7  Amortization of LIHTC/NMTC/renewable tax-credit investments
+                    [GEN→tax] offsets tax benefit in item 9
+   RI/HI 9     Applicable income taxes  [GEN] driver: pre-tax income, statutory
+               rate, tax-exempt income (munis/BOLI), tax credits
+   Part E (Y-9C)  Parent-company debt/TruPS interest, HC overhead, M&A deal costs
+               [GEN/parent-level] driver: HC leverage, transaction activity
+
+================================================================================
+NOTES
+ 1. Net interest income = Engine 1 & 2 income (RI/HI 1) − interest expense (RI/HI 2).
+ 2. Deposit interest (2.a) & FDIC assessments arise at the insured bank; parent
+    debt service and HC/M&A costs arise at the BHC/FHC and consolidate onto Y-9C.
+ 3. Salaries (7.a) split intentionally: producer/commission comp sits in its
+    engine; corporate base sits in General.
+ 4. Some items net against income vs. show as expense (card rewards, MSR fair-value
+    marks) depending on accounting policy.
+ 5. Numbering reflects current FFIEC 031/041 & FR Y-9C; verify the RI-E-2 / HI-M-7
+    detail set against instructions for your reporting date.
+================================================================================
+
+
+
+==============================================================================
+PART 5 — MODELING NON-COMP COSTS (TECH, INFRA, VARIABLE, REGULATORY, CAPITAL)
+==============================================================================
+
+--- 5.1 The mental model: driver x scale-behavior ---
+
+For every cost, answer two questions:
+  (1) DRIVER  — what unit makes it grow? (accounts, transactions, applications,
+      cards, AUM, branches, assets, headcount, new customers)
+  (2) SCALE BEHAVIOR — how does COST-PER-UNIT move as volume grows?
+        ECONOMIES  per-unit FALLS  (fixed platform amortizes; vendor volume
+                   discounts; overhead spreads) -> rewards scale
+        CONSTANT   per-unit FLAT   (passthrough/per-item fees, fraud bps) ->
+                   scale doesn't help
+        DISECONOMY per-unit RISES  (regulatory thresholds, complexity, market
+                   saturation, legacy tech debt) -> penalizes size
+
+Model form (generalizes the single fixed_opex_annual / variable_opex_ratio you
+already have into named components):
+
+  total_cost = FIXED_base
+             + STEP_costs(volume or assets crossing thresholds)
+             + PER_UNIT x volume
+             + CAPITAL_charge
+  average_cost_per_unit = total_cost / volume     <- watch this curve; it IS
+                                                     the economies/diseconomies
+
+--- 5.2 Cost taxonomy (driver | scale behavior | rough starter numbers) ---
+
+A. TECHNOLOGY / PLATFORM
+   Core banking system     accounts/tiers | ECONOMIES | base $200k-2M/yr +
+                           $2-8/account/yr (or tiered license)
+   Digital/mobile banking  active users   | ECONOMIES | $150k+ base + $1-3/user
+   Loan origination sys.   applications   | CONSTANT  | $50-200/loan
+   Card issuing/processing active cards+txn| MIXED    | $3-10/card/yr +
+                           $0.05-0.10/txn + network bps
+   Wealth/trust/brokerage  accounts/AUM   | ECONOMIES | per-account custody +
+                           platform base; clearing per-trade
+   Payment rails (wire/    transactions   | CONSTANT  | per-item passthrough +
+   ACH/RTP/Fedwire)                                     fixed connection
+   Fraud / AML / BSA tools txn + accounts | STEP-UP   | $200k+ base, steps hard
+                           w/ size & product complexity
+   Data / cloud / compute  usage          | ECONOMIES | variable but committed-
+                           use discounts lower per-unit
+   Cybersecurity           mostly fixed   | STEP-UP   | $250k -> several $M
+   Regulatory reporting /  fixed          | STEP-UP   | jumps at asset
+   model-risk systems                                   thresholds (see 5.4)
+
+B. INFRASTRUCTURE / OCCUPANCY
+   Branches                # branches     | STEP-FIXED| $150-400k/branch/yr
+                           (each branch a lump; sprawl can be a diseconomy)
+   Corporate / HQ space    headcount      | STEP      | grows with FTE
+   Data centers            fixed/step     | -         | (or shift to cloud=var.)
+   ATM fleet               # ATMs + txn   | STEP+VAR  | $15-30k/ATM/yr + maint.
+
+C. THIRD-PARTY / PASS-THROUGH  (VARIABLE, NO economies -- % or per-item)
+   Interchange/network passthrough (acquiring)  per-txn %/bps
+   Credit bureau pulls                          $5-15/application
+   Appraisal / title / flood / recording        $500-1,500/loan (often passed
+                                                to borrower -> net ~0)
+   Custody / correspondent / clearing           per-account / per-trade
+   Card network assessments                     per-txn bps
+
+D. RISK / LOSS COSTS  (VARIABLE, volume-linked -- separate from credit provision)
+   Fraud losses            txn volume     | CONSTANT/WORSE | bps of volume; can
+                           rise with fast growth or new products
+   Operational losses      lumpy          | TAIL      | small % + rare big events
+   Chargebacks             card/merchant txn            per-txn
+
+E. CUSTOMER ACQUISITION  (SEMI-VARIABLE)
+   Marketing / advertising new customers  | DISECONOMY| CAC per acquisition RISES
+                           as you saturate a market
+   Rewards / incentives    accounts/spend | CONSTANT  | per-account or per-$spend
+   Partner / referral share accounts      | CONSTANT  | rev-share (BaaS/embedded)
+
+F. REGULATORY / GOVERNANCE  (FIXED floor + HARD step-ups)
+   FDIC assessment         deposits       | VARIABLE  | ~1.5-4 bps of deposits,
+                           risk-based (already line 5.b/7.d in the P&L map)
+   Exam / supervision / audit  assets     | STEP-UP   | fixed, steps at size
+   Compliance program      size+complexity| STEP-UP   | floor + scales w/ product
+                           mix and asset thresholds
+
+--- 5.3 COST OF REGULATORY CAPITAL  (the line most people forget) ---
+
+Capital-intensive businesses tie up EQUITY via risk-weighting; that equity has a
+required return. This is why a lending business is far more expensive than a fee
+business at the SAME revenue (the RAROC lens).
+
+  RWA           = exposure x risk_weight
+                  (mortgages ~50%, C&I/consumer ~100%, treasuries ~0-20%)
+  capital_held  = RWA x capital_ratio            (ratio ~9-11%)
+  capital_charge= capital_held x required_return (~10-14%/yr)
+
+  Example: $100M C&I book -> RWA $100M -> capital $10M -> charge ~$1.2M/yr.
+  Fee businesses (wealth, insurance agency, advisory) carry almost none of this
+  -> a structural reason they can be attractive despite thinner headline margin.
+
+--- 5.4 SCALE MECHANICS THAT CUT BOTH WAYS ---
+
+ECONOMIES (per-unit falls, favors big):
+   - platform/core/tech amortization over more accounts
+   - cloud committed-use + vendor volume discounts
+   - compliance/risk/overhead spread over more revenue
+   - network fee negotiating power at volume
+
+DISECONOMIES (per-unit or step rises, penalizes big) -- BANKING-SPECIFIC:
+   - $10B assets : Durbin caps debit interchange (a REVENUE haircut, ~halves
+                   debit interchange) + CFPB supervision begins
+   - $50B / $100B / $250B : enhanced prudential standards -- stress testing
+                   (DFAST/CCAR), resolution planning, LCR/NSFR liquidity,
+                   larger risk/compliance orgs (big STEP-UP in fixed cost)
+   - coordination/complexity cost as org grows
+   - customer-acquisition saturation (rising CAC in a fixed market)
+   - legacy-system tech debt on old cores
+
+Model these as: step_costs triggered by asset thresholds, PLUS (for $10B) a
+revenue multiplier <1.0 on debit interchange in the payments/deposits lines.
+
+--- 5.5 How to add to the config ---
+
+Replace each business's single fixed_opex_annual / variable_opex_ratio with:
+
+  "fixed_costs":        {"platform_base":..., "occupancy":..., "compliance":...},
+  "per_unit_costs":     {"processing":..., "bureau":..., "fraud_bps":...,
+                         "network_bps":...},
+  "step_costs":         [{"trigger":"assets_M>10000","amount":...,
+                          "revenue_mult":{"debit_interchange":0.5}}, ...],
+  "capital":            {"risk_weight":1.0, "capital_ratio":0.10,
+                         "required_return":0.12},
+  "shared_platform":    "pool_id"   # cost pools shared across businesses,
+                                    # allocated by usage (avoids double-counting
+                                    # one core system across many products)
+
+Then in the engine:
+  other_opex = sum(fixed_costs)                       # + step_costs if triggered
+             + sum(per_unit_costs) x volume
+             + capital_charge(volume)
+  allocate shared_platform pools across businesses by their share of the driver.
+
+Key modeling discipline:
+  - Don't let two businesses each "buy" the same core system -- pool it and
+    allocate, or the firm looks artificially expensive at multi-product scale.
+  - Passthrough costs (appraisal, interchange-out) often net against a matching
+    fee -> model both sides or net to ~0, don't double-count.
+  - Keep CAPITAL charge visible; it's the cleanest way to show why fee income is
+    strategically prized and why lending growth is gated by retained earnings.
+==============================================================================
+
+
+
+
+# BankCEO — Customer Satisfaction Mechanics (current)
+
+Satisfaction is a single 0–100 score (starts at **70**). Each quarter a **target** is
+computed from your levers, then the live score drifts toward that target with
+asymmetric hysteresis. The score then drives deposit retention, acquisition,
+deposit-run severity, and the final letter-grade.
+
+## 1. Satisfaction target — computeSatisfaction(s)
+Baseline anchor = **65**, plus the sum of point contributions (clamped 0–100):
+
+| Input                | Formula                                             | Range      |
+|----------------------|-----------------------------------------------------|------------|
+| Deposit pricing      | `depositPricing * 5`                                | −10 .. +10 |
+| Deposit ad spend     | `2 * ln(1 + adSpend/100) / ln(6)` (if spend > 0)    |   0 .. +2  |
+| Fee load (Phase 5)   | `feeLoadPts` (see below)                             | ~−10 .. 0  |
+
+Adjustments to the summed points (`sumPts`):
+- **Upside diminishing returns:** if `sumPts > 20`, excess above 20 is halved
+  (`20 + (sumPts-20)*0.5`). You can only make customers so happy.
+- **Compounding bad-management penalty:** if `pricingPts < -5` AND `feePts < -5`,
+  subtract another **7** (cheap pricing + punitive fees synergize — customers feel
+  both underpaid and nickel-and-dimed).
+
+`target = clamp(65 + sumPts, 0, 100)`
+
+## 2. Fee-load points — computeFeeLoadPts(s)  (feeds the target)
+- **Overdraft fee:** 0 pts at/below $20; above that `-min(7, (ofFee-20)*0.20)`
+  → $30 = −2, $45 = −5, $55 = −7.
+- **Monthly maintenance:** 0 pts at/below $5; above that `-min(4, (fee-5)*0.20)`
+  → $10 = −1, $20 = −3, $25 = −4.
+- **Active CFPB consent order:** while `cfpbConsent.qtrsLeft > 0`, an extra **−6**
+  is applied to `feeLoadPts` for its duration (6 quarters).
+
+## 3. Hysteresis — applySatisfactionHysteresis(cur, target)
+Score moves a fraction of the gap toward target each quarter:
+- **Rising:** speed = 1/8  (~7-quarter half-life — slow to earn goodwill)
+- **Falling:** speed = 1/5  (~4-quarter half-life — faster to lose it)
+
+`new = clamp(cur + (target - cur) * speed, 0, 100)`
+
+Updated BEFORE deposits compute, so this quarter's lever changes immediately
+affect this quarter's retention.
+
+## 4. Effects on deposits — computeDeposits(s)
+**Retention multiplier** (piecewise-linear on organic deposit growth), retentionMult(sat):
+
+| Sat |  0  | 20  | 35  | 50  | 60  | 65  | 70   | 75   | 80  | 85   | 100 |
+|-----|-----|-----|-----|-----|-----|-----|------|------|-----|------|-----|
+| ×   |0.50 |0.55 |0.72 |0.88 |0.96 |1.00 |1.012 |1.025 |1.04 |1.052 |1.060|
+
+- Neutral at **65** (×1.00). Below neutral shrinks organic flow; above it adds a
+  small acquisition/retention tilt (max ×1.06).
+
+**Satisfaction flight** (`satFlightPct`): only when **sat < 35**. Fires ~55% of
+quarters (`noise < 0.55`); magnitude `-min(0.05, 0.005 + depth*0.0030)` where
+`depth = 35 - sat`. Combined with any deposit-run drain, floored at −0.08 total.
+
+**Deposit-run severity** modulated by sat: base −0.10; sat ≥ 80 → −0.075;
+sat ≤ 40 → −0.125.
+
+## 5. Log / warning thresholds (non-forecast quarters)
+- Any `satFlightPct < 0` → "RETENTION SLIPPING" warning with % walked.
+- Crossing **below 50** → "CUSTOMER SATISFACTION LOW" (retention turning negative;
+  flights possible below 35).
+- Recovering back to **≥ 60** after being low → "SATISFACTION RECOVERED".
+
+## 6. Final grade modifier (end of game)
+Customer satisfaction **< 50** drops the final letter grade by **one tier**
+(alongside the CET1 and loan/deposit modifiers). Recorded as
+"customer satisfaction {n} below 50".
+
+
+==============================================================================
+PART 6 — MARKETING / ADVERTISING (CHANNELS, WHAT THEY DRIVE, HOW TO MODEL)
+==============================================================================
+
+--- 6.1 The mental model ---
+
+Marketing spend does NOT map straight to revenue. Model the funnel, per channel,
+per product:
+
+  spend -> (response curve) -> APPLICATIONS/LEADS -> (approval x booking) ->
+           FUNDED accounts/balances -> (retention) -> revenue via the engine
+
+Three ideas make it realistic:
+  1. SATURATION   each extra $ buys fewer apps (concave/S-curve). CAC RISES with
+                  spend. You cannot buy unlimited volume.
+  2. MARKET CEILING  spend captures SHARE of an addressable, macro-set market.
+                  In a 7.5% rate world there is no refi demand to buy, at any
+                  spend. Marketing competes for a finite pool, it doesn't invent
+                  one.
+  3. CHANNEL FIT  a product only responds to the channels that actually reach its
+                  buyers. Mass TV does not originate commercial loans. Ever.
+
+--- 6.2 Channel catalog (funnel stage | what it realistically drives | econ) ---
+
+MASS BRAND / AWARENESS  (TV, radio, OOH, digital display, sponsorships, stadium
+  naming, sports)                                    | top-funnel, slow, decays
+  Drives: brand lift that MULTIPLIES all performance response + deposit inflow +
+          cross-sell receptivity. NOT a direct-response line.
+  Econ: high $, long carryover (adstock), hard to attribute. Favors big banks.
+
+BRANCH NETWORK / LOCAL / SIGNAGE                     | presence-based
+  Drives: retail deposits, small-business, local consumer & mortgage.
+  Econ: the branch is the ad; ties to occupancy cost in Part 5.
+
+DIRECT MAIL (incl. prescreened credit offers)        | mid/bottom-funnel
+  Drives: CREDIT CARDS (workhorse), personal/installment loans, HELOC, auto refi,
+          CD/savings rate promos.
+  Econ: ~0.3-1% response; per-piece cost; still dominant for consumer credit.
+
+DIGITAL PERFORMANCE (paid search/SEM, social, display, video)  | intent-based
+  Drives: all consumer products; SEARCH is bottom-funnel gold for mortgage,
+          personal loans, high-yield savings, cards (people looking NOW).
+  Econ: CPC/CPL auction -> cost rises with competition & rates (mortgage CPCs
+        spike when everyone chases scarce refi demand).
+
+RATE-TABLE AGGREGATORS / COMPARISON (Bankrate, NerdWallet, LendingTree, Zillow,
+  Credit Karma, deposit rate boards)                 | bottom-funnel, high intent
+  Drives: mortgage, personal loans, CDs/high-yield savings, cards.
+  Econ: pay-per-lead/click; you only rank if your RATE is competitive -> couples
+        marketing to pricing. Rate-shopper traffic = low loyalty.
+
+LEAD PURCHASE (mortgage, personal, insurance)        | bottom-funnel
+  Drives: mortgage & personal loan apps directly.
+  Econ: $/lead; quality varies; low retention; competes with your own funnel.
+
+EMAIL / CRM / CROSS-SELL TO EXISTING BASE            | retention/expansion
+  Drives: HIGHEST-ROI channel. Cards/HELOC/wealth/CDs sold to existing
+          depositors; deposit-to-wealth migration.
+  Econ: near-zero marginal cost; capped by base size (a SCALE reward for having
+        customers). TCPA/CAN-SPAM constraints on email/text/call.
+
+REFERRAL / RELATIONSHIP NETWORKS (RM calling, realtor & builder relationships,
+  auto DEALER networks, CPA/attorney centers-of-influence)  | relationship
+  Drives: COMMERCIAL & CRE (almost entirely this), mortgage (realtor referral),
+          AUTO (indirect/dealer is THE channel), wealth/private banking (COIs),
+          small business.
+  Econ: not "ad spend" -- it's producer time + referral economics. High
+        retention, high LTV. This is why commercial/CRE marketing = hiring RMs,
+        not buying media.
+
+EVENTS / SEMINARS / SPONSORSHIPS (B2B + wealth)      | relationship top-funnel
+  Drives: commercial, treasury/cash-mgmt, wealth, private banking.
+  Econ: reputation & pipeline, long conversion, low volume/high value.
+
+DEPOSIT RATE PROMOTIONS (pricing-as-marketing)       | the real deposit lever
+  Drives: deposits (CD/savings). Raising APY is how you actually "buy" deposits.
+  Econ: cost = incremental interest on the WHOLE tier, not just new money; hot-
+        money churn when the promo ends (low retention). Reg DD/APY disclosure.
+
+PARTNERSHIPS / CO-BRAND / EMBEDDED / POS LENDING     | distribution channel
+  Drives: co-brand cards, POS/consumer lending, partner-sourced deposits (BaaS).
+  Econ: revenue-share / bounty per account; scales via the partner, not media.
+
+CONTENT / SEO / FINANCIAL EDUCATION                  | durable top-funnel
+  Drives: cheap organic lead flow into all digital products; compounds over time.
+
+--- 6.3 Product -> which channels realistically work (the fit matrix) ---
+
+  Retail deposits      RATE PROMO (primary), branch, digital, rate-tables, brand,
+                       cross-sell.  [rate is the lever; ads amplify]
+  Credit cards         DIRECT MAIL + prescreen (primary), digital, aggregators,
+                       co-brand partners, cross-sell.
+  Personal / HELOC     Direct mail, digital search, aggregators, cross-sell.
+  Mortgage             Realtor/builder referral + aggregators + search + lead buy;
+                       retail LO network.  [MACRO-GATED: rate kills the market]
+  Auto                 Dealer/indirect (primary distribution) + direct refi digital.
+  Small business       Branch + relationship + digital + referral.
+  Commercial & CRE     RM networks + referral + events + reputation ONLY.
+                       [mass advertising ~ wasted spend -- model as near-zero fit]
+  Wealth / private bk  COI referral + events + seminars + cross-sell from bank.
+  Trust / fiduciary    Referral (attorneys/CPAs) + existing-client + reputation.
+  Treasury / cash mgmt B2B sales + relationship + events; bundled w/ commercial.
+  Insurance agency     Cross-sell + local + referral + digital.
+
+--- 6.4 The response + funnel math (accurate to reality) ---
+
+Per channel c, per product p, per period:
+
+  addressable = market_size(p, macro)              # macro sets the ceiling
+  adstock_c   = spend_c + carryover_c * adstock_c(prev)   # brand carries over
+  response    = Vmax_cp * adstock_c^h / (adstock_c^h + K_cp^h)   # Hill saturation
+  apps        = min(addressable_share, response) * channel_fit(c,p)
+  funded      = apps * approval_rate(p, lead_quality_c) * booking_rate
+  new_volume  = funded * avg_size(p)               # $ balance / AUM / premium
+  retained    = new_volume * retention_rate(c)     # rate-bought & bought-leads
+                                                   # churn; referral/cross-sell stick
+  CAC         = spend_c / funded                   # watch this RISE with spend
+  revenue     = retained * revenue_per_unit(p)     # feeds the existing engine
+
+Quality tradeoff (important realism): cheap broad channels (mass direct mail,
+bought leads) bring LOWER lead_quality -> lower approval_rate AND higher loss
+rate (feeds variable_opex/provision). You can juice volume by lowering the bar,
+but charge-offs follow. Referral/cross-sell leads are higher quality.
+
+--- 6.5 Realism levers to expose as knobs ---
+
+  Vmax / K (Hill)     channel's ceiling & spend needed to reach half of it
+  carryover (adstock) 0 for pure performance; ~0.3-0.7 for brand (decays slowly)
+  channel_fit(c,p)    0..1 matrix -- set commercial/CRE mass-ad fit ~0
+  approval_rate       gates apps->funded; falls with looser targeting
+  retention_rate      rate-promo & bought-lead deposits/loans churn; sticky for
+                      cross-sell/referral -> drives true LTV not just CAC
+  macro gating        mortgage market_size collapses at high rates; deposit promo
+                      effectiveness depends on YOUR APY vs competitor APY (gap)
+  saturation/CAC      diminishing returns -> the Part 5 customer-acquisition
+                      DISECONOMY; big brand spend only rational at scale
+
+--- 6.6 Regulatory / compliance realism (adds cost + constrains targeting) ---
+
+  Reg DD / Truth in Savings   APY disclosure on deposit ads
+  Reg Z / TILA                APR & terms disclosure on credit ads (trigger terms)
+  ECOA / fair lending (FHA)   geo/demographic TARGETING risk -> redlining/steering
+                              exposure; constrains hyper-targeted campaigns
+  Credit "trigger leads"      prescreen/credit-triggered offers are regulated
+  UDAAP                       no deceptive rate/teaser framing
+  TCPA / CAN-SPAM             consent rules on call/text/email outreach
+  CRA                         marketing/lending in LMI areas (a positive
+                              obligation, not just a constraint)
+  Model as: a compliance cost overlay per channel + a fair-lending risk flag on
+  narrow geo/demo targeting (ties to operational-loss tail in Part 5).
+
+--- 6.7 Config wiring (sketch) ---
+
+  "marketing": {
+    "channels": { "direct_mail": {"Vmax":..., "K":..., "carryover":0.1,
+                                  "cost_per_unit":..., "lead_quality":0.6},
+                  "brand_tv":    {"Vmax":..., "K":..., "carryover":0.5, ...}, ... },
+    "fit": { "credit_cards": {"direct_mail":1.0,"search":0.8,"brand_tv":0.3,
+                              "referral":0.1,"commercial_only":0.0}, ... },
+    "funnel": { "mortgage": {"approval_rate":0.55,"booking_rate":0.7,
+                             "avg_size":0.30,"retention":0.6}, ... }
+  }
+  Engine: each period, spend by channel -> apps by product (Hill+fit+ceiling) ->
+  funnel -> new_volume added to that business's current_volume in the dynamic sim.
+  CAC and retained-LTV become the marketing P&L; spend is a player lever per turn.
+
+
+PART 6 · APPENDIX — ADVANCED MARKETING CONSIDERATIONS &
+                     MULTI-AGENT (INDEPENDENT-BANK) COMPETITION
+
+
+Extends Part 6. Where it conflicts with the Part 6 base model, THIS GOVERNS.
+Covers (a) the time/measurement/risk realism a single-pass funnel misses, and
+(b) the machinery required when many banks each set their own marketing spend
+and emphasis according to their own goals.
+
+------------------------------------------------------------------------------
+A.0  ORIENTATION — HOW THIS CHANGES THE PART 6 BASE MODEL
+------------------------------------------------------------------------------
+Part 6 treated spend -> apps for one bank against fixed parameters. With
+independent agents, four overrides apply:
+
+  (1) DEMAND IS TWO LAYERS, not one:
+        (a) CATEGORY SIZE  D_p = market_size(p, macro, season) -- the pie.
+            Expands only slightly with total industry spend (log, capped).
+            Most marketing is SHARE-SHIFTING (zero-sum), not pie-growing.
+        (b) SHARE SPLIT    how the pie divides across banks = the contest.
+      Saturation / market ceiling now bind at the INDUSTRY level; a single bank
+      hits diminishing returns partly because rivals chase the same buyers.
+  (2) THE FUNNEL YIELDS SHARE, not apps. The per-bank Hill curve produces an
+      ATTRACTION SCORE fed into a logit share split (see A.8), then the usual
+      approval x booking x retention x quality funnel -> volume -> engine.
+  (3) CHANNEL PRICES ARE ENDOGENOUS. CPC/CPL and aggregator RANK clear from all
+      banks' combined demand each period (A.8). "Share of voice" is computed.
+  (4) COMPETITOR SPEND / RATE ARE OUTPUTS, not tunables. Delete them as inputs;
+      they emerge from agents pursuing their goals, resolved by market clearing.
+
+------------------------------------------------------------------------------
+A.1  TIME DYNAMICS (marketing has memory)
+------------------------------------------------------------------------------
+  BUILD vs DECAY   Brand is a STOCK, not a flow: accrues with sustained spend,
+                   decays a few %/qtr when you stop. Going dark doesn't zero
+                   results at once; restarting pays a re-ramp tax. (Extend the
+                   Part 6 adstock carryover into a persistent brand_equity state.)
+  LAG TO CONVERT   Cards fund in days; a mortgage lead closes over 1-2 quarters;
+                   commercial/wealth relationships mature over YEARS. Spend now
+                   shows up as revenue several periods out.
+  PULL-FORWARD     Promos often borrow FUTURE demand (booking customers who'd
+                   have come anyway, sooner). Model a cannibalization fraction so
+                   promo ROI isn't overstated.
+  FATIGUE          Repeated hits to one audience decay in response; frequency
+                   caps and creative refresh cost real money.
+
+------------------------------------------------------------------------------
+A.2  COMPETITION & MARKET STRUCTURE (endogenous — do NOT script rivals)
+------------------------------------------------------------------------------
+The market is a SHARED, FINITE pool; your outcome is your SHARE, set by your
+attraction RELATIVE to every rival's choices this period. Rival behavior is not
+parameterized and spirals are not hand-coded to self-limit -- both EMERGE from
+the clearing step (A.8) plus heterogeneous goals (A.9).
+  SHARE OF VOICE   response depends on YOUR spend vs the field's total, not your
+                   absolute spend: effect ~ spend_you / (spend_you + spend_rest).
+                   A fixed budget does less as rivals escalate.
+  AUCTION INFLATION Search/social CPCs rise with competition AND product value --
+                   mortgage CPCs spike exactly when refi demand is scarce and
+                   everyone chases it. Cost peaks when yield is worst.
+  RATE-TABLE RANK  aggregator placement is inherently relative -- you appear only
+                   if your posted rate beats rivals' this period.
+  INCUMBENCY       big trusted brands convert cheaper; challengers must overspend
+                   or out-price to be noticed (reinforces the Part 5 scale
+                   asymmetry).
+
+------------------------------------------------------------------------------
+A.3  MARKETING ISN'T THE ONLY INPUT (attribution honesty)
+------------------------------------------------------------------------------
+  PRICE dominates rate-sensitive products. For deposits/mortgage/CDs the APY/APR
+    GAP vs market does more than ad spend. GATE marketing effectiveness on price:
+    ads amplify a competitive offer, waste money on an uncompetitive one.
+  PRODUCT / EXPERIENCE  slow approvals, clunky onboarding, abandonment leak the
+    funnel you paid to fill. Keep a booking/abandonment rate in the model.
+  DISTRIBUTION  branch density and digital UX cap what any campaign converts.
+  ORGANIC BASELINE  some volume arrives at zero marginal spend (word of mouth,
+    walk-in, SEO, standing brand). Measure INCREMENTAL lift over the organic
+    floor -- attributing the baseline to campaigns makes ROI fiction.
+
+------------------------------------------------------------------------------
+A.4  MEASUREMENT & DECISION REALISM
+------------------------------------------------------------------------------
+  ATTRIBUTION IS HARD   last-touch over-credits bottom-funnel (search/aggregators)
+    and under-credits brand. If the sim scores ROI by last touch, a rational
+    player defunds brand and decays -- realistic behavior AND a trap.
+  BLENDED vs MARGINAL CAC  average CAC hides that the NEXT dollar costs more
+    (saturation). Decisions should run on MARGINAL CAC vs LTV.
+  LTV:CAC + PAYBACK PERIOD  the real guardrail. High-churn rate-bought deposits
+    can show great CAC but negative LTV; payback timing (cash out now, margin
+    later) interacts with the Part 3 cash-runway constraint.
+  MEASUREMENT NOISE  optional error term so "optimal" spend isn't perfectly
+    observable -- players decide under uncertainty (see A.10).
+
+------------------------------------------------------------------------------
+A.5  SEGMENTATION & CHANNEL INTERACTION (now competitive)
+------------------------------------------------------------------------------
+  COMPETITIVE SEGMENTS  each product splits into segments (prime/near-prime,
+    mass-affluent/HNW, small/mid commercial) with distinct CAC, approval, loss,
+    LTV. Banks contest only segments they TARGET -> contested segments inflate,
+    untargeted ones stay cheap. A focused entity can own a niche the generalists
+    ignore; chasing cheap volume drifts you down-market -> higher losses.
+  MULTI-TOUCH SYNERGY  brand LIFTS performance response (a search dollar converts
+    better when awareness is high). Channels multiply, not just add -> an all-
+    performance, no-brand mix underperforms a balance.
+  CROSS-SELL / HOUSEHOLD-LTV FLYWHEEL  acquisition cost is recovered across the
+    RELATIONSHIP, not one product. A checking account acquired at a loss is
+    rational if it later yields cards/HELOC/wealth. Model HOUSEHOLD LTV, not
+    product LTV -- the single biggest reason banks tolerate high deposit CAC.
+  CANNIBALIZATION  channels steal from each other (paid search buys clicks SEO/
+    brand would win free); net incremental < sum of channels.
+
+------------------------------------------------------------------------------
+A.6  RISK, BRAND, AND TAIL EVENTS
+------------------------------------------------------------------------------
+  ADVERSE SELECTION  aggressive price / loose targeting attracts the WORST risks
+    (rate-shoppers, thin-file, distressed) -> marketing choices feed the credit-
+    loss line, not just volume.
+  REPUTATION / TRUST  financial brand is trust-weighted; a scandal, breach, or
+    UDAAP action is a negative brand shock no spend fixes quickly. A rare
+    reputation-hit event makes brand equity feel real (downside, not just upside).
+  DEFENSIVE SPEND  retention / win-back / reputation mgmt / crisis PR -- not
+    growth, but prevents attrition. Model a RETAIN vs ACQUIRE budget split.
+  CHANNEL / CONCENTRATION RISK  over-reliance on one aggregator or partner is
+    fragile -- pricing power shifts to them, or a policy change cuts volume
+    overnight.
+
+------------------------------------------------------------------------------
+A.7  MACRO & SEASONALITY OVERLAY (interacts across agents)
+------------------------------------------------------------------------------
+  SEASONALITY   purchase-mortgage peaks spring/summer; card spend Q4; tax-refund
+    season for deposits/prepaid. A seasonal index on market_size adds realism.
+  RATE REGIME reshapes the MIX, not just size: high rates -> pivot budget from
+    mortgage (dead) to deposits/CDs (hot) and HELOC. But when EVERYONE pivots,
+    those channels crowd and CPC/promo cost inflates for all -> the off-consensus
+    / first-mover bank wins; the herd competes away its own return. A naive agent
+    keeps funding a dead channel (mirror of the mortgage-staffing mechanic).
+  DOWNTURN  acquisition gets cheaper (less competition) but risk-adjusted quality
+    worsens and approval bars rise -> safely-bookable volume still falls.
+
+------------------------------------------------------------------------------
+A.8  MARKET-CLEARING / RESOLUTION LAYER (the core multi-agent machinery)
+------------------------------------------------------------------------------
+Each period, resolve SIMULTANEOUSLY -- collect all submissions, THEN clear, THEN
+return outcomes (turn order must not leak information or the last mover wins):
+  1. Each bank submits, from its goal function (A.9): budget B_i, channel
+     allocation {s_ic}, price posture per product, segment targeting,
+     acquire/retain split.
+  2. CHANNEL AUCTION (endogenous price): for each channel c,
+        demand_c = SUM_i s_ic
+        CPC_c    = base_c * (demand_c / capacity_c)^e        # e>0 congestion
+        eff_clicks_ic = s_ic / CPC_c                          # crowding self-defeats
+  3. CATEGORY SIZE: D_p(g) = market_size(p,g,macro,season)
+        * (1 + lambda * log(1 + industry_spend_pg))           # small, capped
+  4. SHARE (attraction / logit / MCI) per product x segment:
+        response_i      = Hill(eff_clicks_i in fit channels)  # own funnel work
+        attraction_i    = brand_i^a * response_i^b * price_attr_i^c * fit(i,p,g)
+        share_i         = attraction_i / SUM_j attraction_j
+        apps_i          = D_p(g) * share_i
+  5. FUNNEL -> volume: apps x approval x booking x retention x quality
+        -> feeds each bank's engine (Part 3 dynamic sim).
+  6. UPDATE STATE: brand_equity_i (build/decay), fatigue, posted-rate table,
+        lagged/noisy observed signals for next period.
+  Sum of shares = 1; only the small lambda term grows the pie -> a deposit-rate
+  war raises everyone's funding cost while barely moving share, EMERGENTLY.
+
+------------------------------------------------------------------------------
+A.9  AGENT GOALS -> SPEND STRATEGY (heterogeneity is the stabilizer)
+------------------------------------------------------------------------------
+Each entity's OBJECTIVE sets budget level and the splits:
+  GROWTH / SHARE-MAX     high budget, aggressive price, broad channels; tolerates
+                         low LTV & down-market drift.
+  PROFIT-MAX             spend until marginal CAC = LTV; defends margin; balanced
+                         brand/performance.
+  PRODUCT/SEGMENT FOCUS  (mortgage shop, HNW wealth, card monoline) concentrate
+                         in high-fit channels/segments -> dominate a niche
+                         cheaply, avoid the contested commons.
+  RELATIONSHIP/COMMERCIAL FOCUS  little media; invest in RM HEADCOUNT (Part 1) ->
+                         competes on a different axis, largely exits the ad auction.
+  DEFENSIVE / INCUMBENT  retention-weighted, brand maintenance, rate-matching.
+DESIGN PAYOFF: when goals DIFFER, banks self-sort into different channels/segments
+-> less head-to-head -> fewer ruinous wars, a realistic stable market. When goals
+CONVERGE (all chase refi), crowding spikes CPC and competes away returns.
+STRATEGY DIVERSITY IS THE EQUILIBRIUM'S SHOCK ABSORBER -- no need to script restraint.
+
+------------------------------------------------------------------------------
+A.10  OBSERVABILITY (decisions under uncertainty, not perfect counter-play)
+------------------------------------------------------------------------------
+  PUBLIC / near-perfect:   posted deposit & loan RATES (rate tables are public)
+                           -> price competition has sharp info.
+  OBSERVED w/ LAG & NOISE: own share, CAC, volume, approximate SOV.
+  HIDDEN:                  rivals' budgets, targeting, LTV math.
+So price wars are fast and well-informed; ad-spend wars are fought half-blind.
+Agents best-respond to LAGGED, noisy signals -> prevents brittle synchronized
+oscillation and models real strategic uncertainty.
+
+------------------------------------------------------------------------------
+A.11  EQUILIBRIUM STABILITY SAFEGUARDS (keep emergence from exploding)
+------------------------------------------------------------------------------
+  PARTIAL ADJUSTMENT   banks shift budgets gradually (max %/qtr) -- realism +
+                       damps oscillation.
+  HARD BUDGET CAP      marketing bounded by earnings/capital (Part 3) and cash
+                       runway -> no infinite escalation.
+  DIMINISHING RETURNS  Hill saturation + congestion CPC make runaway spend self-
+                       punishing.
+  PROFIT DISCIPLINE    profit-motivated agents exit a war once marginal CAC > LTV
+                       -> deposit spirals self-terminate WITHOUT scripting.
+  INERTIA + NOISE      switching costs & signal noise stop knife-edge herding.
+  (optional) clamp per-period share change to avoid degenerate swings.
+
+------------------------------------------------------------------------------
+A.12  WHAT TO EXPOSE (knobs / state / metrics)
+------------------------------------------------------------------------------
+  PER-AGENT knobs:  goal/objective weights, budget, channel & segment allocation,
+     price posture, acquire/retain & brand/performance splits, adjustment speed.
+  MARKET STATE:     shared category demand by product x segment, per-channel
+     clearing price & congestion, posted rate table, each bank's brand equity &
+     share, per-channel fatigue.
+  METRICS TO WATCH: incremental lift over organic, MARGINAL CAC, household
+     LTV:CAC, payback period, marketing-driven charge-off delta, HHI/market
+     concentration, CPC inflation by channel, deposit-war intensity (avg APY gap
+     vs share actually moved), niche vs commons returns.
+
+------------------------------------------------------------------------------
+A.13  DESIGN PRINCIPLE (unified)
+------------------------------------------------------------------------------
+Marketing is not spend->volume, nor spend->share against a fixed rival -- it is a
+SIMULTANEOUS GAME for shares of finite, segmented, macro-set demand pools, cleared
+each period at endogenous channel prices, where each bank plays its own goal.
+Realism comes from three things working together: SHARED POOLS (your gain is
+someone's loss), ENDOGENOUS PRICES (crowding costs you), and HETEROGENEOUS GOALS
+(difference keeps it stable). Reward entities that pick an axis suited to their
+focus, exploit uncontested niches, balance brand with performance, and reallocate
+OFF the consensus; punish herding into the same hot channel, last-touch chasing,
+and buying share above its lifetime value.
+
+==============================================================================
+
+
+
+==============================================================================
+PART 7 — BALANCE SHEET, RISK, GEOGRAPHY & SYSTEMS ARCHITECTURE
+==============================================================================
+Parts 1-6 model the INCOME STATEMENT. Banking is fundamentally a BALANCE-SHEET
+and RISK business: banks fail when capital or liquidity runs out, not when a P&L
+line dips. This part is the spine the rest hangs off.
+
+------------------------------------------------------------------------------
+7.1  REFRAME — THE BALANCE SHEET IS THE GAME
+------------------------------------------------------------------------------
+Net interest margin is NOT a per-unit constant (as Parts 1-3 approximate it). It
+EMERGES from the mismatch between what assets earn and what funding costs, as
+rates move. The core state is a balance sheet that must always tie
+(assets = liabilities + equity), evolving each period.
+
+------------------------------------------------------------------------------
+7.2  ALM / INTEREST-RATE RISK / LIQUIDITY  (the current blind spot)
+------------------------------------------------------------------------------
+REPRICING LADDER  Bucket every asset & liability by repricing/maturity (e.g.,
+   <3m, 3-12m, 1-3y, 3-5y, 5y+). Track fixed vs floating.
+RATE RISK, two lenses:
+   - Earnings-at-risk: near-term NIM sensitivity to +/- rate shocks.
+   - Economic value of equity: PV of assets minus PV of liabilities under shocks
+     (long-duration exposure). A bank can look fine on NIM and be deeply
+     underwater on EVE.
+DURATION / GAP  asset-sensitive vs liability-sensitive determines who wins when
+   rates rise. This is the mechanism a rate shock actually hits through.
+LIQUIDITY, separate from capital  A solvent bank still dies if it can't fund.
+   Track: liquid-asset buffer, deposit runoff under stress, funding
+   concentration, and a contingent-funding ladder (secured wholesale advances,
+   central-bank backstop, brokered deposits as a last/expensive resort).
+   Model runs, including fast modern (digital) runoff.
+FAILURE MODE TO SUPPORT: long-duration securities funded by flighty deposits,
+   killed by a rate hike (the 2023 archetype). The sim should be able to PRODUCE
+   that, not just avoid it.
+
+------------------------------------------------------------------------------
+7.3  DEPOSITS AS A BEHAVIORAL FRANCHISE  (most valuable, most mismodeled)
+------------------------------------------------------------------------------
+   DEPOSIT BETA        fraction of a rate move passed through to depositors
+                       (low beta = cheap, valuable franchise).
+   STICKINESS / DECAY  non-maturity deposits decay on a curve; operational
+                       (sticky) vs surge/hot money (flighty) split.
+   PRICE COMPETITION   raising APY to hold/attract deposits costs the WHOLE tier,
+                       not just new money (ties to Part 6 rate-promo mechanic).
+   The deposit book's low-beta stickiness is the single biggest driver of
+   franchise value -- treat it as an asset, not a number.
+
+------------------------------------------------------------------------------
+7.4  SECURITIES PORTFOLIO & AOCI
+------------------------------------------------------------------------------
+   Both AFS and HTM unrealized gains/losses flow to AOCI, and AOCI is ALWAYS
+   included in regulatory capital (CET1) at every asset size -- no opt-out, no
+   HTM amortized-cost shelter. Track AFS vs HTM for reporting, but mark BOTH.
+   CONSEQUENCE: rate-driven securities losses hit CET1 directly and immediately,
+   at any size. This deliberately closes the "HTM hides losses" loophole and
+   makes the 2023 rate-shock archetype (7.2) surface as real-time capital erosion
+   rather than a footnote -- a long-duration book is a direct CAPITAL-VOLATILITY
+   risk when rates rise, for banks of all sizes.
+   (Design note: this is intentionally MORE conservative than actual GAAP/reg
+   treatment -- in reality HTM isn't marked to AOCI and smaller banks may opt out
+   of AOCI in CET1 -- chosen here for economic honesty and simplicity.)
+
+------------------------------------------------------------------------------
+7.5  CAPITAL & CREDIT-RISK LOOP  (the core risk engine)
+------------------------------------------------------------------------------
+CAPITAL STACK  common equity / tier 1 / total, risk-weighted assets by exposure
+   class, a leverage ratio, and a buffer above minimums. Capital is DEPLETED by
+   losses & dividends, REBUILT by earnings, and GATES asset growth (you started
+   this with the Part 3 capital gate -- make it the real constraint).
+CREDIT LIFECYCLE (not just a provision line):
+   underwriting standard -> PD / LGD / EAD -> vintage -> delinquency migration ->
+   nonperforming -> charge-off & recovery -> reserve (ACL) build/release.
+   Loosening underwriting lifts volume NOW and losses LATER (delayed-consequence
+   mechanic -- very realistic).
+CONCENTRATION & CORRELATION  losses CLUSTER by geography, industry, collateral.
+   CRE concentration is how most community banks die. Losses must be correlated
+   across the book and WITH macro (7.8) -- independent draws make downturns feel
+   fake.
+
+------------------------------------------------------------------------------
+7.6  SUPERVISORY COST TIERS  (simplistic, threshold-stepped back-office burden)
+------------------------------------------------------------------------------
+Model regulation NOT as rules but as ESCALATING FIXED COST that steps up with
+size -- back-office, independent risk management (IRM), model validation,
+internal & external audit, regulatory reporting, capital/stress infrastructure.
+All thresholds & amounts are TUNABLE params. Order-of-magnitude only:
+
+  TIER 0  < $10B      Baseline compliance/audit (already in Part 5 general costs).
+  TIER 1  >= $10B     First real step: expanded compliance/audit + model-risk
+                      function. One-time build + ongoing uplift. ALSO triggers a
+                      REVENUE haircut: debit-interchange cap (~halves debit
+                      interchange) -- a rare case where scale CUTS revenue
+                      (already flagged in Part 5).
+  TIER 2  >= ~$50B    Formal INDEPENDENT RISK MGMT org + board-level risk
+                      governance. Meaningful ongoing IRM/audit headcount.
+  TIER 3  >= $100B    Big step: capital STRESS TESTING + planning, expanded
+                      regulatory reporting, recovery planning. Large one-time
+                      infrastructure build + heavy ongoing risk/finance staff.
+  TIER 4  >= $250B    Fuller liquidity reporting & standards; more infra.
+  TIER 5  >= $700B    Full suite; heaviest ongoing risk / finance / reporting
+                      cost. (Optional top tier: systemic surcharge on required
+                      capital.)
+
+  MODEL AS:
+    step_cost(assets): one_time_build when a threshold is first crossed
+                       + ongoing_annual added to fixed overhead thereafter.
+    Each tier also SCALES with size (e.g., IRM/audit headcount grows within a
+    tier), so it's a floor jump plus a slope.
+
+  EMERGENT MECHANIC (keep it): because each crossing is a COST CLIFF, a player
+  near a threshold may deliberately slow growth, divest, or hold assets just
+  under the line ("bunching"). This is real behavior -- don't smooth it away.
+
+------------------------------------------------------------------------------
+7.7  GEOGRAPHIC FOOTPRINT — EXPANSION & DIVESTITURE
+------------------------------------------------------------------------------
+MARKET UNITS  Represent markets at county/MSA granularity, grouped by state.
+  Each market carries: deposit_base, loan_demand (by product), population/income
+  growth, competitor saturation (share concentration), and an UNDERSERVED score
+  (demand vs. existing branch/credit supply).
+
+ENTERING A NEW STATE  A step change, modeled simply:
+  - ONE-TIME entry cost (setup/registration/systems/local build).
+  - ONGOING incremental operating overhead (multi-state complexity: added
+    compliance/admin). Small per-state adder, independent of the supervisory
+    tiers in 7.6.
+  - Do NOT model charter/regulator specifics -- abstract all of it into these
+    two numbers.
+
+MARKET ENTRY PAYOFF  An UNDERSERVED market (high demand, low competitor
+  saturation) yields higher deposit/loan capture per branch and better pricing
+  power -> the growth opportunity that can justify the entry overhead. A
+  saturated market returns little for the same cost.
+
+BRANCHES  Placement in a market drives local deposit/loan capture (ties to the
+  Part 6 branch/local channel and share model) against the step-fixed branch
+  cost from Part 5. Branch profitability = local capture x margin - branch cost.
+
+DIVESTITURE / CONTRACTION  A real strategic lever, not just failure:
+  - Sell branches/deposits at a DEPOSIT PREMIUM (a % of deposits sold) -> cash in
+    + removes ongoing branch cost.
+  - Exiting a state entirely drops that state's ongoing overhead adder.
+  - Rational when spread too thin (management diseconomy), a branch/market is
+    unprofitable, or to shed assets below a 7.6 threshold.
+  STRATEGIC TENSION: expansion buys growth & underserved franchise but adds fixed
+  overhead and stretches management; contraction simplifies and cuts cost but
+  forfeits franchise. Both should be viable paths depending on the entity's goal.
+
+------------------------------------------------------------------------------
+7.8  MACRO / CREDIT-CYCLE ENGINE  (one coherent system, not per-module inputs)
+------------------------------------------------------------------------------
+Make macro a SYSTEM: correlated variables (rates, curve, unemployment, GDP,
+home & CRE prices, credit spreads) moving through business & credit cycles, with
+tail scenarios (recession, rate shock, liquidity crisis). Credit losses (7.5),
+deposit behavior (7.3), loan demand, and marketing markets (Part 6) all key off
+the SAME macro state so stress hits multiple lines at once -- the correlation is
+what makes a downturn feel real.
+
+------------------------------------------------------------------------------
+7.9  INORGANIC GROWTH (M&A)
+------------------------------------------------------------------------------
+How banks actually grow & consolidate: whole-institution acquisitions,
+branch/deposit purchases, purchase accounting (goodwill, core-deposit
+intangibles, rate marks on acquired books), integration risk, and buying a
+distressed competitor's franchise cheaply in a crisis. Pairs with 7.7 (a deal
+is often how you enter a geography) and 7.6 (a deal can vault you across a cost
+threshold). De novo branch build-out is the organic counterpart.
+
+------------------------------------------------------------------------------
+7.10  ACCOUNTING BACKBONE  (developer-quality correctness)
+------------------------------------------------------------------------------
+DOUBLE-ENTRY LEDGER as the single source of truth; enforce
+  assets = liabilities + equity as an INVARIANT every tick (catches whole classes
+  of bugs; the balance sheet always ties).
+THREE RECONCILED VIEWS (BOOK / REGULATORY / ECONOMIC) diverge in gameable ways --
+  but note the securities gap is now CLOSED: with AFS+HTM marks flowing to AOCI
+  and into CET1 (7.4), there are no hidden securities losses across the three
+  views. Remaining divergences that still matter:
+    - REGULATORY RWA (risk-weighted denominators) can over- or under-state true
+      ECONOMIC risk.
+    - ACL / CECL reserve build-and-release timing differs from when economic
+      losses actually occur (reserves lead; charge-offs lag).
+    - Purchase-accounting marks (7.9) split BOOK vs ECONOMIC on acquired books.
+
+------------------------------------------------------------------------------
+7.11  SYSTEMS ARCHITECTURE
+------------------------------------------------------------------------------
+DETERMINISM     seeded RNG -> reproducible runs (essential for testing,
+                balancing, and debugging emergent multi-agent behavior).
+TEMPORAL MODEL  different cadences: daily funding/liquidity, monthly
+                origination, quarterly capital/earnings, annual strategy. Pick
+                the tick and define what resolves when.
+STATE / SAVE    robust save/load; config SCHEMA VERSIONING (you'll re-tune
+                constantly).
+TEST SUITE      assert invariants every tick: ledger balances, ratios reconcile,
+                no negative-cash teleporting, shares sum to 1 (Part 6).
+CALIBRATION     validate emergent numbers against real public data ranges
+                (call-report / peer averages, wage data). The line between
+                "plausible-feeling" and "accurate."
+
+------------------------------------------------------------------------------
+7.12  PLAYER EXPERIENCE
+------------------------------------------------------------------------------
+ARCHETYPES with different physics: community, regional, money-center, de novo
+   startup -- differing by starting capital, footprint, cost tier, and access to
+   the advanced businesses (Part 2 suitability gates).
+AGENCY vs AUTOMATION  what the player decides vs. delegates, so depth doesn't
+   become tedium (set underwriting policy, not every loan).
+WIN / LOSE / FAILURE conditions  failure = a capital or liquidity breach forcing
+   resolution, often BEFORE book equity hits zero.
+RELATIONSHIP-AS-ASSET  primacy, attrition, multi-product households connect the
+   Part 6 marketing/LTV work to the balance-sheet franchise value.
+
+------------------------------------------------------------------------------
+7.13  CONSOLIDATED TICK ORDER  (how a period resolves)
+------------------------------------------------------------------------------
+Per period (quarter as the spine; sub-step daily liquidity if modeled):
+  1. Advance MACRO state (7.8); derive rates, market sizes, loss drivers.
+  2. Agents submit decisions: pricing, underwriting policy, marketing (Part 6),
+     hiring (Part 1), expansion/divestiture (7.7), M&A bids (7.9), capital
+     actions (dividends/raise).
+  3. MARKET CLEARING: marketing/deposit/loan share (Part 6 A.8), geographic
+     capture (7.7) -> new business volume by product & market.
+  4. BALANCE SHEET UPDATE: originate/run off assets & deposits; reprice the
+     ladder (7.2); mark AFS+HTM securities -> AOCI (7.4).
+  5. RISK RESOLUTION: credit migration & losses (7.5, correlated via macro);
+     deposit runoff / liquidity check (7.2/7.3); ALM re-measure (NIM + EVE).
+  6. P&L via the Parts 1-5 engine + interest income/expense from the ladder.
+  7. SUPERVISORY TIER check (7.6): apply step costs / revenue haircuts by asset
+     size. (No AOCI treatment here -- AOCI is size-independent, handled in 7.4/8.)
+  8. CAPITAL update: earnings + AOCI marks -> CET1 (AOCI always included); apply
+     buffers; set next-period GROWTH GATE (7.5); check failure conditions (7.12).
+  9. LEDGER posts everything double-entry; assert invariants (7.10/7.11).
+ 10. Update state (brand, deposit franchise, footprint, ratings) for next tick.
+
+------------------------------------------------------------------------------
+7.14  DATA MODEL SKETCH (state variables)
+------------------------------------------------------------------------------
+  Firm:      equity_stack{cet1,t1,total}, rwa, leverage_ratio, cash/liquidity
+             buffer, supervisory_tier, footprint{states,markets}, brand_equity
+  BalanceSheet: repricing_ladder[buckets]{assets,liab, fixed/float},
+             securities{afs,htm, unrealized_marks->AOCI->CET1},
+             deposit_book{segments, beta, decay, hot_vs_core}
+  CreditBook: by product x segment x vintage x market -> {balance, PD, LGD,
+             delinquency_state, ACL}
+  Market(county/MSA): deposit_base, loan_demand[product], growth, saturation,
+             underserved_score
+  Macro:     rates, curve, unemployment, gdp, home_px, cre_px, spreads (all
+             correlated, cyclical)
+  Config:    all thresholds (7.6), entry/exit costs (7.7), betas, risk weights,
+             capital minimums -> TUNABLE & schema-versioned
+==============================================================================
+
+
+
+
+==============================================================================
+PART 8 — CALIBRATION & AGENT SEEDING FROM REAL FINANCIALS
+==============================================================================
+Parts 1-7 DEFINE the model (revenue, cost, marketing, balance sheet, risk).
+Part 8 defines how to INITIALIZE it from reality and keep it honest: seed each
+agent from real reports, then calibrate its forward decision parameters so that
+"keep doing what they've been doing" reproduces recent results. Divergence
+becomes an EARNED consequence of conditions (shocks, cycles, competitor moves,
+player actions) -- not drift.
+
+------------------------------------------------------------------------------
+8.0  CORE PRINCIPLE — REVEALED STRATEGY
+------------------------------------------------------------------------------
+A real bank's financial statements do not just give a starting balance sheet --
+they REVEAL the choices that produced it. Every forward parameter the agents in
+Parts 1-7 would "choose" (deposit beta, fee levels, marketing intensity,
+underwriting appetite, comp ratios, capital posture) already exists IMPLICITLY
+in the historical statements. You do not set these by hand; you INFER them, so
+each bank starts as a faithful clone of itself.
+
+  Consequence: recent results become the GRAVITY each agent orbits. The model
+  only pulls a bank off that orbit when conditions genuinely warrant.
+
+------------------------------------------------------------------------------
+8.1  DATA SOURCES  (public, per-institution, quarterly)
+------------------------------------------------------------------------------
+  CALL REPORT (FFIEC 031/041/051)  bank-level balance sheet & income statement;
+        the RI / RI-E / RC schedules referenced throughout Parts 1-7.
+  FR Y-9C                          holding-company consolidated (HI / HC
+        schedules) for BHC/FHC-level agents.
+  UBPR (Uniform Bank Performance Report)  the calibration workhorse: pre-computed
+        ratios AND peer-group percentiles per bank per quarter. Use this before
+        computing ratios yourself -- it already has NIM, efficiency, yields,
+        cost of funds, loss rates, capital, and peer rank.
+  SUPPLEMENTARY (for lines the call report doesn't isolate): 10-K/10-Q & investor
+        supplements for AUM, origination volume, card/processing volume, segment
+        detail; summary-of-deposits (branch/geography) for Part 7.7 footprint.
+  MACRO HISTORY  the actual rate/curve/unemployment/price series for the SAME
+        quarters (needed for beta inference in 8.3 and the backtest in 8.5).
+
+------------------------------------------------------------------------------
+8.2  NORMALIZE FIRST — CORE / RUN-RATE, NOT AS-REPORTED
+------------------------------------------------------------------------------
+Single-quarter results contain noise, one-time items, and accounting choices you
+must NOT hard-code as "strategy." Before inferring any parameter:
+  - STRIP ONE-TIMERS: securities gains/losses, reserve releases/builds that are
+    non-core, merger & restructuring charges, tax settlements, DTA valuation
+    swings, goodwill impairment, bargain-purchase gains.
+  - USE TRAILING AVERAGES: 4-8 quarter trailing to damp seasonality & noise;
+    compute run-rate ("core") NIM, fee income, and expense.
+  - PREFER PEER-RELATIVE: where possible calibrate to UBPR PERCENTILES rather
+    than absolute levels -- a bank in the 80th percentile on fee income stays a
+    high-fee bank even if the absolute number is noisy.
+  - SEPARATE STOCK vs FLOW: balance-sheet items are point-in-time (period-end or
+    average balances); income items are flows (annualize quarterly correctly).
+
+------------------------------------------------------------------------------
+8.3  PARAMETER INFERENCE MAP  (statement line  ->  agent parameter)
+------------------------------------------------------------------------------
+Read each forward parameter OUT of the historicals. Ties are to the Part where
+that parameter lives.
+
+A. FEE STRUCTURE / PRICING  (-> Parts 1-2 revenue_per_unit, Part 6 price posture)
+   Deposit service charges     RI/HI 5.b  /  total deposits
+        -> deposit fee posture (bps of deposits).
+   Card interchange            RI-E 1.f / HI-M 6.g  /  card spend volume (proxy
+        from 10-K if needed)  -> interchange yield.
+   Fiduciary / wealth fees     RI/HI 5.a  /  estimated AUM  -> wealth fee rate.
+   Mortgage banking            RI/HI 5.f + 5.i  /  origination volume  -> gain-on-
+        sale + servicing posture.
+   Overall fee intensity       total noninterest income (5.m)  /  assets  ->
+        fee-vs-spread orientation (a fee-led vs balance-sheet-led archetype).
+
+B. DEPOSIT FRANCHISE & BETA  (-> Part 7.3; the single most important calibration)
+   Cost of interest-bearing deposits (RI/HI 2.a / avg interest-bearing deposits),
+        tracked ACROSS quarters vs the contemporaneous rate move
+        -> DEPOSIT BETA = (change in deposit cost) / (change in benchmark rate).
+   Noninterest-bearing % of deposits, and deposit growth volatility
+        -> stickiness / core-vs-hot split (Part 7.3 decay & hot_vs_core).
+   UBPR gives cost-of-funds and deposit mix directly -- prefer it.
+   NOTE: low measured beta is a DURABLE revealed trait -> becomes a slow-moving
+   franchise attribute, not a per-quarter choice.
+
+C. MARKETING INTENSITY & MIX  (-> Part 6 budget, channel/segment, goal archetype)
+   Advertising & marketing expense  RI-E 2 / HI-M 7 (the preprinted line)  /
+        assets (or / new-account proxy)  -> marketing SPEND level.
+   Where growth came from: deposit vs loan growth mix, consumer vs commercial mix
+        -> marketing EMPHASIS / channel-fit weighting and the Part 6.A9 goal:
+          fast deposit growth + high ad spend      -> SHARE-BUYER / growth
+          commercial growth + low ad spend         -> RELATIONSHIP-LED
+          flat, high-retention, high margin        -> PROFIT-MAX / defender.
+
+D. UNDERWRITING APPETITE  (-> Part 7.5 PD/LGD posture, Part 5 provision)
+   Loan yield vs peer (UBPR percentile) TOGETHER WITH net charge-off history
+        (Schedule RI-B / HI-B) and nonperforming trend:
+          high yield + high losses   -> LOOSE underwriting
+          low yield + pristine losses -> CONSERVATIVE.
+   Loan-mix concentration (CRE %, C&I %, consumer %) -> concentration/correlation
+        inputs for Part 7.5.
+
+E. COST DISCIPLINE  (-> Parts 1 & 5 cost structure)
+   Efficiency ratio (noninterest expense / (net interest income + noninterest
+        income)) and comp-to-revenue (7.a / revenue) -- both straight from the
+        statements or UBPR -> per-bank overhead & staffing calibration.
+
+F. CAPITAL & PAYOUT POSTURE  (-> Part 7.5 capital gate)
+   The capital ratio the bank CHOOSES TO RUN AT (actual CET1/leverage, not the
+        minimum) + dividend/buyback history
+        -> target operating buffer and how aggressively it deploys vs hoards
+        capital (sets the Part 7.5 growth-gate slack and payout behavior).
+
+G. BALANCE-SHEET / ALM POSTURE  (-> Part 7.2, 7.4)
+   Securities book size, AFS/HTM split, and portfolio duration (from call
+        report/10-K) -> the repricing ladder and AOCI/CET1 rate sensitivity
+        (Part 7.4). Loan fixed/float and maturity mix -> asset sensitivity.
+
+------------------------------------------------------------------------------
+8.4  THE CONTINUATION PRIOR  (the mechanism that prevents divergence)
+------------------------------------------------------------------------------
+This is the direct answer to "don't let it diverge too far from recent results."
+
+  BASELINE STRATEGY  Each agent's calibrated parameters (8.3) define a baseline
+     "continuation" policy = keep doing what it has been doing.
+  PARTIAL ADJUSTMENT  Deviations from baseline are GRADUAL and/or COSTLY (reuse
+     the Part 6/6-appendix stability safeguards: max %-change per period,
+     switching inertia, profit discipline). An agent cannot lurch.
+  DEFAULT = REPLAY  Absent a trigger, an agent replays its baseline and tracks
+     its recent trajectory closely BY CONSTRUCTION. Healthy banks stay roughly
+     on their recent path.
+  DIVERGENCE IS EARNED  A bank only moves off its orbit when something forces it:
+     a macro shock (Part 7.8), a credit cycle (7.5), a competitor's cleared move
+     (Part 6.A8), or a player action. This is the realism you want: gravity
+     toward recent results, with deviation as consequence, not noise.
+
+------------------------------------------------------------------------------
+8.5  VALIDATION — BURN-IN / BACKTEST  (build this FIRST; highest-value check)
+------------------------------------------------------------------------------
+Before running any scenario forward, prove the clones reproduce reality:
+  1. Take the last N quarters for which you already have ACTUALS.
+  2. Initialize agents from the quarter BEFORE that window (8.1-8.3).
+  3. Run the sim forward through the window driven by the REAL macro of that
+     period (8.1), with continuation priors (8.4) and no player intervention.
+  4. COMPARE simulated vs reported, per bank, on: core NIM, noninterest income /
+     assets, efficiency ratio, loan & deposit growth, net charge-off rate,
+     capital ratio.
+  5. TOLERANCE: pass if each metric lands within a set band (e.g., core NIM
+     +/- ~10-15 bps, efficiency +/- a few points, growth within a few points).
+     Out-of-band -> calibration is off; revisit 8.2/8.3 for that bank.
+  This backtest is only POSSIBLE because you seed from real reports, and it is
+  the single most valuable realism check in the whole system. Automate it as a
+  regression test (Part 7.11 test suite): re-run on every calibration change.
+
+------------------------------------------------------------------------------
+8.6  CONDITIONAL DIVERGENCE  (where you WANT it — triggered, never random)
+------------------------------------------------------------------------------
+Your instinct to allow divergence for turnarounds/credit issues is correct. Make
+it CONDITIONAL on what the data shows, not stochastic drift:
+
+  TURNAROUND OBJECTIVE  When the statements already show distress (elevated
+     Texas ratio, rising NPAs/charge-offs, thin/eroding capital, negative
+     operating leverage, sustained sub-peer returns), the revealed strategy is
+     FAILING -> seed that agent with a turnaround goal, not continuation: cut
+     costs, shed/​divest assets (Part 7.7), de-risk underwriting, raise capital.
+     The data identifies WHICH banks these are.
+  MEAN REVERSION ON THE UNSUSTAINABLE  Abnormally high margins or abnormally low
+     losses should NOT extrapolate forever. Nudge outliers toward peer /
+     through-the-cycle norms over time. Reserve releases, one-time gains, and
+     unsustainable funding DECAY rather than compound (complements the 8.2
+     normalization).
+  LATENT-RISK SURFACING  A bank that looks fine on recent EARNINGS may be fragile
+     on the BALANCE SHEET (long duration + AOCI/CET1 exposure per Part 7.4,
+     funding concentration per 7.2, or sector concentration per 7.5). You WANT
+     that agent to diverge sharply WHEN THE RELEVANT SHOCK HITS -- that is the
+     sim doing its job (the 2023 rate-shock archetype), not a calibration error.
+
+  Guardrail: each divergence path is TRIGGERED by an observable condition and
+  still moves via partial adjustment (8.4) -- so even a turnaround unfolds over
+  quarters, not in one tick.
+
+------------------------------------------------------------------------------
+8.7  PEER-RELATIVE ANCHORING  (robustness against single-bank noise)
+------------------------------------------------------------------------------
+Where a bank's own history is thin or noisy, calibrate to its UBPR PEER-GROUP
+percentile and let it inherit peer-typical dynamics for the noisy parameter,
+while keeping its OWN values for the parameters that are clean and distinctive
+(e.g., a known low deposit beta, a specific fee orientation). This prevents
+overfitting one unrepresentative quarter and keeps outliers from becoming
+permanent artifacts.
+
+------------------------------------------------------------------------------
+8.8  MISSING / PROXY DATA  (call reports don't isolate everything)
+------------------------------------------------------------------------------
+Several Part 1-6 drivers aren't broken out on the call report; proxy them:
+   AUM (for 5.a wealth fee rate)         <- 10-K/segment disclosure, or impute
+        from fiduciary income at an assumed fee rate.
+   Origination volume (mortgage)         <- 10-K/investor supplement, or impute
+        from servicing portfolio + gain-on-sale income.
+   Card / processing volume              <- interchange income / assumed
+        interchange rate.
+   Branch/geography footprint (Part 7.7) <- FDIC Summary of Deposits.
+   Flag every proxied parameter with lower confidence; prefer peer anchoring
+   (8.7) for low-confidence fields and widen their backtest tolerance (8.5).
+
+------------------------------------------------------------------------------
+8.9  CONFIG / DATA-MODEL WIRING
+------------------------------------------------------------------------------
+Store, per seeded agent:
+  "seed": {
+     "as_of": "YYYYQn",
+     "balance_sheet": { ... from call report / Y-9C ... },   # Part 7.14 shape
+     "revealed_params": {
+        "deposit_beta":..., "core_nim":..., "fee_posture":{...},
+        "marketing_intensity":..., "goal_archetype":"...",     # Part 6.A9
+        "underwriting":{"yield_pctile":..., "nco_rate":...},
+        "efficiency_ratio":..., "comp_to_rev":...,
+        "target_capital_buffer":..., "payout":..., "duration":...
+     },
+     "confidence": { per-param: high|proxy },                  # from 8.8
+     "divergence_flag": "continuation | turnaround | mean_revert",  # from 8.6
+     "peer_group": "UBPR peer id"                              # for 8.7
+  }
+  All revealed_params feed the SAME engine parameters used in Parts 1-7 -- there
+  is no separate "seed engine." Calibration just SETS existing knobs per agent.
+
+------------------------------------------------------------------------------
+8.10  INITIALIZATION SEQUENCE  (how Part 8 plugs into the Part 7.13 tick)
+------------------------------------------------------------------------------
+  SETUP (once, at scenario start):
+    S1. Load real reports for the as-of quarter (8.1); build each agent's
+        balance sheet into the Part 7.14 state.
+    S2. Normalize to core/run-rate (8.2).
+    S3. Infer revealed_params (8.3); set confidence & proxies (8.8); assign
+        peer group (8.7).
+    S4. Assign divergence_flag from distress/outlier screens (8.6).
+    S5. BACKTEST over recent actuals (8.5); if out-of-tolerance, iterate S2-S3.
+  RUN:
+    Hand the calibrated agents to the normal Part 7.13 tick loop. Continuation
+    priors (8.4) live inside step 2 (agents submit decisions); divergence
+    triggers (8.6) are evaluated each period from the same observable state the
+    tick already computes.
+
+------------------------------------------------------------------------------
+8.11  PITFALLS
+------------------------------------------------------------------------------
+  - Cloning a NON-REPRESENTATIVE quarter (fix via 8.2 normalization + trailing).
+  - Treating accounting choices as strategy (AFS/HTM classification, reserve
+    timing) -- calibrate the ECONOMIC posture, not the reporting artifact.
+  - Over-precise per-bank fitting that overfits noise -> prefer peer anchoring
+    (8.7) and confidence flags (8.8).
+  - Letting one-time gains/reserve releases COMPOUND forward (8.6 mean reversion).
+  - Backtesting on the same window used to calibrate (mild leakage) -- prefer
+    calibrating on quarters BEFORE the backtest window (8.5 step 2).
+  - Survivorship: include recently-failed/acquired banks if modeling a stressed
+    era, or the field will look artificially healthy.
+
+------------------------------------------------------------------------------
+8.12  PRINCIPLE (restated)
+------------------------------------------------------------------------------
+Seed from reality, infer strategy from the statements, and make CONTINUATION the
+default via a momentum prior + partial adjustment. Validate by backtesting the
+clones against their own recent actuals. Let banks diverge only when the data
+says they should (turnaround), when a level is unsustainable (mean reversion),
+or when a shock exposes latent balance-sheet risk (surfacing). Recent results
+are the gravity; divergence is an earned consequence -- exactly the behavior the
+simulation is meant to reproduce.
+==============================================================================

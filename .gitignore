@@ -46,3 +46,10 @@ cb_*_us_county_*.zip
 list1_*.xlsx
 FDIC_SOD_*_branches.*
 src/data/content/split/
+
+# De Novo raw and processed data (never committed; see docs/spec/REQUIRED_DATA_FILES.md)
+data/raw/**
+!data/raw/**/
+!data/raw/**/.gitkeep
+!data/raw/README.md
+data/processed/
