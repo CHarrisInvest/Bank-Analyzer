@@ -78,6 +78,8 @@ export const coaConfigSchema = versioned(1, {
     deferredTaxAsset: code,
     deferredTaxValuationAllowance: code,
     deferredTaxLiability: code,
+    fedFundsPurchased: code,
+    fedFundsInterestExpense: code,
   }),
   accounts: z.array(account).min(1),
 }).superRefine((coa, ctx) => {

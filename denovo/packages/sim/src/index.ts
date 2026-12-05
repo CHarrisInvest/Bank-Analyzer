@@ -185,3 +185,22 @@ export {
   type CblrStatus,
   type RiskWeightedItem,
 } from './bank/capital';
+export { fundBank, type AutoInvest, type FundingResult } from './bank/funding';
+export { assembleDecisions, decideAutoInvest, decideDepositRates } from './agents/assemble';
+export {
+  applyPatch,
+  defaultSecuritiesPolicy,
+  defaultSettings,
+  type DecisionPatch,
+  type Modes,
+  type PlayerDecisions,
+  type PlayerSettings,
+  type SecuritiesPolicy,
+  type SecurityOrder,
+  type ValidationIssue,
+  type ValidationResult,
+} from './game/decisions';
+export { ALERT_KINDS, newGameState, type Alert, type AlertKind, type ChangeEntry, type GameState, type MonthSummary, type NewGameSetup } from './game/state';
+export { autoAdvance, STOP_CONDITIONS, stopReason, type AdvanceRequest, type AdvanceResult, type MonthOutcome, type StopCondition } from './game/advance';
+export { createEngine, diffDecisions, type AdvanceRecap, type Engine, type EngineOptions, type TurnResult } from './game/loop';
+export { delegationDigest, monthAlerts, monthChangeList, monthSummaries } from './game/selectors';

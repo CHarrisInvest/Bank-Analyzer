@@ -1,0 +1,57 @@
+import { z } from 'zod';
+import liquidityRaw from '../data/funding/liquidity.json' with { type: 'json' };
+import defaultsRaw from '../data/player/defaults.json' with { type: 'json' };
+import { parseConfig, versioned } from './parse';
+
+const share = z.number().min(0).max(1);
+
+/** Decision areas the player can run by hand, by policy, or delegate (26_automation_and_delegation.md §1-§2). Later phases add areas. */
+export const DECISION_AREAS = ['depositPricing', 'loanPricing', 'securities', 'funding'] as const;
+export type DecisionArea = (typeof DECISION_AREAS)[number];
+export const CONTROL_MODES = ['manual', 'policy', 'delegated'] as const;
+export type ControlMode = (typeof CONTROL_MODES)[number];
+export const MANAGEMENT_STYLES = ['handsOn', 'balanced', 'chair'] as const;
+export type ManagementStyle = (typeof MANAGEMENT_STYLES)[number];
+
+const mode = z.enum(CONTROL_MODES);
+const modes = z.strictObject({ depositPricing: mode, loanPricing: mode, securities: mode, funding: mode });
+
+/** Starting settings for a new game, and what a department head does with a delegated area. */
+export const playerDefaultsSchema = versioned(1, {
+  /** Management style presets: the control mode of every area. */
+  styles: z.strictObject({ handsOn: modes, balanced: modes, chair: modes }),
+  defaultStyle: z.enum(MANAGEMENT_STYLES),
+  /** Deposit rates relative to the market median, decimal: 0 pays the median. */
+  depositOffsetVsMarket: z.number().min(-0.05).max(0.05),
+  /** Cash above this share of assets is invested in the named security. */
+  securitiesPolicy: z.strictObject({
+    targetCashShareOfAssets: share,
+    classId: z.string().min(1),
+    maturityMonths: z.number().int().min(1).max(360),
+    designation: z.enum(['afs', 'htm']),
+  }),
+  /** The operating minimum: cash is kept at or above this share of deposits. */
+  minimumCashShareOfDeposits: share,
+  /** The highest deposit rate a player may enter. */
+  maxDepositRate: share,
+  /** Month-end summaries kept in the game state. */
+  summaryMonths: z.number().int().min(1),
+  failure: z.strictObject({
+    /** Consecutive month ends critically undercapitalized before the bank is closed. */
+    criticallyUndercapitalizedMonths: z.number().int().min(1),
+  }),
+});
+export type PlayerDefaults = z.infer<typeof playerDefaultsSchema>;
+export const playerDefaults: PlayerDefaults = parseConfig('player/defaults.json', playerDefaultsSchema, defaultsRaw);
+
+/** Sources of cash when the bank falls below its operating minimum (08_deposits_funding_liquidity.md §7.3). */
+export const liquidityConfigSchema = versioned(1, {
+  fedFundsPurchased: z.strictObject({
+    /** Cost of overnight borrowing over the federal funds rate, decimal. */
+    spreadOverFedFunds: z.number().min(0).max(0.05),
+    /** Lines available, as a share of total assets. */
+    maxShareOfAssets: share,
+  }),
+});
+export type LiquidityConfig = z.infer<typeof liquidityConfigSchema>;
+export const liquidityConfig: LiquidityConfig = parseConfig('funding/liquidity.json', liquidityConfigSchema, liquidityRaw);

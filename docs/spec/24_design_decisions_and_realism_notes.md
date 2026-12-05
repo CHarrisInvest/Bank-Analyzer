@@ -706,3 +706,41 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
 - **Files:** `denovo/packages/config/data/{costs,tax,regulation}/**`,
   `denovo/packages/config/src/finance.ts`,
   `denovo/packages/sim/src/bank/{measures,opex,tax,capital}.ts`.
+
+### 2026-12-05 — Phase 1 month loop, decisions and automation (`03`, `26`, `08` §7.3)
+
+- **Phases with steps in Phase 1:** lock decisions, market sizing, originations, runoff,
+  securities, credit, accrual, operating expenses, funding, tax, posting and capital, risk
+  checks, reports. The other nine phases of `03_time_and_turn_loop.md` §2 exist in the runner
+  and have nothing to do yet. Month-start entries (interest collected and paid, certificates and
+  bonds coming due) run at the start of the originations phase, ahead of new business.
+- **Four decision areas:** deposit pricing, loan pricing and standards, securities, funding.
+  The rest of `26_automation_and_delegation.md` §2 arrive with their systems.
+- **Policy and Delegated modes are plain in Phase 1.** Deposit pricing follows the market median
+  plus an offset (the player's in Policy, zero when Delegated). Securities invests cash above a
+  target share of assets in one security (the player's rule in Policy, the default rule when
+  Delegated); in Manual spare cash is left alone. Loan pricing and credit standards are held
+  where the player left them in every mode. Funding differs only in whose cash minimum applies.
+  The assembly code is in `packages/sim/src/agents/`, where the AI-bank policies of Phase 3 take
+  it over. Standing orders are not built yet.
+- **Settings follow decisions.** Each month the deposit rates actually used are written back to
+  the player's settings, so switching an area to Manual starts from where automation left it.
+- **Change list.** It holds the last resolved month only: every setting or mode that differs
+  from the month before, and every action taken (trades, borrowing, sales for cash, automatic
+  investing), each tagged with who made it. The delegation digest is the non-Manual part. A
+  permanent log comes with the events phase.
+- **Funding waterfall has two sources:** overnight federal funds purchased (up to 10% of assets,
+  at federal funds plus 10 basis points, repaid as soon as cash allows) and then sales of
+  available-for-sale securities, the same share of each class. FHLB advances, brokered
+  certificates and the discount window come in Phase 4. If cash is still negative the bank fails.
+- **Failure.** Liquidity: cash below zero after the waterfall. Capital: tangible equity at or
+  below zero, or three consecutive month ends critically undercapitalized. When both happen in
+  one month the reason recorded is capital.
+- **Auto-advance.** Targets: N months, next quarter end, next year end. Stop conditions: any red
+  alert, any alert, quarter end, or any single alert kind; failure always stops. Reaching the
+  target is not reported as an early stop.
+- **Projection** clones the game and runs it in expectation mode with current settings. It is
+  the hook for the forecast engine of Phase 2; with nothing random yet it equals the real path.
+- **Files:** `denovo/packages/config/data/{player,funding}/**`,
+  `denovo/packages/config/src/player.ts`, `denovo/packages/sim/src/{agents,game}/**`,
+  `denovo/packages/sim/src/bank/funding.ts`.

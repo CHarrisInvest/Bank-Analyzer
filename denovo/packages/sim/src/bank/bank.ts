@@ -26,6 +26,8 @@ export interface PlayerBank {
   tax: TaxState;
   /** Deposit insurance accrued and not yet paid, cents. */
   assessmentAccrued: number;
+  /** Overnight federal funds purchased, cents. */
+  borrowed: number;
   /** True when the bank has elected the community bank leverage ratio framework. */
   cblrElected: boolean;
   cblrGraceQuartersUsed: number;
@@ -35,7 +37,7 @@ export interface PlayerBank {
 }
 
 export function createPlayerBank(catalog: Catalog, name: string): PlayerBank {
-  return { name, ledger: createLedger(catalog.chart), loans: createLoanBook(catalog), deposits: createDepositBook(catalog), securities: createSecuritiesBook(catalog), cashBegin: 0, tax: createTaxState(), assessmentAccrued: 0, cblrElected: false, cblrGraceQuartersUsed: 0, capital: null, capitalBasis: null };
+  return { name, ledger: createLedger(catalog.chart), loans: createLoanBook(catalog), deposits: createDepositBook(catalog), securities: createSecuritiesBook(catalog), cashBegin: 0, tax: createTaxState(), assessmentAccrued: 0, borrowed: 0, cblrElected: false, cblrGraceQuartersUsed: 0, capital: null, capitalBasis: null };
 }
 
 /** The ledger balance of an account in the sign statements show for its side: debit-positive as stored. */
@@ -156,6 +158,7 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
   // Deposit insurance and taxes.
   const { tax } = bank;
   tie('accrued deposit insurance', bank.assessmentAccrued, catalog.roles.accruedExpenses, -1);
+  tie('federal funds purchased', bank.borrowed, catalog.roles.fedFundsPurchased, -1);
   tie('income taxes payable', tax.payable, catalog.roles.taxesPayable, -1);
   tie('deferred tax assets', tax.dtaLossCarryforward + tax.dtaTimingDifferences + tax.dtaUnrealizedLosses, catalog.roles.deferredTaxAsset, 1);
   tie('valuation allowance on deferred tax assets', tax.valuationAllowance, catalog.roles.deferredTaxValuationAllowance, -1);

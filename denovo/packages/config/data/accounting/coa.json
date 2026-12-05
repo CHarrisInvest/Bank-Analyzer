@@ -22,7 +22,9 @@
     "taxesPayable": "2330",
     "deferredTaxAsset": "1620",
     "deferredTaxValuationAllowance": "1625",
-    "deferredTaxLiability": "2340"
+    "deferredTaxLiability": "2340",
+    "fedFundsPurchased": "2210",
+    "fedFundsInterestExpense": "5210"
   },
   "accounts": [
     { "code": "1", "name": "Assets", "class": "asset" },

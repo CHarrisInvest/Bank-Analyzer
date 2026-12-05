@@ -1,0 +1,194 @@
+/**
+ * What the player controls, and how changes to it are checked (26_automation_and_delegation.md
+ * §1, §10). `PlayerSettings` is what the player has set; `PlayerDecisions` is what the engine
+ * resolved a month with, after policy and delegated areas had their say.
+ */
+import { CONTROL_MODES, DECISION_AREAS, MANAGEMENT_STYLES, type ControlMode, type DecisionArea, type ManagementStyle } from '@denovo/config';
+import type { Catalog, SecurityDesignation } from '../bank/catalog';
+
+export type Modes = Record<DecisionArea, ControlMode>;
+
+export interface SecuritiesPolicy {
+  /** Cash above this share of assets is invested. */
+  targetCashShareOfAssets: number;
+  classIndex: number;
+  maturityMonths: number;
+  designation: SecurityDesignation;
+}
+
+/** A one-off securities trade for the coming month. Amounts in cents. */
+export type SecurityOrder =
+  | { readonly kind: 'buy'; readonly classIndex: number; readonly designation: SecurityDesignation; readonly maturityMonths: number; readonly amount: number }
+  | { readonly kind: 'sell'; readonly classIndex: number; readonly share: number };
+
+export interface PlayerSettings {
+  modes: Modes;
+  /** Rate offered on each deposit product: the player's own in Manual, the last rate set for them otherwise. */
+  depositRates: number[];
+  /** Policy mode: deposit rates relative to the market median, decimal. */
+  depositOffsetVsMarket: number;
+  /** Pricing and credit standards levels 1-5 by loan product. */
+  loanPricingLevel: number[];
+  loanStandardsLevel: number[];
+  securitiesPolicy: SecuritiesPolicy;
+  minimumCashShareOfDeposits: number;
+  cblrElected: boolean;
+  /** Trades queued for the coming month; cleared when it resolves. */
+  orders: SecurityOrder[];
+}
+
+export interface PlayerDecisions {
+  readonly month: number;
+  readonly modes: Modes;
+  readonly depositRates: readonly number[];
+  readonly loanPricingLevel: readonly number[];
+  readonly loanStandardsLevel: readonly number[];
+  readonly orders: readonly SecurityOrder[];
+  /** Null when spare cash is left where it is. */
+  readonly autoInvest: SecuritiesPolicy | null;
+  readonly minimumCashShareOfDeposits: number;
+  readonly cblrElected: boolean;
+}
+
+/** A change to settings: only what is named changes. Products are named by id. */
+export interface DecisionPatch {
+  readonly style?: ManagementStyle;
+  readonly modes?: Partial<Modes>;
+  readonly depositRates?: Readonly<Record<string, number>>;
+  readonly depositOffsetVsMarket?: number;
+  readonly loanPricingLevel?: Readonly<Record<string, number>>;
+  readonly loanStandardsLevel?: Readonly<Record<string, number>>;
+  readonly securitiesPolicy?: Partial<Omit<SecuritiesPolicy, 'classIndex'>> & { readonly classId?: string };
+  readonly minimumCashShareOfDeposits?: number;
+  readonly cblrElected?: boolean;
+  /** Replaces the queued trades. */
+  readonly orders?: readonly SecurityOrder[];
+}
+
+export interface ValidationIssue {
+  /** The control at fault, e.g. "depositRates.savings". */
+  readonly control: string;
+  /** A stable code the UI turns into a message. */
+  readonly code: 'unknown' | 'outOfRange' | 'notWholeNumber' | 'notAllowed';
+  readonly min?: number;
+  readonly max?: number;
+}
+
+export interface ValidationResult {
+  readonly ok: boolean;
+  readonly issues: readonly ValidationIssue[];
+}
+
+export function defaultSettings(catalog: Catalog, startingDepositRates: readonly number[], style?: ManagementStyle): PlayerSettings {
+  const defaults = catalog.config.player;
+  const tiers = catalog.config.tiers;
+  return {
+    modes: { ...defaults.styles[style ?? defaults.defaultStyle] },
+    depositRates: [...startingDepositRates],
+    depositOffsetVsMarket: defaults.depositOffsetVsMarket,
+    loanPricingLevel: catalog.loans.map(() => tiers.defaultPricingLevel),
+    loanStandardsLevel: catalog.loans.map(() => tiers.defaultStandardsLevel),
+    securitiesPolicy: defaultSecuritiesPolicy(catalog),
+    minimumCashShareOfDeposits: defaults.minimumCashShareOfDeposits,
+    cblrElected: false,
+    orders: [],
+  };
+}
+
+export function defaultSecuritiesPolicy(catalog: Catalog): SecuritiesPolicy {
+  const p = catalog.config.player.securitiesPolicy;
+  return { targetCashShareOfAssets: p.targetCashShareOfAssets, classIndex: catalog.securities.findIndex((c) => c.id === p.classId), maturityMonths: p.maturityMonths, designation: p.designation };
+}
+
+/** Applies a patch to a copy of the settings and checks the result. Nothing changes unless every part is valid. */
+export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: DecisionPatch): { settings: PlayerSettings; result: ValidationResult } {
+  const issues: ValidationIssue[] = [];
+  const next: PlayerSettings = {
+    ...settings,
+    modes: { ...settings.modes },
+    depositRates: [...settings.depositRates],
+    loanPricingLevel: [...settings.loanPricingLevel],
+    loanStandardsLevel: [...settings.loanStandardsLevel],
+    securitiesPolicy: { ...settings.securitiesPolicy },
+    orders: [...settings.orders],
+  };
+  const inRange = (control: string, value: number, min: number, max: number): boolean => {
+    if (Number.isFinite(value) && value >= min && value <= max) return true;
+    issues.push({ control, code: 'outOfRange', min, max });
+    return false;
+  };
+  const whole = (control: string, value: number, min: number, max: number): boolean => {
+    if (!Number.isInteger(value)) {
+      issues.push({ control, code: 'notWholeNumber', min, max });
+      return false;
+    }
+    return inRange(control, value, min, max);
+  };
+  const maturity = (control: string, classIndex: number, months: number): boolean => {
+    const c = catalog.securities[classIndex];
+    if (!c) {
+      issues.push({ control, code: 'unknown' });
+      return false;
+    }
+    return whole(control, months, c.minMaturityMonths, c.maxMaturityMonths);
+  };
+
+  if (patch.style !== undefined) {
+    if (MANAGEMENT_STYLES.includes(patch.style)) next.modes = { ...catalog.config.player.styles[patch.style] };
+    else issues.push({ control: 'style', code: 'unknown' });
+  }
+  for (const [area, mode] of Object.entries(patch.modes ?? {})) {
+    if (!(DECISION_AREAS as readonly string[]).includes(area) || !CONTROL_MODES.includes(mode)) issues.push({ control: `modes.${area}`, code: 'unknown' });
+    else next.modes[area as DecisionArea] = mode;
+  }
+  for (const [id, rate] of Object.entries(patch.depositRates ?? {})) {
+    const i = catalog.deposits.findIndex((p) => p.id === id);
+    const control = `depositRates.${id}`;
+    if (i < 0) issues.push({ control, code: 'unknown' });
+    else if (catalog.deposits[i]?.type === 'nib') issues.push({ control, code: 'notAllowed' });
+    else if (inRange(control, rate, 0, catalog.config.player.maxDepositRate)) next.depositRates[i] = rate;
+  }
+  if (patch.depositOffsetVsMarket !== undefined && inRange('depositOffsetVsMarket', patch.depositOffsetVsMarket, -0.05, 0.05)) next.depositOffsetVsMarket = patch.depositOffsetVsMarket;
+  for (const [key, target] of [['loanPricingLevel', next.loanPricingLevel], ['loanStandardsLevel', next.loanStandardsLevel]] as const) {
+    for (const [id, level] of Object.entries(patch[key] ?? {})) {
+      const i = catalog.loans.findIndex((p) => p.id === id);
+      if (i < 0) issues.push({ control: `${key}.${id}`, code: 'unknown' });
+      else if (whole(`${key}.${id}`, level, 1, 5)) target[i] = level;
+    }
+  }
+  if (patch.securitiesPolicy) {
+    const p = patch.securitiesPolicy;
+    const policy = next.securitiesPolicy;
+    if (p.classId !== undefined) {
+      const i = catalog.securities.findIndex((c) => c.id === p.classId);
+      if (i < 0) issues.push({ control: 'securitiesPolicy.classId', code: 'unknown' });
+      else policy.classIndex = i;
+    }
+    if (p.maturityMonths !== undefined) policy.maturityMonths = p.maturityMonths;
+    if (p.designation !== undefined) policy.designation = p.designation;
+    if (p.targetCashShareOfAssets !== undefined && inRange('securitiesPolicy.targetCashShareOfAssets', p.targetCashShareOfAssets, 0, 1)) policy.targetCashShareOfAssets = p.targetCashShareOfAssets;
+    maturity('securitiesPolicy.maturityMonths', policy.classIndex, policy.maturityMonths);
+    if (policy.designation !== 'afs' && policy.designation !== 'htm') issues.push({ control: 'securitiesPolicy.designation', code: 'unknown' });
+  }
+  if (patch.minimumCashShareOfDeposits !== undefined && inRange('minimumCashShareOfDeposits', patch.minimumCashShareOfDeposits, 0, 1)) next.minimumCashShareOfDeposits = patch.minimumCashShareOfDeposits;
+  if (patch.cblrElected !== undefined) next.cblrElected = patch.cblrElected === true;
+  if (patch.orders) {
+    next.orders = [];
+    patch.orders.forEach((order, i) => {
+      const control = `orders.${i}`;
+      if (order.kind === 'buy') {
+        const okMaturity = maturity(`${control}.maturityMonths`, order.classIndex, order.maturityMonths);
+        const okAmount = whole(`${control}.amount`, order.amount, 1, Number.MAX_SAFE_INTEGER);
+        const okDesignation = order.designation === 'afs' || order.designation === 'htm';
+        if (!okDesignation) issues.push({ control: `${control}.designation`, code: 'unknown' });
+        if (okMaturity && okAmount && okDesignation) next.orders.push({ kind: 'buy', classIndex: order.classIndex, designation: order.designation, maturityMonths: order.maturityMonths, amount: order.amount });
+      } else if (order.kind === 'sell') {
+        if (!catalog.securities[order.classIndex]) issues.push({ control: `${control}.classIndex`, code: 'unknown' });
+        else if (inRange(`${control}.share`, order.share, 0, 1)) next.orders.push({ kind: 'sell', classIndex: order.classIndex, share: order.share });
+      } else {
+        issues.push({ control, code: 'unknown' });
+      }
+    });
+  }
+  return issues.length > 0 ? { settings, result: { ok: false, issues } } : { settings: next, result: { ok: true, issues } };
+}

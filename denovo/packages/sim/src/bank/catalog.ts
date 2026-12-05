@@ -2,7 +2,7 @@
  * The product catalog as the engine uses it: config resolved once into arrays indexed the way
  * the bank's books are. Derived from config, never stored in a save.
  */
-import type { CapitalConfig, CoaConfig, CohortsConfig, OpexConfig, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
+import type { CapitalConfig, CoaConfig, CohortsConfig, GameConfig, LiquidityConfig, OpexConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { smmFromCpr } from '../kernels/loan-kernels';
 
@@ -17,6 +17,9 @@ export interface BankConfig {
   readonly opex: OpexConfig;
   readonly tax: TaxConfig;
   readonly capital: CapitalConfig;
+  readonly liquidity: LiquidityConfig;
+  readonly player: PlayerDefaults;
+  readonly game: GameConfig;
 }
 
 export type SecurityDesignation = 'afs' | 'htm';
@@ -65,6 +68,10 @@ export function buildCatalog(config: BankConfig): Catalog {
   for (const line of config.opex.lines) need(`expense line ${line.id}`, line.account);
   for (const code of Object.values(config.securities.ledger)) need('securities', code);
   for (const c of config.securities.classes) need(`security class ${c.id}`, c.interestIncome);
+
+  if (!config.securities.classes.some((c) => c.id === config.player.securitiesPolicy.classId)) {
+    throw new RangeError(`player/defaults.json names security class ${config.player.securitiesPolicy.classId}, which is not in the catalog`);
+  }
 
   const timeDeposits: number[] = [];
   const ladderOf = config.depositProducts.map((p, i) => {
