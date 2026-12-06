@@ -16,6 +16,9 @@ realistic economy that evolves through cycles of varying severity.
 
 ## How to use this pack with Claude Code
 
+Where the build stands, what is next and what waits on the owner: `STATUS.md`, kept current
+with every stage.
+
 1. Unzip the pack at the root of an empty repo. It already has the repo layout: `CLAUDE.md` at
    the root, this spec under `docs/spec/`, and empty `data/raw/` folders for the data files.
 2. Put the raw data files listed in `REQUIRED_DATA_FILES.md` into the matching `data/raw/`

@@ -94,3 +94,97 @@ screens left reachable in a build, no visual tells of generated UI (see `19_ui_u
 
 Follow `docs/spec/23_roadmap.md`. Phase 0 (data pipeline) and Phase 1 (engine core + one bank)
 must be solid before any polish. Keep each phase playable end to end.
+
+## 8. How the work is run
+
+Start every session by reading `docs/spec/STATUS.md`: where the build stands, what is next,
+what waits on the owner, and what a cloud session left unchecked.
+
+1. **One branch.** All De Novo work is committed to the long-lived `de-novo` branch. No branch
+   for each stage or turn (the owner, 2026-12-05). Never commit to `main`: it deploys the live
+   BankSift site. The game lives in `denovo/` and its spec in `docs/spec/`; leave the site at
+   the repo root alone.
+2. **A stage at a time, on the owner's word.** A phase begins with a plan entry in the design
+   log (scope, order of work, decisions for the owner) and proceeds once the owner has
+   answered. Each stage begins when the owner says so. End a stage with a report of what was
+   built, what was measured, and the decisions it leaves for the owner, each with a
+   recommendation; record the owner's answers in the log when they come.
+3. **Checking a stage** (the owner asked on 2026-12-06 for stages to move faster without
+   dropping checks). While iterating, run only the tests a change touches
+   (`pnpm exec vitest run <files>`) and typecheck one package. At the end run the whole chain
+   once, `pnpm verify` from `denovo/`, then commit and push once. Never skip a check, an
+   invariant, a migration or a test to save time.
+4. **A stage passes when the checks on GitHub pass for its commit**, not when the local run
+   does (they run on Linux; a result that differs between machines has failed before). After
+   the push, read the "De Novo checks" run for the commit: `gh run list --commit <sha>` where
+   `gh` is signed in, otherwise
+   `https://api.github.com/repos/CHarrisInvest/Bank-Analyzer/actions/runs?head_sha=<40-character sha>`,
+   which needs no sign-in.
+5. **Every stage's commit carries** its entry in
+   `docs/spec/24_design_decisions_and_realism_notes.md` §7 (what was built, deviations and what
+   was left out with the reason and where it lands, judgment figures for the owner, results on
+   the supplied data) and an updated `docs/spec/STATUS.md`. Update `denovo/README.md` when a
+   command changes.
+6. **Pinned results.** `packages/sim/test/save.test.ts` and `economy-game.test.ts` pin a
+   game's hash. Re-pin (`pnpm exec vitest run <file> -u`) only for a deliberate change, with a
+   dated comment saying why. A new state field is appended last, in creators and in save
+   migrations, since key order is part of the hash; every change to saved state raises
+   `SAVE_VERSION` and adds a migration with a test that opens the older version.
+7. **Found the hard way.**
+   - Simulation code uses `core/dmath.ts` for exp, log and powers: `Math.pow`, `**` and
+     `Math.exp/log` differ in the last bit between machines, and lint forbids them in
+     `packages/sim/src`.
+   - The data build stops if a shipped file contains a real institution's name. A new id or
+     label that happens to be some credit union's whole name ("energy", "area") trips it;
+     excuse it in `tools/data-pipeline/config/shipping.json`.
+   - Browser tests run on two invented data sets (`apps/web/test/fixture-data.ts`; with
+     `prepare(page, { markets: true })`, three counties and four banks). A game with no county
+     markets has borrowers only for the stand-in's products (`ci_term`, `auto_direct`,
+     `res_1st_fixed30`).
+   - Screenshots are compared with a small tolerance: after a change to a screen, delete the
+     affected files in `apps/web/e2e/snapshots/` before `pnpm --filter @denovo/web e2e:update`,
+     and look at the new images.
+   - `tsx` scripts cannot use top-level `await`.
+
+## 9. Sessions away from the owner's machine (claude.ai/code and the mobile app)
+
+A cloud session starts from a fresh clone on Linux. It has what is committed and nothing
+else: none of the owner's machine's notes, and none of the data.
+
+1. **Setup is automatic.** `.claude/settings.json` runs `denovo/tools/session-start.sh` when
+   the session starts: it installs the pinned pnpm and the workspace's dependencies, finds or
+   downloads a browser for the browser tests, and prints what this machine can check. Read
+   what it printed. If it could not install something, say so to the owner rather than work
+   around it.
+2. **The data is not there, and is not to be fetched** (§2.1). `data/raw/`, `data/processed/`
+   and `denovo/apps/web/public/data/` are not committed. So these cannot run:
+   `pnpm data:build`, `pnpm data:backtest`, `pnpm sim:run`, `pnpm sim:calibrate`, the game
+   against the real data (`pnpm web`, `e2e/tour.ts`), and `pnpm verify` in full.
+3. **What can run:** `pnpm verify --quick` (lint, typecheck, every unit test, the browser
+   tests on the invented data), which is what the checks on GitHub run, and `pnpm web:build`.
+4. **What that leaves owed.** A stage that changes the engine, its config or the data
+   pipeline can move the results that only the real data shows: the backtest of the other
+   banks, the industry at the start, the severe recession, the credit calibration, and the
+   ten-year game's invariants and month time. Such a stage is **not recorded as passing**
+   from a cloud session. Finish it as far as the quick chain goes, push, confirm the checks on
+   GitHub, and then:
+   - list under "Owed on the owner's machine" in `docs/spec/STATUS.md` exactly what was not
+     run (`pnpm verify`, and `pnpm verify --data` if the pipeline or the seeds changed);
+   - leave the "on the supplied data" paragraph of the log entry saying it is owed, never
+     figures that were not measured;
+   - say so plainly in the report to the owner.
+   The next session on the owner's machine runs what is owed first, fixes what it finds, and
+   clears the list.
+5. **Screenshots.** The committed ones were taken with Edge on Windows and are compared only
+   there, so a cloud session cannot regenerate them. After a change to a screen, list
+   "regenerate screenshots" as owed. To look at a screen in the cloud, which a change to a
+   screen still requires, write this machine's own screenshots to a folder outside the
+   repository and read them:
+   `DENOVO_LOOK=/tmp/denovo-look pnpm --filter @denovo/web exec playwright test visual --update-snapshots`
+   (add `-g "<test name>"` for one test).
+6. **Branch.** Start the session on `de-novo` and push to `de-novo`. If the session can push
+   only to a branch of its own (`claude/...`), push that and open one pull request into
+   `de-novo`, never into `main`, tell the owner it is waiting to be merged, and do not start a
+   second such branch before the first is merged. The checks run on the pull request.
+7. **Nothing kept in the session survives it.** What a later session must know goes into this
+   file, `docs/spec/STATUS.md` or the design log, in the same commit as the work.
