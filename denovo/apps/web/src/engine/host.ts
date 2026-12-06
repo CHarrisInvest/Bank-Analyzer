@@ -22,10 +22,14 @@ import {
   tiersConfig,
 } from '@denovo/config';
 import {
+  branchesAllowed,
   consensusView,
   countyEconomy,
   countyHazards,
+  countyLabel,
   createEngine,
+  networkView,
+  officeQuote,
   decisionsView,
   disasterTable,
   economyView,
@@ -46,6 +50,9 @@ import {
   type Engine,
   type EngineAssets,
   type GameState,
+  type ImpactView,
+  type OfficeOrder,
+  type PlanYear,
   type MonthRef,
   type MonthSummary,
   type NewGameSetup,
@@ -54,6 +61,8 @@ import type { EngineApi, ForecastApi, NewGameRequest, RecapPoint, RecapView, Sna
 import { splitCapital } from './split-capital';
 
 const IMPACT_MONTHS = 12;
+/** Years ahead the Network screen shows the bank with and without the offices being considered: long enough for a branch to open and find its feet. */
+const OFFICE_PLAN_YEARS = 5;
 
 export interface HostOptions {
   /** Check the accounting invariants every month: on in development and tests. */
@@ -218,6 +227,50 @@ export function createHost(options: HostOptions): EngineApi {
     county: (index) => countiesOf((model, counties, macro) => countyEconomy(model, catalog.macro, counties, macro, index)),
     disasters: (monthOfYear) => (engine.regional && state ? disasterTable(engine.regional, monthOfYear ?? calendar.monthOfYear(game().meta.monthIndex)) : null),
     countyHazards: (index) => (engine.regional && state ? countyHazards(engine.regional, index) : null),
+    network() {
+      const current = game();
+      const view = networkView(catalog, engine.markets, current);
+      if (!view || !engine.markets || current.setup.homeCounty === null) return null;
+      return {
+        counties: view.counties,
+        opening: view.opening.map((office) => ({ ...office, startedMonth: monthOf(office.started), opensMonth: monthOf(office.opens) })),
+        queued: view.queued,
+        branches: view.branches,
+        loanOffices: view.loanOffices,
+        states: view.states,
+        annualCost: Object.values(view.annualCost).reduce((total, amount) => total + amount, 0),
+        room: Math.max(0, officesConfig.maxUnderWay - view.opening.length),
+        branchesAllowed: branchesAllowed(catalog, current),
+        homeCounty: current.setup.homeCounty,
+      };
+    },
+    officePlan(orders, candidate) {
+      const current = game();
+      const markets = engine.markets;
+      if (!markets || !current.franchise) return null;
+      // Each office is quoted as if the ones before it in the list were already queued, so that a state is entered once.
+      const quoted = (order: OfficeOrder, before: readonly OfficeOrder[]) => {
+        const quote = officeQuote(catalog, markets, { ...current, settings: { ...current.settings, offices: [...before] } }, order.county, order.kind);
+        return { ...quote, label: countyLabel(markets, order.county), opensMonth: monthOf(quote.opens) };
+      };
+      const inRange = (order: OfficeOrder) => Number.isInteger(order.county) && order.county >= 0 && order.county < markets.counties;
+      // The list is checked on a copy without the other banks, as a forecast is made from.
+      const probe = engine.forecastState(current);
+      const { issues } = engine.submitDecisions(probe, { offices: orders });
+      const quotes = orders.filter(inRange).map((order, i) => quoted(order, orders.slice(0, i)));
+      const spentAtOnce = quotes.reduce((total, quote) => total + quote.oneTime + (quote.newState?.oneTime ?? 0), 0);
+      let years: { without: readonly PlanYear[]; with: readonly PlanYear[] } | null = null;
+      let impact: ImpactView | null = null;
+      if (issues.length === 0 && current.status === 'active') {
+        const months = OFFICE_PLAN_YEARS * 12;
+        // Both forecasts are made from the game as it is; the counties the offices are in are read from the markets as they stand.
+        const without = engine.forecast({ ...current, settings: { ...current.settings, offices: [] } }, { months });
+        const withOffices = engine.forecast({ ...current, settings: { ...current.settings, offices: [...orders] } }, { months });
+        years = { without: planYears(calendar, without.months), with: planYears(calendar, withOffices.months) };
+        impact = impactBetween(without.months.slice(0, IMPACT_MONTHS), withOffices.months.slice(0, IMPACT_MONTHS));
+      }
+      return { issues, quotes, candidate: candidate && inRange(candidate) ? quoted(candidate, orders) : null, spentAtOnce, years, impact };
+    },
   };
 }
 

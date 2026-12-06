@@ -414,3 +414,76 @@ describe('engine host, with the other banks and the county markets', () => {
     expect(alone.loadGame(saved.bytes)).toEqual({ ok: false, code: 'incompatible' });
   });
 });
+
+describe('the bank’s offices, through the host', () => {
+  const among = () => {
+    const host = createBareHost({ checkInvariants: true });
+    host.setStartingData(macroFixture(), undefined, industryFixture(), marketsFixture());
+    return host;
+  };
+  const founded = request({ homeState: 'CA', countyName: 'Larch', homeCounty: 1, countyDeposits: 316_000_000, style: 'handsOn' });
+  const FIR = 0;
+  const MAPLE = 2;
+
+  it('shows where the bank is and what it may still start', () => {
+    const host = among();
+    host.newGame(founded);
+    expect(host.network()).toMatchObject({ counties: [{ county: 1, label: 'Larch, CA', branches: 1, loanOffices: 0 }], opening: [], queued: [], branches: 1, loanOffices: 0, states: 1, annualCost: 0, branchesAllowed: true, homeCounty: 1 });
+    expect(host.network()?.room).toBeGreaterThan(0);
+    // A game without the county markets has its one office and no screen of them.
+    const alone = createBareHost({ checkInvariants: true });
+    alone.setStartingData(macroFixture());
+    alone.newGame(founded);
+    expect(alone.network()).toBeNull();
+    expect(alone.officePlan([{ county: FIR, kind: 'branch' }])).toBeNull();
+  });
+
+  it('costs a list of offices, compares the bank with and without them, and leaves the game as it was', () => {
+    const host = among();
+    host.newGame(founded);
+    host.advance({ target: { months: 3 }, stopOn: [] });
+    const before = host.saveGame('x').stateHash;
+    const plan = host.officePlan([{ county: FIR, kind: 'branch' }, { county: MAPLE, kind: 'lpo' }], { county: MAPLE, kind: 'branch' });
+    expect(host.saveGame('x').stateHash).toBe(before);
+    expect(plan?.issues).toEqual([]);
+    expect(plan?.quotes.map((quote) => [quote.label, quote.kind, quote.newState !== null])).toEqual([['Fir, CA', 'branch', false], ['Maple, NV', 'lpo', true]]);
+    // The branch opens six months on, the loan office in two.
+    expect(plan?.quotes[0]?.opensMonth).toEqual({ period: 9, year: 2027, monthOfYear: 4 });
+    expect(plan?.quotes[1]?.opensMonth).toEqual({ period: 5, year: 2026, monthOfYear: 12 });
+    // The office being considered comes after the list: Nevada has been entered by then.
+    expect(plan?.candidate).toMatchObject({ label: 'Maple, NV', kind: 'branch', allowed: true, newState: null });
+    expect(plan?.spentAtOnce).toBeCloseTo((plan?.quotes[0]?.oneTime ?? 0) + (plan?.quotes[1]?.oneTime ?? 0) + (plan?.quotes[1]?.newState?.oneTime ?? 0), 6);
+    // Five years with and without: more deposits and loans with the offices, and their cost in the first year.
+    expect(plan?.years?.with).toHaveLength(5);
+    expect(plan?.years?.with[4]?.deposits ?? 0).toBeGreaterThan(plan?.years?.without[4]?.deposits ?? Infinity);
+    expect(plan?.years?.with[4]?.loans ?? 0).toBeGreaterThan(plan?.years?.without[4]?.loans ?? Infinity);
+    expect(plan?.impact?.netIncome ?? 0).toBeLessThan(0);
+    // An empty list is the bank as it is.
+    const none = host.officePlan([]);
+    expect(none).toMatchObject({ issues: [], quotes: [], candidate: null, spentAtOnce: 0 });
+    expect(none?.years?.with).toEqual(none?.years?.without);
+    // A list that cannot be started says why, and is not forecast.
+    const many = Array.from({ length: 13 }, () => ({ county: FIR, kind: 'lpo' as const }));
+    expect(host.officePlan(many)).toMatchObject({ issues: [{ control: 'offices', code: 'outOfRange' }], years: null, impact: null });
+    expect(host.officePlan([{ county: 99, kind: 'branch' }])).toMatchObject({ issues: [{ control: 'offices.0.county', code: 'outOfRange' }], quotes: [], years: null });
+  });
+
+  it('queues an office, starts it with the month, and opens it when its months are up', () => {
+    const host = among();
+    host.newGame(founded);
+    expect(host.submitDecisions({ offices: [{ county: MAPLE, kind: 'lpo' }] }).result.ok).toBe(true);
+    expect(host.network()?.queued).toEqual([{ county: MAPLE, kind: 'lpo', label: 'Maple, NV' }]);
+    host.advance({ target: { months: 1 }, stopOn: [] });
+    const underWay = host.network();
+    expect(underWay?.queued).toEqual([]);
+    expect(underWay?.opening).toEqual([{ county: MAPLE, kind: 'lpo', label: 'Maple, NV', started: 0, opens: 2, startedMonth: { period: 0, year: 2026, monthOfYear: 7 }, opensMonth: { period: 2, year: 2026, monthOfYear: 9 } }]);
+    // The county is the bank's from the day it decides, with no office in it yet.
+    expect(underWay?.counties.map((entry) => [entry.label, entry.branches, entry.loanOffices])).toEqual([['Larch, CA', 1, 0], ['Maple, NV', 0, 0]]);
+    host.advance({ target: { months: 2 }, stopOn: [] });
+    const open = host.network();
+    expect(open).toMatchObject({ opening: [], loanOffices: 1, states: 2 });
+    expect(open?.annualCost ?? 0).toBeGreaterThan(0);
+    host.advance({ target: { months: 3 }, stopOn: [] });
+    expect(host.network()?.counties.find((entry) => entry.label === 'Maple, NV')?.loans ?? 0).toBeGreaterThan(0);
+  });
+});

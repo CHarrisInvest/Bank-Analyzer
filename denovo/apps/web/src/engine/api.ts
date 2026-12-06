@@ -6,7 +6,6 @@
 import type { BusinessModel, Charter, EconomicVolatility, ManagementStyle } from '@denovo/config';
 import type { MacroInitialState } from '@denovo/data-schema';
 import type {
-  EngineAssets,
   AdvanceRequest,
   Alert,
   ConsensusView,
@@ -16,19 +15,23 @@ import type {
   DecisionsView,
   DisasterTable,
   EconomyView,
+  EngineAssets,
   FanView,
   FedView,
   ForecastView,
   HomeView,
   ImpactView,
+  MonthRef,
+  NetworkView,
+  OfficeOrder,
+  OfficeQuote,
+  PlanYear,
+  PostingsView,
   RatesView,
   RegionalAssets,
   RegionalTable,
-  ScenarioId,
-  MonthRef,
-  PlanYear,
-  PostingsView,
   SaveErrorCode,
+  ScenarioId,
   ShellView,
   StatementGrouping,
   StatementKind,
@@ -100,6 +103,41 @@ export interface RecapView {
   readonly automatedChanges: number;
 }
 
+/** The bank's offices, for the Network screen: where it is, what it is opening, and what it may still start. */
+export interface NetworkScreen {
+  readonly counties: NetworkView['counties'];
+  readonly opening: readonly (NetworkView['opening'][number] & { readonly startedMonth: MonthRef; readonly opensMonth: MonthRef })[];
+  /** Offices queued to start when the month is advanced. */
+  readonly queued: NetworkView['queued'];
+  readonly branches: number;
+  readonly loanOffices: number;
+  readonly states: number;
+  /** A year of what its offices beyond the first branch, and its states beyond the first, cost to run, dollars. */
+  readonly annualCost: number;
+  /** How many more offices it may start, counting those under way. */
+  readonly room: number;
+  /** False while the bank is too short of capital for a branch to be approved. */
+  readonly branchesAllowed: boolean;
+  /** Position of its home county; the first choice for a new office. */
+  readonly homeCounty: number;
+}
+
+/** What starting a list of offices this month would take and bring. */
+export interface OfficePlan {
+  /** Why the list cannot be started as it is; empty when it can. */
+  readonly issues: ValidationResult['issues'];
+  /** One for each office of the list, in order: each counts the ones before it, so that a state is entered once. */
+  readonly quotes: readonly (OfficeQuote & { readonly label: string; readonly opensMonth: MonthRef })[];
+  /** The office being considered, were it added to the list; null when none was asked about. */
+  readonly candidate: (OfficeQuote & { readonly label: string; readonly opensMonth: MonthRef }) | null;
+  /** Dollars spent in the month the offices are started. */
+  readonly spentAtOnce: number;
+  /** Year ends of the bank's forecast without and with the offices; null where the list cannot be started. */
+  readonly years: { readonly without: readonly PlanYear[]; readonly with: readonly PlanYear[] } | null;
+  /** The first twelve months, with against without. */
+  readonly impact: ImpactView | null;
+}
+
 export type LoadFailure = SaveErrorCode;
 
 export type Outcome<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: LoadFailure };
@@ -135,6 +173,10 @@ export interface EngineApi {
   /** The chance of a damaging event by county in a month of the year; left out, the month about to be played. */
   disasters(monthOfYear?: number): DisasterTable | null;
   countyHazards(index: number): CountyHazards | null;
+  /** The bank's offices; null in a game without the county markets, where it has its one office and can open no other. */
+  network(): NetworkScreen | null;
+  /** What starting these offices this month would take and bring, and the same for one more being considered. Null in a game without the county markets. */
+  officePlan(orders: readonly OfficeOrder[], candidate?: OfficeOrder): OfficePlan | null;
 }
 
 export interface ForecastRequest {

@@ -2281,3 +2281,30 @@ automated check and was not measured again.
 - **Files:** `denovo/apps/web/src/{data/assets.ts,data/use-game-data.ts,engine/{api,host,forecast-client}.ts,state/game.ts,screens/{Saves.tsx,new-game/NewGame.tsx}}`,
   `denovo/apps/web/test/host.test.ts`, `denovo/apps/web/e2e/support.ts`, `denovo/packages/sim/src/save/save.ts`,
   `denovo/packages/sim/bin/run.ts`.
+
+### 2026-12-05 — Phase 3 the Network screen: opening offices from the app (`19_ui_ux_spec.md` §3, §6; `13_costs_staffing_operations.md` §7.2; `05_markets_and_geography.md` §9)
+
+- **What is in.** A *Network* section with one tab, *Branches and offices*: the bank's counties
+  with its offices, deposits and loans in each; offices under way with the months they were
+  started and open; and a planner. The planner lists every county (filter by state or name),
+  takes a branch or a loan production office, and shows for the county chosen when the office
+  would open, what is spent at once, what it costs a year to run, and the cost of a first
+  office in another state. Offices are added to a list for the month, the list is put in
+  force like any other decision, and they start when the month is advanced.
+- **Projected effect** (`19` §6, `13` §7.2). The list's effect on the next twelve months is in
+  the guidance panel as for every control, and below the list the bank is shown year by year
+  for five years with the offices and without (deposits, loans, net income, leverage). Both
+  come from the engine's forecast with the county markets as they stand: a county the bank is
+  not in yet is read at rest (see the entry on opening offices). They are worked out by the
+  engine's own worker, which has the markets, not by the forecast worker.
+- **Not in yet** from `05` §9 and `13` §7: the branch-level table (accounts, fee income,
+  contribution, staffing, lease), closing, selling, relocating and converting offices, the
+  other kinds of office, and costs scaled by a county's cost index. A game founded without
+  the county markets shows a sentence saying its one office is all it has.
+- **Tested** in the engine host, and in the browser on a second invented data set that has
+  banks and county markets (three counties, four banks): a loan production office is added,
+  queued, started and seen open two months on. On the supplied data a branch and a loan office
+  were opened in two other states from the screen, with no errors in the page.
+- **Files:** `denovo/apps/web/src/screens/{Network.tsx,Network.module.css}`, `denovo/apps/web/src/{sections.ts,router.tsx,engine/{api,host}.ts}`,
+  `denovo/packages/config/data/ui/guidance.json`, `denovo/apps/web/test/{host,assets}.test.ts`, `denovo/apps/web/test/fixture-data.ts`,
+  `denovo/apps/web/e2e/{game.spec.ts,visual.spec.ts,support.ts,network-look.ts}`, `denovo/packages/sim/test/markets-fixture.ts`.

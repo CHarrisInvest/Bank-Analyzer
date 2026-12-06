@@ -47,6 +47,7 @@ export const SECTIONS: readonly Section[] = [
       { to: '/play/economy/disasters', label: 'Disasters' },
     ],
   },
+  { id: 'network', label: 'Network', tabs: [{ to: '/play/network/offices', label: 'Branches and offices' }] },
   { id: 'plan', label: 'Plan', tabs: [{ to: '/play/plan/forecast', label: 'Forecast' }] },
   { id: 'delegation', label: 'Delegation', tabs: [{ to: '/play/delegation', label: 'Control modes' }] },
   {

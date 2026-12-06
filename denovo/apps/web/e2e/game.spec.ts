@@ -321,3 +321,42 @@ test('forecasts the bank on a chosen scenario and horizon, with the range of out
   await page.getByRole('option', { name: 'Aggressive' }).click();
   await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
 });
+
+test('opens a loan production office in another county from the Network screen', async ({ page }) => {
+  // The data set with the other banks and the county markets in it: three counties.
+  await prepare(page, { markets: true });
+  await foundBank(page);
+  await rail(page, 'Network').click();
+  await expect(page).toHaveTitle('Network – Quarry Lane Bank – De Novo');
+  const yours = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Your offices', exact: true }) });
+  await expect(yours.getByRole('row')).toHaveCount(2);
+  await expect(yours).toContainText('1 branch');
+
+  // A county the bank is not in: whichever of the two is not its home.
+  const home = (await yours.getByRole('rowheader').first().textContent()) ?? '';
+  const target = home.startsWith('Maple') ? 'Fir' : 'Maple';
+  const counties = page.getByRole('grid', { name: 'Counties' });
+  await counties.getByRole('row', { name: new RegExp(`^${target}`) }).click();
+  await page.getByRole('radio', { name: 'Loan production office' }).check();
+  await expect(page.getByText('Fit-out and opening, spent at once')).toBeVisible();
+  await page.getByRole('button', { name: 'Add to this month’s list' }).click();
+  const list = page.locator('section').filter({ has: page.getByRole('heading', { name: 'To be started this month', exact: true }) });
+  await expect(list.getByRole('row', { name: new RegExp(`Loan production office ${target}`) })).toBeVisible();
+  // The office's cost shows at once in the projected effect, and five years with and without it below.
+  await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'The bank with these offices, and without' })).toBeVisible();
+  await page.getByRole('button', { name: 'Queue these offices' }).click();
+  await expect(page.getByText('No changes to apply.')).toBeVisible();
+
+  // Started with the month, it opens two months on.
+  await playMonth(page);
+  const opening = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Being opened', exact: true }) });
+  await expect(opening.getByRole('row', { name: new RegExp(`Loan production office ${target}.*July 2026 September 2026`) })).toBeVisible();
+  await expect(list).toContainText('No office is on the list.');
+  await playMonth(page);
+  await playMonth(page);
+  await expect(opening).toHaveCount(0);
+  await expect(yours.getByRole('row', { name: new RegExp(`^${target}.*1 loan office`) })).toBeVisible();
+  await page.getByRole('button', { name: /^Changes/ }).click();
+  await expect(page.getByRole('dialog').getByRole('row', { name: new RegExp(`Loan production office opened.*${target}`) })).toBeVisible();
+});

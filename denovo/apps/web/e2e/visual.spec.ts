@@ -129,6 +129,27 @@ for (const theme of THEMES) {
     await shot(page, 'recap', setup);
   });
 
+  test(`the network, with the county markets, ${theme}`, async ({ page }) => {
+    const setup = { theme, density: 'comfortable' } as const;
+    // The data set with the other banks and the county markets in it.
+    await prepare(page, { ...setup, markets: true });
+    await foundBank(page);
+    await playMonth(page);
+    await visit(page, 'Network');
+    await expect(page.getByText('Fit-out and opening, spent at once')).toBeVisible();
+    await shot(page, 'network', setup);
+    // An office on the list, with what it costs and what it brings.
+    await page.getByRole('grid', { name: 'Counties' }).getByRole('row').nth(1).click();
+    await page.getByRole('button', { name: 'Add to this month’s list' }).click();
+    await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
+    await expect(page.getByText('Calculating')).toHaveCount(0);
+    await page.getByRole('heading', { name: 'The bank with these offices, and without' }).scrollIntoViewIfNeeded();
+    await shot(page, 'network-plan', setup);
+    // The same data shows what the banks of the county pay, where deposits are priced.
+    await visit(page, 'Deposits');
+    await shot(page, 'deposits-with-markets', setup);
+  });
+
   for (const density of DENSITIES) {
     test(`dense screens, ${theme}, ${density}`, async ({ page }) => {
       const setup = { theme, density } as const;

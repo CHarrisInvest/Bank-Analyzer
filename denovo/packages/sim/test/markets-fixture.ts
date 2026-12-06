@@ -96,6 +96,8 @@ export function marketsFixture(options: MarketFixtureOptions = {}): MarketAssets
     { name: 'bankDeposits', type: 'f64', unit: 'dollars', values: bankDeposits },
     { name: 'creditUnionDeposits', type: 'f64', unit: 'dollars', values: unionTotal },
     { name: 'unbankedPotential', type: 'f64', unit: 'dollars', values: [...UNBANKED] },
+    // The county's whole deposit market, as the shipped file carries it: banks, credit unions and what the unbanked could bring.
+    { name: 'tamDeposits', type: 'f64', unit: 'dollars', values: bankDeposits.map((amount, c) => amount + (unionTotal[c] as number) + (UNBANKED[c] as number)) },
     ...DEPOSIT_SEGMENTS.map((segment, s) => ({ name: `tam${cap(segment)}`, type: 'f64' as const, unit: 'dollars' as const, values: bankDeposits.map((amount, c) => amount * (BANK_SEGMENT_SHARES[s] as number) + (unionSegment[segment]?.[c] ?? 0)) })),
     ...(['corporate', 'digital', 'custodial'] as const).map((channel) => ({ name: `weight${cap(channel)}`, type: 'f64' as const, unit: 'weight' as const, values: [...WEIGHTS[channel]] })),
   ];

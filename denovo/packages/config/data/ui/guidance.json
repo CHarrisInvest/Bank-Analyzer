@@ -130,6 +130,35 @@
         "Month change list"
       ],
       "risks": "A product you have taken over no longer answers to the market or to the bank’s funding until you hand it back."
+    },
+    "officeOrder": {
+      "what": "Starts an office this month. It opens after the months it takes to lease, fit out and, for a branch, be approved.",
+      "affects": [
+        "Deposits and loans in its county",
+        "Noninterest expense",
+        "Net income",
+        "Leverage ratio"
+      ],
+      "risks": "The fit-out is spent at once and the running cost starts on the day it opens, long before the office pays for itself. An office that has been started cannot be called off."
+    },
+    "officeCounty": {
+      "what": "The county the office opens in. A new office stands for its share of the county’s offices, up to what one office can carry.",
+      "affects": [
+        "How much business the office can win",
+        "The rates the bank compares itself with",
+        "Cost of entering a new state"
+      ],
+      "risks": "A large county offers more borrowers than a small bank can fund. The first office in another state costs extra to set up and every year after."
+    },
+    "officeKind": {
+      "what": "A branch takes deposits and makes loans. A loan production office makes loans only.",
+      "affects": [
+        "Deposits gathered",
+        "Loans made",
+        "Time to open",
+        "Cost"
+      ],
+      "risks": "A loan production office lends without bringing the deposits to fund its loans: the bank’s other offices, or its borrowing, have to."
     }
   }
 }
