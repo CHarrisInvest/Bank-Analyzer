@@ -13,7 +13,10 @@
  * (a line each year on what the other banks earned), --funnel (a line each year on the month's
  * applications, approvals and loans, and the use of its lenders), --open
  * (offices to open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:06085@24; the
- * county is a five-digit code, or "home"; the month counts from the first month played).
+ * county is a five-digit code, or "home"; the month counts from the first month played), --program
+ * (the modification program for every loan type it is for, by id: forbearance, extension,
+ * rateReduction, forgiveness, abNote), --dispose (how property taken is disposed of: list,
+ * priceToSell, bulk, lease).
  *
  * Reads the economy's starting point and the other banks from the shipped data assets; nothing
  * is fetched.
@@ -35,7 +38,7 @@ import {
   securitiesConfig,
   standinConfig,
   taxConfig,
-  creditConfig, funnelConfig, prepaymentConfig, materialConfig, tiersConfig,
+  creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, tiersConfig,
   ECONOMIC_VOLATILITIES,
   type EconomicVolatility,
   type BusinessModel,
@@ -60,7 +63,9 @@ const USAGE = [
   'turbulent), --state, --county-deposits, --capital, --pre-opening, --name, --data (folder of',
   'shipped data assets), --save, --load, --no-check (skip the invariants), --industry (a line',
   'each year on what the other banks earned), --open (offices to',
-  'open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:home@24).',
+  'open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:home@24), --program (the',
+  'modification program for every loan type it is for, by id), --dispose (how property taken is',
+  'disposed of, by id).',
 ].join('\n');
 
 const { values: args } = parseArgs({
@@ -76,6 +81,8 @@ const { values: args } = parseArgs({
     'county-deposits': { type: 'string', default: '2000000000' },
     county: { type: 'string' },
     open: { type: 'string' },
+    program: { type: 'string' },
+    dispose: { type: 'string' },
     capital: { type: 'string', default: '30000000' },
     'pre-opening': { type: 'string', default: '1500000' },
     name: { type: 'string', default: 'Headless Bank' },
@@ -155,7 +162,7 @@ const engine = createEngine(
     loanProducts,
     depositProducts,
     securities: securitiesConfig,
-    tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig,
+    tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig,
     standin: standinConfig,
     opex: opexConfig,
     tax: taxConfig,
@@ -218,6 +225,17 @@ function open(): GameState {
 }
 
 const state = open();
+if (args.program !== undefined || args.dispose !== undefined) {
+  // The program and the way of disposing, for every loan type each is for.
+  const { programs, dispositions } = workoutsConfig;
+  const k = programs.findIndex((program) => program.id === args.program);
+  const d = dispositions.findIndex((way) => way.id === args.dispose);
+  if (args.program !== undefined && k < 0) fail(`--program must be one of ${programs.map((program) => program.id).join(', ')}`);
+  if (args.dispose !== undefined && d < 0) fail(`--dispose must be one of ${dispositions.map((way) => way.id).join(', ')}`);
+  const chosen = (applies: readonly (readonly boolean[])[], at: number, id: string | undefined) => Object.fromEntries(engine.catalog.loans.flatMap((product, p) => (id !== undefined && applies[at]?.[p] ? [[product.id, id]] : [])));
+  const result = engine.submitDecisions(state, { workouts: { program: chosen(engine.catalog.programApplies, k, args.program), disposition: chosen(engine.catalog.dispositionApplies, d, args.dispose) } });
+  if (!result.ok) fail(`the workouts were refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')})`);
+}
 const millions = (cents: number) => (cents / 1e8).toFixed(1).padStart(10);
 const percent = (ratio: number) => `${(ratio * 100).toFixed(1)}%`.padStart(10);
 const headings = ['Assets', 'Loans', 'Deposits', 'Equity', 'NI (12m)', 'Leverage', 'Fed funds', '10-year', 'Unemploy.'].map((h) => h.padStart(10)).join('');
@@ -297,6 +315,9 @@ if (network && (network.counties.length > 1 || network.loanOffices > 0 || networ
   for (const county of network.counties) console.log(`  ${county.label.padEnd(34)}${String(county.branches).padStart(3)} br${String(county.loanOffices).padStart(3)} lpo   deposits ${(county.deposits / 1e6).toFixed(1).padStart(8)}   loans ${(county.loans / 1e6).toFixed(1).padStart(8)}`);
 }
 if (state.franchise) console.log(`Rate survey of its counties: ${Object.keys(state.franchise.survey).sort().map((kind) => `${kind} ${(((state.franchise?.survey[kind] as number) ?? 0) * 100).toFixed(2)}%`).join(', ')}.`);
+const workouts = engine.workouts(state).totals;
+const thousands = (dollars: number) => `$${(dollars / 1e3).toFixed(0)}K`;
+console.log(`Workouts: ${thousands(workouts.inForeclosure)} of loans in foreclosure, ${thousands(workouts.modified)} on modified terms, ${thousands(workouts.carrying)} of property held; nonperforming assets ${(workouts.nonperformingAssetsRatio * 100).toFixed(2)}% of loans and property.`);
 console.log(`State hash ${engine.hash(state)}`);
 if (args.save) {
   const began = performance.now();

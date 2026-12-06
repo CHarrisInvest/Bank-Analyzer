@@ -1,9 +1,9 @@
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, liquidityConfig, loanProducts, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, newGameConfig, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, liquidityConfig, loanProducts, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, newGameConfig, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, tiersConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import { createEngine, cycleEffects, marketDepositRate, marketRatesFromMacro, marketRatesOf, money, NO_CYCLE, packSave, readSaveHeader, type BankConfig, type GameState, type NewGameSetup } from '../src/index';
 import { fixtureAssets } from './macro-fixture';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
 const $ = money.fromDollars;
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'ECON-1', bankName: 'Tidewater Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), ...over });
 const engine = createEngine(config, { checkInvariants: true, assets: fixtureAssets() });
@@ -197,6 +197,10 @@ describe('saving a game with an economy', () => {
 // Re-pinned 2026-12-06 with the loans kept one by one (docs/spec/24, Phase 4 stage 7): results changed. Business, farm and property loans are
 // made one at a time, the largest kept as records that fall behind and are charged off as single loans, by a draw. The state also gained
 // those records, the review program, the bank's own limit on a loan and the actions queued on single loans.
+// Re-pinned 2026-12-06 with foreclosure, property held and modifications (docs/spec/24, Phase 4 stage 8): results changed. What is left of a
+// written-down loan on real property waits for its foreclosure, by the state's process, instead of being sold on a fixed schedule; the
+// property is then held as other real estate owned, costs money and is sold in the way chosen. The state also gained the loans on modified
+// terms, the workouts book, the program and the way of selling by product, the actions queued on single properties and the appraisal term.
 describe('golden hashes, with an economy', () => {
   // Pinned 2026-12-05 with the national model (docs/spec/24, Phase 2). These move with any change to
   // the economy or the bank; the hashes in save.test.ts cover the bank alone, with rates frozen.
@@ -220,9 +224,9 @@ describe('golden hashes, with an economy', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"19c49f2ff1249a4f"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"6161fa480b22b47a"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"34ac637ba7062cea"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"c045d098076f9f05"`);
   });
 });

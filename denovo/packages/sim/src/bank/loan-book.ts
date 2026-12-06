@@ -4,7 +4,7 @@
  * so the cohorts and the ledger cannot drift apart.
  *
  * Month order: beginLoanMonth, advancePipeline, originateLoans, runOffLoans, assessLoans,
- * chargeOffLoans, provideForLoans, accrueLoanInterest; closeLoanQuarter at a quarter end.
+ * holdPropertyTaken, chargeOffLoans, provideForLoans, accrueLoanInterest; closeLoanQuarter at a quarter end.
  *
  * What a rate does over a loan's life (07_lending_and_credit.md §5) happens at the start of a
  * quarter, when the vintages roll: fixed rates that reset and hybrids past their fixed years
@@ -20,6 +20,7 @@ import { drawCommitments } from '../credit/draws';
 import type { Rng } from '../core/rng';
 import { actOnLoans, createActionResults, createMaterialBook, loansApart, matureMaterial, moveWithCohorts, payingByCell, stepMaterial, type LoanAction, type MaterialBook, type MaterialSettings } from './material';
 import { createLossRates, growCollateral, lossRates, type LossRates } from '../credit/losses';
+import { beginWorkoutMonth, createWorkoutBook, defaultWorkoutSettings, holdProperty, inForeclosure, ordinaryPace, postForeclosures, settleWorkouts, workoutOf, type ForeclosurePace, type PropertyAction, type TakenLoan, type WorkoutBook, type WorkoutSettings } from './workouts';
 import { LATE_SLOTS, createLoanFlows, createLoanGrid, createLoanProductParams, type LoanFlows, type LoanGrid, type LoanProductParams, type OriginationTerms, type VintageRules } from '../kernels/loan-grid';
 import { accrueOnAverage, beginMonth, loanTotals, matureBalloons, originate, performingWeighted, reprice, rollVintages, runoff, setRatesAgain } from '../kernels/loan-kernels';
 import type { Catalog } from './catalog';
@@ -72,6 +73,8 @@ export interface LoanBook {
   drawn: Float64Array;
   /** The loans kept one by one (07 §10): records of single loans, each a slice of its cohort in the grid. */
   material: MaterialBook;
+  /** Foreclosures under way, property taken in foreclosure, and how often modified loans fail again (07 §8.3, §8.4). */
+  workouts: WorkoutBook;
 }
 
 /**
@@ -142,6 +145,7 @@ export function createLoanBook(catalog: Catalog): LoanBook {
     waitedOut: perProduct(),
     drawn: perProduct(),
     material: createMaterialBook(products),
+    workouts: createWorkoutBook(products),
   };
 }
 
@@ -201,6 +205,7 @@ export function beginLoanMonth(catalog: Catalog, book: LoanBook, ledger: Ledger,
   book.provisionUnfunded.fill(0);
   book.allowanceBegin.set(book.allowance);
   book.material.month = { participated: 0, overLimit: 0, reviews: 0, seriouslyLate: 0, chargedOff: 0, left: 0 };
+  beginWorkoutMonth(book.workouts);
   beginMonth(book.grid, book.flows);
   if (quarterStart) {
     rollVintages(book.grid);
@@ -229,6 +234,30 @@ export function beginLoanMonth(catalog: Catalog, book: LoanBook, ledger: Ledger,
   }
   reprice(book.grid, params);
   performingWeighted(book.grid, book.weightedBegin);
+}
+
+/**
+ * Loans on modified terms are repaid with their cohort, in the same proportion: `before` and
+ * `after` are `payingByCell` on either side of the month's payments. Draws do not add to them.
+ */
+function repayModified(grid: LoanGrid, before: ArrayLike<number>, after: ArrayLike<number>): void {
+  const { modified } = grid;
+  if (!modified) return;
+  for (let cell = 0; cell < grid.cells; cell++) {
+    const eased = modified[cell] as number;
+    if (eased === 0) continue;
+    const was = before[cell] as number;
+    const now = after[cell] as number;
+    if (now < was) modified[cell] = was > 0 ? Math.max(0, Math.min(now, Math.floor((eased * now) / was))) : 0;
+  }
+}
+
+/** True where any loan of the book is on modified terms. */
+function anyModified(grid: LoanGrid): boolean {
+  const { modified } = grid;
+  if (!modified) return false;
+  for (let cell = 0; cell < modified.length; cell++) if ((modified[cell] as number) !== 0) return true;
+  return false;
 }
 
 /** Adds `volume` at the given rate and terms to one slot of a pipeline, weighing each by volume. */
@@ -375,9 +404,13 @@ export function originateLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
  * lent in cash; a line paid down comes back in cash.
  */
 export function drawOnCommitments(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, stress: number): void {
-  const before = book.material.loans.length > 0 ? payingByCell(book.grid, new Float64Array(book.grid.cells)) : null;
+  const before = book.material.loans.length > 0 || anyModified(book.grid) ? payingByCell(book.grid, new Float64Array(book.grid.cells)) : null;
   drawCommitments(catalog.credit, book.grid, 0, stress, book.drawn);
-  if (before) moveWithCohorts(book.grid, book.material, period, before, payingByCell(book.grid, new Float64Array(book.grid.cells)));
+  if (before) {
+    const after = payingByCell(book.grid, new Float64Array(book.grid.cells));
+    moveWithCohorts(book.grid, book.material, period, before, after);
+    repayModified(book.grid, before, after);
+  }
   const lines: PostingLine[] = [];
   let cashOut = 0;
   catalog.loans.forEach((p, i) => {
@@ -395,8 +428,8 @@ export function drawOnCommitments(catalog: Catalog, book: LoanBook, ledger: Ledg
  * What the bank does about the loans it keeps one by one this month (07 §10): the reviews its
  * program calls for and the actions queued. Reviews are paid for; a loan sold brings what a
  * buyer gives for it, the rest of what was owed being a loss on the sale; a borrower who
- * leaves pays the loan off. Returns the loans the actions named, as they were, for the month's
- * list of changes.
+ * leaves pays the loan off; and what a restructuring writes off a loan is charged off against
+ * the allowance (07 §8.4).
  */
 export function actOnMaterialLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, settings: MaterialSettings, actions: readonly LoanAction[], draws: Rng | null): void {
   if (book.material.loans.length === 0) return;
@@ -404,6 +437,21 @@ export function actOnMaterialLoans(catalog: Catalog, book: LoanBook, ledger: Led
   const { chart, roles } = catalog;
   const cost = roundHalfAway(done.reviews * catalog.config.material.review.cost * 100);
   if (cost > 0) post(chart, ledger, { period, phase: 'originations', source: 'loans.reviewed', lines: [debit(roles.loanReview, cents(cost)), credit(roles.cash, cents(cost))] });
+  const off: PostingLine[] = [];
+  let forgiven = 0;
+  catalog.loans.forEach((p, i) => {
+    const written = done.forgiven[i] as number;
+    if (!(written > 0)) return;
+    off.push(credit(p.ledger.balance, cents(written), { product: p.id, kind: 'forgiven' }));
+    book.chargedOff[i] = (book.chargedOff[i] as number) + written;
+    book.allowance[i] = (book.allowance[i] as number) - written;
+    book.workouts.done.forgiven[i] = (book.workouts.done.forgiven[i] as number) + written;
+    forgiven += written;
+  });
+  if (forgiven > 0) {
+    post(chart, ledger, { period, phase: 'originations', source: 'loans.forgiven', lines: [...off, debit(roles.allowance, cents(forgiven))] });
+    scheduleRecoveries(catalog.credit, book.recoveries, done, true);
+  }
   const lines: PostingLine[] = [];
   let cash = 0;
   let owed = 0;
@@ -425,9 +473,13 @@ export function actOnMaterialLoans(catalog: Catalog, book: LoanBook, ledger: Led
 /** Scheduled payments and prepayments on everything but this month's new loans. `speeds` is the share of each cohort that prepays this month (see `prepaySpeeds`); each product's own pace without it. */
 export function runOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, params: BankLoanParams, speeds?: ArrayLike<number>): void {
   // A loan kept one by one is repaid with its cohort, in the same proportion.
-  const before = book.material.loans.length > 0 ? payingByCell(book.grid, new Float64Array(book.grid.cells)) : null;
+  const before = book.material.loans.length > 0 || anyModified(book.grid) ? payingByCell(book.grid, new Float64Array(book.grid.cells)) : null;
   runoff(book.grid, params, book.flows, speeds);
-  if (before) moveWithCohorts(book.grid, book.material, period, before, payingByCell(book.grid, new Float64Array(book.grid.cells)));
+  if (before) {
+    const after = payingByCell(book.grid, new Float64Array(book.grid.cells));
+    moveWithCohorts(book.grid, book.material, period, before, after);
+    repayModified(book.grid, before, after);
+  }
   const lines: PostingLine[] = [];
   let cashIn = 0;
   catalog.loans.forEach((p, i) => {
@@ -460,6 +512,26 @@ function ordinaryRates(catalog: Catalog, book: LoanBook): LossRates {
   return rates;
 }
 
+/** How the bank works out its loans in trouble this month: its settings, and how fast foreclosures run where its loans are. */
+export interface WorkoutPlan {
+  readonly settings: WorkoutSettings;
+  readonly pace: ForeclosurePace;
+}
+
+/** The programs and dispositions a bank opens with, and foreclosures at the pace of a state that forecloses by power of sale. */
+export function ordinaryPlan(catalog: Catalog): WorkoutPlan {
+  return { settings: defaultWorkoutSettings(catalog), pace: ordinaryPace(catalog) };
+}
+
+/**
+ * The month of the property the bank holds and of its foreclosures under way (07 §8.3), before
+ * the month's foreclosures are completed: see `holdProperty`. `conditions` is what the bank's
+ * loans meet this month; ordinary times when null.
+ */
+export function holdPropertyTaken(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, conditions: BookConditions | null, settings: WorkoutSettings = defaultWorkoutSettings(catalog), actions: readonly PropertyAction[] = [], draws: Rng | null = null): void {
+  holdProperty(catalog, book.grid, book.workouts, ledger, period, conditions ? conditions.growth : null, settings, actions, draws);
+}
+
 /**
  * The month of the loans that are behind (07_lending_and_credit.md §8): performing loans fall
  * 30 days late, late loans catch up or fall further, and loans that fall out of 90 days are
@@ -468,16 +540,29 @@ function ordinaryRates(catalog: Catalog, book: LoanBook): LossRates {
  * in and is added to the allowance. `rates` is the month's, from `assessLoans`. With `draws`,
  * the loans kept one by one move as single loans, each by a draw (07 §7.1, §10); without, they
  * move with their cohorts and their records are left as they are.
+ *
+ * Loans on real property are foreclosed on, and loans 60 days late are modified, as `plan` has
+ * it (07 §8.3, §8.4): the property of a foreclosure completed comes onto the books as other
+ * real estate owned, out of its loan.
  */
-export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, rates: LossRates = ordinaryRates(catalog, book), draws: Rng | null = null): void {
+export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, rates: LossRates = ordinaryRates(catalog, book), draws: Rng | null = null, plan: WorkoutPlan = ordinaryPlan(catalog)): void {
   const model = catalog.credit;
-  const flows = createDelinquencyFlows(catalog.loans.length);
+  const products = catalog.loans.length;
+  const flows = createDelinquencyFlows(products);
   collectRecoveries(model, book.recoveries, book.recovered);
+  const { workouts } = book;
+  const stock = inForeclosure(catalog, book.grid, new Float64Array(products));
+  const workout = workoutOf(catalog, workouts, plan.settings, plan.pace, stock);
+  // What restructuring single loans wrote off earlier in the month is kept: the pass writes its own over it.
+  const forgiven = Float64Array.from(workouts.done.forgiven);
+  const taken: TakenLoan[] = [];
   if (draws && book.material.loans.length > 0) {
     const apart = loansApart(book.grid, book.material, period, { paying: new Float64Array(book.grid.cells), late: new Float64Array(book.grid.cells * LATE_SLOTS) });
-    stepDelinquency(model, book.grid, 0, rates, flows, apart);
-    stepMaterial(catalog, book.grid, book.material, rates, flows, period, draws);
-  } else stepDelinquency(model, book.grid, 0, rates, flows);
+    stepDelinquency(model, book.grid, 0, rates, flows, apart, workout);
+    stepMaterial(catalog, book.grid, book.material, rates, flows, period, draws, { workout, pace: plan.pace, taken });
+  } else stepDelinquency(model, book.grid, 0, rates, flows, undefined, workout);
+  for (let p = 0; p < products; p++) workouts.done.forgiven[p] = (workouts.done.forgiven[p] as number) + (forgiven[p] as number);
+  settleWorkouts(catalog, book.grid, workouts, plan.settings, stock, taken, period);
   scheduleRecoveries(model, book.recoveries, flows, true);
   const off: PostingLine[] = [];
   const sold: PostingLine[] = [];
@@ -488,7 +573,7 @@ export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
     const liquidated = flows.liquidated[i] as number;
     const interest = flows.curedInterest[i] as number;
     const back = book.recovered[i] as number;
-    book.chargedOff[i] = chargedOff;
+    book.chargedOff[i] = (book.chargedOff[i] as number) + chargedOff;
     book.liquidated[i] = liquidated;
     book.curedInterest[i] = interest;
     book.allowance[i] = (book.allowance[i] as number) - chargedOff + back;
@@ -504,6 +589,7 @@ export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
   if (totals.off > 0) post(chart, ledger, { period, phase: 'credit', source: 'loans.chargedOff', lines: [...off, debit(roles.allowance, cents(totals.off))] });
   if (totals.back > 0) post(chart, ledger, { period, phase: 'credit', source: 'loans.recovered', lines: [debit(roles.cash, cents(totals.back)), credit(roles.allowance, cents(totals.back))] });
   if (totals.sold > 0) post(chart, ledger, { period, phase: 'credit', source: 'loans.collateralSold', lines: [...sold, debit(roles.cash, cents(totals.sold))] });
+  postForeclosures(catalog, workouts, ledger, period);
   if (totals.caught > 0) post(chart, ledger, { period, phase: 'credit', source: 'loans.interestOnCatchingUp', lines: [...caught, debit(roles.cash, cents(totals.caught))] });
 }
 
@@ -536,8 +622,22 @@ export function requiredAllowance(catalog: Catalog, book: LoanBook, outLoans: Fl
   for (const { weight, forecast } of basis.forecasts) {
     if (weight > 0) addLifetimeLosses(catalog.credit, book.grid, 0, rates, lives, forecast, basis.amplify, weight, work, outLoans, outUnfunded);
   }
+  // Loans on modified terms fail again far more often than loans that never fell behind: what that is expected to lose is added.
+  const { modified } = book.grid;
+  const perProduct = book.grid.tiers * book.grid.buckets;
+  if (modified) {
+    for (let p = 0; p < outLoans.length; p++) {
+      const again = book.workouts.redefault[p] as number;
+      if (!(again > 0)) continue;
+      let lost = 0;
+      for (let cell = p * perProduct, end = cell + perProduct; cell < end; cell++) lost += (modified[cell] as number) * (rates.loss[cell] as number);
+      outLoans[p] = (outLoans[p] as number) + lost * again;
+    }
+  }
+  // A loan in foreclosure depends on its collateral: where that will bring less than the loan is carried at, the difference is reserved in full.
+  const waiting = inForeclosure(catalog, book.grid, new Float64Array(outLoans.length));
   for (let p = 0; p < outLoans.length; p++) {
-    outLoans[p] = roundHalfAway((outLoans[p] as number) * (1 + basis.overlay));
+    outLoans[p] = roundHalfAway((outLoans[p] as number) * (1 + basis.overlay)) + Math.max(0, (waiting[p] as number) - (book.workouts.foreclosing[p] as number));
     outUnfunded[p] = roundHalfAway((outUnfunded[p] as number) * (1 + basis.overlay));
   }
 }
@@ -636,7 +736,7 @@ function earnLoanFees(catalog: Catalog, book: LoanBook, ledger: Ledger, period: 
       balance += grid.balance[cell] as number;
       months += (grid.balance[cell] as number) * (grid.remTerm[cell] as number);
     }
-    const gone = (flows.prepaid[i] as number) + (flows.matured[i] as number) + (book.chargedOff[i] as number) + (book.liquidated[i] as number);
+    const gone = (flows.prepaid[i] as number) + (flows.matured[i] as number) + (book.chargedOff[i] as number) + (book.liquidated[i] as number) + (book.workouts.done.taken[i] as number);
     // What was owed before the month's repayments, without this month's loans.
     const before = balance - lent + (flows.scheduled[i] as number) + gone;
     const share = balance - lent > 0 && before > 0 && months > 0 ? Math.min(1, balance / months + gone / before) : 1;

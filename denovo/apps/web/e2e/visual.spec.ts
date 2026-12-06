@@ -202,6 +202,15 @@ for (const theme of THEMES) {
     await expect(page.getByText(/Not yet in force/)).toBeVisible();
     await expect(page.getByText('Calculating')).toHaveCount(0);
     await shot(page, 'lending-material-loans-file', setup);
+    // Workouts, two years in, with a program chosen for home loans and not yet applied.
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await visit(page, 'Lending', 'Workouts and OREO');
+    await expect(page.getByRole('heading', { name: 'The programs' })).toBeVisible();
+    await page.getByRole('combobox', { name: 'Set the modification program for every loan type' }).click();
+    await page.getByRole('option', { name: 'Rate reduction' }).click();
+    await expect(page.getByText(/Not yet in force/)).toBeVisible();
+    await expect(page.getByText('Calculating')).toHaveCount(0);
+    await shot(page, 'lending-workouts', setup);
   });
 
   test(`the network, with the county markets, ${theme}`, async ({ page }) => {

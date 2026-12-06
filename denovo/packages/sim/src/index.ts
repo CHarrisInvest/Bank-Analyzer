@@ -138,6 +138,8 @@ export {
   closeLoanQuarter,
   ordinaryBasis,
   createLoanBook,
+  holdPropertyTaken,
+  ordinaryPlan,
   loanBalances,
   loanParams,
   originateLoans,
@@ -145,6 +147,7 @@ export {
   requiredAllowance,
   runOffLoans,
   type AllowanceBasis,
+  type WorkoutPlan,
   type Closings,
   type Pipeline,
   type BankLoanParams,
@@ -333,6 +336,32 @@ export {
 } from './bank/material';
 export { defaultMaterialSettings } from './game/decisions';
 export { LOAN_STAGES, materialLoansView, type LoanStage, type MaterialLoansView, type MaterialLoanView } from './game/material-views';
+export {
+  absorption,
+  beginWorkoutMonth,
+  completionRate,
+  createWorkoutBook,
+  defaultWorkoutSettings,
+  foreclosurePace,
+  holdProperty,
+  inForeclosure,
+  modifiedLoans,
+  ordinaryPace,
+  propertyCarried,
+  propertyWrittenDown,
+  settleWorkouts,
+  workoutOf,
+  workoutProblem,
+  type ForeclosurePace,
+  type Property,
+  type PropertyAction,
+  type PropertyFlows,
+  type TakenLoan,
+  type WorkoutBook,
+  type WorkoutSettings,
+} from './bank/workouts';
+export { createModificationTerms, createWorkoutFlows, easeTerms, failAgainRate, type ModificationTerms, type Workout, type WorkoutFlows } from './credit/workout';
+export { countyProcesses, judicialShares, playerPace, workoutsView, type PropertyView, type WorkoutProductView, type WorkoutsView } from './game/workouts';
 export { createLoanDemand, demandMultiple, loanDemand, nonbankMultiple, type DemandInputs, type LoanDemand } from './markets/loan-demand';
 export { demandInputs } from './game/credit';
 export { blendUse } from './kernels/loan-grid';

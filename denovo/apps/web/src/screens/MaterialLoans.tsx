@@ -15,6 +15,8 @@ const STAGE_NAMES: Record<LoanStage, string> = {
   days90: '90 days late',
   liquidation: 'Written down, collateral being sold',
 };
+/** A loan on real property that has been written down waits for its foreclosure; other collateral is sold. */
+const stageName = (loan: MaterialLoanView) => (loan.inForeclosure ? 'Written down, in foreclosure' : STAGE_NAMES[loan.stage]);
 const ACTION_NAMES: Record<LoanActionKind, string> = {
   review: 'Review',
   watch: 'Put on watch',
@@ -31,7 +33,7 @@ const ACTION_NOTES: Record<LoanActionKind, string> = {
   watch: 'The loan is reviewed every quarter whatever the program.',
   unwatch: 'The loan goes back to the program’s reviews.',
   secure: 'More collateral or a guarantee: the loan is less likely to default and loses less if it does. Some borrowers take the loan elsewhere instead.',
-  restructure: 'Makes a loan that is behind current on easier terms. Such loans fail again more often than others.',
+  restructure: 'Makes a loan that is behind current on the terms of a modification program. Such loans fail again more often than others.',
   sell: 'A buyer pays what is owed less a discount for the loan’s true condition, whatever its file says.',
   exitAtMaturity: 'When the loan comes due the bank is repaid and does not renew it.',
   renewAtMaturity: 'When the loan comes due the bank renews its share, as it does other loans.',
@@ -62,7 +64,7 @@ const COLUMNS: readonly DataColumn<Row>[] = [
   { id: 'participated', header: 'Sold to other banks', kind: 'number', value: (row) => row.participated, format: money, width: 160, description: 'The part of the borrower’s loan that was over the bank’s limit, sold to other banks the day it closed.' },
   { id: 'rate', header: 'Rate', kind: 'number', value: (row) => row.rate, format: rate, width: 90 },
   { id: 'due', header: 'Due in', kind: 'number', value: (row) => row.dueInMonths, format: (v) => (v === null ? 'Pays down' : `${String(v)} months`), width: 110, description: 'Months until what is left of the loan comes due. A loan that pays down to nothing has no such day.' },
-  { id: 'stage', header: 'Status', value: (row) => STAGE_NAMES[row.stage], width: 170, tone: (_, row) => (row.stage === 'paying' ? undefined : 'caution') },
+  { id: 'stage', header: 'Status', value: (row) => stageName(row), width: 170, tone: (_, row) => (row.stage === 'paying' ? undefined : 'caution') },
   { id: 'rating', header: 'Grade on file', value: (row) => row.rating, width: 150, description: 'What the loan’s last review made of it: the five grades loans are made at, then special mention, substandard and doubtful.' },
   { id: 'reviewed', header: 'Reviewed', kind: 'number', value: (row) => row.reviewedMonthsAgo, format: (v) => ((v as number) === 0 ? 'This month' : `${String(v)} months ago`), width: 130 },
   { id: 'madeAt', header: 'Grade when made', value: (row) => row.madeAt, width: 150 },
@@ -84,7 +86,7 @@ interface Draft {
 const EMPTY: Draft = { program: null, houseShare: null, participate: null, actions: null };
 
 const asPercent = (value: number) => String(Math.round(value * 1000) / 10);
-const sameQueue = (a: readonly LoanAction[], b: readonly LoanAction[]) => a.length === b.length && a.every((entry, i) => entry.loan === b[i]?.loan && entry.action === b[i]?.action);
+const sameQueue = (a: readonly LoanAction[], b: readonly LoanAction[]) => a.length === b.length && a.every((entry, i) => entry.loan === b[i]?.loan && entry.action === b[i]?.action && entry.program === b[i]?.program);
 
 function Editor({ view }: { readonly view: MaterialLoansView }) {
   const submit = useGame((s) => s.submit);
@@ -93,7 +95,7 @@ function Editor({ view }: { readonly view: MaterialLoansView }) {
   const [topic, setTopic] = useState<keyof typeof TOPICS>('materialLoans');
   const [chosen, setChosen] = useState<number | null>(null);
   const { settings, limits } = view;
-  const saved = useMemo<LoanAction[]>(() => view.loans.flatMap((loan) => loan.queued.map((action) => ({ loan: loan.id, action }))), [view.loans]);
+  const saved = useMemo<LoanAction[]>(() => view.loans.flatMap((loan) => loan.queued.map((action) => ({ loan: loan.id, action, ...(action === 'restructure' && loan.queuedProgram !== null ? { program: loan.queuedProgram } : {}) }))), [view.loans]);
   const queue = draft.actions ?? saved;
   const program = draft.program ?? settings.program;
   const participate = draft.participate ?? settings.participate;
@@ -118,6 +120,9 @@ function Editor({ view }: { readonly view: MaterialLoansView }) {
     const has = queue.some((entry) => entry.loan === id && entry.action === action);
     setDraft((d) => ({ ...d, actions: has ? queue.filter((entry) => !(entry.loan === id && entry.action === action)) : [...queue, { loan: id, action }] }));
   };
+  /** The program a queued restructuring of a loan is to use. */
+  const programFor = (id: number) => queue.find((entry) => entry.loan === id && entry.action === 'restructure')?.program ?? view.restructuring.standard;
+  const setProgramFor = (id: number, chosen: string) => setDraft((d) => ({ ...d, actions: queue.map((entry) => (entry.loan === id && entry.action === 'restructure' ? { loan: id, action: 'restructure' as const, ...(chosen === view.restructuring.standard ? {} : { program: chosen }) } : entry)) }));
   /** Queues an action for every loan that fits and does not have it queued already. */
   const queueFor = (action: LoanActionKind, fits: (loan: MaterialLoanView) => boolean) => {
     const more = view.loans.filter((loan) => fits(loan) && loan.actions.includes(action) && !queue.some((entry) => entry.loan === loan.id && entry.action === action)).map((loan) => ({ loan: loan.id, action }));
@@ -239,7 +244,7 @@ function Editor({ view }: { readonly view: MaterialLoansView }) {
               <Figure label="Loan" value={`${loan.productName}, made ${formatMonthShort({ year: loan.made.year, month: loan.made.monthOfYear })}`} />
               <Figure label={loan.family === 'cre' || loan.family === 'residential' ? 'Property' : 'Line of business'} value={loan.county ? `${loan.kind}, ${loan.county}` : loan.kind} />
               <Figure label="Owed" value={`${formatMoney(loan.balance)} of ${formatMoney(loan.lent)} lent, at ${formatPercent(loan.rate)}`} title={formatMoneyFull(loan.balance)} />
-              <Figure label="Status" value={STAGE_NAMES[loan.stage]} />
+              <Figure label="Status" value={stageName(loan)} />
               <Figure label="Grade on file" value={`${loan.rating}, reviewed ${loan.reviewedMonthsAgo === 0 ? 'this month' : `${String(loan.reviewedMonthsAgo)} months ago`} (made as ${loan.madeAt})`} />
               {loan.loanToValue !== null ? <Figure label="Loan to value when made" value={share(loan.loanToValue)} /> : null}
               {loan.debtService !== null ? <Figure label="Debt service cover when made" value={`${loan.debtService.toFixed(2)}x`} /> : null}
@@ -249,18 +254,28 @@ function Editor({ view }: { readonly view: MaterialLoansView }) {
             <div className={table.stack}>
               {loan.actions.map((action) => {
                 const queued = queuedFor(loan.id).includes(action);
+                const programs = action === 'restructure' && queued ? view.restructuring.programs.filter((entry) => loan.restructureOn.includes(entry.id)) : [];
+                const program = programs.find((entry) => entry.id === programFor(loan.id));
                 return (
-                  <Checkbox
-                    key={action}
-                    checked={queued}
-                    onCheckedChange={() => toggle(loan.id, action)}
-                    label={
-                      <span>
-                        {ACTION_NAMES[action]}
-                        <span className={table.under}> {ACTION_NOTES[action]}</span>
-                      </span>
-                    }
-                  />
+                  <div key={action} className={table.stack}>
+                    <Checkbox
+                      checked={queued}
+                      onCheckedChange={() => toggle(loan.id, action)}
+                      label={
+                        <span>
+                          {ACTION_NAMES[action]}
+                          <span className={table.under}> {ACTION_NOTES[action]}</span>
+                        </span>
+                      }
+                    />
+                    {programs.length > 0 ? (
+                      <div className={table.inlineField}>
+                        <Field label="Restructure on" hint={program?.what ?? ''}>
+                          {(control) => <Select {...control} className={cx(table.select)} value={programFor(loan.id)} onValueChange={(value) => setProgramFor(loan.id, value)} options={programs.map((entry) => ({ value: entry.id, label: entry.label }))} />}
+                        </Field>
+                      </div>
+                    ) : null}
+                  </div>
                 );
               })}
             </div>

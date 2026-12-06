@@ -19,8 +19,10 @@ import type { Rng } from '../core/rng';
 import { MONTHS_PER_YEAR } from '../core/time';
 import type { DelinquencyFlows, LoansApart } from '../credit/delinquency';
 import type { LossRates } from '../credit/losses';
+import { easeTerms, type Workout } from '../credit/workout';
 import { LATE, LATE_SLOTS, lateIn, type LoanGrid } from '../kernels/loan-grid';
 import type { Catalog } from './catalog';
+import type { ForeclosurePace, TakenLoan } from './workouts';
 
 const CENTS = 100;
 /** What rounding may leave between the loans kept one by one and the cohort they are a part of, cents. */
@@ -108,6 +110,8 @@ export type LoanActionKind = (typeof LOAN_ACTIONS)[number];
 export interface LoanAction {
   readonly loan: number;
   readonly action: LoanActionKind;
+  /** For `restructure`: the id of the modification program (07 §8.4); the config's program for a single loan when left out. */
+  readonly program?: string;
 }
 
 /** The cell of the grid a loan is in. */
@@ -381,9 +385,12 @@ function moveStage(grid: LoanGrid, book: MaterialBook, loan: MaterialLoan, to: n
 /**
  * The month of the loans kept one by one, after `stepDelinquency` has moved the rest of each
  * cohort: each borrower's fortunes move, and each loan falls behind, catches up or is charged
- * off by a draw, at its cohort's odds times its own. Adds what it does to `flows`.
+ * off by a draw, at its cohort's odds times its own. Adds what it does to `flows`. With
+ * `foreclosure`, a loan on real property that is written down waits for its foreclosure, which
+ * is done by a draw at the pace of its county's state; its property is then taken, and the loan
+ * is added to `foreclosure.taken`.
  */
-export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBook, rates: LossRates, flows: DelinquencyFlows, month: number, rng: Rng): void {
+export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBook, rates: LossRates, flows: DelinquencyFlows, month: number, rng: Rng, foreclosure?: { readonly workout: Workout; readonly pace: ForeclosurePace; readonly taken: TakenLoan[] }): void {
   const model = catalog.credit;
   const config = catalog.config.material;
   const { carryOver, sd } = config.health;
@@ -397,6 +404,7 @@ export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBoo
     const monthly = (coupon[cell] as number) / MONTHS_PER_YEAR;
     const draw = rng.uniform();
     const add = (list: Float64Array, amount: number) => (list[p] = (list[p] as number) + amount);
+    const forecloses = foreclosure !== undefined && foreclosure.workout.forecloses[p] === 1;
     const back = (months: number) => {
       add(flows.cured, loan.balance);
       add(flows.curedInterest, roundHalfAway(loan.balance * monthly * months));
@@ -445,7 +453,11 @@ export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBoo
             add(flows.chargedOff, loss);
             takeOut(grid, book, loan, loss);
             loan.balance = rest;
-            if (sellRate >= 1 || rest === 0) {
+            if (forecloses && rest > 0) {
+              // What the property will bring stays on the books until the foreclosure is done.
+              moveStage(grid, book, loan, LATE.liquidation);
+              add(foreclosure.workout.done.entered, rest);
+            } else if (sellRate >= 1 || rest === 0) {
               add(flows.liquidated, rest);
               takeOut(grid, book, loan, rest);
               loan.balance = 0;
@@ -454,6 +466,24 @@ export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBoo
         } else if (draw < (model.roll90[p] as number) + (model.cure90[p] as number)) back(3);
         break;
       case LATE.liquidation: {
+        if (forecloses) {
+          // The foreclosure is done or it is not: when it is, the property is taken at what it will bring, and the rest of what was owed is charged off.
+          if (draw >= foreclosure.pace.completesIn(loan.county)) break;
+          const { done, worth } = foreclosure.workout;
+          const booked = Math.min(loan.balance, roundHalfAway(loan.balance * Math.min(1, Math.max(0, worth[p] as number))));
+          const short = loan.balance - booked;
+          if (short > 0) {
+            add(flows.chargedOff, short);
+            book.month.chargedOff += short;
+            if (lost) lost[cell] = (lost[cell] as number) + short;
+          }
+          add(done.completed, loan.balance);
+          add(done.taken, booked);
+          foreclosure.taken.push({ name: loan.borrower, product: p, county: loan.county, owed: loan.balance, booked });
+          takeOut(grid, book, loan, loan.balance);
+          loan.balance = 0;
+          break;
+        }
         // Its collateral is sold a part at a time, as the rest of the cohort's is; the last of it in one piece.
         const rate = model.liquidationRate[p] as number;
         const sold = loan.balance * rate < CENTS * 1000 ? loan.balance : roundHalfAway(loan.balance * rate);
@@ -467,16 +497,18 @@ export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBoo
   book.loans = book.loans.filter((loan) => loan.balance > 0);
 }
 
-/** What the queue of actions did, for the ledger: reviews done; cents of loans sold, what they brought; cents paid off by borrowers who left. */
+/** What the queue of actions did, for the ledger: reviews done; cents of loans sold, what they brought; cents paid off by borrowers who left; and cents written off loans that were restructured, with what of that is expected back. */
 export interface ActionResults {
   reviews: number;
   sold: Float64Array;
   proceeds: Float64Array;
   left: Float64Array;
+  forgiven: Float64Array;
+  recoverable: Float64Array;
 }
 
 export function createActionResults(products: number): ActionResults {
-  return { reviews: 0, sold: new Float64Array(products), proceeds: new Float64Array(products), left: new Float64Array(products) };
+  return { reviews: 0, sold: new Float64Array(products), proceeds: new Float64Array(products), left: new Float64Array(products), forgiven: new Float64Array(products), recoverable: new Float64Array(products) };
 }
 
 /** A review: the loan's file shows the grade its fortunes now put it at. */
@@ -497,6 +529,8 @@ export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook,
   out.sold.fill(0);
   out.proceeds.fill(0);
   out.left.fill(0);
+  out.forgiven.fill(0);
+  out.recoverable.fill(0);
   const every = config.review.programs[settings.program]?.everyMonths ?? 0;
   for (const loan of book.loans) {
     const due = loan.watch ? Math.min(every > 0 ? every : config.review.watchEveryMonths, config.review.watchEveryMonths) : every;
@@ -506,7 +540,7 @@ export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook,
     }
   }
   const byId = new Map(book.loans.map((loan) => [loan.id, loan]));
-  for (const { loan: id, action } of actions) {
+  for (const { loan: id, action, program: named } of actions) {
     const loan = byId.get(id);
     if (!loan || loan.balance <= 0) continue;
     switch (action) {
@@ -542,11 +576,28 @@ export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook,
         break;
       }
       case 'restructure': {
-        // Only a loan that is behind and not yet written down.
+        // Only a loan that is behind and not yet written down, on a program that is for loans of its kind.
         if (loan.stage === PAYING || loan.stage === LATE.liquidation) break;
+        const workouts = catalog.config.workouts;
+        const k = workouts.programs.findIndex((entry) => entry.id === (named ?? workouts.singleLoanProgram));
+        const program = workouts.programs[k];
+        if (!program || !catalog.programApplies[k]?.[loan.product] || !(program.takeUp > 0)) break;
+        const cell = cellOf(grid, book, loan);
+        const written = Math.min(loan.balance, roundHalfAway(loan.balance * program.forgiven));
+        if (written > 0) {
+          const back = catalog.credit.collections[loan.product] === 1 ? 0 : roundHalfAway(written * program.recovered);
+          out.forgiven[loan.product] = (out.forgiven[loan.product] as number) + written;
+          out.recoverable[loan.product] = (out.recoverable[loan.product] as number) + back;
+          if (grid.lost) grid.lost[cell] = (grid.lost[cell] as number) + (written - back);
+          takeOut(grid, book, loan, written);
+          loan.balance -= written;
+          if (loan.balance === 0) break;
+        }
         moveStage(grid, book, loan, PAYING);
         loan.modified = true;
-        loan.health += config.actions.restructure.health;
+        loan.health += program.health;
+        // The cohort takes the loan's easier terms for the part of it the loan is.
+        easeTerms(grid, cell, loan.balance / (grid.balance[cell] as number), program.rateCut, program.extendMonths);
         review(catalog, loan, month);
         break;
       }

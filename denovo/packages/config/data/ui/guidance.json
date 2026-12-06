@@ -145,6 +145,36 @@
       ],
       "risks": "A lower limit spreads the bank's risk over more borrowers and gives up part of its largest loans. Selling what is over the limit keeps the borrower; turning the borrower away loses the whole loan."
     },
+    "workouts": {
+      "what": "What the bank does about loans that have stopped paying: the terms it offers a borrower who has fallen 60 days behind, and how it sells the property it takes when a foreclosure is done.",
+      "affects": [
+        "Charge-offs",
+        "Other real estate owned",
+        "Noninterest expense",
+        "Nonperforming assets"
+      ],
+      "risks": "A foreclosure takes about six months where lenders sell under a power of sale and about eighteen where they go through the courts. The loan earns nothing while it lasts, and the property costs money from the day the bank takes it."
+    },
+    "modificationProgram": {
+      "what": "The terms offered each month to borrowers of this product who are 60 days behind. Some take them and pay again; the rest go on to a charge-off or a foreclosure as before.",
+      "affects": [
+        "Charge-offs",
+        "Loans in foreclosure",
+        "Loan yield",
+        "Allowance for credit losses"
+      ],
+      "risks": "A modified loan fails again far more often than a loan that never fell behind, and the allowance holds more for it. A deferral asks least of the bank and fails again most; forgiving principal costs a charge-off now and fails again least."
+    },
+    "propertyDisposition": {
+      "what": "How the bank sells the property it takes on this product's loans: listed with a broker at its market price, priced to sell, sold all at once to an investor, or let to a tenant where the property earns rent.",
+      "affects": [
+        "Other real estate owned",
+        "Gains and losses on other real estate",
+        "Noninterest expense",
+        "Cash"
+      ],
+      "risks": "The faster ways sell for less. The slower ways carry the property longer: it costs money to hold, it is written down if prices fall, and it sells slower still in a falling market."
+    },
     "allowanceOverlay": {
       "what": "Management's adjustment to the allowance the model calls for: a percentage added to it, or taken from it.",
       "affects": [

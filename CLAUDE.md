@@ -146,6 +146,15 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      affected files in `apps/web/e2e/snapshots/` before `pnpm --filter @denovo/web e2e:update`,
      and look at the new images.
    - `tsx` scripts cannot use top-level `await`.
+   - A setting changed before the first month is played is never in a month's change list
+     (there are no earlier decisions to compare with): a test of the change list plays a
+     month first.
+   - `engine.forecast` takes no patch. To see what a change would do, submit it to a copy
+     (`engine.load(engine.save(game))`) and forecast that.
+   - The ledger has no "current" period: post to `openPeriod(ledger)`. A closed period's
+     `activity` holds income and expense accounts only; read a balance-sheet account from
+     `closing`.
+   - Vitest shows nothing a passing test prints: write what a probe measures to a file.
 8. **The owner's decisions are kept for reconsidering** (the owner, 2026-12-06). When the
    owner answers a decision, record the answer in the design log and add a row to
    `docs/spec/OWNER_DECISIONS.md` in the same commit: what was decided, what the other course
@@ -175,6 +184,10 @@ else: none of the owner's machine's notes, and none of the raw data.
    `pnpm verify` runs in full, as do `pnpm sim:run`, `pnpm sim:calibrate` and the game on
    the real data (`pnpm web`, `e2e/tour.ts`). A stage is checked in a cloud session exactly
    as on the owner's machine (§8.3, §8.4), and its log entry carries the figures measured.
+   A speed measured in a cloud session is that machine's: to say what a stage cost, run the
+   commit before on the same machine (`git worktree add <folder outside the repository> HEAD`
+   before committing, `pnpm install --offline --frozen-lockfile` in its `denovo/`, then the
+   same `pnpm sim:run`), and remove the worktree.
 3. **The raw data is not there, and is not to be fetched** (§2.1). So `pnpm data:build`,
    `pnpm data:backtest` and `pnpm verify --data` cannot run. A stage that must change the
    data pipeline, or what the seeds carry, cannot be finished from a cloud session: do the

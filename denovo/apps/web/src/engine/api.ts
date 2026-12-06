@@ -16,6 +16,7 @@ import type {
   CreditQualityView,
   LendingView,
   MaterialLoansView,
+  WorkoutsView,
   VintagesView,
   DecisionsView,
   DisasterTable,
@@ -223,6 +224,8 @@ export interface EngineApi {
   lending(): LendingView;
   /** Lending > Material loans. */
   materialLoans(): MaterialLoansView;
+  /** Lending > Workouts and OREO. */
+  workouts(): WorkoutsView;
   /** The Economy screens. Each is null in a game without a simulated economy; the last four in one without counties. */
   economy(): EconomyView | null;
   rates(): RatesView | null;

@@ -34,7 +34,7 @@ const COLUMNS: readonly DataColumn<CreditProductView>[] = [
   { id: 'days30', header: '30 to 59 days late', kind: 'number', value: (row) => row.days30, format: money, width: 150, description: 'Loans one payment behind. Most have only missed a payment and catch up.' },
   { id: 'days60', header: '60 to 89 days late', kind: 'number', value: (row) => row.days60, format: money, width: 150, description: 'Loans two payments behind.' },
   { id: 'days90', header: '90 days late, accruing', kind: 'number', value: (row) => row.days90, format: money, width: 176, description: 'Consumer loans three payments or more behind, carried as accruing until they are charged off.' },
-  { id: 'nonaccrual', header: 'Not accruing', kind: 'number', value: (row) => row.nonaccrual, format: money, width: 124, description: 'Loans 90 days late that have stopped accruing interest, and what is left of loans written down to their collateral while the collateral is sold.', tone: (v) => ((v as number) > 0 ? 'caution' : undefined) },
+  { id: 'nonaccrual', header: 'Not accruing', kind: 'number', value: (row) => row.nonaccrual, format: money, width: 124, description: 'Loans 90 days late that have stopped accruing interest, and what is left of loans written down to their collateral while the collateral is sold or, for real property, while the bank forecloses.', tone: (v) => ((v as number) > 0 ? 'caution' : undefined) },
   { id: 'chargedOff', header: 'Charged off, month', kind: 'number', value: (row) => row.chargedOff, format: money, width: 150, description: 'Principal taken off the books in the month just played.' },
   { id: 'recovered', header: 'Recovered, month', kind: 'number', value: (row) => row.recovered, format: money, width: 150, description: 'Collected in the month on loans charged off earlier.' },
   { id: 'allowance', header: 'Allowance', kind: 'number', value: (row) => row.allowance, format: money, width: 110, description: 'What is held against the losses expected on these loans over the rest of their lives.' },
@@ -229,7 +229,7 @@ function Editor({ view }: { readonly view: CreditQualityView }) {
       </Panel>
       <p className={table.muted}>
         A loan that falls behind pays nothing and earns nothing until it catches up, when it pays what it missed. One that does not catch up is charged off: a consumer loan at 120 days past due, a card at 180, a mortgage written down to what the home will bring at
-        180, a business or property loan written down when it is 90 days late. What is recovered on loans charged off whole comes in over the two years after.
+        180, a business or property loan written down when it is 90 days late. What is recovered on loans charged off whole comes in over the two years after. A loan on real property stays in the loans, written down, until its foreclosure is done; the property the bank then holds, and the programs for borrowers who fall behind, are on Workouts and OREO.
       </p>
     </DecisionPage>
   );
