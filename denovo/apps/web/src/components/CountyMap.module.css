@@ -6,3 +6,9 @@
   overflow: hidden;
   touch-action: none;
 }
+
+.unavailable {
+  max-width: 75ch;
+  padding: var(--space-5);
+  color: var(--ink-muted);
+}

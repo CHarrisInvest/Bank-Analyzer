@@ -4,6 +4,7 @@
  * `macro/initial-state.json`; this stands in for it so tests need no data files.
  */
 import { macroInitialStateSchema, type MacroInitialState } from '@denovo/data-schema';
+import { pow } from '../src/core/dmath';
 import type { EngineAssets } from '../src/index';
 
 const LATEST: Readonly<Record<string, number>> = {
@@ -87,7 +88,8 @@ export function macroFixture(options: FixtureOptions = {}): MacroInitialState {
   const series = Object.fromEntries(
     Object.entries(latest).map(([name, value]) => {
       const growth = GROWTH[name] ?? 0;
-      return [name, Array.from({ length: months }, (_, row) => value * (1 + growth) ** ((row - (months - 1)) / 12))];
+      // The engine's own power function: the ** operator differs in the last bit between machines, and this history is what a pinned game starts from.
+      return [name, Array.from({ length: months }, (_, row) => value * pow(1 + growth, (row - (months - 1)) / 12))];
     }),
   );
   return macroInitialStateSchema.parse({

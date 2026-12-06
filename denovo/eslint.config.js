@@ -15,7 +15,8 @@ export default tseslint.config(
   },
   {
     // Determinism (CLAUDE.md §2.4): the engine draws only from core/rng.ts and never reads a clock.
-    files: ['packages/sim/src/**/*.ts'],
+    // The invented data sets that tests start games from are held to the same rule: a pinned game is only as repeatable as its starting data.
+    files: ['packages/sim/src/**/*.ts', 'packages/sim/test/*-fixture.ts', 'apps/web/test/fixture-data.ts'],
     rules: {
       'no-restricted-properties': [
         'error',

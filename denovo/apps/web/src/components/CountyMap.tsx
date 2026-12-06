@@ -6,7 +6,7 @@
  */
 import { Deck, OrthographicView, type PickingInfo } from '@deck.gl/core';
 import { PolygonLayer } from '@deck.gl/layers';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CountyShape, CountyShapes } from '../data/shapes';
 import styles from './CountyMap.module.css';
 
@@ -43,6 +43,8 @@ export default function CountyMap({ label, shapes, groups, fills, empty, border,
   // The handlers the map calls are the latest ones, without the map being rebuilt when they change.
   const handlers = useRef({ onSelect, onHover });
   handlers.current = { onSelect, onHover };
+  // A browser with no graphics support cannot draw the map; the reader is told so and sent to the list.
+  const [failed, setFailed] = useState(false);
 
   const layers = useMemo(() => {
     const outlined = shapes.shapes.filter((shape) => marked.has(shape.county));
@@ -76,18 +78,25 @@ export default function CountyMap({ label, shapes, groups, fills, empty, border,
     const parent = box.current;
     if (!parent) return undefined;
     const zoom = fit(shapes, parent.clientWidth, parent.clientHeight);
-    const made = new Deck<OrthographicView>({
-      parent,
-      views: new OrthographicView({ flipY: true }),
-      initialViewState: { target: [shapes.width / 2, shapes.height / 2, 0], zoom, minZoom: zoom - 0.5, maxZoom: MAX_ZOOM },
-      controller: { dragRotate: false, doubleClickZoom: true, keyboard: true },
-      layers: [],
-      getCursor: ({ isDragging, isHovering }) => (isDragging ? 'grabbing' : isHovering ? 'pointer' : 'grab'),
-      onHover: (info: PickingInfo<CountyShape>) => handlers.current.onHover(info.object ? { county: info.object.county, x: info.x, y: info.y } : null),
-      onClick: (info: PickingInfo<CountyShape>) => {
-        if (info.object) handlers.current.onSelect(info.object.county);
-      },
-    });
+    let made: Deck<OrthographicView>;
+    try {
+      made = new Deck<OrthographicView>({
+        parent,
+        views: new OrthographicView({ flipY: true }),
+        initialViewState: { target: [shapes.width / 2, shapes.height / 2, 0], zoom, minZoom: zoom - 0.5, maxZoom: MAX_ZOOM },
+        controller: { dragRotate: false, doubleClickZoom: true, keyboard: true },
+        layers: [],
+        getCursor: ({ isDragging, isHovering }) => (isDragging ? 'grabbing' : isHovering ? 'pointer' : 'grab'),
+        onHover: (info: PickingInfo<CountyShape>) => handlers.current.onHover(info.object ? { county: info.object.county, x: info.x, y: info.y } : null),
+        onClick: (info: PickingInfo<CountyShape>) => {
+          if (info.object) handlers.current.onSelect(info.object.county);
+        },
+        onError: () => setFailed(true),
+      });
+    } catch {
+      setFailed(true);
+      return undefined;
+    }
     deck.current = made;
     return () => {
       deck.current = null;
@@ -101,5 +110,6 @@ export default function CountyMap({ label, shapes, groups, fills, empty, border,
     deck.current?.setProps({ layers });
   }, [layers]);
 
+  if (failed) return <p className={styles.unavailable}>This browser could not draw the map. Every county is in the List tab, with the same figures.</p>;
   return <div ref={box} className={styles.map} role="img" aria-label={label} onPointerLeave={() => handlers.current.onHover(null)} />;
 }

@@ -190,13 +190,16 @@ describe('golden hashes, with an economy', () => {
   // And with offices to open: an empty list in the settings and in the month's decisions; hashed without them the game gave the hashes pinned before.
   // Re-pinned 2026-12-05 with pricing by policy (docs/spec/24, Phase 3): results changed. This game runs deposit and loan pricing by policy,
   // which now answer to the bank's funding. Games run entirely by hand were checked against the code before and are unchanged to the bit.
+  // Re-pinned 2026-12-06: the invented history this game starts from was built with the ** operator, whose last bit differs between
+  // Windows and Linux, so the hash pinned on one failed on the other (the checks on GitHub run on Linux). The history now uses the
+  // engine's own power function. The engine itself was not changed.
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"73fb5e7db66a635b"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"cae4c19d13745b42"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"92ceded3b4ccef61"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"ab927b0255e31ff4"`);
   });
 });

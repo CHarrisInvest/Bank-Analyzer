@@ -2455,3 +2455,28 @@ delegation digest with reasons, estimated effects and take over. All are in.
   hard to call as the yardstick shows.
 - **Files:** `docs/spec/22_calibration_and_validation.md`, `denovo/packages/config/{src/backtest.ts,data/industry/backtest.json}`,
   `denovo/packages/sim/bin/backtest.ts`.
+
+### 2026-12-06 — The checks on GitHub: a pinned game that differed between Windows and Linux (`CLAUDE.md` §2.4, §5.9)
+
+- **What failed.** The "De Novo checks" workflow has failed at its unit tests on every push since
+  Phase 2, and so on the pull request from `de-novo` to `main`: the golden hash of a game with
+  an economy, pinned on Windows, came out different on the Linux runner. Because the step
+  failed, the build and the browser tests after it had not run in the checks since Phase 1.
+  **These failures were not noticed during Phases 2 and 3**, which recorded `pnpm check` as
+  passing on the strength of the local run alone.
+- **The cause was the test's data, not the engine.** The invented economy history the pinned
+  game starts from (`denovo/packages/sim/test/macro-fixture.ts`) was built with the `**`
+  operator, whose last bit differs between machines. The engine uses only its own
+  `core/dmath.ts` and gave the same result on both from the same inputs. Ruled out on the way:
+  the Node version (the pinned hash holds under Node 24 and 26 here) and the time zone.
+- **The fix.** The history uses the engine's `pow`; the hash is re-pinned for it. The lint rule
+  that keeps machine-dependent math out of the engine now covers the invented data sets too
+  (`packages/sim/test/*-fixture.ts`, `apps/web/test/fixture-data.ts`), so a pinned game's
+  starting data is held to the rule the engine is.
+- **The map where a browser cannot draw.** The runner has no graphics card. The browser tests
+  now ask Chrome to draw in software, and the map itself says so and points to the List tab if a
+  browser cannot draw it, instead of failing.
+- **From here on** a stage is not recorded as passing until the checks on GitHub pass for its
+  commit, not only the local run.
+- **Files:** `denovo/packages/sim/test/{macro-fixture.ts,economy-game.test.ts}`, `denovo/eslint.config.js`,
+  `denovo/apps/web/{playwright.config.ts,src/components/CountyMap.tsx,src/components/CountyMap.module.css}`.
