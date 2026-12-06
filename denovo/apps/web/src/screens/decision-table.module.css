@@ -55,6 +55,32 @@
   white-space: normal;
 }
 
+/* The first column of a table of offers or loans: a name with a line or two about it. */
+.table tbody th.lead {
+  min-width: 13em;
+  max-width: 20em;
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+  white-space: normal;
+}
+
+/* A column of controls whose notes run to a second line, so that the table stays within its panel. */
+.table td.controls {
+  min-width: 13em;
+  max-width: 15em;
+  white-space: normal;
+}
+
+/* A figure with a line beneath it. */
+.table td.figure {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+}
+
+.table td.figure .under {
+  display: block;
+}
+
 /* A control with a line beneath it saying what it comes to. */
 .stacked {
   display: flex;

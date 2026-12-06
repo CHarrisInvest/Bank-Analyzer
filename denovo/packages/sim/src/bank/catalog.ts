@@ -3,8 +3,9 @@
  * the bank's books are. Derived from config, never stored in a save.
  */
 import { LOAN_FAMILIES } from '@denovo/config';
-import type { BusinessModel, CapitalConfig, CoaConfig, CreditConfig, FunnelConfig, MaterialConfig, StatesConfig, WorkoutsConfig, PrepaymentConfig, PrepaymentResponse, LoanFamily, NewGameConfig, CohortsConfig, GameConfig, IndustryConfig, LiquidityConfig, MarketDynamicsConfig, MarketStructureConfig, OfficesConfig, MacroModelConfig, OutlookConfig, OpexConfig, RegionalModelConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
+import type { BusinessModel, CapitalConfig, CoaConfig, CreditConfig, FunnelConfig, MaterialConfig, StatesConfig, WorkoutsConfig, SalesConfig, ProgramsConfig, PrepaymentConfig, PrepaymentResponse, LoanFamily, NewGameConfig, CohortsConfig, GameConfig, IndustryConfig, LiquidityConfig, MarketDynamicsConfig, MarketStructureConfig, OfficesConfig, MacroModelConfig, OutlookConfig, OpexConfig, RegionalModelConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
+import { log, normalCdf } from '../core/dmath';
 import { MONTHS_PER_QUARTER } from '../core/time';
 import { createVintageRules, type VintageRules } from '../kernels/loan-grid';
 import { smmFromCpr } from '../kernels/loan-kernels';
@@ -27,6 +28,9 @@ export interface BankConfig {
   /** Foreclosure, property taken and modifications; and what differs from state to state. */
   readonly workouts: WorkoutsConfig;
   readonly states: StatesConfig;
+  /** Selling loans; and lending under guarantees, through partners and by buying parts of other banks' loans. */
+  readonly sales: SalesConfig;
+  readonly programs: ProgramsConfig;
   readonly standin: StandinConfig;
   readonly opex: OpexConfig;
   readonly tax: TaxConfig;
@@ -86,8 +90,25 @@ export interface Catalog {
   readonly loanInterestOnlyQuarters: Int32Array;
   /** Per loan product: its risk weight, with the lower weight of any guaranteed share blended in. */
   readonly loanRiskWeight: Float64Array;
-  /** Per loan product: true where a bank may add it from Lending today: it needs no business line or partner, and no approval it lacks. */
+  /** Per loan product: true where a bank may add it from Lending with no approval: it needs no business line, partner or guarantor. */
   readonly loanOfferable: readonly boolean[];
+  /** Per loan product: the approval a bank needs before it may add it from Lending (position among `programs.approvals`); -1 for a product that needs none, or that is not added from Lending. */
+  readonly loanApproval: Int32Array;
+  /** Per loan product: the mortgages that can be made to be sold (07 §11), with each one's terms of sale; null for every other product. */
+  readonly loanSale: readonly (SalesConfig['mortgage']['products'][string] | null)[];
+  /**
+   * Guaranteed lending (07 §13), per loan product. `loanGuaranteeFee`: what the guarantor
+   * charges the bank a year, as a share of the product's whole balance. `loanGuaranteeUpfront`:
+   * what its borrowers pay the guarantor at closing, as a share of the loan. `loanSpreadCap`:
+   * the most a loan may charge over its benchmark, across the sizes the product's loans come
+   * in; Infinity where no program caps it.
+   */
+  readonly loanGuaranteeFee: Float64Array;
+  readonly loanGuaranteeUpfront: Float64Array;
+  readonly loanSpreadCap: Float64Array;
+  /** The loan product of each kind of partner (07 §14) and of each kind of participation bought (§15), by position in the config's lists; -1 where the catalog has no such product. */
+  readonly partnerProduct: readonly number[];
+  readonly participationProduct: readonly number[];
   readonly deposits: readonly DepositProduct[];
   /** Deposit product positions of time deposits, in ladder order; and each product's ladder position (-1 if not a time deposit). */
   readonly timeDeposits: readonly number[];
@@ -227,6 +248,52 @@ export function buildCatalog(config: BankConfig): Catalog {
     if (config.states.foreclosure[state] === undefined) throw new RangeError(`regulation/states.json has no foreclosure process for ${state}`);
   }
   for (const code of [config.coa.roles.otherRealEstateOwned, config.coa.roles.otherRealEstateGains, config.coa.roles.otherRealEstateRent, config.coa.roles.otherRealEstateExpense]) need('other real estate owned', code);
+  for (const code of [config.coa.roles.loansHeldForSale, config.coa.roles.loanSaleGains, config.coa.roles.loanSaleCommissions, config.coa.roles.deferredLoanCosts, config.coa.roles.loanServicingFees, config.coa.roles.loanGuaranteeFees]) need('loan sales and programs', code);
+
+  // Approvals (07 §13): a product added from Lending may wait for one, and for no other kind of gate yet.
+  const { programs, sales } = config;
+  // A catalog may hold fewer products than these files name (a test's, or an older game's): what names a product it lacks is left out.
+  const productAt = (id: string): number => config.loanProducts.findIndex((p) => p.id === id);
+  const loanApproval = Int32Array.from(config.loanProducts, (p) => {
+    const gates = p.gates ?? [];
+    if (p.offered.through !== 'lending' || gates.length !== 1 || gates[0]?.kind !== 'approval') return -1;
+    const at = programs.approvals.findIndex((approval) => approval.id === gates[0]?.value);
+    if (at < 0) throw new RangeError(`loan product ${p.id}: credit/programs.json has no approval "${gates[0]?.value}"`);
+    return at;
+  });
+  for (const line of [programs.approval.line, programs.partners.line]) {
+    if (!config.opex.lines.some((entry) => entry.id === line)) throw new RangeError(`credit/programs.json: "${line}" is not an expense line`);
+  }
+  // Guarantees: what the agency charges, and the most a loan may charge, over the sizes the product's loans come in.
+  const loanGuaranteeFee = new Float64Array(config.loanProducts.length);
+  const loanGuaranteeUpfront = new Float64Array(config.loanProducts.length);
+  const loanSpreadCap = new Float64Array(config.loanProducts.length).fill(Number.POSITIVE_INFINITY);
+  for (const [id, terms] of Object.entries(programs.guarantees)) {
+    const p = productAt(id);
+    const product = config.loanProducts[p];
+    if (!product) continue;
+    if (!product.guarantee) throw new RangeError(`credit/programs.json: ${id} has the fees of a guarantee, and the product carries none`);
+    // The share of the product's lending, by dollars, in loans of each band of size: sizes are lognormal, and so are the dollars in them.
+    const size = config.material.sizes[id];
+    const dollarsUpTo = (limit: number | null) => (limit === null ? 1 : size ? (size.sigma > 0 ? normalCdf((log(limit / size.median) - size.sigma * size.sigma) / size.sigma) : limit >= size.median ? 1 : 0) : 0);
+    const across = <T extends { readonly upTo: number | null }>(bands: readonly T[], value: (band: T) => number) => bands.reduce((sum, band, i) => sum + (dollarsUpTo(band.upTo) - (i > 0 ? dollarsUpTo(bands[i - 1]?.upTo ?? null) : 0)) * value(band), 0);
+    loanGuaranteeUpfront[p] = across(terms.upfrontFee, (band) => band.share) * product.guarantee.share;
+    loanGuaranteeFee[p] = terms.annualFee * product.guarantee.share;
+    if (terms.spreadCap) loanSpreadCap[p] = across(terms.spreadCap, (band) => band.spread);
+  }
+  // Mortgages made for sale are pools at a fixed rate: none of them is lent one loan at a time.
+  const loanSale = config.loanProducts.map((p) => {
+    const terms = sales.mortgage.products[p.id] ?? null;
+    if (terms && (p.rate.type !== 'fixed' || config.material.sizes[p.id] !== undefined)) throw new RangeError(`credit/sales.json: ${p.id} cannot be made for sale: it is not a fixed-rate loan lent as a pool`);
+    if (terms && terms.tiers > tierCount) throw new RangeError(`credit/sales.json: ${p.id} is sold in ${terms.tiers} credit tiers, and there are ${tierCount}`);
+    return terms;
+  });
+  const partnerProduct = programs.partners.types.map((type) => productAt(type.product));
+  const participationProduct = programs.participations.kinds.map((kind) => {
+    const p = productAt(kind.product);
+    if (p >= 0 && config.loanProducts[p]?.offered.through !== 'purchase') throw new RangeError(`credit/programs.json: ${kind.product} is not a product whose loans are bought`);
+    return p;
+  });
   return {
     config,
     chart,
@@ -272,8 +339,15 @@ export function buildCatalog(config: BankConfig): Catalog {
     loanRules,
     loanInterestOnlyQuarters: Int32Array.from(config.loanProducts, (p) => (p.term.ioMonths ?? 0) / MONTHS_PER_QUARTER),
     loanRiskWeight: Float64Array.from(config.loanProducts, (p) => (p.guarantee ? p.guarantee.share * p.guarantee.riskWeight + (1 - p.guarantee.share) * p.riskWeight : p.riskWeight)),
-    // No approval can be had yet (they arrive with guaranteed lending), so a product with a gate cannot be added.
+    // A product with a gate waits for it: an approval can be applied for (`loanApproval`), and no other kind of gate can be met yet.
     loanOfferable: config.loanProducts.map((p) => p.offered.through === 'lending' && (p.gates ?? []).length === 0),
+    loanApproval,
+    loanSale,
+    loanGuaranteeFee,
+    loanGuaranteeUpfront,
+    loanSpreadCap,
+    partnerProduct,
+    participationProduct,
     deposits: config.depositProducts,
     timeDeposits,
     ladderOf,

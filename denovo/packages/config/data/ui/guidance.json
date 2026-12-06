@@ -266,6 +266,114 @@
         "Cost"
       ],
       "risks": "A loan production office lends without bringing the deposits to fund its loans: the bank’s other offices, or its borrowing, have to."
+    },
+    "loanSales": {
+      "what": "Selling loans instead of holding them: mortgages made to be sold the month after they close, and loans sold out of the portfolio.",
+      "affects": [
+        "Gains and losses on sales of loans",
+        "Loans",
+        "Cash",
+        "Capital ratios"
+      ],
+      "risks": "A loan sold earns nothing more. What a buyer pays moves with rates and with credit markets, and is lowest when the bank most needs to sell."
+    },
+    "mortgageSales": {
+      "what": "The share of this product’s new mortgages that the bank makes to be sold. They are held for a month and sold to the agencies or an aggregator, with the servicing.",
+      "affects": [
+        "Gains on sales of loans",
+        "Mortgages on the books",
+        "Interest income",
+        "Salaries (commissions)"
+      ],
+      "risks": "A mortgage is priced a month or two before it is sold. If rates rise in between it sells for less than was lent, and the bank has no hedge against that yet. Buyers do not take the weakest credit tier of ordinary mortgages: those loans stay with the bank."
+    },
+    "poolSales": {
+      "what": "Sells a share of this product’s paying loans as a pool when the month is played, at what the market then pays for loans of their rate and credit.",
+      "affects": [
+        "Loans",
+        "Cash",
+        "Gains and losses on sales of loans",
+        "Allowance for credit losses"
+      ],
+      "risks": "Loans made at rates below today’s sell at a loss, and in a downturn buyers take off more than the losses the bank itself expects. Loans kept one by one are sold from Material loans."
+    },
+    "noteSales": {
+      "what": "Sells this product’s loans in default when the month is played: those 90 days late, and those written down and waiting for their collateral.",
+      "affects": [
+        "Nonperforming loans",
+        "Charge-offs",
+        "Cash",
+        "Foreclosure costs"
+      ],
+      "risks": "A buyer pays well under what the loans should bring if the bank worked them out itself, and the difference is charged off at once."
+    },
+    "programs": {
+      "what": "Lending under a government guarantee, which needs an approval, and lending through partners who find the borrowers.",
+      "affects": [
+        "Loans",
+        "Risk-weighted assets",
+        "Charge-offs",
+        "Noninterest expense"
+      ],
+      "risks": "An approval costs money before it brings a loan. A partner’s loans come faster than the bank’s own and are worth only as much as the partner."
+    },
+    "approvals": {
+      "what": "Applies to a government agency to lend under its guarantee. An approval takes months, is decided on the bank’s capital, and once given lets the bank add the loans it covers under Products.",
+      "affects": [
+        "Loan products the bank may add",
+        "Legal, audit and consulting fees",
+        "Risk-weighted assets",
+        "Loss on a default"
+      ],
+      "risks": "The fee is paid whether or not the approval is given, and a bank that is short of capital on the day is refused. A guaranteed loan is for the borrowers who want one: it brings its own share of a market’s lending and no more."
+    },
+    "partnerDevelopment": {
+      "what": "What the bank spends each quarter finding partners who would send it loans. More spent brings more offers.",
+      "affects": [
+        "Offers from partners each quarter",
+        "Legal, audit and consulting fees"
+      ],
+      "risks": "The spending brings offers, not loans: each offer still has to be judged on a record the partner wrote itself."
+    },
+    "partnerPrograms": {
+      "what": "A partner finds borrowers and the bank makes the loans, at the partner’s rate, for a fee paid on each loan. You choose which credit tiers the bank takes and the most it takes in a month.",
+      "affects": [
+        "Loans and loan mix",
+        "Loan yield (the partner’s fee is written off against it)",
+        "Charge-offs",
+        "Cash and funding"
+      ],
+      "risks": "The bank’s own lenders never meet these borrowers. A partner’s record of early defaults is its own account, and only the loans it sends show what it is worth: watch what the bank has seen against what the partner reported. Loans already made stay on the books when a program ends."
+    },
+    "participations": {
+      "what": "Parts of loans shared with other banks: parts of the bank’s own large loans that it sells and goes on servicing, and parts of other banks’ loans that it buys.",
+      "affects": [
+        "Loans",
+        "Room under the lending limit",
+        "Fee income",
+        "Charge-offs"
+      ],
+      "risks": "A bank selling part of a loan keeps the loans it likes best. What is offered is, on average, worse than its file says."
+    },
+    "participationSales": {
+      "what": "Sells a share of what the bank holds of this loan to other banks when the month is played. The bank goes on servicing the whole loan and is paid a fee on the part the others hold.",
+      "affects": [
+        "Loans",
+        "Room under the lending limit",
+        "Fees for servicing loans",
+        "Gains and losses on sales of loans"
+      ],
+      "risks": "Buyers look at the loan themselves and pay less for one that is weaker than its file says. Only a loan that is paying can be sold in part."
+    },
+    "participationPurchases": {
+      "what": "Buys part of another bank’s loan when the month is played. First the bank looks into the loan, as hard as you choose: a look costs money and sometimes finds a loan the seller would rather not keep, and then the bank walks away.",
+      "affects": [
+        "Loans",
+        "Interest income",
+        "Charge-offs",
+        "Legal, audit and consulting fees"
+      ],
+      "risks": "The selling bank manages the loan: the bank can sell its part and nothing else. A purchase counts against the limit on one borrower. Each purchase from the same bank makes what it offers next a little more trustworthy."
     }
   }
 }

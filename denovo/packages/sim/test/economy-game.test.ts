@@ -1,9 +1,9 @@
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, liquidityConfig, loanProducts, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, newGameConfig, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, liquidityConfig, loanProducts, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, newGameConfig, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, tiersConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import { createEngine, cycleEffects, marketDepositRate, marketRatesFromMacro, marketRatesOf, money, NO_CYCLE, packSave, readSaveHeader, type BankConfig, type GameState, type NewGameSetup } from '../src/index';
 import { fixtureAssets } from './macro-fixture';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
 const $ = money.fromDollars;
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'ECON-1', bankName: 'Tidewater Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), ...over });
 const engine = createEngine(config, { checkInvariants: true, assets: fixtureAssets() });
@@ -220,13 +220,17 @@ describe('golden hashes, with an economy', () => {
   // and its month the balloons paid off. Results did not change: hashed without the two fields the game gave the hashes pinned before.
   // Re-pinned 2026-12-06 with the loan catalog (docs/spec/24, Phase 4 stage 2): results changed. Loan fees are deferred and earned over each
   // loan's life, and the state holds the 34 loan products of the catalog.
+  // Re-pinned 2026-12-06 with loan sales, guaranteed lending, lending partners and participations (docs/spec/24, Phase 4 stage 9): results
+  // changed a little. The bank is now paid for servicing the parts of its loans that other banks took because they were over its own limit
+  // (the first in month 34 of the game in save.test.ts, $53; to month 33 its ledger is what it was to the cent). The state also gained five loan
+  // products, the loans held for sale, the approvals, the partner programs and the parts of loans on offer, and the settings for them.
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"6161fa480b22b47a"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"65da35baa37b7e46"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"c045d098076f9f05"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"306c773f1afb934e"`);
   });
 });

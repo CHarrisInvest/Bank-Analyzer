@@ -217,7 +217,8 @@ export function planLoans(catalog: Catalog, rates: MarketRates, market: HomeMark
     const offered = !(decisions.offered && !decisions.offered[product]);
     for (let tier = 0; tier < catalog.tiers; tier++) {
       const row = product * catalog.tiers + tier;
-      const spread = p.rate.spread + pricing.dispersions * l.rateDispersion + (tierSet.rateAdd[tier] as number);
+      // A guarantee program may cap what its loans charge over their benchmark (07 §13).
+      const spread = Math.min(catalog.loanSpreadCap[product] as number, p.rate.spread + pricing.dispersions * l.rateDispersion + (tierSet.rateAdd[tier] as number));
       const applied = offered ? applications * (mix[tier] as number) : 0;
       const approved = applied * Math.min(1, (standards.approval[tier] as number) * approving) * (decisions.tierLimits ? (decisions.tierLimits[row] as number) : 1);
       plan.applications[row] = roundHalfAway(applied);

@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, creditConfig, depositProducts, funnelConfig, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, materialConfig, workoutsConfig, statesConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, prepaymentConfig, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, creditConfig, depositProducts, funnelConfig, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, prepaymentConfig, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
   actOnLoans,
@@ -28,7 +28,7 @@ import {
 import { derivedRng } from '../src/core/rng';
 import { fixtureAssets } from './macro-fixture';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
 const catalog = buildCatalog(config);
 const $ = money.fromDollars;
 const T = catalog.tiers;
@@ -184,7 +184,7 @@ describe('what the bank does about a loan', () => {
     const loans = createLoanBook(catalog);
     const { grid, material } = loans;
     const make = (id: number, product: string, balance: number, stage: number, more: Partial<MaterialLoan> = {}): MaterialLoan => {
-      const loan: MaterialLoan = { id, borrower: `Borrower ${id}`, industry: 0, county: -1, product: at(product), tier: 2, made: 0, cohort: 0, lent: balance, participated: 0, balance, stage, health: 0, cover: 1, rating: 2, reviewed: 0, watch: false, secured: false, modified: false, exit: false, loanToValue: 0, debtService: 1.4, ...more };
+      const loan: MaterialLoan = { id, borrower: `Borrower ${id}`, industry: 0, county: -1, product: at(product), tier: 2, made: 0, cohort: 0, lent: balance, participated: 0, balance, stage, health: 0, cover: 1, rating: 2, reviewed: 0, watch: false, secured: false, modified: false, exit: false, loanToValue: 0, debtService: 1.4, share: 1, lead: '', ...more };
       const cell = cellOf(grid, material, loan);
       grid.balance[cell] = (grid.balance[cell] as number) + balance;
       if (stage !== PAYING && grid.late) grid.late[cell * 5 + stage] = (grid.late[cell * 5 + stage] as number) + balance;

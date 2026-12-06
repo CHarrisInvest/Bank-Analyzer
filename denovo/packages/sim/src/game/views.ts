@@ -16,6 +16,7 @@ import { monthIndex } from '../core/ids';
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR, type Calendar } from '../core/time';
 import type { SecuritiesPolicy } from './decisions';
 import { costOfAdding } from './products';
+import { APPROVAL } from './programs';
 import { FAN_FIGURES, type Fan, type FanFigure, type Forecast } from './loop';
 import type { Alert, ChangeEntry, GameState, MonthSummary } from './state';
 
@@ -403,9 +404,11 @@ export interface LoanProductView {
   /**
    * Where the product stands for this bank: offered; being added (`opensInMonths` to go);
    * available to add; or not open to it yet, with what it waits for in `waitsFor` (a business
-   * line, a partner program, or an approval).
+   * line, a partner program, an approval, or the market its loans are bought on).
    */
-  readonly status: 'offered' | 'opening' | 'available' | 'business' | 'program' | 'approval';
+  readonly status: 'offered' | 'opening' | 'available' | 'business' | 'program' | 'approval' | 'purchase';
+  /** For a product that needs an approval (07 §13): the approval's name, where it stands, and for one applied for the months until it is decided. Null for every other product. */
+  readonly approval: { readonly label: string; readonly standing: 'none' | 'applied' | 'held'; readonly decidedInMonths: number | null } | null;
   readonly opensInMonths: number | null;
   readonly waitsFor: string | null;
   /** Adding it now: months until it is offered, and what its family of loans would add to a year's costs (nothing where the bank lends in the family already). */
@@ -515,20 +518,27 @@ export function decisionsView(catalog: Catalog, state: GameState): DecisionsView
     loans: catalog.loans.map((p, i) => {
       const level = tiers.pricingLevels[(loanLevels[i] as number) - 1];
       const tierAdd = tiers[p.credit.tiers].rateAdd[middle] as number;
-      const market = benchmarkRate(rates, p.rate.benchmark) + p.rate.spread + tierAdd;
-      const quote = (dispersions: number) => Math.max(p.rate.floor ?? 0, market + dispersions * standin.loans.rateDispersion);
+      // A guarantee program may cap what a loan charges over its benchmark.
+      const cap = catalog.loanSpreadCap[i] as number;
+      const index = benchmarkRate(rates, p.rate.benchmark);
+      const market = index + Math.min(cap, p.rate.spread + tierAdd);
+      const quote = (dispersions: number) => Math.max(p.rate.floor ?? 0, index + Math.min(cap, p.rate.spread + tierAdd + dispersions * standin.loans.rateDispersion));
       const offered = settings.loanOffered[i] === true;
       const opens = settings.loanOpens[i] as number;
       const gate = (p.gates ?? [])[0];
+      const needs = catalog.loanApproval[i] as number;
+      const standing = needs >= 0 ? state.programs.approvals.status[needs] : undefined;
+      const held = standing === APPROVAL.held;
       return {
         id: p.id,
         name: p.name,
         offered,
         description: p.description,
         family: p.family,
-        status: offered ? 'offered' : opens >= 0 ? 'opening' : p.offered.through === 'business' ? 'business' : p.offered.through === 'program' ? 'program' : gate ? 'approval' : 'available',
+        status: offered ? 'offered' : opens >= 0 ? 'opening' : p.offered.through === 'business' ? 'business' : p.offered.through === 'program' ? 'program' : p.offered.through === 'purchase' ? 'purchase' : gate && !held ? 'approval' : 'available',
+        approval: needs >= 0 ? { label: catalog.config.programs.approvals[needs]?.label ?? '', standing: held ? 'held' : standing === APPROVAL.applied ? 'applied' : 'none', decidedInMonths: standing === APPROVAL.applied ? Math.max(0, (state.programs.approvals.decides[needs] as number) - state.meta.monthIndex) : null } : null,
         opensInMonths: !offered && opens >= 0 ? Math.max(0, opens - state.meta.monthIndex) : null,
-        waitsFor: offered ? null : p.offered.through === 'lending' ? (gate?.message ?? null) : p.offered.name,
+        waitsFor: offered ? null : p.offered.through === 'lending' ? (held ? null : (gate?.message ?? null)) : p.offered.name,
         toAdd: { leadMonths: player.loanProductLaunch.leadMonths, annualCost: costOfAdding(catalog, state, i) },
         rate: { type: p.rate.type, benchmark: p.rate.benchmark, spread: p.rate.spread, fixedMonths: p.rate.fixedMonths ?? null, floor: p.rate.floor ?? null },
         term: { months: p.term.months, amortMonths: p.term.amortMonths, interestOnlyMonths: p.term.ioMonths ?? 0, balloon: p.term.balloon },

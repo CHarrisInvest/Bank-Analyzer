@@ -4,7 +4,8 @@
  * so the cohorts and the ledger cannot drift apart.
  *
  * Month order: beginLoanMonth, advancePipeline, originateLoans, runOffLoans, assessLoans,
- * holdPropertyTaken, chargeOffLoans, provideForLoans, accrueLoanInterest; closeLoanQuarter at a quarter end.
+ * sellFromPortfolio, holdPropertyTaken, chargeOffLoans, provideForLoans, accrueLoanInterest;
+ * closeLoanQuarter at a quarter end.
  *
  * What a rate does over a loan's life (07_lending_and_credit.md §5) happens at the start of a
  * quarter, when the vintages roll: fixed rates that reset and hybrids past their fixed years
@@ -18,10 +19,11 @@ import { addLifetimeLosses, createAllowanceForecast, createAllowanceWork, ordina
 import { collectRecoveries, createDelinquencyFlows, scheduleRecoveries, stepDelinquency } from '../credit/delinquency';
 import { drawCommitments } from '../credit/draws';
 import type { Rng } from '../core/rng';
-import { actOnLoans, createActionResults, createMaterialBook, loansApart, matureMaterial, moveWithCohorts, payingByCell, stepMaterial, type LoanAction, type MaterialBook, type MaterialSettings } from './material';
+import { actOnLoans, createActionResults, createMaterialBook, loansApart, matureMaterial, moveWithCohorts, participatedOut, payingByCell, stepMaterial, type LoanAction, type MaterialBook, type MaterialSettings } from './material';
+import { beginSalesMonth, createSalesBook, noteDiscount, poolPrice, type SaleMarket, type SalesBook } from './sales';
 import { createLossRates, growCollateral, lossRates, type LossRates } from '../credit/losses';
 import { beginWorkoutMonth, createWorkoutBook, defaultWorkoutSettings, holdProperty, inForeclosure, ordinaryPace, postForeclosures, settleWorkouts, workoutOf, type ForeclosurePace, type PropertyAction, type TakenLoan, type WorkoutBook, type WorkoutSettings } from './workouts';
-import { LATE_SLOTS, createLoanFlows, createLoanGrid, createLoanProductParams, type LoanFlows, type LoanGrid, type LoanProductParams, type OriginationTerms, type VintageRules } from '../kernels/loan-grid';
+import { LATE, LATE_SLOTS, lateIn, createLoanFlows, createLoanGrid, createLoanProductParams, type LoanFlows, type LoanGrid, type LoanProductParams, type OriginationTerms, type VintageRules } from '../kernels/loan-grid';
 import { accrueOnAverage, beginMonth, loanTotals, matureBalloons, originate, performingWeighted, reprice, rollVintages, runoff, setRatesAgain } from '../kernels/loan-kernels';
 import type { Catalog } from './catalog';
 import { benchmarkRate, type MarketRates } from './market-rates';
@@ -75,6 +77,8 @@ export interface LoanBook {
   material: MaterialBook;
   /** Foreclosures under way, property taken in foreclosure, and how often modified loans fail again (07 §8.3, §8.4). */
   workouts: WorkoutBook;
+  /** Loans held for sale, the month's sales, and fees paid to partners and not yet expensed (07 §11, §14). */
+  sales: SalesBook;
 }
 
 /**
@@ -146,6 +150,7 @@ export function createLoanBook(catalog: Catalog): LoanBook {
     drawn: perProduct(),
     material: createMaterialBook(products),
     workouts: createWorkoutBook(products),
+    sales: createSalesBook(products),
   };
 }
 
@@ -206,6 +211,7 @@ export function beginLoanMonth(catalog: Catalog, book: LoanBook, ledger: Ledger,
   book.allowanceBegin.set(book.allowance);
   book.material.month = { participated: 0, overLimit: 0, reviews: 0, seriouslyLate: 0, chargedOff: 0, left: 0 };
   beginWorkoutMonth(book.workouts);
+  beginSalesMonth(book.sales);
   beginMonth(book.grid, book.flows);
   if (quarterStart) {
     rollVintages(book.grid);
@@ -431,9 +437,9 @@ export function drawOnCommitments(catalog: Catalog, book: LoanBook, ledger: Ledg
  * leaves pays the loan off; and what a restructuring writes off a loan is charged off against
  * the allowance (07 §8.4).
  */
-export function actOnMaterialLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, settings: MaterialSettings, actions: readonly LoanAction[], draws: Rng | null): void {
+export function actOnMaterialLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, settings: MaterialSettings, actions: readonly LoanAction[], draws: Rng | null, market?: SaleMarket): void {
   if (book.material.loans.length === 0) return;
-  const done = actOnLoans(catalog, book.grid, book.material, settings, actions, period, draws, createActionResults(catalog.loans.length));
+  const done = actOnLoans(catalog, book.grid, book.material, settings, actions, period, draws, createActionResults(catalog.loans.length), market?.stress ?? 1);
   const { chart, roles } = catalog;
   const cost = roundHalfAway(done.reviews * catalog.config.material.review.cost * 100);
   if (cost > 0) post(chart, ledger, { period, phase: 'originations', source: 'loans.reviewed', lines: [debit(roles.loanReview, cents(cost)), credit(roles.cash, cents(cost))] });
@@ -468,6 +474,12 @@ export function actOnMaterialLoans(catalog: Catalog, book: LoanBook, ledger: Led
   // What a buyer took off what was owed is a loss on the sale.
   if (owed > cash) lines.push(debit(roles.loanSaleGains, cents(owed - cash)));
   post(chart, ledger, { period, phase: 'originations', source: 'loans.sold', lines });
+}
+
+/** What looking into parts of other banks' loans before buying them cost this month (07 §15), cents: paid as loan reviews are. */
+export function payDiligence(catalog: Catalog, ledger: Ledger, period: number, amount: number): void {
+  if (!(amount > 0)) return;
+  post(catalog.chart, ledger, { period, phase: 'originations', source: 'loans.diligence', lines: [debit(catalog.roles.loanReview, cents(amount)), credit(catalog.roles.cash, cents(amount))] });
 }
 
 /** Scheduled payments and prepayments on everything but this month's new loans. `speeds` is the share of each cohort that prepays this month (see `prepaySpeeds`); each product's own pace without it. */
@@ -713,40 +725,209 @@ export function accrueLoanInterest(catalog: Catalog, book: LoanBook, ledger: Led
   earnLoanFees(catalog, book, ledger, period);
 }
 
+/** What left a product's loans this month other than by a scheduled payment: paid off early, matured, charged off, collateral sold, property taken, and sold. */
+function goneFrom(book: LoanBook, product: number): number {
+  const { flows, sales } = book;
+  return (flows.prepaid[product] as number) + (flows.matured[product] as number) + (book.chargedOff[product] as number) + (book.liquidated[product] as number) + (book.workouts.done.taken[product] as number) + (sales.month.poolSold[product] as number) + (sales.month.noteSold[product] as number);
+}
+
 /**
  * Fees come into income with the loans they were taken on (an approximation of the effective
  * yield): each month one month's share of the months the product's loans have left, and
- * with them the fees of every loan paid off early, matured or charged off. A fee taken this
- * month waits a month, as its loan does. A product with no loans left has earned all of its fees.
+ * with them the fees of every loan paid off early, matured, charged off or sold. A fee taken
+ * this month waits a month, as its loan does. A product with no loans left has earned all of its
+ * fees. What the bank paid partners for the product's loans is expensed against interest income
+ * in the same proportion (07 §14).
  */
 function earnLoanFees(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number): void {
-  const { grid, flows } = book;
+  const { grid, flows, sales } = book;
   const perProduct = grid.tiers * grid.buckets;
   const lines: PostingLine[] = [];
+  const costs: PostingLine[] = [];
   let total = 0;
+  let expensed = 0;
   catalog.loans.forEach((p, i) => {
     const held = book.deferredFees[i] as number;
-    if (!(held > 0)) return;
+    const paid = sales.deferredCosts[i] as number;
+    if (!(held > 0) && !(paid > 0)) return;
     const lent = flows.originated[i] as number;
     const waiting = held - roundHalfAway(lent * p.fees.upfront);
-    if (!(waiting > 0)) return;
+    const waitingCosts = paid - (sales.month.partnerFees[i] as number);
+    if (!(waiting > 0) && !(waitingCosts > 0)) return;
     let balance = 0;
     let months = 0;
     for (let cell = i * perProduct, end = cell + perProduct; cell < end; cell++) {
       balance += grid.balance[cell] as number;
       months += (grid.balance[cell] as number) * (grid.remTerm[cell] as number);
     }
-    const gone = (flows.prepaid[i] as number) + (flows.matured[i] as number) + (book.chargedOff[i] as number) + (book.liquidated[i] as number) + (book.workouts.done.taken[i] as number);
+    const gone = goneFrom(book, i);
     // What was owed before the month's repayments, without this month's loans.
     const before = balance - lent + (flows.scheduled[i] as number) + gone;
     const share = balance - lent > 0 && before > 0 && months > 0 ? Math.min(1, balance / months + gone / before) : 1;
-    const earned = Math.min(waiting, roundHalfAway(waiting * share));
-    if (!(earned > 0)) return;
-    book.deferredFees[i] = held - earned;
-    lines.push(credit(p.ledger.interestIncome, cents(earned), { product: p.id, kind: 'feeEarned' }));
-    total += earned;
+    const earned = waiting > 0 ? Math.min(waiting, roundHalfAway(waiting * share)) : 0;
+    if (earned > 0) {
+      book.deferredFees[i] = held - earned;
+      lines.push(credit(p.ledger.interestIncome, cents(earned), { product: p.id, kind: 'feeEarned' }));
+      total += earned;
+    }
+    const spent = waitingCosts > 0 ? Math.min(waitingCosts, roundHalfAway(waitingCosts * share)) : 0;
+    if (spent > 0) {
+      sales.deferredCosts[i] = paid - spent;
+      costs.push(debit(p.ledger.interestIncome, cents(spent), { product: p.id, kind: 'partnerFeeExpensed' }));
+      expensed += spent;
+    }
   });
   if (total > 0) post(catalog.chart, ledger, { period, phase: 'accrual', source: 'loans.feesEarned', lines: [...lines, debit(catalog.roles.deferredLoanFees, cents(total))] });
+  if (expensed > 0) post(catalog.chart, ledger, { period, phase: 'accrual', source: 'loans.partnerFeesExpensed', lines: [...costs, credit(catalog.roles.deferredLoanCosts, cents(expensed))] });
+}
+
+/** A sale from the portfolio queued for the month: a share of a product's paying loans, or of its loans in default. */
+export interface PoolSale {
+  readonly product: number;
+  readonly share: number;
+  readonly kind: 'paying' | 'defaulted';
+}
+
+/**
+ * Sells loans out of the portfolio (07 §11). Paying loans go as a pool, cohort by cohort, at
+ * `poolPrice`: what they bring over or under what was owed is a gain or a loss on the sale, and
+ * the allowance they carried is released by the month's provision. Loans in default (90 days
+ * late, or written down and waiting for their collateral) go for a share of what they should
+ * still bring, and the rest of what was owed is charged off. Loans kept one by one and loans
+ * on modified terms are not sold this way. `loss` is the month's, from `assessLoans`.
+ */
+export function sellFromPortfolio(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, orders: readonly PoolSale[], loss: LossRates, rates: MarketRates, market: SaleMarket): void {
+  if (orders.length === 0) return;
+  const { grid, sales, workouts } = book;
+  const { balance, fresh, late, modified, lost, tiers, buckets } = grid;
+  if (!late) throw new TypeError('selling loans needs a grid that keeps what is behind');
+  const perProduct = tiers * buckets;
+  const apart = book.material.loans.length > 0 ? loansApart(grid, book.material, period, { paying: new Float64Array(grid.cells), late: new Float64Array(grid.cells * LATE_SLOTS) }) : null;
+  const part = (owed: number, share: number) => (share >= 1 ? owed : Math.floor(owed * share));
+  const { chart, roles } = catalog;
+  const pools: PostingLine[] = [];
+  const notes: PostingLine[] = [];
+  const totals = { sold: 0, proceeds: 0, notes: 0, noteProceeds: 0 };
+  const discount = noteDiscount(catalog, market);
+  for (const order of orders) {
+    const p = order.product;
+    const product = catalog.loans[p];
+    const share = Math.min(1, Math.max(0, order.share));
+    if (!product || !(share > 0)) continue;
+    let sold = 0;
+    let proceeds = 0;
+    if (order.kind === 'paying') {
+      for (let cell = p * perProduct, end = cell + perProduct; cell < end; cell++) {
+        const k = cell % buckets;
+        const paying = (balance[cell] as number) - lateIn(late, cell) - (k === 0 ? (fresh[(cell - k) / buckets] as number) : 0) - (apart ? (apart.paying[cell] as number) : 0) - (modified ? (modified[cell] as number) : 0);
+        const amount = paying > 0 ? part(paying, share) : 0;
+        if (!(amount > 0)) continue;
+        proceeds += roundHalfAway(amount * poolPrice(catalog, grid, cell, loss, rates, market));
+        balance[cell] = (balance[cell] as number) - amount;
+        sold += amount;
+      }
+      if (!(sold > 0)) continue;
+      sales.month.poolSold[p] = (sales.month.poolSold[p] as number) + sold;
+      sales.month.poolProceeds[p] = (sales.month.poolProceeds[p] as number) + proceeds;
+      pools.push(credit(product.ledger.balance, cents(sold), { product: product.id, kind: 'sold' }));
+      totals.sold += sold;
+      totals.proceeds += proceeds;
+      continue;
+    }
+    // Loans in default: what is 90 days late brings a share of what a default leaves; what is written down already, a share of what its collateral should bring.
+    const forecloses = Boolean(catalog.loanProperty[p]);
+    let waiting = 0;
+    if (forecloses) for (let cell = p * perProduct, end = cell + perProduct; cell < end; cell++) waiting += late[cell * LATE_SLOTS + LATE.liquidation] as number;
+    const worth = forecloses && waiting > 0 ? Math.min(1, (workouts.foreclosing[p] as number) / waiting) : 1;
+    let gone = 0;
+    for (let cell = p * perProduct, end = cell + perProduct; cell < end; cell++) {
+      const slot = cell * LATE_SLOTS;
+      const own = (stage: number) => (apart ? (apart.late[slot + stage] as number) : 0);
+      const overdue = part(Math.max(0, (late[slot + LATE.days90] as number) - own(LATE.days90)), share);
+      const written = part(Math.max(0, (late[slot + LATE.liquidation] as number) - own(LATE.liquidation)), share);
+      if (!(overdue + written > 0)) continue;
+      const brought = roundHalfAway(overdue * Math.max(0, 1 - (loss.loss[cell] as number)) * (1 - discount)) + roundHalfAway(written * worth * (1 - discount));
+      late[slot + LATE.days90] = (late[slot + LATE.days90] as number) - overdue;
+      late[slot + LATE.liquidation] = (late[slot + LATE.liquidation] as number) - written;
+      balance[cell] = (balance[cell] as number) - overdue - written;
+      if (lost) lost[cell] = (lost[cell] as number) + overdue + written - brought;
+      sold += overdue + written;
+      proceeds += brought;
+      gone += written;
+    }
+    if (!(sold > 0)) continue;
+    // The collateral reckoned behind the loans in foreclosure goes with the loans sold.
+    if (forecloses) workouts.foreclosing[p] = gone >= waiting ? 0 : Math.max(0, roundHalfAway((workouts.foreclosing[p] as number) * (1 - gone / waiting)));
+    const off = sold - proceeds;
+    book.chargedOff[p] = (book.chargedOff[p] as number) + off;
+    book.allowance[p] = (book.allowance[p] as number) - off;
+    sales.month.noteSold[p] = (sales.month.noteSold[p] as number) + sold;
+    sales.month.noteProceeds[p] = (sales.month.noteProceeds[p] as number) + proceeds;
+    notes.push(credit(product.ledger.balance, cents(sold), { product: product.id, kind: 'soldInDefault' }));
+    totals.notes += sold;
+    totals.noteProceeds += proceeds;
+  }
+  if (totals.sold > 0) {
+    const lines: PostingLine[] = [...pools];
+    if (totals.proceeds > 0) lines.push(debit(roles.cash, cents(totals.proceeds)));
+    const gain = totals.proceeds - totals.sold;
+    if (gain > 0) lines.push(credit(roles.loanSaleGains, cents(gain)));
+    if (gain < 0) lines.push(debit(roles.loanSaleGains, cents(-gain)));
+    post(chart, ledger, { period, phase: 'credit', source: 'loans.poolSold', lines });
+  }
+  if (totals.notes > 0) {
+    const lines: PostingLine[] = [...notes];
+    if (totals.noteProceeds > 0) lines.push(debit(roles.cash, cents(totals.noteProceeds)));
+    const off = totals.notes - totals.noteProceeds;
+    if (off > 0) lines.push(debit(roles.allowance, cents(off)));
+    post(chart, ledger, { period, phase: 'credit', source: 'loans.soldInDefault', lines });
+  }
+}
+
+/** Pays the partners who sent the month's loans (07 §14): `fees` is cents by product. What is paid is carried against the loans and expensed over their lives. */
+export function payPartnerFees(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, fees: ArrayLike<number>): void {
+  let total = 0;
+  for (let p = 0; p < book.sales.deferredCosts.length; p++) {
+    const fee = fees[p] as number;
+    if (!(fee > 0)) continue;
+    if (!Number.isSafeInteger(fee)) throw new RangeError(`a partner's fee must be a whole number of cents, got ${fee}`);
+    book.sales.deferredCosts[p] = (book.sales.deferredCosts[p] as number) + fee;
+    book.sales.month.partnerFees[p] = (book.sales.month.partnerFees[p] as number) + fee;
+    total += fee;
+  }
+  if (total > 0) post(catalog.chart, ledger, { period, phase: 'originations', source: 'loans.partnerFeesPaid', lines: [debit(catalog.roles.deferredLoanCosts, cents(total)), credit(catalog.roles.cash, cents(total))] });
+}
+
+/**
+ * The month's fees on loans the bank does not hold alone: what the guarantors charge on the
+ * guaranteed part of each product's loans (07 §13), paid by the bank, and what other banks pay
+ * for the servicing of the parts of loans the bank sold them (07 §11).
+ */
+export function settleLoanFees(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number): void {
+  const { grid, sales } = book;
+  const perProduct = grid.tiers * grid.buckets;
+  const { chart, roles } = catalog;
+  let guarantee = 0;
+  for (let p = 0; p < catalog.loans.length; p++) {
+    const rate = catalog.loanGuaranteeFee[p] as number;
+    if (!(rate > 0)) continue;
+    let owed = 0;
+    for (let cell = p * perProduct, end = cell + perProduct; cell < end; cell++) owed += grid.balance[cell] as number;
+    const fee = roundHalfAway((owed * rate) / MONTHS_PER_YEAR);
+    sales.month.guaranteeFees[p] = fee;
+    guarantee += fee;
+  }
+  if (guarantee > 0) post(chart, ledger, { period, phase: 'accrual', source: 'loans.guaranteeFees', lines: [debit(roles.loanGuaranteeFees, cents(guarantee)), credit(roles.cash, cents(guarantee))] });
+  let servicing = 0;
+  if (book.material.loans.length > 0) {
+    const out = participatedOut(book.material, new Float64Array(catalog.loans.length));
+    for (let p = 0; p < out.length; p++) {
+      const fee = roundHalfAway(((out[p] as number) * catalog.config.sales.participations.servicingFee) / MONTHS_PER_YEAR);
+      sales.month.servicingFees[p] = fee;
+      servicing += fee;
+    }
+  }
+  if (servicing > 0) post(chart, ledger, { period, phase: 'accrual', source: 'loans.servicingFees', lines: [debit(roles.cash, cents(servicing)), credit(roles.loanServicingFees, cents(servicing))] });
 }
 
 /** Outstanding principal by product, cents. */

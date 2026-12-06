@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "usda_bi",
+  "name": "USDA Business and Industry loans",
+  "description": "Loans to rural businesses of which the Department of Agriculture guarantees four fifths.",
+  "family": "commercial",
+  "callReport": { "rcLine": "RC-C 4", "y9cLine": "HC-C 4" },
+  "ledger": { "balance": "1425", "interestIncome": "4120" },
+  "rate": { "type": "floating", "benchmark": "prime", "spread": 0.0225 },
+  "term": { "months": 180, "amortMonths": 180, "balloon": false },
+  "fees": { "upfront": 0.01 },
+  "collateral": "businessAssets",
+  "riskWeight": 1,
+  "guarantee": { "share": 0.8, "riskWeight": 0.2 },
+  "prepayment": { "model": "constantCpr", "cpr": 0.08 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.003, "severeNco": 0.008, "lgd": 0.12, "pdModel": "business", "lgdModel": "none", "delinquencyModel": "business", "cycle": { "offset": 0.176, "scale": 0.744 } },
+  "segment": "smallBusiness",
+  "offered": { "through": "lending" },
+  "gates": [{ "kind": "approval", "value": "usdaLender", "message": "The bank must be approved as a lender under the Department of Agriculture’s guaranteed loan programs." }],
+  "marketShare": 0.02,
+  "market": "ci"
+}

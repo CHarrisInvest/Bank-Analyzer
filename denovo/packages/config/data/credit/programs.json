@@ -1,0 +1,210 @@
+{
+  "schemaVersion": 1,
+  "approvals": [
+    {
+      "id": "sbaLender",
+      "label": "SBA 7(a) lender",
+      "agency": "the Small Business Administration",
+      "what": "Lets the bank make loans to small businesses of which the government guarantees most of each.",
+      "leadMonths": 6,
+      "applicationCost": 35000,
+      "annualCost": 24000
+    },
+    {
+      "id": "fhaVaLender",
+      "label": "FHA and VA lender",
+      "agency": "the Department of Housing and Urban Development and the Department of Veterans Affairs",
+      "what": "Lets the bank make mortgages the government insures or guarantees, for buyers with small down payments.",
+      "leadMonths": 4,
+      "applicationCost": 20000,
+      "annualCost": 18000
+    },
+    {
+      "id": "usdaLender",
+      "label": "USDA guaranteed lender",
+      "agency": "the Department of Agriculture",
+      "what": "Lets the bank make loans to rural businesses of which the government guarantees four fifths.",
+      "leadMonths": 3,
+      "applicationCost": 10000,
+      "annualCost": 6000
+    },
+    {
+      "id": "fsaLender",
+      "label": "FSA guaranteed lender",
+      "agency": "the Farm Service Agency",
+      "what": "Lets the bank make farm loans on which the government makes good nine tenths of any loss.",
+      "leadMonths": 3,
+      "applicationCost": 10000,
+      "annualCost": 6000
+    }
+  ],
+  "approval": { "lowestCategory": "adequatelyCapitalized", "line": "professional" },
+  "guarantees": {
+    "sba_7a": {
+      "upfrontFee": [
+        { "upTo": 150000, "share": 0.02 },
+        { "upTo": 700000, "share": 0.03 },
+        { "upTo": null, "share": 0.035 }
+      ],
+      "annualFee": 0.0055,
+      "spreadCap": [
+        { "upTo": 50000, "spread": 0.065 },
+        { "upTo": 250000, "spread": 0.06 },
+        { "upTo": 350000, "spread": 0.045 },
+        { "upTo": null, "spread": 0.03 }
+      ]
+    },
+    "usda_bi": { "upfrontFee": [{ "upTo": null, "share": 0.03 }], "annualFee": 0.0055 },
+    "fsa_farm": { "upfrontFee": [{ "upTo": null, "share": 0.015 }], "annualFee": 0 },
+    "res_fha_va": { "upfrontFee": [{ "upTo": null, "share": 0.0175 }], "annualFee": 0 }
+  },
+  "guaranteeSource": "Written from general knowledge, to be checked by the owner (decision 4.P6: no supplied file has them). SBA 7(a): the upfront guarantee fee on the guaranteed part by size of loan, the yearly lender's fee of 0.55% of the guaranteed part (07 §13), and the most a loan may charge over prime by size, as of mid-2026. USDA Business and Industry: 3% upfront and 0.55% a year. FSA: 1.5% upfront. FHA: 1.75% upfront mortgage insurance. Upfront fees are paid by the borrower to the agency; the yearly fees by the bank.",
+  "partners": {
+    "development": [
+      { "id": "none", "label": "None", "costPerQuarter": 0, "offersPerQuarter": 0 },
+      { "id": "modest", "label": "Modest", "costPerQuarter": 15000, "offersPerQuarter": 0.75 },
+      { "id": "active", "label": "Active", "costPerQuarter": 45000, "offersPerQuarter": 2 }
+    ],
+    "defaultDevelopment": "none",
+    "line": "professional",
+    "offerMonths": 3,
+    "onboardingMonths": 3,
+    "mostPrograms": 12,
+    "dataQuality": [
+      { "id": "good", "label": "Good", "noise": 0.1, "weight": 0.4 },
+      { "id": "fair", "label": "Fair", "noise": 0.3, "weight": 0.4 },
+      { "id": "poor", "label": "Poor", "noise": 0.6, "weight": 0.2 }
+    ],
+    "flattery": 0.5,
+    "observationSd": 3,
+    "stated": { "volume": 10000, "rate": 0.0005, "mix": 0.001, "history": 0.01 },
+    "types": [
+      {
+        "id": "autoDealers",
+        "label": "Auto dealer network",
+        "what": "A group of car dealers who arrange loans for their buyers and are paid a share of each.",
+        "product": "auto_indirect",
+        "weight": 0.4,
+        "names": ["Auto Group", "Motors", "Automotive", "Auto Mall"],
+        "volume": { "low": 250000, "high": 1500000 },
+        "volumeSd": 0.15,
+        "premium": { "low": -0.0025, "high": 0.0075 },
+        "fee": { "low": 0.01, "high": 0.02 },
+        "skew": { "low": -0.5, "high": 0.6 },
+        "risk": { "mean": 0.15, "sd": 0.25 },
+        "exclusive": 0.2,
+        "onboardingCost": 20000,
+        "annualCost": 20000,
+        "averageLoan": 28000
+      },
+      {
+        "id": "studentLender",
+        "label": "Student lending partner",
+        "what": "A company that finds, underwrites and services loans for college costs, which the bank funds and holds.",
+        "product": "student_private",
+        "weight": 0.15,
+        "names": ["Education Finance", "Student Lending", "Scholar Credit"],
+        "volume": { "low": 100000, "high": 600000 },
+        "volumeSd": 0.2,
+        "premium": { "low": -0.005, "high": 0.005 },
+        "fee": { "low": 0.01, "high": 0.025 },
+        "skew": { "low": -0.6, "high": 0.3 },
+        "risk": { "mean": 0.1, "sd": 0.2 },
+        "exclusive": 0.1,
+        "onboardingCost": 25000,
+        "annualCost": 30000,
+        "averageLoan": 18000
+      },
+      {
+        "id": "onlineMarketplace",
+        "label": "Online lending marketplace",
+        "what": "A financial technology company that takes applications for personal loans online and passes the loans to banks that fund them.",
+        "product": "personal_installment",
+        "weight": 0.25,
+        "names": ["Lending Platform", "Credit Marketplace", "Digital Lending"],
+        "volume": { "low": 300000, "high": 2500000 },
+        "volumeSd": 0.25,
+        "premium": { "low": 0, "high": 0.03 },
+        "fee": { "low": 0.015, "high": 0.04 },
+        "skew": { "low": -0.2, "high": 0.9 },
+        "risk": { "mean": 0.35, "sd": 0.4 },
+        "exclusive": 0.1,
+        "onboardingCost": 40000,
+        "annualCost": 60000,
+        "averageLoan": 12000
+      },
+      {
+        "id": "homeImprovement",
+        "label": "Home improvement contractors",
+        "what": "Contractors who offer their customers a loan for the job, which the bank makes.",
+        "product": "personal_installment",
+        "weight": 0.2,
+        "names": ["Home Improvement Finance", "Contractor Finance", "Remodeling Credit"],
+        "volume": { "low": 100000, "high": 800000 },
+        "volumeSd": 0.2,
+        "premium": { "low": -0.01, "high": 0.01 },
+        "fee": { "low": 0.01, "high": 0.03 },
+        "skew": { "low": -0.6, "high": 0.4 },
+        "risk": { "mean": 0.1, "sd": 0.3 },
+        "exclusive": 0.15,
+        "onboardingCost": 15000,
+        "annualCost": 25000,
+        "averageLoan": 15000
+      }
+    ],
+    "source": "07 §14: the bank pays for partner development and is sent offers each quarter; a program takes a quarter to set up; its loans come at the partner's terms, cost a fee paid up front and written off over the loans' lives, and carry more risk than the bank's own (more still where the partner is a poor one, which only its loans' record shows). Appendix B §2 gives a dealer 1% to 2% of an auto loan. Every other figure here is a judgment: the cost of development and how many offers it brings, each kind of partner's volume, rate, fee, mix of borrowers and risk, what running a program costs, and how well a partner's own figures can be trusted."
+  },
+  "participations": {
+    "offersPerMonth": 1.5,
+    "offerMonths": 2,
+    "mostOffers": 12,
+    "kinds": [
+      {
+        "id": "sharedNational",
+        "label": "Shared national credit",
+        "what": "Part of a large loan to a large company, arranged by one of the biggest banks and shared among many.",
+        "product": "participation_purchased_ci",
+        "weight": 0.3,
+        "amount": { "median": 5000000, "sigma": 0.6 },
+        "lead": "largest",
+        "tiers": [0.1, 0.35, 0.4, 0.15, 0]
+      },
+      {
+        "id": "overline",
+        "label": "Overline from a nearby bank",
+        "what": "The part of a business loan that is more than the bank that made it may lend one borrower.",
+        "product": "participation_purchased_ci",
+        "weight": 0.35,
+        "amount": { "median": 900000, "sigma": 0.7 },
+        "lead": "nearby",
+        "tiers": [0.05, 0.25, 0.4, 0.25, 0.05]
+      },
+      {
+        "id": "incomeProperty",
+        "label": "Commercial real estate participation",
+        "what": "Part of a loan on an income property, sold by a bank that wants less commercial real estate on its own books.",
+        "product": "participation_purchased_cre",
+        "weight": 0.35,
+        "amount": { "median": 2000000, "sigma": 0.7 },
+        "lead": "nearby",
+        "tiers": [0.05, 0.25, 0.4, 0.25, 0.05]
+      }
+    ],
+    "least": 100000,
+    "amountStep": 25000,
+    "share": { "low": 0.1, "high": 0.5, "step": 0.05 },
+    "spreadNoise": 0.0025,
+    "spreadStep": 0.0005,
+    "lemons": { "share": 0.12, "health": 1.5 },
+    "relationship": { "perPurchase": 0.15, "most": 0.75 },
+    "leads": { "largest": 30, "nearby": 40 },
+    "leadLabels": { "largest": "Large bank", "nearby": "Nearby bank" },
+    "diligence": [
+      { "id": "none", "label": "None", "what": "The bank takes the selling bank's file as it is.", "cost": 0, "catches": 0 },
+      { "id": "standard", "label": "Standard", "what": "The bank's own lenders go through the file and the borrower's figures.", "cost": 6000, "catches": 0.5 },
+      { "id": "thorough", "label": "Thorough", "what": "The bank also visits the borrower and has the collateral looked at.", "cost": 18000, "catches": 0.85 }
+    ],
+    "defaultDiligence": "standard",
+    "source": "07 §15: a bank that sells part of a loan keeps its best loans, so what is offered is worse on average than it looks; due diligence finds some of the bad ones before the bank buys, and a selling bank the bank has bought from before offers it fewer of them. How many are offered, their sizes and grades, the share of bad ones and how bad, what diligence costs and finds, and how fast a relationship builds are judgment figures. In a game with no other banks in it a selling bank is called by a label and a number; no bank's name is written here."
+  }
+}

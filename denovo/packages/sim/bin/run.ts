@@ -16,7 +16,12 @@
  * county is a five-digit code, or "home"; the month counts from the first month played), --program
  * (the modification program for every loan type it is for, by id: forbearance, extension,
  * rateReduction, forgiveness, abNote), --dispose (how property taken is disposed of: list,
- * priceToSell, bulk, lease).
+ * priceToSell, bulk, lease), --sell (the share of its saleable mortgages the bank makes to be
+ * sold, 0 to 1), --apply (approvals to apply for in the first month, by id, comma-separated:
+ * sbaLender, fhaVaLender, usdaLender, fsaLender; the products each opens are added once it is
+ * given), --partners (how much is spent finding partners: none, modest, active; every offer is
+ * accepted), --buy (every part of a loan offered is bought, after looking into it at this
+ * level: none, standard, thorough).
  *
  * Reads the economy's starting point and the other banks from the shipped data assets; nothing
  * is fetched.
@@ -38,7 +43,7 @@ import {
   securitiesConfig,
   standinConfig,
   taxConfig,
-  creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, tiersConfig,
+  creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, tiersConfig,
   ECONOMIC_VOLATILITIES,
   type EconomicVolatility,
   type BusinessModel,
@@ -65,7 +70,9 @@ const USAGE = [
   'each year on what the other banks earned), --open (offices to',
   'open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:home@24), --program (the',
   'modification program for every loan type it is for, by id), --dispose (how property taken is',
-  'disposed of, by id).',
+  'disposed of, by id), --sell (share of saleable mortgages made to be sold, 0 to 1), --apply',
+  '(approvals to apply for, by id, comma-separated), --partners (none, modest, active: every',
+  'offer is accepted), --buy (buy every part of a loan offered: none, standard, thorough).',
 ].join('\n');
 
 const { values: args } = parseArgs({
@@ -83,6 +90,10 @@ const { values: args } = parseArgs({
     open: { type: 'string' },
     program: { type: 'string' },
     dispose: { type: 'string' },
+    sell: { type: 'string' },
+    apply: { type: 'string' },
+    partners: { type: 'string' },
+    buy: { type: 'string' },
     capital: { type: 'string', default: '30000000' },
     'pre-opening': { type: 'string', default: '1500000' },
     name: { type: 'string', default: 'Headless Bank' },
@@ -162,7 +173,7 @@ const engine = createEngine(
     loanProducts,
     depositProducts,
     securities: securitiesConfig,
-    tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig,
+    tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig,
     standin: standinConfig,
     opex: opexConfig,
     tax: taxConfig,
@@ -236,6 +247,25 @@ if (args.program !== undefined || args.dispose !== undefined) {
   const result = engine.submitDecisions(state, { workouts: { program: chosen(engine.catalog.programApplies, k, args.program), disposition: chosen(engine.catalog.dispositionApplies, d, args.dispose) } });
   if (!result.ok) fail(`the workouts were refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')})`);
 }
+// Loans made for sale, approvals and the search for partners, as the options ask.
+const refused = (what: string, result: { readonly issues: readonly { readonly control: string; readonly code: string }[] }) => fail(`${what} refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')})`);
+if (args.sell !== undefined) {
+  const share = atLeast('sell', args.sell, 0);
+  if (share > 1) fail('--sell is a share, from 0 to 1');
+  const result = engine.submitDecisions(state, { loanSales: { mortgageShare: Object.fromEntries(engine.catalog.loans.flatMap((product, p) => (engine.catalog.loanSale[p] ? [[product.id, share]] : []))) } });
+  if (!result.ok) refused('the sales were', result);
+}
+if (args.apply !== undefined) {
+  const result = engine.submitDecisions(state, { approvals: args.apply.split(',').map((id) => id.trim()).filter((id) => id !== '') });
+  if (!result.ok) refused('the applications were', result);
+}
+if (args.partners !== undefined) {
+  const result = engine.submitDecisions(state, { partners: { development: args.partners } });
+  if (!result.ok) refused('the search for partners was', result);
+}
+if (args.buy !== undefined && !programsConfig.participations.diligence.some((level) => level.id === args.buy)) fail(`--buy must be one of ${programsConfig.participations.diligence.map((level) => level.id).join(', ')}`);
+/** What the options above came to over the run, dollars. */
+const dealt = { made: 0, sold: 0, gain: 0, commission: 0, partnerLent: 0, partnerFees: 0, guaranteeFees: 0, bought: 0, declined: 0, diligence: 0, servicing: 0 };
 const millions = (cents: number) => (cents / 1e8).toFixed(1).padStart(10);
 const percent = (ratio: number) => `${(ratio * 100).toFixed(1)}%`.padStart(10);
 const headings = ['Assets', 'Loans', 'Deposits', 'Equity', 'NI (12m)', 'Leverage', 'Fed funds', '10-year', 'Unemploy.'].map((h) => h.padStart(10)).join('');
@@ -268,7 +298,37 @@ while (ran < months && state.status === 'active') {
     const result = engine.submitDecisions(state, { offices: due });
     if (!result.ok) console.log(`Month ${ran}: the offices were refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')}).`);
   }
+  // With --partners every offer is accepted; with --buy every part of a loan offered is bought, as far as the bank's limit on one borrower allows.
+  if (args.partners !== undefined || args.buy !== undefined || args.apply !== undefined) {
+    const offers = args.partners !== undefined ? engine.programs(state) : null;
+    const parts = args.buy !== undefined ? engine.participations(state) : null;
+    // A product an approval has opened is added once the approval is given.
+    const opened = args.apply !== undefined ? engine.programs(state).approvals.flatMap((approval) => approval.products.filter((product) => product.standing === 'available').map((product) => product.id)) : [];
+    const result = engine.submitDecisions(state, {
+      ...(offers && offers.offers.length > 0 ? { partnerActions: offers.offers.slice(0, offers.room).map((offer) => ({ kind: 'accept' as const, offer: offer.id })) } : {}),
+      ...(parts && parts.offers.length > 0 ? { participationOrders: parts.offers.filter((offer) => offer.most >= 1).map((offer) => ({ offer: offer.id, amount: Math.round(offer.most * 100), diligence: args.buy as string })) } : {}),
+      ...(opened.length > 0 ? { loanOffered: Object.fromEntries(opened.map((id) => [id, true])) } : {}),
+    });
+    if (!result.ok) console.log(`Month ${ran}: refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')}).`);
+  }
   const turn = engine.advanceMonth(state);
+  {
+    const sales = engine.loanSales(state).totals;
+    const partners = engine.programs(state).totals;
+    const parts = engine.participations(state);
+    dealt.made += sales.made;
+    dealt.sold += sales.sold;
+    dealt.gain += sales.gain;
+    dealt.commission += sales.commission;
+    dealt.partnerLent += partners.partnerLent;
+    dealt.partnerFees += partners.partnerFees;
+    dealt.guaranteeFees += partners.guaranteeFees;
+    dealt.bought += parts.bought.month.bought;
+    dealt.declined += parts.bought.month.declined;
+    dealt.diligence += parts.bought.month.diligence;
+    dealt.servicing += parts.sold.feesLastMonth;
+  }
+  for (const change of turn.changes) if (change.control.startsWith('approval.')) console.log(`${engine.calendar.monthLabel(monthIndex(turn.month)).padEnd(16)}${change.control.replace('approval.', 'approval ').replace('.', ': ')}`);
   for (const change of turn.changes) if (change.control.startsWith('office.')) console.log(`${engine.calendar.monthLabel(monthIndex(turn.month)).padEnd(16)}${change.control.replace('office.', '').replace('.', ' a ').replace('lpo', 'loan production office')} in ${String(change.to)}`);
   ran += 1;
   alerts += turn.alerts.length;
@@ -318,6 +378,15 @@ if (state.franchise) console.log(`Rate survey of its counties: ${Object.keys(sta
 const workouts = engine.workouts(state).totals;
 const thousands = (dollars: number) => `$${(dollars / 1e3).toFixed(0)}K`;
 console.log(`Workouts: ${thousands(workouts.inForeclosure)} of loans in foreclosure, ${thousands(workouts.modified)} on modified terms, ${thousands(workouts.carrying)} of property held; nonperforming assets ${(workouts.nonperformingAssetsRatio * 100).toFixed(2)}% of loans and property.`);
+{
+  const sales = engine.loanSales(state);
+  const programs = engine.programs(state);
+  const parts = engine.participations(state);
+  console.log(`Loan sales: $${(dealt.made / 1e6).toFixed(1)}M of mortgages made for sale, $${(dealt.sold / 1e6).toFixed(1)}M sold for a gain of ${thousands(dealt.gain)}, with ${thousands(dealt.commission)} of commissions paid; ${thousands(sales.totals.heldForSale)} held for sale; margin today ${(sales.market.margin * 1e4).toFixed(0)} bp.`);
+  console.log(`Programs: ${programs.approvals.filter((approval) => approval.standing === 'held').map((approval) => approval.label).join(', ') || 'no approval'}; guarantors paid ${thousands(dealt.guaranteeFees)}; ${programs.programs.length} partner programs, $${(dealt.partnerLent / 1e6).toFixed(1)}M lent through them for ${thousands(dealt.partnerFees)} in fees (${thousands(programs.totals.feesNotExpensed)} not yet expensed).`);
+  for (const program of programs.programs) console.log(`  ${program.name.padEnd(34)}${program.productName.padEnd(30)} lent $${(program.lent / 1e6).toFixed(1)}M; early defaults reported ${program.history.toFixed(2)}, seen ${program.seen === null ? 'none yet' : program.seen.toFixed(2)}`);
+  console.log(`Participations: $${(dealt.bought / 1e6).toFixed(1)}M bought (${thousands(dealt.declined)} walked away from, ${thousands(dealt.diligence)} spent looking), $${(parts.bought.total / 1e6).toFixed(1)}M held; other banks hold ${thousands(parts.sold.othersHold)} of loans the bank services, for ${thousands(dealt.servicing)} in fees.`);
+}
 console.log(`State hash ${engine.hash(state)}`);
 if (args.save) {
   const began = performance.now();

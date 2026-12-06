@@ -18,7 +18,12 @@ import { formLoans } from '../bank/material';
 import { prepaySpeeds } from '../bank/prepayment';
 import { createLoanDemand, loanDemand, type LoanDemand } from '../markets/loan-demand';
 import { demandInputs } from './credit';
-import { accrueLoanInterest, actOnMaterialLoans, advancePipeline, assessLoans, beginLoanMonth, chargeOffLoans, closeLoanQuarter, holdPropertyTaken, createClosings, drawOnCommitments, loanParams, originateLoans, provideForLoans, runOffLoans, type BankLoanParams } from '../bank/loan-book';
+import { accrueLoanInterest, actOnMaterialLoans, advancePipeline, assessLoans, beginLoanMonth, chargeOffLoans, closeLoanQuarter, holdPropertyTaken, createClosings, drawOnCommitments, loanParams, originateLoans, payDiligence, payPartnerFees, provideForLoans, runOffLoans, sellFromPortfolio, settleLoanFees, type BankLoanParams } from '../bank/loan-book';
+import { accrueHeldForSale, makeForSale, markHeldForSale, sellHeldForSale } from '../bank/sales';
+import { saleMarketOf } from './sales';
+import { approvalsAllowed, buyParticipations, createPartnerLending, leadBanks, observePrograms, offerParticipations, offerPartners, partnerLending, programCosts, stepApprovals, stepPartnerActions, type LeadBanks, type PurchaseResults } from './programs';
+import { loanSalesView, type LoanSalesView } from './sales-views';
+import { participationsView, programsView, type ParticipationsView, type ProgramsView } from './programs-views';
 import { grossLoans, netAssets, totalAssets, totalDeposits } from '../bank/measures';
 import { accrueDepositInsurance, addCosts, payOperatingExpenses } from '../bank/opex';
 import { loanPlatformCosts } from './products';
@@ -73,6 +78,12 @@ const MATERIAL_MONTH = 3;
 const MATERIAL_ACTIONS = 4;
 /** The sales of the properties held one by one. */
 const PROPERTY_SALES = 5;
+/** Partners' offers, parts of loans on offer, and what looking into a loan finds; then one generator for each program's month, and one for what the bank sees of it. */
+const PARTNER_OFFERS = 6;
+const PARTICIPATION_OFFERS = 7;
+const PARTICIPATION_BUYS = 8;
+const PARTNER_MONTH = 10_000;
+const PARTNER_RECORD = 20_000_000;
 
 export interface TurnResult extends MonthOutcome {
   readonly alerts: readonly Alert[];
@@ -177,6 +188,12 @@ export interface Engine {
   materialLoans(state: GameState): MaterialLoansView;
   /** Lending > Workouts and OREO: loans in foreclosure and on modified terms, the property the bank holds, and how each is worked out. */
   workouts(state: GameState): WorkoutsView;
+  /** Lending > Loan sales: mortgages made for sale, and sales out of the portfolio. */
+  loanSales(state: GameState): LoanSalesView;
+  /** Lending > Programs: approvals for guaranteed lending, and the partners who send loans. */
+  programs(state: GameState): ProgramsView;
+  /** Lending > Participations: parts of loans sold to other banks, and parts of theirs on offer and bought. */
+  participations(state: GameState): ParticipationsView;
 }
 
 /** What a month's automated pricing turned on, for the reasons and estimated effects of the delegation digest. */
@@ -273,6 +290,11 @@ export function diffDecisions(catalog: Catalog, previous: PlayerDecisions | null
     setting('loanPricing', `workouts.program.${p.id}`, programs[previous.workouts.program[i] as number]?.label ?? '', programs[next.workouts.program[i] as number]?.label ?? '', 'text');
     setting('loanPricing', `workouts.disposition.${p.id}`, dispositions[previous.workouts.disposition[i] as number]?.label ?? '', dispositions[next.workouts.disposition[i] as number]?.label ?? '', 'text');
   });
+  catalog.loans.forEach((p, i) => {
+    if (catalog.loanSale[i]) setting('loanPricing', `loanSales.mortgageShare.${p.id}`, previous.loanSales.mortgageShare[i] as number, next.loanSales.mortgageShare[i] as number, 'share');
+  });
+  const levels = catalog.config.programs.partners.development;
+  setting('loanPricing', 'partners.development', levels[previous.partners.development]?.label ?? '', levels[next.partners.development]?.label ?? '', 'text');
   setting('corporate', 'allowance.overlay', previous.allowance.overlay, next.allowance.overlay, 'share');
   setting('corporate', 'allowance.adverseWeight', previous.allowance.adverseWeight, next.allowance.adverseWeight, 'share');
   setting('corporate', 'allowance.severelyAdverseWeight', previous.allowance.severelyAdverseWeight, next.allowance.severelyAdverseWeight, 'share');
@@ -293,6 +315,13 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const franchise = markets ? buildFranchiseModel(catalog, markets) : null;
   /** How lenders foreclose in each county's state. */
   const processes = countyProcesses(catalog, markets);
+  /** The banks that sell parts of their loans, by the home state of the bank they are offered to. */
+  const sellers = new Map<string, LeadBanks>();
+  const sellersFor = (homeState: string): LeadBanks => {
+    let found = sellers.get(homeState);
+    if (!found) sellers.set(homeState, (found = leadBanks(catalog, industry, markets, homeState)));
+    return found;
+  };
 
   const invariants: Invariant<GameState>[] = [
     { id: 'bank.books-tie-to-ledger', check: (state) => checkBank(catalog, state.bank) },
@@ -355,6 +384,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     let driven: MacroPath | null = null;
     /** The month's approvals as they close, after the pipeline. */
     const closing = createClosings(catalog);
+    /** What the bank's partners send this month. */
+    const partnerWork = createPartnerLending(catalog);
   let speeds = new Float64Array(0);
   // The other banks' credit: the nation's conditions as their model reads them, the area each bank's head office is in, and its draws.
   const bankConditions = industry ? createBookConditions(industry.credit) : null;
@@ -434,6 +465,17 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           state.settings.orders = [];
           state.settings.loanActions = [];
           state.settings.propertyActions = [];
+          state.settings.poolSales = [];
+          state.settings.applications = [];
+          state.settings.partnerActions = [];
+          state.settings.participationOrders = [];
+          // Approvals whose day has come are decided on the bank's capital as last measured, and this month's applications begin (07 §13).
+          const decided = stepApprovals(catalog, state.programs, next.applications, ctx.month, approvalsAllowed(catalog, state), state.changes);
+          if (decided.granted.length > 0) state.alerts.push({ kind: 'approvalGranted', severity: 'amber', month: ctx.month, ratio: decided.granted.length });
+          if (decided.refused.length > 0) state.alerts.push({ kind: 'approvalRefused', severity: 'amber', month: ctx.month, ratio: decided.refused.length });
+          // What was asked of partners: offers accepted, programs changed and ended (07 §14).
+          stepPartnerActions(catalog, state.programs, next.partnerActions, ctx.month, state.changes);
+          state.programs.participations.month = { diligence: 0, declined: 0 };
           // Offices: those whose day has come open, and those decided for this month are started.
           if (markets) advanceOffices(catalog, markets, state, next.offices, ctx.month, state.changes);
           state.settings.offices = [];
@@ -529,6 +571,9 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           beginDepositMonth(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.renewalShare);
           beginSecuritiesMonth(catalog, bank.securities, bank.ledger, ctx.month);
           applyDepositFlows(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.inflow, depositPlan.outflow);
+          // The mortgages made for sale last month are sold, at this month's price (07 §11).
+          const market = saleMarketOf(catalog, state.macro);
+          sellHeldForSale(catalog, bank.loans.sales, bank.ledger, ctx.month, state.rates, market);
           // The bank makes the loans it has the money for: beyond what its cash, its lines and its saleable securities cover, borrowers are turned away, every product alike.
           // The loans kept one by one: the reviews due, and what the player decided about this loan or that.
           const drawn = ctx.mode === 'stochastic' && !driven;
@@ -537,7 +582,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
             const loan = bank.loans.material.loans.find((held) => held.id === entry.loan);
             if (loan) state.changes.push({ month: ctx.month, area: 'loanPricing', mode: 'manual', kind: 'action', control: `loan.${entry.action}`, to: loan.borrower, unit: 'text' });
           }
-          actOnMaterialLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material, chosen.loanActions, drawn ? ctx.rngFor('credit', MATERIAL_ACTIONS) : null);
+          actOnMaterialLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material, chosen.loanActions, drawn ? ctx.rngFor('credit', MATERIAL_ACTIONS) : null, market);
           // A run that draws nothing (a forecast, or an economy made to follow a path) has no loan fall behind on its own: from here every loan is a loan of its cohort like any other.
           if (!drawn) bank.loans.material.loans = [];
           // Something is kept back for the month's own bills, which come due after its loans are made.
@@ -548,29 +593,68 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           let waited = 0;
           for (let p = 0; p < bank.loans.waitedOut.length; p++) waited += bank.loans.waitedOut[p] as number;
           if (waited > 0) state.alerts.push({ kind: 'lendersAtCapacity', severity: 'amber', month: ctx.month, amount: waited });
+          // What the bank's partners send joins the month's closings (07 §14): their loans come at the partner's rate and risk, and take none of the bank's own lenders' time.
+          const sent = partnerLending(catalog, state.programs, ctx.month, state.rates, cycle.demandMultiple, drawn ? (program) => ctx.rngFor('credit', PARTNER_MONTH + program) : null, partnerWork);
+          for (let row = 0; row < closing.volume.length; row++) {
+            const more = sent.volume[row] as number;
+            if (!(more > 0)) continue;
+            const total = (closing.volume[row] as number) + more;
+            const w = more / total;
+            closing.coupon[row] = (closing.coupon[row] as number) + ((sent.coupon[row] as number) - (closing.coupon[row] as number)) * w;
+            closing.spread[row] = (closing.spread[row] as number) + ((sent.spread[row] as number) - (closing.spread[row] as number)) * w;
+            closing.risk[row] = (closing.risk[row] as number) + ((sent.risk[row] as number) - (closing.risk[row] as number)) * w;
+            closing.severity[row] = (closing.severity[row] as number) + (1 - (closing.severity[row] as number)) * w;
+            closing.volume[row] = total;
+          }
           let wanted = 0;
           for (let row = 0; row < closing.volume.length; row++) wanted += closing.volume[row] as number;
+          let turnedAway = 0;
+          let closes = wanted;
           if (wanted > room) {
-            let made = 0;
+            closes = 0;
             for (let row = 0; row < closing.volume.length; row++) {
               closing.volume[row] = Math.floor(((closing.volume[row] as number) * room) / wanted);
-              made += closing.volume[row] as number;
+              closes += closing.volume[row] as number;
             }
-            state.alerts.push({ kind: 'loansTurnedAway', severity: 'amber', month: ctx.month, amount: wanted - made });
+            turnedAway = wanted - closes;
           }
+          // Each partner is paid on what the bank took of its loans.
+          const funded = wanted > room ? room / wanted : 1;
+          const partnerFees = new Float64Array(catalog.loans.length);
+          for (const program of state.programs.partners.programs) program.lastMonth = 0;
+          for (const { program, byTier } of sent.sent) {
+            let took = 0;
+            for (const amount of byTier) took += Math.floor(amount * funded);
+            program.lastMonth = took;
+            program.lent += took;
+            partnerFees[program.product] = (partnerFees[program.product] as number) + roundHalfAway(took * program.fee);
+            bank.loans.sales.month.partnerLent[program.product] = (bank.loans.sales.month.partnerLent[program.product] as number) + took;
+          }
+          // Capital as last measured; before the first month end, what the bank's owners have in it.
+          const capital = bank.capital?.totalCapital ?? Math.max(0, netAssets(catalog, bank.ledger.balances));
+          // Parts of other banks' loans the bank decided to buy (07 §15): looked into first, and bought within its limit on one borrower and the cash it has.
+          const purchases: PurchaseResults = { bought: 0, byProduct: bank.loans.sales.month.bought, diligence: 0, declined: 0, overLimit: 0, unfunded: 0 };
+          let spare = room - closes;
+          if (chosen.participationOrders.length > 0) {
+            spare = buyParticipations(catalog, state.programs, bank.loans.material, chosen.participationOrders, closing, state.rates, capital, chosen.material, spare, ctx.month, drawn ? ctx.rngFor('credit', PARTICIPATION_BUYS) : null, state.changes, purchases);
+            payDiligence(catalog, bank.ledger, ctx.month, purchases.diligence);
+            state.programs.participations.month = { diligence: purchases.diligence, declined: purchases.declined };
+            if (purchases.declined > 0) state.alerts.push({ kind: 'participationDeclined', severity: 'amber', month: ctx.month, amount: purchases.declined });
+            turnedAway += purchases.unfunded;
+          }
+          if (turnedAway > 0) state.alerts.push({ kind: 'loansTurnedAway', severity: 'amber', month: ctx.month, amount: turnedAway });
           // Commercial loans are made one at a time: the month's closings of each kind become whole loans, the largest of them kept one by one.
           if (drawn) {
-            let closes = 0;
-            for (let row = 0; row < closing.volume.length; row++) closes += closing.volume[row] as number;
             const guest = state.franchise;
             const where = guest ? { counties: guest.counties, weights: guest.counties.map((_, k) => (guest.branches[k] as number) + (guest.loanOffices[k] as number)) } : { counties: state.setup.homeCounty === null ? [] : [state.setup.homeCounty], weights: [1] };
-            // Capital as last measured; before the first month end, what the bank's owners have in it.
-            const capital = bank.capital?.totalCapital ?? Math.max(0, netAssets(catalog, bank.ledger.balances));
-            formLoans(catalog, bank.loans.material, closing, capital, chosen.material, chosen.loanTerms, where, room - closes, ctx.month, ctx.rngFor('credit', MATERIAL_LOANS));
-            const { overLimit } = bank.loans.material.month;
-            if (overLimit > 0) state.alerts.push({ kind: 'overLendingLimit', severity: 'amber', month: ctx.month, amount: overLimit });
+            formLoans(catalog, bank.loans.material, closing, capital, chosen.material, chosen.loanTerms, where, spare, ctx.month, ctx.rngFor('credit', MATERIAL_LOANS));
           }
+          const overLimit = bank.loans.material.month.overLimit + purchases.overLimit;
+          if (overLimit > 0) state.alerts.push({ kind: 'overLendingLimit', severity: 'amber', month: ctx.month, amount: overLimit });
+          // The share of the month's mortgages that is made to be sold is held for sale, and the rest goes on the books (07 §11).
+          makeForSale(catalog, bank.loans.sales, bank.ledger, ctx.month, closing, chosen.loanSales.mortgageShare);
           originateLoans(catalog, bank.loans, bank.ledger, ctx.month, closing.volume, closing.coupon, closing.spread, closing);
+          payPartnerFees(catalog, bank.loans, bank.ledger, ctx.month, partnerFees);
         },
       ],
       runoff: [
@@ -604,6 +688,17 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           // Borrowers draw on their lines, harder in a downturn, and construction loans take the month's part.
           drawOnCommitments(catalog, state.bank.loans, state.bank.ledger, ctx.month, conditions.stress);
           assessLoans(catalog, state.bank.loans, conditions, lossRates);
+          // Loans the bank decided to sell out of its portfolio go at what the month's market pays for them (07 §11).
+          const sales = decisionsOf(state).poolSales;
+          if (sales.length > 0) {
+            const book = state.bank.loans.sales.month;
+            sellFromPortfolio(catalog, state.bank.loans, state.bank.ledger, ctx.month, sales, lossRates, state.rates, saleMarketOf(catalog, state.macro));
+            catalog.loans.forEach((p, i) => {
+              const note = (what: string, amount: number) => (amount > 0 ? state.changes.push({ month: ctx.month, area: 'loanPricing', mode: 'manual', kind: 'action', control: `sale.${what}.${p.id}`, to: amount, unit: 'cents' }) : 0);
+              note('paying', book.poolSold[i] as number);
+              note('defaulted', book.noteSold[i] as number);
+            });
+          }
           // Past the supervisors' guidance on commercial real estate, the bank's property loans answer more sharply to the economy (07 §7.4): the player is told while it lasts.
           const concentration = bankConcentration(catalog, state);
           if (concentration.multiple > 1) {
@@ -648,6 +743,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         (state, ctx) => {
           const { bank } = state;
           accrueLoanInterest(catalog, bank.loans, bank.ledger, ctx.month);
+          // Loans held for sale earn their interest and are carried at no more than they would bring; guarantors are paid, and the banks the bank services loans for pay it.
+          accrueHeldForSale(catalog, bank.loans.sales, bank.ledger, ctx.month);
+          markHeldForSale(catalog, bank.loans.sales, bank.ledger, ctx.month, state.rates, saleMarketOf(catalog, state.macro));
+          settleLoanFees(catalog, bank.loans, bank.ledger, ctx.month);
           if (calendar.isQuarterEnd(ctx.month)) closeLoanQuarter(bank.loans);
           accrueDepositInterest(catalog, bank.deposits, bank.ledger, ctx.month);
           // Securities interest is accrued in the funding step, once its trades are done.
@@ -655,7 +754,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       ],
       opex: [
         (state, ctx) => {
-          payOperatingExpenses(catalog, state.bank, ctx.month, addCosts(markets ? officeCosts(catalog, markets, state, ctx.month) : undefined, loanPlatformCosts(catalog, state)));
+          payOperatingExpenses(catalog, state.bank, ctx.month, addCosts(addCosts(markets ? officeCosts(catalog, markets, state, ctx.month) : undefined, loanPlatformCosts(catalog, state)), programCosts(catalog, state.programs, decisionsOf(state).partners.development, ctx.month)));
           accrueDepositInsurance(catalog, state.bank, ctx.month, ctx.month, quarterStart(ctx.month));
           // Paid here, ahead of funding, so the funding step finds the cash for it.
           if (quarterStart(ctx.month)) payIncomeTax(catalog, state.bank, ctx.month);
@@ -720,6 +819,18 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
             // A bank with no capital left is insolvent, whatever its cash.
             state.failure = { month, reason: capitalFailure ? 'capital' : 'liquidity' };
           }
+        },
+      ],
+      events: [
+        (state, ctx) => {
+          // Offers come only in the game itself: a forecast, or an economy made to follow a path, draws nothing.
+          if (ctx.mode !== 'stochastic' || driven || state.status !== 'active') return;
+          if (calendar.isQuarterEnd(ctx.month)) {
+            observePrograms(catalog, state.programs, (program) => ctx.rngFor('credit', PARTNER_RECORD + program));
+            const offers = offerPartners(catalog, state.programs, decisionsOf(state).partners.development, ctx.month, ctx.rngFor('credit', PARTNER_OFFERS));
+            if (offers > 0) state.alerts.push({ kind: 'partnerOffers', severity: 'amber', month: ctx.month, ratio: offers });
+          }
+          offerParticipations(catalog, state.programs, ctx.month, ctx.rngFor('credit', PARTICIPATION_OFFERS));
         },
       ],
       reports: [
@@ -855,7 +966,15 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     markets,
     newGame: (setup) => newGameState(catalog, setup, options.assets ?? null, regional, industry, markets),
     submitDecisions(state, patch) {
-      const { settings, result } = applyPatch(catalog, state.settings, patch, officeLimits(catalog, markets, state), state.meta.monthIndex);
+      const { partners, participations, approvals } = state.programs;
+      const { settings, result } = applyPatch(catalog, state.settings, patch, officeLimits(catalog, markets, state), state.meta.monthIndex, {
+        approvals: approvals.status,
+        approvalsAllowed: approvalsAllowed(catalog, state),
+        partnerOffers: partners.offers.filter((offer) => offer.expires >= state.meta.monthIndex).map((offer) => offer.id),
+        partnerPrograms: partners.programs.map((program) => program.id),
+        partnerRoom: config.programs.partners.mostPrograms - partners.programs.length,
+        participations: new Map(participations.offers.filter((offer) => offer.expires >= state.meta.monthIndex).map((offer) => [offer.id, offer.amount])),
+      });
       if (!result.ok) return result;
       // Taking loan pricing, or one product of it, back into one's own hands starts from the level last decided for it, not from where the policy began.
       const decided = state.decisions?.loanPricingLevel;
@@ -872,8 +991,11 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     creditQuality: (state) => creditQualityView(catalog, regional, franchise, state),
     vintages: (state) => vintagesView(catalog, calendar, state),
     lending: (state) => lendingView(catalog, calendar, regional, franchise, state),
-    materialLoans: (state) => materialLoansView(catalog, calendar, markets, state),
+    materialLoans: (state) => materialLoansView(catalog, calendar, markets, state, sellersFor(state.setup.homeState)),
     workouts: (state) => workoutsView(catalog, calendar, markets, processes, franchise, state),
+    loanSales: (state) => loanSalesView(catalog, regional, franchise, state),
+    programs: (state) => programsView(catalog, state),
+    participations: (state) => participationsView(catalog, sellersFor(state.setup.homeState), state),
     advanceMonth: (state) => turn(runner, state),
     advance(state, request) {
       const start = state.summaries[state.summaries.length - 1] ?? null;

@@ -216,6 +216,61 @@ describe('engine host', () => {
     if (watched) expect(watched.watch).toBe(true);
   });
 
+  it('shows loan sales, programs and participations, and takes what is decided about them', () => {
+    const host = createHost({ checkInvariants: true });
+    expect(() => host.loanSales()).toThrow(/no game is open/);
+    expect(() => host.programs()).toThrow(/no game is open/);
+    expect(() => host.participations()).toThrow(/no game is open/);
+    host.newGame(request({ style: 'handsOn' }));
+    // A consumer bank makes 30-year mortgages, which buyers take: none is made for sale until it says so.
+    const opening = host.loanSales();
+    expect(opening.mortgages.map((product) => [product.id, product.share])).toEqual([['res_1st_fixed30', 0]]);
+    expect(opening.totals.heldForSale).toBe(0);
+    expect(opening.market.margin).toBeGreaterThan(0.004);
+    const programs = host.programs();
+    expect(programs.approvals.map((approval) => approval.standing)).toEqual(['none', 'none', 'none', 'none']);
+    expect(programs.approvalsAllowed).toBe(true);
+    expect(programs.development.level).toBe('none');
+    expect(host.participations().offers).toEqual([]);
+    // Half its mortgages made for sale, an approval applied for, and partners looked for.
+    expect(host.submitDecisions({ loanSales: { mortgageShare: { res_1st_fixed30: 0.5 } }, approvals: ['fhaVaLender'], partners: { development: 'active' } }).result.ok).toBe(true);
+    expect(host.programs().approvals.find((approval) => approval.id === 'fhaVaLender')?.queued).toBe(true);
+    const preview = forecasting(host).previewImpact({ loanSales: { mortgageShare: { res_1st_fixed30: 1 } } });
+    expect(preview?.loans).toBeLessThan(0);
+    host.advance({ target: { months: 5 }, stopOn: [] });
+    const sales = host.loanSales();
+    expect(sales.mortgages[0]).toMatchObject({ share: 0.5 });
+    expect(sales.totals.heldForSale).toBeGreaterThan(0);
+    expect(sales.totals.sold).toBeGreaterThan(0);
+    expect(sales.pools.some((pool) => pool.id === 'auto_direct' && pool.sellable > 0 && pool.price > 0.9)).toBe(true);
+    // Loans held for sale are on the balance sheet under their own line.
+    const sheet = host.statement('balanceSheet', 'month', 1);
+    expect(sheet.rows.find((row) => row.name === 'Loans held for sale')?.amounts.at(-1)).toBeCloseTo(sales.totals.heldForSale, 2);
+    // The approval was decided when its four months were up, and a quarter's end has brought partners' offers.
+    const after = host.programs();
+    expect(after.approvals.find((approval) => approval.id === 'fhaVaLender')).toMatchObject({ standing: 'held', products: [{ id: 'res_fha_va', standing: 'available' }] });
+    expect(after.offers.length).toBeGreaterThan(0);
+    const offer = after.offers[0];
+    if (!offer) throw new Error('no offer');
+    expect(host.submitDecisions({ partnerActions: [{ kind: 'accept', offer: offer.id }], loanOffered: { res_fha_va: true } }).result.ok).toBe(true);
+    expect(host.programs().offers.find((entry) => entry.id === offer.id)?.queued).toEqual({ tiers: 5, cap: 0 });
+    // A part of another bank's loan, bought after a look.
+    const parts = host.participations();
+    expect(parts.offers.length).toBeGreaterThan(0);
+    const part = parts.offers[0];
+    if (!part) throw new Error('no part of a loan on offer');
+    expect(part.most).toBeLessThanOrEqual(parts.houseLimit);
+    expect(host.submitDecisions({ participationOrders: [{ offer: part.id, amount: Math.round(part.most * 100), diligence: 'thorough' }] }).result.ok).toBe(true);
+    expect(host.participations().offers.find((entry) => entry.id === part.id)?.queued).toEqual({ amount: part.most, diligence: 'thorough' });
+    const recap = host.advance({ target: { months: 1 }, stopOn: [] }).recap;
+    expect(recap.months).toBe(1);
+    expect(host.programs().programs.map((program) => program.name)).toEqual([offer.name]);
+    const held = host.participations().bought;
+    expect(held.month.diligence).toBe(18_000);
+    expect(held.month.bought + held.month.declined).toBeCloseTo(part.most, 2);
+    expect(host.decisions().loans.find((loan) => loan.id === 'res_fha_va')?.status).toBe('opening');
+  });
+
   it('takes decisions, and previews them without changing the game', () => {
     const host = createHost({ checkInvariants: true });
     host.newGame(request({ style: 'handsOn' }));

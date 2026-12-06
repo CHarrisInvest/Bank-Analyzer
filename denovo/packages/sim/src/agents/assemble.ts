@@ -127,5 +127,12 @@ export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, ra
     // Workouts are management's own in every mode until credit administration can be handed over (26 §2).
     workouts: { program: [...settings.workouts.program], disposition: [...settings.workouts.disposition] },
     propertyActions: [...settings.propertyActions],
+    // Selling loans, approvals, partners and buying parts of loans are management's own in every mode until stage 10 hands them over (26 §2).
+    loanSales: { mortgageShare: [...settings.loanSales.mortgageShare] },
+    poolSales: settings.poolSales.map((sale) => ({ ...sale })),
+    applications: [...settings.applications],
+    partners: { ...settings.partners },
+    partnerActions: settings.partnerActions.map((action) => ({ ...action })),
+    participationOrders: settings.participationOrders.map((order) => ({ ...order })),
   };
 }

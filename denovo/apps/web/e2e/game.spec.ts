@@ -470,3 +470,89 @@ test('shows the county markets and the other banks', async ({ page }) => {
   await expect(page.getByRole('row', { name: /^Net interest margin/ })).toBeVisible();
   await expect(page.getByText('Banks in it today')).toBeVisible();
 });
+
+test('makes mortgages to be sold, applies for an approval, takes on a partner and buys part of a loan', async ({ page }) => {
+  test.setTimeout(120_000);
+  await prepare(page);
+  await foundBank(page);
+  const guidance = page.getByRole('complementary', { name: 'Guidance' });
+  await rail(page, 'Lending').click();
+
+  // Loan sales: every 30-year mortgage made to be sold, chosen by keyboard, with its projected effect.
+  await page.getByRole('link', { name: 'Loan sales', exact: true }).click();
+  await expect(page).toHaveTitle('Loan sales, Lending – Quarry Lane Bank – De Novo');
+  await expect(page.getByRole('heading', { name: 'Loans sold and held for sale' })).toBeVisible();
+  const made = page.getByRole('combobox', { name: /30-year fixed.*: share made to be sold/ });
+  await made.focus();
+  await expect(guidance.getByRole('heading', { name: 'Mortgages made to be sold' })).toBeVisible();
+  await made.press('Enter');
+  await page.getByRole('option', { name: 'Make them all to be sold' }).click();
+  await expect(page.getByText(/Not yet in force/)).toBeVisible();
+  await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
+  await page.getByRole('button', { name: 'Set loan sales' }).click();
+  await expect(page.getByText('No changes to apply.')).toBeVisible();
+  await expect(made).toContainText('Make them all to be sold');
+  // A new bank has nothing to sell from its portfolio, and nothing in default.
+  await expect(page.getByText('The bank has no paying loans to sell yet.')).toBeVisible();
+  await expect(page.getByText(/The bank has no loans 90 days late or written down/)).toBeVisible();
+
+  // Programs: an approval applied for, and partners looked for.
+  await page.getByRole('link', { name: 'Programs', exact: true }).click();
+  await expect(page).toHaveTitle('Programs, Lending – Quarry Lane Bank – De Novo');
+  await expect(page.getByRole('heading', { name: 'Lending under a government guarantee' })).toBeVisible();
+  await expect(page.getByText(/No partner has made an offer/)).toBeVisible();
+  const apply = page.getByRole('checkbox', { name: 'Apply to be SBA 7(a) lender' });
+  await apply.focus();
+  await expect(guidance.getByRole('heading', { name: 'Approvals to lend under a guarantee' })).toBeVisible();
+  await apply.press('Space');
+  await expect(page.getByRole('row', { name: /^SBA 7\(a\) lender/ })).toContainText('Decided 6 months after you apply');
+  await page.getByRole('combobox', { name: 'Finding partners' }).click();
+  await page.getByRole('option', { name: 'Active' }).click();
+  await expect(page.getByText(/a quarter, for about 2 offers a quarter/)).toBeVisible();
+  await page.getByRole('button', { name: 'Set programs' }).click();
+  await expect(page.getByText('No changes to apply.')).toBeVisible();
+
+  // The application is in the month's changes. The quarter's end brings offers; a month's end, parts of loans.
+  await playMonth(page);
+  await page.getByRole('button', { name: /^Changes/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Changes in July 2026' }).getByRole('row', { name: /Applied to be SBA 7\(a\) lender/ })).toContainText('Decided in 6 months');
+  await page.keyboard.press('Escape');
+  await playMonth(page);
+  await playMonth(page);
+  await rail(page, 'Lending').click();
+  await page.getByRole('link', { name: 'Programs', exact: true }).click();
+  await expect(page.getByRole('row', { name: /^SBA 7\(a\) lender/ })).toContainText('Applied for: decided in 3 months');
+  const offers = page.getByRole('region', { name: 'Offers' });
+  await expect(offers.getByRole('row')).toHaveCount(3);
+  await offers.getByRole('checkbox', { name: /^Take on / }).first().check();
+  await expect(offers.getByText(/of its borrowers.* Loans begin 3 months after it is taken on\./)).toBeVisible();
+  await page.getByRole('button', { name: 'Set programs' }).click();
+  await expect(page.getByText('No changes to apply.')).toBeVisible();
+
+  // The mortgages made in September are held for sale.
+  await page.getByRole('link', { name: 'Loan sales', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Mortgages made to be sold' }).getByRole('row', { name: /^30-year fixed/ })).toContainText('Make them all to be sold');
+  await expect(page.locator('dt', { hasText: /^Loans held for sale$/ }).locator('xpath=following-sibling::dd[1]')).not.toHaveText('$0');
+  await expect(page.getByRole('region', { name: 'Sell loans from the portfolio' }).getByRole('rowheader', { name: /Auto loans/ })).toBeVisible();
+
+  // Participations: the first part of a loan on offer, all the bank may buy of it, after a thorough look.
+  await page.getByRole('link', { name: 'Participations', exact: true }).click();
+  await expect(page).toHaveTitle('Participations, Lending – Quarry Lane Bank – De Novo');
+  await expect(page.getByRole('heading', { name: 'Parts of other banks’ loans on offer' })).toBeVisible();
+  const buy = page.getByRole('combobox', { name: /: how much to buy$/ }).first();
+  await buy.focus();
+  await expect(guidance.getByRole('heading', { name: 'Buying part of another bank’s loan' })).toBeVisible();
+  await buy.press('Enter');
+  await page.getByRole('option', { name: /^Buy \$/ }).last().click();
+  await page.getByRole('combobox', { name: /: how hard to look first$/ }).first().click();
+  await page.getByRole('option', { name: 'Look first: thorough' }).click();
+  await expect(page.getByText(/To buy when the month is played: .* after \$18\.0K spent looking into the loans/)).toBeVisible();
+  await page.getByRole('button', { name: 'Set participations' }).click();
+  await expect(page.getByText('No changes to apply.')).toBeVisible();
+
+  await playMonth(page);
+  await page.getByRole('button', { name: /^Changes/ }).click();
+  const changes = page.getByRole('dialog', { name: 'Changes in October 2026' });
+  await expect(changes.getByRole('row', { name: /Took on the partner/ })).toBeVisible();
+  await expect(changes.getByRole('row', { name: /(Bought part of|Looked into and walked away from) the loan to/ })).toBeVisible();
+});

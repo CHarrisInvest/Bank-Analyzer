@@ -34,6 +34,11 @@ import securitiesBasedLoan from '../data/products/loans/securities_based.json' w
 import ndfiWarehouseLoan from '../data/products/loans/ndfi_warehouse.json' with { type: 'json' };
 import ndfiFundFinanceLoan from '../data/products/loans/ndfi_fund_finance.json' with { type: 'json' };
 import loansToDepositoriesLoan from '../data/products/loans/loans_to_depositories.json' with { type: 'json' };
+import resFhaVaLoan from '../data/products/loans/res_fha_va.json' with { type: 'json' };
+import usdaBiLoan from '../data/products/loans/usda_bi.json' with { type: 'json' };
+import fsaFarmLoan from '../data/products/loans/fsa_farm.json' with { type: 'json' };
+import participationPurchasedCiLoan from '../data/products/loans/participation_purchased_ci.json' with { type: 'json' };
+import participationPurchasedCreLoan from '../data/products/loans/participation_purchased_cre.json' with { type: 'json' };
 import cd3 from '../data/products/deposits/cd_3m.json' with { type: 'json' };
 import cd6 from '../data/products/deposits/cd_6m.json' with { type: 'json' };
 import cd12 from '../data/products/deposits/cd_12m.json' with { type: 'json' };
@@ -162,14 +167,15 @@ export const loanProductSchema = versioned(1, {
   segment: z.enum(SEGMENTS),
   /**
    * How a bank comes to offer the product: by deciding to, in Lending; with a business line it
-   * has opened (12_business_lines.md); or through a partner program that sends the loans
-   * (07_lending_and_credit.md §14). `name` is how the business or the partner is named to the
-   * player.
+   * has opened (12_business_lines.md); through a partner program that sends the loans
+   * (07_lending_and_credit.md §14); or by buying its loans from the banks that made them (§15).
+   * `name` is how the business, the partner or the market is named to the player.
    */
   offered: z.discriminatedUnion('through', [
     z.strictObject({ through: z.literal('lending') }),
     z.strictObject({ through: z.literal('business'), business: productId, name: z.string().min(1) }),
     z.strictObject({ through: z.literal('program'), name: z.string().min(1) }),
+    z.strictObject({ through: z.literal('purchase'), name: z.string().min(1) }),
   ]),
   /** Legal requirements the bank must meet before it may offer the product (appendix A §2); `message` is shown while one is unmet. */
   gates: z.array(z.strictObject({ kind: z.enum(GATE_KINDS), value: z.string().min(1), message: z.string().min(1) })).optional(),
@@ -179,6 +185,11 @@ export const loanProductSchema = versioned(1, {
    * market.
    */
   marketShare: z.number().positive().max(1).optional(),
+  /**
+   * The loan market the product lends in, by the market's id, for a product the market data does
+   * not list among a market's products: one added to the catalog since that data was built.
+   */
+  market: z.string().regex(/^[a-z][A-Za-z0-9]*$/).optional(),
 }).superRefine((p, ctx) => {
   const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path, message });
   const resets = p.rate.type === 'reset' || p.rate.type === 'hybrid';
@@ -189,6 +200,7 @@ export const loanProductSchema = versioned(1, {
   if (p.term.balloon && p.term.months % MONTHS_PER_QUARTER !== 0) issue(['term', 'months'], 'a balloon loan matures a whole number of quarters after it is made');
   if (!p.term.balloon && p.term.months !== p.term.amortMonths && (p.term.ioMonths ?? 0) === 0) issue(['term', 'amortMonths'], 'a loan that is no balloon and has no interest-only years amortizes over its term');
   if ((p.term.ioMonths ?? 0) > p.term.months) issue(['term', 'ioMonths'], 'the interest-only years cannot outlast the loan');
+  if (p.market !== undefined && p.marketShare === undefined) issue(['marketShare'], 'a product that names its loan market says what share of the market’s borrowers want it');
 });
 export type LoanProduct = z.infer<typeof loanProductSchema>;
 
@@ -292,6 +304,11 @@ export const loanProducts: LoanProduct[] = loadAll('products/loans', loanProduct
   ndfiWarehouseLoan,
   ndfiFundFinanceLoan,
   loansToDepositoriesLoan,
+  resFhaVaLoan,
+  usdaBiLoan,
+  fsaFarmLoan,
+  participationPurchasedCiLoan,
+  participationPurchasedCreLoan,
 ]);
 export const depositProducts: DepositProduct[] = loadAll('products/deposits', depositProductSchema, [
   ddaConsumer,

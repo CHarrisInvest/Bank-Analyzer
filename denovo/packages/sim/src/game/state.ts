@@ -25,6 +25,7 @@ import type { RegionalAssets, RegionalModel } from '../regional/model';
 import { createRegionalState, type RegionalState } from '../regional/state';
 import { NO_AUTOMATION, type Automation } from '../agents/assemble';
 import { defaultSettings, type PlayerDecisions, type PlayerSettings } from './decisions';
+import { createProgramsState, type ProgramsState } from './programs';
 
 /** The data a game starts from, built by the data pipeline and loaded by the host. */
 export interface EngineAssets {
@@ -87,7 +88,7 @@ export interface FoundingRecord {
   volatility: EconomicVolatility;
 }
 
-export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'notWellCapitalized', 'deNovoLeverageShortfall', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure'] as const;
+export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'approvalGranted', 'approvalRefused', 'partnerOffers', 'participationDeclined', 'notWellCapitalized', 'deNovoLeverageShortfall', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure'] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 /** Something the month produced that the player should see. Wording is the UI's, keyed by kind. */
@@ -97,7 +98,7 @@ export interface Alert {
   readonly month: number;
   /** Cents, where the alert is about an amount. */
   readonly amount?: number;
-  /** Decimal, where it is about a ratio; for `propertyConcentration`, how many times the supervisors' guidance the bank's lending stands at. */
+  /** Decimal, where it is about a ratio; for `propertyConcentration`, how many times the supervisors' guidance the bank's lending stands at; for `partnerOffers`, `approvalGranted` and `approvalRefused`, how many. */
   readonly ratio?: number;
 }
 
@@ -191,6 +192,8 @@ export interface GameState {
   credit: CreditState;
   /** Where the bank's automated pricing stands; nothing while both pricing areas are run by hand. */
   automation: Automation;
+  /** Approvals for guaranteed lending, partners and their offers, and parts of other banks' loans on offer (07 §13-§15). */
+  programs: ProgramsState;
 }
 
 /**
@@ -274,5 +277,6 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     franchise,
     credit: createCreditState(catalog.credit, macro && regional ? regional.areaCount : null),
     automation: { ...NO_AUTOMATION },
+    programs: createProgramsState(catalog),
   };
 }

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "mortgage": {
+    "products": {
+      "res_1st_fixed30": { "margin": 1, "years": 5, "tiers": 4 },
+      "res_1st_fixed15": { "margin": 0.75, "years": 3.5, "tiers": 4 },
+      "res_fha_va": { "margin": 1.5, "years": 5, "tiers": 5 }
+    },
+    "margin": { "ordinary": 0.01, "lowest": 0.005, "highest": 0.025, "perRateFall": 60 },
+    "price": { "lowest": 0.9, "highest": 1.05 },
+    "commission": 0.01,
+    "source": "Appendix B §5: a gain on sale of 100 basis points, between 50 and 250 over the cycle, and a loan officer's commission of 100 basis points. 12 §4.3: the margin is wide when rates have fallen and lenders are short of capacity, thin when they have risen. How far a fall in rates widens it, each product's margin against the 30-year loan's, and the points of price a point of rate moves a loan are judgment figures. Loans below the agencies' credit floor (the weakest tier) are not sold to them."
+  },
+  "portfolio": {
+    "liquidityDiscount": { "residential": 0.01, "consumer": 0.015, "commercial": 0.02, "cre": 0.02, "ag": 0.025, "specialty": 0.02 },
+    "lossCaution": 1.5,
+    "price": { "lowest": 0.5, "highest": 1.05 },
+    "nonperforming": { "discount": 0.3 },
+    "source": "07 §11: a pool sells for the present value of its loans at the market's yield for their credit, less a discount for liquidity, and for less when credit spreads are wide. The discounts, how much more than the model's expected losses a buyer takes off, and what a buyer of loans in default takes off what they should bring are judgment figures."
+  },
+  "market": { "spreadSensitivity": 40, "highestStress": 3, "highestDiscount": 0.95, "source": "Every discount is multiplied by 1 plus this for each unit the corporate bond spread stands over its usual level (40: a spread two points wider than usual multiplies discounts by 1.8), up to the highest. No buyer of a single loan or of loans in default takes more than the highest discount off. Judgment figures." },
+  "participations": {
+    "servicingFee": 0.0025,
+    "shares": [0.25, 0.5, 0.75, 0.9],
+    "source": "07 §11: the bank that sells part of a loan to other banks goes on servicing it and keeps a spread. A quarter of a point a year on what the others hold is a judgment figure, as are the shares of a loan that can be sold."
+  }
+}

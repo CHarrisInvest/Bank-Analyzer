@@ -1,6 +1,6 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
 import type { CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, EconomicVolatility, LoanFamily, ManagementStyle } from '@denovo/config';
-import { funnelConfig, workoutsConfig } from '@denovo/config';
+import { funnelConfig, programsConfig, workoutsConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, MonthRef, StopCondition } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
 import type { LoadFailure } from './engine/api';
@@ -146,6 +146,14 @@ export function alertText(alert: Alert): string {
       return `A foreclosure was completed on a loan kept one by one: the bank now holds its property, booked at ${money(alert.amount)}.`;
     case 'propertySold':
       return `Property taken on a loan kept one by one was sold for ${money(alert.amount)}.`;
+    case 'approvalGranted':
+      return (alert.ratio ?? 1) > 1 ? `${String(alert.ratio)} approvals to lend under a government guarantee were given. The loans they cover can now be added under Products.` : 'An approval to lend under a government guarantee was given. The loans it covers can now be added under Products.';
+    case 'approvalRefused':
+      return 'An application to lend under a government guarantee was refused: the bank was short of capital when it was decided.';
+    case 'partnerOffers':
+      return (alert.ratio ?? 1) > 1 ? `${String(alert.ratio)} partners have offered to send the bank loans. Their offers are under Programs.` : 'A partner has offered to send the bank loans. Its offer is under Programs.';
+    case 'participationDeclined':
+      return `The bank looked into parts of other banks’ loans it meant to buy and walked away from ${money(alert.amount)} of them.`;
     case 'propertyConcentration':
       return `Commercial real estate lending is ${(alert.ratio ?? 0).toFixed(1)} times the supervisors’ guidance for the bank’s capital. Its property loans answer more sharply to the economy while it is.`;
     case 'nonperformingLoans':
@@ -178,6 +186,10 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   largeLoanChargedOff: 'Stopped because a large loan was charged off.',
   propertyTaken: 'Stopped because the bank took the property of a large loan in foreclosure.',
   propertySold: 'Stopped because a property the bank held was sold.',
+  approvalGranted: 'Stopped because an approval to lend under a government guarantee was given.',
+  approvalRefused: 'Stopped because an application to lend under a government guarantee was refused.',
+  partnerOffers: 'Stopped because a partner offered to send the bank loans.',
+  participationDeclined: 'Stopped because the bank walked away from a loan it had meant to buy part of.',
   propertyConcentration: 'Stopped because commercial real estate lending is past the supervisors’ guidance.',
   nonperformingLoans: 'Stopped because many loans are 90 days late or no longer accruing.',
   notWellCapitalized: 'Stopped because the bank is no longer well capitalized.',
@@ -210,6 +222,13 @@ const SETTING_NAMES: Record<string, string> = {
   'loan.sell': 'Sold the loan to',
   'loan.exitAtMaturity': 'Will not renew the loan to',
   'loan.renewAtMaturity': 'Will renew the loan to',
+  'loan.participate': 'Sold part to other banks of the loan to',
+  'partners.development': 'Spending on finding partners',
+  'partner.accepted': 'Took on the partner',
+  'partner.changed': 'Changed what the bank takes from',
+  'partner.ended': 'Ended the program with',
+  'participation.bought': 'Bought part of the loan to',
+  'participation.declined': 'Looked into and walked away from the loan to',
   'allowance.overlay': 'Management overlay on the allowance',
   'allowance.adverseWeight': 'Weight of the adverse scenario in the allowance',
   'allowance.severelyAdverseWeight': 'Weight of the severely adverse scenario in the allowance',
@@ -223,6 +242,9 @@ const TEXT_VALUES: Record<string, string> = { afs: 'Available for sale', htm: 'H
 
 /** The ways a property is disposed of by id, as Lending > Workouts and OREO names them. */
 const PROPERTY_WAYS = new Map(workoutsConfig.dispositions.map((way) => [way.id, way.label]));
+
+/** The approvals for guaranteed lending by id, as Lending > Programs names them. */
+const APPROVAL_NAMES = new Map(programsConfig.approvals.map((approval) => [approval.id, approval.label]));
 
 /** The terms of the term sheet by id, as Lending > Pricing and standards names them. */
 const LOAN_TERM_NAMES = new Map(funnelConfig.terms.map((term) => [term.id, term.label]));
@@ -287,6 +309,9 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'loanTierLimit') what = `${nameOf(rest[0] ?? '')}: most of tier ${rest[1] ?? ''} booked`;
   else if (head === 'workouts' && rest[0] === 'program') what = `${nameOf(rest.slice(1).join('.'))}: modification program`;
   else if (head === 'workouts' && rest[0] === 'disposition') what = `${nameOf(rest.slice(1).join('.'))}: property taken is`;
+  else if (head === 'loanSales') what = `${nameOf(rest.slice(1).join('.'))}: share made to be sold`;
+  else if (head === 'sale') what = rest[0] === 'defaulted' ? `Sold ${nameOf(rest.slice(1).join('.'))} in default` : `Sold ${nameOf(rest.slice(1).join('.'))} from the portfolio`;
+  else if (head === 'approval') what = `${rest[0] === 'applied' ? 'Applied to be' : rest[0] === 'granted' ? 'Approved as' : 'Refused as'} ${APPROVAL_NAMES.get(rest.slice(1).join('.')) ?? rest.slice(1).join('.')}`;
   else if (head === 'property') what = `${PROPERTY_WAYS.get(id) ?? 'As its kind of property is sold'}: the property taken from`;
   else if (head === 'product' && rest[0] === 'started') what = `Began adding ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'product' && rest[0] === 'opened') what = `Now offering ${nameOf(rest.slice(1).join('.'))}`;
@@ -305,16 +330,17 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
         return formatMoney(value as number);
       case 'months':
         // A product being added says when it will be offered.
-        return head === 'product' ? `Offered in ${String(value)} months` : `${String(value)} months`;
+        return head === 'product' ? `Offered in ${String(value)} months` : head === 'approval' ? `Decided in ${String(value)} months` : `${String(value)} months`;
       case 'level':
         return levelName(head, value as number);
       case 'flag':
-        return head === 'product' ? (value ? 'Offered' : 'Not offered') : value ? 'On' : 'Off';
+        return head === 'product' ? (value ? 'Offered' : 'Not offered') : head === 'approval' ? (value ? 'Approved' : 'Refused') : value ? 'On' : 'Off';
       case 'text':
         // An office's change names its county, which is shown as it is.
         // An office's change names its county, and a loan's its borrower: each is shown as it is.
         // A workout setting carries the name of the program or the way of selling.
-        return head === 'office' || head === 'loan' || head === 'property' || head === 'workouts' ? String(value) : (TEXT_VALUES[String(value)] ?? nameOf(String(value)));
+        // A partner's and a selling bank's borrower are named as they are, and so is the level of spending on finding partners.
+        return head === 'office' || head === 'loan' || head === 'property' || head === 'workouts' || head === 'partner' || head === 'partners' || head === 'participation' ? String(value) : (TEXT_VALUES[String(value)] ?? nameOf(String(value)));
     }
   };
   const why = [reasonText(change), effectText(change)].filter((part) => part !== null).join(' ');

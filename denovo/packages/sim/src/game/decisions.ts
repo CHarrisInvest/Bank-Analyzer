@@ -7,6 +7,8 @@ import { CONTROL_MODES, DECISION_AREAS, MANAGEMENT_STYLES, OFFICE_KINDS, type Bu
 import type { Catalog, SecurityDesignation } from '../bank/catalog';
 import { LOAN_ACTIONS, type LoanAction, type MaterialSettings } from '../bank/material';
 import { defaultWorkoutSettings, type PropertyAction, type WorkoutSettings } from '../bank/workouts';
+import type { PoolSale } from '../bank/loan-book';
+import { APPROVAL, defaultPartnerSettings, loanAddable, type ParticipationOrder, type PartnerAction, type PartnerSettings } from './programs';
 
 export type Modes = Record<DecisionArea, ControlMode>;
 
@@ -79,6 +81,22 @@ export interface PlayerSettings {
   workouts: WorkoutSettings;
   /** How single properties are to be disposed of from the coming month; cleared when it resolves. */
   propertyActions: PropertyAction[];
+  /** Selling loans (07 §11): by loan product, the share of the mortgages it makes that the bank makes to be sold. */
+  loanSales: LoanSaleSettings;
+  /** Sales out of the portfolio in the coming month; cleared when it resolves. */
+  poolSales: PoolSale[];
+  /** Approvals to apply for in the coming month (07 §13), by position among the config's; cleared when it resolves. */
+  applications: number[];
+  /** Partners (07 §14): how much the bank spends finding them; and what it asks of them in the coming month, cleared when it resolves. */
+  partners: PartnerSettings;
+  partnerActions: PartnerAction[];
+  /** Parts of other banks' loans to buy in the coming month (07 §15); cleared when it resolves. */
+  participationOrders: ParticipationOrder[];
+}
+
+/** By loan product: the share of the month's new mortgages of the product that is made for sale, 0 to 1. */
+export interface LoanSaleSettings {
+  readonly mortgageShare: number[];
 }
 
 /**
@@ -114,6 +132,12 @@ export interface PlayerDecisions {
   readonly loanActions: readonly LoanAction[];
   readonly workouts: WorkoutSettings;
   readonly propertyActions: readonly PropertyAction[];
+  readonly loanSales: LoanSaleSettings;
+  readonly poolSales: readonly PoolSale[];
+  readonly applications: readonly number[];
+  readonly partners: PartnerSettings;
+  readonly partnerActions: readonly PartnerAction[];
+  readonly participationOrders: readonly ParticipationOrder[];
 }
 
 /** A change to settings: only what is named changes. Products are named by id. */
@@ -150,6 +174,33 @@ export interface DecisionPatch {
   readonly workouts?: { readonly program?: Readonly<Record<string, string>>; readonly disposition?: Readonly<Record<string, string>> };
   /** Replaces the changes queued to how single properties are disposed of: the property's number, and the way by id (null to follow its product's). */
   readonly propertyActions?: readonly { readonly property: number; readonly disposition: string | null }[];
+  /** Selling loans: by loan product id, the share of its new mortgages made for sale. */
+  readonly loanSales?: { readonly mortgageShare?: Readonly<Record<string, number>> };
+  /** Replaces the sales from the portfolio queued for the coming month: the loan product by id, the share of its paying loans or of its loans in default, and which. */
+  readonly poolSales?: readonly { readonly product: string; readonly share: number; readonly kind: 'paying' | 'defaulted' }[];
+  /** Replaces the approvals to apply for in the coming month, by id. */
+  readonly approvals?: readonly string[];
+  /** Partners: how much is spent finding them, by the level's id. */
+  readonly partners?: { readonly development?: string };
+  /** Replaces what is asked of partners in the coming month: an offer accepted, a program's terms changed, or a program ended. `tiers` is how many credit tiers, strongest first, the bank takes; `cap` the most it takes in a month, cents (0: no limit). */
+  readonly partnerActions?: readonly ({ readonly kind: 'accept'; readonly offer: number; readonly tiers?: number; readonly cap?: number } | { readonly kind: 'set'; readonly program: number; readonly tiers: number; readonly cap: number } | { readonly kind: 'end'; readonly program: number })[];
+  /** Replaces the parts of other banks' loans to buy in the coming month: the offer's number, how much of it (cents), and how hard to look first, by the level's id (the usual level when left out). */
+  readonly participationOrders?: readonly { readonly offer: number; readonly amount: number; readonly diligence?: string }[];
+}
+
+/** What a patch is checked against beyond the settings: where the bank's approvals, partners and offers stand. Without it, nothing that depends on them can be changed. */
+export interface PatchStanding {
+  /** By approval of the config: where it stands (`APPROVAL`). */
+  readonly approvals: readonly number[];
+  /** False while the bank is too short of capital to apply for an approval. */
+  readonly approvalsAllowed: boolean;
+  /** Partner offers that can be accepted, and the programs running, by number. */
+  readonly partnerOffers: readonly number[];
+  readonly partnerPrograms: readonly number[];
+  /** How many more programs the bank may take on. */
+  readonly partnerRoom: number;
+  /** Parts of loans on offer: by number, cents offered. */
+  readonly participations: ReadonlyMap<number, number>;
 }
 
 export interface ValidationIssue {
@@ -195,7 +246,18 @@ export function defaultSettings(catalog: Catalog, startingDepositRates: readonly
     loanActions: [],
     workouts: defaultWorkoutSettings(catalog),
     propertyActions: [],
+    loanSales: defaultLoanSaleSettings(catalog),
+    poolSales: [],
+    applications: [],
+    partners: defaultPartnerSettings(catalog),
+    partnerActions: [],
+    participationOrders: [],
   };
+}
+
+/** A bank opens keeping every loan it makes. */
+export function defaultLoanSaleSettings(catalog: Catalog, products = catalog.loans.length): LoanSaleSettings {
+  return { mortgageShare: new Array<number>(products).fill(0) };
 }
 
 export function defaultMaterialSettings(catalog: Catalog): MaterialSettings {
@@ -219,7 +281,7 @@ export function defaultSecuritiesPolicy(catalog: Catalog): SecuritiesPolicy {
 }
 
 /** Applies a patch to a copy of the settings and checks the result. Nothing changes unless every part is valid. */
-export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: DecisionPatch, offices: OfficeLimits | null = null, month = 0): { settings: PlayerSettings; result: ValidationResult } {
+export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: DecisionPatch, offices: OfficeLimits | null = null, month = 0, standing?: PatchStanding): { settings: PlayerSettings; result: ValidationResult } {
   const issues: ValidationIssue[] = [];
   const next: PlayerSettings = {
     ...settings,
@@ -243,6 +305,12 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
     loanActions: [...settings.loanActions],
     workouts: { program: [...settings.workouts.program], disposition: [...settings.workouts.disposition] },
     propertyActions: [...settings.propertyActions],
+    loanSales: { mortgageShare: [...settings.loanSales.mortgageShare] },
+    poolSales: [...settings.poolSales],
+    applications: [...settings.applications],
+    partners: { ...settings.partners },
+    partnerActions: [...settings.partnerActions],
+    participationOrders: [...settings.participationOrders],
   };
   /** Setting an area's mode hands every product of the area back to it. */
   const handBack = (area: string) => {
@@ -332,7 +400,7 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
       next.loanOffered[i] = false;
       next.loanOpens[i] = -1;
       next.takenOver.loans[i] = false;
-    } else if (!catalog.loanOfferable[i]) issues.push({ control, code: 'notAllowed' });
+    } else if (!loanAddable(catalog, standing?.approvals, i)) issues.push({ control, code: 'notAllowed' });
     else if (!next.loanOffered[i] && (next.loanOpens[i] as number) < 0) {
       const lead = catalog.config.player.loanProductLaunch.leadMonths;
       if (lead === 0) next.loanOffered[i] = true;
@@ -393,6 +461,8 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
     patch.loanActions.forEach((entry, i) => {
       if (!Number.isInteger(entry.loan) || entry.loan < 1) issues.push({ control: `loanActions.${i}.loan`, code: 'unknown' });
       else if (!(LOAN_ACTIONS as readonly string[]).includes(entry.action)) issues.push({ control: `loanActions.${i}.action`, code: 'unknown' });
+      else if (entry.action === 'participate' ? !(typeof entry.share === 'number' && entry.share > 0 && entry.share < 1) : entry.share !== undefined) issues.push({ control: `loanActions.${i}.share`, code: 'outOfRange', min: 0, max: 1 });
+      else if (entry.action === 'participate') next.loanActions.push({ loan: entry.loan, action: entry.action, share: entry.share as number });
       else if (entry.program !== undefined && (entry.action !== 'restructure' || !catalog.config.workouts.programs.some((program) => program.id === entry.program && program.takeUp > 0))) issues.push({ control: `loanActions.${i}.program`, code: 'unknown' });
       else next.loanActions.push(entry.program === undefined ? { loan: entry.loan, action: entry.action } : { loan: entry.loan, action: entry.action, program: entry.program });
     });
@@ -425,6 +495,68 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
       if (!Number.isInteger(entry.property) || entry.property < 1) issues.push({ control: `propertyActions.${i}.property`, code: 'unknown' });
       else if (entry.disposition !== null && k < 0) issues.push({ control: `propertyActions.${i}.disposition`, code: 'unknown' });
       else next.propertyActions.push({ property: entry.property, disposition: k });
+    });
+  }
+  for (const [id, share] of Object.entries(patch.loanSales?.mortgageShare ?? {})) {
+    const i = catalog.loans.findIndex((p) => p.id === id);
+    const control = `loanSales.mortgageShare.${id}`;
+    if (i < 0) issues.push({ control, code: 'unknown' });
+    // Only the mortgages buyers take can be made for sale.
+    else if (!catalog.loanSale[i]) issues.push({ control, code: 'notAllowed' });
+    else if (inRange(control, share, 0, 1)) next.loanSales.mortgageShare[i] = share;
+  }
+  if (patch.poolSales) {
+    next.poolSales = [];
+    patch.poolSales.forEach((entry, n) => {
+      const i = catalog.loans.findIndex((p) => p.id === entry.product);
+      const control = `poolSales.${n}`;
+      if (i < 0 || (entry.kind !== 'paying' && entry.kind !== 'defaulted')) issues.push({ control, code: 'unknown' });
+      else if (!inRange(`${control}.share`, entry.share, 0, 1)) return;
+      // One sale of each kind for a product: a later one replaces an earlier.
+      else if (entry.share > 0) next.poolSales = [...next.poolSales.filter((sale) => sale.product !== i || sale.kind !== entry.kind), { product: i, share: entry.share, kind: entry.kind }];
+    });
+  }
+  if (patch.approvals) {
+    next.applications = [];
+    for (const id of patch.approvals) {
+      const at = catalog.config.programs.approvals.findIndex((approval) => approval.id === id);
+      const control = `approvals.${id}`;
+      if (at < 0) issues.push({ control, code: 'unknown' });
+      // One that is held or applied for already has nothing to apply for.
+      else if (!standing || standing.approvals[at] !== APPROVAL.none) issues.push({ control, code: 'notAllowed' });
+      else if (!standing.approvalsAllowed) issues.push({ control, code: 'undercapitalized' });
+      else if (!next.applications.includes(at)) next.applications.push(at);
+    }
+  }
+  if (patch.partners?.development !== undefined) {
+    const at = catalog.config.programs.partners.development.findIndex((level) => level.id === patch.partners?.development);
+    if (at < 0) issues.push({ control: 'partners.development', code: 'unknown' });
+    else next.partners = { development: at };
+  }
+  if (patch.partnerActions) {
+    next.partnerActions = [];
+    let accepted = 0;
+    patch.partnerActions.forEach((entry, n) => {
+      const control = `partnerActions.${n}`;
+      const tiers = entry.kind === 'end' ? 1 : (entry.tiers ?? catalog.tiers);
+      const cap = entry.kind === 'end' ? 0 : (entry.cap ?? 0);
+      if (entry.kind !== 'accept' && entry.kind !== 'set' && entry.kind !== 'end') issues.push({ control, code: 'unknown' });
+      else if (!standing || !(entry.kind === 'accept' ? standing.partnerOffers.includes(entry.offer) : standing.partnerPrograms.includes(entry.program))) issues.push({ control, code: 'unknown' });
+      else if (!whole(`${control}.tiers`, tiers, 1, catalog.tiers) || !whole(`${control}.cap`, cap, 0, Number.MAX_SAFE_INTEGER)) return;
+      else if (entry.kind === 'accept' && ++accepted > standing.partnerRoom) issues.push({ control, code: 'outOfRange', min: 0, max: Math.max(0, standing.partnerRoom) });
+      else next.partnerActions.push(entry.kind === 'accept' ? { kind: 'accept', offer: entry.offer, tiers, cap } : entry.kind === 'set' ? { kind: 'set', program: entry.program, tiers, cap } : { kind: 'end', program: entry.program });
+    });
+  }
+  if (patch.participationOrders) {
+    next.participationOrders = [];
+    const levels = catalog.config.programs.participations;
+    patch.participationOrders.forEach((entry, n) => {
+      const control = `participationOrders.${n}`;
+      const offered = standing?.participations.get(entry.offer);
+      const diligence = levels.diligence.findIndex((level) => level.id === (entry.diligence ?? levels.defaultDiligence));
+      if (offered === undefined || next.participationOrders.some((order) => order.offer === entry.offer)) issues.push({ control: `${control}.offer`, code: 'unknown' });
+      else if (diligence < 0) issues.push({ control: `${control}.diligence`, code: 'unknown' });
+      else if (whole(`${control}.amount`, entry.amount, 1, offered)) next.participationOrders.push({ offer: entry.offer, amount: entry.amount, diligence });
     });
   }
   if (patch.allowance) {

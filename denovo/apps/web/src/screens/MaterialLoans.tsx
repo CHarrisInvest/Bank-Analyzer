@@ -26,6 +26,7 @@ const ACTION_NAMES: Record<LoanActionKind, string> = {
   sell: 'Sell the loan',
   exitAtMaturity: 'Do not renew',
   renewAtMaturity: 'Renew when due',
+  participate: 'Sell part to other banks',
 };
 /** What each action does, said once where the action is offered. */
 const ACTION_NOTES: Record<LoanActionKind, string> = {
@@ -37,6 +38,7 @@ const ACTION_NOTES: Record<LoanActionKind, string> = {
   sell: 'A buyer pays what is owed less a discount for the loan’s true condition, whatever its file says.',
   exitAtMaturity: 'When the loan comes due the bank is repaid and does not renew it.',
   renewAtMaturity: 'When the loan comes due the bank renews its share, as it does other loans.',
+  participate: 'Other banks buy a share of the loan and the bank goes on servicing it: set under Participations.',
 };
 const TOPICS = {
   materialLoans: 'Loans kept one by one',
@@ -47,7 +49,8 @@ const TOPICS = {
 const money = (v: unknown) => formatMoney(v as number);
 const rate = (v: unknown) => formatPercent(v as number);
 const share = (v: unknown) => formatPercent(v as number, { kind: 'ratio', decimals: 0 });
-const flags = (loan: MaterialLoanView) => [loan.watch ? 'On watch' : '', loan.secured ? 'More collateral taken' : '', loan.modified ? 'Restructured' : '', loan.exit ? 'Not to be renewed' : ''].filter(Boolean).join(', ');
+const flags = (loan: MaterialLoanView) =>
+  [loan.lead !== null ? `Bought from ${loan.lead}, which manages it` : loan.share < 0.9995 ? `Other banks hold ${share(1 - loan.share)} of the loan` : '', loan.watch ? 'On watch' : '', loan.secured ? 'More collateral taken' : '', loan.modified ? 'Restructured' : '', loan.exit ? 'Not to be renewed' : ''].filter(Boolean).join(', ');
 
 interface Row extends MaterialLoanView {
   /** What is queued for the loan once the draft is applied. */
@@ -86,7 +89,7 @@ interface Draft {
 const EMPTY: Draft = { program: null, houseShare: null, participate: null, actions: null };
 
 const asPercent = (value: number) => String(Math.round(value * 1000) / 10);
-const sameQueue = (a: readonly LoanAction[], b: readonly LoanAction[]) => a.length === b.length && a.every((entry, i) => entry.loan === b[i]?.loan && entry.action === b[i]?.action && entry.program === b[i]?.program);
+const sameQueue = (a: readonly LoanAction[], b: readonly LoanAction[]) => a.length === b.length && a.every((entry, i) => entry.loan === b[i]?.loan && entry.action === b[i]?.action && entry.program === b[i]?.program && entry.share === b[i]?.share);
 
 function Editor({ view }: { readonly view: MaterialLoansView }) {
   const submit = useGame((s) => s.submit);
@@ -95,7 +98,8 @@ function Editor({ view }: { readonly view: MaterialLoansView }) {
   const [topic, setTopic] = useState<keyof typeof TOPICS>('materialLoans');
   const [chosen, setChosen] = useState<number | null>(null);
   const { settings, limits } = view;
-  const saved = useMemo<LoanAction[]>(() => view.loans.flatMap((loan) => loan.queued.map((action) => ({ loan: loan.id, action, ...(action === 'restructure' && loan.queuedProgram !== null ? { program: loan.queuedProgram } : {}) }))), [view.loans]);
+  // A part of a loan queued to be sold under Participations is kept in the queue as it is.
+  const saved = useMemo<LoanAction[]>(() => view.loans.flatMap((loan) => loan.queued.map((action) => ({ loan: loan.id, action, ...(action === 'restructure' && loan.queuedProgram !== null ? { program: loan.queuedProgram } : {}), ...(action === 'participate' && loan.queuedShare !== null ? { share: loan.queuedShare } : {}) }))), [view.loans]);
   const queue = draft.actions ?? saved;
   const program = draft.program ?? settings.program;
   const participate = draft.participate ?? settings.participate;

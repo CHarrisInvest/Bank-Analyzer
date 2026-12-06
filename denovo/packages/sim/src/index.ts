@@ -413,3 +413,71 @@ export {
   type SurveyRow,
   type SurveySeries,
 } from './macro/views';
+export { payDiligence, payPartnerFees, sellFromPortfolio, settleLoanFees, type PoolSale } from './bank/loan-book';
+export {
+  accrueHeldForSale,
+  beginSalesMonth,
+  createSalesBook,
+  heldForSale,
+  lifeYears,
+  makeForSale,
+  markHeldForSale,
+  mortgagePrice,
+  noteDiscount,
+  ordinarySaleMarket,
+  poolPrice,
+  saleMarket,
+  sellHeldForSale,
+  type SaleMarket,
+  type SalesBook,
+  type SalesMonth,
+} from './bank/sales';
+export { participatedOut, recordPurchase, type Purchase } from './bank/material';
+export { saleMarketOf } from './game/sales';
+export { loanSalesView, type LoanSalesView, type MortgageSaleView, type NoteSaleView, type PoolSaleView } from './game/sales-views';
+export {
+  APPROVAL,
+  approvalsAllowed,
+  buyParticipations,
+  createPartnerLending,
+  createProgramsState,
+  defaultPartnerSettings,
+  leadBanks,
+  leadName,
+  loanAddable,
+  observePrograms,
+  offerParticipations,
+  offerPartners,
+  partnerLending,
+  programCosts,
+  programsProblem,
+  purchaseRisk,
+  relationshipWith,
+  stepApprovals,
+  stepPartnerActions,
+  type LeadBanks,
+  type ParticipationOffer,
+  type ParticipationOrder,
+  type PartnerAction,
+  type PartnerLending,
+  type PartnerOffer,
+  type PartnerProgram,
+  type PartnerSettings,
+  type ProgramsState,
+  type PurchaseResults,
+} from './game/programs';
+export {
+  participationsView,
+  programsView,
+  type ApprovalView,
+  type GuaranteedProductView,
+  type ParticipationOfferView,
+  type ParticipationsView,
+  type PartnerOfferView,
+  type PartnerProgramView,
+  type ProgramsView,
+  type SellablePartView,
+  type SoldPartView,
+} from './game/programs-views';
+export { defaultLoanSaleSettings, type LoanSaleSettings, type PatchStanding } from './game/decisions';
+export { normalCdf } from './core/dmath';
