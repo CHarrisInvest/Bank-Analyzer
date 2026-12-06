@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "ag_production",
+  "name": "Farm operating loans",
+  "description": "One-year lines to farmers for seed, feed and equipment, renewed after harvest.",
+  "family": "ag",
+  "callReport": { "rcLine": "RC-C 3", "y9cLine": "HC-C 3" },
+  "ledger": { "balance": "1461", "interestIncome": "4140" },
+  "rate": { "type": "floating", "benchmark": "prime", "spread": 0.0075 },
+  "term": { "months": 12, "amortMonths": 60, "ioMonths": 12, "balloon": true, "refinancedShare": 0.85 },
+  "fees": { "upfront": 0.0025 },
+  "collateral": "cropsLivestock",
+  "riskWeight": 1,
+  "prepayment": { "model": "constantCpr", "cpr": 0 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.003, "severeNco": 0.03, "lgd": 0.4, "pdModel": "farm", "lgdModel": "none", "delinquencyModel": "business", "cycle": { "offset": 0.132, "scale": 1.268 } },
+  "segment": "smallBusiness",
+  "offered": { "through": "lending" },
+  "marketShare": 1
+}

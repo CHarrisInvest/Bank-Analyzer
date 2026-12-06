@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "threshold": { "shareOfCapital": 0.005, "dollars": 1000000, "most": 500 },
+  "sizes": {
+    "ci_term": { "median": 350000, "sigma": 1 },
+    "ci_line": { "median": 300000, "sigma": 1 },
+    "sba_7a": { "median": 250000, "sigma": 0.8 },
+    "abl": { "median": 2000000, "sigma": 0.8 },
+    "equipment_lease": { "median": 120000, "sigma": 0.9 },
+    "cre_owner_occ": { "median": 900000, "sigma": 0.9 },
+    "sba_504_first": { "median": 1200000, "sigma": 0.7 },
+    "cre_nonowner_office": { "median": 2000000, "sigma": 0.9 },
+    "cre_nonowner_retail": { "median": 1800000, "sigma": 0.9 },
+    "cre_nonowner_industrial": { "median": 1800000, "sigma": 0.9 },
+    "cre_nonowner_hotel": { "median": 3500000, "sigma": 0.8 },
+    "cre_nonowner_other": { "median": 1800000, "sigma": 0.9 },
+    "multifamily": { "median": 2200000, "sigma": 0.9 },
+    "construction_1to4": { "median": 450000, "sigma": 0.7 },
+    "land_development": { "median": 1000000, "sigma": 0.9 },
+    "farmland": { "median": 450000, "sigma": 0.9 },
+    "ag_production": { "median": 120000, "sigma": 0.9 },
+    "municipal_loans": { "median": 1500000, "sigma": 0.8 },
+    "res_jumbo": { "median": 1100000, "sigma": 0.4 }
+  },
+  "lendingLimit": { "shareOfCapital": 0.15, "lowestHouseShare": 0.1, "defaultHouseShare": 1, "participate": true },
+  "health": { "sd": 0.7, "carryOver": 0.97 },
+  "rating": {
+    "perGrade": 0.6,
+    "specialMention": 1.2,
+    "criticized": ["Special mention", "Substandard", "Doubtful"]
+  },
+  "review": {
+    "cost": 1500,
+    "programs": [
+      { "id": "none", "label": "No program", "everyMonths": 0 },
+      { "id": "annual", "label": "Every loan once a year", "everyMonths": 12 },
+      { "id": "semiannual", "label": "Every loan twice a year", "everyMonths": 6 },
+      { "id": "quarterly", "label": "Every loan each quarter", "everyMonths": 3 }
+    ],
+    "defaultProgram": "annual",
+    "watchEveryMonths": 3
+  },
+  "actions": {
+    "secure": { "health": -0.25, "loss": 0.8, "leaves": 0.12 },
+    "restructure": { "health": 0.6 },
+    "sale": { "discount": [0.01, 0.01, 0.015, 0.03, 0.06, 0.12, 0.3, 0.5] }
+  },
+  "terms": {
+    "loanToValue": { "low": 0.6, "standard": 0.72, "high": 0.82, "spread": 0.06 },
+    "debtService": [1.8, 1.55, 1.38, 1.27, 1.17],
+    "debtServiceSpread": 0.1
+  },
+  "industries": [
+    { "id": "contractors", "label": "Construction contractors", "weight": 0.12, "kinds": ["Builders", "Concrete", "Electric", "Mechanical", "Paving", "Roofing"] },
+    { "id": "manufacturing", "label": "Manufacturing", "weight": 0.14, "kinds": ["Fabrication", "Machine Works", "Plastics", "Tool & Die", "Packaging", "Millwork"] },
+    { "id": "wholesale", "label": "Wholesale trade", "weight": 0.1, "kinds": ["Supply", "Distributing", "Wholesale", "Industrial Supply"] },
+    { "id": "retail", "label": "Retail trade", "weight": 0.1, "kinds": ["Hardware", "Furniture", "Auto Sales", "Farm & Home", "Market"] },
+    { "id": "transport", "label": "Transportation and warehousing", "weight": 0.08, "kinds": ["Freight", "Trucking", "Logistics", "Storage"] },
+    { "id": "professional", "label": "Professional services", "weight": 0.12, "kinds": ["Engineering", "Architects", "Accounting", "Consulting", "Surveying"] },
+    { "id": "health", "label": "Health care", "weight": 0.12, "kinds": ["Dental", "Family Medicine", "Physical Therapy", "Veterinary", "Eye Care"] },
+    { "id": "hospitality", "label": "Restaurants and lodging", "weight": 0.08, "kinds": ["Restaurant Group", "Catering", "Inn", "Brewing"] },
+    { "id": "services", "label": "Other services", "weight": 0.08, "kinds": ["Landscaping", "Auto Repair", "Car Wash", "Cleaning Services"] },
+    { "id": "farming", "label": "Farming", "weight": 0.06, "kinds": ["Farms", "Ranch", "Orchards", "Dairy", "Grain"] }
+  ],
+  "farmIndustry": "farming",
+  "property": { "kinds": ["Properties", "Holdings", "Realty", "Development", "Investments", "Land Company"] },
+  "names": {
+    "first": ["Alder", "Amber", "Ashby", "Bexley", "Birchwood", "Briar", "Calder", "Cedarfield", "Clearwater", "Copperhill", "Cray", "Dunmore", "Eastbrook", "Elmstead", "Fairhaven", "Fenwick", "Foxglove", "Garnet", "Glenhaven", "Greystone", "Hadley", "Harrow", "Hawthorn", "Highmark", "Ironwood", "Juniper", "Kestrel", "Kingsley", "Lakemont", "Larkspur", "Linden", "Marlowe", "Meadowlark", "Millbrook", "Northgate", "Oakhurst", "Orchard", "Pinecrest", "Quarry", "Redfern", "Ridgeline", "Riverbend", "Rosewood", "Saddleback", "Sandhill", "Silverleaf", "Stonebridge", "Summit", "Tamarack", "Thornbury", "Timberline", "Upland", "Valley", "Wexford", "Whitcomb", "Willowbrook", "Windham", "Wrenfield", "Yarrow", "Yellowpine"],
+    "second": ["Ridge", "Creek", "Hollow", "Point", "Crossing", "Park", "Mills", "Bend", "Station", "Field", "Grove", "Heights"],
+    "suffixes": ["LLC", "Inc.", "Co.", "Partners", "Group", "& Sons"]
+  },
+  "source": "07 §10: a loan of at least half a percent of the bank's total capital, or $1 million if that is lower, is kept one by one, the 500 largest at most. The legal lending limit is 15% of capital (05 §4.4). The sizes of loans, how borrowers' fortunes move, what a review costs, what each action does and what a sold loan brings are judgment figures. Borrowers' names are made up from the word lists here."
+}

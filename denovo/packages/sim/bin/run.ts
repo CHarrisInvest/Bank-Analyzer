@@ -5,10 +5,13 @@
  *   pnpm sim:run --months 24 --save out.dnsave
  *   pnpm sim:run --load out.dnsave --months 12
  *
- * Options: --seed, --months, --style (handsOn, balanced, chair), --volatility (calm, historical,
+ * Options: --seed, --months, --style (handsOn, balanced, chair), --model (consumer, commercial: the
+ * products the bank opens with), --volatility (calm, historical,
  * turbulent), --state, --county (five-digit county code; otherwise the county of the state
  * whose deposits are nearest to --county-deposits), --capital, --pre-opening, --name, --data
- * (folder of shipped data assets), --save, --load, --no-check (skip the invariants), --open
+ * (folder of shipped data assets), --save, --load, --no-check (skip the invariants), --industry
+ * (a line each year on what the other banks earned), --funnel (a line each year on the month's
+ * applications, approvals and loans, and the use of its lenders), --open
  * (offices to open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:06085@24; the
  * county is a five-digit code, or "home"; the month counts from the first month played).
  *
@@ -25,15 +28,17 @@ import {
   macroModelConfig,
   outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig,
   loanProducts,
+  BUSINESS_MODELS,
   MANAGEMENT_STYLES,
   officesConfig, opexConfig,
   playerDefaults,
   securitiesConfig,
   standinConfig,
   taxConfig,
-  tiersConfig,
+  creditConfig, funnelConfig, prepaymentConfig, materialConfig, tiersConfig,
   ECONOMIC_VOLATILITIES,
   type EconomicVolatility,
+  type BusinessModel,
   type ManagementStyle,
 } from '@denovo/config';
 import { bankSeedsMetaSchema, banksFileSchema, creditUnionsFileSchema, currentDataSchema, decodeColumns, depositModelsFileSchema, depositTamMetaSchema, geoIndexSchema, geoStatesSchema, loanFeeTamMetaSchema, loanFootprintMetaSchema, macroInitialStateSchema, regionalMetaSchema } from '@denovo/data-schema';
@@ -41,7 +46,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { createEngine, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, type EngineAssets, type GameState, type MonthSummary, type OfficeOrder } from '../src/index';
+import { createEngine, industryResults, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, type EngineAssets, type GameState, type MonthSummary, type OfficeOrder } from '../src/index';
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
@@ -50,9 +55,11 @@ const USAGE = [
   '  pnpm sim:run --months 24 --save out.dnsave',
   '  pnpm sim:run --load out.dnsave --months 12',
   '',
-  'Options: --seed, --months, --style (handsOn, balanced, chair), --volatility (calm, historical,',
+  'Options: --seed, --months, --style (handsOn, balanced, chair), --model (consumer, commercial),',
+  '--volatility (calm, historical,',
   'turbulent), --state, --county-deposits, --capital, --pre-opening, --name, --data (folder of',
-  'shipped data assets), --save, --load, --no-check (skip the invariants), --open (offices to',
+  'shipped data assets), --save, --load, --no-check (skip the invariants), --industry (a line',
+  'each year on what the other banks earned), --open (offices to',
   'open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:home@24).',
 ].join('\n');
 
@@ -63,6 +70,7 @@ const { values: args } = parseArgs({
     seed: { type: 'string', default: 'DE-NOVO' },
     months: { type: 'string', default: '120' },
     style: { type: 'string', default: playerDefaults.defaultStyle },
+    model: { type: 'string', default: newGameConfig.defaultBusinessModel },
     volatility: { type: 'string', default: newGameConfig.defaultVolatility },
     state: { type: 'string', default: 'CA' },
     'county-deposits': { type: 'string', default: '2000000000' },
@@ -75,6 +83,8 @@ const { values: args } = parseArgs({
     save: { type: 'string' },
     load: { type: 'string' },
     'no-check': { type: 'boolean', default: false },
+    industry: { type: 'boolean', default: false },
+    funnel: { type: 'boolean', default: false },
     help: { type: 'boolean', default: false },
   },
 });
@@ -98,6 +108,7 @@ function atLeast(name: string, text: string, min: number): number {
 const months = atLeast('months', args.months, 1);
 if (!Number.isInteger(months)) fail('--months must be a whole number');
 if (!(MANAGEMENT_STYLES as readonly string[]).includes(args.style)) fail(`--style must be one of ${MANAGEMENT_STYLES.join(', ')}`);
+if (!(BUSINESS_MODELS as readonly string[]).includes(args.model)) fail(`--model must be one of ${BUSINESS_MODELS.join(', ')}`);
 if (!(ECONOMIC_VOLATILITIES as readonly string[]).includes(args.volatility)) fail(`--volatility must be one of ${ECONOMIC_VOLATILITIES.join(', ')}`);
 
 /** The national starting point, the counties, the other banks and the county markets, as the game loads them. */
@@ -144,7 +155,7 @@ const engine = createEngine(
     loanProducts,
     depositProducts,
     securities: securitiesConfig,
-    tiers: tiersConfig,
+    tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig,
     standin: standinConfig,
     opex: opexConfig,
     tax: taxConfig,
@@ -201,6 +212,7 @@ function open(): GameState {
     surplus: money.cents(money.fromDollars(capital) - commonStock),
     preOpeningCosts: money.fromDollars(atLeast('pre-opening', args['pre-opening'], 0)),
     style: args.style as ManagementStyle,
+    businessModel: args.model as BusinessModel,
     volatility: args.volatility as EconomicVolatility,
   });
 }
@@ -249,6 +261,21 @@ while (ran < months && state.status === 'active') {
     const label = engine.calendar.monthLabel(monthIndex(turn.month)).padEnd(16);
     const mark = state.macro?.inRecession ? '  recession' : '';
     console.log(`${label}${millions(s.totalAssets)}${millions(s.loans)}${millions(s.deposits)}${millions(s.equity)}${millions(income)}${percent(s.leverageRatio)}${series('fedFundsEffective')}${series('treasury10y')}${series('unemploymentRate')}${mark}`);
+    // With --funnel: the month's applications, approvals and loans, and how much of what its lenders can close was used.
+    if (args.funnel) {
+      const view = engine.lending(state);
+      const total = (pick: (p: (typeof view.products)[number]) => number) => view.products.reduce((sum, p) => sum + pick(p), 0);
+      const add = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0);
+      const use = view.capacity.filter((entry) => entry.closed > 0 || entry.waiting > 0).map((entry) => `${entry.family} ${((entry.closed / entry.perMonth) * 100).toFixed(0)}%`).join(', ');
+      const m = (dollars: number) => `${(dollars / 1e6).toFixed(2)}M`;
+      console.log(`${''.padEnd(16)}the funnel: applied ${m(total((p) => add(p.applications)))}, approved ${m(total((p) => add(p.approved)))}, taken ${m(total((p) => add(p.booked)))}, closed ${m(total((p) => p.closed))}, waiting ${m(total((p) => p.waiting))}, left ${m(total((p) => p.waitedOut))}; lenders in use: ${use || 'none'}`);
+    }
+    // With --industry: what the other banks earned over the year, all together.
+    if (args.industry && state.industry && engine.industry) {
+      const banks = industryResults(engine.industry, state.industry);
+      const totals = industryTotals(engine.industry, state.industry);
+      console.log(`${''.padEnd(16)}the other banks: margin ${(banks.netInterestMargin * 100).toFixed(2)}%, community banks ${(banks.communityBankNetInterestMargin * 100).toFixed(2)}%, return on assets ${(banks.returnOnAssets * 100).toFixed(2)}%, efficiency ${(banks.efficiencyRatio * 100).toFixed(1)}%, loans $${(totals.loans / 1e12).toFixed(2)}T, deposits $${(totals.deposits / 1e12).toFixed(2)}T, equity $${(totals.equity / 1e12).toFixed(2)}T`);
+    }
   }
 }
 const elapsed = performance.now() - started;

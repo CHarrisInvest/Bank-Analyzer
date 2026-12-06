@@ -61,20 +61,13 @@ export const standinConfigSchema = versioned(1, {
     /** A year of loan applications in the county as a share of the county's deposits, by loan product id. */
     annualDemandShareOfDeposits: z.record(z.string(), z.number().min(0).max(2)),
     /** Share of approved applications that close. */
-    pullThrough: share,
   }),
   credit: z.strictObject({
     /** Management overlay on the modelled allowance (07_lending_and_credit.md §9): 0.1 adds 10%. */
     qFactor: z.number().min(-0.2).max(0.5),
   }),
-  /** How the business cycle reaches the bank until the credit and market models exist. */
+  /** How the business cycle reaches the lending of a bank in no county market, and of the banks' books that are no county market. */
   cycle: z.strictObject({
-    /** Added to the multiple on charge-off rates per unit of unemployment over its natural rate: 40 triples losses at 5 points. */
-    lossPerUnemploymentGap: z.number().min(0),
-    lowestLossMultiple: z.number().positive(),
-    highestLossMultiple: z.number().positive(),
-    /** Share of the rise in losses that the allowance looks through to. */
-    allowanceShare: share,
     /** Loan applications change by e^(this × output gap). */
     demandPerOutputGap: z.number().min(0),
     lowestDemandMultiple: z.number().positive(),

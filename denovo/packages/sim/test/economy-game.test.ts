@@ -1,9 +1,9 @@
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, liquidityConfig, loanProducts, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, newGameConfig, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, liquidityConfig, loanProducts, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, newGameConfig, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, tiersConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import { createEngine, cycleEffects, marketDepositRate, marketRatesFromMacro, marketRatesOf, money, NO_CYCLE, packSave, readSaveHeader, type BankConfig, type GameState, type NewGameSetup } from '../src/index';
 import { fixtureAssets } from './macro-fixture';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
 const $ = money.fromDollars;
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'ECON-1', bankName: 'Tidewater Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), ...over });
 const engine = createEngine(config, { checkInvariants: true, assets: fixtureAssets() });
@@ -63,7 +63,8 @@ describe('a game with an economy', () => {
     expect(state.decisions?.depositRates[mmda]).toBeCloseTo(marketDepositRate(catalog, before, mmda), 12);
   });
 
-  it('passes every invariant for ten years under each setting, the same way each time', () => {
+  // Six games of ten years, every invariant checked every month: the longest test there is, so it is given the time.
+  it('passes every invariant for ten years under each setting, the same way each time', { timeout: 30_000 }, () => {
     for (const volatility of ['calm', 'historical', 'turbulent'] as const) {
       const [a, b] = [played(120, { volatility }), played(120, { volatility })];
       expect(engine.hash(a)).toBe(engine.hash(b));
@@ -93,17 +94,15 @@ describe('the business cycle and the bank', () => {
     return macro;
   };
 
-  it('raises loan losses with unemployment and cuts loan demand with the output gap, inside bounds', () => {
+  it('cuts loan demand with the output gap, inside bounds', () => {
     const { cycle } = standinConfig;
     expect(cycleEffects(catalog, null)).toEqual(NO_CYCLE);
-    expect(cycleEffects(catalog, economy(0, 0))).toEqual({ lossMultiple: 1, allowanceMultiple: 1, demandMultiple: 1 });
+    expect(cycleEffects(catalog, economy(0, 0))).toEqual({ demandMultiple: 1 });
     const severe = cycleEffects(catalog, economy(0.05, -0.065));
-    expect(severe.lossMultiple).toBeCloseTo(1 + cycle.lossPerUnemploymentGap * 0.05, 12);
-    expect(severe.allowanceMultiple).toBeCloseTo(1 + cycle.allowanceShare * (severe.lossMultiple - 1), 12);
     expect(severe.demandMultiple).toBeGreaterThan(0.6);
     expect(severe.demandMultiple).toBeLessThan(0.75);
-    expect(cycleEffects(catalog, economy(0.3, -0.5))).toMatchObject({ lossMultiple: cycle.highestLossMultiple, demandMultiple: cycle.lowestDemandMultiple });
-    expect(cycleEffects(catalog, economy(-0.05, 0.2))).toMatchObject({ lossMultiple: cycle.lowestLossMultiple, demandMultiple: cycle.highestDemandMultiple });
+    expect(cycleEffects(catalog, economy(0.3, -0.5))).toEqual({ demandMultiple: cycle.lowestDemandMultiple });
+    expect(cycleEffects(catalog, economy(-0.05, 0.2))).toEqual({ demandMultiple: cycle.highestDemandMultiple });
   });
 
   it('makes a bank in a slump lend less, lose more and provide more than the same bank in a quiet economy', () => {
@@ -178,6 +177,26 @@ describe('saving a game with an economy', () => {
   });
 });
 
+// Re-pinned 2026-12-06 with the credit model (docs/spec/24, Phase 4 stage 3): results changed. Charge-offs and the allowance come from
+// each cohort's probability of default and loss on a default, which answer to the economy, the loans' age and the terms they were made
+// on, where before every loan lost its product's rate for the cycle. The state also gained each cohort's collateral value and terms,
+// and the factors lenders share.
+// Re-pinned 2026-12-06 with delinquency and the allowance's forecast (docs/spec/24, Phase 4 stage 4): results changed. Loans fall behind
+// and are charged off months after they default, a loan that is behind earns nothing, and the allowance is what the loans are expected
+// to lose over the rest of their lives on a forecast. The state also gained what is behind in each cohort, what each was lent and has
+// lost, each vintage's losses by quarter, recoveries to come, the reserve for unfunded commitments and the allowance's settings.
+// Re-pinned 2026-12-06 with the origination funnel (docs/spec/24, Phase 4 stage 5): results changed. Applications are approved by tier
+// on the bank's standards, term sheet and tier limits and on how far lenders everywhere have tightened; applicants weaken in a
+// downturn; an approved loan closes one or two months later, as far as the bank's offices can close it; and two months of operating
+// costs are kept back from what the bank will lend. The state also gained the pipeline, the month's funnel, the term sheet and the
+// tier limits.
+// Re-pinned 2026-12-06 with stage 5's second part (docs/spec/24, Phase 4 stage 5): results changed. Fixed-rate loans prepay as their rates
+// stand against the market's, their age, the season and house prices; lines of credit and construction loans are commitments, drawn harder
+// in a downturn or part by part, and lose by what is left to draw; and each loan market's demand answers to the economy as it bears on that
+// kind of loan. The state also gained what is drawn of each cohort's commitment and the month's draws.
+// Re-pinned 2026-12-06 with the loans kept one by one (docs/spec/24, Phase 4 stage 7): results changed. Business, farm and property loans are
+// made one at a time, the largest kept as records that fall behind and are charged off as single loans, by a draw. The state also gained
+// those records, the review program, the bank's own limit on a loan and the actions queued on single loans.
 describe('golden hashes, with an economy', () => {
   // Pinned 2026-12-05 with the national model (docs/spec/24, Phase 2). These move with any change to
   // the economy or the bank; the hashes in save.test.ts cover the bank alone, with rates frozen.
@@ -193,13 +212,17 @@ describe('golden hashes, with an economy', () => {
   // Re-pinned 2026-12-06: the invented history this game starts from was built with the ** operator, whose last bit differs between
   // Windows and Linux, so the hash pinned on one failed on the other (the checks on GitHub run on Linux). The history now uses the
   // engine's own power function. The engine itself was not changed.
+  // Re-pinned 2026-12-06 with loan repricing (docs/spec/24, Phase 4 stage 1): the bank's loan grid gained the rate each cohort was made at
+  // and its month the balloons paid off. Results did not change: hashed without the two fields the game gave the hashes pinned before.
+  // Re-pinned 2026-12-06 with the loan catalog (docs/spec/24, Phase 4 stage 2): results changed. Loan fees are deferred and earned over each
+  // loan's life, and the state holds the 34 loan products of the catalog.
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"cae4c19d13745b42"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"19c49f2ff1249a4f"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"ab927b0255e31ff4"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"34ac637ba7062cea"`);
   });
 });

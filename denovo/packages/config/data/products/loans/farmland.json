@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "farmland",
+  "name": "Farmland loans",
+  "description": "Loans secured by farm real estate, repaid over twenty years at a rate fixed five years at a time.",
+  "family": "ag",
+  "callReport": { "rcLine": "RC-C 1.b", "y9cLine": "HC-C 1.b" },
+  "ledger": { "balance": "1460", "interestIncome": "4115" },
+  "rate": { "type": "reset", "benchmark": "ust5y", "spread": 0.02, "fixedMonths": 60 },
+  "term": { "months": 240, "amortMonths": 240, "balloon": false },
+  "fees": { "upfront": 0.005 },
+  "collateral": "farmland",
+  "riskWeight": 1,
+  "prepayment": { "model": "constantCpr", "cpr": 0.06, "response": "commercialMortgage" },
+  "credit": { "tiers": "commercial", "ttcNco": 0.001, "severeNco": 0.025, "lgd": 0.2, "pdModel": "farmland", "lgdModel": "farmland", "delinquencyModel": "property", "cycle": { "offset": -0.225, "scale": 0.985 } },
+  "segment": "smallBusiness",
+  "offered": { "through": "lending" },
+  "marketShare": 1
+}

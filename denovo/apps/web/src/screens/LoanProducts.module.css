@@ -1,0 +1,28 @@
+/* Every group's table keeps the same columns, so the groups read as one list. */
+.products {
+  table-layout: fixed;
+}
+
+.name {
+  width: 33%;
+}
+
+.rate {
+  width: 22%;
+}
+
+.term {
+  width: 18%;
+}
+
+.balance {
+  width: 9%;
+}
+
+.standing {
+  width: 12%;
+}
+
+.offer {
+  width: 6%;
+}

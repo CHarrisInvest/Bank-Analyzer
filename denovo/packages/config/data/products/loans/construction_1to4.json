@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "construction_1to4",
+  "name": "Home construction loans",
+  "description": "Loans to builders and owners to build houses: interest only at a floating rate, repaid when the house is sold or financed.",
+  "family": "cre",
+  "callReport": { "rcLine": "RC-C 1.a.(1)", "y9cLine": "HC-C 1.a.(1)" },
+  "ledger": { "balance": "1440", "interestIncome": "4115" },
+  "rate": { "type": "floating", "benchmark": "prime", "spread": 0.01 },
+  "term": { "months": 12, "amortMonths": 360, "ioMonths": 12, "balloon": true, "refinancedShare": 0 },
+  "fees": { "upfront": 0.01 },
+  "collateral": "construction",
+  "riskWeight": 1,
+  "prepayment": { "model": "constantCpr", "cpr": 0 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.008, "severeNco": 0.08, "lgd": 0.35, "pdModel": "construction", "lgdModel": "construction", "delinquencyModel": "property", "cycle": { "offset": 0.006, "scale": 1.32 }, "draw": { "months": 12 } },
+  "segment": "smallBusiness",
+  "offered": { "through": "lending" },
+  "marketShare": 1
+}

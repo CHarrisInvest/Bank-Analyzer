@@ -28,7 +28,13 @@ export const opexConfigSchema = versioned(1, {
       }),
     )
     .min(1),
-});
+  /**
+   * What lending in a family of loans the bank did not open with costs to run: the fixed fee of a
+   * basic loan origination platform for the family (appendix B §9.3), added to an expense line.
+   * Staffing and technology tiers replace it in Phase 7.
+   */
+  loanPlatform: z.strictObject({ line: z.string().regex(/^[a-z][A-Za-z0-9]*$/), annualPerFamily: z.number().min(0) }),
+}).refine((opex) => opex.lines.some((line) => line.id === opex.loanPlatform.line), { path: ['loanPlatform', 'line'], message: 'must name one of the expense lines' });
 export type OpexConfig = z.infer<typeof opexConfigSchema>;
 export const opexConfig: OpexConfig = parseConfig('costs/opex.json', opexConfigSchema, opexRaw);
 

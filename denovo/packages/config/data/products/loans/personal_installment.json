@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "personal_installment",
+  "name": "Personal loans",
+  "description": "Unsecured loans to households, repaid in two to five years.",
+  "family": "consumer",
+  "callReport": { "rcLine": "RC-C 6.d", "y9cLine": "HC-C 6.d" },
+  "ledger": { "balance": "1432", "interestIncome": "4130" },
+  "rate": { "type": "fixed", "benchmark": "ust3y", "spread": 0.07 },
+  "term": { "months": 48, "amortMonths": 48, "balloon": false },
+  "fees": { "upfront": 0.03 },
+  "collateral": "unsecured",
+  "riskWeight": 1,
+  "prepayment": { "model": "constantSmm", "smm": 0.025 },
+  "credit": { "tiers": "consumer", "ttcNco": 0.03, "severeNco": 0.07, "lgd": 0.85, "pdModel": "consumer", "lgdModel": "none", "delinquencyModel": "installment", "cycle": { "offset": 0.315, "scale": 0.851 } },
+  "segment": "consumer",
+  "offered": { "through": "lending" },
+  "marketShare": 0.8
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "ndfi_warehouse",
+  "name": "Mortgage warehouse lines",
+  "description": "Lines to mortgage companies that carry closed home loans for the weeks before they are sold.",
+  "family": "specialty",
+  "callReport": { "rcLine": "RC-C 9.a", "y9cLine": "HC-C 9.a" },
+  "ledger": { "balance": "1473", "interestIncome": "4140" },
+  "rate": { "type": "floating", "benchmark": "sofr", "spread": 0.0225 },
+  "term": { "months": 3, "amortMonths": 12, "ioMonths": 3, "balloon": true, "refinancedShare": 0.9 },
+  "fees": { "upfront": 0.00125 },
+  "collateral": "closedMortgages",
+  "riskWeight": 1,
+  "prepayment": { "model": "constantCpr", "cpr": 0 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.0005, "severeNco": 0.005, "lgd": 0.1, "pdModel": "institutional", "lgdModel": "none", "delinquencyModel": "business", "cycle": { "offset": 0.132, "scale": 3.278 } },
+  "segment": "commercial",
+  "offered": { "through": "business", "business": "warehouse_lending", "name": "Mortgage warehouse lending" }
+}

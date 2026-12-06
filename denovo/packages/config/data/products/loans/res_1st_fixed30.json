@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "id": "res_1st_fixed30",
   "name": "30-year fixed mortgages",
+  "description": "First mortgages on homes at a rate fixed for thirty years, kept on the bank’s books.",
   "family": "residential",
   "callReport": { "rcLine": "RC-C 1.c.(2)(a)", "y9cLine": "HC-C 1.c.(2)(a)", "mdrm": ["RCON5367"] },
   "ledger": { "balance": "1410", "interestIncome": "4110" },
@@ -10,7 +11,9 @@
   "fees": { "upfront": 0.0075 },
   "collateral": "residential1to4",
   "riskWeight": 0.5,
-  "prepayment": { "model": "constantCpr", "cpr": 0.06 },
-  "credit": { "tiers": "consumer", "ttcNco": 0.0015, "lgd": 0.25 },
-  "segment": "consumer"
+  "prepayment": { "model": "constantCpr", "cpr": 0.06, "response": "mortgage" },
+  "credit": { "tiers": "consumer", "ttcNco": 0.0015, "severeNco": 0.025, "lgd": 0.25, "pdModel": "residential", "lgdModel": "home", "delinquencyModel": "mortgage", "cycle": { "offset": -0.182, "scale": 1.451 } },
+  "segment": "consumer",
+  "offered": { "through": "lending" },
+  "marketShare": 0.55
 }

@@ -2,10 +2,13 @@
  * The product catalog as the engine uses it: config resolved once into arrays indexed the way
  * the bank's books are. Derived from config, never stored in a save.
  */
-import type { BusinessModel, CapitalConfig, CoaConfig, NewGameConfig, CohortsConfig, GameConfig, IndustryConfig, LiquidityConfig, MarketDynamicsConfig, MarketStructureConfig, OfficesConfig, MacroModelConfig, OutlookConfig, OpexConfig, RegionalModelConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
+import { LOAN_FAMILIES } from '@denovo/config';
+import type { BusinessModel, CapitalConfig, CoaConfig, CreditConfig, FunnelConfig, MaterialConfig, PrepaymentConfig, PrepaymentResponse, LoanFamily, NewGameConfig, CohortsConfig, GameConfig, IndustryConfig, LiquidityConfig, MarketDynamicsConfig, MarketStructureConfig, OfficesConfig, MacroModelConfig, OutlookConfig, OpexConfig, RegionalModelConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { MONTHS_PER_QUARTER } from '../core/time';
+import { createVintageRules, type VintageRules } from '../kernels/loan-grid';
 import { smmFromCpr } from '../kernels/loan-kernels';
+import { buildCreditModel, vintageAges, type CreditModel } from '../credit/model';
 import { buildMacroModel, type MacroModel } from '../macro/state';
 
 export interface BankConfig {
@@ -15,6 +18,12 @@ export interface BankConfig {
   readonly depositProducts: readonly DepositProduct[];
   readonly securities: SecuritiesConfig;
   readonly tiers: TiersConfig;
+  /** What defaults answer to and what a default loses. */
+  readonly credit: CreditConfig;
+  /** How applications become loans, and the terms a bank can vary. */
+  readonly funnel: FunnelConfig;
+  readonly prepayment: PrepaymentConfig;
+  readonly material: MaterialConfig;
   readonly standin: StandinConfig;
   readonly opex: OpexConfig;
   readonly tax: TaxConfig;
@@ -48,6 +57,25 @@ export interface Catalog {
   /** Per loan product: amortization term in months, and the share that prepays each month. */
   readonly loanTermMonths: Float64Array;
   readonly loanSmm: Float64Array;
+  /** Per loan product: how its pace of prepayment answers to rates, or null where it is the same every month. */
+  readonly loanPrepayResponse: readonly (PrepaymentResponse | null)[];
+  /**
+   * Loans kept one by one (07 §10). Per loan product: how large its loans come (null for a
+   * product lent as a pool), and whether its borrower is named for a property, a farm or a
+   * business. Then the industry of a farm, and the weight of each industry among businesses.
+   */
+  readonly materialSizes: readonly ({ readonly median: number; readonly sigma: number } | null)[];
+  readonly materialKind: readonly ('property' | 'farm' | 'business')[];
+  readonly materialFarmIndustry: number;
+  readonly materialIndustryWeights: Float64Array;
+  /** Per loan product: how its loans' rates and terms change over their life, but for the month's index (`loanParams` sets that). */
+  readonly loanRules: VintageRules;
+  /** Per loan product: the leading quarters of a loan's life in which it pays interest only. */
+  readonly loanInterestOnlyQuarters: Int32Array;
+  /** Per loan product: its risk weight, with the lower weight of any guaranteed share blended in. */
+  readonly loanRiskWeight: Float64Array;
+  /** Per loan product: true where a bank may add it from Lending today: it needs no business line or partner, and no approval it lacks. */
+  readonly loanOfferable: readonly boolean[];
   readonly deposits: readonly DepositProduct[];
   /** Deposit product positions of time deposits, in ladder order; and each product's ladder position (-1 if not a time deposit). */
   readonly timeDeposits: readonly number[];
@@ -55,6 +83,19 @@ export interface Catalog {
   readonly securities: SecuritiesConfig['classes'];
   /** The national economy's model: its config and the layout of its series. */
   readonly macro: MacroModel;
+  /** The credit model, for the bank's quarterly vintages. */
+  readonly credit: CreditModel;
+  /** The kinds of loan, in order, and each loan product's. */
+  readonly families: readonly LoanFamily[];
+  readonly loanFamily: Int32Array;
+  /** Per loan product: months from approval to closing, and where the economy keeps the tightening of lenders of its kind. */
+  readonly loanClosingMonths: Int32Array;
+  readonly loanTighteningAt: Int32Array;
+  /** The term sheet: for each term of `funnel.terms`, the loan products it is a term of and the position of its default option. */
+  readonly terms: readonly { readonly id: string; readonly applies: readonly boolean[]; readonly standard: number }[];
+  /** Slots of a pipeline: loans due in 0 to the longest closing time, then loans that have waited one month to the most the config allows. */
+  readonly pipelineDue: number;
+  readonly pipelineSlots: number;
   /** Which loan and deposit products each business model opens with, by product position. */
   readonly models: Readonly<Record<BusinessModel, { readonly loans: readonly boolean[]; readonly deposits: readonly boolean[] }>>;
 }
@@ -76,8 +117,11 @@ export function buildCatalog(config: BankConfig): Catalog {
   for (const p of config.loanProducts) {
     need(`loan product ${p.id}`, p.ledger.balance);
     need(`loan product ${p.id}`, p.ledger.interestIncome);
-    if (config.standin.loans.annualDemandShareOfDeposits[p.id] === undefined) throw new RangeError(`markets/standin.json has no loan demand for ${p.id}`);
   }
+  // Each product keeps its own balance account, so that its cohorts tie to the ledger line by line.
+  const balanceAccounts = new Set(config.loanProducts.map((p) => p.ledger.balance));
+  if (balanceAccounts.size !== config.loanProducts.length) throw new RangeError('two loan products post their balances to one account; each needs its own');
+  need('loan fees not yet earned', config.coa.roles.deferredLoanFees);
   for (const p of config.depositProducts) {
     need(`deposit product ${p.id}`, p.ledger.balance);
     if (p.ledger.interestExpense) need(`deposit product ${p.id}`, p.ledger.interestExpense);
@@ -108,6 +152,32 @@ export function buildCatalog(config: BankConfig): Catalog {
   const startMonth = Number(config.game.startDate.slice(5, 7));
   if ((startMonth - 1) % MONTHS_PER_QUARTER !== 0) throw new RangeError(`game.json: the start date ${config.game.startDate} is not the first month of a quarter`);
 
+  // What a loan's rate and term do over its life, in quarters of the bank's vintages.
+  const tierCount = config.tiers.labels.length;
+  const loanRules = createVintageRules({ products: config.loanProducts.length, tiers: tierCount });
+  config.loanProducts.forEach((p, i) => {
+    const { fixedMonths, adjusts } = p.rate;
+    if (fixedMonths !== undefined) {
+      loanRules.firstResetQuarter[i] = fixedMonths / MONTHS_PER_QUARTER;
+      loanRules.resetEveryQuarters[i] = (adjusts ? adjusts.everyMonths : fixedMonths) / MONTHS_PER_QUARTER;
+      loanRules.keepsSpread[i] = adjusts ? 0 : 1;
+    }
+    if (adjusts) {
+      const adds = config.tiers[p.credit.tiers].rateAdd;
+      for (let t = 0; t < tierCount; t++) loanRules.margin[i * tierCount + t] = adjusts.margin + (adds[t] as number);
+      if (adjusts.caps) {
+        loanRules.periodicCap[i] = adjusts.caps.periodic;
+        loanRules.lifetimeCap[i] = adjusts.caps.lifetime;
+      }
+    }
+    if (p.term.balloon) {
+      const quarter = p.term.months / MONTHS_PER_QUARTER;
+      if (quarter > config.cohorts.playerVintageQuarters) throw new RangeError(`loan product ${p.id}: a balloon at ${p.term.months} months is beyond the ${config.cohorts.playerVintageQuarters} quarters of vintages the bank keeps (credit/cohorts.json)`);
+      loanRules.balloonQuarter[i] = quarter;
+      loanRules.refinancedShare[i] = p.term.refinancedShare ?? 0;
+    }
+  });
+
   const timeDeposits: number[] = [];
   const ladderOf = config.depositProducts.map((p, i) => {
     if (p.type !== 'time') return -1;
@@ -120,19 +190,60 @@ export function buildCatalog(config: BankConfig): Catalog {
     for (const id of deposits) if (!config.depositProducts.some((x) => x.id === id)) throw new RangeError(`player/new-game.json: ${model} names unknown deposit product "${id}"`);
     return { loans: config.loanProducts.map((x) => loans.includes(x.id)), deposits: config.depositProducts.map((x) => deposits.includes(x.id)) };
   };
+  const macroModel = buildMacroModel(config.macro, config.outlook);
+  const families: readonly LoanFamily[] = LOAN_FAMILIES;
+  const longest = Math.max(...families.map((family) => config.funnel.closingMonths[family]));
+  const farmIndustry = config.material.industries.findIndex((industry) => industry.id === config.material.farmIndustry);
+  if (farmIndustry < 0) throw new RangeError(`credit/material.json: the industry of a farm, ${config.material.farmIndustry}, is not one of its industries`);
+  const tighteningAt = (family: LoanFamily): number => {
+    const at = macroModel.layout.index[config.funnel.tightening.series[family]];
+    if (at === undefined) throw new RangeError(`credit/funnel.json: the national economy has no series "${config.funnel.tightening.series[family]}" for the tightening of ${family} lenders`);
+    return at;
+  };
   return {
     config,
     chart,
     roles: config.coa.roles,
+    families,
+    loanFamily: Int32Array.from(config.loanProducts, (p) => families.indexOf(p.family)),
+    loanClosingMonths: Int32Array.from(config.loanProducts, (p) => config.funnel.closingMonths[p.family]),
+    loanTighteningAt: Int32Array.from(config.loanProducts, (p) => tighteningAt(p.family)),
+    terms: config.funnel.terms.map((term) => ({
+      id: term.id,
+      // A term on collateral is a term of the products whose collateral's value is followed.
+      applies: config.loanProducts.map((p) => (term.appliesTo.tiers === undefined || term.appliesTo.tiers === p.credit.tiers) && (term.appliesTo.secured === undefined || term.appliesTo.secured === ((config.credit.lgd[p.credit.lgdModel]?.index ?? null) !== null))),
+      standard: term.options.findIndex((option) => option.id === term.default),
+    })),
+    pipelineDue: longest + 1,
+    pipelineSlots: longest + 1 + config.funnel.pipeline.patienceMonths,
     tiers: config.tiers.labels.length,
     loans: config.loanProducts,
     loanTermMonths: Float64Array.from(config.loanProducts, (p) => p.term.amortMonths),
     loanSmm: Float64Array.from(config.loanProducts, (p) => (p.prepayment.model === 'constantSmm' ? p.prepayment.smm : smmFromCpr(p.prepayment.cpr))),
+    materialSizes: config.loanProducts.map((p) => config.material.sizes[p.id] ?? null),
+    materialKind: config.loanProducts.map((p) => (p.family === 'ag' ? 'farm' : p.family === 'cre' || p.family === 'residential' ? 'property' : 'business')),
+    materialFarmIndustry: farmIndustry,
+    materialIndustryWeights: Float64Array.from(config.material.industries, (industry) => (industry.id === config.material.farmIndustry ? 0 : industry.weight)),
+    loanPrepayResponse: config.loanProducts.map((p) => {
+      const id = p.prepayment.model === 'constantCpr' ? p.prepayment.response : undefined;
+      if (id === undefined) return null;
+      const response = config.prepayment.responses[id];
+      if (!response) throw new RangeError(`${p.id}: credit/prepayment.json has no response "${id}"`);
+      // A floating rate follows the market, so there is no gap for a borrower to refinance away.
+      if (p.rate.type === 'floating') throw new RangeError(`${p.id}: a floating-rate loan cannot have a prepayment response`);
+      return response;
+    }),
+    loanRules,
+    loanInterestOnlyQuarters: Int32Array.from(config.loanProducts, (p) => (p.term.ioMonths ?? 0) / MONTHS_PER_QUARTER),
+    loanRiskWeight: Float64Array.from(config.loanProducts, (p) => (p.guarantee ? p.guarantee.share * p.guarantee.riskWeight + (1 - p.guarantee.share) * p.riskWeight : p.riskWeight)),
+    // No approval can be had yet (they arrive with guaranteed lending), so a product with a gate cannot be added.
+    loanOfferable: config.loanProducts.map((p) => p.offered.through === 'lending' && (p.gates ?? []).length === 0),
     deposits: config.depositProducts,
     timeDeposits,
     ladderOf,
     securities: config.securities.classes,
-    macro: buildMacroModel(config.macro, config.outlook),
+    macro: macroModel,
+    credit: buildCreditModel(config.credit, config.loanProducts, config.tiers, vintageAges(config.cohorts.playerVintageQuarters), config.macro.commercialRealEstate.types.map((type) => type.id)),
     models: { consumer: offered('consumer'), commercial: offered('commercial') },
   };
 }

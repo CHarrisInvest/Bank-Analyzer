@@ -8,6 +8,7 @@ export {
   DEPOSIT_TYPES,
   depositProducts,
   depositProductSchema,
+  LOAN_FAMILIES,
   loanProducts,
   loanProductSchema,
   securitiesConfig,
@@ -16,10 +17,15 @@ export {
   type BenchmarkId,
   type DepositProduct,
   type DepositType,
+  type LoanFamily,
   type LoanProduct,
   type SecuritiesConfig,
 } from './products';
-export { tiersConfig, tiersConfigSchema, type TiersConfig } from './credit';
+export { funnelConfig, funnelConfigSchema, type FunnelConfig, type LoanTerm } from './funnel';
+export { prepaymentConfig, prepaymentConfigSchema, type PrepaymentConfig, type PrepaymentResponse } from './prepayment';
+export { materialConfig, materialConfigSchema, type MaterialConfig } from './material';
+export { creditCalibrationConfig, creditCalibrationConfigSchema, type CreditCalibrationConfig } from './credit-calibration';
+export { COLLATERAL_INDEXES, CREDIT_DRIVERS, LINE_KINDS, creditConfig, creditConfigSchema, tiersConfig, tiersConfigSchema, type CollateralIndex, type CreditConfig, type CreditDriver, type LineKind, type TiersConfig } from './credit';
 export { standinConfig, standinConfigSchema, type StandinConfig } from './standin';
 export {
   capitalConfig,

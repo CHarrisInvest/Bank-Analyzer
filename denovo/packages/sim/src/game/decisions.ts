@@ -5,6 +5,7 @@
  */
 import { CONTROL_MODES, DECISION_AREAS, MANAGEMENT_STYLES, OFFICE_KINDS, type BusinessModel, type ControlMode, type DecisionArea, type ManagementStyle, type OfficeKind } from '@denovo/config';
 import type { Catalog, SecurityDesignation } from '../bank/catalog';
+import { LOAN_ACTIONS, type LoanAction, type MaterialSettings } from '../bank/material';
 
 export type Modes = Record<DecisionArea, ControlMode>;
 
@@ -52,6 +53,8 @@ export interface PlayerSettings {
   /** Which loan and deposit products the bank offers, by product position. Set by the business model at opening. */
   loanOffered: boolean[];
   depositOffered: boolean[];
+  /** By loan product: the month from which a product the bank is adding will be offered; -1 for a product it is not adding. */
+  loanOpens: number[];
   /** Trades queued for the coming month; cleared when it resolves. */
   orders: SecurityOrder[];
   /** Offices to start on in the coming month; cleared when it resolves. */
@@ -62,6 +65,26 @@ export interface PlayerSettings {
   loanPricingMoves: { down: number; up: number };
   /** Products the player prices by hand while the rest of their area is automated, by product position. Cleared when the area's mode is set. */
   takenOver: { deposits: boolean[]; loans: boolean[] };
+  allowance: AllowanceSettings;
+  /** The term sheet (07_lending_and_credit.md §3.3): for each loan product × term of the catalog, the position of the option chosen. */
+  loanTerms: number[];
+  /** By loan product × tier: the most of the approvable applications of the tier the bank will book, 0 to 1 (07 §4). */
+  loanTierLimits: number[];
+  /** The loans kept one by one (07 §10): the review program, the bank's own limit on a loan, and what it does with a loan over it. */
+  material: MaterialSettings;
+  /** What to do about single loans in the coming month; cleared when it resolves. */
+  loanActions: LoanAction[];
+}
+
+/**
+ * How the allowance for credit losses is reckoned (07_lending_and_credit.md §9): management's
+ * overlay on the model (0.1 adds 10%), and the weights of the adverse and severely adverse
+ * scenarios in the economic forecast it is reckoned on; the consensus takes the rest.
+ */
+export interface AllowanceSettings {
+  overlay: number;
+  adverseWeight: number;
+  severelyAdverseWeight: number;
 }
 
 export interface PlayerDecisions {
@@ -77,7 +100,13 @@ export interface PlayerDecisions {
   readonly cblrElected: boolean;
   readonly loanOffered: readonly boolean[];
   readonly depositOffered: readonly boolean[];
+  readonly loanOpens: readonly number[];
   readonly offices: readonly OfficeOrder[];
+  readonly allowance: Readonly<AllowanceSettings>;
+  readonly loanTerms: readonly number[];
+  readonly loanTierLimits: readonly number[];
+  readonly material: MaterialSettings;
+  readonly loanActions: readonly LoanAction[];
 }
 
 /** A change to settings: only what is named changes. Products are named by id. */
@@ -88,6 +117,8 @@ export interface DecisionPatch {
   readonly depositOffsetVsMarket?: number;
   readonly loanPricingLevel?: Readonly<Record<string, number>>;
   readonly loanStandardsLevel?: Readonly<Record<string, number>>;
+  /** Adds a loan product (true: it is offered after the lead time) or stops offering one (false: at once; its loans run off). By product id. */
+  readonly loanOffered?: Readonly<Record<string, boolean>>;
   readonly securitiesPolicy?: Partial<Omit<SecuritiesPolicy, 'classIndex'>> & { readonly classId?: string };
   readonly minimumCashShareOfDeposits?: number;
   readonly cblrElected?: boolean;
@@ -99,6 +130,15 @@ export interface DecisionPatch {
   readonly loanPricingMoves?: { readonly down?: number; readonly up?: number };
   /** Takes a product over from an automated area (true), or hands it back (false). Products are named by id. */
   readonly takeOver?: { readonly deposits?: Readonly<Record<string, boolean>>; readonly loans?: Readonly<Record<string, boolean>> };
+  readonly allowance?: Partial<AllowanceSettings>;
+  /** The option chosen for a term of a product's term sheet: product id, then term id, then option id. */
+  readonly loanTerms?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /** A product's tier limits: one share for each tier, strongest first. By product id. */
+  readonly loanTierLimits?: Readonly<Record<string, readonly number[]>>;
+  /** The loans kept one by one: the review program by id, the bank's own limit as a share of the legal one, and whether what is over it is sold to other banks. */
+  readonly material?: { readonly program?: string; readonly houseLimitShare?: number; readonly participate?: boolean };
+  /** Replaces the actions queued on single loans. */
+  readonly loanActions?: readonly LoanAction[];
 }
 
 export interface ValidationIssue {
@@ -128,14 +168,36 @@ export function defaultSettings(catalog: Catalog, startingDepositRates: readonly
     securitiesPolicy: defaultSecuritiesPolicy(catalog),
     minimumCashShareOfDeposits: defaults.minimumCashShareOfDeposits,
     cblrElected: false,
-    loanOffered: model ? [...catalog.models[model].loans] : catalog.loans.map(() => true),
+    // Without a business model, every product a bank may add from Lending.
+    loanOffered: model ? [...catalog.models[model].loans] : [...catalog.loanOfferable],
+    loanOpens: catalog.loans.map(() => -1),
     depositOffered: model ? [...catalog.models[model].deposits] : catalog.deposits.map(() => true),
     orders: [],
     offices: [],
     fundingBand: { ...defaults.fundingBand },
     loanPricingMoves: { ...defaults.loanPricingMoves },
     takenOver: { deposits: catalog.deposits.map(() => false), loans: catalog.loans.map(() => false) },
+    allowance: defaultAllowanceSettings(catalog),
+    loanTerms: defaultLoanTerms(catalog, catalog.loans.length),
+    loanTierLimits: new Array<number>(catalog.loans.length * catalog.tiers).fill(1),
+    material: defaultMaterialSettings(catalog),
+    loanActions: [],
   };
+}
+
+export function defaultMaterialSettings(catalog: Catalog): MaterialSettings {
+  const { review, lendingLimit } = catalog.config.material;
+  return { program: Math.max(0, review.programs.findIndex((program) => program.id === review.defaultProgram)), houseLimitShare: lendingLimit.defaultHouseShare, participate: lendingLimit.participate };
+}
+
+/** Every term at its default, for `products` loan products. */
+export function defaultLoanTerms(catalog: Catalog, products: number): number[] {
+  return Array.from({ length: products * catalog.terms.length }, (_, i) => catalog.terms[i % catalog.terms.length]?.standard ?? 0);
+}
+
+export function defaultAllowanceSettings(catalog: Catalog): AllowanceSettings {
+  const { overlay, adverseWeight, severelyAdverseWeight } = catalog.config.player.allowance;
+  return { overlay, adverseWeight, severelyAdverseWeight };
 }
 
 export function defaultSecuritiesPolicy(catalog: Catalog): SecuritiesPolicy {
@@ -144,7 +206,7 @@ export function defaultSecuritiesPolicy(catalog: Catalog): SecuritiesPolicy {
 }
 
 /** Applies a patch to a copy of the settings and checks the result. Nothing changes unless every part is valid. */
-export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: DecisionPatch, offices: OfficeLimits | null = null): { settings: PlayerSettings; result: ValidationResult } {
+export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: DecisionPatch, offices: OfficeLimits | null = null, month = 0): { settings: PlayerSettings; result: ValidationResult } {
   const issues: ValidationIssue[] = [];
   const next: PlayerSettings = {
     ...settings,
@@ -155,11 +217,17 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
     securitiesPolicy: { ...settings.securitiesPolicy },
     loanOffered: [...settings.loanOffered],
     depositOffered: [...settings.depositOffered],
+    loanOpens: [...settings.loanOpens],
     orders: [...settings.orders],
     offices: [...settings.offices],
     fundingBand: { ...settings.fundingBand },
     loanPricingMoves: { ...settings.loanPricingMoves },
     takenOver: { deposits: [...settings.takenOver.deposits], loans: [...settings.takenOver.loans] },
+    allowance: { ...settings.allowance },
+    loanTerms: [...settings.loanTerms],
+    loanTierLimits: [...settings.loanTierLimits],
+    material: { ...settings.material },
+    loanActions: [...settings.loanActions],
   };
   /** Setting an area's mode hands every product of the area back to it. */
   const handBack = (area: string) => {
@@ -240,6 +308,22 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
       else if (whole(`${key}.${id}`, level, 1, 5)) target[i] = level;
     }
   }
+  for (const [id, offer] of Object.entries(patch.loanOffered ?? {})) {
+    const i = catalog.loans.findIndex((p) => p.id === id);
+    const control = `loanOffered.${id}`;
+    if (i < 0 || typeof offer !== 'boolean') issues.push({ control, code: 'unknown' });
+    else if (!offer) {
+      // Stopping is at once: no new loans, and what is on the books runs off. A product still being added is dropped.
+      next.loanOffered[i] = false;
+      next.loanOpens[i] = -1;
+      next.takenOver.loans[i] = false;
+    } else if (!catalog.loanOfferable[i]) issues.push({ control, code: 'notAllowed' });
+    else if (!next.loanOffered[i] && (next.loanOpens[i] as number) < 0) {
+      const lead = catalog.config.player.loanProductLaunch.leadMonths;
+      if (lead === 0) next.loanOffered[i] = true;
+      else next.loanOpens[i] = month + lead;
+    }
+  }
   if (patch.securitiesPolicy) {
     const p = patch.securitiesPolicy;
     const policy = next.securitiesPolicy;
@@ -253,6 +337,58 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
     if (p.targetCashShareOfAssets !== undefined && inRange('securitiesPolicy.targetCashShareOfAssets', p.targetCashShareOfAssets, 0, 1)) policy.targetCashShareOfAssets = p.targetCashShareOfAssets;
     maturity('securitiesPolicy.maturityMonths', policy.classIndex, policy.maturityMonths);
     if (policy.designation !== 'afs' && policy.designation !== 'htm') issues.push({ control: 'securitiesPolicy.designation', code: 'unknown' });
+  }
+  for (const [id, chosen] of Object.entries(patch.loanTerms ?? {})) {
+    const i = catalog.loans.findIndex((p) => p.id === id);
+    if (i < 0) {
+      issues.push({ control: `loanTerms.${id}`, code: 'unknown' });
+      continue;
+    }
+    for (const [termId, optionId] of Object.entries(chosen)) {
+      const control = `loanTerms.${id}.${termId}`;
+      const k = catalog.terms.findIndex((term) => term.id === termId);
+      const option = k < 0 ? -1 : (catalog.config.funnel.terms[k]?.options.findIndex((o) => o.id === optionId) ?? -1);
+      if (k < 0 || option < 0) issues.push({ control, code: 'unknown' });
+      // A term the product does not have, or a product the bank does not offer, has nothing to set.
+      else if (!catalog.terms[k]?.applies[i] || !settings.loanOffered[i]) issues.push({ control, code: 'notAllowed' });
+      else next.loanTerms[i * catalog.terms.length + k] = option;
+    }
+  }
+  for (const [id, limits] of Object.entries(patch.loanTierLimits ?? {})) {
+    const i = catalog.loans.findIndex((p) => p.id === id);
+    const control = `loanTierLimits.${id}`;
+    if (i < 0 || !Array.isArray(limits) || limits.length !== catalog.tiers) issues.push({ control, code: 'unknown' });
+    else if (!settings.loanOffered[i]) issues.push({ control, code: 'notAllowed' });
+    else if (limits.every((limit, t) => inRange(`${control}.${t}`, limit as number, 0, 1))) limits.forEach((limit, t) => (next.loanTierLimits[i * catalog.tiers + t] = limit as number));
+  }
+  if (patch.material) {
+    const { review, lendingLimit } = catalog.config.material;
+    let { program, houseLimitShare, participate } = next.material;
+    if (patch.material.program !== undefined) {
+      const at = review.programs.findIndex((entry) => entry.id === patch.material?.program);
+      if (at < 0) issues.push({ control: 'material.program', code: 'unknown' });
+      else program = at;
+    }
+    if (patch.material.houseLimitShare !== undefined && inRange('material.houseLimitShare', patch.material.houseLimitShare, lendingLimit.lowestHouseShare, 1)) houseLimitShare = patch.material.houseLimitShare;
+    if (patch.material.participate !== undefined) participate = patch.material.participate === true;
+    next.material = { program, houseLimitShare, participate };
+  }
+  if (patch.loanActions) {
+    next.loanActions = [];
+    patch.loanActions.forEach((entry, i) => {
+      if (!Number.isInteger(entry.loan) || entry.loan < 1) issues.push({ control: `loanActions.${i}.loan`, code: 'unknown' });
+      else if (!(LOAN_ACTIONS as readonly string[]).includes(entry.action)) issues.push({ control: `loanActions.${i}.action`, code: 'unknown' });
+      else next.loanActions.push({ loan: entry.loan, action: entry.action });
+    });
+  }
+  if (patch.allowance) {
+    const limits = catalog.config.player.allowance;
+    const wanted = { ...next.allowance, ...patch.allowance };
+    const okOverlay = inRange('allowance.overlay', wanted.overlay, limits.lowestOverlay, limits.highestOverlay);
+    const okWeights = inRange('allowance.adverseWeight', wanted.adverseWeight, 0, 1) && inRange('allowance.severelyAdverseWeight', wanted.severelyAdverseWeight, 0, 1);
+    // The consensus takes what the two scenarios leave: together they cannot be given more than the whole.
+    if (okWeights && wanted.adverseWeight + wanted.severelyAdverseWeight > 1 + 1e-9) issues.push({ control: 'allowance.severelyAdverseWeight', code: 'outOfRange', min: 0, max: 1 - wanted.adverseWeight });
+    else if (okOverlay && okWeights) next.allowance = { overlay: wanted.overlay, adverseWeight: wanted.adverseWeight, severelyAdverseWeight: wanted.severelyAdverseWeight };
   }
   if (patch.minimumCashShareOfDeposits !== undefined && inRange('minimumCashShareOfDeposits', patch.minimumCashShareOfDeposits, 0, 1)) next.minimumCashShareOfDeposits = patch.minimumCashShareOfDeposits;
   if (patch.cblrElected !== undefined) next.cblrElected = patch.cblrElected === true;

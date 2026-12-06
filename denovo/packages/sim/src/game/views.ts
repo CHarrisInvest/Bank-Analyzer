@@ -2,7 +2,7 @@
  * Read models for the screens (01_architecture.md §5): compact, already aggregated, with money
  * in dollars. The UI never reads the game state itself; it asks for these.
  */
-import type { BusinessModel, Charter, ControlMode, DecisionArea, PcaCategory } from '@denovo/config';
+import type { BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, LoanFamily, LoanProduct, PcaCategory } from '@denovo/config';
 import { OPENING_PERIOD, journalFrom } from '../accounting/ledger';
 import { balanceSheet, incomeStatement, postingsOf, type StatementLine } from '../accounting/selectors';
 import { cashBalance } from '../bank/bank';
@@ -15,6 +15,7 @@ import { netAssets, totalAssets } from '../bank/measures';
 import { monthIndex } from '../core/ids';
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR, type Calendar } from '../core/time';
 import type { SecuritiesPolicy } from './decisions';
+import { costOfAdding } from './products';
 import { FAN_FIGURES, type Fan, type FanFigure, type Forecast } from './loop';
 import type { Alert, ChangeEntry, GameState, MonthSummary } from './state';
 
@@ -396,6 +397,24 @@ export interface LoanProductView {
   readonly id: string;
   readonly name: string;
   readonly offered: boolean;
+  /** One sentence on what the product is. */
+  readonly description: string;
+  readonly family: LoanFamily;
+  /**
+   * Where the product stands for this bank: offered; being added (`opensInMonths` to go);
+   * available to add; or not open to it yet, with what it waits for in `waitsFor` (a business
+   * line, a partner program, or an approval).
+   */
+  readonly status: 'offered' | 'opening' | 'available' | 'business' | 'program' | 'approval';
+  readonly opensInMonths: number | null;
+  readonly waitsFor: string | null;
+  /** Adding it now: months until it is offered, and what its family of loans would add to a year's costs (nothing where the bank lends in the family already). */
+  readonly toAdd: { readonly leadMonths: number; readonly annualCost: number };
+  /** How its rate is set, for the middle credit tier at market pricing. */
+  readonly rate: { readonly type: LoanProduct['rate']['type']; readonly benchmark: BenchmarkId; readonly spread: number; readonly fixedMonths: number | null; readonly floor: number | null };
+  readonly term: { readonly months: number; readonly amortMonths: number; readonly interestOnlyMonths: number; readonly balloon: boolean };
+  /** Share of the amount lent taken as a fee at closing. */
+  readonly fee: number;
   /** The level the player set: the one in force in Manual, where a policy starts from otherwise. */
   readonly pricingLevel: number;
   /** The level the coming month will price at: the player's own in Manual, the one their policy or department head would set otherwise. */
@@ -498,10 +517,22 @@ export function decisionsView(catalog: Catalog, state: GameState): DecisionsView
       const tierAdd = tiers[p.credit.tiers].rateAdd[middle] as number;
       const market = benchmarkRate(rates, p.rate.benchmark) + p.rate.spread + tierAdd;
       const quote = (dispersions: number) => Math.max(p.rate.floor ?? 0, market + dispersions * standin.loans.rateDispersion);
+      const offered = settings.loanOffered[i] === true;
+      const opens = settings.loanOpens[i] as number;
+      const gate = (p.gates ?? [])[0];
       return {
         id: p.id,
         name: p.name,
-        offered: settings.loanOffered[i] === true,
+        offered,
+        description: p.description,
+        family: p.family,
+        status: offered ? 'offered' : opens >= 0 ? 'opening' : p.offered.through === 'business' ? 'business' : p.offered.through === 'program' ? 'program' : gate ? 'approval' : 'available',
+        opensInMonths: !offered && opens >= 0 ? Math.max(0, opens - state.meta.monthIndex) : null,
+        waitsFor: offered ? null : p.offered.through === 'lending' ? (gate?.message ?? null) : p.offered.name,
+        toAdd: { leadMonths: player.loanProductLaunch.leadMonths, annualCost: costOfAdding(catalog, state, i) },
+        rate: { type: p.rate.type, benchmark: p.rate.benchmark, spread: p.rate.spread, fixedMonths: p.rate.fixedMonths ?? null, floor: p.rate.floor ?? null },
+        term: { months: p.term.months, amortMonths: p.term.amortMonths, interestOnlyMonths: p.term.ioMonths ?? 0, balloon: p.term.balloon },
+        fee: p.fees.upfront,
         pricingLevel: settings.loanPricingLevel[i] as number,
         decidedLevel: loanLevels[i] as number,
         takenOver: settings.takenOver.loans[i] === true,
@@ -670,14 +701,15 @@ export interface FanView {
 }
 
 export function fanView(calendar: Calendar, fan: Fan): FanView {
-  const scale = (figure: FanFigure) => (figure === 'leverageRatio' ? 1 : 1 / CENTS);
+  // Cents to dollars by dividing: multiplying by a hundredth is not the same figure to the last digit.
+  const unit = (figure: FanFigure) => (figure === 'leverageRatio' ? 1 : CENTS);
   return {
     paths: fan.paths,
     months: fan.months.map((month) => monthRef(calendar, month)),
     figures: Object.fromEntries(
       FAN_FIGURES.map((figure) => {
         const band = fan.figures[figure];
-        const to = (values: readonly number[]) => values.map((value) => value * scale(figure));
+        const to = (values: readonly number[]) => values.map((value) => value / unit(figure));
         return [figure, { p10: to(band.p10), p50: to(band.p50), p90: to(band.p90) }];
       }),
     ) as unknown as FanView['figures'],

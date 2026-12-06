@@ -1,0 +1,110 @@
+# The owner's decisions, kept for reconsidering
+
+Every decision the owner has made during the build, in one place, so that any of them can be
+taken up again later. The owner asked for this on 2026-12-06 ("keep up with these decisions so
+they can be reconsidered later as needed").
+
+How it is kept (`CLAUDE.md` §8.8): a stage's report puts its decisions to the owner; when the
+owner answers, the answer is recorded in the design log
+(`24_design_decisions_and_realism_notes.md` §7) and a row is added here in the same commit. A
+decision that is reconsidered keeps its row: the row is marked with the date and what replaced
+it. Decisions still waiting for an answer are in `STATUS.md`.
+
+Each row says what was decided, what the other course was (what reconsidering would mean), and
+where the decision lives in the code or config, so that changing it starts in the right place.
+"Log" names the entry of the design log that records it, by its date and title.
+
+Decisions made before the build began are in the design log §1 ("Decisions confirmed with the
+designer") and §6 ("Open items for the designer"); they are not repeated here.
+
+## How the work is run
+
+| # | Date | Decided | The other course | Where it lives |
+|---|---|---|---|---|
+| W1 | 2026-12-05 | All De Novo work goes on the one `de-novo` branch; nothing on `main` | A branch for each stage, merged in turn | `CLAUDE.md` §8.1 |
+| W2 | 2026-12-06 | Stages move faster without dropping checks: targeted tests while iterating, one full `pnpm verify` and one push a stage | A full verification after every change | `CLAUDE.md` §8.3 |
+| W3 | 2026-12-06 | Later stages and phases may be done from cloud sessions (claude.ai/code, the mobile app) | Work only on the owner's machine | `CLAUDE.md` §9, `.claude/settings.json`, `denovo/tools/session-start.sh` |
+| W4 | 2026-12-06 | The built data is committed (about 43 MB: the shipped game data, the backtest's inputs, the macro series), so any machine can run every check. The repository is public; the files carry game ids and made-up names only. Raw data, `private/` and `reports/` stay out | Leave it out: a cloud session runs the quick chain only, and every engine stage waits on the owner's machine to be recorded as passing. Or keep it outside the repository (large-file storage, a release file) | `.gitignore`, `denovo/.gitignore`, `.gitattributes`; log 2026-12-06 "Owner's decisions on Phase 4 stages 6 and 7; the built data is committed" |
+
+## Phase 3
+
+Log: 2026-12-05 "Owner's decisions on Phase 3; the backtest under its restated rule".
+
+| # | Decided | The other course | Where it lives |
+|---|---|---|---|
+| 3.1 | One set of loan cohorts for each book of another bank | Cohorts by product, as the player's bank has | `packages/sim/src/industry/` |
+| 3.2 | Capital is a hard condition of a branch application | A soft recommendation | `packages/sim/src/game/network.ts`, `config/data/network/offices.json` |
+| 3.3 | Automated pricing steers by loans over deposits and by capital | Steering by margin or by market share | `packages/sim/src/agents/` |
+| 3.4 | A bank lends only what it can fund | Lending first and borrowing the difference without limit | `packages/sim/src/bank/` (funding room), `config/data/funding/liquidity.json` |
+| 3.5 | The backtest passes when, on every figure, the middle bank's gap is inside the band and at least as many banks are inside it as a no-change forecast puts there, with totals within 5% | The fixed shares of the spec as first written (80% of banks, 90% of assets) | `config/data/industry/backtest.json`, `22_calibration_and_validation.md` §3 |
+
+## Phase 4 plan
+
+Log: 2026-12-06 "Owner's decisions on the Phase 4 plan".
+
+| # | Decided | The other course | Where it lives |
+|---|---|---|---|
+| 4.P1 | Phase 4 began with the backtest open; its first stage closed it | Close the backtest before starting | Done |
+| 4.P2 | A share of banks in band within one percentage point of the no-change forecast's counts as level with it | No allowance: the leverage check would miss | `industry/backtest.json`, `pass.levelWithin` |
+| 4.P3 | Loans, sales with servicing released and guarantees are Phase 4; servicing kept, sales of guaranteed portions, securitization and the desks are Phase 9 | Bring some of Phase 9 forward | The Phase 4 plan in the log |
+| 4.P4 | Lending capacity is a figure for each office until staffing arrives in Phase 7 | Lenders hired and paid one by one now | `config/data/credit/funnel.json`, `capacity` |
+| 4.P5 | The other banks keep no list of large loans; their losses are lumpier the fewer loans a book holds | Records of large loans for every bank | `config/data/industry/books.json`, `behavior.credit.lumpy` |
+| 4.P6 | The two tables no file supplies (states that foreclose through the courts; the SBA's fees and rate caps) are config values written from general knowledge and marked for checking | The owner supplies the files; a supplied file replaces the values whenever it arrives | First needed at stages 8 and 9 |
+| 4.P7 | SBA, FHA and VA approvals are decided on capital alone until Phase 6 | Wait for examinations and ratings | Stage 9 |
+
+## Phase 4 stage 3: the credit model
+
+Log: 2026-12-06 "Owner's decisions on Phase 4 stage 3".
+
+| # | Decided | The other course | Where it lives |
+|---|---|---|---|
+| 4.3.1 | Products stay fitted to the economy as it went. Home loans losing about twice appendix B's severe figure in the severely adverse scenario is accepted; the scenario's band is 0.5 to 2.25 | Fit to appendix B's severe figures, or a narrower band | `config/data/credit/calibration.json` |
+| 4.3.2 | Farm loans are held to what 2008 to 2012 did to them | The farm-crisis figures of appendix B | `credit/calibration.json` |
+| 4.3.3 | The pandemic (2020Q2 to 2021Q4) is left out of every average | Keep it in | `credit/calibration.json` |
+
+## Phase 4 stage 4: delinquency and the allowance
+
+Log: 2026-12-06 "Owner's decisions on Phase 4 stage 4".
+
+| # | Decided | The other course | Where it lives |
+|---|---|---|---|
+| 4.4.1 | Delinquency bands: a kind of loan's average rate of loans 30 days late or more within 0.6 to 1.4 times the Federal Reserve's; its peak in the severe episode within 0.5 to 1.75 times | Other bands | `credit/calibration.json` |
+| 4.4.2 | Day-one allowances stay as appendix B's loss rates and prepayment speeds give them | Tune them to a target ratio | `packages/sim/src/credit/allowance.ts` |
+
+## Phase 4 stage 5: the funnel
+
+Log: 2026-12-06 "Owner's decisions on Phase 4 stage 5".
+
+| # | Decided | The other course | Where it lives |
+|---|---|---|---|
+| 4.5.1 | Capacity by office and the ceiling on a new office's standing are both kept | One of the two alone | `credit/funnel.json` `capacity`; `markets/dynamics.json` `entrant.maxStanding` |
+| 4.5.2 | Two months of operating costs are kept back from what the bank will lend, a deviation from `08` §7.3 | No reserve: the bank lends to its last dollar and may close for liquidity | `config/data/funding/liquidity.json`, `lendingReserveExpenseMonths` |
+| 4.5.3 | Term-sheet settings not built land later: term, amortization, rate type, floors and the prepayment penalty in Phase 5; line assignment in Phase 9; maximum loan size in stage 7 (done); appraisal thresholds in stage 8 | Build them all in Phase 4 | The stage 5 log entry |
+| 4.5.4 | The judgment figures stand as written | Other figures | `credit/funnel.json`, `credit/prepayment.json`, stress utilization in `credit/pd-lgd.json`, `loans.demand` and `loans.nonbank` in `markets/dynamics.json` |
+
+## Phase 4 stage 6: the other banks on the credit model
+
+Log: 2026-12-06 "Phase 4 stage 6" and "Owner's decisions on Phase 4 stages 6 and 7; the built
+data is committed".
+
+| # | Decided | The other course | Where it lives |
+|---|---|---|---|
+| 4.6.1 | A bank's own credit record drifts toward its peer group's at 0.35 a year from above and 0.1 from below | The spec's four to eight quarters, both ways. With records fading that fast the backtest's charge-offs fell to 53% of banks in band | `industry/books.json`, `behavior.credit.record.fadePerYear` |
+| 4.6.2 | Each book of the other banks loses by one stand-in product of the catalog | A mix of products for each book | `industry/books.json`, each book's `product` |
+| 4.6.3 | The record is applied additively around the conditions at the start, a deviation from the plan's "times the bank's own record" | Multiplying: mortgages in a severe recession then peaked far outside appendix B's band (0.08 and then 2.5 times, against 1.75 as built) | `packages/sim/src/industry/credit.ts` |
+| 4.6.4 | Past-due stages start at the steady state for the bank's own loss rate plus its reported excess, a deviation from the plan | Start from reported past-due amounts alone, which left a three-month hole and bump in charge-offs | `packages/sim/src/industry/state.ts`, `credit.ts` |
+| 4.6.5 | The other banks' allowance looks through 0.25 of the model's outlook | A larger share: the leverage check of the backtest then fell short | `industry/books.json`, `behavior.credit.allowanceShare` |
+| 4.6.6 | The judgment figures stand as written | Other figures | `industry/books.json`, `behavior.credit` |
+
+## Phase 4 stage 7: loans kept one by one
+
+Log: 2026-12-06 "Phase 4 stage 7" and "Owner's decisions on Phase 4 stages 6 and 7; the built
+data is committed".
+
+| # | Decided | The other course | Where it lives |
+|---|---|---|---|
+| 4.7.1 | A paying loan kept one by one is repaid in proportion with its cohort; only its default, cure and sale are events of its own | Whole payoffs on a day of its own: the kernels that repay and renew cohorts would leave records out, as the delinquency pass does | `packages/sim/src/bank/material.ts`, `loan-book.ts` |
+| 4.7.2 | A forecast or preview keeps no single loans: it is the expected path | Forecasts that draw single defaults, which would differ from run to run | `packages/sim/src/game/loop.ts` |
+| 4.7.3 | Concentration by a borrower's line of business is shown and does nothing yet; it is to land with examinations in Phase 6 | Build an effect now (`07` §7.4), which needs industries with cycles of their own | `packages/sim/src/game/material-views.ts`; revisit in the Phase 6 plan |
+| 4.7.4 | The ten points more of lending limit for readily marketable collateral are not built | Build them: a loan would carry what secures it | `credit/material.json`, `lendingLimit` |
+| 4.7.5 | The judgment figures stand as written: loan sizes by product, the spread and persistence of borrowers' fortunes, the grade steps, the cost of a review, what collateral, restructuring and a sale do | Other figures | `config/data/credit/material.json` |

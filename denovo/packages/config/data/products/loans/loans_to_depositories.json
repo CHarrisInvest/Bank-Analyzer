@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "loans_to_depositories",
+  "name": "Loans to other banks",
+  "description": "Lines to other banks.",
+  "family": "specialty",
+  "callReport": { "rcLine": "RC-C 2", "y9cLine": "HC-C 2" },
+  "ledger": { "balance": "1475", "interestIncome": "4140" },
+  "rate": { "type": "floating", "benchmark": "fedFunds", "spread": 0.0025 },
+  "term": { "months": 12, "amortMonths": 60, "ioMonths": 12, "balloon": true, "refinancedShare": 0.9 },
+  "fees": { "upfront": 0 },
+  "collateral": "various",
+  "riskWeight": 0.2,
+  "prepayment": { "model": "constantCpr", "cpr": 0 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.0001, "severeNco": 0.001, "lgd": 0.2, "pdModel": "institutional", "lgdModel": "none", "delinquencyModel": "business", "cycle": { "offset": 0.098, "scale": 3.195 } },
+  "segment": "commercial",
+  "offered": { "through": "business", "business": "correspondent_banking", "name": "Correspondent banking" }
+}

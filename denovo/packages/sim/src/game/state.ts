@@ -10,9 +10,10 @@ import { surveyedDepositRate } from '../bank/demand';
 import type { MarketRates } from '../bank/market-rates';
 import { monthIndex } from '../core/ids';
 import type { Cents } from '../core/money';
+import { createCreditState, type CreditState } from '../credit/conditions';
 import { initialStreamStates, parseSeed } from '../core/rng';
 import type { MetaState } from '../core/tick';
-import { marketRatesOf } from '../macro/rates';
+import { marketRatesOf, pastRatesOf } from '../macro/rates';
 import type { IndustryAssets, IndustryModel } from '../industry/model';
 import { createIndustryState, type IndustryState } from '../industry/state';
 import { createMacroState, type MacroState } from '../macro/state';
@@ -86,7 +87,7 @@ export interface FoundingRecord {
   volatility: EconomicVolatility;
 }
 
-export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'notWellCapitalized', 'deNovoLeverageShortfall', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure'] as const;
+export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanBehind', 'largeLoanChargedOff', 'notWellCapitalized', 'deNovoLeverageShortfall', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure'] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 /** Something the month produced that the player should see. Wording is the UI's, keyed by kind. */
@@ -96,7 +97,7 @@ export interface Alert {
   readonly month: number;
   /** Cents, where the alert is about an amount. */
   readonly amount?: number;
-  /** Decimal, where it is about a ratio. */
+  /** Decimal, where it is about a ratio; for `propertyConcentration`, how many times the supervisors' guidance the bank's lending stands at. */
   readonly ratio?: number;
 }
 
@@ -186,6 +187,8 @@ export interface GameState {
   markets: MarketState | null;
   /** The bank's own place in the county markets: its offices, and what it holds and faces in each of its counties. Null where it is not in them. */
   franchise: Guest | null;
+  /** The factors lenders share beyond the economy's drivers of default, and where the bank's own counties last stood against the nation. */
+  credit: CreditState;
   /** Where the bank's automated pricing stands; nothing while both pricing areas are run by hand. */
   automation: Automation;
 }
@@ -233,7 +236,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
   if (!Number.isInteger(charterNumber) || charterNumber < 0) throw new RangeError(`the charter number must be a whole number, got ${charterNumber}`);
   const bank = createPlayerBank(catalog, setup.bankName);
   capitalize(catalog, bank, { commonStock: setup.commonStock, surplus: setup.surplus, preOpeningCosts: setup.preOpeningCosts });
-  const banks = industry ? createIndustryState(industry, rates) : null;
+  const banks = industry ? createIndustryState(industry, rates, macro ? pastRatesOf(catalog.macro, macro) : undefined) : null;
   const homeCounty = setup.homeCounty ?? null;
   if (homeCounty !== null && markets && (!Number.isInteger(homeCounty) || homeCounty < 0 || homeCounty >= markets.counties)) throw new RangeError(`the home county must be one of the ${markets.counties} counties, got ${homeCounty}`);
   const held = banks && industry && markets ? createMarketState(markets, industry, banks) : null;
@@ -269,6 +272,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     industry: banks,
     markets: held,
     franchise,
+    credit: createCreditState(catalog.credit, macro && regional ? regional.areaCount : null),
     automation: { ...NO_AUTOMATION },
   };
 }

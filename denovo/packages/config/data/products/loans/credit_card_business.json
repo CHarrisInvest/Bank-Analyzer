@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "credit_card_business",
+  "name": "Business credit cards",
+  "description": "Cards issued to businesses in the bank’s own name.",
+  "family": "commercial",
+  "callReport": { "rcLine": "RC-C 4", "y9cLine": "HC-C 4" },
+  "ledger": { "balance": "1424", "interestIncome": "4120" },
+  "rate": { "type": "floating", "benchmark": "prime", "spread": 0.11 },
+  "term": { "months": 36, "amortMonths": 36, "balloon": false },
+  "fees": { "upfront": 0 },
+  "collateral": "unsecured",
+  "riskWeight": 1,
+  "prepayment": { "model": "constantSmm", "smm": 0.05 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.03, "severeNco": 0.08, "lgd": 0.85, "pdModel": "card", "lgdModel": "none", "delinquencyModel": "card", "cycle": { "offset": 0.156, "scale": 1.14 }, "line": { "kind": "card", "utilization": 0.25 } },
+  "segment": "smallBusiness",
+  "offered": { "through": "business", "business": "cards", "name": "Credit cards" },
+  "marketShare": 0.07
+}

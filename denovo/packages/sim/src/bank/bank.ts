@@ -8,9 +8,11 @@ import { closePeriod, createLedger, credit, debit, OPENING_PERIOD, post, type Le
 import { cents, roundHalfAway, type Cents } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { ladderTotals } from '../kernels/ladder-grid';
+import { LATE_SLOTS } from '../kernels/loan-grid';
 import type { Catalog } from './catalog';
 import { createDepositBook, type DepositBook } from './deposit-book';
 import { createLoanBook, type LoanBook } from './loan-book';
+import { materialProblem } from './material';
 import { createSecuritiesBook, securitiesCost, type SecuritiesBook } from './securities-book';
 import { checkCapital, type CapitalBasis, type CapitalPosition } from './capital';
 import { createTaxState, openTaxYear, type TaxState } from './tax';
@@ -131,6 +133,48 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
   });
   for (const [account, balance] of loanAccounts) tie('loans', balance, account, 1);
   tie('allowance for credit losses', total(loans.allowance), catalog.roles.allowance, -1);
+  tie('reserve for unfunded commitments', total(loans.unfunded), catalog.roles.unfundedReserve, -1);
+  // Loans that are behind are part of their cohort, and the allowance rolls forward: what it was, with the month's provision for loans and recoveries, less what was charged off.
+  const { late } = grid;
+  catalog.loans.forEach((p, product) => {
+    if (late) {
+      for (let cell = product * perProduct, end = cell + perProduct; cell < end; cell++) {
+        const at = cell * LATE_SLOTS;
+        const a = late[at] as number;
+        const b = late[at + 1] as number;
+        const c = late[at + 2] as number;
+        const d = late[at + 3] as number;
+        const e = late[at + 4] as number;
+        const behind = a + b + c + d + e;
+        if (behind === 0 && a === 0 && b === 0 && c === 0 && d === 0) continue;
+        for (let s = 0; s < LATE_SLOTS; s++) {
+          const amount = late[at + s] as number;
+          if (amount < 0 || !Number.isSafeInteger(amount)) failures.push(`${bank.name}: a ${p.id} cohort has ${amount} cents behind`);
+        }
+        if (behind > (grid.balance[cell] as number)) failures.push(`${bank.name}: a ${p.id} cohort has ${behind} cents behind of ${grid.balance[cell]} owed`);
+      }
+    }
+    // What is drawn of a commitment is a share of it; only a line or a loan drawn over months has anything left to draw.
+    if (grid.used) {
+      const carries = (catalog.credit.use[product] as number) > 0 || (catalog.credit.drawMonths[product] as number) > 0;
+      for (let cell = product * perProduct, end = cell + perProduct; cell < end; cell++) {
+        const share = grid.used[cell] as number;
+        if (share === 0) continue;
+        if (!(share > 0 && share < 1)) failures.push(`${bank.name}: a ${p.id} cohort has ${share} of its commitment drawn`);
+        else if (!carries) failures.push(`${bank.name}: a ${p.id} cohort keeps a commitment, and the product has none`);
+      }
+    }
+    if ((loans.unfunded[product] as number) < 0) failures.push(`${bank.name}: reserve for unfunded commitments on ${p.id} is negative (${loans.unfunded[product]} cents)`);
+    const rolled = (loans.allowanceBegin[product] as number) + (loans.provision[product] as number) - (loans.provisionUnfunded[product] as number) - (loans.chargedOff[product] as number) + (loans.recovered[product] as number);
+    if (rolled !== (loans.allowance[product] as number)) failures.push(`${bank.name}: allowance for ${p.id} is ${loans.allowance[product]} cents, and it rolls forward to ${rolled}`);
+  });
+  catalog.loans.forEach((p, product) => {
+    if ((loans.deferredFees[product] as number) < 0) failures.push(`${bank.name}: fees not yet earned on ${p.id} are negative (${loans.deferredFees[product]} cents)`);
+  });
+  tie('loan fees not yet earned', total(loans.deferredFees), catalog.roles.deferredLoanFees, -1);
+  // Each loan kept one by one is a part of its cohort.
+  const apart = materialProblem(catalog, grid, loans.material);
+  if (apart) failures.push(`${bank.name}: ${apart}`);
 
   // Deposits by ledger account; certificates against their ladders.
   const depositAccounts = new Map<string, number>();

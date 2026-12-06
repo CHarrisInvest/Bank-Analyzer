@@ -7,7 +7,9 @@ import { loadCountyFeaturesConfig } from './features/config';
 import { loadGeographyConfig } from './geo/config';
 import { runGeographyStage } from './geo/build';
 import { loadInstitutionsConfig, runInstitutionsStage } from './institutions/build';
+import { gameConfig } from '@denovo/config';
 import { runMacroStage } from './macro/build';
+import { runCreditHistoryStage } from './macro/credit-history';
 import { loadMacroConfig } from './macro/config';
 import { runRegionalStage } from './regional/build';
 import { loadRegionalConfig } from './regional/config';
@@ -158,6 +160,13 @@ async function main(): Promise<number> {
   }
   for (const gate of m.gates) console.log(`  ${gate.label}: ${gate.value} (${gate.limit})`);
   for (const file of macro.files) console.log(`  wrote ${file}`);
+
+  console.log('\nCharge-off and delinquency history');
+  const creditHistory = await runCreditHistoryStage(rawDir(), processedDir(), gameConfig.dataAsOf);
+  const h = creditHistory.assets.history;
+  console.log(`  ${h.series.length} series of yearly rates by kind of loan, ${h.start} to ${h.end}: the credit model's calibration target`);
+  for (const gate of creditHistory.assets.gates) console.log(`  ${gate.label}: ${gate.value} (${gate.limit})`);
+  for (const file of creditHistory.files) console.log(`  wrote ${file}`);
 
   console.log('\nRegional economy and hazards');
   const regional = await runRegionalStage(processedDir(), geography.context, countyFeatures.assets, macro.assets, await loadRegionalConfig());

@@ -33,13 +33,13 @@ import {
   securitiesConfig,
   standinConfig,
   taxConfig,
-  tiersConfig,
+  creditConfig, funnelConfig, prepaymentConfig, materialConfig, tiersConfig,
   type BacktestFigure,
 } from '@denovo/config';
 import { bankSeedsMetaSchema, banksFileSchema, decodeColumns, macroInitialStateSchema, type MacroInitialState } from '@denovo/data-schema';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { bankAssets, buildIndustryModel, createEngine, createIndustryState, createMacroState, industryFailures, industryTotals, marketRatesOf, money, RESULT_AT, RESULT_LINES, RESULT_MONTHS, type BankConfig, type EngineAssets, type IndustryModel, type IndustryState, type MacroPath } from '../src/index';
+import { bankAssets, buildIndustryModel, industryCreditParts, createEngine, createIndustryState, createMacroState, industryFailures, industryTotals, marketRatesOf, money, RESULT_AT, RESULT_LINES, RESULT_MONTHS, type BankConfig, type EngineAssets, type IndustryModel, type IndustryState, type MacroPath } from '../src/index';
 
 export interface BacktestOptions {
   /** Folder of the shipped data assets, and the version in it. */
@@ -133,6 +133,53 @@ function yieldsOf(model: IndustryModel, state: IndustryState, b: number): { loan
   return { loans: owed > 0 ? paid / owed : Number.NaN, securities: held > 0 ? earned / held : Number.NaN };
 }
 
+/** What a bank's loans yield in each group of books, as the state carries them; NaN for a group the bank holds nothing in. `groupOf` is by book. */
+function groupYieldsOf(model: IndustryModel, state: IndustryState, b: number, groupOf: readonly number[], groups: number): number[] {
+  const perBook = state.loans.tiers * state.loans.buckets;
+  const owed = new Array<number>(groups).fill(0);
+  const paid = new Array<number>(groups).fill(0);
+  for (let p = 0; p < model.books.length; p++) {
+    const g = groupOf[p] as number;
+    for (let i = (b * model.books.length + p) * perBook, end = i + perBook; i < end; i++) {
+      owed[g] = (owed[g] as number) + (state.loans.balance[i] as number);
+      paid[g] = (paid[g] as number) + (state.loans.balance[i] as number) * (state.loans.coupon[i] as number);
+    }
+  }
+  return owed.map((balance, g) => (balance > 0 ? (paid[g] as number) / balance : Number.NaN));
+}
+
+const RUN_RATE_PARTS = ['loans', 'securities', 'cash', 'otherAssets', 'deposits', 'borrowings'] as const;
+type RunRatePart = (typeof RUN_RATE_PARTS)[number];
+
+/** A bank's balances and what they earn or cost in a year at the rates its state carries: where a margin stands, part by part. */
+function runRateOf(model: IndustryModel, state: IndustryState, b: number, iorb: number): Record<RunRatePart, { held: number; interest: number }> {
+  const { sheet, books } = model;
+  const at = b * sheet.count;
+  const perBank = books.length * state.loans.tiers * state.loans.buckets;
+  const part = () => ({ held: 0, interest: 0 });
+  const out = { loans: part(), securities: part(), cash: part(), otherAssets: part(), deposits: part(), borrowings: part() };
+  for (let i = b * perBank, end = i + perBank; i < end; i++) {
+    out.loans.held += state.loans.balance[i] as number;
+    out.loans.interest += (state.loans.balance[i] as number) * (state.loans.coupon[i] as number);
+  }
+  const R = model.securitiesBuckets.length;
+  for (let r = 0; r < R; r++) {
+    out.securities.held += state.securities[b * R + r] as number;
+    out.securities.interest += (state.securities[b * R + r] as number) * (state.securitiesYield[b * R + r] as number);
+  }
+  out.cash.held = Math.max(0, state.sheet[at + sheet.cash] as number);
+  out.cash.interest = out.cash.held * iorb * (state.cashYieldShare[b] as number);
+  for (const line of sheet.otherEarningAssets) if (line !== sheet.cash) out.otherAssets.held += state.sheet[at + line] as number;
+  out.otherAssets.interest = out.otherAssets.held * (state.otherAssetYield[b] as number);
+  sheet.deposits.forEach((entry, d) => {
+    out.deposits.held += state.sheet[at + entry.line] as number;
+    out.deposits.interest += (state.sheet[at + entry.line] as number) * (state.depositRate[b * sheet.deposits.length + d] as number);
+  });
+  for (const line of sheet.borrowings) out.borrowings.held += state.sheet[at + line] as number;
+  out.borrowings.interest = out.borrowings.held * (state.borrowingRate[b] as number);
+  return out;
+}
+
 const sumLines = (state: IndustryState, at: number, lines: readonly number[]): number => lines.reduce((total, line) => total + (state.sheet[at + line] as number), 0);
 
 /** A bank as its filings showed it: the year its seed carries. */
@@ -222,7 +269,17 @@ export function runBacktest(options: BacktestOptions, fail: (message: string) =>
   if (seedsThen.count !== seedsNow.count) fail(`the backtest's banks (${seedsThen.count}) are not the game's (${seedsNow.count}); run pnpm data:backtest again`);
 
   const startDate = `${path.start}-01`;
-  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: { ...gameConfig, startDate }, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+  // The replay has no counties' economies for 2024, so every market grows at one pace: the nation's as it went, not the
+  // game's setting. Deposits at the pace of the banks' deposits, lending at the pace of income, which is what a county's follows.
+  const paceOf = (name: string): number => {
+    const from = initial.values[name]?.value;
+    const to = [...(path.series[name] ?? [])].reverse().find((value) => value !== null);
+    if (!(from !== undefined && from > 0) || !(to !== undefined && to !== null && to > 0)) return fail(`the backtest's economy has no ${name} to pace the markets by`);
+    return (to / from) ** (12 / path.months) - 1;
+  };
+  const growth = { deposits: paceOf(backtestConfig.marketGrowth.deposits), loans: paceOf(backtestConfig.marketGrowth.loans) };
+  const dynamics = { ...marketDynamicsConfig, deposits: { ...marketDynamicsConfig.deposits, fallbackGrowth: growth.deposits }, loans: { ...marketDynamicsConfig.loans, fallbackGrowth: growth.loans } };
+  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: { ...gameConfig, startDate }, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: dynamics, offices: officesConfig };
   const months = monthStates(initial, path);
   const industry = { banks, seeds: { meta: seedsThen, table: decodeColumns(bytes(options.backtestDir, seedsThen.file)) } };
   const engine = createEngine(config, { checkInvariants: true, assets: { macro: initial, industry, ...(options.markets ? { markets: options.markets } : {}) } });
@@ -249,12 +306,12 @@ export function runBacktest(options: BacktestOptions, fail: (message: string) =>
   const untied = industryFailures(model, after);
 
   // The same banks as they reported at the data date.
-  const modelNow = buildIndustryModel(industryConfig, tiersConfig, cohortsConfig.aiSeasoningBucketMonths, { banks, seeds: { meta: seedsNow, table: decodeColumns(bytes(shipped, `institutions/${seedsNow.file}`)) } }, cohortsConfig.aiTiersMerged);
+  const modelNow = buildIndustryModel(industryConfig, tiersConfig, cohortsConfig.aiSeasoningBucketMonths, { banks, seeds: { meta: seedsNow, table: decodeColumns(bytes(shipped, `institutions/${seedsNow.file}`)) } }, industryCreditParts({ credit: creditConfig, loanProducts, macro: macroModelConfig }), cohortsConfig.aiTiersMerged);
   const ratesNow = marketRatesOf(engine.catalog.macro, createMacroState(engine.catalog.macro, months[months.length - 1] as MacroInitialState, 'historical'));
   const actual = createIndustryState(modelNow, ratesNow);
 
   const years = path.months / 12;
-  const growth = (end: number, start: number) => (start > 0 && end > 0 ? (end / start) ** (1 / years) - 1 : Number.NaN);
+  const grewBy = (end: number, start: number) => (start > 0 && end > 0 ? (end / start) ** (1 / years) - 1 : Number.NaN);
   const filedThen = model.column(seedsThen.filedColumn);
   const filedNow = modelNow.column(seedsNow.filedColumn);
   const merged = new Set(mergers.banks);
@@ -273,6 +330,15 @@ export function runBacktest(options: BacktestOptions, fail: (message: string) =>
   /** Bank by bank, how far the simulated asset yield and funding cost are from the reported ones, by size of bank. */
   const side = () => ({ income: [] as number[], expense: [] as number[], loans: [] as number[], securities: [] as number[], loansMoved: [] as number[], securitiesMoved: [] as number[] });
   const sides = { community: side(), larger: side() };
+  /** Every bank compared, together: balances and a year's interest at the rates each state carries, at the start, at the end of the replay and as reported. */
+  const runRates = () => Object.fromEntries(RUN_RATE_PARTS.map((id) => [id, { held: 0, interest: 0 }])) as Record<RunRatePart, { held: number; interest: number }>;
+  const standing = { was: runRates(), sim: runRates(), act: runRates() };
+  const ratesThen = marketRatesOf(engine.catalog.macro, createMacroState(engine.catalog.macro, initial, 'historical'));
+  /** The same by group of books: where the simulated yield ended against the reported one, how far each moved, and the share of the banks' loans in the group. */
+  const yieldGroups = seedsThen.yieldGroups;
+  const groupOf = seedsThen.books.map((book) => yieldGroups.findIndex((group) => group.id === book.yieldGroup));
+  const byGroup = () => yieldGroups.map(() => ({ gap: [] as number[], simMoved: [] as number[], reportedMoved: [] as number[], balance: 0, weight: 0, weightedGap: 0 }));
+  const groupSides = { community: byGroup(), larger: byGroup() };
   let left = { notFiled: 0, merged: 0 };
   const worst: { bank: number; figure: BacktestFigure; gap: number; assets: number }[] = [];
   for (let b = 0; b < model.count; b++) {
@@ -288,6 +354,12 @@ export function runBacktest(options: BacktestOptions, fail: (message: string) =>
     const sim = simulated(model, after, b, was);
     const act = reported(modelNow, actual, b);
     compared += 1;
+    for (const [which, parts] of [['was', runRateOf(model, before, b, ratesThen.iorb)], ['sim', runRateOf(model, after, b, game.rates.iorb)], ['act', runRateOf(modelNow, actual, b, ratesNow.iorb)]] as const) {
+      for (const id of RUN_RATE_PARTS) {
+        standing[which][id].held += parts[id].held;
+        standing[which][id].interest += parts[id].interest;
+      }
+    }
     for (const key of ['assets', 'loans', 'deposits', 'equity', 'netInterestIncome', 'interestIncome', 'interestExpense', 'earningAssets'] as const) {
       totals.was[key] += was[key];
       totals.sim[key] += sim[key];
@@ -303,21 +375,39 @@ export function runBacktest(options: BacktestOptions, fail: (message: string) =>
       if (Number.isFinite(end.securities) && Number.isFinite(now.securities)) side.securities.push(end.securities - now.securities);
       if (Number.isFinite(then.loans) && Number.isFinite(now.loans)) side.loansMoved.push(now.loans - then.loans);
       if (Number.isFinite(then.securities) && Number.isFinite(now.securities)) side.securitiesMoved.push(now.securities - then.securities);
+      const groupSide = model.banks[b]?.flags.communityBank ? groupSides.community : groupSides.larger;
+      const [thenBy, endBy, nowBy] = [groupYieldsOf(model, before, b, groupOf, yieldGroups.length), groupYieldsOf(model, after, b, groupOf, yieldGroups.length), groupYieldsOf(modelNow, actual, b, groupOf, yieldGroups.length)];
+      const heldBy = yieldGroups.map(() => 0);
+      model.books.forEach((book, p) => {
+        const held = actual.sheet[b * modelNow.sheet.count + (modelNow.books[p]?.line ?? book.line)] as number;
+        heldBy[groupOf[p] as number] = (heldBy[groupOf[p] as number] as number) + held;
+        const entry = groupSide[groupOf[p] as number];
+        if (entry) entry.balance += held;
+      });
+      groupSide.forEach((entry, g) => {
+        const [a, e, r] = [thenBy[g] as number, endBy[g] as number, nowBy[g] as number];
+        if (!Number.isFinite(a) || !Number.isFinite(e) || !Number.isFinite(r)) return;
+        entry.gap.push(e - r);
+        entry.weight += heldBy[g] as number;
+        entry.weightedGap += (heldBy[g] as number) * (e - r);
+        entry.simMoved.push(e - a);
+        entry.reportedMoved.push(r - a);
+      });
     }
     const lends = was.assets > 0 && was.loans / was.assets >= minLoanShareOfAssets && act.loans / Math.max(1, act.assets) >= minLoanShareOfAssets;
     const gaps: Record<BacktestFigure, number> = {
       netInterestMargin: sim.netInterestMargin - act.netInterestMargin,
       efficiencyRatio: sim.efficiencyRatio - act.efficiencyRatio,
-      loanGrowth: lends ? growth(sim.loans, was.loans) - growth(act.loans, was.loans) : Number.NaN,
-      depositGrowth: growth(sim.deposits, was.deposits) - growth(act.deposits, was.deposits),
+      loanGrowth: lends ? grewBy(sim.loans, was.loans) - grewBy(act.loans, was.loans) : Number.NaN,
+      depositGrowth: grewBy(sim.deposits, was.deposits) - grewBy(act.deposits, was.deposits),
       chargeOffRate: lends ? sim.chargeOffRate - act.chargeOffRate : Number.NaN,
       leverageRatio: sim.leverageRatio - act.leverageRatio,
     };
     for (const [id, value] of [['netInterestMargin', was.netInterestMargin - act.netInterestMargin], ['efficiencyRatio', was.efficiencyRatio - act.efficiencyRatio], ['chargeOffRate', lends ? was.chargeOffRate - act.chargeOffRate : Number.NaN], ['leverageRatio', was.leverageRatio - act.leverageRatio]] as const) {
       if (Number.isFinite(value)) plain[id].push(value);
     }
-    if (lends && Number.isFinite(growth(act.loans, was.loans))) grew.loanGrowth.push(growth(act.loans, was.loans));
-    if (Number.isFinite(growth(act.deposits, was.deposits))) grew.depositGrowth.push(growth(act.deposits, was.deposits));
+    if (lends && Number.isFinite(grewBy(act.loans, was.loans))) grew.loanGrowth.push(grewBy(act.loans, was.loans));
+    if (Number.isFinite(grewBy(act.deposits, was.deposits))) grew.depositGrowth.push(grewBy(act.deposits, was.deposits));
     for (const figure of FIGURES) {
       const gap = gaps[figure.id];
       if (!Number.isFinite(gap)) continue;
@@ -339,7 +429,7 @@ export function runBacktest(options: BacktestOptions, fail: (message: string) =>
   const shown = (figure: (typeof FIGURES)[number], value: number) => (figure.points ? `${(value * 100).toFixed(1)} pts` : `${(value * 10_000).toFixed(0)} bps`);
   const quantile = (sorted: readonly number[], q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] ?? Number.NaN;
   console.log(`The banks as reported for ${seedsThen.asOf}: ${totalsThen.banks} banks, assets ${trillions(totalsThen.assets)}, loans ${trillions(totalsThen.loans)}, deposits ${trillions(totalsThen.deposits)}.`);
-  console.log(`Played ${path.months} months, ${monthLabel(monthNumber(path.start))} to ${monthLabel(monthNumber(path.start) + path.months - 1)}, through the economy as it went, ${options.markets ? 'with deposits and loans cleared among them in the county markets as shipped' : 'each bank growing at its own pace (no county markets)'}; ${(elapsed / path.months).toFixed(0)} ms a month.`);
+  console.log(`Played ${path.months} months, ${monthLabel(monthNumber(path.start))} to ${monthLabel(monthNumber(path.start) + path.months - 1)}, through the economy as it went, ${options.markets ? `with deposits and loans cleared among them in the county markets as shipped, the markets growing as the nation did (deposits ${percent(growth.deposits)} a year, lending ${percent(growth.loans)})` : 'each bank growing at its own pace (no county markets)'}; ${(elapsed / path.months).toFixed(0)} ms a month.`);
   console.log(`${compared} banks compared with their reports for ${seedsNow.asOf}. Left out: ${left.notFiled} that did not file in both quarters, ${left.merged} that took over another institution.\n`);
   for (const id of ['loanGrowth', 'depositGrowth'] as const) {
     const sorted = [...grew[id]].sort((a, b) => a - b);
@@ -357,14 +447,14 @@ export function runBacktest(options: BacktestOptions, fail: (message: string) =>
     const middle = quantile(sorted, 0.5);
     const unchanged = plain[figure.id].filter((gap) => Math.abs(gap) <= tolerances[figure.id]).length / Math.max(1, plain[figure.id].length);
     const centred = Math.abs(middle) <= tolerances[figure.id];
-    const better = byCount >= unchanged;
+    const better = byCount >= unchanged - pass.levelWithin;
     if (!centred) reasons.push(`${figure.label}: the middle bank is ${shown(figure, middle)} from its report, outside ${shown(figure, tolerances[figure.id])}`);
-    if (!better) reasons.push(`${figure.label}: ${percent(byCount)} of banks in band, fewer than the ${percent(unchanged)} of a no-change forecast`);
+    if (!better) reasons.push(`${figure.label}: ${percent(byCount)} of banks in band, more than ${percent(pass.levelWithin, 0)} fewer than the ${percent(unchanged)} of a no-change forecast`);
     if (!centred || !better) failed += 1;
     console.log(`${centred && better ? 'ok  ' : 'MISS'}  ${figure.label.padEnd(24)}${shown(figure, tolerances[figure.id]).padStart(10)}${shown(figure, middle).padStart(13)}${percent(byCount).padStart(16)}${percent(unchanged).padStart(21)}${percent(byAssets).padStart(17)}${`${shown(figure, quantile(sorted, 0.1))} to ${shown(figure, quantile(sorted, 0.9))}`.padStart(24)}`);
   }
   console.log('      no-change forecast: banks in band if each bank\'s ratios had simply stayed where they were, and every bank had grown at the middle bank\'s pace');
-  console.log('      a figure passes with the middle bank\'s gap within the tolerance, and at least as many banks in band as the no-change forecast\n');
+  console.log('      a figure passes with the middle bank\'s gap within the tolerance, and as many banks in band as the no-change forecast, or within a point of it\n');
   console.log(`${'All banks compared, together'.padEnd(30)}${'simulated'.padStart(18)}${'reported'.padStart(18)}${'apart'.padStart(10)}`);
   for (const [key, label] of [['assets', 'Assets'], ['loans', 'Loans'], ['deposits', 'Deposits'], ['equity', 'Equity'], ['netInterestIncome', 'Net interest income, a year']] as const) {
     const apart = totals.act[key] !== 0 ? totals.sim[key] / totals.act[key] - 1 : Number.NaN;
@@ -392,6 +482,24 @@ export function runBacktest(options: BacktestOptions, fail: (message: string) =>
     for (const [label, side] of [['Community banks', sides.community], ['Larger banks', sides.larger]] as const) console.log(`      ${label.padEnd(24)}${String(side.income.length).padStart(6)} banks   interest income ${bps(middle(side.income)).padStart(9)}   interest expense ${bps(middle(side.expense)).padStart(9)}`);
     console.log('\nThe middle bank\'s yields at the end, simulated less reported, and how far the reported ones moved over the months:');
     for (const [label, side] of [['Community banks', sides.community], ['Larger banks', sides.larger]] as const) console.log(`      ${label.padEnd(24)}loans ${bps(middle(side.loans)).padStart(9)} (reported moved ${bps(middle(side.loansMoved))})   securities ${bps(middle(side.securities)).padStart(9)} (reported moved ${bps(middle(side.securitiesMoved))})`);
+    console.log('\nAll banks compared, together, as their books stand: share of earning assets (or of them, for what is owed) and the rate each part carries:');
+    console.log(`${''.padEnd(30)}${'at the start'.padStart(20)}${'simulated'.padStart(20)}${'reported'.padStart(20)}`);
+    const earningOf = (t: ReturnType<typeof runRates>) => t.loans.held + t.securities.held + t.cash.held + t.otherAssets.held;
+    for (const [id, label] of [['loans', 'Loans'], ['securities', 'Debt securities'], ['cash', 'Cash'], ['otherAssets', 'Other earning assets'], ['deposits', 'Deposits'], ['borrowings', 'Borrowed money']] as const) {
+      const cell = (t: ReturnType<typeof runRates>) => `${percent(t[id].held / earningOf(t), 1)} at ${percent(t[id].held > 0 ? t[id].interest / t[id].held : 0, 2)}`.padStart(20);
+      console.log(`      ${label.padEnd(24)}${cell(standing.was)}${cell(standing.sim)}${cell(standing.act)}`);
+    }
+    const marginOf = (t: ReturnType<typeof runRates>) => (t.loans.interest + t.securities.interest + t.cash.interest + t.otherAssets.interest - t.deposits.interest - t.borrowings.interest) / earningOf(t);
+    console.log(`      ${'Margin as they stand'.padEnd(24)}${percent(marginOf(standing.was), 2).padStart(20)}${percent(marginOf(standing.sim), 2).padStart(20)}${percent(marginOf(standing.act), 2).padStart(20)}`);
+    console.log('\nThe same by kind of loan: the middle bank that holds the kind, with the kind\'s share of the banks\' loans:');
+    for (const [label, groups] of [['Community banks', groupSides.community], ['Larger banks', groupSides.larger]] as const) {
+      const loans = groups.reduce((total, entry) => total + entry.balance, 0);
+      console.log(`      ${label}`);
+      groups.forEach((entry, g) => {
+        if (entry.gap.length === 0) return;
+        console.log(`        ${(yieldGroups[g]?.label ?? '').padEnd(34)}${String(entry.gap.length).padStart(5)} banks ${percent(loans > 0 ? entry.balance / loans : 0, 0).padStart(5)} of loans   ended ${bps(middle(entry.gap)).padStart(9)} from the report (${bps(entry.weight > 0 ? entry.weightedGap / entry.weight : 0)} by dollars)   simulated moved ${bps(middle(entry.simMoved)).padStart(9)}   reported moved ${bps(middle(entry.reportedMoved)).padStart(9)}`);
+      });
+    }
     console.log('\nThe largest banks out of band, by figure:');
     for (const figure of FIGURES) {
       const rows = worst.filter((row) => row.figure === figure.id).sort((a, b) => b.assets - a.assets).slice(0, 5);

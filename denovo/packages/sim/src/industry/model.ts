@@ -3,8 +3,21 @@
  * showed it at the start, read from `institutions/seeds.*` and joined to the engine's config.
  * Built once per engine; never part of a save. What changes during play is in `state.ts`.
  */
-import type { BenchmarkId, IndustryConfig, TiersConfig } from '@denovo/config';
+import type { BenchmarkId, CreditConfig, IndustryConfig, LoanProduct, MacroModelConfig, TiersConfig } from '@denovo/config';
 import type { BankSeedsMeta, BanksFile, ColumnArray, ColumnTable } from '@denovo/data-schema';
+import { buildCreditModel, seasoningAges, type CreditModel } from '../credit/model';
+
+/** What the banks' credit model is built from: the credit config, the loan catalog its books name products of, and the economy's property types. */
+export interface IndustryCreditParts {
+  readonly config: CreditConfig;
+  readonly loans: readonly LoanProduct[];
+  readonly propertyTypes: readonly string[];
+}
+
+/** The parts of an engine's config the banks' credit model is built from. */
+export function industryCreditParts(config: { readonly credit: CreditConfig; readonly loanProducts: readonly LoanProduct[]; readonly macro: MacroModelConfig }): IndustryCreditParts {
+  return { config: config.credit, loans: config.loanProducts, propertyTypes: config.macro.commercialRealEstate.types.map((type) => type.id) };
+}
 
 /** The banks a game starts with: `institutions/banks.json`, and `institutions/seeds.json` with its decoded table. */
 export interface IndustryAssets {
@@ -46,20 +59,27 @@ export interface BookModel {
   readonly line: number;
   readonly tierSet: number;
   readonly termMonths: number;
+  /** True when part of the book follows an index month by month at some bank. */
   readonly floating: boolean;
-  /** How far a floating book's yield follows its benchmark, 0 to 1; nothing for a fixed book. */
+  /** The index that part follows; null for a book with no such part. */
+  readonly floatingBenchmark: BenchmarkId | null;
+  /** The share of the book that follows it, 0 to 1, at a large bank and at a community bank. */
   readonly floatingShare: number;
-  /** The same for a community bank. */
   readonly communityFloatingShare: number;
-  /** The share of a fixed book's balance whose rate is set again at the market in a year; nothing for a floating book. */
-  readonly resetPerYear: number;
-  readonly benchmark: BenchmarkId;
-  /** What a new loan of the middle tier pays over the benchmark at a bank that prices with the market. */
-  readonly spread: number;
+  /** What the rest of the book is priced off when a loan is made or its rate set again; null where the rest keeps the yield it started with. */
+  readonly fixedBenchmark: BenchmarkId | null;
+  /** Months of a loan's life after which the fixed part's rate is set again, and every so many after; 0 for never. */
+  readonly resetMonths: number;
+  /** The share of the fixed part that resets. */
+  readonly resetShare: number;
+  /** The seasoning bucket whose loans reset as they leave it; -1 for a book that does not reset. */
+  readonly resetBucket: number;
   /** Share of the balance that leaves in a year, as the seeds dated the book's loans with. */
   readonly runoff: number;
-  /** By bank: what the bank earns on the book, decimal a year. Books of one income line share one figure. */
+  /** By bank: what the bank earned on the book over its latest year, decimal a year. Books of one income line share one figure. */
   readonly yield: ColumnArray;
+  /** By bank: how far the yield of its latest quarters stands from that; null where the seeds do not say. */
+  readonly yieldDrift: ColumnArray | null;
   /** By bank: net charge-offs a year over the balance, and the shares past due and on nonaccrual at the start. */
   readonly chargeOff: ColumnArray;
   readonly pastDue30: ColumnArray;
@@ -83,6 +103,10 @@ export interface IndustryModel {
   readonly established: Uint8Array;
   readonly sheet: SheetLayout;
   readonly books: readonly BookModel[];
+  /** The credit model the books lose by (07 §7): one product for each book, the one its entry names, over the seasoning buckets. */
+  readonly credit: CreditModel;
+  /** The credit tiers and what each standards level approves of them. */
+  readonly tierSets: TiersConfig;
   readonly tiers: number;
   /** Sets of cohorts kept for each loan book: one, with the tiers as shares of the book, or one for each tier. */
   readonly cohortTiers: number;
@@ -137,6 +161,17 @@ function median(values: number[]): number {
   return sorted.length % 2 === 1 ? (sorted[mid] as number) : ((sorted[mid - 1] as number) + (sorted[mid] as number)) / 2;
 }
 
+/** The seasoning bucket that ends at the age a book's loans reset at, or -1 for a book that does not reset. */
+function resetBucketOf(book: string, resetMonths: number | undefined, widths: readonly number[]): number {
+  if (resetMonths === undefined) return -1;
+  let age = 0;
+  for (let k = 0; k < widths.length; k++) {
+    age += widths[k] as number;
+    if (age === resetMonths) return k;
+  }
+  throw new RangeError(`industry/books.json: ${book} resets at ${resetMonths} months, which is not where a seasoning bucket of credit/cohorts.json ends`);
+}
+
 /** Approval rate by tier at a credit standards level between two whole levels. */
 function approvalAt(tiers: TiersConfig, level: number): number[] {
   const held = Math.min(tiers.standards.length, Math.max(1, level));
@@ -148,7 +183,7 @@ function approvalAt(tiers: TiersConfig, level: number): number[] {
   return a.map((rate, t) => rate + ((b[t] ?? rate) - rate) * weight);
 }
 
-export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, seasoningWidths: readonly number[], assets: IndustryAssets, mergeTiers = true): IndustryModel {
+export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, seasoningWidths: readonly number[], assets: IndustryAssets, creditParts: IndustryCreditParts, mergeTiers = true): IndustryModel {
   const { meta, table } = assets.seeds;
   const n = meta.count;
   if (table.count !== n) throw new RangeError(`institutions/seeds.bin has ${table.count} banks, described as ${n}`);
@@ -193,6 +228,7 @@ export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, s
   // ---- Loan books ----
   const established = Uint8Array.from(column(config.income.quarters), (quarters) => (quarters >= QUARTERS_PER_YEAR ? 1 : 0));
   const yieldOf = new Map(meta.yieldGroups.map((group) => [group.id as string, column(group.column)]));
+  const driftOf = new Map(meta.yieldGroups.map((group) => [group.id as string, group.driftColumn === undefined ? null : column(group.driftColumn)]));
   const books: BookModel[] = meta.books.map((book) => {
     const entry = config.books[book.id];
     if (!entry) throw new RangeError(`industry/books.json has no entry for the loan book ${book.id}`);
@@ -204,14 +240,17 @@ export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, s
       line: lineOf(book.column, `the balance of ${book.id}`),
       tierSet: TIER_SETS.indexOf(entry.tiers),
       termMonths: entry.termMonths,
-      floating: entry.rate === 'floating',
-      floatingShare: entry.rate === 'floating' ? (entry.floatingShare ?? 1) : 0,
-      communityFloatingShare: entry.rate === 'floating' ? (entry.communityFloatingShare ?? entry.floatingShare ?? 1) : 0,
-      resetPerYear: entry.rate === 'fixed' ? (entry.resetPerYear ?? 0) : 0,
-      benchmark: entry.benchmark,
-      spread: entry.spread,
+      floating: entry.floating !== undefined,
+      floatingBenchmark: entry.floating?.benchmark ?? null,
+      floatingShare: entry.floating?.share ?? 0,
+      communityFloatingShare: entry.floating?.communityShare ?? entry.floating?.share ?? 0,
+      fixedBenchmark: entry.fixed?.benchmark ?? null,
+      resetMonths: entry.fixed?.resetMonths ?? 0,
+      resetShare: entry.fixed?.resetMonths === undefined ? 0 : (entry.fixed.resetShare ?? 1),
+      resetBucket: resetBucketOf(book.id, entry.fixed?.resetMonths, seasoningWidths),
       runoff: book.runoff,
       yield: yields,
+      yieldDrift: driftOf.get(book.yieldGroup) ?? null,
       chargeOff: column(book.chargeOffColumn),
       pastDue30: column(book.pastDue30Column),
       pastDue90: column(book.pastDue90Column),
@@ -221,6 +260,16 @@ export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, s
   });
   const extra = Object.keys(config.books).filter((id) => !meta.books.some((book) => book.id === id));
   if (extra.length > 0) throw new RangeError(`industry/books.json has entries for loan books the seeds do not have: ${extra.join(', ')}`);
+
+  // The credit model, read for the product each book names.
+  const standIns = books.map((book) => {
+    const id = config.books[book.id]?.product;
+    const product = creditParts.loans.find((loan) => loan.id === id);
+    if (!product) throw new RangeError(`industry/books.json: the book ${book.id} names the loan product ${id}, which the catalog does not have`);
+    return product;
+  });
+  const credit = buildCreditModel(creditParts.config, standIns, tiers, seasoningAges(seasoningWidths), creditParts.propertyTypes);
+  for (const book of books) if (config.behavior.credit.lumpy.averageLoan[book.id] === undefined) throw new RangeError(`industry/books.json gives no size of an ordinary loan for the book ${book.id}`);
 
   // Average age of a bucket's loans: the middle of the bucket; the open-ended one starts where the last ends.
   const bucketAge: number[] = [];
@@ -275,12 +324,15 @@ export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, s
   for (const expense of expenseColumns) {
     const paid = column(expense);
     const members = config.lines.deposits.flatMap((entry, d) => (entry.expense === expense ? [d] : []));
+    const driftColumn = meta.depositDrift?.find((entry) => entry.expenseColumn === expense)?.column;
+    const drift = driftColumn === undefined ? null : column(driftColumn);
     const balances = members.map((d) => column(columns[sheet.deposits[d]?.line ?? 0] as string));
     for (let b = 0; b < n; b++) {
       let balance = 0;
       for (const values of balances) balance += values[b] as number;
       // The lines an income line covers are priced together: the filing does not split its interest among them.
-      const rate = established1(b) && balance > 0 ? (paid[b] as number) / balance : (depositCost[b] as number);
+      // What they cost over the year, moved to where the cost stood in the latest quarters.
+      const rate = (established1(b) && balance > 0 ? (paid[b] as number) / balance : (depositCost[b] as number)) + (drift ? (drift[b] as number) : 0);
       for (const d of members) depositRate[b * D + d] = Math.min(config.rates.maxDepositRate, Math.max(0, rate));
     }
   }
@@ -349,6 +401,8 @@ export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, s
     established,
     sheet,
     books,
+    credit,
+    tierSets: tiers,
     tiers: T,
     cohortTiers: mergeTiers ? 1 : T,
     seasoningWidths: [...seasoningWidths],

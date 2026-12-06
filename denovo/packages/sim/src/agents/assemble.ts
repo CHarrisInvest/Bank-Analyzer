@@ -113,7 +113,16 @@ export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, ra
     cblrElected: settings.cblrElected,
     loanOffered: [...settings.loanOffered],
     depositOffered: [...settings.depositOffered],
+    loanOpens: [...settings.loanOpens],
     // Opening an office is the player's own decision in every mode.
     offices: settings.offices.map((order) => ({ ...order })),
+    // The allowance's overlay and forecast are management's own in every mode.
+    allowance: { ...settings.allowance },
+    // So are the term sheet and the tier limits, as credit standards are.
+    loanTerms: [...settings.loanTerms],
+    loanTierLimits: [...settings.loanTierLimits],
+    // The loans kept one by one are management's own in every mode.
+    material: { ...settings.material },
+    loanActions: [...settings.loanActions],
   };
 }

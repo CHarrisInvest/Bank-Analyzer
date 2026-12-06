@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "res_jumbo",
+  "name": "Jumbo mortgages",
+  "description": "First mortgages too large for the agencies to buy, made to high-income borrowers.",
+  "family": "residential",
+  "callReport": { "rcLine": "RC-C 1.c.(2)(a)", "y9cLine": "HC-C 1.c.(2)(a)" },
+  "ledger": { "balance": "1413", "interestIncome": "4110" },
+  "rate": { "type": "fixed", "benchmark": "mortgage30y", "spread": -0.001 },
+  "term": { "months": 360, "amortMonths": 360, "balloon": false },
+  "fees": { "upfront": 0.0025 },
+  "collateral": "residential1to4",
+  "riskWeight": 0.5,
+  "prepayment": { "model": "constantCpr", "cpr": 0.07, "response": "mortgage" },
+  "credit": { "tiers": "consumer", "ttcNco": 0.001, "severeNco": 0.018, "lgd": 0.25, "pdModel": "residential", "lgdModel": "home", "delinquencyModel": "mortgage", "cycle": { "offset": -0.214, "scale": 1.451 } },
+  "segment": "wealth",
+  "offered": { "through": "lending" },
+  "marketShare": 0.2
+}

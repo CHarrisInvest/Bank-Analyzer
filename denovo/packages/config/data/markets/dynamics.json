@@ -24,7 +24,53 @@
     "maxGapDispersions": 3,
     "appetite": { "lowest": 0.2, "highest": 5 },
     "fallbackGrowth": 0.04,
-    "fundingNeed": { "maxPosture": 1.5, "perLoanToDepositGap": 5, "adjustmentPerMonth": 0.25 }
+    "fundingNeed": { "maxPosture": 1.5, "perLoanToDepositGap": 5, "adjustmentPerMonth": 0.25 },
+    "demand": {
+      "lowest": 0.4,
+      "highest": 1.3,
+      "normalGrowth": { "housePrices": 0.035, "commercialRealEstate": 0.03, "vehiclePrices": 0.02, "farmPrices": 0.04 },
+      "default": { "outputGap": 6 },
+      "markets": {
+        "mortgage": { "outputGap": 3, "housePrices": 1.5, "rateRise": -3, "seasonal": [0.78, 0.82, 1, 1.08, 1.16, 1.2, 1.16, 1.14, 1.02, 0.98, 0.86, 0.8] },
+        "homeEquity": { "outputGap": 3, "housePrices": 2, "rateRise": -2 },
+        "auto": { "outputGap": 6, "seasonal": [0.88, 0.92, 1.08, 1.04, 1.06, 1.04, 1.04, 1.06, 0.98, 0.96, 0.94, 1] },
+        "card": { "outputGap": 5, "seasonal": [0.9, 0.92, 0.98, 0.98, 1, 1, 1, 1, 0.98, 1, 1.08, 1.16] },
+        "personal": { "outputGap": 5 },
+        "ci": { "outputGap": 8 },
+        "creOwnerOccupied": { "outputGap": 4, "commercialRealEstate": 1, "rateRise": -3 },
+        "creOffice": { "outputGap": 4, "commercialRealEstate": 1, "rateRise": -3 },
+        "creRetail": { "outputGap": 4, "commercialRealEstate": 1, "rateRise": -3 },
+        "creIndustrial": { "outputGap": 4, "commercialRealEstate": 1, "rateRise": -3 },
+        "creHotel": { "outputGap": 4, "commercialRealEstate": 1, "rateRise": -3 },
+        "creOther": { "outputGap": 4, "commercialRealEstate": 1, "rateRise": -3 },
+        "multifamily": { "outputGap": 4, "commercialRealEstate": 1, "rateRise": -3 },
+        "construction1to4": { "outputGap": 4, "housePrices": 3, "rateRise": -4, "seasonal": [0.8, 0.85, 1, 1.1, 1.15, 1.2, 1.15, 1.1, 1.05, 0.95, 0.85, 0.8] },
+        "landDevelopment": { "outputGap": 4, "housePrices": 3, "rateRise": -4 },
+        "farmland": { "outputGap": 1, "farmPrices": 0.5, "rateRise": -2 },
+        "agProduction": { "outputGap": 1, "farmPrices": 0.3, "seasonal": [0.9, 1, 1.25, 1.3, 1.2, 1.05, 0.95, 0.9, 0.85, 0.8, 0.85, 0.95] },
+        "leases": { "outputGap": 8 },
+        "municipal": { "outputGap": 1 }
+      },
+      "source": "05 §3.2 names what moves each kind of lending without figures. Demand for a kind of loan is multiplied by e to the sum of each figure here times its measure of the economy: the output gap, growth of the prices it is lent against over what is normal, and how far the prime rate has risen. The output gap's 6 was the stand-in's for every loan. The months are 04 §6's seasons. Judgment figures."
+    },
+    "nonbank": {
+      "lowest": 0.7,
+      "highest": 1.5,
+      "normalSpread": 0.014,
+      "markets": {
+        "mortgage": { "rateFall": 15 },
+        "personal": { "spread": -20 },
+        "ci": { "tighteningBusiness": 0.3 },
+        "creOwnerOccupied": { "tighteningCommercialRealEstate": 0.5 },
+        "creOffice": { "tighteningCommercialRealEstate": 0.5 },
+        "creRetail": { "tighteningCommercialRealEstate": 0.5 },
+        "creIndustrial": { "tighteningCommercialRealEstate": 0.5 },
+        "creHotel": { "tighteningCommercialRealEstate": 0.5 },
+        "creOther": { "tighteningCommercialRealEstate": 0.5 },
+        "multifamily": { "tighteningCommercialRealEstate": 0.5 }
+      },
+      "source": "Appendix B §7: mortgage companies take about ten points more of originations in a refinancing boom, fintech lenders fall back when spreads widen, and other lenders take more commercial property and business lending when banks tighten. Their pull on new lending is multiplied by e to the sum of each figure times its measure. Judgment figures."
+    }
   },
   "entrant": {
     "densityExponent": 0.7,

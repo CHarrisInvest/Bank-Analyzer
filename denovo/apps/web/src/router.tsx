@@ -12,7 +12,13 @@ import { RegionalScreen } from './screens/economy/Regional';
 import { ForecastScreen } from './screens/Forecast';
 import { FundingScreen } from './screens/Funding';
 import { HomeScreen } from './screens/Home';
+import { CreditQualityScreen } from './screens/CreditQuality';
+import { LoanPipelineScreen } from './screens/LoanPipeline';
+import { MaterialLoansScreen } from './screens/MaterialLoans';
+import { TierAllocationScreen } from './screens/TierAllocation';
+import { PortfolioScreen } from './screens/Portfolio';
 import { LoanPricingScreen } from './screens/LoanPricing';
+import { LoanProductsScreen } from './screens/LoanProducts';
 import { CompetitorsScreen, PeersScreen } from './screens/Industry';
 import { MarketsScreen } from './screens/Markets';
 import { MarketsMapScreen } from './screens/MarketsMap';
@@ -64,7 +70,13 @@ const routeTree = root.addChildren([
     under('home', HomeScreen),
     under('bank/balance-sheet', () => <StatementScreen kind="balanceSheet" />),
     under('bank/income-statement', () => <StatementScreen kind="incomeStatement" />),
+    under('lending/products', LoanProductsScreen),
     under('lending/pricing', LoanPricingScreen),
+    under('lending/tiers', TierAllocationScreen),
+    under('lending/pipeline', LoanPipelineScreen),
+    under('lending/portfolio', PortfolioScreen),
+    under('lending/credit-quality', CreditQualityScreen),
+    under('lending/material-loans', MaterialLoansScreen),
     under('deposits/rates', DepositRatesScreen),
     under('treasury/securities', SecuritiesScreen),
     under('treasury/funding', FundingScreen),

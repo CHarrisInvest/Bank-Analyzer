@@ -1,5 +1,6 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
-import type { BusinessModel, Charter, ControlMode, DecisionArea, EconomicVolatility, ManagementStyle } from '@denovo/config';
+import type { CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, EconomicVolatility, LoanFamily, ManagementStyle } from '@denovo/config';
+import { funnelConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, MonthRef, StopCondition } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
 import type { LoadFailure } from './engine/api';
@@ -15,6 +16,34 @@ export const AREA_NAMES: Record<DecisionArea | 'corporate', string> = {
   securities: 'Securities',
   funding: 'Funding',
   corporate: 'Corporate',
+};
+
+/** Kinds of lending a bank's loan products fall into. */
+export const LOAN_FAMILY_NAMES: Record<LoanFamily, string> = {
+  residential: 'Home loans',
+  consumer: 'Consumer loans',
+  commercial: 'Business loans',
+  cre: 'Commercial real estate',
+  ag: 'Farm loans',
+  specialty: 'Other lending',
+};
+
+/** The market rates a loan is priced from, as they read in a sentence. */
+export const BENCHMARK_NAMES: Record<BenchmarkId, string> = {
+  fedFunds: 'the federal funds rate',
+  iorb: 'the rate on reserves',
+  sofr: 'SOFR',
+  prime: 'prime',
+  mortgage30y: 'the 30-year mortgage rate',
+  ust3m: 'the 3-month Treasury',
+  ust6m: 'the 6-month Treasury',
+  ust1y: 'the 1-year Treasury',
+  ust2y: 'the 2-year Treasury',
+  ust3y: 'the 3-year Treasury',
+  ust5y: 'the 5-year Treasury',
+  ust7y: 'the 7-year Treasury',
+  ust10y: 'the 10-year Treasury',
+  ust30y: 'the 30-year Treasury',
 };
 
 /** The customers a county's deposits belong to (05_markets_and_geography.md §3.1). */
@@ -105,6 +134,18 @@ export function alertText(alert: Alert): string {
       return `Cash ended the month ${money(alert.amount)} below the operating minimum.`;
     case 'loansTurnedAway':
       return `The bank turned away ${money(alert.amount)} of loans it had no money to fund.`;
+    case 'lendersAtCapacity':
+      return `Borrowers approved for ${money(alert.amount)} went to other lenders: the bank’s lenders could not close their loans in time.`;
+    case 'overLendingLimit':
+      return `Borrowers asking for ${money(alert.amount)} were turned away: their loans were over the bank’s limit on one loan, and it sells no part of a loan to other banks.`;
+    case 'largeLoanBehind':
+      return `Loans kept one by one owing ${money(alert.amount)} went 90 days late.`;
+    case 'largeLoanChargedOff':
+      return `${money(alert.amount)} was charged off on loans kept one by one.`;
+    case 'propertyConcentration':
+      return `Commercial real estate lending is ${(alert.ratio ?? 0).toFixed(1)} times the supervisors’ guidance for the bank’s capital. Its property loans answer more sharply to the economy while it is.`;
+    case 'nonperformingLoans':
+      return `Loans 90 days late or no longer accruing are ${formatPercent(alert.ratio ?? 0)} of loans, ${money(alert.amount)}.`;
     case 'notWellCapitalized':
       return `The bank is no longer well capitalized. Its leverage ratio is ${ratio(alert.ratio)}.`;
     case 'deNovoLeverageShortfall':
@@ -127,6 +168,12 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   securitiesSoldForCash: 'Stopped because securities were sold for cash.',
   cashBelowMinimum: 'Stopped because cash fell below the minimum.',
   loansTurnedAway: 'Stopped because the bank turned loans away for want of funding.',
+  lendersAtCapacity: 'Stopped because approved borrowers left: the bank’s lenders could not close their loans in time.',
+  overLendingLimit: 'Stopped because borrowers were turned away for the bank’s limit on one loan.',
+  largeLoanBehind: 'Stopped because a large loan went 90 days late.',
+  largeLoanChargedOff: 'Stopped because a large loan was charged off.',
+  propertyConcentration: 'Stopped because commercial real estate lending is past the supervisors’ guidance.',
+  nonperformingLoans: 'Stopped because many loans are 90 days late or no longer accruing.',
   notWellCapitalized: 'Stopped because the bank is no longer well capitalized.',
   deNovoLeverageShortfall: 'Stopped because the leverage ratio fell below the new-bank requirement.',
   criticallyUndercapitalized: 'Stopped because the bank is critically undercapitalized.',
@@ -146,6 +193,20 @@ const SETTING_NAMES: Record<string, string> = {
   'autoInvest.designation': 'Designation of securities bought',
   minimumCashShareOfDeposits: 'Minimum cash share of deposits',
   cblrElected: 'Community bank leverage ratio election',
+  'material.program': 'Loan review program',
+  'material.houseLimitShare': 'The bank’s own limit on one loan, of the legal limit',
+  'material.participate': 'Selling what is over the limit to other banks',
+  'loan.review': 'Reviewed the loan to',
+  'loan.watch': 'Put on watch the loan to',
+  'loan.unwatch': 'Took off watch the loan to',
+  'loan.secure': 'Asked for more collateral from',
+  'loan.restructure': 'Restructured the loan to',
+  'loan.sell': 'Sold the loan to',
+  'loan.exitAtMaturity': 'Will not renew the loan to',
+  'loan.renewAtMaturity': 'Will renew the loan to',
+  'allowance.overlay': 'Management overlay on the allowance',
+  'allowance.adverseWeight': 'Weight of the adverse scenario in the allowance',
+  'allowance.severelyAdverseWeight': 'Weight of the severely adverse scenario in the allowance',
   'funding.borrowed': 'Borrowed overnight',
   'funding.repaid': 'Repaid overnight borrowing',
   'funding.securitiesSold': 'Securities sold for cash',
@@ -153,6 +214,9 @@ const SETTING_NAMES: Record<string, string> = {
 };
 
 const TEXT_VALUES: Record<string, string> = { afs: 'Available for sale', htm: 'Held to maturity', ...MODE_NAMES };
+
+/** The terms of the term sheet by id, as Lending > Pricing and standards names them. */
+const LOAN_TERM_NAMES = new Map(funnelConfig.terms.map((term) => [term.id, term.label]));
 
 export interface ChangeLine {
   readonly what: string;
@@ -210,6 +274,11 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'depositRate') what = `${nameOf(id)} rate`;
   else if (head === 'loanPricingLevel') what = `${nameOf(id)} pricing`;
   else if (head === 'loanStandardsLevel') what = `${nameOf(id)} standards`;
+  else if (head === 'loanTerm') what = `${nameOf(rest[0] ?? '')}: ${(LOAN_TERM_NAMES.get(rest[1] ?? '') ?? rest[1] ?? '').toLowerCase()}`;
+  else if (head === 'loanTierLimit') what = `${nameOf(rest[0] ?? '')}: most of tier ${rest[1] ?? ''} booked`;
+  else if (head === 'product' && rest[0] === 'started') what = `Began adding ${nameOf(rest.slice(1).join('.'))}`;
+  else if (head === 'product' && rest[0] === 'opened') what = `Now offering ${nameOf(rest.slice(1).join('.'))}`;
+  else if (head === 'product' && rest[0] === 'stopped') what = `Stopped offering ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'securities' && rest[0] === 'bought') what = `Bought ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'securities' && rest[0] === 'sold') what = `Sold ${nameOf(rest.slice(1).join('.'))}`;
   else what = SETTING_NAMES[change.control] ?? change.control;
@@ -223,14 +292,16 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
       case 'cents':
         return formatMoney(value as number);
       case 'months':
-        return `${String(value)} months`;
+        // A product being added says when it will be offered.
+        return head === 'product' ? `Offered in ${String(value)} months` : `${String(value)} months`;
       case 'level':
         return levelName(head, value as number);
       case 'flag':
-        return value ? 'On' : 'Off';
+        return head === 'product' ? (value ? 'Offered' : 'Not offered') : value ? 'On' : 'Off';
       case 'text':
         // An office's change names its county, which is shown as it is.
-        return head === 'office' ? String(value) : (TEXT_VALUES[String(value)] ?? nameOf(String(value)));
+        // An office's change names its county, and a loan's its borrower: each is shown as it is.
+        return head === 'office' || head === 'loan' ? String(value) : (TEXT_VALUES[String(value)] ?? nameOf(String(value)));
     }
   };
   const why = [reasonText(change), effectText(change)].filter((part) => part !== null).join(' ');
@@ -246,4 +317,22 @@ export const LOAD_PROBLEMS: Record<LoadFailure | 'gone', string> = {
   corrupt: 'This save is damaged and cannot be opened.',
   incompatible: 'This save was made with different game data and cannot be opened here.',
   gone: 'This save is no longer in the browser.',
+};
+
+/** A span of months as it reads in a label: "a year", "two years", "18 months". */
+function yearsInWords(months: number): string {
+  const years = months / 12;
+  if (!Number.isInteger(years)) return `${months} months`;
+  return years === 1 ? 'a year' : `${['two', 'three', 'four', 'five'][years - 2] ?? years} years`;
+}
+
+/** What the credit model reads of the economy, as Lending > Credit quality names each, and what each does to loans. */
+export const CREDIT_DRIVER_NAMES: Record<CreditDriver, { readonly name: (spans: { readonly rateRiseMonths: number; readonly farmMonths: number }) => string; readonly effect: string }> = {
+  unemploymentChange: { name: () => 'Unemployment rate, change over a year', effect: 'A rise brings defaults on business loans, leases, cards and consumer loans within months.' },
+  unemploymentGap: { name: () => 'Unemployment over its natural rate', effect: 'Raises defaults on every kind of loan for as long as it lasts, home and property loans most.' },
+  housePrices: { name: () => 'House prices, change over a year', effect: 'A fall raises defaults on home and construction loans, and what each default loses.' },
+  commercialRealEstate: { name: () => 'Commercial property prices, change over a year', effect: 'A fall raises defaults on property loans, and what each default loses.' },
+  rateRise: { name: ({ rateRiseMonths }) => `Prime rate, rise over ${yearsInWords(rateRiseMonths)}`, effect: 'A rise strains business and property borrowers whose rates float or come up for setting.' },
+  vehiclePrices: { name: () => 'Used vehicle prices, change over a year', effect: 'A fall raises defaults on auto and other consumer loans, and what a repossessed car loses.' },
+  farmPrices: { name: ({ farmMonths }) => `Farm prices, change over ${yearsInWords(farmMonths)}`, effect: 'A fall raises defaults on farm loans.' },
 };

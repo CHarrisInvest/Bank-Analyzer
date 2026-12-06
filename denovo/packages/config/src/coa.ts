@@ -65,7 +65,14 @@ export const coaConfigSchema = versioned(1, {
     accruedInterestReceivable: code,
     accruedInterestPayable: code,
     allowance: code,
+    /** The liability for expected losses on what borrowers may yet draw on their lines (06 §2.3). */
+    unfundedReserve: code,
+    /** Origination fees taken and not yet earned: carried against loans and brought into interest income over each loan's life. */
+    deferredLoanFees: code,
     provision: code,
+    /** What a loan sold brings over or under what was owed on it, and what reviews of loans cost. */
+    loanSaleGains: code,
+    loanReview: code,
     commonStock: code,
     surplus: code,
     preOpeningCosts: code,

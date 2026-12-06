@@ -141,11 +141,86 @@ describe('engine host', () => {
     expect(() => host.postings('0000', 0, 1)).toThrow(/no account/);
   });
 
+  it('shows the credit quality of the loans the bank has made', () => {
+    const host = createHost({ checkInvariants: true });
+    expect(() => host.creditQuality()).toThrow(/no game is open/);
+    host.newGame(request());
+    expect(host.creditQuality().products).toEqual([]);
+    host.advance({ target: { months: 6 }, stopOn: [] });
+    const view = host.creditQuality();
+    // Without the county markets, only the products the stand-in for them knows draw borrowers.
+    expect(view.products.map((p) => p.id)).toEqual(['auto_direct', 'res_1st_fixed30']);
+    expect(view.products.reduce((sum, p) => sum + p.balance, 0)).toBeCloseTo(view.loans, 6);
+    expect(view.expectedRate).toBeGreaterThan(0);
+    expect(view.allowance.end).toBeGreaterThan(0);
+    // Loans are behind by now, the allowance rolls forward, and each kind of loan is followed by the quarter it was made in.
+    expect(view.days30).toBeGreaterThan(0);
+    expect(view.allowance.begin + view.allowance.provision - view.allowance.chargedOff + view.allowance.recovered).toBeCloseTo(view.allowance.end, 2);
+    const vintages = host.vintages();
+    expect(vintages.products.map((p) => p.id)).toEqual(['auto_direct', 'res_1st_fixed30']);
+    expect(vintages.products[0]?.vintages.map((v) => [v.year, v.quarter])).toEqual([[2026, 4], [2026, 3]]);
+    // The allowance's overlay is the player's to set, and shows in the month's changes.
+    expect(host.submitDecisions({ allowance: { overlay: 0.1 } }).result.ok).toBe(true);
+    expect(host.creditQuality().settings.overlay).toBe(0.1);
+    // The nation's economy is in it; this game has no counties of its own.
+    expect(view.drivers).toHaveLength(7);
+    expect(view.local).toBe(false);
+  });
+
+  it('shows the funnel, and takes a term sheet and tier limits', () => {
+    const host = createHost({ checkInvariants: true });
+    expect(() => host.lending()).toThrow(/no game is open/);
+    host.newGame(request({ style: 'handsOn' }));
+    host.advance({ target: { months: 3 }, stopOn: [] });
+    const view = host.lending();
+    const mortgage = view.products.find((p) => p.id === 'res_1st_fixed30');
+    // Dollars, tier by tier: more applied than were approved, and a home loan approved last month closes in the coming one.
+    expect(mortgage?.applications.reduce((a, b) => a + b, 0)).toBeGreaterThan(mortgage?.approved.reduce((a, b) => a + b, 0) ?? 0);
+    expect(mortgage?.pipeline[0]).toBeCloseTo(mortgage?.booked.reduce((a, b) => a + b, 0) ?? 0, 2);
+    expect(mortgage?.returns?.lifetimeLoss).toBeGreaterThan(0);
+    expect(view.capacity.map((entry) => entry.family)).toEqual(['residential', 'consumer', 'commercial', 'cre', 'ag', 'specialty']);
+    expect(host.submitDecisions({ loanTerms: { res_1st_fixed30: { loanToValue: 'low' } }, loanTierLimits: { res_1st_fixed30: [1, 1, 1, 0.25, 0] } }).result.ok).toBe(true);
+    const next = host.lending().products.find((p) => p.id === 'res_1st_fixed30');
+    expect(next?.terms.find((term) => term.id === 'loanToValue')?.chosen).toBe('low');
+    expect(next?.tierLimits).toEqual([1, 1, 1, 0.25, 0]);
+    // Lower loan to value and no subprime: a loan made on them is expected to lose less.
+    expect(next?.returns?.lifetimeLoss).toBeLessThan(mortgage?.returns?.lifetimeLoss ?? 0);
+    const { recap } = host.advance({ target: { months: 1 }, stopOn: [] });
+    expect(recap.to.monthOfYear).toBe(10);
+  });
+
+  it('shows the loans kept one by one, and takes what is decided about them', () => {
+    const host = createHost({ checkInvariants: true });
+    expect(() => host.materialLoans()).toThrow(/no game is open/);
+    host.newGame(request({ style: 'handsOn', businessModel: 'commercial' }));
+    const opening = host.materialLoans();
+    expect(opening.loans).toEqual([]);
+    // $30 million of capital: a loan of $150,000 is kept one by one, and $4.5 million is the most one borrower may have.
+    expect(opening.threshold).toBeGreaterThan(100_000);
+    expect(opening.legalLimit).toBeGreaterThan(opening.threshold);
+    expect(opening.houseLimit).toBe(opening.legalLimit);
+    host.advance({ target: { months: 24 }, stopOn: [] });
+    const view = host.materialLoans();
+    expect(view.loans.length).toBeGreaterThan(0);
+    const loan = view.loans[0];
+    if (!loan) throw new Error('no loan');
+    expect(loan.borrower.length).toBeGreaterThan(5);
+    expect(loan.balance).toBeGreaterThan(0);
+    expect(host.submitDecisions({ material: { program: 'none', houseLimitShare: 0.5 }, loanActions: [{ loan: loan.id, action: 'watch' }] }).result.ok).toBe(true);
+    expect(host.materialLoans().loans.find((entry) => entry.id === loan.id)?.queued).toEqual(['watch']);
+    host.advance({ target: { months: 1 }, stopOn: [] });
+    const after = host.materialLoans();
+    expect(after.settings).toMatchObject({ program: 'none', houseLimitShare: 0.5 });
+    expect(after.houseLimit).toBeCloseTo(after.legalLimit / 2, 0);
+    const watched = after.loans.find((entry) => entry.id === loan.id);
+    if (watched) expect(watched.watch).toBe(true);
+  });
+
   it('takes decisions, and previews them without changing the game', () => {
     const host = createHost({ checkInvariants: true });
     host.newGame(request({ style: 'handsOn' }));
     const before = host.decisions();
-    expect(before.loans.filter((p) => p.offered).map((p) => p.id)).toEqual(['auto_direct', 'res_1st_fixed30']);
+    expect(before.loans.filter((p) => p.offered).map((p) => p.id)).toEqual(['auto_direct', 'res_1st_fixed30', 'heloc', 'personal_installment']);
     expect(before.deposits.find((p) => p.id === 'dda_business')?.offered).toBe(false);
     const auto = before.loans.find((p) => p.id === 'auto_direct');
     expect(auto?.quotedRateByLevel).toHaveLength(before.pricingLevels.length);

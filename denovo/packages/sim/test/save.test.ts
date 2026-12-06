@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, depositProducts, gameConfig, newGameConfig, liquidityConfig, loanProducts, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, depositProducts, gameConfig, newGameConfig, liquidityConfig, loanProducts, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, tiersConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -24,7 +24,7 @@ import {
   type NewGameSetup,
 } from '../src/index';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
 const $ = money.fromDollars;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'GOLDEN-1', bankName: 'Golden State Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates, ...over });
@@ -147,7 +147,8 @@ describe('save and load', () => {
     const state = played(7);
     const header = readSaveHeader(engine.save(state, '2026-12-05T10:00:00Z'));
     expect(header).toMatchObject({ format: 'denovo-save', saveVersion: SAVE_VERSION, bankName: 'Golden State Bank', seed: 'GOLDEN-1', monthIndex: 7, status: 'active', savedAt: '2026-12-05T10:00:00Z', stateHash: engine.hash(state) });
-    expect(header.catalog.loans).toEqual(['auto_direct', 'ci_term', 'res_1st_fixed30']);
+    expect(header.catalog.loans.slice(0, 3)).toEqual(['auto_direct', 'ci_term', 'res_1st_fixed30']);
+    expect(header.catalog.loans).toEqual(catalog.loans.map((p) => p.id));
     expect(readSaveHeader(engine.save(state)).savedAt).toBeNull();
   });
 
@@ -171,7 +172,7 @@ describe('save and load', () => {
     const header = readSaveHeader(bytes);
     const rest = withoutHash(header);
     expect(codeOf(() => engine.load(packSave({ ...rest, saveVersion: SAVE_VERSION + 1 }, state)))).toBe('newerVersion');
-    expect(codeOf(() => engine.load(packSave({ ...rest, catalog: { ...rest.catalog, loans: ['auto_direct'] } }, state)))).toBe('incompatible');
+    expect(codeOf(() => engine.load(packSave({ ...rest, catalog: { ...rest.catalog, loans: ['ci_term'] } }, state)))).toBe('incompatible');
     // A state whose books do not tie is not accepted, even with a valid hash.
     const tampered = structuredClone(state);
     tampered.bank.deposits.balance[0] = (tampered.bank.deposits.balance[0] as number) + 100;
@@ -207,7 +208,7 @@ describe('save and load', () => {
       const { loanOffered: _loans, depositOffered: _deposits, ...kept } = value;
       void _loans;
       void _deposits;
-      return Object.fromEntries(Object.entries(kept).filter(([key]) => !['offices', 'fundingBand', 'loanPricingMoves', 'takenOver'].includes(key)));
+      return Object.fromEntries(Object.entries(kept).filter(([key]) => !['loanOpens', 'offices', 'fundingBand', 'loanPricingMoves', 'takenOver'].includes(key)));
     };
     const old = { ...others, setup: { bankName: now.bankName, homeState: now.homeState, countyDeposits: now.countyDeposits }, settings: strip(settings), decisions: decisions && strip(decisions) };
     const loaded = engine.load(packSave({ ...rest, saveVersion: 1 }, old));
@@ -217,6 +218,65 @@ describe('save and load', () => {
     engine.advance(state, { target: { months: 6 }, stopOn: [] });
     engine.advance(loaded, { target: { months: 6 }, stopOn: [] });
     expect(loaded.summaries).toEqual(state.summaries);
+  });
+
+  it('opens a version 14 save, whose loans did not keep the rate each was made at', () => {
+    const state = played(7);
+    const rest = withoutHash(readSaveHeader(engine.save(state)));
+    const { firstCoupon: _first, ...grid } = state.bank.loans.grid;
+    const { matured: _matured, ...flows } = state.bank.loans.flows;
+    void _first;
+    void _matured;
+    const loaded = engine.load(packSave({ ...rest, saveVersion: 14 }, { ...state, bank: { ...state.bank, loans: { ...state.bank.loans, grid, flows } } }));
+    // None of these loans has had its rate set again, so what each cohort pays is what it was made at: the game is the one played natively.
+    expect(engine.hash(loaded)).toBe(engine.hash(state));
+    expect(Array.from(loaded.bank.loans.grid.firstCoupon ?? [])).toEqual(Array.from(state.bank.loans.grid.coupon));
+    expect(Array.from(loaded.bank.loans.flows.matured)).toEqual(Array.from(state.bank.loans.flows.matured, () => 0));
+  });
+
+  it('opens a version 16 save, which had no credit model', () => {
+    const state = played(7);
+    const rest = withoutHash(readSaveHeader(engine.save(state)));
+    const { value: _value, risk: _risk, severity: _severity, ...grid } = state.bank.loans.grid;
+    const { credit: _credit, ...others } = state;
+    void [_value, _risk, _severity, _credit];
+    const loaded = engine.load(packSave({ ...rest, saveVersion: 16 }, { ...others, bank: { ...state.bank, loans: { ...state.bank.loans, grid } } }));
+    // Its loans are taken as made on ordinary terms, with collateral worth what it was: where there is a balance, and only there.
+    const held = Array.from(state.bank.loans.grid.balance, (balance) => (balance !== 0 ? 1 : 0));
+    expect(Array.from(loaded.bank.loans.grid.value ?? [])).toEqual(held);
+    expect(Array.from(loaded.bank.loans.grid.severity ?? [])).toEqual(held);
+    expect(Array.from(loaded.bank.loans.grid.risk ?? [])).toEqual(held.map(() => 0));
+    expect(loaded.credit).toEqual({ factor: catalog.credit.pdModels.map(() => 0), area: null, local: catalog.loans.map(() => 0) });
+    // It is laid out as a game of today is, and plays on.
+    expect(Object.keys(loaded)).toEqual(Object.keys(state));
+    expect(Object.keys(loaded.bank.loans.grid)).toEqual(Object.keys(state.bank.loans.grid));
+    engine.advance(loaded, { target: { months: 6 }, stopOn: [] });
+    expect(loaded.status).toBe('active');
+  });
+
+  it('opens a version 17 save, whose loans were never behind and whose allowance had no forecast', () => {
+    const state = played(7);
+    const rest = withoutHash(readSaveHeader(engine.save(state)));
+    const { late: _late, made: _made, lost: _lost, ...grid } = state.bank.loans.grid;
+    const { recovered: _a, liquidated: _b, curedInterest: _c, provisionUnfunded: _d, allowanceBegin: _e, unfunded: _f, recoveries: _g, vintages: _h, ...loans } = state.bank.loans;
+    const { allowance: _i, ...settings } = state.settings;
+    const { allowance: _j, ...decisions } = state.decisions as NonNullable<GameState['decisions']>;
+    void [_late, _made, _lost, _a, _b, _c, _d, _e, _f, _g, _h, _i, _j];
+    // As the version before had it: every loan paying, and the allowance moved only by the provision and by net charge-offs.
+    const before = Float64Array.from(loans.allowance, (held, p) => held - (loans.provision[p] as number) + (loans.chargedOff[p] as number));
+    const loaded = engine.load(packSave({ ...rest, saveVersion: 17 }, { ...state, bank: { ...state.bank, loans: { ...loans, grid } }, settings, decisions }));
+    expect(Array.from(loaded.bank.loans.grid.late ?? [1]).every((amount) => amount === 0)).toBe(true);
+    expect(Array.from(loaded.bank.loans.grid.made ?? [])).toEqual(Array.from(state.bank.loans.grid.balance));
+    expect(Array.from(loaded.bank.loans.grid.lost ?? [1]).every((amount) => amount === 0)).toBe(true);
+    expect(Array.from(loaded.bank.loans.allowanceBegin)).toEqual(Array.from(before));
+    expect(loaded.settings.allowance).toEqual({ overlay: 0, adverseWeight: 0, severelyAdverseWeight: 0 });
+    expect(loaded.decisions?.allowance).toEqual(loaded.settings.allowance);
+    // It is laid out as a game of today is, and plays on with every invariant.
+    expect(Object.keys(loaded.bank.loans)).toEqual(Object.keys(state.bank.loans));
+    expect(Object.keys(loaded.bank.loans.grid)).toEqual(Object.keys(state.bank.loans.grid));
+    expect(Object.keys(loaded.settings)).toEqual(Object.keys(state.settings));
+    engine.advance(loaded, { target: { months: 6 }, stopOn: [] });
+    expect(loaded.status).toBe('active');
   });
 
   it('migrates one version at a time and refuses versions it has no path from', () => {
@@ -263,21 +323,78 @@ describe('journal retention', () => {
 // And with offices to open: an empty list in the settings and in the month's decisions; hashed without them both games gave the hashes pinned before.
 // Re-pinned 2026-12-05 with pricing by policy (docs/spec/24, Phase 3): results changed. This game leaves loan pricing to a policy, which now
 // answers to the bank's funding. Games run entirely by hand were checked against the code before and are unchanged to the bit.
+// Re-pinned 2026-12-06 with loan repricing (docs/spec/24, Phase 4 stage 1): the bank's loan grid gained the rate each cohort was made at
+// (`firstCoupon`) and its month the balloons paid off (`flows.matured`). Results did not change: none of these loans resets or comes due,
+// and hashed without the two fields both games gave the hashes pinned before.
+// Re-pinned 2026-12-06 with the loan catalog (docs/spec/24, Phase 4 stage 2): results changed. A loan's fee is no longer income when the loan
+// is made: it is carried as not yet earned and comes into interest income over the loan's life. The state also gained the fees not yet
+// earned by product, and for each of the catalog's 34 loan products its cohorts, its settings and whether the bank is adding it.
+// Re-pinned 2026-12-06 with the credit model (docs/spec/24, Phase 4 stage 3): results changed. Charge-offs and the allowance come from
+// each cohort's probability of default and loss on a default, which answer to the economy, the loans' age and the terms they were made
+// on, where before every loan lost its product's rate for the cycle. The state also gained each cohort's collateral value and terms,
+// and the factors lenders share.
+// Re-pinned 2026-12-06 with delinquency and the allowance's forecast (docs/spec/24, Phase 4 stage 4): results changed. Loans fall behind
+// and are charged off months after they default, a loan that is behind earns nothing, and the allowance is what the loans are expected
+// to lose over the rest of their lives on a forecast. The state also gained what is behind in each cohort, what each was lent and has
+// lost, each vintage's losses by quarter, recoveries to come, the reserve for unfunded commitments and the allowance's settings.
+// Re-pinned 2026-12-06 with the origination funnel (docs/spec/24, Phase 4 stage 5): results changed. Applications are approved by tier
+// on the bank's standards, term sheet and tier limits and on how far lenders everywhere have tightened; applicants weaken in a
+// downturn; an approved loan closes one or two months later, as far as the bank's offices can close it; and two months of operating
+// costs are kept back from what the bank will lend. The state also gained the pipeline, the month's funnel, the term sheet and the
+// tier limits.
+// Re-pinned 2026-12-06 with stage 5's second part (docs/spec/24, Phase 4 stage 5): results changed. Fixed-rate loans prepay as their rates
+// stand against the market's, their age, the season and house prices; lines of credit and construction loans are commitments, drawn harder
+// in a downturn or part by part, and lose by what is left to draw; and each loan market's demand answers to the economy as it bears on that
+// kind of loan. The state also gained what is drawn of each cohort's commitment and the month's draws.
+// Re-pinned 2026-12-06 with the loans kept one by one (docs/spec/24, Phase 4 stage 7): results changed. Business, farm and property loans are
+// made one at a time, the largest kept as records that fall behind and are charged off as single loans, by a draw. The state also gained
+// those records, the review program, the bank's own limit on a loan and the actions queued on single loans.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"89718c52815fe7de"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"ab45dd7ac822b101"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"6b24af97f66043bc"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"34521710829b0916"`);
   });
 });
 
 describe('a save and the catalog it is opened on', () => {
+  it('opens a game saved when the catalog had fewer loan products and accounts, and plays it on unchanged', () => {
+    // The catalog as it was: three loan products, and a chart without the accounts of the others or the groups only they fill.
+    const three = loanProducts.slice(0, 3);
+    const gone = new Set(loanProducts.slice(3).map((p) => p.ledger.balance));
+    const kept = coaConfig.accounts.filter((account) => !gone.has(account.code));
+    const accounts = kept.filter((account) => account.callReport !== undefined || account.class !== undefined || kept.some((other) => other.code !== account.code && other.code.startsWith(account.code)));
+    const models = { consumer: { ...newGameConfig.businessModels.consumer, loans: ['auto_direct', 'res_1st_fixed30'] }, commercial: { ...newGameConfig.businessModels.commercial, loans: ['ci_term'] } };
+    const older = createEngine({ ...config, loanProducts: three, coa: { ...coaConfig, accounts }, newGame: { ...newGameConfig, businessModels: models } }, { checkInvariants: true });
+    expect(older.catalog.chart.leaves.length).toBeLessThan(catalog.chart.leaves.length);
+    const was = older.newGame(setup());
+    older.advance(was, { target: { months: 7 }, stopOn: [] });
+    const opened = engine.load(older.save(was));
+    // Every balance is where its account now sits; the loan book has room for every product and holds what it held.
+    for (const account of older.catalog.chart.leaves) expect(opened.bank.ledger.balances[catalog.chart.leafByCode.get(account.code) as number]).toBe(was.bank.ledger.balances[account.leaf]);
+    expect(opened.bank.loans.grid.products).toBe(catalog.loans.length);
+    expect(Array.from(opened.bank.loans.grid.balance.subarray(0, was.bank.loans.grid.cells))).toEqual(Array.from(was.bank.loans.grid.balance));
+    expect(opened.bank.loans.grid.balance.subarray(was.bank.loans.grid.cells).every((held) => held === 0)).toBe(true);
+    // It offers what it offered, and none of the products that have come since.
+    expect(opened.settings.loanOffered).toEqual(catalog.loans.map((_, i) => i < 3));
+    expect(opened.settings.loanPricingLevel).toHaveLength(catalog.loans.length);
+    expect(opened.decisions?.loanOpens).toEqual(catalog.loans.map(() => -1));
+    // Statements of the months already played read as they did.
+    expect(opened.bank.ledger.periods.at(-1)?.netIncome).toBe(was.bank.ledger.periods.at(-1)?.netIncome);
+    // And it plays on exactly as the game it came from.
+    older.advance(was, { target: { months: 8 }, stopOn: [] });
+    engine.advance(opened, { target: { months: 8 }, stopOn: [] });
+    expect(opened.summaries).toEqual(was.summaries);
+    // A catalog that has lost a product, or an account, cannot open what was saved with it.
+    expect(codeOf(() => older.load(engine.save(played(2))))).toBe('incompatible');
+  });
+
   it('refuses a save whose products have changed shape, though their names have not', () => {
     const bytes = engine.save(played(4));
     const reshaped = (over: Partial<BankConfig>) => createEngine({ ...config, ...over }, { checkInvariants: true });
@@ -285,8 +402,10 @@ describe('a save and the catalog it is opened on', () => {
     expect(codeOf(() => longerCd.load(bytes))).toBe('incompatible');
     const longerNotes = reshaped({ securities: { ...securitiesConfig, classes: securitiesConfig.classes.map((c) => (c.id === 'ust_note' ? { ...c, maxMaturityMonths: 180 } : c)) } });
     expect(codeOf(() => longerNotes.load(bytes))).toBe('incompatible');
-    const fewerVintages = reshaped({ cohorts: { ...cohortsConfig, playerVintageQuarters: cohortsConfig.playerVintageQuarters - 1 } });
-    expect(codeOf(() => fewerVintages.load(bytes))).toBe('incompatible');
+    const moreVintages = reshaped({ cohorts: { ...cohortsConfig, playerVintageQuarters: cohortsConfig.playerVintageQuarters + 1 } });
+    expect(codeOf(() => moreVintages.load(bytes))).toBe('incompatible');
+    // Fewer vintages than the longest balloon needs is no catalog at all.
+    expect(() => reshaped({ cohorts: { ...cohortsConfig, playerVintageQuarters: cohortsConfig.playerVintageQuarters - 1 } })).toThrow(/a balloon at 120 months is beyond the 39 quarters/);
     expect(engine.load(bytes).meta.monthIndex).toBe(4);
   });
 
@@ -306,7 +425,7 @@ describe('a save and the catalog it is opened on', () => {
   it('gives a migrated version 1 save the same fingerprint as the game played natively', () => {
     const state = played(3, { style: 'handsOn' });
     const rest = withoutHash(readSaveHeader(engine.save(state)));
-    const added = ['loanOffered', 'depositOffered', 'offices', 'fundingBand', 'loanPricingMoves', 'takenOver'];
+    const added = ['loanOffered', 'depositOffered', 'loanOpens', 'offices', 'fundingBand', 'loanPricingMoves', 'takenOver'];
     const without = (value: object) => Object.fromEntries(Object.entries(value).filter(([key]) => !added.includes(key)));
     // The same game as version 1 wrote it, part for part in the same order.
     const old = Object.fromEntries(

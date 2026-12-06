@@ -2480,3 +2480,1446 @@ delegation digest with reasons, estimated effects and take over. All are in.
   commit, not only the local run.
 - **Files:** `denovo/packages/sim/test/{macro-fixture.ts,economy-game.test.ts}`, `denovo/eslint.config.js`,
   `denovo/apps/web/{playwright.config.ts,src/components/CountyMap.tsx,src/components/CountyMap.module.css}`.
+
+### 2026-12-06 — Phase 4 plan: Phase 3 checked again, scope, order of work and decisions for the owner (`23_roadmap.md` Phase 4, `07_lending_and_credit.md`)
+
+**Phase 3 was checked again before planning**, at commit `4004745b` on data version
+`2026-06-30-16b951d3d4`. Five of its six criteria hold. **The AI backtest still does not pass**,
+and one check of Phase 0 failed as found.
+
+| Check | Result |
+|---|---|
+| `pnpm check` | Passes: lint, typecheck, 801 tests. The checks on GitHub passed for the commit, on the push and on the pull request |
+| `pnpm e2e` | Passes: 18 |
+| `pnpm data:build` | **Failed as found; fixed here** (next paragraph) |
+| `pnpm sim:calibrate --layer industry` | Passes: first simulated quarter margin 3.27%, community banks 3.71%, return on assets 1.31% |
+| `pnpm sim:run --months 120` | 88 ms a month with all 4,249 banks, 3,241 county markets and every invariant |
+| Map at 60 fps | `e2e/map-look.ts` on the supplied data: 60 frames a second, middle frame 16.7 ms, drawn in software |
+| AI backtest | **Not passed: 8 of 11 checks**, the three misses unchanged: margin (the middle bank 27 bps under its report), leverage (37.6% of banks in band against 38.6% for no change), net interest income (7.8% under the reported total) |
+
+Not measured again: the impact preview's latency, which still has no automated check (the last
+stage below adds one).
+
+- **`pnpm data:build` stopped at its last stage once the backtest's inputs existed.**
+  `pnpm data:backtest` writes `data/processed/backtest/`, and the shipping stage stops on any
+  file it is told neither to ship nor to keep back. The Phase 3 record's "passes every gate" was
+  true only until the backtest's inputs were first built on a machine. The folder is now kept
+  back by name in `config/shipping.json`, with a test. The build passes every gate again: 30
+  files shipped, 19 kept back, 13.11 MB to load, no real names, the same data version.
+- **Where the backtest's margin goes.** `pnpm sim:calibrate --layer agents --markets --detail`
+  now also sets the yield of each kind of loan at the end of the replay against the reported
+  one (the middle bank that holds the kind; "moved" is over the two years):
+
+  | Kind of loan | Community banks: share of loans | Simulated moved | Reported moved | Larger banks: share of loans | Simulated moved | Reported moved |
+  |---|---|---|---|---|---|---|
+  | Secured by homes | 27% | +15 bps | +54 bps | 21% | +33 bps | +31 bps |
+  | Other real estate | 51% | +9 bps | +63 bps | 19% | −2 bps | +7 bps |
+  | Commercial and industrial | 12% | −51 bps | +21 bps | 17% | −104 bps | −35 bps |
+  | Credit cards | 0% | −86 bps | −6 bps | 8% | −86 bps | −153 bps |
+  | Other consumer | 3% | +109 bps | +63 bps | 8% | +272 bps | +23 bps |
+  | All other loans and leases | 6% | −45 bps | +8 bps | 28% | −88 bps | −4 bps |
+
+  The policy rate fell about 170 basis points over the replay. Four things follow, in order of
+  size. *Books carried as floating follow the policy rate too closely*: commercial loans fell
+  51 and 104 basis points in the replay and rose 21 and fell 35 in the reports. *Fixed books
+  reprice too slowly at community banks*, whose real estate loans are four fifths of what they
+  lend: every seasoning bucket of a book starts at the book's average yield, and a rate that is
+  set again takes loans of every age alike, where the loans whose rates were set again in 2024
+  to 2026 were the low-rate ones of 2019 to 2021. *A bank has one yield premium for all its
+  books*, so a large bank's new consumer loans are priced far above its own book (auto and
+  personal loans share one reported yield and are priced as two books). *Seeds carry a
+  trailing-year yield*, as already recorded. The residual group "all other loans" may also not
+  be the same loans in both years, since two loan items of the 2026 report did not exist in 2024.
+- **All four are loan repricing** (`07` §5: floating resets, hybrid resets with caps, fixed
+  rates that reset, balloons, the fixed share of a product), which is Phase 4's to build for
+  the player's products and which the review of Phases 0 and 1 left to it ("loan product files
+  accept hybrid rates, balloons and interest-only periods that the engine treats as fixed and
+  fully amortizing"). What the banks' books have in its place (`floatingShare`,
+  `communityFloatingShare`, `resetPerYear`) are stand-ins. **So Phase 4's first stage is the one
+  that closes Phase 3's backtest**, and no later stage is recorded as passed before it does.
+  **For the owner:** this begins Phase 4 with one Phase 3 criterion open, which the roadmap
+  forbids as written; the other course is to tune the stand-ins until the backtest passes and
+  discard that tuning when repricing is built. See the decisions at the end.
+
+**How Phase 4 is scoped.** Each choice keeps a later phase's work in that phase.
+
+- **The whole catalog is defined; the player can offer what needs no business line.** Every
+  product of `07` §1 gets its config file, because the credit model, the loan markets (whose
+  data already names every product) and the banks' books need them all. The player can offer
+  the four first mortgages, home equity lines and loans, construction and land, multifamily,
+  owner-occupied and the five kinds of other commercial real estate, farmland and farm
+  production, commercial lines and term loans, SBA 7(a) and 504, direct and indirect auto,
+  personal and private student loans, municipal loans, and purchased participations. Credit
+  cards, asset-based lending, equipment leases, securities-based and margin loans, mortgage
+  warehouse, fund finance and loans to other banks open with their business lines in Phase 9.
+- **Lending mechanics here, business lines in Phase 9.** `12` lists mortgage banking, servicing,
+  SBA lending, the participations desk and securitization as business lines, and the roadmap
+  puts those in Phase 9; it also puts loan sales, guaranteed lending, indirect programs and
+  participations in Phase 4. Phase 4 builds the loans and their accounting:
+  mortgages held for sale and sold with servicing released at a gain on sale, sales of whole
+  loans and participations, guarantees that cut the loss and the risk weight of SBA, USDA, FSA,
+  FHA and VA loans, and partner programs that send loans. Phase 9 adds what makes each a
+  business: servicing kept and its asset, seller and servicer approvals, sales of the guaranteed
+  portions of SBA loans, securitization, desks with their staff, add-ons, launch modes and
+  exits. Hedging the mortgage pipeline and fixed-rate loans comes with hedges in Phase 5
+  (`07` §11 and §16, `09` §6).
+- **Capacity before staffing.** `07` §4 caps lending by producer headcount, and staffing is
+  Phase 7. Until then an office has a configured capacity for each family of loans (what a
+  branch's and a loan office's lenders close in a month); past it the pipeline lengthens and
+  fewer approved loans close. This replaces `entrant.maxStanding`, which Phase 3 marked as a
+  judgment figure waiting for it.
+- **Approvals before examinations.** SBA lender status and FHA and VA approval take time and
+  money and are decided on capital alone, as branch applications are since Phase 3.
+  Examination ratings and their odds join in Phase 6. The legal lending limit (`05` §4.4) is enforced as
+  written. Commercial real estate concentration makes a book's losses more sensitive to its
+  sector now; the supervisory cost of crossing the guidance comes with Phase 6, and it stays
+  guidance, not a gate.
+- **Risk weights stay simple.** Each product carries its weight into the basic calculation of
+  Phase 1, with a lower weight on a guaranteed share and the higher one for high-volatility
+  construction loans. The full calculation is Phase 6's.
+- **The other banks: the same credit model, lighter books.** A bank keeps its 25 books and one
+  set of cohorts for each (the owner's decision of 2026-12-05). Each book gains its mix of
+  credit tiers and its loans by stage of delinquency, started from the past-due and nonaccrual
+  figures the seeds already carry: about 4 MB of a save before compression, against the 20 MB
+  that cohorts for each tier cost. A book loses by the model for the products of its market,
+  times the bank's own record against its peers, which fades toward one (`14` §4.5). Standards
+  follow the industry's tightening and the bank's own losses (`14` §4.1). **A deviation to
+  note:** `07` §7.1 draws a small bank's commercial defaults from a list of its large loans.
+  The player's bank gets that list; the other banks get losses made lumpier the fewer loans a
+  book holds, with no list, to stay inside the month and save budgets.
+- **The allowance's forecast** is the consensus, or a blend of the scenarios that exist
+  (consensus, adverse, severely adverse). The model's own baseline needs the economic research
+  of Phase 7 (`03` §5.2).
+- **Left open by Phase 3 and taken up here:** what drives each loan market (home sales, the
+  gain from refinancing, permits, farm income, seasons: `05` §3.2), and lenders that are not
+  banks gaining and losing share with the cycle (`05` §3.4).
+
+**Order of work.** Each stage ends playable, with its config and schemas, tests, the screens
+for what it adds with guidance and previews, the save carried forward, and the checks on GitHub
+passing for its commit.
+
+1. **Rates and repricing; the backtest.** Rate types on both grids: floating with a floor and
+   the share of a book that floats, hybrids with their reset and caps, fixed rates that reset,
+   balloons that are refinanced or leave. The banks' cohorts start at coupons that fit when
+   they were made (the starting economy carries 60 months of rates). A bank prices each book
+   from that book's own yield. Seeds carry the latest quarter's yields. Done when the backtest
+   passes, or the owner has ruled on what is left of it.
+2. **The catalog and the chart of accounts.** Product files to appendix A §2 in full; loan
+   lines by call report category, loans held for sale, other real estate owned, the reserve
+   for unfunded commitments, recoveries, deferred fees (amortized into yield, where Phase 1
+   takes them as income at booking); which products each business model opens with and how one
+   is added. Screen: Lending > Products.
+3. **The credit model.** The Fed's charge-off and delinquency release (item 20, supplied) read
+   by the pipeline as calibration targets. Default probability by product and tier from local
+   unemployment, house and commercial property prices, the output gap, rates and farm income,
+   with seasoning, standards, pricing, channel and concentration, a factor shared by the
+   industry and one by region; loss given default from collateral values; exposure of lines.
+   `pnpm sim:calibrate --layer credit` replays 1990 to 2026 and the severely adverse scenario
+   against the targets. Replaces the loss side of the cycle stand-in of Phase 2; stage 5
+   replaces its demand side.
+4. **Delinquency, charge-offs and the allowance.** Loans by stage (current, 30, 60, 90 days,
+   nonaccrual), cures, charge-off timing by kind of loan, recoveries over time, interest that
+   stops accruing. The allowance from lifetime losses over eight forecast quarters and four of
+   reversion, the player's overlay, the reserve for unfunded commitments, and its roll-forward
+   as an invariant. Screens: Credit quality; Portfolio and vintages.
+5. **The funnel.** Applications, approvals and bookings by tier; tier limits; the term sheet
+   and what each of its settings does to approvals, losses, yield and prepayment; applicants
+   who weaken in a downturn and with dearer pricing; pipelines for loans that take months to
+   close; draws on construction loans and lines; prepayment that answers to rates; capacity;
+   the loan markets' own drivers. Screens: Pricing and standards as `19` §4.3 has it, with
+   expected volume by tier, lifetime loss and risk-adjusted return; Tier allocation; Pipeline.
+6. **The other banks on the credit model.** As scoped above; then the backtest, the start
+   checks and a severe recession forced on the whole industry (`22` §4).
+7. **Material loans.** The player's large commercial loans one by one: borrowers with made-up
+   names, review, collateral, restructuring, watch, sale and exit, defaults that arrive as
+   single events, spending on loan review, the lending limit, and participations sold to stay
+   under it. Screen: Material loans.
+8. **Foreclosure, other real estate owned and workouts.** Timelines by state, carrying costs,
+   write-downs, the four ways to dispose of a property, modification programs and how often
+   they fail again. Screen: Workouts and OREO.
+9. **Sales, guarantees, programs and participations.** As scoped above. Screens: Loan sales;
+   Programs; Participations.
+10. **Policy and Delegated modes** for what the phase adds (`26` §2): loan pricing and standards
+    with a floor on return and a risk appetite, tightening as delinquencies rise; tier limits;
+    credit administration; material loans; mortgage sales; the allowance's forecast. Each in
+    the digest and the change list, with bulk edit on every table.
+11. **Acceptance.** Below, with events and log entries for what the phase produces, and an
+    automated check of forecast and preview latency.
+
+**How the roadmap's criteria will be judged.** *Credit calibration within targets:* charge-off
+and delinquency rates by kind of loan against the Fed release (the long-run average, the peak
+of 2009 to 2010 and when it came), and each product's through-the-cycle rate against appendix
+B §2; the bands go in config and are proposed to the owner with stage 3, as the macro bands
+were. *Vintage curves plausible:* cumulative losses by vintage rise and flatten, with the
+hazard highest at 12 to 30 months for consumer loans, and a vintage made on looser standards
+lies above one made on tighter. *Growth produces day-1 provision:* a month's provision rises by
+the lifetime loss expected on the loans added, tested. *Severe scenario:* peak charge-offs by
+product inside the severe-recession ranges of appendix B §2, for the player's bank on the
+forecast's severely adverse scenario and for the industry. *Lending screens complete:* the
+tabs of `19` §3 for Lending, each with guidance and previews, by keyboard, in both themes.
+Budgets as before: a month of the industry under 1.5 s (88 ms now), a ten-year save under 40 MB
+(19.2 MB now), a 24-month forecast under 150 ms and a preview under 300 ms.
+
+**Data.** Item 20 is supplied and `pnpm data:check` finds it. Two tables the spec calls for are
+in no supplied file, and nothing is invented in their place: which states foreclose through
+the courts (`07` §8.3; appendix A puts it in `regulation/states.json`), and the SBA's schedule
+of upfront guarantee fees and of the most a 7(a) loan may charge over prime by size, as of July
+2026 (`07` §13 gives the guarantee shares and the yearly fee and leaves these to "SBA fee
+rules").
+
+**Decisions for the owner.**
+
+1. **Whether Phase 4 may begin with the backtest open**, closed by its first stage as above
+   (recommended), or the stand-ins are tuned first.
+2. **The leverage check**, if it is the last one left: 37.6% against 38.6% is a difference the
+   rule cannot tell from chance. Say whether a share within a point of the yardstick counts as
+   level with it.
+3. **The line between Phase 4 and Phase 9** as scoped above: loans, sales with servicing
+   released and guarantees now; servicing kept, sales of guaranteed portions, securitization
+   and the desks later.
+4. **Capacity as a figure for each office until Phase 7** (recommended), or lenders hired and
+   paid one by one now.
+5. **The other banks without a list of large loans**, their losses made lumpy by size of book.
+6. **The two tables**: supply them, or approve config values written from general knowledge
+   and marked as such for checking.
+7. **SBA, FHA and VA approvals decided on capital alone until Phase 6**, the rule the owner
+   approved for branch applications.
+
+- **Files:** `denovo/tools/data-pipeline/{config/shipping.json,test/ship-build.test.ts}`,
+  `denovo/packages/sim/bin/backtest.ts`.
+
+### 2026-12-06 — Owner's decisions on the Phase 4 plan
+
+The owner approved all seven decisions of the plan above "as recommended":
+
+1. Phase 4 begins with the backtest open, and its first stage closes it (next entry).
+2. A share of banks in band within one percentage point of the no-change forecast's counts as
+   level with it (`22` §3 step 5; `industry/backtest.json`, `pass.levelWithin`).
+3. Loans, sales with servicing released and guarantees in Phase 4; servicing kept, sales of
+   guaranteed portions, securitization and the desks in Phase 9.
+4. Lending capacity is a figure for each office until staffing arrives in Phase 7.
+5. The other banks keep no list of large loans; their losses are made lumpier the fewer loans
+   a book holds.
+6. The two tables the spec calls for and no file supplies (states that foreclose through the
+   courts; the SBA's fees and rate caps). The plan put two courses and recommended neither, and
+   no file came with the approval, **so it is taken as the second: config values written from
+   general knowledge and marked as such for checking.** They are first needed at stages 8 and
+   9; a supplied file replaces them whenever it arrives.
+7. SBA, FHA and VA approvals are decided on capital alone until Phase 6.
+
+### 2026-12-06 — Phase 4 stage 1: loan repricing, and the backtest of the other banks passes (`07_lending_and_credit.md` §5-§6; `22_calibration_and_validation.md` §3; `14_ai_banks_and_competition.md` §2.2, §4.1; `05_markets_and_geography.md` §5)
+
+**The backtest passes all 11 checks**, on data version `2026-06-30-ba8e91da0b`, so Phase 3's
+last criterion is met. `pnpm data:backtest`, then `pnpm sim:calibrate --layer agents --markets --detail`:
+
+| Check | Before the stage | Now |
+|---|---|---|
+| Net interest margin | **Miss**: middle bank −27 bps; 22.4% of banks in band | +5 bps; 33.5% (no-change forecast 15.8%) |
+| Efficiency ratio | +2.1 pts; 40.3% | −2.7 pts; 42.7% (31.9%) |
+| Loan growth | −0.9 pts; 51.8% | −0.4 pts; 51.6% (50.9%) |
+| Deposit growth | −0.7 pts; 61.7% | +0.2 pts; 61.4% (61.4%) |
+| Net charge-offs | 0 bps; 85.9% | 0 bps; 85.9% (84.8%) |
+| Leverage ratio | **Miss**: +5 bps; 37.6% against 38.6% | +9 bps; 37.9% against 38.6%: **passes only by the one-point rule** |
+| Assets, loans, deposits, equity | −5.0%, −2.9%, −3.3%, −1.3% | −3.7%, −2.1%, −1.7%, −0.3% |
+| Net interest income | **Miss**: −7.8% | +0.8% |
+
+Loan repricing closed about half of the margin's shortfall. The rest came from three faults in
+how the replay was set up and cleared, which the stage found on the way and which had hidden
+one another. All four parts are set out below.
+
+**1. A bank's loan book is a floating part and a fixed part** (`industry/books.json`,
+`denovo/packages/sim/src/industry/{model,state,month}.ts`).
+
+- **The two parts.** Each of the 25 books names the index its floating part follows and the
+  share of the book that floats, at a large bank and at a community bank, and the benchmark its
+  fixed part is priced off when a loan is made. The stand-ins are gone: a floating share on some
+  books only, a yearly share of fixed loans reset at random, a national spread for each book
+  and one yield premium for all of a bank's books.
+- **A bank prices off its own book.** Its margin on a book is what the book yields over the two
+  parts' references, kept for each bank and book. A new loan pays the index and the benchmark
+  as they stand that month, plus that margin, the tier's add and the bank's pricing posture. A
+  large bank's new consumer loans no longer come in far above its own book.
+- **Cohorts start at the rates of when they were made.** The starting economy remembers 60
+  months of rates. Each seasoning bucket's fixed part is set at its book's benchmark averaged
+  over the months the bucket spans, about the bank's own yield, so the book still pays what
+  the bank reported. The open-ended bucket takes the oldest 12 months remembered
+  (`openBucketRateMonths`, a judgment figure).
+- **Rates set again at five years.** Commercial real estate, multifamily and farmland loans
+  have their fixed part set again as they leave the bucket that ends at 60 months, and a
+  sixtieth of the open-ended bucket each month after. The loans that reset are the old ones
+  made at low rates, which is what lifted community banks' yields while the Fed was cutting. A
+  reset age must be where a seasoning bucket ends, or the model refuses the config.
+- **Settings and what they rest on.** The floating shares were set against how reported yields
+  moved over the two years, by kind of loan: commercial loans 0.5 at a large bank and 0.3 at a
+  community bank, commercial real estate 0.35 and none, farm production 0.5 and 0.1. **They are
+  judgment figures fitted to one cycle of cuts.** How yields followed the increases of 2022 and
+  2023 has not been tested; the filings back to 2021Q4 are supplied and would allow it.
+
+**2. Seeds say where yields and deposit costs stand now**
+(`denovo/tools/data-pipeline/src/seeds/build.ts`, `config/bank-seeds.json` `recent`).
+
+- A bank's yields and deposit costs were its latest year's, which trails by half a year when
+  rates are moving. The seeds now also carry how far the figure for the latest two quarters
+  stands from the year's, for each of the six kinds of loan and three kinds of deposit, held
+  within two points of it. The engine starts every book and deposit line at the two together.
+  Peer comparisons (the yield premium, the standards level) still use the year.
+- For the game this changes the start a little: the first simulated quarter's margin is 3.26%
+  (was 3.27%), community banks' 3.74% (was 3.71%), return on assets 1.31%, against the
+  published 3.32%, 3.81% and 1.37%. All three stay inside their tolerances.
+
+**3. Two faults in the replay's setup.**
+
+- **No bank followed the Fed's cuts.** A bank's beta for cuts is measured over 2024Q3 to
+  2025Q4, which lies after the backtest's starting date, so in the 2024 seeds every such beta
+  was zero and no deposit rate fell in the replay. It went unseen because the deposit rates
+  also started too low (the year's average, when costs were still rising), and the two errors
+  offset in the totals. Where the filings read stop before the cuts, a bank's beta for cuts is
+  now three quarters of its beta for increases (`betas.fallingShareOfRising`; appendix B §4
+  has deposits follow rates down between two thirds and nine tenths as far as up). The game's
+  own seeds reach the cuts and are unchanged by this.
+- **Markets grew at a setting, not as the economy went.** The replay has no counties'
+  economies for 2024, and every county market grew at the 4% fallback. They now grow at the
+  nation's pace over the months replayed, read from the driven economy
+  (`industry/backtest.json`, `marketGrowth`): deposits as banks' deposits did, 4.8% a year,
+  and lending as disposable income did, 4.4%. This is in the test harness only.
+
+**4. In the deposit markets, only what a bank pays beyond its habit moves money**
+(`denovo/packages/sim/src/markets/{clearing,state}.ts`; `05` §5).
+
+- **What was wrong.** A bank's standing was how far its rate had moved against the nation's
+  since the start. Banks follow the policy rate by different betas, so every move by the Fed
+  shifted every bank's standing, and deposits ran toward the banks that follow rates least.
+  With cuts in the replay at last, the middle bank's deposits grew 3.3 points a year faster
+  than they did, and banks in the deposit growth band fell from 62% to 42%.
+- **What it is now.** Customers expect of a bank what its own following of the policy rate
+  gives (`habitRate`, seen with the same lag as the rate itself). Only what it adds to or
+  takes off its rates for its funding sets it apart from other banks. Deposit growth is back
+  in band for 61.4% of banks.
+- **For the owner to note.** Among the other banks, price competition for deposits now comes
+  only from a bank's need for funding. Money that moves between high-beta and low-beta banks
+  over a rate cycle is real, and belongs with the segment model of Phase 5 (`08` §2), where
+  betas come from who a bank's customers are. The player's bank is unchanged: its rate is set
+  against the level of what its county's banks pay.
+
+**The bank's own loans: what a rate and a term do over a loan's life** (`07` §5;
+`denovo/packages/config/src/products.ts`, `denovo/packages/sim/src/kernels/loan-kernels.ts`,
+`denovo/packages/sim/src/bank/{catalog,loan-book}.ts`). The other half of the stage. No shipped
+product uses these yet; the catalog of stage 2 does.
+
+- **A fixed rate that resets** is fixed for `fixedMonths` at a time and then takes its
+  benchmark plus the spread its cohort was made at. **A hybrid** is fixed for `fixedMonths`
+  and then adjusts to its own index plus a margin by tier, every so many months, within a
+  periodic and a lifetime cap and never below the product's floor. The lifetime cap is counted
+  from the rate each cohort was made at, which the bank's loan grid now keeps (`firstCoupon`).
+- **Interest-only years** collect no scheduled principal and do not start the amortization;
+  such loans may still prepay.
+- **A balloon** comes due at its maturity. The share the product file names is refinanced with
+  the bank at the rate it quotes that month and becomes a loan of that quarter; the rest is
+  paid off in cash (`flows.matured`, posted as its own entry). `07` §5 has the share kept
+  depend on the bank's pricing and its relationship with the borrower, and has a borrower who
+  cannot carry the new rate extend or default: the first comes with the funnel (stage 5), the
+  second with the credit model (stages 3 and 4).
+- **By the quarter.** The bank keeps its loans by the quarter they were made in, so all of
+  this happens at a quarter's start and every such term in a product file must be a whole
+  number of quarters. Loans older than the 40 quarters kept stand at every point of their
+  cycle, so one cycle's share of them is set each quarter. A balloon must fall inside the
+  40 quarters, or the catalog refuses the product.
+
+**What is left, in order of size.**
+
+- **Leverage passes by the one-point rule and no better** (37.9% of banks in band against
+  38.6%). A bank's capital ratio follows its growth, and each bank's growth is no easier to
+  call than before.
+- **The largest banks' assets** end 3.7% under what they reported. Their trading and repo
+  books grew by half in two years (other earning assets went from 3.8% to 5.2% of earning
+  assets, with borrowed money to match); a bank that carries on as before does not do that.
+- **Consumer loans.** Yields on auto and personal loans fall about 60 basis points in the
+  replay where they rose 23 to 49: 3% of community banks' loans and 8% of larger banks'. Rates
+  on these loans followed Treasury yields up with a lag of two or three quarters, which a
+  benchmark read in the month a loan is made does not have. **Credit cards** at large banks
+  fell 153 basis points and fall 87 here. Both wait for their products in stage 2.
+- **Interest expense** is 23 basis points of earning assets under the reported figure for all
+  banks together, for want of the borrowing the largest banks added.
+
+**The game itself**, ten years on the supplied data, one economy: the other banks' margin runs
+between 2.8% and 3.6% (community banks' 3.1% to 4.0%) and their return on assets between 0.7%
+and 1.7%, lowest when the policy rate is near 1%. A month takes about 90 ms with every check
+on, and a ten-year save is 19.9 MB.
+
+**Tools.** `--detail` on the backtest now also shows, for all banks together, each part of the
+balance sheet as a share of earning assets with the rate it carries, and loan yields by kind of
+loan, by the middle bank and by dollars. `pnpm sim:run --industry` adds a line each year on the
+other banks together.
+
+**Save version 15.** An older game's loans are restated against the share of its index each
+book now follows, at the rates of the month it is opened, so that every loan pays what it paid.
+A bank's margin on a book is taken from what the book's newest loans pay. The deposit markets
+take what each bank offers before anything added for its funding as what its customers expect.
+The bank's own loans gain the rate each cohort was made at (what it pays now, since none of an
+older game's loans has reset). Golden hashes re-pinned for the two new fields of the bank's
+loan grid, after checking that both pinned games give their old hashes without them.
+
+**The checks on GitHub, and an old weakness they found.** The stage's first push failed the unit
+tests on GitHub and passed here. The test was the random check of the allowance's lifetime-loss
+formula against a month-by-month rundown, which the Phase 3 log had recorded as failing about
+one run in a dozen and left. The formula was at fault, not the test: its closed form takes the
+difference of two sums that nearly agree when a loan's rate is all but nothing, and each sum is
+known less well the less of the loan leaves in a month. At a rate of a billionth of a percent
+it was out by 7%. Where the monthly rate is under 1e-7, or under a hundredth of a percent of
+the loan leaves in a month, the months are now added up one by one. Against the rundown the
+largest gap over 300,000 cases spread across every order of magnitude is 5e-10, where the test
+allows 5e-8. No loan in a game has such a rate, and both pinned games give the same hashes.
+
+- **Files:** `denovo/packages/config/{src/{industry,products,backtest}.ts,data/industry/{books,backtest}.json}`,
+  `denovo/packages/data-schema/src/seeds.ts`, `denovo/tools/data-pipeline/{src/seeds/{build,config}.ts,config/bank-seeds.json}`,
+  `denovo/packages/sim/src/{industry/{model,state,month}.ts,kernels/{loan-grid,loan-kernels}.ts,bank/{catalog,loan-book}.ts,markets/{clearing,state}.ts,macro/rates.ts,game/{loop,state}.ts,save/save.ts}`,
+  `denovo/packages/sim/bin/{backtest,calibrate,run}.ts`, tests beside each, `docs/spec/22_calibration_and_validation.md`.
+
+### 2026-12-06 — Phase 4 stage 2: the loan catalog, the chart of accounts and adding products (`07_lending_and_credit.md` §1; `06_entities_accounting_reporting.md` §2; `21_new_game_and_onboarding.md` §4; `12_business_lines.md` §1)
+
+**The owner confirmed** the reading of decision 6 (the two missing tables are written as config
+from general knowledge, marked for checking), and asked that stages move faster where that
+costs no quality. The last part of this entry says what changed for that.
+
+**The catalog: 34 loan products** (`denovo/packages/config/data/products/loans/`), every product
+of `07` §1 but margin loans (a broker-dealer's, not a bank's) and purchased participations
+(stage 9).
+
+- **23 a bank can add from Lending:** four first mortgages (30-year, 15-year, adjustable, jumbo),
+  home equity lines and loans, home construction, land and development, apartment buildings,
+  owner-occupied commercial real estate, SBA 504 first mortgages, five kinds of income property
+  (office, retail, industrial, hotel, other), farmland, farm operating loans, commercial lines
+  and term loans, direct auto, personal loans, and loans to local governments.
+- **8 open with a business line** (Phase 9): consumer and business credit cards, asset-based
+  loans, equipment leases, securities-based loans, mortgage warehouse lines, fund subscription
+  lines and loans to other banks. **2 come through a partner program** (stage 9): auto loans
+  through dealers and private student loans. **1 waits for an approval** (stage 9): SBA 7(a).
+  The Products screen names what each waits for.
+- **Each product file gained** one sentence on what the product is, how a bank comes to offer
+  it, its legal gates, any guarantee (the share covered and that share's risk weight), and the
+  share of its loan market's borrowers who want it. **A deviation from the plan,** which said
+  the files would follow appendix A §2 in full: channels, capacity, the default and loss model
+  references, the seasoning curve, line utilization and prepayment penalties are left for the
+  stages that read them (3 and 5), as earlier phases left them. A number nothing reads cannot
+  be checked.
+- **Rates and terms use stage 1's mechanics.** Commercial real estate is fixed five years at a
+  time and due in ten on a 25-year schedule; the adjustable mortgage is fixed for five years
+  and then adjusts yearly within caps of two and five points; home equity lines pay interest
+  only for ten years. **Revolving lines are carried as one-year loans that pay interest only
+  and are renewed** (85% of commercial and farm lines); how much of a line is drawn comes with
+  the funnel in stage 5.
+- **Figures that are not in appendix B, for the owner to review.** Every product's share of its
+  loan market, and the share of each balloon that is refinanced with the bank (60% to 90%).
+  The 15-year mortgage (60 basis points under the 30-year rate; losses of 0.10% a year) and
+  "other" income property (as office). SBA 504 first mortgages (five-year Treasury plus 2.25%,
+  losses of 0.15%). Business cards, private student loans, loans to other banks. Loans to
+  local governments are priced 50 basis points under the 10-year Treasury, because the economy
+  carries no municipal curve. SBA 7(a) losses are stated on the whole loan (0.45% a year, 15%
+  of a defaulted loan) from appendix B's 3% default rate and 60% loss on the unguaranteed
+  quarter. Prepayment speeds where appendix B gives none.
+
+**The chart of accounts** (`accounting/coa.json`).
+
+- **Each product has a balance account of its own**, in seven groups (homes, business, consumer,
+  construction and land, commercial real estate, farm, other), so a product's cohorts tie to
+  one ledger line and a statement can show either the group or the product. Two products on
+  one account are refused. Interest and fees post by the call report's income lines (homes,
+  other real estate, commercial, cards, other consumer, all other loans, leases).
+- **A deviation from the plan:** loans held for sale, other real estate owned and the reserve
+  for unfunded commitments are not added yet. Nothing posts to them until stages 4, 8 and 9,
+  and where each sits in the statements is that stage's to decide.
+- New lines carry no MDRM codes, and their report lines are from memory of the forms, to be
+  checked before the Reports screens show them (as recorded for Phase 1's lines).
+
+**Loan fees are deferred** (`06` §2.3; `bank/loan-book.ts`, account 1480 "Loan fees not yet
+earned"). Phase 1 took an origination fee as income on the day the loan was made, which made a
+month of fast lending look profitable. A fee is now carried against the loan and comes into
+interest income over its life: each month one month's share of the months the product's loans
+have left, and with it the fees of every loan paid off early, matured or charged off. A fee
+taken this month waits a month, as its loan does. Capital carries loans net of these fees.
+Tax follows the books. **This changes results**: income moves from the month a loan is made to
+the years it is held. Both pinned games were re-pinned for it.
+
+**Adding and dropping products** (`game/products.ts`, `game/decisions.ts`).
+
+- **A bank opens with its business model's products** (`21` §4): a consumer bank with direct
+  auto, personal loans, the 30-year mortgage and home equity lines; a commercial bank with
+  commercial lines and term loans, owner-occupied real estate and four kinds of income
+  property (not hotels). Before, each opened with one or two.
+- **Adding one takes three months** (`player/defaults.json`; `12` §1 gives a quarter for an
+  addition to a business the bank is in). **Lending in a kind of loan the bank did not open
+  with costs $36,000 a year** for each such kind, from the month it is decided: the fixed fee
+  of a basic loan platform (appendix B §9.3), until staffing and technology replace it in
+  Phase 7. A product of a kind the bank already lends in adds no cost. Stopping is at once:
+  no new loans, and the book is repaid on its terms.
+- Always the player's own decision, in every control mode, and each start, opening and stop
+  is a line of the month's change list.
+- **Products of one loan market share what is asked of the bank there**, by how many of the
+  market's borrowers want each. A bank with one product of a market still makes all the loans
+  the market sends it, as before. **So a second product in a market the bank already lends in
+  adds no lending yet**; borrowers who go elsewhere for want of a product come with the funnel
+  (stage 5). A product in a new market does add lending, which is why adding has a lead time
+  and a cost.
+- The stand-in used where a game has no county markets draws applications for the three
+  products of Phase 1 only.
+
+**Saves: version 16, and a save from an older catalog.** A save names the loan products and
+accounts it was written with. Where today's catalog has only added to them (products after the
+ones it knows, accounts anywhere in the chart), the game is fitted to it when opened: the
+ledger is laid out again by account code, the loan book gains empty cohorts, and each new
+product takes the settings of one the bank does not offer. Tested by saving on the Phase 1
+catalog, opening on today's and playing both on to the same figures. Any other difference is
+refused as before. Later stages that add accounts or products need no migration for it.
+
+**Screen: Lending > Products**, the section's first tab: what the bank offers, what it could
+add, and what waits for a business line, a partner or an approval, each with its rate, term
+and balance, and the projected effect of a change before it is applied.
+
+**On the supplied data** (San Benito County, ten years, one economy; the headless runner now
+takes `--model` and opens a consumer bank by default): $200 million of loans and $284 million
+of deposits, earning $0.6 million a year; a commercial bank ends with $179 million of loans
+and a 3.3% leverage ratio, losing money, with 51 alerts. The backtest and the start checks are
+unchanged (this stage does not touch the other banks). A month takes about 125 ms on a
+machine that is running about a third slower than in stage 1; the replay of the other banks,
+whose code did not change, slowed by as much.
+
+**Moving through stages faster** (the owner's request).
+
+- **`pnpm verify`** (`denovo/tools/verify.ts`) runs everything a stage is checked with and
+  prints one summary: lint, typecheck and unit tests beside the backtest and the start checks,
+  then the ten-year game, the web build and the browser tests. 1.5 minutes where the same
+  checks took several runs and about ten minutes. `--data` rebuilds the data first, for stages
+  that change the pipeline. Nothing was dropped from what is checked.
+- While a stage is being built only the tests it touches are run; the whole chain runs once
+  before the one push of the stage, and the checks on GitHub are confirmed once.
+
+**What is left.** The other banks' 25 books do not yet take anything from the catalog (stage
+6). Commercial banks as they open are not viable on default settings: their costs are still
+the Phase 1 stand-ins and their credit the stand-in of Phase 2, which stages 3 and 4 replace.
+
+- **Files:** `denovo/packages/config/{data/products/loans/*.json,data/accounting/coa.json,data/player/{defaults,new-game}.json,data/costs/opex.json,data/ui/guidance.json,src/{products,coa,player,finance}.ts}`,
+  `denovo/packages/sim/src/{bank/{catalog,loan-book,bank,capital,opex,demand}.ts,game/{products,decisions,loop,views,franchise}.ts,agents/assemble.ts,save/save.ts}`,
+  `denovo/packages/sim/bin/run.ts`, `denovo/apps/web/src/{screens/LoanProducts.tsx,screens/LoanProducts.module.css,router.tsx,sections.ts,labels.ts}`,
+  `denovo/tools/verify.ts`, tests beside each, every screenshot regenerated.
+
+### 2026-12-06 — Phase 4 stage 3: the credit model (`07_lending_and_credit.md` §7; `22_calibration_and_validation.md` §1, §7; appendix B §2-§3)
+
+**What a loan loses is no longer its product's rate for the cycle.** Each cohort of the
+player's loans (product, tier, quarter made) has a yearly probability of default and a loss on
+a default, and a month's charge-offs are balance × the month's share of that probability ×
+that loss (`denovo/packages/sim/src/credit/`). This replaces the loss side of the cycle
+stand-in of Phase 2 for the player's bank; the other banks stay on it until stage 6, and its
+demand side until stage 5.
+
+**The probability of default** is a logit, as `07` §7.1 has it:
+
+- **The product's own level**: from appendix B's loss rate over its loss on a default, with
+  the tiers at appendix B's multiples of the odds.
+- **The economy**, through one of ten default models (`credit/pd-lgd.json`): the change in
+  unemployment over a year, unemployment over its natural rate, house prices, commercial
+  property prices by property type, a rise in the prime rate, used vehicle prices and farm
+  prices. Each product answers to its model's sum with a sharpness of its own. In a game with
+  counties the drivers are those of the counties where the bank's loans of each kind are,
+  weighed by what it has lent in each.
+- **The loan's age**: a seasoning curve by kind of loan, scaled so that over a product's
+  ordinary book the odds it multiplies average one. Consumer loans default most 12 to 30
+  months in.
+- **The terms the loan was made on**: appendix B's multiple for the credit standards of the
+  month it was made, and 6% more defaults for each half point of rate above the market's, to
+  30% (appendix B §3.3). Both are kept with the cohort.
+- **Factors lenders share beyond all that**: one for each default model across the nation and
+  one for each area of the regional economy, each carrying over from month to month, drawn
+  from the `credit` stream. A forecast draws none: they fade.
+- **Concentration** (`07` §7.4): past the supervisors' guidance on commercial real estate
+  (300% of total capital) or construction (100%), the bank's property loans answer 25% more
+  sharply to the economy for each multiple of the guidance beyond it, to 1.5 times.
+
+**The loss on a default** follows what the collateral has come to be worth against what is
+still owed. Each cohort keeps its collateral's value against the day the loans were made,
+moved every month by local house prices, the property type's prices, used vehicle prices or
+farm prices; what is owed falls with the loan's schedule. A product's recovery is set so that
+its ordinary book, prices rising at their ordinary pace, loses appendix B's figure. So a loan
+just made loses more on a default than a seasoned one, and a cohort made before a fall in
+prices loses most. Unsecured loans and loans on business assets lose appendix B's figure at
+all times. **Lines** (business lines, home equity lines, cards) are drawn on before default:
+the share of the undrawn part drawn rises from the ordinary to the stressed figure of `07`
+§7.3 as unemployment rises to five points over its natural rate.
+
+**Deviations from `07` §7, each for a reason.**
+
+- **No term for the output gap.** The history carries no output gap to fit one on, and with
+  unemployment against its natural rate in the equation it adds nothing the data can tell
+  apart.
+- **Farm prices over two years stand for the farm income index.** The game's farm income
+  index is itself made from farm prices, and the history has farm prices only.
+- **A cohort's own collateral enters its probability of default, not only its loss.** A
+  cohort whose collateral covers its loans less than is ordinary for loans of its age defaults
+  more (a borrower who owes more than the house is worth has less to lose), and one with more
+  cover defaults less. Without it two mortgages of different years defaulted alike in a
+  housing bust, and the replay's home loan losses fell away sooner than they did after 2009.
+  With it the replay's average home loan loss is 0.38% against the release's 0.37%.
+- **The drivers' sum is held inside a limit, smoothly** (about 1.4 times what the drivers
+  added at the worst of 2008 to 2010). The coefficients are fitted on 1991 to 2026. The
+  game's economy can go further than any of those years (its extreme recession takes house
+  prices down 27% in one year, twice the worst year of the record), and an unbounded logit
+  made a young book of mortgages lose 19% a year there; with the limit it loses 11%.
+- **The loss on a default is appendix B's figure scaled by cover**, not built from a
+  loan-to-value ratio, a liquidation cost and a distress discount: the three together are
+  what appendix B's figure already is at ordinary cover, and no supplied data separates them.
+- **What a line is drawn to is a multiple of the drawn balance** at the product's ordinary
+  utilization, until commitments are carried (stage 5).
+- **Waiting for their stages:** the channel a loan came through (stages 5 and 9); defaults of
+  large commercial loans as single events, and concentration by industry (stage 7);
+  delinquency, the timing of charge-offs and recoveries (stage 4). Until stage 4 a default is
+  charged off in the month it comes, for what its collateral does not cover.
+- **The allowance** is still the stand-in: lifetime losses at each cohort's ordinary loss on
+  a default and a share of the cycle (`standin.cycle.allowanceShare`), now from the credit
+  model. Stage 4 gives it its forecast.
+
+**How appendix B is read, which is a change.** Phase 1 took a product's loss rate as its
+middle tier's. It is now the rate of the product's loans as a lender of ordinary standards
+books them, all tiers, and "through the cycle" is the run of ordinary years and recessions,
+with the severe recession left to its own column. Read so, appendix B matches the Federal
+Reserve's series kind by kind (credit cards: 10.5% at the worst against the release's 10.54%;
+4.0% over the cycle against 4.5% with 2008 to 2012 in it). Read as the middle tier's, and with
+the severe recession inside the average, home loans needed a sharpness of 2.9 and lost 9% a
+year in the severe scenario.
+
+**The pipeline reads the Federal Reserve's charge-off and delinquency release** (item 20) to
+`data/processed/macro/credit-history.json`: 66 seasonally adjusted series, 1985Q1 to 2026Q2,
+with a report. The release as supplied runs to 2026Q3; that quarter is left out as after the
+data date. It is a calibration target and is not shipped.
+
+**`pnpm sim:calibrate --layer credit`** runs a book of every product, lending growing 5% a
+year at ordinary standards, through the economy as it went from 1985 (the same kernels and the
+same credit pass as the bank's), and then through the forecast's severely adverse scenario
+from the start of play. It reports each product against appendix B and each kind of loan
+against the release, fits each product's level and sharpness (`credit.cycle` in its file) to
+its two figures, and prints the fit beside the config. Nothing is written to config: the fit
+was copied in by hand, and a second run reports that the config holds it.
+
+| Kind of loan | Average, model | Release | Worst quarter, model | Release | Correlation |
+|---|---|---|---|---|---|
+| Residential real estate | 0.38% | 0.37% | 2.41% (2009Q3) | 2.80% (2009Q4) | 0.92 |
+| Commercial real estate | 0.57% | 0.48% | 3.61% (2009Q4) | 2.85% (2009Q4) | 0.91 |
+| Commercial and industrial | 0.81% | 0.69% | 3.03% (2009Q2) | 2.57% (2009Q3) | 0.81 |
+| Credit cards | 4.38% | 4.54% | 10.51% (2009Q2) | 10.54% (2009Q4) | 0.79 |
+| Other consumer | 1.61% | 1.15% | 4.05% (2009Q2) | 3.36% (2009Q2) | 0.82 |
+| Agricultural | 0.33% | 0.23% | 1.00% (2009Q3) | 1.00% (2010Q1) | 0.58 |
+| Farmland | 0.11% | 0.10% | 0.47% (2009Q3) | 0.47% (2009Q4) | 0.73 |
+| Leases | 0.46% | 0.38% | 2.00% (2009Q2) | 1.64% (2009Q2) | 0.77 |
+
+Every product meets both of its figures exactly (that is what the fit does). The fitted
+sharpness runs from 0.7 to 1.9 for every product but the five lent to governments and
+financial firms (3.2, on a model that is a judgment), so the coefficients fitted to the
+release are close to what appendix B asks. The model's losses peak one or two
+quarters before the release's: defaults are charged off at once until stage 4.
+
+**Bands, proposed to the owner** (`credit/calibration.json`), as the macro bands were:
+
+- A product: 0.9 to 1.1 of its figure for the cycle, 0.85 to 1.15 of its severe figure.
+- A kind of loan against the release: average 0.5 to 1.5 of it, worst quarter 0.6 to 1.5 of
+  it and within 4 quarters, correlation 0.7 or more. Agricultural loans are held to 0.5: farm
+  losses follow weather and prices the nation's figures say little about.
+- The severe scenario: a product's worst quarter 0.5 to 2.25 of appendix B's severe figure.
+
+**Three things in them for the owner to rule on.**
+
+1. **Home loans lose about twice appendix B's severe figure in the game's severely adverse
+   scenario** (30-year mortgages 4.6% against 2.5%; jumbo 3.4% against 1.8%), which is why the
+   band's top is 2.25. They meet appendix B exactly in the replay of 2008 to 2012. The game's
+   scenario is harder on housing than those years were: unemployment ends 5.8 points over its
+   natural rate against 5.0 then, and house prices fall faster. The other course is to fit
+   products to the scenario, at the cost of falling short of 2009 to 2010 as it happened.
+2. **Farm loans are held to what 2008 to 2012 did to them** (1.0% and 0.47% at the worst), not
+   to appendix B's 3.0% and 2.5%. Those are the farm crisis: the release shows 3.0% on farm
+   production loans in 1986, before the drivers' history can be measured, and has farmland
+   only from 1991. In the severe scenario farm loans lose 1.0% and 0.7%.
+3. **The pandemic is left out of every average** (2020Q2 to 2021Q4). Unemployment tripled in
+   two months and losses fell, on income support and forbearance the model has none of.
+
+**Judgment figures, for the owner to review** (`credit/pd-lgd.json`; each says so in its
+`source`). The coefficients on unemployment, house, property and vehicle prices are fitted to
+the release. These are not:
+
+- The seasoning curves. `07` gives only that consumer loans peak at 12 to 30 months.
+- The term for a rise in rates (4, on business, property and construction loans). Over 1991
+  to 2026 rates rose in good times and the fit finds nothing; 4 makes three points in two
+  years add about an eighth to defaults.
+- The response of farmland loans to farm prices, taken from farm production loans (-0.7,
+  fitted over 1988 to 2026, and weakly: R² 0.27). The farmland series begins in 1991, after
+  the farm crisis, and by itself shows none. Both may be too small: in 2015 to 2017, when
+  farm prices fell 22% with unemployment falling, farm losses rose fivefold.
+- The factors' sizes where the fit's leftover is not noise (home loans: mostly the tightening
+  of standards after 2009), the area factor (no supplied data shows it), and the model for
+  loans to governments and financial firms (half of business loans').
+- How much a shortfall of cover adds to defaults (3 for homes, 2 for property, 1 for
+  vehicles), and how what is recovered answers to cover (a junior lien twice as sharply as a
+  first).
+- The limits on the drivers' sum, and the 25% of a card line taken as drawn (appendix B gives
+  no utilization for cards).
+- Severe figures for six products appendix B does not list: 15-year mortgages (1.5%), other
+  income property (4.0%), SBA 504 first mortgages (1.2%), business cards (8.0%), private
+  student loans (4.0%), loans to other banks (0.1%).
+- The natural rate of unemployment over the history, 5.0%: the history has no series of it.
+- Commercial property by type in the replay. The history has one index; each type is given
+  the index's falls times that type's share of a fall in the game's economy, so that hotels
+  and offices fall further than warehouses in the replay as they do in the game.
+
+**Saves are version 17.** The loan grid gains each cohort's collateral value, and what its
+terms add to its defaults and to its loss; the game gains the shared factors. An older game's
+loans are taken as made on ordinary terms with collateral worth what it was. Both pinned games
+are re-pinned: results changed.
+
+**Screen: Lending > Credit quality.** What the loans lost this month, what the model expects
+of them in a year as things stand against their figure for the cycle, the drivers for the
+nation and where the bank lends with what each does, the two concentration measures against
+the guidance, and each loan type with its chance of default, its loss on a default and what
+the economy, the age of its loans and their terms each multiply the odds by.
+
+**An alert** tells the player, each month it lasts, that commercial real estate lending is past
+the guidance and by how many times. The guidance text for loan pricing and for credit standards
+now says what each does to defaults.
+
+**On the supplied data** (San Benito County, ten years, one economy with two recessions): a
+consumer bank ends with $194 million of loans and $283 million of deposits, about breaking
+even, at a 5.3% leverage ratio; a commercial bank ends at 2.5%, losing money, with 61 alerts.
+Both are weaker than in stage 2, where losses ignored the two recessions. Costs are still the
+Phase 1 stand-ins. The backtest and the start checks are unchanged. A month takes 88 ms.
+
+**What is left.** Delinquency, charge-off timing, recoveries and the allowance's own forecast
+(stage 4). The other banks on the model (stage 6), with the severe recession forced on the
+whole industry, which is where the first decision above will show most.
+
+- **Files:** `denovo/packages/config/{data/credit/{pd-lgd,calibration}.json,data/products/loans/*.json,src/{credit,credit-calibration,products,index}.ts}`,
+  `denovo/packages/data-schema/src/{macro,index}.ts`, `denovo/tools/data-pipeline/{src/macro/credit-history.ts,src/cli.ts,config/shipping.json}`,
+  `denovo/packages/sim/src/{credit/{model,conditions,losses,replay}.ts,game/{credit,credit-views,loop,state}.ts,bank/{catalog,loan-book,demand}.ts,kernels/{loan-grid,loan-kernels}.ts,save/save.ts,index.ts}`,
+  `denovo/packages/sim/bin/{credit-calibration,calibrate}.ts`, `denovo/apps/web/src/{screens/CreditQuality.tsx,screens/decision-table.module.css,router.tsx,sections.ts,labels.ts,engine/{api,host}.ts}`,
+  tests beside each, eight screenshots regenerated or new.
+
+### 2026-12-06 — Owner's decisions on Phase 4 stage 3
+
+The owner approved all three as recommended:
+
+1. Products stay fitted to the economy as it went. Home loans losing about twice appendix B's
+   severe figure in the game's severely adverse scenario is accepted, and the band for the
+   scenario stands at 0.5 to 2.25.
+2. Farm loans are held to what 2008 to 2012 did to them, not to the farm-crisis figures of
+   appendix B.
+3. The pandemic (2020Q2 to 2021Q4) is left out of every average.
+
+The bands of `credit/calibration.json` are thereby approved as proposed. Stage 4 adds two for
+delinquency rates, proposed below.
+
+### 2026-12-06 — Phase 4 stage 4: delinquency, charge-offs, recoveries and the allowance (`07_lending_and_credit.md` §8.1-§8.2, §9; `06_entities_accounting_reporting.md` §2.3; `22_calibration_and_validation.md` §6)
+
+**A default is no longer a loss the month it comes.** Each cohort of the player's loans now
+holds what is behind, stage by stage, and a loan is charged off only after it has been 30, 60
+and 90 days late (`denovo/packages/sim/src/credit/delinquency.ts`).
+
+- **Two sorts of borrower are 30 days late.** Some have only missed a payment (a fixed share
+  of paying loans each month), and all of those catch up in time. The others are in trouble:
+  as many as it takes for the loans finally charged off to be the month's probability of
+  default, given how many catch up along the way. So cumulative defaults are what the credit
+  model says, as `07` §8.1 asks, and the count of late loans has a floor in good times, as the
+  record has.
+- **From 60 and from 90 days** a loan catches up, falls further or stays, at rates by kind of
+  loan (`credit/pd-lgd.json`, `delinquency`). Falling out of 90 days is the charge-off
+  (`07` §8.2): about a month on for auto and personal loans (120 days), about three for cards
+  and for mortgages (180), at once for business and property loans (written down when the loss
+  is confirmed, taken as 90 days).
+- **What is charged off.** A secured loan is written down to what its collateral will bring,
+  by the credit model's loss on a default that month. An unsecured consumer loan or a card is
+  charged off whole, and what is expected back comes in evenly over months 6 to 24 after
+  (`07` §7.2) and is added to the allowance.
+- **Interest.** A loan that is behind pays nothing and earns nothing; when it catches up it
+  pays what it missed, which is income then.
+
+**Deviations, each for a reason.**
+
+- **Interest stops with the first missed payment, not at 90 days** (`06`: "Nonaccrual: 90+
+  days past due"). Accruing to 90 days and reversing on the way to nonaccrual comes to the
+  same income, since a loan that catches up pays what it missed; it would need interest owed
+  tracked by stage. The difference is in timing only, about a twentieth of a percent of
+  interest income. Credit quality still shows loans 90 days late as accruing or not by their
+  kind: consumer loans and cards are carried as accruing until charged off, the rest are not.
+- **No foreclosure or other real estate owned yet** (stage 8). Until then what is left of a
+  written-down loan stays on the books, not accruing, and is collected as the collateral is
+  sold, at the value it was written down to: a twenty-fourth of it a month for homes, an
+  eighteenth for property, a ninth for business assets, half for cars. Stage 8 replaces this
+  with the property itself, its costs and its sale at a gain or a loss.
+- **A stage is a count of payments missed, with loans able to stay in it**, where `07` §8.1
+  reads as a loan moving a stage every month. With no staying, mortgages 22 times as likely to
+  be late as to be lost in a year (the release's figures) would need nineteen in twenty late
+  borrowers to catch up within the month.
+- **Modifications and workout policy** are stage 8's; **loans reviewed one by one** (the
+  allowance's third term in `07` §9) are stage 7's.
+
+**The allowance is now what `07` §9 says it is** (`credit/allowance.ts`): for each cohort,
+quarter by quarter until its loans are repaid or come due, what is still owed × the quarter's
+probability of default × what a default loses.
+
+- **The economy over the first eight quarters is a forecast**: the consensus, or the consensus
+  with weights the player gives to the adverse and the severely adverse scenarios. Over the
+  next four the drivers return in a straight line to where they stand when a book of ordinary
+  standards loses the product's figure for the cycle, and stay there. The loss on a default
+  is today's through the forecast and the ordinary one for a loan of that age after.
+- **A loan is provided for in full the month it is made**, so growth costs provision now.
+- **A loan already behind** is held at what a default loses now, for the share of its stage
+  that goes on to be charged off.
+- **The overlay** is the player's, from 20% under the model to 50% over it (`07` §9). The
+  examiners' view of it comes with examinations in Phase 6.
+- **The reserve for unfunded commitments** is a liability of its own (account 2345): for a
+  line, the part of its expected loss that falls on what the borrower has yet to draw. Until
+  commitments are carried (stage 5) what is undrawn is taken from each line's ordinary
+  utilization. It is not deductible until the loss is taken, like the allowance; it is not
+  counted in Tier 2 capital until Phase 6's full calculation.
+- **The roll-forward is checked every month** for every product: the allowance at the start,
+  plus the provision for loans and recoveries, less charge-offs, is the allowance at the end.
+- **In a forecast or a preview** the path the economy is made to follow stands for the
+  consensus, so a forecast on the consensus still matches, to the cent, a game in which the
+  economy then follows it.
+- **Deviations.** The model's own baseline as a forecast source needs the economic research
+  of Phase 7 (as the plan said). A change of forecast source applies from the month it is
+  decided, not from the next quarter (`26` §2): the allowance is measured every month. Past
+  five years ahead a cohort's losses are counted a year at a time, which keeps a forecast
+  inside its time budget; the economy is at its long run by then. Policy and Delegated modes
+  for the allowance come with stage 10, as planned; until then it is the player's own in
+  every mode, like credit standards.
+
+**Day-one allowances, for the owner's eye.** They follow from appendix B's loss rates over
+each loan's whole contractual life at appendix B's prepayment speeds, and they are larger than
+banks commonly carry: 1.5% of a new 30-year mortgage (ten years of its yearly loss rate), 3.6%
+of an office loan, 1.5% of an auto loan, 1.4% of a commercial term loan, 4.1% of a card
+balance with the reserve for its undrawn line. A de novo that grows on real estate pays for it
+in its first years' income. Stage 5's prepayment that answers to rates will shorten mortgage
+lives; the loss rates and speeds themselves are appendix B's to change.
+
+**Each vintage is followed through its life.** A cohort keeps what was ever lent in it and
+what it has lost, and at each quarter end the share lost is added to the vintage's record.
+
+**Calibration.** The replay now runs the same delinquency pass, and `--layer credit` sets each
+kind of loan's delinquency rate (30 days or more past due, and not accruing) against the
+release's. The rates at which loans catch up and fall further are judgments, set by hand
+against these; nothing fits them.
+
+| Kind of loan | Ordinary years, model | Release | Highest 2008-2012, model | Release |
+|---|---|---|---|---|
+| Residential real estate | 2.72% | 2.84% | 8.17% | 11.48% |
+| Commercial real estate | 2.11% | 2.60% | 5.64% | 8.76% |
+| Commercial and industrial | 2.28% | 2.06% | 5.37% | 4.39% |
+| Credit cards | 3.64% | 3.64% | 6.84% | 6.77% |
+| Other consumer | 2.93% | 2.52% | 4.32% | 3.66% |
+| Agricultural | 1.59% | 1.95% | 2.68% | 3.29% |
+| Farmland | 1.69% | 2.21% | 3.25% | 3.76% |
+| Leases | 1.78% | 1.30% | 4.17% | 2.52% |
+
+Charge-offs now peak when the release's did (2009Q3 to 2010Q1, against 2009Q4 for most
+kinds), where stage 3's peaked a quarter or two early. Every product was fitted again to its
+two figures of appendix B, since losses now come later and smoother. **Bands proposed to the
+owner:** a kind's delinquency rate in ordinary years 0.6 to 1.4 of the release's, and at its
+highest in 2008 to 2012 0.5 to 1.75 of it.
+
+**Screens.** *Lending > Credit quality* gains loans by stage, the allowance through the month
+(start, provision, charge-offs, recoveries, end) with the reserve for unfunded commitments,
+and the overlay and the scenario weights as controls with their guidance and a preview of
+twelve months. *Lending > Portfolio and vintages* is new: a product's loans by credit tier and
+by quarter made, each vintage's losses so far against what loans of ordinary standards lose by
+that age, and a chart of losses by year made. **An alert** tells the player while loans 90
+days late or not accruing are more than 2% of loans.
+
+**Saves are version 18.** An older game has no loan behind and nothing owed back on past
+charge-offs; what each of its cohorts was lent is not known and is taken as what it still
+owes. Both pinned games are re-pinned: results changed.
+
+**On the supplied data** (San Benito County, ten years): a consumer bank ends with $193
+million of loans at a 4.8% leverage ratio, about breaking even; a commercial bank ends at
+2.4%, losing money. A month takes 90 ms and a 24-month forecast about 50 ms.
+
+**What is left.** The funnel, with commitments and prepayment that answers to rates (stage
+5); the other banks on all of this (stage 6); large loans one by one (stage 7); foreclosure
+and workouts (stage 8).
+
+- **Files:** `denovo/packages/config/{data/credit/{pd-lgd,calibration}.json,data/products/loans/*.json,data/accounting/coa.json,data/player/defaults.json,data/ui/guidance.json,src/{credit,credit-calibration,products,coa,player}.ts}`,
+  `denovo/packages/sim/src/{credit/{delinquency,allowance,losses,model,conditions,replay}.ts,kernels/{loan-grid,loan-kernels}.ts,bank/{loan-book,bank,tax}.ts,game/{credit,credit-views,decisions,loop,state,views}.ts,agents/assemble.ts,save/save.ts,index.ts}`,
+  `denovo/packages/sim/bin/credit-calibration.ts`, `denovo/apps/web/src/{screens/{CreditQuality,Portfolio}.tsx,router.tsx,sections.ts,labels.ts,engine/{api,host}.ts}`,
+  tests beside each, twelve screenshots regenerated or new.
+
+### 2026-12-06 — Owner's decisions on Phase 4 stage 4
+
+The owner approved both as recommended:
+
+1. The two bands for delinquency rates stand as proposed: a kind of loan's average rate of
+   loans 30 days late or more within 0.6 to 1.4 times the Federal Reserve's, and its peak in
+   the severe episode within 0.5 to 1.75 times.
+2. Day-one allowances stay as appendix B's loss rates and prepayment speeds give them.
+
+### 2026-12-06 — Phase 4 stage 5, part 1: the origination funnel (`07_lending_and_credit.md` §3.3-§4; `19_ui_ux_spec.md` §4.3; appendix B §3)
+
+Stage 5 is built in two parts. This is the first: applications, approvals and loans by tier,
+the term sheet, tier limits, the pipeline and what the bank's lenders can close. The second
+brings commitments and draws, prepayment that answers to rates, and the loan markets' own
+drivers.
+
+**A loan is no longer made the month it is asked for** (`bank/demand.ts`, `bank/loan-book.ts`):
+
+```
+applications_p,tier = asked_p × term sheet's demand × applicant mix_tier(economy)
+approved            = applications × min(1, approval_tier(standards) × term sheet's approval
+                                            × (1 − effect × lenders' tightening)) × tier limit
+taken up            = approved × pull-through
+```
+
+- **What is asked of the bank** is, as before, what the county loan markets cleared for it on
+  its pricing (or the stand-in's share of its home county in a game without them).
+- **Applicants weaken in a downturn.** The economy's applicant shift (appendix B §3.2) moves
+  that share of applicants out of the two strongest tiers and into the two weakest
+  (`funnel.applicantShift`), for consumer and commercial borrowers alike.
+- **Lenders tighten together.** The economy's net share of lenders tightening, for the kind
+  of loan, lowers what a given standards level approves by `tightening.effect` (0.3) times
+  the share; easing raises it, never past every applicant.
+- **Tier limits** (`07` §4): for each product and tier, the most of the tier's approvable
+  applications the bank will book, from all to none. A limit does not change what the markets
+  send the bank: `07` has a tier at 0% lose its price attraction too, which needs the markets
+  cleared by tier and is left out.
+- **Pull-through** is the share of approved borrowers who take the loan (0.7, moved here from
+  the stand-in). `07` §4 has it answer to price and speed. Price already has its say in what
+  the markets send the bank, and counting it twice would double the effect; speed arrives
+  with technology tiers in Phase 7.
+- **The term sheet** (`07` §3.3). Four terms, each a choice whose every option says what it
+  multiplies: applications, the share approved, the odds of default and the loss on a default.
+  *Loan to value* for products whose collateral's value is followed; *debt service* for every
+  product; *personal guarantee* and *covenants* for commercial credit. A term's default is
+  the ordinary term and changes nothing, so the credit calibration is untouched. Terms are
+  carried by each cohort as its standards are, through the `risk` and `severity` it was made
+  with.
+- **Adverse selection on price** was built with the credit model (stage 3) and is unchanged.
+
+**The pipeline** (`07` §4). An approved loan that is taken up closes after its kind's closing
+time: a consumer loan the same month, a home, business, farm or specialty loan a month later,
+a commercial real estate loan two months later (`funnel.closingMonths`). It closes at the
+rate, risk and terms it was approved at; a floating-rate loan closes at the month's index
+plus the spread it was approved at. Stopping a product stops approvals; loans already
+approved are honored. Nothing is posted for a loan in the pipeline, and no reserve is held
+for it: it has a month or two to run.
+
+**Capacity** (the plan's "capacity before staffing"). An office's lenders close so many
+dollars of each kind of loan in a month (`funnel.capacity`, by branch and by loan production
+office; a bank outside the county markets has its one branch). When more comes due than they
+can close, every loan due closes in the same proportion and the rest wait: a quarter of
+those waiting go elsewhere each month and all of them after two months
+(`funnel.pipeline`). An alert (`lendersAtCapacity`) says how much left.
+- In the county markets the same capacity bounds what borrowers ask of the bank in a county
+  (`guestLoanPull`), shared evenly among the loan markets of a kind that the bank lends in.
+- **A deviation from the plan:** it said capacity would replace
+  `entrant.maxStanding.loansPerOffice`. Both are kept, because they do different work. The
+  ceiling holds what a new office with no customers stands for in a large county; capacity
+  holds what any office can close once it has them. Without the ceiling a new loan office in
+  a large county was at full capacity from its first month, three times the business it drew
+  before.
+- **The figures are judgment** (a branch closes $2.5 million of home loans a month, $1.25
+  million of consumer loans, $2.0 million of business loans, $2.5 million of commercial real
+  estate; a loan production office more of the commercial kinds and less of the consumer).
+  At the markets' turnover one branch's lenders carry about $190 million of home and consumer
+  loans; past that the bank needs another office. They are the owner's to change. Staffing
+  replaces them in Phase 7.
+
+**Two months of operating costs are kept back from what the bank will lend**
+(`liquidity.lendingReserveExpenseMonths`). The month's loans are funded before its bills are
+paid; with loans now closing a month or two after they are approved, a bank lending to the
+last dollar of its cash, lines and securities could not then pay its staff and was closed for
+want of liquidity. A deviation from `08` §7.3, which has no such reserve; it applies in every
+mode.
+
+**What a new loan is expected to return** (`game/lending-views.ts`), for each product on the
+settings in force: its rate across the tiers as the bank books them, its fee spread over its
+average life, less expected losses (the lifetime loss the allowance would hold for it the
+month it is made, by the same code and forecast, over its life), the cost of the money (the
+Treasury yield for as long as the rate is fixed; funds transfer pricing proper is Phase 5)
+and servicing; and that margin over the capital held against the loan, taken as 10% of its
+risk-weighted amount, before tax. `funnel.returns` holds the two judgment figures (the
+capital share and servicing cost by kind of loan) until costs are built in Phase 7.
+
+**Screens.**
+- *Lending > Pricing and standards* gains, for each product, the lifetime loss and the return
+  on capital of a loan made today; and for a product chosen, its term sheet (each option with
+  what it does in words), last month's applications, approvals and loans taken by tier with
+  what the standards approve of each tier today, the use of its lenders' capacity, and the
+  whole reckoning of the return. Terms are previewed over twelve months like every control.
+- *Lending > Tier allocation* is new: the limits as a table of product by tier, a row that
+  sets a tier for every product at once, and last month's funnel by tier.
+- *Lending > Pipeline* is new: the month's funnel, what closes next month and later, what is
+  waiting on the bank's lenders and what left, capacity and its use by kind of loan, and all
+  of it by product.
+- `19` §4.3 has a row open an inspector with sliders. The product chosen is set out below the
+  table instead, with the guidance and the preview in the panel every decision screen has;
+  tier limits are typed, which is quicker than sixty sliders and exact.
+
+**Not built from `07` §3.3, and where each lands.** Maximum term and amortization, the mix
+of fixed and floating, floors on floating rates and the prepayment penalty: part 2, with
+prepayment. Line assignment for cards and home equity lines: part 2, with commitments.
+Maximum loan size: stage 7, with the lending limit. Appraisal thresholds: stage 8. A required
+deposit relationship: Phase 5, with relationship pricing.
+
+**Policy and Delegated modes.** The term sheet and tier limits are the player's own in every
+mode until stage 10, as credit standards are. Changes to them are in the month's change list.
+
+**Saves are version 19.** An older game closed every loan the month it was approved, on
+every term's default, with no tier held back. Both pinned games are re-pinned: results changed.
+
+**Judgment figures, for the owner to review** (`credit/funnel.json`): pull-through 0.7 (as
+it was); which tiers applicants leave and join; the effect of tightening (0.3); closing times;
+patience (two months) and fallout (a quarter a month); capacity by office; every multiple of
+the term sheet's options; the capital share and servicing costs of the expected return.
+
+**On the supplied data** (San Benito County, ten years, one branch, nothing decided by hand):
+the bank's lending tracks what it was before until about its sixth year, when its home-loan
+lenders are fully used; it ends with $126 million of loans where it had $193 million, and
+with $222 million of deposits, losing about $1 million a year. A second office is what the
+funnel now asks of it. A month takes 92 ms. `pnpm sim:run --funnel` prints a line each year
+on the month's applications, approvals and loans and the use of the bank's lenders.
+
+**What is left of stage 5.** Part 2: commitments and draws on lines and construction loans,
+prepayment that answers to rates, and the loan markets' own drivers.
+
+- **Files:** `denovo/packages/config/{data/credit/funnel.json,data/funding/liquidity.json,data/markets/standin.json,data/ui/guidance.json,src/{funnel,player,standin,index}.ts}`,
+  `denovo/packages/sim/src/{bank/{demand,loan-book,catalog}.ts,game/{lending-views,decisions,loop,franchise,network,state}.ts,markets/{guest,clearing}.ts,agents/assemble.ts,save/save.ts,index.ts}`,
+  `denovo/packages/sim/bin/run.ts`, `denovo/apps/web/src/{screens/{LoanPricing,TierAllocation,LoanPipeline}.tsx,screens/decision-table.module.css,router.tsx,sections.ts,labels.ts,engine/{api,host}.ts}`,
+  tests beside each, screenshots regenerated or new.
+
+### 2026-12-06 — Phase 4 stage 5, part 2: prepayment, commitments and the loan markets' own drivers (`07_lending_and_credit.md` §5, §7.3, §9; `05_markets_and_geography.md` §3.2, §3.4; appendix B §2, §7)
+
+**A fixed-rate loan prepays as its rate stands against the market's** (`bank/prepayment.ts`,
+`credit/prepayment.json`). A product's own file still gives its pace at rest (appendix B's
+6% a year for a 30-year mortgage); a product that names a `response` has that pace moved,
+cohort by cohort, every month:
+
+```
+ordinary = pace at rest × ramp(age) × housing turnover × season
+rate over the market's:   ordinary + most refinancing × S(gap) × ramp × burnout × penalty
+rate under the market's:  ordinary × (lock-in + (1 − lock-in) × S(gap) / S(0))
+```
+
+- The gap is the cohort's rate less what the market would quote the same tier today. `S` is
+  a logistic curve; a pool that has prepaid past its schedule answers less (what is left
+  over what the schedule alone would leave, to a power); a commercial mortgage's penalty lets
+  refinancing answer a fifth as much in its first month and fully after five years.
+- **Three responses:** `mortgage` (30- and 15-year, jumbo, hybrid and closed-end home equity
+  loans: a 30-month ramp, up to 40% a year of refinancing, three fifths of the ordinary pace
+  when rates stand well over the loan's, house prices and the season), `commercialMortgage`
+  (owner-occupied and investment property, multifamily, SBA 504, farmland: up to 15%, under
+  the penalty) and `business` (term loans, leases, municipal loans: up to 10%). Floating-rate
+  loans, lines and consumer installment loans keep the pace in their own files.
+- **The allowance and the expected return of a new loan reckon lives at the pace at rest**,
+  and so does the credit calibration's replay. A correction to stage 4's note: a loan made
+  today is at the market's rate, so rate-sensitive prepayment does not shorten its expected
+  life and day-one allowances are as they were.
+- **The other banks' loans keep their constant paces** until stage 6 puts them on the
+  player's models.
+- *Lending > Portfolio and vintages* shows each product's pace beside its pace at rest and
+  the market's rate today, and each vintage's pace.
+
+**Lines of credit and construction loans are commitments** (`credit/draws.ts`). Each cohort
+of the player's loans keeps what share of its commitment is drawn (`LoanGrid.used`; 0 for a
+loan lent whole).
+- **A line** closes drawn to its product's utilization (appendix B: 45% for a home equity
+  line, 42% for a business line). In a severe recession its borrowers want ten points more
+  of it (five for a card), in proportion to how far unemployment stands over its natural
+  rate, and take a quarter of the way there each month; they pay it back down after. What
+  they draw is lent in cash (`loans.drawn`), so a downturn now costs a bank with lines
+  liquidity as well as losses.
+- **A construction loan** (`credit.draw` in its product file: twelve months, appendix B) is
+  a commitment for what the borrower was approved for. A twelfth is lent at closing and a
+  twelfth each month after. Its balance, and the interest it earns, are about half what they
+  were when it was lent whole.
+- **What a line loses on a default** follows what is left to draw of the cohort's own
+  commitment, where before every line of a product was taken as drawn to the ordinary share:
+  a line drawn further has less left to draw before default. `07` §7.3's draws before
+  default stay in the loss on what is owed and are not lent as cash before the default.
+- **The reserve for unfunded commitments** is reckoned from each cohort's own undrawn
+  commitment, and now covers construction loans: what is yet to be lent loses as what has
+  been, for the part of the loan's life it will be out.
+- **The credit calibration's replay draws the same way**, and the four lines and the
+  construction loan were fitted again (`credit.cycle`): home equity lines 0.030 and 1.098
+  (were 0.019 and 1.005), business lines 0.113 and 1.297, business cards 0.156 and 1.140,
+  consumer cards 0.313 and 1.293, construction 0.006 and 1.320. Every product and kind of
+  loan is in its band.
+- An invariant checks every month that what is drawn of a commitment is a share of it and
+  that only a product with a commitment keeps one. *Credit quality* shows commitments not
+  yet drawn and the month's draws, in all and by product.
+- **Not built:** unused-line fees (appendix B's 0.25% on a business line), which come with
+  fee income in Phase 5; risk weights for unfunded commitments, with the full capital
+  calculation in Phase 6; borrowing bases, card payment and revolve rates, and farm loans'
+  seasonal draw and paydown as balances (the season is in farm lending's demand, below).
+
+**Each loan market answers to the economy as it bears on that kind of loan**
+(`markets/loan-demand.ts`, `markets/dynamics.json`). Where every county loan market had the
+stand-in's one multiple of the output gap added to its growth, each now has its own:
+
+```
+demand multiple_m = e^(Σ figure_m × measure), within 0.4 and 1.3
+growth of lending in a county and market = the county's + swing × (multiple − 1)
+the month's new lending × season_m(month)
+```
+
+- The measures are the output gap, growth over a year of the prices the loan is lent against
+  (house prices, commercial property, vehicles, farm prices) over what is normal, and how
+  far the prime rate has risen: the same readings the credit model takes. Business lending
+  and leases answer most to the cycle; home lending and building to house prices and to
+  dearer money; property lending to property prices; farm lending to farm prices.
+- **Seasons** (`04` §6) for home loans, auto loans, cards, construction and farm production
+  loans: each multiplies the month's new lending and averages 1 over the year.
+- **Other lenders** (`05` §3.4, appendix B §7), which are neither banks nor credit unions,
+  pull harder on a market's new lending when their time comes: mortgage companies when
+  mortgage rates have fallen over the year, lenders to property and to business when banks
+  tighten; fintech lenders fall back when corporate spreads widen. Their share of a county's
+  loans moves with it.
+- **Deviations.** The county driver stays the county's income growth for every kind of loan:
+  `05` §3.2's own drivers by product (home sales, permits, establishments by size) need
+  county series the pipeline does not yet carry. Refinancing is not a demand of its own: a
+  loan that prepays is lent again in its market by whoever wins it. A game without the county
+  markets, and the other banks' books that are no county market, keep the stand-in's
+  multiple; the backtest of the other banks does not clear the loan markets and is unmoved.
+
+**Term-sheet settings of `07` §3.3: a correction to part 1's note.** Part 1 said maximum term
+and amortization, the mix of fixed and floating, rate floors, the prepayment penalty and line
+assignment would come with part 2. They are not built as the player's settings: the penalty is
+part of each product's response in config, and a line's size is its product's utilization.
+Proposed: term, amortization, rate type, floors and the penalty with interest-rate risk in
+Phase 5, where the player has a reason to choose them; line assignment with the card business
+in Phase 9. For the owner to rule on.
+
+**Saves are version 20.** An older game's lines are taken as drawn to their product's
+ordinary share, and its construction loans were lent whole. Both pinned games are re-pinned:
+results changed.
+
+**Judgment figures, for the owner to review:** every figure of `credit/prepayment.json`; in
+`credit/pd-lgd.json`, how much more of a line is drawn under stress and how fast
+(`exposure.utilization`); in `markets/dynamics.json`, every figure of `loans.demand` and
+`loans.nonbank`, the seasons among them.
+
+**On the supplied data** (San Benito County, ten years, one branch, nothing decided by hand):
+a consumer bank ends with $102 million of loans at a 6.1% leverage ratio, losing about $1.3
+million a year. When the federal funds rate falls to 0.6% in 2033 its mortgages are
+refinanced away about as fast as it makes new ones, and its loans stand still for two years:
+the mechanic at work. A commercial bank ends with $100 million of loans at 2.3%, as before.
+A month takes 95 ms.
+
+**What is left.** The other banks on the credit model, the funnel's terms and the player's
+prepayment and draws (stage 6); large loans one by one (stage 7); foreclosure and workouts
+(stage 8).
+
+- **Files:** `denovo/packages/config/{data/credit/{prepayment,pd-lgd}.json,data/markets/dynamics.json,data/products/loans/*.json,src/{prepayment,credit,products,market-dynamics,index}.ts}`,
+  `denovo/packages/sim/src/{bank/{prepayment,loan-book,catalog,bank}.ts,credit/{draws,losses,allowance,model,replay}.ts,kernels/{loan-grid,loan-kernels}.ts,markets/{loan-demand,clearing}.ts,game/{credit,credit-views,loop}.ts,save/save.ts,index.ts}`,
+  `denovo/apps/web/src/screens/{Portfolio,CreditQuality}.tsx`, tests beside each, screenshots regenerated.
+
+### 2026-12-06 — Owner's decisions on Phase 4 stage 5
+
+The owner approved all four as recommended:
+
+1. Capacity and the ceiling on a new office's standing are both kept, at the capacity figures
+   of `credit/funnel.json`.
+2. Two months of operating costs are kept back from what the bank will lend
+   (`liquidity.lendingReserveExpenseMonths`), a deviation from `08` §7.3.
+3. The term-sheet settings of `07` §3.3 that are not built land as proposed: term,
+   amortization, rate type, floors and the prepayment penalty with interest-rate risk in Phase
+   5; line assignment with the card business in Phase 9; maximum loan size in stage 7;
+   appraisal thresholds in stage 8.
+4. The judgment figures of `credit/funnel.json`, `credit/prepayment.json`, the stress
+   utilization of `credit/pd-lgd.json`, and `loans.demand` and `loans.nonbank` of
+   `markets/dynamics.json` stand as written.
+
+### 2026-12-06 — Phase 4 stage 6: the other banks on the credit model (`07_lending_and_credit.md` §7-§8; `14_ai_banks_and_competition.md` §4.1, §4.5; `22_calibration_and_validation.md` §3-§4)
+
+**A bank's book no longer loses at a rate of its own scaled by unemployment.** Each of a
+bank's 25 books loses by the same credit model as the player's loans
+(`industry/credit.ts`): the default probability and the loss on a default of the catalog
+product its entry names (`industry/books.json`, `product`), tier by tier and age by age, in
+the economy as it is. This replaces what was left of the loss side of the Phase 2 stand-in,
+which is removed (`standin.cycle` keeps only loan demand, for a bank in no county market and
+for books that are no county market).
+
+- **Read once a month for the whole industry.** The model is read on one bank's worth of
+  every book, tier and seasoning bucket. Each bank's book then takes it at its own mix of
+  tiers and ages. The model itself was built for these books in stage 3
+  (`buildCreditModel` over seasoning buckets), so a book's losses are normalised over its
+  ordinary ages as the player's are.
+- **Collateral by age.** A bucket's collateral covers what the model takes as ordinary for
+  the bucket, moved by what prices have done over its loans' life against their ordinary
+  pace: from the economy's history as far back as it reaches (five years at the start), at
+  the ordinary pace before that. The prices of each kind of commercial property have a
+  history only since the game began; all commercial property together stands for them before.
+- **The bank's area** adds its factor of the regional credit cycle (`07` §7.1), by the area
+  its head office is in.
+- **Each book has one stand-in product**, which is an approximation where a book holds
+  several (business loans lose as term loans, home equity as lines, auto loans as indirect
+  loans, loans booked abroad as business loans). The other banks' lines are taken as drawn to
+  their ordinary share, their construction loans as lent whole, and their fixed-rate loans
+  prepay at constant paces: the player's commitments and rate-sensitive prepayment need
+  cohorts by vintage, which the other banks do not keep.
+
+**A bank's own record** (`14` §4.5). What it reported losing on a book, over what the model
+expects of such a book in the starting economy, is its record (`state.record`, within 0.02
+and 8).
+- **In the economy the banks started in, a book loses the model's figure times its record**,
+  so every bank starts losing what it reported.
+- **What the economy adds after that is the model's own**, times the bank's standing against
+  the banks of its size (its record over theirs, within 0.5 and 2). A first build multiplied
+  the whole of the model by the record, and the severe scenario showed why that is wrong: a
+  record earned in good years, when home loans lose almost nothing, scaled the industry's
+  worst quarter on home loans to 8% of appendix B's figure. What the economy takes away comes
+  off in proportion.
+- **It drifts toward its peers' record** (what the banks of its size lost on the book,
+  together, against the model): by 35% of the distance a year where the bank loses more than
+  they do, and by 10% where it loses less. **A deviation, set against the backtest:** `14`
+  §4.5 has loss rates drift to peer norms in four to eight quarters, which is 50% a year or
+  more, for outliers. At 50% a year from above the backtest still passed, a tenth of a point
+  inside its rule. Fading every bank toward the model itself did not: most small banks lose
+  far less than the industry does on the same kind of loan, and go on doing so (53% of banks
+  in band against 85% for a forecast of no change).
+
+**Loans by stage for every book** (`state.late`: a missed payment, in trouble, 60 days, 90
+days, written down and waiting on collateral), moving month by month by the stand-in
+product's own cure and roll rates, as the player's do.
+- **Where they start.** A book starts with its loans by stage where its own rate of loss
+  puts them when loans flow through the stages evenly, so that it goes on charging off what
+  it reported. What it reported past due beyond that (the seeds' 30 to 89 days, 90 days and
+  nonaccrual figures) is added as loans behind without being on their way to a loss:
+  payments missed, and loans already written down to their collateral. **A deviation from
+  the plan**, which had the stages started from the reported figures alone: a first build
+  did that, and banks whose reported past-due loans did not match their losses charged off
+  nothing for three months or several times their rate.
+- **Lighter than the player's book:** one set of stages for a book and not one for each
+  cohort; a loss taken net of what will be recovered the month it is charged off, with no
+  recoveries after; and loans that are behind go on earning their interest (a bank's yield
+  at the start is already net of what its nonaccrual loans do not pay).
+
+**Losses come in lumps where loans are few** (`07` §7.1; the plan's substitute for a list of
+large loans). A book expecting fewer than 20 loans to fall into trouble in a month draws how
+many do (a Poisson draw on the `agents` stream, one bank's draws independent of every other's);
+one expecting more takes the expected figure. The size of an ordinary loan of each book is in
+config. A run made to follow a given economy draws nothing, as the credit model's own factors
+do not, so the backtest and the severe scenario are not luck.
+
+**Standards** (`14` §4.1). A bank's level moves from where it started by one level for a net
+share of 1 of lenders tightening on its kinds of loan, and by one level for each percentage
+point its charge-offs over loans stand above where they started; by no more than a level and
+a half, closing 15% of the gap a month. Tighter standards approve fewer of those who come to
+it (its pull in the county loan markets and its own pace of lending fall in proportion), send
+its new loans to stronger tiers at lower rates, and make them less likely to default. Each
+book's mix of tiers and its terms follow by how much of the book is lent each month.
+
+**The allowance** moves toward the bank's starting share of the book times what the model now
+expects the industry's book to lose against the first month, looking through to a quarter of
+the change (`allowanceShare`; the stand-in looked through to half of its own cruder measure).
+Set against the backtest, where a half put the leverage ratio a tenth of a point outside its
+rule.
+
+**The checks.**
+- *Backtest* (`pnpm sim:calibrate --layer agents --markets`): passes, 11 of 11. Net
+  charge-offs over loans: the middle bank's gap is nothing, 84.5% of banks within 15 basis
+  points against 84.8% for a forecast of no change. Leverage: 37.8% in band against 38.6%.
+- *Industry at the start*: passes. The first simulated quarter's return on assets is 1.28%
+  and its net charge-offs 0.64% of loans a year.
+- *A severe recession forced on every bank* (`22` §4; new: `pnpm sim:calibrate --layer
+  stress --markets`, and a step of `pnpm verify`): every bank played 48 months through the
+  forecast's severely adverse scenario. Each kind of loan the banks hold at least 0.5% of
+  their loans in is held to 0.5 to 2.25 of appendix B's severe-recession figure for its
+  stand-in product (the band approved for products in stage 3); farm loans are not held, by
+  the owner's ruling of stage 3. All pass: home loans peak at 1.75 of the figure, as the
+  product does in the credit calibration; cards at 1.05; business loans at 0.75; office
+  loans at 0.98; construction at 0.69. All loans together lose 2.9% a year in the worst
+  quarter, and loans 90 days late, written down or not accruing reach 2.8% of loans. Return
+  on assets by year: 0.45%, −0.04%, 0.58%, 0.89%.
+- **What `22` §4 asks that is not yet checked:** that failures concentrate in banks heavy in
+  commercial real estate, uninsured deposits and long securities. Banks do not yet fail
+  (Phase 6). The report counts banks with equity under 2% of assets: 7 at the start, 87 at
+  the end of the scenario. The thirty seeds of twenty years are Phase 6's as well.
+
+**Screens.** *Industry > Competitors* gains each bank's loans 30 to 89 days late, its
+noncurrent loans and its credit standards (columns, hidden until chosen), and *Peer group*
+sets the player's noncurrent loans against its peers'.
+
+**Saves are version 21.** An older game's banks start on the credit model the first month
+played from it: at the tiers their starting standards approve, with their records and their
+loans by stage set from what they reported at the start. A ten-year save is 23 MB (the budget
+is 40) and a month takes 119 ms.
+
+**Judgment figures, for the owner to review** (`industry/books.json`): the product that
+stands for each book; the size of an ordinary loan of each book; the record's limits (0.02
+and 8), its drift (0.35 and 0.1 a year) and the limits on a bank's standing (0.5 and 2); the
+allowance's look-through (0.25); the standards' figures (one level for all lenders
+tightening, one for a point of charge-offs, a level and a half at most, 15% a month); the
+most of a book that can fall into trouble in a month (20%).
+
+**What is left.** Large loans one by one (stage 7); foreclosure and workouts (stage 8).
+
+- **Files:** `denovo/packages/config/{data/industry/books.json,data/markets/standin.json,src/{industry,standin}.ts}`,
+  `denovo/packages/sim/src/{industry/{credit,model,state,month,selectors}.ts,bank/cycle.ts,markets/clearing.ts,game/loop.ts,save/save.ts,index.ts}`,
+  `denovo/packages/sim/bin/{industry-stress,calibrate,backtest}.ts`, `denovo/tools/verify.ts`,
+  `denovo/apps/web/src/{screens/Industry.tsx,engine/host.ts}`, tests beside each, screenshots regenerated.
+
+### 2026-12-06 — Phase 4 stage 7: loans kept one by one (`07_lending_and_credit.md` §7.1, §10, §11; `05_markets_and_geography.md` §4.4; `19_ui_ux_spec.md` §3)
+
+**The bank's larger commercial loans have records of their own** (`bank/material.ts`,
+`credit/material.json`). A record is a made-up borrower, a size, a place in its cohort, and
+fortunes of its own that only a review shows.
+
+- **A record is a slice of its cohort.** The loan grid stays the only place balances are
+  kept, so the allowance, interest, the vintages and every invariant go on reading it as
+  before. While a loan pays it is repaid with its cohort, in the same proportion (schedule,
+  prepayment, a balloon renewed in the share its product's are). An invariant checks every
+  month that the records of each cohort, and of each stage of it, are no more than the cohort
+  holds there.
+- **It falls behind and is charged off as one loan** (`07` §7.1). The delinquency pass leaves
+  the records out and moves the rest of each cohort by shares; each record then moves by a
+  draw, at its cohort's odds times what its own fortunes make of them. A borrower's fortunes
+  are a figure in the logit, spread across borrowers about a mean that leaves the cohort's
+  probability where the credit model puts it, and carried from month to month. So over many
+  loans the bank loses what the model says, and in any one year it loses this loan or that.
+- **Which loans.** Business, farm and property loans and jumbo mortgages (the products of
+  `material.sizes`) are made one at a time: the month's closings of a product become whole
+  loans, sizes lognormal about the product's median. What has closed and does not yet make up
+  the next loan waits; a loan is made once more than half of it has closed, where the bank
+  has the cash. A loan of at least half a percent of the bank's total capital, or $1 million
+  if that is lower, gets a record (`07` §10), the 500 largest at most. Smaller ones are loans
+  of their cohort like any other. Consumer loans and first mortgages are lent as pools.
+- **A run that draws nothing keeps no records.** In a forecast or a preview, and where the
+  economy is made to follow a path, every loan moves with its cohort and the copy's records
+  are dropped once the month's actions have been applied. A forecast is the expected path;
+  the game then has this loan or that go bad. A preview of selling a loan, or of a review
+  program, shows what it costs and brings.
+
+**The lending limit** (`05` §4.4, enforced as the plan said). One borrower may have 15% of the
+bank's total capital, as last measured. The bank may set its own limit below that, as a share
+of the legal one (down to a tenth). A loan asked for over the bank's limit is made at the
+limit and the rest sold to other banks at par the day it closes, or the borrower is turned
+away, as the player chooses; an alert says how much was turned away. The ten points more for
+loans secured by readily marketable collateral are not built. A loan made within the limit
+that a fall in capital later puts over it is shown as such and left alone. This is where the
+maximum loan size of `07` §3.3 landed.
+
+**What the player may do about a loan** (`07` §10), queued and done when the month is played:
+- *Review* it: its file takes the grade its borrower's fortunes now put it at (the five
+  grades loans are made at, then special mention, substandard, doubtful). A review costs
+  $1,500, to legal, audit and consulting fees.
+- *A review program* reviews every loan once, twice or four times a year, or never; a loan
+  *on watch* is reviewed every quarter whatever the program.
+- *Ask for more collateral or a guarantee*: the borrower is less likely to default and the
+  loan loses less if it does; about one borrower in eight takes the loan to another lender
+  instead and pays it off.
+- *Restructure* a loan that is behind and not yet written down: it is current again, marked
+  as modified, and likelier to fail than before.
+- *Sell* it: a buyer pays what is owed less a discount for the loan's true grade, whatever
+  its file says; the difference is a loss on the sale (new account 7130, net gains and losses
+  on sales of loans).
+- *Not renew* it when it comes due.
+
+**Screen: Lending > Material loans.** The loans as their files have them (borrower, line of
+business or kind of property, county, what is owed, rate, when due, status, grade and when
+last reviewed, the terms it was made on, how much of the legal limit it is), with the
+actions for a chosen loan ticked on its file, two bulk actions (review every loan not
+reviewed in a year; watch every loan graded special mention or worse), the limit and the
+review program as controls, and loans by grade and by line of business. Guidance and a
+twelve-month preview as on every decision screen. Three alerts: loans turned away for the
+limit, a large loan 90 days late, a large loan charged off. Actions and settings are in the
+month's change list.
+
+**Deviations and what is left out, each for a reason.**
+- **A paying loan is repaid in proportion with its cohort**, prepayments included, and a
+  balloon is renewed in part: it is not paid off whole on a day of its own. Only its
+  default, its cure and its sale are events. Whole payoffs would need the kernels that repay
+  and renew cohorts to leave records out as the delinquency pass does.
+- **What a file shows beyond the grade** is loan to value and debt service cover the day the
+  loan was made, drawn about the term sheet's choice and the tier's figure. Current figures,
+  guarantor strength, covenant status, relationship deposits and the loan's own
+  profitability (`07` §10) need borrowers with accounts of their own, which come with
+  customers in Phase 7.
+- **Loan review spend** is the review program and single reviews: a review shows the truth
+  of that month. Internal against outsourced review, and the effect on examinations, come
+  with staffing (Phase 7) and examinations (Phase 6).
+- **Concentration by line of business** (`07` §7.4) is shown and does nothing yet. The
+  borrower's line of business is known only for loans kept one by one, and no industry has a
+  cycle of its own in the economy. Proposed with examinations in Phase 6. For the owner.
+- **Participations sold** are the excess of a loan over the limit, at par, with no fee to the
+  bank for servicing them; selling down a loan already made is the whole-loan sale above.
+  The market for participations, and fees, are stage 9.
+- **Workouts** beyond the restructuring above are stage 8. **Policy and Delegated modes** for
+  these loans are stage 10; until then they are the player's own in every mode.
+- **The other banks keep no records**: their small books lose in lumps (stage 6).
+
+**Saves are version 22.** An older game has no records: the loans it holds stay loans of
+their cohorts, and the loans it makes from here are kept one by one. Both pinned games are
+re-pinned: results changed.
+
+**Judgment figures, for the owner to review** (`credit/material.json`): the sizes of loans by
+product; the spread of borrowers' fortunes (0.7 in the logit) and how much carries from month
+to month (0.97); a grade for each 0.6 of the logit and special mention at 1.2; the cost of a
+review; what asking for collateral does (a quarter off the logit, a fifth off the loss, 12% of
+borrowers leave); what restructuring adds (0.6); the discounts on a sale by grade; the lowest
+own limit; the lists of industries and of words for names.
+
+**On the supplied data** (San Benito County, ten years, one branch, nothing decided by hand):
+a commercial bank ends with $76 million of loans at a 2.0% leverage ratio, where it had $100
+million at 2.3%: its limit on one loan falls with its capital, and more of each large loan is
+sold to other banks. A consumer bank is as it was. A month takes 118 ms.
+
+**What is left.** Foreclosure, other real estate owned and workouts (stage 8); sales,
+guarantees, programs and participations (stage 9); Policy and Delegated modes (stage 10).
+
+- **Files:** `denovo/packages/config/{data/credit/material.json,data/accounting/coa.json,data/ui/guidance.json,src/{material,coa,index}.ts}`,
+  `denovo/packages/sim/src/{bank/{material,loan-book,catalog,bank}.ts,credit/delinquency.ts,game/{material-views,decisions,loop,state}.ts,agents/assemble.ts,save/save.ts,index.ts}`,
+  `denovo/apps/web/src/{screens/MaterialLoans.tsx,router.tsx,sections.ts,labels.ts,engine/{api,host}.ts}`, tests beside each, screenshots regenerated or new.
+
+### 2026-12-06 — Owner's decisions on Phase 4 stages 6 and 7; the built data is committed; work from cloud sessions
+
+**The owner approved every decision of stages 6 and 7 "as recommended"**, which was to keep
+each as built:
+
+Stage 6:
+1. A bank's own credit record drifts toward its peer group's at 0.35 a year from above and 0.1
+   from below, slower than the four to eight quarters of the spec.
+2. Each book of the other banks loses by one stand-in product of the catalog.
+3. The record is applied additively around the conditions at the start, not as a multiple.
+4. Past-due stages start at the steady state for the bank's own loss rate plus its reported
+   excess.
+5. The other banks' allowance looks through 0.25 of the model's outlook.
+6. The judgment figures of `industry/books.json` stand as written.
+
+Stage 7:
+1. A paying loan kept one by one is repaid in proportion with its cohort.
+2. A forecast or preview keeps no single loans.
+3. Concentration by a borrower's line of business is shown and does nothing yet; it is to be
+   taken up with examinations in the Phase 6 plan.
+4. The ten points more of lending limit for readily marketable collateral are not built.
+5. The judgment figures of `credit/material.json` stand as written.
+
+**The owner asked that decisions be kept so they can be reconsidered later.**
+`docs/spec/OWNER_DECISIONS.md` is the register: every decision made during the build, the
+other course for each, and where it lives in the code or config. A row is added with each
+answer from here on (`CLAUDE.md` §8.8).
+
+**Later stages and phases may be done from cloud sessions** (claude.ai/code and the mobile
+app), the owner said. Such a session starts from a fresh clone on Linux with nothing from the
+owner's machine, so what it needs is now in the repository: how the work is run
+(`CLAUDE.md` §8) and what differs in a cloud session (§9); where the build stands
+(`docs/spec/STATUS.md`); a script that prepares the session, run by `.claude/settings.json`
+and inert elsewhere (`denovo/tools/session-start.sh`); browser tests that find a browser on
+any machine, with a folder for looking at that machine's own screenshots (`DENOVO_LOOK`).
+
+**The built data is committed**, by the owner's decision, so that a cloud session runs every
+check of a stage and not only the quick chain: the shipped game data
+(`denovo/apps/web/public/data/`, 33 MB), the backtest's inputs (`data/processed/backtest/`,
+9.5 MB) and the macro series (`data/processed/macro/`, 0.5 MB), data version
+`2026-06-30-ba8e91da0b`. The repository is public. Before committing, every piece of text in
+those files was compared again with the real names of the private crosswalks: none is there
+beyond what the build's own gate excuses (county and state names, and the single words
+made-up names are assembled from). The backtest's inputs name banks by game id. Raw data stays
+uncommitted; `data/processed/private/` and `reports/`, which hold real names, stay ignored
+and must never be added. The files are stored byte for byte (`.gitattributes`). A rebuild is
+committed with the change that needed it, and needs a machine with the raw data
+(`CLAUDE.md` §8.9).
+
+- **Files:** `CLAUDE.md`, `.claude/settings.json`, `.gitattributes`, `.gitignore`, `denovo/.gitignore`,
+  `docs/spec/{STATUS,OWNER_DECISIONS,README}.md`, `denovo/{README.md,tools/{session-start.sh,verify.ts},apps/web/playwright.config.ts}`,
+  the built data.

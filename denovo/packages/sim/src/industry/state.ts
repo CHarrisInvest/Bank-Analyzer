@@ -4,7 +4,7 @@
  * (CLAUDE.md §4). Seeded from the model, saved with the game.
  */
 import { benchmarkRate, type MarketRates } from '../bank/market-rates';
-import { createLoanGrid, type LoanGrid } from '../kernels/loan-grid';
+import { createLoanGrid, LATE_SLOTS, type LoanGrid } from '../kernels/loan-grid';
 import { TIER_SETS, type IndustryModel } from './model';
 
 /** Most a bank's books may be off by, in dollars (CLAUDE.md §5.1). */
@@ -36,7 +36,11 @@ export interface IndustryState {
   depositPremium: Float32Array;
   /** By bank: how far the bank has moved its loan pricing from where it started, in dispersions of loan rates; above zero is dearer. */
   loanPosture: Float32Array;
-  /** Bank × book: what the bank's loans of a floating book paid over their index at the start, before the tier's add. Zero for a fixed book. */
+  /**
+   * Bank × book: the bank's own margin on the book, before the tier's add: what its loans paid at the start over what
+   * their rates are set against, the floating part's index and the fixed part's benchmark as it stood when each was made.
+   * A new loan pays the same over the two as they stand in its month.
+   */
   bookSpread: Float32Array;
   /** Bank × book: the allowance the bank keeps against a dollar of the book in an ordinary economy. */
   allowanceRate: Float32Array;
@@ -52,6 +56,28 @@ export interface IndustryState {
   /** The last `RESULT_MONTHS` months of every bank's results: month slot × bank × `RESULT_LINES`. `resultsAt` is the slot the next month takes. */
   results: Float32Array;
   resultsAt: number;
+  /** Bank × book × credit tier: the share of the book lent to each tier. Read where one set of cohorts holds every tier. */
+  tierMix: Float32Array;
+  /** Bank × book × stage of `LATE`: dollars of the book that are behind. What is in none of them is paying. */
+  late: Float64Array;
+  /** Bank × book: the bank's own record, which multiplies the defaults the credit model gives the book; it drifts toward its peers'. */
+  record: Float32Array;
+  /** Peer group × book: the record of the group's banks together at the start, which each of them drifts toward. */
+  peerRecord: Float32Array;
+  /** Bank × book: what the standards its loans were made on add to the logit of their default probability, against the standards it started with. */
+  risk: Float32Array;
+  /** By bank: its credit standards level, and what it lends against what it would at the standards it started with. */
+  standards: Float32Array;
+  appetite: Float32Array;
+  /** By book: the economy as the banks' credit model read it the first month, and how hard lines were then drawn on. A bank's record is its losses against the model in that economy. */
+  startCycle: Float64Array;
+  startStress: number;
+  /** By book: what the credit model expected the industry's book to lose in a year, the first month it was read. */
+  referenceLoss: Float64Array;
+  /** By book: what every bank together charged off in the month just played. */
+  bookChargeOffs: Float64Array;
+  /** Months the credit model has been read on these banks; at 0 each bank's record and its loans by stage are yet to be set. */
+  creditMonths: number;
 }
 
 /** Puts what rounding left over on the largest of `count` cells from `start`, so that they add up to `total`. */
@@ -65,16 +91,84 @@ function settle(values: Float64Array, start: number, count: number, total: numbe
   values[largest] = (values[largest] as number) + (total - sum);
 }
 
-/**
- * The rate a book's floating loans are carried against at a bank: the share of its benchmark
- * that the book's yield follows there. A fixed book's new loans take the benchmark whole.
- */
-export function bookIndex(book: Pick<IndustryModel['books'][number], 'benchmark' | 'floating' | 'floatingShare' | 'communityFloatingShare'>, rates: MarketRates, community: boolean): number {
-  return benchmarkRate(rates, book.benchmark) * (book.floating ? (community ? book.communityFloatingShare : book.floatingShare) : 1);
+type BookRates = Pick<IndustryModel['books'][number], 'floatingBenchmark' | 'floatingShare' | 'communityFloatingShare' | 'fixedBenchmark'>;
+
+/** The share of a book that follows its index month by month at a bank. */
+export function floatingShareOf(book: Pick<BookRates, 'floatingShare' | 'communityFloatingShare'>, community: boolean): number {
+  return community ? book.communityFloatingShare : book.floatingShare;
 }
 
-/** Every bank as its filings showed it, with loans laid out by tier and age and floating rates set against `rates`. */
-export function createIndustryState(model: IndustryModel, rates: MarketRates): IndustryState {
+/**
+ * What a book's loans are carried against month by month at a bank: its index, times the share
+ * of the book that follows it there. A loan pays this plus its cohort's spread.
+ */
+export function bookIndex(book: BookRates, rates: MarketRates, community: boolean): number {
+  return book.floatingBenchmark === null ? 0 : benchmarkRate(rates, book.floatingBenchmark) * floatingShareOf(book, community);
+}
+
+/**
+ * What the fixed part of a book adds to the spread of a loan made, or set again, at `rates`:
+ * its benchmark, times the share of the book that does not float. Nothing for a book with no
+ * fixed part named.
+ */
+export function bookReference(book: BookRates, rates: MarketRates, community: boolean): number {
+  return book.fixedBenchmark === null ? 0 : benchmarkRate(rates, book.fixedBenchmark) * (1 - floatingShareOf(book, community));
+}
+
+/** Market rates as they stood in earlier months: `at(0)` is the latest month, and `months` is how many it remembers. */
+export interface PastRates {
+  readonly months: number;
+  at(monthsAgo: number): MarketRates;
+}
+
+/**
+ * The fixed benchmark of each book as it stood when the loans of each seasoning bucket had their
+ * rate set: book × bucket. A bucket's loans were made over the months it spans; the open-ended
+ * bucket's over the oldest months remembered; and loans past the age their book resets at had
+ * their rate set again at some time in the last cycle. Without a past, every loan was made today.
+ */
+function vintageBenchmarks(model: IndustryModel, rates: MarketRates, past: PastRates | undefined): Float64Array {
+  const { books, buckets: K, seasoningWidths: widths, config } = model;
+  const made = new Float64Array(books.length * K);
+  const cache = new Map<number, MarketRates>();
+  const then = (monthsAgo: number): MarketRates => {
+    if (!past) return rates;
+    const ago = Math.min(Math.max(0, past.months - 1), Math.max(0, monthsAgo));
+    let found = cache.get(ago);
+    if (!found) cache.set(ago, (found = past.at(ago)));
+    return found;
+  };
+  books.forEach((book, p) => {
+    const benchmark = book.fixedBenchmark;
+    if (benchmark === null) return;
+    const mean = (from: number, to: number): number => {
+      let total = 0;
+      for (let ago = from; ago < to; ago++) total += benchmarkRate(then(ago), benchmark);
+      return total / (to - from);
+    };
+    let age = 0;
+    widths.forEach((width, k) => {
+      made[p * K + k] = mean(age, age + width);
+      age += width;
+    });
+    // The open-ended bucket: where the past does not reach its loans, the oldest months it has.
+    const span = config.openBucketRateMonths;
+    const from = past ? Math.max(0, Math.min(age, past.months - span)) : 0;
+    made[p * K + K - 1] = mean(from, from + span);
+    if (book.resetBucket >= 0) {
+      const lately = mean(0, book.resetMonths);
+      for (let k = book.resetBucket + 1; k < K; k++) made[p * K + k] = book.resetShare * lately + (1 - book.resetShare) * (made[p * K + k] as number);
+    }
+  });
+  return made;
+}
+
+/**
+ * Every bank as its filings showed it, with loans laid out by tier and age and floating rates
+ * set against `rates`. With `past`, the fixed part of each cohort's rate is what its book's
+ * benchmark was when the cohort's loans were made, about the bank's own yield on the book.
+ */
+export function createIndustryState(model: IndustryModel, rates: MarketRates, past?: PastRates): IndustryState {
   const { count: n, sheet, books, cohortTiers: T, buckets: K, config } = model;
   const L = sheet.count;
   const B = books.length;
@@ -101,7 +195,23 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates): I
     policyRate: rates.fedFunds,
     results: new Float32Array(RESULT_MONTHS * n * RESULT_LINES.length),
     resultsAt: 0,
+    tierMix: new Float32Array(n * B * model.tiers),
+    late: new Float64Array(n * B * LATE_SLOTS),
+    record: new Float32Array(n * B).fill(1),
+    peerRecord: new Float32Array(model.peerGroups.length * B).fill(1),
+    risk: new Float32Array(n * B),
+    standards: Float32Array.from(model.column(config.parameters.standardsLevel)),
+    appetite: new Float32Array(n).fill(1),
+    startCycle: new Float64Array(B),
+    startStress: 0,
+    referenceLoss: new Float64Array(B),
+    bookChargeOffs: new Float64Array(B),
+    creditMonths: 0,
   };
+  // Each book starts lent to the tiers its bank's standards approve.
+  books.forEach((book, p) => {
+    for (let b = 0; b < n; b++) for (let t = 0; t < model.tiers; t++) state.tierMix[(b * B + p) * model.tiers + t] = model.tierShare[(b * S + book.tierSet) * model.tiers + t] as number;
+  });
   const { growth } = config.behavior;
   const paces = [model.column(config.parameters.loanGrowth), model.column(config.parameters.depositGrowth)] as const;
   for (let b = 0; b < n; b++) {
@@ -118,26 +228,38 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates): I
   // ---- Loans: each book spread over the tiers its bank lends to and the ages its history shows ----
   const { balance, coupon, spread, remTerm } = state.loans;
   const perBook = T * K;
+  const made = vintageBenchmarks(model, rates, past);
+  const aged = new Float64Array(K);
   books.forEach((book, p) => {
     for (let b = 0; b < n; b++) {
-      // A floating book is carried against the share of its benchmark that its yield follows at this bank.
-      const index = bookIndex(book, rates, model.banks[b]?.flags.communityBank === true);
-      if (book.floating) state.bookSpread[b * B + p] = (book.yield[b] as number) - index;
-      const owed = state.sheet[b * L + book.line] as number;
-      if (!(owed > 0)) continue;
+      const community = model.banks[b]?.flags.communityBank === true;
+      // The floating part is carried against the share of its index that the book follows at this bank.
+      const index = bookIndex(book, rates, community);
+      const fixedShare = book.fixedBenchmark === null ? 0 : 1 - floatingShareOf(book, community);
+      // A book with no dated history sits in the open-ended bucket.
       let dated = 0;
       for (const shares of book.seasoning) dated += shares[b] as number;
+      let reference = 0;
+      for (let k = 0; k < K; k++) {
+        aged[k] = dated > 0 ? (book.seasoning[k]?.[b] as number) / dated : k === K - 1 ? 1 : 0;
+        reference += (aged[k] as number) * (made[p * K + k] as number);
+      }
+      // What the book pays now, and the bank's own margin in it: the yield over what its loans' rates were set against, by when they were made.
+      const paid = (book.yield[b] as number) + (book.yieldDrift ? (book.yieldDrift[b] as number) : 0);
+      const margin = paid - index - fixedShare * reference;
+      state.bookSpread[b * B + p] = margin;
+      const owed = state.sheet[b * L + book.line] as number;
+      if (!(owed > 0)) continue;
       const start = (b * B + p) * perBook;
       for (let t = 0; t < T; t++) {
         const at = (b * S + book.tierSet) * model.tiers + t;
-        const rate = Math.min(config.rates.maxLoanCoupon, Math.max(0, (book.yield[b] as number) + (merged ? 0 : (model.tierRateAdd[at] as number))));
+        const add = merged ? 0 : (model.tierRateAdd[at] as number);
         for (let k = 0; k < K; k++) {
           const i = start + t * K + k;
-          // A book with no dated history sits in the open-ended bucket.
-          const aged = dated > 0 ? (book.seasoning[k]?.[b] as number) / dated : k === K - 1 ? 1 : 0;
-          balance[i] = owed * (merged ? 1 : (model.tierShare[at] as number)) * aged;
+          const rate = Math.min(config.rates.maxLoanCoupon, Math.max(0, index + fixedShare * (made[p * K + k] as number) + margin + add));
+          balance[i] = owed * (merged ? 1 : (model.tierShare[at] as number)) * (aged[k] as number);
           coupon[i] = rate;
-          spread[i] = book.floating ? rate - index : 0;
+          spread[i] = rate - index;
           remTerm[i] = Math.max(config.minRemainingTermMonths, book.termMonths - (model.bucketAge[k] as number));
         }
       }
@@ -222,7 +344,8 @@ function seedResults(model: IndustryModel, state: IndustryState): void {
       noninterestExpense: costs(b) / RESULT_MONTHS,
       incomeTax: (tax[b] as number) / RESULT_MONTHS,
       netIncome: (net[b] as number) / RESULT_MONTHS,
-      chargeOffs: 0,
+      // What it charged off over the year, at each book's reported rate.
+      chargeOffs: books.reduce((total, book) => total + Math.max(0, book.chargeOff[b] as number) * Math.max(0, state.sheet[b * L + book.line] as number), 0) / RESULT_MONTHS,
       dividends: paid(b) / RESULT_MONTHS,
       assets,
       earningAssets,
@@ -260,8 +383,19 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
     [loans.spread, cells],
     [loans.remTerm, cells],
     [loans.fresh, n * books.length * tiers],
+    [state.tierMix, n * books.length * model.tiers],
+    [state.late, n * books.length * LATE_SLOTS],
+    [state.record, n * books.length],
+    [state.peerRecord, model.peerGroups.length * books.length],
+    [state.risk, n * books.length],
+    [state.standards, n],
+    [state.appetite, n],
+    [state.startCycle, books.length],
+    [state.referenceLoss, books.length],
+    [state.bookChargeOffs, books.length],
   ];
   if (lengths.some(([list, length]) => !list || list.length !== length)) return 'this save was made with a different set of banks or loan books';
+  if (!Number.isFinite(state.startStress) || !Number.isInteger(state.creditMonths) || state.creditMonths < 0) return 'the banks of the save are not valid';
   if (!Number.isFinite(state.policyRate) || !Number.isInteger(state.resultsAt) || state.resultsAt < 0 || state.resultsAt >= RESULT_MONTHS) return 'the banks of the save are not valid';
   return null;
 }

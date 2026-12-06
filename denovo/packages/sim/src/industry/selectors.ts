@@ -3,6 +3,7 @@
  * industry must pass at the start of a game (22_calibration_and_validation.md §2).
  */
 import type { IndustryModel } from './model';
+import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
 import { RESULT_AT, RESULT_LINES, RESULT_MONTHS, type IndustryState } from './state';
 
 const MONTHS_IN_YEAR = 12;
@@ -183,6 +184,11 @@ export interface BankFigures {
   /** Noninterest expense over net interest income plus noninterest income; null where there is no revenue to set it against. */
   readonly efficiencyRatio: number | null;
   readonly chargeOffRate: number;
+  /** Shares of its loans: 30 to 89 days past due; and 90 days late, written down and waiting on collateral, or not accruing. */
+  readonly pastDueShare: number;
+  readonly noncurrentShare: number;
+  /** Its credit standards level, from 1 (very loose) to the tightest. */
+  readonly standards: number;
   readonly equityToAssets: number;
   /** Null for a bank with no deposits. */
   readonly loansToDeposits: number | null;
@@ -211,6 +217,20 @@ export function bankFigures(model: IndustryModel, state: IndustryState, bank: nu
   const deposits = lines(sheet.deposits.map((entry) => entry.line));
   const equity = lines(sheet.equity);
   const revenue = sum.interest + sum.fees;
+  // Loans that are behind: by stage once the banks have been played a month, and as the bank reported them before that.
+  let early = 0;
+  let noncurrent = 0;
+  books.forEach((book, p) => {
+    const slot = (bank * books.length + p) * LATE_SLOTS;
+    if (state.creditMonths > 0) {
+      early += (state.late[slot + LATE.missed] as number) + (state.late[slot + LATE.troubled] as number) + (state.late[slot + LATE.days60] as number);
+      noncurrent += (state.late[slot + LATE.days90] as number) + (state.late[slot + LATE.liquidation] as number);
+    } else {
+      const owed = Math.max(0, state.sheet[at + book.line] as number);
+      early += owed * Math.max(0, book.pastDue30[bank] as number);
+      noncurrent += owed * (Math.max(0, book.pastDue90[bank] as number) + Math.max(0, book.nonaccrual[bank] as number));
+    }
+  });
   return {
     bank,
     assets,
@@ -222,6 +242,9 @@ export function bankFigures(model: IndustryModel, state: IndustryState, bank: nu
     returnOnAssets: sum.assets > 0 ? (sum.net / sum.assets) * RESULT_MONTHS : 0,
     efficiencyRatio: revenue > 0 ? sum.costs / revenue : null,
     chargeOffRate: loans > 0 ? sum.lost / loans : 0,
+    pastDueShare: loans > 0 ? early / loans : 0,
+    noncurrentShare: loans > 0 ? noncurrent / loans : 0,
+    standards: state.standards[bank] as number,
     equityToAssets: assets > 0 ? equity / assets : 0,
     loansToDeposits: deposits > 0 ? loans / deposits : null,
   };
@@ -233,7 +256,7 @@ export function competitorsTable(model: IndustryModel, state: IndustryState): Ba
 }
 
 /** The figures a bank is set against its peers on. */
-export const PEER_FIGURES = ['netInterestMargin', 'returnOnAssets', 'efficiencyRatio', 'chargeOffRate', 'equityToAssets', 'loansToDeposits'] as const;
+export const PEER_FIGURES = ['netInterestMargin', 'returnOnAssets', 'efficiencyRatio', 'chargeOffRate', 'noncurrentShare', 'equityToAssets', 'loansToDeposits'] as const;
 export type PeerFigure = (typeof PEER_FIGURES)[number];
 
 /** The banks of about the same size as a bank with `assets` dollars, and where the middle half of them stand on each figure. */

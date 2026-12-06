@@ -47,9 +47,14 @@ list1_*.xlsx
 FDIC_SOD_*_branches.*
 src/data/content/split/
 
-# De Novo raw and processed data (never committed; see docs/spec/REQUIRED_DATA_FILES.md)
+# De Novo raw data is never committed (see docs/spec/REQUIRED_DATA_FILES.md). Of what the data
+# build makes of it, only the inputs of the checks are committed (the owner, 2026-12-06): the
+# backtest's inputs and the macro series. They carry game ids and no institution's name. The rest
+# stays out, and private/ and reports/, which hold real names, must never be added.
 data/raw/**
 !data/raw/**/
 !data/raw/**/.gitkeep
 !data/raw/README.md
-data/processed/
+data/processed/*
+!data/processed/backtest/
+!data/processed/macro/

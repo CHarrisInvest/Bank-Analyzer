@@ -36,6 +36,15 @@ export const bankSeedsConfigSchema = z.strictObject({
     max: positive,
   }),
   /**
+   * Where a bank's loan yields and deposit costs stand now: each over the latest quarters, set
+   * against the same over the latest year. A year's average trails when rates are moving.
+   */
+  recent: z.strictObject({
+    quarters: z.number().int().min(1).max(4),
+    /** The most the recent figure may stand from the year's: one quarter's interest on a small balance can be anything. */
+    maxDrift: positive,
+  }),
+  /**
    * Loan lines of the past-due and charge-off schedules, with the lines of the loan schedule each
    * covers. Loans named in no group share what is left of the schedule totals.
    */
@@ -63,6 +72,12 @@ export const bankSeedsConfigSchema = z.strictObject({
     max: positive,
     /** A deposit type smaller than this share of average assets gives no beta of its own. */
     minBalanceShare: fraction,
+    /**
+     * Where the filings read do not reach the cuts (seeds as of a date before them), a bank's beta
+     * for cuts is this share of its beta for increases: appendix B §4 has deposits follow rates
+     * down between two thirds and nine tenths as far as up.
+     */
+    fallingShareOfRising: fraction,
   }),
   /** Credit standards level 1 (very loose) to 5 (very tight) from three peer rankings. */
   standards: z.strictObject({

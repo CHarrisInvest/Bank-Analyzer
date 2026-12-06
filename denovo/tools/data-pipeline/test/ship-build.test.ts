@@ -285,9 +285,10 @@ describe('shipping', () => {
 });
 
 describe('shipping config and report', () => {
-  it('parses the real config, which excludes private files and reports', async () => {
+  it('parses the real config, which excludes private files, reports and the backtest inputs', async () => {
     const config = await loadShippingConfig();
-    expect(config.exclude.map((rule) => rule.path)).toEqual(expect.arrayContaining(['private/', 'reports/']));
+    // The backtest folder is written by `pnpm data:backtest`: left unlisted, a build run after it stops at this stage.
+    expect(config.exclude.map((rule) => rule.path)).toEqual(expect.arrayContaining(['private/', 'reports/', 'backtest/']));
     expect(config.ship.filter((entry) => entry.variant !== 'all').map((entry) => entry.variant).sort()).toEqual(['desktop', 'mobile']);
     expect(config.ship.some((entry) => entry.path.startsWith('private/') || entry.path.startsWith('reports/'))).toBe(false);
   });

@@ -77,9 +77,10 @@ export function taxRate(catalog: Catalog, weights: Readonly<Record<string, numbe
   return federalRate + (total > 0 ? weighted / total : 0);
 }
 
+/** The allowance for loans and the reserve for unfunded commitments: neither is deductible until the loss it is for is taken. */
 function sumAllowance(bank: PlayerBank): number {
   let total = 0;
-  for (let i = 0; i < bank.loans.allowance.length; i++) total += bank.loans.allowance[i] as number;
+  for (let i = 0; i < bank.loans.allowance.length; i++) total += (bank.loans.allowance[i] as number) + (bank.loans.unfunded[i] as number);
   return total;
 }
 

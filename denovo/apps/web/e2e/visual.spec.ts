@@ -71,11 +71,48 @@ for (const theme of THEMES) {
     await shot(page, 'income-statement', setup);
 
     await visit(page, 'Lending');
+    await page.getByRole('checkbox', { name: 'Offer Jumbo mortgages' }).check();
+    await expect(page.getByText(/adds no platform cost/)).toBeVisible();
+    await expect(page.getByText('Calculating')).toHaveCount(0);
+    await shot(page, 'lending-products', setup);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await visit(page, 'Lending', 'Pricing and standards');
     await page.getByRole('combobox', { name: 'Auto loans (direct) pricing' }).click();
     await page.getByRole('option', { name: 'Aggressive' }).click();
     await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
     await expect(page.getByText('Calculating')).toHaveCount(0);
     await shot(page, 'lending', setup);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    // The term sheet of a loan type, its borrowers by tier and what a new loan returns.
+    await expect(page.getByRole('heading', { name: /what a loan made today is expected to return/ })).toBeVisible();
+    await page.getByRole('combobox', { name: 'Loan to value' }).click();
+    await page.getByRole('option', { name: 'High' }).click();
+    await expect(page.getByText(/more lost on a default/)).toBeVisible();
+    await expect(page.getByText('Calculating')).toHaveCount(0);
+    await page.getByRole('heading', { name: /term sheet$/ }).scrollIntoViewIfNeeded();
+    await shot(page, 'lending-term-sheet', setup);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await visit(page, 'Lending', 'Tier allocation');
+    await page.getByRole('textbox', { name: 'Limit on tier T5 for every loan type' }).fill('0');
+    await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
+    await expect(page.getByText('Calculating')).toHaveCount(0);
+    await shot(page, 'lending-tiers', setup);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await visit(page, 'Lending', 'Pipeline');
+    await expect(page.getByRole('heading', { name: 'What the bank’s lenders can close' })).toBeVisible();
+    await shot(page, 'lending-pipeline', setup);
+    await visit(page, 'Lending', 'Credit quality');
+    await expect(page.getByRole('heading', { name: 'What is moving losses' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'By loan type' })).toBeVisible();
+    await page.getByRole('textbox', { name: 'Management overlay' }).fill('10');
+    await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
+    await expect(page.getByText('Calculating')).toHaveCount(0);
+    await shot(page, 'lending-credit-quality', setup);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await visit(page, 'Lending', 'Portfolio and vintages');
+    await expect(page.getByRole('heading', { name: 'By credit tier' })).toBeVisible();
+    await expect(page.locator('.uplot canvas')).toHaveCount(1);
+    await shot(page, 'lending-portfolio', setup);
     await visit(page, 'Deposits');
     await shot(page, 'deposits', setup);
     await visit(page, 'Treasury');
@@ -127,6 +164,44 @@ for (const theme of THEMES) {
     await page.getByRole('menuitem', { name: 'Play to the quarter end' }).click();
     await expect(page.getByRole('dialog', { name: '2 months played' })).toBeVisible();
     await shot(page, 'recap', setup);
+  });
+
+  test(`material loans, ${theme}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const setup = { theme, density: 'comfortable' } as const;
+    await prepare(page, setup);
+    // A commercial bank, two years in: it has made business loans large enough to be kept one by one.
+    await page.goto('#/new');
+    await page.getByLabel('Seed').fill('VISUAL-2');
+    await next(page);
+    await next(page);
+    await page.getByLabel('Bank name').fill('Quarry Lane Bank');
+    await next(page);
+    await page.getByRole('radio', { name: /Commercial bank/ }).check();
+    await next(page);
+    await expect(page.getByText(/required of a new bank/)).toBeVisible();
+    await next(page);
+    await expect(page.getByRole('columnheader', { name: /Year 3/ })).toBeVisible();
+    await next(page);
+    await page.getByRole('button', { name: 'Open the bank' }).click();
+    await page.getByRole('button', { name: /^Begin/ }).click();
+    for (let year = 0; year < 2; year++) {
+      await page.getByRole('button', { name: 'More ways to continue' }).click();
+      await page.getByRole('menuitem', { name: 'Play 12 months' }).click();
+      await page.getByRole('dialog', { name: '12 months played' }).waitFor({ timeout: 60_000 });
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    }
+    await visit(page, 'Lending', 'Material loans');
+    await expect(page.getByRole('heading', { name: 'The loans' })).toBeVisible();
+    await shot(page, 'lending-material-loans', setup);
+    // The first loan's file, with a review and a place on the watch list ticked for it.
+    await page.getByRole('grid', { name: 'Loans kept one by one' }).getByRole('row').nth(1).click();
+    await page.getByRole('checkbox', { name: /^Review/ }).check();
+    await page.getByRole('checkbox', { name: /^Put on watch/ }).check();
+    await expect(page.getByText(/Not yet in force/)).toBeVisible();
+    await expect(page.getByText('Calculating')).toHaveCount(0);
+    await shot(page, 'lending-material-loans-file', setup);
   });
 
   test(`the network, with the county markets, ${theme}`, async ({ page }) => {

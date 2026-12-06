@@ -10,13 +10,16 @@ import {
   createLoanFlows,
   createLoanGrid,
   createLoanProductParams,
+  createVintageRules,
   loanTotals,
+  matureBalloons,
   originate,
   reprice,
   rollVintages,
   rowIndex,
   runoff,
   scheduledPrincipalShare,
+  setRatesAgain,
   smmFromCpr,
   type BucketScheme,
   type LoanGrid,
@@ -296,5 +299,146 @@ describe('grid construction', () => {
     expect(() => createLoanGrid({ banks: 0, products: 1, tiers: 1, scheme: SEASONING, quantized: false })).toThrow(RangeError);
     expect(() => createLoanGrid({ banks: 1, products: 1, tiers: 1, scheme: { kind: 'seasoning', widthsMonths: [] }, quantized: false })).toThrow(RangeError);
     expect(() => createLoanGrid({ banks: 1, products: 1, tiers: 1, scheme: { kind: 'vintage', quarters: 0 }, quantized: true })).toThrow(RangeError);
+  });
+});
+
+describe('rates and terms over a loan’s life', () => {
+  const VINTAGE: BucketScheme = { kind: 'vintage', quarters: 12 };
+  /** Puts a cohort in a cell and returns the cell. */
+  const put = (grid: LoanGrid, product: number, bucket: number, balance: number, coupon: number, spread = 0, term = 120): number => {
+    const i = cellIndex(grid, 0, product, 0, bucket);
+    grid.balance[i] = balance;
+    grid.coupon[i] = coupon;
+    grid.spread[i] = spread;
+    grid.remTerm[i] = term;
+    if (grid.firstCoupon) grid.firstCoupon[i] = coupon;
+    return i;
+  };
+
+  it('sets the rate again on loans leaving a product’s reset bucket, and on a share of its oldest each month', () => {
+    const grid = createLoanGrid({ banks: 1, products: 2, tiers: 1, scheme: SEASONING, quantized: false });
+    // Product 0 resets five years on, as loans leave the bucket that ends there, and every five years after; product 1 never.
+    const cells = [0, 1].map((p) => [put(grid, p, 4, 2400, 0.04, 0.01), put(grid, p, 5, 2400, 0.04, 0.01)] as const);
+    const resets = { fromBucket: Int8Array.of(4, -1), share: Float64Array.of(1, 1), openShare: Float64Array.of(1 / 60, 1 / 60), coupon: Float64Array.of(0.07, 0.07), spread: Float64Array.of(0.04, 0.04) };
+    ageSeasoning(grid, resets);
+    // A sixtieth of the oldest came up for their rate; then the 100 that turned five joined them at the new rate.
+    const oldest = 0.04 + 0.03 / 60;
+    expect(grid.balance[cells[0]?.[1] as number]).toBeCloseTo(2500, 9);
+    expect(grid.coupon[cells[0]?.[1] as number]).toBeCloseTo((2400 * oldest + 100 * 0.07) / 2500, 6);
+    expect(grid.spread[cells[0]?.[1] as number]).toBeCloseTo((2400 * (0.01 + 0.03 / 60) + 100 * 0.04) / 2500, 6);
+    // Loans short of the age keep their rate, and so does every loan of a product that does not reset.
+    expect(grid.coupon[cells[0]?.[0] as number]).toBeCloseTo(0.04, 6);
+    expect(grid.coupon[cells[1]?.[1] as number]).toBeCloseTo(0.04, 6);
+    expect(grid.spread[cells[1]?.[1] as number]).toBeCloseTo(0.01, 6);
+
+    // Where half the loans reset, the loans turning five take the new rate by half.
+    const half = createLoanGrid({ banks: 1, products: 1, tiers: 1, scheme: SEASONING, quantized: false });
+    put(half, 0, 4, 2400, 0.04);
+    ageSeasoning(half, { fromBucket: Int8Array.of(4), share: Float64Array.of(0.5), openShare: Float64Array.of(0), coupon: Float64Array.of(0.07), spread: Float64Array.of(0) });
+    expect(half.coupon[cellIndex(half, 0, 0, 0, 5)]).toBeCloseTo(0.055, 6);
+  });
+
+  it('sets a fixed rate again at its cohort’s own spread, and a hybrid at its margin within its caps', () => {
+    const grid = createLoanGrid({ banks: 1, products: 2, tiers: 1, scheme: VINTAGE, quantized: true });
+    const rules = createVintageRules(grid);
+    // Product 0 is fixed for two years at a time. Product 1 is fixed for a year, then set each year at its index plus 2.5%,
+    // by no more than two points at a time and never more than five over the rate it was made at.
+    rules.firstResetQuarter.set([8, 4]);
+    rules.resetEveryQuarters.set([8, 4]);
+    rules.keepsSpread.set([1, 0]);
+    rules.margin.set([0, 0.025]);
+    rules.periodicCap[1] = 0.02;
+    rules.lifetimeCap[1] = 0.05;
+    rules.resetIndex.set([0.05, 0.06]);
+    const params = createLoanProductParams(2);
+    const due = put(grid, 0, 8, 100_000, 0.04, 0.02);
+    const notYet = put(grid, 0, 7, 100_000, 0.04, 0.02);
+    const seasoned = put(grid, 0, 12, 100_000, 0.04, 0.02);
+    const first = put(grid, 1, 4, 100_000, 0.05);
+    const between = put(grid, 1, 5, 100_000, 0.05);
+    const second = put(grid, 1, 8, 100_000, 0.05);
+    const old = put(grid, 1, 12, 100_000, 0.05);
+    setRatesAgain(grid, rules, params);
+    // The fixed rate that resets: the 5% index plus the 2% its cohort was made at over it.
+    expect(grid.coupon[due]).toBeCloseTo(0.07, 6);
+    expect(grid.coupon[notYet]).toBeCloseTo(0.04, 6);
+    // The loans older than the grid tracks stand at every point of their two years: an eighth of them come up each quarter.
+    expect(grid.coupon[seasoned]).toBeCloseTo(0.04 + 0.03 / 8, 6);
+    // The hybrid would go to 8.5%, and may move two points.
+    expect(grid.coupon[first]).toBeCloseTo(0.07, 6);
+    expect(grid.coupon[second]).toBeCloseTo(0.07, 6);
+    expect(grid.coupon[between]).toBeCloseTo(0.05, 6);
+    expect(grid.coupon[old]).toBeCloseTo(0.05 + 0.02 / 4, 6);
+    // A year on it reaches 8.5%; then the index jumps and the lifetime cap holds it at five points over where it began.
+    setRatesAgain(grid, rules, params);
+    expect(grid.coupon[first]).toBeCloseTo(0.085, 6);
+    rules.resetIndex[1] = 0.12;
+    setRatesAgain(grid, rules, params);
+    expect(grid.coupon[first]).toBeCloseTo(0.1, 6);
+    // And down by no more than two points at a time, to no less than the product's floor.
+    rules.resetIndex[1] = 0.01;
+    params.floorRate[1] = 0.07;
+    setRatesAgain(grid, rules, params);
+    expect(grid.coupon[first]).toBeCloseTo(0.08, 6);
+    setRatesAgain(grid, rules, params);
+    expect(grid.coupon[first]).toBeCloseTo(0.07, 6);
+    // Nothing here moves a balance.
+    expect(sum(grid.balance)).toBe(700_000);
+    expect(() => setRatesAgain(createLoanGrid({ banks: 1, products: 1, tiers: 1, scheme: SEASONING, quantized: false }), rules, params)).toThrow(/vintage grid/);
+  });
+
+  it('pays off a balloon at its maturity, but for the share refinanced at the bank’s quote', () => {
+    const grid = createLoanGrid({ banks: 1, products: 1, tiers: 1, scheme: VINTAGE, quantized: true });
+    const rules = createVintageRules(grid);
+    rules.balloonQuarter[0] = 8;
+    rules.refinancedShare[0] = 0.6;
+    const due = put(grid, 0, 8, 1_000_001, 0.04, 0.01, 216);
+    const younger = put(grid, 0, 7, 500_000, 0.045, 0.01, 219);
+    const flows = createLoanFlows(grid);
+    matureBalloons(grid, rules, Float64Array.of(0.075), Float64Array.of(0.03), flows);
+    // Whole cents: 600,001 stay, as a loan of this quarter at the quote, amortizing over what was left of the schedule.
+    expect(flows.matured[0]).toBe(400_000);
+    expect(grid.balance[due]).toBe(0);
+    const made = cellIndex(grid, 0, 0, 0, 0);
+    expect(grid.balance[made]).toBe(600_001);
+    expect(grid.coupon[made]).toBeCloseTo(0.075, 6);
+    expect(grid.spread[made]).toBeCloseTo(0.03, 6);
+    expect(grid.remTerm[made]).toBe(216);
+    expect(grid.firstCoupon?.[made]).toBeCloseTo(0.075, 6);
+    // A loan short of its maturity is left alone, and nothing is lost.
+    expect(grid.balance[younger]).toBe(500_000);
+    expect(sum(grid.balance) + (flows.matured[0] as number)).toBe(1_500_001);
+  });
+
+  it('collects no scheduled principal in the interest-only years, and starts the amortization after them', () => {
+    const grid = createLoanGrid({ banks: 1, products: 1, tiers: 1, scheme: { kind: 'vintage', quarters: 8 }, quantized: false });
+    const params = createLoanProductParams(1);
+    params.interestOnlyBuckets[0] = 4;
+    params.smm[0] = 0.01;
+    const drawing = put(grid, 0, 2, 1000, 0.06);
+    const repaying = put(grid, 0, 5, 1000, 0.06);
+    const flows = createLoanFlows(grid);
+    runoff(grid, params, flows);
+    // Still interest only: a prepayment, and nothing by schedule; the months to amortize over have not begun to count down.
+    expect(grid.balance[drawing]).toBeCloseTo(990, 9);
+    expect(grid.remTerm[drawing]).toBe(120);
+    const scheduled = 1000 * scheduledPrincipalShare(0.06, 120);
+    // (The coupon is kept in single precision.)
+    expect(grid.balance[repaying]).toBeCloseTo(1000 - scheduled - (1000 - scheduled) * 0.01, 6);
+    expect(grid.remTerm[repaying]).toBe(119);
+    expect(flows.scheduled[0]).toBeCloseTo(scheduled, 6);
+  });
+
+  it('keeps the rate each vintage was made at, on a vintage grid only', () => {
+    const grid = createLoanGrid({ banks: 1, products: 1, tiers: 1, scheme: { kind: 'vintage', quarters: 3 }, quantized: true });
+    book(grid, 300_000, 0.05, 60);
+    book(grid, 100_000, 0.07, 60);
+    expect(grid.firstCoupon?.[0]).toBeCloseTo(0.055, 6);
+    // A rate set again leaves it; a roll carries it along with the cohort.
+    grid.coupon[0] = 0.09;
+    rollVintages(grid);
+    expect(grid.firstCoupon?.[1]).toBeCloseTo(0.055, 6);
+    expect(grid.firstCoupon?.[0]).toBe(0);
+    expect(createLoanGrid({ banks: 1, products: 1, tiers: 1, scheme: SEASONING, quantized: false }).firstCoupon).toBeUndefined();
   });
 });

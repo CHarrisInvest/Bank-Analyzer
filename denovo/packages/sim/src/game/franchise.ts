@@ -33,6 +33,8 @@ export interface FranchiseModel {
   readonly marketOf: readonly number[];
   /** By loan market: yearly turnover, for placing the bank's loans by county. */
   readonly turnover: readonly number[];
+  /** By loan market: the kind of loan its products are (position in `catalog.families`), or -1 where the catalog has none of them. */
+  readonly familyOf: readonly number[];
 }
 
 export function buildFranchiseModel(catalog: Catalog, markets: MarketModel): FranchiseModel {
@@ -60,6 +62,10 @@ export function buildFranchiseModel(catalog: Catalog, markets: MarketModel): Fra
     kindSegments,
     marketOf: catalog.loans.map((product) => markets.loanMarkets.findIndex((market) => market.products.includes(product.id))),
     turnover: markets.loanMarkets.map((market) => market.turnover),
+    familyOf: markets.loanMarkets.map((market) => {
+      const product = catalog.loans.findIndex((p) => market.products.includes(p.id));
+      return product < 0 ? -1 : (catalog.loanFamily[product] as number);
+    }),
   };
 }
 
@@ -170,31 +176,59 @@ export function franchiseDepositPlan(catalog: Catalog, franchise: FranchiseModel
   });
 }
 
+/**
+ * What the bank's lenders in each of its counties can close in a month in each loan market,
+ * dollars (county × loan market): its offices there, at what an office closes of the market's
+ * kind of loan, shared evenly among the markets of the kind the bank lends in (`postures`, null
+ * for a market it does not).
+ */
+export function franchiseCapacity(catalog: Catalog, franchise: FranchiseModel, guest: Guest, postures: readonly (number | null)[]): Float64Array {
+  const M = franchise.loanMarkets;
+  const { capacity } = catalog.config.funnel;
+  const sharing = new Array<number>(catalog.families.length).fill(0);
+  for (let m = 0; m < M; m++) {
+    const family = franchise.familyOf[m] as number;
+    if (family >= 0 && postures[m] !== null && postures[m] !== undefined) sharing[family] = (sharing[family] as number) + 1;
+  }
+  const out = new Float64Array(guest.counties.length * M);
+  guest.counties.forEach((_, k) => {
+    for (let m = 0; m < M; m++) {
+      const at = franchise.familyOf[m] as number;
+      const family = catalog.families[at];
+      if (!family || postures[m] === null || postures[m] === undefined) continue;
+      out[k * M + m] = ((guest.branches[k] as number) * capacity.branch[family] + (guest.loanOffices[k] as number) * capacity.lpo[family]) / (sharing[at] as number);
+    }
+  });
+  return out;
+}
+
 /** The month's loan plan from what borrowers asked of the bank in each loan market: applications by product, then approval by its credit standards. */
-export function franchiseLoanPlan(catalog: Catalog, franchise: FranchiseModel, guest: Guest, rates: MarketRates, decisions: LendingDecisions, plan: LoanPlan): void {
+export function franchiseLoanPlan(catalog: Catalog, franchise: FranchiseModel, guest: Guest, rates: MarketRates, decisions: LendingDecisions, plan: LoanPlan, economy: ArrayLike<number> | null = null): void {
   const M = franchise.loanMarkets;
   const asked = new Float64Array(M);
   guest.counties.forEach((_, k) => {
     for (let m = 0; m < M; m++) asked[m] = (asked[m] as number) + (guest.lending[k * M + m] as number);
   });
+  // Products of one loan market share what was asked of the bank there, by how many of the market's borrowers want each.
+  const wanted = (i: number) => catalog.loans[i]?.marketShare ?? 1;
   const sharing = new Array<number>(M).fill(0);
   catalog.loans.forEach((_, i) => {
     const market = franchise.marketOf[i] as number;
-    if (market >= 0 && !(decisions.offered && !decisions.offered[i])) sharing[market] = (sharing[market] as number) + 1;
+    if (market >= 0 && !(decisions.offered && !decisions.offered[i])) sharing[market] = (sharing[market] as number) + wanted(i);
   });
-  // Products of one loan market share what was asked of the bank there. The markets clear loans
+  // The markets clear loans
   // made, and a lender of ordinary standards makes a known share of the loans it is asked for: the
   // applications are what such a lender would have needed, so that looser standards book more of
   // them and tighter ones fewer.
-  const { tiers, standin } = catalog.config;
+  const { tiers, funnel } = catalog.config;
   const ordinary = tiers.standards[tiers.defaultStandardsLevel - 1];
   const applications = catalog.loans.map((product, i) => {
     const market = franchise.marketOf[i] as number;
-    if (market < 0 || !((sharing[market] as number) > 0) || !ordinary) return 0;
-    const made = tiers[product.credit.tiers].applicantMix.reduce((sum, mix, t) => sum + mix * (ordinary.approval[t] as number), 0) * standin.loans.pullThrough;
-    return made > 0 ? ((asked[market] as number) * CENTS) / (sharing[market] as number) / made : 0;
+    if (market < 0 || !((sharing[market] as number) > 0) || !ordinary || (decisions.offered && !decisions.offered[i])) return 0;
+    const made = tiers[product.credit.tiers].applicantMix.reduce((sum, mix, t) => sum + mix * (ordinary.approval[t] as number), 0) * funnel.pullThrough;
+    return made > 0 ? ((asked[market] as number) * CENTS * wanted(i)) / (sharing[market] as number) / made : 0;
   });
-  planLoans(catalog, rates, { countyDeposits: 0, monthsOpen: 0 }, decisions, plan, applications);
+  planLoans(catalog, rates, { countyDeposits: 0, monthsOpen: 0 }, decisions, plan, applications, economy);
 }
 
 /**

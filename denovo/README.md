@@ -1,15 +1,22 @@
 # De Novo (game workspace)
 
 The De Novo banking simulation. Design spec: `../docs/spec/` (start with `README.md`); build
-rules: `../CLAUDE.md`. This folder is a self-contained pnpm workspace and shares nothing with the
-BankSift site at the repo root.
+rules: `../CLAUDE.md`; where the build stands: `../docs/spec/STATUS.md`. This folder is a
+self-contained pnpm workspace and shares nothing with the BankSift site at the repo root.
 
 ```
 pnpm install
 pnpm check        # lint, typecheck, unit tests
+pnpm verify       # everything a stage is checked with, in one run with one summary: check, the backtest, the start
+                  # checks, the severe recession, the credit calibration, a ten-year game, the web build and the browser tests (--data rebuilds the data first; --quick
+                  # runs check and the browser tests only)
 pnpm sim:bench    # scale benchmark: 4,300 synthetic banks through a month
-pnpm sim:run      # headless game: --seed, --months, --save, --load (see --help)
+pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel for a line each year on the
+                  # month's applications, approvals and loans (see --help)
 pnpm sim:calibrate # the economy over many seeds against its calibration bands (needs pnpm data:build first)
+                  # --layer industry, agents (the backtest), stress (a severe recession forced on every bank)
+                  # or credit (the credit model against the Federal
+                  # Reserve's charge-off rates and appendix B) for the other layers
 pnpm web          # the game at http://localhost:5173/game/de-novo/ (needs pnpm data:build first)
 pnpm web:build    # production build of the game to apps/web/dist
 pnpm e2e          # browser tests and screenshots of every screen (see below)
@@ -18,12 +25,19 @@ pnpm data:check   # compare ../data/raw against the required-file inventory
 pnpm data:build   # raw-file gate, then every stage; writes ../data/processed/ and ships to apps/web/public/data/
 ```
 
-Raw data lives in `../data/raw/` and is never committed.
+Raw data lives in `../data/raw/` and is never committed. What the checks read of the data build's
+output is committed: the shipped game data (`apps/web/public/data/`), the backtest's inputs
+(`../data/processed/backtest/`) and the macro series (`../data/processed/macro/`). So a machine
+without the raw data (a cloud session started from claude.ai/code or the mobile app) runs
+`pnpm verify` in full and everything but `pnpm data:build`, `pnpm data:backtest` and
+`pnpm verify --data`. After a rebuild, commit the rebuilt data with the change that needed it.
+`tools/session-start.sh` prepares a cloud session (pnpm, dependencies, a browser) and is run for
+it by `../.claude/settings.json`; `../CLAUDE.md` §9 has the rest.
 
 ## The game (`apps/web`)
 
 The game reads its data from `apps/web/public/data/`, which `pnpm data:build` writes and which is
-not committed. Without it the game opens and says which file it could not read. The engine runs in
+committed. Without it the game opens and says which file it could not read. The engine runs in
 a Web Worker; saves are kept in the browser (IndexedDB) and can be downloaded as `.denovo` files.
 The address it is served under is `/game/de-novo/`; set `DENOVO_BASE` to build for another.
 
@@ -33,10 +47,13 @@ channel). It serves a small invented data set (`apps/web/test/fixture-data.ts`) 
 one, so it needs neither the raw data nor a browser download. The screenshots in
 `apps/web/e2e/snapshots/` were taken with Edge on Windows and are compared only there; after an
 intended change to a screen, run `pnpm --filter @denovo/web e2e:update` and look at the new images
-before committing them. `apps/web/e2e/tour.ts` walks the game against the real data and saves a
-screenshot of every screen for a person to look over.
+before committing them. On another machine, set `DENOVO_LOOK` to a folder outside the repository
+and run `pnpm --filter @denovo/web exec playwright test visual --update-snapshots`: that machine's
+screenshots are written there to be looked at, and the committed ones are left alone.
+`apps/web/e2e/tour.ts` walks the game against the real data and saves a screenshot of every
+screen for a person to look over.
 
-Stages, in build order: geography (`../data/processed/geo/`), institutions (`../data/processed/institutions/`), county features (`../data/processed/markets/`), the deposit market with credit unions (both folders), the loan and fee markets (`../data/processed/markets/loan-fee-tam.*`) the bank seeds (`../data/processed/institutions/seeds.*`, `loan-footprint.*`, `hc-seeds.*`) the macro history and initial state (`../data/processed/macro/`) and the asset manifest (`../data/processed/manifest.json`). Each stage writes a validation report
+Stages, in build order: geography (`../data/processed/geo/`), institutions (`../data/processed/institutions/`), county features (`../data/processed/markets/`), the deposit market with credit unions (both folders), the loan and fee markets (`../data/processed/markets/loan-fee-tam.*`) the bank seeds (`../data/processed/institutions/seeds.*`, `loan-footprint.*`, `hc-seeds.*`) the macro history and initial state with the charge-off history the credit model is calibrated on (`../data/processed/macro/`) and the asset manifest (`../data/processed/manifest.json`). Each stage writes a validation report
 to `../data/processed/reports/`; open `geography.html` for the map, `institutions.html` for names, remaps and structure checks, `county-features.html` for source coverage, estimated values and the figures that rest on config assumptions, and `deposits.html` for how each bank's deposits were moved, the banks not treated as branch banks, and the credit union joins, and `loan-fee-tam.html` for the size of every loan market and fee pool, how each is spread over counties, and the config figures they rest on, and `bank-seeds.html` for tie-out, loan books, where the loans are, the revealed parameters and the holding companies, and `macro.html` for where every national series stands at the start, the stage of the business cycle, and the series estimated past the end of their source, and `assets.html` for what ships, how large it is and the scan for real names.
 `../data/processed/private/` and `reports/` contain real institution names and are never shipped.
 

@@ -41,24 +41,29 @@ export {
   createLoanFlows,
   createLoanGrid,
   createLoanProductParams,
+  createVintageRules,
   rowIndex,
   type BucketScheme,
   type LoanFlows,
   type LoanGrid,
   type LoanGridShape,
   type LoanProductParams,
+  type VintageRules,
 } from './kernels/loan-grid';
 export {
   accrueOnAverage,
   ageSeasoning,
   beginMonth,
   loanTotals,
+  matureBalloons,
   originate,
   reprice,
   rollVintages,
   runoff,
   scheduledPrincipalShare,
+  setRatesAgain,
   smmFromCpr,
+  type SeasoningResets,
 } from './kernels/loan-kernels';
 export {
   createLadderGrid,
@@ -123,18 +128,28 @@ export { buildCatalog, securityLadder, type BankConfig, type Catalog, type Secur
 export { benchmarkRate, marketRatesFromMacro, treasuryYield, type MarketRates } from './bank/market-rates';
 export {
   accrueLoanInterest,
+  advancePipeline,
+  actOnMaterialLoans,
+  assessLoans,
+  drawOnCommitments,
+  createClosings,
   beginLoanMonth,
   chargeOffLoans,
+  closeLoanQuarter,
+  ordinaryBasis,
   createLoanBook,
-  lifetimeLossShare,
   loanBalances,
   loanParams,
-  monthlyLossRate,
   originateLoans,
   provideForLoans,
   requiredAllowance,
   runOffLoans,
+  type AllowanceBasis,
+  type Closings,
+  type Pipeline,
+  type BankLoanParams,
   type LoanBook,
+  type LoanQuotes,
 } from './bank/loan-book';
 export { accrueDepositInterest, applyDepositFlows, beginDepositMonth, createDepositBook, type DepositBook } from './bank/deposit-book';
 export {
@@ -253,16 +268,85 @@ export { buildMacroModel, createMacroState, past, regimeOf, type MacroModel, typ
 export { stepNational, type MacroStepContext } from './macro/national';
 export { imbalances, recessionHazard } from './macro/regime';
 export { measureConsensus, measureMacro, measureRecession, type ConsensusMoments, type MacroMoments, type MomentsRun, type RecessionRecord } from './macro/moments';
-export { marketRatesOf } from './macro/rates';
+export { marketRatesOf, pastRatesOf } from './macro/rates';
 export type { EngineAssets } from './game/state';
 export { cycleEffects, NO_CYCLE, type CycleEffects } from './bank/cycle';
+export { balanceLeft, buildCreditModel, COLLATERAL_AT as CREDIT_COLLATERAL_AT, DRIVER_AT as CREDIT_DRIVER_AT, lossGivenCover, probabilityAt, seasoningAges, seasoningMultiple, vintageAges, type CohortAges, type CreditModel } from './credit/model';
+export {
+  SERIES as CREDIT_SERIES,
+  collateralGrowth,
+  concentrationMultiple,
+  countyDrivers,
+  createBookConditions,
+  createCreditState,
+  createDrivers,
+  creditStateProblem,
+  cycleOf,
+  macroSource as creditMacroSource,
+  nationalConditions,
+  nationalDrivers,
+  ordinaryConditions,
+  pathSource as creditPathSource,
+  stepCredit,
+  stressOf,
+  type BookConditions,
+  type CreditState,
+  type Drivers as CreditDrivers,
+  type SeriesSource as CreditSeriesSource,
+} from './credit/conditions';
+export { createLossRates, exposureMultiple, growCollateral, lossRates, monthlyHazard, undrawnShare, type LossRates } from './credit/losses';
+export { chargeOffOdds, collectRecoveries, createDelinquencyFlows, lateByProduct, scheduleRecoveries, stepDelinquency, type DelinquencyFlows } from './credit/delinquency';
+export { LATE, LATE_SLOTS, lateIn } from './kernels/loan-grid';
+export { createReplayBook, replayMonth, type ReplayBook, type ReplaySetup } from './credit/replay';
+export { addLifetimeLosses, createAllowanceForecast, createAllowanceWork, ordinaryForecast, readForecast, type AllowanceForecast, type AllowanceWork, type LoanLives } from './credit/allowance';
+export { bankConcentration, createConditionsWork, playerConditions, type ConditionsWork } from './game/credit';
+export { creditQualityView, vintagesView, type CreditDriverView, type CreditProductView, type CreditQualityView, type PastDueView, type TierView, type VintageProductView, type VintageView, type VintagesView } from './game/credit-views';
+export { allowanceBasis } from './game/credit';
+export { lendingView, type LendingProductView, type LendingView, type LoanReturnView, type LoanTermView } from './game/lending-views';
+export { lendingCapacityOf } from './game/network';
+export { defaultLoanTerms } from './game/decisions';
+export { cohortCpr, cprOf, prepaySpeeds, turnoverMultiple } from './bank/prepayment';
+export { drawCommitments, undrawnByProduct } from './credit/draws';
+export {
+  actOnLoans,
+  borrowerName,
+  cellOf,
+  createActionResults,
+  createMaterialBook,
+  formLoans,
+  gradeOf,
+  lendingLimits,
+  LOAN_ACTIONS,
+  loansApart,
+  materialProblem,
+  materialThreshold,
+  matureMaterial,
+  moveWithCohorts,
+  PAYING,
+  payingByCell,
+  stepMaterial,
+  type LoanAction,
+  type LoanActionKind,
+  type MaterialBook,
+  type MaterialLoan,
+  type MaterialSettings,
+} from './bank/material';
+export { defaultMaterialSettings } from './game/decisions';
+export { LOAN_STAGES, materialLoansView, type LoanStage, type MaterialLoansView, type MaterialLoanView } from './game/material-views';
+export { createLoanDemand, demandMultiple, loanDemand, nonbankMultiple, type DemandInputs, type LoanDemand } from './markets/loan-demand';
+export { demandInputs } from './game/credit';
+export { blendUse } from './kernels/loan-grid';
+export { exposureAt, undrawnShareAt } from './credit/losses';
+export { applicantMix, termEffects, type TermEffects } from './bank/demand';
+export { defaultAllowanceSettings, type AllowanceSettings } from './game/decisions';
 export { cloneMacro, followPath, pathValue, projectPath, reshapePath, type MacroPath, type PathOptions, type PathStart } from './macro/path';
 export { consensusPath, forecasterBand, perceivedEconomy, publicationLag, publishedGrowth, updateOutlook, type FedProjections, type GdpRelease, type OutlookState } from './macro/outlook';
 export { fanPath, scenarioPath, SCENARIOS, type CustomShock, type Scenario, type ScenarioId } from './macro/scenarios';
 export { FAN_FIGURES, type Fan, type FanFigure, type Forecast, type ForecastRequest } from './game/loop';
 export { againstBands, macroMeasures, type CalibrationRow } from './macro/calibration';
-export { buildIndustryModel, TIER_SETS, type BookModel, type IndustryAssets, type IndustryModel, type SheetLayout, type TierSet } from './industry/model';
-export { createIndustryState, industryFailures, bookIndex, industryStateProblem, RESULT_AT, RESULT_LINES, RESULT_MONTHS, TIE_TOLERANCE, type IndustryState, type ResultLine } from './industry/state';
+export { buildIndustryModel, industryCreditParts, TIER_SETS, type BookModel, type IndustryAssets, type IndustryCreditParts, type IndustryModel, type SheetLayout, type TierSet } from './industry/model';
+export { approvedMix, createIndustryCredit, standardsAt, type IndustryCredit, type IndustryCreditEnv, type Tightening } from './industry/credit';
+export { createIndustryState, industryFailures, bookIndex, bookReference, floatingShareOf, industryStateProblem, RESULT_AT, RESULT_LINES, RESULT_MONTHS, TIE_TOLERANCE, type IndustryState, type PastRates, type ResultLine } from './industry/state';
 export { createIndustryMonth, type FundingNeed, type IndustryFlows, type IndustryMonth, type IndustryMonthEnv, type LoanRunoff } from './industry/month';
 export { bankAssets, bankFigures, competitorsTable, industryResults, industryStartChecks, industryTotals, PEER_FIGURES, peerGroup, peerGroupOf, type BankFigures, type IndustryResults, type IndustryTotals, type PeerFigure, type PeerGroup, type StartCheck } from './industry/selectors';
 export { BANK, buildMarketModel, CHANNEL, countyNamed, CREDIT_UNION, HOLDER_KINDS, type HolderKind, type LoanMarketModel, type MarketAssets, type MarketModel } from './markets/model';

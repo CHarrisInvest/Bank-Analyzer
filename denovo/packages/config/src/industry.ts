@@ -55,8 +55,6 @@ export const industryConfigSchema = versioned(1, {
   parameters: z.strictObject({
     standardsLevel: column,
     depositCost: column,
-    /** What the bank earns on loans above its peers; added to the market rate of its new fixed-rate loans. */
-    yieldPremium: column,
     loanGrowth: column,
     depositGrowth: column,
     payoutRatio: column,
@@ -68,41 +66,41 @@ export const industryConfigSchema = versioned(1, {
   books: z.record(
     z.string().regex(/^[a-z][A-Za-z0-9]*$/),
     z.strictObject({
+      /** The loan product of the catalog whose credit terms stand for the book: what it loses by, how it falls behind, what its collateral is. */
+      product: z.string().min(1),
       /** Which tier set of `credit/tiers.json` the book's borrowers are graded on. */
       tiers: z.enum(['consumer', 'commercial']),
       /** Months a new loan of the book amortizes over. */
       termMonths: z.number().int().min(1).max(480),
-      /** A floating book resets every month to its benchmark plus each cohort's spread. */
-      rate: z.enum(['fixed', 'floating']),
       /**
-       * How far a floating book's yield follows its benchmark: 1 moves point for point. Below 1
-       * for a book that is partly fixed-rate, floored, swapped, or resets less often than
-       * monthly (commercial loans, cards). Set against how banks' loan yields moved from mid-2024
-       * to mid-2026 (22_calibration_and_validation.md §3). Left out: 1.
+       * The part of the book whose rate follows an index month by month, and how much of the book
+       * that is: at a large bank, and at a community bank where it differs (their commercial, farm
+       * and construction loans are more often fixed for a term or floored). A share below 1 also
+       * stands for floors, swaps and resets less often than monthly. Set against how banks' loan
+       * yields moved from mid-2024 to mid-2026 (22_calibration_and_validation.md §3).
        */
-      floatingShare: z.number().positive().max(1).optional(),
+      floating: z.strictObject({ benchmark: z.enum(BENCHMARKS), share: z.number().positive().max(1), communityShare: z.number().min(0).max(1).optional() }).optional(),
       /**
-       * The same for a community bank, where it differs: their commercial, farm and construction
-       * loans are more often fixed for a term or floored than a large bank's. Left out: the
-       * book's `floatingShare`.
+       * The rest of the book: loans whose rate is fixed when they are made, off this benchmark as
+       * it stood then. With `resetMonths`, `resetShare` of them have their rate set again off the
+       * benchmark every so many months of their life (commercial real estate and farm loans are
+       * mostly fixed for five years of a longer term). `resetMonths` must be an age at which one
+       * seasoning bucket of `credit/cohorts.json` ends. A book with no fixed part named keeps the
+       * rest of its yield where the bank's filings had it.
        */
-      communityFloatingShare: z.number().positive().max(1).optional(),
-      /**
-       * The share of a fixed book's balance whose rate is set again at the market in a year,
-       * beyond the loans that are repaid and made anew: commercial real estate and farm loans
-       * are mostly fixed for three to five years of a longer term, some mortgages adjust.
-       * Left out: none.
-       */
-      resetPerYear: z.number().min(0).max(1).optional(),
-      benchmark: z.enum(BENCHMARKS),
-      /** What a new loan of the middle tier pays over the benchmark at a bank that prices with the market (appendix B §2). */
-      spread: z.number().min(-0.05).max(0.3),
-    }),
+      fixed: z
+        .strictObject({ benchmark: z.enum(BENCHMARKS), resetMonths: z.number().int().min(1).max(120).optional(), resetShare: z.number().min(0).max(1).optional() })
+        .refine((part) => part.resetShare === undefined || part.resetMonths !== undefined, 'resetShare needs resetMonths')
+        .optional(),
+    })
+      .refine((book) => book.floating !== undefined || book.fixed !== undefined, 'a book needs a floating part, a fixed part or both'),
   ),
   /** A seeded cohort has at least this many months left, however old its bucket. */
   minRemainingTermMonths: z.number().int().min(1),
   /** How far past its starting age the open-ended last seasoning bucket's loans are, on average. */
   openBucketExtraMonths: z.number().int().min(0),
+  /** Loans of the open-ended bucket were made when rates stood as they did over this many of the oldest months the starting economy remembers. */
+  openBucketRateMonths: z.number().int().min(1).max(120),
   /** Ceilings on rates read from a bank's filings, where a small balance can give a wild figure. */
   rates: z.strictObject({ maxLoanCoupon: rate, maxSecuritiesYield: rate, maxDepositRate: rate }),
   allowance: z.strictObject({
@@ -133,6 +131,38 @@ export const industryConfigSchema = versioned(1, {
     credit: z.strictObject({
       /** Share of the gap between the allowance and where the book's loss rate puts it that a month's provision closes. */
       allowanceAdjustmentPerMonth: rate,
+      /** Share of a rise in what the credit model expects a book to lose, against the starting economy, that the allowance looks through to. */
+      allowanceShare: rate,
+      /** The most of a book's paying loans that fall into trouble in a month, whatever the model and the bank's record say. */
+      mostDefaultsPerMonth: z.number().positive().max(1),
+      /**
+       * A bank's own record (14 §4.5): what it reported losing on a book over what the credit model
+       * expects of such a book in the starting economy. It multiplies the defaults the model gives
+       * the book in that economy, and is held within the limits. Each year it closes a share of its distance from the record of the
+       * banks of its size on the same book, taken together: `above` where it loses more than they
+       * do, `below` where it loses less.
+       */
+      record: z.strictObject({
+        lowest: z.number().min(0).max(1),
+        highest: z.number().min(1).max(50),
+        fadePerYear: z.strictObject({ above: rate, below: rate }),
+        /** What the economy adds to a book's defaults beyond where it stood at the start is the model's, times the bank's record over its peers', held within these. */
+        standing: z.strictObject({ lowest: z.number().positive().max(1), highest: z.number().min(1).max(10) }),
+      }),
+      /**
+       * Losses come loan by loan (07 §7.1): a book expecting fewer than `exactAboveDefaults` loans
+       * to fall into trouble in a month draws how many do; one expecting more takes the expected
+       * figure. `averageLoan` is the size of an ordinary loan of each book, dollars.
+       */
+      lumpy: z.strictObject({ exactAboveDefaults: z.number().min(0).max(1000), averageLoan: z.record(z.string().min(1), z.number().positive()) }),
+      /**
+       * Credit standards (14 §4.1): a bank's level moves from where it started by `perTightening`
+       * for a net share of 1 of banks tightening on its kinds of loan, and by `perChargeOffPoint`
+       * for each percentage point its charge-offs over loans stand above where they started; by no
+       * more than `mostMove` levels, closing `adjustmentPerMonth` of the gap each month.
+       */
+      standards: z.strictObject({ perTightening: z.number().min(0).max(10), perChargeOffPoint: z.number().min(0).max(10), mostMove: z.number().min(0).max(4), adjustmentPerMonth: rate }),
+      source: z.string().min(1),
     }),
     securities: z.strictObject({
       /** Months a holding spends in each maturity bucket of the seeds before moving to the next shorter one; from the shortest it comes due. */

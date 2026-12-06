@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "pullThrough": 0.7,
+  "applicantShift": {
+    "from": [0.6, 0.4, 0, 0, 0],
+    "to": [0, 0, 0, 0.5, 0.5]
+  },
+  "tightening": {
+    "effect": 0.3,
+    "series": {
+      "residential": "tighteningConsumer",
+      "consumer": "tighteningConsumer",
+      "commercial": "tighteningBusiness",
+      "cre": "tighteningCommercialRealEstate",
+      "ag": "tighteningBusiness",
+      "specialty": "tighteningBusiness"
+    }
+  },
+  "closingMonths": {
+    "residential": 1,
+    "consumer": 0,
+    "commercial": 1,
+    "cre": 2,
+    "ag": 1,
+    "specialty": 1
+  },
+  "pipeline": { "patienceMonths": 2, "falloutPerMonth": 0.25 },
+  "capacity": {
+    "branch": { "residential": 2500000, "consumer": 1250000, "commercial": 2000000, "cre": 2500000, "ag": 1000000, "specialty": 750000 },
+    "lpo": { "residential": 3000000, "consumer": 750000, "commercial": 3500000, "cre": 4500000, "ag": 1500000, "specialty": 1250000 },
+    "source": "A judgment until staffing arrives (Phase 7): what the lenders of one office close in a month, by kind of loan. It replaces the ceiling on a new office's standing in its county's loan markets."
+  },
+  "terms": [
+    {
+      "id": "loanToValue",
+      "label": "Loan to value",
+      "what": "The most the bank lends against what the collateral is worth.",
+      "appliesTo": { "secured": true },
+      "default": "standard",
+      "options": [
+        { "id": "low", "label": "Low", "demand": 0.85, "approval": 0.92, "pd": 0.85, "lgd": 0.8 },
+        { "id": "standard", "label": "Standard", "demand": 1, "approval": 1, "pd": 1, "lgd": 1 },
+        { "id": "high", "label": "High", "demand": 1.15, "approval": 1.06, "pd": 1.2, "lgd": 1.25 }
+      ]
+    },
+    {
+      "id": "debtService",
+      "label": "Debt service",
+      "what": "How much of a borrower's income, or of a business's cash flow, its payments may take.",
+      "appliesTo": {},
+      "default": "standard",
+      "options": [
+        { "id": "strict", "label": "Strict", "demand": 0.95, "approval": 0.88, "pd": 0.85, "lgd": 1 },
+        { "id": "standard", "label": "Standard", "demand": 1, "approval": 1, "pd": 1, "lgd": 1 },
+        { "id": "lenient", "label": "Lenient", "demand": 1.05, "approval": 1.1, "pd": 1.2, "lgd": 1 }
+      ]
+    },
+    {
+      "id": "guarantee",
+      "label": "Personal guarantee",
+      "what": "Whether a business's owners must stand behind its loan themselves.",
+      "appliesTo": { "tiers": "commercial" },
+      "default": "required",
+      "options": [
+        { "id": "required", "label": "Required", "demand": 1, "approval": 1, "pd": 1, "lgd": 1 },
+        { "id": "waived", "label": "Waived", "demand": 1.15, "approval": 1, "pd": 1.08, "lgd": 1.2 }
+      ]
+    },
+    {
+      "id": "covenants",
+      "label": "Covenants",
+      "what": "The financial tests a business borrower must keep meeting, which let the bank act before a loan goes bad.",
+      "appliesTo": { "tiers": "commercial" },
+      "default": "standard",
+      "options": [
+        { "id": "light", "label": "Light", "demand": 1.1, "approval": 1, "pd": 1.1, "lgd": 1.05 },
+        { "id": "standard", "label": "Standard", "demand": 1, "approval": 1, "pd": 1, "lgd": 1 },
+        { "id": "heavy", "label": "Heavy", "demand": 0.9, "approval": 1, "pd": 0.9, "lgd": 0.95 }
+      ]
+    }
+  ],
+  "returns": {
+    "capitalShareOfRiskWeightedAssets": 0.1,
+    "servicingCost": { "residential": 0.0025, "consumer": 0.0075, "commercial": 0.005, "cre": 0.003, "ag": 0.005, "specialty": 0.003 },
+    "source": "For the expected return shown beside each product: capital held as a share of risk-weighted assets, and the yearly cost of servicing a loan as a share of its balance. Judgments, until costs are built in Phase 7."
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "municipal_loans",
+  "name": "Loans to local governments",
+  "description": "Loans to cities, counties and districts, repaid from taxes or from a project’s revenue.",
+  "family": "specialty",
+  "callReport": { "rcLine": "RC-C 8", "y9cLine": "HC-C 8" },
+  "ledger": { "balance": "1470", "interestIncome": "4140" },
+  "rate": { "type": "fixed", "benchmark": "ust10y", "spread": -0.005 },
+  "term": { "months": 120, "amortMonths": 120, "balloon": false },
+  "fees": { "upfront": 0 },
+  "collateral": "publicPledge",
+  "riskWeight": 0.2,
+  "prepayment": { "model": "constantCpr", "cpr": 0.02, "response": "business" },
+  "credit": { "tiers": "commercial", "ttcNco": 0.0001, "severeNco": 0.001, "lgd": 0.2, "pdModel": "institutional", "lgdModel": "none", "delinquencyModel": "business", "cycle": { "offset": 0.102, "scale": 3.197 } },
+  "segment": "municipal",
+  "offered": { "through": "lending" },
+  "marketShare": 1
+}

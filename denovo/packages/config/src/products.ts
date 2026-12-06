@@ -1,7 +1,39 @@
 import { z } from 'zod';
-import autoDirect from '../data/products/loans/auto_direct.json' with { type: 'json' };
-import ciTerm from '../data/products/loans/ci_term.json' with { type: 'json' };
-import resFixed30 from '../data/products/loans/res_1st_fixed30.json' with { type: 'json' };
+import { LINE_KINDS } from './credit';
+import autoDirectLoan from '../data/products/loans/auto_direct.json' with { type: 'json' };
+import ciTermLoan from '../data/products/loans/ci_term.json' with { type: 'json' };
+import res1stFixed30Loan from '../data/products/loans/res_1st_fixed30.json' with { type: 'json' };
+import res1stFixed15Loan from '../data/products/loans/res_1st_fixed15.json' with { type: 'json' };
+import res1stArmLoan from '../data/products/loans/res_1st_arm.json' with { type: 'json' };
+import resJumboLoan from '../data/products/loans/res_jumbo.json' with { type: 'json' };
+import helocLoan from '../data/products/loans/heloc.json' with { type: 'json' };
+import homeEquityClosedLoan from '../data/products/loans/home_equity_closed.json' with { type: 'json' };
+import construction1to4Loan from '../data/products/loans/construction_1to4.json' with { type: 'json' };
+import landDevelopmentLoan from '../data/products/loans/land_development.json' with { type: 'json' };
+import multifamilyLoan from '../data/products/loans/multifamily.json' with { type: 'json' };
+import creOwnerOccLoan from '../data/products/loans/cre_owner_occ.json' with { type: 'json' };
+import sba504FirstLoan from '../data/products/loans/sba_504_first.json' with { type: 'json' };
+import creNonownerOfficeLoan from '../data/products/loans/cre_nonowner_office.json' with { type: 'json' };
+import creNonownerRetailLoan from '../data/products/loans/cre_nonowner_retail.json' with { type: 'json' };
+import creNonownerIndustrialLoan from '../data/products/loans/cre_nonowner_industrial.json' with { type: 'json' };
+import creNonownerHotelLoan from '../data/products/loans/cre_nonowner_hotel.json' with { type: 'json' };
+import creNonownerOtherLoan from '../data/products/loans/cre_nonowner_other.json' with { type: 'json' };
+import farmlandLoan from '../data/products/loans/farmland.json' with { type: 'json' };
+import agProductionLoan from '../data/products/loans/ag_production.json' with { type: 'json' };
+import ciLineLoan from '../data/products/loans/ci_line.json' with { type: 'json' };
+import sba7aLoan from '../data/products/loans/sba_7a.json' with { type: 'json' };
+import ablLoan from '../data/products/loans/abl.json' with { type: 'json' };
+import creditCardBusinessLoan from '../data/products/loans/credit_card_business.json' with { type: 'json' };
+import autoIndirectLoan from '../data/products/loans/auto_indirect.json' with { type: 'json' };
+import personalInstallmentLoan from '../data/products/loans/personal_installment.json' with { type: 'json' };
+import studentPrivateLoan from '../data/products/loans/student_private.json' with { type: 'json' };
+import creditCardConsumerLoan from '../data/products/loans/credit_card_consumer.json' with { type: 'json' };
+import municipalLoansLoan from '../data/products/loans/municipal_loans.json' with { type: 'json' };
+import equipmentLeaseLoan from '../data/products/loans/equipment_lease.json' with { type: 'json' };
+import securitiesBasedLoan from '../data/products/loans/securities_based.json' with { type: 'json' };
+import ndfiWarehouseLoan from '../data/products/loans/ndfi_warehouse.json' with { type: 'json' };
+import ndfiFundFinanceLoan from '../data/products/loans/ndfi_fund_finance.json' with { type: 'json' };
+import loansToDepositoriesLoan from '../data/products/loans/loans_to_depositories.json' with { type: 'json' };
 import cd3 from '../data/products/deposits/cd_3m.json' with { type: 'json' };
 import cd6 from '../data/products/deposits/cd_6m.json' with { type: 'json' };
 import cd12 from '../data/products/deposits/cd_12m.json' with { type: 'json' };
@@ -27,39 +59,136 @@ export const BENCHMARKS = ['fedFunds', 'iorb', 'sofr', 'prime', 'mortgage30y', '
 export type BenchmarkId = (typeof BENCHMARKS)[number];
 
 export const SEGMENTS = ['consumer', 'smallBusiness', 'commercial', 'wealth', 'municipal'] as const;
+export const LOAN_FAMILIES = ['residential', 'consumer', 'commercial', 'cre', 'ag', 'specialty'] as const;
+export type LoanFamily = (typeof LOAN_FAMILIES)[number];
+/** Kinds of legal gate (appendix A §2). */
+export const GATE_KINDS = ['structure', 'charterPower', 'license', 'approval', 'capitalCategory', 'camels', 'cra', 'date'] as const;
+
+const MONTHS_PER_QUARTER = 3;
+/** Months that are a whole number of quarters: the bank's loans are kept by the quarter they were made in. */
+const wholeQuarters = (max: number) => z.number().int().min(MONTHS_PER_QUARTER).max(max).refine((months) => months % MONTHS_PER_QUARTER === 0, 'must be a whole number of quarters');
 
 /**
- * A loan product (appendix A §2; 07_lending_and_credit.md §1). Fields the Phase 1 engine does not
- * use yet (channels, capacity, gates, PD and LGD model references, seasoning curve) are added
- * with the systems that read them.
+ * A loan product (appendix A §2; 07_lending_and_credit.md §1). Fields the engine does not use
+ * yet (channels, capacity, gates, PD and LGD model references, seasoning curve) are added with
+ * the systems that read them.
  */
 export const loanProductSchema = versioned(1, {
   id: productId,
   name: z.string().min(1),
-  family: z.enum(['residential', 'consumer', 'commercial', 'cre', 'ag', 'specialty']),
+  /** One plain sentence on what the product is, shown where the player decides whether to offer it. */
+  description: z.string().min(1),
+  family: z.enum(LOAN_FAMILIES),
   callReport: z.strictObject({ rcLine: z.string().min(1), y9cLine: z.string().min(1), mdrm: z.array(z.string()).optional() }),
   /** Ledger accounts the product's balance and interest post to. */
   ledger: z.strictObject({ balance: accountCode, interestIncome: accountCode }),
-  /** Market-median pricing for the middle credit tier: benchmark + spread. */
-  rate: z.strictObject({ type: z.enum(['fixed', 'floating', 'hybrid', 'reset']), benchmark: z.enum(BENCHMARKS), spread: rate, floor: rate.optional() }),
-  term: z.strictObject({ months: z.number().int().min(1).max(480), amortMonths: z.number().int().min(1).max(480), ioMonths: z.number().int().min(0).optional(), balloon: z.boolean() }),
+  /**
+   * Market-median pricing for the middle credit tier: benchmark + spread. A `fixed` rate holds
+   * for the loan's life and a `floating` one follows the benchmark month by month, no lower than
+   * the floor. A `reset` rate is fixed for `fixedMonths` at a time and then set again at the
+   * benchmark plus the loan's own spread. A `hybrid` is fixed for `fixedMonths` and then
+   * `adjusts`: to another index plus a margin, every so many months, within its caps.
+   */
+  rate: z.strictObject({
+    type: z.enum(['fixed', 'floating', 'hybrid', 'reset']),
+    benchmark: z.enum(BENCHMARKS),
+    spread: rate,
+    floor: rate.optional(),
+    fixedMonths: wholeQuarters(240).optional(),
+    adjusts: z
+      .strictObject({
+        benchmark: z.enum(BENCHMARKS),
+        /** Over the index, for the middle credit tier. */
+        margin: rate,
+        everyMonths: wholeQuarters(60),
+        /** The most the rate may move at one adjustment, and the most it may ever stand above the rate the loan was made at. */
+        caps: z.strictObject({ periodic: rate, lifetime: rate }).optional(),
+      })
+      .optional(),
+  }),
+  /**
+   * `months` to maturity and `amortMonths` the payments are worked out over. A `balloon` loan
+   * matures before it has amortized: what is left comes due, and `refinancedShare` of it is
+   * refinanced with the bank at the rate it then quotes. For `ioMonths` from the start a loan
+   * pays interest only.
+   */
+  term: z.strictObject({
+    months: z.number().int().min(1).max(480),
+    amortMonths: z.number().int().min(1).max(480),
+    ioMonths: z.number().int().min(0).max(480).refine((months) => months % MONTHS_PER_QUARTER === 0, 'must be a whole number of quarters').optional(),
+    balloon: z.boolean(),
+    refinancedShare: z.number().min(0).max(1).optional(),
+  }),
   /** Upfront fee as a share of the amount lent. */
   fees: z.strictObject({ upfront: z.number().min(0).max(0.1) }),
   collateral: z.string().min(1),
   riskWeight: z.number().min(0).max(12.5),
+  /** A government guarantee: the share of each loan it covers, and the risk weight of that share. */
+  guarantee: z.strictObject({ share: z.number().positive().max(1), riskWeight: z.number().min(0).max(12.5) }).optional(),
   prepayment: z.discriminatedUnion('model', [
     /** A fixed share of the balance prepays each month. */
     z.strictObject({ model: z.literal('constantSmm'), smm: z.number().min(0).max(0.5) }),
     /** A fixed annual conditional prepayment rate. */
-    z.strictObject({ model: z.literal('constantCpr'), cpr: z.number().min(0).max(0.99) }),
+    /** `response` names how the pace answers to rates, the loan's age and the housing market (credit/prepayment.json); without one it is the same every month. */
+    z.strictObject({ model: z.literal('constantCpr'), cpr: z.number().min(0).max(0.99), response: z.string().min(1).optional() }),
   ]),
   credit: z.strictObject({
     tiers: z.enum(['consumer', 'commercial']),
-    /** Through-the-cycle annual net charge-off rate of the middle tier. */
+    /**
+     * Yearly net charge-offs of the product's loans as a bank of ordinary standards books them,
+     * over the whole cycle and at the worst of a severe recession (appendix B §2). The
+     * calibration holds the product to both.
+     */
     ttcNco: z.number().min(0).max(0.5),
+    severeNco: z.number().min(0).max(0.5),
+    /** Share of what is owed that a default loses in ordinary times. */
     lgd: z.number().min(0).max(1),
+    /** The models of `credit/pd-lgd.json` the product follows: what its defaults answer to, and what a default loses. */
+    pdModel: z.string().min(1),
+    lgdModel: z.string().min(1),
+    /** How its loans fall behind, cure and are charged off: a model of `credit/pd-lgd.json`. */
+    delinquencyModel: z.string().min(1),
+    /**
+     * Fitted by `pnpm sim:calibrate --layer credit`: what is added to the logit of the default
+     * probability so that losses over the cycle come to `ttcNco`, and how sharply the product
+     * answers to its model's drivers so that the worst of a severe recession comes to `severeNco`.
+     */
+    cycle: z.strictObject({ offset: z.number().min(-5).max(5), scale: z.number().min(0).max(5) }),
+    /** For a line of credit: its kind, and the share of the line that is drawn in ordinary times. */
+    line: z.strictObject({ kind: z.enum(LINE_KINDS), utilization: z.number().positive().max(1) }).optional(),
+    /** A commitment drawn in equal parts over so many months from the day it closes, as a construction loan is (appendix B §2). Not for a line. */
+    draw: z.strictObject({ months: z.number().int().min(2).max(60) }).optional(),
   }),
   segment: z.enum(SEGMENTS),
+  /**
+   * How a bank comes to offer the product: by deciding to, in Lending; with a business line it
+   * has opened (12_business_lines.md); or through a partner program that sends the loans
+   * (07_lending_and_credit.md §14). `name` is how the business or the partner is named to the
+   * player.
+   */
+  offered: z.discriminatedUnion('through', [
+    z.strictObject({ through: z.literal('lending') }),
+    z.strictObject({ through: z.literal('business'), business: productId, name: z.string().min(1) }),
+    z.strictObject({ through: z.literal('program'), name: z.string().min(1) }),
+  ]),
+  /** Legal requirements the bank must meet before it may offer the product (appendix A §2); `message` is shown while one is unmet. */
+  gates: z.array(z.strictObject({ kind: z.enum(GATE_KINDS), value: z.string().min(1), message: z.string().min(1) })).optional(),
+  /**
+   * Of the borrowers in the product's loan market, the share who want this product from a bank
+   * that offers every product of the market. Left out for a product that lends in no county
+   * market.
+   */
+  marketShare: z.number().positive().max(1).optional(),
+}).superRefine((p, ctx) => {
+  const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path, message });
+  const resets = p.rate.type === 'reset' || p.rate.type === 'hybrid';
+  if (resets !== (p.rate.fixedMonths !== undefined)) issue(['rate', 'fixedMonths'], 'reset and hybrid rates, and only they, say how long the rate is fixed for');
+  if ((p.rate.type === 'hybrid') !== (p.rate.adjusts !== undefined)) issue(['rate', 'adjusts'], 'hybrid rates, and only they, say what the rate adjusts to');
+  if (p.term.balloon !== (p.term.refinancedShare !== undefined)) issue(['term', 'refinancedShare'], 'balloon loans, and only they, say what share is refinanced with the bank');
+  if (p.term.balloon && !(p.term.months < p.term.amortMonths)) issue(['term', 'months'], 'a balloon loan matures before it has amortized');
+  if (p.term.balloon && p.term.months % MONTHS_PER_QUARTER !== 0) issue(['term', 'months'], 'a balloon loan matures a whole number of quarters after it is made');
+  if (!p.term.balloon && p.term.months !== p.term.amortMonths && (p.term.ioMonths ?? 0) === 0) issue(['term', 'amortMonths'], 'a loan that is no balloon and has no interest-only years amortizes over its term');
+  if ((p.term.ioMonths ?? 0) > p.term.months) issue(['term', 'ioMonths'], 'the interest-only years cannot outlast the loan');
 });
 export type LoanProduct = z.infer<typeof loanProductSchema>;
 
@@ -128,7 +257,42 @@ function loadAll<S extends z.ZodType>(folder: string, schema: S, files: readonly
  * The product catalog. Order is the order of the engine's product arrays, so new products are
  * added at the end of each list.
  */
-export const loanProducts: LoanProduct[] = loadAll('products/loans', loanProductSchema, [autoDirect, ciTerm, resFixed30]);
+export const loanProducts: LoanProduct[] = loadAll('products/loans', loanProductSchema, [
+  autoDirectLoan,
+  ciTermLoan,
+  res1stFixed30Loan,
+  res1stFixed15Loan,
+  res1stArmLoan,
+  resJumboLoan,
+  helocLoan,
+  homeEquityClosedLoan,
+  construction1to4Loan,
+  landDevelopmentLoan,
+  multifamilyLoan,
+  creOwnerOccLoan,
+  sba504FirstLoan,
+  creNonownerOfficeLoan,
+  creNonownerRetailLoan,
+  creNonownerIndustrialLoan,
+  creNonownerHotelLoan,
+  creNonownerOtherLoan,
+  farmlandLoan,
+  agProductionLoan,
+  ciLineLoan,
+  sba7aLoan,
+  ablLoan,
+  creditCardBusinessLoan,
+  autoIndirectLoan,
+  personalInstallmentLoan,
+  studentPrivateLoan,
+  creditCardConsumerLoan,
+  municipalLoansLoan,
+  equipmentLeaseLoan,
+  securitiesBasedLoan,
+  ndfiWarehouseLoan,
+  ndfiFundFinanceLoan,
+  loansToDepositoriesLoan,
+]);
 export const depositProducts: DepositProduct[] = loadAll('products/deposits', depositProductSchema, [
   ddaConsumer,
   ddaBusiness,

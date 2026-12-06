@@ -99,7 +99,13 @@ export const bankSeedsMetaSchema = z.strictObject({
     }),
   ),
   seasoningBuckets: z.array(z.strictObject({ id: name, fromQuarter: z.number().int().nonnegative(), toQuarter: z.number().int().nonnegative().nullable() })),
-  yieldGroups: z.array(z.strictObject({ id: z.enum(YIELD_GROUPS), label, column: name })),
+  /**
+   * `column` is the group's yield over the bank's latest year. `driftColumn`, where the seeds carry it, is how far the yield of
+   * its latest quarters stands from that: what the loans pay now is the two together.
+   */
+  yieldGroups: z.array(z.strictObject({ id: z.enum(YIELD_GROUPS), label, column: name, driftColumn: name.optional() })),
+  /** The same for what deposits cost: by income line of the seeds that holds their interest, how far the cost of the latest quarters stands from the year's. */
+  depositDrift: z.array(z.strictObject({ expenseColumn: name, column: name })).optional(),
   repricing: z.strictObject({
     buckets: z.array(z.enum(REPRICING_BUCKETS)),
     /** Shares of loans and of debt securities by `buckets`, each adding to 1. */

@@ -24,9 +24,10 @@
       "affects": [
         "Loan originations",
         "Loan yield",
-        "Net interest income"
+        "Net interest income",
+        "Charge-offs"
       ],
-      "risks": "Cheaper pricing wins more loans at thinner margins. The loans stay on the books at the rate they were made."
+      "risks": "Cheaper pricing wins more loans at thinner margins. A rate above the market's draws the borrowers with fewer choices, who default more. The loans stay on the books at the rate they were made."
     },
     "loanStandardsLevel": {
       "what": "How selective underwriting is, from very loose (most applicants approved) to very tight.",
@@ -36,7 +37,16 @@
         "Charge-offs",
         "Provision for credit losses"
       ],
-      "risks": "Looser standards add volume now. The losses they bring appear two to six quarters after origination."
+      "risks": "Looser standards add volume now. Loans made on them default more and lose more on each default for as long as they are on the books, most of all one to three years after they are made and in a recession."
+    },
+    "loanOffered": {
+      "what": "Whether the bank makes this kind of loan.",
+      "affects": [
+        "Loan originations",
+        "Loan mix",
+        "Operating expenses"
+      ],
+      "risks": "Each product brings its own borrowers and its own losses. A product the bank stops is not sold: its loans stay on the books until they are repaid."
     },
     "mode": {
       "what": "Who makes this area's decisions each month: you, a rule you set, or the department head.",
@@ -87,6 +97,73 @@
         "Interest expense"
       ],
       "risks": "A low minimum leaves little room for a month of heavy withdrawals."
+    },
+    "loanTerms": {
+      "what": "The terms a loan is made on beyond its rate: how much is lent against the collateral, how much of a borrower's income its payments may take, and what a business borrower must promise.",
+      "affects": [
+        "Loan applications",
+        "Approval rate",
+        "Charge-offs",
+        "Provision for credit losses"
+      ],
+      "risks": "Easier terms bring more borrowers and approve more of them. Loans made on them default more, or lose more on a default, for as long as they are on the books. A change applies to loans approved from the coming month; loans already made keep their terms."
+    },
+    "loanTierLimits": {
+      "what": "The most of each credit tier's approvable applications the bank will book, from all of them to none.",
+      "affects": [
+        "Loan originations",
+        "Mix of borrowers by credit tier",
+        "Loan yield",
+        "Charge-offs"
+      ],
+      "risks": "Holding back the weaker tiers gives up their volume and their higher rates along with their losses. Holding back the stronger tiers leaves a book that earns more and loses more."
+    },
+    "materialLoans": {
+      "what": "The bank's larger business, farm and property loans, each with its borrower. What you tick for a loan is done when the month is played.",
+      "affects": [
+        "Charge-offs",
+        "Provision for credit losses",
+        "Loans",
+        "Noninterest expense"
+      ],
+      "risks": "A grade on file is only as fresh as its last review. Asking for more collateral loses some borrowers; a sale takes its loss at once; a restructured loan often fails again."
+    },
+    "loanReviewProgram": {
+      "what": "How often every loan kept one by one is reviewed, whether or not you ask. A review shows the grade the borrower's finances now put the loan at.",
+      "affects": [
+        "Noninterest expense",
+        "How early a weakening loan is seen"
+      ],
+      "risks": "Reviews cost money every time. Without them a loan can weaken for a year before its file shows it, and by then it may be behind."
+    },
+    "lendingLimit": {
+      "what": "The most the bank lends one borrower. The law sets a ceiling as a share of the bank's capital; the bank may set its own below it.",
+      "affects": [
+        "Loan originations",
+        "How much one default can cost",
+        "Loans sold to other banks"
+      ],
+      "risks": "A lower limit spreads the bank's risk over more borrowers and gives up part of its largest loans. Selling what is over the limit keeps the borrower; turning the borrower away loses the whole loan."
+    },
+    "allowanceOverlay": {
+      "what": "Management's adjustment to the allowance the model calls for: a percentage added to it, or taken from it.",
+      "affects": [
+        "Allowance for credit losses",
+        "Provision for credit losses",
+        "Net income",
+        "Capital"
+      ],
+      "risks": "A higher overlay costs income now and leaves less to provide later; a lower one does the reverse. It changes when losses are recognized, not what the loans finally lose."
+    },
+    "allowanceForecast": {
+      "what": "The economic forecast the allowance is reckoned on: the consensus, or the consensus with some weight given to a recession starting now.",
+      "affects": [
+        "Allowance for credit losses",
+        "Provision for credit losses",
+        "Net income",
+        "Capital"
+      ],
+      "risks": "Weight on a recession builds the allowance before losses come, at the cost of income now. If the recession does not come, the allowance is released as the forecast is."
     },
     "cblrElected": {
       "what": "The community bank leverage ratio framework: one leverage requirement in place of the risk-based capital ratios.",

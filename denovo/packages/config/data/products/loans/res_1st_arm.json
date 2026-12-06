@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "res_1st_arm",
+  "name": "Adjustable-rate mortgages",
+  "description": "First mortgages fixed for five years and adjusted every year after, within caps.",
+  "family": "residential",
+  "callReport": { "rcLine": "RC-C 1.c.(2)(a)", "y9cLine": "HC-C 1.c.(2)(a)" },
+  "ledger": { "balance": "1412", "interestIncome": "4110" },
+  "rate": { "type": "hybrid", "benchmark": "ust5y", "spread": 0.021, "fixedMonths": 60, "adjusts": { "benchmark": "ust1y", "margin": 0.0275, "everyMonths": 12, "caps": { "periodic": 0.02, "lifetime": 0.05 }} },
+  "term": { "months": 360, "amortMonths": 360, "balloon": false },
+  "fees": { "upfront": 0.005 },
+  "collateral": "residential1to4",
+  "riskWeight": 0.5,
+  "prepayment": { "model": "constantCpr", "cpr": 0.09, "response": "mortgage" },
+  "credit": { "tiers": "consumer", "ttcNco": 0.002, "severeNco": 0.03, "lgd": 0.25, "pdModel": "residential", "lgdModel": "home", "delinquencyModel": "mortgage", "cycle": { "offset": -0.025, "scale": 1.319 } },
+  "segment": "consumer",
+  "offered": { "through": "lending" },
+  "marketShare": 0.13
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "securities_based",
+  "name": "Securities-based loans",
+  "description": "Lines to investors secured by their marketable securities.",
+  "family": "specialty",
+  "callReport": { "rcLine": "RC-C 9.b", "y9cLine": "HC-C 9.b" },
+  "ledger": { "balance": "1472", "interestIncome": "4140" },
+  "rate": { "type": "floating", "benchmark": "sofr", "spread": 0.02 },
+  "term": { "months": 36, "amortMonths": 60, "ioMonths": 36, "balloon": true, "refinancedShare": 0.9 },
+  "fees": { "upfront": 0 },
+  "collateral": "marketableSecurities",
+  "riskWeight": 0.2,
+  "prepayment": { "model": "constantCpr", "cpr": 0 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.0001, "severeNco": 0.001, "lgd": 0.1, "pdModel": "institutional", "lgdModel": "none", "delinquencyModel": "business", "cycle": { "offset": 0.1, "scale": 3.201 } },
+  "segment": "wealth",
+  "offered": { "through": "business", "business": "wealth", "name": "Wealth management" }
+}

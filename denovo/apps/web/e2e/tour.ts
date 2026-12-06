@@ -80,6 +80,7 @@ const visit = async (hash: string, name: string) => {
   await shot(name);
 };
 await visit('/play/deposits/rates', 'deposits-before');
+await visit('/play/lending/products', 'lending-products');
 await visit('/play/lending/pricing', 'lending');
 await visit('/play/treasury/securities', 'securities');
 await visit('/play/treasury/funding', 'funding');
@@ -110,6 +111,11 @@ await page.getByRole('radio', { name: 'Quarterly' }).check();
 await page.waitForTimeout(300);
 await shot('income-statement-quarterly');
 await visit('/play/deposits/rates', 'deposits');
+await visit('/play/lending/pricing', 'lending-pricing');
+await visit('/play/lending/tiers', 'lending-tiers');
+await visit('/play/lending/pipeline', 'lending-pipeline');
+await visit('/play/lending/credit-quality', 'lending-credit-quality');
+await visit('/play/lending/material-loans', 'lending-material-loans');
 await visit('/play/settings/saves', 'saves');
 await visit('/play/settings/display', 'display');
 
@@ -119,6 +125,7 @@ const chart = async (hash: string, name: string) => {
   await page.waitForTimeout(1200);
   await shot(name);
 };
+await chart('/play/lending/portfolio', 'lending-portfolio');
 await chart('/play/economy/national', 'economy-national');
 await chart('/play/economy/rates', 'economy-rates');
 await chart('/play/economy/consensus', 'economy-consensus');

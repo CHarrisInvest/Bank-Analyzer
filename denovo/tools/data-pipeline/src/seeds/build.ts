@@ -188,6 +188,13 @@ const PLAIN = [
   ['fiduciaryFeeRate', 'Fiduciary income over trust, retirement and investment agency assets'],
 ] as const;
 
+/** Kinds of deposit whose interest the income statement reports, with the income line of the seeds that holds it. */
+const DEPOSIT_DRIFT = [
+  { suffix: 'Transaction', expense: 'expTransaction', label: 'Interest-bearing transaction accounts' },
+  { suffix: 'Savings', expense: 'expSavings', label: 'Savings and money market accounts' },
+  { suffix: 'Time', expense: 'expTime', label: 'Time deposits' },
+] as const;
+
 const CAPITAL_COLUMNS = [
   ['capCet1', 'cet1', 'Common equity tier 1 capital'],
   ['capTier1', 'tier1', 'Tier 1 capital'],
@@ -245,6 +252,9 @@ export function buildBankSeeds(inputs: SeedInputs, config: BankSeedsConfig): See
     ANCHORED.map(([name, text]) => [name, add(name, 'f32', name.endsWith('Rank') || name === 'standardsLevel' ? 'level' : RATE_PARAMETERS.has(name) || name.startsWith('yield') ? 'rate' : 'ratio', text, Number.NaN)]),
   ) as Record<AnchoredName, Float64Array>;
   const plainColumns = Object.fromEntries(PLAIN.map(([name, text]) => [name, add(name, 'f32', 'ratio', text)])) as Record<(typeof PLAIN)[number][0], Float64Array>;
+  /** How far each group's yield over the latest quarters stands from its yield over the latest year; nothing where the filings cannot say. */
+  const yieldDrift = config.yieldGroups.map((group) => add(`yieldDrift${cap(group.id)}`, 'f32', 'rate', `${group.label}: yield over the latest ${config.recent.quarters} quarters less the yield over the latest year`));
+  for (const entry of DEPOSIT_DRIFT) add(`depositDrift${entry.suffix}`, 'f32', 'rate', `${entry.label}: cost over the latest ${config.recent.quarters} quarters less the cost over the latest year`);
   const anchored = add('anchored', 'u32', 'flags', 'Parameters taken from the peer group median (one bit each)');
   const businesses = add('businesses', 'u8', 'flags', 'Business lines the bank is in (one bit each)');
   const P = anchoredColumns;
@@ -317,6 +327,7 @@ export function buildBankSeeds(inputs: SeedInputs, config: BankSeedsConfig): See
     };
     return clamp((cost(to) - cost(from)) / move, config.betas.min, config.betas.max);
   };
+  const cutsSeen = history.at(config.betas.falling.from) >= 0 && history.at(config.betas.falling.to) >= 0;
   const DEPOSIT_TYPES = [
     { suffix: '', interest: ['transactionInterest', 'savingsInterest', 'timeSmallInterest', 'timeLargeInterest'], average: ['avgTransaction', 'avgSavings', 'avgTimeSmall', 'avgTimeLarge'] },
     { suffix: 'Transaction', interest: ['transactionInterest'], average: ['avgTransaction'] },
@@ -389,7 +400,8 @@ export function buildBankSeeds(inputs: SeedInputs, config: BankSeedsConfig): See
     if (depositBase > 0 && established) P.depositCost[b] = clamp(all.interest.reduce((sum, item) => sum + yearly(item), 0) / depositBase, 0, config.yields.max);
     for (const type of DEPOSIT_TYPES) {
       P[`betaRising${type.suffix}`][b] = betaOf(rssd, type.interest, type.average, config.betas.rising);
-      P[`betaFalling${type.suffix}`][b] = betaOf(rssd, type.interest, type.average, config.betas.falling);
+      // Seeds as of a date before the cuts cannot show how a bank followed them: it is taken to follow rates down a set share as far as up.
+      P[`betaFalling${type.suffix}`][b] = cutsSeen ? betaOf(rssd, type.interest, type.average, config.betas.falling) : (P[`betaRising${type.suffix}`][b] ?? Number.NaN) * config.betas.fallingShareOfRising;
     }
 
     // Loan yields by the groups the income statement reports.
@@ -406,6 +418,32 @@ export function buildBankSeeds(inputs: SeedInputs, config: BankSeedsConfig): See
         (yieldWeight[g] ?? new Float64Array(0))[b] = balance;
       }
     });
+    // Where each group's yield stands now: the same over the latest quarters alone, held near the year's.
+    const recent = history.flowQuarters(rssd, config.recent.quarters);
+    if (established && recent.length === config.recent.quarters) {
+      // Deposit costs likewise, by the kinds of deposit the income statement reports.
+      for (const type of DEPOSIT_TYPES) {
+        if (type.suffix === '') continue;
+        const costOver = (over: readonly number[]): number => {
+          const balance = type.average.reduce((sum, item) => sum + history.mean(rssd, item, over), 0);
+          return balance > 0 && balance >= config.betas.minBalanceShare * avgAssets ? type.interest.reduce((sum, item) => sum + history.yearly(rssd, item, over), 0) / balance : Number.NaN;
+        };
+        const moved = costOver(recent) - costOver(quarters);
+        if (Number.isFinite(moved)) col(`depositDrift${type.suffix}`)[b] = clamp(moved, -config.recent.maxDrift, config.recent.maxDrift);
+      }
+      let recentInterest = 0;
+      let recentBalance = 0;
+      config.yieldGroups.forEach((group, g) => {
+        const interest = group.interest === null ? history.yearly(rssd, 'loanInterest', recent) + history.yearly(rssd, 'leaseIncome', recent) - recentInterest : history.yearly(rssd, group.interest, recent);
+        const balance = group.average === null ? history.mean(rssd, 'avgLoans', recent) + history.mean(rssd, 'avgLeases', recent) - recentBalance : history.mean(rssd, group.average, recent);
+        if (group.interest !== null) recentInterest += interest;
+        if (group.average !== null) recentBalance += balance;
+        const year = yieldRaw[g]?.[b] ?? Number.NaN;
+        if (Number.isFinite(year) && balance > 0 && balance >= config.yields.minBalanceShare * avgAssets) {
+          (yieldDrift[g] ?? new Float64Array(0))[b] = clamp(clamp(interest / balance, config.yields.min, config.yields.max) - year, -config.recent.maxDrift, config.recent.maxDrift);
+        }
+      });
+    }
 
     // Loan quality by the groups of the past-due and charge-off schedules.
     const lossQuarters = history.flowQuarters(rssd, config.chargeOffs.quarters);
@@ -670,7 +708,8 @@ export function buildBankSeeds(inputs: SeedInputs, config: BankSeedsConfig): See
       national: total(col(bookColumn(book.id))),
     })),
     seasoningBuckets: SEASONING_BUCKETS,
-    yieldGroups: config.yieldGroups.map((group) => ({ id: group.id, label: group.label, column: `yield${cap(group.id)}` })),
+    yieldGroups: config.yieldGroups.map((group) => ({ id: group.id, label: group.label, column: `yield${cap(group.id)}`, driftColumn: `yieldDrift${cap(group.id)}` })),
+    depositDrift: DEPOSIT_DRIFT.map((entry) => ({ expenseColumn: entry.expense, column: `depositDrift${entry.suffix}` })),
     repricing: { buckets: REPRICING_BUCKETS, loanColumns: REPRICING_BUCKETS.map((bucket) => `loanReprice${cap(bucket)}`), securitiesColumns: REPRICING_BUCKETS.map((bucket) => `secReprice${cap(bucket)}`) },
     parameters: [
       ...ANCHORED.map(([name, text], bit) => ({ column: name, label: text, anchorBit: bit, median: medians.get(name) ?? 0 })),
@@ -851,6 +890,8 @@ export function buildBankSeeds(inputs: SeedInputs, config: BankSeedsConfig): See
       { what: 'Quarters of charge-offs behind the loss rates', value: String(config.chargeOffs.quarters) },
       { what: 'Deposit beta windows', value: `${config.betas.rising.from} to ${config.betas.rising.to} (increases), ${config.betas.falling.from} to ${config.betas.falling.to} (cuts)` },
       { what: 'Deposit betas kept within', value: `${config.betas.min} to ${config.betas.max}` },
+      { what: 'Beta for cuts where the filings do not reach them, as a share of the beta for increases', value: `${pct(config.betas.fallingShareOfRising, 0)}${cutsSeen ? ' (not used: the cuts are in the filings read)' : ' (used for every bank)'}` },
+      { what: 'Where yields and deposit costs stand now: quarters averaged, and the most they may stand from the year’s', value: `${config.recent.quarters}, ${pct(config.recent.maxDrift, 0)}` },
       { what: 'Credit standards level: weights of loan yield premium, charge-offs and problem loans', value: `${config.standards.weights.yieldPremium}, ${config.standards.weights.chargeOffs}, ${config.standards.weights.noncurrent}; centre ${config.standards.center}, spread ${config.standards.spread}` },
       { what: 'Growth in one quarter beyond which a book is taken as acquired', value: pct(config.seasoning.maxQuarterlyGrowth, 0) },
       { what: 'Highest yearly runoff used to date loans', value: pct(config.seasoning.maxRunoff, 0) },

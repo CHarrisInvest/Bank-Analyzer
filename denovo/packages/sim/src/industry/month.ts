@@ -9,14 +9,15 @@
  * (23_roadmap.md, Phases 3 to 7): banks do not yet compete for one another's customers.
  */
 import type { CycleEffects } from '../bank/cycle';
-import { benchmarkRate, treasuryYield, type MarketRates } from '../bank/market-rates';
+import { treasuryYield, type MarketRates } from '../bank/market-rates';
 import { moveToward, postureWanted, premiumWanted } from '../agents/funding-rule';
-import { pow } from '../core/dmath';
+import { log, pow } from '../core/dmath';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { createLoanFlows, createLoanProductParams } from '../kernels/loan-grid';
 import { accrueOnAverage, ageSeasoning, beginMonth, loanTotals, originate, runoff } from '../kernels/loan-kernels';
+import { approvedMix, createIndustryCredit, standardsAt, type IndustryCreditEnv, type Tightening } from './credit';
 import { TIER_SETS, type IndustryModel } from './model';
-import { bookIndex, RESULT_AT, RESULT_LINES, RESULT_MONTHS, type IndustryState } from './state';
+import { bookIndex, bookReference, RESULT_AT, RESULT_LINES, RESULT_MONTHS, type IndustryState } from './state';
 
 const DAY_COUNT_BASIS = 365;
 const MONTHS_PER_QUARTER = 3;
@@ -25,6 +26,8 @@ export interface IndustryMonthEnv {
   /** The month's market rates. */
   readonly rates: MarketRates;
   readonly cycle: CycleEffects;
+  /** What the banks' credit model reads of the month; ordinary times, and no draws, when left out. */
+  readonly credit?: IndustryCreditEnv;
   readonly daysInMonth: number;
   /** True in the last month of a quarter, when dividends are declared. */
   readonly quarterEnd: boolean;
@@ -70,12 +73,12 @@ export interface IndustryMonth {
    * loans have outgrown its deposits offers more on deposits and prices its loans up, and one
    * flush with deposits does the reverse.
    */
-  decide(state: IndustryState, rates: MarketRates, fundingNeed?: FundingNeed): void;
+  decide(state: IndustryState, rates: MarketRates, fundingNeed?: FundingNeed, tightening?: Tightening | null): void;
   /**
    * The first part of the month: floating loans reset, every cohort pays down and is charged
    * off. `resolve` does this itself when it has not been done.
    */
-  runOff(state: IndustryState, env: Pick<IndustryMonthEnv, 'rates' | 'cycle'>): LoanRunoff;
+  runOff(state: IndustryState, env: Pick<IndustryMonthEnv, 'rates' | 'cycle' | 'credit'>): LoanRunoff;
   /** The month itself. The flows returned are valid until the next call. */
   resolve(state: IndustryState, env: IndustryMonthEnv): IndustryFlows;
 }
@@ -101,8 +104,18 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
     const monthly = 1 - pow(1 - Math.min(0.999, book.runoff), 1 / MONTHS_PER_YEAR);
     params.smm[p] = Math.max(0, monthly - 1 / book.termMonths);
   });
-  const yieldPremium = model.column(config.parameters.yieldPremium);
   const community = Uint8Array.from(model.banks, (bank) => (bank.flags.communityBank ? 1 : 0));
+  // Rates set again as loans age: the loans leaving a book's reset bucket, and each month one cycle's share of its oldest loans.
+  const resets = {
+    fromBucket: Int8Array.from(books, (book) => book.resetBucket),
+    share: Float64Array.from(books, (book) => book.resetShare),
+    openShare: Float64Array.from(books, (book) => (book.resetMonths > 0 ? book.resetShare / book.resetMonths : 0)),
+    coupon: new Float64Array(n * B * T),
+    spread: new Float64Array(n * B * T),
+  };
+  /** By book, for a large bank and for a community bank: what the floating part is carried against, and what the fixed part of a rate set this month is priced off. */
+  const indexOf = [new Float64Array(B), new Float64Array(B)] as const;
+  const referenceOf = [new Float64Array(B), new Float64Array(B)] as const;
   const payout = Float64Array.from(model.column(config.parameters.payoutRatio), (ratio) => Math.min(behavior.dividends.maxPayout, Math.max(0, ratio)));
   const isTime = sheet.deposits.map((entry) => entry.type === 'time');
   const paysInterest = sheet.deposits.map((entry) => entry.type !== 'nib');
@@ -142,8 +155,12 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
   const chargedOff = new Float64Array(n * B);
   /** True between a month's `runOff` and its `resolve`. */
   let ranOff = false;
+  const credit = createIndustryCredit(model);
+  const newMix = new Float64Array(model.tiers);
+  const startLevel = model.column(config.parameters.standardsLevel);
 
-  function decide(state: IndustryState, rates: MarketRates, fundingNeed?: FundingNeed): void {
+  function decide(state: IndustryState, rates: MarketRates, fundingNeed?: FundingNeed, tightening: Tightening | null = null): void {
+    credit.decide(state, tightening);
     if (fundingNeed) {
       const { deposits: need, loans: lending } = fundingNeed;
       for (let b = 0; b < n; b++) {
@@ -179,59 +196,32 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
     }
   }
 
-  function runOff(state: IndustryState, env: Pick<IndustryMonthEnv, 'rates' | 'cycle'>): LoanRunoff {
+  function runOff(state: IndustryState, env: Pick<IndustryMonthEnv, 'rates' | 'cycle' | 'credit'>): LoanRunoff {
     const grid = state.loans;
     const { balance } = grid;
     const perBook = T * K;
-    books.forEach((book, p) => (params.indexRate[p] = benchmarkRate(env.rates, book.benchmark)));
+    books.forEach((book, p) => {
+      for (const side of [0, 1] as const) {
+        indexOf[side][p] = bookIndex(book, env.rates, side === 1);
+        referenceOf[side][p] = bookReference(book, env.rates, side === 1);
+      }
+    });
     beginMonth(grid, flows);
-    // Floating loans reset to the share of their benchmark that the book follows at each bank, plus each cohort's spread.
+    // The floating part of every loan resets: the share of its index that the book follows at each bank, plus each cohort's spread.
     books.forEach((book, p) => {
       if (!book.floating) return;
       const floor = params.floorRate[p] as number;
       for (let b = 0; b < n; b++) {
-        const index = bookIndex(book, env.rates, community[b] === 1);
+        const index = indexOf[community[b] as 0 | 1][p] as number;
         for (let i = (b * B + p) * perBook, end = i + perBook; i < end; i++) if ((balance[i] as number) !== 0) grid.coupon[i] = Math.max(floor, index + (grid.spread[i] as number));
-      }
-    });
-    // Fixed loans whose rate comes up for setting again this month take what the bank asks on a new loan of the book.
-    books.forEach((book, p) => {
-      const resetting = book.resetPerYear / MONTHS_PER_YEAR;
-      if (!(resetting > 0)) return;
-      const market = (params.indexRate[p] as number) + book.spread;
-      for (let b = 0; b < n; b++) {
-        for (let t = 0; t < T; t++) {
-          // Each tier resets to its own rate where the tiers are kept apart.
-          const add = merged ? 0 : (model.tierRateAdd[(b * S + book.tierSet) * model.tiers + t] as number);
-          const now = Math.min(config.rates.maxLoanCoupon, Math.max(0, market + (yieldPremium[b] as number) + add));
-          for (let i = ((b * B + p) * T + t) * K, end = i + K; i < end; i++) grid.coupon[i] = (grid.coupon[i] as number) + (now - (grid.coupon[i] as number)) * resetting;
-        }
       }
     });
     // The month opens on the balances it found at the rates floating loans now pay.
     loanTotals(grid, bookTotals, weighted0);
     runoff(grid, params, flows);
-    const lossRate = env.cycle.lossMultiple / MONTHS_PER_YEAR;
-    for (let b = 0; b < n; b++) {
-      for (let p = 0; p < B; p++) {
-        const bp = b * B + p;
-        const book = books[p] as (typeof books)[number];
-        repaid[bp] = (flows.scheduled[bp] as number) + (flows.prepaid[bp] as number);
-        chargedOff[bp] = 0;
-        if (!((state.sheet[b * L + book.line] as number) > 0)) continue;
-        // Charge-offs at the bank's own rate for the book, scaled by the cycle, off every cohort alike.
-        const rate = Math.min(1, Math.max(0, (book.chargeOff[b] as number) * lossRate));
-        if (!(rate > 0)) continue;
-        let lost = 0;
-        for (let i = bp * perBook, end = i + perBook; i < end; i++) {
-          const held = balance[i] as number;
-          if (held === 0) continue;
-          lost += held * rate;
-          balance[i] = held - held * rate;
-        }
-        chargedOff[bp] = lost;
-      }
-    }
+    for (let bp = 0; bp < n * B; bp++) repaid[bp] = (flows.scheduled[bp] as number) + (flows.prepaid[bp] as number);
+    // Loans fall behind, catch up and are charged off by the credit model, book by book.
+    credit.step(state, env.credit ?? {}, repaid, chargedOff);
     ranOff = true;
     return { repaid, chargedOff };
   }
@@ -253,6 +243,11 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
       let reserved = 0;
       // Where the bank has moved its pricing: every new loan pays that much more, or less, than it otherwise would.
       const dearer = env.loanRateDispersion === undefined ? 0 : (state.loanPosture[b] as number) * env.loanRateDispersion;
+      // What its standards now make of a new loan against the standards it started with: the odds of default, and which tiers it lends to.
+      const level = state.standards[b] as number;
+      const moved = level !== (startLevel[b] as number);
+      const riskNow = moved ? log(standardsAt(model, level, (entry) => entry.pdMultiplier) / standardsAt(model, startLevel[b] as number, (entry) => entry.pdMultiplier)) : 0;
+      let mixOf = -1;
       for (let p = 0; p < B; p++) {
         const bp = b * B + p;
         const book = books[p] as (typeof books)[number];
@@ -265,32 +260,48 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
         const cleared = env.loanOriginations ? (env.loanOriginations[bp] as number) : -1;
         // Without a market to say, new loans replace what left and add the bank's own pace of growth, which the cycle quickens or slows.
         const pace = (state.loanGrowth[b] as number) + behavior.growth.cycleSwing * (cycle.demandMultiple - 1);
-        const wanted = cleared >= 0 ? cleared : Math.max(0, paid + lost + (before * pace) / MONTHS_PER_YEAR);
-        // A floating book's new loans are carried against the same share of the benchmark as its old ones; a fixed book's take it whole.
-        const index = book.floating ? bookIndex(book, env.rates, community[b] === 1) : (params.indexRate[p] as number);
+        const wanted = cleared >= 0 ? cleared : Math.max(0, paid + lost + (before * pace) / MONTHS_PER_YEAR) * (state.appetite[b] as number);
+        // The tiers its standards approve today, and how much more or less than the book's own rate they pay.
+        let shift = 0;
+        if (mixOf !== book.tierSet) {
+          if (moved) approvedMix(model, book.tierSet, level, newMix);
+          else for (let t = 0; t < model.tiers; t++) newMix[t] = model.tierShare[(b * S + book.tierSet) * model.tiers + t] as number;
+          mixOf = book.tierSet;
+        }
+        if (moved) for (let t = 0; t < model.tiers; t++) shift += (newMix[t] as number) * (model.tierRateAdd[(b * S + book.tierSet) * model.tiers + t] as number);
+        // A rate set this month: the bank's own margin on the book, over the floating part's index and the fixed part's benchmark as they stand.
+        const side = community[b] as 0 | 1;
+        const index = indexOf[side][p] as number;
+        const own = (referenceOf[side][p] as number) + (state.bookSpread[bp] as number);
         for (let t = 0; t < T; t++) {
           const row = bp * T + t;
           const at = (b * S + book.tierSet) * model.tiers + t;
           // One set of cohorts holds every tier, at the book's own rate: the tiers' adds average to nothing.
           const add = merged ? 0 : (model.tierRateAdd[at] as number);
-          volume[row] = wanted * (merged ? 1 : (model.tierShare[at] as number));
-          if (book.floating) {
-            // A floating book lends at the spread it started with, by tier.
-            const own = (state.bookSpread[bp] as number) + add + dearer;
-            newSpread[row] = own;
-            newCoupon[row] = Math.min(config.rates.maxLoanCoupon, Math.max(0, index + own));
-          } else {
-            newSpread[row] = 0;
-            newCoupon[row] = Math.min(config.rates.maxLoanCoupon, Math.max(0, index + book.spread + (yieldPremium[b] as number) + add + dearer));
-          }
+          volume[row] = wanted * (merged ? 1 : (newMix[t] as number));
+          // A new loan also pays for where the bank has moved its pricing; a loan whose rate is set again by its terms does not.
+          newCoupon[row] = Math.min(config.rates.maxLoanCoupon, Math.max(0, index + own + add + dearer + (merged ? shift : 0)));
+          newSpread[row] = (newCoupon[row] as number) - index;
+          resets.coupon[row] = Math.min(config.rates.maxLoanCoupon, Math.max(0, index + own + add));
+          resets.spread[row] = (resets.coupon[row] as number) - index;
         }
         const after = before + wanted - paid - lost;
+        // The book takes on the tiers and the terms of what was lent this month, by how much of it that is.
+        if (wanted > 0 && after > 0 && (moved || state.risk[bp] !== 0)) {
+          const share = Math.min(1, wanted / after);
+          state.risk[bp] = (state.risk[bp] as number) + (riskNow - (state.risk[bp] as number)) * share;
+          for (let t = 0; t < model.tiers; t++) {
+            const at = bp * model.tiers + t;
+            state.tierMix[at] = (state.tierMix[at] as number) + ((newMix[t] as number) - (state.tierMix[at] as number)) * share;
+          }
+        }
         state.sheet[line] = after;
         state.sheet[b * L + sheet.cash] = (state.sheet[b * L + sheet.cash] as number) + paid - wanted;
         loanFactor[bp] = after / before;
         // The allowance takes the charge-off, and the provision restores it and moves it toward what the book's loss rate calls for.
         const held = state.allowance[bp] as number;
-        const target = (state.allowanceRate[bp] as number) * after * cycle.allowanceMultiple;
+        // The allowance looks through to part of what the credit model now expects the book to lose against the start.
+        const target = (state.allowanceRate[bp] as number) * after * Math.max(0, 1 + behavior.credit.allowanceShare * ((credit.outlook[p] as number) - 1));
         const provided = Math.max(lost - held, lost + allowanceShare * (target - held));
         state.allowance[bp] = held - lost + provided;
         provision += provided;
@@ -303,7 +314,7 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
       results[(slot * n + b) * R + RESULT_AT.chargeOffs] = lostByBank;
     }
     originate(grid, volume, newCoupon, newSpread, termMonths, flows);
-    ageSeasoning(grid);
+    ageSeasoning(grid, resets);
     // The month's new loans were kept apart only so that they would not pay down or age in their first month; a save has no use for them.
     grid.fresh.fill(0);
     loanTotals(grid, bookTotals, weighted1);

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "student_private",
+  "name": "Private student loans",
+  "description": "Loans for college costs, usually with a parent’s signature, made through a lending partner.",
+  "family": "consumer",
+  "callReport": { "rcLine": "RC-C 6.d", "y9cLine": "HC-C 6.d" },
+  "ledger": { "balance": "1433", "interestIncome": "4130" },
+  "rate": { "type": "fixed", "benchmark": "ust10y", "spread": 0.045 },
+  "term": { "months": 144, "amortMonths": 144, "balloon": false },
+  "fees": { "upfront": 0 },
+  "collateral": "unsecured",
+  "riskWeight": 1,
+  "prepayment": { "model": "constantCpr", "cpr": 0.08 },
+  "credit": { "tiers": "consumer", "ttcNco": 0.015, "severeNco": 0.04, "lgd": 0.85, "pdModel": "consumer", "lgdModel": "none", "delinquencyModel": "installment", "cycle": { "offset": 0.292, "scale": 0.93 } },
+  "segment": "consumer",
+  "offered": { "through": "program", "name": "a student lending partner" },
+  "marketShare": 0.2
+}

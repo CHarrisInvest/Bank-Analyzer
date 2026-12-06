@@ -113,3 +113,30 @@ export const macroScenariosSchema = z.strictObject({
   ),
 });
 export type MacroScenarios = z.infer<typeof macroScenariosSchema>;
+
+/** The kinds of loan the Federal Reserve's charge-off and delinquency release reports, and the groups of banks. */
+export const CREDIT_HISTORY_LOANS = ['total', 'realEstate', 'residential', 'commercialRealEstate', 'farmland', 'business', 'consumer', 'creditCards', 'otherConsumer', 'farmProduction', 'leases'] as const;
+export const CREDIT_HISTORY_BANKS = ['all', 'top100', 'other'] as const;
+
+/**
+ * `macro/credit-history.json`: yearly rates of net charge-offs and of delinquency by kind of
+ * loan, quarter by quarter, seasonally adjusted. The credit model's calibration target
+ * (22_calibration_and_validation.md §1); calibration only, the game does not read it.
+ */
+export const creditHistorySchema = z.strictObject({
+  schemaVersion: z.literal(1),
+  source: z.string().min(1),
+  start: quarter,
+  end: quarter,
+  quarters: z.number().int().positive(),
+  series: z.array(
+    z.strictObject({
+      measure: z.enum(['chargeOff', 'delinquency']),
+      loans: z.enum(CREDIT_HISTORY_LOANS),
+      banks: z.enum(CREDIT_HISTORY_BANKS),
+      /** One value per quarter from `start`, decimal; null where the release has none. */
+      values: z.array(z.number().nullable()),
+    }),
+  ),
+});
+export type CreditHistory = z.infer<typeof creditHistorySchema>;

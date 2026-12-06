@@ -30,6 +30,7 @@ const INCOME: readonly (readonly [string, 1 | -1])[] = [
   ['expProvision', -1], ['incServiceCharges', 1], ['incFiduciary', 1], ['incBrokerageInsurance', 1], ['incMortgageBanking', 1], ['incTrading', 1], ['incOtherNoninterest', 1], ['incOneTime', 1],
   ['expSalaries', -1], ['expPremises', -1], ['expIntangibles', -1], ['expOtherNoninterest', -1], ['expTaxes', -1],
 ];
+const DEPOSIT_DRIFT = [['expTransaction', 'depositDriftTransaction'], ['expSavings', 'depositDriftSavings'], ['expTime', 'depositDriftTime']] as const;
 /** Columns that are neither balance sheet nor income lines: dividends declared in the year. */
 const MEMO = ['divCommon', 'divPreferred'];
 const BETAS = ['betaRising', 'betaFalling', 'betaRisingTransaction', 'betaFallingTransaction', 'betaRisingSavings', 'betaFallingSavings', 'betaRisingTime', 'betaFallingTime'];
@@ -115,6 +116,9 @@ export function industryFixture(options: FixtureOptions = {}): IndustryAssets {
     add(`secReprice${cap(bucket)}`, 'f32', 'share');
   }
   for (const name of PARAMETERS) add(name, 'f32', name === 'standardsLevel' ? 'level' : 'rate');
+  // How far the yields and deposit costs of the latest quarters stand from the year's: nothing, unless a bank says otherwise.
+  for (const group of YIELD_GROUPS) add(`yieldDrift${cap(group)}`, 'f32', 'rate');
+  for (const [, column] of DEPOSIT_DRIFT) add(column, 'f32', 'rate');
 
   // Retained earnings take whatever makes each bank's balance sheet tie.
   const valueOf = (bank: FixtureBank, name: string): number => {
@@ -147,7 +151,8 @@ export function industryFixture(options: FixtureOptions = {}): IndustryAssets {
       national: 0,
     })),
     seasoningBuckets: SEASONING_BUCKETS.map((bucket) => ({ ...bucket })),
-    yieldGroups: YIELD_GROUPS.map((id) => ({ id, label: id, column: `yield${cap(id)}` })),
+    yieldGroups: YIELD_GROUPS.map((id) => ({ id, label: id, column: `yield${cap(id)}`, driftColumn: `yieldDrift${cap(id)}` })),
+    depositDrift: DEPOSIT_DRIFT.map(([expenseColumn, column]) => ({ expenseColumn, column })),
     repricing: { buckets: [...REPRICING_BUCKETS], loanColumns: REPRICING_BUCKETS.map((bucket) => `loanReprice${cap(bucket)}`), securitiesColumns: REPRICING_BUCKETS.map((bucket) => `secReprice${cap(bucket)}`) },
     parameters: PARAMETERS.map((column) => ({ column, label: column, anchorBit: null, median: 0 })),
     anchoredColumn: 'filed',

@@ -12,6 +12,8 @@
   "securitiesPolicy": { "targetCashShareOfAssets": 0.08, "classId": "ust_note", "maturityMonths": 36, "designation": "afs" },
   "minimumCashShareOfDeposits": 0.03,
   "maxDepositRate": 0.15,
+  "loanProductLaunch": { "leadMonths": 3 },
+  "allowance": { "overlay": 0, "lowestOverlay": -0.2, "highestOverlay": 0.5, "adverseWeight": 0, "severelyAdverseWeight": 0, "nonperformingAlertShare": 0.02 },
   "summaryMonths": 24,
   "journalMonths": 24,
   "failure": { "criticallyUndercapitalizedMonths": 3 }
