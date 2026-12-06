@@ -133,6 +133,21 @@ function yieldsOf(model: IndustryModel, state: IndustryState, b: number): { loan
   return { loans: owed > 0 ? paid / owed : Number.NaN, securities: held > 0 ? earned / held : Number.NaN };
 }
 
+/** What a bank's loans yield in each group of books, as the state carries them; NaN for a group the bank holds nothing in. `groupOf` is by book. */
+function groupYieldsOf(model: IndustryModel, state: IndustryState, b: number, groupOf: readonly number[], groups: number): number[] {
+  const perBook = state.loans.tiers * state.loans.buckets;
+  const owed = new Array<number>(groups).fill(0);
+  const paid = new Array<number>(groups).fill(0);
+  for (let p = 0; p < model.books.length; p++) {
+    const g = groupOf[p] as number;
+    for (let i = (b * model.books.length + p) * perBook, end = i + perBook; i < end; i++) {
+      owed[g] = (owed[g] as number) + (state.loans.balance[i] as number);
+      paid[g] = (paid[g] as number) + (state.loans.balance[i] as number) * (state.loans.coupon[i] as number);
+    }
+  }
+  return owed.map((balance, g) => (balance > 0 ? (paid[g] as number) / balance : Number.NaN));
+}
+
 const sumLines = (state: IndustryState, at: number, lines: readonly number[]): number => lines.reduce((total, line) => total + (state.sheet[at + line] as number), 0);
 
 /** A bank as its filings showed it: the year its seed carries. */
@@ -273,6 +288,11 @@ export function runBacktest(options: BacktestOptions, fail: (message: string) =>
   /** Bank by bank, how far the simulated asset yield and funding cost are from the reported ones, by size of bank. */
   const side = () => ({ income: [] as number[], expense: [] as number[], loans: [] as number[], securities: [] as number[], loansMoved: [] as number[], securitiesMoved: [] as number[] });
   const sides = { community: side(), larger: side() };
+  /** The same by group of books: where the simulated yield ended against the reported one, how far each moved, and the share of the banks' loans in the group. */
+  const yieldGroups = seedsThen.yieldGroups;
+  const groupOf = seedsThen.books.map((book) => yieldGroups.findIndex((group) => group.id === book.yieldGroup));
+  const byGroup = () => yieldGroups.map(() => ({ gap: [] as number[], simMoved: [] as number[], reportedMoved: [] as number[], balance: 0 }));
+  const groupSides = { community: byGroup(), larger: byGroup() };
   let left = { notFiled: 0, merged: 0 };
   const worst: { bank: number; figure: BacktestFigure; gap: number; assets: number }[] = [];
   for (let b = 0; b < model.count; b++) {
@@ -303,6 +323,19 @@ export function runBacktest(options: BacktestOptions, fail: (message: string) =>
       if (Number.isFinite(end.securities) && Number.isFinite(now.securities)) side.securities.push(end.securities - now.securities);
       if (Number.isFinite(then.loans) && Number.isFinite(now.loans)) side.loansMoved.push(now.loans - then.loans);
       if (Number.isFinite(then.securities) && Number.isFinite(now.securities)) side.securitiesMoved.push(now.securities - then.securities);
+      const groupSide = model.banks[b]?.flags.communityBank ? groupSides.community : groupSides.larger;
+      const [thenBy, endBy, nowBy] = [groupYieldsOf(model, before, b, groupOf, yieldGroups.length), groupYieldsOf(model, after, b, groupOf, yieldGroups.length), groupYieldsOf(modelNow, actual, b, groupOf, yieldGroups.length)];
+      model.books.forEach((book, p) => {
+        const entry = groupSide[groupOf[p] as number];
+        if (entry) entry.balance += actual.sheet[b * modelNow.sheet.count + (modelNow.books[p]?.line ?? book.line)] as number;
+      });
+      groupSide.forEach((entry, g) => {
+        const [a, e, r] = [thenBy[g] as number, endBy[g] as number, nowBy[g] as number];
+        if (!Number.isFinite(a) || !Number.isFinite(e) || !Number.isFinite(r)) return;
+        entry.gap.push(e - r);
+        entry.simMoved.push(e - a);
+        entry.reportedMoved.push(r - a);
+      });
     }
     const lends = was.assets > 0 && was.loans / was.assets >= minLoanShareOfAssets && act.loans / Math.max(1, act.assets) >= minLoanShareOfAssets;
     const gaps: Record<BacktestFigure, number> = {
@@ -392,6 +425,15 @@ export function runBacktest(options: BacktestOptions, fail: (message: string) =>
     for (const [label, side] of [['Community banks', sides.community], ['Larger banks', sides.larger]] as const) console.log(`      ${label.padEnd(24)}${String(side.income.length).padStart(6)} banks   interest income ${bps(middle(side.income)).padStart(9)}   interest expense ${bps(middle(side.expense)).padStart(9)}`);
     console.log('\nThe middle bank\'s yields at the end, simulated less reported, and how far the reported ones moved over the months:');
     for (const [label, side] of [['Community banks', sides.community], ['Larger banks', sides.larger]] as const) console.log(`      ${label.padEnd(24)}loans ${bps(middle(side.loans)).padStart(9)} (reported moved ${bps(middle(side.loansMoved))})   securities ${bps(middle(side.securities)).padStart(9)} (reported moved ${bps(middle(side.securitiesMoved))})`);
+    console.log('\nThe same by kind of loan: the middle bank that holds the kind, with the kind\'s share of the banks\' loans:');
+    for (const [label, groups] of [['Community banks', groupSides.community], ['Larger banks', groupSides.larger]] as const) {
+      const loans = groups.reduce((total, entry) => total + entry.balance, 0);
+      console.log(`      ${label}`);
+      groups.forEach((entry, g) => {
+        if (entry.gap.length === 0) return;
+        console.log(`        ${(yieldGroups[g]?.label ?? '').padEnd(34)}${String(entry.gap.length).padStart(5)} banks ${percent(loans > 0 ? entry.balance / loans : 0, 0).padStart(5)} of loans   ended ${bps(middle(entry.gap)).padStart(9)} from the report   simulated moved ${bps(middle(entry.simMoved)).padStart(9)}   reported moved ${bps(middle(entry.reportedMoved)).padStart(9)}`);
+      });
+    }
     console.log('\nThe largest banks out of band, by figure:');
     for (const figure of FIGURES) {
       const rows = worst.filter((row) => row.figure === figure.id).sort((a, b) => b.assets - a.assets).slice(0, 5);
