@@ -5,6 +5,7 @@
 import type { IndustryModel } from '../industry/model';
 import type { IndustryState } from '../industry/state';
 import { nationalSegmentRates, segmentRates } from './clearing';
+import type { Guest } from './guest';
 import { BANK, CHANNEL, CREDIT_UNION, type MarketModel } from './model';
 
 /** Most a market may be off by, in dollars (CLAUDE.md §5). */
@@ -234,9 +235,10 @@ export function marketStateProblem(model: MarketModel, industry: IndustryModel, 
  * What must hold of the markets at every month end (CLAUDE.md §5.4-§5.6): no holding is below
  * zero; a county's holders add up to its segments, so shares add to 1; each channel's and each
  * loan market's shares add to 1; and every bank's deposits and loans in the markets are the ones
- * on its balance sheet.
+ * on its balance sheet. The player's bank, where it is in the markets, is one more holder of
+ * each of its counties.
  */
-export function marketFailures(model: MarketModel, industry: IndustryModel, state: MarketState, banks: IndustryState, limit = 5): string[] {
+export function marketFailures(model: MarketModel, industry: IndustryModel, state: MarketState, banks: IndustryState, limit = 5, guest: Guest | null = null): string[] {
   const { counties: C, pairs: P, segments } = model;
   const S = segments.length;
   const M = model.loanMarkets.length;
@@ -248,9 +250,12 @@ export function marketFailures(model: MarketModel, industry: IndustryModel, stat
   const name = (b: number) => industry.banks[b]?.name ?? `bank ${b}`;
 
   // Deposits: holdings are not negative and add up to the county's segments.
+  const guestAt = new Map<number, number>(guest ? guest.counties.map((county, k) => [county, k]) : []);
   for (let c = 0; c < C && failures.length < limit; c++) {
+    const k = guestAt.get(c);
     for (let s = 0; s < S; s++) {
-      let held = 0;
+      let held = guest && k !== undefined ? (guest.deposits[k * S + s] as number) : 0;
+      if (held < 0) fail(`county ${c}: the player's bank has $${held} of ${segments[s]} deposits`);
       for (let h = model.countyStart[c] as number; h < (model.countyStart[c + 1] as number); h++) {
         const amount = state.deposits[h * S + s] as number;
         if (amount < 0) fail(`county ${c}: a holder has $${amount} of ${segments[s]} deposits`);

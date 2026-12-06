@@ -6,8 +6,9 @@
  *   pnpm sim:run --load out.dnsave --months 12
  *
  * Options: --seed, --months, --style (handsOn, balanced, chair), --volatility (calm, historical,
- * turbulent), --state, --county-deposits, --capital, --pre-opening, --name, --data (folder of
- * shipped data assets), --save, --load, --no-check (skip the invariants).
+ * turbulent), --state, --county (five-digit county code; otherwise the county of the state
+ * whose deposits are nearest to --county-deposits), --capital, --pre-opening, --name, --data
+ * (folder of shipped data assets), --save, --load, --no-check (skip the invariants).
  *
  * Reads the economy's starting point and the other banks from the shipped data assets; nothing
  * is fetched.
@@ -33,7 +34,7 @@ import {
   type EconomicVolatility,
   type ManagementStyle,
 } from '@denovo/config';
-import { bankSeedsMetaSchema, banksFileSchema, creditUnionsFileSchema, currentDataSchema, decodeColumns, depositModelsFileSchema, depositTamMetaSchema, geoIndexSchema, loanFeeTamMetaSchema, loanFootprintMetaSchema, macroInitialStateSchema, regionalMetaSchema } from '@denovo/data-schema';
+import { bankSeedsMetaSchema, banksFileSchema, creditUnionsFileSchema, currentDataSchema, decodeColumns, depositModelsFileSchema, depositTamMetaSchema, geoIndexSchema, geoStatesSchema, loanFeeTamMetaSchema, loanFootprintMetaSchema, macroInitialStateSchema, regionalMetaSchema } from '@denovo/data-schema';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -62,6 +63,7 @@ const { values: args } = parseArgs({
     volatility: { type: 'string', default: newGameConfig.defaultVolatility },
     state: { type: 'string', default: 'CA' },
     'county-deposits': { type: 'string', default: '2000000000' },
+    county: { type: 'string' },
     capital: { type: 'string', default: '30000000' },
     'pre-opening': { type: 'string', default: '1500000' },
     name: { type: 'string', default: 'Headless Bank' },
@@ -116,6 +118,7 @@ function startingData(): EngineAssets {
   return {
     markets: {
       geo: geoIndexSchema.parse(read(`${current.dataVersion}/geo/geo-index.json`)),
+      states: geoStatesSchema.parse(read(`${current.dataVersion}/geo/states.json`)),
       branches: table('institutions/branches.bin'),
       depositModels: depositModelsFileSchema.parse(read(`${current.dataVersion}/institutions/deposit-models.json`)),
       creditUnions: creditUnionsFileSchema.parse(read(`${current.dataVersion}/institutions/credit-unions.json`)),
@@ -129,6 +132,7 @@ function startingData(): EngineAssets {
   };
 }
 
+const assets = startingData();
 const engine = createEngine(
   {
     coa: coaConfig,
@@ -145,7 +149,7 @@ const engine = createEngine(
     player: playerDefaults,
     game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig,
   },
-  { checkInvariants: !args['no-check'], assets: startingData() },
+  { checkInvariants: !args['no-check'], assets },
 );
 
 function open(): GameState {
@@ -162,13 +166,33 @@ function open(): GameState {
     return loaded;
   }
   const capital = atLeast('capital', args.capital, 1);
+  // The home county: the one named by its five-digit code, or the county of the state whose deposits are nearest to --county-deposits.
+  const geo = assets.markets?.geo;
+  const states = assets.markets?.states?.states;
+  const tam = assets.markets?.depositTam.table.columns.tamDeposits;
+  let homeCounty = -1;
+  if (geo && states && tam) {
+    if (args.county) {
+      homeCounty = geo.counties.findIndex((county) => county.fips === args.county);
+      if (homeCounty < 0) fail(`--county ${args.county} is not a county of the data`);
+    } else {
+      const wanted = atLeast('county-deposits', args['county-deposits'], 1);
+      geo.counties.forEach((county, c) => {
+        if (states[county.state]?.abbr !== args.state) return;
+        if (homeCounty < 0 || Math.abs((tam[c] as number) - wanted) < Math.abs((tam[homeCounty] as number) - wanted)) homeCounty = c;
+      });
+    }
+  }
+  const home = homeCounty >= 0 && geo && tam ? { homeCounty, countyName: geo.counties[homeCounty]?.name ?? '', countyDeposits: tam[homeCounty] as number } : null;
+  if (home) console.log(`Home county: ${home.countyName}, ${args.state}, with $${(home.countyDeposits / 1e9).toFixed(2)} billion of deposits.`);
   const commonStock = money.fromDollars(Math.round(capital / 10));
   console.log(`${args.name}: seed ${args.seed}, ${args.state}, ${args.style} style, ${args.volatility} economy, $${(capital / 1e6).toFixed(1)}M of capital.`);
   return engine.newGame({
     seed: args.seed,
     bankName: args.name,
     homeState: args.state,
-    countyDeposits: atLeast('county-deposits', args['county-deposits'], 1),
+    countyDeposits: home ? home.countyDeposits : atLeast('county-deposits', args['county-deposits'], 1),
+    ...(home ? { homeCounty: home.homeCounty, countyName: home.countyName } : {}),
     commonStock,
     surplus: money.cents(money.fromDollars(capital) - commonStock),
     preOpeningCosts: money.fromDollars(atLeast('pre-opening', args['pre-opening'], 0)),

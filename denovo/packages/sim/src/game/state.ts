@@ -6,7 +6,7 @@ import { BUSINESS_MODELS, CHARTERS, ECONOMIC_VOLATILITIES, type BusinessModel, t
 import type { MacroInitialState } from '@denovo/data-schema';
 import { capitalize, createPlayerBank, type PlayerBank } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
-import { marketDepositRate } from '../bank/demand';
+import { surveyedDepositRate } from '../bank/demand';
 import type { MarketRates } from '../bank/market-rates';
 import { monthIndex } from '../core/ids';
 import type { Cents } from '../core/money';
@@ -16,6 +16,8 @@ import { marketRatesOf } from '../macro/rates';
 import type { IndustryAssets, IndustryModel } from '../industry/model';
 import { createIndustryState, type IndustryState } from '../industry/state';
 import { createMacroState, type MacroState } from '../macro/state';
+import { surveyDepositRates } from '../markets/clearing';
+import { createGuest, type Guest } from '../markets/guest';
 import type { MarketAssets, MarketModel } from '../markets/model';
 import { createMarketState, type MarketState } from '../markets/state';
 import type { RegionalAssets, RegionalModel } from '../regional/model';
@@ -55,6 +57,12 @@ export interface NewGameSetup {
   readonly style?: ManagementStyle;
   /** Name of the home county, for display. */
   readonly countyName?: string;
+  /**
+   * Position of the home county among the counties of the market data. With it, and with the
+   * county markets, the bank wins its deposits and loans in that county's markets; without
+   * either it is given a share of `countyDeposits` as before the markets were cleared.
+   */
+  readonly homeCounty?: number;
   readonly charter?: Charter;
   /** The number on the charter; the seed of the bank's seal. */
   readonly charterNumber?: number;
@@ -67,6 +75,8 @@ export interface FoundingRecord {
   bankName: string;
   homeState: string;
   countyName: string;
+  /** Position of the home county among the counties of the market data; null in a game started without one. */
+  homeCounty: number | null;
   countyDeposits: number;
   charter: Charter;
   charterNumber: number;
@@ -148,6 +158,8 @@ export interface GameState {
   industry: IndustryState | null;
   /** The county markets; null in a game without the other banks or without market data. */
   markets: MarketState | null;
+  /** The bank's own place in the county markets: its offices, and what it holds and faces in each of its counties. Null where it is not in them. */
+  franchise: Guest | null;
 }
 
 /**
@@ -194,13 +206,20 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
   const bank = createPlayerBank(catalog, setup.bankName);
   capitalize(catalog, bank, { commonStock: setup.commonStock, surplus: setup.surplus, preOpeningCosts: setup.preOpeningCosts });
   const banks = industry ? createIndustryState(industry, rates) : null;
-  const startingRates = catalog.deposits.map((p, i) => (p.type === 'nib' ? 0 : marketDepositRate(catalog, rates, i)));
+  const homeCounty = setup.homeCounty ?? null;
+  if (homeCounty !== null && markets && (!Number.isInteger(homeCounty) || homeCounty < 0 || homeCounty >= markets.counties)) throw new RangeError(`the home county must be one of the ${markets.counties} counties, got ${homeCounty}`);
+  const held = banks && industry && markets ? createMarketState(markets, industry, banks) : null;
+  // A bank in the county markets opens knowing what the banks of its home county pay.
+  const franchise = banks && industry && markets && held && homeCounty !== null ? createGuest(homeCounty, markets.segments.length, markets.loanMarkets.length) : null;
+  if (franchise && markets && industry && held && banks) franchise.survey = surveyDepositRates(markets, industry, held, banks, franchise.counties);
+  const startingRates = catalog.deposits.map((_, i) => surveyedDepositRate(catalog, rates, i, franchise?.survey));
   return {
     meta: { seed: setup.seed, monthIndex: monthIndex(0), rng: initialStreamStates(parseSeed(setup.seed)) },
     setup: {
       bankName: setup.bankName,
       homeState: setup.homeState,
       countyName: setup.countyName ?? '',
+      homeCounty,
       countyDeposits: setup.countyDeposits,
       charter,
       charterNumber,
@@ -220,6 +239,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     macro,
     regional: macro && regional ? createRegionalState(regional, catalog.macro, macro) : null,
     industry: banks,
-    markets: banks && industry && markets ? createMarketState(markets, industry, banks) : null,
+    markets: held,
+    franchise,
   };
 }

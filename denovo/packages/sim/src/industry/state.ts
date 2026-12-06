@@ -67,10 +67,12 @@ function settle(values: Float64Array, start: number, count: number, total: numbe
 
 /** Every bank as its filings showed it, with loans laid out by tier and age and floating rates set against `rates`. */
 export function createIndustryState(model: IndustryModel, rates: MarketRates): IndustryState {
-  const { count: n, sheet, books, tiers: T, buckets: K, config } = model;
+  const { count: n, sheet, books, cohortTiers: T, buckets: K, config } = model;
   const L = sheet.count;
   const B = books.length;
   const S = TIER_SETS.length;
+  /** With one set of cohorts for a book, it holds every tier at the book's own yield. */
+  const merged = T === 1;
   const state: IndustryState = {
     sheet: new Float64Array(n * L),
     loans: createLoanGrid({ banks: n, products: B, tiers: T, scheme: { kind: 'seasoning', widthsMonths: model.seasoningWidths }, quantized: false }),
@@ -118,13 +120,13 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates): I
       for (const shares of book.seasoning) dated += shares[b] as number;
       const start = (b * B + p) * perBook;
       for (let t = 0; t < T; t++) {
-        const at = (b * S + book.tierSet) * T + t;
-        const rate = Math.min(config.rates.maxLoanCoupon, Math.max(0, (book.yield[b] as number) + (model.tierRateAdd[at] as number)));
+        const at = (b * S + book.tierSet) * model.tiers + t;
+        const rate = Math.min(config.rates.maxLoanCoupon, Math.max(0, (book.yield[b] as number) + (merged ? 0 : (model.tierRateAdd[at] as number))));
         for (let k = 0; k < K; k++) {
           const i = start + t * K + k;
           // A book with no dated history sits in the open-ended bucket.
           const aged = dated > 0 ? (book.seasoning[k]?.[b] as number) / dated : k === K - 1 ? 1 : 0;
-          balance[i] = owed * (model.tierShare[at] as number) * aged;
+          balance[i] = owed * (merged ? 1 : (model.tierShare[at] as number)) * aged;
           coupon[i] = rate;
           spread[i] = book.floating ? rate - index : 0;
           remTerm[i] = Math.max(config.minRemainingTermMonths, book.termMonths - (model.bucketAge[k] as number));
@@ -222,7 +224,7 @@ function seedResults(model: IndustryModel, state: IndustryState): void {
 
 /** Why a saved industry cannot be played on this model, or null when it can. */
 export function industryStateProblem(model: IndustryModel, state: IndustryState): string | null {
-  const { count: n, sheet, books, tiers, buckets } = model;
+  const { count: n, sheet, books, cohortTiers: tiers, buckets } = model;
   const R = model.securitiesBuckets.length;
   const loans = state.loans;
   if (!loans || loans.banks !== n || loans.products !== books.length || loans.tiers !== tiers || loans.buckets !== buckets) return 'this save was made with a different set of banks or loan books';
@@ -261,7 +263,7 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
  * up to their lines, and nothing that cannot be negative is.
  */
 export function industryFailures(model: IndustryModel, state: IndustryState, limit = 5): string[] {
-  const { count: n, sheet, books, tiers: T, buckets: K } = model;
+  const { count: n, sheet, books, cohortTiers: T, buckets: K } = model;
   const L = sheet.count;
   const B = books.length;
   const R = model.securitiesBuckets.length;

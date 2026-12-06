@@ -34,7 +34,8 @@ import { fixtureAssets } from './macro-fixture';
 const M = 1e6;
 const WIDTHS = cohortsConfig.aiSeasoningBucketMonths;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
-const build = (assets = industryFixture(), config: IndustryConfig = industryConfig): IndustryModel => buildIndustryModel(config, tiersConfig, WIDTHS, assets);
+/** With a set of cohorts for each credit tier, which the tests below lay out; a game keeps one set a book (see the last tests of the month). */
+const build = (assets = industryFixture(), config: IndustryConfig = industryConfig, mergeTiers = false): IndustryModel => buildIndustryModel(config, tiersConfig, WIDTHS, assets, mergeTiers);
 const model = build();
 const state = createIndustryState(model, rates);
 const T = model.tiers;
@@ -409,6 +410,31 @@ describe('a month of the banks', () => {
     expect(line(short.banks, 1, 'otherBorrowings')).toBeLessThan(owed);
   });
 
+  it('gives every bank the same month whether a book keeps one set of cohorts or one for each tier', () => {
+    const one = build(industryFixture(), industryConfig, true);
+    expect([one.cohortTiers, model.cohortTiers, one.tiers]).toEqual([1, 5, 5]);
+    const merged = { banks: createIndustryState(one, rates), month: createIndustryMonth(one) };
+    const apart = fresh();
+    // At the start a book's single set of cohorts holds the whole book at the bank's own yield.
+    const mortgage = Array.from(merged.banks.loans.balance.subarray(bookAt('mortgage') * K, (bookAt('mortgage') + 1) * K));
+    expect(sum(mortgage)).toBeCloseTo(300 * M, 3);
+    expect(mortgage[0]).toBeCloseTo(30 * M, 0);
+    expect(merged.banks.loans.coupon[bookAt('mortgage') * K]).toBeCloseTo(0.06, 6);
+    expect(merged.banks.loans.cells).toBe(apart.banks.loans.cells / 5);
+    const up = { ...rates, fedFunds: rates.fedFunds + 0.01, prime: rates.prime + 0.01 };
+    for (let i = 0; i < 24; i++) {
+      for (const run of [merged, apart]) {
+        run.month.decide(run.banks, i % 5 === 0 ? up : rates);
+        run.month.resolve(run.banks, { rates: i % 5 === 0 ? up : rates, cycle: i > 12 ? { lossMultiple: 2, allowanceMultiple: 1.5, demandMultiple: 0.8 } : NO_CYCLE, daysInMonth: 30, quarterEnd: i % 3 === 2 });
+      }
+    }
+    expect(industryFailures(one, merged.banks)).toEqual([]);
+    // Two years on, every line of every balance sheet agrees to a tenth of a percent, and a month's net income to one percent. They are not identical: a level
+    // payment is not linear in the rate, so tiers at their own rates pay down a shade differently from the book at its average.
+    merged.banks.sheet.forEach((amount, at) => expect(Math.abs(amount - (apart.banks.sheet[at] as number))).toBeLessThan(1e-3 * Math.max(1e6, Math.abs(amount))));
+    for (const bank of [0, 1, 2, 3]) expect(Math.abs(result(merged.banks, bank, 'netIncome') - result(apart.banks, bank, 'netIncome'))).toBeLessThan(1e-2 * Math.max(1e4, Math.abs(result(apart.banks, bank, 'netIncome'))));
+  });
+
   it('adds up what the banks earned over their latest months', () => {
     const { banks: s, month } = fresh();
     // Before any month is played: the year each bank reported.
@@ -448,7 +474,7 @@ describe('a game with other banks', () => {
     expect(alone.industry).toBeNull();
     expect(alone.newGame(setup).industry).toBeNull();
     // Floating books are set against the rates the game opens on.
-    const start = (0 * B + bookAt('ci')) * T * K;
+    const start = (0 * B + bookAt('ci')) * (engine.industry?.cohortTiers ?? 1) * K;
     expect((game.industry?.loans.coupon[start] as number) - (game.industry?.loans.spread[start] as number)).toBeCloseTo(game.rates.prime, 6);
   });
 
@@ -513,7 +539,7 @@ describe('a game with other banks', () => {
     const opened = engine.load(old);
     expect(opened.meta.monthIndex).toBe(5);
     expect(opened.industry?.sheet).toHaveLength(4 * L);
-    const start = (0 * B + bookAt('ci')) * T * K;
+    const start = (0 * B + bookAt('ci')) * (engine.industry?.cohortTiers ?? 1) * K;
     // Floating coupons stand against the rates of the month the save is opened in, not the start's.
     expect((opened.industry?.loans.coupon[start] as number) - (opened.industry?.loans.spread[start] as number)).toBeCloseTo(opened.rates.prime, 6);
     engine.advanceMonth(opened);

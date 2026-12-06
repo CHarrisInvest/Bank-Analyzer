@@ -21,16 +21,19 @@ import type { MarketRates } from '../bank/market-rates';
 import type { EngineAssets, GameState } from '../game/state';
 import type { IndustryModel } from '../industry/model';
 import { createIndustryState, industryFailures, industryStateProblem, type IndustryState } from '../industry/state';
-import { segmentRates } from '../markets/clearing';
+import { buildFranchiseModel, reconcileFranchise } from '../game/franchise';
+import { segmentRates, surveyDepositRates } from '../markets/clearing';
 import { createMacroState, type MacroState } from '../macro/state';
-import type { MarketModel } from '../markets/model';
+import { createLoanGrid } from '../kernels/loan-grid';
+import { createGuest } from '../markets/guest';
+import { countyNamed, type MarketModel } from '../markets/model';
 import { createMarketState, marketFailures, marketStateProblem, setRateStanding, type MarketState } from '../markets/state';
 import type { RegionalModel } from '../regional/model';
 import { createRegionalState, regionalStateProblem } from '../regional/state';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 11;
 const CONTAINER_VERSION = 2;
 /** The first container version, whose arrays were compressed as they lay. Still opened. */
 const PLAIN_CONTAINER = 1;
@@ -146,7 +149,7 @@ export const MIGRATIONS: Migrations = {
     const banks = (tree.industry ?? null) as IndustryState | null;
     if (!banks || !industry) return tree;
     const B = industry.books.length;
-    const perBook = industry.tiers * industry.buckets;
+    const perBook = banks.loans.tiers * banks.loans.buckets;
     banks.loanPosture = new Float32Array(industry.count);
     banks.bookSpread = new Float32Array(industry.count * B);
     for (let bp = 0; bp < industry.count * B; bp++) {
@@ -159,6 +162,60 @@ export const MIGRATIONS: Migrations = {
       }
       banks.bookSpread[bp] = held > 0 ? weighted / held : (industry.books[bp % B]?.spread ?? 0);
     }
+    return tree;
+  },
+  // Version 10 put the player's bank into the county markets. A game from before knows its home
+  // county by name: where the market data can find it, and the game has the markets, the bank
+  // takes its place there with one branch and the deposits and loans it already has; elsewhere
+  // it carries on as before, with a share of its home county's business.
+  9: (tree, { catalog, industry, markets }) => {
+    const setup = tree.setup as Record<string, unknown>;
+    const homeCounty = markets ? countyNamed(markets, String(setup.countyName ?? ''), String(setup.homeState ?? '')) : -1;
+    const held = (tree.markets ?? null) as MarketState | null;
+    const banks = (tree.industry ?? null) as IndustryState | null;
+    // Keys in the order a version 10 game writes them, so a migrated game hashes like one played natively.
+    const { bankName, homeState, countyName, ...rest } = setup;
+    const founded = (county: number | null) => ({ bankName, homeState, countyName, homeCounty: county, ...rest });
+    if (!markets || !industry || !held || !banks || homeCounty < 0) return { ...tree, setup: founded(null), franchise: null };
+    const guest = createGuest(homeCounty, markets.segments.length, markets.loanMarkets.length);
+    guest.survey = surveyDepositRates(markets, industry, held, banks, guest.counties);
+    // What the bank already holds is placed in its home county; the county's total takes it in.
+    const game = tree as unknown as GameState;
+    reconcileFranchise(catalog, buildFranchiseModel(catalog, markets), guest, game.bank.deposits, game.bank.loans, held);
+    return { ...tree, setup: founded(homeCounty), franchise: guest };
+  },
+  // Version 11 keeps one set of cohorts for each loan book of an AI bank where there was one for
+  // each credit tier: the tiers' cohorts of a book and age are added together, at the rate, spread
+  // and remaining term their balances average to.
+  10: (tree, { industry }) => {
+    const banks = (tree.industry ?? null) as IndustryState | null;
+    if (!banks || !industry || banks.loans.tiers === industry.cohortTiers || industry.cohortTiers !== 1) return tree;
+    const { tiers: T, buckets: K, banks: n, products: B } = banks.loans;
+    const one = createLoanGrid({ banks: n, products: B, tiers: 1, scheme: banks.loans.scheme, quantized: false });
+    for (let bp = 0; bp < n * B; bp++) {
+      for (let k = 0; k < K; k++) {
+        let held = 0;
+        let coupon = 0;
+        let spread = 0;
+        let term = 0;
+        for (let t = 0; t < T; t++) {
+          const i = (bp * T + t) * K + k;
+          const balance = banks.loans.balance[i] as number;
+          held += balance;
+          coupon += balance * (banks.loans.coupon[i] as number);
+          spread += balance * (banks.loans.spread[i] as number);
+          term += balance * (banks.loans.remTerm[i] as number);
+        }
+        const to = bp * K + k;
+        one.balance[to] = held;
+        if (held > 0) {
+          one.coupon[to] = coupon / held;
+          one.spread[to] = spread / held;
+          one.remTerm[to] = term / held;
+        }
+      }
+    }
+    banks.loans = one;
     return tree;
   },
 };
@@ -313,8 +370,18 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
     if (!markets) return { code: 'incompatible', message: 'this save has county markets in it, and the game was started here without their data' };
     const wrong = marketStateProblem(markets, industry, state.markets);
     if (wrong) return { code: 'incompatible', message: wrong };
-    const untied = marketFailures(markets, industry, state.markets, state.industry, 1);
+    const untied = marketFailures(markets, industry, state.markets, state.industry, 1, state.franchise);
     if (untied.length > 0) return { code: 'corrupt', message: `the save does not tie out: ${untied[0]}` };
+  }
+  if (state.franchise) {
+    if (!markets) return { code: 'incompatible', message: 'this save has the bank in the county markets, and the game was started here without their data' };
+    const S = markets.segments.length;
+    const M = markets.loanMarkets.length;
+    const guest = state.franchise;
+    const k = Array.isArray(guest.counties) ? guest.counties.length : -1;
+    const whole = k > 0 && guest.counties.every((county, i) => Number.isInteger(county) && county >= 0 && county < markets.counties && (i === 0 || county > (guest.counties[i - 1] as number)));
+    const sized = whole && [guest.branches, guest.loanOffices].every((list) => Array.isArray(list) && list.length === k) && [guest.deposits, guest.depositLost, guest.depositGained].every((list) => Array.isArray(list) && list.length === k * S) && [guest.loans, guest.lending].every((list) => Array.isArray(list) && list.length === k * M) && Array.isArray(guest.perceivedRate) && guest.perceivedRate.length === S && typeof guest.survey === 'object' && guest.survey !== null && [guest.depositMarket, guest.loanMarket].every(Array.isArray);
+    if (!sized) return { code: 'incompatible', message: 'this save was made with a different set of markets' };
   }
   const lists: readonly (readonly [readonly unknown[] | undefined, number])[] = [
     [state.settings.depositRates, catalog.deposits.length],

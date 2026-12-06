@@ -10,18 +10,18 @@
  */
 import type { ControlMode } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
-import { marketDepositRate } from '../bank/demand';
+import { surveyedDepositRate } from '../bank/demand';
 import type { MarketRates } from '../bank/market-rates';
 import { defaultSecuritiesPolicy, type PlayerDecisions, type PlayerSettings, type SecuritiesPolicy } from '../game/decisions';
 
-/** Deposit rates for the month, by product. */
-export function decideDepositRates(catalog: Catalog, mode: ControlMode, settings: PlayerSettings, rates: MarketRates): number[] {
+/** Deposit rates for the month, by product. `survey` is what the banks of the bank's counties offered last month, where the bank is in the county markets. */
+export function decideDepositRates(catalog: Catalog, mode: ControlMode, settings: PlayerSettings, rates: MarketRates, survey: Readonly<Record<string, number>> | null = null): number[] {
   const offset = mode === 'policy' ? settings.depositOffsetVsMarket : catalog.config.player.depositOffsetVsMarket;
   const cap = catalog.config.player.maxDepositRate;
   return catalog.deposits.map((p, i) => {
     if (p.type === 'nib') return 0;
     if (mode === 'manual') return settings.depositRates[i] as number;
-    return Math.min(cap, Math.max(0, marketDepositRate(catalog, rates, i) + offset));
+    return Math.min(cap, Math.max(0, surveyedDepositRate(catalog, rates, i, survey) + offset));
   });
 }
 
@@ -31,12 +31,12 @@ export function decideAutoInvest(catalog: Catalog, mode: ControlMode, settings: 
   return mode === 'policy' ? { ...settings.securitiesPolicy } : defaultSecuritiesPolicy(catalog);
 }
 
-export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, rates: MarketRates, month: number): PlayerDecisions {
+export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, rates: MarketRates, month: number, survey: Readonly<Record<string, number>> | null = null): PlayerDecisions {
   const { modes } = settings;
   return {
     month,
     modes: { ...modes },
-    depositRates: decideDepositRates(catalog, modes.depositPricing, settings, rates),
+    depositRates: decideDepositRates(catalog, modes.depositPricing, settings, rates, survey),
     loanPricingLevel: [...settings.loanPricingLevel],
     loanStandardsLevel: [...settings.loanStandardsLevel],
     orders: settings.orders.map((o) => ({ ...o })),

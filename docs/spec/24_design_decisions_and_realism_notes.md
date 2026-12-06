@@ -1968,3 +1968,102 @@ automated check and was not measured again.
   `denovo/packages/sim/src/industry/{month,state}.ts`, `denovo/packages/sim/src/{game,save}/**`,
   `denovo/packages/config/{src/market-dynamics.ts,data/markets/dynamics.json}`,
   `denovo/packages/sim/test/markets.test.ts`.
+
+### 2026-12-05 — Phase 3 the player's bank in the county markets (`05_markets_and_geography.md` §4.2, §4.5, §5; `03_time_and_turn_loop.md` §5; `08_deposits_funding_liquidity.md` §3.2; `01_architecture.md` §6)
+
+- **Where.** `denovo/packages/sim/src/markets/guest.ts` (a newcomer facing a county's holders),
+  hooks in `markets/clearing.ts`, and `denovo/packages/sim/src/game/franchise.ts` (the bridge to
+  the bank's own products). A new game is given the position of its home county
+  (`NewGameSetup.homeCounty`); with it and the county markets, the bank wins its deposits and
+  loan applications in that county's markets. **Without either the Phase 1 stand-in still
+  applies** (`bank/demand.ts`): the bank's own tests, and the web app until it loads the banks,
+  run on it. The headless runner picks the county of the chosen state nearest to
+  `--county-deposits`, or takes `--county` with a five-digit code.
+- **The bank is cleared with everyone else**, in the same pass, on the rates of the month
+  before, and what it gains the county's other holders do not (tested).
+- **A newcomer's standing.** It has no balances to stand on, so its standing in a county and
+  segment is the larger of what it holds and its share of the county's offices times what the
+  county's branches (banks and credit unions) hold there. Offices count to the power 0.7
+  (`05` §4.2), a limited office for 0.35 of a branch. In a county where its one branch is a
+  tenth of the offices so counted, it pulls like a holder with a tenth of the branch-gathered
+  deposits, and its balances grow toward that as the county's money turns over. For loans the
+  standing is the same share of what banks with offices in the county hold, turning over at the
+  market's pace; a loan production office counts for 0.7 of a branch and gathers no deposits.
+  **`entrant.standingShare` (1) is a judgment figure** and the main lever on how fast a new
+  bank grows; it is to be set against how de novo banks have actually grown.
+- **Its price is a level**, where an established bank's is a change: its rate for a segment
+  against the average of what the county's banks pay that segment, in units of the county's
+  dispersion (at least 75 basis points). Customers act on 60% of a change each month.
+- **From segments to products.** The bank's rate for a segment is the rate on the kinds of
+  product the segment's customers hold (`dynamics.json`, `lines`); a kind it does not offer
+  counts as paying nothing and its share of the segment's money is not received. New money in a
+  segment goes to the products of each kind by the stand-in's mix within the kind, tilted for
+  certificates by how each term's rate stands against the market's. Withdrawals from a product
+  are the share of balances that left the segments its customers belong to. **Certificates
+  keep the stand-in's renewal rule** (a share renews by the rate against the term's market
+  rate) and are not counted as leaving before they come due.
+- **A county rate survey replaces the stand-in's market rate** wherever the bank is in the
+  markets (`08` §3.2): what the banks with offices in its counties offered on each kind of
+  deposit when the markets last cleared, weighted by what each holds there. Policy and Delegated
+  deposit pricing follow it, the decision screen shows it, and a new bank opens at it. The
+  survey has one figure for all certificates, so a term takes it with the difference the
+  stand-in's curve puts between terms. A weighted average, not yet the 10th, 50th and 90th
+  percentiles of §3.2.
+- **Loans.** What borrowers ask of the bank in a loan market is what the clearing sends it,
+  given its pricing level as dispersions from the market (levels 1 to 5 of `credit/tiers.json`).
+  The markets clear loans made, so the applications are scaled up by what a lender of ordinary
+  standards books of them; looser standards then book more and tighter ones fewer, through the
+  approval rates and pull-through that were already there. The three Phase 1 products lend in
+  the auto, business and first-mortgage markets.
+- **Month end.** The bank's place in each county is read back from its books: a segment's
+  deposits are the balances of the kinds of product its customers hold, put in the counties
+  where the month's flows left them; the county's total takes any difference (interest
+  credited, rounding). Loans likewise.
+- **Forecasts** (`03` §5, `01` §6). A projection carries no other banks. What the bank faced in
+  each of its counties when the markets last cleared (every other holder taken together) is
+  kept, and a projected month is played against that, grown by the county's own growth. On the
+  test data the first forecast month is within 10% of what the next real month brings for
+  deposits and loans; competitors' reactions are not in a forecast.
+- **A version 9 save** knows its home county by name. Where the market data finds it (the map's
+  states were added to the engine's market data for this), the bank takes its place there with
+  one branch and what it already holds; otherwise it carries on under the stand-in.
+- **On the supplied data** (a $2.1 billion California county, default settings, one economy): 
+  $34 million of deposits and of loans after 18 months, $125 million and $85 million after
+  four and a half years, $327 million and $137 million after ten. Net income is still slightly
+  negative at ten years: operating expenses, loan losses and the cost of funds are stand-ins or
+  uncalibrated, and the scripted-strategy targets of `22` §5 are for a later pass.
+- **Seen and left:** one of the bank's property tests (`bank.test.ts`, lifetime loss share)
+  failed once in about a dozen runs on a random case and passed on every rerun; the review of
+  Phases 0 and 1 had recorded and narrowed the same test.
+- **Save version 10.** Files: `denovo/packages/sim/src/markets/{guest,clearing,model,state,selectors}.ts`,
+  `denovo/packages/sim/src/game/{franchise,loop,state,views}.ts`, `denovo/packages/sim/src/{agents,bank,save}/**`,
+  `denovo/packages/sim/bin/run.ts`, `denovo/packages/config/{src/market-dynamics.ts,data/markets/dynamics.json}`,
+  `denovo/packages/sim/test/{franchise.test.ts,markets-fixture.ts}`.
+
+### 2026-12-05 — Phase 3 one set of cohorts for each loan book of an AI bank (`07_lending_and_credit.md` §6, `01_architecture.md` §8)
+
+- **The deviation.** `07` §6 gives AI banks cohorts by product, credit tier and six seasoning
+  buckets. They now keep one set of cohorts for each loan book (book × bucket), with the tiers
+  of its loans as shares of the book (`credit/cohorts.json`, `aiTiersMerged: true`; the engine
+  runs either way and `false` restores a set for each tier).
+- **Why.** Until the credit model treats tiers differently (Phase 4), every tier of a book
+  moves in step: the same runoff, the same loss rate, new loans in the same proportions. The
+  five copies were two thirds of a save. With all banks, the county markets and the player in
+  them, a ten-year save had passed the 40 MB budget again (41.5 MB).
+- **What it changes.** A ten-year save is 19.2 MB, and a month of the industry takes about
+  90 ms where it took 210. Results are not bit-identical to the tiered layout: a level payment
+  is not linear in the rate, so five tiers at their own rates pay down a shade differently from
+  the book at its average. Over two years on the test banks every balance sheet line agrees to
+  a tenth of a percent and a month's net income to one percent (tested). The first simulated
+  quarter on the supplied data is unchanged to the basis point (margin 3.26%, 3.71% for
+  community banks, return on assets 1.31%).
+- **For Phase 4.** The tier shares and rate adds stay in the model. When tiers start to differ
+  (losses, approvals), the choice is between turning the setting off and finding the 20 MB, or
+  carrying a tier mix for each book beside its cohorts. **For the owner:** this is a change to
+  what the spec says AI banks carry, made to stay inside the save budget; say if the tiers
+  should be kept apart now and the budget met another way.
+- **Save version 11:** a game with tiered cohorts has each book's tiers added together, at the
+  rate, spread and remaining term their balances average to.
+- **Files:** `denovo/packages/config/{src/cohorts.ts,data/credit/cohorts.json}`,
+  `denovo/packages/sim/src/industry/{model,state,month}.ts`, `denovo/packages/sim/src/save/save.ts`,
+  `denovo/packages/sim/test/industry.test.ts`.

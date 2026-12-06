@@ -209,7 +209,7 @@ describe('save and load', () => {
     };
     const old = { ...others, setup: { bankName: now.bankName, homeState: now.homeState, countyDeposits: now.countyDeposits }, settings: strip(settings), decisions: decisions && strip(decisions) };
     const loaded = engine.load(packSave({ ...rest, saveVersion: 1 }, old));
-    expect(loaded.setup).toEqual({ bankName: 'Golden State Bank', homeState: 'CA', countyName: '', countyDeposits: 2_000_000_000, charter: 'stateNonmember', charterNumber: 0, businessModel: null, volatility: 'historical' });
+    expect(loaded.setup).toEqual({ bankName: 'Golden State Bank', homeState: 'CA', countyName: '', homeCounty: null, countyDeposits: 2_000_000_000, charter: 'stateNonmember', charterNumber: 0, businessModel: null, volatility: 'historical' });
     expect(loaded).toEqual({ ...state, setup: loaded.setup });
     // It plays on exactly as the game it came from.
     engine.advance(state, { target: { months: 6 }, stopOn: [] });
@@ -257,17 +257,18 @@ describe('journal retention', () => {
 // Re-pinned 2026-12-05 with the other banks (docs/spec/24, Phase 3): the state gained an `industry` field, empty in
 // these games. Results did not change: hashed without the field, both games gave the hashes pinned before.
 // Re-pinned again the same day with the county markets: a `markets` field, empty here, and the same check made.
+// And again with the bank's own place in the markets: a `franchise` field and the home county's position, both empty here; same check.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"92fc75a91dbe1a60"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"b3f29da5730d5eca"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"05f87e181356972e"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"5b486d6576831f8e"`);
   });
 });
 

@@ -10,7 +10,7 @@
  * Birch also holds $1,500M through the digital channel in every county and $2,500M through the
  * corporate channel in state 0.
  */
-import { BRANCH_FILE_COLUMNS, DEPOSIT_SEGMENTS, LOAN_MARKETS, NATIONAL_LOAN_POOLS, creditUnionsFileSchema, decodeColumns, depositModelsFileSchema, depositTamMetaSchema, encodeColumns, geoIndexSchema, loanFeeTamMetaSchema, loanFootprintMetaSchema, type ColumnSpec } from '@denovo/data-schema';
+import { BRANCH_FILE_COLUMNS, DEPOSIT_SEGMENTS, LOAN_MARKETS, NATIONAL_LOAN_POOLS, creditUnionsFileSchema, decodeColumns, depositModelsFileSchema, depositTamMetaSchema, encodeColumns, geoIndexSchema, geoStatesSchema, loanFeeTamMetaSchema, loanFootprintMetaSchema, type ColumnSpec } from '@denovo/data-schema';
 import type { MarketAssets } from '../src/index';
 
 const M = 1e6;
@@ -47,6 +47,9 @@ export const LOAN_FIXTURE: Readonly<Record<string, { bankShare: number; creditUn
   creOffice: { bankShare: 0.5, creditUnions: 0, other: 0.5, stock: [100 * M, 0, 0], rows: [[0, 0, 50 * M]] },
   multifamily: { bankShare: 0.5, creditUnions: 0, other: 0.5, stock: [0, 0, 1600 * M], rows: [[1, 2, 800 * M]] },
 };
+
+/** The loan catalog products that lend in each market, as the market file lists them. */
+const PRODUCTS: Readonly<Record<string, string[]>> = { mortgage: ['res_1st_fixed30'], ci: ['ci_term'], auto: ['auto_direct', 'auto_indirect'] };
 
 export interface MarketFixtureOptions {
   /** Changes to the offices, to test what the model refuses or how it counts. */
@@ -123,7 +126,7 @@ export function marketsFixture(options: MarketFixtureOptions = {}): MarketAssets
       return {
         id,
         label: `Market ${id}`,
-        products: ['p'],
+        products: PRODUCTS[id] ?? ['p'],
         stockColumn: `stock${cap(id)}`,
         otherShare: entry?.other ?? 0,
         national: { banks: stock * (entry?.bankShare ?? 0), creditUnions: stock * (entry?.creditUnions ?? 0), other: stock * (entry?.other ?? 0), stock },
@@ -157,8 +160,16 @@ export function marketsFixture(options: MarketFixtureOptions = {}): MarketAssets
     markets: LOAN_MARKETS.map((id) => ({ id, column: id, remoteColumn: `remote${cap(id)}`, bankShare: LOAN_FIXTURE[id]?.bankShare ?? 0, national: { local: 0, remote: 0 } })),
   });
 
+  const states = geoStatesSchema.parse({
+    schemaVersion: 1,
+    states: [
+      { idx: 0, fips: '06', abbr: 'CA', name: 'California', freelyAssociated: false, counties: [0, 1] },
+      { idx: 1, fips: '32', abbr: 'NV', name: 'Nevada', freelyAssociated: false, counties: [2] },
+    ],
+  });
   return {
     geo,
+    states,
     branches,
     depositModels: depositModelsFileSchema.parse({ schemaVersion: 1, models: ['branch_retail', 'money_center_wholesale'], bankModel: [0, 1, 0, 0], pools }),
     creditUnions: creditUnionsFileSchema.parse({

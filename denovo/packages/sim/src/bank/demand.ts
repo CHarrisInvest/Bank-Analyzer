@@ -38,6 +38,30 @@ export function marketDepositRate(catalog: Catalog, rates: MarketRates, product:
   return base * rule.multiple;
 }
 
+/**
+ * The rate a deposit product is set against: what the banks of the bank's counties offered on
+ * its kind when they were last surveyed, or the stand-in's rule where there is no survey. A
+ * survey has one figure for all certificates, so a term takes it with the difference the
+ * stand-in's curve puts between that term and the terms taken together.
+ */
+export function surveyedDepositRate(catalog: Catalog, rates: MarketRates, product: number, survey: Readonly<Record<string, number>> | null | undefined): number {
+  const p = catalog.deposits[product];
+  if (!p) throw new RangeError(`no deposit product ${product}`);
+  const local = survey ? survey[p.type] : undefined;
+  if (p.type === 'nib') return 0;
+  if (local === undefined) return marketDepositRate(catalog, rates, product);
+  if (p.type !== 'time') return local;
+  const { mix } = catalog.config.standin.deposits;
+  let weight = 0;
+  let average = 0;
+  catalog.deposits.forEach((other, i) => {
+    if (other.type !== 'time') return;
+    weight += mix[other.id] as number;
+    average += (mix[other.id] as number) * marketDepositRate(catalog, rates, i);
+  });
+  return Math.max(0, local + marketDepositRate(catalog, rates, product) - (weight > 0 ? average / weight : 0));
+}
+
 export interface DepositPlan {
   /** New money by product, cents. */
   readonly inflow: Float64Array;
@@ -96,8 +120,12 @@ export function createLoanPlan(catalog: Catalog): LoanPlan {
   return { volume: new Float64Array(rows), coupon: new Float64Array(rows), spread: new Float64Array(rows) };
 }
 
-/** The month's loan originations given the bank's pricing and credit standards. */
-export function planLoans(catalog: Catalog, rates: MarketRates, market: HomeMarket, decisions: LendingDecisions, plan: LoanPlan): void {
+/**
+ * The month's loan originations given the bank's pricing and credit standards. With `asked`
+ * (cents of applications by product, as the loan markets cleared) the stand-in's own sizing is
+ * not used: applications are those, and the bank's pricing has already had its say.
+ */
+export function planLoans(catalog: Catalog, rates: MarketRates, market: HomeMarket, decisions: LendingDecisions, plan: LoanPlan, asked?: ArrayLike<number>): void {
   const l = catalog.config.standin.loans;
   const tiers = catalog.config.tiers;
   const ramp = rampFactor(market.monthsOpen, l.rampMonths);
@@ -106,7 +134,7 @@ export function planLoans(catalog: Catalog, rates: MarketRates, market: HomeMark
     const standards = tiers.standards[(decisions.standardsLevel[product] as number) - 1];
     if (!pricing || !standards) throw new RangeError(`${p.id}: pricing and standards levels run from 1 to 5`);
     const countyMonthly = (market.countyDeposits * CENTS_PER_DOLLAR * (l.annualDemandShareOfDeposits[p.id] as number)) / MONTHS_PER_YEAR;
-    const applications = countyMonthly * l.matureShare * ramp * exp(-l.priceSensitivity * pricing.dispersions) * (market.loanDemandMultiple ?? 1);
+    const applications = asked ? (asked[product] as number) : countyMonthly * l.matureShare * ramp * exp(-l.priceSensitivity * pricing.dispersions) * (market.loanDemandMultiple ?? 1);
     const tierSet = tiers[p.credit.tiers];
     const base = benchmarkRate(rates, p.rate.benchmark);
     for (let tier = 0; tier < catalog.tiers; tier++) {

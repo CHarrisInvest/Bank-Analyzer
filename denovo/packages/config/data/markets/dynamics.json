@@ -25,5 +25,11 @@
     "appetite": { "lowest": 0.2, "highest": 5 },
     "fallbackGrowth": 0.04,
     "fundingNeed": { "maxPosture": 1.5, "perLoanToDepositGap": 5, "adjustmentPerMonth": 0.25 }
+  },
+  "entrant": {
+    "densityExponent": 0.7,
+    "limitedOfficeWeight": 0.35,
+    "loanOfficeWeight": 0.7,
+    "standingShare": 1
   }
 }

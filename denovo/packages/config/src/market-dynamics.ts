@@ -66,6 +66,21 @@ export const marketDynamicsSchema = versioned(1, {
       adjustmentPerMonth: share,
     }),
   }),
+  /**
+   * What offices are worth to a bank that enters a county with no customers there
+   * (05_markets_and_geography.md §4.2, §4.5): its standing is at least its share of the county's
+   * offices, times what the county's branches hold.
+   */
+  entrant: z.strictObject({
+    /** Offices count to this power: below one, so that density has diminishing returns. */
+    densityExponent: z.number().positive().max(1),
+    /** What a limited office (drive-through, mobile) counts for against a full-service branch. */
+    limitedOfficeWeight: share,
+    /** What a loan production office counts for against a branch, in lending. It gathers no deposits. */
+    loanOfficeWeight: share,
+    /** Share of an established holder's standing that an office earns a newcomer. */
+    standingShare: z.number().positive().max(2),
+  }),
 });
 export type MarketDynamicsConfig = z.infer<typeof marketDynamicsSchema>;
 

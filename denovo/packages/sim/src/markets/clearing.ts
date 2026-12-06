@@ -19,6 +19,7 @@ import { exp } from '../core/dmath';
 import { MONTHS_PER_YEAR } from '../core/time';
 import type { IndustryModel } from '../industry/model';
 import type { IndustryState } from '../industry/state';
+import { DEPOSIT_MARKET, DM, guestDepositPull, guestLoanPull, LMK, LOAN_MARKET, officeWeight, type Guest, type GuestPull } from './guest';
 import { BANK, CHANNEL, CREDIT_UNION, type MarketModel } from './model';
 import type { MarketState } from './state';
 
@@ -100,14 +101,75 @@ export function nationalSegmentRates(rates: ArrayLike<number>, segments: number,
   return out;
 }
 
+/** What the offices of every bank and credit union in each county are worth together, by county: what a newcomer's own offices are set against. */
+export function countyOfficeWeights(dynamics: MarketDynamicsConfig, model: MarketModel): Float64Array {
+  const weights = new Float64Array(model.counties);
+  for (let h = 0; h < model.holders; h++) {
+    if (model.holderKind[h] === CHANNEL) continue;
+    weights[model.holderCounty[h] as number] = (weights[model.holderCounty[h] as number] as number) + officeWeight(dynamics.entrant, model.fullService[h] as number, model.limited[h] as number);
+  }
+  return weights;
+}
+
+/**
+ * What the banks with offices in the given counties offer on each kind of deposit, weighted by
+ * what each holds there: a county rate survey. Keyed by kind of deposit line.
+ */
+export function surveyDepositRates(model: MarketModel, industry: IndustryModel, state: MarketState, banks: IndustryState, counties: readonly number[]): Record<string, number> {
+  const S = model.segments.length;
+  const D = industry.sheet.deposits.length;
+  const L = industry.sheet.count;
+  const kinds = [...new Set(industry.sheet.deposits.map((line) => line.type as string))];
+  const weighted = new Array<number>(kinds.length).fill(0);
+  let total = 0;
+  for (const county of counties) {
+    for (let h = model.countyStart[county] as number; h < (model.countyStart[county + 1] as number); h++) {
+      if (model.holderKind[h] !== BANK) continue;
+      let held = 0;
+      for (let s = 0; s < S; s++) held += state.deposits[h * S + s] as number;
+      if (!(held > 0)) continue;
+      const b = model.holderOwner[h] as number;
+      const premium = banks.depositPremium[b] as number;
+      total += held;
+      kinds.forEach((kind, k) => {
+        if (kind === 'nib') return;
+        // Lines of one kind count by the bank's balances in them.
+        let balance = 0;
+        let paid = 0;
+        let plain = 0;
+        let lines = 0;
+        industry.sheet.deposits.forEach((line, d) => {
+          if (line.type !== kind) return;
+          const offered = Math.max(0, (banks.depositOffered[b * D + d] as number) + premium);
+          const own = Math.max(0, banks.sheet[b * L + line.line] as number);
+          balance += own;
+          paid += own * offered;
+          plain += offered;
+          lines += 1;
+        });
+        weighted[k] = (weighted[k] as number) + held * (balance > 0 ? paid / balance : lines > 0 ? plain / lines : 0);
+      });
+    }
+  }
+  return Object.fromEntries(kinds.map((kind, k) => [kind, total > 0 ? (weighted[k] as number) / total : 0]));
+}
+
+/** The player's bank in a month's deposit clearing: where it stands, and what it offers each segment now. */
+export interface DepositVisitor {
+  readonly guest: Guest;
+  readonly rates: ArrayLike<number>;
+}
+
 export interface DepositClearing {
   /**
    * Clears a month of deposits: moves every holder's balances in `state`, and returns for every
    * bank and deposit line the month's balance over the last (valid until the next call).
    * `countyGrowth` is each county's deposit growth this month at a yearly rate; null where the
-   * game has no regional economy.
+   * game has no regional economy. A `visitor` is cleared with everyone else: what leaves it and
+   * what it gains are written to it, with what it faced in each of its counties. Its balances
+   * are not moved here; they follow its own books.
    */
-  clear(state: MarketState, banks: IndustryState, countyGrowth: ArrayLike<number> | null): Float64Array;
+  clear(state: MarketState, banks: IndustryState, countyGrowth: ArrayLike<number> | null, visitor?: DepositVisitor): Float64Array;
 }
 
 export function createDepositClearing(dynamics: MarketDynamicsConfig, model: MarketModel, industry: IndustryModel): DepositClearing {
@@ -141,6 +203,9 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
   const lineFactor = new Float64Array(n * D);
   const provisional = new Float64Array(D);
   const poolPull = new Float64Array(pools);
+  const offices = countyOfficeWeights(dynamics, model);
+  /** Position of each county among the visitor's counties; -1 where it has no office. */
+  const visitorAt = new Int32Array(C).fill(-1);
   let room = 64;
   let rate = new Float64Array(room);
   let pull = new Float64Array(room);
@@ -164,7 +229,12 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
     }
   }
 
-  function clear(state: MarketState, banks: IndustryState, countyGrowth: ArrayLike<number> | null): Float64Array {
+  function clear(state: MarketState, banks: IndustryState, countyGrowth: ArrayLike<number> | null, visitor?: DepositVisitor): Float64Array {
+    const guest = visitor?.guest;
+    if (visitor && guest) {
+      guest.counties.forEach((county, k) => (visitorAt[county] = k));
+      for (let s = 0; s < S; s++) guest.perceivedRate[s] = (guest.perceivedRate[s] as number) + ((visitor.rates[s] as number) - (guest.perceivedRate[s] as number)) * d.partialAdjustment;
+    }
     // Customers answer to a rate with a lag: what they act on moves part of the way each month to what a bank now offers.
     segmentRates(weights, S, industry, banks, target);
     for (let i = 0; i < n * S; i++) state.perceivedRate[i] = (state.perceivedRate[i] as number) + ((target[i] as number) - (state.perceivedRate[i] as number)) * d.partialAdjustment;
@@ -237,11 +307,53 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
           pulls += pull[i] as number;
           staying += balance - lost;
         }
+        // The visitor: what it faces here is every other holder together; it loses and pulls by the same rules, and is cleared with them.
+        const k = guest ? (visitorAt[c] as number) : -1;
+        let own: GuestPull | null = null;
+        let ownBalance = 0;
+        if (guest && k >= 0) {
+          let branchHeld = 0;
+          let bankHeld = 0;
+          let level = 0;
+          for (let i = 0; i < count; i++) {
+            const h = from + i;
+            const kind = model.holderKind[h] as number;
+            if (kind === CHANNEL) continue;
+            const balance = state.deposits[h * S + s] as number;
+            branchHeld += balance;
+            if (kind !== BANK) continue;
+            bankHeld += balance;
+            level += balance * (perceived[(model.holderOwner[h] as number) * S + s] as number);
+          }
+          const at = (k * S + s) * DEPOSIT_MARKET.length;
+          const faced = guest.depositMarket;
+          faced[at + DM.moving] = moving;
+          faced[at + DM.pulls] = pulls;
+          faced[at + DM.total] = total;
+          faced[at + DM.branchHeld] = branchHeld;
+          faced[at + DM.presence] = offices[c] as number;
+          faced[at + DM.localRate] = bankHeld > 0 ? level / bankHeld : (national[s] as number);
+          faced[at + DM.dispersion] = dispersion;
+          faced[at + DM.growth] = growth;
+          ownBalance = guest.deposits[k * S + s] as number;
+          own = guestDepositPull(dynamics, segments[s] as string, faced, at, ownBalance, guest.perceivedRate[s] as number, guest.branches[k] as number);
+          moving += own.lost;
+          pulls += own.pull;
+          staying += ownBalance - own.lost;
+          total += ownBalance;
+        }
         // The money in motion: what left its holder, and the county's growth. A county shrinking faster than balances churn takes the rest from everyone alike.
         const grown = total * (1 + growth);
         const inMotion = Math.max(0, moving + total * growth);
         const shrink = inMotion > 0 || !(staying > 0) ? 1 : grown / staying;
         let sum = 0;
+        if (guest && own) {
+          const kept = (ownBalance - own.lost) * shrink;
+          const gained = pulls > 0 ? (inMotion * own.pull) / pulls : 0;
+          guest.depositLost[k * S + s] = ownBalance - kept;
+          guest.depositGained[k * S + s] = gained;
+          sum = kept + gained;
+        }
         for (let i = 0; i < count; i++) {
           const h = from + i;
           const balance = ((state.deposits[h * S + s] as number) - (leaving[i] as number)) * shrink + (pulls > 0 ? (inMotion * (pull[i] as number)) / pulls : 0);
@@ -250,6 +362,11 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
         }
         state.segments[c * S + s] = sum;
       }
+    }
+
+    if (guest) {
+      for (const county of guest.counties) visitorAt[county] = -1;
+      guest.survey = surveyDepositRates(model, industry, state, banks, guest.counties);
     }
 
     // ---- Within each channel, the banks behind it compete for one another's share the same way ----
@@ -354,9 +471,17 @@ export interface LoanClearing {
    * book that is no county market, which the bank decides itself). `repaid` and `chargedOff` are
    * what left each bank's books this month; the banks' balance sheets must still show the books
    * as they were before that. `countyGrowth` is each county's growth of lending this month at a
-   * yearly rate, or null; `shift` is added to it everywhere. Valid until the next call.
+   * yearly rate, or null; `shift` is added to it everywhere. Valid until the next call. A
+   * `visitor` is cleared with everyone else: what borrowers ask of it in each of its counties is
+   * written to it, with what it faced there.
    */
-  clear(state: MarketState, banks: IndustryState, repaid: ArrayLike<number>, chargedOff: ArrayLike<number>, countyGrowth: ArrayLike<number> | null, shift: number): Float64Array;
+  clear(state: MarketState, banks: IndustryState, repaid: ArrayLike<number>, chargedOff: ArrayLike<number>, countyGrowth: ArrayLike<number> | null, shift: number, visitor?: LoanVisitor): Float64Array;
+}
+
+/** The player's bank in a month's loan clearing: where it stands, and for each loan market how many dispersions dearer than the market it prices (null where it does not lend). */
+export interface LoanVisitor {
+  readonly guest: Guest;
+  readonly postures: readonly (number | null)[];
 }
 
 /**
@@ -382,8 +507,12 @@ export function createLoanClearing(dynamics: MarketDynamicsConfig, model: Market
   const pull = new Float64Array(n);
   const awayPull = new Float64Array(n);
   const awayNew = new Float64Array(n);
+  const offices = countyOfficeWeights(dynamics, model);
+  const visitorAt = new Int32Array(C).fill(-1);
 
-  function clear(state: MarketState, banks: IndustryState, repaid: ArrayLike<number>, chargedOff: ArrayLike<number>, countyGrowth: ArrayLike<number> | null, shift: number): Float64Array {
+  function clear(state: MarketState, banks: IndustryState, repaid: ArrayLike<number>, chargedOff: ArrayLike<number>, countyGrowth: ArrayLike<number> | null, shift: number, visitor?: LoanVisitor): Float64Array {
+    const guest = visitor?.guest;
+    if (guest) guest.counties.forEach((county, k) => (visitorAt[county] = k));
     originations.fill(-1);
     for (let m = 0; m < M; m++) {
       const market = model.loanMarkets[m] as MarketModel['loanMarkets'][number];
@@ -441,10 +570,34 @@ export function createLoanClearing(dynamics: MarketDynamicsConfig, model: Market
           demand += held * (left[bank] as number);
           pulls += held * ((left[bank] as number) + base) * (pull[bank] as number) * clamp(1 + ((banks.loanGrowth[bank] as number) - growth) / (yearly > 0 ? yearly : 1), d.appetite.lowest, d.appetite.highest);
         }
+        // The visitor: what it faces here is every other lender together.
+        const k = guest ? (visitorAt[c] as number) : -1;
+        let ownPull = 0;
+        if (visitor && guest && k >= 0) {
+          const at = (k * M + m) * LOAN_MARKET.length;
+          const faced = guest.loanMarket;
+          faced[at + LMK.demand] = demand;
+          faced[at + LMK.pulls] = pulls;
+          faced[at + LMK.stock] = stock;
+          faced[at + LMK.localStock] = stock - remote - unions - other;
+          faced[at + LMK.presence] = offices[c] as number;
+          faced[at + LMK.growth] = growth;
+          faced[at + LMK.turnover] = market.turnover;
+          const posture = visitor.postures[m];
+          guest.lending[k * M + m] = 0;
+          if (posture !== null && posture !== undefined) {
+            const ownStock = guest.loans[k * M + m] as number;
+            ownPull = guestLoanPull(dynamics, faced, at, ownStock, posture, guest.branches[k] as number, guest.loanOffices[k] as number);
+            demand += ownStock * others;
+            stock += ownStock;
+            pulls += ownPull;
+          }
+        }
         if (!(stock > 0)) continue;
         // What was repaid is borrowed again, and the county's growth is added; loans cannot shrink faster than they are repaid.
         const lending = Math.max(0, demand + (stock * growth) / MONTHS_PER_YEAR);
         const each = pulls > 0 ? lending / pulls : 0;
+        if (guest && ownPull > 0) guest.lending[k * M + m] = each * ownPull;
         for (let h = from; h < to; h++) {
           const pair = model.holderPair[h] as number;
           if (pair < 0) continue;
@@ -472,6 +625,7 @@ export function createLoanClearing(dynamics: MarketDynamicsConfig, model: Market
       }
       if (total > 0) for (let b = 0; b < n; b++) state.remoteShare[b * M + m] = (awayNew[b] as number) / total;
     }
+    if (guest) for (const county of guest.counties) visitorAt[county] = -1;
     return originations;
   }
 

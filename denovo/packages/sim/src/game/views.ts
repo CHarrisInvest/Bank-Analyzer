@@ -9,7 +9,7 @@ import { cashBalance } from '../bank/bank';
 import type { CblrStatus } from '../bank/capital';
 import type { Catalog } from '../bank/catalog';
 import { decideDepositRates } from '../agents/assemble';
-import { marketDepositRate } from '../bank/demand';
+import { surveyedDepositRate } from '../bank/demand';
 import { benchmarkRate } from '../bank/market-rates';
 import { netAssets, totalAssets } from '../bank/measures';
 import { monthIndex } from '../core/ids';
@@ -425,7 +425,8 @@ export function decisionsView(catalog: Catalog, state: GameState): DecisionsView
   const middle = Math.floor(catalog.tiers / 2);
   const securities = catalog.securities[settings.securitiesPolicy.classIndex];
   // What the coming month will pay: the player's own rates in Manual, today's market with the offset otherwise.
-  const depositRates = decideDepositRates(catalog, settings.modes.depositPricing, settings, rates);
+  const survey = state.franchise?.survey ?? null;
+  const depositRates = decideDepositRates(catalog, settings.modes.depositPricing, settings, rates, survey);
   return {
     modes: { ...settings.modes },
     deposits: catalog.deposits.map((p, i) => ({
@@ -435,7 +436,7 @@ export function decisionsView(catalog: Catalog, state: GameState): DecisionsView
       offered: settings.depositOffered[i] === true,
       priced: p.type !== 'nib',
       rate: depositRates[i] as number,
-      marketRate: marketDepositRate(catalog, rates, i),
+      marketRate: surveyedDepositRate(catalog, rates, i, survey),
       balance: dollars(bank.deposits.balance[i] as number),
     })),
     depositOffsetVsMarket: settings.depositOffsetVsMarket,

@@ -5,13 +5,15 @@
  * a save. What each holder holds is in `state.ts`.
  */
 import type { MarketDynamicsConfig, MarketStructureConfig } from '@denovo/config';
-import { DEPOSIT_CHANNELS, type ColumnArray, type ColumnTable, type CreditUnionsFile, type DepositChannel, type DepositModelsFile, type DepositTamMeta, type GeoIndex, type LoanFeeTamMeta, type LoanFootprintMeta } from '@denovo/data-schema';
+import { DEPOSIT_CHANNELS, type ColumnArray, type ColumnTable, type CreditUnionsFile, type DepositChannel, type DepositModelsFile, type DepositTamMeta, type GeoIndex, type GeoStates, type LoanFeeTamMeta, type LoanFootprintMeta } from '@denovo/data-schema';
 import type { IndustryModel } from '../industry/model';
 import { segmentLineWeights } from './clearing';
 
 /** The market files a game starts from, as the host loaded them. */
 export interface MarketAssets {
   readonly geo: GeoIndex;
+  /** `geo/states.json`: needed only to find a county by its name and state, for a save made before counties were kept by position. */
+  readonly states?: GeoStates;
   /** `institutions/branches.bin`. */
   readonly branches: ColumnTable;
   readonly depositModels: DepositModelsFile;
@@ -33,6 +35,8 @@ export interface LoanMarketModel {
   readonly label: string;
   /** Position of the market's loan book among the industry's books. */
   readonly book: number;
+  /** Ids of the loan catalog's products that lend in this market. */
+  readonly products: readonly string[];
   /** New lending in a year over loans outstanding, nationally: the share of credit unions' and other lenders' loans that is repaid in a year. */
   readonly turnover: number;
   /** County stock of the whole market at the start, all lenders, by county. */
@@ -101,6 +105,13 @@ export interface MarketModel {
   readonly segmentLines: Float64Array;
   readonly dynamics: MarketDynamicsConfig;
   readonly assets: MarketAssets;
+}
+
+/** The position of a county given its name and its state's postal abbreviation, or -1 where the model cannot tell. */
+export function countyNamed(model: MarketModel, name: string, state: string): number {
+  const states = model.assets.states?.states;
+  if (!states) return -1;
+  return model.assets.geo.counties.findIndex((county) => county.name === name && states[county.state]?.abbr === state);
 }
 
 function need(table: ColumnTable, name: string, file: string): ColumnArray {
@@ -257,6 +268,7 @@ export function buildMarketModel(config: MarketStructureConfig, dynamics: Market
       id: market.id,
       label: market.label,
       book,
+      products: market.products,
       turnover: Math.min(1, market.flow.turnover),
       stock: need(assets.loanTam.table, market.stockColumn, 'markets/loan-fee-tam.bin'),
       creditUnionShare: market.national.stock > 0 ? market.national.creditUnions / market.national.stock : 0,

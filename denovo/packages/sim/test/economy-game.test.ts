@@ -183,13 +183,14 @@ describe('golden hashes, with an economy', () => {
   // Re-pinned 2026-12-05 with the other banks (Phase 3): the state gained an `industry` field, empty in this game.
   // Results did not change: hashed without the field, the game gave the hashes pinned before.
   // Re-pinned again the same day with the county markets: a `markets` field, empty here, and the same check made.
+  // And again with the bank's own place in the markets: a `franchise` field and the home county's position, both empty here; same check.
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"80ac01cac4456075"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"252abe31434613ce"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"f18c49c950efd7d9"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"42d393558dc9d1d1"`);
   });
 });

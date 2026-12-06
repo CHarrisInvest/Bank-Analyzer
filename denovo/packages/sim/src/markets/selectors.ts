@@ -2,11 +2,13 @@
  * Read models of the county markets (05_markets_and_geography.md §2, §6): who holds a county's
  * deposits and loans, with shares and concentration.
  */
+import type { Guest } from './guest';
 import { HOLDER_KINDS, type HolderKind, type MarketModel } from './model';
 import type { MarketState } from './state';
 
 export interface DepositHolder {
-  readonly kind: HolderKind;
+  /** `player` is the player's own bank. */
+  readonly kind: HolderKind | 'player';
   /** The bank, the credit union, or the position of the channel among the model's channels. */
   readonly owner: number;
   /** Full-service branches and limited offices in the county; zero for a channel. */
@@ -32,13 +34,20 @@ export interface CountyDeposits {
 
 const HHI_SCALE = 10_000;
 
-/** A county's deposits by holder, for all segments together or for one. */
-export function countyDeposits(model: MarketModel, state: MarketState, county: number, segment: number | null = null): CountyDeposits {
+/** A county's deposits by holder, for all segments together or for one. With `guest`, the player's bank is one of the holders where it has an office. */
+export function countyDeposits(model: MarketModel, state: MarketState, county: number, segment: number | null = null, guest: Guest | null = null): CountyDeposits {
   const S = model.segments.length;
   if (!Number.isInteger(county) || county < 0 || county >= model.counties) throw new RangeError(`no county ${county}`);
   if (segment !== null && (!Number.isInteger(segment) || segment < 0 || segment >= S)) throw new RangeError(`no deposit segment ${segment}`);
-  const rows: { kind: HolderKind; owner: number; fullService: number; limited: number; deposits: number }[] = [];
+  const rows: { kind: HolderKind | 'player'; owner: number; fullService: number; limited: number; deposits: number }[] = [];
   let held = 0;
+  const k = guest ? guest.counties.indexOf(county) : -1;
+  if (guest && k >= 0) {
+    let deposits = 0;
+    for (let s = 0; s < S; s++) if (segment === null || segment === s) deposits += guest.deposits[k * S + s] as number;
+    held += deposits;
+    rows.push({ kind: 'player', owner: 0, fullService: guest.branches[k] as number, limited: 0, deposits });
+  }
   for (let h = model.countyStart[county] as number; h < (model.countyStart[county + 1] as number); h++) {
     let deposits = 0;
     for (let s = 0; s < S; s++) if (segment === null || segment === s) deposits += state.deposits[h * S + s] as number;
@@ -70,10 +79,12 @@ export interface CountyLoans {
   readonly remoteBanks: number;
   readonly creditUnions: number;
   readonly other: number;
+  /** Share held by the player's bank; zero where it does not lend. */
+  readonly player: number;
 }
 
-/** A county's loans in one market by who holds them. */
-export function countyLoans(model: MarketModel, state: MarketState, county: number, market: number): CountyLoans {
+/** A county's loans in one market by who holds them. With `guest`, the player's bank is counted, and its share given. */
+export function countyLoans(model: MarketModel, state: MarketState, county: number, market: number, guest: Guest | null = null): CountyLoans {
   const M = model.loanMarkets.length;
   const entry = model.loanMarkets[market];
   if (!entry) throw new RangeError(`no loan market ${market}`);
@@ -86,7 +97,9 @@ export function countyLoans(model: MarketModel, state: MarketState, county: numb
   const remote = state.loanRemote[county * M + market] as number;
   const unions = state.loanCreditUnions[county * M + market] as number;
   const other = state.loanOther[county * M + market] as number;
-  const stock = local.reduce((sum, row) => sum + row.loans, 0) + remote + unions + other;
+  const k = guest ? guest.counties.indexOf(county) : -1;
+  const own = guest && k >= 0 ? (guest.loans[k * M + market] as number) : 0;
+  const stock = local.reduce((sum, row) => sum + row.loans, 0) + remote + unions + other + own;
   const share = (amount: number) => (stock > 0 ? amount / stock : 0);
   return {
     county,
@@ -96,6 +109,7 @@ export function countyLoans(model: MarketModel, state: MarketState, county: numb
     remoteBanks: share(remote),
     creditUnions: share(unions),
     other: share(other),
+    player: share(own),
   };
 }
 

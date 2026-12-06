@@ -80,7 +80,8 @@ export interface IndustryMonth {
 }
 
 export function createIndustryMonth(model: IndustryModel): IndustryMonth {
-  const { count: n, sheet, books, tiers: T, buckets: K, config } = model;
+  const { count: n, sheet, books, cohortTiers: T, buckets: K, config } = model;
+  const merged = T === 1;
   const { behavior } = config;
   const L = sheet.count;
   const B = books.length;
@@ -246,16 +247,18 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
         const index = params.indexRate[p] as number;
         for (let t = 0; t < T; t++) {
           const row = bp * T + t;
-          const at = (b * S + book.tierSet) * T + t;
-          volume[row] = wanted * (model.tierShare[at] as number);
+          const at = (b * S + book.tierSet) * model.tiers + t;
+          // One set of cohorts holds every tier, at the book's own rate: the tiers' adds average to nothing.
+          const add = merged ? 0 : (model.tierRateAdd[at] as number);
+          volume[row] = wanted * (merged ? 1 : (model.tierShare[at] as number));
           if (book.floating) {
             // A floating book lends at the spread it started with, by tier.
-            const own = (state.bookSpread[bp] as number) + (model.tierRateAdd[at] as number) + dearer;
+            const own = (state.bookSpread[bp] as number) + add + dearer;
             newSpread[row] = own;
             newCoupon[row] = Math.min(config.rates.maxLoanCoupon, Math.max(0, index + own));
           } else {
             newSpread[row] = 0;
-            newCoupon[row] = Math.min(config.rates.maxLoanCoupon, Math.max(0, index + book.spread + (yieldPremium[b] as number) + (model.tierRateAdd[at] as number) + dearer));
+            newCoupon[row] = Math.min(config.rates.maxLoanCoupon, Math.max(0, index + book.spread + (yieldPremium[b] as number) + add + dearer));
           }
         }
         const after = before + wanted - paid - lost;

@@ -78,6 +78,8 @@ export interface IndustryModel {
   readonly sheet: SheetLayout;
   readonly books: readonly BookModel[];
   readonly tiers: number;
+  /** Sets of cohorts kept for each loan book: one, with the tiers as shares of the book, or one for each tier. */
+  readonly cohortTiers: number;
   /** Months a loan spends in each seasoning bucket; one open-ended bucket follows. */
   readonly seasoningWidths: readonly number[];
   readonly buckets: number;
@@ -140,7 +142,7 @@ function approvalAt(tiers: TiersConfig, level: number): number[] {
   return a.map((rate, t) => rate + ((b[t] ?? rate) - rate) * weight);
 }
 
-export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, seasoningWidths: readonly number[], assets: IndustryAssets): IndustryModel {
+export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, seasoningWidths: readonly number[], assets: IndustryAssets, mergeTiers = true): IndustryModel {
   const { meta, table } = assets.seeds;
   const n = meta.count;
   if (table.count !== n) throw new RangeError(`institutions/seeds.bin has ${table.count} banks, described as ${n}`);
@@ -339,6 +341,7 @@ export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, s
     sheet,
     books,
     tiers: T,
+    cohortTiers: mergeTiers ? 1 : T,
     seasoningWidths: [...seasoningWidths],
     buckets: seasoningWidths.length + 1,
     bucketAge,
