@@ -16,6 +16,7 @@ export interface Section {
 
 export const SECTIONS: readonly Section[] = [
   { id: 'home', label: 'Home', tabs: [{ to: '/play/home', label: 'Dashboard' }] },
+  { id: 'markets', label: 'Markets', tabs: [{ to: '/play/markets/list', label: 'List' }] },
   {
     id: 'bank',
     label: 'Bank',
@@ -35,6 +36,7 @@ export const SECTIONS: readonly Section[] = [
       { to: '/play/treasury/funding', label: 'Funding' },
     ],
   },
+  { id: 'network', label: 'Network', tabs: [{ to: '/play/network/offices', label: 'Branches and offices' }] },
   {
     id: 'economy',
     label: 'Economy',
@@ -47,7 +49,14 @@ export const SECTIONS: readonly Section[] = [
       { to: '/play/economy/disasters', label: 'Disasters' },
     ],
   },
-  { id: 'network', label: 'Network', tabs: [{ to: '/play/network/offices', label: 'Branches and offices' }] },
+  {
+    id: 'industry',
+    label: 'Industry',
+    tabs: [
+      { to: '/play/industry/competitors', label: 'Competitors' },
+      { to: '/play/industry/peers', label: 'Peer group' },
+    ],
+  },
   { id: 'plan', label: 'Plan', tabs: [{ to: '/play/plan/forecast', label: 'Forecast' }] },
   { id: 'delegation', label: 'Delegation', tabs: [{ to: '/play/delegation', label: 'Control modes' }] },
   {

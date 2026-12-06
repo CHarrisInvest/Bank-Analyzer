@@ -487,3 +487,68 @@ describe('the bank’s offices, through the host', () => {
     expect(host.network()?.counties.find((entry) => entry.label === 'Maple, NV')?.loans ?? 0).toBeGreaterThan(0);
   });
 });
+
+describe('the markets and the other banks, through the host', () => {
+  const among = () => {
+    const host = createBareHost({ checkInvariants: true });
+    host.setStartingData(macroFixture(), undefined, industryFixture(), marketsFixture());
+    return host;
+  };
+  const founded = request({ bankName: 'Sycamore Bank', homeState: 'CA', countyName: 'Larch', homeCounty: 1, countyDeposits: 316_000_000 });
+
+  it('lists every county, with the bank’s place in its own', () => {
+    const host = among();
+    host.newGame(founded);
+    host.advance({ target: { months: 6 }, stopOn: [] });
+    const rows = host.markets() ?? [];
+    expect(rows.map((row) => row.county)).toEqual([0, 1, 2]);
+    expect(rows.map((row) => row.player !== null)).toEqual([false, true, false]);
+    const home = rows[1]?.player;
+    expect(home?.branches).toBe(1);
+    expect(home?.deposits ?? 0).toBeGreaterThan(0);
+    expect(home?.depositShare ?? 0).toBeCloseTo((home?.deposits ?? 0) / (rows[1]?.deposits ?? 1), 12);
+    // The same county in detail: the bank is one of its holders, by name, and the shares add up.
+    const larch = host.marketCounty(1);
+    expect(larch?.deposits).toBeCloseTo(rows[1]?.deposits ?? 0, 2);
+    const own = larch?.holders.find((holder) => holder.kind === 'player');
+    expect(own).toMatchObject({ name: 'Sycamore Bank', offices: 1, deposits: home?.deposits });
+    expect(larch?.holders.reduce((total, holder) => total + holder.share, 0)).toBeCloseTo(1, 9);
+    expect(larch?.holders.filter((holder) => holder.kind === 'bank').map((holder) => holder.name)).toEqual(expect.arrayContaining(['Alder Bank']));
+    expect(larch?.holders.filter((holder) => holder.kind === 'channel').map((holder) => holder.name)).toEqual(expect.arrayContaining(['digital']));
+    expect(larch?.segments.reduce((total, segment) => total + segment.deposits, 0)).toBeCloseTo(larch?.deposits ?? 0, 0);
+    // Its loan markets, largest first, with every lender's share adding to one.
+    expect(larch?.loans.length ?? 0).toBeGreaterThan(0);
+    for (const market of larch?.loans ?? []) expect(market.player + market.localBanks + market.remoteBanks + market.creditUnions + market.other).toBeCloseTo(1, 9);
+    expect([...(larch?.loans ?? [])].sort((a, b) => b.stock - a.stock)).toEqual(larch?.loans);
+    expect(larch?.loans.some((market) => market.player > 0)).toBe(true);
+    expect(host.marketCounty(9)).toBeNull();
+  });
+
+  it('lists the other banks and sets the bank beside those of its size', () => {
+    const host = among();
+    host.newGame(founded);
+    expect(host.peers()).toMatchObject({ months: 0, own: { netInterestMargin: null, returnOnAssets: null } });
+    host.advance({ target: { months: 6 }, stopOn: [] });
+    const banks = host.competitors() ?? [];
+    expect(banks.map((bank) => bank.name)).toEqual(['Alder Bank', 'Birch National Bank', 'Cedar Bank', 'Dogwood Branch']);
+    expect(banks[1]?.assets ?? 0).toBeGreaterThan(banks[0]?.assets ?? Infinity);
+    expect(banks[0]?.netInterestMargin ?? 0).toBeGreaterThan(0.01);
+    const peers = host.peers();
+    expect(peers?.months).toBe(6);
+    // The invented banks come in two size groups; a new bank is in the smaller.
+    expect(peers?.group).toMatchObject({ group: 0, label: 'Under $1 billion' });
+    expect(peers?.group.banks ?? 0).toBeGreaterThan(0);
+    expect(peers?.assets).toBe(host.home().history.at(-1)?.totalAssets);
+    // A new bank loses money and holds far more capital than it has lent.
+    expect(peers?.own.returnOnAssets ?? 0).toBeLessThan(0);
+    expect(peers?.own.equityToAssets ?? 0).toBeGreaterThan(0.3);
+    expect(peers?.own.netInterestMargin ?? 0).toBeGreaterThan(0);
+  });
+
+  it('has neither in a game without them', () => {
+    const alone = createBareHost({ checkInvariants: true });
+    alone.setStartingData(macroFixture());
+    alone.newGame(founded);
+    expect([alone.markets(), alone.marketCounty(1), alone.competitors(), alone.peers()]).toEqual([null, null, null, null]);
+  });
+});

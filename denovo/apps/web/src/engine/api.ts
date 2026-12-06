@@ -8,6 +8,7 @@ import type { MacroInitialState } from '@denovo/data-schema';
 import type {
   AdvanceRequest,
   Alert,
+  BankFigures,
   ConsensusView,
   CountyEconomy,
   CountyHazards,
@@ -21,10 +22,13 @@ import type {
   ForecastView,
   HomeView,
   ImpactView,
+  MarketRow,
   MonthRef,
   NetworkView,
   OfficeOrder,
   OfficeQuote,
+  PeerFigure,
+  PeerGroup,
   PlanYear,
   PostingsView,
   RatesView,
@@ -103,6 +107,50 @@ export interface RecapView {
   readonly automatedChanges: number;
 }
 
+/** One county's deposits and loans by who holds them, for the Markets screens. Dollars and shares. */
+export interface MarketCountyView {
+  readonly county: number;
+  readonly deposits: number;
+  /** What households without an account could bring. */
+  readonly unbanked: number;
+  /** Herfindahl-Hirschman index of the holders' deposit shares, 0 to 10,000. */
+  readonly hhi: number;
+  /** Largest first. A channel is deposits gathered with no office in the county; its name is its id. */
+  readonly holders: readonly { readonly name: string; readonly kind: 'bank' | 'creditUnion' | 'channel' | 'player'; readonly offices: number; readonly deposits: number; readonly share: number }[];
+  readonly segments: readonly { readonly id: string; readonly deposits: number }[];
+  /** The loan markets with anything owed in the county, largest first, with the shares of each kind of lender. */
+  readonly loans: readonly {
+    readonly id: string;
+    readonly label: string;
+    readonly stock: number;
+    readonly player: number;
+    readonly localBanks: number;
+    readonly remoteBanks: number;
+    readonly creditUnions: number;
+    readonly other: number;
+    /** The local bank with the most, and its share; null where no bank with an office lends. */
+    readonly largest: { readonly name: string; readonly share: number } | null;
+  }[];
+}
+
+/** One bank of the competitors list. */
+export interface CompetitorRow extends BankFigures {
+  readonly name: string;
+  /** Position of the county its main office is in. */
+  readonly hqCounty: number;
+  readonly offices: number;
+}
+
+/** The player's bank beside the banks of its size. */
+export interface PeersView {
+  readonly group: PeerGroup;
+  /** The bank's own assets, dollars, and how many months of its own its figures cover (up to twelve). */
+  readonly assets: number;
+  readonly months: number;
+  /** Null where the bank has nothing to measure yet. */
+  readonly own: Readonly<Record<PeerFigure, number | null>>;
+}
+
 /** The bank's offices, for the Network screen: where it is, what it is opening, and what it may still start. */
 export interface NetworkScreen {
   readonly counties: NetworkView['counties'];
@@ -173,6 +221,12 @@ export interface EngineApi {
   /** The chance of a damaging event by county in a month of the year; left out, the month about to be played. */
   disasters(monthOfYear?: number): DisasterTable | null;
   countyHazards(index: number): CountyHazards | null;
+  /** Every county's deposits, loans and concentration; null in a game without the county markets. */
+  markets(): readonly MarketRow[] | null;
+  marketCounty(index: number): MarketCountyView | null;
+  /** Every other bank; null in a game without them. */
+  competitors(): readonly CompetitorRow[] | null;
+  peers(): PeersView | null;
   /** The bank's offices; null in a game without the county markets, where it has its one office and can open no other. */
   network(): NetworkScreen | null;
   /** What starting these offices this month would take and bring, and the same for one more being considered. Null in a game without the county markets. */

@@ -168,3 +168,121 @@ export function industryResults(model: IndustryModel, state: IndustryState, mont
     dividends: total.dividends,
   };
 }
+
+/** One bank's size and its latest twelve months, for the competitors list and peer comparisons (14_ai_banks_and_competition.md §7). Dollars and yearly rates. */
+export interface BankFigures {
+  readonly bank: number;
+  readonly assets: number;
+  readonly loans: number;
+  readonly deposits: number;
+  readonly equity: number;
+  /** Net income of the latest twelve months. */
+  readonly netIncome: number;
+  readonly netInterestMargin: number;
+  readonly returnOnAssets: number;
+  /** Noninterest expense over net interest income plus noninterest income; null where there is no revenue to set it against. */
+  readonly efficiencyRatio: number | null;
+  readonly chargeOffRate: number;
+  readonly equityToAssets: number;
+  /** Null for a bank with no deposits. */
+  readonly loansToDeposits: number | null;
+}
+
+/** A bank's balance sheet today and its results over the latest year. Before a month is played the year is the one it reported. */
+export function bankFigures(model: IndustryModel, state: IndustryState, bank: number): BankFigures {
+  if (!Number.isInteger(bank) || bank < 0 || bank >= model.count) throw new RangeError(`no bank ${bank}`);
+  const { sheet, books } = model;
+  const at = bank * sheet.count;
+  const R = RESULT_LINES.length;
+  const sum = { interest: 0, earning: 0, net: 0, assets: 0, fees: 0, costs: 0, lost: 0 };
+  for (let slot = 0; slot < RESULT_MONTHS; slot++) {
+    const from = (slot * model.count + bank) * R;
+    sum.interest += (state.results[from + RESULT_AT.interestIncome] as number) - (state.results[from + RESULT_AT.interestExpense] as number);
+    sum.earning += state.results[from + RESULT_AT.earningAssets] as number;
+    sum.net += state.results[from + RESULT_AT.netIncome] as number;
+    sum.assets += state.results[from + RESULT_AT.assets] as number;
+    sum.fees += state.results[from + RESULT_AT.noninterestIncome] as number;
+    sum.costs += state.results[from + RESULT_AT.noninterestExpense] as number;
+    sum.lost += state.results[from + RESULT_AT.chargeOffs] as number;
+  }
+  const lines = (list: readonly number[]) => list.reduce((total, line) => total + (state.sheet[at + line] as number), 0);
+  const assets = bankAssets(model, state, bank);
+  const loans = lines(books.map((book) => book.line));
+  const deposits = lines(sheet.deposits.map((entry) => entry.line));
+  const equity = lines(sheet.equity);
+  const revenue = sum.interest + sum.fees;
+  return {
+    bank,
+    assets,
+    loans,
+    deposits,
+    equity,
+    netIncome: sum.net,
+    netInterestMargin: sum.earning > 0 ? (sum.interest / sum.earning) * RESULT_MONTHS : 0,
+    returnOnAssets: sum.assets > 0 ? (sum.net / sum.assets) * RESULT_MONTHS : 0,
+    efficiencyRatio: revenue > 0 ? sum.costs / revenue : null,
+    chargeOffRate: loans > 0 ? sum.lost / loans : 0,
+    equityToAssets: assets > 0 ? equity / assets : 0,
+    loansToDeposits: deposits > 0 ? loans / deposits : null,
+  };
+}
+
+/** Every bank, in the order of the starting data. */
+export function competitorsTable(model: IndustryModel, state: IndustryState): BankFigures[] {
+  return Array.from({ length: model.count }, (_, bank) => bankFigures(model, state, bank));
+}
+
+/** The figures a bank is set against its peers on. */
+export const PEER_FIGURES = ['netInterestMargin', 'returnOnAssets', 'efficiencyRatio', 'chargeOffRate', 'equityToAssets', 'loansToDeposits'] as const;
+export type PeerFigure = (typeof PEER_FIGURES)[number];
+
+/** The banks of about the same size as a bank with `assets` dollars, and where the middle half of them stand on each figure. */
+export interface PeerGroup {
+  /** Position among the size groups of the starting data, with its label and lower bound in dollars. */
+  readonly group: number;
+  readonly label: string;
+  readonly minAssets: number;
+  /** Banks whose assets are in the group today. */
+  readonly banks: number;
+  /** Lower quartile, median and upper quartile of the group; null where no bank of the group has the figure. */
+  readonly figures: Readonly<Record<PeerFigure, { readonly p25: number; readonly median: number; readonly p75: number } | null>>;
+}
+
+/** The size group a bank with `assets` dollars belongs to: the last whose lower bound it reaches. */
+export function peerGroupOf(model: IndustryModel, assets: number): number {
+  let group = 0;
+  model.peerGroups.forEach((entry, i) => {
+    if (assets >= entry.minAssets) group = i;
+  });
+  return group;
+}
+
+/** A bank's peers by size as the banks stand today (banks grow out of a group and into the next), with the quartiles of their figures. */
+export function peerGroup(model: IndustryModel, state: IndustryState, assets: number): PeerGroup {
+  const group = peerGroupOf(model, assets);
+  const values = Object.fromEntries(PEER_FIGURES.map((figure) => [figure, [] as number[]])) as Record<PeerFigure, number[]>;
+  let banks = 0;
+  for (let bank = 0; bank < model.count; bank++) {
+    if (peerGroupOf(model, bankAssets(model, state, bank)) !== group) continue;
+    banks += 1;
+    const figures = bankFigures(model, state, bank);
+    for (const figure of PEER_FIGURES) {
+      const value = figures[figure];
+      if (value !== null && Number.isFinite(value)) values[figure].push(value);
+    }
+  }
+  const at = (sorted: readonly number[], q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] as number;
+  const entry = model.peerGroups[group];
+  return {
+    group,
+    label: entry?.label ?? '',
+    minAssets: entry?.minAssets ?? 0,
+    banks,
+    figures: Object.fromEntries(
+      PEER_FIGURES.map((figure) => {
+        const sorted = values[figure].sort((a, b) => a - b);
+        return [figure, sorted.length > 0 ? { p25: at(sorted, 0.25), median: at(sorted, 0.5), p75: at(sorted, 0.75) } : null];
+      }),
+    ) as PeerGroup['figures'],
+  };
+}

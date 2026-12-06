@@ -23,7 +23,12 @@ import {
 } from '@denovo/config';
 import {
   branchesAllowed,
+  competitorsTable,
   consensusView,
+  countyDeposits,
+  countyLoans,
+  marketsTable,
+  peerGroup,
   countyEconomy,
   countyHazards,
   countyLabel,
@@ -61,6 +66,8 @@ import type { EngineApi, ForecastApi, NewGameRequest, RecapPoint, RecapView, Sna
 import { splitCapital } from './split-capital';
 
 const IMPACT_MONTHS = 12;
+/** Months of the bank's own results set against its peers' latest year. */
+const PEER_MONTHS = 12;
 /** Years ahead the Network screen shows the bank with and without the offices being considered: long enough for a branch to open and find its feet. */
 const OFFICE_PLAN_YEARS = 5;
 
@@ -227,6 +234,86 @@ export function createHost(options: HostOptions): EngineApi {
     county: (index) => countiesOf((model, counties, macro) => countyEconomy(model, catalog.macro, counties, macro, index)),
     disasters: (monthOfYear) => (engine.regional && state ? disasterTable(engine.regional, monthOfYear ?? calendar.monthOfYear(game().meta.monthIndex)) : null),
     countyHazards: (index) => (engine.regional && state ? countyHazards(engine.regional, index) : null),
+    markets() {
+      const current = game();
+      return engine.markets && current.markets ? marketsTable(engine.markets, current.markets, current.franchise) : null;
+    },
+    marketCounty(index) {
+      const current = game();
+      const model = engine.markets;
+      const banks = engine.industry;
+      if (!model || !banks || !current.markets || !Number.isInteger(index) || index < 0 || index >= model.counties) return null;
+      const held = current.markets;
+      const guest = current.franchise;
+      const deposits = countyDeposits(model, held, index, null, guest);
+      const nameOf = (holder: (typeof deposits.holders)[number]): string => {
+        if (holder.kind === 'player') return current.bank.name;
+        if (holder.kind === 'bank') return banks.banks[holder.owner]?.name ?? '';
+        if (holder.kind === 'creditUnion') return model.creditUnions[holder.owner]?.name ?? '';
+        return model.channels[holder.owner] ?? '';
+      };
+      const loans = model.loanMarkets
+        .map((market, m) => {
+          const owed = countyLoans(model, held, index, m, guest);
+          const first = owed.localBanks[0];
+          return {
+            id: market.id,
+            label: market.label,
+            stock: owed.stock,
+            player: owed.player,
+            localBanks: owed.localBanks.reduce((total, row) => total + row.share, 0),
+            remoteBanks: owed.remoteBanks,
+            creditUnions: owed.creditUnions,
+            other: owed.other,
+            largest: first && first.loans > 0 ? { name: banks.banks[first.bank]?.name ?? '', share: first.share } : null,
+          };
+        })
+        .filter((market) => market.stock > 0)
+        .sort((a, b) => b.stock - a.stock);
+      return {
+        county: index,
+        deposits: deposits.held,
+        unbanked: deposits.unbanked,
+        hhi: deposits.hhi,
+        holders: deposits.holders.map((holder) => ({ name: nameOf(holder), kind: holder.kind, offices: holder.fullService + holder.limited, deposits: holder.deposits, share: holder.share })),
+        segments: model.segments.map((id, s) => ({ id, deposits: deposits.bySegment[s] ?? 0 })),
+        loans,
+      };
+    },
+    competitors() {
+      const current = game();
+      const model = engine.industry;
+      if (!model || !current.industry) return null;
+      return competitorsTable(model, current.industry).map((row) => ({ ...row, name: model.banks[row.bank]?.name ?? '', hqCounty: model.banks[row.bank]?.hqCounty ?? 0, offices: model.banks[row.bank]?.offices ?? 0 }));
+    },
+    peers() {
+      const current = game();
+      const model = engine.industry;
+      if (!model || !current.industry) return null;
+      const home = homeView(catalog, calendar, current);
+      const year = home.history.slice(-PEER_MONTHS);
+      const last = year[year.length - 1];
+      const mean = (values: readonly number[]) => (values.length > 0 ? values.reduce((total, value) => total + value, 0) / values.length : null);
+      const sumOf = (pick: (point: (typeof year)[number]) => number) => year.reduce((total, point) => total + pick(point), 0);
+      const assets = last?.totalAssets ?? 0;
+      const averageAssets = mean(year.map((point) => point.totalAssets));
+      // Revenue before the provision: what is left of pretax income once the provision and the expenses are put back.
+      const revenue = sumOf((point) => point.pretaxIncome + point.provision + point.noninterestExpense);
+      const yearly = year.length > 0 ? PEER_MONTHS / year.length : 0;
+      return {
+        group: peerGroup(model, current.industry, assets),
+        assets,
+        months: year.length,
+        own: {
+          netInterestMargin: mean(year.flatMap((point) => (point.netInterestMargin === null ? [] : [point.netInterestMargin]))),
+          returnOnAssets: averageAssets ? (sumOf((point) => point.netIncome) * yearly) / averageAssets : null,
+          efficiencyRatio: revenue > 0 ? sumOf((point) => point.noninterestExpense) / revenue : null,
+          chargeOffRate: last && last.loans > 0 ? (home.credit.chargeOffsLastMonth * PEER_MONTHS) / last.loans : null,
+          equityToAssets: last && last.totalAssets > 0 ? last.equity / last.totalAssets : null,
+          loansToDeposits: last?.loansToDeposits ?? null,
+        },
+      };
+    },
     network() {
       const current = game();
       const view = networkView(catalog, engine.markets, current);

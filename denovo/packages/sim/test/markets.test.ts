@@ -3,6 +3,7 @@ import { DEPOSIT_SEGMENTS, LOAN_MARKETS } from '@denovo/data-schema';
 import { describe, expect, it } from 'vitest';
 import {
   BANK,
+  type BankConfig,
   bankMarketDeposits,
   buildIndustryModel,
   buildMarketModel,
@@ -11,27 +12,28 @@ import {
   countyLoans,
   createDepositClearing,
   createEngine,
-  createLoanClearing,
+  createGuest,
   createIndustryMonth,
   createIndustryState,
+  createLoanClearing,
   createMarketState,
-  industryFailures,
   CREDIT_UNION,
+  industryFailures,
+  type IndustryState,
   marketFailures,
+  type MarketModel,
   marketRatesFromMacro,
+  marketsTable,
+  type MarketState,
   marketStateProblem,
   marketTotals,
   money,
+  type NewGameSetup,
   NO_CYCLE,
   packSave,
   readSaveHeader,
   SAVE_VERSION,
   SaveError,
-  type BankConfig,
-  type IndustryState,
-  type MarketModel,
-  type MarketState,
-  type NewGameSetup,
 } from '../src/index';
 import { industryFixture } from './industry-fixture';
 import { fixtureAssets } from './macro-fixture';
@@ -498,6 +500,37 @@ describe('what a county’s markets look like', () => {
     expect(fir.other).toBeCloseTo(0.75, 9);
     expect(sum(fir.localBanks.map((row) => row.share)) + fir.remoteBanks + fir.creditUnions + fir.other).toBeCloseTo(1, 12);
     expect(() => countyLoans(model, state, 0, 99)).toThrow(/no loan market 99/);
+  });
+
+  it('lists every county with its deposits, loans and concentration, and the player’s place where it has one', () => {
+    const rows = marketsTable(model, state);
+    expect(rows.map((row) => row.county)).toEqual([0, 1, 2]);
+    rows.forEach((row) => {
+      const deposits = countyDeposits(model, state, row.county);
+      expect(row.deposits).toBeCloseTo(deposits.held, 2);
+      expect(row.hhi).toBeCloseTo(deposits.hhi, 6);
+      expect(row.banks).toBe(deposits.holders.filter((holder) => holder.kind === 'bank').length);
+      expect(row.offices).toBe(sum(deposits.holders.filter((holder) => holder.kind === 'bank').map((holder) => holder.fullService + holder.limited)));
+      expect(row.creditUnionShare).toBeCloseTo(sum(deposits.holders.filter((holder) => holder.kind === 'creditUnion').map((holder) => holder.share)), 12);
+      expect(row.channelShare).toBeCloseTo(sum(deposits.holders.filter((holder) => holder.kind === 'channel').map((holder) => holder.share)), 12);
+      // Its loans are those of every loan market it has.
+      expect(row.loans).toBeCloseTo(sum(model.loanMarkets.map((_, m) => countyLoans(model, state, row.county, m).stock)), 0);
+      expect(row.player).toBeNull();
+    });
+    // A newcomer with a branch in Larch holding $20 million of deposits and $5 million of loans there.
+    const guest = createGuest(1, DEPOSIT_SEGMENTS.length, model.loanMarkets.length);
+    guest.deposits[0] = 20 * M;
+    guest.loans[market('ci')] = 5 * M;
+    const withGuest = marketsTable(model, state, guest);
+    const larch = withGuest[1] as (typeof withGuest)[number];
+    expect(larch.deposits).toBeCloseTo((rows[1]?.deposits ?? 0) + 20 * M, 2);
+    expect(larch.banks).toBe((rows[1]?.banks ?? 0) + 1);
+    expect(larch.offices).toBe((rows[1]?.offices ?? 0) + 1);
+    expect(larch.player).toMatchObject({ deposits: 20 * M, loans: 5 * M, branches: 1, loanOffices: 0 });
+    expect(larch.player?.depositShare).toBeCloseTo((20 * M) / larch.deposits, 12);
+    expect(larch.player?.loanShare).toBeCloseTo((5 * M) / larch.loans, 12);
+    expect(larch.hhi).toBeCloseTo(countyDeposits(model, state, 1, null, guest).hhi, 6);
+    expect([withGuest[0]?.player, withGuest[2]?.player]).toEqual([null, null]);
   });
 });
 

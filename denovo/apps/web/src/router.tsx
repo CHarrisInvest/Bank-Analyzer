@@ -13,6 +13,8 @@ import { ForecastScreen } from './screens/Forecast';
 import { FundingScreen } from './screens/Funding';
 import { HomeScreen } from './screens/Home';
 import { LoanPricingScreen } from './screens/LoanPricing';
+import { CompetitorsScreen, PeersScreen } from './screens/Industry';
+import { MarketsScreen } from './screens/Markets';
 import { NetworkScreen } from './screens/Network';
 import { NewGameScreen } from './screens/new-game/NewGame';
 import { SavesScreen } from './screens/Saves';
@@ -72,6 +74,9 @@ const routeTree = root.addChildren([
     under('economy/regional', RegionalScreen),
     under('economy/disasters', DisastersScreen),
     under('network/offices', NetworkScreen),
+    under('markets/list', MarketsScreen),
+    under('industry/competitors', CompetitorsScreen),
+    under('industry/peers', PeersScreen),
     under('plan/forecast', ForecastScreen),
     under('delegation', DelegationScreen),
     under('settings/saves', SavesScreen),

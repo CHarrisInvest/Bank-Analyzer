@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
   bankAssets,
   type BankConfig,
+  bankFigures,
   benchmarkRate,
   bookIndex,
   buildIndustryModel,
+  competitorsTable,
   createEngine,
   createIndustryMonth,
   createIndustryState,
@@ -21,6 +23,9 @@ import {
   type NewGameSetup,
   NO_CYCLE,
   packSave,
+  PEER_FIGURES,
+  peerGroup,
+  peerGroupOf,
   readSaveHeader,
   RESULT_AT,
   RESULT_LINES,
@@ -466,6 +471,47 @@ describe('a month of the banks', () => {
     expect(latest.chargeOffRate).toBeGreaterThan(0);
     expect(latest.netInterestMargin).toBeGreaterThan(0.02);
     expect(() => industryResults(model, s, 13)).toThrow(/1 to 12 months/);
+  });
+
+  it('gives each bank’s size and latest year, and sets a bank against the banks of its size', () => {
+    const { banks: s, month } = fresh();
+    // Before a month is played: Alder as it reported.
+    const alder = bankFigures(model, s, 0);
+    expect(alder).toMatchObject({ bank: 0, loans: 650 * M, netIncome: expect.closeTo(11.9 * M, -1) });
+    expect(alder.assets).toBeCloseTo(bankAssets(model, s, 0), 6);
+    expect(alder.equityToAssets).toBeCloseTo(alder.equity / alder.assets, 12);
+    expect(alder.loansToDeposits).toBeCloseTo(alder.loans / alder.deposits, 12);
+    expect(alder.netInterestMargin).toBeGreaterThan(0.02);
+    expect(alder.efficiencyRatio).toBeGreaterThan(0.3);
+    // Dogwood is a branch with no filing: no revenue to set its costs against.
+    expect(bankFigures(model, s, 3).efficiencyRatio === null || Number.isFinite(bankFigures(model, s, 3).efficiencyRatio)).toBe(true);
+    const all = competitorsTable(model, s);
+    expect(all.map((row) => row.bank)).toEqual([0, 1, 2, 3]);
+    expect(sum(all.map((row) => row.assets))).toBeCloseTo(industryTotals(model, s).assets, 2);
+    expect(sum(all.map((row) => row.netIncome))).toBeCloseTo(industryResults(model, s).netIncome, -1);
+    expect(() => bankFigures(model, s, 4)).toThrow(/no bank 4/);
+    // After a month the year is eleven reported months and the one played.
+    month.resolve(s, quiet);
+    expect(bankFigures(model, s, 0).netIncome).toBeCloseTo((11.9 * M * 11) / 12 + result(s, 0, 'netIncome'), -2);
+
+    // Size groups are the starting data's; a bank belongs to the last whose lower bound it reaches.
+    expect(model.peerGroups.length).toBeGreaterThan(1);
+    expect(peerGroupOf(model, 0)).toBe(0);
+    expect(peerGroupOf(model, model.peerGroups[1]?.minAssets ?? 0)).toBe(1);
+    expect(peerGroupOf(model, 1e15)).toBe(model.peerGroups.length - 1);
+    const group = peerGroup(model, s, alder.assets);
+    const members = all.filter((row) => peerGroupOf(model, row.assets) === group.group);
+    expect(group).toMatchObject({ group: peerGroupOf(model, alder.assets), label: model.peerGroups[group.group]?.label, banks: members.length });
+    expect(members.map((row) => row.bank)).toContain(0);
+    for (const figure of PEER_FIGURES) {
+      const range = group.figures[figure];
+      if (!range) continue;
+      expect(range.p25).toBeLessThanOrEqual(range.median);
+      expect(range.median).toBeLessThanOrEqual(range.p75);
+    }
+    // A size no bank has: an empty group, with no figures.
+    const empty = model.peerGroups.findIndex((_, g) => all.every((row) => peerGroupOf(model, row.assets) !== g));
+    if (empty >= 0) expect(peerGroup(model, s, model.peerGroups[empty]?.minAssets ?? 0)).toMatchObject({ banks: 0, figures: { netInterestMargin: null } });
   });
 });
 

@@ -17,6 +17,26 @@ export const AREA_NAMES: Record<DecisionArea | 'corporate', string> = {
   corporate: 'Corporate',
 };
 
+/** The customers a county's deposits belong to (05_markets_and_geography.md §3.1). */
+export const SEGMENT_NAMES: Record<string, string> = {
+  consumerTransaction: 'Households, checking',
+  consumerSavings: 'Households, savings and money market',
+  consumerTime: 'Households, certificates',
+  smallBusiness: 'Small businesses',
+  commercial: 'Larger businesses',
+  publicFunds: 'Public bodies',
+  highBalanceWealth: 'Wealthy households, large balances',
+};
+
+/** Deposits a bank gathers with no office in the county. */
+export const CHANNEL_NAMES: Record<string, string> = {
+  corporate: 'Corporate deposits booked elsewhere',
+  digital: 'Online banks',
+  custodial: 'Custody and brokerage sweeps',
+};
+
+export const HOLDER_KIND_NAMES: Record<'bank' | 'creditUnion' | 'channel' | 'player', string> = { bank: 'Bank', creditUnion: 'Credit union', channel: 'No office here', player: 'Your bank' };
+
 export const STYLE_NAMES: Record<ManagementStyle, string> = { handsOn: 'Hands-on', balanced: 'Balanced', chair: 'Chair' };
 
 export const STYLE_NOTES: Record<ManagementStyle, string> = {

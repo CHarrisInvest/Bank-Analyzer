@@ -95,7 +95,8 @@ test('founds a bank, plays it, and finds the game again after a reload', async (
   await page.keyboard.press('Escape');
 
   // The balance sheet balances, and an amount opens its entries.
-  await page.keyboard.press('Alt+2');
+  // Alt+3 is the Bank section, the third in the rail.
+  await page.keyboard.press('Alt+3');
   await expect(page.getByRole('heading', { name: 'Bank', exact: true })).toBeVisible();
   const lastCell = (name: string) => page.getByRole('row', { name: new RegExp(`^${name} `) }).getByRole('cell').last();
   const assets = await lastCell('Total assets').textContent();
@@ -232,8 +233,8 @@ test('shows the economy as published, with what is driving it, by keyboard as we
   await foundBank(page);
   for (let i = 0; i < 4; i++) await playMonth(page);
 
-  // Alt+6 is the Economy section, the sixth in the rail.
-  await page.keyboard.press('Alt+6');
+  // Alt+8 is the Economy section, the eighth in the rail.
+  await page.keyboard.press('Alt+8');
   await expect(page.getByRole('heading', { name: 'Economy', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'The economy as of October 2026' })).toBeVisible();
   // Unemployment is published a month late.
@@ -359,4 +360,34 @@ test('opens a loan production office in another county from the Network screen',
   await expect(yours.getByRole('row', { name: new RegExp(`^${target}.*1 loan office`) })).toBeVisible();
   await page.getByRole('button', { name: /^Changes/ }).click();
   await expect(page.getByRole('dialog').getByRole('row', { name: new RegExp(`Loan production office opened.*${target}`) })).toBeVisible();
+});
+
+test('shows the county markets and the other banks', async ({ page }) => {
+  await prepare(page, { markets: true });
+  await foundBank(page);
+  await playMonth(page);
+
+  // Markets: every county, the bank's own selected, and who holds its deposits.
+  await rail(page, 'Markets').click();
+  await expect(page).toHaveTitle('Markets – Quarry Lane Bank – De Novo');
+  const counties = page.getByRole('grid', { name: 'County markets' });
+  await expect(counties.getByRole('row')).toHaveCount(4);
+  await expect(counties.getByRole('row', { selected: true })).toContainText('1 branch');
+  const holders = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Who holds the deposits', exact: true }) });
+  await expect(holders.getByRole('row', { name: /^Quarry Lane Bank Your bank/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Who lends here' })).toBeVisible();
+  // Another county: no office of the bank's there.
+  const other = counties.getByRole('row', { selected: false }).nth(1);
+  const name = ((await other.getByRole('rowheader').first().textContent()) ?? '').trim();
+  await other.click();
+  await expect(page.getByRole('heading', { name: new RegExp(`^${name}, `) })).toBeVisible();
+  await expect(page.getByText('No office here').first()).toBeVisible();
+
+  // Industry: the other banks, and the bank beside those of its size.
+  await rail(page, 'Industry').click();
+  await expect(page.getByRole('grid', { name: 'Banks' }).getByRole('row')).toHaveCount(5);
+  await expect(page.getByRole('grid', { name: 'Banks' })).toContainText('Birch National Bank');
+  await page.getByRole('link', { name: 'Peer group', exact: true }).click();
+  await expect(page.getByRole('row', { name: /^Net interest margin/ })).toBeVisible();
+  await expect(page.getByText('Banks in it today')).toBeVisible();
 });

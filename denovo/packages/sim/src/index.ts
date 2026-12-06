@@ -264,7 +264,7 @@ export { againstBands, macroMeasures, type CalibrationRow } from './macro/calibr
 export { buildIndustryModel, TIER_SETS, type BookModel, type IndustryAssets, type IndustryModel, type SheetLayout, type TierSet } from './industry/model';
 export { createIndustryState, industryFailures, bookIndex, industryStateProblem, RESULT_AT, RESULT_LINES, RESULT_MONTHS, TIE_TOLERANCE, type IndustryState, type ResultLine } from './industry/state';
 export { createIndustryMonth, type FundingNeed, type IndustryFlows, type IndustryMonth, type IndustryMonthEnv, type LoanRunoff } from './industry/month';
-export { bankAssets, industryResults, industryStartChecks, industryTotals, type IndustryResults, type IndustryTotals, type StartCheck } from './industry/selectors';
+export { bankAssets, bankFigures, competitorsTable, industryResults, industryStartChecks, industryTotals, PEER_FIGURES, peerGroup, peerGroupOf, type BankFigures, type IndustryResults, type IndustryTotals, type PeerFigure, type PeerGroup, type StartCheck } from './industry/selectors';
 export { BANK, buildMarketModel, CHANNEL, countyNamed, CREDIT_UNION, HOLDER_KINDS, type HolderKind, type LoanMarketModel, type MarketAssets, type MarketModel } from './markets/model';
 export { addCounty, countyBranchHeld, countyLocalLoans, createGuest, DEPOSIT_MARKET, DM, guestDepositGain, guestDepositPull, guestLending, guestLoanPull, LMK, LOAN_MARKET, officeWeight, projectGuest, type Guest, type GuestPull } from './markets/guest';
 export { buildFranchiseModel, franchiseDepositPlan, franchiseLoanPlan, franchisePostures, franchiseSegmentRates, reconcileFranchise, type FranchiseModel } from './game/franchise';
@@ -272,7 +272,7 @@ export { countyOfficeWeights, scoutCounty, surveyDepositRates, type DepositVisit
 export { advanceOffices, branchesAllowed, countyLabel, networkView, officeCosts, officeLimits, officeQuote, type NetworkCounty, type NetworkView, type OfficeQuote } from './game/network';
 export { createDepositClearing, createLoanClearing, nationalSegmentRates, segmentLineWeights, segmentRates, type DepositClearing, type LoanClearing } from './markets/clearing';
 export { bankMarketDeposits, createMarketState, followBanks, marketFailures, marketStateProblem, MARKET_TOLERANCE, type MarketState } from './markets/state';
-export { countyDeposits, countyLoans, marketTotals, type CountyDeposits, type CountyLoans, type DepositHolder, type MarketTotals } from './markets/selectors';
+export { countyDeposits, countyLoans, marketsTable, marketTotals, type CountyDeposits, type CountyLoans, type DepositHolder, type MarketRow, type MarketTotals } from './markets/selectors';
 export { buildRegionalModel, GROWTH_SERIES, TERM_VARIABLES, YEARLY_SERIES, type GrowthSeries, type HazardModel, type RegionalAssets, type RegionalModel, type SectorModel, type VariableModel, type YearlySeries } from './regional/model';
 export { createRegionalState, driverOf, employmentOf, GROWTH_AT, regionalStateProblem, sectorEffect, YEARLY_AT, type RegionalState } from './regional/state';
 export { stepRegional } from './regional/step';

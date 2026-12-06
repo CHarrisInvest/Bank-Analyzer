@@ -134,3 +134,75 @@ export function marketTotals(model: MarketModel, state: MarketState): MarketTota
   for (let c = 0; c < model.counties; c++) unbanked += model.unbanked[c] as number;
   return { deposits: depositsBySegment.reduce((sum, amount) => sum + amount, 0), unbanked, depositsBySegment, loans };
 }
+
+/** One county of the Markets list (05_markets_and_geography.md §6.2). */
+export interface MarketRow {
+  readonly county: number;
+  /** Deposits held in the county, dollars, the player's included. */
+  readonly deposits: number;
+  /** Herfindahl-Hirschman index of the deposit holders' shares, 0 to 10,000. */
+  readonly hhi: number;
+  /** Banks with an office in the county, the player's included where it has one, and their offices. */
+  readonly banks: number;
+  readonly offices: number;
+  /** Shares of the county's deposits held by credit unions, and through channels with no office there. */
+  readonly creditUnionShare: number;
+  readonly channelShare: number;
+  /** Loans owed in the county across its loan markets, dollars, the player's included. */
+  readonly loans: number;
+  /** The player's bank in the county; null where it has no office and none under way. */
+  readonly player: { readonly deposits: number; readonly depositShare: number; readonly loans: number; readonly loanShare: number; readonly branches: number; readonly loanOffices: number } | null;
+}
+
+/** Every county's deposits, loans and concentration, with the player's place in each of its own. */
+export function marketsTable(model: MarketModel, state: MarketState, guest: Guest | null = null): MarketRow[] {
+  const S = model.segments.length;
+  const M = model.loanMarkets.length;
+  const rows: MarketRow[] = [];
+  for (let c = 0; c < model.counties; c++) {
+    const k = guest ? guest.counties.indexOf(c) : -1;
+    let ownDeposits = 0;
+    let ownLoans = 0;
+    if (guest && k >= 0) {
+      for (let s = 0; s < S; s++) ownDeposits += guest.deposits[k * S + s] as number;
+      for (let m = 0; m < M; m++) ownLoans += guest.loans[k * M + m] as number;
+    }
+    const branches = guest && k >= 0 ? (guest.branches[k] as number) : 0;
+    const loanOffices = guest && k >= 0 ? (guest.loanOffices[k] as number) : 0;
+    let deposits = ownDeposits;
+    let squares = ownDeposits * ownDeposits;
+    let unions = 0;
+    let channels = 0;
+    let banks = branches > 0 ? 1 : 0;
+    let offices = branches;
+    let loans = ownLoans;
+    for (let h = model.countyStart[c] as number; h < (model.countyStart[c + 1] as number); h++) {
+      let held = 0;
+      for (let s = 0; s < S; s++) held += state.deposits[h * S + s] as number;
+      deposits += held;
+      squares += held * held;
+      const kind = HOLDER_KINDS[model.holderKind[h] as number];
+      if (kind === 'creditUnion') unions += held;
+      else if (kind === 'channel') channels += held;
+      else {
+        banks += 1;
+        offices += (model.fullService[h] as number) + (model.limited[h] as number);
+      }
+      const pair = model.holderPair[h] as number;
+      if (pair >= 0) for (let m = 0; m < M; m++) loans += state.loanLocal[pair * M + m] as number;
+    }
+    for (let m = 0; m < M; m++) loans += (state.loanRemote[c * M + m] as number) + (state.loanCreditUnions[c * M + m] as number) + (state.loanOther[c * M + m] as number);
+    rows.push({
+      county: c,
+      deposits,
+      hhi: deposits > 0 ? (squares / (deposits * deposits)) * HHI_SCALE : 0,
+      banks,
+      offices,
+      creditUnionShare: deposits > 0 ? unions / deposits : 0,
+      channelShare: deposits > 0 ? channels / deposits : 0,
+      loans,
+      player: guest && k >= 0 ? { deposits: ownDeposits, depositShare: deposits > 0 ? ownDeposits / deposits : 0, loans: ownLoans, loanShare: loans > 0 ? ownLoans / loans : 0, branches, loanOffices } : null,
+    });
+  }
+  return rows;
+}

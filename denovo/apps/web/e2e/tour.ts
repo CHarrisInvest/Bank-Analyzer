@@ -125,6 +125,16 @@ await chart('/play/economy/consensus', 'economy-consensus');
 await chart('/play/economy/fed', 'economy-fed');
 await chart('/play/economy/regional', 'economy-regional');
 await chart('/play/economy/disasters', 'economy-disasters');
+
+// The county markets, the bank's offices and the other banks.
+await visit('/play/markets/list', 'markets');
+await page.getByRole('heading', { name: 'Who holds the deposits' }).scrollIntoViewIfNeeded();
+await shot('markets-county');
+await page.getByRole('heading', { name: 'Who lends here' }).scrollIntoViewIfNeeded();
+await shot('markets-county-loans');
+await visit('/play/network/offices', 'network');
+await visit('/play/industry/competitors', 'industry-competitors');
+await visit('/play/industry/peers', 'industry-peers');
 await chart('/play/plan/forecast', 'plan-forecast');
 await page.getByRole('button', { name: 'Show the range of outcomes' }).click();
 await page.getByText(/random economies\. The wash covers/).waitFor({ timeout: 60_000 });

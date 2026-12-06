@@ -2308,3 +2308,31 @@ automated check and was not measured again.
 - **Files:** `denovo/apps/web/src/screens/{Network.tsx,Network.module.css}`, `denovo/apps/web/src/{sections.ts,router.tsx,engine/{api,host}.ts}`,
   `denovo/packages/config/data/ui/guidance.json`, `denovo/apps/web/test/{host,assets}.test.ts`, `denovo/apps/web/test/fixture-data.ts`,
   `denovo/apps/web/e2e/{game.spec.ts,visual.spec.ts,support.ts,network-look.ts}`, `denovo/packages/sim/test/markets-fixture.ts`.
+
+### 2026-12-05 — Phase 3 the Markets list and the Industry screens (`19_ui_ux_spec.md` §2, §3, §4.2; `05_markets_and_geography.md` §6; `14_ai_banks_and_competition.md` §7)
+
+- **Markets, List.** Every county with its deposits, loans, banks, concentration (HHI), credit
+  union share and the share held with no office there, and beside them the bank's own deposits,
+  share and offices where it has any. The bank's home county is selected to begin with.
+  Selecting a county shows it in detail: who holds its deposits (banks, credit unions, the
+  three kinds of deposit gathered with no office, and the player's bank, largest first; a large
+  county's smaller holders added together after the first twelve), whose deposits they are by
+  customer segment, and who lends in each of its loan markets (the bank, banks with an office
+  there, banks without, credit unions, others). This is the market share report of `05` §6.
+- **Industry.** *Competitors*: all 4,249 other banks with assets, loans, deposits, offices and
+  their latest twelve months (margin, return on assets, efficiency, equity, loans to deposits,
+  charge-offs, net income), sortable, filterable and exportable. *Peer group*: the bank beside
+  the banks whose assets put them in its size group today, with the lower quarter, middle and
+  upper quarter of the group on six figures.
+- **The rail** is now in the order of `19` §2: Home, Markets, Bank, Lending, Deposits,
+  Treasury, Network, Economy, Industry, Plan, Delegation, Settings. The keyboard shortcuts
+  Alt+1 to Alt+9 follow it, so Bank is Alt+3 and Economy Alt+8.
+- **Read models** in the engine: `marketsTable`, `bankFigures`, `competitorsTable`,
+  `peerGroup` (`denovo/packages/sim/src/{markets,industry}/selectors.ts`), each tested.
+- **Not in yet** from the same sections: the map (the next stage), Opportunities, MSA and
+  state detail, Compare, league tables, deals and failures, the credit unions list, the rate
+  survey's percentiles on the Deposits screen, and peer ranges in each control's guidance.
+- **A game founded without the other banks** shows a sentence in place of each screen.
+- **Files:** `denovo/apps/web/src/screens/{Markets.tsx,Markets.module.css,Industry.tsx}`, `denovo/apps/web/src/{sections.ts,router.tsx,labels.ts,engine/{api,host}.ts}`,
+  `denovo/packages/sim/src/{markets,industry}/selectors.ts`, tests in `denovo/packages/sim/test/{markets,industry}.test.ts`,
+  `denovo/apps/web/test/host.test.ts` and `denovo/apps/web/e2e/{game,visual}.spec.ts`; every screenshot regenerated for the new rail.

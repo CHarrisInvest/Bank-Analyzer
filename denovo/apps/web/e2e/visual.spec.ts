@@ -148,6 +148,17 @@ for (const theme of THEMES) {
     // The same data shows what the banks of the county pay, where deposits are priced.
     await visit(page, 'Deposits');
     await shot(page, 'deposits-with-markets', setup);
+    await visit(page, 'Markets');
+    await expect(page.getByRole('heading', { name: 'Who holds the deposits' })).toBeVisible();
+    await shot(page, 'markets', setup);
+    await page.getByRole('heading', { name: 'Who holds the deposits' }).scrollIntoViewIfNeeded();
+    await shot(page, 'markets-county', setup);
+    await visit(page, 'Industry');
+    await expect(page.getByRole('grid', { name: 'Banks' })).toBeVisible();
+    await shot(page, 'industry-competitors', setup);
+    await visit(page, 'Industry', 'Peer group');
+    await expect(page.getByRole('row', { name: /^Net interest margin/ })).toBeVisible();
+    await shot(page, 'industry-peers', setup);
   });
 
   for (const density of DENSITIES) {
