@@ -9,9 +9,15 @@ const tolerance = z.number().positive().max(1);
  * The backtest of the other banks (22_calibration_and_validation.md §3): the banks as they
  * reported two years before the data date are played through the economy as it went, and each
  * is set against what it reported at the data date. `pnpm sim:calibrate --layer agents`.
+ *
+ * The pass rule, as the owner restated it on 2026-12-05: on every figure the middle bank's gap
+ * is within the figure's tolerance, and at least as many banks are within it as a forecast that
+ * knows nothing of the two years would put there (each bank's ratios unchanged, every bank
+ * growing at the middle bank's pace); and every total of the banks together is within
+ * `pass.aggregates` of the reported total.
  */
 export const backtestConfigSchema = versioned(1, {
-  /** How far a bank's simulated figure may be from the one it reported and still count as in band. */
+  /** How far a bank's simulated figure may be from the one it reported and still count as in band; the middle bank's gap must be within it. */
   tolerances: z.strictObject({
     /** Net interest income over average earning assets, a year. */
     netInterestMargin: tolerance,
@@ -26,9 +32,6 @@ export const backtestConfigSchema = versioned(1, {
     leverageRatio: tolerance,
   }),
   pass: z.strictObject({
-    /** Share of banks, by count and by assets, that must be in band on a figure. */
-    shareOfBanks: share,
-    shareOfAssets: share,
     /** How far each total of all banks together may be from the reported total. */
     aggregates: tolerance,
   }),

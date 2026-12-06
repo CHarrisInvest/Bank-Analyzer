@@ -5,6 +5,10 @@
  * against what it reported at the data date. The economy is made to follow history by the
  * engine's test override; the game never replays it.
  *
+ * It passes when, on every figure, the middle bank's gap is within the figure's tolerance and
+ * at least as many banks are within it as a forecast that knows nothing of the two years would
+ * put there, and every total of the banks together is within its tolerance of the reported one.
+ *
  * Inputs come from `pnpm data:backtest` (`data/processed/backtest/`) and the shipped data assets.
  */
 import {
@@ -342,24 +346,33 @@ export function runBacktest(options: BacktestOptions, fail: (message: string) =>
     const middle = quantile(sorted, 0.5);
     plain[id] = sorted.map((value) => middle - value);
   }
-  console.log(`${'Figure'.padEnd(30)}${'within'.padStart(10)}${'banks in band'.padStart(16)}${'assets in band'.padStart(16)}${'median gap'.padStart(13)}${'10th to 90th'.padStart(24)}${'no-change forecast'.padStart(21)}`);
+  console.log(`${'Figure'.padEnd(30)}${'within'.padStart(10)}${'median gap'.padStart(13)}${'banks in band'.padStart(16)}${'no-change forecast'.padStart(21)}${'assets in band'.padStart(17)}${'10th to 90th'.padStart(24)}`);
   let failed = 0;
+  const reasons: string[] = [];
   for (const figure of FIGURES) {
     const entry = tally[figure.id];
     const byCount = entry.banks > 0 ? entry.inBand / entry.banks : 0;
     const byAssets = entry.assets > 0 ? entry.assetsInBand / entry.assets : 0;
     const sorted = [...entry.gaps].sort((a, b) => a - b);
-    const ok = byCount >= pass.shareOfBanks && byAssets >= pass.shareOfAssets;
-    if (!ok) failed += 1;
-    console.log(`${ok ? 'ok  ' : 'MISS'}  ${figure.label.padEnd(24)}${shown(figure, tolerances[figure.id]).padStart(10)}${percent(byCount).padStart(16)}${percent(byAssets).padStart(16)}${shown(figure, quantile(sorted, 0.5)).padStart(13)}${`${shown(figure, quantile(sorted, 0.1))} to ${shown(figure, quantile(sorted, 0.9))}`.padStart(24)}${percent(plain[figure.id].filter((gap) => Math.abs(gap) <= tolerances[figure.id]).length / Math.max(1, plain[figure.id].length)).padStart(21)}`);
+    const middle = quantile(sorted, 0.5);
+    const unchanged = plain[figure.id].filter((gap) => Math.abs(gap) <= tolerances[figure.id]).length / Math.max(1, plain[figure.id].length);
+    const centred = Math.abs(middle) <= tolerances[figure.id];
+    const better = byCount >= unchanged;
+    if (!centred) reasons.push(`${figure.label}: the middle bank is ${shown(figure, middle)} from its report, outside ${shown(figure, tolerances[figure.id])}`);
+    if (!better) reasons.push(`${figure.label}: ${percent(byCount)} of banks in band, fewer than the ${percent(unchanged)} of a no-change forecast`);
+    if (!centred || !better) failed += 1;
+    console.log(`${centred && better ? 'ok  ' : 'MISS'}  ${figure.label.padEnd(24)}${shown(figure, tolerances[figure.id]).padStart(10)}${shown(figure, middle).padStart(13)}${percent(byCount).padStart(16)}${percent(unchanged).padStart(21)}${percent(byAssets).padStart(17)}${`${shown(figure, quantile(sorted, 0.1))} to ${shown(figure, quantile(sorted, 0.9))}`.padStart(24)}`);
   }
   console.log('      no-change forecast: banks in band if each bank\'s ratios had simply stayed where they were, and every bank had grown at the middle bank\'s pace');
-  console.log(`      a figure passes with at least ${percent(pass.shareOfBanks, 0)} of banks and ${percent(pass.shareOfAssets, 0)} of assets in band\n`);
+  console.log('      a figure passes with the middle bank\'s gap within the tolerance, and at least as many banks in band as the no-change forecast\n');
   console.log(`${'All banks compared, together'.padEnd(30)}${'simulated'.padStart(18)}${'reported'.padStart(18)}${'apart'.padStart(10)}`);
   for (const [key, label] of [['assets', 'Assets'], ['loans', 'Loans'], ['deposits', 'Deposits'], ['equity', 'Equity'], ['netInterestIncome', 'Net interest income, a year']] as const) {
     const apart = totals.act[key] !== 0 ? totals.sim[key] / totals.act[key] - 1 : Number.NaN;
     const ok = Math.abs(apart) <= pass.aggregates;
-    if (!ok) failed += 1;
+    if (!ok) {
+      failed += 1;
+      reasons.push(`${label}: ${apart >= 0 ? '+' : ''}${percent(apart)} from the reported total, outside ${percent(pass.aggregates, 0)}`);
+    }
     console.log(`${ok ? 'ok  ' : 'MISS'}  ${label.padEnd(24)}${trillions(totals.sim[key]).padStart(18)}${trillions(totals.act[key]).padStart(18)}${`${apart >= 0 ? '+' : ''}${percent(apart)}`.padStart(10)}`);
   }
   console.log(`      a total passes within ${percent(pass.aggregates, 0)} of the reported one`);
@@ -386,6 +399,6 @@ export function runBacktest(options: BacktestOptions, fail: (message: string) =>
     }
   }
   if (untied.length > 0) console.log(`\nBanks that do not tie after the replay:\n  ${untied.join('\n  ')}`);
-  console.log(failed === 0 && untied.length === 0 ? '\nPASS: every figure and every total is within its band.' : `\n${failed} of ${FIGURES.length + 5} figures and totals are outside their band.`);
+  console.log(failed === 0 && untied.length === 0 ? '\nPASS: every figure and every total meets the rule.' : `\n${failed} of ${FIGURES.length + 5} figures and totals miss the rule:\n  ${reasons.join('\n  ')}`);
   return failed === 0 && untied.length === 0;
 }

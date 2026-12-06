@@ -36,7 +36,14 @@ produces an HTML report with pass/fail against targets.
 3. Run with continuation priors, no player.
 4. Compare to reported 2026Q2 per bank: core NIM ±15 bps, efficiency ±4 pts, loan growth ±4 pts,
    deposit growth ±4 pts, NCO rate ±15 bps, leverage ±50 bps.
-5. Pass: ≥ 80% of banks by count and ≥ 90% by assets in band; aggregates within ±5% of actual.
+5. Pass (restated by the owner on 2026-12-05; it was ≥ 80% of banks by count and ≥ 90% by assets
+   in band): on every figure of step 4 the median bank's gap is inside the band, and at least as
+   many banks are inside it as a no-change forecast would put there (each bank's ratios as they
+   were in 2024Q2, every bank growing at the median bank's actual pace); and the aggregates
+   (assets, loans, deposits, equity, net interest income) are within ±5% of actual. Banks moved
+   by more than the bands in two years, so the share in band is judged against that yardstick,
+   not against a fixed share. Banks that took over another institution in between, or did not
+   file in both quarters, are left out.
 6. Iterate normalization/peer anchoring for failures; widen tolerance for proxy-flagged
    parameters.
 

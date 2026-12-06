@@ -2420,3 +2420,38 @@ delegation digest with reasons, estimated effects and take over. All are in.
 - Screens not in yet: Opportunities, MSA and state detail, Compare, league tables, the credit
   unions list, the rate survey's percentiles, peer ranges in each control's guidance, office
   overlays on the map, and the branch-level table.
+
+### 2026-12-05 — Owner's decisions on Phase 3; the backtest under its restated rule
+
+- **The owner approved** the four decisions listed in the Phase 3 acceptance entry: one set of
+  loan cohorts for each book of an AI bank; capital as a hard condition of a branch
+  application; automated pricing steering by loans over deposits and capital; and a bank
+  lending only what it can fund. They stand as recorded in their entries above.
+- **The backtest's pass rule is restated** (`22_calibration_and_validation.md` §3 step 5, and
+  `denovo/packages/config/src/backtest.ts`): on every figure the middle bank's gap is inside the
+  band and at least as many banks are inside it as a no-change forecast puts there; the totals
+  are within 5%. The fixed shares of 80% of banks and 90% of assets are gone from the settings
+  (`industry/backtest.json`); the share of assets in band is still reported.
+- **Under the restated rule the backtest passes 8 of its 11 checks and misses 3**, so the
+  Phase 3 criterion is still not met:
+
+  | Check | Result |
+  |---|---|
+  | Net interest margin | **Miss**: the middle bank is 27 bps under its report (15 allowed); 22.4% in band against 15.8% for no change |
+  | Efficiency ratio | Pass: middle bank +2.1 pts; 40.3% against 31.9% |
+  | Loan growth | Pass: −0.9 pts; 51.8% against 50.9% |
+  | Deposit growth | Pass: −0.7 pts; 61.7% against 61.4% |
+  | Net charge-offs | Pass: 0 bps; 85.9% against 84.8% |
+  | Leverage ratio | **Miss**: middle bank +5 bps, but 37.6% in band against 38.6% for no change |
+  | Assets, loans, deposits, equity | Pass: −5.0%, −2.9%, −3.3%, −1.3% |
+  | Net interest income | **Miss**: 7.8% under the reported total |
+
+- **The three misses have one cause between them and one of their own.** The margin and the net
+  interest income are the same shortfall: community banks' loan yields end 44 basis points
+  under what they reported, and the seeds carry each bank's yield as the average of its latest
+  year, which lags when yields are rising. Seeding yields from the latest quarter is the next
+  step, and bears on the game's own first quarter too. Leverage is a point short of the
+  yardstick because a bank's capital ratio follows its growth, and each bank's growth is as
+  hard to call as the yardstick shows.
+- **Files:** `docs/spec/22_calibration_and_validation.md`, `denovo/packages/config/{src/backtest.ts,data/industry/backtest.json}`,
+  `denovo/packages/sim/bin/backtest.ts`.
