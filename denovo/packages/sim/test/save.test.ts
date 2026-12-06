@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, depositProducts, gameConfig, newGameConfig, liquidityConfig, loanProducts, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, depositProducts, gameConfig, newGameConfig, liquidityConfig, loanProducts, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, tiersConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -24,7 +24,7 @@ import {
   type NewGameSetup,
 } from '../src/index';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
 const $ = money.fromDollars;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'GOLDEN-1', bankName: 'Golden State Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates, ...over });
@@ -346,17 +346,20 @@ describe('journal retention', () => {
 // stand against the market's, their age, the season and house prices; lines of credit and construction loans are commitments, drawn harder
 // in a downturn or part by part, and lose by what is left to draw; and each loan market's demand answers to the economy as it bears on that
 // kind of loan. The state also gained what is drawn of each cohort's commitment and the month's draws.
+// Re-pinned 2026-12-06 with the loans kept one by one (docs/spec/24, Phase 4 stage 7): results changed. Business, farm and property loans are
+// made one at a time, the largest kept as records that fall behind and are charged off as single loans, by a draw. The state also gained
+// those records, the review program, the bank's own limit on a loan and the actions queued on single loans.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"97ac0e0d7e295744"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"ab45dd7ac822b101"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"f03346fa4e69e434"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"34521710829b0916"`);
   });
 });
 

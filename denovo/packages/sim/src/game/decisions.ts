@@ -5,6 +5,7 @@
  */
 import { CONTROL_MODES, DECISION_AREAS, MANAGEMENT_STYLES, OFFICE_KINDS, type BusinessModel, type ControlMode, type DecisionArea, type ManagementStyle, type OfficeKind } from '@denovo/config';
 import type { Catalog, SecurityDesignation } from '../bank/catalog';
+import { LOAN_ACTIONS, type LoanAction, type MaterialSettings } from '../bank/material';
 
 export type Modes = Record<DecisionArea, ControlMode>;
 
@@ -69,6 +70,10 @@ export interface PlayerSettings {
   loanTerms: number[];
   /** By loan product × tier: the most of the approvable applications of the tier the bank will book, 0 to 1 (07 §4). */
   loanTierLimits: number[];
+  /** The loans kept one by one (07 §10): the review program, the bank's own limit on a loan, and what it does with a loan over it. */
+  material: MaterialSettings;
+  /** What to do about single loans in the coming month; cleared when it resolves. */
+  loanActions: LoanAction[];
 }
 
 /**
@@ -100,6 +105,8 @@ export interface PlayerDecisions {
   readonly allowance: Readonly<AllowanceSettings>;
   readonly loanTerms: readonly number[];
   readonly loanTierLimits: readonly number[];
+  readonly material: MaterialSettings;
+  readonly loanActions: readonly LoanAction[];
 }
 
 /** A change to settings: only what is named changes. Products are named by id. */
@@ -128,6 +135,10 @@ export interface DecisionPatch {
   readonly loanTerms?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** A product's tier limits: one share for each tier, strongest first. By product id. */
   readonly loanTierLimits?: Readonly<Record<string, readonly number[]>>;
+  /** The loans kept one by one: the review program by id, the bank's own limit as a share of the legal one, and whether what is over it is sold to other banks. */
+  readonly material?: { readonly program?: string; readonly houseLimitShare?: number; readonly participate?: boolean };
+  /** Replaces the actions queued on single loans. */
+  readonly loanActions?: readonly LoanAction[];
 }
 
 export interface ValidationIssue {
@@ -169,7 +180,14 @@ export function defaultSettings(catalog: Catalog, startingDepositRates: readonly
     allowance: defaultAllowanceSettings(catalog),
     loanTerms: defaultLoanTerms(catalog, catalog.loans.length),
     loanTierLimits: new Array<number>(catalog.loans.length * catalog.tiers).fill(1),
+    material: defaultMaterialSettings(catalog),
+    loanActions: [],
   };
+}
+
+export function defaultMaterialSettings(catalog: Catalog): MaterialSettings {
+  const { review, lendingLimit } = catalog.config.material;
+  return { program: Math.max(0, review.programs.findIndex((program) => program.id === review.defaultProgram)), houseLimitShare: lendingLimit.defaultHouseShare, participate: lendingLimit.participate };
 }
 
 /** Every term at its default, for `products` loan products. */
@@ -208,6 +226,8 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
     allowance: { ...settings.allowance },
     loanTerms: [...settings.loanTerms],
     loanTierLimits: [...settings.loanTierLimits],
+    material: { ...settings.material },
+    loanActions: [...settings.loanActions],
   };
   /** Setting an area's mode hands every product of the area back to it. */
   const handBack = (area: string) => {
@@ -340,6 +360,26 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
     if (i < 0 || !Array.isArray(limits) || limits.length !== catalog.tiers) issues.push({ control, code: 'unknown' });
     else if (!settings.loanOffered[i]) issues.push({ control, code: 'notAllowed' });
     else if (limits.every((limit, t) => inRange(`${control}.${t}`, limit as number, 0, 1))) limits.forEach((limit, t) => (next.loanTierLimits[i * catalog.tiers + t] = limit as number));
+  }
+  if (patch.material) {
+    const { review, lendingLimit } = catalog.config.material;
+    let { program, houseLimitShare, participate } = next.material;
+    if (patch.material.program !== undefined) {
+      const at = review.programs.findIndex((entry) => entry.id === patch.material?.program);
+      if (at < 0) issues.push({ control: 'material.program', code: 'unknown' });
+      else program = at;
+    }
+    if (patch.material.houseLimitShare !== undefined && inRange('material.houseLimitShare', patch.material.houseLimitShare, lendingLimit.lowestHouseShare, 1)) houseLimitShare = patch.material.houseLimitShare;
+    if (patch.material.participate !== undefined) participate = patch.material.participate === true;
+    next.material = { program, houseLimitShare, participate };
+  }
+  if (patch.loanActions) {
+    next.loanActions = [];
+    patch.loanActions.forEach((entry, i) => {
+      if (!Number.isInteger(entry.loan) || entry.loan < 1) issues.push({ control: `loanActions.${i}.loan`, code: 'unknown' });
+      else if (!(LOAN_ACTIONS as readonly string[]).includes(entry.action)) issues.push({ control: `loanActions.${i}.action`, code: 'unknown' });
+      else next.loanActions.push({ loan: entry.loan, action: entry.action });
+    });
   }
   if (patch.allowance) {
     const limits = catalog.config.player.allowance;

@@ -129,6 +129,7 @@ export { benchmarkRate, marketRatesFromMacro, treasuryYield, type MarketRates } 
 export {
   accrueLoanInterest,
   advancePipeline,
+  actOnMaterialLoans,
   assessLoans,
   drawOnCommitments,
   createClosings,
@@ -306,6 +307,32 @@ export { lendingCapacityOf } from './game/network';
 export { defaultLoanTerms } from './game/decisions';
 export { cohortCpr, cprOf, prepaySpeeds, turnoverMultiple } from './bank/prepayment';
 export { drawCommitments, undrawnByProduct } from './credit/draws';
+export {
+  actOnLoans,
+  borrowerName,
+  cellOf,
+  createActionResults,
+  createMaterialBook,
+  formLoans,
+  gradeOf,
+  lendingLimits,
+  LOAN_ACTIONS,
+  loansApart,
+  materialProblem,
+  materialThreshold,
+  matureMaterial,
+  moveWithCohorts,
+  PAYING,
+  payingByCell,
+  stepMaterial,
+  type LoanAction,
+  type LoanActionKind,
+  type MaterialBook,
+  type MaterialLoan,
+  type MaterialSettings,
+} from './bank/material';
+export { defaultMaterialSettings } from './game/decisions';
+export { LOAN_STAGES, materialLoansView, type LoanStage, type MaterialLoansView, type MaterialLoanView } from './game/material-views';
 export { createLoanDemand, demandMultiple, loanDemand, nonbankMultiple, type DemandInputs, type LoanDemand } from './markets/loan-demand';
 export { demandInputs } from './game/credit';
 export { blendUse } from './kernels/loan-grid';

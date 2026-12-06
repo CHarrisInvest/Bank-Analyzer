@@ -189,6 +189,33 @@ describe('engine host', () => {
     expect(recap.to.monthOfYear).toBe(10);
   });
 
+  it('shows the loans kept one by one, and takes what is decided about them', () => {
+    const host = createHost({ checkInvariants: true });
+    expect(() => host.materialLoans()).toThrow(/no game is open/);
+    host.newGame(request({ style: 'handsOn', businessModel: 'commercial' }));
+    const opening = host.materialLoans();
+    expect(opening.loans).toEqual([]);
+    // $30 million of capital: a loan of $150,000 is kept one by one, and $4.5 million is the most one borrower may have.
+    expect(opening.threshold).toBeGreaterThan(100_000);
+    expect(opening.legalLimit).toBeGreaterThan(opening.threshold);
+    expect(opening.houseLimit).toBe(opening.legalLimit);
+    host.advance({ target: { months: 24 }, stopOn: [] });
+    const view = host.materialLoans();
+    expect(view.loans.length).toBeGreaterThan(0);
+    const loan = view.loans[0];
+    if (!loan) throw new Error('no loan');
+    expect(loan.borrower.length).toBeGreaterThan(5);
+    expect(loan.balance).toBeGreaterThan(0);
+    expect(host.submitDecisions({ material: { program: 'none', houseLimitShare: 0.5 }, loanActions: [{ loan: loan.id, action: 'watch' }] }).result.ok).toBe(true);
+    expect(host.materialLoans().loans.find((entry) => entry.id === loan.id)?.queued).toEqual(['watch']);
+    host.advance({ target: { months: 1 }, stopOn: [] });
+    const after = host.materialLoans();
+    expect(after.settings).toMatchObject({ program: 'none', houseLimitShare: 0.5 });
+    expect(after.houseLimit).toBeCloseTo(after.legalLimit / 2, 0);
+    const watched = after.loans.find((entry) => entry.id === loan.id);
+    if (watched) expect(watched.watch).toBe(true);
+  });
+
   it('takes decisions, and previews them without changing the game', () => {
     const host = createHost({ checkInvariants: true });
     host.newGame(request({ style: 'handsOn' }));

@@ -70,6 +70,9 @@ export const coaConfigSchema = versioned(1, {
     /** Origination fees taken and not yet earned: carried against loans and brought into interest income over each loan's life. */
     deferredLoanFees: code,
     provision: code,
+    /** What a loan sold brings over or under what was owed on it, and what reviews of loans cost. */
+    loanSaleGains: code,
+    loanReview: code,
     commonStock: code,
     surplus: code,
     preOpeningCosts: code,

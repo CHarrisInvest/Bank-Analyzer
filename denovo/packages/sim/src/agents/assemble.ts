@@ -121,5 +121,8 @@ export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, ra
     // So are the term sheet and the tier limits, as credit standards are.
     loanTerms: [...settings.loanTerms],
     loanTierLimits: [...settings.loanTierLimits],
+    // The loans kept one by one are management's own in every mode.
+    material: { ...settings.material },
+    loanActions: [...settings.loanActions],
   };
 }

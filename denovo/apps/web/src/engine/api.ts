@@ -15,6 +15,7 @@ import type {
   DecisionPatch,
   CreditQualityView,
   LendingView,
+  MaterialLoansView,
   VintagesView,
   DecisionsView,
   DisasterTable,
@@ -220,6 +221,8 @@ export interface EngineApi {
   vintages(): VintagesView;
   /** The origination funnel: Lending > Pricing and standards, Tier allocation and Pipeline. */
   lending(): LendingView;
+  /** Lending > Material loans. */
+  materialLoans(): MaterialLoansView;
   /** The Economy screens. Each is null in a game without a simulated economy; the last four in one without counties. */
   economy(): EconomyView | null;
   rates(): RatesView | null;

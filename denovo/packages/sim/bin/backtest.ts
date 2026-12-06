@@ -33,7 +33,7 @@ import {
   securitiesConfig,
   standinConfig,
   taxConfig,
-  creditConfig, funnelConfig, prepaymentConfig, tiersConfig,
+  creditConfig, funnelConfig, prepaymentConfig, materialConfig, tiersConfig,
   type BacktestFigure,
 } from '@denovo/config';
 import { bankSeedsMetaSchema, banksFileSchema, decodeColumns, macroInitialStateSchema, type MacroInitialState } from '@denovo/data-schema';
@@ -279,7 +279,7 @@ export function runBacktest(options: BacktestOptions, fail: (message: string) =>
   };
   const growth = { deposits: paceOf(backtestConfig.marketGrowth.deposits), loans: paceOf(backtestConfig.marketGrowth.loans) };
   const dynamics = { ...marketDynamicsConfig, deposits: { ...marketDynamicsConfig.deposits, fallbackGrowth: growth.deposits }, loans: { ...marketDynamicsConfig.loans, fallbackGrowth: growth.loans } };
-  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: { ...gameConfig, startDate }, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: dynamics, offices: officesConfig };
+  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: { ...gameConfig, startDate }, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: dynamics, offices: officesConfig };
   const months = monthStates(initial, path);
   const industry = { banks, seeds: { meta: seedsThen, table: decodeColumns(bytes(options.backtestDir, seedsThen.file)) } };
   const engine = createEngine(config, { checkInvariants: true, assets: { macro: initial, industry, ...(options.markets ? { markets: options.markets } : {}) } });

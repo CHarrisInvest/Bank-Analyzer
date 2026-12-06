@@ -3758,3 +3758,115 @@ most of a book that can fall into trouble in a month (20%).
   `denovo/packages/sim/src/{industry/{credit,model,state,month,selectors}.ts,bank/cycle.ts,markets/clearing.ts,game/loop.ts,save/save.ts,index.ts}`,
   `denovo/packages/sim/bin/{industry-stress,calibrate,backtest}.ts`, `denovo/tools/verify.ts`,
   `denovo/apps/web/src/{screens/Industry.tsx,engine/host.ts}`, tests beside each, screenshots regenerated.
+
+### 2026-12-06 — Phase 4 stage 7: loans kept one by one (`07_lending_and_credit.md` §7.1, §10, §11; `05_markets_and_geography.md` §4.4; `19_ui_ux_spec.md` §3)
+
+**The bank's larger commercial loans have records of their own** (`bank/material.ts`,
+`credit/material.json`). A record is a made-up borrower, a size, a place in its cohort, and
+fortunes of its own that only a review shows.
+
+- **A record is a slice of its cohort.** The loan grid stays the only place balances are
+  kept, so the allowance, interest, the vintages and every invariant go on reading it as
+  before. While a loan pays it is repaid with its cohort, in the same proportion (schedule,
+  prepayment, a balloon renewed in the share its product's are). An invariant checks every
+  month that the records of each cohort, and of each stage of it, are no more than the cohort
+  holds there.
+- **It falls behind and is charged off as one loan** (`07` §7.1). The delinquency pass leaves
+  the records out and moves the rest of each cohort by shares; each record then moves by a
+  draw, at its cohort's odds times what its own fortunes make of them. A borrower's fortunes
+  are a figure in the logit, spread across borrowers about a mean that leaves the cohort's
+  probability where the credit model puts it, and carried from month to month. So over many
+  loans the bank loses what the model says, and in any one year it loses this loan or that.
+- **Which loans.** Business, farm and property loans and jumbo mortgages (the products of
+  `material.sizes`) are made one at a time: the month's closings of a product become whole
+  loans, sizes lognormal about the product's median. What has closed and does not yet make up
+  the next loan waits; a loan is made once more than half of it has closed, where the bank
+  has the cash. A loan of at least half a percent of the bank's total capital, or $1 million
+  if that is lower, gets a record (`07` §10), the 500 largest at most. Smaller ones are loans
+  of their cohort like any other. Consumer loans and first mortgages are lent as pools.
+- **A run that draws nothing keeps no records.** In a forecast or a preview, and where the
+  economy is made to follow a path, every loan moves with its cohort and the copy's records
+  are dropped once the month's actions have been applied. A forecast is the expected path;
+  the game then has this loan or that go bad. A preview of selling a loan, or of a review
+  program, shows what it costs and brings.
+
+**The lending limit** (`05` §4.4, enforced as the plan said). One borrower may have 15% of the
+bank's total capital, as last measured. The bank may set its own limit below that, as a share
+of the legal one (down to a tenth). A loan asked for over the bank's limit is made at the
+limit and the rest sold to other banks at par the day it closes, or the borrower is turned
+away, as the player chooses; an alert says how much was turned away. The ten points more for
+loans secured by readily marketable collateral are not built. A loan made within the limit
+that a fall in capital later puts over it is shown as such and left alone. This is where the
+maximum loan size of `07` §3.3 landed.
+
+**What the player may do about a loan** (`07` §10), queued and done when the month is played:
+- *Review* it: its file takes the grade its borrower's fortunes now put it at (the five
+  grades loans are made at, then special mention, substandard, doubtful). A review costs
+  $1,500, to legal, audit and consulting fees.
+- *A review program* reviews every loan once, twice or four times a year, or never; a loan
+  *on watch* is reviewed every quarter whatever the program.
+- *Ask for more collateral or a guarantee*: the borrower is less likely to default and the
+  loan loses less if it does; about one borrower in eight takes the loan to another lender
+  instead and pays it off.
+- *Restructure* a loan that is behind and not yet written down: it is current again, marked
+  as modified, and likelier to fail than before.
+- *Sell* it: a buyer pays what is owed less a discount for the loan's true grade, whatever
+  its file says; the difference is a loss on the sale (new account 7130, net gains and losses
+  on sales of loans).
+- *Not renew* it when it comes due.
+
+**Screen: Lending > Material loans.** The loans as their files have them (borrower, line of
+business or kind of property, county, what is owed, rate, when due, status, grade and when
+last reviewed, the terms it was made on, how much of the legal limit it is), with the
+actions for a chosen loan ticked on its file, two bulk actions (review every loan not
+reviewed in a year; watch every loan graded special mention or worse), the limit and the
+review program as controls, and loans by grade and by line of business. Guidance and a
+twelve-month preview as on every decision screen. Three alerts: loans turned away for the
+limit, a large loan 90 days late, a large loan charged off. Actions and settings are in the
+month's change list.
+
+**Deviations and what is left out, each for a reason.**
+- **A paying loan is repaid in proportion with its cohort**, prepayments included, and a
+  balloon is renewed in part: it is not paid off whole on a day of its own. Only its
+  default, its cure and its sale are events. Whole payoffs would need the kernels that repay
+  and renew cohorts to leave records out as the delinquency pass does.
+- **What a file shows beyond the grade** is loan to value and debt service cover the day the
+  loan was made, drawn about the term sheet's choice and the tier's figure. Current figures,
+  guarantor strength, covenant status, relationship deposits and the loan's own
+  profitability (`07` §10) need borrowers with accounts of their own, which come with
+  customers in Phase 7.
+- **Loan review spend** is the review program and single reviews: a review shows the truth
+  of that month. Internal against outsourced review, and the effect on examinations, come
+  with staffing (Phase 7) and examinations (Phase 6).
+- **Concentration by line of business** (`07` §7.4) is shown and does nothing yet. The
+  borrower's line of business is known only for loans kept one by one, and no industry has a
+  cycle of its own in the economy. Proposed with examinations in Phase 6. For the owner.
+- **Participations sold** are the excess of a loan over the limit, at par, with no fee to the
+  bank for servicing them; selling down a loan already made is the whole-loan sale above.
+  The market for participations, and fees, are stage 9.
+- **Workouts** beyond the restructuring above are stage 8. **Policy and Delegated modes** for
+  these loans are stage 10; until then they are the player's own in every mode.
+- **The other banks keep no records**: their small books lose in lumps (stage 6).
+
+**Saves are version 22.** An older game has no records: the loans it holds stay loans of
+their cohorts, and the loans it makes from here are kept one by one. Both pinned games are
+re-pinned: results changed.
+
+**Judgment figures, for the owner to review** (`credit/material.json`): the sizes of loans by
+product; the spread of borrowers' fortunes (0.7 in the logit) and how much carries from month
+to month (0.97); a grade for each 0.6 of the logit and special mention at 1.2; the cost of a
+review; what asking for collateral does (a quarter off the logit, a fifth off the loss, 12% of
+borrowers leave); what restructuring adds (0.6); the discounts on a sale by grade; the lowest
+own limit; the lists of industries and of words for names.
+
+**On the supplied data** (San Benito County, ten years, one branch, nothing decided by hand):
+a commercial bank ends with $76 million of loans at a 2.0% leverage ratio, where it had $100
+million at 2.3%: its limit on one loan falls with its capital, and more of each large loan is
+sold to other banks. A consumer bank is as it was. A month takes 118 ms.
+
+**What is left.** Foreclosure, other real estate owned and workouts (stage 8); sales,
+guarantees, programs and participations (stage 9); Policy and Delegated modes (stage 10).
+
+- **Files:** `denovo/packages/config/{data/credit/material.json,data/accounting/coa.json,data/ui/guidance.json,src/{material,coa,index}.ts}`,
+  `denovo/packages/sim/src/{bank/{material,loan-book,catalog,bank}.ts,credit/delinquency.ts,game/{material-views,decisions,loop,state}.ts,agents/assemble.ts,save/save.ts,index.ts}`,
+  `denovo/apps/web/src/{screens/MaterialLoans.tsx,router.tsx,sections.ts,labels.ts,engine/{api,host}.ts}`, tests beside each, screenshots regenerated or new.

@@ -13,6 +13,8 @@
     "unfundedReserve": "2345",
     "deferredLoanFees": "1480",
     "provision": "6110",
+    "loanSaleGains": "7130",
+    "loanReview": "8330",
     "commonStock": "3110",
     "surplus": "3120",
     "preOpeningCosts": "8350",
@@ -152,6 +154,7 @@
     { "code": "7", "name": "Noninterest income", "class": "noninterestIncome" },
     { "code": "7110", "name": "Service charges on deposit accounts", "callReport": { "line": "RI 5.b", "mdrm": ["RIAD4080"] }, "y9c": { "line": "HI 5.b" } },
     { "code": "7120", "name": "Debit card interchange", "callReport": { "line": "RI 5.l", "detail": "RI-E 1" }, "y9c": { "line": "HI 5.l" } },
+    { "code": "7130", "name": "Net gains and losses on sales of loans", "callReport": { "line": "RI 5.i", "mdrm": ["RIAD5416"] }, "y9c": { "line": "HI 5.i" } },
     { "code": "7190", "name": "Other noninterest income", "callReport": { "line": "RI 5.l", "detail": "RI-E 1" }, "y9c": { "line": "HI 5.l" } },
 
     { "code": "75", "name": "Securities gains and losses", "class": "securitiesGains" },

@@ -118,6 +118,33 @@
       ],
       "risks": "Holding back the weaker tiers gives up their volume and their higher rates along with their losses. Holding back the stronger tiers leaves a book that earns more and loses more."
     },
+    "materialLoans": {
+      "what": "The bank's larger business, farm and property loans, each with its borrower. What you tick for a loan is done when the month is played.",
+      "affects": [
+        "Charge-offs",
+        "Provision for credit losses",
+        "Loans",
+        "Noninterest expense"
+      ],
+      "risks": "A grade on file is only as fresh as its last review. Asking for more collateral loses some borrowers; a sale takes its loss at once; a restructured loan often fails again."
+    },
+    "loanReviewProgram": {
+      "what": "How often every loan kept one by one is reviewed, whether or not you ask. A review shows the grade the borrower's finances now put the loan at.",
+      "affects": [
+        "Noninterest expense",
+        "How early a weakening loan is seen"
+      ],
+      "risks": "Reviews cost money every time. Without them a loan can weaken for a year before its file shows it, and by then it may be behind."
+    },
+    "lendingLimit": {
+      "what": "The most the bank lends one borrower. The law sets a ceiling as a share of the bank's capital; the bank may set its own below it.",
+      "affects": [
+        "Loan originations",
+        "How much one default can cost",
+        "Loans sold to other banks"
+      ],
+      "risks": "A lower limit spreads the bank's risk over more borrowers and gives up part of its largest loans. Selling what is over the limit keeps the borrower; turning the borrower away loses the whole loan."
+    },
     "allowanceOverlay": {
       "what": "Management's adjustment to the allowance the model calls for: a percentage added to it, or taken from it.",
       "affects": [

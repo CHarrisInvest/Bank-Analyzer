@@ -12,6 +12,7 @@ import { LATE_SLOTS } from '../kernels/loan-grid';
 import type { Catalog } from './catalog';
 import { createDepositBook, type DepositBook } from './deposit-book';
 import { createLoanBook, type LoanBook } from './loan-book';
+import { materialProblem } from './material';
 import { createSecuritiesBook, securitiesCost, type SecuritiesBook } from './securities-book';
 import { checkCapital, type CapitalBasis, type CapitalPosition } from './capital';
 import { createTaxState, openTaxYear, type TaxState } from './tax';
@@ -171,6 +172,9 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
     if ((loans.deferredFees[product] as number) < 0) failures.push(`${bank.name}: fees not yet earned on ${p.id} are negative (${loans.deferredFees[product]} cents)`);
   });
   tie('loan fees not yet earned', total(loans.deferredFees), catalog.roles.deferredLoanFees, -1);
+  // Each loan kept one by one is a part of its cohort.
+  const apart = materialProblem(catalog, grid, loans.material);
+  if (apart) failures.push(`${bank.name}: ${apart}`);
 
   // Deposits by ledger account; certificates against their ladders.
   const depositAccounts = new Map<string, number>();

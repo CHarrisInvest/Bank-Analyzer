@@ -3,7 +3,7 @@
  * the bank's books are. Derived from config, never stored in a save.
  */
 import { LOAN_FAMILIES } from '@denovo/config';
-import type { BusinessModel, CapitalConfig, CoaConfig, CreditConfig, FunnelConfig, PrepaymentConfig, PrepaymentResponse, LoanFamily, NewGameConfig, CohortsConfig, GameConfig, IndustryConfig, LiquidityConfig, MarketDynamicsConfig, MarketStructureConfig, OfficesConfig, MacroModelConfig, OutlookConfig, OpexConfig, RegionalModelConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
+import type { BusinessModel, CapitalConfig, CoaConfig, CreditConfig, FunnelConfig, MaterialConfig, PrepaymentConfig, PrepaymentResponse, LoanFamily, NewGameConfig, CohortsConfig, GameConfig, IndustryConfig, LiquidityConfig, MarketDynamicsConfig, MarketStructureConfig, OfficesConfig, MacroModelConfig, OutlookConfig, OpexConfig, RegionalModelConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { MONTHS_PER_QUARTER } from '../core/time';
 import { createVintageRules, type VintageRules } from '../kernels/loan-grid';
@@ -23,6 +23,7 @@ export interface BankConfig {
   /** How applications become loans, and the terms a bank can vary. */
   readonly funnel: FunnelConfig;
   readonly prepayment: PrepaymentConfig;
+  readonly material: MaterialConfig;
   readonly standin: StandinConfig;
   readonly opex: OpexConfig;
   readonly tax: TaxConfig;
@@ -58,6 +59,15 @@ export interface Catalog {
   readonly loanSmm: Float64Array;
   /** Per loan product: how its pace of prepayment answers to rates, or null where it is the same every month. */
   readonly loanPrepayResponse: readonly (PrepaymentResponse | null)[];
+  /**
+   * Loans kept one by one (07 §10). Per loan product: how large its loans come (null for a
+   * product lent as a pool), and whether its borrower is named for a property, a farm or a
+   * business. Then the industry of a farm, and the weight of each industry among businesses.
+   */
+  readonly materialSizes: readonly ({ readonly median: number; readonly sigma: number } | null)[];
+  readonly materialKind: readonly ('property' | 'farm' | 'business')[];
+  readonly materialFarmIndustry: number;
+  readonly materialIndustryWeights: Float64Array;
   /** Per loan product: how its loans' rates and terms change over their life, but for the month's index (`loanParams` sets that). */
   readonly loanRules: VintageRules;
   /** Per loan product: the leading quarters of a loan's life in which it pays interest only. */
@@ -183,6 +193,8 @@ export function buildCatalog(config: BankConfig): Catalog {
   const macroModel = buildMacroModel(config.macro, config.outlook);
   const families: readonly LoanFamily[] = LOAN_FAMILIES;
   const longest = Math.max(...families.map((family) => config.funnel.closingMonths[family]));
+  const farmIndustry = config.material.industries.findIndex((industry) => industry.id === config.material.farmIndustry);
+  if (farmIndustry < 0) throw new RangeError(`credit/material.json: the industry of a farm, ${config.material.farmIndustry}, is not one of its industries`);
   const tighteningAt = (family: LoanFamily): number => {
     const at = macroModel.layout.index[config.funnel.tightening.series[family]];
     if (at === undefined) throw new RangeError(`credit/funnel.json: the national economy has no series "${config.funnel.tightening.series[family]}" for the tightening of ${family} lenders`);
@@ -208,6 +220,10 @@ export function buildCatalog(config: BankConfig): Catalog {
     loans: config.loanProducts,
     loanTermMonths: Float64Array.from(config.loanProducts, (p) => p.term.amortMonths),
     loanSmm: Float64Array.from(config.loanProducts, (p) => (p.prepayment.model === 'constantSmm' ? p.prepayment.smm : smmFromCpr(p.prepayment.cpr))),
+    materialSizes: config.loanProducts.map((p) => config.material.sizes[p.id] ?? null),
+    materialKind: config.loanProducts.map((p) => (p.family === 'ag' ? 'farm' : p.family === 'cre' || p.family === 'residential' ? 'property' : 'business')),
+    materialFarmIndustry: farmIndustry,
+    materialIndustryWeights: Float64Array.from(config.material.industries, (industry) => (industry.id === config.material.farmIndustry ? 0 : industry.weight)),
     loanPrepayResponse: config.loanProducts.map((p) => {
       const id = p.prepayment.model === 'constantCpr' ? p.prepayment.response : undefined;
       if (id === undefined) return null;

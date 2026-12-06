@@ -14,10 +14,11 @@ import { cycleEffects, NO_CYCLE } from '../bank/cycle';
 import { createDepositPlan, createLoanPlan, planDeposits, planLoans } from '../bank/demand';
 import { accrueDepositInterest, applyDepositFlows, beginDepositMonth } from '../bank/deposit-book';
 import { fundBank, lendingCapacity, type FundingResult } from '../bank/funding';
+import { formLoans } from '../bank/material';
 import { prepaySpeeds } from '../bank/prepayment';
 import { createLoanDemand, loanDemand, type LoanDemand } from '../markets/loan-demand';
 import { demandInputs } from './credit';
-import { accrueLoanInterest, advancePipeline, assessLoans, beginLoanMonth, chargeOffLoans, closeLoanQuarter, createClosings, drawOnCommitments, loanParams, originateLoans, provideForLoans, runOffLoans, type BankLoanParams } from '../bank/loan-book';
+import { accrueLoanInterest, actOnMaterialLoans, advancePipeline, assessLoans, beginLoanMonth, chargeOffLoans, closeLoanQuarter, createClosings, drawOnCommitments, loanParams, originateLoans, provideForLoans, runOffLoans, type BankLoanParams } from '../bank/loan-book';
 import { grossLoans, netAssets, totalAssets, totalDeposits } from '../bank/measures';
 import { accrueDepositInsurance, addCosts, payOperatingExpenses } from '../bank/opex';
 import { loanPlatformCosts } from './products';
@@ -28,6 +29,7 @@ import { createLossRates, type LossRates } from '../credit/losses';
 import { allowanceBasis, bankConcentration, createConditionsWork, playerConditions } from './credit';
 import { creditQualityView, vintagesView, type CreditQualityView, type VintagesView } from './credit-views';
 import { lendingView, type LendingView } from './lending-views';
+import { materialLoansView, type MaterialLoansView } from './material-views';
 import { accrueSecuritiesInterest, beginSecuritiesMonth, buySecurities, markSecurities, securitiesCost, sellSecurities } from '../bank/securities-book';
 import { accrueIncomeTax, payIncomeTax, taxRate } from '../bank/tax';
 import type { MonthIndex } from '../core/ids';
@@ -64,6 +66,10 @@ const SURVEY = 1;
 /** Entities of the credit stream: the factors the nation's lenders share, and the areas' own. */
 const CREDIT_NATION = 0;
 const CREDIT_AREAS = 1;
+/** The same stream's draws for the loans kept one by one: the loans made, what the month does to each, and what comes of asking a borrower for more. */
+const MATERIAL_LOANS = 2;
+const MATERIAL_MONTH = 3;
+const MATERIAL_ACTIONS = 4;
 
 export interface TurnResult extends MonthOutcome {
   readonly alerts: readonly Alert[];
@@ -164,6 +170,8 @@ export interface Engine {
   vintages(state: GameState): VintagesView;
   /** The origination funnel for Lending > Pricing and standards, Tier allocation and Pipeline. */
   lending(state: GameState): LendingView;
+  /** Lending > Material loans: the loans kept one by one. */
+  materialLoans(state: GameState): MaterialLoansView;
 }
 
 /** What a month's automated pricing turned on, for the reasons and estimated effects of the delegation digest. */
@@ -252,6 +260,9 @@ export function diffDecisions(catalog: Catalog, previous: PlayerDecisions | null
   }
   setting('funding', 'minimumCashShareOfDeposits', previous.minimumCashShareOfDeposits, next.minimumCashShareOfDeposits, 'share');
   setting('corporate', 'cblrElected', previous.cblrElected, next.cblrElected, 'flag');
+  setting('loanPricing', 'material.program', catalog.config.material.review.programs[previous.material.program]?.label ?? '', catalog.config.material.review.programs[next.material.program]?.label ?? '', 'text');
+  setting('loanPricing', 'material.houseLimitShare', previous.material.houseLimitShare, next.material.houseLimitShare, 'share');
+  setting('loanPricing', 'material.participate', previous.material.participate, next.material.participate, 'flag');
   setting('corporate', 'allowance.overlay', previous.allowance.overlay, next.allowance.overlay, 'share');
   setting('corporate', 'allowance.adverseWeight', previous.allowance.adverseWeight, next.allowance.adverseWeight, 'share');
   setting('corporate', 'allowance.severelyAdverseWeight', previous.allowance.severelyAdverseWeight, next.allowance.severelyAdverseWeight, 'share');
@@ -409,6 +420,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           // Settings follow what was decided, so an area switched back to Manual starts from here.
           state.settings.depositRates = [...next.depositRates];
           state.settings.orders = [];
+          state.settings.loanActions = [];
           // Offices: those whose day has come open, and those decided for this month are started.
           if (markets) advanceOffices(catalog, markets, state, next.offices, ctx.month, state.changes);
           state.settings.offices = [];
@@ -505,6 +517,16 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           beginSecuritiesMonth(catalog, bank.securities, bank.ledger, ctx.month);
           applyDepositFlows(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.inflow, depositPlan.outflow);
           // The bank makes the loans it has the money for: beyond what its cash, its lines and its saleable securities cover, borrowers are turned away, every product alike.
+          // The loans kept one by one: the reviews due, and what the player decided about this loan or that.
+          const drawn = ctx.mode === 'stochastic' && !driven;
+          const chosen = decisionsOf(state);
+          for (const entry of chosen.loanActions) {
+            const loan = bank.loans.material.loans.find((held) => held.id === entry.loan);
+            if (loan) state.changes.push({ month: ctx.month, area: 'loanPricing', mode: 'manual', kind: 'action', control: `loan.${entry.action}`, to: loan.borrower, unit: 'text' });
+          }
+          actOnMaterialLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material, chosen.loanActions, drawn ? ctx.rngFor('credit', MATERIAL_ACTIONS) : null);
+          // A run that draws nothing (a forecast, or an economy made to follow a path) has no loan fall behind on its own: from here every loan is a loan of its cohort like any other.
+          if (!drawn) bank.loans.material.loans = [];
           // Something is kept back for the month's own bills, which come due after its loans are made.
           const bills = roundHalfAway((state.summaries.at(-1)?.noninterestExpense ?? 0) * config.liquidity.lendingReserveExpenseMonths);
           const room = Math.max(0, lendingCapacity(catalog, bank, state.rates, roundHalfAway(totalDeposits(catalog, bank.ledger.balances) * decisionsOf(state).minimumCashShareOfDeposits)) - bills);
@@ -522,6 +544,18 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
               made += closing.volume[row] as number;
             }
             state.alerts.push({ kind: 'loansTurnedAway', severity: 'amber', month: ctx.month, amount: wanted - made });
+          }
+          // Commercial loans are made one at a time: the month's closings of each kind become whole loans, the largest of them kept one by one.
+          if (drawn) {
+            let closes = 0;
+            for (let row = 0; row < closing.volume.length; row++) closes += closing.volume[row] as number;
+            const guest = state.franchise;
+            const where = guest ? { counties: guest.counties, weights: guest.counties.map((_, k) => (guest.branches[k] as number) + (guest.loanOffices[k] as number)) } : { counties: state.setup.homeCounty === null ? [] : [state.setup.homeCounty], weights: [1] };
+            // Capital as last measured; before the first month end, what the bank's owners have in it.
+            const capital = bank.capital?.totalCapital ?? Math.max(0, netAssets(catalog, bank.ledger.balances));
+            formLoans(catalog, bank.loans.material, closing, capital, chosen.material, chosen.loanTerms, where, room - closes, ctx.month, ctx.rngFor('credit', MATERIAL_LOANS));
+            const { overLimit } = bank.loans.material.month;
+            if (overLimit > 0) state.alerts.push({ kind: 'overLendingLimit', severity: 'amber', month: ctx.month, amount: overLimit });
           }
           originateLoans(catalog, bank.loans, bank.ledger, ctx.month, closing.volume, closing.coupon, closing.spread, closing);
         },
@@ -564,7 +598,11 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
             const times = Math.max(concentration.commercialRealEstate / guidance.commercialRealEstate.ofCapital, concentration.construction / guidance.construction.ofCapital);
             state.alerts.push({ kind: 'propertyConcentration', severity: 'amber', month: ctx.month, ratio: times });
           }
-          chargeOffLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, lossRates);
+          chargeOffLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, lossRates, ctx.mode === 'stochastic' && !driven ? ctx.rngFor('credit', MATERIAL_MONTH) : null);
+          // A large loan that went 90 days late, or was charged off, is news of its own.
+          const single = state.bank.loans.material.month;
+          if (single.seriouslyLate > 0) state.alerts.push({ kind: 'largeLoanBehind', severity: 'amber', month: ctx.month, amount: single.seriouslyLate });
+          if (single.chargedOff > 0) state.alerts.push({ kind: 'largeLoanChargedOff', severity: 'amber', month: ctx.month, amount: single.chargedOff });
           // Loans 90 days late or not accruing, against all loans: the player is told while they are many.
           const { grid } = state.bank.loans;
           if (grid.late) {
@@ -809,6 +847,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     creditQuality: (state) => creditQualityView(catalog, regional, franchise, state),
     vintages: (state) => vintagesView(catalog, calendar, state),
     lending: (state) => lendingView(catalog, calendar, regional, franchise, state),
+    materialLoans: (state) => materialLoansView(catalog, calendar, markets, state),
     advanceMonth: (state) => turn(runner, state),
     advance(state, request) {
       const start = state.summaries[state.summaries.length - 1] ?? null;

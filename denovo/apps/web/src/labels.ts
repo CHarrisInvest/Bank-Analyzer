@@ -136,6 +136,12 @@ export function alertText(alert: Alert): string {
       return `The bank turned away ${money(alert.amount)} of loans it had no money to fund.`;
     case 'lendersAtCapacity':
       return `Borrowers approved for ${money(alert.amount)} went to other lenders: the bank’s lenders could not close their loans in time.`;
+    case 'overLendingLimit':
+      return `Borrowers asking for ${money(alert.amount)} were turned away: their loans were over the bank’s limit on one loan, and it sells no part of a loan to other banks.`;
+    case 'largeLoanBehind':
+      return `Loans kept one by one owing ${money(alert.amount)} went 90 days late.`;
+    case 'largeLoanChargedOff':
+      return `${money(alert.amount)} was charged off on loans kept one by one.`;
     case 'propertyConcentration':
       return `Commercial real estate lending is ${(alert.ratio ?? 0).toFixed(1)} times the supervisors’ guidance for the bank’s capital. Its property loans answer more sharply to the economy while it is.`;
     case 'nonperformingLoans':
@@ -163,6 +169,9 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   cashBelowMinimum: 'Stopped because cash fell below the minimum.',
   loansTurnedAway: 'Stopped because the bank turned loans away for want of funding.',
   lendersAtCapacity: 'Stopped because approved borrowers left: the bank’s lenders could not close their loans in time.',
+  overLendingLimit: 'Stopped because borrowers were turned away for the bank’s limit on one loan.',
+  largeLoanBehind: 'Stopped because a large loan went 90 days late.',
+  largeLoanChargedOff: 'Stopped because a large loan was charged off.',
   propertyConcentration: 'Stopped because commercial real estate lending is past the supervisors’ guidance.',
   nonperformingLoans: 'Stopped because many loans are 90 days late or no longer accruing.',
   notWellCapitalized: 'Stopped because the bank is no longer well capitalized.',
@@ -184,6 +193,17 @@ const SETTING_NAMES: Record<string, string> = {
   'autoInvest.designation': 'Designation of securities bought',
   minimumCashShareOfDeposits: 'Minimum cash share of deposits',
   cblrElected: 'Community bank leverage ratio election',
+  'material.program': 'Loan review program',
+  'material.houseLimitShare': 'The bank’s own limit on one loan, of the legal limit',
+  'material.participate': 'Selling what is over the limit to other banks',
+  'loan.review': 'Reviewed the loan to',
+  'loan.watch': 'Put on watch the loan to',
+  'loan.unwatch': 'Took off watch the loan to',
+  'loan.secure': 'Asked for more collateral from',
+  'loan.restructure': 'Restructured the loan to',
+  'loan.sell': 'Sold the loan to',
+  'loan.exitAtMaturity': 'Will not renew the loan to',
+  'loan.renewAtMaturity': 'Will renew the loan to',
   'allowance.overlay': 'Management overlay on the allowance',
   'allowance.adverseWeight': 'Weight of the adverse scenario in the allowance',
   'allowance.severelyAdverseWeight': 'Weight of the severely adverse scenario in the allowance',
@@ -280,7 +300,8 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
         return head === 'product' ? (value ? 'Offered' : 'Not offered') : value ? 'On' : 'Off';
       case 'text':
         // An office's change names its county, which is shown as it is.
-        return head === 'office' ? String(value) : (TEXT_VALUES[String(value)] ?? nameOf(String(value)));
+        // An office's change names its county, and a loan's its borrower: each is shown as it is.
+        return head === 'office' || head === 'loan' ? String(value) : (TEXT_VALUES[String(value)] ?? nameOf(String(value)));
     }
   };
   const why = [reasonText(change), effectText(change)].filter((part) => part !== null).join(' ');

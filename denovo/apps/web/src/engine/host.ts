@@ -19,7 +19,7 @@ import {
   securitiesConfig,
   standinConfig,
   taxConfig,
-  creditConfig, funnelConfig, prepaymentConfig, tiersConfig,
+  creditConfig, funnelConfig, prepaymentConfig, materialConfig, tiersConfig,
 } from '@denovo/config';
 import {
   branchesAllowed,
@@ -84,7 +84,7 @@ export function buildEngine(options: HostOptions & { readonly assets?: EngineAss
       loanProducts,
       depositProducts,
       securities: securitiesConfig,
-      tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig,
+      tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig,
       standin: standinConfig,
       opex: opexConfig,
       tax: taxConfig,
@@ -229,6 +229,7 @@ export function createHost(options: HostOptions): EngineApi {
     creditQuality: () => engine.creditQuality(game()),
     vintages: () => engine.vintages(game()),
     lending: () => engine.lending(game()),
+    materialLoans: () => engine.materialLoans(game()),
     economy: () => economyOf((macro) => economyView(catalog.macro, calendar, macro, indicators)),
     rates: () => economyOf((macro) => ratesView(catalog.macro, calendar, macro)),
     consensus: () => economyOf((macro) => consensusView(catalog.macro, calendar, macro)),

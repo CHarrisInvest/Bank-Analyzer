@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, depositProducts, gameConfig, newGameConfig, liquidityConfig, loanProducts, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, depositProducts, gameConfig, newGameConfig, liquidityConfig, loanProducts, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, tiersConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -26,7 +26,7 @@ import {
   type StopCondition,
 } from '../src/index';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
 const $ = money.fromDollars;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'OAK-7', bankName: 'Test Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates, ...over });
@@ -367,7 +367,8 @@ describe('ten years', () => {
       expect(Array.from(a.bank.ledger.balances)).toEqual(Array.from(b.bank.ledger.balances));
       expect(a.meta.rng).toEqual(b.meta.rng);
     }
-  });
+    // Six ten-year games: seconds on their own, more beside the rest of the suite.
+  }, 30_000);
 
   it('resolves a month well inside the budget', () => {
     const state = engine.newGame(setup());
@@ -380,13 +381,14 @@ describe('ten years', () => {
 
 describe('projection', () => {
   it('projects the months ahead without touching the game, and matches what then happens', () => {
-    const state = engine.newGame(setup());
+    // A bank of consumer loans: it makes no loan one at a time, so nothing in its months is drawn.
+    const state = engine.newGame(setup({ businessModel: 'consumer' }));
     engine.advance(state, { target: { months: 6 }, stopOn: [] });
     const before = structuredClone(state);
     const projected = engine.project(state, 24);
     expect(state).toEqual(before);
     expect(projected.map((s) => s.month)).toEqual(Array.from({ length: 24 }, (_, i) => 6 + i));
-    // Nothing is random yet, so the path with unchanged settings is the projection.
+    // With no economy and no loan made one at a time, nothing is random: the path with unchanged settings is the projection.
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
     expect(state.summaries).toEqual(projected);
     expect(() => engine.project(state, 0)).toThrow(RangeError);
@@ -461,11 +463,13 @@ describe('business model', () => {
     expect(balance('ci_term')).toBe(0);
     expect(state.bank.loans.booked.slice(at('ci_term') * catalog.tiers, (at('ci_term') + 1) * catalog.tiers).reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
     engine.advance(state, { target: { months: funnelConfig.closingMonths.commercial }, stopOn: [] });
-    expect(balance('ci_term')).toBeGreaterThan(0);
+    // Business loans are made one at a time: what has closed is lent, or waits to make up the next loan.
+    expect(balance('ci_term') + (state.bank.loans.material.pending[at('ci_term')] as number)).toBeGreaterThan(0);
     expect(decisionsView(catalog, state).loans[at('ci_term')]?.status).toBe('offered');
 
     // Stopping is at once: the loans made stay and are repaid, no new ones are approved, and the platform is no longer paid for.
-    engine.advance(state, { target: { months: 2 }, stopOn: [] });
+    engine.advance(state, { target: { months: 12 }, stopOn: [] });
+    expect(balance('ci_term')).toBeGreaterThan(0);
     expect(engine.submitDecisions(state, { loanOffered: { ci_term: false } }).ok).toBe(true);
     expect(products(engine.advanceMonth(state).changes)).toEqual([['product.stopped.ci_term', false]]);
     expect(state.bank.loans.booked.slice(at('ci_term') * catalog.tiers, (at('ci_term') + 1) * catalog.tiers).reduce((a, b) => a + b, 0)).toBe(0);

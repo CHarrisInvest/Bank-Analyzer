@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, creditConfig, funnelConfig, prepaymentConfig, depositProducts, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, depositProducts, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import { createEngine, marketRatesFromMacro, money, type BankConfig, type GameState, type NewGameSetup } from '../src/index';
 import { industryFixture } from './industry-fixture';
@@ -6,7 +6,7 @@ import { fixtureAssets } from './macro-fixture';
 import { marketsFixture } from './markets-fixture';
 import { regionalFixture } from './regional-fixture';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
 const $ = money.fromDollars;
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'CREDIT-1', bankName: 'Alder Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), ...over });
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
@@ -124,8 +124,14 @@ describe('credit in a game with an economy', () => {
     for (const product of view.products) {
       expect(sum(product.tiers.map((tier) => tier.balance)), product.id).toBeCloseTo(product.balance, 2);
       expect(sum(product.tiers.map((tier) => tier.share)), product.id).toBeCloseTo(1, 9);
-      // Ten quarters played: ten vintages, the newest first, each with a figure for every quarter of its life.
-      expect(product.vintages.map((vintage) => vintage.age), product.id).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      // Ten quarters played: ten vintages, the newest first, each with a figure for every quarter of its life. A product lent one loan at a time has
+      // a vintage only for the quarters in which it made one.
+      const ages = product.vintages.map((vintage) => vintage.age);
+      if (engine.catalog.materialSizes[engine.catalog.loans.findIndex((p) => p.id === product.id)]) {
+        expect(ages.length, product.id).toBeGreaterThan(0);
+        expect(ages, product.id).toEqual([...ages].sort((a, b) => a - b));
+        expect(ages.every((age) => age >= 0 && age <= 9), product.id).toBe(true);
+      } else expect(ages, product.id).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
       expect(sum(product.vintages.map((vintage) => vintage.balance)), product.id).toBeCloseTo(product.balance, 2);
       expect(product.older).toBeNull();
       for (const vintage of product.vintages) {

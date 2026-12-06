@@ -166,6 +166,44 @@ for (const theme of THEMES) {
     await shot(page, 'recap', setup);
   });
 
+  test(`material loans, ${theme}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const setup = { theme, density: 'comfortable' } as const;
+    await prepare(page, setup);
+    // A commercial bank, two years in: it has made business loans large enough to be kept one by one.
+    await page.goto('#/new');
+    await page.getByLabel('Seed').fill('VISUAL-2');
+    await next(page);
+    await next(page);
+    await page.getByLabel('Bank name').fill('Quarry Lane Bank');
+    await next(page);
+    await page.getByRole('radio', { name: /Commercial bank/ }).check();
+    await next(page);
+    await expect(page.getByText(/required of a new bank/)).toBeVisible();
+    await next(page);
+    await expect(page.getByRole('columnheader', { name: /Year 3/ })).toBeVisible();
+    await next(page);
+    await page.getByRole('button', { name: 'Open the bank' }).click();
+    await page.getByRole('button', { name: /^Begin/ }).click();
+    for (let year = 0; year < 2; year++) {
+      await page.getByRole('button', { name: 'More ways to continue' }).click();
+      await page.getByRole('menuitem', { name: 'Play 12 months' }).click();
+      await page.getByRole('dialog', { name: '12 months played' }).waitFor({ timeout: 60_000 });
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    }
+    await visit(page, 'Lending', 'Material loans');
+    await expect(page.getByRole('heading', { name: 'The loans' })).toBeVisible();
+    await shot(page, 'lending-material-loans', setup);
+    // The first loan's file, with a review and a place on the watch list ticked for it.
+    await page.getByRole('grid', { name: 'Loans kept one by one' }).getByRole('row').nth(1).click();
+    await page.getByRole('checkbox', { name: /^Review/ }).check();
+    await page.getByRole('checkbox', { name: /^Put on watch/ }).check();
+    await expect(page.getByText(/Not yet in force/)).toBeVisible();
+    await expect(page.getByText('Calculating')).toHaveCount(0);
+    await shot(page, 'lending-material-loans-file', setup);
+  });
+
   test(`the network, with the county markets, ${theme}`, async ({ page }) => {
     const setup = { theme, density: 'comfortable' } as const;
     // The data set with the other banks and the county markets in it.

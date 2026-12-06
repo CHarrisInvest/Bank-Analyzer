@@ -115,6 +115,7 @@ await visit('/play/lending/pricing', 'lending-pricing');
 await visit('/play/lending/tiers', 'lending-tiers');
 await visit('/play/lending/pipeline', 'lending-pipeline');
 await visit('/play/lending/credit-quality', 'lending-credit-quality');
+await visit('/play/lending/material-loans', 'lending-material-loans');
 await visit('/play/settings/saves', 'saves');
 await visit('/play/settings/display', 'display');
 

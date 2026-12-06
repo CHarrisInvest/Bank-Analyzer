@@ -44,8 +44,18 @@ export function createDelinquencyFlows(products: number): DelinquencyFlows {
   return { chargedOff: each(), recoverable: each(), liquidated: each(), curedInterest: each(), entered: each(), cured: each() };
 }
 
-/** The month's delinquency pass over one bank's cohorts. `rates` is the month's `lossRates`. */
-export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number, rates: LossRates, flows: DelinquencyFlows): void {
+/**
+ * Loans of a bank's cohorts that are kept one by one and move from stage to stage on their own
+ * (07 §10), by cell of the bank's grid: what of each cohort's paying loans they are (leaving
+ * out any made this month), and what of each stage. The pass leaves them where they are.
+ */
+export interface LoansApart {
+  readonly paying: ArrayLike<number>;
+  readonly late: ArrayLike<number>;
+}
+
+/** The month's delinquency pass over one bank's cohorts. `rates` is the month's `lossRates`. With `apart`, the loans it names are left out. */
+export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number, rates: LossRates, flows: DelinquencyFlows, apart?: LoansApart): void {
   const { products, tiers, buckets, quantized, balance, coupon, fresh, late, lost } = grid;
   if (!late) throw new TypeError('stepDelinquency needs a grid that keeps what is behind');
   const whole = (amount: number) => (quantized ? roundHalfAway(amount) : amount);
@@ -74,27 +84,30 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
         const held = balance[cell] as number;
         if (held === 0) continue;
         const slot = cell * LATE_SLOTS;
+        // Loans kept one by one move from stage to stage on their own: what moves here is the rest of the cohort.
+        const kept = apart ? at * LATE_SLOTS : 0;
+        const ownAt = (stage: number) => (apart ? (apart.late[kept + stage] as number) : 0);
         const behind = lateIn(late, cell);
         // A loan made this month has had no time to miss a payment.
-        const performing = (k === 0 ? held - (fresh[row] as number) : held) - behind;
+        const performing = (k === 0 ? held - (fresh[row] as number) : held) - behind - (apart ? (apart.paying[at] as number) : 0);
         const monthly = (coupon[cell] as number) / MONTHS_PER_YEAR;
         let left = held;
 
         if (behind > 0) {
           // Collateral awaiting sale: some is sold, and pays down what was left of its loans.
-          const waiting = late[slot + LATE.liquidation] as number;
+          const waiting = (late[slot + LATE.liquidation] as number) - ownAt(LATE.liquidation);
           if (waiting > 0) {
             const sold = sellRate >= 1 ? waiting : whole(waiting * sellRate);
-            late[slot + LATE.liquidation] = waiting - sold;
+            late[slot + LATE.liquidation] = (late[slot + LATE.liquidation] as number) - sold;
             left -= sold;
             liquidated += sold;
           }
           // 90 days late: caught up, charged off, or still there.
-          const at90 = late[slot + LATE.days90] as number;
+          const at90 = (late[slot + LATE.days90] as number) - ownAt(LATE.days90);
           if (at90 > 0) {
             const off = whole(at90 * roll90);
             const back = Math.min(at90 - off, whole(at90 * cure90));
-            late[slot + LATE.days90] = at90 - off - back;
+            late[slot + LATE.days90] = (late[slot + LATE.days90] as number) - off - back;
             cured += back;
             curedInterest += back * monthly * 3;
             if (off > 0) {
@@ -118,26 +131,26 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
             }
           }
           // 60 days late: caught up, 90 days late, or still there.
-          const at60 = late[slot + LATE.days60] as number;
+          const at60 = (late[slot + LATE.days60] as number) - ownAt(LATE.days60);
           if (at60 > 0) {
             const on = whole(at60 * roll60);
             const back = Math.min(at60 - on, whole(at60 * cure60));
-            late[slot + LATE.days60] = at60 - on - back;
+            late[slot + LATE.days60] = (late[slot + LATE.days60] as number) - on - back;
             late[slot + LATE.days90] = (late[slot + LATE.days90] as number) + on;
             cured += back;
             curedInterest += back * monthly * 2;
           }
           // 30 days late and in trouble: 60 days late now.
-          const troubled = late[slot + LATE.troubled] as number;
+          const troubled = (late[slot + LATE.troubled] as number) - ownAt(LATE.troubled);
           if (troubled > 0) {
             late[slot + LATE.days60] = (late[slot + LATE.days60] as number) + troubled;
-            late[slot + LATE.troubled] = 0;
+            late[slot + LATE.troubled] = (late[slot + LATE.troubled] as number) - troubled;
           }
           // 30 days late for a missed payment: some catch up.
-          const missed = late[slot + LATE.missed] as number;
+          const missed = (late[slot + LATE.missed] as number) - ownAt(LATE.missed);
           if (missed > 0) {
             const back = whole(missed * lateCure);
-            late[slot + LATE.missed] = missed - back;
+            late[slot + LATE.missed] = (late[slot + LATE.missed] as number) - back;
             cured += back;
             curedInterest += back * monthly;
           }

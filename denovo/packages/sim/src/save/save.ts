@@ -28,7 +28,8 @@ import { buildFranchiseModel, reconcileFranchise } from '../game/franchise';
 import { segmentRates, surveyDepositRates } from '../markets/clearing';
 import { createMacroState, type MacroState } from '../macro/state';
 import { createLoanGrid, LATE_SLOTS } from '../kernels/loan-grid';
-import { defaultAllowanceSettings, defaultLoanTerms } from '../game/decisions';
+import { defaultAllowanceSettings, defaultLoanTerms, defaultMaterialSettings } from '../game/decisions';
+import { createMaterialBook, type LoanAction, type MaterialSettings } from '../bank/material';
 import { creditStateProblem, type CreditState } from '../credit/conditions';
 import { createGuest, type Guest } from '../markets/guest';
 import { countyNamed, type MarketModel } from '../markets/model';
@@ -38,7 +39,7 @@ import { createRegionalState, regionalStateProblem } from '../regional/state';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
-export const SAVE_VERSION = 21;
+export const SAVE_VERSION = 22;
 const CONTAINER_VERSION = 2;
 /** The first container version, whose arrays were compressed as they lay. Still opened. */
 const PLAIN_CONTAINER = 1;
@@ -453,6 +454,19 @@ export const MIGRATIONS: Migrations = {
       },
     };
   },
+  // Version 22 keeps large loans one by one. An older game has none yet: every loan it holds is a loan of its cohort like any
+  // other, and the loans it makes from here are kept one by one where they are large enough.
+  21: (tree, { catalog }) => {
+    const bank = tree.bank as GameState['bank'];
+    const settings = tree.settings as GameState['settings'];
+    const decisions = (tree.decisions ?? null) as GameState['decisions'];
+    const { material, ...loans } = bank.loans;
+    const last = <T extends { material?: MaterialSettings; loanActions?: readonly LoanAction[] }>(value: T): T => {
+      const { material: held, loanActions, ...rest } = value;
+      return { ...rest, material: held ?? defaultMaterialSettings(catalog), loanActions: loanActions ?? [] } as unknown as T;
+    };
+    return { ...tree, bank: { ...bank, loans: { ...loans, material: material ?? createMaterialBook(loans.allowance.length) } }, settings: last(settings), decisions: decisions ? last(decisions) : null };
+  },
 };
 
 /** A copy of `value` with `key` added after `after`: keys in the order a game of today writes them, so a migrated game hashes like one played natively. */
@@ -503,6 +517,8 @@ function fitCatalog(tree: Record<string, unknown>, saved: SaveHeader['catalog'],
     }
   };
   fill(fresh as unknown as Record<string, unknown>, old as unknown as Record<string, unknown>);
+  // The loans kept one by one are not arrays by product: they come across as they are, with the two that are.
+  fresh.material = { ...old.material, pending: fresh.material.pending, forming: fresh.material.forming };
   const n = now.loans.length;
   const grown = <T>(list: readonly T[], with_: T): T[] => [...list, ...new Array<T>(Math.max(0, n - list.length)).fill(with_)];
   const { tiers } = catalog.config;
@@ -624,12 +640,15 @@ const same = (a: readonly string[], b: readonly string[]) => a.length === b.leng
  * null when they match: every array of figures must have the same type and length, and every
  * list that describes a layout (ladder lengths) the same values.
  */
+const RECORDS = 'loans.material.loans';
 function layoutMismatch(saved: unknown, fresh: unknown, path: string): string | null {
   if (ArrayBuffer.isView(fresh)) {
     const length = (view: unknown) => (view as { length: number }).length;
     return ArrayBuffer.isView(saved) && saved.constructor === fresh.constructor && length(saved) === length(fresh) ? null : path;
   }
   if (Array.isArray(fresh)) {
+    // The loans kept one by one are a list of records, as long as the bank has made it: no layout to compare.
+    if (path === RECORDS) return Array.isArray(saved) ? null : path;
     if (!Array.isArray(saved) || saved.length !== fresh.length) return path;
     return fresh.every((value, i) => typeof value !== 'number' || value === saved[i]) ? null : path;
   }
