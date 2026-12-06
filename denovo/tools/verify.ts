@@ -6,8 +6,7 @@
  *                          the data already built; the web build and the browser tests
  *   pnpm verify --data     first rebuilds the data and the backtest's inputs (after a change to
  *                          the data pipeline or to what the seeds carry)
- *   pnpm verify --quick    lint, typecheck, unit tests and the browser tests only: all that a
- *                          machine without the built data can run (a cloud session; CLAUDE.md §9)
+ *   pnpm verify --quick    lint, typecheck, unit tests and the browser tests only
  *
  * The unit tests and the calibrations run side by side; the ten-year game and the browser tests
  * run alone, since one is timed and the others time what they see. Each step's full output is kept in `.verify/`. Exits with 1 if any step
@@ -28,14 +27,14 @@ if (unknown.length > 0) {
   process.exit(2);
 }
 
-// The calibrations and the ten-year game read the built data, which is not in the repository.
+// The calibrations and the ten-year game read the built data, which is committed (CLAUDE.md §8.9).
 const built = [resolve(root, 'apps/web/public/data/current.json'), resolve(root, '../data/processed/backtest/seeds.bin'), resolve(root, '../data/processed/macro/credit-history.json')];
 const absent = built.filter((path) => !existsSync(path));
 if (absent.length > 0 && !flags.has('--quick') && !flags.has('--data')) {
   console.error('verify: the built data is not on this machine:');
   for (const path of absent) console.error(`  ${path}`);
-  console.error('Run `pnpm verify --quick` here. The backtest, the start checks, the severe recession, the credit calibration and the ten-year game');
-  console.error('need `pnpm data:build` and `pnpm data:backtest`, which need the raw files in data/raw/. They are owed on a machine that has them.');
+  console.error('It is committed, so the checkout is incomplete: restore it with git. `pnpm data:build` and `pnpm data:backtest` rebuild it');
+  console.error('where the raw files of data/raw/ are. Until then only `pnpm verify --quick` can run, and the rest is owed.');
   process.exit(2);
 }
 

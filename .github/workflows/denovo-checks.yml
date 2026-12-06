@@ -3,7 +3,9 @@ name: De Novo checks
 # Lint, typecheck, unit tests, a production build and browser tests for the De Novo
 # game workspace in denovo/. Runs only when the game changes. It deploys nothing and is
 # independent of the BankSift site's workflows. The data pipeline itself is not
-# run here: raw data is never committed, so `pnpm data:build` is a local step.
+# run here: raw data is never committed, so `pnpm data:build` is a local step. Its
+# output is committed, and the checks that read it are run with `pnpm verify`
+# before a stage is pushed.
 
 on:
   pull_request:

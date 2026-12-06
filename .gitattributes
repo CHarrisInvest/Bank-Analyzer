@@ -1,3 +1,7 @@
 # Shell scripts are run by bash on Linux (cloud sessions, GitHub) and must keep LF line endings
 # whatever machine checks them out.
 *.sh text eol=lf
+
+# Built data is committed byte for byte: its files are named by a hash of their contents.
+denovo/apps/web/public/data/** -text
+data/processed/** -text

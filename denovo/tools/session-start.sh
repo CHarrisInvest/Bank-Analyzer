@@ -63,11 +63,11 @@ else
   say "No browser: \`pnpm e2e\` cannot run here. Chrome is not on the machine and Playwright's could not be downloaded (see $log); the environment's network settings may need to allow cdn.playwright.dev. Run \`pnpm check\` and rely on the checks on GitHub for the browser tests."
 fi
 
-# The built data is not in the repository unless the owner has chosen to commit it.
+# The built data is committed; the raw data never is.
 if [ -f apps/web/public/data/current.json ] && [ -f ../data/processed/backtest/seeds.bin ]; then
-  say "The built data is here: \`pnpm verify\` can run in full."
+  say "The built data is here: \`pnpm verify\` can run in full. The raw data is not: \`pnpm data:build\` and \`pnpm verify --data\` cannot run (CLAUDE.md §9)."
 else
-  say "The built data is not here: run \`pnpm verify --quick\`. The calibrations and the ten-year game on the real data are owed on the owner's machine (CLAUDE.md §9)."
+  say "The built data is MISSING from this checkout, though it is committed: only \`pnpm verify --quick\` can run. Say so to the owner."
 fi
 
 say "On branch $(git rev-parse --abbrev-ref HEAD 2>/dev/null). Where the work stands: docs/spec/STATUS.md."

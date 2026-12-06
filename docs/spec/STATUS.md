@@ -49,44 +49,26 @@ thresholds; modifications and workout policy beyond the simple restructuring of 
 
 ## Waiting on the owner
 
-Approved so far: the Phase 4 plan; the decisions of stages 1 to 5 (recorded in the log).
-Not yet put to the owner or answered, each described in its stage's log entry:
+Nothing. The owner approved every decision of stages 6 and 7 as recommended on 2026-12-06.
+All decisions made so far, with the other course for each and where it lives, are kept in
+`OWNER_DECISIONS.md` so that any of them can be reconsidered.
 
-**Stage 6**
-1. A bank's own credit record drifts toward its peer group's at 0.35 a year from above and
-   0.1 from below, slower than the four to eight quarters the spec gives.
-2. Each book of the other banks loses by one stand-in product of the catalog.
-3. The record is applied additively around the conditions at the start (a deviation from the
-   plan's "times the bank's own record"), which is what brought mortgages in a severe
-   recession to 1.75 times appendix B's figure, inside the band.
-4. Past-due stages start at the steady state for the bank's own loss rate plus its reported
-   excess (a deviation from the plan).
-5. The other banks' allowance looks through 0.25 of the model's outlook, set against the
-   backtest.
-6. The judgment figures in `denovo/packages/config/data/industry/books.json`.
-
-**Stage 7**
-1. A paying loan kept one by one is repaid in proportion with its cohort, not paid off whole
-   on a day of its own (a deviation).
-2. A forecast or preview keeps no single loans: it is the expected path.
-3. Concentration by a borrower's line of business is shown and does nothing yet; proposed
-   with examinations in Phase 6.
-4. The ten points more of lending limit for readily marketable collateral are not built.
-5. The judgment figures in `denovo/packages/config/data/credit/material.json`.
-
-None of these blocks stage 8.
+When a stage ends with decisions for the owner, list them here until they are answered; then
+move them to `OWNER_DECISIONS.md` and the design log (`CLAUDE.md` §8.8).
 
 ## Owed on the owner's machine
 
-Work done in a cloud session cannot run the checks that need the real data
-(`CLAUDE.md` §9). Whatever such a session leaves unchecked is listed here until it is run.
+A cloud session has the built data and runs every check of a stage. It cannot rebuild the
+data (the raw files are not committed) and cannot regenerate the committed screenshots, which
+are taken with Edge on Windows (`CLAUDE.md` §9). Whatever a session leaves undone for those
+reasons, or because a step could not run, is listed here until it is done.
 
 - Nothing owed.
 
 ## Starting a session
 
-- On the owner's machine: check out `de-novo`, `pnpm install` in `denovo/`, and the built
-  data is already there (`pnpm data:build` and `pnpm data:backtest` rebuild it).
+- On the owner's machine: check out `de-novo` and run `pnpm install` in `denovo/`. Run
+  whatever is listed as owed above before anything else.
 - In a cloud session (claude.ai/code or the mobile app): choose the repository and the
   `de-novo` branch. The session prepares itself and says what it can check (`CLAUDE.md` §9).
 - Then say which stage to start. The session reads `CLAUDE.md`, this page, the stage's lines

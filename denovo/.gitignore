@@ -3,8 +3,8 @@ dist/
 coverage/
 *.tsbuildinfo
 
-# Shipped data assets, written by `pnpm data:build`
-apps/web/public/data/
+# The shipped data assets, written by `pnpm data:build` to apps/web/public/data/, are committed
+# (the owner, 2026-12-06) so that a machine without the raw data can run every check.
 
 # Playwright output
 apps/web/e2e/.results/

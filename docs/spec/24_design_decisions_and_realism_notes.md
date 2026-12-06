@@ -3870,3 +3870,56 @@ guarantees, programs and participations (stage 9); Policy and Delegated modes (s
 - **Files:** `denovo/packages/config/{data/credit/material.json,data/accounting/coa.json,data/ui/guidance.json,src/{material,coa,index}.ts}`,
   `denovo/packages/sim/src/{bank/{material,loan-book,catalog,bank}.ts,credit/delinquency.ts,game/{material-views,decisions,loop,state}.ts,agents/assemble.ts,save/save.ts,index.ts}`,
   `denovo/apps/web/src/{screens/MaterialLoans.tsx,router.tsx,sections.ts,labels.ts,engine/{api,host}.ts}`, tests beside each, screenshots regenerated or new.
+
+### 2026-12-06 — Owner's decisions on Phase 4 stages 6 and 7; the built data is committed; work from cloud sessions
+
+**The owner approved every decision of stages 6 and 7 "as recommended"**, which was to keep
+each as built:
+
+Stage 6:
+1. A bank's own credit record drifts toward its peer group's at 0.35 a year from above and 0.1
+   from below, slower than the four to eight quarters of the spec.
+2. Each book of the other banks loses by one stand-in product of the catalog.
+3. The record is applied additively around the conditions at the start, not as a multiple.
+4. Past-due stages start at the steady state for the bank's own loss rate plus its reported
+   excess.
+5. The other banks' allowance looks through 0.25 of the model's outlook.
+6. The judgment figures of `industry/books.json` stand as written.
+
+Stage 7:
+1. A paying loan kept one by one is repaid in proportion with its cohort.
+2. A forecast or preview keeps no single loans.
+3. Concentration by a borrower's line of business is shown and does nothing yet; it is to be
+   taken up with examinations in the Phase 6 plan.
+4. The ten points more of lending limit for readily marketable collateral are not built.
+5. The judgment figures of `credit/material.json` stand as written.
+
+**The owner asked that decisions be kept so they can be reconsidered later.**
+`docs/spec/OWNER_DECISIONS.md` is the register: every decision made during the build, the
+other course for each, and where it lives in the code or config. A row is added with each
+answer from here on (`CLAUDE.md` §8.8).
+
+**Later stages and phases may be done from cloud sessions** (claude.ai/code and the mobile
+app), the owner said. Such a session starts from a fresh clone on Linux with nothing from the
+owner's machine, so what it needs is now in the repository: how the work is run
+(`CLAUDE.md` §8) and what differs in a cloud session (§9); where the build stands
+(`docs/spec/STATUS.md`); a script that prepares the session, run by `.claude/settings.json`
+and inert elsewhere (`denovo/tools/session-start.sh`); browser tests that find a browser on
+any machine, with a folder for looking at that machine's own screenshots (`DENOVO_LOOK`).
+
+**The built data is committed**, by the owner's decision, so that a cloud session runs every
+check of a stage and not only the quick chain: the shipped game data
+(`denovo/apps/web/public/data/`, 33 MB), the backtest's inputs (`data/processed/backtest/`,
+9.5 MB) and the macro series (`data/processed/macro/`, 0.5 MB), data version
+`2026-06-30-ba8e91da0b`. The repository is public. Before committing, every piece of text in
+those files was compared again with the real names of the private crosswalks: none is there
+beyond what the build's own gate excuses (county and state names, and the single words
+made-up names are assembled from). The backtest's inputs name banks by game id. Raw data stays
+uncommitted; `data/processed/private/` and `reports/`, which hold real names, stay ignored
+and must never be added. The files are stored byte for byte (`.gitattributes`). A rebuild is
+committed with the change that needed it, and needs a machine with the raw data
+(`CLAUDE.md` §8.9).
+
+- **Files:** `CLAUDE.md`, `.claude/settings.json`, `.gitattributes`, `.gitignore`, `denovo/.gitignore`,
+  `docs/spec/{STATUS,OWNER_DECISIONS,README}.md`, `denovo/{README.md,tools/{session-start.sh,verify.ts},apps/web/playwright.config.ts}`,
+  the built data.

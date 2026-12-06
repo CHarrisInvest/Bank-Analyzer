@@ -25,16 +25,19 @@ pnpm data:check   # compare ../data/raw against the required-file inventory
 pnpm data:build   # raw-file gate, then every stage; writes ../data/processed/ and ships to apps/web/public/data/
 ```
 
-Raw data lives in `../data/raw/` and is never committed; nor is what `pnpm data:build` makes of
-it. A machine without them (a cloud session started from claude.ai/code or the mobile app) can run
-`pnpm verify --quick` and nothing that reads the real data; `pnpm verify` says so and stops.
-`tools/session-start.sh` prepares such a session (pnpm, dependencies, a browser) and is run for
-it by `../.claude/settings.json`; `../CLAUDE.md` §9 says what such a session owes.
+Raw data lives in `../data/raw/` and is never committed. What the checks read of the data build's
+output is committed: the shipped game data (`apps/web/public/data/`), the backtest's inputs
+(`../data/processed/backtest/`) and the macro series (`../data/processed/macro/`). So a machine
+without the raw data (a cloud session started from claude.ai/code or the mobile app) runs
+`pnpm verify` in full and everything but `pnpm data:build`, `pnpm data:backtest` and
+`pnpm verify --data`. After a rebuild, commit the rebuilt data with the change that needed it.
+`tools/session-start.sh` prepares a cloud session (pnpm, dependencies, a browser) and is run for
+it by `../.claude/settings.json`; `../CLAUDE.md` §9 has the rest.
 
 ## The game (`apps/web`)
 
 The game reads its data from `apps/web/public/data/`, which `pnpm data:build` writes and which is
-not committed. Without it the game opens and says which file it could not read. The engine runs in
+committed. Without it the game opens and says which file it could not read. The engine runs in
 a Web Worker; saves are kept in the browser (IndexedDB) and can be downloaded as `.denovo` files.
 The address it is served under is `/game/de-novo/`; set `DENOVO_BASE` to build for another.
 

@@ -98,7 +98,8 @@ must be solid before any polish. Keep each phase playable end to end.
 ## 8. How the work is run
 
 Start every session by reading `docs/spec/STATUS.md`: where the build stands, what is next,
-what waits on the owner, and what a cloud session left unchecked.
+what waits on the owner, and what a cloud session left unchecked. The owner's decisions so far
+are in `docs/spec/OWNER_DECISIONS.md`.
 
 1. **One branch.** All De Novo work is committed to the long-lived `de-novo` branch. No branch
    for each stage or turn (the owner, 2026-12-05). Never commit to `main`: it deploys the live
@@ -145,46 +146,56 @@ what waits on the owner, and what a cloud session left unchecked.
      affected files in `apps/web/e2e/snapshots/` before `pnpm --filter @denovo/web e2e:update`,
      and look at the new images.
    - `tsx` scripts cannot use top-level `await`.
+8. **The owner's decisions are kept for reconsidering** (the owner, 2026-12-06). When the
+   owner answers a decision, record the answer in the design log and add a row to
+   `docs/spec/OWNER_DECISIONS.md` in the same commit: what was decided, what the other course
+   was, and where the decision lives in the code or config. A decision that is reconsidered
+   keeps its row, marked with the date and what replaced it. Decisions not yet answered stay
+   listed in `docs/spec/STATUS.md`.
+9. **The built data is committed** (the owner, 2026-12-06): the shipped game data in
+   `denovo/apps/web/public/data/`, the backtest's inputs in `data/processed/backtest/` and
+   the macro series in `data/processed/macro/`. Raw data is never committed, and
+   `data/processed/private/` and `data/processed/reports/` hold real names and must never be
+   added. A change to the data pipeline, or to what the seeds carry, is finished only on a
+   machine with the raw data: run `pnpm verify --data` there and commit the rebuilt data in
+   the same commit as the change (the build removes the older version's folder; commit that
+   removal too).
 
 ## 9. Sessions away from the owner's machine (claude.ai/code and the mobile app)
 
 A cloud session starts from a fresh clone on Linux. It has what is committed and nothing
-else: none of the owner's machine's notes, and none of the data.
+else: none of the owner's machine's notes, and none of the raw data.
 
 1. **Setup is automatic.** `.claude/settings.json` runs `denovo/tools/session-start.sh` when
    the session starts: it installs the pinned pnpm and the workspace's dependencies, finds or
    downloads a browser for the browser tests, and prints what this machine can check. Read
    what it printed. If it could not install something, say so to the owner rather than work
    around it.
-2. **The data is not there, and is not to be fetched** (§2.1). `data/raw/`, `data/processed/`
-   and `denovo/apps/web/public/data/` are not committed. So these cannot run:
-   `pnpm data:build`, `pnpm data:backtest`, `pnpm sim:run`, `pnpm sim:calibrate`, the game
-   against the real data (`pnpm web`, `e2e/tour.ts`), and `pnpm verify` in full.
-3. **What can run:** `pnpm verify --quick` (lint, typecheck, every unit test, the browser
-   tests on the invented data), which is what the checks on GitHub run, and `pnpm web:build`.
-4. **What that leaves owed.** A stage that changes the engine, its config or the data
-   pipeline can move the results that only the real data shows: the backtest of the other
-   banks, the industry at the start, the severe recession, the credit calibration, and the
-   ten-year game's invariants and month time. Such a stage is **not recorded as passing**
-   from a cloud session. Finish it as far as the quick chain goes, push, confirm the checks on
-   GitHub, and then:
-   - list under "Owed on the owner's machine" in `docs/spec/STATUS.md` exactly what was not
-     run (`pnpm verify`, and `pnpm verify --data` if the pipeline or the seeds changed);
-   - leave the "on the supplied data" paragraph of the log entry saying it is owed, never
-     figures that were not measured;
-   - say so plainly in the report to the owner.
-   The next session on the owner's machine runs what is owed first, fixes what it finds, and
-   clears the list.
-5. **Screenshots.** The committed ones were taken with Edge on Windows and are compared only
+2. **Every check of a stage runs there.** The built data is committed (§8.9), so
+   `pnpm verify` runs in full, as do `pnpm sim:run`, `pnpm sim:calibrate` and the game on
+   the real data (`pnpm web`, `e2e/tour.ts`). A stage is checked in a cloud session exactly
+   as on the owner's machine (§8.3, §8.4), and its log entry carries the figures measured.
+3. **The raw data is not there, and is not to be fetched** (§2.1). So `pnpm data:build`,
+   `pnpm data:backtest` and `pnpm verify --data` cannot run. A stage that must change the
+   data pipeline, or what the seeds carry, cannot be finished from a cloud session: do the
+   rest of the stage, say plainly what is left, and list it under "Owed on the owner's
+   machine" in `docs/spec/STATUS.md`. Never edit the built data by hand.
+4. **Screenshots.** The committed ones were taken with Edge on Windows and are compared only
    there, so a cloud session cannot regenerate them. After a change to a screen, list
-   "regenerate screenshots" as owed. To look at a screen in the cloud, which a change to a
-   screen still requires, write this machine's own screenshots to a folder outside the
-   repository and read them:
+   "regenerate screenshots" as owed in `docs/spec/STATUS.md`. To look at a screen in the
+   cloud, which a change to a screen still requires, write this machine's own screenshots to a
+   folder outside the repository and read them:
    `DENOVO_LOOK=/tmp/denovo-look pnpm --filter @denovo/web exec playwright test visual --update-snapshots`
    (add `-g "<test name>"` for one test).
+5. **If something cannot run** (no browser could be installed, a step runs out of memory or
+   time), the stage is not recorded as passing on that step: say which step, list it as owed,
+   and never write figures that were not measured.
 6. **Branch.** Start the session on `de-novo` and push to `de-novo`. If the session can push
    only to a branch of its own (`claude/...`), push that and open one pull request into
    `de-novo`, never into `main`, tell the owner it is waiting to be merged, and do not start a
    second such branch before the first is merged. The checks run on the pull request.
 7. **Nothing kept in the session survives it.** What a later session must know goes into this
-   file, `docs/spec/STATUS.md` or the design log, in the same commit as the work.
+   file, `docs/spec/STATUS.md`, `docs/spec/OWNER_DECISIONS.md` or the design log, in the same
+   commit as the work.
+8. **The next session on the owner's machine** runs what `docs/spec/STATUS.md` lists as owed
+   first, fixes what it finds, and clears the list.
