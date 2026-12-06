@@ -12,12 +12,19 @@
  *                                           --backtest names the folder of inputs, --detail lists
  *                                           the largest banks out of band)
  *
+ *   pnpm sim:calibrate --layer credit      (the credit model through the economy as it went since
+ *                                           1985 and through the severe scenario, against the
+ *                                           Federal Reserve's charge-off rates and appendix B;
+ *                                           --out writes each product's fitted level and sharpness,
+ *                                           --targets names the charge-off history)
+ *
  * Reads the starting data from the shipped data assets; nothing is fetched. Exits with an error
  * when a band is missed under the Historical setting, which the bands are for.
  */
 import { calibrationConfig, cohortsConfig, ECONOMIC_VOLATILITIES, industryConfig, macroModelConfig, outlookConfig, tiersConfig, type EconomicVolatility } from '@denovo/config';
 import { bankSeedsMetaSchema, banksFileSchema, creditUnionsFileSchema, currentDataSchema, decodeColumns, depositModelsFileSchema, depositTamMetaSchema, geoIndexSchema, geoStatesSchema, loanFeeTamMetaSchema, loanFootprintMetaSchema, macroHistoryMetaSchema, macroInitialStateSchema, type MacroInitialState } from '@denovo/data-schema';
 import { runBacktest } from './backtest';
+import { runCreditCalibration } from './credit-calibration';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,6 +41,7 @@ const { values: args } = parseArgs({
     detail: { type: 'boolean', default: false },
     backtest: { type: 'string' },
     markets: { type: 'boolean', default: false },
+    targets: { type: 'string' },
   },
 });
 
@@ -41,7 +49,7 @@ function fail(message: string): never {
   console.error(`sim:calibrate: ${message}`);
   process.exit(1);
 }
-if (args.layer !== 'macro' && args.layer !== 'industry' && args.layer !== 'agents') fail(`--layer must be macro, industry or agents, got "${args.layer}"`);
+if (args.layer !== 'macro' && args.layer !== 'industry' && args.layer !== 'agents' && args.layer !== 'credit') fail(`--layer must be macro, industry, agents or credit, got "${args.layer}"`);
 if (!(ECONOMIC_VOLATILITIES as readonly string[]).includes(args.setting)) fail(`--setting must be one of ${ECONOMIC_VOLATILITIES.join(', ')}`);
 const setting = args.setting as EconomicVolatility;
 
@@ -136,6 +144,10 @@ function marketAssets(): NonNullable<EngineAssets['markets']> {
     loanTam: { meta: loanTam, table: table(`markets/${loanTam.file}`) },
     loanFootprint: { meta: loanFootprint, table: table(`institutions/${loanFootprint.file}`) },
   };
+}
+if (args.layer === 'credit') {
+  const passed = runCreditCalibration({ dataRoot: root, dataVersion: current.dataVersion, targetsFile: resolve(args.targets ?? resolve(here, '../../../../data/processed/macro/credit-history.json')), ...(args.out ? { out: resolve(args.out) } : {}) }, fail);
+  process.exit(passed ? 0 : 1);
 }
 if (args.layer === 'agents') {
   const passed = runBacktest({ dataRoot: root, dataVersion: current.dataVersion, backtestDir: resolve(args.backtest ?? resolve(here, '../../../../data/processed/backtest')), detail: args.detail, ...(args.markets ? { markets: marketAssets() } : {}) }, fail);

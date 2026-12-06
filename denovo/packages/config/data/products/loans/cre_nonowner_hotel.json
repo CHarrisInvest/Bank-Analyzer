@@ -12,7 +12,7 @@
   "collateral": "incomePropertyHotel",
   "riskWeight": 1,
   "prepayment": { "model": "constantCpr", "cpr": 0.05 },
-  "credit": { "tiers": "commercial", "ttcNco": 0.005, "lgd": 0.45 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.005, "severeNco": 0.06, "lgd": 0.45, "pdModel": "commercialRealEstate", "lgdModel": "hotel", "cycle": { "offset": -0.747, "scale": 1.331 } },
   "segment": "commercial",
   "offered": { "through": "lending" },
   "marketShare": 1

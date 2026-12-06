@@ -48,6 +48,22 @@ export interface LoanGrid extends LoanGridShape {
    * adjusts is counted from. Kept on vintage grids only.
    */
   readonly firstCoupon?: Float32Array;
+  /**
+   * What the credit model keeps of how a cell's loans were made (07_lending_and_credit.md §7),
+   * each weighted by balance; on vintage grids only. `value`: what the collateral is worth
+   * against the day the loans were made (1 on that day). `risk`: what the standards and the
+   * pricing the loans were made on add to the logit of their default probability. `severity`:
+   * what those standards multiply the loss on a default by.
+   */
+  readonly value?: Float32Array;
+  readonly risk?: Float32Array;
+  readonly severity?: Float32Array;
+}
+
+/** How a month's new loans were made, per row: see `LoanGrid.risk` and `LoanGrid.severity`. */
+export interface OriginationTerms {
+  readonly risk: Float64Array;
+  readonly severity: Float64Array;
 }
 
 export function bucketCount(scheme: BucketScheme): number {
@@ -78,7 +94,7 @@ export function createLoanGrid(shape: LoanGridShape): LoanGrid {
     spread: new Float32Array(cells),
     remTerm: new Float32Array(cells),
     fresh: new Float64Array(rows),
-    ...(shape.scheme.kind === 'vintage' ? { firstCoupon: new Float32Array(cells) } : {}),
+    ...(shape.scheme.kind === 'vintage' ? { firstCoupon: new Float32Array(cells), value: new Float32Array(cells), risk: new Float32Array(cells), severity: new Float32Array(cells) } : {}),
   };
 }
 

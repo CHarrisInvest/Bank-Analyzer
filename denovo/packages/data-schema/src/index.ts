@@ -87,11 +87,15 @@ export {
   type YieldGroup,
 } from './seeds';
 export {
+  CREDIT_HISTORY_BANKS,
+  CREDIT_HISTORY_LOANS,
   MACRO_UNITS,
   REGIME_STATES,
+  creditHistorySchema,
   macroHistoryMetaSchema,
   macroInitialStateSchema,
   macroScenariosSchema,
+  type CreditHistory,
   type MacroHistoryColumn,
   type MacroHistoryMeta,
   type MacroInitialState,

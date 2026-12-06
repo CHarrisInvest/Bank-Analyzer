@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "replay": {
+    "from": "1991-01",
+    "warmUpMonths": 120,
+    "bookGrowth": 0.05,
+    "naturalUnemployment": 0.05,
+    "exclude": [
+      { "from": "2020-04", "to": "2021-12", "reason": "The pandemic: unemployment tripled in two months and losses fell, on income support and forbearance the model has none of." }
+    ]
+  },
+  "episode": { "from": "2008-01", "to": "2012-12" },
+  "peakInEpisode": {
+    "ag_production": { "peak": 0.01, "reason": "Appendix B's 3.0% is the farm crisis of 1985 to 1987 (the release shows 3.0% in 1986), which the drivers' history does not reach back to. In 2008 to 2012 farm production loans peaked at 1.0%." },
+    "farmland": { "peak": 0.0047, "reason": "Appendix B's 2.5% is a farm crisis; the release has farmland loans from 1991 only. In 2008 to 2012 they peaked at 0.47%." }
+  },
+  "severe": { "months": 48 },
+  "categories": [
+    { "id": "residential", "label": "Residential real estate loans", "products": ["res_1st_fixed30", "res_1st_fixed15", "res_1st_arm", "res_jumbo", "heloc", "home_equity_closed"] },
+    { "id": "commercialRealEstate", "label": "Commercial real estate loans", "products": ["construction_1to4", "land_development", "multifamily", "cre_owner_occ", "sba_504_first", "cre_nonowner_office", "cre_nonowner_retail", "cre_nonowner_industrial", "cre_nonowner_hotel", "cre_nonowner_other"] },
+    { "id": "business", "label": "Commercial and industrial loans", "products": ["ci_line", "ci_term", "sba_7a", "abl", "credit_card_business"] },
+    { "id": "creditCards", "label": "Credit card loans", "products": ["credit_card_consumer"] },
+    { "id": "otherConsumer", "label": "Other consumer loans", "products": ["auto_direct", "auto_indirect", "personal_installment", "student_private"] },
+    { "id": "farmProduction", "label": "Agricultural loans", "products": ["ag_production"], "correlation": 0.5, "note": "Farm losses follow weather and prices that the nation's figures say little about: the release's own series fits them worst of all (R² 0.27)." },
+    { "id": "farmland", "label": "Loans secured by farmland", "products": ["farmland"] },
+    { "id": "leases", "label": "Lease financing", "products": ["equipment_lease"] }
+  ],
+  "bands": {
+    "productMean": { "low": 0.9, "high": 1.1 },
+    "productPeak": { "low": 0.85, "high": 1.15 },
+    "categoryMean": { "low": 0.5, "high": 1.5 },
+    "categoryPeak": { "low": 0.6, "high": 1.5 },
+    "categoryPeakQuarters": 4,
+    "categoryCorrelation": 0.7,
+    "severePeak": { "low": 0.5, "high": 2.25 }
+  }
+}

@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, depositProducts, gameConfig, newGameConfig, liquidityConfig, loanProducts, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, depositProducts, gameConfig, newGameConfig, liquidityConfig, loanProducts, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, creditConfig, tiersConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -24,7 +24,7 @@ import {
   type NewGameSetup,
 } from '../src/index';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
 const $ = money.fromDollars;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'GOLDEN-1', bankName: 'Golden State Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates, ...over });
@@ -234,6 +234,26 @@ describe('save and load', () => {
     expect(Array.from(loaded.bank.loans.flows.matured)).toEqual(Array.from(state.bank.loans.flows.matured, () => 0));
   });
 
+  it('opens a version 16 save, which had no credit model', () => {
+    const state = played(7);
+    const rest = withoutHash(readSaveHeader(engine.save(state)));
+    const { value: _value, risk: _risk, severity: _severity, ...grid } = state.bank.loans.grid;
+    const { credit: _credit, ...others } = state;
+    void [_value, _risk, _severity, _credit];
+    const loaded = engine.load(packSave({ ...rest, saveVersion: 16 }, { ...others, bank: { ...state.bank, loans: { ...state.bank.loans, grid } } }));
+    // Its loans are taken as made on ordinary terms, with collateral worth what it was: where there is a balance, and only there.
+    const held = Array.from(state.bank.loans.grid.balance, (balance) => (balance !== 0 ? 1 : 0));
+    expect(Array.from(loaded.bank.loans.grid.value ?? [])).toEqual(held);
+    expect(Array.from(loaded.bank.loans.grid.severity ?? [])).toEqual(held);
+    expect(Array.from(loaded.bank.loans.grid.risk ?? [])).toEqual(held.map(() => 0));
+    expect(loaded.credit).toEqual({ factor: catalog.credit.pdModels.map(() => 0), area: null, local: catalog.loans.map(() => 0) });
+    // It is laid out as a game of today is, and plays on.
+    expect(Object.keys(loaded)).toEqual(Object.keys(state));
+    expect(Object.keys(loaded.bank.loans.grid)).toEqual(Object.keys(state.bank.loans.grid));
+    engine.advance(loaded, { target: { months: 6 }, stopOn: [] });
+    expect(loaded.status).toBe('active');
+  });
+
   it('migrates one version at a time and refuses versions it has no path from', () => {
     const state = played(3);
     const rest = withoutHash(readSaveHeader(engine.save(state)));
@@ -284,17 +304,21 @@ describe('journal retention', () => {
 // Re-pinned 2026-12-06 with the loan catalog (docs/spec/24, Phase 4 stage 2): results changed. A loan's fee is no longer income when the loan
 // is made: it is carried as not yet earned and comes into interest income over the loan's life. The state also gained the fees not yet
 // earned by product, and for each of the catalog's 34 loan products its cohorts, its settings and whether the bank is adding it.
+// Re-pinned 2026-12-06 with the credit model (docs/spec/24, Phase 4 stage 3): results changed. Charge-offs and the allowance come from
+// each cohort's probability of default and loss on a default, which answer to the economy, the loans' age and the terms they were made
+// on, where before every loan lost its product's rate for the cycle. The state also gained each cohort's collateral value and terms,
+// and the factors lenders share.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"18a9d7a28b0dcda3"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"58b07cd968015bf8"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"730fc8afca09cfe2"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"c1fba889f7d255bb"`);
   });
 });
 

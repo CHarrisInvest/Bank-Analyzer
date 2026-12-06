@@ -24,9 +24,10 @@
       "affects": [
         "Loan originations",
         "Loan yield",
-        "Net interest income"
+        "Net interest income",
+        "Charge-offs"
       ],
-      "risks": "Cheaper pricing wins more loans at thinner margins. The loans stay on the books at the rate they were made."
+      "risks": "Cheaper pricing wins more loans at thinner margins. A rate above the market's draws the borrowers with fewer choices, who default more. The loans stay on the books at the rate they were made."
     },
     "loanStandardsLevel": {
       "what": "How selective underwriting is, from very loose (most applicants approved) to very tight.",
@@ -36,7 +37,7 @@
         "Charge-offs",
         "Provision for credit losses"
       ],
-      "risks": "Looser standards add volume now. The losses they bring appear two to six quarters after origination."
+      "risks": "Looser standards add volume now. Loans made on them default more and lose more on each default for as long as they are on the books, most of all one to three years after they are made and in a recession."
     },
     "loanOffered": {
       "what": "Whether the bank makes this kind of loan.",

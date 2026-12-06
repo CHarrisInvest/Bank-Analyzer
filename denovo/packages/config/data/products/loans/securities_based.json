@@ -12,7 +12,7 @@
   "collateral": "marketableSecurities",
   "riskWeight": 0.2,
   "prepayment": { "model": "constantCpr", "cpr": 0 },
-  "credit": { "tiers": "commercial", "ttcNco": 0.0001, "lgd": 0.1 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.0001, "severeNco": 0.001, "lgd": 0.1, "pdModel": "institutional", "lgdModel": "none", "cycle": { "offset": 0.073, "scale": 3.165 } },
   "segment": "wealth",
   "offered": { "through": "business", "business": "wealth", "name": "Wealth management" }
 }

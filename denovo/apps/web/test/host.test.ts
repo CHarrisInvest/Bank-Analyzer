@@ -141,6 +141,23 @@ describe('engine host', () => {
     expect(() => host.postings('0000', 0, 1)).toThrow(/no account/);
   });
 
+  it('shows the credit quality of the loans the bank has made', () => {
+    const host = createHost({ checkInvariants: true });
+    expect(() => host.creditQuality()).toThrow(/no game is open/);
+    host.newGame(request());
+    expect(host.creditQuality().products).toEqual([]);
+    host.advance({ target: { months: 6 }, stopOn: [] });
+    const view = host.creditQuality();
+    // Without the county markets, only the products the stand-in for them knows draw borrowers.
+    expect(view.products.map((p) => p.id)).toEqual(['auto_direct', 'res_1st_fixed30']);
+    expect(view.products.reduce((sum, p) => sum + p.balance, 0)).toBeCloseTo(view.loans, 6);
+    expect(view.expectedRate).toBeGreaterThan(0);
+    expect(view.allowance).toBeGreaterThan(0);
+    // The nation's economy is in it; this game has no counties of its own.
+    expect(view.drivers).toHaveLength(7);
+    expect(view.local).toBe(false);
+  });
+
   it('takes decisions, and previews them without changing the game', () => {
     const host = createHost({ checkInvariants: true });
     host.newGame(request({ style: 'handsOn' }));

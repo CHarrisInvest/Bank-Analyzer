@@ -12,7 +12,7 @@
   "collateral": "residential1to4",
   "riskWeight": 0.5,
   "prepayment": { "model": "constantCpr", "cpr": 0.07 },
-  "credit": { "tiers": "consumer", "ttcNco": 0.001, "lgd": 0.2 },
+  "credit": { "tiers": "consumer", "ttcNco": 0.001, "severeNco": 0.015, "lgd": 0.2, "pdModel": "residential", "lgdModel": "home", "cycle": { "offset": 0.029, "scale": 0.962 } },
   "segment": "consumer",
   "offered": { "through": "lending" },
   "marketShare": 0.12

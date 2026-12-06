@@ -12,7 +12,7 @@
   "collateral": "multifamily",
   "riskWeight": 1,
   "prepayment": { "model": "constantCpr", "cpr": 0.04 },
-  "credit": { "tiers": "commercial", "ttcNco": 0.001, "lgd": 0.25 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.001, "severeNco": 0.015, "lgd": 0.25, "pdModel": "commercialRealEstate", "lgdModel": "multifamily", "cycle": { "offset": -0.742, "scale": 1.912 } },
   "segment": "commercial",
   "offered": { "through": "lending" },
   "marketShare": 1

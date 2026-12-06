@@ -4,7 +4,7 @@
  * responds to its own pricing. Phases 3 and 4 replace this module with the real market model.
  * Nothing here is random, so it is the same in stochastic and expectation mode.
  */
-import { exp } from '../core/dmath';
+import { exp, log } from '../core/dmath';
 import { roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
 import type { Catalog } from './catalog';
@@ -113,11 +113,18 @@ export interface LoanPlan {
   /** Their coupon and spread over the product's benchmark, by row. */
   readonly coupon: Float64Array;
   readonly spread: Float64Array;
+  /**
+   * What the standards and the pricing the loans are made on do to their credit, by row
+   * (07_lending_and_credit.md §3.2): added to the logit of the default probability, and
+   * multiplying the loss on a default.
+   */
+  readonly risk: Float64Array;
+  readonly severity: Float64Array;
 }
 
 export function createLoanPlan(catalog: Catalog): LoanPlan {
   const rows = catalog.loans.length * catalog.tiers;
-  return { volume: new Float64Array(rows), coupon: new Float64Array(rows), spread: new Float64Array(rows) };
+  return { volume: new Float64Array(rows), coupon: new Float64Array(rows), spread: new Float64Array(rows), risk: new Float64Array(rows), severity: new Float64Array(rows).fill(1) };
 }
 
 /**
@@ -138,12 +145,18 @@ export function planLoans(catalog: Catalog, rates: MarketRates, market: HomeMark
     const applications = asked ? (asked[product] as number) : countyMonthly * l.matureShare * ramp * exp(-l.priceSensitivity * pricing.dispersions) * (market.loanDemandMultiple ?? 1);
     const tierSet = tiers[p.credit.tiers];
     const base = benchmarkRate(rates, p.rate.benchmark);
+    // Looser standards let in weaker borrowers within each tier; a rate above the market's draws those with fewer choices.
+    const above = Math.max(0, pricing.dispersions * l.rateDispersion);
+    const { adverseSelection } = catalog.config.credit;
+    const risk = log(standards.pdMultiplier) + log(1 + Math.min(adverseSelection.cap, adverseSelection.perRate * above));
     for (let tier = 0; tier < catalog.tiers; tier++) {
       const row = product * catalog.tiers + tier;
       const spread = p.rate.spread + pricing.dispersions * l.rateDispersion + (tierSet.rateAdd[tier] as number);
       plan.volume[row] = decisions.offered && !decisions.offered[product] ? 0 : roundHalfAway(applications * (tierSet.applicantMix[tier] as number) * (standards.approval[tier] as number) * l.pullThrough);
       plan.coupon[row] = Math.max(p.rate.floor ?? 0, base + spread);
       plan.spread[row] = spread;
+      plan.risk[row] = risk;
+      plan.severity[row] = standards.lgdMultiplier;
     }
   });
 }

@@ -128,13 +128,13 @@ export { buildCatalog, securityLadder, type BankConfig, type Catalog, type Secur
 export { benchmarkRate, marketRatesFromMacro, treasuryYield, type MarketRates } from './bank/market-rates';
 export {
   accrueLoanInterest,
+  assessLoans,
   beginLoanMonth,
   chargeOffLoans,
   createLoanBook,
   lifetimeLossShare,
   loanBalances,
   loanParams,
-  monthlyLossRate,
   originateLoans,
   provideForLoans,
   requiredAllowance,
@@ -263,6 +263,33 @@ export { measureConsensus, measureMacro, measureRecession, type ConsensusMoments
 export { marketRatesOf, pastRatesOf } from './macro/rates';
 export type { EngineAssets } from './game/state';
 export { cycleEffects, NO_CYCLE, type CycleEffects } from './bank/cycle';
+export { balanceLeft, buildCreditModel, COLLATERAL_AT as CREDIT_COLLATERAL_AT, DRIVER_AT as CREDIT_DRIVER_AT, lossGivenCover, probabilityAt, seasoningAges, seasoningMultiple, vintageAges, type CohortAges, type CreditModel } from './credit/model';
+export {
+  SERIES as CREDIT_SERIES,
+  collateralGrowth,
+  concentrationMultiple,
+  countyDrivers,
+  createBookConditions,
+  createCreditState,
+  createDrivers,
+  creditStateProblem,
+  cycleOf,
+  macroSource as creditMacroSource,
+  nationalConditions,
+  nationalDrivers,
+  ordinaryConditions,
+  pathSource as creditPathSource,
+  stepCredit,
+  stressOf,
+  type BookConditions,
+  type CreditState,
+  type Drivers as CreditDrivers,
+  type SeriesSource as CreditSeriesSource,
+} from './credit/conditions';
+export { createLossRates, exposureMultiple, growCollateral, lossRates, monthlyHazard, type LossRates } from './credit/losses';
+export { createReplayBook, replayMonth, type ReplayBook, type ReplaySetup } from './credit/replay';
+export { bankConcentration, createConditionsWork, playerConditions, type ConditionsWork } from './game/credit';
+export { creditQualityView, type CreditDriverView, type CreditProductView, type CreditQualityView } from './game/credit-views';
 export { cloneMacro, followPath, pathValue, projectPath, reshapePath, type MacroPath, type PathOptions, type PathStart } from './macro/path';
 export { consensusPath, forecasterBand, perceivedEconomy, publicationLag, publishedGrowth, updateOutlook, type FedProjections, type GdpRelease, type OutlookState } from './macro/outlook';
 export { fanPath, scenarioPath, SCENARIOS, type CustomShock, type Scenario, type ScenarioId } from './macro/scenarios';

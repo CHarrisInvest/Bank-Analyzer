@@ -12,7 +12,7 @@
   "collateral": "vehicle",
   "riskWeight": 1,
   "prepayment": { "model": "constantSmm", "smm": 0.018 },
-  "credit": { "tiers": "consumer", "ttcNco": 0.006, "lgd": 0.5 },
+  "credit": { "tiers": "consumer", "ttcNco": 0.006, "severeNco": 0.02, "lgd": 0.5, "pdModel": "consumer", "lgdModel": "vehicle", "cycle": { "offset": 0.114, "scale": 1.027 } },
   "segment": "consumer",
   "offered": { "through": "lending" },
   "marketShare": 0.45

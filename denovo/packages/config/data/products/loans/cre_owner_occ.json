@@ -12,7 +12,7 @@
   "collateral": "ownerOccupied",
   "riskWeight": 1,
   "prepayment": { "model": "constantCpr", "cpr": 0.08 },
-  "credit": { "tiers": "commercial", "ttcNco": 0.0025, "lgd": 0.3 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.0025, "severeNco": 0.02, "lgd": 0.3, "pdModel": "commercialRealEstate", "lgdModel": "property", "cycle": { "offset": -0.381, "scale": 0.957 } },
   "segment": "smallBusiness",
   "offered": { "through": "lending" },
   "marketShare": 0.85

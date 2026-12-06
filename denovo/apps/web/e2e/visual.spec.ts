@@ -82,6 +82,11 @@ for (const theme of THEMES) {
     await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
     await expect(page.getByText('Calculating')).toHaveCount(0);
     await shot(page, 'lending', setup);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await visit(page, 'Lending', 'Credit quality');
+    await expect(page.getByRole('heading', { name: 'What is moving losses' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'By loan type' })).toBeVisible();
+    await shot(page, 'lending-credit-quality', setup);
     await visit(page, 'Deposits');
     await shot(page, 'deposits', setup);
     await visit(page, 'Treasury');

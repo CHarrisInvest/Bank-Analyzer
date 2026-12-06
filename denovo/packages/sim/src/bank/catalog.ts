@@ -2,11 +2,12 @@
  * The product catalog as the engine uses it: config resolved once into arrays indexed the way
  * the bank's books are. Derived from config, never stored in a save.
  */
-import type { BusinessModel, CapitalConfig, CoaConfig, NewGameConfig, CohortsConfig, GameConfig, IndustryConfig, LiquidityConfig, MarketDynamicsConfig, MarketStructureConfig, OfficesConfig, MacroModelConfig, OutlookConfig, OpexConfig, RegionalModelConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
+import type { BusinessModel, CapitalConfig, CoaConfig, CreditConfig, NewGameConfig, CohortsConfig, GameConfig, IndustryConfig, LiquidityConfig, MarketDynamicsConfig, MarketStructureConfig, OfficesConfig, MacroModelConfig, OutlookConfig, OpexConfig, RegionalModelConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { MONTHS_PER_QUARTER } from '../core/time';
 import { createVintageRules, type VintageRules } from '../kernels/loan-grid';
 import { smmFromCpr } from '../kernels/loan-kernels';
+import { buildCreditModel, vintageAges, type CreditModel } from '../credit/model';
 import { buildMacroModel, type MacroModel } from '../macro/state';
 
 export interface BankConfig {
@@ -16,6 +17,8 @@ export interface BankConfig {
   readonly depositProducts: readonly DepositProduct[];
   readonly securities: SecuritiesConfig;
   readonly tiers: TiersConfig;
+  /** What defaults answer to and what a default loses. */
+  readonly credit: CreditConfig;
   readonly standin: StandinConfig;
   readonly opex: OpexConfig;
   readonly tax: TaxConfig;
@@ -64,6 +67,8 @@ export interface Catalog {
   readonly securities: SecuritiesConfig['classes'];
   /** The national economy's model: its config and the layout of its series. */
   readonly macro: MacroModel;
+  /** The credit model, for the bank's quarterly vintages. */
+  readonly credit: CreditModel;
   /** Which loan and deposit products each business model opens with, by product position. */
   readonly models: Readonly<Record<BusinessModel, { readonly loans: readonly boolean[]; readonly deposits: readonly boolean[] }>>;
 }
@@ -176,6 +181,7 @@ export function buildCatalog(config: BankConfig): Catalog {
     ladderOf,
     securities: config.securities.classes,
     macro: buildMacroModel(config.macro, config.outlook),
+    credit: buildCreditModel(config.credit, config.loanProducts, config.tiers, vintageAges(config.cohorts.playerVintageQuarters), config.macro.commercialRealEstate.types.map((type) => type.id)),
     models: { consumer: offered('consumer'), commercial: offered('commercial') },
   };
 }

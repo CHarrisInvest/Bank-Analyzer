@@ -2,8 +2,8 @@
  * Everything a stage is checked with before it is pushed, in one run with one summary:
  *
  *   pnpm verify            lint, typecheck and unit tests; the backtest of the other banks, the
- *                          start checks and a ten-year game on the data already built; the web
- *                          build and the browser tests
+ *                          start checks, the credit model's calibration and a ten-year game on
+ *                          the data already built; the web build and the browser tests
  *   pnpm verify --data     first rebuilds the data and the backtest's inputs (after a change to
  *                          the data pipeline or to what the seeds carry)
  *   pnpm verify --quick    lint, typecheck, unit tests and the browser tests only
@@ -69,6 +69,7 @@ const steps = {
     const margin = last(out, /Net interest margin, all banks\s+([\d.]+%)/g)?.[1];
     return margin ? `first simulated quarter margin ${margin}` : '';
   }),
+  credit: step('credit', 'Credit model against the record', 'pnpm sim:calibrate --layer credit', (out) => (/PASS: every product/.test(out) ? 'every product and kind of loan in its band' : (last(out, /(\d+ figures are outside their band)/g)?.[1] ?? ''))),
   run: step('run', 'Ten-year game, every invariant', 'pnpm sim:run --months 120 --industry', (out) => {
     const pace = last(out, /([\d.]+) ms a month/g)?.[1];
     const failed = /The bank failed/.test(out) ? '; the bank failed' : '';
@@ -94,7 +95,7 @@ async function main(): Promise<void> {
   const results: StepResult[] = [];
   if (flags.has('--data')) results.push(...(await inOrder([steps.build, steps.backtestData])));
   if (results.every((result) => result.ok)) {
-    const calibrations = flags.has('--quick') ? [] : [steps.backtest, steps.industry];
+    const calibrations = flags.has('--quick') ? [] : [steps.backtest, steps.industry, steps.credit];
     const [checked, calibrated] = await Promise.all([inOrder([steps.check]), inOrder(calibrations)]);
     results.push(...checked, ...calibrated);
     // Alone, and whatever came before: the ten-year game is timed, the browser tests time what they see, and a failed unit test says nothing about either.

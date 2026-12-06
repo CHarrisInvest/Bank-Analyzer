@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LINE_KINDS } from './credit';
 import autoDirectLoan from '../data/products/loans/auto_direct.json' with { type: 'json' };
 import ciTermLoan from '../data/products/loans/ci_term.json' with { type: 'json' };
 import res1stFixed30Loan from '../data/products/loans/res_1st_fixed30.json' with { type: 'json' };
@@ -132,9 +133,26 @@ export const loanProductSchema = versioned(1, {
   ]),
   credit: z.strictObject({
     tiers: z.enum(['consumer', 'commercial']),
-    /** Through-the-cycle annual net charge-off rate of the middle tier. */
+    /**
+     * Yearly net charge-offs of the product's loans as a bank of ordinary standards books them,
+     * over the whole cycle and at the worst of a severe recession (appendix B §2). The
+     * calibration holds the product to both.
+     */
     ttcNco: z.number().min(0).max(0.5),
+    severeNco: z.number().min(0).max(0.5),
+    /** Share of what is owed that a default loses in ordinary times. */
     lgd: z.number().min(0).max(1),
+    /** The models of `credit/pd-lgd.json` the product follows: what its defaults answer to, and what a default loses. */
+    pdModel: z.string().min(1),
+    lgdModel: z.string().min(1),
+    /**
+     * Fitted by `pnpm sim:calibrate --layer credit`: what is added to the logit of the default
+     * probability so that losses over the cycle come to `ttcNco`, and how sharply the product
+     * answers to its model's drivers so that the worst of a severe recession comes to `severeNco`.
+     */
+    cycle: z.strictObject({ offset: z.number().min(-5).max(5), scale: z.number().min(0).max(5) }),
+    /** For a line of credit: its kind, and the share of the line that is drawn in ordinary times. */
+    line: z.strictObject({ kind: z.enum(LINE_KINDS), utilization: z.number().positive().max(1) }).optional(),
   }),
   segment: z.enum(SEGMENTS),
   /**

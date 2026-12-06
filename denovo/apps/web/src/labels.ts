@@ -1,5 +1,5 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
-import type { BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, EconomicVolatility, LoanFamily, ManagementStyle } from '@denovo/config';
+import type { CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, EconomicVolatility, LoanFamily, ManagementStyle } from '@denovo/config';
 import type { Alert, ChangeEntry, MonthRef, StopCondition } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
 import type { LoadFailure } from './engine/api';
@@ -133,6 +133,8 @@ export function alertText(alert: Alert): string {
       return `Cash ended the month ${money(alert.amount)} below the operating minimum.`;
     case 'loansTurnedAway':
       return `The bank turned away ${money(alert.amount)} of loans it had no money to fund.`;
+    case 'propertyConcentration':
+      return `Commercial real estate lending is ${(alert.ratio ?? 0).toFixed(1)} times the supervisors’ guidance for the bank’s capital. Its property loans answer more sharply to the economy while it is.`;
     case 'notWellCapitalized':
       return `The bank is no longer well capitalized. Its leverage ratio is ${ratio(alert.ratio)}.`;
     case 'deNovoLeverageShortfall':
@@ -155,6 +157,7 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   securitiesSoldForCash: 'Stopped because securities were sold for cash.',
   cashBelowMinimum: 'Stopped because cash fell below the minimum.',
   loansTurnedAway: 'Stopped because the bank turned loans away for want of funding.',
+  propertyConcentration: 'Stopped because commercial real estate lending is past the supervisors’ guidance.',
   notWellCapitalized: 'Stopped because the bank is no longer well capitalized.',
   deNovoLeverageShortfall: 'Stopped because the leverage ratio fell below the new-bank requirement.',
   criticallyUndercapitalized: 'Stopped because the bank is critically undercapitalized.',
@@ -278,4 +281,22 @@ export const LOAD_PROBLEMS: Record<LoadFailure | 'gone', string> = {
   corrupt: 'This save is damaged and cannot be opened.',
   incompatible: 'This save was made with different game data and cannot be opened here.',
   gone: 'This save is no longer in the browser.',
+};
+
+/** A span of months as it reads in a label: "a year", "two years", "18 months". */
+function yearsInWords(months: number): string {
+  const years = months / 12;
+  if (!Number.isInteger(years)) return `${months} months`;
+  return years === 1 ? 'a year' : `${['two', 'three', 'four', 'five'][years - 2] ?? years} years`;
+}
+
+/** What the credit model reads of the economy, as Lending > Credit quality names each, and what each does to loans. */
+export const CREDIT_DRIVER_NAMES: Record<CreditDriver, { readonly name: (spans: { readonly rateRiseMonths: number; readonly farmMonths: number }) => string; readonly effect: string }> = {
+  unemploymentChange: { name: () => 'Unemployment rate, change over a year', effect: 'A rise brings defaults on business loans, leases, cards and consumer loans within months.' },
+  unemploymentGap: { name: () => 'Unemployment over its natural rate', effect: 'Raises defaults on every kind of loan for as long as it lasts, home and property loans most.' },
+  housePrices: { name: () => 'House prices, change over a year', effect: 'A fall raises defaults on home and construction loans, and what each default loses.' },
+  commercialRealEstate: { name: () => 'Commercial property prices, change over a year', effect: 'A fall raises defaults on property loans, and what each default loses.' },
+  rateRise: { name: ({ rateRiseMonths }) => `Prime rate, rise over ${yearsInWords(rateRiseMonths)}`, effect: 'A rise strains business and property borrowers whose rates float or come up for setting.' },
+  vehiclePrices: { name: () => 'Used vehicle prices, change over a year', effect: 'A fall raises defaults on auto and other consumer loans, and what a repossessed car loses.' },
+  farmPrices: { name: ({ farmMonths }) => `Farm prices, change over ${yearsInWords(farmMonths)}`, effect: 'A fall raises defaults on farm loans.' },
 };

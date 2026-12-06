@@ -111,6 +111,7 @@ await page.getByRole('radio', { name: 'Quarterly' }).check();
 await page.waitForTimeout(300);
 await shot('income-statement-quarterly');
 await visit('/play/deposits/rates', 'deposits');
+await visit('/play/lending/credit-quality', 'lending-credit-quality');
 await visit('/play/settings/saves', 'saves');
 await visit('/play/settings/display', 'display');
 

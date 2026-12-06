@@ -3,8 +3,8 @@
  * (07_lending_and_credit.md §6). Every change to a balance posts to the ledger in the same call,
  * so the cohorts and the ledger cannot drift apart.
  *
- * Month order: beginLoanMonth, originateLoans, runOffLoans, chargeOffLoans, provideForLoans,
- * accrueLoanInterest.
+ * Month order: beginLoanMonth, originateLoans, runOffLoans, assessLoans, chargeOffLoans,
+ * provideForLoans, accrueLoanInterest.
  *
  * What a rate does over a loan's life (07_lending_and_credit.md §5) happens at the start of a
  * quarter, when the vintages roll: fixed rates that reset and hybrids past their fixed years
@@ -14,7 +14,9 @@ import { exp, expm1, log1p, pow } from '../core/dmath';
 import { credit, debit, post, type Ledger, type PostingLine } from '../accounting/ledger';
 import { cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
-import { createLoanFlows, createLoanGrid, createLoanProductParams, type LoanFlows, type LoanGrid, type LoanProductParams, type VintageRules } from '../kernels/loan-grid';
+import { createBookConditions, ordinaryConditions, type BookConditions } from '../credit/conditions';
+import { createLossRates, growCollateral, lossRates, type LossRates } from '../credit/losses';
+import { createLoanFlows, createLoanGrid, createLoanProductParams, type LoanFlows, type LoanGrid, type LoanProductParams, type OriginationTerms, type VintageRules } from '../kernels/loan-grid';
 import { accrueOnAverage, beginMonth, loanTotals, matureBalloons, originate, reprice, rollVintages, runoff, setRatesAgain } from '../kernels/loan-kernels';
 import type { Catalog } from './catalog';
 import { benchmarkRate, type MarketRates } from './market-rates';
@@ -125,14 +127,16 @@ export function beginLoanMonth(catalog: Catalog, book: LoanBook, ledger: Ledger,
 /**
  * Books new loans. `volume` (cents) and `coupon` are per product × tier row. The upfront fee is
  * taken out of the cash lent and carried as not yet earned: it comes into interest income over
- * the loan's life (06_entities_accounting_reporting.md §2.3).
+ * the loan's life (06_entities_accounting_reporting.md §2.3). `terms` is what the standards and
+ * pricing the loans are made on do to their credit; ordinary standards at the market's rate when
+ * left out.
  */
-export function originateLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, volume: Float64Array, coupon: Float64Array, spread: Float64Array): void {
+export function originateLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, volume: Float64Array, coupon: Float64Array, spread: Float64Array, terms?: OriginationTerms): void {
   for (let row = 0; row < volume.length; row++) {
     const v = volume[row] as number;
     if (!Number.isSafeInteger(v) || v < 0) throw new RangeError(`loan volume must be a non-negative whole number of cents, got ${v}`);
   }
-  originate(book.grid, volume, coupon, spread, catalog.loanTermMonths, book.flows);
+  originate(book.grid, volume, coupon, spread, catalog.loanTermMonths, book.flows, terms);
   const lines: PostingLine[] = [];
   let cashOut = 0;
   catalog.loans.forEach((p, i) => {
@@ -164,30 +168,43 @@ export function runOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, pe
   post(catalog.chart, ledger, { period, phase: 'runoff', source: 'loans.principalRepaid', lines });
 }
 
-/** Monthly net charge-off rate of a product × tier: the product's through-the-cycle rate scaled by the tier. */
-export function monthlyLossRate(catalog: Catalog, product: number, tier: number): number {
-  const p = catalog.loans[product];
-  if (!p) throw new RangeError(`no loan product ${product}`);
-  const multiplier = catalog.config.tiers[p.credit.tiers].pdMultiplier[tier] as number;
-  return Math.min(1, (p.credit.ttcNco * multiplier) / MONTHS_PER_YEAR);
+/**
+ * The credit model's month (07_lending_and_credit.md §7): each cohort's collateral takes the
+ * month's change in value, and what each cohort is expected to lose is reckoned into `rates`.
+ * `conditions` is what the bank's loans meet this month; ordinary times when null.
+ */
+export function assessLoans(catalog: Catalog, book: LoanBook, conditions: BookConditions | null, rates: LossRates): void {
+  const met = conditions ?? ordinaryConditions(catalog.credit, createBookConditions(catalog.credit));
+  growCollateral(catalog.credit, book.grid, 0, met);
+  lossRates(catalog.credit, book.grid, 0, met, catalog.config.standin.cycle.allowanceShare, rates);
 }
 
-/** Net charge-offs at each product's through-the-cycle rate times `lossMultiple`, taken against the allowance. */
-export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, lossMultiple = 1): void {
+/** What each cohort is expected to lose in ordinary times, as the book stands; for a caller with no economy to assess it in. */
+function ordinaryRates(catalog: Catalog, book: LoanBook): LossRates {
+  const rates = createLossRates(book.grid);
+  lossRates(catalog.credit, book.grid, 0, ordinaryConditions(catalog.credit, createBookConditions(catalog.credit)), catalog.config.standin.cycle.allowanceShare, rates);
+  return rates;
+}
+
+/**
+ * The month's net charge-offs, taken against the allowance: each cohort loses the share of its
+ * balance that `rates` (from `assessLoans`) gives it; a loan made this month loses nothing yet.
+ * Until loans are followed through delinquency, a default is charged off in the month it comes.
+ */
+export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, rates: LossRates = ordinaryRates(catalog, book)): void {
   const { grid } = book;
   const lines: PostingLine[] = [];
   let total = 0;
   catalog.loans.forEach((p, product) => {
     let lost = 0;
     for (let tier = 0; tier < grid.tiers; tier++) {
-      const rate = Math.min(1, monthlyLossRate(catalog, product, tier) * lossMultiple);
       const row = product * grid.tiers + tier;
       const base = row * grid.buckets;
       for (let k = 0; k < grid.buckets; k++) {
         const held = grid.balance[base + k] as number;
         const seasoned = k === 0 ? held - (grid.fresh[row] as number) : held;
         if (!(seasoned > 0)) continue;
-        const loss = roundHalfAway(seasoned * rate);
+        const loss = roundHalfAway(seasoned * (rates.month[base + k] as number));
         grid.balance[base + k] = held - loss;
         lost += loss;
       }
@@ -245,20 +262,23 @@ export function lifetimeLossShare(annualRate: number, monthsLeft: number, smm: n
   return Math.min(1, monthlyLoss * balanceMonths);
 }
 
-/** The allowance each product should carry: expected lifetime losses on what is on the books. */
-export function requiredAllowance(catalog: Catalog, book: LoanBook, out: Float64Array, lossMultiple = 1): void {
+/**
+ * The allowance each product should carry: expected lifetime losses on what is on the books, at
+ * the monthly rate `rates` gives each cohort for it (the credit model's, with the cycle counted
+ * in part: a stand-in until the allowance has a forecast of its own).
+ */
+export function requiredAllowance(catalog: Catalog, book: LoanBook, out: Float64Array, rates: LossRates = ordinaryRates(catalog, book)): void {
   const { grid } = book;
   const overlay = 1 + catalog.config.standin.credit.qFactor;
   catalog.loans.forEach((_, product) => {
     const smm = catalog.loanSmm[product] as number;
     let expected = 0;
     for (let tier = 0; tier < grid.tiers; tier++) {
-      const rate = Math.min(1, monthlyLossRate(catalog, product, tier) * lossMultiple);
       const base = (product * grid.tiers + tier) * grid.buckets;
       for (let k = 0; k < grid.buckets; k++) {
         const held = grid.balance[base + k] as number;
         if (held === 0) continue;
-        expected += held * lifetimeLossShare(grid.coupon[base + k] as number, grid.remTerm[base + k] as number, smm, rate);
+        expected += held * lifetimeLossShare(grid.coupon[base + k] as number, grid.remTerm[base + k] as number, smm, rates.allowance[base + k] as number);
       }
     }
     out[product] = roundHalfAway(expected * overlay);
@@ -266,8 +286,8 @@ export function requiredAllowance(catalog: Catalog, book: LoanBook, out: Float64
 }
 
 /** Brings each product's allowance to its required level through the provision. */
-export function provideForLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, lossMultiple = 1): void {
-  requiredAllowance(catalog, book, book.provision, lossMultiple);
+export function provideForLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, rates: LossRates = ordinaryRates(catalog, book)): void {
+  requiredAllowance(catalog, book, book.provision, rates);
   let build = 0;
   for (let p = 0; p < book.provision.length; p++) {
     const change = (book.provision[p] as number) - (book.allowance[p] as number);

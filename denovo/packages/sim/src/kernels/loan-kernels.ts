@@ -6,7 +6,7 @@
 import { expm1, log1p, pow } from '../core/dmath';
 import { roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
-import type { LoanFlows, LoanGrid, LoanProductParams, VintageRules } from './loan-grid';
+import type { LoanFlows, LoanGrid, LoanProductParams, OriginationTerms, VintageRules } from './loan-grid';
 
 /** Single monthly mortality for an annual conditional prepayment rate. */
 export function smmFromCpr(cpr: number): number {
@@ -62,8 +62,9 @@ export function originate(
   newSpread: Float64Array,
   termMonths: Float64Array,
   flows: LoanFlows,
+  terms?: OriginationTerms,
 ): void {
-  const { rows, buckets, tiers, products, balance, coupon, spread, remTerm, fresh, firstCoupon } = grid;
+  const { rows, buckets, tiers, products, balance, coupon, spread, remTerm, fresh, firstCoupon, value, risk, severity } = grid;
   for (let row = 0; row < rows; row++) {
     const v = volume[row] as number;
     if (!(v > 0)) continue;
@@ -72,6 +73,10 @@ export function originate(
     const total = (balance[i] as number) + v;
     const w = v / total;
     if (firstCoupon) firstCoupon[i] = (firstCoupon[i] as number) + ((newCoupon[row] as number) - (firstCoupon[i] as number)) * w;
+    // A loan made today has collateral worth what it was lent against, and carries the terms it was made on.
+    if (value) value[i] = (value[i] as number) + (1 - (value[i] as number)) * w;
+    if (risk) risk[i] = (risk[i] as number) + ((terms ? (terms.risk[row] as number) : 0) - (risk[i] as number)) * w;
+    if (severity) severity[i] = (severity[i] as number) + ((terms ? (terms.severity[row] as number) : 1) - (severity[i] as number)) * w;
     coupon[i] = (coupon[i] as number) + ((newCoupon[row] as number) - (coupon[i] as number)) * w;
     spread[i] = (spread[i] as number) + ((newSpread[row] as number) - (spread[i] as number)) * w;
     // One month more than the term: this month's runoff pass counts the bucket down by one,
@@ -131,10 +136,13 @@ export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlo
 }
 
 function blendInto(grid: LoanGrid, from: number, to: number, amount: number): void {
-  const { balance, coupon, spread, remTerm, firstCoupon } = grid;
+  const { balance, coupon, spread, remTerm, firstCoupon, value, risk, severity } = grid;
   const total = (balance[to] as number) + amount;
   const w = amount / total;
   if (firstCoupon) firstCoupon[to] = (firstCoupon[to] as number) + ((firstCoupon[from] as number) - (firstCoupon[to] as number)) * w;
+  if (value) value[to] = (value[to] as number) + ((value[from] as number) - (value[to] as number)) * w;
+  if (risk) risk[to] = (risk[to] as number) + ((risk[from] as number) - (risk[to] as number)) * w;
+  if (severity) severity[to] = (severity[to] as number) + ((severity[from] as number) - (severity[to] as number)) * w;
   coupon[to] = (coupon[to] as number) + ((coupon[from] as number) - (coupon[to] as number)) * w;
   spread[to] = (spread[to] as number) + ((spread[from] as number) - (spread[to] as number)) * w;
   remTerm[to] = (remTerm[to] as number) + ((remTerm[from] as number) - (remTerm[to] as number)) * w;
@@ -208,7 +216,7 @@ export function ageSeasoning(grid: LoanGrid, resets?: SeasoningResets): void {
  */
 export function rollVintages(grid: LoanGrid): void {
   if (grid.scheme.kind !== 'vintage') throw new TypeError('rollVintages needs a vintage grid');
-  const { rows, buckets, balance, coupon, spread, remTerm, firstCoupon } = grid;
+  const { rows, buckets, balance, coupon, spread, remTerm, firstCoupon, value, risk, severity } = grid;
   const last = buckets - 1;
   for (let row = 0; row < rows; row++) {
     const base = row * buckets;
@@ -226,6 +234,14 @@ export function rollVintages(grid: LoanGrid): void {
     if (firstCoupon) {
       firstCoupon.copyWithin(base + 1, base, oldest);
       firstCoupon[base] = 0;
+    }
+    if (value && risk && severity) {
+      value.copyWithin(base + 1, base, oldest);
+      risk.copyWithin(base + 1, base, oldest);
+      severity.copyWithin(base + 1, base, oldest);
+      value[base] = 0;
+      risk[base] = 0;
+      severity[base] = 0;
     }
   }
 }
@@ -273,7 +289,7 @@ export function setRatesAgain(grid: LoanGrid, rules: VintageRules, params: LoanP
  */
 export function matureBalloons(grid: LoanGrid, rules: VintageRules, quoteCoupon: Float64Array, quoteSpread: Float64Array, flows: LoanFlows): void {
   if (grid.scheme.kind !== 'vintage') throw new TypeError('matureBalloons needs a vintage grid');
-  const { rows, buckets, tiers, products, quantized, balance, coupon, spread, remTerm, firstCoupon } = grid;
+  const { rows, buckets, tiers, products, quantized, balance, coupon, spread, remTerm, firstCoupon, value, risk, severity } = grid;
   for (let row = 0; row < rows; row++) {
     const bankProduct = (row / tiers) | 0;
     const p = bankProduct % products;
@@ -295,6 +311,10 @@ export function matureBalloons(grid: LoanGrid, rules: VintageRules, quoteCoupon:
     spread[base] = (spread[base] as number) + ((quoteSpread[quoteRow] as number) - (spread[base] as number)) * w;
     remTerm[base] = (remTerm[base] as number) + ((remTerm[i] as number) - (remTerm[base] as number)) * w;
     if (firstCoupon) firstCoupon[base] = (firstCoupon[base] as number) + ((quoteCoupon[quoteRow] as number) - (firstCoupon[base] as number)) * w;
+    // The borrower and the collateral are the same as before: what the credit model knows of the loan stays with it.
+    if (value) value[base] = (value[base] as number) + ((value[i] as number) - (value[base] as number)) * w;
+    if (risk) risk[base] = (risk[base] as number) + ((risk[i] as number) - (risk[base] as number)) * w;
+    if (severity) severity[base] = (severity[base] as number) + ((severity[i] as number) - (severity[base] as number)) * w;
     balance[base] = total;
   }
 }

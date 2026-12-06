@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, gameConfig, newGameConfig, liquidityConfig, playerDefaults, officesConfig, opexConfig, taxConfig, depositProducts, loanProducts, securitiesConfig, standinConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, gameConfig, newGameConfig, liquidityConfig, playerDefaults, officesConfig, opexConfig, taxConfig, depositProducts, loanProducts, securitiesConfig, standinConfig, creditConfig, tiersConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -18,7 +18,9 @@ import {
   buySecurities,
   capitalize,
   cashBalance,
+  assessLoans,
   chargeOffLoans,
+  createLossRates,
   checkBank,
   closePeriod,
   createDepositPlan,
@@ -52,7 +54,7 @@ import {
   type PlayerBank,
 } from '../src/index';
 
-const bankConfig: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const bankConfig: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
 const catalog = buildCatalog(bankConfig);
 const $ = money.fromDollars;
 
@@ -363,15 +365,23 @@ describe('loans', () => {
     expect(bank.loans.chargedOff[0]).toBe(0); // nothing is charged off in the month it is booked
     provideForLoans(catalog, bank.loans, bank.ledger, 0);
     const day1 = bank.loans.allowance[0] as number;
-    // 0.6% a year × 6 for the tier, over a life of about two years: several percent of the loan.
+    // About 0.6% a year at six times the odds for the tier, over a life of about two years: several percent of the loan.
     expect(day1 / $(2_000_000)).toBeGreaterThan(0.03);
     expect(day1 / $(2_000_000)).toBeLessThan(0.09);
     expect(bank.loans.provision[0]).toBe(day1);
     closePeriod(catalog.chart, bank.ledger);
 
     beginLoanMonth(catalog, bank.loans, bank.ledger, 1, false, params);
-    chargeOffLoans(catalog, bank.loans, bank.ledger, 1);
-    expect(bank.loans.chargedOff[0]).toBe($(2_000_000 * 0.006 * 6 / 12));
+    const rates = createLossRates(bank.loans.grid);
+    assessLoans(catalog, bank.loans, null, rates);
+    chargeOffLoans(catalog, bank.loans, bank.ledger, 1, rates);
+    // The cohort's month: a twelfth of a year's defaults for loans this young, times what a default on a new car loan loses.
+    const cell = 4 * bank.loans.grid.buckets;
+    expect(bank.loans.chargedOff[0]).toBe(Math.round($(2_000_000) * (rates.month[cell] as number)));
+    expect(rates.probability[cell]).toBeGreaterThan(0.01);
+    expect(rates.probability[cell]).toBeLessThan(0.08);
+    expect(rates.lossGivenDefault[cell]).toBeGreaterThan(0.5); // a new loan's car covers it least
+    expect(bank.loans.chargedOff[0]).toBeGreaterThan(0);
     expect(bank.loans.allowance[0]).toBe(day1 - (bank.loans.chargedOff[0] as number));
     provideForLoans(catalog, bank.loans, bank.ledger, 1);
     closePeriod(catalog.chart, bank.ledger);

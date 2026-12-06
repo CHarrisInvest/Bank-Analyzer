@@ -28,6 +28,7 @@ import { buildFranchiseModel, reconcileFranchise } from '../game/franchise';
 import { segmentRates, surveyDepositRates } from '../markets/clearing';
 import { createMacroState, type MacroState } from '../macro/state';
 import { createLoanGrid } from '../kernels/loan-grid';
+import { creditStateProblem, type CreditState } from '../credit/conditions';
 import { createGuest, type Guest } from '../markets/guest';
 import { countyNamed, type MarketModel } from '../markets/model';
 import { createMarketState, marketFailures, marketStateProblem, type MarketState } from '../markets/state';
@@ -36,7 +37,7 @@ import { createRegionalState, regionalStateProblem } from '../regional/state';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 const CONTAINER_VERSION = 2;
 /** The first container version, whose arrays were compressed as they lay. Still opened. */
 const PLAIN_CONTAINER = 1;
@@ -253,7 +254,7 @@ export const MIGRATIONS: Migrations = {
   14: (tree, { catalog, industry, markets }) => {
     const own = (tree.bank as GameState['bank']).loans;
     if (own.grid.firstCoupon === undefined) {
-      tree = { ...tree, bank: { ...(tree.bank as object), loans: { ...own, grid: { ...own.grid, firstCoupon: Float32Array.from(own.grid.coupon) }, flows: { ...own.flows, matured: new Float64Array(catalog.loans.length) } } } };
+      tree = { ...tree, bank: { ...(tree.bank as object), loans: { ...own, grid: withAfter(own.grid, 'fresh', 'firstCoupon', Float32Array.from(own.grid.coupon)), flows: { ...own.flows, matured: new Float64Array(catalog.loans.length) } } } };
     }
     const banks = (tree.industry ?? null) as IndustryState | null;
     if (!banks || !industry) return tree;
@@ -321,6 +322,29 @@ export const MIGRATIONS: Migrations = {
       decisions: decisions && decisions.loanOpens === undefined ? withAfter(decisions, 'depositOffered', 'loanOpens', [...none]) : decisions,
     };
   },
+  // Version 17 brings the credit model. An older game's loans were made on ordinary standards at the market's rate, as far as
+  // anything recorded says, and their collateral is taken to be worth what it was when they were made; no factor has moved yet.
+  16: (tree, { catalog, regional }) => {
+    const bank = tree.bank as GameState['bank'];
+    let { grid } = bank.loans;
+    // A game that already carries them (laid out afresh on the way here) is left as it is.
+    if (grid.value === undefined) {
+      const held = Float32Array.from(grid.balance, (balance) => (balance !== 0 ? 1 : 0));
+      grid = withAfter(grid, 'firstCoupon', 'value', held);
+      grid = withAfter(grid, 'value', 'risk', new Float32Array(held.length));
+      grid = withAfter(grid, 'risk', 'severity', held.slice());
+    }
+    const products = (tree.settings as GameState['settings']).loanPricingLevel.length;
+    const areas = tree.regional && regional ? regional.areaCount : null;
+    const held = tree.credit as CreditState | undefined;
+    const credit: CreditState = {
+      factor: held?.factor ?? catalog.credit.pdModels.map(() => 0),
+      // A game given its counties on the way here has their factors yet to move.
+      area: areas === null ? null : held?.area?.length === areas ? held.area : new Float32Array(areas),
+      local: held?.local ?? new Array<number>(products).fill(0),
+    };
+    return withAfter({ ...tree, bank: { ...bank, loans: { ...bank.loans, grid } } }, 'franchise', 'credit', credit);
+  },
 };
 
 /** A copy of `value` with `key` added after `after`: keys in the order a game of today writes them, so a migrated game hashes like one played natively. */
@@ -387,6 +411,7 @@ function fitCatalog(tree: Record<string, unknown>, saved: SaveHeader['catalog'],
     bank: { ...state.bank, ledger: fitted, loans: fresh },
     settings: { ...settings, takenOver: { ...settings.takenOver, loans: grown(settings.takenOver.loans, false) } },
     decisions: state.decisions ? lists(state.decisions) : null,
+    credit: { ...state.credit, local: grown(state.credit.local, 0) },
   };
 }
 
@@ -528,6 +553,9 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
     const wrong = regionalStateProblem(regional, state.regional);
     if (wrong) return { code: 'incompatible', message: wrong };
   }
+  if (!state.credit || !Array.isArray(state.credit.factor) || !Array.isArray(state.credit.local)) return { code: 'corrupt', message: 'the save does not hold the credit factors' };
+  const creditWrong = creditStateProblem(catalog.credit, state.credit, state.regional && regional ? regional.areaCount : null);
+  if (creditWrong) return { code: 'incompatible', message: `this save was made with a different credit model: ${creditWrong}` };
   if (state.industry) {
     if (!industry) return { code: 'incompatible', message: 'this save has other banks in it, and the game was started here without their data' };
     const wrong = industryStateProblem(industry, state.industry);

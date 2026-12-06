@@ -136,3 +136,15 @@
 .scroll {
   overflow-x: auto;
 }
+
+/* A sentence under a table in a panel with no padding of its own. */
+.note {
+  margin: 0;
+  padding: var(--space-4) var(--pad-x);
+  border-top: 1px solid var(--rule);
+  color: var(--ink-muted);
+}
+
+.note:only-child {
+  border-top: 0;
+}

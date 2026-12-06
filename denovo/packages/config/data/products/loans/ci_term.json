@@ -12,7 +12,7 @@
   "collateral": "businessAssets",
   "riskWeight": 1,
   "prepayment": { "model": "constantCpr", "cpr": 0.1 },
-  "credit": { "tiers": "commercial", "ttcNco": 0.006, "lgd": 0.45 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.006, "severeNco": 0.03, "lgd": 0.45, "pdModel": "business", "lgdModel": "none", "cycle": { "offset": 0.063, "scale": 1.185 } },
   "segment": "commercial",
   "offered": { "through": "lending" },
   "marketShare": 0.35

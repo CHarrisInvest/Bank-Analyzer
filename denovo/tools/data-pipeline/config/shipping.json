@@ -36,6 +36,7 @@
     { "path": "private/", "reason": "Crosswalks between real identifiers and game ids" },
     { "path": "reports/", "reason": "Validation reports, which show real names" },
     { "path": "macro/scenarios.json", "reason": "Calibration input for the macro model, not read by the game" },
+    { "path": "macro/credit-history.json", "reason": "Calibration target for the credit model, not read by the game" },
     { "path": "backtest/", "reason": "Inputs of the backtest of the other banks, written by pnpm data:backtest and read only by pnpm sim:calibrate" },
     { "path": "manifest.json", "reason": "Written by this stage" }
   ],

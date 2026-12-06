@@ -12,7 +12,7 @@
   "collateral": "capitalCommitments",
   "riskWeight": 1,
   "prepayment": { "model": "constantCpr", "cpr": 0 },
-  "credit": { "tiers": "commercial", "ttcNco": 0.0001, "lgd": 0.1 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.0001, "severeNco": 0.001, "lgd": 0.1, "pdModel": "institutional", "lgdModel": "none", "cycle": { "offset": 0.078, "scale": 3.165 } },
   "segment": "commercial",
   "offered": { "through": "business", "business": "fund_finance", "name": "Lending to financial firms" }
 }

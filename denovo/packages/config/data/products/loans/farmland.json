@@ -12,7 +12,7 @@
   "collateral": "farmland",
   "riskWeight": 1,
   "prepayment": { "model": "constantCpr", "cpr": 0.06 },
-  "credit": { "tiers": "commercial", "ttcNco": 0.001, "lgd": 0.2 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.001, "severeNco": 0.025, "lgd": 0.2, "pdModel": "farmland", "lgdModel": "farmland", "cycle": { "offset": -0.252, "scale": 0.914 } },
   "segment": "smallBusiness",
   "offered": { "through": "lending" },
   "marketShare": 1

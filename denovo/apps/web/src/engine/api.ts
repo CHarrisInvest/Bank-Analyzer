@@ -13,6 +13,7 @@ import type {
   CountyEconomy,
   CountyHazards,
   DecisionPatch,
+  CreditQualityView,
   DecisionsView,
   DisasterTable,
   EconomyView,
@@ -211,6 +212,8 @@ export interface EngineApi {
   statement(kind: StatementKind, grouping: StatementGrouping, count: number): StatementView;
   postings(code: string, from: number, to: number): PostingsView;
   decisions(): DecisionsView;
+  /** Lending > Credit quality. */
+  creditQuality(): CreditQualityView;
   /** The Economy screens. Each is null in a game without a simulated economy; the last four in one without counties. */
   economy(): EconomyView | null;
   rates(): RatesView | null;

@@ -12,7 +12,7 @@
   "collateral": "unsecured",
   "riskWeight": 1,
   "prepayment": { "model": "constantCpr", "cpr": 0.08 },
-  "credit": { "tiers": "consumer", "ttcNco": 0.015, "lgd": 0.85 },
+  "credit": { "tiers": "consumer", "ttcNco": 0.015, "severeNco": 0.04, "lgd": 0.85, "pdModel": "consumer", "lgdModel": "none", "cycle": { "offset": 0.233, "scale": 1.002 } },
   "segment": "consumer",
   "offered": { "through": "program", "name": "a student lending partner" },
   "marketShare": 0.2

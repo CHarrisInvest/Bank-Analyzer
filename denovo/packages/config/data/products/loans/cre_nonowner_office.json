@@ -12,7 +12,7 @@
   "collateral": "incomePropertyOffice",
   "riskWeight": 1,
   "prepayment": { "model": "constantCpr", "cpr": 0.05 },
-  "credit": { "tiers": "commercial", "ttcNco": 0.004, "lgd": 0.4 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.004, "severeNco": 0.05, "lgd": 0.4, "pdModel": "commercialRealEstate", "lgdModel": "office", "cycle": { "offset": -0.704, "scale": 1.406 } },
   "segment": "commercial",
   "offered": { "through": "lending" },
   "marketShare": 1

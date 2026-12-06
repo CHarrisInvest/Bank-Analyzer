@@ -12,7 +12,7 @@
   "collateral": "cropsLivestock",
   "riskWeight": 1,
   "prepayment": { "model": "constantCpr", "cpr": 0 },
-  "credit": { "tiers": "commercial", "ttcNco": 0.003, "lgd": 0.4 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.003, "severeNco": 0.03, "lgd": 0.4, "pdModel": "farm", "lgdModel": "none", "cycle": { "offset": 0.096, "scale": 1.247 } },
   "segment": "smallBusiness",
   "offered": { "through": "lending" },
   "marketShare": 1

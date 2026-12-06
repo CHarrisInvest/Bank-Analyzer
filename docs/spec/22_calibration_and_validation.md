@@ -90,4 +90,10 @@ across segments including Treasury.
 - All parameters in config with comments on source/target.
 - `pnpm sim:calibrate --layer credit` runs targeted calibrations and writes suggested
   parameter updates with fit statistics; humans approve changes (no auto-commit).
+  As built (Phase 4 stage 3): a book of every loan product is run through the economy as it
+  went from 1985 and through the forecast's severely adverse scenario; each product is held to
+  appendix B's two figures and each kind of loan to the Federal Reserve's charge-off rates,
+  within the bands of `credit/calibration.json`; the fit of each product's `credit.cycle` is
+  printed beside the config, and written to a file with `--out`. See
+  `24_design_decisions_and_realism_notes.md`, "Phase 4 stage 3".
 - Golden-run hashes updated deliberately with a changelog note.

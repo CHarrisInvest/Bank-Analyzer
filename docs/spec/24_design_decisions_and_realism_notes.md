@@ -3001,3 +3001,198 @@ the Phase 1 stand-ins and their credit the stand-in of Phase 2, which stages 3 a
   `denovo/packages/sim/src/{bank/{catalog,loan-book,bank,capital,opex,demand}.ts,game/{products,decisions,loop,views,franchise}.ts,agents/assemble.ts,save/save.ts}`,
   `denovo/packages/sim/bin/run.ts`, `denovo/apps/web/src/{screens/LoanProducts.tsx,screens/LoanProducts.module.css,router.tsx,sections.ts,labels.ts}`,
   `denovo/tools/verify.ts`, tests beside each, every screenshot regenerated.
+
+### 2026-12-06 — Phase 4 stage 3: the credit model (`07_lending_and_credit.md` §7; `22_calibration_and_validation.md` §1, §7; appendix B §2-§3)
+
+**What a loan loses is no longer its product's rate for the cycle.** Each cohort of the
+player's loans (product, tier, quarter made) has a yearly probability of default and a loss on
+a default, and a month's charge-offs are balance × the month's share of that probability ×
+that loss (`denovo/packages/sim/src/credit/`). This replaces the loss side of the cycle
+stand-in of Phase 2 for the player's bank; the other banks stay on it until stage 6, and its
+demand side until stage 5.
+
+**The probability of default** is a logit, as `07` §7.1 has it:
+
+- **The product's own level**: from appendix B's loss rate over its loss on a default, with
+  the tiers at appendix B's multiples of the odds.
+- **The economy**, through one of ten default models (`credit/pd-lgd.json`): the change in
+  unemployment over a year, unemployment over its natural rate, house prices, commercial
+  property prices by property type, a rise in the prime rate, used vehicle prices and farm
+  prices. Each product answers to its model's sum with a sharpness of its own. In a game with
+  counties the drivers are those of the counties where the bank's loans of each kind are,
+  weighed by what it has lent in each.
+- **The loan's age**: a seasoning curve by kind of loan, scaled so that over a product's
+  ordinary book the odds it multiplies average one. Consumer loans default most 12 to 30
+  months in.
+- **The terms the loan was made on**: appendix B's multiple for the credit standards of the
+  month it was made, and 6% more defaults for each half point of rate above the market's, to
+  30% (appendix B §3.3). Both are kept with the cohort.
+- **Factors lenders share beyond all that**: one for each default model across the nation and
+  one for each area of the regional economy, each carrying over from month to month, drawn
+  from the `credit` stream. A forecast draws none: they fade.
+- **Concentration** (`07` §7.4): past the supervisors' guidance on commercial real estate
+  (300% of total capital) or construction (100%), the bank's property loans answer 25% more
+  sharply to the economy for each multiple of the guidance beyond it, to 1.5 times.
+
+**The loss on a default** follows what the collateral has come to be worth against what is
+still owed. Each cohort keeps its collateral's value against the day the loans were made,
+moved every month by local house prices, the property type's prices, used vehicle prices or
+farm prices; what is owed falls with the loan's schedule. A product's recovery is set so that
+its ordinary book, prices rising at their ordinary pace, loses appendix B's figure. So a loan
+just made loses more on a default than a seasoned one, and a cohort made before a fall in
+prices loses most. Unsecured loans and loans on business assets lose appendix B's figure at
+all times. **Lines** (business lines, home equity lines, cards) are drawn on before default:
+the share of the undrawn part drawn rises from the ordinary to the stressed figure of `07`
+§7.3 as unemployment rises to five points over its natural rate.
+
+**Deviations from `07` §7, each for a reason.**
+
+- **No term for the output gap.** The history carries no output gap to fit one on, and with
+  unemployment against its natural rate in the equation it adds nothing the data can tell
+  apart.
+- **Farm prices over two years stand for the farm income index.** The game's farm income
+  index is itself made from farm prices, and the history has farm prices only.
+- **A cohort's own collateral enters its probability of default, not only its loss.** A
+  cohort whose collateral covers its loans less than is ordinary for loans of its age defaults
+  more (a borrower who owes more than the house is worth has less to lose), and one with more
+  cover defaults less. Without it two mortgages of different years defaulted alike in a
+  housing bust, and the replay's home loan losses fell away sooner than they did after 2009.
+  With it the replay's average home loan loss is 0.38% against the release's 0.37%.
+- **The drivers' sum is held inside a limit, smoothly** (about 1.4 times what the drivers
+  added at the worst of 2008 to 2010). The coefficients are fitted on 1991 to 2026. The
+  game's economy can go further than any of those years (its extreme recession takes house
+  prices down 27% in one year, twice the worst year of the record), and an unbounded logit
+  made a young book of mortgages lose 19% a year there; with the limit it loses 11%.
+- **The loss on a default is appendix B's figure scaled by cover**, not built from a
+  loan-to-value ratio, a liquidation cost and a distress discount: the three together are
+  what appendix B's figure already is at ordinary cover, and no supplied data separates them.
+- **What a line is drawn to is a multiple of the drawn balance** at the product's ordinary
+  utilization, until commitments are carried (stage 5).
+- **Waiting for their stages:** the channel a loan came through (stages 5 and 9); defaults of
+  large commercial loans as single events, and concentration by industry (stage 7);
+  delinquency, the timing of charge-offs and recoveries (stage 4). Until stage 4 a default is
+  charged off in the month it comes, for what its collateral does not cover.
+- **The allowance** is still the stand-in: lifetime losses at each cohort's ordinary loss on
+  a default and a share of the cycle (`standin.cycle.allowanceShare`), now from the credit
+  model. Stage 4 gives it its forecast.
+
+**How appendix B is read, which is a change.** Phase 1 took a product's loss rate as its
+middle tier's. It is now the rate of the product's loans as a lender of ordinary standards
+books them, all tiers, and "through the cycle" is the run of ordinary years and recessions,
+with the severe recession left to its own column. Read so, appendix B matches the Federal
+Reserve's series kind by kind (credit cards: 10.5% at the worst against the release's 10.54%;
+4.0% over the cycle against 4.5% with 2008 to 2012 in it). Read as the middle tier's, and with
+the severe recession inside the average, home loans needed a sharpness of 2.9 and lost 9% a
+year in the severe scenario.
+
+**The pipeline reads the Federal Reserve's charge-off and delinquency release** (item 20) to
+`data/processed/macro/credit-history.json`: 66 seasonally adjusted series, 1985Q1 to 2026Q2,
+with a report. The release as supplied runs to 2026Q3; that quarter is left out as after the
+data date. It is a calibration target and is not shipped.
+
+**`pnpm sim:calibrate --layer credit`** runs a book of every product, lending growing 5% a
+year at ordinary standards, through the economy as it went from 1985 (the same kernels and the
+same credit pass as the bank's), and then through the forecast's severely adverse scenario
+from the start of play. It reports each product against appendix B and each kind of loan
+against the release, fits each product's level and sharpness (`credit.cycle` in its file) to
+its two figures, and prints the fit beside the config. Nothing is written to config: the fit
+was copied in by hand, and a second run reports that the config holds it.
+
+| Kind of loan | Average, model | Release | Worst quarter, model | Release | Correlation |
+|---|---|---|---|---|---|
+| Residential real estate | 0.38% | 0.37% | 2.41% (2009Q3) | 2.80% (2009Q4) | 0.92 |
+| Commercial real estate | 0.57% | 0.48% | 3.61% (2009Q4) | 2.85% (2009Q4) | 0.91 |
+| Commercial and industrial | 0.81% | 0.69% | 3.03% (2009Q2) | 2.57% (2009Q3) | 0.81 |
+| Credit cards | 4.38% | 4.54% | 10.51% (2009Q2) | 10.54% (2009Q4) | 0.79 |
+| Other consumer | 1.61% | 1.15% | 4.05% (2009Q2) | 3.36% (2009Q2) | 0.82 |
+| Agricultural | 0.33% | 0.23% | 1.00% (2009Q3) | 1.00% (2010Q1) | 0.58 |
+| Farmland | 0.11% | 0.10% | 0.47% (2009Q3) | 0.47% (2009Q4) | 0.73 |
+| Leases | 0.46% | 0.38% | 2.00% (2009Q2) | 1.64% (2009Q2) | 0.77 |
+
+Every product meets both of its figures exactly (that is what the fit does). The fitted
+sharpness runs from 0.7 to 1.9 for every product but the five lent to governments and
+financial firms (3.2, on a model that is a judgment), so the coefficients fitted to the
+release are close to what appendix B asks. The model's losses peak one or two
+quarters before the release's: defaults are charged off at once until stage 4.
+
+**Bands, proposed to the owner** (`credit/calibration.json`), as the macro bands were:
+
+- A product: 0.9 to 1.1 of its figure for the cycle, 0.85 to 1.15 of its severe figure.
+- A kind of loan against the release: average 0.5 to 1.5 of it, worst quarter 0.6 to 1.5 of
+  it and within 4 quarters, correlation 0.7 or more. Agricultural loans are held to 0.5: farm
+  losses follow weather and prices the nation's figures say little about.
+- The severe scenario: a product's worst quarter 0.5 to 2.25 of appendix B's severe figure.
+
+**Three things in them for the owner to rule on.**
+
+1. **Home loans lose about twice appendix B's severe figure in the game's severely adverse
+   scenario** (30-year mortgages 4.6% against 2.5%; jumbo 3.4% against 1.8%), which is why the
+   band's top is 2.25. They meet appendix B exactly in the replay of 2008 to 2012. The game's
+   scenario is harder on housing than those years were: unemployment ends 5.8 points over its
+   natural rate against 5.0 then, and house prices fall faster. The other course is to fit
+   products to the scenario, at the cost of falling short of 2009 to 2010 as it happened.
+2. **Farm loans are held to what 2008 to 2012 did to them** (1.0% and 0.47% at the worst), not
+   to appendix B's 3.0% and 2.5%. Those are the farm crisis: the release shows 3.0% on farm
+   production loans in 1986, before the drivers' history can be measured, and has farmland
+   only from 1991. In the severe scenario farm loans lose 1.0% and 0.7%.
+3. **The pandemic is left out of every average** (2020Q2 to 2021Q4). Unemployment tripled in
+   two months and losses fell, on income support and forbearance the model has none of.
+
+**Judgment figures, for the owner to review** (`credit/pd-lgd.json`; each says so in its
+`source`). The coefficients on unemployment, house, property and vehicle prices are fitted to
+the release. These are not:
+
+- The seasoning curves. `07` gives only that consumer loans peak at 12 to 30 months.
+- The term for a rise in rates (4, on business, property and construction loans). Over 1991
+  to 2026 rates rose in good times and the fit finds nothing; 4 makes three points in two
+  years add about an eighth to defaults.
+- The response of farmland loans to farm prices, taken from farm production loans (-0.7,
+  fitted over 1988 to 2026, and weakly: R² 0.27). The farmland series begins in 1991, after
+  the farm crisis, and by itself shows none. Both may be too small: in 2015 to 2017, when
+  farm prices fell 22% with unemployment falling, farm losses rose fivefold.
+- The factors' sizes where the fit's leftover is not noise (home loans: mostly the tightening
+  of standards after 2009), the area factor (no supplied data shows it), and the model for
+  loans to governments and financial firms (half of business loans').
+- How much a shortfall of cover adds to defaults (3 for homes, 2 for property, 1 for
+  vehicles), and how what is recovered answers to cover (a junior lien twice as sharply as a
+  first).
+- The limits on the drivers' sum, and the 25% of a card line taken as drawn (appendix B gives
+  no utilization for cards).
+- Severe figures for six products appendix B does not list: 15-year mortgages (1.5%), other
+  income property (4.0%), SBA 504 first mortgages (1.2%), business cards (8.0%), private
+  student loans (4.0%), loans to other banks (0.1%).
+- The natural rate of unemployment over the history, 5.0%: the history has no series of it.
+- Commercial property by type in the replay. The history has one index; each type is given
+  the index's falls times that type's share of a fall in the game's economy, so that hotels
+  and offices fall further than warehouses in the replay as they do in the game.
+
+**Saves are version 17.** The loan grid gains each cohort's collateral value, and what its
+terms add to its defaults and to its loss; the game gains the shared factors. An older game's
+loans are taken as made on ordinary terms with collateral worth what it was. Both pinned games
+are re-pinned: results changed.
+
+**Screen: Lending > Credit quality.** What the loans lost this month, what the model expects
+of them in a year as things stand against their figure for the cycle, the drivers for the
+nation and where the bank lends with what each does, the two concentration measures against
+the guidance, and each loan type with its chance of default, its loss on a default and what
+the economy, the age of its loans and their terms each multiply the odds by.
+
+**An alert** tells the player, each month it lasts, that commercial real estate lending is past
+the guidance and by how many times. The guidance text for loan pricing and for credit standards
+now says what each does to defaults.
+
+**On the supplied data** (San Benito County, ten years, one economy with two recessions): a
+consumer bank ends with $194 million of loans and $283 million of deposits, about breaking
+even, at a 5.3% leverage ratio; a commercial bank ends at 2.5%, losing money, with 61 alerts.
+Both are weaker than in stage 2, where losses ignored the two recessions. Costs are still the
+Phase 1 stand-ins. The backtest and the start checks are unchanged. A month takes 88 ms.
+
+**What is left.** Delinquency, charge-off timing, recoveries and the allowance's own forecast
+(stage 4). The other banks on the model (stage 6), with the severe recession forced on the
+whole industry, which is where the first decision above will show most.
+
+- **Files:** `denovo/packages/config/{data/credit/{pd-lgd,calibration}.json,data/products/loans/*.json,src/{credit,credit-calibration,products,index}.ts}`,
+  `denovo/packages/data-schema/src/{macro,index}.ts`, `denovo/tools/data-pipeline/{src/macro/credit-history.ts,src/cli.ts,config/shipping.json}`,
+  `denovo/packages/sim/src/{credit/{model,conditions,losses,replay}.ts,game/{credit,credit-views,loop,state}.ts,bank/{catalog,loan-book,demand}.ts,kernels/{loan-grid,loan-kernels}.ts,save/save.ts,index.ts}`,
+  `denovo/packages/sim/bin/{credit-calibration,calibrate}.ts`, `denovo/apps/web/src/{screens/CreditQuality.tsx,screens/decision-table.module.css,router.tsx,sections.ts,labels.ts,engine/{api,host}.ts}`,
+  tests beside each, eight screenshots regenerated or new.

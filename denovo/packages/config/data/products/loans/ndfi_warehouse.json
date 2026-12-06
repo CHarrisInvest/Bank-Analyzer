@@ -12,7 +12,7 @@
   "collateral": "closedMortgages",
   "riskWeight": 1,
   "prepayment": { "model": "constantCpr", "cpr": 0 },
-  "credit": { "tiers": "commercial", "ttcNco": 0.0005, "lgd": 0.1 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.0005, "severeNco": 0.005, "lgd": 0.1, "pdModel": "institutional", "lgdModel": "none", "cycle": { "offset": 0.103, "scale": 3.207 } },
   "segment": "commercial",
   "offered": { "through": "business", "business": "warehouse_lending", "name": "Mortgage warehouse lending" }
 }
