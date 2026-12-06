@@ -138,6 +138,38 @@ const lgdModel = z
   .refine((model) => model.index === 'commercialRealEstate' || model.propertyType === undefined, 'only commercial real estate has property types')
   .refine((model) => model.index !== null || (model.elasticity === 0 && model.shortfall === 0), 'a model with no index has no elasticity and no shortfall');
 
+const monthlyShare = z.number().min(0).max(1);
+/** One stage of delinquency: of the loans in it, the share that catches up in a month and the share that falls a stage further; the rest stay. */
+const stage = z.strictObject({ cure: monthlyShare, roll: monthlyShare }).refine((s) => s.cure + s.roll <= 1 && s.roll > 0, 'cure and roll together cannot pass 1, and some must roll');
+
+/**
+ * How loans of a kind fall behind and what becomes of them (07_lending_and_credit.md §8.1-§8.2).
+ * Two sorts of borrower are 30 days late: those who have only missed a payment, who all catch up
+ * in time, and those in trouble, who are 60 days late a month on. From there each stage cures,
+ * rolls or stays, and a loan that rolls out of the last is charged off. The share in trouble is
+ * not set here: it is whatever makes the loans charged off equal the probability of default.
+ */
+const delinquencyModel = z.strictObject({
+  label: z.string().min(1),
+  /** Share of performing loans that miss a payment in a month without being in trouble, and the share of those that catch up each month. */
+  late: monthlyShare,
+  lateCure: z.number().positive().max(1),
+  days60: stage,
+  /** The roll out of 90 days is the charge-off: 1 for a loan written down as soon as it is 90 days late, about a third for one charged off at 180 days. */
+  days90: stage,
+  /** True where a loan stops accruing interest at 90 days past due; false where it is carried as accruing until it is charged off. */
+  nonaccrualAt90: z.boolean(),
+  /**
+   * `collateral`: the loan is written down to what its collateral will bring, and that is
+   * collected as the collateral is sold. `collections`: the loan is charged off whole, and what
+   * is recovered comes in over the months of `recoveries`.
+   */
+  recovery: z.enum(['collateral', 'collections']),
+  /** Months it takes, on average, to sell the collateral of a loan that has been written down; 0 where it is sold at once. */
+  liquidationMonths: z.number().min(0).max(60),
+  source: z.string().min(1),
+});
+
 /**
  * The credit model (07_lending_and_credit.md §7): what a loan's probability of default answers
  * to, how it changes with a loan's age, and what a default loses. Each loan product names the
@@ -181,6 +213,11 @@ export const creditConfigSchema = versioned(1, {
   }),
   /** What the lenders of one area share beyond the nation's factor. A judgment: no supplied data shows it. */
   areaFactor: factor,
+  delinquency: z.record(modelId, delinquencyModel),
+  /** For a loan charged off whole: the months after the charge-off over which what is recovered comes in, evenly (07 §7.2). */
+  recoveries: z.strictObject({ fromMonth: z.number().int().min(1), toMonth: z.number().int().min(1).max(60) }).refine((r) => r.fromMonth <= r.toMonth, 'fromMonth must not be after toMonth'),
+  /** The allowance (07 §9): quarters of the economic forecast it is reckoned on, and quarters over which it then returns, in a straight line, to losses over the cycle. */
+  allowance: z.strictObject({ forecastQuarters: z.number().int().min(1).max(20), reversionQuarters: z.number().int().min(0).max(20) }),
 })
   .refine((config) => Object.values(config.pd).every((model) => model.seasoning in config.seasoning), 'every default model must name a seasoning curve that exists')
   .refine((config) => LINE_KINDS.every((kind) => config.exposure.conversion[kind] !== undefined), 'every kind of line needs its conversion');

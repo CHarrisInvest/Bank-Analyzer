@@ -86,7 +86,15 @@ for (const theme of THEMES) {
     await visit(page, 'Lending', 'Credit quality');
     await expect(page.getByRole('heading', { name: 'What is moving losses' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'By loan type' })).toBeVisible();
+    await page.getByRole('textbox', { name: 'Management overlay' }).fill('10');
+    await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
+    await expect(page.getByText('Calculating')).toHaveCount(0);
     await shot(page, 'lending-credit-quality', setup);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await visit(page, 'Lending', 'Portfolio and vintages');
+    await expect(page.getByRole('heading', { name: 'By credit tier' })).toBeVisible();
+    await expect(page.locator('.uplot canvas')).toHaveCount(1);
+    await shot(page, 'lending-portfolio', setup);
     await visit(page, 'Deposits');
     await shot(page, 'deposits', setup);
     await visit(page, 'Treasury');

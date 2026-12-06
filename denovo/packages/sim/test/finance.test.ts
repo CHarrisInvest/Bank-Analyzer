@@ -323,10 +323,10 @@ describe('regulatory capital', () => {
 
   it('walks down the prompt corrective action categories as capital falls', () => {
     const category = (loss: number) => measureCapital(catalog, sized(400_000_000, loss, 300_000_000), 0, { monthsIntoQuarter: 1, monthsOpen: 40 }).category;
-    expect(category(0)).toBe('wellCapitalized'); // leverage about 6.7%
-    expect(category(6_000_000)).toBe('adequatelyCapitalized'); // leverage under 5%
-    expect(category(11_000_000)).toBe('undercapitalized'); // leverage under 4%
-    expect(category(15_500_000)).toBe('significantlyUndercapitalized'); // leverage under 3%
+    expect(category(0)).toBe('wellCapitalized'); // leverage about 5.5%, after the day's provision for the loans' whole lives
+    expect(category(4_000_000)).toBe('adequatelyCapitalized'); // leverage under 5%
+    expect(category(9_000_000)).toBe('undercapitalized'); // leverage under 4%
+    expect(category(13_500_000)).toBe('significantlyUndercapitalized'); // leverage under 3%
     expect(category(20_000_000)).toBe('criticallyUndercapitalized'); // tangible equity under 2% of assets
   });
 

@@ -227,6 +227,7 @@ export function createHost(options: HostOptions): EngineApi {
     postings: (code, from, to) => postingsView(catalog, calendar, game(), code, from, to),
     decisions: () => decisionsView(catalog, game()),
     creditQuality: () => engine.creditQuality(game()),
+    vintages: () => engine.vintages(game()),
     economy: () => economyOf((macro) => economyView(catalog.macro, calendar, macro, indicators)),
     rates: () => economyOf((macro) => ratesView(catalog.macro, calendar, macro)),
     consensus: () => economyOf((macro) => consensusView(catalog.macro, calendar, macro)),

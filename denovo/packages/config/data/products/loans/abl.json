@@ -12,7 +12,7 @@
   "collateral": "borrowingBase",
   "riskWeight": 1,
   "prepayment": { "model": "constantCpr", "cpr": 0 },
-  "credit": { "tiers": "commercial", "ttcNco": 0.004, "severeNco": 0.02, "lgd": 0.25, "pdModel": "business", "lgdModel": "none", "cycle": { "offset": 0.078, "scale": 1.188 } },
+  "credit": { "tiers": "commercial", "ttcNco": 0.004, "severeNco": 0.02, "lgd": 0.25, "pdModel": "business", "lgdModel": "none", "delinquencyModel": "business", "cycle": { "offset": 0.16, "scale": 1.223 } },
   "segment": "commercial",
   "offered": { "through": "business", "business": "abl", "name": "Asset-based lending" },
   "marketShare": 0.1

@@ -1,7 +1,7 @@
 /**
- * One book of every loan product run through an economy month by month, with the same kernels
- * and the same credit pass the player's bank uses, and nothing else of a bank: no ledger, no
- * funding, no pricing. The calibration replays the published history and a forecast scenario
+ * One book of every loan product run through an economy month by month, with the same kernels,
+ * the same credit pass and the same delinquency pass the player's bank uses, and nothing else of
+ * a bank: no ledger, no funding, no pricing. The calibration replays the published history and a forecast scenario
  * with it (22_calibration_and_validation.md §1), and tests read vintage curves from it.
  *
  * Lending is a steady stream that grows at a fixed pace, spread over the credit tiers as a
@@ -10,9 +10,10 @@
 import type { LoanProduct, TiersConfig } from '@denovo/config';
 import { log, pow } from '../core/dmath';
 import { MONTHS_PER_YEAR } from '../core/time';
-import { createLoanFlows, createLoanGrid, createLoanProductParams, type LoanFlows, type LoanGrid, type LoanProductParams, type OriginationTerms, type VintageRules } from '../kernels/loan-grid';
+import { createLoanFlows, createLoanGrid, createLoanProductParams, LATE_SLOTS, type LoanFlows, type LoanGrid, type LoanProductParams, type OriginationTerms, type VintageRules } from '../kernels/loan-grid';
 import { beginMonth, matureBalloons, originate, rollVintages, runoff, smmFromCpr } from '../kernels/loan-kernels';
 import type { BookConditions } from './conditions';
+import { collectRecoveries, createDelinquencyFlows, lateByProduct, scheduleRecoveries, stepDelinquency, type DelinquencyFlows } from './delinquency';
 import { createLossRates, growCollateral, lossRates, type LossRates } from './losses';
 import type { CreditModel } from './model';
 
@@ -30,9 +31,14 @@ export interface ReplayBook {
   /** Per product: amortization months of a new loan, and the share of a month's lending each tier takes. */
   readonly termMonths: Float64Array;
   readonly tierShare: Float64Array;
-  /** Per product: what was owed at the start of the month's credit pass, and what the pass lost. */
+  /** The month's delinquency pass, what is expected back on loans charged off whole by month due, and what came back this month. */
+  readonly behind: DelinquencyFlows;
+  readonly recoveries: Float64Array;
+  readonly recovered: Float64Array;
+  /** Per product: what was owed at the start of the month's credit pass, the month's net charge-offs, and what is behind at the month's end in each slot of `LATE`. */
   readonly owed: Float64Array;
   readonly lost: Float64Array;
+  readonly late: Float64Array;
   /** Months run. */
   months: number;
 }
@@ -86,21 +92,25 @@ export function createReplayBook(model: CreditModel, setup: ReplaySetup): Replay
     terms: { risk, severity },
     termMonths: Float64Array.from(setup.loans, (p) => p.term.amortMonths),
     tierShare,
+    behind: createDelinquencyFlows(products),
+    recoveries: new Float64Array(products * model.config.recoveries.toMonth),
+    recovered: new Float64Array(products),
     owed: new Float64Array(products),
     lost: new Float64Array(products),
+    late: new Float64Array(products * LATE_SLOTS),
     months: 0,
   };
 }
 
 /**
  * One month: last month's loans season, a quarter's vintages roll and its balloons come due,
- * new loans are made, loans are repaid, and the credit pass takes its losses. `lending` is what
+ * new loans are made, loans are repaid, and loans fall behind, catch up and are charged off. `lending` is what
  * is lent of each product this month; a growing stream when left out. `monthOfQuarter` is 0 in
  * the first month of a quarter.
  */
 export function replayMonth(model: CreditModel, book: ReplayBook, conditions: BookConditions, monthOfQuarter: number, yearlyGrowth: number, lending?: ArrayLike<number>): void {
   const { grid, flows } = book;
-  const { products, tiers, buckets, balance, fresh } = grid;
+  const { products, tiers, buckets, balance } = grid;
   beginMonth(grid, flows);
   if (monthOfQuarter === 0) {
     rollVintages(grid);
@@ -114,27 +124,17 @@ export function replayMonth(model: CreditModel, book: ReplayBook, conditions: Bo
   originate(grid, book.volume, book.coupon, book.spread, book.termMonths, flows, book.terms);
   runoff(grid, book.params, flows);
   growCollateral(model, grid, 0, conditions);
-  lossRates(model, grid, 0, conditions, 0, book.rates);
-  let cell = 0;
+  lossRates(model, grid, 0, conditions, book.rates);
+  const perProduct = tiers * buckets;
   for (let p = 0; p < products; p++) {
     let owed = 0;
-    let lost = 0;
-    for (let t = 0; t < tiers; t++) {
-      const row = p * tiers + t;
-      for (let k = 0; k < buckets; k++, cell++) {
-        const held = balance[cell] as number;
-        if (held === 0) continue;
-        owed += held;
-        // A loan made this month has had no time to default.
-        const seasoned = k === 0 ? held - (fresh[row] as number) : held;
-        if (!(seasoned > 0)) continue;
-        const loss = seasoned * (book.rates.month[cell] as number);
-        balance[cell] = held - loss;
-        lost += loss;
-      }
-    }
+    for (let cell = p * perProduct, end = cell + perProduct; cell < end; cell++) owed += balance[cell] as number;
     book.owed[p] = owed;
-    book.lost[p] = lost;
   }
+  collectRecoveries(model, book.recoveries, book.recovered);
+  stepDelinquency(model, grid, 0, book.rates, book.behind);
+  scheduleRecoveries(model, book.recoveries, book.behind, false);
+  for (let p = 0; p < products; p++) book.lost[p] = (book.behind.chargedOff[p] as number) - (book.recovered[p] as number);
+  lateByProduct(grid, 0, book.late);
   book.months += 1;
 }

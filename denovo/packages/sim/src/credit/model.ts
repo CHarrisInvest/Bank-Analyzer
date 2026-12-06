@@ -76,6 +76,26 @@ export interface CreditModel {
   readonly inCommercialRealEstate: Uint8Array;
   /** Per product: how much of an area's factor it takes. */
   readonly areaLoading: Float64Array;
+  /**
+   * Per product, how its loans fall behind (07 §8.1): the share of performing loans that only
+   * miss a payment in a month and the share of those that catch up; the shares of loans 60 and
+   * 90 days late that catch up and that fall further; and the share of loans in trouble that go
+   * on to be charged off, which is what the last four come to.
+   */
+  readonly late: Float64Array;
+  readonly lateCure: Float64Array;
+  readonly cure60: Float64Array;
+  readonly roll60: Float64Array;
+  readonly cure90: Float64Array;
+  readonly roll90: Float64Array;
+  readonly reaches: Float64Array;
+  /** Per product: 1 where a loan stops accruing interest at 90 days late, and 1 where a loan is charged off whole and recovered on over time (0: written down to its collateral). */
+  readonly nonaccrualAt90: Uint8Array;
+  readonly collections: Uint8Array;
+  /** Per product: the share of collateral awaiting sale that is sold in a month; 1 where it is sold at once. */
+  readonly liquidationRate: Float64Array;
+  /** Per product: the value of its model's drivers at which a book of ordinary standards loses the product's figure for the cycle. What the allowance's forecast returns to. */
+  readonly longRun: Float64Array;
 }
 
 /** What the model needs to know of how a book keeps its cohorts: how many, and the months of age each covers. */
@@ -201,6 +221,17 @@ export function buildCreditModel(config: CreditConfig, loans: readonly LoanProdu
     spare: new Float64Array(products),
     conversionBase: new Float64Array(products),
     conversionStress: new Float64Array(products),
+    late: new Float64Array(products),
+    lateCure: new Float64Array(products),
+    cure60: new Float64Array(products),
+    roll60: new Float64Array(products),
+    cure90: new Float64Array(products),
+    roll90: new Float64Array(products),
+    reaches: new Float64Array(products),
+    nonaccrualAt90: new Uint8Array(products),
+    collections: new Uint8Array(products),
+    liquidationRate: new Float64Array(products),
+    longRun: new Float64Array(products),
     concentrated: new Uint8Array(products),
     inConstruction: Uint8Array.from(loans, (p) => (config.concentration.construction.callReportLines.includes(p.callReport.rcLine) ? 1 : 0)),
     inCommercialRealEstate: Uint8Array.from(loans, (p) => (config.concentration.commercialRealEstate.callReportLines.includes(p.callReport.rcLine) ? 1 : 0)),
@@ -213,6 +244,18 @@ export function buildCreditModel(config: CreditConfig, loans: readonly LoanProdu
     if (!pd) throw new RangeError(`loan product ${p.id}: credit/pd-lgd.json has no default model "${p.credit.pdModel}"`);
     if (!lgd) throw new RangeError(`loan product ${p.id}: credit/pd-lgd.json has no loss model "${p.credit.lgdModel}"`);
     if (lgd.floor > p.credit.lgd) throw new RangeError(`loan product ${p.id}: its loss on a default (${p.credit.lgd}) is under the least its loss model allows (${lgd.floor})`);
+    const behind = config.delinquency[p.credit.delinquencyModel];
+    if (!behind) throw new RangeError(`loan product ${p.id}: credit/pd-lgd.json has no delinquency model "${p.credit.delinquencyModel}"`);
+    model.late[i] = behind.late;
+    model.lateCure[i] = behind.lateCure;
+    model.cure60[i] = behind.days60.cure;
+    model.roll60[i] = behind.days60.roll;
+    model.cure90[i] = behind.days90.cure;
+    model.roll90[i] = behind.days90.roll;
+    model.reaches[i] = (behind.days60.roll / (behind.days60.roll + behind.days60.cure)) * (behind.days90.roll / (behind.days90.roll + behind.days90.cure));
+    model.nonaccrualAt90[i] = behind.nonaccrualAt90 ? 1 : 0;
+    model.collections[i] = behind.recovery === 'collections' ? 1 : 0;
+    model.liquidationRate[i] = behind.liquidationMonths > 1 ? 1 / behind.liquidationMonths : 1;
     const curve = config.seasoning[pd.seasoning] as CreditConfig['seasoning'][string];
     model.modelOf[i] = pdModels.indexOf(p.credit.pdModel);
     model.scale[i] = p.credit.cycle.scale;
@@ -310,6 +353,27 @@ export function buildCreditModel(config: CreditConfig, loans: readonly LoanProdu
     const base = middle > 0 ? log(middle / (1 - middle)) : -LOGIT_LIMIT;
     const multiples = tiers[p.credit.tiers].pdMultiplier;
     for (let t = 0; t < tierCount; t++) model.intercept[i * tierCount + t] = base + p.credit.cycle.offset + log(multiples[t] as number);
+
+    // Where the drivers stand when a book of ordinary standards loses the product's figure for the cycle: a little over nothing, since the cycle has its recessions in it.
+    const standards = tiers.standards[tiers.defaultStandardsLevel - 1];
+    const mix = tiers[p.credit.tiers].applicantMix;
+    let booked = 0;
+    for (let t = 0; t < tierCount; t++) booked += (mix[t] as number) * (standards?.approval[t] ?? 1);
+    const yearly = (drivers: number) => {
+      let rate = 0;
+      for (let t = 0; t < tierCount; t++) rate += (((mix[t] as number) * (standards?.approval[t] ?? 1)) / booked) * probabilityAt((model.intercept[i * tierCount + t] as number) + p.credit.cycle.scale * drivers);
+      return rate * p.credit.lgd;
+    };
+    if (p.credit.cycle.scale > 0 && p.credit.ttcNco > 0 && booked > 0) {
+      let low = -pd.limit;
+      let high = pd.limit;
+      for (let step = 0; step < 50; step++) {
+        const mid = (low + high) / 2;
+        if (yearly(mid) < p.credit.ttcNco) low = mid;
+        else high = mid;
+      }
+      model.longRun[i] = (low + high) / 2;
+    }
   });
   for (const kind of LINE_KINDS) if (!config.exposure.conversion[kind]) throw new RangeError(`credit/pd-lgd.json has no conversion for ${kind} lines`);
   return model;

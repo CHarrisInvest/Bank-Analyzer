@@ -98,6 +98,26 @@
       ],
       "risks": "A low minimum leaves little room for a month of heavy withdrawals."
     },
+    "allowanceOverlay": {
+      "what": "Management's adjustment to the allowance the model calls for: a percentage added to it, or taken from it.",
+      "affects": [
+        "Allowance for credit losses",
+        "Provision for credit losses",
+        "Net income",
+        "Capital"
+      ],
+      "risks": "A higher overlay costs income now and leaves less to provide later; a lower one does the reverse. It changes when losses are recognized, not what the loans finally lose."
+    },
+    "allowanceForecast": {
+      "what": "The economic forecast the allowance is reckoned on: the consensus, or the consensus with some weight given to a recession starting now.",
+      "affects": [
+        "Allowance for credit losses",
+        "Provision for credit losses",
+        "Net income",
+        "Capital"
+      ],
+      "risks": "Weight on a recession builds the allowance before losses come, at the cost of income now. If the recession does not come, the allowance is released as the forecast is."
+    },
     "cblrElected": {
       "what": "The community bank leverage ratio framework: one leverage requirement in place of the risk-based capital ratios.",
       "affects": [

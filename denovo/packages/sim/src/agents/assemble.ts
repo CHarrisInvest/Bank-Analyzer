@@ -116,5 +116,7 @@ export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, ra
     loanOpens: [...settings.loanOpens],
     // Opening an office is the player's own decision in every mode.
     offices: settings.offices.map((order) => ({ ...order })),
+    // The allowance's overlay and forecast are management's own in every mode.
+    allowance: { ...settings.allowance },
   };
 }

@@ -135,6 +135,8 @@ export function alertText(alert: Alert): string {
       return `The bank turned away ${money(alert.amount)} of loans it had no money to fund.`;
     case 'propertyConcentration':
       return `Commercial real estate lending is ${(alert.ratio ?? 0).toFixed(1)} times the supervisors’ guidance for the bank’s capital. Its property loans answer more sharply to the economy while it is.`;
+    case 'nonperformingLoans':
+      return `Loans 90 days late or no longer accruing are ${formatPercent(alert.ratio ?? 0)} of loans, ${money(alert.amount)}.`;
     case 'notWellCapitalized':
       return `The bank is no longer well capitalized. Its leverage ratio is ${ratio(alert.ratio)}.`;
     case 'deNovoLeverageShortfall':
@@ -158,6 +160,7 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   cashBelowMinimum: 'Stopped because cash fell below the minimum.',
   loansTurnedAway: 'Stopped because the bank turned loans away for want of funding.',
   propertyConcentration: 'Stopped because commercial real estate lending is past the supervisors’ guidance.',
+  nonperformingLoans: 'Stopped because many loans are 90 days late or no longer accruing.',
   notWellCapitalized: 'Stopped because the bank is no longer well capitalized.',
   deNovoLeverageShortfall: 'Stopped because the leverage ratio fell below the new-bank requirement.',
   criticallyUndercapitalized: 'Stopped because the bank is critically undercapitalized.',
@@ -177,6 +180,9 @@ const SETTING_NAMES: Record<string, string> = {
   'autoInvest.designation': 'Designation of securities bought',
   minimumCashShareOfDeposits: 'Minimum cash share of deposits',
   cblrElected: 'Community bank leverage ratio election',
+  'allowance.overlay': 'Management overlay on the allowance',
+  'allowance.adverseWeight': 'Weight of the adverse scenario in the allowance',
+  'allowance.severelyAdverseWeight': 'Weight of the severely adverse scenario in the allowance',
   'funding.borrowed': 'Borrowed overnight',
   'funding.repaid': 'Repaid overnight borrowing',
   'funding.securitiesSold': 'Securities sold for cash',

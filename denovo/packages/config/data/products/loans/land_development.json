@@ -12,7 +12,7 @@
   "collateral": "land",
   "riskWeight": 1.5,
   "prepayment": { "model": "constantCpr", "cpr": 0 },
-  "credit": { "tiers": "commercial", "ttcNco": 0.012, "severeNco": 0.1, "lgd": 0.5, "pdModel": "construction", "lgdModel": "construction", "cycle": { "offset": 0.128, "scale": 1.009 } },
+  "credit": { "tiers": "commercial", "ttcNco": 0.012, "severeNco": 0.1, "lgd": 0.5, "pdModel": "construction", "lgdModel": "construction", "delinquencyModel": "property", "cycle": { "offset": 0.201, "scale": 1.066 } },
   "segment": "commercial",
   "offered": { "through": "lending" },
   "marketShare": 1

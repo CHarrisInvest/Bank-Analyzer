@@ -10,6 +10,7 @@
     "accruedInterestReceivable": "1610",
     "accruedInterestPayable": "2310",
     "allowance": "1490",
+    "unfundedReserve": "2345",
     "deferredLoanFees": "1480",
     "provision": "6110",
     "commonStock": "3110",
@@ -108,6 +109,7 @@
     { "code": "2320", "name": "Accrued expenses and accounts payable", "callReport": { "line": "RC 20", "detail": "RC-G 1.b" }, "y9c": { "line": "HC 20", "detail": "HC-G" } },
     { "code": "2330", "name": "Income taxes payable", "callReport": { "line": "RC 20", "detail": "RC-G 1.b" }, "y9c": { "line": "HC 20", "detail": "HC-G" } },
     { "code": "2340", "name": "Deferred tax liabilities", "callReport": { "line": "RC 20", "detail": "RC-G 2" }, "y9c": { "line": "HC 20", "detail": "HC-G 2" } },
+    { "code": "2345", "name": "Allowance for credit losses on unfunded commitments", "callReport": { "line": "RC 20", "detail": "RC-G 3" }, "y9c": { "line": "HC 20", "detail": "HC-G 3" } },
     { "code": "2350", "name": "Dividends payable", "callReport": { "line": "RC 20", "detail": "RC-G 4" }, "y9c": { "line": "HC 20", "detail": "HC-G 4" } },
 
     { "code": "3", "name": "Equity", "class": "equity" },

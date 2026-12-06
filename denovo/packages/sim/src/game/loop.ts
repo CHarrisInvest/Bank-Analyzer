@@ -14,21 +14,22 @@ import { cycleEffects, NO_CYCLE } from '../bank/cycle';
 import { createDepositPlan, createLoanPlan, planDeposits, planLoans } from '../bank/demand';
 import { accrueDepositInterest, applyDepositFlows, beginDepositMonth } from '../bank/deposit-book';
 import { fundBank, lendingCapacity, type FundingResult } from '../bank/funding';
-import { accrueLoanInterest, assessLoans, beginLoanMonth, chargeOffLoans, loanParams, originateLoans, provideForLoans, runOffLoans, type BankLoanParams } from '../bank/loan-book';
+import { accrueLoanInterest, assessLoans, beginLoanMonth, chargeOffLoans, closeLoanQuarter, loanParams, originateLoans, provideForLoans, runOffLoans, type BankLoanParams } from '../bank/loan-book';
 import { grossLoans, netAssets, totalAssets, totalDeposits } from '../bank/measures';
 import { accrueDepositInsurance, addCosts, payOperatingExpenses } from '../bank/opex';
 import { loanPlatformCosts } from './products';
 import { stepCredit } from '../credit/conditions';
+import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
 import { createLossRates, type LossRates } from '../credit/losses';
-import { bankConcentration, createConditionsWork, playerConditions } from './credit';
-import { creditQualityView, type CreditQualityView } from './credit-views';
+import { allowanceBasis, bankConcentration, createConditionsWork, playerConditions } from './credit';
+import { creditQualityView, vintagesView, type CreditQualityView, type VintagesView } from './credit-views';
 import { accrueSecuritiesInterest, beginSecuritiesMonth, buySecurities, markSecurities, securitiesCost, sellSecurities } from '../bank/securities-book';
 import { accrueIncomeTax, payIncomeTax, taxRate } from '../bank/tax';
 import type { MonthIndex } from '../core/ids';
 import type { Invariant } from '../core/invariants';
 import { exp } from '../core/dmath';
 import { roundHalfAway } from '../core/money';
-import { createCalendar, MONTHS_PER_QUARTER, type Calendar } from '../core/time';
+import { createCalendar, MONTHS_PER_QUARTER, MONTHS_PER_YEAR, type Calendar } from '../core/time';
 import { createTickRunner, type PhaseId, type PhaseStep, type PhaseTiming, type TickMode } from '../core/tick';
 import { decodeSave, encodeSave, MIGRATIONS, stateHash } from '../save/save';
 import { autoAdvance, type AdvanceRequest, type MonthOutcome, type StopCondition } from './advance';
@@ -154,6 +155,8 @@ export interface Engine {
   hash(state: GameState): string;
   /** Lending > Credit quality: what the bank's loans are losing, what the credit model expects of them, and why. */
   creditQuality(state: GameState): CreditQualityView;
+  /** Lending > Portfolio and vintages: each product's loans by credit tier and by the quarter they were made, with each vintage's losses through its life. */
+  vintages(state: GameState): VintagesView;
 }
 
 /** What a month's automated pricing turned on, for the reasons and estimated effects of the delegation digest. */
@@ -229,6 +232,9 @@ export function diffDecisions(catalog: Catalog, previous: PlayerDecisions | null
   }
   setting('funding', 'minimumCashShareOfDeposits', previous.minimumCashShareOfDeposits, next.minimumCashShareOfDeposits, 'share');
   setting('corporate', 'cblrElected', previous.cblrElected, next.cblrElected, 'flag');
+  setting('corporate', 'allowance.overlay', previous.allowance.overlay, next.allowance.overlay, 'share');
+  setting('corporate', 'allowance.adverseWeight', previous.allowance.adverseWeight, next.allowance.adverseWeight, 'share');
+  setting('corporate', 'allowance.severelyAdverseWeight', previous.allowance.severelyAdverseWeight, next.allowance.severelyAdverseWeight, 'share');
   return changes;
 }
 
@@ -482,7 +488,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       credit: [
         (state, ctx) => {
           lossRates ??= createLossRates(state.bank.loans.grid);
-          assessLoans(catalog, state.bank.loans, playerConditions(catalog, regional, franchise, state, conditionsWork, ctx.mode === 'stochastic'), lossRates);
+          const conditions = playerConditions(catalog, regional, franchise, state, conditionsWork, ctx.mode === 'stochastic');
+          assessLoans(catalog, state.bank.loans, conditions, lossRates);
           // Past the supervisors' guidance on commercial real estate, the bank's property loans answer more sharply to the economy (07 §7.4): the player is told while it lasts.
           const concentration = bankConcentration(catalog, state);
           if (concentration.multiple > 1) {
@@ -491,13 +498,27 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
             state.alerts.push({ kind: 'propertyConcentration', severity: 'amber', month: ctx.month, ratio: times });
           }
           chargeOffLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, lossRates);
-          provideForLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, lossRates);
+          // Loans 90 days late or not accruing, against all loans: the player is told while they are many.
+          const { grid } = state.bank.loans;
+          if (grid.late) {
+            let owed = 0;
+            let bad = 0;
+            for (let cell = 0; cell < grid.cells; cell++) {
+              const held = grid.balance[cell] as number;
+              if (held === 0) continue;
+              owed += held;
+              bad += (grid.late[cell * LATE_SLOTS + LATE.days90] as number) + (grid.late[cell * LATE_SLOTS + LATE.liquidation] as number);
+            }
+            if (owed > 0 && bad / owed > config.player.allowance.nonperformingAlertShare) state.alerts.push({ kind: 'nonperformingLoans', severity: 'amber', month: ctx.month, ratio: bad / owed, amount: bad });
+          }
+          provideForLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, lossRates, allowanceBasis(catalog, state, conditions, driven, ctx.month, (calendar.monthOfYear(ctx.month) % MONTHS_PER_YEAR) + 1, conditionsWork));
         },
       ],
       accrual: [
         (state, ctx) => {
           const { bank } = state;
           accrueLoanInterest(catalog, bank.loans, bank.ledger, ctx.month);
+          if (calendar.isQuarterEnd(ctx.month)) closeLoanQuarter(bank.loans);
           accrueDepositInterest(catalog, bank.deposits, bank.ledger, ctx.month);
           // Securities interest is accrued in the funding step, once its trades are done.
         },
@@ -678,10 +699,22 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     }
     return { months: projected, economy, failure: copy.failure };
   }
+  /**
+   * How many months of an economy a projection of `months` reads: the allowance of its last
+   * month looks a forecast's length further. The consensus is only as long as the survey.
+   */
+  const pathMonths = (state: GameState, months: number, scenario: Scenario): number => {
+    const reach = months + config.credit.allowance.forecastQuarters * MONTHS_PER_QUARTER;
+    return scenario === 'consensus' && state.macro ? Math.max(months, Math.min(reach, state.macro.outlook.pathMonths)) : reach;
+  };
+  /** A path's first `months`. */
+  const firstMonths = (path: MacroPath, months: number): MacroPath => (months >= path.months ? path : { start: path.start, months, values: path.values.subarray(0, months * catalog.macro.layout.count), inRecession: path.inRecession.subarray(0, months) });
   function forecast(state: GameState, request: ForecastRequest): Forecast {
     const months = checkedMonths(state, request.months);
-    const economy = state.macro ? scenarioPath(catalog.macro, state.macro, startOf(state), months, request.scenario ?? 'consensus') : null;
-    return along(state, economy, months);
+    const scenario = request.scenario ?? 'consensus';
+    const economy = state.macro ? scenarioPath(catalog.macro, state.macro, startOf(state), pathMonths(state, months, scenario), scenario) : null;
+    const projected = along(state, economy, months);
+    return economy ? { ...projected, economy: firstMonths(economy, months) } : projected;
   }
 
   return {
@@ -707,6 +740,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       return result;
     },
     creditQuality: (state) => creditQualityView(catalog, regional, franchise, state),
+    vintages: (state) => vintagesView(catalog, calendar, state),
     advanceMonth: (state) => turn(runner, state),
     advance(state, request) {
       const start = state.summaries[state.summaries.length - 1] ?? null;

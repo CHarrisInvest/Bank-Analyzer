@@ -24,6 +24,7 @@ import {
   createVintageRules,
   CREDIT_DRIVER_AT,
   CREDIT_SERIES,
+  LATE_SLOTS,
   nationalConditions,
   nationalDrivers,
   creditPathSource,
@@ -58,8 +59,9 @@ const pct = (value: number, digits = 2) => `${(value * 100).toFixed(digits)}%`;
 interface Run {
   /** Quarters since year 0 of the first quarter kept. */
   readonly firstQuarter: number;
-  /** Product × quarter. */
+  /** Product × quarter: net charge-offs at a yearly rate, and the share of loans that is behind (30 days or more, with what is not accruing). */
   readonly rates: number[][];
+  readonly behind: number[][];
   readonly book: ReplayBook;
 }
 
@@ -140,6 +142,7 @@ export function runCreditCalibration(options: CreditCalibrationOptions, fail: (m
     const conditions = createBookConditions(model);
     const lost = loanProducts.map(() => new Array<number>(quarterCount).fill(0));
     const owed = loanProducts.map(() => new Array<number>(quarterCount).fill(0));
+    const late = loanProducts.map(() => new Array<number>(quarterCount).fill(0));
     for (let i = -config.replay.warmUpMonths; i < months; i++) {
       nationalConditions(model, nationalDrivers(model, historySource(i), drivers), null, conditions);
       const calendar = first + i;
@@ -149,9 +152,13 @@ export function runCreditCalibration(options: CreditCalibrationOptions, fail: (m
       for (let p = 0; p < loanProducts.length; p++) {
         (lost[p] as number[])[q] = ((lost[p] as number[])[q] as number) + (book.lost[p] as number);
         (owed[p] as number[])[q] = ((owed[p] as number[])[q] as number) + (book.owed[p] as number) / QUARTER;
+        let behind = 0;
+        for (let s = 0; s < LATE_SLOTS; s++) behind += book.late[p * LATE_SLOTS + s] as number;
+        (late[p] as number[])[q] = ((late[p] as number[])[q] as number) + behind / QUARTER;
       }
     }
-    return { firstQuarter, rates: lost.map((row, p) => row.map((amount, q) => (((owed[p] as number[])[q] as number) > 0 ? (4 * amount) / ((owed[p] as number[])[q] as number) : 0))), book };
+    const over = (amounts: number[][], times: number) => amounts.map((row, p) => row.map((amount, q) => (((owed[p] as number[])[q] as number) > 0 ? (times * amount) / ((owed[p] as number[])[q] as number) : 0)));
+    return { firstQuarter, rates: over(lost, 4), behind: over(late, 1), book };
   };
 
   const excluded = (quarter: number) => config.replay.exclude.some((span) => quarter * QUARTER + 2 >= monthNumber(span.from) && quarter * QUARTER <= monthNumber(span.to));
@@ -241,6 +248,30 @@ export function runCreditCalibration(options: CreditCalibrationOptions, fail: (m
       `${ok ? 'ok  ' : 'MISS'}  ${category.label.padEnd(32)}${pct(averages[0]).padStart(9)}${pct(averages[1]).padStart(9)}${pct(worst[0]).padStart(9)}${quarterLabel(firstQuarter + peaks[0]).padStart(8)}${pct(worst[1]).padStart(9)}${quarterLabel(firstQuarter + peaks[1]).padStart(8)}${correlation.toFixed(2).padStart(15)}`,
     );
   }
+  // The same kinds against the release's delinquency rates: loans 30 days or more past due, and those no longer accruing.
+  console.log(`\nEach kind of loan's delinquency rate against the release's.`);
+  console.log(`${'      Kind of loan'.padEnd(38)}${'ordinary'.padStart(10)}${'release'.padStart(9)}${'highest'.padStart(9)}${'when'.padStart(8)}${'release'.padStart(9)}${'when'.padStart(8)}`);
+  for (const category of config.categories) {
+    const members = category.products.map((id) => loanProducts.findIndex((p) => p.id === id));
+    const series = targets.series.find((entry) => entry.measure === 'delinquency' && entry.banks === 'all' && entry.loans === category.id);
+    if (!series) return fail(`the delinquency history has no series for ${category.id}`);
+    const total = members.reduce((sum, i) => sum + (weight[i] as number), 0);
+    const modelled = Array.from({ length: quarterCount }, (_, q) => members.reduce((sum, i) => sum + (weight[i] as number) * ((run.behind[i] as number[])[q] as number), 0) / total);
+    const release = Array.from({ length: quarterCount }, (_, q) => series.values[firstQuarter + q - releaseFirst] ?? null);
+    const actual = release.map((value) => value ?? 0);
+    const calm = ordinary.map((keep, q) => keep && release[q] !== null);
+    const averages = [mean(modelled, calm), mean(actual, calm)] as const;
+    const episode = inEpisode.map((keep, q) => keep && release[q] !== null);
+    const peaks = [peak(modelled, episode), peak(actual, episode)] as const;
+    const worst = [modelled[peaks[0]] ?? 0, actual[peaks[1]] ?? 0] as const;
+    const ok = within(averages[0], averages[1], config.bands.delinquencyMean) && within(worst[0], worst[1], config.bands.delinquencyPeak);
+    if (!ok) missed += 1;
+    console.log(
+      `${ok ? 'ok  ' : 'MISS'}  ${category.label.padEnd(32)}${pct(averages[0]).padStart(10)}${pct(averages[1]).padStart(9)}${pct(worst[0]).padStart(9)}${quarterLabel(firstQuarter + peaks[0]).padStart(8)}${pct(worst[1]).padStart(9)}${quarterLabel(firstQuarter + peaks[1]).padStart(8)}`,
+    );
+  }
+  console.log(`      Held to: in ordinary years ${config.bands.delinquencyMean.low} to ${config.bands.delinquencyMean.high} of the release's, at the highest of ${config.episode.from.slice(0, 4)} to ${config.episode.to.slice(0, 4)} ${config.bands.delinquencyPeak.low} to ${config.bands.delinquencyPeak.high} of it.`);
+
   const b = config.bands;
   for (const category of config.categories) if (category.note) console.log(`      Note, ${category.label}: held to a correlation of ${category.correlation ?? b.categoryCorrelation}. ${category.note}`);
   console.log(

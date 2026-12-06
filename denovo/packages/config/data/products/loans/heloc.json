@@ -12,7 +12,7 @@
   "collateral": "residentialJunior",
   "riskWeight": 1,
   "prepayment": { "model": "constantCpr", "cpr": 0.12 },
-  "credit": { "tiers": "consumer", "ttcNco": 0.003, "severeNco": 0.03, "lgd": 0.6, "pdModel": "residential", "lgdModel": "homeJunior", "cycle": { "offset": 0.01, "scale": 0.945 }, "line": { "kind": "homeEquity", "utilization": 0.45 } },
+  "credit": { "tiers": "consumer", "ttcNco": 0.003, "severeNco": 0.03, "lgd": 0.6, "pdModel": "residential", "lgdModel": "homeJunior", "delinquencyModel": "mortgage", "cycle": { "offset": 0.019, "scale": 1.005 }, "line": { "kind": "homeEquity", "utilization": 0.45 } },
   "segment": "consumer",
   "offered": { "through": "lending" },
   "marketShare": 0.6

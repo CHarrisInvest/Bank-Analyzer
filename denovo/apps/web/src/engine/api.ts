@@ -14,6 +14,7 @@ import type {
   CountyHazards,
   DecisionPatch,
   CreditQualityView,
+  VintagesView,
   DecisionsView,
   DisasterTable,
   EconomyView,
@@ -214,6 +215,8 @@ export interface EngineApi {
   decisions(): DecisionsView;
   /** Lending > Credit quality. */
   creditQuality(): CreditQualityView;
+  /** Lending > Portfolio and vintages. */
+  vintages(): VintagesView;
   /** The Economy screens. Each is null in a game without a simulated economy; the last four in one without counties. */
   economy(): EconomyView | null;
   rates(): RatesView | null;

@@ -5,6 +5,13 @@
  */
 import type { Catalog } from '../bank/catalog';
 import { collateralGrowth, concentrationMultiple, countyDrivers, createBookConditions, createDrivers, cycleOf, macroSource, nationalDrivers, ordinaryConditions, stressOf, type BookConditions, type CreditState, type Drivers } from '../credit/conditions';
+import { createAllowanceForecast, ordinaryForecast, readForecast, type AllowanceForecast } from '../credit/allowance';
+import { pathSources } from '../credit/conditions';
+import type { AllowanceBasis } from '../bank/loan-book';
+import { consensusPath } from '../macro/outlook';
+import type { MacroPath } from '../macro/path';
+import { scenarioPath } from '../macro/scenarios';
+import { MONTHS_PER_QUARTER } from '../core/time';
 import type { RegionalModel } from '../regional/model';
 import type { FranchiseModel } from './franchise';
 import type { GameState } from './state';
@@ -16,10 +23,40 @@ export interface ConditionsWork {
   readonly counties: Drivers[];
   readonly weights: number[];
   readonly conditions: BookConditions;
+  /** The allowance's forecasts: the consensus (or the path the economy is made to follow), the adverse scenario and the severely adverse one. */
+  readonly forecasts: readonly [AllowanceForecast, AllowanceForecast, AllowanceForecast];
+  readonly ahead: Drivers;
 }
 
 export function createConditionsWork(catalog: Catalog): ConditionsWork {
-  return { national: createDrivers(catalog.credit), counties: [], weights: [], conditions: createBookConditions(catalog.credit) };
+  const forecast = () => createAllowanceForecast(catalog.credit);
+  return { national: createDrivers(catalog.credit), counties: [], weights: [], conditions: createBookConditions(catalog.credit), forecasts: [forecast(), forecast(), forecast()], ahead: createDrivers(catalog.credit) };
+}
+
+/**
+ * What the month's allowance is reckoned on (07_lending_and_credit.md §9): the consensus
+ * forecast, with the adverse and severely adverse scenarios at the weights the bank has decided
+ * on, and its overlay. Where the economy is being made to follow a path (a projection), that
+ * path stands for the consensus: it is what the forecast would turn out to be. `conditions` is
+ * the month's, and `nextMonthOfYear` the calendar month after the one in hand (1 = January).
+ */
+export function allowanceBasis(catalog: Catalog, state: GameState, conditions: BookConditions, followed: MacroPath | null, month: number, nextMonthOfYear: number, work: ConditionsWork): AllowanceBasis {
+  const model = catalog.credit;
+  const settings = state.decisions?.allowance ?? state.settings.allowance;
+  const { macro } = state;
+  if (!macro) return { forecasts: [{ weight: 1, forecast: ordinaryForecast(model, work.forecasts[0]) }], amplify: conditions.amplify, overlay: settings.overlay };
+  const { local, factor } = state.credit;
+  const base = followed ?? consensusPath(macro.outlook);
+  const next = Math.max(0, month + 1 - base.start);
+  const forecasts = [{ weight: 1 - settings.adverseWeight - settings.severelyAdverseWeight, forecast: readForecast(model, pathSources(model, catalog.macro, macro, base, next), local, factor, conditions.stress, work.ahead, work.forecasts[0]) }];
+  const months = model.config.allowance.forecastQuarters * MONTHS_PER_QUARTER;
+  for (const [weight, scenario, slot] of [[settings.adverseWeight, 'adverse', 1], [settings.severelyAdverseWeight, 'severelyAdverse', 2]] as const) {
+    if (!(weight > 0)) continue;
+    const path = scenarioPath(catalog.macro, macro, { month: month + 1, monthOfYear: nextMonthOfYear }, months, scenario);
+    // A severe scenario draws on lines as a severe recession does.
+    forecasts.push({ weight, forecast: readForecast(model, pathSources(model, catalog.macro, macro, path), local, factor, scenario === 'severelyAdverse' ? 1 : Math.max(conditions.stress, 0.5), work.ahead, work.forecasts[slot]) });
+  }
+  return { forecasts, amplify: conditions.amplify, overlay: settings.overlay };
 }
 
 /** How much more sharply the bank answers to the cycle for its commercial real estate lending, from its books and its capital at the last month end. */

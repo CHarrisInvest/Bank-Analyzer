@@ -701,14 +701,15 @@ export interface FanView {
 }
 
 export function fanView(calendar: Calendar, fan: Fan): FanView {
-  const scale = (figure: FanFigure) => (figure === 'leverageRatio' ? 1 : 1 / CENTS);
+  // Cents to dollars by dividing: multiplying by a hundredth is not the same figure to the last digit.
+  const unit = (figure: FanFigure) => (figure === 'leverageRatio' ? 1 : CENTS);
   return {
     paths: fan.paths,
     months: fan.months.map((month) => monthRef(calendar, month)),
     figures: Object.fromEntries(
       FAN_FIGURES.map((figure) => {
         const band = fan.figures[figure];
-        const to = (values: readonly number[]) => values.map((value) => value * scale(figure));
+        const to = (values: readonly number[]) => values.map((value) => value / unit(figure));
         return [figure, { p10: to(band.p10), p50: to(band.p50), p90: to(band.p90) }];
       }),
     ) as unknown as FanView['figures'],

@@ -4,20 +4,21 @@
  * so the cohorts and the ledger cannot drift apart.
  *
  * Month order: beginLoanMonth, originateLoans, runOffLoans, assessLoans, chargeOffLoans,
- * provideForLoans, accrueLoanInterest.
+ * provideForLoans, accrueLoanInterest; closeLoanQuarter at a quarter end.
  *
  * What a rate does over a loan's life (07_lending_and_credit.md §5) happens at the start of a
  * quarter, when the vintages roll: fixed rates that reset and hybrids past their fixed years
  * take the quarter's rate, and balloons come due.
  */
-import { exp, expm1, log1p, pow } from '../core/dmath';
 import { credit, debit, post, type Ledger, type PostingLine } from '../accounting/ledger';
 import { cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { createBookConditions, ordinaryConditions, type BookConditions } from '../credit/conditions';
+import { addLifetimeLosses, createAllowanceForecast, createAllowanceWork, ordinaryForecast, type AllowanceForecast } from '../credit/allowance';
+import { collectRecoveries, createDelinquencyFlows, scheduleRecoveries, stepDelinquency } from '../credit/delinquency';
 import { createLossRates, growCollateral, lossRates, type LossRates } from '../credit/losses';
 import { createLoanFlows, createLoanGrid, createLoanProductParams, type LoanFlows, type LoanGrid, type LoanProductParams, type OriginationTerms, type VintageRules } from '../kernels/loan-grid';
-import { accrueOnAverage, beginMonth, loanTotals, matureBalloons, originate, reprice, rollVintages, runoff, setRatesAgain } from '../kernels/loan-kernels';
+import { accrueOnAverage, beginMonth, loanTotals, matureBalloons, originate, performingWeighted, reprice, rollVintages, runoff, setRatesAgain } from '../kernels/loan-kernels';
 import type { Catalog } from './catalog';
 import { benchmarkRate, type MarketRates } from './market-rates';
 
@@ -30,15 +31,32 @@ export interface LoanBook {
   accrued: Float64Array;
   /** Origination fees taken and not yet earned, by product, cents. */
   deferredFees: Float64Array;
-  /** Balance × coupon by product at the start of the month. */
+  /** Paying balance × coupon by product at the start of the month. */
   weightedBegin: Float64Array;
-  /** This month's charge-offs, provision and interest by product, cents. */
+  /** This month's charge-offs (principal taken off the books), provision (for loans and for unfunded commitments together) and interest by product, cents. */
   chargedOff: Float64Array;
   provision: Float64Array;
   interest: Float64Array;
   /** Working arrays, by product. */
   weightedEnd: Float64Array;
   work: Float64Array;
+  /** This month, by product, cents: recoveries on loans charged off earlier, cash from collateral sold, interest paid by loans that caught up, and the part of `provision` that is for unfunded commitments. */
+  recovered: Float64Array;
+  liquidated: Float64Array;
+  curedInterest: Float64Array;
+  provisionUnfunded: Float64Array;
+  /** The allowance by product at the start of the month: with the month's provision, charge-offs and recoveries it gives the allowance at the end. */
+  allowanceBegin: Float64Array;
+  /** The reserve for expected losses on what borrowers may yet draw on their lines, by product, cents: a liability. */
+  unfunded: Float64Array;
+  /** What is expected back on loans charged off whole, by product and month due (the first is due next), cents. */
+  recoveries: Float64Array;
+  /**
+   * Each vintage's losses through its life: product × vintage × quarter of age, the share of
+   * what was lent in the vintage (all tiers) that had been lost by the end of that quarter.
+   * Vintage v is the one made v quarters ago; filled at each quarter end up to its age.
+   */
+  vintages: Float32Array;
 }
 
 export function createLoanBook(catalog: Catalog): LoanBook {
@@ -51,7 +69,28 @@ export function createLoanBook(catalog: Catalog): LoanBook {
     quantized: true,
   });
   const perProduct = () => new Float64Array(products);
-  return { grid, flows: createLoanFlows(grid), allowance: perProduct(), accrued: perProduct(), deferredFees: perProduct(), weightedBegin: perProduct(), chargedOff: perProduct(), provision: perProduct(), interest: perProduct(), weightedEnd: perProduct(), work: perProduct() };
+  const quarters = catalog.config.cohorts.playerVintageQuarters;
+  return {
+    grid,
+    flows: createLoanFlows(grid),
+    allowance: perProduct(),
+    accrued: perProduct(),
+    deferredFees: perProduct(),
+    weightedBegin: perProduct(),
+    chargedOff: perProduct(),
+    provision: perProduct(),
+    interest: perProduct(),
+    weightedEnd: perProduct(),
+    work: perProduct(),
+    recovered: perProduct(),
+    liquidated: perProduct(),
+    curedInterest: perProduct(),
+    provisionUnfunded: perProduct(),
+    allowanceBegin: perProduct(),
+    unfunded: perProduct(),
+    recoveries: new Float64Array(products * catalog.config.credit.recoveries.toMonth),
+    vintages: new Float32Array(products * quarters * quarters),
+  };
 }
 
 /** This month's kernel inputs by product, with how each product's rates and terms change over a loan's life. */
@@ -104,9 +143,21 @@ export function beginLoanMonth(catalog: Catalog, book: LoanBook, ledger: Ledger,
   book.chargedOff.fill(0);
   book.provision.fill(0);
   book.interest.fill(0);
+  book.recovered.fill(0);
+  book.liquidated.fill(0);
+  book.curedInterest.fill(0);
+  book.provisionUnfunded.fill(0);
+  book.allowanceBegin.set(book.allowance);
   beginMonth(book.grid, book.flows);
   if (quarterStart) {
     rollVintages(book.grid);
+    // Each vintage's record of losses moves with it; the new quarter's starts empty.
+    const quarters = book.grid.buckets - 1;
+    for (let p = 0; p < book.grid.products; p++) {
+      const start = p * quarters * quarters;
+      book.vintages.copyWithin(start + quarters, start, start + (quarters - 1) * quarters);
+      book.vintages.fill(0, start, start + quarters);
+    }
     setRatesAgain(book.grid, params.rules, params);
     const rules = quotes ? params.rules : { ...params.rules, refinancedShare: new Float64Array(catalog.loans.length) };
     matureBalloons(book.grid, rules, quotes?.coupon ?? book.work, quotes?.spread ?? book.work, book.flows);
@@ -121,7 +172,7 @@ export function beginLoanMonth(catalog: Catalog, book: LoanBook, ledger: Ledger,
     if (paidOff > 0) post(catalog.chart, ledger, { period, phase: 'runoff', source: 'loans.matured', lines: [...lines, debit(catalog.roles.cash, cents(paidOff))] });
   }
   reprice(book.grid, params);
-  loanTotals(book.grid, book.work, book.weightedBegin);
+  performingWeighted(book.grid, book.weightedBegin);
 }
 
 /**
@@ -170,146 +221,156 @@ export function runOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, pe
 
 /**
  * The credit model's month (07_lending_and_credit.md §7): each cohort's collateral takes the
- * month's change in value, and what each cohort is expected to lose is reckoned into `rates`.
- * `conditions` is what the bank's loans meet this month; ordinary times when null.
+ * month's change in value, and each cohort's probability of default and loss on a default are
+ * reckoned into `rates`. `conditions` is what the bank's loans meet this month; ordinary times
+ * when null.
  */
 export function assessLoans(catalog: Catalog, book: LoanBook, conditions: BookConditions | null, rates: LossRates): void {
   const met = conditions ?? ordinaryConditions(catalog.credit, createBookConditions(catalog.credit));
   growCollateral(catalog.credit, book.grid, 0, met);
-  lossRates(catalog.credit, book.grid, 0, met, catalog.config.standin.cycle.allowanceShare, rates);
+  lossRates(catalog.credit, book.grid, 0, met, rates);
 }
 
-/** What each cohort is expected to lose in ordinary times, as the book stands; for a caller with no economy to assess it in. */
+/** Each cohort's probability of default and loss on a default in ordinary times, as the book stands; for a caller with no economy to assess it in. */
 function ordinaryRates(catalog: Catalog, book: LoanBook): LossRates {
   const rates = createLossRates(book.grid);
-  lossRates(catalog.credit, book.grid, 0, ordinaryConditions(catalog.credit, createBookConditions(catalog.credit)), catalog.config.standin.cycle.allowanceShare, rates);
+  lossRates(catalog.credit, book.grid, 0, ordinaryConditions(catalog.credit, createBookConditions(catalog.credit)), rates);
   return rates;
 }
 
 /**
- * The month's net charge-offs, taken against the allowance: each cohort loses the share of its
- * balance that `rates` (from `assessLoans`) gives it; a loan made this month loses nothing yet.
- * Until loans are followed through delinquency, a default is charged off in the month it comes.
+ * The month of the loans that are behind (07_lending_and_credit.md §8): performing loans fall
+ * 30 days late, late loans catch up or fall further, and loans that fall out of 90 days are
+ * charged off against the allowance. Collateral of written-down loans is sold, loans that catch
+ * up pay the interest they missed, and what was expected back on loans charged off earlier comes
+ * in and is added to the allowance. `rates` is the month's, from `assessLoans`.
  */
 export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, rates: LossRates = ordinaryRates(catalog, book)): void {
-  const { grid } = book;
-  const lines: PostingLine[] = [];
-  let total = 0;
-  catalog.loans.forEach((p, product) => {
-    let lost = 0;
-    for (let tier = 0; tier < grid.tiers; tier++) {
-      const row = product * grid.tiers + tier;
-      const base = row * grid.buckets;
-      for (let k = 0; k < grid.buckets; k++) {
-        const held = grid.balance[base + k] as number;
-        const seasoned = k === 0 ? held - (grid.fresh[row] as number) : held;
-        if (!(seasoned > 0)) continue;
-        const loss = roundHalfAway(seasoned * (rates.month[base + k] as number));
-        grid.balance[base + k] = held - loss;
-        lost += loss;
-      }
-    }
-    book.chargedOff[product] = lost;
-    book.allowance[product] = (book.allowance[product] as number) - lost;
-    if (lost > 0) lines.push(credit(p.ledger.balance, cents(lost), { product: p.id }));
-    total += lost;
+  const model = catalog.credit;
+  const flows = createDelinquencyFlows(catalog.loans.length);
+  collectRecoveries(model, book.recoveries, book.recovered);
+  stepDelinquency(model, book.grid, 0, rates, flows);
+  scheduleRecoveries(model, book.recoveries, flows, true);
+  const off: PostingLine[] = [];
+  const sold: PostingLine[] = [];
+  const caught: PostingLine[] = [];
+  const totals = { off: 0, sold: 0, caught: 0, back: 0 };
+  catalog.loans.forEach((p, i) => {
+    const chargedOff = flows.chargedOff[i] as number;
+    const liquidated = flows.liquidated[i] as number;
+    const interest = flows.curedInterest[i] as number;
+    const back = book.recovered[i] as number;
+    book.chargedOff[i] = chargedOff;
+    book.liquidated[i] = liquidated;
+    book.curedInterest[i] = interest;
+    book.allowance[i] = (book.allowance[i] as number) - chargedOff + back;
+    if (chargedOff > 0) off.push(credit(p.ledger.balance, cents(chargedOff), { product: p.id, kind: 'chargedOff' }));
+    if (liquidated > 0) sold.push(credit(p.ledger.balance, cents(liquidated), { product: p.id, kind: 'collateralSold' }));
+    if (interest > 0) caught.push(credit(p.ledger.interestIncome, cents(interest), { product: p.id, kind: 'paidOnCatchingUp' }));
+    totals.off += chargedOff;
+    totals.sold += liquidated;
+    totals.caught += interest;
+    totals.back += back;
   });
-  lines.push(debit(catalog.roles.allowance, cents(total)));
-  post(catalog.chart, ledger, { period, phase: 'credit', source: 'loans.chargedOff', lines });
+  const { chart, roles } = catalog;
+  if (totals.off > 0) post(chart, ledger, { period, phase: 'credit', source: 'loans.chargedOff', lines: [...off, debit(roles.allowance, cents(totals.off))] });
+  if (totals.back > 0) post(chart, ledger, { period, phase: 'credit', source: 'loans.recovered', lines: [debit(roles.cash, cents(totals.back)), credit(roles.allowance, cents(totals.back))] });
+  if (totals.sold > 0) post(chart, ledger, { period, phase: 'credit', source: 'loans.collateralSold', lines: [...sold, debit(roles.cash, cents(totals.sold))] });
+  if (totals.caught > 0) post(chart, ledger, { period, phase: 'credit', source: 'loans.interestOnCatchingUp', lines: [...caught, debit(roles.cash, cents(totals.caught))] });
+}
+
+/** What the allowance is reckoned on: the economic forecasts and their weights, what the bank's concentration multiplies its answer to the economy by, and management's overlay on the whole (0.1 adds 10%). */
+export interface AllowanceBasis {
+  readonly forecasts: readonly { readonly weight: number; readonly forecast: AllowanceForecast }[];
+  readonly amplify: Float64Array;
+  readonly overlay: number;
+}
+
+/** An economy at rest, no concentration, and the overlay a bank opens with. */
+export function ordinaryBasis(catalog: Catalog): AllowanceBasis {
+  return {
+    forecasts: [{ weight: 1, forecast: ordinaryForecast(catalog.credit, createAllowanceForecast(catalog.credit)) }],
+    amplify: new Float64Array(catalog.loans.length).fill(1),
+    overlay: catalog.config.player.allowance.overlay,
+  };
 }
 
 /**
- * The closed form of the lifetime loss share takes the difference of two sums that nearly agree
- * when the monthly rate is all but nothing, and each sum is itself known less well the less of a
- * loan leaves in a month. Below either of these the months are added up one by one instead. The
- * first sits far under any rate a loan pays; the second is met by any loan that prepays at an
- * ordinary pace, and a loan that hardly prepays or loses takes the slower sum. Numerical
- * tolerances, not tunables.
+ * What each product should carry (07_lending_and_credit.md §9): expected losses over the rest
+ * of the lives of the loans on the books, into `outLoans`, and the part of them that falls on
+ * what borrowers have yet to draw on their lines, into `outUnfunded`.
  */
-const CLOSED_FORM_FROM = { monthlyRate: 1e-7, monthlyOutflow: 1e-4 };
-
-/**
- * Expected lifetime losses on a level-payment loan, as a share of today's balance: a monthly
- * loss rate applied to the balance each month until it is repaid, with the balance falling by
- * its schedule, by prepayments and by the losses themselves.
- */
-export function lifetimeLossShare(annualRate: number, monthsLeft: number, smm: number, monthlyLoss: number): number {
-  if (!(monthlyLoss > 0) || !(monthsLeft > 0)) return 0;
-  const n = monthsLeft;
-  const i = annualRate / MONTHS_PER_YEAR;
-  const q = (1 - smm) * (1 - monthlyLoss);
-  let balanceMonths: number;
-  if (Math.abs(i) >= CLOSED_FORM_FROM.monthlyRate && 1 - q >= CLOSED_FORM_FROM.monthlyOutflow) {
-    // Level payments: the balance share at month t is (g^n − g^t) / (g^n − 1) with g = 1 + i, summed over the months in closed form.
-    // Σ x^t for t = 0..n-1.
-    const series = (x: number) => (Math.abs(1 - x) < 1e-9 ? n : (1 - pow(x, n)) / (1 - x));
-    const g = 1 + i;
-    const gn = exp(n * log1p(i));
-    balanceMonths = (gn * series(q) - series(g * q)) / (gn - 1);
-  } else {
-    // A rate too close to nothing for that, or too little leaving each month: the same share, 1 − (g^t − 1) / (g^n − 1), month by month.
-    // At a zero rate the loan repays in equal parts.
-    const growth = log1p(i);
-    const whole = expm1(n * growth);
-    let left = 1;
-    balanceMonths = 0;
-    for (let t = 0; t < n; t++) {
-      const repaid = whole === 0 ? t / n : expm1(t * growth) / whole;
-      balanceMonths += left * (1 - repaid);
-      left *= q;
-    }
+export function requiredAllowance(catalog: Catalog, book: LoanBook, outLoans: Float64Array, outUnfunded: Float64Array, rates: LossRates = ordinaryRates(catalog, book), basis: AllowanceBasis = ordinaryBasis(catalog)): void {
+  const lives = { interestOnlyQuarters: catalog.loanInterestOnlyQuarters, balloonQuarter: catalog.loanRules.balloonQuarter, smm: catalog.loanSmm };
+  const work = createAllowanceWork(catalog.credit);
+  outLoans.fill(0);
+  outUnfunded.fill(0);
+  for (const { weight, forecast } of basis.forecasts) {
+    if (weight > 0) addLifetimeLosses(catalog.credit, book.grid, 0, rates, lives, forecast, basis.amplify, weight, work, outLoans, outUnfunded);
   }
-  return Math.min(1, monthlyLoss * balanceMonths);
+  for (let p = 0; p < outLoans.length; p++) {
+    outLoans[p] = roundHalfAway((outLoans[p] as number) * (1 + basis.overlay));
+    outUnfunded[p] = roundHalfAway((outUnfunded[p] as number) * (1 + basis.overlay));
+  }
 }
 
-/**
- * The allowance each product should carry: expected lifetime losses on what is on the books, at
- * the monthly rate `rates` gives each cohort for it (the credit model's, with the cycle counted
- * in part: a stand-in until the allowance has a forecast of its own).
- */
-export function requiredAllowance(catalog: Catalog, book: LoanBook, out: Float64Array, rates: LossRates = ordinaryRates(catalog, book)): void {
-  const { grid } = book;
-  const overlay = 1 + catalog.config.standin.credit.qFactor;
-  catalog.loans.forEach((_, product) => {
-    const smm = catalog.loanSmm[product] as number;
-    let expected = 0;
-    for (let tier = 0; tier < grid.tiers; tier++) {
-      const base = (product * grid.tiers + tier) * grid.buckets;
-      for (let k = 0; k < grid.buckets; k++) {
-        const held = grid.balance[base + k] as number;
-        if (held === 0) continue;
-        expected += held * lifetimeLossShare(grid.coupon[base + k] as number, grid.remTerm[base + k] as number, smm, rates.allowance[base + k] as number);
-      }
-    }
-    out[product] = roundHalfAway(expected * overlay);
-  });
-}
-
-/** Brings each product's allowance to its required level through the provision. */
-export function provideForLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, rates: LossRates = ordinaryRates(catalog, book)): void {
-  requiredAllowance(catalog, book, book.provision, rates);
-  let build = 0;
+/** Brings each product's allowance, and its reserve for unfunded commitments, to what it should carry, through the provision. */
+export function provideForLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, rates: LossRates = ordinaryRates(catalog, book), basis: AllowanceBasis = ordinaryBasis(catalog)): void {
+  requiredAllowance(catalog, book, book.provision, book.provisionUnfunded, rates, basis);
+  let forLoans = 0;
+  let forUnfunded = 0;
   for (let p = 0; p < book.provision.length; p++) {
-    const change = (book.provision[p] as number) - (book.allowance[p] as number);
+    const loans = (book.provision[p] as number) - (book.allowance[p] as number);
+    const unfunded = (book.provisionUnfunded[p] as number) - (book.unfunded[p] as number);
     book.allowance[p] = book.provision[p] as number;
-    book.provision[p] = change;
-    build += change;
+    book.unfunded[p] = book.provisionUnfunded[p] as number;
+    book.provision[p] = loans + unfunded;
+    book.provisionUnfunded[p] = unfunded;
+    forLoans += loans;
+    forUnfunded += unfunded;
   }
-  const amount = cents(Math.abs(build));
-  post(catalog.chart, ledger, {
-    period,
-    phase: 'credit',
-    source: 'loans.provision',
-    lines: build >= 0 ? [debit(catalog.roles.provision, amount), credit(catalog.roles.allowance, amount)] : [debit(catalog.roles.allowance, amount), credit(catalog.roles.provision, amount)],
-  });
+  const { roles } = catalog;
+  const lines: PostingLine[] = [];
+  const total = forLoans + forUnfunded;
+  if (total > 0) lines.push(debit(roles.provision, cents(total)));
+  if (forLoans < 0) lines.push(debit(roles.allowance, cents(-forLoans)));
+  if (forUnfunded < 0) lines.push(debit(roles.unfundedReserve, cents(-forUnfunded)));
+  if (total < 0) lines.push(credit(roles.provision, cents(-total)));
+  if (forLoans > 0) lines.push(credit(roles.allowance, cents(forLoans)));
+  if (forUnfunded > 0) lines.push(credit(roles.unfundedReserve, cents(forUnfunded)));
+  if (lines.length > 0) post(catalog.chart, ledger, { period, phase: 'credit', source: 'loans.provision', lines });
 }
 
 /**
- * Interest for the month on the average of opening and closing balances, and the month's share
- * of the fees not yet earned.
+ * A quarter end: each vintage's losses so far, as a share of what was lent in it, are added to
+ * its record (`LoanBook.vintages`).
+ */
+export function closeLoanQuarter(book: LoanBook): void {
+  const { grid, vintages } = book;
+  const { made, lost, tiers, buckets } = grid;
+  if (!made || !lost) return;
+  const quarters = buckets - 1;
+  for (let p = 0; p < grid.products; p++) {
+    for (let v = 0; v < quarters; v++) {
+      let lent = 0;
+      let gone = 0;
+      for (let t = 0; t < tiers; t++) {
+        const cell = (p * tiers + t) * buckets + v;
+        lent += made[cell] as number;
+        gone += lost[cell] as number;
+      }
+      vintages[(p * quarters + v) * quarters + v] = lent > 0 ? gone / lent : 0;
+    }
+  }
+}
+
+/**
+ * Interest for the month on the average of the paying balances at its start and end, and the
+ * month's share of the fees not yet earned. A loan that is behind accrues nothing: it pays what
+ * it missed when it catches up (`chargeOffLoans`).
  */
 export function accrueLoanInterest(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number): void {
-  loanTotals(book.grid, book.work, book.weightedEnd);
+  performingWeighted(book.grid, book.weightedEnd);
   accrueOnAverage(book.weightedBegin, book.weightedEnd, 1, MONTHS_PER_YEAR, true, book.interest);
   const lines: PostingLine[] = [];
   let total = 0;
@@ -347,7 +408,7 @@ function earnLoanFees(catalog: Catalog, book: LoanBook, ledger: Ledger, period: 
       balance += grid.balance[cell] as number;
       months += (grid.balance[cell] as number) * (grid.remTerm[cell] as number);
     }
-    const gone = (flows.prepaid[i] as number) + (flows.matured[i] as number) + (book.chargedOff[i] as number);
+    const gone = (flows.prepaid[i] as number) + (flows.matured[i] as number) + (book.chargedOff[i] as number) + (book.liquidated[i] as number);
     // What was owed before the month's repayments, without this month's loans.
     const before = balance - lent + (flows.scheduled[i] as number) + gone;
     const share = balance - lent > 0 && before > 0 && months > 0 ? Math.min(1, balance / months + gone / before) : 1;

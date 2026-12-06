@@ -152,7 +152,16 @@ describe('engine host', () => {
     expect(view.products.map((p) => p.id)).toEqual(['auto_direct', 'res_1st_fixed30']);
     expect(view.products.reduce((sum, p) => sum + p.balance, 0)).toBeCloseTo(view.loans, 6);
     expect(view.expectedRate).toBeGreaterThan(0);
-    expect(view.allowance).toBeGreaterThan(0);
+    expect(view.allowance.end).toBeGreaterThan(0);
+    // Loans are behind by now, the allowance rolls forward, and each kind of loan is followed by the quarter it was made in.
+    expect(view.days30).toBeGreaterThan(0);
+    expect(view.allowance.begin + view.allowance.provision - view.allowance.chargedOff + view.allowance.recovered).toBeCloseTo(view.allowance.end, 2);
+    const vintages = host.vintages();
+    expect(vintages.products.map((p) => p.id)).toEqual(['auto_direct', 'res_1st_fixed30']);
+    expect(vintages.products[0]?.vintages.map((v) => [v.year, v.quarter])).toEqual([[2026, 4], [2026, 3]]);
+    // The allowance's overlay is the player's to set, and shows in the month's changes.
+    expect(host.submitDecisions({ allowance: { overlay: 0.1 } }).result.ok).toBe(true);
+    expect(host.creditQuality().settings.overlay).toBe(0.1);
     // The nation's economy is in it; this game has no counties of its own.
     expect(view.drivers).toHaveLength(7);
     expect(view.local).toBe(false);

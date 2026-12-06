@@ -3196,3 +3196,151 @@ whole industry, which is where the first decision above will show most.
   `denovo/packages/sim/src/{credit/{model,conditions,losses,replay}.ts,game/{credit,credit-views,loop,state}.ts,bank/{catalog,loan-book,demand}.ts,kernels/{loan-grid,loan-kernels}.ts,save/save.ts,index.ts}`,
   `denovo/packages/sim/bin/{credit-calibration,calibrate}.ts`, `denovo/apps/web/src/{screens/CreditQuality.tsx,screens/decision-table.module.css,router.tsx,sections.ts,labels.ts,engine/{api,host}.ts}`,
   tests beside each, eight screenshots regenerated or new.
+
+### 2026-12-06 — Owner's decisions on Phase 4 stage 3
+
+The owner approved all three as recommended:
+
+1. Products stay fitted to the economy as it went. Home loans losing about twice appendix B's
+   severe figure in the game's severely adverse scenario is accepted, and the band for the
+   scenario stands at 0.5 to 2.25.
+2. Farm loans are held to what 2008 to 2012 did to them, not to the farm-crisis figures of
+   appendix B.
+3. The pandemic (2020Q2 to 2021Q4) is left out of every average.
+
+The bands of `credit/calibration.json` are thereby approved as proposed. Stage 4 adds two for
+delinquency rates, proposed below.
+
+### 2026-12-06 — Phase 4 stage 4: delinquency, charge-offs, recoveries and the allowance (`07_lending_and_credit.md` §8.1-§8.2, §9; `06_entities_accounting_reporting.md` §2.3; `22_calibration_and_validation.md` §6)
+
+**A default is no longer a loss the month it comes.** Each cohort of the player's loans now
+holds what is behind, stage by stage, and a loan is charged off only after it has been 30, 60
+and 90 days late (`denovo/packages/sim/src/credit/delinquency.ts`).
+
+- **Two sorts of borrower are 30 days late.** Some have only missed a payment (a fixed share
+  of paying loans each month), and all of those catch up in time. The others are in trouble:
+  as many as it takes for the loans finally charged off to be the month's probability of
+  default, given how many catch up along the way. So cumulative defaults are what the credit
+  model says, as `07` §8.1 asks, and the count of late loans has a floor in good times, as the
+  record has.
+- **From 60 and from 90 days** a loan catches up, falls further or stays, at rates by kind of
+  loan (`credit/pd-lgd.json`, `delinquency`). Falling out of 90 days is the charge-off
+  (`07` §8.2): about a month on for auto and personal loans (120 days), about three for cards
+  and for mortgages (180), at once for business and property loans (written down when the loss
+  is confirmed, taken as 90 days).
+- **What is charged off.** A secured loan is written down to what its collateral will bring,
+  by the credit model's loss on a default that month. An unsecured consumer loan or a card is
+  charged off whole, and what is expected back comes in evenly over months 6 to 24 after
+  (`07` §7.2) and is added to the allowance.
+- **Interest.** A loan that is behind pays nothing and earns nothing; when it catches up it
+  pays what it missed, which is income then.
+
+**Deviations, each for a reason.**
+
+- **Interest stops with the first missed payment, not at 90 days** (`06`: "Nonaccrual: 90+
+  days past due"). Accruing to 90 days and reversing on the way to nonaccrual comes to the
+  same income, since a loan that catches up pays what it missed; it would need interest owed
+  tracked by stage. The difference is in timing only, about a twentieth of a percent of
+  interest income. Credit quality still shows loans 90 days late as accruing or not by their
+  kind: consumer loans and cards are carried as accruing until charged off, the rest are not.
+- **No foreclosure or other real estate owned yet** (stage 8). Until then what is left of a
+  written-down loan stays on the books, not accruing, and is collected as the collateral is
+  sold, at the value it was written down to: a twenty-fourth of it a month for homes, an
+  eighteenth for property, a ninth for business assets, half for cars. Stage 8 replaces this
+  with the property itself, its costs and its sale at a gain or a loss.
+- **A stage is a count of payments missed, with loans able to stay in it**, where `07` §8.1
+  reads as a loan moving a stage every month. With no staying, mortgages 22 times as likely to
+  be late as to be lost in a year (the release's figures) would need nineteen in twenty late
+  borrowers to catch up within the month.
+- **Modifications and workout policy** are stage 8's; **loans reviewed one by one** (the
+  allowance's third term in `07` §9) are stage 7's.
+
+**The allowance is now what `07` §9 says it is** (`credit/allowance.ts`): for each cohort,
+quarter by quarter until its loans are repaid or come due, what is still owed × the quarter's
+probability of default × what a default loses.
+
+- **The economy over the first eight quarters is a forecast**: the consensus, or the consensus
+  with weights the player gives to the adverse and the severely adverse scenarios. Over the
+  next four the drivers return in a straight line to where they stand when a book of ordinary
+  standards loses the product's figure for the cycle, and stay there. The loss on a default
+  is today's through the forecast and the ordinary one for a loan of that age after.
+- **A loan is provided for in full the month it is made**, so growth costs provision now.
+- **A loan already behind** is held at what a default loses now, for the share of its stage
+  that goes on to be charged off.
+- **The overlay** is the player's, from 20% under the model to 50% over it (`07` §9). The
+  examiners' view of it comes with examinations in Phase 6.
+- **The reserve for unfunded commitments** is a liability of its own (account 2345): for a
+  line, the part of its expected loss that falls on what the borrower has yet to draw. Until
+  commitments are carried (stage 5) what is undrawn is taken from each line's ordinary
+  utilization. It is not deductible until the loss is taken, like the allowance; it is not
+  counted in Tier 2 capital until Phase 6's full calculation.
+- **The roll-forward is checked every month** for every product: the allowance at the start,
+  plus the provision for loans and recoveries, less charge-offs, is the allowance at the end.
+- **In a forecast or a preview** the path the economy is made to follow stands for the
+  consensus, so a forecast on the consensus still matches, to the cent, a game in which the
+  economy then follows it.
+- **Deviations.** The model's own baseline as a forecast source needs the economic research
+  of Phase 7 (as the plan said). A change of forecast source applies from the month it is
+  decided, not from the next quarter (`26` §2): the allowance is measured every month. Past
+  five years ahead a cohort's losses are counted a year at a time, which keeps a forecast
+  inside its time budget; the economy is at its long run by then. Policy and Delegated modes
+  for the allowance come with stage 10, as planned; until then it is the player's own in
+  every mode, like credit standards.
+
+**Day-one allowances, for the owner's eye.** They follow from appendix B's loss rates over
+each loan's whole contractual life at appendix B's prepayment speeds, and they are larger than
+banks commonly carry: 1.5% of a new 30-year mortgage (ten years of its yearly loss rate), 3.6%
+of an office loan, 1.5% of an auto loan, 1.4% of a commercial term loan, 4.1% of a card
+balance with the reserve for its undrawn line. A de novo that grows on real estate pays for it
+in its first years' income. Stage 5's prepayment that answers to rates will shorten mortgage
+lives; the loss rates and speeds themselves are appendix B's to change.
+
+**Each vintage is followed through its life.** A cohort keeps what was ever lent in it and
+what it has lost, and at each quarter end the share lost is added to the vintage's record.
+
+**Calibration.** The replay now runs the same delinquency pass, and `--layer credit` sets each
+kind of loan's delinquency rate (30 days or more past due, and not accruing) against the
+release's. The rates at which loans catch up and fall further are judgments, set by hand
+against these; nothing fits them.
+
+| Kind of loan | Ordinary years, model | Release | Highest 2008-2012, model | Release |
+|---|---|---|---|---|
+| Residential real estate | 2.72% | 2.84% | 8.17% | 11.48% |
+| Commercial real estate | 2.11% | 2.60% | 5.64% | 8.76% |
+| Commercial and industrial | 2.28% | 2.06% | 5.37% | 4.39% |
+| Credit cards | 3.64% | 3.64% | 6.84% | 6.77% |
+| Other consumer | 2.93% | 2.52% | 4.32% | 3.66% |
+| Agricultural | 1.59% | 1.95% | 2.68% | 3.29% |
+| Farmland | 1.69% | 2.21% | 3.25% | 3.76% |
+| Leases | 1.78% | 1.30% | 4.17% | 2.52% |
+
+Charge-offs now peak when the release's did (2009Q3 to 2010Q1, against 2009Q4 for most
+kinds), where stage 3's peaked a quarter or two early. Every product was fitted again to its
+two figures of appendix B, since losses now come later and smoother. **Bands proposed to the
+owner:** a kind's delinquency rate in ordinary years 0.6 to 1.4 of the release's, and at its
+highest in 2008 to 2012 0.5 to 1.75 of it.
+
+**Screens.** *Lending > Credit quality* gains loans by stage, the allowance through the month
+(start, provision, charge-offs, recoveries, end) with the reserve for unfunded commitments,
+and the overlay and the scenario weights as controls with their guidance and a preview of
+twelve months. *Lending > Portfolio and vintages* is new: a product's loans by credit tier and
+by quarter made, each vintage's losses so far against what loans of ordinary standards lose by
+that age, and a chart of losses by year made. **An alert** tells the player while loans 90
+days late or not accruing are more than 2% of loans.
+
+**Saves are version 18.** An older game has no loan behind and nothing owed back on past
+charge-offs; what each of its cohorts was lent is not known and is taken as what it still
+owes. Both pinned games are re-pinned: results changed.
+
+**On the supplied data** (San Benito County, ten years): a consumer bank ends with $193
+million of loans at a 4.8% leverage ratio, about breaking even; a commercial bank ends at
+2.4%, losing money. A month takes 90 ms and a 24-month forecast about 50 ms.
+
+**What is left.** The funnel, with commitments and prepayment that answers to rates (stage
+5); the other banks on all of this (stage 6); large loans one by one (stage 7); foreclosure
+and workouts (stage 8).
+
+- **Files:** `denovo/packages/config/{data/credit/{pd-lgd,calibration}.json,data/products/loans/*.json,data/accounting/coa.json,data/player/defaults.json,data/ui/guidance.json,src/{credit,credit-calibration,products,coa,player}.ts}`,
+  `denovo/packages/sim/src/{credit/{delinquency,allowance,losses,model,conditions,replay}.ts,kernels/{loan-grid,loan-kernels}.ts,bank/{loan-book,bank,tax}.ts,game/{credit,credit-views,decisions,loop,state,views}.ts,agents/assemble.ts,save/save.ts,index.ts}`,
+  `denovo/packages/sim/bin/credit-calibration.ts`, `denovo/apps/web/src/{screens/{CreditQuality,Portfolio}.tsx,router.tsx,sections.ts,labels.ts,engine/{api,host}.ts}`,
+  tests beside each, twelve screenshots regenerated or new.

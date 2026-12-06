@@ -254,6 +254,31 @@ describe('save and load', () => {
     expect(loaded.status).toBe('active');
   });
 
+  it('opens a version 17 save, whose loans were never behind and whose allowance had no forecast', () => {
+    const state = played(7);
+    const rest = withoutHash(readSaveHeader(engine.save(state)));
+    const { late: _late, made: _made, lost: _lost, ...grid } = state.bank.loans.grid;
+    const { recovered: _a, liquidated: _b, curedInterest: _c, provisionUnfunded: _d, allowanceBegin: _e, unfunded: _f, recoveries: _g, vintages: _h, ...loans } = state.bank.loans;
+    const { allowance: _i, ...settings } = state.settings;
+    const { allowance: _j, ...decisions } = state.decisions as NonNullable<GameState['decisions']>;
+    void [_late, _made, _lost, _a, _b, _c, _d, _e, _f, _g, _h, _i, _j];
+    // As the version before had it: every loan paying, and the allowance moved only by the provision and by net charge-offs.
+    const before = Float64Array.from(loans.allowance, (held, p) => held - (loans.provision[p] as number) + (loans.chargedOff[p] as number));
+    const loaded = engine.load(packSave({ ...rest, saveVersion: 17 }, { ...state, bank: { ...state.bank, loans: { ...loans, grid } }, settings, decisions }));
+    expect(Array.from(loaded.bank.loans.grid.late ?? [1]).every((amount) => amount === 0)).toBe(true);
+    expect(Array.from(loaded.bank.loans.grid.made ?? [])).toEqual(Array.from(state.bank.loans.grid.balance));
+    expect(Array.from(loaded.bank.loans.grid.lost ?? [1]).every((amount) => amount === 0)).toBe(true);
+    expect(Array.from(loaded.bank.loans.allowanceBegin)).toEqual(Array.from(before));
+    expect(loaded.settings.allowance).toEqual({ overlay: 0, adverseWeight: 0, severelyAdverseWeight: 0 });
+    expect(loaded.decisions?.allowance).toEqual(loaded.settings.allowance);
+    // It is laid out as a game of today is, and plays on with every invariant.
+    expect(Object.keys(loaded.bank.loans)).toEqual(Object.keys(state.bank.loans));
+    expect(Object.keys(loaded.bank.loans.grid)).toEqual(Object.keys(state.bank.loans.grid));
+    expect(Object.keys(loaded.settings)).toEqual(Object.keys(state.settings));
+    engine.advance(loaded, { target: { months: 6 }, stopOn: [] });
+    expect(loaded.status).toBe('active');
+  });
+
   it('migrates one version at a time and refuses versions it has no path from', () => {
     const state = played(3);
     const rest = withoutHash(readSaveHeader(engine.save(state)));
@@ -308,17 +333,21 @@ describe('journal retention', () => {
 // each cohort's probability of default and loss on a default, which answer to the economy, the loans' age and the terms they were made
 // on, where before every loan lost its product's rate for the cycle. The state also gained each cohort's collateral value and terms,
 // and the factors lenders share.
+// Re-pinned 2026-12-06 with delinquency and the allowance's forecast (docs/spec/24, Phase 4 stage 4): results changed. Loans fall behind
+// and are charged off months after they default, a loan that is behind earns nothing, and the allowance is what the loans are expected
+// to lose over the rest of their lives on a forecast. The state also gained what is behind in each cohort, what each was lent and has
+// lost, each vintage's losses by quarter, recoveries to come, the reserve for unfunded commitments and the allowance's settings.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"58b07cd968015bf8"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"fb2addcccc1d888d"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"c1fba889f7d255bb"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"c6ce864b28d91266"`);
   });
 });
 

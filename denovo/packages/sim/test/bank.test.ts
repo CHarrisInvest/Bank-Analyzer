@@ -19,6 +19,9 @@ import {
   capitalize,
   cashBalance,
   assessLoans,
+  runOffLoans,
+  LATE_SLOTS,
+  LATE,
   chargeOffLoans,
   createLossRates,
   checkBank,
@@ -30,7 +33,6 @@ import {
   debit,
   incomeStatement,
   ledgerBalance,
-  lifetimeLossShare,
   loanBalances,
   loanParams,
   marketDepositRate,
@@ -43,8 +45,6 @@ import {
   post,
   provideForLoans,
   rampFactor,
-  runOffLoans,
-  scheduledPrincipalShare,
   securitiesCost,
   sellSecurities,
   treasuryYield,
@@ -165,27 +165,6 @@ describe('catalog and market rates', () => {
 });
 
 describe('formulas', () => {
-  it('lifetime loss share matches a month-by-month run-down of the loan', () => {
-    fc.assert(
-      fc.property(fc.double({ min: 0, max: 0.2, noNaN: true }), fc.integer({ min: 1, max: 360 }), fc.double({ min: 0, max: 0.05, noNaN: true }), fc.double({ min: 1e-6, max: 0.01, noNaN: true }), (rate, n, smm, loss) => {
-        let balance = 1;
-        let lost = 0;
-        for (let t = 0; t < n; t++) {
-          lost += balance * loss;
-          balance *= (1 - scheduledPrincipalShare(rate, n - t)) * (1 - smm) * (1 - loss);
-        }
-        expect(lifetimeLossShare(rate, n, smm, loss)).toBeCloseTo(lost, 7);
-      }),
-    );
-    expect(lifetimeLossShare(0.06, 60, 0.01, 0)).toBe(0);
-    // Where the rate is all but nothing the closed form would keep few of its digits (a case the
-    // random runs above found on the build server): the months are added up one by one, and a zero rate repays in equal parts.
-    expect(lifetimeLossShare(1.2e-9, 2, 0, 1e-6)).toBeCloseTo(1e-6 + 0.5 * (1 - 1e-6) * 1e-6, 15);
-    expect(lifetimeLossShare(0, 4, 0, 0.01)).toBeCloseTo(0.01 * (1 + 0.75 * 0.99 + 0.5 * 0.99 ** 2 + 0.25 * 0.99 ** 3), 12);
-    // The two forms meet: either side of where one hands over to the other, the same answer.
-    expect(lifetimeLossShare(1.21e-6, 24, 0.01, 0.001)).toBeCloseTo(lifetimeLossShare(1.19e-6, 24, 0.01, 0.001), 9);
-  });
-
   it('prices a bond at par when its coupon is the market yield, and as its discounted payments otherwise', () => {
     expect(bulletPrice(0.04, 0.04, 36)).toBeCloseTo(1, 12);
     expect(bulletPrice(0.04, 0.05, 36)).toBeLessThan(1);
@@ -353,42 +332,81 @@ describe('loans', () => {
     expect(checkBank(catalog, bank)).toEqual([]);
   });
 
-  it('charges losses to the allowance and rebuilds it through the provision', () => {
+  it('follows loans from a missed payment to a charge-off, against an allowance for their whole lives', () => {
     const bank = newBank();
     const params = loanParams(catalog, june2026);
     const volume = new Float64Array(catalog.loans.length * catalog.tiers);
     const coupon = new Float64Array(volume.length).fill(0.08);
-    volume[4] = $(2_000_000); // auto, weakest tier
+    const lent = $(2_000_000);
+    volume[4] = lent; // auto, weakest tier
     beginLoanMonth(catalog, bank.loans, bank.ledger, 0, true, params);
     originateLoans(catalog, bank.loans, bank.ledger, 0, volume, coupon, new Float64Array(volume.length));
     chargeOffLoans(catalog, bank.loans, bank.ledger, 0);
-    expect(bank.loans.chargedOff[0]).toBe(0); // nothing is charged off in the month it is booked
+    // A loan made this month has had no time to miss a payment.
+    expect(bank.loans.chargedOff[0]).toBe(0);
+    expect(Array.from(bank.loans.grid.late ?? []).every((amount) => amount === 0)).toBe(true);
     provideForLoans(catalog, bank.loans, bank.ledger, 0);
     const day1 = bank.loans.allowance[0] as number;
-    // About 0.6% a year at six times the odds for the tier, over a life of about two years: several percent of the loan.
-    expect(day1 / $(2_000_000)).toBeGreaterThan(0.03);
-    expect(day1 / $(2_000_000)).toBeLessThan(0.09);
+    // The day it is made, a loan is provided for over its whole life: about 0.6% a year at six times the odds for the tier, for the two years or so the average dollar stays.
+    expect(day1 / lent).toBeGreaterThan(0.03);
+    expect(day1 / lent).toBeLessThan(0.12);
     expect(bank.loans.provision[0]).toBe(day1);
+    expect(bank.loans.unfunded[0]).toBe(0);
+    accrueLoanInterest(catalog, bank.loans, bank.ledger, 0);
     closePeriod(catalog.chart, bank.ledger);
 
-    beginLoanMonth(catalog, bank.loans, bank.ledger, 1, false, params);
-    const rates = createLossRates(bank.loans.grid);
-    assessLoans(catalog, bank.loans, null, rates);
-    chargeOffLoans(catalog, bank.loans, bank.ledger, 1, rates);
-    // The cohort's month: a twelfth of a year's defaults for loans this young, times what a default on a new car loan loses.
     const cell = 4 * bank.loans.grid.buckets;
-    expect(bank.loans.chargedOff[0]).toBe(Math.round($(2_000_000) * (rates.month[cell] as number)));
-    expect(rates.probability[cell]).toBeGreaterThan(0.01);
-    expect(rates.probability[cell]).toBeLessThan(0.08);
-    expect(rates.lossGivenDefault[cell]).toBeGreaterThan(0.5); // a new loan's car covers it least
-    expect(bank.loans.chargedOff[0]).toBeGreaterThan(0);
-    expect(bank.loans.allowance[0]).toBe(day1 - (bank.loans.chargedOff[0] as number));
-    provideForLoans(catalog, bank.loans, bank.ledger, 1);
-    closePeriod(catalog.chart, bank.ledger);
-    expect(checkBank(catalog, bank)).toEqual([]);
-    const income = incomeStatement(catalog.chart, bank.ledger, 0, 1).totals;
-    expect(income.provision).toBe((bank.loans.allowance[0] as number) + (bank.loans.chargedOff[0] as number));
+    const late = (slot: number) => (bank.loans.grid.late ?? [])[cell * LATE_SLOTS + slot] as number;
+    const rates = createLossRates(bank.loans.grid);
+    let chargedOff = 0;
+    let sold = 0;
+    let caughtUp = 0;
+    for (let month = 1; month <= 8; month++) {
+      beginLoanMonth(catalog, bank.loans, bank.ledger, month, false, params);
+      runOffLoans(catalog, bank.loans, bank.ledger, month, params);
+      assessLoans(catalog, bank.loans, null, rates);
+      const owed = bank.loans.grid.balance[cell] as number;
+      const behind = [0, 1, 2, 3, 4].reduce((sum, slot) => sum + late(slot), 0);
+      const before = bank.loans.allowance[0] as number;
+      chargeOffLoans(catalog, bank.loans, bank.ledger, month, rates);
+      if (month === 1) {
+        // The first month some fall 30 days late: those in trouble, enough of them that the ones finally charged off are the month's defaults, and those who only missed a payment.
+        const reaches = catalog.credit.reaches[0] as number;
+        const troubled = Math.round((owed * (rates.hazard[cell] as number)) / reaches);
+        expect(late(LATE.troubled)).toBe(troubled);
+        expect(late(LATE.missed)).toBe(Math.round((owed - troubled) * (catalog.credit.late[0] as number)));
+        expect(rates.probability[cell]).toBeGreaterThan(0.01);
+        expect(rates.probability[cell]).toBeLessThan(0.08);
+        expect(rates.lossGivenDefault[cell]).toBeGreaterThan(0.5); // a new loan's car covers it least
+        expect(behind).toBe(0);
+      }
+      // Nothing can be charged off before it has been 30, 60 and 90 days late.
+      if (month < 4) expect(bank.loans.chargedOff[0]).toBe(0);
+      expect(bank.loans.allowance[0]).toBe(before - (bank.loans.chargedOff[0] as number));
+      chargedOff += bank.loans.chargedOff[0] as number;
+      sold += bank.loans.liquidated[0] as number;
+      caughtUp += bank.loans.curedInterest[0] as number;
+      provideForLoans(catalog, bank.loans, bank.ledger, month, rates);
+      accrueLoanInterest(catalog, bank.loans, bank.ledger, month);
+      closePeriod(catalog.chart, bank.ledger);
+      expect(checkBank(catalog, bank)).toEqual([]);
+    }
+    // By now loans have been written down to what their cars will bring, cars have been sold, and borrowers who caught up have paid what they missed.
+    expect(chargedOff).toBeGreaterThan(0);
+    expect(sold).toBeGreaterThan(0);
+    expect(caughtUp).toBeGreaterThan(0);
+    expect((bank.loans.grid.lost ?? [])[cell]).toBe(chargedOff);
+    expect((bank.loans.grid.made ?? [])[cell]).toBe(lent);
+    expect(late(LATE.days60)).toBeGreaterThan(0);
+    // Every dollar provided is in the allowance or has been charged off.
+    const income = incomeStatement(catalog.chart, bank.ledger, 0, 8).totals;
+    expect(income.provision).toBe((bank.loans.allowance[0] as number) + chargedOff);
+    // A loan that is behind earns nothing: the month's interest is on the paying balance alone.
+    const paying = (bank.loans.grid.balance[cell] as number) - [0, 1, 2, 3, 4].reduce((sum, slot) => sum + late(slot), 0);
+    expect(bank.loans.interest[0]).toBeLessThan(((bank.loans.grid.balance[cell] as number) * 0.08) / 12);
+    expect(bank.loans.interest[0]).toBeGreaterThan((paying * 0.08) / 12 - 2);
   });
+
 });
 
 describe('deposits', () => {

@@ -2,7 +2,20 @@ import { CREDIT_DRIVERS, cohortsConfig, creditCalibrationConfig, creditConfig, l
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
+  addLifetimeLosses,
   balanceLeft,
+  chargeOffOdds,
+  collectRecoveries,
+  createAllowanceForecast,
+  createAllowanceWork,
+  createDelinquencyFlows,
+  LATE,
+  LATE_SLOTS,
+  lossRates,
+  ordinaryForecast,
+  readForecast,
+  scheduleRecoveries,
+  stepDelinquency,
   buildCreditModel,
   concentrationMultiple,
   createBookConditions,
@@ -238,18 +251,27 @@ function steadyRates(model_: CreditModel, conditions: () => BookConditions, mont
 describe('a book of every product', () => {
   // Without the economy as it went, which only a machine with the data has: an economy at rest, and one in a severe recession.
   it('loses about its figure for the cycle in ordinary times, and several times that in a severe recession', () => {
-    const calm = steadyRates(model, ordinary, 240);
+    // One book: fifteen years of ordinary times, the last of them measured, then three years of a severe recession's worst.
+    const run = book();
+    const lostCalm = loanProducts.map(() => 0);
+    const owedCalm = loanProducts.map(() => 0);
+    for (let m = 0; m < 180; m++) {
+      replayMonth(model, run, ordinary(), m % 3, 0.05);
+      if (m < 168) continue;
+      for (let p = 0; p < loanProducts.length; p++) {
+        lostCalm[p] = (lostCalm[p] as number) + (run.lost[p] as number);
+        owedCalm[p] = (owedCalm[p] as number) + (run.owed[p] as number) / 12;
+      }
+    }
+    const calm = lostCalm.map((amount, p) => amount / (owedCalm[p] as number));
     loanProducts.forEach((p, i) => {
       const ratio = (calm[i] as number) / p.credit.ttcNco;
       // Ordinary times are a little kinder than the cycle as a whole, which has its recessions in it.
       expect(ratio, `${p.id} in ordinary times`).toBeGreaterThan(0.45);
       expect(ratio, `${p.id} in ordinary times`).toBeLessThan(1.3);
     });
-    // The book of ordinary times, then three years of a severe recession's worst.
-    const run = book();
-    for (let m = 0; m < 240; m++) replayMonth(model, run, ordinary(), m % 3, 0.05);
     const worst = loanProducts.map(() => 0);
-    for (let m = 240; m < 276; m++) {
+    for (let m = 180; m < 216; m++) {
       replayMonth(model, run, severe(), m % 3, 0.05);
       for (let p = 0; p < loanProducts.length; p++) worst[p] = Math.max(worst[p] as number, (12 * (run.lost[p] as number)) / (run.owed[p] as number));
     }
@@ -261,7 +283,8 @@ describe('a book of every product', () => {
       expect(ratio, `${p.id} in a severe recession`).toBeLessThan(5);
       expect(worst[i], `${p.id} in a severe recession`).toBeGreaterThan(2 * (calm[i] as number));
     });
-  });
+    // 216 months of a book of every product.
+  }, 20_000);
 
   it('loses more on loans made on looser standards', () => {
     const loose = steadyRates(model, ordinary, 120, 1);
@@ -272,9 +295,10 @@ describe('a book of every product', () => {
       expect(loose[i], id).toBeGreaterThan(usual[i] as number);
       expect(usual[i], id).toBeGreaterThan(tight[i] as number);
     }
-  });
+    // Three books of every product, ten years each.
+  }, 20_000);
 
-  it('gives one vintage a hump: consumer loans default most one to two and a half years in, and what it has lost rises and flattens', () => {
+  it('gives one vintage a hump: consumer loans are charged off most one to three years in, and what has been charged off rises and flattens', () => {
     for (const id of ['auto_direct', 'personal_installment']) {
       const i = at(id);
       const run = book();
@@ -285,17 +309,21 @@ describe('a book of every product', () => {
       let total = 0;
       for (let m = 0; m < 66; m++) {
         replayMonth(model, run, ordinary(), m % 3, 0, m === 0 ? lending : none);
-        hazard.push((run.owed[i] as number) > 0 ? (run.lost[i] as number) / (run.owed[i] as number) : 0);
-        total += run.lost[i] as number;
+        // What is charged off, before anything comes back on it: a default made at 12 to 30 months is charged off four to six months on.
+        const off = run.behind.chargedOff[i] as number;
+        hazard.push(off);
+        total += off;
         lost.push(total);
       }
       const peak = hazard.indexOf(Math.max(...hazard));
-      expect(peak, id).toBeGreaterThanOrEqual(12);
-      expect(peak, id).toBeLessThanOrEqual(30);
-      expect(hazard[1], id).toBeLessThan((hazard[peak] as number) / 2);
-      // Cumulative losses never fall, and the last year adds less than the second.
+      // In dollars the peak comes sooner than in the odds, since less is owed every month.
+      expect(peak, id).toBeGreaterThanOrEqual(10);
+      expect(peak, id).toBeLessThanOrEqual(36);
+      // Little is charged off in the first months, though that is when most is owed.
+      expect(hazard[4], id).toBeLessThan((hazard[peak] as number) / 2);
+      // What has been charged off never falls, and the last year adds less than the third.
       for (let m = 1; m < lost.length; m++) expect(lost[m]).toBeGreaterThanOrEqual(lost[m - 1] as number);
-      expect((lost[65] as number) - (lost[53] as number), id).toBeLessThan((lost[23] as number) - (lost[11] as number));
+      expect((lost[65] as number) - (lost[53] as number), id).toBeLessThan((lost[35] as number) - (lost[23] as number));
     }
   });
 
@@ -380,5 +408,209 @@ describe('the factors lenders share', () => {
     const met = nationalConditions(model, drivers, factor, createBookConditions(model));
     expect(met.cycle[at('credit_card_consumer')]).toBeCloseTo(0.3, 12);
     expect(met.cycle[at('ci_term')]).toBeCloseTo(0, 12);
+  });
+});
+
+describe('loans that fall behind', () => {
+  const seasoned = () => {
+    const run = book();
+    for (let m = 0; m < 48; m++) replayMonth(model, run, ordinary(), m % 3, 0.05);
+    return run;
+  };
+
+  it('moves balances among the stages and takes only charge-offs and sold collateral off the books', () => {
+    const run = seasoned();
+    const { grid } = run;
+    const late = grid.late as Float64Array;
+    const perProduct = grid.tiers * grid.buckets;
+    const owedBefore = loanProducts.map((_, p) => Array.from(grid.balance.subarray(p * perProduct, (p + 1) * perProduct)).reduce((a, b) => a + b, 0));
+    const flows = createDelinquencyFlows(loanProducts.length);
+    stepDelinquency(model, grid, 0, run.rates, flows);
+    loanProducts.forEach((p, i) => {
+      const owed = Array.from(grid.balance.subarray(i * perProduct, (i + 1) * perProduct)).reduce((a, b) => a + b, 0);
+      expect((owedBefore[i] as number) - owed, p.id).toBeCloseTo((flows.chargedOff[i] as number) + (flows.liquidated[i] as number), 9);
+      expect(flows.entered[i], p.id).toBeGreaterThan(0);
+      expect(flows.cured[i], p.id).toBeGreaterThan(0);
+      // A loan charged off whole is expected to bring something back; one written down to its collateral is not charged off for that part.
+      if (model.collections[i] === 1) expect(flows.recoverable[i], p.id).toBeGreaterThan(0);
+      else expect(flows.recoverable[i], p.id).toBe(0);
+    });
+    for (let cell = 0; cell < grid.cells; cell++) {
+      let behind = 0;
+      for (let s = 0; s < LATE_SLOTS; s++) {
+        expect(late[cell * LATE_SLOTS + s]).toBeGreaterThanOrEqual(0);
+        behind += late[cell * LATE_SLOTS + s] as number;
+      }
+      expect(behind).toBeLessThanOrEqual((grid.balance[cell] as number) * (1 + 1e-12) + 1e-15);
+    }
+  });
+
+  it('charges off, in a steady book, the defaults the probability gives', () => {
+    // A book that neither grows nor changes: what is charged off each month, with what it loses, is the hazard on what is paying.
+    const run = book();
+    for (let m = 0; m < 180; m++) replayMonth(model, run, ordinary(), m % 3, 0);
+    const { grid } = run;
+    const late = grid.late as Float64Array;
+    for (const id of ['auto_direct', 'ci_term', 'credit_card_consumer', 'res_1st_fixed15']) {
+      const i = at(id);
+      const perProduct = grid.tiers * grid.buckets;
+      let expected = 0;
+      for (let cell = i * perProduct; cell < (i + 1) * perProduct; cell++) {
+        let behind = 0;
+        for (let s = 0; s < LATE_SLOTS; s++) behind += late[cell * LATE_SLOTS + s] as number;
+        expected += ((grid.balance[cell] as number) - behind) * (run.rates.month[cell] as number);
+      }
+      const lost = (run.behind.chargedOff[i] as number) - (run.behind.recoverable[i] as number);
+      expect(lost / expected, id).toBeGreaterThan(0.9);
+      expect(lost / expected, id).toBeLessThan(1.1);
+    }
+  });
+
+  it('keeps loans 30 days late that will catch up apart from those that will not, and never charges off the first', () => {
+    const quiet = buildCreditModel({ ...creditConfig, delinquency: Object.fromEntries(Object.entries(creditConfig.delinquency).map(([id, d]) => [id, { ...d, late: 0.02 }])) }, loanProducts.map((p) => ({ ...p, credit: { ...p.credit, ttcNco: 0 } })), tiersConfig, vintageAges(QUARTERS), propertyTypes);
+    const run = createReplayBook(quiet, { loans: loanProducts, tiers: tiersConfig, quarters: QUARTERS, rules, interestOnlyQuarters, coupon: creditConfig.referenceCoupon });
+    let off = 0;
+    for (let m = 0; m < 36; m++) {
+      replayMonth(quiet, run, ordinaryConditions(quiet, createBookConditions(quiet)), m % 3, 0.05);
+      off += run.behind.chargedOff.reduce((a, b) => a + b, 0);
+    }
+    // No loan defaults, to ten digits: none is in trouble, every late loan is a missed payment, and nothing is charged off.
+    expect(off).toBeLessThan(1e-8);
+    const i = at('auto_direct');
+    expect(run.late[i * LATE_SLOTS + LATE.missed]).toBeGreaterThan(0);
+    for (const slot of [LATE.troubled, LATE.days60, LATE.days90, LATE.liquidation]) expect(run.late[i * LATE_SLOTS + slot]).toBeLessThan(1e-9);
+    // About the share that misses a payment each month over the share that catches up.
+    expect((run.late[i * LATE_SLOTS + LATE.missed] as number) / (run.owed[i] as number)).toBeCloseTo(0.02 / (quiet.lateCure[i] as number), 1);
+  });
+
+  it('brings recoveries in over the months the config gives, and all of them', () => {
+    const { fromMonth, toMonth } = creditConfig.recoveries;
+    const ring = new Float64Array(loanProducts.length * toMonth);
+    const flows = createDelinquencyFlows(loanProducts.length);
+    flows.recoverable[3] = 1901;
+    scheduleRecoveries(model, ring, flows, true);
+    const got = new Float64Array(loanProducts.length);
+    const byMonth: number[] = [];
+    for (let m = 1; m <= toMonth + 2; m++) {
+      collectRecoveries(model, ring, got);
+      byMonth.push(got[3] as number);
+      expect(got.reduce((a, b) => a + b, 0)).toBe(got[3]);
+    }
+    // Whole cents each month from the first month of the span to the last, the odd cents with the last.
+    expect(byMonth.slice(0, fromMonth - 1).every((amount) => amount === 0)).toBe(true);
+    expect(byMonth[fromMonth - 1]).toBe(100);
+    expect(byMonth[toMonth - 1]).toBe(101);
+    expect(byMonth.slice(toMonth).every((amount) => amount === 0)).toBe(true);
+    expect(byMonth.reduce((a, b) => a + b, 0)).toBe(1901);
+  });
+});
+
+describe('the allowance for credit losses', () => {
+  const lives = { interestOnlyQuarters, balloonQuarter: rules.balloonQuarter, smm: Float64Array.from(loanProducts, (p) => (p.prepayment.model === 'constantSmm' ? p.prepayment.smm : 1 - (1 - p.prepayment.cpr) ** (1 / 12))) };
+  const ones = new Float64Array(loanProducts.length).fill(1);
+  const forecastAt = (cycle: number, stress = 0) => {
+    const forecast = createAllowanceForecast(model);
+    forecast.cycle.fill(cycle);
+    forecast.stress = stress;
+    return forecast;
+  };
+  const allowance = (run: ReturnType<typeof book>, forecast = ordinaryForecast(model, createAllowanceForecast(model))) => {
+    const funded = new Float64Array(loanProducts.length);
+    const unfunded = new Float64Array(loanProducts.length);
+    addLifetimeLosses(model, run.grid, 0, run.rates, lives, forecast, ones, 1, createAllowanceWork(model), funded, unfunded);
+    return { funded, unfunded };
+  };
+  const newLoans = (times: number) => {
+    const run = book();
+    replayMonth(model, run, ordinary(), 0, 0, loanProducts.map(() => times));
+    return run;
+  };
+
+  it('provides for a loan’s whole life the day it is made, in step with what is lent', () => {
+    const one = allowance(newLoans(1));
+    const two = allowance(newLoans(2));
+    loanProducts.forEach((p, i) => {
+      expect(one.funded[i], p.id).toBeGreaterThan(0);
+      expect(two.funded[i], p.id).toBeCloseTo(2 * (one.funded[i] as number), 12);
+      // Several years of a long loan's losses, about a year of a line's: more than a year of the product's figure for anything that lasts, and never all of it.
+      const years = ((one.funded[i] as number) + (one.unfunded[i] as number)) / p.credit.ttcNco;
+      expect(years, p.id).toBeGreaterThan(0.2);
+      expect(years, p.id).toBeLessThan(14);
+    });
+    const years = (id: string) => ((one.funded[at(id)] as number) + (one.unfunded[at(id)] as number)) / (loanProducts[at(id)]?.credit.ttcNco ?? 1);
+    expect(years('res_1st_fixed30')).toBeGreaterThan(years('res_1st_fixed15'));
+    expect(years('res_1st_fixed15')).toBeGreaterThan(years('auto_direct'));
+    expect(years('auto_direct')).toBeGreaterThan(years('ci_line'));
+  });
+
+  it('keeps apart what a line is expected to lose on what has yet to be drawn', () => {
+    const { funded, unfunded } = allowance(newLoans(1));
+    loanProducts.forEach((p, i) => {
+      if (!p.credit.line) return expect(unfunded[i], p.id).toBe(0);
+      const share = (unfunded[i] as number) / ((funded[i] as number) + (unfunded[i] as number));
+      const spare = (1 - p.credit.line.utilization) / p.credit.line.utilization;
+      const drawn = (creditConfig.exposure.conversion[p.credit.line.kind]?.base ?? 0) * spare;
+      expect(share, p.id).toBeCloseTo(drawn / (1 + drawn), 9);
+    });
+  });
+
+  it('answers to the forecast for as long as it runs, and to the long run after it', () => {
+    const run = newLoans(1);
+    const calm = allowance(run);
+    const bad = allowance(run, forecastAt(1.5, 1));
+    const good = allowance(run, forecastAt(-1));
+    const { forecastQuarters, reversionQuarters } = creditConfig.allowance;
+    loanProducts.forEach((p, i) => {
+      const total = (a: typeof calm) => (a.funded[i] as number) + (a.unfunded[i] as number);
+      expect(total(bad), p.id).toBeGreaterThan(total(calm));
+      expect(total(good), p.id).toBeLessThan(total(calm));
+    });
+    // A loan that outlives the forecast feels it less: two bad years multiply a five-year loan's allowance by more than a thirty-year mortgage's.
+    const lift = (id: string) => (bad.funded[at(id)] as number) / (calm.funded[at(id)] as number);
+    expect(lift('auto_direct')).toBeGreaterThan(1.5);
+    expect(forecastQuarters + reversionQuarters).toBeLessThan(40);
+  });
+
+  it('holds, for a loan already behind, what a default loses for the share of its stage that goes on to be charged off', () => {
+    const run = book();
+    const i = at('ci_term');
+    const cell = (i * run.grid.tiers + 2) * run.grid.buckets + 3;
+    run.grid.balance[cell] = 100;
+    run.grid.coupon[cell] = 0.07;
+    run.grid.remTerm[cell] = 50;
+    (run.grid.severity as Float32Array)[cell] = 1;
+    (run.grid.value as Float32Array)[cell] = 1;
+    const late = run.grid.late as Float64Array;
+    const odds = chargeOffOdds(model, i, new Float64Array(LATE_SLOTS));
+    expect(Array.from(odds)).toEqual([0, model.reaches[i], model.reaches[i], 1, 0]);
+    const conditions = ordinary();
+    const lossNow = loanProducts[i]?.credit.lgd ?? 0;
+    for (const slot of [LATE.missed, LATE.troubled, LATE.days60, LATE.days90, LATE.liquidation]) {
+      late.fill(0);
+      late[cell * LATE_SLOTS + slot] = 100;
+      lossRates(model, run.grid, 0, conditions, run.rates);
+      expect(allowance(run).funded[i], String(slot)).toBeCloseTo(100 * (odds[slot] as number) * lossNow, 9);
+    }
+  });
+
+  it('reads a forecast from a path of the economy, with what the bank’s counties and the shared factors add fading', () => {
+    const rest = (): CreditSeriesSource => economy();
+    const slump = (): CreditSeriesSource => economy({ unemployment: 0.08, unemploymentBefore: 0.05 });
+    const none = model.pdModels.map(() => 0);
+    const flat = loanProducts.map(() => 0);
+    const calm = readForecast(model, rest, flat, none, 0, createDrivers(model), createAllowanceForecast(model));
+    expect(Array.from(calm.cycle).every((value) => Math.abs(value) < 1e-12)).toBe(true);
+    const bad = readForecast(model, slump, flat, none, 0.7, createDrivers(model), createAllowanceForecast(model));
+    expect(bad.stress).toBe(0.7);
+    const quarters = creditConfig.allowance.forecastQuarters;
+    const i = at('ci_term');
+    expect(bad.cycle[i * quarters]).toBeGreaterThan(0.5);
+    expect(bad.cycle[i * quarters + quarters - 1]).toBeCloseTo(bad.cycle[i * quarters] as number, 12);
+    // A county's own trouble, and a factor, are in the first quarter and mostly gone by the last.
+    const local = loanProducts.map((_, p) => (p === i ? 0.4 : 0));
+    const withLocal = readForecast(model, rest, local, none, 0, createDrivers(model), createAllowanceForecast(model));
+    expect(withLocal.cycle[i * quarters]).toBeGreaterThan(0.3);
+    expect(withLocal.cycle[i * quarters + quarters - 1]).toBeLessThan((withLocal.cycle[i * quarters] as number) / 2);
+    expect(withLocal.cycle[at('auto_direct') * quarters]).toBeCloseTo(0, 12);
   });
 });

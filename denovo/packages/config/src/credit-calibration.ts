@@ -62,6 +62,9 @@ export const creditCalibrationConfigSchema = versioned(1, {
     categoryCorrelation: z.number().min(-1).max(1),
     /** A product's worst quarter in the severe scenario against `severeNco`. */
     severePeak: ratio,
+    /** A kind of loan's delinquency rate (30 days or more past due, and not accruing) against the release's: over the ordinary years, and at its highest in the episode. */
+    delinquencyMean: ratio,
+    delinquencyPeak: ratio,
   }),
 });
 export type CreditCalibrationConfig = z.infer<typeof creditCalibrationConfigSchema>;

@@ -271,7 +271,8 @@ describe('forecasts of the bank', () => {
     // What then happens is one more draw: it need not be any line of the fan.
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
     expect(state.status).toBe('active');
-  });
+    // Two fans of fifty economies each: 2,400 months of the bank, every invariant checked.
+  }, 20_000);
 
   it('are quick enough to preview a change as it is made', () => {
     // 01_architecture.md §6: a 24-month forecast under 150 ms, an impact preview (two 12-month forecasts) under 300 ms.

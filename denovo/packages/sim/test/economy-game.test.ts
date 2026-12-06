@@ -63,7 +63,8 @@ describe('a game with an economy', () => {
     expect(state.decisions?.depositRates[mmda]).toBeCloseTo(marketDepositRate(catalog, before, mmda), 12);
   });
 
-  it('passes every invariant for ten years under each setting, the same way each time', () => {
+  // Six games of ten years, every invariant checked every month: the longest test there is, so it is given the time.
+  it('passes every invariant for ten years under each setting, the same way each time', { timeout: 30_000 }, () => {
     for (const volatility of ['calm', 'historical', 'turbulent'] as const) {
       const [a, b] = [played(120, { volatility }), played(120, { volatility })];
       expect(engine.hash(a)).toBe(engine.hash(b));
@@ -182,6 +183,10 @@ describe('saving a game with an economy', () => {
 // each cohort's probability of default and loss on a default, which answer to the economy, the loans' age and the terms they were made
 // on, where before every loan lost its product's rate for the cycle. The state also gained each cohort's collateral value and terms,
 // and the factors lenders share.
+// Re-pinned 2026-12-06 with delinquency and the allowance's forecast (docs/spec/24, Phase 4 stage 4): results changed. Loans fall behind
+// and are charged off months after they default, a loan that is behind earns nothing, and the allowance is what the loans are expected
+// to lose over the rest of their lives on a forecast. The state also gained what is behind in each cohort, what each was lent and has
+// lost, each vintage's losses by quarter, recoveries to come, the reserve for unfunded commitments and the allowance's settings.
 describe('golden hashes, with an economy', () => {
   // Pinned 2026-12-05 with the national model (docs/spec/24, Phase 2). These move with any change to
   // the economy or the bank; the hashes in save.test.ts cover the bank alone, with rates frozen.
@@ -205,9 +210,9 @@ describe('golden hashes, with an economy', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"6f1ffa81a61d09a0"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"f4afa22667ff5b8b"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"e8b74c0f82307680"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"0fb53d19c07f8110"`);
   });
 });

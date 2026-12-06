@@ -1,0 +1,218 @@
+/**
+ * What becomes of loans month by month (07_lending_and_credit.md §8.1-§8.2): they fall behind,
+ * catch up or fall further, and are charged off; what is recovered comes in after. One pass over
+ * a bank's cohorts on a vintage grid. It moves balances among the stages and takes charge-offs
+ * and sales of collateral out of the grid; the caller posts the totals it returns.
+ *
+ * Two sorts of borrower become 30 days late. Some only miss a payment (`late` of the performing
+ * loans each month), and all of those catch up in time. The others are in trouble: enough of
+ * them that, as they catch up or fall further stage by stage, the loans finally charged off are
+ * the month's probability of default. A month later they are 60 days late; from there and from
+ * 90 days each loan catches up, falls further or stays. A loan that falls out of 90 days is
+ * charged off:
+ *
+ * - written down to what its collateral will bring, the rest staying on the books until the
+ *   collateral is sold (`liquidationRate` of it each month), or
+ * - charged off whole, with what is expected back coming in over the months of `recoveries`.
+ *
+ * A loan that is behind pays nothing and earns nothing. When it catches up it pays the interest
+ * it missed, which is income then.
+ */
+import { MONTHS_PER_YEAR } from '../core/time';
+import { roundHalfAway } from '../core/money';
+import { LATE, LATE_SLOTS, lateIn, type LoanGrid } from '../kernels/loan-grid';
+import type { LossRates } from './losses';
+import type { CreditModel } from './model';
+
+/** A month's doings by product (one bank's), in the grid's units. */
+export interface DelinquencyFlows {
+  /** Principal taken off the books by charge-off. */
+  readonly chargedOff: Float64Array;
+  /** Of that, what is expected back over the coming months (loans charged off whole). */
+  readonly recoverable: Float64Array;
+  /** Cash from collateral sold, which pays down what was left of written-down loans. */
+  readonly liquidated: Float64Array;
+  /** Interest paid by loans that caught up, for the months they missed. */
+  readonly curedInterest: Float64Array;
+  /** Principal that became 30 days late, and that caught up from any stage. */
+  readonly entered: Float64Array;
+  readonly cured: Float64Array;
+}
+
+export function createDelinquencyFlows(products: number): DelinquencyFlows {
+  const each = () => new Float64Array(products);
+  return { chargedOff: each(), recoverable: each(), liquidated: each(), curedInterest: each(), entered: each(), cured: each() };
+}
+
+/** The month's delinquency pass over one bank's cohorts. `rates` is the month's `lossRates`. */
+export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number, rates: LossRates, flows: DelinquencyFlows): void {
+  const { products, tiers, buckets, quantized, balance, coupon, fresh, late, lost } = grid;
+  if (!late) throw new TypeError('stepDelinquency needs a grid that keeps what is behind');
+  const whole = (amount: number) => (quantized ? roundHalfAway(amount) : amount);
+  const first = bank * products * tiers * buckets;
+  let at = 0;
+  for (let p = 0; p < products; p++) {
+    const lateShare = model.late[p] as number;
+    const lateCure = model.lateCure[p] as number;
+    const cure60 = model.cure60[p] as number;
+    const roll60 = model.roll60[p] as number;
+    const cure90 = model.cure90[p] as number;
+    const roll90 = model.roll90[p] as number;
+    const reaches = model.reaches[p] as number;
+    const collections = model.collections[p] === 1;
+    const sellRate = model.liquidationRate[p] as number;
+    let chargedOff = 0;
+    let recoverable = 0;
+    let liquidated = 0;
+    let curedInterest = 0;
+    let entered = 0;
+    let cured = 0;
+    for (let t = 0; t < tiers; t++) {
+      const row = (bank * products + p) * tiers + t;
+      for (let k = 0; k < buckets; k++, at++) {
+        const cell = first + at;
+        const held = balance[cell] as number;
+        if (held === 0) continue;
+        const slot = cell * LATE_SLOTS;
+        const behind = lateIn(late, cell);
+        // A loan made this month has had no time to miss a payment.
+        const performing = (k === 0 ? held - (fresh[row] as number) : held) - behind;
+        const monthly = (coupon[cell] as number) / MONTHS_PER_YEAR;
+        let left = held;
+
+        if (behind > 0) {
+          // Collateral awaiting sale: some is sold, and pays down what was left of its loans.
+          const waiting = late[slot + LATE.liquidation] as number;
+          if (waiting > 0) {
+            const sold = sellRate >= 1 ? waiting : whole(waiting * sellRate);
+            late[slot + LATE.liquidation] = waiting - sold;
+            left -= sold;
+            liquidated += sold;
+          }
+          // 90 days late: caught up, charged off, or still there.
+          const at90 = late[slot + LATE.days90] as number;
+          if (at90 > 0) {
+            const off = whole(at90 * roll90);
+            const back = Math.min(at90 - off, whole(at90 * cure90));
+            late[slot + LATE.days90] = at90 - off - back;
+            cured += back;
+            curedInterest += back * monthly * 3;
+            if (off > 0) {
+              const loss = whole(off * (rates.loss[at] as number));
+              if (collections) {
+                left -= off;
+                chargedOff += off;
+                recoverable += off - loss;
+              } else {
+                left -= loss;
+                chargedOff += loss;
+                // What the collateral will bring stays on the books until it is sold; where it is sold at once, it is sold now.
+                if (sellRate >= 1) {
+                  left -= off - loss;
+                  liquidated += off - loss;
+                } else {
+                  late[slot + LATE.liquidation] = (late[slot + LATE.liquidation] as number) + (off - loss);
+                }
+              }
+              if (lost) lost[cell] = (lost[cell] as number) + loss;
+            }
+          }
+          // 60 days late: caught up, 90 days late, or still there.
+          const at60 = late[slot + LATE.days60] as number;
+          if (at60 > 0) {
+            const on = whole(at60 * roll60);
+            const back = Math.min(at60 - on, whole(at60 * cure60));
+            late[slot + LATE.days60] = at60 - on - back;
+            late[slot + LATE.days90] = (late[slot + LATE.days90] as number) + on;
+            cured += back;
+            curedInterest += back * monthly * 2;
+          }
+          // 30 days late and in trouble: 60 days late now.
+          const troubled = late[slot + LATE.troubled] as number;
+          if (troubled > 0) {
+            late[slot + LATE.days60] = (late[slot + LATE.days60] as number) + troubled;
+            late[slot + LATE.troubled] = 0;
+          }
+          // 30 days late for a missed payment: some catch up.
+          const missed = late[slot + LATE.missed] as number;
+          if (missed > 0) {
+            const back = whole(missed * lateCure);
+            late[slot + LATE.missed] = missed - back;
+            cured += back;
+            curedInterest += back * monthly;
+          }
+        }
+        // Performing loans that fall behind this month: those in trouble, and of the rest those who only miss a payment.
+        if (performing > 0) {
+          const trouble = Math.min(performing, whole((performing * (rates.hazard[at] as number)) / reaches));
+          const miss = whole((performing - trouble) * lateShare);
+          if (trouble > 0) late[slot + LATE.troubled] = (late[slot + LATE.troubled] as number) + trouble;
+          if (miss > 0) late[slot + LATE.missed] = (late[slot + LATE.missed] as number) + miss;
+          entered += trouble + miss;
+        }
+        balance[cell] = left;
+      }
+    }
+    flows.chargedOff[p] = chargedOff;
+    flows.recoverable[p] = recoverable;
+    flows.liquidated[p] = liquidated;
+    flows.curedInterest[p] = whole(curedInterest);
+    flows.entered[p] = entered;
+    flows.cured[p] = cured;
+  }
+}
+
+/**
+ * What is expected back on loans charged off whole, by product and month due: `months` slots
+ * for each product, the first due this month. Kept by the caller between months.
+ */
+export function scheduleRecoveries(model: CreditModel, ring: Float64Array, flows: DelinquencyFlows, quantized: boolean): void {
+  const { fromMonth, toMonth } = model.config.recoveries;
+  const span = toMonth - fromMonth + 1;
+  for (let p = 0; p < flows.recoverable.length; p++) {
+    const amount = flows.recoverable[p] as number;
+    if (!(amount > 0)) continue;
+    const each = quantized ? Math.floor(amount / span) : amount / span;
+    const base = p * toMonth;
+    // A month's due slot is collected before the next charge-offs are scheduled, so month `fromMonth` from now is slot `fromMonth - 1`.
+    for (let m = fromMonth - 1; m < toMonth; m++) ring[base + m] = (ring[base + m] as number) + each;
+    ring[base + toMonth - 1] = (ring[base + toMonth - 1] as number) + (amount - each * span);
+  }
+}
+
+/** Takes this month's recoveries out of the schedule, by product, and moves every later month one nearer. */
+export function collectRecoveries(model: CreditModel, ring: Float64Array, out: Float64Array): void {
+  const { toMonth } = model.config.recoveries;
+  for (let p = 0; p < out.length; p++) {
+    const base = p * toMonth;
+    out[p] = ring[base] as number;
+    ring.copyWithin(base, base + 1, base + toMonth);
+    ring[base + toMonth - 1] = 0;
+  }
+}
+
+/** The share of a loan in each stage that goes on to be charged off, by slot of `LATE`: nothing for a missed payment or for collateral awaiting sale. */
+export function chargeOffOdds(model: CreditModel, product: number, out: Float64Array): Float64Array {
+  const from90 = (model.roll90[product] as number) / ((model.roll90[product] as number) + (model.cure90[product] as number));
+  out[LATE.missed] = 0;
+  out[LATE.troubled] = model.reaches[product] as number;
+  out[LATE.days60] = model.reaches[product] as number;
+  out[LATE.days90] = from90;
+  out[LATE.liquidation] = 0;
+  return out;
+}
+
+/** One bank's loans by stage, by product: `LATE_SLOTS` figures for each, in the grid's units. */
+export function lateByProduct(grid: LoanGrid, bank: number, out: Float64Array): Float64Array {
+  const { products, tiers, buckets, late } = grid;
+  out.fill(0);
+  if (!late) return out;
+  const perProduct = tiers * buckets;
+  for (let p = 0; p < products; p++) {
+    const start = (bank * products + p) * perProduct;
+    for (let cell = start, end = start + perProduct; cell < end; cell++) {
+      for (let s = 0; s < LATE_SLOTS; s++) out[p * LATE_SLOTS + s] = (out[p * LATE_SLOTS + s] as number) + (late[cell * LATE_SLOTS + s] as number);
+    }
+  }
+  return out;
+}

@@ -1,9 +1,12 @@
-import type { CreditProductView, CreditQualityView } from '@denovo/sim';
-import { DataTable, Figure, Figures, Panel, formatMoney, formatMultiple, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
+import type { CreditProductView, CreditQualityView, DecisionPatch } from '@denovo/sim';
+import { DataTable, Field, Figure, Figures, Panel, TextField, formatMoney, formatMultiple, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
+import { useMemo, useState } from 'react';
+import { DecisionPage } from '../components/DecisionPage';
 import { CREDIT_DRIVER_NAMES, LOAN_FAMILY_NAMES } from '../labels';
+import { useGame } from '../state/game';
+import { useImpact } from '../state/use-impact';
 import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
-import styles from './Markets.module.css';
 
 type Driver = NonNullable<CreditQualityView['drivers']>[number];
 
@@ -11,6 +14,8 @@ const rate = (value: number) => formatPercent(value);
 const share = (value: number) => formatPercent(value, { kind: 'ratio' });
 const multiple = (value: number) => formatMultiple(value);
 const change = (value: number | null) => (value === null ? '' : formatPercent(value, { kind: 'ratio', signed: true }));
+const ofLoans = (amount: number, loans: number) => (loans > 0 ? `${formatMoney(amount)} (${formatPercent(amount / loans)} of loans)` : formatMoney(amount));
+
 /** A change in a rate, in percentage points, signed unless it rounds to nothing. */
 function points(value: number | null): string {
   if (value === null) return '';
@@ -21,12 +26,21 @@ function points(value: number | null): string {
 /** How each driver's figure is written: a change in a rate in points, a change in a price in percent. */
 const inPoints = (id: Driver['id']) => id === 'unemploymentChange' || id === 'unemploymentGap' || id === 'rateRise';
 
+const money = (v: unknown) => formatMoney(v as number);
 const COLUMNS: readonly DataColumn<CreditProductView>[] = [
   { id: 'name', header: 'Loan type', value: (row) => row.name, width: 250, hideable: false },
   { id: 'family', header: 'Kind', value: (row) => LOAN_FAMILY_NAMES[row.family], width: 180 },
-  { id: 'balance', header: 'Balance', kind: 'number', value: (row) => row.balance, format: (v) => formatMoney(v as number), width: 110 },
-  { id: 'chargedOff', header: 'Charged off, month', kind: 'number', value: (row) => row.chargedOff, format: (v) => formatMoney(v as number), width: 150, description: 'Net charge-offs in the month just played.' },
-  { id: 'expected', header: 'Expected, a year', kind: 'number', value: (row) => row.expectedRate, format: (v) => rate(v as number), width: 140, description: 'What these loans would lose in a year as things stand: the chance of default times the loss on a default, cohort by cohort.', tone: (v, row) => ((v as number) > row.overCycle * 2 ? 'caution' : undefined) },
+  { id: 'balance', header: 'Balance', kind: 'number', value: (row) => row.balance, format: money, width: 110 },
+  { id: 'days30', header: '30 to 59 days late', kind: 'number', value: (row) => row.days30, format: money, width: 150, description: 'Loans one payment behind. Most have only missed a payment and catch up.' },
+  { id: 'days60', header: '60 to 89 days late', kind: 'number', value: (row) => row.days60, format: money, width: 150, description: 'Loans two payments behind.' },
+  { id: 'days90', header: '90 days late, accruing', kind: 'number', value: (row) => row.days90, format: money, width: 176, description: 'Consumer loans three payments or more behind, carried as accruing until they are charged off.' },
+  { id: 'nonaccrual', header: 'Not accruing', kind: 'number', value: (row) => row.nonaccrual, format: money, width: 124, description: 'Loans 90 days late that have stopped accruing interest, and what is left of loans written down to their collateral while the collateral is sold.', tone: (v) => ((v as number) > 0 ? 'caution' : undefined) },
+  { id: 'chargedOff', header: 'Charged off, month', kind: 'number', value: (row) => row.chargedOff, format: money, width: 150, description: 'Principal taken off the books in the month just played.' },
+  { id: 'recovered', header: 'Recovered, month', kind: 'number', value: (row) => row.recovered, format: money, width: 150, description: 'Collected in the month on loans charged off earlier.' },
+  { id: 'allowance', header: 'Allowance', kind: 'number', value: (row) => row.allowance, format: money, width: 110, description: 'What is held against the losses expected on these loans over the rest of their lives.' },
+  { id: 'coverage', header: 'Allowance to loans', kind: 'number', value: (row) => (row.balance > 0 ? row.allowance / row.balance : 0), format: (v) => rate(v as number), width: 150 },
+  { id: 'unfunded', header: 'Reserve, undrawn lines', kind: 'number', value: (row) => row.unfunded, format: money, width: 176, description: 'Held against losses on what borrowers may yet draw on their lines. A liability, apart from the allowance.' },
+  { id: 'expected', header: 'Expected, a year', kind: 'number', value: (row) => row.expectedRate, format: (v) => rate(v as number), width: 140, description: 'What the paying loans would lose in a year as things stand: the chance of default times the loss on a default, cohort by cohort.', tone: (v, row) => ((v as number) > row.overCycle * 2 ? 'caution' : undefined) },
   { id: 'overCycle', header: 'Over the cycle', kind: 'number', value: (row) => row.overCycle, format: (v) => rate(v as number), width: 130, description: 'What a lender of ordinary standards loses on this kind of loan in a year, over good years and ordinary recessions.' },
   { id: 'severe', header: 'Severe recession', kind: 'number', value: (row) => row.severe, format: (v) => rate(v as number), width: 140, description: 'What such a lender loses in the worst quarter of a severe recession, at a yearly rate.' },
   { id: 'probability', header: 'Chance of default', kind: 'number', value: (row) => row.probability, format: (v) => rate(v as number), width: 144, description: 'The chance that a dollar of these loans defaults within a year.' },
@@ -37,6 +51,7 @@ const COLUMNS: readonly DataColumn<CreditProductView>[] = [
   { id: 'terms', header: 'Terms', kind: 'number', value: (row) => row.terms, format: (v) => multiple(v as number), width: 92, description: 'What the standards and pricing the loans were made on multiply the odds of default by. 1.00x is ordinary standards at the market’s rate.' },
   { id: 'exposure', header: 'Draws on lines', kind: 'number', value: (row) => row.exposure, format: (v) => multiple(v as number), width: 128, description: 'For a line of credit: what a borrower draws before defaulting, against ordinary times.' },
 ];
+const HIDDEN = ['family', 'days60', 'days90', 'recovered', 'unfunded', 'severe', 'ordinaryLoss', 'age', 'terms', 'exposure'];
 
 function Drivers({ view }: { readonly view: CreditQualityView }) {
   if (!view.drivers) {
@@ -90,21 +105,105 @@ function Drivers({ view }: { readonly view: CreditQualityView }) {
   );
 }
 
-export function CreditQualityScreen() {
-  const view = useView((engine) => engine.creditQuality(), []);
+interface Draft {
+  readonly overlay: string | null;
+  readonly adverse: string | null;
+  readonly severe: string | null;
+}
+const EMPTY: Draft = { overlay: null, adverse: null, severe: null };
+const TOPICS = {
+  allowanceOverlay: 'Management overlay',
+  allowanceForecast: 'Economic forecast for the allowance',
+} as const;
+
+/** What a field of percent holds, as a share; null where it is not a number. */
+const percent = (text: string): number | null => (text.trim() !== '' && Number.isFinite(Number(text)) ? Number(text) / 100 : null);
+const asPercent = (value: number) => String(Math.round(value * 1000) / 10);
+
+function Editor({ view }: { readonly view: CreditQualityView }) {
+  const submit = useGame((s) => s.submit);
   const { density } = useUi();
-  if (!view) return null;
+  const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [topic, setTopic] = useState<keyof typeof TOPICS>('allowanceOverlay');
+  const { settings, limits, allowance } = view;
+  const text = { overlay: draft.overlay ?? asPercent(settings.overlay), adverse: draft.adverse ?? asPercent(settings.adverseWeight), severe: draft.severe ?? asPercent(settings.severelyAdverseWeight) };
+  const overlay = percent(text.overlay);
+  const adverse = percent(text.adverse);
+  const severe = percent(text.severe);
+  const overlayError = overlay === null || overlay < limits.lowestOverlay - 1e-9 || overlay > limits.highestOverlay + 1e-9 ? `Enter a figure from ${asPercent(limits.lowestOverlay)}% to ${asPercent(limits.highestOverlay)}%.` : undefined;
+  const adverseError = adverse === null || adverse < 0 || adverse > 1 ? 'Enter a weight from 0% to 100%.' : undefined;
+  const severeError = severe === null || severe < 0 || severe > 1 ? 'Enter a weight from 0% to 100%.' : adverse !== null && !adverseError && adverse + severe > 1 + 1e-9 ? 'The two scenarios together cannot be given more than 100%.' : undefined;
+  const error = overlayError ?? adverseError ?? severeError;
+  const consensus = adverse !== null && severe !== null ? Math.max(0, 1 - adverse - severe) : null;
+
+  const patch = useMemo<DecisionPatch | null>(() => {
+    if (overlay === null || adverse === null || severe === null) return null;
+    const next: { overlay?: number; adverseWeight?: number; severelyAdverseWeight?: number } = {};
+    if (Math.abs(overlay - settings.overlay) > 1e-9) next.overlay = overlay;
+    if (Math.abs(adverse - settings.adverseWeight) > 1e-9) next.adverseWeight = adverse;
+    if (Math.abs(severe - settings.severelyAdverseWeight) > 1e-9) next.severelyAdverseWeight = severe;
+    return Object.keys(next).length > 0 ? { allowance: next } : null;
+  }, [overlay, adverse, severe, settings.overlay, settings.adverseWeight, settings.severelyAdverseWeight]);
+  const impact = useImpact(error ? null : patch);
+  const pastDue = view.days30 + view.days60;
+  const years = (quarters: number) => (quarters % 4 === 0 ? (quarters === 4 ? 'a year' : `${['two', 'three', 'four', 'five'][quarters / 4 - 2] ?? quarters / 4} years`) : `${quarters} quarters`);
+
   return (
-    <div className={styles.page}>
+    <DecisionPage
+      topic={topic}
+      topicLabel={TOPICS[topic]}
+      impact={impact}
+      dirty={patch !== null || error !== undefined}
+      problem={error ?? null}
+      applyLabel="Set the allowance"
+      onApply={() => {
+        if (patch) void submit(patch).then((result) => (result.ok ? setDraft(EMPTY) : undefined));
+      }}
+      onReset={() => setDraft(EMPTY)}
+    >
       <Panel title="Credit quality">
         <Figures>
           <Figure label="Loans" value={formatMoney(view.loans)} />
-          <Figure label="Net charge-offs, month" value={formatMoney(view.chargedOff)} />
-          <Figure label="Net charge-offs, at a yearly rate" value={rate(view.chargeOffRate)} />
-          <Figure label="Expected as things stand, a year" value={rate(view.expectedRate)} />
+          <Figure label="30 to 89 days past due" value={ofLoans(pastDue, view.loans)} />
+          <Figure label="90 days or more past due, still accruing" value={ofLoans(view.days90, view.loans)} />
+          <Figure label="Not accruing" value={ofLoans(view.nonaccrual, view.loans)} />
+          <Figure label="Net charge-offs, month" value={`${formatMoney(view.chargedOff - view.recovered)} (${rate(view.chargeOffRate)} a year)`} />
+          <Figure label="Expected of the paying loans as things stand, a year" value={rate(view.expectedRate)} />
           <Figure label="Over the cycle, for these loans" value={rate(view.overCycle)} />
-          <Figure label="Allowance for credit losses" value={`${formatMoney(view.allowance)} (${view.loans > 0 ? share(view.allowance / view.loans) : share(0)} of loans)`} />
         </Figures>
+      </Panel>
+      <Panel title="Allowance for credit losses">
+        <div className={table.stack}>
+          <Figures>
+            <Figure label="At the start of the month" value={formatMoney(allowance.begin)} />
+            <Figure label="Provision for loans" value={formatMoney(allowance.provision, { signed: true })} />
+            <Figure label="Charged off" value={formatMoney(-allowance.chargedOff, { signed: true })} />
+            <Figure label="Recovered" value={formatMoney(allowance.recovered, { signed: true })} />
+            <Figure label="At the end of the month" value={ofLoans(allowance.end, view.loans)} />
+            <Figure label="Reserve for unfunded commitments" value={formatMoney(view.unfunded.reserve)} />
+          </Figures>
+          <p className={table.muted}>
+            The allowance is what the loans on the books are expected to lose over the rest of their lives. It is reckoned on an economic forecast for {years(limits.forecastQuarters)}, after which losses return over {years(limits.reversionQuarters)} to their run over the
+            cycle. A loan is provided for in full the month it is made.
+          </p>
+          <div className={table.fields}>
+            <div onFocus={() => setTopic('allowanceOverlay')}>
+              <Field label="Management overlay" hint="Added to what the model calls for, or taken from it." error={overlayError}>
+                {(control) => <TextField {...control} numeric suffix="%" inputMode="decimal" value={text.overlay} onChange={(e) => setDraft((d) => ({ ...d, overlay: e.target.value }))} />}
+              </Field>
+            </div>
+            <div onFocus={() => setTopic('allowanceForecast')}>
+              <Field label="Weight of the adverse scenario" hint="A recession of ordinary depth, starting now." error={adverseError}>
+                {(control) => <TextField {...control} numeric suffix="%" inputMode="decimal" value={text.adverse} onChange={(e) => setDraft((d) => ({ ...d, adverse: e.target.value }))} />}
+              </Field>
+            </div>
+            <div onFocus={() => setTopic('allowanceForecast')}>
+              <Field label="Weight of the severely adverse scenario" hint={consensus === null ? 'A severe recession, starting now.' : `A severe recession, starting now. The consensus forecast takes the rest: ${share(consensus)}.`} error={severeError}>
+                {(control) => <TextField {...control} numeric suffix="%" inputMode="decimal" value={text.severe} onChange={(e) => setDraft((d) => ({ ...d, severe: e.target.value }))} />}
+              </Field>
+            </div>
+          </div>
+        </div>
       </Panel>
       <Drivers view={view} />
       <Panel title="By loan type" flush>
@@ -116,7 +215,7 @@ export function CreditQualityScreen() {
             rows={view.products}
             columns={COLUMNS}
             rowId={(row) => row.id}
-            defaultView={{ sort: [{ id: 'balance', desc: true }], hidden: ['family', 'severe', 'ordinaryLoss', 'exposure'], filter: '' }}
+            defaultView={{ sort: [{ id: 'balance', desc: true }], hidden: HIDDEN, filter: '' }}
             filterPlaceholder="Filter loan types"
             exportName="credit-quality"
             emptyText="No loan type matches the filter."
@@ -125,9 +224,14 @@ export function CreditQualityScreen() {
         )}
       </Panel>
       <p className={table.muted}>
-        A loan that defaults is charged off in the month it defaults, for what its collateral does not cover. The chance of default follows the economy where the bank lends, the age of each loan, and the standards and pricing it was made on; the loss on a default follows
-        the worth of the collateral against what is still owed.
+        A loan that falls behind pays nothing and earns nothing until it catches up, when it pays what it missed. One that does not catch up is charged off: a consumer loan at 120 days past due, a card at 180, a mortgage written down to what the home will bring at
+        180, a business or property loan written down when it is 90 days late. What is recovered on loans charged off whole comes in over the two years after.
       </p>
-    </div>
+    </DecisionPage>
   );
+}
+
+export function CreditQualityScreen() {
+  const view = useView((engine) => engine.creditQuality(), []);
+  return view ? <Editor view={view} /> : null;
 }

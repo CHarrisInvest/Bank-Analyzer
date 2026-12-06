@@ -27,7 +27,8 @@ import { bookIndex, bookReference, createIndustryState, industryFailures, indust
 import { buildFranchiseModel, reconcileFranchise } from '../game/franchise';
 import { segmentRates, surveyDepositRates } from '../markets/clearing';
 import { createMacroState, type MacroState } from '../macro/state';
-import { createLoanGrid } from '../kernels/loan-grid';
+import { createLoanGrid, LATE_SLOTS } from '../kernels/loan-grid';
+import { defaultAllowanceSettings } from '../game/decisions';
 import { creditStateProblem, type CreditState } from '../credit/conditions';
 import { createGuest, type Guest } from '../markets/guest';
 import { countyNamed, type MarketModel } from '../markets/model';
@@ -37,7 +38,7 @@ import { createRegionalState, regionalStateProblem } from '../regional/state';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
-export const SAVE_VERSION = 17;
+export const SAVE_VERSION = 18;
 const CONTAINER_VERSION = 2;
 /** The first container version, whose arrays were compressed as they lay. Still opened. */
 const PLAIN_CONTAINER = 1;
@@ -344,6 +345,37 @@ export const MIGRATIONS: Migrations = {
       local: held?.local ?? new Array<number>(products).fill(0),
     };
     return withAfter({ ...tree, bank: { ...bank, loans: { ...bank.loans, grid } } }, 'franchise', 'credit', credit);
+  },
+  // Version 18 follows loans through delinquency and reckons the allowance on a forecast. An older game has no loan behind, has
+  // lost nothing it kept a record of by vintage, and took its losses net: nothing is owed back on them. What each cohort was lent
+  // is not known, and is taken as what it still owes.
+  17: (tree, { catalog }) => {
+    const bank = tree.bank as GameState['bank'];
+    const settings = tree.settings as GameState['settings'];
+    const decisions = (tree.decisions ?? null) as GameState['decisions'];
+    let { loans } = bank;
+    // A game that already carries them (laid out afresh on the way here) is left as it is.
+    if (loans.grid.late === undefined) {
+      const cells = loans.grid.balance.length;
+      let grid = withAfter(loans.grid, 'severity', 'late', new Float64Array(cells * LATE_SLOTS));
+      grid = withAfter(grid, 'late', 'made', Float64Array.from(loans.grid.balance));
+      grid = withAfter(grid, 'made', 'lost', new Float64Array(cells));
+      loans = { ...loans, grid };
+    }
+    if (loans.recoveries === undefined) {
+      const products = loans.allowance.length;
+      const quarters = loans.grid.buckets - 1;
+      const each = () => new Float64Array(products);
+      // The allowance as it stood before the last month's provision and charge-offs, so that it rolls forward to what it is.
+      const before = Float64Array.from(loans.allowance, (held, p) => held - (loans.provision[p] as number) + (loans.chargedOff[p] as number));
+      loans = { ...loans, recovered: each(), liquidated: each(), curedInterest: each(), provisionUnfunded: each(), allowanceBegin: before, unfunded: each(), recoveries: new Float64Array(products * catalog.config.credit.recoveries.toMonth), vintages: new Float32Array(products * quarters * quarters) };
+    }
+    // The allowance's settings come last, as a game of today lays them out, whatever order the steps before this one restored the rest in.
+    const last = <T extends { allowance?: GameState['settings']['allowance'] }>(value: T): T => {
+      const { allowance, ...rest } = value;
+      return { ...rest, allowance: allowance ?? defaultAllowanceSettings(catalog) } as T;
+    };
+    return { ...tree, bank: { ...bank, loans }, settings: last(settings), decisions: decisions ? last(decisions) : null };
   },
 };
 

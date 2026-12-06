@@ -12,7 +12,7 @@
   "collateral": "construction",
   "riskWeight": 1,
   "prepayment": { "model": "constantCpr", "cpr": 0 },
-  "credit": { "tiers": "commercial", "ttcNco": 0.008, "severeNco": 0.08, "lgd": 0.35, "pdModel": "construction", "lgdModel": "construction", "cycle": { "offset": 0.093, "scale": 1.318 } },
+  "credit": { "tiers": "commercial", "ttcNco": 0.008, "severeNco": 0.08, "lgd": 0.35, "pdModel": "construction", "lgdModel": "construction", "delinquencyModel": "property", "cycle": { "offset": 0.182, "scale": 1.399 } },
   "segment": "smallBusiness",
   "offered": { "through": "lending" },
   "marketShare": 1

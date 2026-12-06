@@ -12,7 +12,7 @@
   "collateral": "unsecured",
   "riskWeight": 1,
   "prepayment": { "model": "constantSmm", "smm": 0.05 },
-  "credit": { "tiers": "consumer", "ttcNco": 0.04, "severeNco": 0.105, "lgd": 0.9, "pdModel": "card", "lgdModel": "none", "cycle": { "offset": 0.222, "scale": 1.094 }, "line": { "kind": "card", "utilization": 0.25 } },
+  "credit": { "tiers": "consumer", "ttcNco": 0.04, "severeNco": 0.105, "lgd": 0.9, "pdModel": "card", "lgdModel": "none", "delinquencyModel": "card", "cycle": { "offset": 0.28, "scale": 1.306 }, "line": { "kind": "card", "utilization": 0.25 } },
   "segment": "consumer",
   "offered": { "through": "business", "business": "cards", "name": "Credit cards" },
   "marketShare": 1

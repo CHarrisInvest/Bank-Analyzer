@@ -64,6 +64,18 @@ export interface PlayerSettings {
   loanPricingMoves: { down: number; up: number };
   /** Products the player prices by hand while the rest of their area is automated, by product position. Cleared when the area's mode is set. */
   takenOver: { deposits: boolean[]; loans: boolean[] };
+  allowance: AllowanceSettings;
+}
+
+/**
+ * How the allowance for credit losses is reckoned (07_lending_and_credit.md §9): management's
+ * overlay on the model (0.1 adds 10%), and the weights of the adverse and severely adverse
+ * scenarios in the economic forecast it is reckoned on; the consensus takes the rest.
+ */
+export interface AllowanceSettings {
+  overlay: number;
+  adverseWeight: number;
+  severelyAdverseWeight: number;
 }
 
 export interface PlayerDecisions {
@@ -81,6 +93,7 @@ export interface PlayerDecisions {
   readonly depositOffered: readonly boolean[];
   readonly loanOpens: readonly number[];
   readonly offices: readonly OfficeOrder[];
+  readonly allowance: Readonly<AllowanceSettings>;
 }
 
 /** A change to settings: only what is named changes. Products are named by id. */
@@ -104,6 +117,7 @@ export interface DecisionPatch {
   readonly loanPricingMoves?: { readonly down?: number; readonly up?: number };
   /** Takes a product over from an automated area (true), or hands it back (false). Products are named by id. */
   readonly takeOver?: { readonly deposits?: Readonly<Record<string, boolean>>; readonly loans?: Readonly<Record<string, boolean>> };
+  readonly allowance?: Partial<AllowanceSettings>;
 }
 
 export interface ValidationIssue {
@@ -142,7 +156,13 @@ export function defaultSettings(catalog: Catalog, startingDepositRates: readonly
     fundingBand: { ...defaults.fundingBand },
     loanPricingMoves: { ...defaults.loanPricingMoves },
     takenOver: { deposits: catalog.deposits.map(() => false), loans: catalog.loans.map(() => false) },
+    allowance: defaultAllowanceSettings(catalog),
   };
+}
+
+export function defaultAllowanceSettings(catalog: Catalog): AllowanceSettings {
+  const { overlay, adverseWeight, severelyAdverseWeight } = catalog.config.player.allowance;
+  return { overlay, adverseWeight, severelyAdverseWeight };
 }
 
 export function defaultSecuritiesPolicy(catalog: Catalog): SecuritiesPolicy {
@@ -168,6 +188,7 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
     fundingBand: { ...settings.fundingBand },
     loanPricingMoves: { ...settings.loanPricingMoves },
     takenOver: { deposits: [...settings.takenOver.deposits], loans: [...settings.takenOver.loans] },
+    allowance: { ...settings.allowance },
   };
   /** Setting an area's mode hands every product of the area back to it. */
   const handBack = (area: string) => {
@@ -277,6 +298,15 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
     if (p.targetCashShareOfAssets !== undefined && inRange('securitiesPolicy.targetCashShareOfAssets', p.targetCashShareOfAssets, 0, 1)) policy.targetCashShareOfAssets = p.targetCashShareOfAssets;
     maturity('securitiesPolicy.maturityMonths', policy.classIndex, policy.maturityMonths);
     if (policy.designation !== 'afs' && policy.designation !== 'htm') issues.push({ control: 'securitiesPolicy.designation', code: 'unknown' });
+  }
+  if (patch.allowance) {
+    const limits = catalog.config.player.allowance;
+    const wanted = { ...next.allowance, ...patch.allowance };
+    const okOverlay = inRange('allowance.overlay', wanted.overlay, limits.lowestOverlay, limits.highestOverlay);
+    const okWeights = inRange('allowance.adverseWeight', wanted.adverseWeight, 0, 1) && inRange('allowance.severelyAdverseWeight', wanted.severelyAdverseWeight, 0, 1);
+    // The consensus takes what the two scenarios leave: together they cannot be given more than the whole.
+    if (okWeights && wanted.adverseWeight + wanted.severelyAdverseWeight > 1 + 1e-9) issues.push({ control: 'allowance.severelyAdverseWeight', code: 'outOfRange', min: 0, max: 1 - wanted.adverseWeight });
+    else if (okOverlay && okWeights) next.allowance = { overlay: wanted.overlay, adverseWeight: wanted.adverseWeight, severelyAdverseWeight: wanted.severelyAdverseWeight };
   }
   if (patch.minimumCashShareOfDeposits !== undefined && inRange('minimumCashShareOfDeposits', patch.minimumCashShareOfDeposits, 0, 1)) next.minimumCashShareOfDeposits = patch.minimumCashShareOfDeposits;
   if (patch.cblrElected !== undefined) next.cblrElected = patch.cblrElected === true;

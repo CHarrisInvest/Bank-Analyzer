@@ -44,6 +44,23 @@ export const playerDefaultsSchema = versioned(1, {
   maxDepositRate: share,
   /** Adding a loan product in Lending: months from the decision until the bank offers it (12_business_lines.md §1: an addition to a business the bank is in takes a quarter). */
   loanProductLaunch: z.strictObject({ leadMonths: z.number().int().min(0).max(24) }),
+  /**
+   * The allowance for credit losses (07_lending_and_credit.md §9): management's overlay on the
+   * model (0.1 adds 10%), how far it may be set, and the weights of the adverse and severely
+   * adverse scenarios in the economic forecast the allowance is reckoned on; the consensus takes
+   * the rest.
+   */
+  allowance: z
+    .strictObject({
+      overlay: z.number(),
+      lowestOverlay: z.number().min(-1).max(0),
+      highestOverlay: z.number().min(0).max(5),
+      adverseWeight: z.number().min(0).max(1),
+      severelyAdverseWeight: z.number().min(0).max(1),
+      /** The player is alerted while loans 90 days late or not accruing are more than this share of loans. */
+      nonperformingAlertShare: z.number().positive().max(1),
+    })
+    .refine((a) => a.overlay >= a.lowestOverlay && a.overlay <= a.highestOverlay && a.adverseWeight + a.severelyAdverseWeight <= 1, 'the overlay must be within its limits and the scenario weights add to no more than 1'),
   /** Month-end summaries kept in the game state. */
   summaryMonths: z.number().int().min(1),
   /** Months of individual ledger postings kept for drill-down; statements keep their full history regardless. */

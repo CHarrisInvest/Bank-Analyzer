@@ -145,6 +145,8 @@ export const loanProductSchema = versioned(1, {
     /** The models of `credit/pd-lgd.json` the product follows: what its defaults answer to, and what a default loses. */
     pdModel: z.string().min(1),
     lgdModel: z.string().min(1),
+    /** How its loans fall behind, cure and are charged off: a model of `credit/pd-lgd.json`. */
+    delinquencyModel: z.string().min(1),
     /**
      * Fitted by `pnpm sim:calibrate --layer credit`: what is added to the logit of the default
      * probability so that losses over the cycle come to `ttcNco`, and how sharply the product

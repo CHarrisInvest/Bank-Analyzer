@@ -95,16 +95,26 @@ export function macroSource(model: CreditModel, macro: MacroModel, state: MacroS
   return { value: (series, monthsAgo) => past(macro.layout, state, positions[series] as number, monthsAgo) };
 }
 
-/** A path of the economy at its month `ahead` (0 is the path's first month), with the game's economy before it. */
-export function pathSource(model: CreditModel, macro: MacroModel, state: MacroState, path: MacroPath, ahead: number): SeriesSource {
+/**
+ * A path of the economy `ahead` months after the game's own month (0 is the month after it),
+ * with the game's economy before that. `next` is the row of the path that is the month after
+ * the game's: 0 for a path made this month. Past its end the path stays where it ended.
+ */
+export function pathSource(model: CreditModel, macro: MacroModel, state: MacroState, path: MacroPath, ahead: number, next = 0): SeriesSource {
+  return pathSources(model, macro, state, path, next)(ahead);
+}
+
+/** `pathSource` for one month ahead after another of the same path. */
+export function pathSources(model: CreditModel, macro: MacroModel, state: MacroState, path: MacroPath, next = 0): (ahead: number) => SeriesSource {
   const positions = macroPositions(model, macro);
   const { count } = macro.layout;
-  return {
+  const last = path.months - 1;
+  return (ahead) => ({
     value: (series, monthsAgo) => {
-      const row = ahead - monthsAgo;
-      return row >= 0 ? (path.values[row * count + (positions[series] as number)] as number) : past(macro.layout, state, positions[series] as number, -row - 1);
+      const back = monthsAgo - ahead;
+      return back > 0 ? past(macro.layout, state, positions[series] as number, back - 1) : (path.values[Math.min(last, next - back) * count + (positions[series] as number)] as number);
     },
-  };
+  });
 }
 
 /** The drivers in one county, from the nation's and the county's own economy. */

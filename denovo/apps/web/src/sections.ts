@@ -39,6 +39,7 @@ export const SECTIONS: readonly Section[] = [
     tabs: [
       { to: '/play/lending/products', label: 'Products' },
       { to: '/play/lending/pricing', label: 'Pricing and standards' },
+      { to: '/play/lending/portfolio', label: 'Portfolio and vintages' },
       { to: '/play/lending/credit-quality', label: 'Credit quality' },
     ],
   },

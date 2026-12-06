@@ -6,7 +6,7 @@
 import { expm1, log1p, pow } from '../core/dmath';
 import { roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
-import type { LoanFlows, LoanGrid, LoanProductParams, OriginationTerms, VintageRules } from './loan-grid';
+import { LATE_SLOTS, lateIn, type LoanFlows, type LoanGrid, type LoanProductParams, type OriginationTerms, type VintageRules } from './loan-grid';
 
 /** Single monthly mortality for an annual conditional prepayment rate. */
 export function smmFromCpr(cpr: number): number {
@@ -64,11 +64,12 @@ export function originate(
   flows: LoanFlows,
   terms?: OriginationTerms,
 ): void {
-  const { rows, buckets, tiers, products, balance, coupon, spread, remTerm, fresh, firstCoupon, value, risk, severity } = grid;
+  const { rows, buckets, tiers, products, balance, coupon, spread, remTerm, fresh, firstCoupon, value, risk, severity, made } = grid;
   for (let row = 0; row < rows; row++) {
     const v = volume[row] as number;
     if (!(v > 0)) continue;
     const i = row * buckets;
+    if (made) made[i] = (made[i] as number) + v;
     const bankProduct = (row / tiers) | 0;
     const total = (balance[i] as number) + v;
     const w = v / total;
@@ -88,9 +89,9 @@ export function originate(
   }
 }
 
-/** Scheduled amortization and prepayment on everything except this month's originations. */
+/** Scheduled amortization and prepayment on everything except this month's originations and loans that are behind, which pay nothing. */
 export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlows): void {
-  const { banks, products, tiers, buckets, quantized, balance, coupon, remTerm, fresh } = grid;
+  const { banks, products, tiers, buckets, quantized, balance, coupon, remTerm, fresh, late } = grid;
   let i = 0;
   let row = 0;
   for (let b = 0; b < banks; b++) {
@@ -104,7 +105,7 @@ export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlo
           const held = balance[i] as number;
           if (held === 0) continue;
           const n = remTerm[i] as number;
-          const seasoned = k === 0 ? held - (fresh[row] as number) : held;
+          const seasoned = (k === 0 ? held - (fresh[row] as number) : held) - (late ? lateIn(late, i) : 0);
           // A loan still in its interest-only years pays no principal by schedule, and its amortization has not begun; it may still prepay.
           if (k < interestOnly) {
             if (seasoned > 0) {
@@ -148,6 +149,23 @@ function blendInto(grid: LoanGrid, from: number, to: number, amount: number): vo
   remTerm[to] = (remTerm[to] as number) + ((remTerm[from] as number) - (remTerm[to] as number)) * w;
   balance[to] = total;
   balance[from] = (balance[from] as number) - amount;
+}
+
+/** Everything a cohort carries beyond its balance and rates goes with it into the cohort it joins: what is behind, what was lent and what was lost. */
+function joinHistory(grid: LoanGrid, from: number, to: number): void {
+  const { late, made, lost } = grid;
+  if (late) {
+    for (let s = 0; s < LATE_SLOTS; s++) {
+      late[to * LATE_SLOTS + s] = (late[to * LATE_SLOTS + s] as number) + (late[from * LATE_SLOTS + s] as number);
+      late[from * LATE_SLOTS + s] = 0;
+    }
+  }
+  if (made && lost) {
+    made[to] = (made[to] as number) + (made[from] as number);
+    lost[to] = (lost[to] as number) + (lost[from] as number);
+    made[from] = 0;
+    lost[from] = 0;
+  }
 }
 
 /**
@@ -216,13 +234,24 @@ export function ageSeasoning(grid: LoanGrid, resets?: SeasoningResets): void {
  */
 export function rollVintages(grid: LoanGrid): void {
   if (grid.scheme.kind !== 'vintage') throw new TypeError('rollVintages needs a vintage grid');
-  const { rows, buckets, balance, coupon, spread, remTerm, firstCoupon, value, risk, severity } = grid;
+  const { rows, buckets, balance, coupon, spread, remTerm, firstCoupon, value, risk, severity, late, made, lost } = grid;
   const last = buckets - 1;
   for (let row = 0; row < rows; row++) {
     const base = row * buckets;
     const oldest = base + last - 1;
     const amount = balance[oldest] as number;
     if (amount > 0) blendInto(grid, oldest, base + last, amount);
+    joinHistory(grid, oldest, base + last);
+    if (late) {
+      late.copyWithin((base + 1) * LATE_SLOTS, base * LATE_SLOTS, oldest * LATE_SLOTS);
+      late.fill(0, base * LATE_SLOTS, (base + 1) * LATE_SLOTS);
+    }
+    if (made && lost) {
+      made.copyWithin(base + 1, base, oldest);
+      lost.copyWithin(base + 1, base, oldest);
+      made[base] = 0;
+      lost[base] = 0;
+    }
     balance.copyWithin(base + 1, base, oldest);
     coupon.copyWithin(base + 1, base, oldest);
     spread.copyWithin(base + 1, base, oldest);
@@ -285,37 +314,59 @@ export function setRatesAgain(grid: LoanGrid, rules: VintageRules, params: LoanP
  * Start of a quarter on a vintage grid, after `rollVintages`: a balloon loan that has reached
  * its maturity comes due. The share refinanced with the bank becomes a loan of this quarter at
  * the rate the bank now quotes (`quoteCoupon` and `quoteSpread`, per row), amortizing over what
- * was left of its schedule; the rest is paid off and counted in `flows.matured`.
+ * was left of its schedule; the rest is paid off and counted in `flows.matured`. A loan that is
+ * behind when it comes due is neither: it stays where it is until it is charged off, or catches
+ * up and comes due the quarter after.
  */
 export function matureBalloons(grid: LoanGrid, rules: VintageRules, quoteCoupon: Float64Array, quoteSpread: Float64Array, flows: LoanFlows): void {
   if (grid.scheme.kind !== 'vintage') throw new TypeError('matureBalloons needs a vintage grid');
-  const { rows, buckets, tiers, products, quantized, balance, coupon, spread, remTerm, firstCoupon, value, risk, severity } = grid;
+  const { rows, buckets, tiers, products, quantized, balance, coupon, spread, remTerm, firstCoupon, value, risk, severity, late, made } = grid;
   for (let row = 0; row < rows; row++) {
     const bankProduct = (row / tiers) | 0;
     const p = bankProduct % products;
     const at = rules.balloonQuarter[p] as number;
     if (at <= 0 || at >= buckets) continue;
     const base = row * buckets;
-    const i = base + at;
-    const due = balance[i] as number;
-    if (!(due > 0)) continue;
-    let kept = due * (rules.refinancedShare[p] as number);
-    if (quantized) kept = roundHalfAway(kept);
-    flows.matured[bankProduct] = (flows.matured[bankProduct] as number) + (due - kept);
-    balance[i] = 0;
-    if (!(kept > 0)) continue;
     const quoteRow = row % (products * tiers);
-    const total = (balance[base] as number) + kept;
-    const w = kept / total;
-    coupon[base] = (coupon[base] as number) + ((quoteCoupon[quoteRow] as number) - (coupon[base] as number)) * w;
-    spread[base] = (spread[base] as number) + ((quoteSpread[quoteRow] as number) - (spread[base] as number)) * w;
-    remTerm[base] = (remTerm[base] as number) + ((remTerm[i] as number) - (remTerm[base] as number)) * w;
-    if (firstCoupon) firstCoupon[base] = (firstCoupon[base] as number) + ((quoteCoupon[quoteRow] as number) - (firstCoupon[base] as number)) * w;
-    // The borrower and the collateral are the same as before: what the credit model knows of the loan stays with it.
-    if (value) value[base] = (value[base] as number) + ((value[i] as number) - (value[base] as number)) * w;
-    if (risk) risk[base] = (risk[base] as number) + ((risk[i] as number) - (risk[base] as number)) * w;
-    if (severity) severity[base] = (severity[base] as number) + ((severity[i] as number) - (severity[base] as number)) * w;
-    balance[base] = total;
+    // The quarter's maturities, and behind them any loan that was late when its own quarter came and has since caught up.
+    for (let i = base + at, end = base + buckets; i < end; i++) {
+      const behind = late ? lateIn(late, i) : 0;
+      const due = (balance[i] as number) - behind;
+      if (!(due > 0)) continue;
+      let kept = due * (rules.refinancedShare[p] as number);
+      if (quantized) kept = roundHalfAway(kept);
+      flows.matured[bankProduct] = (flows.matured[bankProduct] as number) + (due - kept);
+      balance[i] = behind;
+      if (!(kept > 0)) continue;
+      if (made) made[base] = (made[base] as number) + kept;
+      const total = (balance[base] as number) + kept;
+      const w = kept / total;
+      coupon[base] = (coupon[base] as number) + ((quoteCoupon[quoteRow] as number) - (coupon[base] as number)) * w;
+      spread[base] = (spread[base] as number) + ((quoteSpread[quoteRow] as number) - (spread[base] as number)) * w;
+      remTerm[base] = (remTerm[base] as number) + ((remTerm[i] as number) - (remTerm[base] as number)) * w;
+      if (firstCoupon) firstCoupon[base] = (firstCoupon[base] as number) + ((quoteCoupon[quoteRow] as number) - (firstCoupon[base] as number)) * w;
+      // The borrower and the collateral are the same as before: what the credit model knows of the loan stays with it.
+      if (value) value[base] = (value[base] as number) + ((value[i] as number) - (value[base] as number)) * w;
+      if (risk) risk[base] = (risk[base] as number) + ((risk[i] as number) - (risk[base] as number)) * w;
+      if (severity) severity[base] = (severity[base] as number) + ((severity[i] as number) - (severity[base] as number)) * w;
+      balance[base] = total;
+    }
+  }
+}
+
+/** Balance × coupon of the loans that are paying, by bank × product: what interest accrues on. A loan that is behind earns nothing until it catches up. */
+export function performingWeighted(grid: LoanGrid, out: Float64Array): void {
+  const { banks, products, balance, coupon, late } = grid;
+  const perProduct = grid.tiers * grid.buckets;
+  let i = 0;
+  for (let bp = 0, n = banks * products; bp < n; bp++) {
+    let weighted = 0;
+    for (const end = i + perProduct; i < end; i++) {
+      const held = balance[i] as number;
+      if (held === 0) continue;
+      weighted += (held - (late ? lateIn(late, i) : 0)) * (coupon[i] as number);
+    }
+    out[bp] = weighted;
   }
 }
 

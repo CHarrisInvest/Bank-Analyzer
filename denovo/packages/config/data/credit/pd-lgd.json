@@ -208,5 +208,75 @@
     "perMultiple": 0.25,
     "highest": 1.5
   },
-  "areaFactor": { "sd": 0.15, "carryOver": 0.97 }
+  "areaFactor": { "sd": 0.15, "carryOver": 0.97 },
+  "delinquency": {
+    "mortgage": {
+      "label": "Loans on homes",
+      "late": 0.008,
+      "lateCure": 0.5,
+      "days60": { "cure": 0.3, "roll": 0.45 },
+      "days90": { "cure": 0.05, "roll": 0.25 },
+      "nonaccrualAt90": true,
+      "recovery": "collateral",
+      "liquidationMonths": 24,
+      "source": "Written down to the collateral's worth at about 180 days past due (07 §8.2). The rest are judgments, set against the Federal Reserve's delinquency rate on residential loans."
+    },
+    "vehicle": {
+      "label": "Auto loans",
+      "late": 0.012,
+      "lateCure": 0.55,
+      "days60": { "cure": 0.35, "roll": 0.5 },
+      "days90": { "cure": 0.05, "roll": 0.9 },
+      "nonaccrualAt90": false,
+      "recovery": "collateral",
+      "liquidationMonths": 2,
+      "source": "Charged off at 120 days past due (07 §8.2), the car sold within about two months. The rest are judgments, set against the Federal Reserve's delinquency rate on other consumer loans."
+    },
+    "installment": {
+      "label": "Unsecured consumer loans",
+      "late": 0.012,
+      "lateCure": 0.55,
+      "days60": { "cure": 0.3, "roll": 0.55 },
+      "days90": { "cure": 0.05, "roll": 0.9 },
+      "nonaccrualAt90": false,
+      "recovery": "collections",
+      "liquidationMonths": 0,
+      "source": "Charged off whole at 120 days past due, with what is recovered coming in over the months after (07 §7.2, §8.2). The rest are judgments."
+    },
+    "card": {
+      "label": "Credit cards",
+      "late": 0.01,
+      "lateCure": 0.6,
+      "days60": { "cure": 0.25, "roll": 0.7 },
+      "days90": { "cure": 0.03, "roll": 0.33 },
+      "nonaccrualAt90": false,
+      "recovery": "collections",
+      "liquidationMonths": 0,
+      "source": "Charged off whole at 180 days past due (07 §8.2). The rest are judgments, set against the Federal Reserve's delinquency rate on credit cards."
+    },
+    "business": {
+      "label": "Business loans and leases",
+      "late": 0.006,
+      "lateCure": 0.6,
+      "days60": { "cure": 0.3, "roll": 0.5 },
+      "days90": { "cure": 0, "roll": 1 },
+      "nonaccrualAt90": true,
+      "recovery": "collateral",
+      "liquidationMonths": 9,
+      "source": "Written down when the loss is confirmed, taken as 90 days past due (07 §8.2), and worked out over about nine months. The rest are judgments, set against the Federal Reserve's delinquency rate on business loans."
+    },
+    "property": {
+      "label": "Loans on commercial property, construction and farmland",
+      "late": 0.005,
+      "lateCure": 0.5,
+      "days60": { "cure": 0.3, "roll": 0.5 },
+      "days90": { "cure": 0, "roll": 1 },
+      "nonaccrualAt90": true,
+      "recovery": "collateral",
+      "liquidationMonths": 18,
+      "source": "Written down when the loss is confirmed, taken as 90 days past due (07 §8.2), and the property sold over about a year and a half. The rest are judgments, set against the Federal Reserve's delinquency rate on commercial real estate loans."
+    }
+  },
+  "recoveries": { "fromMonth": 6, "toMonth": 24 },
+  "allowance": { "forecastQuarters": 8, "reversionQuarters": 4 }
 }

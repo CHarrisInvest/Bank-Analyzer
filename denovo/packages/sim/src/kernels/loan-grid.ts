@@ -58,6 +58,28 @@ export interface LoanGrid extends LoanGridShape {
   readonly value?: Float32Array;
   readonly risk?: Float32Array;
   readonly severity?: Float32Array;
+  /**
+   * Loans that are behind (07_lending_and_credit.md §8), on vintage grids only: for each cell,
+   * the part of `balance` in each slot of `LATE`. What is not in any of them is performing.
+   */
+  readonly late?: Float64Array;
+  /** Per cell, on vintage grids only: everything ever lent in the cohort, and what it has lost so far (net of what is expected back), for following a vintage through its life. */
+  readonly made?: Float64Array;
+  readonly lost?: Float64Array;
+}
+
+/**
+ * Where a loan that is behind stands. `missed` and `troubled` are both 30 to 59 days past due:
+ * the first has only missed a payment, the second is on its way to 60. `liquidation` is what is
+ * left of a loan written down to its collateral, while the collateral is sold.
+ */
+export const LATE = { missed: 0, troubled: 1, days60: 2, days90: 3, liquidation: 4 } as const;
+export const LATE_SLOTS = 5;
+
+/** What of a cell's balance is behind, in every slot together. */
+export function lateIn(late: Float64Array, cell: number): number {
+  const at = cell * LATE_SLOTS;
+  return (late[at] as number) + (late[at + 1] as number) + (late[at + 2] as number) + (late[at + 3] as number) + (late[at + 4] as number);
 }
 
 /** How a month's new loans were made, per row: see `LoanGrid.risk` and `LoanGrid.severity`. */
@@ -94,7 +116,7 @@ export function createLoanGrid(shape: LoanGridShape): LoanGrid {
     spread: new Float32Array(cells),
     remTerm: new Float32Array(cells),
     fresh: new Float64Array(rows),
-    ...(shape.scheme.kind === 'vintage' ? { firstCoupon: new Float32Array(cells), value: new Float32Array(cells), risk: new Float32Array(cells), severity: new Float32Array(cells) } : {}),
+    ...(shape.scheme.kind === 'vintage' ? { firstCoupon: new Float32Array(cells), value: new Float32Array(cells), risk: new Float32Array(cells), severity: new Float32Array(cells), late: new Float64Array(cells * LATE_SLOTS), made: new Float64Array(cells), lost: new Float64Array(cells) } : {}),
   };
 }
 

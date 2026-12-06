@@ -28,7 +28,33 @@ describe('credit in a game with an economy', () => {
     expect(view.expectedRate).toBeGreaterThan(0);
     // This seed has a deep recession under way by now.
     expect(view.expectedRate).toBeLessThan(0.25);
-    expect(view.allowance).toBeGreaterThan(0);
+    // The allowance rolls forward: what it was, the month's provision and recoveries, less what was charged off.
+    const { allowance } = view;
+    expect(allowance.end).toBeGreaterThan(0);
+    expect(allowance.begin + allowance.provision - allowance.chargedOff + allowance.recovered).toBeCloseTo(allowance.end, 2);
+    expect(allowance.chargedOff).toBe(view.chargedOff);
+    // Loans are behind at every stage by now, and each product's add up to the bank's.
+    expect(view.days30).toBeGreaterThan(view.days60);
+    expect(view.days60).toBeGreaterThan(0);
+    expect(view.nonaccrual).toBeGreaterThan(0);
+    for (const stage of ['days30', 'days60', 'days90', 'nonaccrual'] as const) expect(sum(view.products.map((p) => p[stage]))).toBeCloseTo(view[stage], 6);
+    // Auto loans are carried as accruing until they are charged off; mortgages and business loans stop at 90 days.
+    expect(view.products.find((p) => p.id === 'auto_direct')?.nonaccrual).toBeGreaterThanOrEqual(0);
+    expect(view.products.find((p) => p.id === 'res_1st_fixed30')?.days90).toBe(0);
+    expect(view.settings).toEqual({ overlay: 0, adverseWeight: 0, severelyAdverseWeight: 0 });
+    // The player is alerted while loans 90 days late or not accruing are more than the share the config sets, and only then.
+    const alerted = (game: GameState) => {
+      const now = engine.creditQuality(game);
+      const bad = (now.days90 + now.nonaccrual) / now.loans;
+      const alert = game.alerts.find((entry) => entry.kind === 'nonperformingLoans');
+      expect(alert !== undefined).toBe(bad > playerDefaults.allowance.nonperformingAlertShare);
+      if (alert) expect(alert.ratio).toBeCloseTo(bad, 9);
+      return alert !== undefined;
+    };
+    expect(alerted(played(6))).toBe(false);
+    alerted(state);
+    // A year into this seed's recession they are.
+    expect(alerted(played(40))).toBe(true);
     // No counties in this game: the drivers are the nation's.
     expect(view.local).toBe(false);
     expect(view.drivers?.map((driver) => driver.id)).toEqual(['unemploymentChange', 'unemploymentGap', 'housePrices', 'commercialRealEstate', 'rateRise', 'vehiclePrices', 'farmPrices']);
@@ -59,6 +85,63 @@ describe('credit in a game with an economy', () => {
     // A forecast draws nothing and leaves the game's own factors alone.
     expect(state.credit).toEqual(before);
     expect(engine.forecast(state, { months: 36, scenario: 'severelyAdverse' }).months).toEqual(severe.months);
+  });
+
+  it('reckons the allowance on the forecast the bank chooses, with its overlay', () => {
+    const allowanceAfter = (patch: Parameters<typeof engine.submitDecisions>[1] | null) => {
+      const state = played(9);
+      if (patch) expect(engine.submitDecisions(state, patch).ok).toBe(true);
+      const { changes } = engine.advanceMonth(state);
+      return { allowance: engine.creditQuality(state).allowance.end, changes };
+    };
+    const plain = allowanceAfter(null);
+    const padded = allowanceAfter({ allowance: { overlay: 0.2 } });
+    const severe = allowanceAfter({ allowance: { severelyAdverseWeight: 1 } });
+    const mixed = allowanceAfter({ allowance: { adverseWeight: 0.3, severelyAdverseWeight: 0.2 } });
+    // The overlay is on top of the model, to the cent.
+    expect(padded.allowance).toBeCloseTo(plain.allowance * 1.2, 0);
+    expect(padded.changes).toContainEqual(expect.objectContaining({ control: 'allowance.overlay', from: 0, to: 0.2, area: 'corporate', mode: 'manual' }));
+    // A forecast of a severe recession calls for far more than the consensus does, and a blend for something between.
+    expect(severe.allowance).toBeGreaterThan(plain.allowance * 1.5);
+    expect(mixed.allowance).toBeGreaterThan(plain.allowance);
+    expect(mixed.allowance).toBeLessThan(severe.allowance);
+    expect(severe.changes.map((change) => change.control)).toContain('allowance.severelyAdverseWeight');
+
+    // The overlay has its limits, and the scenarios cannot be given more than the whole forecast.
+    const state = played(1);
+    const refused = (patch: Parameters<typeof engine.submitDecisions>[1]) => engine.submitDecisions(state, patch).issues.map((issue) => issue.control);
+    expect(refused({ allowance: { overlay: 0.6 } })).toEqual(['allowance.overlay']);
+    expect(refused({ allowance: { overlay: -0.3 } })).toEqual(['allowance.overlay']);
+    expect(refused({ allowance: { adverseWeight: 0.7, severelyAdverseWeight: 0.5 } })).toEqual(['allowance.severelyAdverseWeight']);
+    expect(refused({ allowance: { adverseWeight: -0.1 } })).toEqual(['allowance.adverseWeight']);
+    expect(state.settings.allowance).toEqual({ overlay: 0, adverseWeight: 0, severelyAdverseWeight: 0 });
+  });
+
+  it('follows each vintage through its life', () => {
+    const state = played(30);
+    const view = engine.vintages(state);
+    expect(view.products.map((p) => p.id)).toEqual(engine.creditQuality(state).products.map((p) => p.id));
+    for (const product of view.products) {
+      expect(sum(product.tiers.map((tier) => tier.balance)), product.id).toBeCloseTo(product.balance, 2);
+      expect(sum(product.tiers.map((tier) => tier.share)), product.id).toBeCloseTo(1, 9);
+      // Ten quarters played: ten vintages, the newest first, each with a figure for every quarter of its life.
+      expect(product.vintages.map((vintage) => vintage.age), product.id).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      expect(sum(product.vintages.map((vintage) => vintage.balance)), product.id).toBeCloseTo(product.balance, 2);
+      expect(product.older).toBeNull();
+      for (const vintage of product.vintages) {
+        expect(vintage.path).toHaveLength(vintage.age + 1);
+        expect(vintage.path.at(-1)).toBe(vintage.lost);
+        for (let q = 1; q < vintage.path.length; q++) expect(vintage.path[q]).toBeGreaterThanOrEqual(vintage.path[q - 1] as number);
+        expect(vintage.made).toBeGreaterThanOrEqual(vintage.balance);
+      }
+      // What is expected of a vintage rises and flattens.
+      expect(product.expected).toHaveLength(40);
+      for (let q = 1; q < 40; q++) expect(product.expected[q]).toBeGreaterThanOrEqual(product.expected[q - 1] as number);
+      expect((product.expected[39] as number) - (product.expected[35] as number)).toBeLessThan((product.expected[7] as number) - (product.expected[3] as number));
+    }
+    const oldest = view.products.find((p) => p.id === 'auto_direct')?.vintages.at(-1);
+    expect(oldest).toMatchObject({ year: 2026, quarter: 3, age: 9 });
+    expect(oldest?.lost).toBeGreaterThan(0);
   });
 
   it('makes loans on looser standards at a higher rate lose more', () => {

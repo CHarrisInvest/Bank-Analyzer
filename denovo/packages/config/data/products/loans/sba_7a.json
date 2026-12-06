@@ -13,7 +13,7 @@
   "riskWeight": 1,
   "guarantee": { "share": 0.75, "riskWeight": 0.2 },
   "prepayment": { "model": "constantCpr", "cpr": 0.1 },
-  "credit": { "tiers": "commercial", "ttcNco": 0.0045, "severeNco": 0.012, "lgd": 0.15, "pdModel": "business", "lgdModel": "none", "cycle": { "offset": 0.084, "scale": 0.723 } },
+  "credit": { "tiers": "commercial", "ttcNco": 0.0045, "severeNco": 0.012, "lgd": 0.15, "pdModel": "business", "lgdModel": "none", "delinquencyModel": "business", "cycle": { "offset": 0.182, "scale": 0.755 } },
   "segment": "smallBusiness",
   "offered": { "through": "lending" },
   "gates": [{ "kind": "approval", "value": "sbaLender", "message": "The bank must be approved as a Small Business Administration lender." }],

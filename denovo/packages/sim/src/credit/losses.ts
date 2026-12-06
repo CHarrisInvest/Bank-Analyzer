@@ -1,10 +1,8 @@
 /**
- * The credit model's month over a loan grid (07_lending_and_credit.md §7): what each cohort is
- * expected to lose. One pass over a bank's cells; the caller takes the losses from its books.
- *
- * Until loans are followed through delinquency, a default is taken as a loss in the month it
- * happens: balance × monthly probability of default × loss given default × what a line is drawn
- * to first.
+ * The credit model's month over a loan grid (07_lending_and_credit.md §7): for each cohort, the
+ * probability that a loan of it defaults and what a default would lose. One pass over a bank's
+ * cells. What becomes of the loans (falling behind, curing, being charged off) is
+ * `delinquency.ts`; what they are expected to lose over the rest of their lives is `allowance.ts`.
  */
 import { expm1, log, log1p } from '../core/dmath';
 import { MONTHS_PER_YEAR } from '../core/time';
@@ -14,23 +12,22 @@ import { balanceLeft, lossGivenCover, probabilityAt, type CreditModel } from './
 
 /** One bank's cells, in the grid's order from the bank's first. */
 export interface LossRates {
-  /** Share of the balance expected to be lost this month. */
+  /** The probability that a performing loan of the cohort defaults this month. */
+  readonly hazard: Float64Array;
+  /** The share of a defaulted loan that is lost, with what a line is drawn to first; never more than all of it. */
+  readonly loss: Float64Array;
+  /** `hazard` × `loss`: the share of the performing balance the month's defaults will come to lose. */
   readonly month: Float64Array;
-  /**
-   * The monthly share the allowance is reckoned on, for the rest of the cohort's life: the
-   * product's loss on a default in ordinary times, moved by part of how the cohort's collateral
-   * stands against the ordinary for its age, with the cycle counted in part and no account of
-   * where the loans are on their seasoning curve.
-   */
-  readonly allowance: Float64Array;
-  /** The yearly probability of default and the loss on a default behind `month`. */
+  /** The logit of the yearly default probability without the economy or the loans' age: the product's and tier's level, the terms the loans were made on, and how their collateral covers them. */
+  readonly standing: Float64Array;
+  /** The yearly probability of default and the loss on a default behind the above. */
   readonly probability: Float32Array;
   readonly lossGivenDefault: Float32Array;
 }
 
 export function createLossRates(grid: LoanGrid): LossRates {
   const cells = grid.products * grid.tiers * grid.buckets;
-  return { month: new Float64Array(cells), allowance: new Float64Array(cells), probability: new Float32Array(cells), lossGivenDefault: new Float32Array(cells) };
+  return { hazard: new Float64Array(cells), loss: new Float64Array(cells), month: new Float64Array(cells), standing: new Float64Array(cells), probability: new Float32Array(cells), lossGivenDefault: new Float32Array(cells) };
 }
 
 /** The monthly probability that gives a yearly one. */
@@ -47,6 +44,15 @@ export function exposureMultiple(model: CreditModel, product: number, stress: nu
   return (1 + now * spare) / (1 + base * spare);
 }
 
+/** Of what a line of the product is expected to lose, the share that is on what has yet to be drawn: what the reserve for unfunded commitments carries. 0 for a loan that is not a line. */
+export function undrawnShare(model: CreditModel, product: number, stress: number): number {
+  const spare = model.spare[product] as number;
+  if (!(spare > 0)) return 0;
+  const base = model.conversionBase[product] as number;
+  const drawn = (base + ((model.conversionStress[product] as number) - base) * stress) * spare;
+  return drawn / (1 + drawn);
+}
+
 /** Each cohort's collateral is worth what the month made of it. Call once a month, before `lossRates`. */
 export function growCollateral(model: CreditModel, grid: LoanGrid, bank: number, conditions: BookConditions): void {
   const { value, balance } = grid;
@@ -60,14 +66,11 @@ export function growCollateral(model: CreditModel, grid: LoanGrid, bank: number,
   }
 }
 
-/**
- * The month's expected loss rates of one bank's cohorts. `allowanceShare` is how much of the
- * cycle the allowance's rate counts (a stand-in until the allowance has its own forecast).
- */
-export function lossRates(model: CreditModel, grid: LoanGrid, bank: number, conditions: BookConditions, allowanceShare: number, out: LossRates): void {
+/** The month's default probability and loss on a default of each of one bank's cohorts. */
+export function lossRates(model: CreditModel, grid: LoanGrid, bank: number, conditions: BookConditions, out: LossRates): void {
   const { products, tiers, buckets, balance, coupon, remTerm, value, risk, severity } = grid;
   if (products !== model.products || tiers !== model.tiers || buckets !== model.buckets) throw new RangeError('the loan grid is not the shape the credit model was built for');
-  let cell = (bank * products) * tiers * buckets;
+  let cell = bank * products * tiers * buckets;
   let at = 0;
   for (let p = 0; p < products; p++) {
     const answer = (model.scale[p] as number) * (conditions.amplify[p] as number) * (conditions.cycle[p] as number);
@@ -84,13 +87,14 @@ export function lossRates(model: CreditModel, grid: LoanGrid, bank: number, cond
       const level = model.intercept[p * tiers + t] as number;
       for (let k = 0; k < buckets; k++, cell++, at++) {
         if ((balance[cell] as number) === 0) {
+          out.hazard[at] = 0;
+          out.loss[at] = 0;
           out.month[at] = 0;
-          out.allowance[at] = 0;
+          out.standing[at] = 0;
           out.probability[at] = 0;
           out.lossGivenDefault[at] = 0;
           continue;
         }
-        const made = level + (risk ? (risk[cell] as number) : 0);
         let lost = ordinaryLoss;
         // What the cohort's collateral adds to its defaults: its cover against the ordinary for loans of its age.
         let short = 0;
@@ -100,16 +104,17 @@ export function lossRates(model: CreditModel, grid: LoanGrid, bank: number, cond
           lost = left > 0 ? lossGivenCover(recovery, elasticity, floor, worth / left) : floor;
           if (shortfall > 0 && value && left > 0 && worth > 0) short = shortfall * Math.max(-limit, Math.min(limit, log(((model.ordinaryCover[p * buckets + k] as number) * left) / worth)));
         }
-        const terms = severity ? (severity[cell] as number) : 1;
-        const typical = model.ordinaryLoss[p * buckets + k] as number;
-        const over = followed && typical > 0 ? lost / typical : 1;
-        lost = Math.min(1, lost * terms);
-        const probability = probabilityAt(made + answer + short + (model.seasoning[p * buckets + k] as number));
+        lost = Math.min(1, lost * (severity ? (severity[cell] as number) : 1));
+        const standing = level + (risk ? (risk[cell] as number) : 0) + short;
+        const probability = probabilityAt(standing + answer + (model.seasoning[p * buckets + k] as number));
+        const hazard = monthlyHazard(probability);
+        const loss = Math.min(1, lost * exposure);
+        out.standing[at] = standing;
         out.probability[at] = probability;
         out.lossGivenDefault[at] = lost;
-        out.month[at] = Math.min(1, monthlyHazard(probability) * lost * exposure);
-        const lifeLoss = Math.min(1, ordinaryLoss * (1 + allowanceShare * (over - 1)) * terms);
-        out.allowance[at] = Math.min(1, monthlyHazard(probabilityAt(made + allowanceShare * (answer + short))) * lifeLoss * (1 + allowanceShare * (exposure - 1)));
+        out.hazard[at] = hazard;
+        out.loss[at] = loss;
+        out.month[at] = hazard * loss;
       }
     }
   }

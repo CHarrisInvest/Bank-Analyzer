@@ -121,6 +121,7 @@ const chart = async (hash: string, name: string) => {
   await page.waitForTimeout(1200);
   await shot(name);
 };
+await chart('/play/lending/portfolio', 'lending-portfolio');
 await chart('/play/economy/national', 'economy-national');
 await chart('/play/economy/rates', 'economy-rates');
 await chart('/play/economy/consensus', 'economy-consensus');
