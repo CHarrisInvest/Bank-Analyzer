@@ -1,3 +1,4 @@
+import { loadBacktestConfig, runBacktestStage } from './backtest/build';
 import { runDepositsStage } from './deposits/build';
 import { loadDepositsConfig } from './deposits/config';
 import { dollars } from './deposits/report';
@@ -34,8 +35,8 @@ function phaseArg(args: readonly string[]): number {
 
 async function main(): Promise<number> {
   const [command, ...args] = process.argv.slice(2);
-  if (command !== 'check' && command !== 'build') {
-    console.error('Usage: data-pipeline <check|build> [--phase N]');
+  if (command !== 'check' && command !== 'build' && command !== 'backtest') {
+    console.error('Usage: data-pipeline <check|build|backtest> [--phase N]');
     return 2;
   }
   const report = await checkInventory(rawDir(), RAW_INVENTORY, phaseArg(args));
@@ -112,6 +113,20 @@ async function main(): Promise<number> {
   for (const fee of t.fees) console.log(`  ${fee.label}: ${fee.unit === 'dollars' ? dollars(fee.national) : Math.round(fee.national).toLocaleString('en-US')}`);
   for (const gate of t.gates) console.log(`  ${gate.label}: ${gate.value} (${gate.limit})`);
   for (const file of tam.files) console.log(`  wrote ${file}`);
+
+  // The backtest's inputs: the same banks as an earlier quarter showed them. Nothing of it is shipped.
+  if (command === 'backtest') {
+    console.log('\nBacktest inputs');
+    const backtest = await runBacktestStage(rawDir(), processedDir(), institutions.assets, deposits.assets, tam.assets, tamConfig, await loadBankSeedsConfig(), await loadMacroConfig(), await loadBacktestConfig());
+    const k = backtest.summary;
+    console.log(`  ${k.filed} of ${k.banks} banks seeded from call reports of ${k.quarters[0]} to ${k.quarters.at(-1)}`);
+    console.log(`  assets ${dollars(k.totals.assets)}, loans ${dollars(k.totals.loans)}, deposits ${dollars(k.totals.deposits)}, equity ${dollars(k.totals.equity)}`);
+    console.log(`  ${k.months} months of the economy as it went, to ${k.through}; ${k.mergers} banks took over another institution on the way`);
+    for (const gate of k.gates) console.log(`  ${gate.pass ? 'ok  ' : 'NOTE'} ${gate.label}: ${gate.value} (${gate.limit})`);
+    for (const file of backtest.files) console.log(`  wrote ${file}`);
+    console.log('\nBACKTEST INPUTS WRITTEN. Run pnpm sim:calibrate --layer agents.');
+    return 0;
+  }
 
   console.log('\nBank seeds');
   const seeds = await runBankSeedsStage(rawDir(), processedDir(), institutions.assets, deposits.assets, tam.assets, tamConfig, await loadBankSeedsConfig());

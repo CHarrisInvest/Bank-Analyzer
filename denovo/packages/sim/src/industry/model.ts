@@ -47,6 +47,12 @@ export interface BookModel {
   readonly tierSet: number;
   readonly termMonths: number;
   readonly floating: boolean;
+  /** How far a floating book's yield follows its benchmark, 0 to 1; nothing for a fixed book. */
+  readonly floatingShare: number;
+  /** The same for a community bank. */
+  readonly communityFloatingShare: number;
+  /** The share of a fixed book's balance whose rate is set again at the market in a year; nothing for a floating book. */
+  readonly resetPerYear: number;
   readonly benchmark: BenchmarkId;
   /** What a new loan of the middle tier pays over the benchmark at a bank that prices with the market. */
   readonly spread: number;
@@ -199,6 +205,9 @@ export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, s
       tierSet: TIER_SETS.indexOf(entry.tiers),
       termMonths: entry.termMonths,
       floating: entry.rate === 'floating',
+      floatingShare: entry.rate === 'floating' ? (entry.floatingShare ?? 1) : 0,
+      communityFloatingShare: entry.rate === 'floating' ? (entry.communityFloatingShare ?? entry.floatingShare ?? 1) : 0,
+      resetPerYear: entry.rate === 'fixed' ? (entry.resetPerYear ?? 0) : 0,
       benchmark: entry.benchmark,
       spread: entry.spread,
       runoff: book.runoff,

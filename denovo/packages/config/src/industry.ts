@@ -74,6 +74,26 @@ export const industryConfigSchema = versioned(1, {
       termMonths: z.number().int().min(1).max(480),
       /** A floating book resets every month to its benchmark plus each cohort's spread. */
       rate: z.enum(['fixed', 'floating']),
+      /**
+       * How far a floating book's yield follows its benchmark: 1 moves point for point. Below 1
+       * for a book that is partly fixed-rate, floored, swapped, or resets less often than
+       * monthly (commercial loans, cards). Set against how banks' loan yields moved from mid-2024
+       * to mid-2026 (22_calibration_and_validation.md §3). Left out: 1.
+       */
+      floatingShare: z.number().positive().max(1).optional(),
+      /**
+       * The same for a community bank, where it differs: their commercial, farm and construction
+       * loans are more often fixed for a term or floored than a large bank's. Left out: the
+       * book's `floatingShare`.
+       */
+      communityFloatingShare: z.number().positive().max(1).optional(),
+      /**
+       * The share of a fixed book's balance whose rate is set again at the market in a year,
+       * beyond the loans that are repaid and made anew: commercial real estate and farm loans
+       * are mostly fixed for three to five years of a longer term, some mortgages adjust.
+       * Left out: none.
+       */
+      resetPerYear: z.number().min(0).max(1).optional(),
       benchmark: z.enum(BENCHMARKS),
       /** What a new loan of the middle tier pays over the benchmark at a bank that prices with the market (appendix B §2). */
       spread: z.number().min(-0.05).max(0.3),

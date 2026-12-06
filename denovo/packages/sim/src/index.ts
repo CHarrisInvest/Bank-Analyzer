@@ -262,7 +262,7 @@ export { fanPath, scenarioPath, SCENARIOS, type CustomShock, type Scenario, type
 export { FAN_FIGURES, type Fan, type FanFigure, type Forecast, type ForecastRequest } from './game/loop';
 export { againstBands, macroMeasures, type CalibrationRow } from './macro/calibration';
 export { buildIndustryModel, TIER_SETS, type BookModel, type IndustryAssets, type IndustryModel, type SheetLayout, type TierSet } from './industry/model';
-export { createIndustryState, industryFailures, industryStateProblem, RESULT_AT, RESULT_LINES, RESULT_MONTHS, TIE_TOLERANCE, type IndustryState, type ResultLine } from './industry/state';
+export { createIndustryState, industryFailures, bookIndex, industryStateProblem, RESULT_AT, RESULT_LINES, RESULT_MONTHS, TIE_TOLERANCE, type IndustryState, type ResultLine } from './industry/state';
 export { createIndustryMonth, type FundingNeed, type IndustryFlows, type IndustryMonth, type IndustryMonthEnv, type LoanRunoff } from './industry/month';
 export { bankAssets, industryResults, industryStartChecks, industryTotals, type IndustryResults, type IndustryTotals, type StartCheck } from './industry/selectors';
 export { BANK, buildMarketModel, CHANNEL, countyNamed, CREDIT_UNION, HOLDER_KINDS, type HolderKind, type LoanMarketModel, type MarketAssets, type MarketModel } from './markets/model';

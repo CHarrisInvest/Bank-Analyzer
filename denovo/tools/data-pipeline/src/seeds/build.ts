@@ -886,22 +886,28 @@ export function quarterlyAverages(content: Buffer | string, source: string, seri
 }
 
 /** Read the inputs, build, write the assets and the validation report, then apply the gates. */
-export async function runBankSeedsStage(
+/**
+ * Reads what the seeds are built from, for the banks of the game as of `asOf`: their call
+ * reports up to that quarter, and the holding company filings and structure of that date. The
+ * backtest reads an earlier date than the game's (22_calibration_and_validation.md §3).
+ */
+export async function readSeedInputs(
   rawDir: string,
-  processedDir: string,
   institutions: InstitutionAssets,
   deposits: DepositAssets,
   tam: TamAssets,
   tamConfig: LoanFeeTamConfig,
   config: BankSeedsConfig,
-): Promise<{ assets: SeedAssets; files: string[] }> {
-  const asOf = gameConfig.dataAsOf;
+  asOf: string,
+  /** False for a quarter whose form lacks items the latest form has: they are read as absent, not as an error. */
+  strict = true,
+): Promise<SeedInputs> {
   const mapping = await loadCallReportMapping();
   const ends = quarterEnds(config.history.first, quarterLabel(asOf));
   const quarters = await Promise.all(
     ends.map((end, i) => {
       const last = i === ends.length - 1;
-      return readCallQuarter(rawDir, `${end.yyyy}-${end.mm}-${end.dd}`, mapping, last ? Object.keys(mapping.sections) : config.history.sections, last);
+      return readCallQuarter(rawDir, `${end.yyyy}-${end.mm}-${end.dd}`, mapping, last ? Object.keys(mapping.sections) : config.history.sections, last && strict);
     }),
   );
   const [y9, fedFunds, nic] = await Promise.all([readY9(rawDir, asOf), readFile(path.join(rawDir, 'macro', 'fred', 'FEDFUNDS.csv')), readNic(rawDir, Number(asOf.replaceAll('-', '')))]);
@@ -920,23 +926,32 @@ export async function runBankSeedsStage(
     above.delete(own);
     return [own, ...[...above].sort((a, b) => a - b)];
   });
-  const assets = buildBankSeeds(
-    {
-      asOf,
-      banks: institutions.banks.banks,
-      bankRssd,
-      holdingCompanies: institutions.holdingCompanies.holdingCompanies,
-      hcFilers,
-      history: new History(quarters),
-      fedFunds: quarterlyAverages(fedFunds, 'FEDFUNDS.csv', 'FEDFUNDS'),
-      y9,
-      tamConfig,
-      tamMeta: tam.meta,
-      tam: decodeColumns(tam.tam),
-      branches: decodeColumns(deposits.branches),
-    },
-    config,
-  );
+  return {
+    asOf,
+    banks: institutions.banks.banks,
+    bankRssd,
+    holdingCompanies: institutions.holdingCompanies.holdingCompanies,
+    hcFilers,
+    history: new History(quarters),
+    fedFunds: quarterlyAverages(fedFunds, 'FEDFUNDS.csv', 'FEDFUNDS'),
+    y9,
+    tamConfig,
+    tamMeta: tam.meta,
+    tam: decodeColumns(tam.tam),
+    branches: decodeColumns(deposits.branches),
+  };
+}
+
+export async function runBankSeedsStage(
+  rawDir: string,
+  processedDir: string,
+  institutions: InstitutionAssets,
+  deposits: DepositAssets,
+  tam: TamAssets,
+  tamConfig: LoanFeeTamConfig,
+  config: BankSeedsConfig,
+): Promise<{ assets: SeedAssets; files: string[] }> {
+  const assets = buildBankSeeds(await readSeedInputs(rawDir, institutions, deposits, tam, tamConfig, config, gameConfig.dataAsOf), config);
   const institutionsDir = path.join(processedDir, 'institutions');
   const reportDir = path.join(processedDir, 'reports');
   await mkdir(institutionsDir, { recursive: true });

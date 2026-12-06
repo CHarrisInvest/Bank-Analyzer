@@ -6,17 +6,23 @@
  *   pnpm sim:calibrate --layer macro --setting turbulent
  *   pnpm sim:calibrate --detail            (also the recessions by severity)
  *   pnpm sim:calibrate --layer industry    (the seeded banks against the published start figures)
+ *   pnpm sim:calibrate --layer agents      (the backtest: the banks of two years ago played through
+ *                                           the economy as it went; needs pnpm data:backtest first.
+ *                                           --markets clears them in the county markets as shipped,
+ *                                           --backtest names the folder of inputs, --detail lists
+ *                                           the largest banks out of band)
  *
  * Reads the starting data from the shipped data assets; nothing is fetched. Exits with an error
  * when a band is missed under the Historical setting, which the bands are for.
  */
 import { calibrationConfig, cohortsConfig, ECONOMIC_VOLATILITIES, industryConfig, macroModelConfig, outlookConfig, tiersConfig, type EconomicVolatility } from '@denovo/config';
-import { bankSeedsMetaSchema, banksFileSchema, currentDataSchema, decodeColumns, macroHistoryMetaSchema, macroInitialStateSchema, type MacroInitialState } from '@denovo/data-schema';
+import { bankSeedsMetaSchema, banksFileSchema, creditUnionsFileSchema, currentDataSchema, decodeColumns, depositModelsFileSchema, depositTamMetaSchema, geoIndexSchema, geoStatesSchema, loanFeeTamMetaSchema, loanFootprintMetaSchema, macroHistoryMetaSchema, macroInitialStateSchema, type MacroInitialState } from '@denovo/data-schema';
+import { runBacktest } from './backtest';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { againstBands, buildIndustryModel, buildMacroModel, createIndustryMonth, createIndustryState, createMacroState, industryFailures, industryResults, industryStartChecks, industryTotals, macroMeasures, marketRatesOf, measureMacro, measureRecession, NO_CYCLE, type CalibrationRow } from '../src/index';
+import { againstBands, buildIndustryModel, buildMacroModel, createIndustryMonth, createIndustryState, createMacroState, industryFailures, industryResults, industryStartChecks, industryTotals, macroMeasures, marketRatesOf, measureMacro, measureRecession, NO_CYCLE, type CalibrationRow, type EngineAssets } from '../src/index';
 
 const { values: args } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== '--'),
@@ -26,6 +32,8 @@ const { values: args } = parseArgs({
     data: { type: 'string' },
     out: { type: 'string' },
     detail: { type: 'boolean', default: false },
+    backtest: { type: 'string' },
+    markets: { type: 'boolean', default: false },
   },
 });
 
@@ -33,7 +41,7 @@ function fail(message: string): never {
   console.error(`sim:calibrate: ${message}`);
   process.exit(1);
 }
-if (args.layer !== 'macro' && args.layer !== 'industry') fail(`--layer must be macro or industry, got "${args.layer}"`);
+if (args.layer !== 'macro' && args.layer !== 'industry' && args.layer !== 'agents') fail(`--layer must be macro, industry or agents, got "${args.layer}"`);
 if (!(ECONOMIC_VOLATILITIES as readonly string[]).includes(args.setting)) fail(`--setting must be one of ${ECONOMIC_VOLATILITIES.join(', ')}`);
 const setting = args.setting as EconomicVolatility;
 
@@ -109,6 +117,28 @@ function industryLayer(): never {
   process.exit(failures.length > 0 || untied.length > 0 || missed > 0 ? 1 : 0);
 }
 if (args.layer === 'industry') industryLayer();
+
+/** The county markets as the game loads them, for a backtest that clears the banks in them. */
+function marketAssets(): NonNullable<EngineAssets['markets']> {
+  const table = (path: string) => decodeColumns(readBytes(`${current.dataVersion}/${path}`));
+  const depositTam = depositTamMetaSchema.parse(read(`${current.dataVersion}/markets/deposit-tam.json`));
+  const loanTam = loanFeeTamMetaSchema.parse(read(`${current.dataVersion}/markets/loan-fee-tam.json`));
+  const loanFootprint = loanFootprintMetaSchema.parse(read(`${current.dataVersion}/institutions/loan-footprint.json`));
+  return {
+    geo: geoIndexSchema.parse(read(`${current.dataVersion}/geo/geo-index.json`)),
+    states: geoStatesSchema.parse(read(`${current.dataVersion}/geo/states.json`)),
+    branches: table('institutions/branches.bin'),
+    depositModels: depositModelsFileSchema.parse(read(`${current.dataVersion}/institutions/deposit-models.json`)),
+    creditUnions: creditUnionsFileSchema.parse(read(`${current.dataVersion}/institutions/credit-unions.json`)),
+    depositTam: { meta: depositTam, table: table(`markets/${depositTam.file}`) },
+    loanTam: { meta: loanTam, table: table(`markets/${loanTam.file}`) },
+    loanFootprint: { meta: loanFootprint, table: table(`institutions/${loanFootprint.file}`) },
+  };
+}
+if (args.layer === 'agents') {
+  const passed = runBacktest({ dataRoot: root, dataVersion: current.dataVersion, backtestDir: resolve(args.backtest ?? resolve(here, '../../../../data/processed/backtest')), detail: args.detail, ...(args.markets ? { markets: marketAssets() } : {}) }, fail);
+  process.exit(passed ? 0 : 1);
+}
 
 /**
  * The same figures measured from the data's own history (monthly, 1985 on), where it has the

@@ -19,10 +19,10 @@ import { unzlibSync, zlibSync } from 'fflate';
 import { checkBank, createPlayerBank } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
 import { fingerprint } from '../core/hash';
-import type { MarketRates } from '../bank/market-rates';
+import { benchmarkRate, type MarketRates } from '../bank/market-rates';
 import type { EngineAssets, GameState } from '../game/state';
 import type { IndustryModel } from '../industry/model';
-import { createIndustryState, industryFailures, industryStateProblem, type IndustryState } from '../industry/state';
+import { bookIndex, createIndustryState, industryFailures, industryStateProblem, type IndustryState } from '../industry/state';
 import { buildFranchiseModel, reconcileFranchise } from '../game/franchise';
 import { segmentRates, surveyDepositRates } from '../markets/clearing';
 import { createMacroState, type MacroState } from '../macro/state';
@@ -35,7 +35,7 @@ import { createRegionalState, regionalStateProblem } from '../regional/state';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 const CONTAINER_VERSION = 2;
 /** The first container version, whose arrays were compressed as they lay. Still opened. */
 const PLAIN_CONTAINER = 1;
@@ -234,6 +234,44 @@ export const MIGRATIONS: Migrations = {
     const { fundingBand, loanPricingMoves } = catalog.config.player;
     const settings = { ...(tree.settings as object), fundingBand: { ...fundingBand }, loanPricingMoves: { ...loanPricingMoves }, takenOver: { deposits: catalog.deposits.map(() => false), loans: catalog.loans.map(() => false) } };
     return { ...tree, settings, automation: { ...NO_AUTOMATION } };
+  },
+  // Version 14 has a floating loan book follow only a share of its benchmark. A saved game carried
+  // each floating loan's spread over the whole benchmark: the spreads are restated over the share,
+  // at today's rates, so that every loan pays what it paid.
+  13: (tree, { industry }) => {
+    const banks = (tree.industry ?? null) as IndustryState | null;
+    if (!banks || !industry) return tree;
+    const rates = tree.rates as MarketRates;
+    const B = industry.books.length;
+    const perBook = banks.loans.tiers * banks.loans.buckets;
+    const moreOf = (book: IndustryModel['books'][number], b: number) => benchmarkRate(rates, book.benchmark) - bookIndex(book, rates, industry.banks[b]?.flags.communityBank === true);
+    // Banks made anew by an earlier step of this opening already stand against the share: a loan that
+    // pays its whole benchmark plus its spread is one carried the old way, and one such loan tells for all.
+    let carriedWhole: boolean | null = null;
+    for (let p = 0; p < B && carriedWhole === null; p++) {
+      const book = industry.books[p] as IndustryModel['books'][number];
+      if (!book.floating) continue;
+      for (let b = 0; b < industry.count && carriedWhole === null; b++) {
+        if (!(moreOf(book, b) > 0)) continue;
+        for (let i = (b * B + p) * perBook, end = i + perBook; i < end; i++) {
+          if ((banks.loans.balance[i] as number) === 0 || (banks.loans.coupon[i] as number) <= 0) continue;
+          carriedWhole = Math.abs((banks.loans.coupon[i] as number) - benchmarkRate(rates, book.benchmark) - (banks.loans.spread[i] as number)) < 1e-5;
+          break;
+        }
+      }
+    }
+    if (carriedWhole !== true) return tree;
+    industry.books.forEach((book, p) => {
+      if (!book.floating) return;
+      for (let b = 0; b < industry.count; b++) {
+        const more = moreOf(book, b);
+        if (more === 0) continue;
+        const bp = b * B + p;
+        banks.bookSpread[bp] = (banks.bookSpread[bp] as number) + more;
+        for (let i = bp * perBook, end = i + perBook; i < end; i++) banks.loans.spread[i] = (banks.loans.spread[i] as number) + more;
+      }
+    });
+    return tree;
   },
 };
 

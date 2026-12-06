@@ -2,17 +2,23 @@ import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, i
 import { describe, expect, it } from 'vitest';
 import {
   bankAssets,
+  type BankConfig,
+  benchmarkRate,
+  bookIndex,
   buildIndustryModel,
   createEngine,
   createIndustryMonth,
   createIndustryState,
   industryFailures,
+  type IndustryModel,
   industryResults,
   industryStartChecks,
+  type IndustryState,
   industryStateProblem,
   industryTotals,
   marketRatesFromMacro,
   money,
+  type NewGameSetup,
   NO_CYCLE,
   packSave,
   readSaveHeader,
@@ -22,10 +28,6 @@ import {
   SAVE_VERSION,
   SaveError,
   TIER_SETS,
-  type BankConfig,
-  type IndustryModel,
-  type IndustryState,
-  type NewGameSetup,
 } from '../src/index';
 import { LOAN_BOOKS } from '@denovo/data-schema';
 import { FIXTURE_BANKS, industryFixture } from './industry-fixture';
@@ -37,6 +39,11 @@ const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserv
 /** With a set of cohorts for each credit tier, which the tests below lay out; a game keeps one set a book (see the last tests of the month). */
 const build = (assets = industryFixture(), config: IndustryConfig = industryConfig, mergeTiers = false): IndustryModel => buildIndustryModel(config, tiersConfig, WIDTHS, assets, mergeTiers);
 const model = build();
+/** How far the business loans of a bank follow prime: less at a community bank. */
+const ciShare = (bank: number): number => {
+  const book = model.books.find((entry) => entry.id === 'ci') as IndustryModel['books'][number];
+  return model.banks[bank]?.flags.communityBank ? book.communityFloatingShare : book.floatingShare;
+};
 const state = createIndustryState(model, rates);
 const T = model.tiers;
 const K = model.buckets;
@@ -164,8 +171,11 @@ describe('the industry at the start', () => {
     const ciSpread = cells(state, 0, 'ci', 'spread');
     ci.forEach((tier, t) => {
       expect(tier[0]).toBeCloseTo(0.075 + add(1, t), 6);
-      expect(ciSpread[t]?.[0]).toBeCloseTo(0.075 + add(1, t) - rates.prime, 6);
+      // A floating book is carried against the share of its benchmark that its yield follows at the bank.
+      expect(ciSpread[t]?.[0]).toBeCloseTo(0.075 + add(1, t) - rates.prime * ciShare(0), 6);
     });
+    expect(ciShare(0)).toBeGreaterThan(0);
+    expect(ciShare(0)).toBeLessThan(1);
     // Months left: the book's term less the age of the bucket, and never less than the floor.
     expect(cells(state, 0, 'mortgage', 'remTerm')[0]).toEqual(model.bucketAge.map((age) => 360 - age));
     expect(cells(state, 0, 'auto', 'remTerm')[0]?.[5]).toBe(industryConfig.minRemainingTermMonths);
@@ -325,9 +335,16 @@ describe('a month of the banks', () => {
     const before = cells(s, 0, 'ci', 'coupon')[0]?.[1] as number;
     const fixedBefore = cells(s, 0, 'mortgage', 'coupon')[2]?.[3] as number;
     month.resolve(s, { ...quiet, rates: { ...up, mortgage30y: 0.1 } });
-    expect((cells(s, 0, 'ci', 'coupon')[0]?.[1] as number) - before).toBeCloseTo(0.01, 6);
-    // Seasoned mortgages keep their coupon; the youngest bucket blends in new loans at 10%.
-    expect(cells(s, 0, 'mortgage', 'coupon')[2]?.[3]).toBeCloseTo(fixedBefore, 6);
+    // Prime up a point: the book's yield follows by its share, and no further.
+    expect((cells(s, 0, 'ci', 'coupon')[0]?.[1] as number) - before).toBeCloseTo(0.01 * ciShare(0), 6);
+    // Seasoned mortgages keep their coupon, but for the few whose rate is set again in the month at what a new loan pays; the youngest bucket blends in new loans at 10%.
+    const book = model.books[bookAt('mortgage')] as IndustryModel['books'][number];
+    const asked = 0.1 + book.spread + (model.column(industryConfig.parameters.yieldPremium)[0] as number) + (model.tierRateAdd[2] as number);
+    expect(book.resetPerYear).toBeGreaterThan(0);
+    expect(cells(s, 0, 'mortgage', 'coupon')[2]?.[3]).toBeCloseTo(fixedBefore + ((asked - fixedBefore) * book.resetPerYear) / 12, 6);
+    // A book whose rates are never set again keeps every seasoned coupon.
+    const autoBook = model.books[bookAt('auto')] as IndustryModel['books'][number];
+    expect(autoBook.resetPerYear).toBe(0);
     const youngest = cells(s, 0, 'mortgage', 'coupon')[2]?.[0] as number;
     expect(youngest).toBeGreaterThan(fixedBefore);
     expect(youngest).toBeLessThan(0.1 + (model.tierRateAdd[2] as number));
@@ -475,7 +492,7 @@ describe('a game with other banks', () => {
     expect(alone.newGame(setup).industry).toBeNull();
     // Floating books are set against the rates the game opens on.
     const start = (0 * B + bookAt('ci')) * (engine.industry?.cohortTiers ?? 1) * K;
-    expect((game.industry?.loans.coupon[start] as number) - (game.industry?.loans.spread[start] as number)).toBeCloseTo(game.rates.prime, 6);
+    expect((game.industry?.loans.coupon[start] as number) - (game.industry?.loans.spread[start] as number)).toBeCloseTo(game.rates.prime * ciShare(0), 6);
   });
 
   it('checks every bank at each month end, and the player’s own months do not depend on them', () => {
@@ -528,6 +545,51 @@ describe('a game with other banks', () => {
     expect(industryStateProblem(engine.industry as IndustryModel, { ...(game.industry as IndustryState), allowance: new Float64Array(3) })).toMatch(/different set of banks/);
   });
 
+  it('follows prime less at a community bank than at a larger one, and restates a version 13 save that followed it whole', () => {
+    const ci = model.books[bookAt('ci')] as IndustryModel['books'][number];
+    // Alder is a community bank, Birch National is not.
+    expect([model.banks[0]?.flags.communityBank, model.banks[1]?.flags.communityBank]).toEqual([true, false]);
+    expect(ci.communityFloatingShare).toBeLessThan(ci.floatingShare);
+    expect(bookIndex(ci, rates, true)).toBeCloseTo(rates.prime * ci.communityFloatingShare, 12);
+    expect(bookIndex(ci, rates, false)).toBeCloseTo(rates.prime * ci.floatingShare, 12);
+    // A fixed book's new loans take their benchmark whole, at any bank.
+    const mortgage = model.books[bookAt('mortgage')] as IndustryModel['books'][number];
+    expect(bookIndex(mortgage, rates, true)).toBe(rates.mortgage30y);
+    const s = createIndustryState(model, rates);
+    const month = createIndustryMonth(model);
+    // Alder's business loans are a year old or less, Birch National's between one and two years.
+    const before = [cells(s, 0, 'ci', 'coupon')[0]?.[1] as number, cells(s, 1, 'ci', 'coupon')[0]?.[2] as number];
+    month.resolve(s, { rates: { ...rates, prime: rates.prime + 0.01 }, cycle: NO_CYCLE, daysInMonth: 30, quarterEnd: false });
+    expect((cells(s, 0, 'ci', 'coupon')[0]?.[1] as number) - (before[0] as number)).toBeCloseTo(0.01 * ci.communityFloatingShare, 6);
+    expect((cells(s, 1, 'ci', 'coupon')[0]?.[2] as number) - (before[1] as number)).toBeCloseTo(0.01 * ci.floatingShare, 6);
+
+    // A game saved while a floating loan was carried against its whole benchmark: the same loans, their spreads over all of prime.
+    const game = engine.newGame(setup);
+    engine.advance(game, { target: { months: 4 }, stopOn: [] });
+    const { stateHash: _hash, ...header } = readSaveHeader(engine.save(game));
+    void _hash;
+    const old = structuredClone(game);
+    const held = old.industry as NonNullable<typeof old.industry>;
+    const live = engine.industry as IndustryModel;
+    const perBook = held.loans.tiers * held.loans.buckets;
+    live.books.forEach((book, p) => {
+      if (!book.floating) return;
+      for (let b = 0; b < live.count; b++) {
+        const less = benchmarkRate(old.rates, book.benchmark) - bookIndex(book, old.rates, live.banks[b]?.flags.communityBank === true);
+        held.bookSpread[b * B + p] = (held.bookSpread[b * B + p] as number) - less;
+        for (let i = (b * B + p) * perBook, end = i + perBook; i < end; i++) held.loans.spread[i] = (held.loans.spread[i] as number) - less;
+      }
+    });
+    const restated = engine.load(packSave({ ...header, saveVersion: 13 }, old));
+    // Every loan pays what it paid, and stands against the share from here on.
+    expect(Array.from(restated.industry?.loans.coupon ?? [])).toEqual(Array.from(game.industry?.loans.coupon ?? []));
+    (restated.industry?.loans.spread ?? []).forEach((spread, i) => expect(spread).toBeCloseTo(game.industry?.loans.spread[i] as number, 6));
+    (restated.industry?.bookSpread ?? []).forEach((spread, i) => expect(spread).toBeCloseTo(game.industry?.bookSpread[i] as number, 6));
+    engine.advance(restated, { target: { months: 3 }, stopOn: [] });
+    // A save of that version whose banks already stand against the share is left as it is.
+    expect(engine.hash(engine.load(packSave({ ...header, saveVersion: 13 }, game)))).toBe(engine.hash(game));
+  });
+
   it('gives a version 4 save the banks as their filings showed them, in the month it is opened', () => {
     const game = alone.newGame(setup);
     alone.advance(game, { target: { months: 5 }, stopOn: [] });
@@ -541,7 +603,7 @@ describe('a game with other banks', () => {
     expect(opened.industry?.sheet).toHaveLength(4 * L);
     const start = (0 * B + bookAt('ci')) * (engine.industry?.cohortTiers ?? 1) * K;
     // Floating coupons stand against the rates of the month the save is opened in, not the start's.
-    expect((opened.industry?.loans.coupon[start] as number) - (opened.industry?.loans.spread[start] as number)).toBeCloseTo(opened.rates.prime, 6);
+    expect((opened.industry?.loans.coupon[start] as number) - (opened.industry?.loans.spread[start] as number)).toBeCloseTo(opened.rates.prime * ciShare(0), 6);
     engine.advanceMonth(opened);
     // Where there is no data for the banks the same save opens without them.
     expect(alone.load(old).industry).toBeNull();

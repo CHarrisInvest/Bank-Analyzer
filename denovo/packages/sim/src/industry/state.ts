@@ -65,6 +65,14 @@ function settle(values: Float64Array, start: number, count: number, total: numbe
   values[largest] = (values[largest] as number) + (total - sum);
 }
 
+/**
+ * The rate a book's floating loans are carried against at a bank: the share of its benchmark
+ * that the book's yield follows there. A fixed book's new loans take the benchmark whole.
+ */
+export function bookIndex(book: Pick<IndustryModel['books'][number], 'benchmark' | 'floating' | 'floatingShare' | 'communityFloatingShare'>, rates: MarketRates, community: boolean): number {
+  return benchmarkRate(rates, book.benchmark) * (book.floating ? (community ? book.communityFloatingShare : book.floatingShare) : 1);
+}
+
 /** Every bank as its filings showed it, with loans laid out by tier and age and floating rates set against `rates`. */
 export function createIndustryState(model: IndustryModel, rates: MarketRates): IndustryState {
   const { count: n, sheet, books, cohortTiers: T, buckets: K, config } = model;
@@ -111,8 +119,9 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates): I
   const { balance, coupon, spread, remTerm } = state.loans;
   const perBook = T * K;
   books.forEach((book, p) => {
-    const index = benchmarkRate(rates, book.benchmark);
     for (let b = 0; b < n; b++) {
+      // A floating book is carried against the share of its benchmark that its yield follows at this bank.
+      const index = bookIndex(book, rates, model.banks[b]?.flags.communityBank === true);
       if (book.floating) state.bookSpread[b * B + p] = (book.yield[b] as number) - index;
       const owed = state.sheet[b * L + book.line] as number;
       if (!(owed > 0)) continue;

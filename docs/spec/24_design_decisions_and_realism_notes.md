@@ -2189,3 +2189,72 @@ automated check and was not measured again.
   `denovo/packages/sim/src/save/save.ts`, `denovo/packages/config/{src/player.ts,data/player/defaults.json,data/ui/guidance.json}`,
   `denovo/apps/web/src/{labels.ts,components/{ChangeList,FundingBand}.tsx,screens/{DepositRates,LoanPricing}.tsx}`,
   `denovo/packages/sim/test/automation.test.ts`; every screenshot regenerated.
+
+### 2026-12-05 — Phase 3 the backtest of the other banks, and what it changed (`22_calibration_and_validation.md` §3; `14_ai_banks_and_competition.md` §4)
+
+- **The backtest exists and runs; it does not pass.** `pnpm data:backtest` builds its inputs
+  and `pnpm sim:calibrate --layer agents --markets --detail` runs it: the banks of the game as
+  they reported for 2024Q2 are played for 24 months through the economy as it went, cleared in
+  the county markets with no player among them, and each is set against what it reported for
+  2026Q2. The tolerances and the pass rule of `22` §3 are in `industry/backtest.json`.
+- **The inputs** (`denovo/tools/data-pipeline/src/backtest/build.ts`, written to
+  `data/processed/backtest/`, never shipped): seeds for the game's 4,249 banks from the call
+  reports of 2021Q4 to 2024Q2 (4,222 filed then); the economy as of June 2024 and the 24 months
+  after it from the supplied series; and the banks that took over another institution in
+  between, from the NIC transformations (249 of those compared), whose growth is not their own.
+  Two loan items of the current call report did not exist in 2024 and are read as absent; one
+  macro series whose supplied file starts later (existing home sales) stands at its first value.
+  **The county markets are the shipped ones** (offices of 2026): the 2024 and 2025 office files
+  are read by the pipeline but markets as of 2024 are not yet built from them.
+- **The result**, 3,973 banks compared (banks in band, by count and by assets; needed 80% and 90%):
+
+  | Figure | Tolerance | Banks | Assets | Middle bank's gap | A no-change forecast |
+  |---|---|---|---|---|---|
+  | Net interest margin | 15 bps | 22% | 15% | −27 bps | 16% |
+  | Efficiency ratio | 4 pts | 40% | 25% | +2.1 pts | 32% |
+  | Loan growth a year | 4 pts | 52% | 38% | −0.9 pts | 51% |
+  | Deposit growth a year | 4 pts | 62% | 64% | −0.7 pts | 61% |
+  | Net charge-offs | 15 bps | 86% | 62% | 0 bps | 85% |
+  | Leverage ratio | 50 bps | 38% | 32% | +5 bps | 39% |
+
+  Totals of the banks compared: assets −5.0%, loans −2.9%, deposits −3.3%, equity −1.3% (all
+  inside the 5% asked); net interest income −7.8% (outside).
+- **What the last column says.** A forecast that knows nothing of the two years (each bank's
+  ratios unchanged, every bank growing at the middle bank's pace) puts 16% of banks inside the
+  margin band and 51% to 61% inside the growth bands. Banks moved by more than the tolerances
+  of `22` §3 in two years, so 80% in band asks for foresight of each bank's own two years that
+  continuation from its filings cannot have. The model beats the yardstick on margin and
+  efficiency, matches it on growth and charge-offs, and is level on leverage. **For the owner:
+  the per-bank pass rule of `22` §3 is not met and, on this evidence, is out of reach for any
+  model of this kind; `22` §3 step 6 allows the tolerances to be widened. Say whether to
+  restate the rule (for instance: totals within 5%, the middle bank's gap inside the band, and
+  no worse than the no-change forecast on every figure), or to keep it as the target.** Until
+  then Phase 3's backtest criterion stands as not passed.
+- **What the backtest found and changed in the banks' model:**
+  - *Loan yields fell with the policy rate one for one* on every floating book, where the
+    banks' own yields barely fell. A floating book now follows a share of its benchmark
+    (`industry/books.json`, `floatingShare`, 0.5 to 1 by book), and a smaller one at a community
+    bank (`communityFloatingShare`, 0.25 to 0.7), whose commercial, farm and construction loans
+    are more often fixed for a term or floored. The middle bank's margin gap went from −46 to
+    −27 basis points.
+  - *Fixed loans whose rate is set again*: commercial real estate, multifamily and farmland
+    loans have 15% of their balance take the market rate each year beyond what is repaid
+    (`resetPerYear`; mortgages 3%, municipal 5%).
+  - *A bank's own pace of growth carried on too long.* A bank's growth over its last two years
+    said little about its next two: its own pace now fades to the industry's in about a year
+    (`fadePerYear` 1, was 0.25). Deposit growth in band rose from 52% to 62% of banks.
+- **What is left, in order of size.** Community banks' loan yields still end 44 basis points
+  under what they reported: their reported yields rose 49 basis points while rates fell. The
+  seeds carry each bank's yield as the average of its latest year, which lags when yields are
+  rising; seeding from the latest quarter is the next thing to try, and would also bear on the
+  first simulated quarter of the game (margin 3.27% against 3.32% published). Efficiency
+  follows the margin. Leverage follows growth. Charge-offs by assets fail on a few large card
+  lenders. Loan growth of the largest banks runs 5 to 14 points a year under what they did.
+- **The game itself:** start checks unchanged within tolerance (margin 3.27%, community banks
+  3.71%, return on assets 1.31%); a ten-year run takes 84 ms a month and saves 19.2 MB.
+- **Save version 14:** a game saved while floating loans were carried against their whole
+  benchmark has their spreads restated over the share, so that every loan pays what it paid.
+- **Files:** `denovo/tools/data-pipeline/{src/backtest/build.ts,config/backtest.json,src/cli.ts,src/seeds/build.ts,src/macro/build.ts,test/backtest.test.ts}`,
+  `denovo/packages/sim/bin/{backtest,calibrate}.ts`, `denovo/packages/config/{src/backtest.ts,data/industry/backtest.json,src/industry.ts,data/industry/books.json}`,
+  `denovo/packages/sim/src/industry/{model,state,month}.ts`, `denovo/packages/sim/src/save/save.ts`,
+  `denovo/packages/sim/test/industry.test.ts`.

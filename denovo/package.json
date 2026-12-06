@@ -15,6 +15,7 @@
     "sim:bench": "pnpm --filter @denovo/sim run bench",
     "data:check": "pnpm --filter @denovo/data-pipeline run check",
     "data:build": "pnpm --filter @denovo/data-pipeline run build",
+    "data:backtest": "pnpm --filter @denovo/data-pipeline run backtest",
     "data:snapshot-listing": "pnpm --filter @denovo/data-pipeline run snapshot-listing",
     "sim:run": "pnpm --filter @denovo/sim run run",
     "ui:gallery": "pnpm --filter @denovo/ui run gallery",

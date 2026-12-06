@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "tolerances": {
+    "netInterestMargin": 0.0015,
+    "efficiencyRatio": 0.04,
+    "loanGrowth": 0.04,
+    "depositGrowth": 0.04,
+    "chargeOffRate": 0.0015,
+    "leverageRatio": 0.005
+  },
+  "pass": { "shareOfBanks": 0.8, "shareOfAssets": 0.9, "aggregates": 0.05 },
+  "minLoanShareOfAssets": 0.05
+}
