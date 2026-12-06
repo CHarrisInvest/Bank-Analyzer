@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketStructureConfig, marketDynamicsConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, tiersConfig, type MarketDynamicsConfig, type MarketStructureConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketStructureConfig, marketDynamicsConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, tiersConfig, type MarketDynamicsConfig, type MarketStructureConfig } from '@denovo/config';
 import { DEPOSIT_SEGMENTS, LOAN_MARKETS } from '@denovo/data-schema';
 import { describe, expect, it } from 'vitest';
 import {
@@ -16,6 +16,7 @@ import {
   createIndustryMonth,
   createIndustryState,
   createLoanClearing,
+  createLoanDemand,
   createMarketState,
   CREDIT_UNION,
   industryFailures,
@@ -477,6 +478,52 @@ describe('clearing a month of lending', () => {
     expect(youngest).toBeLessThan(0.08 + dynamics.loans.rateDispersion + (industry.tierRateAdd[0] as number) + 1e-6);
     expect(L).toBe(59);
   });
+  it('gives each loan market its own month: its shift, its season, and how hard other lenders pull', () => {
+    const plain = fresh();
+    const even = fresh();
+    const { lent: lentPlain } = clearOnce(plain, null, 0.02);
+    // The same shift for every market, the season and other lenders at rest: the month a single shift gives.
+    const same = createLoanDemand(LM);
+    same.shift.fill(0.02);
+    const left = even.month.runOff(even.sheets, { rates, cycle: NO_CYCLE });
+    expect(Array.from(even.lending.clear(even.held, even.sheets, left.repaid, left.chargedOff, null, same))).toEqual(Array.from(lentPlain));
+
+    // A market in its season lends more that month, to every lender alike; the others are as they were.
+    const seasonal = fresh();
+    const inSeason = createLoanDemand(LM);
+    inSeason.season[market('mortgage')] = 1.2;
+    const leftSeasonal = seasonal.month.runOff(seasonal.sheets, { rates, cycle: NO_CYCLE });
+    const lentSeasonal = seasonal.lending.clear(seasonal.held, seasonal.sheets, leftSeasonal.repaid, leftSeasonal.chargedOff, null, inSeason);
+    const base = fresh();
+    const { lent: lentBase } = clearOnce(base);
+    const mortgage = bookOf('mortgage');
+    const auto = bookOf('auto');
+    for (let b = 0; b < base.sheets.loanGrowth.length; b++) {
+      if ((lentBase[b * B + mortgage] as number) > 0) expect((lentSeasonal[b * B + mortgage] as number) / (lentBase[b * B + mortgage] as number)).toBeCloseTo(1.2, 9);
+      expect(lentSeasonal[b * B + auto]).toBe(lentBase[b * B + auto]);
+    }
+    expect(stockOf(seasonal.held, 0, 'mortgage')).toBeGreaterThan(stockOf(base.held, 0, 'mortgage'));
+
+    // Where other lenders compete harder, they take more of the month's lending and the banks less; the county lends the same.
+    const contested = fresh();
+    const harder = createLoanDemand(LM);
+    harder.nonbank[market('mortgage')] = 1.5;
+    const leftContested = contested.month.runOff(contested.sheets, { rates, cycle: NO_CYCLE });
+    const lentContested = contested.lending.clear(contested.held, contested.sheets, leftContested.repaid, leftContested.chargedOff, null, harder);
+    let banksBase = 0;
+    let banksContested = 0;
+    for (let b = 0; b < base.sheets.loanGrowth.length; b++) {
+      banksBase += lentBase[b * B + mortgage] as number;
+      banksContested += lentContested[b * B + mortgage] as number;
+    }
+    expect(banksContested).toBeLessThan(banksBase);
+    for (let county = 0; county < 3; county++) {
+      const cell = county * LM + market('mortgage');
+      if ((base.held.loanOther[cell] as number) > 0) expect(contested.held.loanOther[cell]).toBeGreaterThan(base.held.loanOther[cell] as number);
+      expect(stockOf(contested.held, county, 'mortgage')).toBeCloseTo(stockOf(base.held, county, 'mortgage'), 3);
+      expect(contested.held.loanOther[county * LM + market('auto')]).toBe(base.held.loanOther[county * LM + market('auto')]);
+    }
+  });
 });
 
 describe('what a county’s markets look like', () => {
@@ -543,7 +590,7 @@ describe('what a county’s markets look like', () => {
 });
 
 describe('a game with county markets', () => {
-  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
   const $ = money.fromDollars;
   const setup: NewGameSetup = { seed: 'MARKETS-1', bankName: 'Sycamore Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000) };
   const engine = createEngine(config, { checkInvariants: true, assets: { ...fixtureAssets(), industry: industryFixture(), markets: marketsFixture() } });

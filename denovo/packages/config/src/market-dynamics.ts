@@ -10,6 +10,24 @@ const id = z.string().regex(/^[a-z][A-Za-z_]*$/);
  * §5; 08_deposits_funding_liquidity.md §3.4; appendix B §4). Every figure is a starting estimate
  * for the calibration of market shares (22_calibration_and_validation.md §1).
  */
+const coefficient = z.number().min(-100).max(100);
+const growthRate = z.number().min(-0.2).max(0.3);
+/** How one loan market's demand answers to the economy. */
+const marketDemand = z.strictObject({
+  outputGap: coefficient.optional(),
+  unemploymentGap: coefficient.optional(),
+  housePrices: coefficient.optional(),
+  commercialRealEstate: coefficient.optional(),
+  vehiclePrices: coefficient.optional(),
+  farmPrices: coefficient.optional(),
+  rateRise: coefficient.optional(),
+  seasonal: z
+    .array(z.number().positive().max(3))
+    .length(12)
+    .refine((months) => Math.abs(months.reduce((a, b) => a + b, 0) / 12 - 1) < 1e-9, 'the twelve months must average 1')
+    .optional(),
+});
+
 export const marketDynamicsSchema = versioned(1, {
   deposits: z.strictObject({
     /** By deposit segment of `markets/deposit-tam.json`. */
@@ -64,6 +82,36 @@ export const marketDynamicsSchema = versioned(1, {
       /** Dispersions added for each point its loans have grown over its deposits since the start, as a share of deposits. */
       perLoanToDepositGap: z.number().min(0).max(100),
       adjustmentPerMonth: share,
+    }),
+    /**
+     * What moves each loan market's demand (05 §3.2): demand is multiplied by e to the sum of
+     * each figure times its measure of the economy, held within `lowest` and `highest`. Prices
+     * count by their growth over a year above `normalGrowth`. `seasonal` is the month's new
+     * lending by month of the year, January first; the twelve average 1.
+     */
+    demand: z.strictObject({
+      lowest: z.number().positive().max(1),
+      highest: z.number().min(1).max(5),
+      normalGrowth: z.strictObject({ housePrices: growthRate, commercialRealEstate: growthRate, vehiclePrices: growthRate, farmPrices: growthRate }),
+      default: marketDemand,
+      markets: z.record(z.string().min(1), marketDemand),
+      source: z.string().min(1),
+    }),
+    /**
+     * Lenders that are neither banks nor credit unions (05 §3.4): their pull on a loan market's
+     * new lending is multiplied by e to the sum of each figure times its measure, within the
+     * limits. `rateFall`: how far the mortgage rate has fallen over a year. `spread`: the
+     * corporate bond spread over `normalSpread`. The rest: the net share of banks tightening.
+     */
+    nonbank: z.strictObject({
+      lowest: z.number().positive().max(1),
+      highest: z.number().min(1).max(5),
+      normalSpread: z.number().min(0).max(0.1),
+      markets: z.record(
+        z.string().min(1),
+        z.strictObject({ rateFall: coefficient.optional(), spread: coefficient.optional(), tighteningConsumer: coefficient.optional(), tighteningBusiness: coefficient.optional(), tighteningCommercialRealEstate: coefficient.optional() }),
+      ),
+      source: z.string().min(1),
     }),
   }),
   /**

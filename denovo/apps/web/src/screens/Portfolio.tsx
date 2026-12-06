@@ -22,6 +22,7 @@ const VINTAGE_COLUMNS: readonly DataColumn<VintageRow>[] = [
   { id: 'lent', header: 'Lent', kind: 'number', value: (row) => row.made, format: (v) => formatMoney(v as number), width: 110 },
   { id: 'balance', header: 'Still owed', kind: 'number', value: (row) => row.balance, format: (v) => formatMoney(v as number), width: 110 },
   { id: 'rate', header: 'Rate', kind: 'number', value: (row) => row.rate, format: (v) => rate(v as number), width: 90 },
+  { id: 'prepaying', header: 'Prepaying, a year', kind: 'number', value: (row) => row.prepaying, format: (v) => rate(v as number), width: 150, description: 'The yearly pace at which what is still owed is being paid off early, as rates stand. Loans at rates above the market’s are refinanced away; loans below it stay.' },
   { id: 'pastDue', header: 'Past due', kind: 'number', value: (row) => row.pastDue, format: (v) => rate(v as number), width: 100, description: 'Of what is still owed, the share that is 30 days late or more, or no longer accruing.' },
   { id: 'lost', header: 'Lost so far', kind: 'number', value: (row) => row.lost, format: (v) => rate(v as number), width: 110, description: 'Of what was lent in the quarter, the share charged off, less what is expected back.', tone: (v, row) => ((v as number) > row.expected * 1.5 && (v as number) > 0.0005 ? 'caution' : undefined) },
   { id: 'expected', header: 'Expected by this age', kind: 'number', value: (row) => row.expected, format: (v) => rate(v as number), width: 170, description: 'What loans made on ordinary standards have lost by this age when the economy runs as it does over the cycle.' },
@@ -58,6 +59,8 @@ function Product({ product }: { readonly product: VintageProductView }) {
           <Figure label="Owed" value={formatMoney(product.balance)} />
           <Figure label="Lent since the bank opened" value={formatMoney(lent)} />
           <Figure label="Average rate" value={rate(product.rate)} />
+          <Figure label="The market’s rate today, for middling credit" value={rate(product.marketRate)} />
+          <Figure label="Prepaying, a year" value={product.answersToRates ? `${rate(product.prepaying)} (${rate(product.prepayingAtRest)} when its rates match the market’s)` : rate(product.prepaying)} />
           <Figure label="Average age of what is owed" value={`${(product.ageMonths / 12).toFixed(1)} years`} />
         </Figures>
       </Panel>

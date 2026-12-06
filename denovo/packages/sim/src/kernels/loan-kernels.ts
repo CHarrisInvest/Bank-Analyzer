@@ -6,7 +6,7 @@
 import { expm1, log1p, pow } from '../core/dmath';
 import { roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
-import { LATE_SLOTS, lateIn, type LoanFlows, type LoanGrid, type LoanProductParams, type OriginationTerms, type VintageRules } from './loan-grid';
+import { blendUse, LATE_SLOTS, lateIn, type LoanFlows, type LoanGrid, type LoanProductParams, type OriginationTerms, type VintageRules } from './loan-grid';
 
 /** Single monthly mortality for an annual conditional prepayment rate. */
 export function smmFromCpr(cpr: number): number {
@@ -63,8 +63,10 @@ export function originate(
   termMonths: Float64Array,
   flows: LoanFlows,
   terms?: OriginationTerms,
+  /** Per product: the share of a new commitment that is drawn the day it closes, which `volume` then is; 0 for a loan lent whole. */
+  useAtClosing?: ArrayLike<number>,
 ): void {
-  const { rows, buckets, tiers, products, balance, coupon, spread, remTerm, fresh, firstCoupon, value, risk, severity, made } = grid;
+  const { rows, buckets, tiers, products, balance, coupon, spread, remTerm, fresh, firstCoupon, value, risk, severity, made, used } = grid;
   for (let row = 0; row < rows; row++) {
     const v = volume[row] as number;
     if (!(v > 0)) continue;
@@ -73,6 +75,7 @@ export function originate(
     const bankProduct = (row / tiers) | 0;
     const total = (balance[i] as number) + v;
     const w = v / total;
+    if (used) used[i] = blendUse(used[i] as number, balance[i] as number, useAtClosing ? (useAtClosing[bankProduct % products] as number) : 0, v);
     if (firstCoupon) firstCoupon[i] = (firstCoupon[i] as number) + ((newCoupon[row] as number) - (firstCoupon[i] as number)) * w;
     // A loan made today has collateral worth what it was lent against, and carries the terms it was made on.
     if (value) value[i] = (value[i] as number) + (1 - (value[i] as number)) * w;
@@ -90,13 +93,13 @@ export function originate(
 }
 
 /** Scheduled amortization and prepayment on everything except this month's originations and loans that are behind, which pay nothing. */
-export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlows): void {
+export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlows, speeds?: ArrayLike<number>): void {
   const { banks, products, tiers, buckets, quantized, balance, coupon, remTerm, fresh, late } = grid;
   let i = 0;
   let row = 0;
   for (let b = 0; b < banks; b++) {
     for (let p = 0; p < products; p++) {
-      const smm = params.smm[p] as number;
+      const productSmm = params.smm[p] as number;
       const interestOnly = params.interestOnlyBuckets[p] as number;
       let scheduled = 0;
       let prepaid = 0;
@@ -105,6 +108,7 @@ export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlo
           const held = balance[i] as number;
           if (held === 0) continue;
           const n = remTerm[i] as number;
+          const smm = speeds ? (speeds[i] as number) : productSmm;
           const seasoned = (k === 0 ? held - (fresh[row] as number) : held) - (late ? lateIn(late, i) : 0);
           // A loan still in its interest-only years pays no principal by schedule, and its amortization has not begun; it may still prepay.
           if (k < interestOnly) {
@@ -137,9 +141,10 @@ export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlo
 }
 
 function blendInto(grid: LoanGrid, from: number, to: number, amount: number): void {
-  const { balance, coupon, spread, remTerm, firstCoupon, value, risk, severity } = grid;
+  const { balance, coupon, spread, remTerm, firstCoupon, value, risk, severity, used } = grid;
   const total = (balance[to] as number) + amount;
   const w = amount / total;
+  if (used) used[to] = blendUse(used[to] as number, balance[to] as number, used[from] as number, amount);
   if (firstCoupon) firstCoupon[to] = (firstCoupon[to] as number) + ((firstCoupon[from] as number) - (firstCoupon[to] as number)) * w;
   if (value) value[to] = (value[to] as number) + ((value[from] as number) - (value[to] as number)) * w;
   if (risk) risk[to] = (risk[to] as number) + ((risk[from] as number) - (risk[to] as number)) * w;
@@ -234,7 +239,7 @@ export function ageSeasoning(grid: LoanGrid, resets?: SeasoningResets): void {
  */
 export function rollVintages(grid: LoanGrid): void {
   if (grid.scheme.kind !== 'vintage') throw new TypeError('rollVintages needs a vintage grid');
-  const { rows, buckets, balance, coupon, spread, remTerm, firstCoupon, value, risk, severity, late, made, lost } = grid;
+  const { rows, buckets, balance, coupon, spread, remTerm, firstCoupon, value, risk, severity, late, made, lost, used } = grid;
   const last = buckets - 1;
   for (let row = 0; row < rows; row++) {
     const base = row * buckets;
@@ -251,6 +256,10 @@ export function rollVintages(grid: LoanGrid): void {
       lost.copyWithin(base + 1, base, oldest);
       made[base] = 0;
       lost[base] = 0;
+    }
+    if (used) {
+      used.copyWithin(base + 1, base, oldest);
+      used[base] = 0;
     }
     balance.copyWithin(base + 1, base, oldest);
     coupon.copyWithin(base + 1, base, oldest);
@@ -320,7 +329,7 @@ export function setRatesAgain(grid: LoanGrid, rules: VintageRules, params: LoanP
  */
 export function matureBalloons(grid: LoanGrid, rules: VintageRules, quoteCoupon: Float64Array, quoteSpread: Float64Array, flows: LoanFlows): void {
   if (grid.scheme.kind !== 'vintage') throw new TypeError('matureBalloons needs a vintage grid');
-  const { rows, buckets, tiers, products, quantized, balance, coupon, spread, remTerm, firstCoupon, value, risk, severity, late, made } = grid;
+  const { rows, buckets, tiers, products, quantized, balance, coupon, spread, remTerm, firstCoupon, value, risk, severity, late, made, used } = grid;
   for (let row = 0; row < rows; row++) {
     const bankProduct = (row / tiers) | 0;
     const p = bankProduct % products;
@@ -349,6 +358,8 @@ export function matureBalloons(grid: LoanGrid, rules: VintageRules, quoteCoupon:
       if (value) value[base] = (value[base] as number) + ((value[i] as number) - (value[base] as number)) * w;
       if (risk) risk[base] = (risk[base] as number) + ((risk[i] as number) - (risk[base] as number)) * w;
       if (severity) severity[base] = (severity[base] as number) + ((severity[i] as number) - (severity[base] as number)) * w;
+      // A line that is renewed is as far drawn as it was.
+      if (used) used[base] = blendUse(used[base] as number, balance[base] as number, used[i] as number, kept);
       balance[base] = total;
     }
   }

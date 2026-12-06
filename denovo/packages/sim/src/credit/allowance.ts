@@ -17,7 +17,7 @@ import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR } from '../core/time';
 import { LATE_SLOTS, type LoanGrid } from '../kernels/loan-grid';
 import { cycleOf, nationalDrivers, type Drivers, type SeriesSource } from './conditions';
 import { chargeOffOdds } from './delinquency';
-import { undrawnShare, type LossRates } from './losses';
+import { undrawnShare, undrawnShareAt, type LossRates } from './losses';
 import type { CreditModel } from './model';
 
 /** The furthest ahead a cohort's losses are counted, in quarters. */
@@ -106,7 +106,7 @@ export interface LoanLives {
  * `amplify` what the bank's concentration multiplies its answer to the economy by, by product.
  */
 export function addLifetimeLosses(model: CreditModel, grid: LoanGrid, bank: number, rates: LossRates, lives: LoanLives, forecast: AllowanceForecast, amplify: Float64Array, weight: number, work: AllowanceWork, funded: Float64Array, unfunded: Float64Array): void {
-  const { products, tiers, buckets, balance, coupon, remTerm, severity, late } = grid;
+  const { products, tiers, buckets, balance, coupon, remTerm, severity, used, late } = grid;
   const { forecastQuarters, reversionQuarters } = model.config.allowance;
   const last = buckets - 1;
   const perProduct = tiers * buckets;
@@ -138,8 +138,10 @@ export function addLifetimeLosses(model: CreditModel, grid: LoanGrid, bank: numb
     const balloon = lives.balloonQuarter[p] as number;
     const amortMonths = model.amortMonths[p] as number;
     const followed = (model.collateral[p] as number) >= 0;
-    const undrawnNow = undrawnShare(model, p, forecast.stress);
-    const undrawnLater = undrawnShare(model, p, 0);
+    const productUndrawnNow = undrawnShare(model, p, forecast.stress);
+    const productUndrawnLater = undrawnShare(model, p, 0);
+    const line = used !== undefined && (model.use[p] as number) > 0;
+    const drawnOverMonths = used !== undefined && (model.drawMonths[p] as number) > 0;
     chargeOffOdds(model, p, work.odds);
     let lossFunded = 0;
     let lossUnfunded = 0;
@@ -150,6 +152,10 @@ export function addLifetimeLosses(model: CreditModel, grid: LoanGrid, bank: numb
         const owed = balance[cell] as number;
         if (owed === 0) continue;
         const lossNow = rates.loss[at] as number;
+        // Of what the cohort is expected to lose, the part on what its borrowers have yet to draw: from what is drawn of its own commitment, where that is kept.
+        const drawnShare = used ? (used[cell] as number) : 0;
+        const undrawnNow = line && drawnShare > 0 ? undrawnShareAt(model, p, forecast.stress, drawnShare) : productUndrawnNow;
+        const undrawnLater = line && drawnShare > 0 ? undrawnShareAt(model, p, 0, drawnShare) : productUndrawnLater;
         let behind = 0;
         if (late) {
           // Loans already behind: what a default loses now, for the share of each stage that goes on to be charged off.
@@ -218,7 +224,13 @@ export function addLifetimeLosses(model: CreditModel, grid: LoanGrid, bank: numb
           j += span;
         }
         lossFunded += performing * lost;
-        lossUnfunded += performing * lostUndrawn;
+        // A commitment drawn over months will be drawn in full. What is yet to be lent loses as what has been, for the part of the loan's life it is out: drawn evenly, it is out for all but half the months of drawing left.
+        let toCome = 0;
+        if (drawnOverMonths && drawnShare > 0) {
+          const drawing = (model.drawMonths[p] as number) * (1 - drawnShare);
+          toCome = ((1 - drawnShare) / drawnShare) * Math.max(0, 1 - drawing / (2 * life * MONTHS_PER_QUARTER));
+        }
+        lossUnfunded += performing * (lostUndrawn + lost * toCome);
       }
     }
     funded[p] = (funded[p] as number) + weight * lossFunded;

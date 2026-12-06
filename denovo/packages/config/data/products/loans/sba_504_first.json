@@ -11,7 +11,7 @@
   "fees": { "upfront": 0.005 },
   "collateral": "ownerOccupied",
   "riskWeight": 1,
-  "prepayment": { "model": "constantCpr", "cpr": 0.06 },
+  "prepayment": { "model": "constantCpr", "cpr": 0.06, "response": "commercialMortgage" },
   "credit": { "tiers": "commercial", "ttcNco": 0.0015, "severeNco": 0.012, "lgd": 0.2, "pdModel": "commercialRealEstate", "lgdModel": "property", "delinquencyModel": "property", "cycle": { "offset": -0.553, "scale": 1.073 } },
   "segment": "smallBusiness",
   "offered": { "through": "lending" },

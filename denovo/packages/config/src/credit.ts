@@ -196,6 +196,12 @@ export const creditConfigSchema = versioned(1, {
     stressAtGap: z.number().positive().max(0.2),
     /** Share of the undrawn part of a line drawn before default, in ordinary times and under stress (07 §7.3). */
     conversion: z.record(z.enum(LINE_KINDS), z.strictObject({ base: z.number().min(0).max(1), stress: z.number().min(0).max(1) })),
+    /**
+     * How far lines are drawn (07 §5; appendix B §2): in a severe recession a line's borrowers
+     * draw `stressAdd` more of it than the product's ordinary utilization. Each month closes
+     * `adjustmentPerMonth` of the gap to where they want it, and no line is drawn past `highest`.
+     */
+    utilization: z.strictObject({ adjustmentPerMonth: z.number().positive().max(1), highest: z.number().positive().max(1), stressAdd: z.record(z.enum(LINE_KINDS), z.number().min(0).max(1)) }),
   }),
   /** Borrowers who take a rate above the market's are those with fewer choices: added share of defaults per unit of rate above the median, and the most it adds (appendix B §3.3). */
   adverseSelection: z.strictObject({ perRate: z.number().min(0), cap: z.number().min(0).max(2) }),
@@ -220,7 +226,8 @@ export const creditConfigSchema = versioned(1, {
   allowance: z.strictObject({ forecastQuarters: z.number().int().min(1).max(20), reversionQuarters: z.number().int().min(0).max(20) }),
 })
   .refine((config) => Object.values(config.pd).every((model) => model.seasoning in config.seasoning), 'every default model must name a seasoning curve that exists')
-  .refine((config) => LINE_KINDS.every((kind) => config.exposure.conversion[kind] !== undefined), 'every kind of line needs its conversion');
+  .refine((config) => LINE_KINDS.every((kind) => config.exposure.conversion[kind] !== undefined), 'every kind of line needs its conversion')
+  .refine((config) => LINE_KINDS.every((kind) => config.exposure.utilization.stressAdd[kind] !== undefined), 'every kind of line needs how much more of it is drawn under stress');
 export type CreditConfig = z.infer<typeof creditConfigSchema>;
 
 export const creditConfig: CreditConfig = parseConfig('credit/pd-lgd.json', creditConfigSchema, rawCredit);

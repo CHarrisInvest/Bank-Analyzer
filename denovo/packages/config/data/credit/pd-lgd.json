@@ -199,6 +199,11 @@
       "business": { "base": 0.5, "stress": 0.75 },
       "homeEquity": { "base": 0.3, "stress": 0.5 },
       "card": { "base": 0.7, "stress": 0.9 }
+    },
+    "utilization": {
+      "adjustmentPerMonth": 0.25,
+      "highest": 0.98,
+      "stressAdd": { "business": 0.1, "homeEquity": 0.1, "card": 0.05 }
     }
   },
   "adverseSelection": { "perRate": 12, "cap": 0.3 },

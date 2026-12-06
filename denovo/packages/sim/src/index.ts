@@ -130,6 +130,7 @@ export {
   accrueLoanInterest,
   advancePipeline,
   assessLoans,
+  drawOnCommitments,
   createClosings,
   beginLoanMonth,
   chargeOffLoans,
@@ -303,6 +304,12 @@ export { allowanceBasis } from './game/credit';
 export { lendingView, type LendingProductView, type LendingView, type LoanReturnView, type LoanTermView } from './game/lending-views';
 export { lendingCapacityOf } from './game/network';
 export { defaultLoanTerms } from './game/decisions';
+export { cohortCpr, cprOf, prepaySpeeds, turnoverMultiple } from './bank/prepayment';
+export { drawCommitments, undrawnByProduct } from './credit/draws';
+export { createLoanDemand, demandMultiple, loanDemand, nonbankMultiple, type DemandInputs, type LoanDemand } from './markets/loan-demand';
+export { demandInputs } from './game/credit';
+export { blendUse } from './kernels/loan-grid';
+export { exposureAt, undrawnShareAt } from './credit/losses';
 export { applicantMix, termEffects, type TermEffects } from './bank/demand';
 export { defaultAllowanceSettings, type AllowanceSettings } from './game/decisions';
 export { cloneMacro, followPath, pathValue, projectPath, reshapePath, type MacroPath, type PathOptions, type PathStart } from './macro/path';

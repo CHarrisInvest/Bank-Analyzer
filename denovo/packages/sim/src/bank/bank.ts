@@ -153,6 +153,16 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
         if (behind > (grid.balance[cell] as number)) failures.push(`${bank.name}: a ${p.id} cohort has ${behind} cents behind of ${grid.balance[cell]} owed`);
       }
     }
+    // What is drawn of a commitment is a share of it; only a line or a loan drawn over months has anything left to draw.
+    if (grid.used) {
+      const carries = (catalog.credit.use[product] as number) > 0 || (catalog.credit.drawMonths[product] as number) > 0;
+      for (let cell = product * perProduct, end = cell + perProduct; cell < end; cell++) {
+        const share = grid.used[cell] as number;
+        if (share === 0) continue;
+        if (!(share > 0 && share < 1)) failures.push(`${bank.name}: a ${p.id} cohort has ${share} of its commitment drawn`);
+        else if (!carries) failures.push(`${bank.name}: a ${p.id} cohort keeps a commitment, and the product has none`);
+      }
+    }
     if ((loans.unfunded[product] as number) < 0) failures.push(`${bank.name}: reserve for unfunded commitments on ${p.id} is negative (${loans.unfunded[product]} cents)`);
     const rolled = (loans.allowanceBegin[product] as number) + (loans.provision[product] as number) - (loans.provisionUnfunded[product] as number) - (loans.chargedOff[product] as number) + (loans.recovered[product] as number);
     if (rolled !== (loans.allowance[product] as number)) failures.push(`${bank.name}: allowance for ${p.id} is ${loans.allowance[product]} cents, and it rolls forward to ${rolled}`);

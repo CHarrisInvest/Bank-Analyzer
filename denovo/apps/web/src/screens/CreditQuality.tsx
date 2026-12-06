@@ -40,6 +40,8 @@ const COLUMNS: readonly DataColumn<CreditProductView>[] = [
   { id: 'allowance', header: 'Allowance', kind: 'number', value: (row) => row.allowance, format: money, width: 110, description: 'What is held against the losses expected on these loans over the rest of their lives.' },
   { id: 'coverage', header: 'Allowance to loans', kind: 'number', value: (row) => (row.balance > 0 ? row.allowance / row.balance : 0), format: (v) => rate(v as number), width: 150 },
   { id: 'unfunded', header: 'Reserve, undrawn lines', kind: 'number', value: (row) => row.unfunded, format: money, width: 176, description: 'Held against losses on what borrowers may yet draw on their lines. A liability, apart from the allowance.' },
+  { id: 'undrawn', header: 'Undrawn', kind: 'number', value: (row) => row.undrawn, format: money, width: 110, description: 'What borrowers may still draw: the rest of their lines of credit, and the part of construction loans not yet lent.' },
+  { id: 'drawn', header: 'Drawn, month', kind: 'number', value: (row) => row.drawn, format: (v) => formatMoney(v as number, { signed: true }), width: 130, description: 'What borrowers drew on their commitments in the month just played, less what they paid their lines down.' },
   { id: 'expected', header: 'Expected, a year', kind: 'number', value: (row) => row.expectedRate, format: (v) => rate(v as number), width: 140, description: 'What the paying loans would lose in a year as things stand: the chance of default times the loss on a default, cohort by cohort.', tone: (v, row) => ((v as number) > row.overCycle * 2 ? 'caution' : undefined) },
   { id: 'overCycle', header: 'Over the cycle', kind: 'number', value: (row) => row.overCycle, format: (v) => rate(v as number), width: 130, description: 'What a lender of ordinary standards loses on this kind of loan in a year, over good years and ordinary recessions.' },
   { id: 'severe', header: 'Severe recession', kind: 'number', value: (row) => row.severe, format: (v) => rate(v as number), width: 140, description: 'What such a lender loses in the worst quarter of a severe recession, at a yearly rate.' },
@@ -51,7 +53,7 @@ const COLUMNS: readonly DataColumn<CreditProductView>[] = [
   { id: 'terms', header: 'Terms', kind: 'number', value: (row) => row.terms, format: (v) => multiple(v as number), width: 92, description: 'What the standards and pricing the loans were made on multiply the odds of default by. 1.00x is ordinary standards at the market’s rate.' },
   { id: 'exposure', header: 'Draws on lines', kind: 'number', value: (row) => row.exposure, format: (v) => multiple(v as number), width: 128, description: 'For a line of credit: what a borrower draws before defaulting, against ordinary times.' },
 ];
-const HIDDEN = ['family', 'days60', 'days90', 'recovered', 'unfunded', 'severe', 'ordinaryLoss', 'age', 'terms', 'exposure'];
+const HIDDEN = ['family', 'days60', 'days90', 'recovered', 'unfunded', 'undrawn', 'drawn', 'severe', 'ordinaryLoss', 'age', 'terms', 'exposure'];
 
 function Drivers({ view }: { readonly view: CreditQualityView }) {
   if (!view.drivers) {
@@ -181,10 +183,12 @@ function Editor({ view }: { readonly view: CreditQualityView }) {
             <Figure label="Recovered" value={formatMoney(allowance.recovered, { signed: true })} />
             <Figure label="At the end of the month" value={ofLoans(allowance.end, view.loans)} />
             <Figure label="Reserve for unfunded commitments" value={formatMoney(view.unfunded.reserve)} />
+            <Figure label="Commitments not yet drawn" value={view.unfunded.drawn === 0 ? formatMoney(view.unfunded.commitments) : `${formatMoney(view.unfunded.commitments)} (${formatMoney(Math.abs(view.unfunded.drawn))} ${view.unfunded.drawn > 0 ? 'drawn' : 'paid down'} in the month)`} />
           </Figures>
           <p className={table.muted}>
             The allowance is what the loans on the books are expected to lose over the rest of their lives. It is reckoned on an economic forecast for {years(limits.forecastQuarters)}, after which losses return over {years(limits.reversionQuarters)} to their run over the
-            cycle. A loan is provided for in full the month it is made.
+            cycle. A loan is provided for in full the month it is made. The reserve for unfunded commitments is held against what borrowers have yet to draw on their lines, which they draw harder in a downturn, and on construction loans, which are lent in parts
+            as the building goes up.
           </p>
           <div className={table.fields}>
             <div onFocus={() => setTopic('allowanceOverlay')}>

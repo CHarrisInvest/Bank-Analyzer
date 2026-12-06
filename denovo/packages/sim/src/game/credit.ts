@@ -11,10 +11,38 @@ import type { AllowanceBasis } from '../bank/loan-book';
 import { consensusPath } from '../macro/outlook';
 import type { MacroPath } from '../macro/path';
 import { scenarioPath } from '../macro/scenarios';
-import { MONTHS_PER_QUARTER } from '../core/time';
+import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR } from '../core/time';
+import { DRIVER_AT } from '../credit/model';
+import { past, type MacroState } from '../macro/state';
+import type { DemandInputs } from '../markets/loan-demand';
 import type { RegionalModel } from '../regional/model';
 import type { FranchiseModel } from './franchise';
 import type { GameState } from './state';
+
+/** The economy as the loan markets read it (05 §3.2, §3.4), from the same measures the credit model reads. */
+export function demandInputs(catalog: Catalog, macro: MacroState): DemandInputs {
+  const { layout } = catalog.macro;
+  const drivers = nationalDrivers(catalog.credit, macroSource(catalog.credit, catalog.macro, macro), createDrivers(catalog.credit));
+  const value = (name: string) => {
+    const at = layout.index[name];
+    return at === undefined ? 0 : (macro.values[at] as number);
+  };
+  const types = catalog.credit.propertyTypes.length;
+  return {
+    outputGap: macro.values[layout.at.outputGap] as number,
+    unemploymentGap: drivers.values[DRIVER_AT.unemploymentGap] as number,
+    housePrices: drivers.values[DRIVER_AT.housePrices] as number,
+    commercialRealEstate: drivers.property[types] as number,
+    vehiclePrices: drivers.values[DRIVER_AT.vehiclePrices] as number,
+    farmPrices: drivers.values[DRIVER_AT.farmPrices] as number,
+    rateRise: drivers.values[DRIVER_AT.rateRise] as number,
+    rateFall: Math.max(0, past(layout, macro, layout.at.mortgage30y, MONTHS_PER_YEAR) - (macro.values[layout.at.mortgage30y] as number)),
+    spread: (macro.values[layout.at.bbbSpread] as number) - catalog.config.marketDynamics.loans.nonbank.normalSpread,
+    tighteningConsumer: value('tighteningConsumer'),
+    tighteningBusiness: value('tighteningBusiness'),
+    tighteningCommercialRealEstate: value('tighteningCommercialRealEstate'),
+  };
+}
 
 /** Working values of the month's conditions; rebuilt every month, never part of the state. */
 export interface ConditionsWork {

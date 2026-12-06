@@ -3,7 +3,7 @@
  * the bank's books are. Derived from config, never stored in a save.
  */
 import { LOAN_FAMILIES } from '@denovo/config';
-import type { BusinessModel, CapitalConfig, CoaConfig, CreditConfig, FunnelConfig, LoanFamily, NewGameConfig, CohortsConfig, GameConfig, IndustryConfig, LiquidityConfig, MarketDynamicsConfig, MarketStructureConfig, OfficesConfig, MacroModelConfig, OutlookConfig, OpexConfig, RegionalModelConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
+import type { BusinessModel, CapitalConfig, CoaConfig, CreditConfig, FunnelConfig, PrepaymentConfig, PrepaymentResponse, LoanFamily, NewGameConfig, CohortsConfig, GameConfig, IndustryConfig, LiquidityConfig, MarketDynamicsConfig, MarketStructureConfig, OfficesConfig, MacroModelConfig, OutlookConfig, OpexConfig, RegionalModelConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { MONTHS_PER_QUARTER } from '../core/time';
 import { createVintageRules, type VintageRules } from '../kernels/loan-grid';
@@ -22,6 +22,7 @@ export interface BankConfig {
   readonly credit: CreditConfig;
   /** How applications become loans, and the terms a bank can vary. */
   readonly funnel: FunnelConfig;
+  readonly prepayment: PrepaymentConfig;
   readonly standin: StandinConfig;
   readonly opex: OpexConfig;
   readonly tax: TaxConfig;
@@ -55,6 +56,8 @@ export interface Catalog {
   /** Per loan product: amortization term in months, and the share that prepays each month. */
   readonly loanTermMonths: Float64Array;
   readonly loanSmm: Float64Array;
+  /** Per loan product: how its pace of prepayment answers to rates, or null where it is the same every month. */
+  readonly loanPrepayResponse: readonly (PrepaymentResponse | null)[];
   /** Per loan product: how its loans' rates and terms change over their life, but for the month's index (`loanParams` sets that). */
   readonly loanRules: VintageRules;
   /** Per loan product: the leading quarters of a loan's life in which it pays interest only. */
@@ -205,6 +208,15 @@ export function buildCatalog(config: BankConfig): Catalog {
     loans: config.loanProducts,
     loanTermMonths: Float64Array.from(config.loanProducts, (p) => p.term.amortMonths),
     loanSmm: Float64Array.from(config.loanProducts, (p) => (p.prepayment.model === 'constantSmm' ? p.prepayment.smm : smmFromCpr(p.prepayment.cpr))),
+    loanPrepayResponse: config.loanProducts.map((p) => {
+      const id = p.prepayment.model === 'constantCpr' ? p.prepayment.response : undefined;
+      if (id === undefined) return null;
+      const response = config.prepayment.responses[id];
+      if (!response) throw new RangeError(`${p.id}: credit/prepayment.json has no response "${id}"`);
+      // A floating rate follows the market, so there is no gap for a borrower to refinance away.
+      if (p.rate.type === 'floating') throw new RangeError(`${p.id}: a floating-rate loan cannot have a prepayment response`);
+      return response;
+    }),
     loanRules,
     loanInterestOnlyQuarters: Int32Array.from(config.loanProducts, (p) => (p.term.ioMonths ?? 0) / MONTHS_PER_QUARTER),
     loanRiskWeight: Float64Array.from(config.loanProducts, (p) => (p.guarantee ? p.guarantee.share * p.guarantee.riskWeight + (1 - p.guarantee.share) * p.riskWeight : p.riskWeight)),

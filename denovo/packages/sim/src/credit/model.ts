@@ -67,6 +67,17 @@ export interface CreditModel {
   readonly amortMonths: Float64Array;
   /** Per product: undrawn commitment per dollar drawn (0 for a product that is not a line), and the share of it drawn before default in ordinary times and under stress. */
   readonly spare: Float64Array;
+  /**
+   * Commitments, per product (07 §5). `use`: the share of a line that is drawn in ordinary
+   * times, 0 for a loan that is not a line. `useStressAdd`: how much more of it is drawn in a
+   * severe recession. `drawMonths`: the months over which a commitment is drawn in equal parts,
+   * 0 for a loan lent whole. `useAtClosing`: the share of a new commitment that is drawn the day
+   * it closes, 0 for a loan lent whole.
+   */
+  readonly use: Float64Array;
+  readonly useStressAdd: Float64Array;
+  readonly drawMonths: Float64Array;
+  readonly useAtClosing: Float64Array;
   readonly conversionBase: Float64Array;
   readonly conversionStress: Float64Array;
   /** Per product: 1 where a bank past the guidance on commercial real estate answers more sharply. */
@@ -219,6 +230,10 @@ export function buildCreditModel(config: CreditConfig, loans: readonly LoanProdu
     trend: new Float64Array(products),
     amortMonths: new Float64Array(products),
     spare: new Float64Array(products),
+    use: new Float64Array(products),
+    useStressAdd: new Float64Array(products),
+    drawMonths: new Float64Array(products),
+    useAtClosing: new Float64Array(products),
     conversionBase: new Float64Array(products),
     conversionStress: new Float64Array(products),
     late: new Float64Array(products),
@@ -277,8 +292,20 @@ export function buildCreditModel(config: CreditConfig, loans: readonly LoanProdu
       const conversion = config.exposure.conversion[p.credit.line.kind];
       if (!conversion) throw new RangeError(`loan product ${p.id}: credit/pd-lgd.json has no conversion for a ${p.credit.line.kind} line`);
       model.spare[i] = (1 - p.credit.line.utilization) / p.credit.line.utilization;
+      // A line wholly drawn in ordinary times has nothing to carry.
+      if (p.credit.line.utilization < 1) {
+        model.use[i] = p.credit.line.utilization;
+        model.useStressAdd[i] = config.exposure.utilization.stressAdd[p.credit.line.kind] ?? 0;
+        model.useAtClosing[i] = p.credit.line.utilization;
+      }
       model.conversionBase[i] = conversion.base;
       model.conversionStress[i] = conversion.stress;
+    }
+
+    if (p.credit.draw) {
+      if (p.credit.line) throw new RangeError(`loan product ${p.id}: a line of credit is not drawn over a set number of months`);
+      model.drawMonths[i] = p.credit.draw.months;
+      model.useAtClosing[i] = 1 / p.credit.draw.months;
     }
 
     // The product's ordinary book: what each month of age holds of it, and how its loans default by age.

@@ -7,10 +7,13 @@
  */
 import { CREDIT_DRIVERS, type CreditDriver, type LoanFamily } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
+import { benchmarkRate } from '../bank/market-rates';
+import { cprOf, prepaySpeeds } from '../bank/prepayment';
 import { exp, pow } from '../core/dmath';
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR, type Calendar } from '../core/time';
 import { monthIndex } from '../core/ids';
 import { balanceLeft, DRIVER_AT, probabilityAt } from '../credit/model';
+import { undrawnByProduct } from '../credit/draws';
 import { createLossRates, exposureMultiple, lossRates } from '../credit/losses';
 import { LATE, LATE_SLOTS, lateIn } from '../kernels/loan-grid';
 import type { RegionalModel } from '../regional/model';
@@ -46,6 +49,9 @@ export interface CreditProductView extends PastDueView {
   readonly recovered: number;
   readonly allowance: number;
   readonly unfunded: number;
+  /** Dollars borrowers may still draw on their lines and on loans drawn over months, and what they drew this month (below zero where lines were paid down). */
+  readonly undrawn: number;
+  readonly drawn: number;
   /** Yearly rates: what the credit model expects the performing loans to lose as things stand, and the product's figures for the whole cycle and for the worst of a severe recession. */
   readonly expectedRate: number;
   readonly overCycle: number;
@@ -75,7 +81,7 @@ export interface CreditQualityView extends PastDueView {
   /** The allowance against loans through the month, dollars: what it was, the provision for loans, charge-offs, recoveries, and what it is. */
   readonly allowance: { readonly begin: number; readonly provision: number; readonly chargedOff: number; readonly recovered: number; readonly end: number };
   /** The reserve for unfunded commitments, and the month's provision for it, dollars. */
-  readonly unfunded: { readonly reserve: number; readonly provision: number };
+  readonly unfunded: { readonly reserve: number; readonly provision: number; readonly commitments: number; readonly drawn: number };
   /** How the allowance is reckoned, as the coming month will have it, with the limits of the overlay and the quarters of forecast and of return to the long run. */
   readonly settings: AllowanceSettings;
   readonly limits: { readonly lowestOverlay: number; readonly highestOverlay: number; readonly forecastQuarters: number; readonly reversionQuarters: number };
@@ -106,6 +112,7 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
   const conditions = playerConditions(catalog, regional, franchise, state, work, false);
   const rates = createLossRates(grid);
   lossRates(model, grid, 0, conditions, rates);
+  const undrawn = undrawnByProduct(grid, 0, new Float64Array(catalog.loans.length));
 
   const { tiers, buckets, late } = grid;
   const products: CreditProductView[] = [];
@@ -160,6 +167,8 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
       recovered: (book.recovered[i] as number) / CENTS,
       allowance: (book.allowance[i] as number) / CENTS,
       unfunded: (book.unfunded[i] as number) / CENTS,
+      undrawn: (undrawn[i] as number) / CENTS,
+      drawn: (book.drawn[i] as number) / CENTS,
       ...pastDue,
       expectedRate: (lost * MONTHS_PER_YEAR) / owed,
       overCycle: p.credit.ttcNco,
@@ -214,7 +223,7 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
     expectedRate: loans > 0 ? expected / loans : 0,
     overCycle: loans > 0 ? cycle / loans : 0,
     allowance: { begin: sum(book.allowanceBegin) / CENTS, provision: (sum(book.provision) - forUnfunded) / CENTS, chargedOff: chargedOff / CENTS, recovered: recovered / CENTS, end: sum(book.allowance) / CENTS },
-    unfunded: { reserve: sum(book.unfunded) / CENTS, provision: forUnfunded / CENTS },
+    unfunded: { reserve: sum(book.unfunded) / CENTS, provision: forUnfunded / CENTS, commitments: sum(undrawn) / CENTS, drawn: sum(book.drawn) / CENTS },
     settings: { ...state.settings.allowance },
     limits: { lowestOverlay: limits.lowestOverlay, highestOverlay: limits.highestOverlay, forecastQuarters: model.config.allowance.forecastQuarters, reversionQuarters: model.config.allowance.reversionQuarters },
     local,
@@ -258,6 +267,8 @@ export interface VintageView {
   readonly lost: number;
   /** What had been lost of what was lent by the end of each quarter of the vintage's life so far, oldest first. */
   readonly path: readonly number[];
+  /** The yearly pace at which the vintage is prepaying, as rates stand. */
+  readonly prepaying: number;
 }
 
 export interface VintageProductView {
@@ -269,6 +280,12 @@ export interface VintageProductView {
   /** The average rate the loans pay, and their average age in months. */
   readonly rate: number;
   readonly ageMonths: number;
+  /** The rate the market would give a borrower of middling credit today. */
+  readonly marketRate: number;
+  /** The yearly pace at which the loans are prepaying as rates stand, the product's pace at rest, and whether the pace answers to rates at all. */
+  readonly prepaying: number;
+  readonly prepayingAtRest: number;
+  readonly answersToRates: boolean;
   readonly tiers: readonly TierView[];
   /** Vintages with anything lent in them, newest first. */
   readonly vintages: readonly VintageView[];
@@ -333,12 +350,16 @@ export function vintagesView(catalog: Catalog, calendar: Calendar, state: GameSt
     return { year: calendar.year(at), quarter: Math.floor((calendar.monthOfYear(at) - 1) / MONTHS_PER_QUARTER) + 1 };
   };
   const tierSet = catalog.config.tiers;
+  // The share of each cohort that prepays in the coming month, as rates stand.
+  const speeds = prepaySpeeds(catalog, grid, state.rates, state.macro?.values ?? null, calendar.monthOfYear(month), new Float64Array(grid.balance.length));
+  const middle = Math.floor(tiers / 2);
   const products: VintageProductView[] = [];
   catalog.loans.forEach((p, i) => {
     let everMade = 0;
     let owed = 0;
     let weighted = 0;
     let aged = 0;
+    let leaving = 0;
     const byTier: TierView[] = [];
     const tierOwed = new Float64Array(tiers);
     const tierWeighted = new Float64Array(tiers);
@@ -351,9 +372,11 @@ export function vintagesView(catalog: Catalog, calendar: Calendar, state: GameSt
       let held = 0;
       let paid = 0;
       let behind = 0;
+      let going = 0;
       for (let t = 0; t < tiers; t++) {
         const cell = (i * tiers + t) * buckets + k;
         const balance = grid.balance[cell] as number;
+        going += balance * (speeds[cell] as number);
         const lateHere = late ? lateIn(late, cell) : 0;
         lent += made ? (made[cell] as number) : 0;
         gone += lost ? (lost[cell] as number) : 0;
@@ -368,6 +391,7 @@ export function vintagesView(catalog: Catalog, calendar: Calendar, state: GameSt
       owed += held;
       weighted += paid;
       aged += held * (k * MONTHS_PER_QUARTER + 1);
+      leaving += going;
       if (!(lent > 0)) continue;
       if (k === quarters) {
         older = { balance: held / CENTS, made: lent / CENTS, lost: gone / lent };
@@ -376,14 +400,19 @@ export function vintagesView(catalog: Catalog, calendar: Calendar, state: GameSt
       const path: number[] = [];
       for (let a = 0; a < k; a++) path.push(book.vintages[(i * quarters + k) * quarters + a] as number);
       path.push(gone / lent);
-      vintages.push({ ...quarterOf(k), age: k, made: lent / CENTS, balance: held / CENTS, rate: held > 0 ? paid / held : 0, pastDue: held > 0 ? behind / held : 0, lost: gone / lent, path });
+      vintages.push({ ...quarterOf(k), age: k, made: lent / CENTS, balance: held / CENTS, rate: held > 0 ? paid / held : 0, pastDue: held > 0 ? behind / held : 0, lost: gone / lent, path, prepaying: held > 0 ? cprOf(going / held) : 0 });
     }
     if (!(everMade > 0)) return;
     for (let t = 0; t < tiers; t++) {
       const held = tierOwed[t] as number;
       byTier.push({ label: tierSet.labels[t] ?? '', name: tierSet[p.credit.tiers].names[t] ?? '', balance: held / CENTS, share: owed > 0 ? held / owed : 0, rate: held > 0 ? (tierWeighted[t] as number) / held : 0, pastDue: held > 0 ? (tierLate[t] as number) / held : 0 });
     }
-    products.push({ id: p.id, name: p.name, family: p.family, balance: owed / CENTS, rate: owed > 0 ? weighted / owed : 0, ageMonths: owed > 0 ? aged / owed : 0, tiers: byTier, vintages, older, expected: expectedPath(catalog, i, quarters) });
+    products.push({ id: p.id, name: p.name, family: p.family, balance: owed / CENTS, rate: owed > 0 ? weighted / owed : 0, ageMonths: owed > 0 ? aged / owed : 0,
+      marketRate: Math.max(p.rate.floor ?? 0, benchmarkRate(state.rates, p.rate.benchmark) + p.rate.spread + (tierSet[p.credit.tiers].rateAdd[middle] ?? 0)),
+      prepaying: owed > 0 ? cprOf(leaving / owed) : 0,
+      prepayingAtRest: cprOf(catalog.loanSmm[i] as number),
+      answersToRates: catalog.loanPrepayResponse[i] !== null,
+      tiers: byTier, vintages, older, expected: expectedPath(catalog, i, quarters) });
   });
   return { products };
 }

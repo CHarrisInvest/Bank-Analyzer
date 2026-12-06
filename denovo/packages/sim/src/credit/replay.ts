@@ -14,6 +14,7 @@ import { createLoanFlows, createLoanGrid, createLoanProductParams, LATE_SLOTS, t
 import { beginMonth, matureBalloons, originate, rollVintages, runoff, smmFromCpr } from '../kernels/loan-kernels';
 import type { BookConditions } from './conditions';
 import { collectRecoveries, createDelinquencyFlows, lateByProduct, scheduleRecoveries, stepDelinquency, type DelinquencyFlows } from './delinquency';
+import { drawCommitments } from './draws';
 import { createLossRates, growCollateral, lossRates, type LossRates } from './losses';
 import type { CreditModel } from './model';
 
@@ -35,6 +36,8 @@ export interface ReplayBook {
   readonly behind: DelinquencyFlows;
   readonly recoveries: Float64Array;
   readonly recovered: Float64Array;
+  /** Per product: what was drawn on commitments this month. */
+  readonly drawn: Float64Array;
   /** Per product: what was owed at the start of the month's credit pass, the month's net charge-offs, and what is behind at the month's end in each slot of `LATE`. */
   readonly owed: Float64Array;
   readonly lost: Float64Array;
@@ -95,6 +98,7 @@ export function createReplayBook(model: CreditModel, setup: ReplaySetup): Replay
     behind: createDelinquencyFlows(products),
     recoveries: new Float64Array(products * model.config.recoveries.toMonth),
     recovered: new Float64Array(products),
+    drawn: new Float64Array(products),
     owed: new Float64Array(products),
     lost: new Float64Array(products),
     late: new Float64Array(products * LATE_SLOTS),
@@ -119,10 +123,13 @@ export function replayMonth(model: CreditModel, book: ReplayBook, conditions: Bo
   const stream = pow(1 + yearlyGrowth, book.months / MONTHS_PER_YEAR);
   for (let p = 0; p < products; p++) {
     const lent = lending ? (lending[p] as number) : stream;
-    for (let t = 0; t < tiers; t++) book.volume[p * tiers + t] = lent * (book.tierShare[p * tiers + t] as number);
+    // A commitment drawn over months lends its first part the day it closes.
+    const atClosing = (model.drawMonths[p] as number) > 0 ? (model.useAtClosing[p] as number) : 1;
+    for (let t = 0; t < tiers; t++) book.volume[p * tiers + t] = lent * (book.tierShare[p * tiers + t] as number) * atClosing;
   }
-  originate(grid, book.volume, book.coupon, book.spread, book.termMonths, flows, book.terms);
+  originate(grid, book.volume, book.coupon, book.spread, book.termMonths, flows, book.terms, model.useAtClosing);
   runoff(grid, book.params, flows);
+  drawCommitments(model, grid, 0, conditions.stress, book.drawn);
   growCollateral(model, grid, 0, conditions);
   lossRates(model, grid, 0, conditions, book.rates);
   const perProduct = tiers * buckets;

@@ -129,7 +129,8 @@ export const loanProductSchema = versioned(1, {
     /** A fixed share of the balance prepays each month. */
     z.strictObject({ model: z.literal('constantSmm'), smm: z.number().min(0).max(0.5) }),
     /** A fixed annual conditional prepayment rate. */
-    z.strictObject({ model: z.literal('constantCpr'), cpr: z.number().min(0).max(0.99) }),
+    /** `response` names how the pace answers to rates, the loan's age and the housing market (credit/prepayment.json); without one it is the same every month. */
+    z.strictObject({ model: z.literal('constantCpr'), cpr: z.number().min(0).max(0.99), response: z.string().min(1).optional() }),
   ]),
   credit: z.strictObject({
     tiers: z.enum(['consumer', 'commercial']),
@@ -155,6 +156,8 @@ export const loanProductSchema = versioned(1, {
     cycle: z.strictObject({ offset: z.number().min(-5).max(5), scale: z.number().min(0).max(5) }),
     /** For a line of credit: its kind, and the share of the line that is drawn in ordinary times. */
     line: z.strictObject({ kind: z.enum(LINE_KINDS), utilization: z.number().positive().max(1) }).optional(),
+    /** A commitment drawn in equal parts over so many months from the day it closes, as a construction loan is (appendix B §2). Not for a line. */
+    draw: z.strictObject({ months: z.number().int().min(2).max(60) }).optional(),
   }),
   segment: z.enum(SEGMENTS),
   /**

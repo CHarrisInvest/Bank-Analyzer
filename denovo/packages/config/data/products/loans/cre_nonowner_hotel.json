@@ -11,7 +11,7 @@
   "fees": { "upfront": 0.01 },
   "collateral": "incomePropertyHotel",
   "riskWeight": 1,
-  "prepayment": { "model": "constantCpr", "cpr": 0.05 },
+  "prepayment": { "model": "constantCpr", "cpr": 0.05, "response": "commercialMortgage" },
   "credit": { "tiers": "commercial", "ttcNco": 0.005, "severeNco": 0.06, "lgd": 0.45, "pdModel": "commercialRealEstate", "lgdModel": "hotel", "delinquencyModel": "property", "cycle": { "offset": -0.738, "scale": 1.393 } },
   "segment": "commercial",
   "offered": { "through": "lending" },

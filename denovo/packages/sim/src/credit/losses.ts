@@ -53,6 +53,20 @@ export function undrawnShare(model: CreditModel, product: number, stress: number
   return drawn / (1 + drawn);
 }
 
+/** `exposureMultiple` for a cohort that keeps what share of its commitment is drawn (`used`, above 0). */
+export function exposureAt(model: CreditModel, product: number, stress: number, used: number): number {
+  const base = model.conversionBase[product] as number;
+  const now = base + ((model.conversionStress[product] as number) - base) * stress;
+  return (1 + (now * (1 - used)) / used) / (1 + base * (model.spare[product] as number));
+}
+
+/** `undrawnShare` for a cohort that keeps what share of its commitment is drawn (`used`, above 0). */
+export function undrawnShareAt(model: CreditModel, product: number, stress: number, used: number): number {
+  const base = model.conversionBase[product] as number;
+  const drawn = ((base + ((model.conversionStress[product] as number) - base) * stress) * (1 - used)) / used;
+  return drawn / (1 + drawn);
+}
+
 /** Each cohort's collateral is worth what the month made of it. Call once a month, before `lossRates`. */
 export function growCollateral(model: CreditModel, grid: LoanGrid, bank: number, conditions: BookConditions): void {
   const { value, balance } = grid;
@@ -68,13 +82,14 @@ export function growCollateral(model: CreditModel, grid: LoanGrid, bank: number,
 
 /** The month's default probability and loss on a default of each of one bank's cohorts. */
 export function lossRates(model: CreditModel, grid: LoanGrid, bank: number, conditions: BookConditions, out: LossRates): void {
-  const { products, tiers, buckets, balance, coupon, remTerm, value, risk, severity } = grid;
+  const { products, tiers, buckets, balance, coupon, remTerm, value, risk, severity, used } = grid;
   if (products !== model.products || tiers !== model.tiers || buckets !== model.buckets) throw new RangeError('the loan grid is not the shape the credit model was built for');
   let cell = bank * products * tiers * buckets;
   let at = 0;
   for (let p = 0; p < products; p++) {
     const answer = (model.scale[p] as number) * (conditions.amplify[p] as number) * (conditions.cycle[p] as number);
     const exposure = exposureMultiple(model, p, conditions.stress);
+    const line = used !== undefined && (model.use[p] as number) > 0;
     const followed = (model.collateral[p] as number) >= 0;
     const ordinaryLoss = model.lgd[p] as number;
     const recovery = model.recovery[p] as number;
@@ -108,7 +123,8 @@ export function lossRates(model: CreditModel, grid: LoanGrid, bank: number, cond
         const standing = level + (risk ? (risk[cell] as number) : 0) + short;
         const probability = probabilityAt(standing + answer + (model.seasoning[p * buckets + k] as number));
         const hazard = monthlyHazard(probability);
-        const loss = Math.min(1, lost * exposure);
+        // A line loses on what its borrowers draw before they default: more where less of it is drawn already.
+        const loss = Math.min(1, lost * (line && (used[cell] as number) > 0 ? exposureAt(model, p, conditions.stress, used[cell] as number) : exposure));
         out.standing[at] = standing;
         out.probability[at] = probability;
         out.lossGivenDefault[at] = lost;

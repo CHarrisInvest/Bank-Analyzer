@@ -11,7 +11,7 @@
   "fees": { "upfront": 0 },
   "collateral": "publicPledge",
   "riskWeight": 0.2,
-  "prepayment": { "model": "constantCpr", "cpr": 0.02 },
+  "prepayment": { "model": "constantCpr", "cpr": 0.02, "response": "business" },
   "credit": { "tiers": "commercial", "ttcNco": 0.0001, "severeNco": 0.001, "lgd": 0.2, "pdModel": "institutional", "lgdModel": "none", "delinquencyModel": "business", "cycle": { "offset": 0.102, "scale": 3.197 } },
   "segment": "municipal",
   "offered": { "through": "lending" },

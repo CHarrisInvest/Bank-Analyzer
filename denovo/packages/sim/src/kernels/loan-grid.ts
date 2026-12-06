@@ -66,6 +66,22 @@ export interface LoanGrid extends LoanGridShape {
   /** Per cell, on vintage grids only: everything ever lent in the cohort, and what it has lost so far (net of what is expected back), for following a vintage through its life. */
   readonly made?: Float64Array;
   readonly lost?: Float64Array;
+  /**
+   * Per cell, on vintage grids only: the share of the cohort's commitment that is drawn
+   * (07_lending_and_credit.md §5), for a line of credit or a loan drawn over months. `balance`
+   * is what is drawn; `balance / used` what is committed. 0 for a cohort with nothing left to
+   * draw, which is every loan lent whole.
+   */
+  readonly used?: Float64Array;
+}
+
+/** The share drawn of two cohorts' commitments taken together: what both have drawn over what both are committed for. 0 stands for nothing left to draw. */
+export function blendUse(a: number, amountA: number, b: number, amountB: number): number {
+  if (!(amountA > 0)) return b >= 1 ? 0 : b;
+  if (!(amountB > 0)) return a;
+  const committed = amountA / (a > 0 ? a : 1) + amountB / (b > 0 ? b : 1);
+  const use = (amountA + amountB) / committed;
+  return use >= 1 ? 0 : use;
 }
 
 /**
@@ -116,7 +132,7 @@ export function createLoanGrid(shape: LoanGridShape): LoanGrid {
     spread: new Float32Array(cells),
     remTerm: new Float32Array(cells),
     fresh: new Float64Array(rows),
-    ...(shape.scheme.kind === 'vintage' ? { firstCoupon: new Float32Array(cells), value: new Float32Array(cells), risk: new Float32Array(cells), severity: new Float32Array(cells), late: new Float64Array(cells * LATE_SLOTS), made: new Float64Array(cells), lost: new Float64Array(cells) } : {}),
+    ...(shape.scheme.kind === 'vintage' ? { firstCoupon: new Float32Array(cells), value: new Float32Array(cells), risk: new Float32Array(cells), severity: new Float32Array(cells), late: new Float64Array(cells * LATE_SLOTS), made: new Float64Array(cells), lost: new Float64Array(cells), used: new Float64Array(cells) } : {}),
   };
 }
 

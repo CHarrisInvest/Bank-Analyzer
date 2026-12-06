@@ -546,6 +546,12 @@ describe('the allowance for credit losses', () => {
   it('keeps apart what a line is expected to lose on what has yet to be drawn', () => {
     const { funded, unfunded } = allowance(newLoans(1));
     loanProducts.forEach((p, i) => {
+      // A loan drawn over months is all still to come but its first part: lent evenly over its year, about half of the rest of it is out on average.
+      if (p.credit.draw) {
+        const toCome = (unfunded[i] as number) / (funded[i] as number) / (p.credit.draw.months - 1);
+        expect(toCome, p.id).toBeGreaterThan(0.4);
+        return expect(toCome, p.id).toBeLessThan(0.65);
+      }
       if (!p.credit.line) return expect(unfunded[i], p.id).toBe(0);
       const share = (unfunded[i] as number) / ((funded[i] as number) + (unfunded[i] as number));
       const spare = (1 - p.credit.line.utilization) / p.credit.line.utilization;

@@ -19,7 +19,7 @@ import {
   securitiesConfig,
   standinConfig,
   taxConfig,
-  creditConfig, funnelConfig, tiersConfig,
+  creditConfig, funnelConfig, prepaymentConfig, tiersConfig,
 } from '@denovo/config';
 import {
   branchesAllowed,
@@ -84,7 +84,7 @@ export function buildEngine(options: HostOptions & { readonly assets?: EngineAss
       loanProducts,
       depositProducts,
       securities: securitiesConfig,
-      tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig,
+      tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig,
       standin: standinConfig,
       opex: opexConfig,
       tax: taxConfig,

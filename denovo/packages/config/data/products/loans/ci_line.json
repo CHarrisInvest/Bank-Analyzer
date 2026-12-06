@@ -12,7 +12,7 @@
   "collateral": "receivablesInventory",
   "riskWeight": 1,
   "prepayment": { "model": "constantCpr", "cpr": 0 },
-  "credit": { "tiers": "commercial", "ttcNco": 0.005, "severeNco": 0.028, "lgd": 0.4, "pdModel": "business", "lgdModel": "none", "delinquencyModel": "business", "cycle": { "offset": 0.096, "scale": 1.179 }, "line": { "kind": "business", "utilization": 0.42 } },
+  "credit": { "tiers": "commercial", "ttcNco": 0.005, "severeNco": 0.028, "lgd": 0.4, "pdModel": "business", "lgdModel": "none", "delinquencyModel": "business", "cycle": { "offset": 0.113, "scale": 1.297 }, "line": { "kind": "business", "utilization": 0.42 } },
   "segment": "commercial",
   "offered": { "through": "lending" },
   "marketShare": 0.4

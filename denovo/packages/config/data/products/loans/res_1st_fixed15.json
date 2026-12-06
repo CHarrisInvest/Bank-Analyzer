@@ -11,7 +11,7 @@
   "fees": { "upfront": 0.0075 },
   "collateral": "residential1to4",
   "riskWeight": 0.5,
-  "prepayment": { "model": "constantCpr", "cpr": 0.07 },
+  "prepayment": { "model": "constantCpr", "cpr": 0.07, "response": "mortgage" },
   "credit": { "tiers": "consumer", "ttcNco": 0.001, "severeNco": 0.015, "lgd": 0.2, "pdModel": "residential", "lgdModel": "home", "delinquencyModel": "mortgage", "cycle": { "offset": 0.15, "scale": 1.032 } },
   "segment": "consumer",
   "offered": { "through": "lending" },

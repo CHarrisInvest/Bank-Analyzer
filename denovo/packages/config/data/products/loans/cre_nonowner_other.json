@@ -11,7 +11,7 @@
   "fees": { "upfront": 0.0075 },
   "collateral": "incomePropertyOther",
   "riskWeight": 1,
-  "prepayment": { "model": "constantCpr", "cpr": 0.05 },
+  "prepayment": { "model": "constantCpr", "cpr": 0.05, "response": "commercialMortgage" },
   "credit": { "tiers": "commercial", "ttcNco": 0.004, "severeNco": 0.04, "lgd": 0.4, "pdModel": "commercialRealEstate", "lgdModel": "property", "delinquencyModel": "property", "cycle": { "offset": -0.552, "scale": 1.39 } },
   "segment": "commercial",
   "offered": { "through": "lending" },

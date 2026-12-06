@@ -11,7 +11,7 @@
   "fees": { "upfront": 0.005 },
   "collateral": "equipment",
   "riskWeight": 1,
-  "prepayment": { "model": "constantCpr", "cpr": 0.05 },
+  "prepayment": { "model": "constantCpr", "cpr": 0.05, "response": "business" },
   "credit": { "tiers": "commercial", "ttcNco": 0.004, "severeNco": 0.02, "lgd": 0.4, "pdModel": "lease", "lgdModel": "none", "delinquencyModel": "business", "cycle": { "offset": 0.172, "scale": 1.214 } },
   "segment": "commercial",
   "offered": { "through": "business", "business": "equipment_leasing", "name": "Equipment leasing" },

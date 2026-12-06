@@ -3486,3 +3486,129 @@ prepayment that answers to rates, and the loan markets' own drivers.
   `denovo/packages/sim/src/{bank/{demand,loan-book,catalog}.ts,game/{lending-views,decisions,loop,franchise,network,state}.ts,markets/{guest,clearing}.ts,agents/assemble.ts,save/save.ts,index.ts}`,
   `denovo/packages/sim/bin/run.ts`, `denovo/apps/web/src/{screens/{LoanPricing,TierAllocation,LoanPipeline}.tsx,screens/decision-table.module.css,router.tsx,sections.ts,labels.ts,engine/{api,host}.ts}`,
   tests beside each, screenshots regenerated or new.
+
+### 2026-12-06 — Phase 4 stage 5, part 2: prepayment, commitments and the loan markets' own drivers (`07_lending_and_credit.md` §5, §7.3, §9; `05_markets_and_geography.md` §3.2, §3.4; appendix B §2, §7)
+
+**A fixed-rate loan prepays as its rate stands against the market's** (`bank/prepayment.ts`,
+`credit/prepayment.json`). A product's own file still gives its pace at rest (appendix B's
+6% a year for a 30-year mortgage); a product that names a `response` has that pace moved,
+cohort by cohort, every month:
+
+```
+ordinary = pace at rest × ramp(age) × housing turnover × season
+rate over the market's:   ordinary + most refinancing × S(gap) × ramp × burnout × penalty
+rate under the market's:  ordinary × (lock-in + (1 − lock-in) × S(gap) / S(0))
+```
+
+- The gap is the cohort's rate less what the market would quote the same tier today. `S` is
+  a logistic curve; a pool that has prepaid past its schedule answers less (what is left
+  over what the schedule alone would leave, to a power); a commercial mortgage's penalty lets
+  refinancing answer a fifth as much in its first month and fully after five years.
+- **Three responses:** `mortgage` (30- and 15-year, jumbo, hybrid and closed-end home equity
+  loans: a 30-month ramp, up to 40% a year of refinancing, three fifths of the ordinary pace
+  when rates stand well over the loan's, house prices and the season), `commercialMortgage`
+  (owner-occupied and investment property, multifamily, SBA 504, farmland: up to 15%, under
+  the penalty) and `business` (term loans, leases, municipal loans: up to 10%). Floating-rate
+  loans, lines and consumer installment loans keep the pace in their own files.
+- **The allowance and the expected return of a new loan reckon lives at the pace at rest**,
+  and so does the credit calibration's replay. A correction to stage 4's note: a loan made
+  today is at the market's rate, so rate-sensitive prepayment does not shorten its expected
+  life and day-one allowances are as they were.
+- **The other banks' loans keep their constant paces** until stage 6 puts them on the
+  player's models.
+- *Lending > Portfolio and vintages* shows each product's pace beside its pace at rest and
+  the market's rate today, and each vintage's pace.
+
+**Lines of credit and construction loans are commitments** (`credit/draws.ts`). Each cohort
+of the player's loans keeps what share of its commitment is drawn (`LoanGrid.used`; 0 for a
+loan lent whole).
+- **A line** closes drawn to its product's utilization (appendix B: 45% for a home equity
+  line, 42% for a business line). In a severe recession its borrowers want ten points more
+  of it (five for a card), in proportion to how far unemployment stands over its natural
+  rate, and take a quarter of the way there each month; they pay it back down after. What
+  they draw is lent in cash (`loans.drawn`), so a downturn now costs a bank with lines
+  liquidity as well as losses.
+- **A construction loan** (`credit.draw` in its product file: twelve months, appendix B) is
+  a commitment for what the borrower was approved for. A twelfth is lent at closing and a
+  twelfth each month after. Its balance, and the interest it earns, are about half what they
+  were when it was lent whole.
+- **What a line loses on a default** follows what is left to draw of the cohort's own
+  commitment, where before every line of a product was taken as drawn to the ordinary share:
+  a line drawn further has less left to draw before default. `07` §7.3's draws before
+  default stay in the loss on what is owed and are not lent as cash before the default.
+- **The reserve for unfunded commitments** is reckoned from each cohort's own undrawn
+  commitment, and now covers construction loans: what is yet to be lent loses as what has
+  been, for the part of the loan's life it will be out.
+- **The credit calibration's replay draws the same way**, and the four lines and the
+  construction loan were fitted again (`credit.cycle`): home equity lines 0.030 and 1.098
+  (were 0.019 and 1.005), business lines 0.113 and 1.297, business cards 0.156 and 1.140,
+  consumer cards 0.313 and 1.293, construction 0.006 and 1.320. Every product and kind of
+  loan is in its band.
+- An invariant checks every month that what is drawn of a commitment is a share of it and
+  that only a product with a commitment keeps one. *Credit quality* shows commitments not
+  yet drawn and the month's draws, in all and by product.
+- **Not built:** unused-line fees (appendix B's 0.25% on a business line), which come with
+  fee income in Phase 5; risk weights for unfunded commitments, with the full capital
+  calculation in Phase 6; borrowing bases, card payment and revolve rates, and farm loans'
+  seasonal draw and paydown as balances (the season is in farm lending's demand, below).
+
+**Each loan market answers to the economy as it bears on that kind of loan**
+(`markets/loan-demand.ts`, `markets/dynamics.json`). Where every county loan market had the
+stand-in's one multiple of the output gap added to its growth, each now has its own:
+
+```
+demand multiple_m = e^(Σ figure_m × measure), within 0.4 and 1.3
+growth of lending in a county and market = the county's + swing × (multiple − 1)
+the month's new lending × season_m(month)
+```
+
+- The measures are the output gap, growth over a year of the prices the loan is lent against
+  (house prices, commercial property, vehicles, farm prices) over what is normal, and how
+  far the prime rate has risen: the same readings the credit model takes. Business lending
+  and leases answer most to the cycle; home lending and building to house prices and to
+  dearer money; property lending to property prices; farm lending to farm prices.
+- **Seasons** (`04` §6) for home loans, auto loans, cards, construction and farm production
+  loans: each multiplies the month's new lending and averages 1 over the year.
+- **Other lenders** (`05` §3.4, appendix B §7), which are neither banks nor credit unions,
+  pull harder on a market's new lending when their time comes: mortgage companies when
+  mortgage rates have fallen over the year, lenders to property and to business when banks
+  tighten; fintech lenders fall back when corporate spreads widen. Their share of a county's
+  loans moves with it.
+- **Deviations.** The county driver stays the county's income growth for every kind of loan:
+  `05` §3.2's own drivers by product (home sales, permits, establishments by size) need
+  county series the pipeline does not yet carry. Refinancing is not a demand of its own: a
+  loan that prepays is lent again in its market by whoever wins it. A game without the county
+  markets, and the other banks' books that are no county market, keep the stand-in's
+  multiple; the backtest of the other banks does not clear the loan markets and is unmoved.
+
+**Term-sheet settings of `07` §3.3: a correction to part 1's note.** Part 1 said maximum term
+and amortization, the mix of fixed and floating, rate floors, the prepayment penalty and line
+assignment would come with part 2. They are not built as the player's settings: the penalty is
+part of each product's response in config, and a line's size is its product's utilization.
+Proposed: term, amortization, rate type, floors and the penalty with interest-rate risk in
+Phase 5, where the player has a reason to choose them; line assignment with the card business
+in Phase 9. For the owner to rule on.
+
+**Saves are version 20.** An older game's lines are taken as drawn to their product's
+ordinary share, and its construction loans were lent whole. Both pinned games are re-pinned:
+results changed.
+
+**Judgment figures, for the owner to review:** every figure of `credit/prepayment.json`; in
+`credit/pd-lgd.json`, how much more of a line is drawn under stress and how fast
+(`exposure.utilization`); in `markets/dynamics.json`, every figure of `loans.demand` and
+`loans.nonbank`, the seasons among them.
+
+**On the supplied data** (San Benito County, ten years, one branch, nothing decided by hand):
+a consumer bank ends with $102 million of loans at a 6.1% leverage ratio, losing about $1.3
+million a year. When the federal funds rate falls to 0.6% in 2033 its mortgages are
+refinanced away about as fast as it makes new ones, and its loans stand still for two years:
+the mechanic at work. A commercial bank ends with $100 million of loans at 2.3%, as before.
+A month takes 95 ms.
+
+**What is left.** The other banks on the credit model, the funnel's terms and the player's
+prepayment and draws (stage 6); large loans one by one (stage 7); foreclosure and workouts
+(stage 8).
+
+- **Files:** `denovo/packages/config/{data/credit/{prepayment,pd-lgd}.json,data/markets/dynamics.json,data/products/loans/*.json,src/{prepayment,credit,products,market-dynamics,index}.ts}`,
+  `denovo/packages/sim/src/{bank/{prepayment,loan-book,catalog,bank}.ts,credit/{draws,losses,allowance,model,replay}.ts,kernels/{loan-grid,loan-kernels}.ts,markets/{loan-demand,clearing}.ts,game/{credit,credit-views,loop}.ts,save/save.ts,index.ts}`,
+  `denovo/apps/web/src/screens/{Portfolio,CreditQuality}.tsx`, tests beside each, screenshots regenerated.

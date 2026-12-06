@@ -11,7 +11,7 @@
   "fees": { "upfront": 0.005 },
   "collateral": "businessAssets",
   "riskWeight": 1,
-  "prepayment": { "model": "constantCpr", "cpr": 0.1 },
+  "prepayment": { "model": "constantCpr", "cpr": 0.1, "response": "business" },
   "credit": { "tiers": "commercial", "ttcNco": 0.006, "severeNco": 0.03, "lgd": 0.45, "pdModel": "business", "lgdModel": "none", "delinquencyModel": "business", "cycle": { "offset": 0.103, "scale": 1.218 } },
   "segment": "commercial",
   "offered": { "through": "lending" },

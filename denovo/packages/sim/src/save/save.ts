@@ -38,7 +38,7 @@ import { createRegionalState, regionalStateProblem } from '../regional/state';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 const CONTAINER_VERSION = 2;
 /** The first container version, whose arrays were compressed as they lay. Still opened. */
 const PLAIN_CONTAINER = 1;
@@ -405,6 +405,26 @@ export const MIGRATIONS: Migrations = {
       return { ...rest, loanTerms: loanTerms ?? defaultLoanTerms(catalog, products), loanTierLimits: loanTierLimits ?? new Array<number>(rows).fill(1) } as unknown as T;
     };
     return { ...tree, bank: { ...bank, loans }, settings: last(settings), decisions: decisions ? last(decisions) : null };
+  },
+  // Version 20 carries commitments: each cohort of a line of credit keeps what share of its commitment is drawn. An older
+  // game's lines are taken as drawn to their product's ordinary share; its construction loans were lent whole.
+  19: (tree, { catalog }) => {
+    const bank = tree.bank as GameState['bank'];
+    // What is drawn of each commitment comes last in the grid, and the month's draws last in the loan book, as a game of today lays them out; a game that already carries them keeps its own.
+    const { drawn, ...loans } = bank.loans;
+    const { used, ...grid } = loans.grid;
+    let share = used;
+    if (share === undefined) {
+      const { tiers, buckets, balance } = grid;
+      share = new Float64Array(balance.length);
+      const products = Math.min(catalog.credit.use.length, balance.length / (tiers * buckets));
+      for (let p = 0; p < products; p++) {
+        const use = catalog.credit.use[p] as number;
+        if (use === 0) continue;
+        for (let cell = p * tiers * buckets, end = cell + tiers * buckets; cell < end; cell++) if ((balance[cell] as number) !== 0) share[cell] = use;
+      }
+    }
+    return { ...tree, bank: { ...bank, loans: { ...loans, grid: { ...grid, used: share }, drawn: drawn ?? new Float64Array(loans.allowance.length) } } };
   },
 };
 

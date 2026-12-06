@@ -16,6 +16,7 @@ import { MONTHS_PER_YEAR } from '../core/time';
 import { createBookConditions, ordinaryConditions, type BookConditions } from '../credit/conditions';
 import { addLifetimeLosses, createAllowanceForecast, createAllowanceWork, ordinaryForecast, type AllowanceForecast } from '../credit/allowance';
 import { collectRecoveries, createDelinquencyFlows, scheduleRecoveries, stepDelinquency } from '../credit/delinquency';
+import { drawCommitments } from '../credit/draws';
 import { createLossRates, growCollateral, lossRates, type LossRates } from '../credit/losses';
 import { createLoanFlows, createLoanGrid, createLoanProductParams, type LoanFlows, type LoanGrid, type LoanProductParams, type OriginationTerms, type VintageRules } from '../kernels/loan-grid';
 import { accrueOnAverage, beginMonth, loanTotals, matureBalloons, originate, performingWeighted, reprice, rollVintages, runoff, setRatesAgain } from '../kernels/loan-kernels';
@@ -65,6 +66,8 @@ export interface LoanBook {
   booked: Float64Array;
   /** This month, by product, cents: loans that waited for the bank to have room to close them and went elsewhere. */
   waitedOut: Float64Array;
+  /** Per product: what borrowers drew on their commitments this month, cents; below zero where lines were paid down. */
+  drawn: Float64Array;
 }
 
 /**
@@ -133,6 +136,7 @@ export function createLoanBook(catalog: Catalog): LoanBook {
     approved: new Float64Array(rows),
     booked: new Float64Array(rows),
     waitedOut: perProduct(),
+    drawn: perProduct(),
   };
 }
 
@@ -329,7 +333,17 @@ export function originateLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
     const v = volume[row] as number;
     if (!Number.isSafeInteger(v) || v < 0) throw new RangeError(`loan volume must be a non-negative whole number of cents, got ${v}`);
   }
-  originate(book.grid, volume, coupon, spread, catalog.loanTermMonths, book.flows, terms);
+  // A commitment drawn over months lends its first part the day it closes; a line, what its borrowers draw at once.
+  const { useAtClosing, drawMonths } = catalog.credit;
+  let lent = volume;
+  for (let row = 0; row < volume.length; row++) {
+    const p = (row / catalog.tiers) | 0;
+    if ((drawMonths[p] as number) > 0 && (volume[row] as number) > 0) {
+      if (lent === volume) lent = Float64Array.from(volume);
+      lent[row] = roundHalfAway((volume[row] as number) * (useAtClosing[p] as number));
+    }
+  }
+  originate(book.grid, lent, coupon, spread, catalog.loanTermMonths, book.flows, terms, useAtClosing);
   const lines: PostingLine[] = [];
   let cashOut = 0;
   catalog.loans.forEach((p, i) => {
@@ -345,9 +359,30 @@ export function originateLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
   post(catalog.chart, ledger, { period, phase: 'originations', source: 'loans.originated', lines });
 }
 
-/** Scheduled payments and prepayments on everything but this month's new loans. */
-export function runOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, params: BankLoanParams): void {
-  runoff(book.grid, params, book.flows);
+/**
+ * The month's draws on the bank's commitments (07_lending_and_credit.md §5): borrowers draw on
+ * their lines, more in a downturn, and commitments drawn over months take their next part.
+ * `stress` is how hard lines are drawn on, from 0 in ordinary times to 1. What is drawn is
+ * lent in cash; a line paid down comes back in cash.
+ */
+export function drawOnCommitments(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, stress: number): void {
+  drawCommitments(catalog.credit, book.grid, 0, stress, book.drawn);
+  const lines: PostingLine[] = [];
+  let cashOut = 0;
+  catalog.loans.forEach((p, i) => {
+    const drawn = book.drawn[i] as number;
+    if (drawn === 0) return;
+    lines.push(drawn > 0 ? debit(p.ledger.balance, cents(drawn), { product: p.id, kind: 'drawn' }) : credit(p.ledger.balance, cents(-drawn), { product: p.id, kind: 'paidDown' }));
+    cashOut += drawn;
+  });
+  if (lines.length === 0) return;
+  lines.push(cashOut >= 0 ? credit(catalog.roles.cash, cents(cashOut)) : debit(catalog.roles.cash, cents(-cashOut)));
+  post(catalog.chart, ledger, { period, phase: 'credit', source: 'loans.drawn', lines });
+}
+
+/** Scheduled payments and prepayments on everything but this month's new loans. `speeds` is the share of each cohort that prepays this month (see `prepaySpeeds`); each product's own pace without it. */
+export function runOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, params: BankLoanParams, speeds?: ArrayLike<number>): void {
+  runoff(book.grid, params, book.flows, speeds);
   const lines: PostingLine[] = [];
   let cashIn = 0;
   catalog.loans.forEach((p, i) => {

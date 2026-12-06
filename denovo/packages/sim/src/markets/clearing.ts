@@ -20,6 +20,7 @@ import { MONTHS_PER_YEAR } from '../core/time';
 import type { IndustryModel } from '../industry/model';
 import type { IndustryState } from '../industry/state';
 import { addCounty, DEPOSIT_MARKET, DM, guestDepositPull, guestLoanPull, LMK, LOAN_MARKET, officeWeight, type Guest, type GuestPull } from './guest';
+import type { LoanDemand } from './loan-demand';
 import { BANK, CHANNEL, CREDIT_UNION, type MarketModel } from './model';
 import type { MarketState } from './state';
 
@@ -563,11 +564,12 @@ export interface LoanClearing {
    * book that is no county market, which the bank decides itself). `repaid` and `chargedOff` are
    * what left each bank's books this month; the banks' balance sheets must still show the books
    * as they were before that. `countyGrowth` is each county's growth of lending this month at a
-   * yearly rate, or null; `shift` is added to it everywhere. Valid until the next call. A
+   * yearly rate, or null; `shift` is added to it everywhere, or the month's demand in each loan
+   * market (see `loanDemand`): its own shift, its season and how hard other lenders pull. Valid until the next call. A
    * `visitor` is cleared with everyone else: what borrowers ask of it in each of its counties is
    * written to it, with what it faced there.
    */
-  clear(state: MarketState, banks: IndustryState, repaid: ArrayLike<number>, chargedOff: ArrayLike<number>, countyGrowth: ArrayLike<number> | null, shift: number, visitor?: LoanVisitor): Float64Array;
+  clear(state: MarketState, banks: IndustryState, repaid: ArrayLike<number>, chargedOff: ArrayLike<number>, countyGrowth: ArrayLike<number> | null, shift: number | LoanDemand, visitor?: LoanVisitor): Float64Array;
 }
 
 /** The player's bank in a month's loan clearing: where it stands, and for each loan market how many dispersions dearer than the market it prices (null where it does not lend). */
@@ -604,7 +606,7 @@ export function createLoanClearing(dynamics: MarketDynamicsConfig, model: Market
   const offices = countyOfficeWeights(dynamics, model);
   const visitorAt = new Int32Array(C).fill(-1);
 
-  function clear(state: MarketState, banks: IndustryState, repaid: ArrayLike<number>, chargedOff: ArrayLike<number>, countyGrowth: ArrayLike<number> | null, shift: number, visitor?: LoanVisitor): Float64Array {
+  function clear(state: MarketState, banks: IndustryState, repaid: ArrayLike<number>, chargedOff: ArrayLike<number>, countyGrowth: ArrayLike<number> | null, demandOf: number | LoanDemand, visitor?: LoanVisitor): Float64Array {
     const guest = visitor?.guest;
     const guestLocal = new Float64Array(guest ? guest.counties.length : 0);
     if (visitor && guest) {
@@ -624,6 +626,10 @@ export function createLoanClearing(dynamics: MarketDynamicsConfig, model: Market
       const book = market.book;
       const line = industry.books[book]?.line ?? 0;
       const others = market.turnover / MONTHS_PER_YEAR;
+      // The market's own month: how far the economy moves its growth, its season, and how hard lenders that are neither banks nor credit unions compete.
+      const shift = typeof demandOf === 'number' ? demandOf : (demandOf.shift[m] as number);
+      const season = typeof demandOf === 'number' ? 1 : (demandOf.season[m] as number);
+      const nonbank = typeof demandOf === 'number' ? 1 : (demandOf.nonbank[m] as number);
       // The share of each bank's book that left this month, and how hard each pulls on new lending wherever it lends.
       let away = 0;
       let awayGrowth = 0;
@@ -663,7 +669,7 @@ export function createLoanClearing(dynamics: MarketDynamicsConfig, model: Market
         let stock = remote + unions + other;
         let demand = remote * leftAway + (unions + other) * others;
         const base = Math.max(0, growth) / MONTHS_PER_YEAR;
-        let pulls = remote * pullAway + (unions + other) * (others + base);
+        let pulls = remote * pullAway + (unions + other * nonbank) * (others + base);
         const yearly = market.turnover + Math.max(0, growth);
         for (let h = from; h < to; h++) {
           const pair = model.holderPair[h] as number;
@@ -700,7 +706,7 @@ export function createLoanClearing(dynamics: MarketDynamicsConfig, model: Market
         }
         if (!(stock > 0)) continue;
         // What was repaid is borrowed again, and the county's growth is added; loans cannot shrink faster than they are repaid.
-        const lending = Math.max(0, demand + (stock * growth) / MONTHS_PER_YEAR);
+        const lending = Math.max(0, demand + (stock * growth) / MONTHS_PER_YEAR) * season;
         const each = pulls > 0 ? lending / pulls : 0;
         if (guest && ownPull > 0) guest.lending[k * M + m] = each * ownPull;
         for (let h = from; h < to; h++) {
@@ -716,7 +722,7 @@ export function createLoanClearing(dynamics: MarketDynamicsConfig, model: Market
         const lentRemote = each * remote * pullAway;
         state.loanRemote[c * M + m] = remote * (1 - leftAway) + lentRemote;
         state.loanCreditUnions[c * M + m] = unions * (1 - others) + each * unions * (others + base);
-        state.loanOther[c * M + m] = other * (1 - others) + each * other * (others + base);
+        state.loanOther[c * M + m] = other * (1 - others) + each * other * nonbank * (others + base);
         lentAway += lentRemote;
       }
 

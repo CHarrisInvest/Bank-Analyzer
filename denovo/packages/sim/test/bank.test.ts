@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, gameConfig, newGameConfig, liquidityConfig, playerDefaults, officesConfig, opexConfig, taxConfig, depositProducts, loanProducts, securitiesConfig, standinConfig, creditConfig, funnelConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, gameConfig, newGameConfig, liquidityConfig, playerDefaults, officesConfig, opexConfig, taxConfig, depositProducts, loanProducts, securitiesConfig, standinConfig, creditConfig, funnelConfig, prepaymentConfig, tiersConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -54,7 +54,7 @@ import {
   type PlayerBank,
 } from '../src/index';
 
-const bankConfig: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const bankConfig: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
 const catalog = buildCatalog(bankConfig);
 const $ = money.fromDollars;
 
@@ -575,7 +575,8 @@ describe('securities', () => {
 describe('rates and terms over a loan’s life', () => {
   // Three made-up products on the commercial term loan's accounts: commercial real estate fixed for a year at a time that comes
   // due after two, a mortgage fixed for a year and adjusting after it, and a floating line that pays interest only for its first year.
-  const base = loanProducts.find((p) => p.id === 'ci_term') as (typeof loanProducts)[number];
+  // A business term loan, at a pace of prepayment that does not answer to rates: these tests are of rates and maturities.
+  const base = { ...(loanProducts.find((p) => p.id === 'ci_term') as (typeof loanProducts)[number]), prepayment: { model: 'constantCpr' as const, cpr: 0.1 } };
   // Each on an account of its own, which the three products the test catalog keeps leave free.
   const three = loanProducts.slice(0, 3);
   const on = (balance: string) => ({ balance, interestIncome: base.ledger.interestIncome });
