@@ -8,7 +8,7 @@ import { balanceSheet, incomeStatement, postingsOf, type StatementLine } from '.
 import { cashBalance } from '../bank/bank';
 import type { CblrStatus } from '../bank/capital';
 import type { Catalog } from '../bank/catalog';
-import { decideDepositRates } from '../agents/assemble';
+import { bandOf, decideDepositRates, decideLoanPricing, fundingRatio, stepAutomation } from '../agents/assemble';
 import { surveyedDepositRate } from '../bank/demand';
 import { benchmarkRate } from '../bank/market-rates';
 import { netAssets, totalAssets } from '../bank/measures';
@@ -94,7 +94,11 @@ export function shellView(catalog: Catalog, calendar: Calendar, state: GameState
     lastMonth: last ? { month: monthRef(calendar, last.month), netIncome: dollars(last.netIncome) } : null,
     modes: { ...state.settings.modes },
     alerts: state.alerts.map((a) => ({ ...a, ...(a.amount === undefined ? {} : { amount: dollars(a.amount) }) })),
-    changes: state.changes.map((c) => (c.unit === 'cents' ? { ...c, to: dollars(c.to as number), ...(c.from === undefined ? {} : { from: dollars(c.from as number) }) } : { ...c })),
+    changes: state.changes.map((c) => ({
+      ...c,
+      ...(c.unit === 'cents' ? { to: dollars(c.to as number), ...(c.from === undefined ? {} : { from: dollars(c.from as number) }) } : {}),
+      ...(c.effect?.kind === 'annualInterestCost' ? { effect: { ...c.effect, amount: dollars(c.effect.amount) } } : {}),
+    })),
   };
 }
 
@@ -384,15 +388,22 @@ export interface DepositProductView {
   readonly rate: number;
   readonly marketRate: number;
   readonly balance: number;
+  /** True for a product the player prices by hand while the rest of deposit pricing is automated. */
+  readonly takenOver: boolean;
 }
 
 export interface LoanProductView {
   readonly id: string;
   readonly name: string;
   readonly offered: boolean;
+  /** The level the player set: the one in force in Manual, where a policy starts from otherwise. */
   readonly pricingLevel: number;
+  /** The level the coming month will price at: the player's own in Manual, the one their policy or department head would set otherwise. */
+  readonly decidedLevel: number;
+  /** True for a product the player prices by hand while the rest of loan pricing is automated. */
+  readonly takenOver: boolean;
   readonly standardsLevel: number;
-  /** The rate a middle-tier borrower is quoted at this pricing level. */
+  /** The rate a middle-tier borrower is quoted at the level the coming month will price at. */
   readonly quotedRate: number;
   /** The same quote at each pricing level, lowest level first. */
   readonly quotedRateByLevel: readonly number[];
@@ -400,11 +411,34 @@ export interface LoanProductView {
   readonly balance: number;
 }
 
+/** Loans against the bank's funding, the bands automated pricing steers between, and what that adds to its pricing in the coming month. */
+export interface FundingView {
+  /** Loans as a share of deposits and capital; null before the bank has any funding. */
+  readonly ratio: number | null;
+  /** The player's own band and moves, used in Policy. */
+  readonly band: { readonly low: number; readonly high: number };
+  readonly loanPricingMoves: { readonly down: number; readonly up: number };
+  /** The house band and moves a department head uses. */
+  readonly house: { readonly band: { readonly low: number; readonly high: number }; readonly loanPricingMoves: { readonly down: number; readonly up: number } };
+  /** The bands in force for each area in its present mode. */
+  readonly depositBand: { readonly low: number; readonly high: number };
+  readonly loanBand: { readonly low: number; readonly high: number };
+  /** Added to what the market pays on deposits in the coming month, decimal; nothing in Manual. */
+  readonly depositPremium: number;
+  /** Dispersions the coming month prices loans above (below zero: under) the starting level; nothing in Manual. */
+  readonly loanPosture: number;
+  /** The most the premium and the posture move either way. */
+  readonly maxDepositPremium: number;
+  readonly maxLoanPosture: number;
+}
+
 export interface DecisionsView {
   readonly modes: Readonly<Record<DecisionArea, ControlMode>>;
   readonly deposits: readonly DepositProductView[];
   readonly depositOffsetVsMarket: number;
   readonly maxDepositRate: number;
+  /** What automated pricing steers by, as the coming month will see it. */
+  readonly funding: FundingView;
   readonly loans: readonly LoanProductView[];
   readonly pricingLevels: readonly { readonly level: number; readonly name: string }[];
   readonly standardsLevels: readonly { readonly level: number; readonly name: string }[];
@@ -426,7 +460,12 @@ export function decisionsView(catalog: Catalog, state: GameState): DecisionsView
   const securities = catalog.securities[settings.securitiesPolicy.classIndex];
   // What the coming month will pay: the player's own rates in Manual, today's market with the offset otherwise.
   const survey = state.franchise?.survey ?? null;
-  const depositRates = decideDepositRates(catalog, settings.modes.depositPricing, settings, rates, survey);
+  // Automated pricing as the coming month will set it: one more month's move from where it stands.
+  const ratio = fundingRatio(catalog, bank);
+  const automation = stepAutomation(catalog, settings, state.automation, ratio);
+  const depositRates = decideDepositRates(catalog, settings.modes.depositPricing, settings, rates, survey, automation.depositPremium);
+  const loanLevels = decideLoanPricing(catalog, settings.modes.loanPricing, settings, automation.loanPosture);
+  const player = catalog.config.player;
   return {
     modes: { ...settings.modes },
     deposits: catalog.deposits.map((p, i) => ({
@@ -438,11 +477,24 @@ export function decisionsView(catalog: Catalog, state: GameState): DecisionsView
       rate: depositRates[i] as number,
       marketRate: surveyedDepositRate(catalog, rates, i, survey),
       balance: dollars(bank.deposits.balance[i] as number),
+      takenOver: settings.takenOver.deposits[i] === true,
     })),
     depositOffsetVsMarket: settings.depositOffsetVsMarket,
     maxDepositRate: catalog.config.player.maxDepositRate,
+    funding: {
+      ratio,
+      band: { ...settings.fundingBand },
+      loanPricingMoves: { ...settings.loanPricingMoves },
+      house: { band: { ...player.fundingBand }, loanPricingMoves: { ...player.loanPricingMoves } },
+      depositBand: { ...bandOf(catalog, settings.modes.depositPricing, settings) },
+      loanBand: { ...bandOf(catalog, settings.modes.loanPricing, settings) },
+      depositPremium: automation.depositPremium,
+      loanPosture: automation.loanPosture,
+      maxDepositPremium: catalog.config.marketDynamics.deposits.fundingNeed.maxPremium,
+      maxLoanPosture: catalog.config.marketDynamics.loans.fundingNeed.maxPosture,
+    },
     loans: catalog.loans.map((p, i) => {
-      const level = tiers.pricingLevels[(settings.loanPricingLevel[i] as number) - 1];
+      const level = tiers.pricingLevels[(loanLevels[i] as number) - 1];
       const tierAdd = tiers[p.credit.tiers].rateAdd[middle] as number;
       const market = benchmarkRate(rates, p.rate.benchmark) + p.rate.spread + tierAdd;
       const quote = (dispersions: number) => Math.max(p.rate.floor ?? 0, market + dispersions * standin.loans.rateDispersion);
@@ -451,6 +503,8 @@ export function decisionsView(catalog: Catalog, state: GameState): DecisionsView
         name: p.name,
         offered: settings.loanOffered[i] === true,
         pricingLevel: settings.loanPricingLevel[i] as number,
+        decidedLevel: loanLevels[i] as number,
+        takenOver: settings.takenOver.loans[i] === true,
         standardsLevel: settings.loanStandardsLevel[i] as number,
         quotedRate: quote(level?.dispersions ?? 0),
         quotedRateByLevel: tiers.pricingLevels.map((l) => quote(l.dispersions)),

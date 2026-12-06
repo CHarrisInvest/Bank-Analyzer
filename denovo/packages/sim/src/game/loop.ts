@@ -3,7 +3,8 @@
  * the bank's books. Phases with nothing to do yet (macro, regulatory calendar, fee businesses,
  * corporate, M&A, strategic agents, events) have no steps.
  */
-import { assembleDecisions } from '../agents/assemble';
+import { assembleDecisions, bandOf, fundingRatio, stepAutomation, type Automation } from '../agents/assemble';
+import type { Band } from '../agents/funding-rule';
 import { incomeStatement } from '../accounting/selectors';
 import { closePeriod, trimJournal } from '../accounting/ledger';
 import { accrueCashInterest, beginBankMonth, cashBalance, checkBank, ledgerBalance } from '../bank/bank';
@@ -12,7 +13,7 @@ import { buildCatalog, type BankConfig, type Catalog } from '../bank/catalog';
 import { cycleEffects, NO_CYCLE } from '../bank/cycle';
 import { createDepositPlan, createLoanPlan, planDeposits, planLoans } from '../bank/demand';
 import { accrueDepositInterest, applyDepositFlows, beginDepositMonth } from '../bank/deposit-book';
-import { fundBank, type FundingResult } from '../bank/funding';
+import { fundBank, lendingCapacity, type FundingResult } from '../bank/funding';
 import { accrueLoanInterest, beginLoanMonth, chargeOffLoans, loanParams, originateLoans, provideForLoans, runOffLoans } from '../bank/loan-book';
 import { grossLoans, netAssets, totalAssets, totalDeposits } from '../bank/measures';
 import { accrueDepositInsurance, payOperatingExpenses } from '../bank/opex';
@@ -20,6 +21,7 @@ import { accrueSecuritiesInterest, beginSecuritiesMonth, buySecurities, markSecu
 import { accrueIncomeTax, payIncomeTax, taxRate } from '../bank/tax';
 import type { MonthIndex } from '../core/ids';
 import type { Invariant } from '../core/invariants';
+import { exp } from '../core/dmath';
 import { roundHalfAway } from '../core/money';
 import { createCalendar, MONTHS_PER_QUARTER, type Calendar } from '../core/time';
 import { createTickRunner, type PhaseId, type PhaseStep, type PhaseTiming, type TickMode } from '../core/tick';
@@ -45,7 +47,7 @@ import { marketFailures } from '../markets/state';
 import { buildRegionalModel, type RegionalModel } from '../regional/model';
 import { GROWTH_AT } from '../regional/state';
 import { stepRegional } from '../regional/step';
-import { newGameState, type Alert, type ChangeEntry, type EngineAssets, type GameState, type MonthSummary, type NewGameSetup } from './state';
+import { newGameState, type Alert, type ChangeEntry, type ChangeReason, type EngineAssets, type GameState, type MonthSummary, type NewGameSetup } from './state';
 
 /** The survey's own generator each month: its draws do not shift the economy's. */
 const SURVEY = 1;
@@ -145,21 +147,67 @@ export interface Engine {
   hash(state: GameState): string;
 }
 
-/** What changed between two months' decisions. */
-export function diffDecisions(catalog: Catalog, previous: PlayerDecisions | null, next: PlayerDecisions): ChangeEntry[] {
+/** What a month's automated pricing turned on, for the reasons and estimated effects of the delegation digest. */
+export interface DigestContext {
+  /** Loans as a share of deposits and capital when the month's decisions were made; null before the bank has any funding. */
+  readonly ratio: number | null;
+  readonly before: Readonly<Automation>;
+  readonly after: Readonly<Automation>;
+  readonly depositBand: Band;
+  readonly loanBand: Band;
+  /** Deposit balances by product, cents. */
+  readonly depositBalances: ArrayLike<number>;
+  /** New lending is multiplied by e to minus this for each dispersion the bank prices dearer. */
+  readonly loanPriceSensitivity: number;
+  readonly takenOver: { readonly deposits: readonly boolean[]; readonly loans: readonly boolean[] };
+}
+
+/** What changed between two months' decisions. With `context`, automated pricing changes carry their reason and estimated effect. */
+export function diffDecisions(catalog: Catalog, previous: PlayerDecisions | null, next: PlayerDecisions, context?: DigestContext): ChangeEntry[] {
   if (!previous) return [];
   const changes: ChangeEntry[] = [];
   const { month, modes } = next;
+  const funding = (band: Band): ChangeReason => {
+    const ratio = context?.ratio ?? null;
+    const code = ratio === null ? 'fundingInBand' : ratio > band.high ? 'fundingShort' : ratio < band.low ? 'fundingAmple' : 'fundingInBand';
+    return { code, ...(ratio === null ? {} : { ratio }), low: band.low, high: band.high };
+  };
   for (const area of Object.keys(modes).sort() as (keyof typeof modes)[]) {
     if (previous.modes[area] !== modes[area]) changes.push({ month, area, mode: modes[area], kind: 'mode', control: `mode.${area}`, from: previous.modes[area], to: modes[area], unit: 'text' });
   }
   const setting = (area: ChangeEntry['area'], control: string, from: number | boolean | string, to: number | boolean | string, unit: ChangeEntry['unit']) => {
     if (from !== to) changes.push({ month, area, mode: area === 'corporate' ? 'manual' : modes[area], kind: 'setting', control, from, to, unit });
   };
-  catalog.deposits.forEach((p, i) => setting('depositPricing', `depositRate.${p.id}`, previous.depositRates[i] as number, next.depositRates[i] as number, 'rate'));
+  catalog.deposits.forEach((p, i) => {
+    const from = previous.depositRates[i] as number;
+    const to = next.depositRates[i] as number;
+    if (from === to) return;
+    const control = `depositRate.${p.id}`;
+    if (!context || modes.depositPricing === 'manual' || context.takenOver.deposits[i]) {
+      changes.push({ month, area: 'depositPricing', mode: 'manual', kind: 'setting', control, from, to, unit: 'rate' });
+      return;
+    }
+    // The rate moved with the market, or with the bank's own need for funding, whichever moved it more.
+    const premium = context.after.depositPremium - context.before.depositPremium;
+    const reason: ChangeReason = Math.abs(premium) > Math.abs(to - from - premium) ? funding(context.depositBand) : { code: 'followedMarket' };
+    changes.push({ month, area: 'depositPricing', mode: modes.depositPricing, kind: 'setting', control, from, to, unit: 'rate', reason, effect: { kind: 'annualInterestCost', amount: roundHalfAway((to - from) * (context.depositBalances[i] as number)) } });
+  });
   catalog.loans.forEach((p, i) => {
-    setting('loanPricing', `loanPricingLevel.${p.id}`, previous.loanPricingLevel[i] as number, next.loanPricingLevel[i] as number, 'level');
-    setting('loanPricing', `loanStandardsLevel.${p.id}`, previous.loanStandardsLevel[i] as number, next.loanStandardsLevel[i] as number, 'level');
+    const from = previous.loanPricingLevel[i] as number;
+    const to = next.loanPricingLevel[i] as number;
+    const control = `loanPricingLevel.${p.id}`;
+    // A level the bank's funding moved is the policy's or the department head's doing; any other change is the player's own.
+    const automated = context && modes.loanPricing !== 'manual' && !context.takenOver.loans[i] && context.after.loanPosture !== context.before.loanPosture;
+    if (from !== to && context && automated) {
+      const levels = catalog.config.tiers.pricingLevels;
+      const dearer = (levels[to - 1]?.dispersions ?? 0) - (levels[from - 1]?.dispersions ?? 0);
+      changes.push({ month, area: 'loanPricing', mode: modes.loanPricing, kind: 'setting', control, from, to, unit: 'level', reason: funding(context.loanBand), effect: { kind: 'newLendingShare', amount: exp(-context.loanPriceSensitivity * dearer) - 1 } });
+    } else if (from !== to) {
+      changes.push({ month, area: 'loanPricing', mode: 'manual', kind: 'setting', control, from, to, unit: 'level' });
+    }
+    // Credit standards are the player's own in every mode.
+    const standards = [previous.loanStandardsLevel[i] as number, next.loanStandardsLevel[i] as number] as const;
+    if (standards[0] !== standards[1]) changes.push({ month, area: 'loanPricing', mode: 'manual', kind: 'setting', control: `loanStandardsLevel.${p.id}`, from: standards[0], to: standards[1], unit: 'level' });
   });
   const was = previous.autoInvest;
   const now = next.autoInvest;
@@ -249,8 +297,9 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       return state.decisions;
     };
     const quarterStart = (month: MonthIndex) => (calendar.monthOfYear(month) - 1) % MONTHS_PER_QUARTER === 0;
-    const action = (state: GameState, area: 'securities' | 'funding', control: string, amount: number, automated: boolean) => {
-      state.changes.push({ month: state.meta.monthIndex, area, mode: automated ? decisionsOf(state).modes[area] : 'manual', kind: 'action', control, to: amount, unit: 'cents' });
+    const action = (state: GameState, area: 'securities' | 'funding', control: string, amount: number, automated: boolean, reason?: ChangeReason['code']) => {
+      const mode = automated ? decisionsOf(state).modes[area] : 'manual';
+      state.changes.push({ month: state.meta.monthIndex, area, mode, kind: 'action', control, to: amount, unit: 'cents', ...(reason && mode !== 'manual' ? { reason: { code: reason } } : {}) });
     };
 
     const steps: Partial<Record<PhaseId, PhaseStep<GameState, BankConfig>[]>> = {
@@ -261,8 +310,21 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           if (state.industry && industryMonth) industryMonth.decide(state.industry, state.rates, state.markets && markets ? fundingNeed : undefined);
           depositFactors = null;
           loanOriginations = null;
-          const next = assembleDecisions(catalog, state.settings, state.rates, ctx.month, state.franchise?.survey ?? null);
-          state.changes = diffDecisions(catalog, state.decisions, next);
+          // Automated pricing moves with the bank's funding as last month left it.
+          const ratio = fundingRatio(catalog, state.bank);
+          const before = state.automation;
+          state.automation = stepAutomation(catalog, state.settings, before, ratio);
+          const next = assembleDecisions(catalog, state.settings, state.rates, ctx.month, state.franchise?.survey ?? null, state.automation);
+          state.changes = diffDecisions(catalog, state.decisions, next, {
+            ratio,
+            before,
+            after: state.automation,
+            depositBand: bandOf(catalog, state.settings.modes.depositPricing, state.settings),
+            loanBand: bandOf(catalog, state.settings.modes.loanPricing, state.settings),
+            depositBalances: state.bank.deposits.balance,
+            loanPriceSensitivity: state.franchise ? config.marketDynamics.loans.priceSensitivity : config.standin.loans.priceSensitivity,
+            takenOver: state.settings.takenOver,
+          });
           state.alerts = [];
           state.decisions = next;
           // Settings follow what was decided, so an area switched back to Manual starts from here.
@@ -355,6 +417,18 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           beginDepositMonth(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.renewalShare);
           beginSecuritiesMonth(catalog, bank.securities, bank.ledger, ctx.month);
           applyDepositFlows(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.inflow, depositPlan.outflow);
+          // The bank makes the loans it has the money for: beyond what its cash, its lines and its saleable securities cover, borrowers are turned away, every product alike.
+          const room = lendingCapacity(catalog, bank, state.rates, roundHalfAway(totalDeposits(catalog, bank.ledger.balances) * decisionsOf(state).minimumCashShareOfDeposits));
+          let wanted = 0;
+          for (let row = 0; row < loanPlan.volume.length; row++) wanted += loanPlan.volume[row] as number;
+          if (wanted > room) {
+            let made = 0;
+            for (let row = 0; row < loanPlan.volume.length; row++) {
+              loanPlan.volume[row] = Math.floor(((loanPlan.volume[row] as number) * room) / wanted);
+              made += loanPlan.volume[row] as number;
+            }
+            state.alerts.push({ kind: 'loansTurnedAway', severity: 'amber', month: ctx.month, amount: wanted - made });
+          }
           originateLoans(catalog, bank.loans, bank.ledger, ctx.month, loanPlan.volume, loanPlan.coupon, loanPlan.spread);
         },
       ],
@@ -405,10 +479,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           const policy = decisions.autoInvest;
           const autoInvest = policy ? { ...policy, targetCash: roundHalfAway(totalAssets(catalog, balances) * policy.targetCashShareOfAssets) } : null;
           funding = fundBank(catalog, bank, ctx.month, state.rates, minimumCash, autoInvest);
-          if (funding.borrowedChange > 0) action(state, 'funding', 'funding.borrowed', funding.borrowedChange, true);
-          if (funding.borrowedChange < 0) action(state, 'funding', 'funding.repaid', -funding.borrowedChange, true);
-          if (funding.soldProceeds > 0) action(state, 'funding', 'funding.securitiesSold', funding.soldProceeds, true);
-          if (funding.invested > 0) action(state, 'securities', 'securities.invested', funding.invested, true);
+          if (funding.borrowedChange > 0) action(state, 'funding', 'funding.borrowed', funding.borrowedChange, true, 'cashBelowMinimum');
+          if (funding.borrowedChange < 0) action(state, 'funding', 'funding.repaid', -funding.borrowedChange, true, 'cashToSpare');
+          if (funding.soldProceeds > 0) action(state, 'funding', 'funding.securitiesSold', funding.soldProceeds, true, 'cashBelowMinimum');
+          if (funding.invested > 0) action(state, 'securities', 'securities.invested', funding.invested, true, 'cashAboveTarget');
           // Holdings are final for the month only now: purchases and sales made here earn half a month, like any other.
           accrueSecuritiesInterest(catalog, bank.securities, bank.ledger, ctx.month);
           accrueCashInterest(catalog, bank, ctx.month, state.rates.iorb);
@@ -578,7 +652,17 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     newGame: (setup) => newGameState(catalog, setup, options.assets ?? null, regional, industry, markets),
     submitDecisions(state, patch) {
       const { settings, result } = applyPatch(catalog, state.settings, patch, officeLimits(catalog, markets, state));
-      if (result.ok) state.settings = settings;
+      if (!result.ok) return result;
+      // Taking loan pricing, or one product of it, back into one's own hands starts from the level last decided for it, not from where the policy began.
+      const decided = state.decisions?.loanPricingLevel;
+      if (decided && state.settings.modes.loanPricing !== 'manual') {
+        catalog.loans.forEach((product, i) => {
+          const wasOwn = state.settings.takenOver.loans[i] === true;
+          const nowOwn = settings.modes.loanPricing === 'manual' || settings.takenOver.loans[i] === true;
+          if (!wasOwn && nowOwn && patch.loanPricingLevel?.[product.id] === undefined) settings.loanPricingLevel[i] = decided[i] as number;
+        });
+      }
+      state.settings = settings;
       return result;
     },
     advanceMonth: (state) => turn(runner, state),

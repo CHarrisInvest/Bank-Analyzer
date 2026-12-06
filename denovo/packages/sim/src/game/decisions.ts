@@ -56,6 +56,12 @@ export interface PlayerSettings {
   orders: SecurityOrder[];
   /** Offices to start on in the coming month; cleared when it resolves. */
   offices: OfficeOrder[];
+  /** Policy mode: loans as a share of deposits and capital that deposit and loan pricing steer between. */
+  fundingBand: { low: number; high: number };
+  /** Policy mode: how many levels loan pricing may be moved below and above the level set for a product. */
+  loanPricingMoves: { down: number; up: number };
+  /** Products the player prices by hand while the rest of their area is automated, by product position. Cleared when the area's mode is set. */
+  takenOver: { deposits: boolean[]; loans: boolean[] };
 }
 
 export interface PlayerDecisions {
@@ -89,6 +95,10 @@ export interface DecisionPatch {
   readonly orders?: readonly SecurityOrder[];
   /** Replaces the offices to start on in the coming month. */
   readonly offices?: readonly OfficeOrder[];
+  readonly fundingBand?: { readonly low?: number; readonly high?: number };
+  readonly loanPricingMoves?: { readonly down?: number; readonly up?: number };
+  /** Takes a product over from an automated area (true), or hands it back (false). Products are named by id. */
+  readonly takeOver?: { readonly deposits?: Readonly<Record<string, boolean>>; readonly loans?: Readonly<Record<string, boolean>> };
 }
 
 export interface ValidationIssue {
@@ -122,6 +132,9 @@ export function defaultSettings(catalog: Catalog, startingDepositRates: readonly
     depositOffered: model ? [...catalog.models[model].deposits] : catalog.deposits.map(() => true),
     orders: [],
     offices: [],
+    fundingBand: { ...defaults.fundingBand },
+    loanPricingMoves: { ...defaults.loanPricingMoves },
+    takenOver: { deposits: catalog.deposits.map(() => false), loans: catalog.loans.map(() => false) },
   };
 }
 
@@ -144,6 +157,14 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
     depositOffered: [...settings.depositOffered],
     orders: [...settings.orders],
     offices: [...settings.offices],
+    fundingBand: { ...settings.fundingBand },
+    loanPricingMoves: { ...settings.loanPricingMoves },
+    takenOver: { deposits: [...settings.takenOver.deposits], loans: [...settings.takenOver.loans] },
+  };
+  /** Setting an area's mode hands every product of the area back to it. */
+  const handBack = (area: string) => {
+    if (area === 'depositPricing') next.takenOver.deposits.fill(false);
+    if (area === 'loanPricing') next.takenOver.loans.fill(false);
   };
   const inRange = (control: string, value: number, min: number, max: number): boolean => {
     if (Number.isFinite(value) && value >= min && value <= max) return true;
@@ -167,12 +188,41 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
   };
 
   if (patch.style !== undefined) {
-    if (MANAGEMENT_STYLES.includes(patch.style)) next.modes = { ...catalog.config.player.styles[patch.style] };
-    else issues.push({ control: 'style', code: 'unknown' });
+    if (MANAGEMENT_STYLES.includes(patch.style)) {
+      next.modes = { ...catalog.config.player.styles[patch.style] };
+      DECISION_AREAS.forEach(handBack);
+    } else issues.push({ control: 'style', code: 'unknown' });
   }
   for (const [area, mode] of Object.entries(patch.modes ?? {})) {
     if (!(DECISION_AREAS as readonly string[]).includes(area) || !CONTROL_MODES.includes(mode)) issues.push({ control: `modes.${area}`, code: 'unknown' });
-    else next.modes[area as DecisionArea] = mode;
+    else {
+      next.modes[area as DecisionArea] = mode;
+      handBack(area);
+    }
+  }
+  if (patch.fundingBand) {
+    const low = patch.fundingBand.low ?? next.fundingBand.low;
+    const high = patch.fundingBand.high ?? next.fundingBand.high;
+    if (inRange('fundingBand.low', low, 0, 2) && inRange('fundingBand.high', high, 0, 2)) {
+      if (low < high) next.fundingBand = { low, high };
+      else issues.push({ control: 'fundingBand', code: 'outOfRange', min: low, max: high });
+    }
+  }
+  if (patch.loanPricingMoves) {
+    const down = patch.loanPricingMoves.down ?? next.loanPricingMoves.down;
+    const up = patch.loanPricingMoves.up ?? next.loanPricingMoves.up;
+    const most = catalog.config.tiers.pricingLevels.length - 1;
+    if (whole('loanPricingMoves.down', down, 0, most) && whole('loanPricingMoves.up', up, 0, most)) next.loanPricingMoves = { down, up };
+  }
+  for (const [kind, products] of [['deposits', catalog.deposits], ['loans', catalog.loans]] as const) {
+    for (const [id, taken] of Object.entries(patch.takeOver?.[kind] ?? {})) {
+      const i = products.findIndex((p) => p.id === id);
+      const control = `takeOver.${kind}.${id}`;
+      if (i < 0 || typeof taken !== 'boolean') issues.push({ control, code: 'unknown' });
+      // Only a product of an automated area can be taken over; one that pays no interest has nothing to set.
+      else if (taken && (next.modes[kind === 'deposits' ? 'depositPricing' : 'loanPricing'] === 'manual' || (kind === 'deposits' && catalog.deposits[i]?.type === 'nib'))) issues.push({ control, code: 'notAllowed' });
+      else next.takenOver[kind][i] = taken;
+    }
   }
   for (const [id, rate] of Object.entries(patch.depositRates ?? {})) {
     const i = catalog.deposits.findIndex((p) => p.id === id);

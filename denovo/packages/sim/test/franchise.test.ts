@@ -571,11 +571,13 @@ describe('a game with the bank in its home county’s markets', () => {
     expect(opened.franchise).toMatchObject({ branches: [1, 1, 0], loanOffices: [0, 0, 1] });
 
     // A save from before offices could be opened: the same game, with no list of them anywhere.
-    const old = played(4);
+    // Run by hand, since a save that old does not say where automated pricing stood.
+    const old = engine.newGame({ ...setup, style: 'handsOn' });
+    engine.advance(old, { target: { months: 4 }, stopOn: [] });
     const { stateHash: _hash, ...header } = readSaveHeader(engine.save(old));
     void _hash;
-    const without = <T extends object>(value: T, key: string) => Object.fromEntries(Object.entries(value).filter(([name]) => name !== key));
-    const tree = { ...old, settings: without(old.settings, 'offices'), decisions: without(old.decisions as object, 'offices'), franchise: without(old.franchise as object, 'opening') };
+    const without = <T extends object>(value: T, ...keys: string[]) => Object.fromEntries(Object.entries(value).filter(([name]) => !keys.includes(name)));
+    const tree = { ...without(old, 'automation'), settings: without(old.settings, 'offices', 'fundingBand', 'loanPricingMoves', 'takenOver'), decisions: without(old.decisions as object, 'offices'), franchise: without(old.franchise as object, 'opening') };
     const migrated = engine.load(packSave({ ...header, saveVersion: 11 }, tree));
     expect(engine.hash(migrated)).toBe(engine.hash(old));
     // A save that names an office in a county the bank has not entered is not opened.

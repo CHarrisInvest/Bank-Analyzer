@@ -2,11 +2,13 @@
   "schemaVersion": 1,
   "styles": {
     "handsOn": { "depositPricing": "manual", "loanPricing": "manual", "securities": "manual", "funding": "manual" },
-    "balanced": { "depositPricing": "policy", "loanPricing": "manual", "securities": "policy", "funding": "policy" },
+    "balanced": { "depositPricing": "policy", "loanPricing": "policy", "securities": "policy", "funding": "policy" },
     "chair": { "depositPricing": "delegated", "loanPricing": "delegated", "securities": "delegated", "funding": "delegated" }
   },
   "defaultStyle": "balanced",
   "depositOffsetVsMarket": 0,
+  "fundingBand": { "low": 0.6, "high": 0.85 },
+  "loanPricingMoves": { "down": 1, "up": 2 },
   "securitiesPolicy": { "targetCashShareOfAssets": 0.08, "classId": "ust_note", "maturityMonths": 36, "designation": "afs" },
   "minimumCashShareOfDeposits": 0.03,
   "maxDepositRate": 0.15,

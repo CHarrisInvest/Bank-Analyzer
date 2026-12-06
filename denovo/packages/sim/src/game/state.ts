@@ -22,6 +22,7 @@ import type { MarketAssets, MarketModel } from '../markets/model';
 import { createMarketState, type MarketState } from '../markets/state';
 import type { RegionalAssets, RegionalModel } from '../regional/model';
 import { createRegionalState, type RegionalState } from '../regional/state';
+import { NO_AUTOMATION, type Automation } from '../agents/assemble';
 import { defaultSettings, type PlayerDecisions, type PlayerSettings } from './decisions';
 
 /** The data a game starts from, built by the data pipeline and loaded by the host. */
@@ -85,7 +86,7 @@ export interface FoundingRecord {
   volatility: EconomicVolatility;
 }
 
-export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'notWellCapitalized', 'deNovoLeverageShortfall', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure'] as const;
+export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'notWellCapitalized', 'deNovoLeverageShortfall', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure'] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 /** Something the month produced that the player should see. Wording is the UI's, keyed by kind. */
@@ -111,6 +112,31 @@ export interface ChangeEntry {
   readonly from?: number | string | boolean;
   readonly to: number | string | boolean;
   readonly unit: 'rate' | 'level' | 'share' | 'months' | 'cents' | 'flag' | 'text';
+  /** Why a policy or a department head made the change (26_automation_and_delegation.md §5). Wording is the UI's, keyed by code. */
+  readonly reason?: ChangeReason;
+  /** What the change is estimated to do. */
+  readonly effect?: ChangeEffect;
+}
+
+export const CHANGE_REASONS = ['followedMarket', 'fundingShort', 'fundingAmple', 'fundingInBand', 'cashBelowMinimum', 'cashToSpare', 'cashAboveTarget'] as const;
+
+/** The reason for an automated change, with the figures it turned on. */
+export interface ChangeReason {
+  readonly code: (typeof CHANGE_REASONS)[number];
+  /** Loans as a share of deposits and capital when the decision was made, and the band it is steered between. */
+  readonly ratio?: number;
+  readonly low?: number;
+  readonly high?: number;
+}
+
+/**
+ * The estimated effect of an automated change: a year's interest on the balances a deposit
+ * rate applies to, in cents (more paid is positive), or the change in new lending a loan
+ * pricing move brings, as a share of what the bank would have lent.
+ */
+export interface ChangeEffect {
+  readonly kind: 'annualInterestCost' | 'newLendingShare';
+  readonly amount: number;
 }
 
 /** Month-end figures kept for the Home screen and recaps. Money in cents. */
@@ -160,6 +186,8 @@ export interface GameState {
   markets: MarketState | null;
   /** The bank's own place in the county markets: its offices, and what it holds and faces in each of its counties. Null where it is not in them. */
   franchise: Guest | null;
+  /** Where the bank's automated pricing stands; nothing while both pricing areas are run by hand. */
+  automation: Automation;
 }
 
 /**
@@ -241,5 +269,6 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     industry: banks,
     markets: held,
     franchise,
+    automation: { ...NO_AUTOMATION },
   };
 }

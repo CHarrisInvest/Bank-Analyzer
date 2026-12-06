@@ -197,7 +197,10 @@ test('asks before playing over changes not applied, and recaps a run of several 
   await expect(page).toHaveTitle('Deposits – Quarry Lane Bank – De Novo');
 
   // A draft that has not been applied holds Continue back.
-  await page.getByLabel('Offset to the market median').fill('25');
+  await page.getByLabel('Offset to the market').fill('25');
+  // The band is set wide, so that the bank's funding adds nothing of its own to the rates.
+  await page.getByLabel('Lend at least').fill('0');
+  await page.getByLabel('Lend at most').fill('200');
   await expect(page.getByText('Not yet in force. Select Set deposit rates to apply these changes to July 2026.')).toBeVisible();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   const ask = page.getByRole('dialog', { name: 'Changes on this screen are not in force' });

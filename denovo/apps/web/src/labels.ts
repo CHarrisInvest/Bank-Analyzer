@@ -21,7 +21,7 @@ export const STYLE_NAMES: Record<ManagementStyle, string> = { handsOn: 'Hands-on
 
 export const STYLE_NOTES: Record<ManagementStyle, string> = {
   handsOn: 'You make every decision yourself each month.',
-  balanced: 'You set loan pricing yourself. Deposit rates, investments and funding follow rules you set.',
+  balanced: 'Deposit rates, loan pricing, investments and funding follow rules you set. You decide credit standards, offices and anything strategic.',
   chair: 'Department heads run day-to-day decisions. You set direction and step in when you choose.',
 };
 
@@ -83,6 +83,8 @@ export function alertText(alert: Alert): string {
       return `Securities of ${money(alert.amount)} were sold to raise cash.`;
     case 'cashBelowMinimum':
       return `Cash ended the month ${money(alert.amount)} below the operating minimum.`;
+    case 'loansTurnedAway':
+      return `The bank turned away ${money(alert.amount)} of loans it had no money to fund.`;
     case 'notWellCapitalized':
       return `The bank is no longer well capitalized. Its leverage ratio is ${ratio(alert.ratio)}.`;
     case 'deNovoLeverageShortfall':
@@ -104,6 +106,7 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   borrowedFunds: 'Stopped because the bank borrowed overnight.',
   securitiesSoldForCash: 'Stopped because securities were sold for cash.',
   cashBelowMinimum: 'Stopped because cash fell below the minimum.',
+  loansTurnedAway: 'Stopped because the bank turned loans away for want of funding.',
   notWellCapitalized: 'Stopped because the bank is no longer well capitalized.',
   deNovoLeverageShortfall: 'Stopped because the leverage ratio fell below the new-bank requirement.',
   criticallyUndercapitalized: 'Stopped because the bank is critically undercapitalized.',
@@ -112,6 +115,10 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
 };
 
 const SETTING_NAMES: Record<string, string> = {
+  'office.started.branch': 'Branch started',
+  'office.started.lpo': 'Loan production office started',
+  'office.opened.branch': 'Branch opened',
+  'office.opened.lpo': 'Loan production office opened',
   autoInvest: 'Automatic investing',
   'autoInvest.targetCashShareOfAssets': 'Target cash share of assets',
   'autoInvest.class': 'Security bought',
@@ -131,6 +138,47 @@ export interface ChangeLine {
   readonly what: string;
   readonly from: string | null;
   readonly to: string;
+  /** Why a policy or a department head made the change, and what it is estimated to do; null for the player's own changes. */
+  readonly why: string | null;
+  /** The product an automated pricing change was made to, which the player can take over. */
+  readonly takeOver: { readonly kind: 'deposits' | 'loans'; readonly id: string } | null;
+}
+
+const share = (value: number) => formatPercent(value, { kind: 'ratio', decimals: 0 });
+
+/** Why an automated change was made, in a sentence. */
+function reasonText(change: ChangeEntry): string | null {
+  const reason = change.reason;
+  if (!reason) return null;
+  const loans = reason.ratio === undefined ? 'The bank has no funding to lend yet' : `Loans are ${share(reason.ratio)} of deposits and capital`;
+  const band = `${share(reason.low ?? 0)} to ${share(reason.high ?? 0)}`;
+  switch (reason.code) {
+    case 'followedMarket':
+      return 'Followed the rates paid in the bank’s markets.';
+    case 'fundingShort':
+      return `${loans}, above the band of ${band}.`;
+    case 'fundingAmple':
+      return `${loans}, below the band of ${band}.`;
+    case 'fundingInBand':
+      return `${loans}, inside the band of ${band}: pricing is easing back.`;
+    case 'cashBelowMinimum':
+      return 'Cash was below the operating minimum.';
+    case 'cashToSpare':
+      return 'Cash was above what the bank needs.';
+    case 'cashAboveTarget':
+      return 'Cash was above its target share of assets.';
+  }
+}
+
+/** What an automated change is estimated to do, in a sentence. */
+function effectText(change: ChangeEntry): string | null {
+  const effect = change.effect;
+  if (!effect) return null;
+  if (effect.kind === 'annualInterestCost') {
+    if (Math.abs(effect.amount) < 500) return 'Little change in interest paid.';
+    return `About ${formatMoney(Math.abs(effect.amount))} ${effect.amount > 0 ? 'more' : 'less'} interest a year on today’s balances.`;
+  }
+  return `About ${share(Math.abs(effect.amount))} ${effect.amount > 0 ? 'more' : 'fewer'} new loans.`;
 }
 
 /** A change-list entry in words. `nameOf` turns a product or security id into its name. */
@@ -161,10 +209,14 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
       case 'flag':
         return value ? 'On' : 'Off';
       case 'text':
-        return TEXT_VALUES[String(value)] ?? nameOf(String(value));
+        // An office's change names its county, which is shown as it is.
+        return head === 'office' ? String(value) : (TEXT_VALUES[String(value)] ?? nameOf(String(value)));
     }
   };
-  return { what, from: change.from === undefined ? null : show(change.from), to: show(change.to) };
+  const why = [reasonText(change), effectText(change)].filter((part) => part !== null).join(' ');
+  const automated = change.mode !== 'manual' && change.kind === 'setting';
+  const takeOver = automated && head === 'depositRate' ? ({ kind: 'deposits', id } as const) : automated && head === 'loanPricingLevel' ? ({ kind: 'loans', id } as const) : null;
+  return { what, from: change.from === undefined ? null : show(change.from), to: show(change.to), why: why === '' ? null : why, takeOver };
 }
 
 export const LOAD_PROBLEMS: Record<LoadFailure | 'gone', string> = {

@@ -13,6 +13,7 @@
  * hash is taken over the body before regrouping, so it does not depend on the container.
  */
 import { OFFICE_KINDS } from '@denovo/config';
+import { NO_AUTOMATION } from '../agents/assemble';
 import { SAVE_FORMAT, saveHeaderSchema, type SaveHeader } from '@denovo/data-schema';
 import { unzlibSync, zlibSync } from 'fflate';
 import { checkBank, createPlayerBank } from '../bank/bank';
@@ -34,7 +35,7 @@ import { createRegionalState, regionalStateProblem } from '../regional/state';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 const CONTAINER_VERSION = 2;
 /** The first container version, whose arrays were compressed as they lay. Still opened. */
 const PLAIN_CONTAINER = 1;
@@ -228,6 +229,12 @@ export const MIGRATIONS: Migrations = {
     const { counties, branches, loanOffices, ...rest } = guest;
     return { ...tree, settings, decisions, franchise: { counties, branches, loanOffices, opening: [], ...rest } };
   },
+  // Version 13 has automated pricing answer to the bank's funding: the house band and moves, no product taken over, and pricing where the market is.
+  12: (tree, { catalog }) => {
+    const { fundingBand, loanPricingMoves } = catalog.config.player;
+    const settings = { ...(tree.settings as object), fundingBand: { ...fundingBand }, loanPricingMoves: { ...loanPricingMoves }, takenOver: { deposits: catalog.deposits.map(() => false), loans: catalog.loans.map(() => false) } };
+    return { ...tree, settings, automation: { ...NO_AUTOMATION } };
+  },
 };
 
 const text = new TextEncoder();
@@ -397,7 +404,13 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
     if (!Array.isArray(guest.opening) || !guest.opening.every((office) => planned(office) && Number.isInteger(office.started) && Number.isInteger(office.opens) && guest.counties.includes(office.county))) return { code: 'corrupt', message: 'the save does not say which offices the bank is opening' };
     if (!Array.isArray(state.settings.offices) || !state.settings.offices.every(planned)) return { code: 'corrupt', message: 'the save does not say which offices the bank means to open' };
   }
+  const band = state.settings.fundingBand;
+  const moves = state.settings.loanPricingMoves;
+  const automated = state.automation;
+  if (!band || !(band.low < band.high) || !moves || !Number.isInteger(moves.down) || !Number.isInteger(moves.up) || !automated || !Number.isFinite(automated.depositPremium) || !Number.isFinite(automated.loanPosture)) return { code: 'corrupt', message: 'the save does not say how the bank prices by policy' };
   const lists: readonly (readonly [readonly unknown[] | undefined, number])[] = [
+    [state.settings.takenOver?.deposits, catalog.deposits.length],
+    [state.settings.takenOver?.loans, catalog.loans.length],
     [state.settings.depositRates, catalog.deposits.length],
     [state.settings.depositOffered, catalog.deposits.length],
     [state.settings.loanPricingLevel, catalog.loans.length],

@@ -52,7 +52,10 @@ describe('a game with an economy', () => {
   });
 
   it('prices deposits off the moving market when the area runs by policy', () => {
-    const state = played(36, { style: 'balanced' });
+    const state = engine.newGame(setup({ style: 'balanced' }));
+    // The band is set wide, so that the bank's funding adds nothing of its own to the market's rate.
+    engine.submitDecisions(state, { fundingBand: { low: 0, high: 2 } });
+    engine.advance(state, { target: { months: 36 }, stopOn: [] });
     const mmda = catalog.deposits.findIndex((p) => p.id === 'mmda');
     // Decisions are locked before the month's economy is known: last month's market, as the player would have seen it.
     const before = structuredClone(state.rates);
@@ -185,13 +188,15 @@ describe('golden hashes, with an economy', () => {
   // Re-pinned again the same day with the county markets: a `markets` field, empty here, and the same check made.
   // And again with the bank's own place in the markets: a `franchise` field and the home county's position, both empty here; same check.
   // And with offices to open: an empty list in the settings and in the month's decisions; hashed without them the game gave the hashes pinned before.
+  // Re-pinned 2026-12-05 with pricing by policy (docs/spec/24, Phase 3): results changed. This game runs deposit and loan pricing by policy,
+  // which now answer to the bank's funding. Games run entirely by hand were checked against the code before and are unchanged to the bit.
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"f7c79ab350265a6c"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"73fb5e7db66a635b"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"4dd3509563d7b93d"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"92ceded3b4ccef61"`);
   });
 });

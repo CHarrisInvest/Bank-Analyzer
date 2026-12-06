@@ -2128,3 +2128,64 @@ automated check and was not measured again.
   `denovo/packages/sim/src/game/{network,decisions,loop}.ts`, `denovo/packages/sim/src/markets/{guest,clearing}.ts`,
   `denovo/packages/sim/src/bank/opex.ts`, `denovo/packages/sim/src/save/save.ts`, `denovo/packages/sim/bin/run.ts`
   (`--open`), `denovo/packages/sim/test/franchise.test.ts`.
+
+### 2026-12-05 — Phase 3 pricing by policy and by department head; a bank lends only what it can fund (`26_automation_and_delegation.md` §1, §2, §5; `14_ai_banks_and_competition.md` §4.1; `07_lending_and_credit.md` §4)
+
+- **One rule for every bank** (`denovo/packages/sim/src/agents/funding-rule.ts`). The other banks'
+  monthly pricing already answered to their funding: loans outgrowing deposits raise what a bank
+  pays for deposits and what it asks on loans, a quarter of the way each month. That rule is now
+  a module of its own, and the player's Policy and Delegated pricing use it with the same
+  settings (`markets/dynamics.json`, `fundingNeed`). The other banks' results are unchanged to
+  the bit (checked against the code before).
+- **What the player's automated pricing steers by.** `26` §2 names a loan-to-deposit band. The
+  measure used is **loans as a share of deposits and capital**, because a new bank funds its
+  first loans with its capital and has a loan-to-deposit ratio that means nothing for its first
+  years. The band is 60% to 85% for a department head (`player/defaults.json`, `fundingBand`);
+  a policy starts from it and the player sets its two ends. Deposit pricing and loan pricing
+  share the one band. **A deviation in the measure, for the owner to note.**
+- **Deposit pricing.** Policy and Delegated pay what the banks of the bank's markets pay, plus
+  the player's offset in Policy, plus a premium of up to 50 basis points either way that
+  follows the band. The other policy targets of `26` §2 (deposit growth, a cap by product,
+  new-money-only) are not in yet.
+- **Loan pricing.** Policy starts from the level the player set for each loan type, a
+  department head from the market level, and the same funding need moves it to the nearest of
+  the five levels, no more than one level cheaper and two dearer unless the player's policy
+  says otherwise (`loanPricingMoves`). Credit standards stay the player's own in every mode: the
+  yield floors, tier limits and the response to delinquencies of `26` §2 wait for Phase 4.
+  The *Balanced* style now runs loan pricing by policy, as `26` §1 has it.
+- **Taking one product over** (`26` §5). Any deposit account or loan type of an automated area
+  can be priced by hand while the rest stays automated; setting the area's mode hands them all
+  back. Taken over, or switched to Manual, a product starts from what was last decided for it.
+- **The digest** (`26` §5). Every automated pricing change carries its reason (followed the
+  market; loans above, below or back inside the band, with the figures) and an estimated effect
+  (a year's interest on the product's present balance at the change in rate; the change in new
+  lending a pricing move brings). Borrowing, repaying, selling securities for cash and investing
+  spare cash carry their reason too. The estimates are arithmetic on today's balances, not runs
+  of the forecast engine. The change list in the app shows them, with a Take over button.
+- **A bank lends only what it can fund** (`bank/funding.ts`, `lendingCapacity`). Before, a bank
+  whose borrowers outran its deposits lent until it ran out of cash and was closed for want of
+  liquidity: a failure it chose. It now lends no more in a month than its cash above the
+  operating minimum, its unused overnight lines and its saleable securities cover, turns the
+  rest of its borrowers away, every loan type alike, and says so (alert `loansTurnedAway`).
+  `07` §4 has demand beyond what a bank can do go unbooked; staffing capacity joins this in
+  Phase 4. Closure for want of liquidity is left for what a bank cannot refuse: withdrawals
+  and what it owes. Games in which the limit never binds are unchanged to the bit.
+- **On the supplied data** (San Benito County, one economy, ten years, no new offices): priced
+  by hand at the defaults the bank ends with $112 million of loans against $226 million of
+  deposits, $9.7 million of equity and a loss of $2.3 million a year; priced by policy or by
+  its department heads, with $163 million of loans against $235 million of deposits, $18.6
+  million of equity and a loss of $0.7 million. With a loan office in Santa Clara County and a
+  branch in Monterey County from its second year, which by hand at default pricing used to end
+  in closure within a year, it ends with $281 million of loans and $434 million of deposits,
+  earning $1.6 million a year, by policy, and with $250 million and $378 million, earning
+  $0.7 million, by hand. A bank with one branch is still not profitable at ten years:
+  operating costs and the scripted-strategy targets of `22` §5 are a later pass.
+- **Save version 13.** Older games get the house band and moves and automated pricing at the
+  market. Golden hashes re-pinned: the pinned games price by policy, which now answers to
+  funding. Games run entirely by hand were checked against the code before, with and without
+  the county markets, and are unchanged to the bit.
+- **Files:** `denovo/packages/sim/src/agents/{funding-rule,assemble}.ts`, `denovo/packages/sim/src/industry/month.ts`,
+  `denovo/packages/sim/src/game/{decisions,state,loop,views}.ts`, `denovo/packages/sim/src/bank/funding.ts`,
+  `denovo/packages/sim/src/save/save.ts`, `denovo/packages/config/{src/player.ts,data/player/defaults.json,data/ui/guidance.json}`,
+  `denovo/apps/web/src/{labels.ts,components/{ChangeList,FundingBand}.tsx,screens/{DepositRates,LoanPricing}.tsx}`,
+  `denovo/packages/sim/test/automation.test.ts`; every screenshot regenerated.

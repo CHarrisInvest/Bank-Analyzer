@@ -34,6 +34,19 @@ export interface FundingResult {
   readonly cash: number;
 }
 
+/**
+ * What the bank can lend now and still pay its way, cents: its cash above the operating minimum,
+ * what its overnight lines still allow, and what its available-for-sale securities would fetch.
+ * A bank does not make a loan it has no money to fund: applications beyond this are turned away
+ * (07_lending_and_credit.md §4, where demand beyond what a bank can do is not booked).
+ */
+export function lendingCapacity(catalog: Catalog, bank: PlayerBank, rates: MarketRates, minimumCash: number): number {
+  const lines = catalog.config.liquidity.fedFundsPurchased;
+  const limit = Math.max(0, roundHalfAway(totalAssets(catalog, bank.ledger.balances) * lines.maxShareOfAssets));
+  const sellable = Math.max(0, securitiesCost(catalog, bank.securities).afs + unrealizedGain(catalog, bank.securities, rates));
+  return Math.max(0, Math.floor(cashBalance(catalog, bank) - minimumCash + Math.max(0, limit - bank.borrowed) + sellable));
+}
+
 export function fundBank(catalog: Catalog, bank: PlayerBank, period: number, rates: MarketRates, minimumCash: number, autoInvest: AutoInvest | null): FundingResult {
   const { roles, chart } = catalog;
   const lines = catalog.config.liquidity.fedFundsPurchased;

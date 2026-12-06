@@ -189,8 +189,9 @@ export {
   type CblrStatus,
   type RiskWeightedItem,
 } from './bank/capital';
-export { fundBank, type AutoInvest, type FundingResult } from './bank/funding';
-export { assembleDecisions, decideAutoInvest, decideDepositRates } from './agents/assemble';
+export { fundBank, lendingCapacity, type AutoInvest, type FundingResult } from './bank/funding';
+export { assembleDecisions, bandOf, decideAutoInvest, decideDepositRates, decideLoanPricing, fundingRatio, NO_AUTOMATION, stepAutomation, type Automation } from './agents/assemble';
+export { bandGap, moveToward, postureWanted, premiumWanted, type Band, type DepositNeed, type LendingNeed } from './agents/funding-rule';
 export {
   applyPatch,
   defaultSecuritiesPolicy,
@@ -206,9 +207,9 @@ export {
   type ValidationIssue,
   type ValidationResult,
 } from './game/decisions';
-export { ALERT_KINDS, newGameState, type Alert, type AlertKind, type ChangeEntry, type GameState, type MonthSummary, type NewGameSetup } from './game/state';
+export { ALERT_KINDS, CHANGE_REASONS, newGameState, type Alert, type AlertKind, type ChangeEffect, type ChangeEntry, type ChangeReason, type GameState, type MonthSummary, type NewGameSetup } from './game/state';
 export { autoAdvance, STOP_CONDITIONS, stopReason, type AdvanceRequest, type AdvanceResult, type MonthOutcome, type StopCondition } from './game/advance';
-export { createEngine, diffDecisions, type AdvanceRecap, type Engine, type EngineOptions, type TurnResult } from './game/loop';
+export { createEngine, diffDecisions, type AdvanceRecap, type DigestContext, type Engine, type EngineOptions, type TurnResult } from './game/loop';
 export { delegationDigest, monthAlerts, monthChangeList, monthSummaries } from './game/selectors';
 export * as dmath from './core/dmath';
 export { fingerprint } from './core/hash';

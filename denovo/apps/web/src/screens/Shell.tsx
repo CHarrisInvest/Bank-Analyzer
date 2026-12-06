@@ -195,6 +195,7 @@ export function Shell() {
       <Dialog
         open={changesOpen}
         onOpenChange={setChangesOpen}
+        width="wide"
         title={shell.lastMonth ? `Changes in ${monthName(shell.lastMonth.month)}` : 'Changes'}
         description="Every setting that changed and every action taken, and who made it."
         footer={<Button onClick={() => setChangesOpen(false)}>Close</Button>}

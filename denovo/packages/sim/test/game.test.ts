@@ -132,13 +132,14 @@ describe('a month', () => {
     expect(delegationDigest(state)).toEqual([]);
 
     // Hand deposit pricing to a policy 25 basis points above the market: every rate moves, and the digest says so.
-    engine.submitDecisions(state, { modes: { depositPricing: 'policy' }, depositOffsetVsMarket: 0.0025 });
+    // The band is set wide, so that the bank's funding adds nothing of its own (automation.test.ts covers that).
+    engine.submitDecisions(state, { modes: { depositPricing: 'policy' }, depositOffsetVsMarket: 0.0025, fundingBand: { low: 0, high: 2 } });
     engine.advanceMonth(state);
     const market = marketDepositRate(catalog, rates, savings);
     expect(state.bank.deposits.rate[savings]).toBeCloseTo(market + 0.0025, 12);
     const digest = delegationDigest(state);
     expect(digest.find((c) => c.control === 'mode.depositPricing')).toMatchObject({ kind: 'mode', from: 'manual', to: 'policy', mode: 'policy' });
-    expect(digest.find((c) => c.control === 'depositRate.savings')).toMatchObject({ from: 0.035, mode: 'policy', unit: 'rate' });
+    expect(digest.find((c) => c.control === 'depositRate.savings')).toMatchObject({ from: 0.035, mode: 'policy', unit: 'rate', reason: { code: 'followedMarket' }, effect: { kind: 'annualInterestCost' } });
     expect(digest.filter((c) => c.control.startsWith('depositRate.')).length).toBe(catalog.deposits.filter((p) => p.type !== 'nib').length);
 
     // Back to Manual: the policy's rates are the starting point, so nothing moves.
@@ -460,6 +461,7 @@ describe('what a new game is started from', () => {
 describe('the decisions view', () => {
   it('shows the deposit rate the coming month will pay, in every mode', () => {
     const state = engine.newGame(setup({ style: 'balanced' }));
+    engine.submitDecisions(state, { fundingBand: { low: 0, high: 2 } });
     engine.advanceMonth(state);
     const mmda = depositIndex('mmda');
     // The market moves after the month closes, as it will once the economy is simulated.

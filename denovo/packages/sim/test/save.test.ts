@@ -198,14 +198,16 @@ describe('save and load', () => {
   });
 
   it('opens a version 1 save, which had no founding record or product list', () => {
-    const state = played(3);
+    // Run by hand: a version 1 save does not say where automated pricing stood, so a game priced by policy picks that up afresh.
+    const state = played(3, { style: 'handsOn' });
     const rest = withoutHash(readSaveHeader(engine.save(state)));
-    const { setup: now, settings, decisions, ...others } = structuredClone(state);
+    const { setup: now, settings, decisions, automation: _automation, ...others } = structuredClone(state);
+    void _automation;
     const strip = <T extends { loanOffered: unknown; depositOffered: unknown }>(value: T) => {
       const { loanOffered: _loans, depositOffered: _deposits, ...kept } = value;
       void _loans;
       void _deposits;
-      return kept;
+      return Object.fromEntries(Object.entries(kept).filter(([key]) => !['offices', 'fundingBand', 'loanPricingMoves', 'takenOver'].includes(key)));
     };
     const old = { ...others, setup: { bankName: now.bankName, homeState: now.homeState, countyDeposits: now.countyDeposits }, settings: strip(settings), decisions: decisions && strip(decisions) };
     const loaded = engine.load(packSave({ ...rest, saveVersion: 1 }, old));
@@ -259,17 +261,19 @@ describe('journal retention', () => {
 // Re-pinned again the same day with the county markets: a `markets` field, empty here, and the same check made.
 // And again with the bank's own place in the markets: a `franchise` field and the home county's position, both empty here; same check.
 // And with offices to open: an empty list in the settings and in the month's decisions; hashed without them both games gave the hashes pinned before.
+// Re-pinned 2026-12-05 with pricing by policy (docs/spec/24, Phase 3): results changed. This game leaves loan pricing to a policy, which now
+// answers to the bank's funding. Games run entirely by hand were checked against the code before and are unchanged to the bit.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"356b9cc017d140d3"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"89718c52815fe7de"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"e67e689e54f9d4ca"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"6b24af97f66043bc"`);
   });
 });
 
@@ -300,12 +304,13 @@ describe('a save and the catalog it is opened on', () => {
   });
 
   it('gives a migrated version 1 save the same fingerprint as the game played natively', () => {
-    const state = played(3);
+    const state = played(3, { style: 'handsOn' });
     const rest = withoutHash(readSaveHeader(engine.save(state)));
-    const without = (value: object) => Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'loanOffered' && key !== 'depositOffered' && key !== 'offices'));
+    const added = ['loanOffered', 'depositOffered', 'offices', 'fundingBand', 'loanPricingMoves', 'takenOver'];
+    const without = (value: object) => Object.fromEntries(Object.entries(value).filter(([key]) => !added.includes(key)));
     // The same game as version 1 wrote it, part for part in the same order.
     const old = Object.fromEntries(
-      Object.entries(structuredClone(state)).map(([key, value]) => {
+      Object.entries(structuredClone(state)).filter(([key]) => key !== 'automation').map(([key, value]) => {
         if (key === 'setup') return [key, { bankName: state.setup.bankName, homeState: state.setup.homeState, countyDeposits: state.setup.countyDeposits }];
         if (key === 'settings' || (key === 'decisions' && value)) return [key, without(value as object)];
         return [key, value];

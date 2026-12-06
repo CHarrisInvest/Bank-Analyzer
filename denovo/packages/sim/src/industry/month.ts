@@ -10,6 +10,7 @@
  */
 import type { CycleEffects } from '../bank/cycle';
 import { benchmarkRate, treasuryYield, type MarketRates } from '../bank/market-rates';
+import { moveToward, postureWanted, premiumWanted } from '../agents/funding-rule';
 import { pow } from '../core/dmath';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { createLoanFlows, createLoanProductParams } from '../kernels/loan-grid';
@@ -153,11 +154,9 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
         if (!(start > 0) || !(deposits > 0)) continue;
         // Loans over deposits against where the bank started: each point of deposits the loans have outgrown them by raises what it offers.
         const gap = loans / deposits - start;
-        const wanted = Math.min(need.maxPremium, Math.max(-need.maxPremium, need.perLoanToDepositGap * gap));
-        state.depositPremium[b] = (state.depositPremium[b] as number) + (wanted - (state.depositPremium[b] as number)) * need.adjustmentPerMonth;
+        state.depositPremium[b] = moveToward(state.depositPremium[b] as number, premiumWanted(need, gap), need.adjustmentPerMonth);
         // The same gap moves what it asks on loans: dearer when funding is short, so that it lends less.
-        const posture = Math.min(lending.maxPosture, Math.max(-lending.maxPosture, lending.perLoanToDepositGap * gap));
-        state.loanPosture[b] = (state.loanPosture[b] as number) + (posture - (state.loanPosture[b] as number)) * lending.adjustmentPerMonth;
+        state.loanPosture[b] = moveToward(state.loanPosture[b] as number, postureWanted(lending, gap), lending.adjustmentPerMonth);
       }
     }
     const moved = rates.fedFunds - state.policyRate;
