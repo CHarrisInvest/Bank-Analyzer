@@ -6,6 +6,7 @@ import {
   bankFigures,
   benchmarkRate,
   bookIndex,
+  bookReference,
   buildIndustryModel,
   competitorsTable,
   createEngine,
@@ -75,8 +76,16 @@ describe('the industry model', () => {
     expect(Array.from(model.established)).toEqual([1, 1, 0, 0]);
     expect(Array.from(model.filed)).toEqual([1, 1, 1, 0]);
     const mortgage = model.books[bookAt('mortgage')];
-    expect(mortgage).toMatchObject({ termMonths: 360, floating: false, benchmark: 'mortgage30y', tierSet: 0 });
-    expect(model.books[bookAt('ci')]).toMatchObject({ floating: true, benchmark: 'prime', tierSet: 1 });
+    expect(mortgage).toMatchObject({ termMonths: 360, floating: false, floatingBenchmark: null, fixedBenchmark: 'mortgage30y', resetBucket: -1, tierSet: 0 });
+    expect(model.books[bookAt('ci')]).toMatchObject({ floating: true, floatingBenchmark: 'prime', fixedBenchmark: 'ust5y', tierSet: 1 });
+    // Commercial real estate loans have their rate set again five years on: as they leave the bucket that ends there.
+    expect(model.books[bookAt('creOffice')]).toMatchObject({ resetMonths: 60, resetShare: 1, resetBucket: 4, fixedBenchmark: 'ust5y' });
+  });
+
+  it('refuses a book whose loans reset at an age where no seasoning bucket ends', () => {
+    const office = industryConfig.books.creOffice as IndustryConfig['books'][string];
+    const odd: IndustryConfig = { ...industryConfig, books: { ...industryConfig.books, creOffice: { ...office, fixed: { benchmark: 'ust5y', resetMonths: 48 } } } };
+    expect(() => build(industryFixture(), odd)).toThrow(/creOffice resets at 48 months/);
   });
 
   it('puts a bank in the credit tiers its standards approve', () => {
@@ -171,7 +180,11 @@ describe('the industry at the start', () => {
     const mortgage = cells(state, 0, 'mortgage', 'coupon');
     const add = (set: number, t: number) => model.tierRateAdd[set * T + t] as number;
     mortgage.forEach((tier, t) => tier.forEach((coupon) => expect(coupon).toBeCloseTo(0.06 + add(0, t), 6)));
-    expect(cells(state, 0, 'mortgage', 'spread').flat().every((spread) => spread === 0)).toBe(true);
+    // A book with no floating part is carried against no index: a loan's spread is its whole rate.
+    cells(state, 0, 'mortgage', 'spread').forEach((tier, t) => tier.forEach((spread) => expect(spread).toBeCloseTo(0.06 + add(0, t), 6)));
+    // The bank's own margin on a book: its yield over the floating part's index and the fixed part's benchmark.
+    expect(state.bookSpread[0 * B + bookAt('mortgage')]).toBeCloseTo(0.06 - rates.mortgage30y, 6);
+    expect(state.bookSpread[0 * B + bookAt('ci')]).toBeCloseTo(0.075 - rates.prime * ciShare(0) - benchmarkRate(rates, 'ust5y') * (1 - ciShare(0)), 6);
     const ci = cells(state, 0, 'ci', 'coupon');
     const ciSpread = cells(state, 0, 'ci', 'spread');
     ci.forEach((tier, t) => {
@@ -184,6 +197,48 @@ describe('the industry at the start', () => {
     // Months left: the book's term less the age of the bucket, and never less than the floor.
     expect(cells(state, 0, 'mortgage', 'remTerm')[0]).toEqual(model.bucketAge.map((age) => 360 - age));
     expect(cells(state, 0, 'auto', 'remTerm')[0]?.[5]).toBe(industryConfig.minRemainingTermMonths);
+  });
+
+  it('starts loans and deposits where their rates stood in the bank’s latest quarters', () => {
+    const drifted = FIXTURE_BANKS.map((bank, b) => (b === 0 ? { ...bank, values: { ...bank.values, yieldDriftResidential: 0.004, depositDriftSavings: -0.003 } } : bank));
+    const now = build(industryFixture({ banks: drifted }));
+    const s = createIndustryState(now, rates);
+    // Alder's mortgages earned 6% over the year and 6.4% lately: that is what they pay at the start.
+    expect(cells(s, 0, 'mortgage', 'coupon')[2]?.[0]).toBeCloseTo(0.064 + (now.tierRateAdd[2] as number), 6);
+    expect(cells(s, 0, 'ci', 'coupon')[2]?.[0]).toBeCloseTo(cells(state, 0, 'ci', 'coupon')[2]?.[0] as number, 6);
+    // Its savings and money market accounts, whose interest is one income line, cost 30 basis points less lately; other lines are as they were.
+    const D = model.sheet.deposits.length;
+    const at = (column: string) => model.sheet.deposits.findIndex((entry) => model.sheet.columns[entry.line] === column);
+    for (const column of ['depSavings', 'depMoneyMarket']) expect(now.depositRate[at(column)]).toBeCloseTo((model.depositRate[at(column)] as number) - 0.003, 9);
+    expect(now.depositRate[at('depTimeSmall')]).toBe(model.depositRate[at('depTimeSmall')]);
+    expect(now.depositRate[1 * D + at('depSavings')]).toBe(model.depositRate[1 * D + at('depSavings')]);
+    expect(s.depositOffered[at('depSavings')]).toBeCloseTo(now.depositRate[at('depSavings')] as number, 6);
+  });
+
+  it('dates each cohort’s rate by when its loans were made, about the bank’s own yield', () => {
+    // Five years in which every rate stood two points lower until a year ago.
+    const lower = { ...rates, prime: rates.prime - 0.02, mortgage30y: rates.mortgage30y - 0.02, curveYields: rates.curveYields.map((y) => y - 0.02) };
+    const past = { months: 60, at: (monthsAgo: number) => (monthsAgo < 12 ? rates : lower) };
+    const dated = createIndustryState(model, rates, past);
+    // Alder's mortgages: a fifth each in the buckets beyond the first year, a tenth in each of the first two.
+    const coupons = cells(dated, 0, 'mortgage', 'coupon')[2] as number[];
+    const balances = cells(dated, 0, 'mortgage')[2] as number[];
+    // Loans of the last year were made at today's rates, older ones two points lower.
+    expect((coupons[0] as number) - (coupons[5] as number)).toBeCloseTo(0.02, 6);
+    expect(coupons[1]).toBeCloseTo(coupons[0] as number, 6);
+    expect(coupons[3]).toBeCloseTo(coupons[5] as number, 6);
+    // Together they still pay what the bank reported for the book.
+    expect(sum(coupons.map((coupon, k) => coupon * (balances[k] as number))) / sum(balances)).toBeCloseTo(0.06 + (model.tierRateAdd[2] as number), 6);
+    // So the bank asks more of a new loan than its book pays: its margin stands over today's benchmark.
+    expect(dated.bookSpread[bookAt('mortgage')] as number).toBeGreaterThan(state.bookSpread[bookAt('mortgage')] as number);
+    expect((dated.bookSpread[bookAt('mortgage')] as number) + rates.mortgage30y + (model.tierRateAdd[2] as number)).toBeCloseTo(coupons[0] as number, 5);
+    // Commercial real estate loans older than five years had their rate set again at some time in those five: a fifth of them in the last.
+    const office = cells(dated, 0, 'creOffice', 'coupon')[2] as number[];
+    const share = model.books[bookAt('creOffice')]?.communityFloatingShare ?? 0;
+    expect((office[0] as number) - (office[5] as number)).toBeCloseTo(0.02 * (1 - share) * 0.8, 6);
+    // A book with no fixed part named keeps one rate whenever its loans were made.
+    const cards = cells(dated, 1, 'card', 'coupon')[2] as number[];
+    expect(new Set(cards.map((coupon) => coupon.toFixed(6))).size).toBe(1);
   });
 
   it('shares the allowance among the books by what each is likely to lose', () => {
@@ -342,17 +397,42 @@ describe('a month of the banks', () => {
     month.resolve(s, { ...quiet, rates: { ...up, mortgage30y: 0.1 } });
     // Prime up a point: the book's yield follows by its share, and no further.
     expect((cells(s, 0, 'ci', 'coupon')[0]?.[1] as number) - before).toBeCloseTo(0.01 * ciShare(0), 6);
-    // Seasoned mortgages keep their coupon, but for the few whose rate is set again in the month at what a new loan pays; the youngest bucket blends in new loans at 10%.
-    const book = model.books[bookAt('mortgage')] as IndustryModel['books'][number];
-    const asked = 0.1 + book.spread + (model.column(industryConfig.parameters.yieldPremium)[0] as number) + (model.tierRateAdd[2] as number);
-    expect(book.resetPerYear).toBeGreaterThan(0);
-    expect(cells(s, 0, 'mortgage', 'coupon')[2]?.[3]).toBeCloseTo(fixedBefore + ((asked - fixedBefore) * book.resetPerYear) / 12, 6);
-    // A book whose rates are never set again keeps every seasoned coupon.
-    const autoBook = model.books[bookAt('auto')] as IndustryModel['books'][number];
-    expect(autoBook.resetPerYear).toBe(0);
+    // Seasoned mortgages keep their coupon. The youngest bucket blends in new loans at the bank's own margin over the 10% benchmark.
+    expect(model.books[bookAt('mortgage')]?.resetBucket).toBe(-1);
+    expect(cells(s, 0, 'mortgage', 'coupon')[2]?.[3]).toBeCloseTo(fixedBefore, 6);
+    const asked = 0.1 + (s.bookSpread[bookAt('mortgage')] as number) + (model.tierRateAdd[2] as number);
+    expect(asked).toBeCloseTo(0.1 + 0.06 - rates.mortgage30y + (model.tierRateAdd[2] as number), 6);
     const youngest = cells(s, 0, 'mortgage', 'coupon')[2]?.[0] as number;
     expect(youngest).toBeGreaterThan(fixedBefore);
-    expect(youngest).toBeLessThan(0.1 + (model.tierRateAdd[2] as number));
+    expect(youngest).toBeLessThan(asked);
+  });
+
+  it('sets the rate of commercial real estate loans again five years on, and of the oldest in turn', () => {
+    const { banks: s, month } = fresh();
+    // Alder's office loans are all older than five years; give it some in their fourth and fifth year as well.
+    const at = (0 * B + bookAt('creOffice')) * T * K + 2 * K;
+    const moved = (s.loans.balance[at + 5] as number) / 2;
+    s.loans.balance[at + 4] = moved;
+    s.loans.balance[at + 5] = moved;
+    s.loans.coupon[at + 4] = s.loans.coupon[at + 5] as number;
+    s.loans.spread[at + 4] = s.loans.spread[at + 5] as number;
+    s.loans.remTerm[at + 4] = s.loans.remTerm[at + 5] as number;
+    const before = s.loans.coupon[at + 5] as number;
+    const fourth = s.loans.coupon[at + 4] as number;
+    // The five-year Treasury two points higher: a rate set this month is that much dearer on the part of the book that is fixed.
+    const dearer = { ...rates, curveYields: rates.curveYields.map((y, i) => (rates.curveMonths[i] === 60 ? y + 0.02 : y)) };
+    const book = model.books[bookAt('creOffice')] as IndustryModel['books'][number];
+    const step = 0.02 * (1 - book.communityFloatingShare);
+    month.resolve(s, { ...quiet, rates: dearer, loanOriginations: new Float64Array(model.count * B) });
+    // Loans short of five years keep their rate.
+    expect(s.loans.coupon[at + 4]).toBeCloseTo(fourth, 6);
+    // Of the oldest, one sixtieth came up this month; and the twenty-fourth of the younger ones that turned five took the new rate as they joined them.
+    const oldest = before + step / 60;
+    const arrivals = 1 / 24 / (1 + 1 / 24);
+    expect(s.loans.coupon[at + 5]).toBeCloseTo(oldest + (before + step - oldest) * arrivals, 5);
+    // A book that never resets is left as it was.
+    const auto = cells(s, 0, 'auto', 'coupon')[2] as number[];
+    expect(new Set(auto.filter((coupon) => coupon > 0).map((coupon) => coupon.toFixed(6))).size).toBe(1);
   });
 
   it('grows deposits at the bank’s pace and moves the rates paid toward the rates offered', () => {
@@ -591,16 +671,18 @@ describe('a game with other banks', () => {
     expect(industryStateProblem(engine.industry as IndustryModel, { ...(game.industry as IndustryState), allowance: new Float64Array(3) })).toMatch(/different set of banks/);
   });
 
-  it('follows prime less at a community bank than at a larger one, and restates a version 13 save that followed it whole', () => {
+  it('follows prime less at a community bank than at a larger one, and restates a version 14 save', () => {
     const ci = model.books[bookAt('ci')] as IndustryModel['books'][number];
     // Alder is a community bank, Birch National is not.
     expect([model.banks[0]?.flags.communityBank, model.banks[1]?.flags.communityBank]).toEqual([true, false]);
     expect(ci.communityFloatingShare).toBeLessThan(ci.floatingShare);
     expect(bookIndex(ci, rates, true)).toBeCloseTo(rates.prime * ci.communityFloatingShare, 12);
     expect(bookIndex(ci, rates, false)).toBeCloseTo(rates.prime * ci.floatingShare, 12);
-    // A fixed book's new loans take their benchmark whole, at any bank.
+    // A book with no floating part is carried against no index; its new loans are priced off its benchmark whole, at any bank.
     const mortgage = model.books[bookAt('mortgage')] as IndustryModel['books'][number];
-    expect(bookIndex(mortgage, rates, true)).toBe(rates.mortgage30y);
+    expect(bookIndex(mortgage, rates, true)).toBe(0);
+    expect(bookReference(mortgage, rates, true)).toBe(rates.mortgage30y);
+    expect(bookReference(ci, rates, false)).toBeCloseTo(benchmarkRate(rates, 'ust5y') * (1 - ci.floatingShare), 12);
     const s = createIndustryState(model, rates);
     const month = createIndustryMonth(model);
     // Alder's business loans are a year old or less, Birch National's between one and two years.
@@ -609,7 +691,7 @@ describe('a game with other banks', () => {
     expect((cells(s, 0, 'ci', 'coupon')[0]?.[1] as number) - (before[0] as number)).toBeCloseTo(0.01 * ci.communityFloatingShare, 6);
     expect((cells(s, 1, 'ci', 'coupon')[0]?.[2] as number) - (before[1] as number)).toBeCloseTo(0.01 * ci.floatingShare, 6);
 
-    // A game saved while a floating loan was carried against its whole benchmark: the same loans, their spreads over all of prime.
+    // A game saved before books were carried as a floating and a fixed part: a fixed loan had no spread, and a bank no margin of its own.
     const game = engine.newGame(setup);
     engine.advance(game, { target: { months: 4 }, stopOn: [] });
     const { stateHash: _hash, ...header } = readSaveHeader(engine.save(game));
@@ -618,22 +700,22 @@ describe('a game with other banks', () => {
     const held = old.industry as NonNullable<typeof old.industry>;
     const live = engine.industry as IndustryModel;
     const perBook = held.loans.tiers * held.loans.buckets;
+    held.bookSpread.fill(0);
     live.books.forEach((book, p) => {
-      if (!book.floating) return;
-      for (let b = 0; b < live.count; b++) {
-        const less = benchmarkRate(old.rates, book.benchmark) - bookIndex(book, old.rates, live.banks[b]?.flags.communityBank === true);
-        held.bookSpread[b * B + p] = (held.bookSpread[b * B + p] as number) - less;
-        for (let i = (b * B + p) * perBook, end = i + perBook; i < end; i++) held.loans.spread[i] = (held.loans.spread[i] as number) - less;
-      }
+      if (book.floatingBenchmark !== null) return;
+      for (let b = 0; b < live.count; b++) held.loans.spread.fill(0, (b * B + p) * perBook, (b * B + p + 1) * perBook);
     });
-    const restated = engine.load(packSave({ ...header, saveVersion: 13 }, old));
-    // Every loan pays what it paid, and stands against the share from here on.
+    const restated = engine.load(packSave({ ...header, saveVersion: 14 }, old));
+    // Every loan pays what it paid, and stands against its book's index from here on.
     expect(Array.from(restated.industry?.loans.coupon ?? [])).toEqual(Array.from(game.industry?.loans.coupon ?? []));
-    (restated.industry?.loans.spread ?? []).forEach((spread, i) => expect(spread).toBeCloseTo(game.industry?.loans.spread[i] as number, 6));
-    (restated.industry?.bookSpread ?? []).forEach((spread, i) => expect(spread).toBeCloseTo(game.industry?.bookSpread[i] as number, 6));
+    // (A cell holding no loans keeps whatever rate it last had: nothing is carried against it.)
+    (restated.industry?.loans.spread ?? []).forEach((spread, i) => (game.industry?.loans.balance[i] === 0 ? undefined : expect(spread).toBeCloseTo(game.industry?.loans.spread[i] as number, 6)));
+    // A bank's margin on a book is what its newest loans pay over the index and the benchmark as they stand.
+    const newest = (0 * B + bookAt('mortgage')) * perBook;
+    expect(restated.industry?.bookSpread[bookAt('mortgage')]).toBeCloseTo((game.industry?.loans.coupon[newest] as number) - game.rates.mortgage30y, 6);
     engine.advance(restated, { target: { months: 3 }, stopOn: [] });
-    // A save of that version whose banks already stand against the share is left as it is.
-    expect(engine.hash(engine.load(packSave({ ...header, saveVersion: 13 }, game)))).toBe(engine.hash(game));
+    // A save of that version whose banks were laid out afresh on the way already stands the new way, and is left as it is.
+    expect(engine.hash(engine.load(packSave({ ...header, saveVersion: 14 }, game)))).toBe(engine.hash(game));
   });
 
   it('gives a version 4 save the banks as their filings showed them, in the month it is opened', () => {

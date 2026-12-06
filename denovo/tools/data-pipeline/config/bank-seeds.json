@@ -38,6 +38,7 @@
     }
   ],
   "yields": { "minBalanceShare": 0.005, "min": 0, "max": 0.4 },
+  "recent": { "quarters": 2, "maxDrift": 0.02 },
   "qualityGroups": [
     { "id": "construction1to4", "loans": ["construction1to4"] },
     { "id": "otherConstruction", "loans": ["otherConstruction"] },
@@ -65,7 +66,8 @@
     "falling": { "from": "2024Q3", "to": "2025Q4" },
     "min": 0,
     "max": 1.2,
-    "minBalanceShare": 0.01
+    "minBalanceShare": 0.01,
+    "fallingShareOfRising": 0.75
   },
   "standards": { "weights": { "yieldPremium": 0.4, "chargeOffs": 0.35, "noncurrent": 0.25 }, "center": 3, "spread": 3 },
   "efficiency": { "min": 0.2, "max": 3 },

@@ -44,11 +44,13 @@ import {
   sellSecurities,
   treasuryYield,
   unrealizedGain,
+  type BankConfig,
   type MarketRates,
   type PlayerBank,
 } from '../src/index';
 
-const catalog = buildCatalog({ coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig });
+const bankConfig: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const catalog = buildCatalog(bankConfig);
 const $ = money.fromDollars;
 
 const june2026: MarketRates = marketRatesFromMacro({
@@ -497,5 +499,93 @@ describe('securities', () => {
     expect(record.otherComprehensiveIncome).toBeGreaterThan(0);
     expect(bank.securities.unrealized).toBeGreaterThan(marked / 2 - $(10_000));
     expect(securitiesCost(catalog, bank.securities).afs).toBe($(5_000_000));
+  });
+});
+
+describe('rates and terms over a loan’s life', () => {
+  // Three made-up products on the commercial term loan's accounts: commercial real estate fixed for a year at a time that comes
+  // due after two, a mortgage fixed for a year and adjusting after it, and a floating line that pays interest only for its first year.
+  const base = loanProducts.find((p) => p.id === 'ci_term') as (typeof loanProducts)[number];
+  const balloon = { ...base, id: 'test_balloon', rate: { type: 'reset' as const, benchmark: 'ust5y' as const, spread: 0.025, fixedMonths: 12 }, term: { months: 24, amortMonths: 240, balloon: true, refinancedShare: 0.5 } };
+  const hybrid = { ...base, id: 'test_hybrid', rate: { type: 'hybrid' as const, benchmark: 'ust5y' as const, spread: 0.02, fixedMonths: 12, adjusts: { benchmark: 'ust1y' as const, margin: 0.0275, everyMonths: 12, caps: { periodic: 0.005, lifetime: 0.05 } } }, term: { months: 360, amortMonths: 360, balloon: false } };
+  const line = { ...base, id: 'test_line', rate: { type: 'floating' as const, benchmark: 'prime' as const, spread: 0.005, floor: 0.06 }, term: { months: 120, amortMonths: 120, ioMonths: 12, balloon: false } };
+  const demand = { ...standinConfig.loans.annualDemandShareOfDeposits, test_balloon: 0, test_hybrid: 0, test_line: 0 };
+  const wide = buildCatalog({ ...bankConfig, loanProducts: [...loanProducts, balloon, hybrid, line], standin: { ...standinConfig, loans: { ...standinConfig.loans, annualDemandShareOfDeposits: demand } } });
+  const T = wide.tiers;
+  const [B, H, L] = [3, 4, 5];
+  const row = (product: number) => product * T + 2;
+  const up = { ...shifted(june2026, 0.01), prime: june2026.prime + 0.01 };
+
+  it('works out each product’s rules in quarters, and refuses a balloon beyond the vintages the bank keeps', () => {
+    expect(Array.from(wide.loanRules.firstResetQuarter)).toEqual([0, 0, 0, 4, 4, 0]);
+    expect(Array.from(wide.loanRules.resetEveryQuarters)).toEqual([0, 0, 0, 4, 4, 0]);
+    expect(Array.from(wide.loanRules.keepsSpread)).toEqual([0, 0, 0, 1, 0, 0]);
+    expect(Array.from(wide.loanRules.balloonQuarter)).toEqual([0, 0, 0, 8, 0, 0]);
+    expect(Array.from(wide.loanInterestOnlyQuarters)).toEqual([0, 0, 0, 0, 0, 4]);
+    expect(wide.loanRules.margin[row(H)]).toBeCloseTo(0.0275 + (tiersConfig.commercial.rateAdd[2] as number), 12);
+    const late = { ...balloon, term: { ...balloon.term, months: 180 } };
+    expect(() => buildCatalog({ ...bankConfig, loanProducts: [...loanProducts, late, hybrid, line], standin: { ...standinConfig, loans: { ...standinConfig.loans, annualDemandShareOfDeposits: demand } } })).toThrow(/test_balloon: a balloon at 180 months is beyond/);
+  });
+
+  it('resets, adjusts, begins to amortize and comes due on schedule, with every book tied to the ledger', () => {
+    const bank = createPlayerBank(wide, 'Test Bank');
+    capitalize(wide, bank, { commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000) });
+    const volume = new Float64Array(wide.loans.length * T);
+    const coupon = new Float64Array(volume.length);
+    const spread = new Float64Array(volume.length);
+    const five = benchmarkRate(june2026, 'ust5y');
+    for (const [product, rate, over] of [[B, five + 0.025, 0.025], [H, five + 0.02, 0.02], [L, june2026.prime + 0.005, 0.005]] as const) {
+      volume[row(product)] = $(1_000_000);
+      coupon[row(product)] = rate;
+      spread[row(product)] = over;
+    }
+    // What the bank quotes a borrower who refinances a balloon with it.
+    const quotes = { coupon: new Float64Array(volume.length).fill(0.08), spread: new Float64Array(volume.length).fill(0.03) };
+    const none = new Float64Array(volume.length);
+    const scheduled: number[] = [];
+    const month = (m: number, rates: MarketRates) => {
+      const params = loanParams(wide, rates);
+      beginLoanMonth(wide, bank.loans, bank.ledger, m, m % 3 === 0, params, quotes);
+      originateLoans(wide, bank.loans, bank.ledger, m, m === 0 ? volume : none, coupon, spread);
+      runOffLoans(wide, bank.loans, bank.ledger, m, params);
+      scheduled.push(bank.loans.flows.scheduled[L] as number);
+      accrueLoanInterest(wide, bank.loans, bank.ledger, m);
+      closePeriod(wide.chart, bank.ledger);
+      expect(checkBank(wide, bank)).toEqual([]);
+    };
+    const cell = (product: number, bucket: number) => (product * T + 2) * bank.loans.grid.buckets + bucket;
+    const rate = (product: number, bucket: number) => bank.loans.grid.coupon[cell(product, bucket)] as number;
+
+    for (let m = 0; m < 12; m++) month(m, m < 6 ? june2026 : up);
+    // In their first year the fixed rates hold while the line follows prime, month by month.
+    expect(rate(B, 3)).toBeCloseTo(five + 0.025, 6);
+    expect(rate(H, 3)).toBeCloseTo(five + 0.02, 6);
+    expect(rate(L, 3)).toBeCloseTo(up.prime + 0.005, 6);
+    // The line has paid interest only: no principal by schedule in its first year.
+    expect(scheduled.slice(0, 12).every((paid) => paid === 0)).toBe(true);
+
+    month(12, up);
+    // A year on: the reset takes the five-year rate as it now stands plus its own spread; the hybrid would take the one-year rate
+    // plus its margin (7.66%) and may move half a point; the line starts to repay.
+    expect(rate(B, 4)).toBeCloseTo(five + 0.01 + 0.025, 6);
+    expect(rate(H, 4)).toBeCloseTo(five + 0.02 + 0.005, 6);
+    expect(scheduled[12] as number).toBeGreaterThan(0);
+    // The line's rate never falls below its floor.
+    for (let m = 13; m < 24; m++) month(m, { ...june2026, prime: 0.03 });
+    expect(rate(L, 7)).toBeCloseTo(0.06, 6);
+
+    // Two years on the balloon comes due: half is paid off in cash, and half becomes a loan of this quarter at the bank's quote.
+    const owed = bank.loans.grid.balance[cell(B, 7)] as number;
+    const cash = cashBalance(wide, bank);
+    const accrued = bank.loans.accrued.reduce((sum, value) => sum + value, 0);
+    const params = loanParams(wide, june2026);
+    beginLoanMonth(wide, bank.loans, bank.ledger, 24, true, params, quotes);
+    const kept = Math.round(owed * 0.5);
+    expect(bank.loans.flows.matured[B]).toBe(owed - kept);
+    expect(cashBalance(wide, bank) - cash).toBe(owed - kept + accrued);
+    expect(bank.loans.grid.balance[cell(B, 8)]).toBe(0);
+    expect(bank.loans.grid.balance[cell(B, 0)]).toBe(kept);
+    expect(rate(B, 0)).toBeCloseTo(0.08, 6);
+    expect(checkBank(wide, bank)).toEqual([]);
   });
 });

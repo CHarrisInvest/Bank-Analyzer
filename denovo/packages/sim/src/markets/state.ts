@@ -4,7 +4,7 @@
  */
 import type { IndustryModel } from '../industry/model';
 import type { IndustryState } from '../industry/state';
-import { nationalSegmentRates, segmentRates } from './clearing';
+import { segmentRates } from './clearing';
 import type { Guest } from './guest';
 import { BANK, CHANNEL, CREDIT_UNION, type MarketModel } from './model';
 
@@ -30,10 +30,12 @@ export interface MarketState {
   /** Bank × segment: the rate customers take the bank to be paying the segment, which follows what it offers with a lag. */
   perceivedRate: Float32Array;
   /**
-   * Bank × segment: where the bank's rate stood against the nation's at the start. Customers
-   * have long lived with that difference; only a move away from it shifts them.
+   * Bank × segment: the rate customers expect of the bank: where its own following of the policy
+   * rate puts it, before anything it adds or takes off for its funding, seen with the same lag.
+   * Customers have long lived with how a bank's rates stand and move against other banks'; only
+   * what it pays beyond that shifts them.
    */
-  rateStanding: Float32Array;
+  habitRate: Float32Array;
 }
 
 /**
@@ -85,9 +87,8 @@ export function createMarketState(model: MarketModel, industry: IndustryModel, b
     loanOther: new Float64Array(C * M),
     // At the start customers know what every bank pays.
     perceivedRate: Float32Array.from(segmentRates(model.segmentLines, S, industry, banks, new Float64Array(n * S))),
-    rateStanding: new Float32Array(n * S),
+    habitRate: Float32Array.from(segmentRates(model.segmentLines, S, industry, banks, new Float64Array(n * S), false)),
   };
-  setRateStanding(industry, banks, state, S);
 
   // ---- Deposits: credit unions by their own mix, banks and channels fitted to what the segments have left ----
   const floor = config.deposits.affinityFloor;
@@ -191,12 +192,6 @@ export function createMarketState(model: MarketModel, industry: IndustryModel, b
   return state;
 }
 
-/** Takes where every bank's rate stands against the nation's today as the standing its customers are used to. */
-export function setRateStanding(industry: IndustryModel, banks: IndustryState, state: MarketState, segments: number): void {
-  const national = nationalSegmentRates(state.perceivedRate, segments, industry, banks, new Float64Array(segments));
-  for (let b = 0; b < industry.count; b++) for (let s = 0; s < segments; s++) state.rateStanding[b * segments + s] = (state.perceivedRate[b * segments + s] as number) - (national[s] as number);
-}
-
 /** A bank's deposits in the county markets: its branches' and its share of each channel it reaches counties through. */
 export function bankMarketDeposits(model: MarketModel, state: MarketState, out: Float64Array): Float64Array {
   const S = model.segments.length;
@@ -226,7 +221,7 @@ export function marketStateProblem(model: MarketModel, industry: IndustryModel, 
     [state.loanCreditUnions, model.counties * M],
     [state.loanOther, model.counties * M],
     [state.perceivedRate, industry.count * S],
-    [state.rateStanding, industry.count * S],
+    [state.habitRate, industry.count * S],
   ];
   return lengths.some(([list, length]) => !list || list.length !== length) ? 'this save was made with a different set of markets' : null;
 }

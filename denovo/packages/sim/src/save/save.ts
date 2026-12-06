@@ -19,23 +19,23 @@ import { unzlibSync, zlibSync } from 'fflate';
 import { checkBank, createPlayerBank } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
 import { fingerprint } from '../core/hash';
-import { benchmarkRate, type MarketRates } from '../bank/market-rates';
+import type { MarketRates } from '../bank/market-rates';
 import type { EngineAssets, GameState } from '../game/state';
 import type { IndustryModel } from '../industry/model';
-import { bookIndex, createIndustryState, industryFailures, industryStateProblem, type IndustryState } from '../industry/state';
+import { bookIndex, bookReference, createIndustryState, industryFailures, industryStateProblem, type IndustryState } from '../industry/state';
 import { buildFranchiseModel, reconcileFranchise } from '../game/franchise';
 import { segmentRates, surveyDepositRates } from '../markets/clearing';
 import { createMacroState, type MacroState } from '../macro/state';
 import { createLoanGrid } from '../kernels/loan-grid';
 import { createGuest, type Guest } from '../markets/guest';
 import { countyNamed, type MarketModel } from '../markets/model';
-import { createMarketState, marketFailures, marketStateProblem, setRateStanding, type MarketState } from '../markets/state';
+import { createMarketState, marketFailures, marketStateProblem, type MarketState } from '../markets/state';
 import type { RegionalModel } from '../regional/model';
 import { createRegionalState, regionalStateProblem } from '../regional/state';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 const CONTAINER_VERSION = 2;
 /** The first container version, whose arrays were compressed as they lay. Still opened. */
 const PLAIN_CONTAINER = 1;
@@ -139,8 +139,8 @@ export const MIGRATIONS: Migrations = {
     if (held && markets) {
       const segments = markets.segments.length;
       held.perceivedRate = Float32Array.from(segmentRates(markets.segmentLines, segments, industry, banks, new Float64Array(industry.count * segments)));
-      held.rateStanding = new Float32Array(industry.count * segments);
-      setRateStanding(industry, banks, held, segments);
+      // Version 8 also kept where each bank's rate stood against the nation's; version 15 keeps what customers expect of the bank in its place.
+      held.habitRate = Float32Array.from(segmentRates(markets.segmentLines, segments, industry, banks, new Float64Array(industry.count * segments), false));
     }
     return tree;
   },
@@ -162,7 +162,7 @@ export const MIGRATIONS: Migrations = {
         held += banks.loans.balance[i] as number;
         weighted += (banks.loans.balance[i] as number) * (banks.loans.spread[i] as number);
       }
-      banks.bookSpread[bp] = held > 0 ? weighted / held : (industry.books[bp % B]?.spread ?? 0);
+      banks.bookSpread[bp] = held > 0 ? weighted / held : 0;
     }
     return tree;
   },
@@ -235,40 +235,71 @@ export const MIGRATIONS: Migrations = {
     const settings = { ...(tree.settings as object), fundingBand: { ...fundingBand }, loanPricingMoves: { ...loanPricingMoves }, takenOver: { deposits: catalog.deposits.map(() => false), loans: catalog.loans.map(() => false) } };
     return { ...tree, settings, automation: { ...NO_AUTOMATION } };
   },
-  // Version 14 has a floating loan book follow only a share of its benchmark. A saved game carried
-  // each floating loan's spread over the whole benchmark: the spreads are restated over the share,
-  // at today's rates, so that every loan pays what it paid.
-  13: (tree, { industry }) => {
+  // Version 14 had a floating loan book follow only a share of its benchmark, and restated each
+  // loan's spread over the share. Version 15 restates every spread from what the loan pays, so
+  // there is nothing left for this step to do.
+  13: (tree) => tree,
+  // Version 15 carries every book as a floating part and a fixed part (industry/books.json), and
+  // prices a bank's new loans off its own margin on the book. Each loan's spread is restated over
+  // the share of its index that its book now follows, at today's rates, so that every loan pays
+  // what it paid. The margin is not in an older game: it is what the book's newest loans pay over
+  // the index and the fixed part's benchmark as they stand, or the whole book where it has none.
+  // In the deposit markets, where a bank's rate stood against the nation's at the start gives way
+  // to what customers expect of it: what it offers before anything added for its funding.
+  // The bank's own loans gain the rate each cohort was made at (what they pay now: none of an older game's loans has had its rate set
+  // again) and the month's balloons paid off (none).
+  14: (tree, { catalog, industry, markets }) => {
+    const own = (tree.bank as GameState['bank']).loans;
+    if (own.grid.firstCoupon === undefined) {
+      tree = { ...tree, bank: { ...(tree.bank as object), loans: { ...own, grid: { ...own.grid, firstCoupon: Float32Array.from(own.grid.coupon) }, flows: { ...own.flows, matured: new Float64Array(catalog.loans.length) } } } };
+    }
     const banks = (tree.industry ?? null) as IndustryState | null;
     if (!banks || !industry) return tree;
+    const held = (tree.markets ?? null) as (MarketState & { rateStanding?: Float32Array }) | null;
+    if (held && markets && held.rateStanding !== undefined) {
+      const segments = markets.segments.length;
+      const { rateStanding: _standing, habitRate: _habit, ...rest } = held;
+      void _standing;
+      void _habit;
+      tree = { ...tree, markets: { ...rest, habitRate: Float32Array.from(segmentRates(markets.segmentLines, segments, industry, banks, new Float64Array(industry.count * segments), false)) } };
+    }
     const rates = tree.rates as MarketRates;
     const B = industry.books.length;
-    const perBook = banks.loans.tiers * banks.loans.buckets;
-    const moreOf = (book: IndustryModel['books'][number], b: number) => benchmarkRate(rates, book.benchmark) - bookIndex(book, rates, industry.banks[b]?.flags.communityBank === true);
-    // Banks made anew by an earlier step of this opening already stand against the share: a loan that
-    // pays its whole benchmark plus its spread is one carried the old way, and one such loan tells for all.
-    let carriedWhole: boolean | null = null;
-    for (let p = 0; p < B && carriedWhole === null; p++) {
-      const book = industry.books[p] as IndustryModel['books'][number];
-      if (!book.floating) continue;
-      for (let b = 0; b < industry.count && carriedWhole === null; b++) {
-        if (!(moreOf(book, b) > 0)) continue;
-        for (let i = (b * B + p) * perBook, end = i + perBook; i < end; i++) {
-          if ((banks.loans.balance[i] as number) === 0 || (banks.loans.coupon[i] as number) <= 0) continue;
-          carriedWhole = Math.abs((banks.loans.coupon[i] as number) - benchmarkRate(rates, book.benchmark) - (banks.loans.spread[i] as number)) < 1e-5;
-          break;
-        }
+    const { tiers: T, buckets: K, balance, coupon, spread } = banks.loans;
+    // Banks laid out afresh by an earlier step of this opening already stand the new way. An older game shows itself
+    // by a loan of a book with no floating part that pays a rate and carries no spread: one such loan tells for all.
+    let older = false;
+    for (let p = 0; p < B && !older; p++) {
+      if (industry.books[p]?.floatingBenchmark !== null) continue;
+      for (let b = 0; b < industry.count && !older; b++) {
+        for (let i = (b * B + p) * T * K, end = i + T * K; i < end && !older; i++) older = (coupon[i] as number) > 0 && (spread[i] as number) === 0;
       }
     }
-    if (carriedWhole !== true) return tree;
-    industry.books.forEach((book, p) => {
-      if (!book.floating) return;
+    if (!older) return tree;
+    banks.bookSpread = new Float32Array(industry.count * B);
+    industry.books.forEach((book: IndustryModel['books'][number], p) => {
       for (let b = 0; b < industry.count; b++) {
-        const more = moreOf(book, b);
-        if (more === 0) continue;
+        const community = industry.banks[b]?.flags.communityBank === true;
+        const index = bookIndex(book, rates, community);
         const bp = b * B + p;
-        banks.bookSpread[bp] = (banks.bookSpread[bp] as number) + more;
-        for (let i = bp * perBook, end = i + perBook; i < end; i++) banks.loans.spread[i] = (banks.loans.spread[i] as number) + more;
+        const paid = { newest: 0, newestHeld: 0, all: 0, allHeld: 0 };
+        for (let t = 0; t < T; t++) {
+          for (let k = 0; k < K; k++) {
+            const i = (bp * T + t) * K + k;
+            const held = balance[i] as number;
+            // A cell that never held a loan has no rate to restate.
+            spread[i] = (coupon[i] as number) === 0 ? 0 : (coupon[i] as number) - index;
+            paid.all += held * (coupon[i] as number);
+            paid.allHeld += held;
+            if (k === 0) {
+              paid.newest += held * (coupon[i] as number);
+              paid.newestHeld += held;
+            }
+          }
+        }
+        if (!(paid.allHeld > 0)) continue;
+        const pays = paid.newestHeld > 0 ? paid.newest / paid.newestHeld : paid.all / paid.allHeld;
+        banks.bookSpread[bp] = pays - index - bookReference(book, rates, community);
       }
     });
     return tree;

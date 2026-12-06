@@ -43,6 +43,11 @@ export interface LoanGrid extends LoanGridShape {
   readonly remTerm: Float32Array;
   /** Per row: principal originated this month. It sits in bucket 0 and does not run off or age until next month. */
   readonly fresh: Float64Array;
+  /**
+   * Balance-weighted coupon the cell's loans were made at: what a lifetime cap on a rate that
+   * adjusts is counted from. Kept on vintage grids only.
+   */
+  readonly firstCoupon?: Float32Array;
 }
 
 export function bucketCount(scheme: BucketScheme): number {
@@ -73,6 +78,7 @@ export function createLoanGrid(shape: LoanGridShape): LoanGrid {
     spread: new Float32Array(cells),
     remTerm: new Float32Array(cells),
     fresh: new Float64Array(rows),
+    ...(shape.scheme.kind === 'vintage' ? { firstCoupon: new Float32Array(cells) } : {}),
   };
 }
 
@@ -94,10 +100,49 @@ export interface LoanProductParams {
   readonly floorRate: Float64Array;
   /** Share of the balance left after scheduled principal that prepays this month. */
   readonly smm: Float64Array;
+  /** Leading buckets of a vintage grid whose loans pay interest only: no scheduled principal, and their amortization has not begun. Zero on a seasoning grid. */
+  readonly interestOnlyBuckets: Int32Array;
 }
 
 export function createLoanProductParams(products: number): LoanProductParams {
-  return { floating: new Uint8Array(products), indexRate: new Float64Array(products), floorRate: new Float64Array(products), smm: new Float64Array(products) };
+  return { floating: new Uint8Array(products), indexRate: new Float64Array(products), floorRate: new Float64Array(products), smm: new Float64Array(products), interestOnlyBuckets: new Int32Array(products) };
+}
+
+/**
+ * How the rates and the terms of a product's loans change over their life on a vintage grid
+ * (07_lending_and_credit.md §5), by product. A quarter of 0 means the product has no such event.
+ */
+export interface VintageRules {
+  /** Quarters of a loan's life after which its rate is first set again, and the quarters between settings after that. */
+  readonly firstResetQuarter: Int32Array;
+  readonly resetEveryQuarters: Int32Array;
+  /** This month's value of the index a rate set again is priced off. */
+  readonly resetIndex: Float64Array;
+  /** 1 where a rate set again keeps the cohort's own spread over the index (a fixed rate that resets); 0 where it takes `margin` (a hybrid, once it adjusts). */
+  readonly keepsSpread: Uint8Array;
+  /** Per row: what a hybrid's rate is set at over the index once it adjusts. */
+  readonly margin: Float64Array;
+  /** The most a rate may move at one setting, and the most it may ever stand above the rate the loans were made at; Infinity for no cap. */
+  readonly periodicCap: Float64Array;
+  readonly lifetimeCap: Float64Array;
+  /** The quarter of a loan's life at which what is left of it comes due, and the share then refinanced with the bank. */
+  readonly balloonQuarter: Int32Array;
+  readonly refinancedShare: Float64Array;
+}
+
+export function createVintageRules(grid: Pick<LoanGridShape, 'products' | 'tiers'>): VintageRules {
+  const n = grid.products;
+  return {
+    firstResetQuarter: new Int32Array(n),
+    resetEveryQuarters: new Int32Array(n),
+    resetIndex: new Float64Array(n),
+    keepsSpread: new Uint8Array(n),
+    margin: new Float64Array(n * grid.tiers),
+    periodicCap: new Float64Array(n).fill(Number.POSITIVE_INFINITY),
+    lifetimeCap: new Float64Array(n).fill(Number.POSITIVE_INFINITY),
+    balloonQuarter: new Int32Array(n),
+    refinancedShare: new Float64Array(n),
+  };
 }
 
 /** Month's loan flows by bank × product (index = bank × products + product). */
@@ -105,9 +150,11 @@ export interface LoanFlows {
   readonly originated: Float64Array;
   readonly scheduled: Float64Array;
   readonly prepaid: Float64Array;
+  /** Balloons that came due and were paid off, not refinanced with the bank. */
+  readonly matured: Float64Array;
 }
 
 export function createLoanFlows(grid: LoanGridShape): LoanFlows {
   const n = grid.banks * grid.products;
-  return { originated: new Float64Array(n), scheduled: new Float64Array(n), prepaid: new Float64Array(n) };
+  return { originated: new Float64Array(n), scheduled: new Float64Array(n), prepaid: new Float64Array(n), matured: new Float64Array(n) };
 }

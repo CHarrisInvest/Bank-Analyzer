@@ -8,6 +8,7 @@
     "chargeOffRate": 0.0015,
     "leverageRatio": 0.005
   },
-  "pass": { "aggregates": 0.05 },
+  "pass": { "aggregates": 0.05, "levelWithin": 0.01 },
+  "marketGrowth": { "deposits": "bankDeposits", "loans": "disposableIncome" },
   "minLoanShareOfAssets": 0.05
 }

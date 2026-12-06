@@ -8,7 +8,8 @@
  * Options: --seed, --months, --style (handsOn, balanced, chair), --volatility (calm, historical,
  * turbulent), --state, --county (five-digit county code; otherwise the county of the state
  * whose deposits are nearest to --county-deposits), --capital, --pre-opening, --name, --data
- * (folder of shipped data assets), --save, --load, --no-check (skip the invariants), --open
+ * (folder of shipped data assets), --save, --load, --no-check (skip the invariants), --industry
+ * (a line each year on what the other banks earned), --open
  * (offices to open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:06085@24; the
  * county is a five-digit code, or "home"; the month counts from the first month played).
  *
@@ -41,7 +42,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { createEngine, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, type EngineAssets, type GameState, type MonthSummary, type OfficeOrder } from '../src/index';
+import { createEngine, industryResults, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, type EngineAssets, type GameState, type MonthSummary, type OfficeOrder } from '../src/index';
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
@@ -52,7 +53,8 @@ const USAGE = [
   '',
   'Options: --seed, --months, --style (handsOn, balanced, chair), --volatility (calm, historical,',
   'turbulent), --state, --county-deposits, --capital, --pre-opening, --name, --data (folder of',
-  'shipped data assets), --save, --load, --no-check (skip the invariants), --open (offices to',
+  'shipped data assets), --save, --load, --no-check (skip the invariants), --industry (a line',
+  'each year on what the other banks earned), --open (offices to',
   'open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:home@24).',
 ].join('\n');
 
@@ -75,6 +77,7 @@ const { values: args } = parseArgs({
     save: { type: 'string' },
     load: { type: 'string' },
     'no-check': { type: 'boolean', default: false },
+    industry: { type: 'boolean', default: false },
     help: { type: 'boolean', default: false },
   },
 });
@@ -249,6 +252,12 @@ while (ran < months && state.status === 'active') {
     const label = engine.calendar.monthLabel(monthIndex(turn.month)).padEnd(16);
     const mark = state.macro?.inRecession ? '  recession' : '';
     console.log(`${label}${millions(s.totalAssets)}${millions(s.loans)}${millions(s.deposits)}${millions(s.equity)}${millions(income)}${percent(s.leverageRatio)}${series('fedFundsEffective')}${series('treasury10y')}${series('unemploymentRate')}${mark}`);
+    // With --industry: what the other banks earned over the year, all together.
+    if (args.industry && state.industry && engine.industry) {
+      const banks = industryResults(engine.industry, state.industry);
+      const totals = industryTotals(engine.industry, state.industry);
+      console.log(`${''.padEnd(16)}the other banks: margin ${(banks.netInterestMargin * 100).toFixed(2)}%, community banks ${(banks.communityBankNetInterestMargin * 100).toFixed(2)}%, return on assets ${(banks.returnOnAssets * 100).toFixed(2)}%, efficiency ${(banks.efficiencyRatio * 100).toFixed(1)}%, loans $${(totals.loans / 1e12).toFixed(2)}T, deposits $${(totals.deposits / 1e12).toFixed(2)}T, equity $${(totals.equity / 1e12).toFixed(2)}T`);
+    }
   }
 }
 const elapsed = performance.now() - started;

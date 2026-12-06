@@ -6,7 +6,7 @@
 import { expm1, log1p, pow } from '../core/dmath';
 import { roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
-import type { LoanFlows, LoanGrid, LoanProductParams } from './loan-grid';
+import type { LoanFlows, LoanGrid, LoanProductParams, VintageRules } from './loan-grid';
 
 /** Single monthly mortality for an annual conditional prepayment rate. */
 export function smmFromCpr(cpr: number): number {
@@ -31,6 +31,7 @@ export function beginMonth(grid: LoanGrid, flows: LoanFlows): void {
   flows.originated.fill(0);
   flows.scheduled.fill(0);
   flows.prepaid.fill(0);
+  flows.matured.fill(0);
 }
 
 /** Floating-rate products take this month's index plus each cell's spread, and no less than the product's floor. */
@@ -62,7 +63,7 @@ export function originate(
   termMonths: Float64Array,
   flows: LoanFlows,
 ): void {
-  const { rows, buckets, tiers, products, balance, coupon, spread, remTerm, fresh } = grid;
+  const { rows, buckets, tiers, products, balance, coupon, spread, remTerm, fresh, firstCoupon } = grid;
   for (let row = 0; row < rows; row++) {
     const v = volume[row] as number;
     if (!(v > 0)) continue;
@@ -70,6 +71,7 @@ export function originate(
     const bankProduct = (row / tiers) | 0;
     const total = (balance[i] as number) + v;
     const w = v / total;
+    if (firstCoupon) firstCoupon[i] = (firstCoupon[i] as number) + ((newCoupon[row] as number) - (firstCoupon[i] as number)) * w;
     coupon[i] = (coupon[i] as number) + ((newCoupon[row] as number) - (coupon[i] as number)) * w;
     spread[i] = (spread[i] as number) + ((newSpread[row] as number) - (spread[i] as number)) * w;
     // One month more than the term: this month's runoff pass counts the bucket down by one,
@@ -89,6 +91,7 @@ export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlo
   for (let b = 0; b < banks; b++) {
     for (let p = 0; p < products; p++) {
       const smm = params.smm[p] as number;
+      const interestOnly = params.interestOnlyBuckets[p] as number;
       let scheduled = 0;
       let prepaid = 0;
       for (let t = 0; t < tiers; t++, row++) {
@@ -97,6 +100,15 @@ export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlo
           if (held === 0) continue;
           const n = remTerm[i] as number;
           const seasoned = k === 0 ? held - (fresh[row] as number) : held;
+          // A loan still in its interest-only years pays no principal by schedule, and its amortization has not begun; it may still prepay.
+          if (k < interestOnly) {
+            if (seasoned > 0) {
+              const pp = quantized ? roundHalfAway(seasoned * smm) : seasoned * smm;
+              balance[i] = held - pp;
+              prepaid += pp;
+            }
+            continue;
+          }
           if (seasoned > 0) {
             let s = seasoned * scheduledPrincipalShare(coupon[i] as number, n);
             let pp = (seasoned - s) * smm;
@@ -119,9 +131,10 @@ export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlo
 }
 
 function blendInto(grid: LoanGrid, from: number, to: number, amount: number): void {
-  const { balance, coupon, spread, remTerm } = grid;
+  const { balance, coupon, spread, remTerm, firstCoupon } = grid;
   const total = (balance[to] as number) + amount;
   const w = amount / total;
+  if (firstCoupon) firstCoupon[to] = (firstCoupon[to] as number) + ((firstCoupon[from] as number) - (firstCoupon[to] as number)) * w;
   coupon[to] = (coupon[to] as number) + ((coupon[from] as number) - (coupon[to] as number)) * w;
   spread[to] = (spread[to] as number) + ((spread[from] as number) - (spread[to] as number)) * w;
   remTerm[to] = (remTerm[to] as number) + ((remTerm[from] as number) - (remTerm[to] as number)) * w;
@@ -130,15 +143,45 @@ function blendInto(grid: LoanGrid, from: number, to: number, amount: number): vo
 }
 
 /**
+ * Rates set again as loans age on a seasoning grid (07_lending_and_credit.md §5): loans fixed
+ * for a number of years of a longer term take the rate of the month they reach that age, and
+ * again every so many months after.
+ */
+export interface SeasoningResets {
+  /** Per product: the bucket whose loans have their rate set again as they leave it; -1 for a product that does not reset. */
+  readonly fromBucket: Int8Array;
+  /** Per product: the share of those loans whose rate is set again. */
+  readonly share: Float64Array;
+  /** Per product: the share of the open-ended last bucket whose rate is set again each month. */
+  readonly openShare: Float64Array;
+  /** Per row: the coupon and spread a loan takes when its rate is set this month. */
+  readonly coupon: Float64Array;
+  readonly spread: Float64Array;
+}
+
+/**
  * Markov aging for a seasoning grid: each month 1/width of a bucket's balance moves to the next
  * bucket, so loans spend `width` months in it on average. This month's originations stay put.
+ * With `resets`, loans leaving a product's reset bucket, and a share of its oldest loans each
+ * month, take this month's rate.
  */
-export function ageSeasoning(grid: LoanGrid): void {
+export function ageSeasoning(grid: LoanGrid, resets?: SeasoningResets): void {
   if (grid.scheme.kind !== 'seasoning') throw new TypeError('ageSeasoning needs a seasoning grid');
   const widths = grid.scheme.widthsMonths;
-  const { rows, buckets, quantized, balance, fresh } = grid;
+  const { rows, buckets, tiers, products, quantized, balance, coupon, spread, fresh } = grid;
   for (let row = 0; row < rows; row++) {
     const base = row * buckets;
+    const product = ((row / tiers) | 0) % products;
+    const resetFrom = resets ? (resets.fromBucket[product] as number) : -1;
+    if (resets && resetFrom >= 0) {
+      // The oldest loans come up for their rate in turn, before this month's join them.
+      const last = base + buckets - 1;
+      const share = resets.openShare[product] as number;
+      if (share > 0 && (balance[last] as number) > 0) {
+        coupon[last] = (coupon[last] as number) + ((resets.coupon[row] as number) - (coupon[last] as number)) * share;
+        spread[last] = (spread[last] as number) + ((resets.spread[row] as number) - (spread[last] as number)) * share;
+      }
+    }
     // Oldest first, so a loan moves at most one bucket a month.
     for (let k = buckets - 2; k >= 0; k--) {
       const from = base + k;
@@ -146,7 +189,14 @@ export function ageSeasoning(grid: LoanGrid): void {
       if (!(held > 0)) continue;
       let moving = held / (widths[k] as number);
       if (quantized) moving = roundHalfAway(moving);
-      if (moving > 0) blendInto(grid, from, from + 1, moving);
+      if (!(moving > 0)) continue;
+      blendInto(grid, from, from + 1, moving);
+      if (resets && k === resetFrom) {
+        // The loans that moved carried the rate of the bucket they left; the share that resets takes this month's instead.
+        const weight = ((resets.share[product] as number) * moving) / (balance[from + 1] as number);
+        coupon[from + 1] = (coupon[from + 1] as number) + ((resets.coupon[row] as number) - (coupon[from] as number)) * weight;
+        spread[from + 1] = (spread[from + 1] as number) + ((resets.spread[row] as number) - (spread[from] as number)) * weight;
+      }
     }
   }
 }
@@ -158,7 +208,7 @@ export function ageSeasoning(grid: LoanGrid): void {
  */
 export function rollVintages(grid: LoanGrid): void {
   if (grid.scheme.kind !== 'vintage') throw new TypeError('rollVintages needs a vintage grid');
-  const { rows, buckets, balance, coupon, spread, remTerm } = grid;
+  const { rows, buckets, balance, coupon, spread, remTerm, firstCoupon } = grid;
   const last = buckets - 1;
   for (let row = 0; row < rows; row++) {
     const base = row * buckets;
@@ -173,6 +223,79 @@ export function rollVintages(grid: LoanGrid): void {
     coupon[base] = 0;
     spread[base] = 0;
     remTerm[base] = 0;
+    if (firstCoupon) {
+      firstCoupon.copyWithin(base + 1, base, oldest);
+      firstCoupon[base] = 0;
+    }
+  }
+}
+
+/**
+ * Start of a quarter on a vintage grid, after `rollVintages`: loans that have reached the age
+ * at which their rate is set again take this quarter's rate (07_lending_and_credit.md §5). A
+ * fixed rate that resets keeps its cohort's spread over the index; a hybrid takes its margin,
+ * within its caps. The bucket of everything older than the grid tracks holds loans at every
+ * point of their cycle, so one cycle's share of it is set each quarter.
+ */
+export function setRatesAgain(grid: LoanGrid, rules: VintageRules, params: LoanProductParams): void {
+  if (grid.scheme.kind !== 'vintage') throw new TypeError('setRatesAgain needs a vintage grid');
+  const { rows, buckets, tiers, products, balance, coupon, spread, firstCoupon } = grid;
+  const last = buckets - 1;
+  for (let row = 0; row < rows; row++) {
+    const p = ((row / tiers) | 0) % products;
+    const first = rules.firstResetQuarter[p] as number;
+    if (first <= 0) continue;
+    const every = Math.max(1, rules.resetEveryQuarters[p] as number);
+    const base = row * buckets;
+    const index = rules.resetIndex[p] as number;
+    const floor = params.floorRate[p] as number;
+    const periodic = rules.periodicCap[p] as number;
+    const lifetime = rules.lifetimeCap[p] as number;
+    const set = (i: number, share: number) => {
+      const now = coupon[i] as number;
+      let target = Math.max(floor, index + (rules.keepsSpread[p] === 1 ? (spread[i] as number) : (rules.margin[row % (products * tiers)] as number)));
+      target = Math.min(now + periodic, Math.max(now - periodic, target));
+      if (firstCoupon) target = Math.min(target, (firstCoupon[i] as number) + lifetime);
+      coupon[i] = now + (target - now) * share;
+    };
+    for (let k = first; k < last; k++) {
+      if ((balance[base + k] as number) !== 0 && (k - first) % every === 0) set(base + k, 1);
+    }
+    if (last >= first && (balance[base + last] as number) !== 0) set(base + last, 1 / every);
+  }
+}
+
+/**
+ * Start of a quarter on a vintage grid, after `rollVintages`: a balloon loan that has reached
+ * its maturity comes due. The share refinanced with the bank becomes a loan of this quarter at
+ * the rate the bank now quotes (`quoteCoupon` and `quoteSpread`, per row), amortizing over what
+ * was left of its schedule; the rest is paid off and counted in `flows.matured`.
+ */
+export function matureBalloons(grid: LoanGrid, rules: VintageRules, quoteCoupon: Float64Array, quoteSpread: Float64Array, flows: LoanFlows): void {
+  if (grid.scheme.kind !== 'vintage') throw new TypeError('matureBalloons needs a vintage grid');
+  const { rows, buckets, tiers, products, quantized, balance, coupon, spread, remTerm, firstCoupon } = grid;
+  for (let row = 0; row < rows; row++) {
+    const bankProduct = (row / tiers) | 0;
+    const p = bankProduct % products;
+    const at = rules.balloonQuarter[p] as number;
+    if (at <= 0 || at >= buckets) continue;
+    const base = row * buckets;
+    const i = base + at;
+    const due = balance[i] as number;
+    if (!(due > 0)) continue;
+    let kept = due * (rules.refinancedShare[p] as number);
+    if (quantized) kept = roundHalfAway(kept);
+    flows.matured[bankProduct] = (flows.matured[bankProduct] as number) + (due - kept);
+    balance[i] = 0;
+    if (!(kept > 0)) continue;
+    const quoteRow = row % (products * tiers);
+    const total = (balance[base] as number) + kept;
+    const w = kept / total;
+    coupon[base] = (coupon[base] as number) + ((quoteCoupon[quoteRow] as number) - (coupon[base] as number)) * w;
+    spread[base] = (spread[base] as number) + ((quoteSpread[quoteRow] as number) - (spread[base] as number)) * w;
+    remTerm[base] = (remTerm[base] as number) + ((remTerm[i] as number) - (remTerm[base] as number)) * w;
+    if (firstCoupon) firstCoupon[base] = (firstCoupon[base] as number) + ((quoteCoupon[quoteRow] as number) - (firstCoupon[base] as number)) * w;
+    balance[base] = total;
   }
 }
 

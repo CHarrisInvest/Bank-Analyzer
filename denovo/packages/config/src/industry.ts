@@ -55,8 +55,6 @@ export const industryConfigSchema = versioned(1, {
   parameters: z.strictObject({
     standardsLevel: column,
     depositCost: column,
-    /** What the bank earns on loans above its peers; added to the market rate of its new fixed-rate loans. */
-    yieldPremium: column,
     loanGrowth: column,
     depositGrowth: column,
     payoutRatio: column,
@@ -72,37 +70,35 @@ export const industryConfigSchema = versioned(1, {
       tiers: z.enum(['consumer', 'commercial']),
       /** Months a new loan of the book amortizes over. */
       termMonths: z.number().int().min(1).max(480),
-      /** A floating book resets every month to its benchmark plus each cohort's spread. */
-      rate: z.enum(['fixed', 'floating']),
       /**
-       * How far a floating book's yield follows its benchmark: 1 moves point for point. Below 1
-       * for a book that is partly fixed-rate, floored, swapped, or resets less often than
-       * monthly (commercial loans, cards). Set against how banks' loan yields moved from mid-2024
-       * to mid-2026 (22_calibration_and_validation.md §3). Left out: 1.
+       * The part of the book whose rate follows an index month by month, and how much of the book
+       * that is: at a large bank, and at a community bank where it differs (their commercial, farm
+       * and construction loans are more often fixed for a term or floored). A share below 1 also
+       * stands for floors, swaps and resets less often than monthly. Set against how banks' loan
+       * yields moved from mid-2024 to mid-2026 (22_calibration_and_validation.md §3).
        */
-      floatingShare: z.number().positive().max(1).optional(),
+      floating: z.strictObject({ benchmark: z.enum(BENCHMARKS), share: z.number().positive().max(1), communityShare: z.number().min(0).max(1).optional() }).optional(),
       /**
-       * The same for a community bank, where it differs: their commercial, farm and construction
-       * loans are more often fixed for a term or floored than a large bank's. Left out: the
-       * book's `floatingShare`.
+       * The rest of the book: loans whose rate is fixed when they are made, off this benchmark as
+       * it stood then. With `resetMonths`, `resetShare` of them have their rate set again off the
+       * benchmark every so many months of their life (commercial real estate and farm loans are
+       * mostly fixed for five years of a longer term). `resetMonths` must be an age at which one
+       * seasoning bucket of `credit/cohorts.json` ends. A book with no fixed part named keeps the
+       * rest of its yield where the bank's filings had it.
        */
-      communityFloatingShare: z.number().positive().max(1).optional(),
-      /**
-       * The share of a fixed book's balance whose rate is set again at the market in a year,
-       * beyond the loans that are repaid and made anew: commercial real estate and farm loans
-       * are mostly fixed for three to five years of a longer term, some mortgages adjust.
-       * Left out: none.
-       */
-      resetPerYear: z.number().min(0).max(1).optional(),
-      benchmark: z.enum(BENCHMARKS),
-      /** What a new loan of the middle tier pays over the benchmark at a bank that prices with the market (appendix B §2). */
-      spread: z.number().min(-0.05).max(0.3),
-    }),
+      fixed: z
+        .strictObject({ benchmark: z.enum(BENCHMARKS), resetMonths: z.number().int().min(1).max(120).optional(), resetShare: z.number().min(0).max(1).optional() })
+        .refine((part) => part.resetShare === undefined || part.resetMonths !== undefined, 'resetShare needs resetMonths')
+        .optional(),
+    })
+      .refine((book) => book.floating !== undefined || book.fixed !== undefined, 'a book needs a floating part, a fixed part or both'),
   ),
   /** A seeded cohort has at least this many months left, however old its bucket. */
   minRemainingTermMonths: z.number().int().min(1),
   /** How far past its starting age the open-ended last seasoning bucket's loans are, on average. */
   openBucketExtraMonths: z.number().int().min(0),
+  /** Loans of the open-ended bucket were made when rates stood as they did over this many of the oldest months the starting economy remembers. */
+  openBucketRateMonths: z.number().int().min(1).max(120),
   /** Ceilings on rates read from a bank's filings, where a small balance can give a wild figure. */
   rates: z.strictObject({ maxLoanCoupon: rate, maxSecuritiesYield: rate, maxDepositRate: rate }),
   allowance: z.strictObject({

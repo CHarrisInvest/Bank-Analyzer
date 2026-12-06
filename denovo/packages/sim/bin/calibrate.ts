@@ -22,7 +22,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { againstBands, buildIndustryModel, buildMacroModel, createIndustryMonth, createIndustryState, createMacroState, industryFailures, industryResults, industryStartChecks, industryTotals, macroMeasures, marketRatesOf, measureMacro, measureRecession, NO_CYCLE, type CalibrationRow, type EngineAssets } from '../src/index';
+import { againstBands, buildIndustryModel, buildMacroModel, createIndustryMonth, createIndustryState, createMacroState, industryFailures, industryResults, industryStartChecks, industryTotals, macroMeasures, marketRatesOf, measureMacro, pastRatesOf, measureRecession, NO_CYCLE, type CalibrationRow, type EngineAssets } from '../src/index';
 
 const { values: args } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== '--'),
@@ -73,8 +73,10 @@ function industryLayer(): never {
     banks: banksFileSchema.parse(read(`${current.dataVersion}/institutions/banks.json`)),
     seeds: { meta: seeds, table: decodeColumns(readBytes(`${current.dataVersion}/institutions/${seeds.file}`)) },
   });
-  const rates = marketRatesOf(macro, createMacroState(macro, startingData(), 'historical'));
-  const state = createIndustryState(model, rates);
+  const economy = createMacroState(macro, startingData(), 'historical');
+  const rates = marketRatesOf(macro, economy);
+  // As a new game has them: each cohort's rate set by when its loans were made.
+  const state = createIndustryState(model, rates, pastRatesOf(macro, economy));
   const totals = industryTotals(model, state);
   const trillions = (amount: number) => `$${(amount / 1e12).toFixed(3)} trillion`;
   console.log(`The industry as seeded for ${model.asOf}: ${totals.banks} banks, assets ${trillions(totals.assets)}, loans ${trillions(totals.loans)}, deposits ${trillions(totals.deposits)}, equity ${trillions(totals.equity)}.\n`);

@@ -2687,3 +2687,179 @@ rules").
 
 - **Files:** `denovo/tools/data-pipeline/{config/shipping.json,test/ship-build.test.ts}`,
   `denovo/packages/sim/bin/backtest.ts`.
+
+### 2026-12-06 — Owner's decisions on the Phase 4 plan
+
+The owner approved all seven decisions of the plan above "as recommended":
+
+1. Phase 4 begins with the backtest open, and its first stage closes it (next entry).
+2. A share of banks in band within one percentage point of the no-change forecast's counts as
+   level with it (`22` §3 step 5; `industry/backtest.json`, `pass.levelWithin`).
+3. Loans, sales with servicing released and guarantees in Phase 4; servicing kept, sales of
+   guaranteed portions, securitization and the desks in Phase 9.
+4. Lending capacity is a figure for each office until staffing arrives in Phase 7.
+5. The other banks keep no list of large loans; their losses are made lumpier the fewer loans
+   a book holds.
+6. The two tables the spec calls for and no file supplies (states that foreclose through the
+   courts; the SBA's fees and rate caps). The plan put two courses and recommended neither, and
+   no file came with the approval, **so it is taken as the second: config values written from
+   general knowledge and marked as such for checking.** They are first needed at stages 8 and
+   9; a supplied file replaces them whenever it arrives.
+7. SBA, FHA and VA approvals are decided on capital alone until Phase 6.
+
+### 2026-12-06 — Phase 4 stage 1: loan repricing, and the backtest of the other banks passes (`07_lending_and_credit.md` §5-§6; `22_calibration_and_validation.md` §3; `14_ai_banks_and_competition.md` §2.2, §4.1; `05_markets_and_geography.md` §5)
+
+**The backtest passes all 11 checks**, on data version `2026-06-30-ba8e91da0b`, so Phase 3's
+last criterion is met. `pnpm data:backtest`, then `pnpm sim:calibrate --layer agents --markets --detail`:
+
+| Check | Before the stage | Now |
+|---|---|---|
+| Net interest margin | **Miss**: middle bank −27 bps; 22.4% of banks in band | +5 bps; 33.5% (no-change forecast 15.8%) |
+| Efficiency ratio | +2.1 pts; 40.3% | −2.7 pts; 42.7% (31.9%) |
+| Loan growth | −0.9 pts; 51.8% | −0.4 pts; 51.6% (50.9%) |
+| Deposit growth | −0.7 pts; 61.7% | +0.2 pts; 61.4% (61.4%) |
+| Net charge-offs | 0 bps; 85.9% | 0 bps; 85.9% (84.8%) |
+| Leverage ratio | **Miss**: +5 bps; 37.6% against 38.6% | +9 bps; 37.9% against 38.6%: **passes only by the one-point rule** |
+| Assets, loans, deposits, equity | −5.0%, −2.9%, −3.3%, −1.3% | −3.7%, −2.1%, −1.7%, −0.3% |
+| Net interest income | **Miss**: −7.8% | +0.8% |
+
+Loan repricing closed about half of the margin's shortfall. The rest came from three faults in
+how the replay was set up and cleared, which the stage found on the way and which had hidden
+one another. All four parts are set out below.
+
+**1. A bank's loan book is a floating part and a fixed part** (`industry/books.json`,
+`denovo/packages/sim/src/industry/{model,state,month}.ts`).
+
+- **The two parts.** Each of the 25 books names the index its floating part follows and the
+  share of the book that floats, at a large bank and at a community bank, and the benchmark its
+  fixed part is priced off when a loan is made. The stand-ins are gone: a floating share on some
+  books only, a yearly share of fixed loans reset at random, a national spread for each book
+  and one yield premium for all of a bank's books.
+- **A bank prices off its own book.** Its margin on a book is what the book yields over the two
+  parts' references, kept for each bank and book. A new loan pays the index and the benchmark
+  as they stand that month, plus that margin, the tier's add and the bank's pricing posture. A
+  large bank's new consumer loans no longer come in far above its own book.
+- **Cohorts start at the rates of when they were made.** The starting economy remembers 60
+  months of rates. Each seasoning bucket's fixed part is set at its book's benchmark averaged
+  over the months the bucket spans, about the bank's own yield, so the book still pays what
+  the bank reported. The open-ended bucket takes the oldest 12 months remembered
+  (`openBucketRateMonths`, a judgment figure).
+- **Rates set again at five years.** Commercial real estate, multifamily and farmland loans
+  have their fixed part set again as they leave the bucket that ends at 60 months, and a
+  sixtieth of the open-ended bucket each month after. The loans that reset are the old ones
+  made at low rates, which is what lifted community banks' yields while the Fed was cutting. A
+  reset age must be where a seasoning bucket ends, or the model refuses the config.
+- **Settings and what they rest on.** The floating shares were set against how reported yields
+  moved over the two years, by kind of loan: commercial loans 0.5 at a large bank and 0.3 at a
+  community bank, commercial real estate 0.35 and none, farm production 0.5 and 0.1. **They are
+  judgment figures fitted to one cycle of cuts.** How yields followed the increases of 2022 and
+  2023 has not been tested; the filings back to 2021Q4 are supplied and would allow it.
+
+**2. Seeds say where yields and deposit costs stand now**
+(`denovo/tools/data-pipeline/src/seeds/build.ts`, `config/bank-seeds.json` `recent`).
+
+- A bank's yields and deposit costs were its latest year's, which trails by half a year when
+  rates are moving. The seeds now also carry how far the figure for the latest two quarters
+  stands from the year's, for each of the six kinds of loan and three kinds of deposit, held
+  within two points of it. The engine starts every book and deposit line at the two together.
+  Peer comparisons (the yield premium, the standards level) still use the year.
+- For the game this changes the start a little: the first simulated quarter's margin is 3.26%
+  (was 3.27%), community banks' 3.74% (was 3.71%), return on assets 1.31%, against the
+  published 3.32%, 3.81% and 1.37%. All three stay inside their tolerances.
+
+**3. Two faults in the replay's setup.**
+
+- **No bank followed the Fed's cuts.** A bank's beta for cuts is measured over 2024Q3 to
+  2025Q4, which lies after the backtest's starting date, so in the 2024 seeds every such beta
+  was zero and no deposit rate fell in the replay. It went unseen because the deposit rates
+  also started too low (the year's average, when costs were still rising), and the two errors
+  offset in the totals. Where the filings read stop before the cuts, a bank's beta for cuts is
+  now three quarters of its beta for increases (`betas.fallingShareOfRising`; appendix B §4
+  has deposits follow rates down between two thirds and nine tenths as far as up). The game's
+  own seeds reach the cuts and are unchanged by this.
+- **Markets grew at a setting, not as the economy went.** The replay has no counties'
+  economies for 2024, and every county market grew at the 4% fallback. They now grow at the
+  nation's pace over the months replayed, read from the driven economy
+  (`industry/backtest.json`, `marketGrowth`): deposits as banks' deposits did, 4.8% a year,
+  and lending as disposable income did, 4.4%. This is in the test harness only.
+
+**4. In the deposit markets, only what a bank pays beyond its habit moves money**
+(`denovo/packages/sim/src/markets/{clearing,state}.ts`; `05` §5).
+
+- **What was wrong.** A bank's standing was how far its rate had moved against the nation's
+  since the start. Banks follow the policy rate by different betas, so every move by the Fed
+  shifted every bank's standing, and deposits ran toward the banks that follow rates least.
+  With cuts in the replay at last, the middle bank's deposits grew 3.3 points a year faster
+  than they did, and banks in the deposit growth band fell from 62% to 42%.
+- **What it is now.** Customers expect of a bank what its own following of the policy rate
+  gives (`habitRate`, seen with the same lag as the rate itself). Only what it adds to or
+  takes off its rates for its funding sets it apart from other banks. Deposit growth is back
+  in band for 61.4% of banks.
+- **For the owner to note.** Among the other banks, price competition for deposits now comes
+  only from a bank's need for funding. Money that moves between high-beta and low-beta banks
+  over a rate cycle is real, and belongs with the segment model of Phase 5 (`08` §2), where
+  betas come from who a bank's customers are. The player's bank is unchanged: its rate is set
+  against the level of what its county's banks pay.
+
+**The bank's own loans: what a rate and a term do over a loan's life** (`07` §5;
+`denovo/packages/config/src/products.ts`, `denovo/packages/sim/src/kernels/loan-kernels.ts`,
+`denovo/packages/sim/src/bank/{catalog,loan-book}.ts`). The other half of the stage. No shipped
+product uses these yet; the catalog of stage 2 does.
+
+- **A fixed rate that resets** is fixed for `fixedMonths` at a time and then takes its
+  benchmark plus the spread its cohort was made at. **A hybrid** is fixed for `fixedMonths`
+  and then adjusts to its own index plus a margin by tier, every so many months, within a
+  periodic and a lifetime cap and never below the product's floor. The lifetime cap is counted
+  from the rate each cohort was made at, which the bank's loan grid now keeps (`firstCoupon`).
+- **Interest-only years** collect no scheduled principal and do not start the amortization;
+  such loans may still prepay.
+- **A balloon** comes due at its maturity. The share the product file names is refinanced with
+  the bank at the rate it quotes that month and becomes a loan of that quarter; the rest is
+  paid off in cash (`flows.matured`, posted as its own entry). `07` §5 has the share kept
+  depend on the bank's pricing and its relationship with the borrower, and has a borrower who
+  cannot carry the new rate extend or default: the first comes with the funnel (stage 5), the
+  second with the credit model (stages 3 and 4).
+- **By the quarter.** The bank keeps its loans by the quarter they were made in, so all of
+  this happens at a quarter's start and every such term in a product file must be a whole
+  number of quarters. Loans older than the 40 quarters kept stand at every point of their
+  cycle, so one cycle's share of them is set each quarter. A balloon must fall inside the
+  40 quarters, or the catalog refuses the product.
+
+**What is left, in order of size.**
+
+- **Leverage passes by the one-point rule and no better** (37.9% of banks in band against
+  38.6%). A bank's capital ratio follows its growth, and each bank's growth is no easier to
+  call than before.
+- **The largest banks' assets** end 3.7% under what they reported. Their trading and repo
+  books grew by half in two years (other earning assets went from 3.8% to 5.2% of earning
+  assets, with borrowed money to match); a bank that carries on as before does not do that.
+- **Consumer loans.** Yields on auto and personal loans fall about 60 basis points in the
+  replay where they rose 23 to 49: 3% of community banks' loans and 8% of larger banks'. Rates
+  on these loans followed Treasury yields up with a lag of two or three quarters, which a
+  benchmark read in the month a loan is made does not have. **Credit cards** at large banks
+  fell 153 basis points and fall 87 here. Both wait for their products in stage 2.
+- **Interest expense** is 23 basis points of earning assets under the reported figure for all
+  banks together, for want of the borrowing the largest banks added.
+
+**The game itself**, ten years on the supplied data, one economy: the other banks' margin runs
+between 2.8% and 3.6% (community banks' 3.1% to 4.0%) and their return on assets between 0.7%
+and 1.7%, lowest when the policy rate is near 1%. A month takes about 90 ms with every check
+on, and a ten-year save is 19.9 MB.
+
+**Tools.** `--detail` on the backtest now also shows, for all banks together, each part of the
+balance sheet as a share of earning assets with the rate it carries, and loan yields by kind of
+loan, by the middle bank and by dollars. `pnpm sim:run --industry` adds a line each year on the
+other banks together.
+
+**Save version 15.** An older game's loans are restated against the share of its index each
+book now follows, at the rates of the month it is opened, so that every loan pays what it paid.
+A bank's margin on a book is taken from what the book's newest loans pay. The deposit markets
+take what each bank offers before anything added for its funding as what its customers expect.
+The bank's own loans gain the rate each cohort was made at (what it pays now, since none of an
+older game's loans has reset). Golden hashes re-pinned for the two new fields of the bank's
+loan grid, after checking that both pinned games give their old hashes without them.
+
+- **Files:** `denovo/packages/config/{src/{industry,products,backtest}.ts,data/industry/{books,backtest}.json}`,
+  `denovo/packages/data-schema/src/seeds.ts`, `denovo/tools/data-pipeline/{src/seeds/{build,config}.ts,config/bank-seeds.json}`,
+  `denovo/packages/sim/src/{industry/{model,state,month}.ts,kernels/{loan-grid,loan-kernels}.ts,bank/{catalog,loan-book}.ts,markets/{clearing,state}.ts,macro/rates.ts,game/{loop,state}.ts,save/save.ts}`,
+  `denovo/packages/sim/bin/{backtest,calibrate,run}.ts`, tests beside each, `docs/spec/22_calibration_and_validation.md`.

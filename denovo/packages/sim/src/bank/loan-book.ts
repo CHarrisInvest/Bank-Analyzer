@@ -5,13 +5,17 @@
  *
  * Month order: beginLoanMonth, originateLoans, runOffLoans, chargeOffLoans, provideForLoans,
  * accrueLoanInterest.
+ *
+ * What a rate does over a loan's life (07_lending_and_credit.md §5) happens at the start of a
+ * quarter, when the vintages roll: fixed rates that reset and hybrids past their fixed years
+ * take the quarter's rate, and balloons come due.
  */
 import { exp, log1p, pow } from '../core/dmath';
 import { credit, debit, post, type Ledger, type PostingLine } from '../accounting/ledger';
 import { cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
-import { createLoanFlows, createLoanGrid, createLoanProductParams, type LoanFlows, type LoanGrid, type LoanProductParams } from '../kernels/loan-grid';
-import { accrueOnAverage, beginMonth, loanTotals, originate, reprice, rollVintages, runoff } from '../kernels/loan-kernels';
+import { createLoanFlows, createLoanGrid, createLoanProductParams, type LoanFlows, type LoanGrid, type LoanProductParams, type VintageRules } from '../kernels/loan-grid';
+import { accrueOnAverage, beginMonth, loanTotals, matureBalloons, originate, reprice, rollVintages, runoff, setRatesAgain } from '../kernels/loan-kernels';
 import type { Catalog } from './catalog';
 import { benchmarkRate, type MarketRates } from './market-rates';
 
@@ -46,16 +50,30 @@ export function createLoanBook(catalog: Catalog): LoanBook {
   return { grid, flows: createLoanFlows(grid), allowance: perProduct(), accrued: perProduct(), weightedBegin: perProduct(), chargedOff: perProduct(), provision: perProduct(), interest: perProduct(), weightedEnd: perProduct(), work: perProduct() };
 }
 
-/** This month's kernel inputs by product. */
-export function loanParams(catalog: Catalog, rates: MarketRates): LoanProductParams {
+/** This month's kernel inputs by product, with how each product's rates and terms change over a loan's life. */
+export interface BankLoanParams extends LoanProductParams {
+  readonly rules: VintageRules;
+}
+
+export function loanParams(catalog: Catalog, rates: MarketRates): BankLoanParams {
   const params = createLoanProductParams(catalog.loans.length);
+  const rules: VintageRules = { ...catalog.loanRules, resetIndex: new Float64Array(catalog.loans.length) };
   catalog.loans.forEach((p, i) => {
     params.floating[i] = p.rate.type === 'floating' ? 1 : 0;
     params.indexRate[i] = benchmarkRate(rates, p.rate.benchmark);
     params.floorRate[i] = p.rate.floor ?? 0;
     params.smm[i] = catalog.loanSmm[i] as number;
+    params.interestOnlyBuckets[i] = catalog.loanInterestOnlyQuarters[i] as number;
+    // A hybrid adjusts to its own index; a fixed rate that resets, to the benchmark it was priced off.
+    rules.resetIndex[i] = benchmarkRate(rates, p.rate.adjusts?.benchmark ?? p.rate.benchmark);
   });
-  return params;
+  return { ...params, rules };
+}
+
+/** What the bank quotes this month, per product × tier row: the rate a balloon refinanced with it takes. */
+export interface LoanQuotes {
+  readonly coupon: Float64Array;
+  readonly spread: Float64Array;
 }
 
 function sum(values: Float64Array): number {
@@ -65,10 +83,12 @@ function sum(values: Float64Array): number {
 }
 
 /**
- * Start of the month: borrowers pay last month's interest, vintages roll at a quarter start,
- * and floating rates reset.
+ * Start of the month: borrowers pay last month's interest and floating rates reset. At a
+ * quarter start the vintages roll, rates that have come up for setting are set, and balloons
+ * come due: the share refinanced with the bank takes `quotes`, the rest is paid off. Without
+ * `quotes` a balloon is paid off whole.
  */
-export function beginLoanMonth(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, quarterStart: boolean, params: LoanProductParams): void {
+export function beginLoanMonth(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, quarterStart: boolean, params: BankLoanParams, quotes?: LoanQuotes): void {
   const collected = sum(book.accrued);
   post(catalog.chart, ledger, {
     period,
@@ -81,7 +101,21 @@ export function beginLoanMonth(catalog: Catalog, book: LoanBook, ledger: Ledger,
   book.provision.fill(0);
   book.interest.fill(0);
   beginMonth(book.grid, book.flows);
-  if (quarterStart) rollVintages(book.grid);
+  if (quarterStart) {
+    rollVintages(book.grid);
+    setRatesAgain(book.grid, params.rules, params);
+    const rules = quotes ? params.rules : { ...params.rules, refinancedShare: new Float64Array(catalog.loans.length) };
+    matureBalloons(book.grid, rules, quotes?.coupon ?? book.work, quotes?.spread ?? book.work, book.flows);
+    const lines: PostingLine[] = [];
+    let paidOff = 0;
+    catalog.loans.forEach((p, i) => {
+      const matured = book.flows.matured[i] as number;
+      if (!(matured > 0)) return;
+      lines.push(credit(p.ledger.balance, cents(matured), { product: p.id, kind: 'matured' }));
+      paidOff += matured;
+    });
+    if (paidOff > 0) post(catalog.chart, ledger, { period, phase: 'runoff', source: 'loans.matured', lines: [...lines, debit(catalog.roles.cash, cents(paidOff))] });
+  }
   reprice(book.grid, params);
   loanTotals(book.grid, book.work, book.weightedBegin);
 }
@@ -111,7 +145,7 @@ export function originateLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
 }
 
 /** Scheduled payments and prepayments on everything but this month's new loans. */
-export function runOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, params: LoanProductParams): void {
+export function runOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, params: BankLoanParams): void {
   runoff(book.grid, params, book.flows);
   const lines: PostingLine[] = [];
   let cashIn = 0;

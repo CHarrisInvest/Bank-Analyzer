@@ -45,9 +45,11 @@ export function segmentLineWeights(dynamics: MarketDynamicsConfig, segments: rea
 /**
  * What each bank offers each segment: the rates it offers on the lines the segment's customers
  * hold, weighted by the segment's use of each kind of line. Lines of one kind (small and large
- * time deposits) count by their balances. Bank × segment.
+ * time deposits) count by their balances. Bank × segment. Without `withPremium`, what it would
+ * offer had it added nothing to its rates, or taken nothing off, for its funding: where its own
+ * following of the policy rate puts it.
  */
-export function segmentRates(weights: Float64Array, segments: number, industry: IndustryModel, banks: IndustryState, out: Float64Array): Float64Array {
+export function segmentRates(weights: Float64Array, segments: number, industry: IndustryModel, banks: IndustryState, out: Float64Array, withPremium = true): Float64Array {
   const { count: n, sheet } = industry;
   const D = sheet.deposits.length;
   const L = sheet.count;
@@ -55,7 +57,7 @@ export function segmentRates(weights: Float64Array, segments: number, industry: 
   const linesOf = types.map((type) => sheet.deposits.flatMap((line, d) => (line.type === type ? [d] : [])));
   const typeRate = new Float64Array(types.length);
   for (let b = 0; b < n; b++) {
-    const premium = banks.depositPremium[b] as number;
+    const premium = withPremium ? (banks.depositPremium[b] as number) : 0;
     types.forEach((type, k) => {
       if (type === 'nib') {
         typeRate[k] = 0;
@@ -313,8 +315,15 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
     segmentRates(weights, S, industry, banks, target);
     for (let i = 0; i < n * S; i++) state.perceivedRate[i] = (state.perceivedRate[i] as number) + ((target[i] as number) - (state.perceivedRate[i] as number)) * d.partialAdjustment;
     const perceived = state.perceivedRate;
+    // What a bank's own following of the policy rate does to its rates is what its customers are used to, seen with the same lag.
+    segmentRates(weights, S, industry, banks, target, false);
+    for (let i = 0; i < n * S; i++) state.habitRate[i] = (state.habitRate[i] as number) + ((target[i] as number) - (state.habitRate[i] as number)) * d.partialAdjustment;
+    // Only what it pays beyond that moves anyone, set against what the nation's banks pay beyond theirs.
+    for (let i = 0; i < n * S; i++) moved[i] = (perceived[i] as number) - (state.habitRate[i] as number);
+    nationalSegmentRates(moved, S, industry, banks, national);
+    for (let b = 0; b < n; b++) for (let s = 0; s < S; s++) moved[b * S + s] = (moved[b * S + s] as number) - (national[s] as number);
+    // What the nation's banks pay, for a newcomer to be set against.
     nationalSegmentRates(perceived, S, industry, banks, national);
-    for (let b = 0; b < n; b++) for (let s = 0; s < S; s++) moved[b * S + s] = (perceived[b * S + s] as number) - (national[s] as number) - (state.rateStanding[b * S + s] as number);
     bankSegments(state, channelBefore, before);
 
     // A channel has moved as the banks behind it have, and grows as they mean to, by their shares of it.

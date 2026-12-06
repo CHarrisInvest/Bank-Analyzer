@@ -14,7 +14,7 @@ import { cycleEffects, NO_CYCLE } from '../bank/cycle';
 import { createDepositPlan, createLoanPlan, planDeposits, planLoans } from '../bank/demand';
 import { accrueDepositInterest, applyDepositFlows, beginDepositMonth } from '../bank/deposit-book';
 import { fundBank, lendingCapacity, type FundingResult } from '../bank/funding';
-import { accrueLoanInterest, beginLoanMonth, chargeOffLoans, loanParams, originateLoans, provideForLoans, runOffLoans } from '../bank/loan-book';
+import { accrueLoanInterest, beginLoanMonth, chargeOffLoans, loanParams, originateLoans, provideForLoans, runOffLoans, type BankLoanParams } from '../bank/loan-book';
 import { grossLoans, netAssets, totalAssets, totalDeposits } from '../bank/measures';
 import { accrueDepositInsurance, payOperatingExpenses } from '../bank/opex';
 import { accrueSecuritiesInterest, beginSecuritiesMonth, buySecurities, markSecurities, securitiesCost, sellSecurities } from '../bank/securities-book';
@@ -25,7 +25,6 @@ import { exp } from '../core/dmath';
 import { roundHalfAway } from '../core/money';
 import { createCalendar, MONTHS_PER_QUARTER, type Calendar } from '../core/time';
 import { createTickRunner, type PhaseId, type PhaseStep, type PhaseTiming, type TickMode } from '../core/tick';
-import type { LoanProductParams } from '../kernels/loan-grid';
 import { decodeSave, encodeSave, MIGRATIONS, stateHash } from '../save/save';
 import { autoAdvance, type AdvanceRequest, type MonthOutcome, type StopCondition } from './advance';
 import { applyPatch, type DecisionPatch, type PlayerDecisions, type ValidationResult } from './decisions';
@@ -282,7 +281,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     // Working values of the month in progress; rebuilt every month, never part of the state.
     const loanPlan = createLoanPlan(catalog);
     const depositPlan = createDepositPlan(catalog);
-    let params: LoanProductParams | null = null;
+    let params: BankLoanParams | null = null;
     let funding: FundingResult | null = null;
     let cycle = NO_CYCLE;
     /** Bank × deposit line: how the month's clearing moved each line; null in a month without clearing. */
@@ -413,7 +412,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         (state, ctx) => {
           const { bank } = state;
           beginBankMonth(catalog, bank);
-          beginLoanMonth(catalog, bank.loans, bank.ledger, ctx.month, quarterStart(ctx.month), params as LoanProductParams);
+          // A balloon refinanced with the bank takes the rate the bank quotes this month.
+          beginLoanMonth(catalog, bank.loans, bank.ledger, ctx.month, quarterStart(ctx.month), params as BankLoanParams, loanPlan);
           beginDepositMonth(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.renewalShare);
           beginSecuritiesMonth(catalog, bank.securities, bank.ledger, ctx.month);
           applyDepositFlows(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.inflow, depositPlan.outflow);
@@ -432,7 +432,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           originateLoans(catalog, bank.loans, bank.ledger, ctx.month, loanPlan.volume, loanPlan.coupon, loanPlan.spread);
         },
       ],
-      runoff: [(state, ctx) => runOffLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, params as LoanProductParams)],
+      runoff: [(state, ctx) => runOffLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, params as BankLoanParams)],
       securities: [
         (state, ctx) => {
           const { bank } = state;

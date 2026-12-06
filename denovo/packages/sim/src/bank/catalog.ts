@@ -5,6 +5,7 @@
 import type { BusinessModel, CapitalConfig, CoaConfig, NewGameConfig, CohortsConfig, GameConfig, IndustryConfig, LiquidityConfig, MarketDynamicsConfig, MarketStructureConfig, OfficesConfig, MacroModelConfig, OutlookConfig, OpexConfig, RegionalModelConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { MONTHS_PER_QUARTER } from '../core/time';
+import { createVintageRules, type VintageRules } from '../kernels/loan-grid';
 import { smmFromCpr } from '../kernels/loan-kernels';
 import { buildMacroModel, type MacroModel } from '../macro/state';
 
@@ -48,6 +49,10 @@ export interface Catalog {
   /** Per loan product: amortization term in months, and the share that prepays each month. */
   readonly loanTermMonths: Float64Array;
   readonly loanSmm: Float64Array;
+  /** Per loan product: how its loans' rates and terms change over their life, but for the month's index (`loanParams` sets that). */
+  readonly loanRules: VintageRules;
+  /** Per loan product: the leading quarters of a loan's life in which it pays interest only. */
+  readonly loanInterestOnlyQuarters: Int32Array;
   readonly deposits: readonly DepositProduct[];
   /** Deposit product positions of time deposits, in ladder order; and each product's ladder position (-1 if not a time deposit). */
   readonly timeDeposits: readonly number[];
@@ -108,6 +113,32 @@ export function buildCatalog(config: BankConfig): Catalog {
   const startMonth = Number(config.game.startDate.slice(5, 7));
   if ((startMonth - 1) % MONTHS_PER_QUARTER !== 0) throw new RangeError(`game.json: the start date ${config.game.startDate} is not the first month of a quarter`);
 
+  // What a loan's rate and term do over its life, in quarters of the bank's vintages.
+  const tierCount = config.tiers.labels.length;
+  const loanRules = createVintageRules({ products: config.loanProducts.length, tiers: tierCount });
+  config.loanProducts.forEach((p, i) => {
+    const { fixedMonths, adjusts } = p.rate;
+    if (fixedMonths !== undefined) {
+      loanRules.firstResetQuarter[i] = fixedMonths / MONTHS_PER_QUARTER;
+      loanRules.resetEveryQuarters[i] = (adjusts ? adjusts.everyMonths : fixedMonths) / MONTHS_PER_QUARTER;
+      loanRules.keepsSpread[i] = adjusts ? 0 : 1;
+    }
+    if (adjusts) {
+      const adds = config.tiers[p.credit.tiers].rateAdd;
+      for (let t = 0; t < tierCount; t++) loanRules.margin[i * tierCount + t] = adjusts.margin + (adds[t] as number);
+      if (adjusts.caps) {
+        loanRules.periodicCap[i] = adjusts.caps.periodic;
+        loanRules.lifetimeCap[i] = adjusts.caps.lifetime;
+      }
+    }
+    if (p.term.balloon) {
+      const quarter = p.term.months / MONTHS_PER_QUARTER;
+      if (quarter > config.cohorts.playerVintageQuarters - 1) throw new RangeError(`loan product ${p.id}: a balloon at ${p.term.months} months is beyond the ${config.cohorts.playerVintageQuarters} quarters of vintages the bank keeps (credit/cohorts.json)`);
+      loanRules.balloonQuarter[i] = quarter;
+      loanRules.refinancedShare[i] = p.term.refinancedShare ?? 0;
+    }
+  });
+
   const timeDeposits: number[] = [];
   const ladderOf = config.depositProducts.map((p, i) => {
     if (p.type !== 'time') return -1;
@@ -128,6 +159,8 @@ export function buildCatalog(config: BankConfig): Catalog {
     loans: config.loanProducts,
     loanTermMonths: Float64Array.from(config.loanProducts, (p) => p.term.amortMonths),
     loanSmm: Float64Array.from(config.loanProducts, (p) => (p.prepayment.model === 'constantSmm' ? p.prepayment.smm : smmFromCpr(p.prepayment.cpr))),
+    loanRules,
+    loanInterestOnlyQuarters: Int32Array.from(config.loanProducts, (p) => (p.term.ioMonths ?? 0) / MONTHS_PER_QUARTER),
     deposits: config.depositProducts,
     timeDeposits,
     ladderOf,

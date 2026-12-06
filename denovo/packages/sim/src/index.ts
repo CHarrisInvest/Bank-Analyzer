@@ -41,24 +41,29 @@ export {
   createLoanFlows,
   createLoanGrid,
   createLoanProductParams,
+  createVintageRules,
   rowIndex,
   type BucketScheme,
   type LoanFlows,
   type LoanGrid,
   type LoanGridShape,
   type LoanProductParams,
+  type VintageRules,
 } from './kernels/loan-grid';
 export {
   accrueOnAverage,
   ageSeasoning,
   beginMonth,
   loanTotals,
+  matureBalloons,
   originate,
   reprice,
   rollVintages,
   runoff,
   scheduledPrincipalShare,
+  setRatesAgain,
   smmFromCpr,
+  type SeasoningResets,
 } from './kernels/loan-kernels';
 export {
   createLadderGrid,
@@ -134,7 +139,9 @@ export {
   provideForLoans,
   requiredAllowance,
   runOffLoans,
+  type BankLoanParams,
   type LoanBook,
+  type LoanQuotes,
 } from './bank/loan-book';
 export { accrueDepositInterest, applyDepositFlows, beginDepositMonth, createDepositBook, type DepositBook } from './bank/deposit-book';
 export {
@@ -253,7 +260,7 @@ export { buildMacroModel, createMacroState, past, regimeOf, type MacroModel, typ
 export { stepNational, type MacroStepContext } from './macro/national';
 export { imbalances, recessionHazard } from './macro/regime';
 export { measureConsensus, measureMacro, measureRecession, type ConsensusMoments, type MacroMoments, type MomentsRun, type RecessionRecord } from './macro/moments';
-export { marketRatesOf } from './macro/rates';
+export { marketRatesOf, pastRatesOf } from './macro/rates';
 export type { EngineAssets } from './game/state';
 export { cycleEffects, NO_CYCLE, type CycleEffects } from './bank/cycle';
 export { cloneMacro, followPath, pathValue, projectPath, reshapePath, type MacroPath, type PathOptions, type PathStart } from './macro/path';
@@ -262,7 +269,7 @@ export { fanPath, scenarioPath, SCENARIOS, type CustomShock, type Scenario, type
 export { FAN_FIGURES, type Fan, type FanFigure, type Forecast, type ForecastRequest } from './game/loop';
 export { againstBands, macroMeasures, type CalibrationRow } from './macro/calibration';
 export { buildIndustryModel, TIER_SETS, type BookModel, type IndustryAssets, type IndustryModel, type SheetLayout, type TierSet } from './industry/model';
-export { createIndustryState, industryFailures, bookIndex, industryStateProblem, RESULT_AT, RESULT_LINES, RESULT_MONTHS, TIE_TOLERANCE, type IndustryState, type ResultLine } from './industry/state';
+export { createIndustryState, industryFailures, bookIndex, bookReference, floatingShareOf, industryStateProblem, RESULT_AT, RESULT_LINES, RESULT_MONTHS, TIE_TOLERANCE, type IndustryState, type PastRates, type ResultLine } from './industry/state';
 export { createIndustryMonth, type FundingNeed, type IndustryFlows, type IndustryMonth, type IndustryMonthEnv, type LoanRunoff } from './industry/month';
 export { bankAssets, bankFigures, competitorsTable, industryResults, industryStartChecks, industryTotals, PEER_FIGURES, peerGroup, peerGroupOf, type BankFigures, type IndustryResults, type IndustryTotals, type PeerFigure, type PeerGroup, type StartCheck } from './industry/selectors';
 export { BANK, buildMarketModel, CHANNEL, countyNamed, CREDIT_UNION, HOLDER_KINDS, type HolderKind, type LoanMarketModel, type MarketAssets, type MarketModel } from './markets/model';

@@ -157,6 +157,35 @@ describe('bank seeds build', () => {
     expect([at('loanRepriceMonths3'), at('loanRepriceYears15'), at('secRepriceYears3'), at('secRepriceYears15')]).toEqual([0.75, 0.25, 0.75, 0.25]);
   });
 
+  it('says where yields and deposit costs stand now, against the year', () => {
+    // Savings cost 4, 5, 5 and 5 over the year on 500 of balances, and 5 in each of the latest two quarters.
+    expect(at('depositDriftSavings')).toBeCloseTo(20 / 500 - 19 / 500, 6);
+    expect(at('depositDriftTime')).toBe(0);
+    expect([at('yieldDriftResidential'), at('yieldDriftCi')]).toEqual([0, 0]);
+    expect(assets.meta.yieldGroups.map((group) => group.driftColumn)).toEqual(assets.meta.yieldGroups.map((group) => group.column.replace('yield', 'yieldDrift')));
+    expect(assets.meta.depositDrift).toEqual([{ expenseColumn: 'expTransaction', column: 'depositDriftTransaction' }, { expenseColumn: 'expSavings', column: 'depositDriftSavings' }, { expenseColumn: 'expTime', column: 'depositDriftTime' }]);
+    // Business loans that earn 7.5 a quarter in 2026 where they earned 6: 10% lately on 300, against 9% over the year.
+    const rising = buildBankSeeds(inputs(new History(quarters((q, millions) => (q >= 4 ? { ...millions, ciLoanInterest: 7.5 * (q - 3), loanInterest: (millions.loanInterest ?? 0) + 1.5 * (q - 3) } : millions)))), CONFIG);
+    const risen = decodeColumns(rising.seeds).columns;
+    expect(risen.yieldCi?.[0]).toBeCloseTo(0.09, 6);
+    expect(risen.yieldDriftCi?.[0]).toBeCloseTo(0.01, 6);
+    // A wild quarter is held near the year's figure.
+    const wild = buildBankSeeds(inputs(new History(quarters((q, millions) => (q >= 4 ? { ...millions, ciLoanInterest: 30 * (q - 3), loanInterest: (millions.loanInterest ?? 0) + 24 * (q - 3) } : millions)))), CONFIG);
+    expect(decodeColumns(wild.seeds).columns.yieldDriftCi?.[0]).toBeCloseTo(CONFIG.recent.maxDrift, 6);
+    // The new bank has no year of income to stand against.
+    expect(at('depositDriftSavings', 1)).toBe(0);
+  });
+
+  it('takes a bank to follow rates down a set share as far as up, where the filings read stop before the cuts', () => {
+    // Seeds as of a date before the cuts: the window for them is not among the quarters read.
+    const before = bankSeedsConfigSchema.parse({ ...CONFIG, betas: { ...CONFIG.betas, falling: { from: '2026Q3', to: '2027Q4' } } });
+    const early = decodeColumns(buildBankSeeds(inputs(new History(quarters())), before).seeds).columns;
+    expect(early.betaFallingSavings?.[0]).toBeCloseTo(((0.04 - 0.016) / 0.03) * CONFIG.betas.fallingShareOfRising, 6);
+    expect(early.betaFalling?.[0]).toBeCloseTo((early.betaRising?.[0] as number) * CONFIG.betas.fallingShareOfRising, 6);
+    // With the cuts in the filings, a bank's own beta for them is used, as above.
+    expect(at('betaFalling')).toBe(0);
+  });
+
   it('flags what a bank cannot show and fills it from its peers', () => {
     const bit = (name: string) => assets.meta.parameters.find((entry) => entry.column === name)?.anchorBit ?? -1;
     const flagged = (name: string, bank: number) => ((at('anchored', bank) >>> bit(name)) & 1) === 1;

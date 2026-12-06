@@ -193,13 +193,15 @@ describe('golden hashes, with an economy', () => {
   // Re-pinned 2026-12-06: the invented history this game starts from was built with the ** operator, whose last bit differs between
   // Windows and Linux, so the hash pinned on one failed on the other (the checks on GitHub run on Linux). The history now uses the
   // engine's own power function. The engine itself was not changed.
+  // Re-pinned 2026-12-06 with loan repricing (docs/spec/24, Phase 4 stage 1): the bank's loan grid gained the rate each cohort was made at
+  // and its month the balloons paid off. Results did not change: hashed without the two fields the game gave the hashes pinned before.
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"cae4c19d13745b42"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"c03269238f57a13b"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"ab927b0255e31ff4"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"65ec78e18bf6114f"`);
   });
 });

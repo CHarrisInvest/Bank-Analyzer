@@ -12,7 +12,7 @@ import { monthIndex } from '../core/ids';
 import type { Cents } from '../core/money';
 import { initialStreamStates, parseSeed } from '../core/rng';
 import type { MetaState } from '../core/tick';
-import { marketRatesOf } from '../macro/rates';
+import { marketRatesOf, pastRatesOf } from '../macro/rates';
 import type { IndustryAssets, IndustryModel } from '../industry/model';
 import { createIndustryState, type IndustryState } from '../industry/state';
 import { createMacroState, type MacroState } from '../macro/state';
@@ -233,7 +233,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
   if (!Number.isInteger(charterNumber) || charterNumber < 0) throw new RangeError(`the charter number must be a whole number, got ${charterNumber}`);
   const bank = createPlayerBank(catalog, setup.bankName);
   capitalize(catalog, bank, { commonStock: setup.commonStock, surplus: setup.surplus, preOpeningCosts: setup.preOpeningCosts });
-  const banks = industry ? createIndustryState(industry, rates) : null;
+  const banks = industry ? createIndustryState(industry, rates, macro ? pastRatesOf(catalog.macro, macro) : undefined) : null;
   const homeCounty = setup.homeCounty ?? null;
   if (homeCounty !== null && markets && (!Number.isInteger(homeCounty) || homeCounty < 0 || homeCounty >= markets.counties)) throw new RangeError(`the home county must be one of the ${markets.counties} counties, got ${homeCounty}`);
   const held = banks && industry && markets ? createMarketState(markets, industry, banks) : null;

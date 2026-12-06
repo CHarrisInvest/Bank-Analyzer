@@ -33,13 +33,19 @@ produces an HTML report with pass/fail against targets.
 
 1. Initialize all banks from 2024Q2 data.
 2. Drive the macro with actual 2024Q3–2026Q2 history (test harness override; never in the game).
-3. Run with continuation priors, no player.
+   The harness has no counties' economies for 2024, so every county market grows at the
+   nation's pace over those months: deposits as banks' deposits grew, lending as disposable
+   income did.
+3. Run with continuation priors, no player. A prior that the filings as of 2024Q2 cannot show
+   (how far a bank follows rate cuts) is derived from one they can, not left at zero.
 4. Compare to reported 2026Q2 per bank: core NIM ±15 bps, efficiency ±4 pts, loan growth ±4 pts,
    deposit growth ±4 pts, NCO rate ±15 bps, leverage ±50 bps.
 5. Pass (restated by the owner on 2026-12-05; it was ≥ 80% of banks by count and ≥ 90% by assets
    in band): on every figure of step 4 the median bank's gap is inside the band, and at least as
    many banks are inside it as a no-change forecast would put there (each bank's ratios as they
-   were in 2024Q2, every bank growing at the median bank's actual pace); and the aggregates
+   were in 2024Q2, every bank growing at the median bank's actual pace), a share within one
+   percentage point of the yardstick's counting as level with it (the owner, 2026-12-06: the
+   rule cannot tell a smaller difference from chance); and the aggregates
    (assets, loans, deposits, equity, net interest income) are within ±5% of actual. Banks moved
    by more than the bands in two years, so the share in band is judged against that yardstick,
    not against a fixed share. Banks that took over another institution in between, or did not

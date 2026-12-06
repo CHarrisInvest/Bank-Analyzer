@@ -580,6 +580,13 @@ describe('a game with the bank in its home county’s markets', () => {
     const tree = { ...without(old, 'automation'), settings: without(old.settings, 'offices', 'fundingBand', 'loanPricingMoves', 'takenOver'), decisions: without(old.decisions as object, 'offices'), franchise: without(old.franchise as object, 'opening') };
     const migrated = engine.load(packSave({ ...header, saveVersion: 11 }, tree));
     expect(engine.hash(migrated)).toBe(engine.hash(old));
+    // A save from before the deposit markets kept what customers expect of each bank: it kept where each bank's rate stood against the nation's.
+    const { habitRate, ...places } = old.markets as NonNullable<typeof old.markets>;
+    const standing = engine.load(packSave({ ...header, saveVersion: 14 }, { ...old, markets: { ...places, rateStanding: new Float32Array(habitRate.length) }, industry: { ...old.industry, loans: { ...old.industry?.loans, spread: new Float32Array(old.industry?.loans.spread.length ?? 0) } } }));
+    expect(Object.keys(standing.markets ?? {})).toEqual(Object.keys(old.markets ?? {}));
+    // What customers expect of a bank is what it offers, less the little it has added or taken off for its funding (half a point at most).
+    (standing.markets?.habitRate ?? []).forEach((rate, i) => expect(Math.abs(rate - (old.markets?.perceivedRate[i] as number))).toBeLessThan(0.0051));
+    engine.advance(standing, { target: { months: 2 }, stopOn: [] });
     // A save that names an office in a county the bank has not entered is not opened.
     const broken = structuredClone(game);
     broken.franchise?.opening.push({ county: 9, kind: 'branch', started: 0, opens: 9 });

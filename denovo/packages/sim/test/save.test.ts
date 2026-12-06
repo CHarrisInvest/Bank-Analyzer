@@ -219,6 +219,20 @@ describe('save and load', () => {
     expect(loaded.summaries).toEqual(state.summaries);
   });
 
+  it('opens a version 14 save, whose loans did not keep the rate each was made at', () => {
+    const state = played(7);
+    const rest = withoutHash(readSaveHeader(engine.save(state)));
+    const { firstCoupon: _first, ...grid } = state.bank.loans.grid;
+    const { matured: _matured, ...flows } = state.bank.loans.flows;
+    void _first;
+    void _matured;
+    const loaded = engine.load(packSave({ ...rest, saveVersion: 14 }, { ...state, bank: { ...state.bank, loans: { ...state.bank.loans, grid, flows } } }));
+    // None of these loans has had its rate set again, so what each cohort pays is what it was made at: the game is the one played natively.
+    expect(engine.hash(loaded)).toBe(engine.hash(state));
+    expect(Array.from(loaded.bank.loans.grid.firstCoupon ?? [])).toEqual(Array.from(state.bank.loans.grid.coupon));
+    expect(Array.from(loaded.bank.loans.flows.matured)).toEqual(Array.from(state.bank.loans.flows.matured, () => 0));
+  });
+
   it('migrates one version at a time and refuses versions it has no path from', () => {
     const state = played(3);
     const rest = withoutHash(readSaveHeader(engine.save(state)));
@@ -263,17 +277,20 @@ describe('journal retention', () => {
 // And with offices to open: an empty list in the settings and in the month's decisions; hashed without them both games gave the hashes pinned before.
 // Re-pinned 2026-12-05 with pricing by policy (docs/spec/24, Phase 3): results changed. This game leaves loan pricing to a policy, which now
 // answers to the bank's funding. Games run entirely by hand were checked against the code before and are unchanged to the bit.
+// Re-pinned 2026-12-06 with loan repricing (docs/spec/24, Phase 4 stage 1): the bank's loan grid gained the rate each cohort was made at
+// (`firstCoupon`) and its month the balloons paid off (`flows.matured`). Results did not change: none of these loans resets or comes due,
+// and hashed without the two fields both games gave the hashes pinned before.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"89718c52815fe7de"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"274fc6aefc282268"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"6b24af97f66043bc"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"39608f42d22a7bf6"`);
   });
 });
 

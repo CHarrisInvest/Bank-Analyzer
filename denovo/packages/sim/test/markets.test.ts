@@ -300,8 +300,16 @@ describe('clearing a month of deposits', () => {
     const seen = (s: MarketState) => (s.perceivedRate[0 * S + segment('consumerTime')] as number) - (same.perceivedRate[0 * S + segment('consumerTime')] as number);
     expect(seen(raised)).toBeCloseTo(0.005 * dynamics.deposits.partialAdjustment, 6);
     expect(seen(run(0.005, 3)) - (run(0, 3).perceivedRate[segment('consumerTime')] as number) + (same.perceivedRate[segment('consumerTime')] as number)).toBeCloseTo(0.005 * (1 - (1 - dynamics.deposits.partialAdjustment) ** 3), 6);
-    // What a large bank has always paid less than a small one moves nobody: only the change does.
-    expect(same.rateStanding[1 * S + segment('consumerTime')]).not.toBe(same.rateStanding[0 * S + segment('consumerTime')]);
+    // What a large bank has always paid less than a small one moves nobody.
+    expect(same.habitRate[1 * S + segment('consumerTime')]).not.toBe(same.habitRate[0 * S + segment('consumerTime')]);
+    expect(same.habitRate[0 * S + segment('consumerTime')]).toBe(same.perceivedRate[0 * S + segment('consumerTime')]);
+    // Nor does a bank following the policy rate by its own habit: what it offers before anything added for its funding is what its customers expect of it.
+    const habit = fresh();
+    for (let d = 0; d < industry.sheet.deposits.length; d++) habit.sheets.depositOffered[0 * industry.sheet.deposits.length + d] = Math.max(0, (habit.sheets.depositOffered[d] as number) - 0.005);
+    habit.clearing.clear(habit.held, habit.sheets, null);
+    for (const id of ['consumerTime', 'consumerSavings', 'consumerTransaction'] as const) expect(gain(habit.held, id)).toBeCloseTo(0, 9);
+    // Customers still see the lower rate, with the lag.
+    expect(habit.held.perceivedRate[0 * S + segment('consumerTime')] as number).toBeLessThan(same.perceivedRate[0 * S + segment('consumerTime')] as number);
   });
 
   it('moves each bank’s deposit lines with the segments whose customers hold them, and keeps the bank tied to the markets', () => {
