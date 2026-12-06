@@ -36,8 +36,9 @@ import { marketRatesOf } from '../macro/rates';
 import { buildIndustryModel, type IndustryModel } from '../industry/model';
 import { createIndustryMonth } from '../industry/month';
 import { industryFailures } from '../industry/state';
-import { createDepositClearing, createLoanClearing } from '../markets/clearing';
+import { createDepositClearing, createLoanClearing, scoutCounty } from '../markets/clearing';
 import { projectGuest } from '../markets/guest';
+import { advanceOffices, officeCosts, officeLimits } from './network';
 import { buildFranchiseModel, franchiseDepositPlan, franchiseLoanPlan, franchisePostures, franchiseSegmentRates, reconcileFranchise } from './franchise';
 import { buildMarketModel, type MarketModel } from '../markets/model';
 import { marketFailures } from '../markets/state';
@@ -123,6 +124,12 @@ export interface Engine {
   project(state: GameState, months: number): readonly MonthSummary[];
   /** Runs a copy of the game forward on a scenario's economy with today's settings; the game itself is untouched. */
   forecast(state: GameState, request: ForecastRequest): Forecast;
+  /**
+   * A copy of the game holding only what a forecast needs, to hand to another engine (a worker)
+   * that forecasts from it: no counties, other banks or markets, and what the bank would face in
+   * any county it has queued an office in and not yet entered.
+   */
+  forecastState(state: GameState): GameState;
   /** Runs a copy of the game forward on many random economies. */
   fan(state: GameState, months: number): Fan;
   /**
@@ -261,6 +268,9 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           // Settings follow what was decided, so an area switched back to Manual starts from here.
           state.settings.depositRates = [...next.depositRates];
           state.settings.orders = [];
+          // Offices: those whose day has come open, and those decided for this month are started.
+          if (markets) advanceOffices(catalog, markets, state, next.offices, ctx.month, state.changes);
+          state.settings.offices = [];
           state.bank.cblrElected = next.cblrElected;
           funding = null;
         },
@@ -380,7 +390,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       ],
       opex: [
         (state, ctx) => {
-          payOperatingExpenses(catalog, state.bank, ctx.month);
+          payOperatingExpenses(catalog, state.bank, ctx.month, markets ? officeCosts(catalog, markets, state, ctx.month) : undefined);
           accrueDepositInsurance(catalog, state.bank, ctx.month, ctx.month, quarterStart(ctx.month));
           // Paid here, ahead of funding, so the funding step finds the cash for it.
           if (quarterStart(ctx.month)) payIncomeTax(catalog, state.bank, ctx.month);
@@ -521,10 +531,29 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     if (state.macro && months > longest) throw new RangeError(`a forecast runs at most ${longest} months ahead, got ${months}`);
     return months;
   };
+  /** A county's yearly growth of deposits and of lending, as the regional economy last had it. */
+  const countyGrowth = (state: GameState, county: number) => {
+    const known = state.regional && regional && markets && regional.count === markets.counties;
+    return {
+      deposits: known && state.regional ? (state.regional.growth[GROWTH_AT.deposits * (regional?.count ?? 0) + county] as number) : config.marketDynamics.deposits.fallbackGrowth,
+      loans: known && state.regional ? (state.regional.growth[GROWTH_AT.income * (regional?.count ?? 0) + county] as number) : config.marketDynamics.loans.fallbackGrowth,
+    };
+  };
   /** A copy of the game played forward on a given economy, with nothing random. */
-  function along(state: GameState, economy: MacroPath | null, months: number): Forecast {
-    // Nothing the bank does depends on the counties, the other banks or the markets yet, and they are most of the state: a projection leaves them behind.
+  function forecastState(state: GameState): GameState {
+    // A projection plays the bank against its counties as they last cleared, and carries no counties, other banks or markets: they are most of the state.
     const copy = structuredClone({ ...state, regional: null, industry: null, markets: null });
+    // A county the bank is about to enter has not been cleared with it in: what it would face there is taken from the markets as they stand.
+    if (copy.franchise && markets && industry && state.markets && state.industry) {
+      for (const order of state.settings.offices) {
+        if (copy.franchise.counties.includes(order.county)) continue;
+        scoutCounty(config.marketDynamics, markets, industry, state.markets, state.industry, copy.franchise, order.county, countyGrowth(state, order.county));
+      }
+    }
+    return copy;
+  }
+  function along(state: GameState, economy: MacroPath | null, months: number): Forecast {
+    const copy = forecastState(state);
     const projected: MonthSummary[] = [];
     projector.drive(economy);
     try {
@@ -548,7 +577,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     markets,
     newGame: (setup) => newGameState(catalog, setup, options.assets ?? null, regional, industry, markets),
     submitDecisions(state, patch) {
-      const { settings, result } = applyPatch(catalog, state.settings, patch);
+      const { settings, result } = applyPatch(catalog, state.settings, patch, officeLimits(catalog, markets, state));
       if (result.ok) state.settings = settings;
       return result;
     },
@@ -574,6 +603,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     hash: (state) => stateHash(state),
     project: (state, months) => forecast(state, { months }).months,
     forecast,
+    forecastState,
     fan(state, months) {
       const paths = config.outlook.fan.paths;
       const runs: (readonly MonthSummary[])[] = [];

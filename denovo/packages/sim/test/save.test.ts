@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, depositProducts, gameConfig, newGameConfig, liquidityConfig, loanProducts, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, depositProducts, gameConfig, newGameConfig, liquidityConfig, loanProducts, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -24,7 +24,7 @@ import {
   type NewGameSetup,
 } from '../src/index';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig };
+const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
 const $ = money.fromDollars;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'GOLDEN-1', bankName: 'Golden State Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates, ...over });
@@ -258,17 +258,18 @@ describe('journal retention', () => {
 // these games. Results did not change: hashed without the field, both games gave the hashes pinned before.
 // Re-pinned again the same day with the county markets: a `markets` field, empty here, and the same check made.
 // And again with the bank's own place in the markets: a `franchise` field and the home county's position, both empty here; same check.
+// And with offices to open: an empty list in the settings and in the month's decisions; hashed without them both games gave the hashes pinned before.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"b3f29da5730d5eca"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"356b9cc017d140d3"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"5b486d6576831f8e"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"e67e689e54f9d4ca"`);
   });
 });
 
@@ -301,7 +302,7 @@ describe('a save and the catalog it is opened on', () => {
   it('gives a migrated version 1 save the same fingerprint as the game played natively', () => {
     const state = played(3);
     const rest = withoutHash(readSaveHeader(engine.save(state)));
-    const without = (value: object) => Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'loanOffered' && key !== 'depositOffered'));
+    const without = (value: object) => Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'loanOffered' && key !== 'depositOffered' && key !== 'offices'));
     // The same game as version 1 wrote it, part for part in the same order.
     const old = Object.fromEntries(
       Object.entries(structuredClone(state)).map(([key, value]) => {

@@ -80,6 +80,14 @@ export const marketDynamicsSchema = versioned(1, {
     loanOfficeWeight: share,
     /** Share of an established holder's standing that an office earns a newcomer. */
     standingShare: z.number().positive().max(2),
+    /**
+     * The most one office can stand for in a county, dollars: of deposits for a branch, and of
+     * loans in the markets the bank lends in for a branch or loan office. An office has only so
+     * many people, so in a county where a few offices hold very large balances a newcomer's
+     * office is worth this and not its full share. Scaled by the same diminishing returns as
+     * the offices themselves. A judgment figure until staffing sets what an office can do.
+     */
+    maxStanding: z.strictObject({ depositsPerBranch: z.number().positive(), loansPerOffice: z.number().positive() }),
   }),
 });
 export type MarketDynamicsConfig = z.infer<typeof marketDynamicsSchema>;

@@ -12,6 +12,7 @@
  * `regroupBytes`), which makes a save with every bank in it about a tenth smaller. The state
  * hash is taken over the body before regrouping, so it does not depend on the container.
  */
+import { OFFICE_KINDS } from '@denovo/config';
 import { SAVE_FORMAT, saveHeaderSchema, type SaveHeader } from '@denovo/data-schema';
 import { unzlibSync, zlibSync } from 'fflate';
 import { checkBank, createPlayerBank } from '../bank/bank';
@@ -25,7 +26,7 @@ import { buildFranchiseModel, reconcileFranchise } from '../game/franchise';
 import { segmentRates, surveyDepositRates } from '../markets/clearing';
 import { createMacroState, type MacroState } from '../macro/state';
 import { createLoanGrid } from '../kernels/loan-grid';
-import { createGuest } from '../markets/guest';
+import { createGuest, type Guest } from '../markets/guest';
 import { countyNamed, type MarketModel } from '../markets/model';
 import { createMarketState, marketFailures, marketStateProblem, setRateStanding, type MarketState } from '../markets/state';
 import type { RegionalModel } from '../regional/model';
@@ -33,7 +34,7 @@ import { createRegionalState, regionalStateProblem } from '../regional/state';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 const CONTAINER_VERSION = 2;
 /** The first container version, whose arrays were compressed as they lay. Still opened. */
 const PLAIN_CONTAINER = 1;
@@ -218,6 +219,15 @@ export const MIGRATIONS: Migrations = {
     banks.loans = one;
     return tree;
   },
+  // Version 12 lets the bank open offices: none are queued or under way in an older game.
+  11: (tree) => {
+    const settings = { ...(tree.settings as object), offices: [] };
+    const decisions = tree.decisions ? { ...(tree.decisions as object), offices: [] } : tree.decisions;
+    const guest = (tree.franchise ?? null) as Omit<Guest, 'opening'> | null;
+    if (!guest) return { ...tree, settings, decisions };
+    const { counties, branches, loanOffices, ...rest } = guest;
+    return { ...tree, settings, decisions, franchise: { counties, branches, loanOffices, opening: [], ...rest } };
+  },
 };
 
 const text = new TextEncoder();
@@ -382,6 +392,10 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
     const whole = k > 0 && guest.counties.every((county, i) => Number.isInteger(county) && county >= 0 && county < markets.counties && (i === 0 || county > (guest.counties[i - 1] as number)));
     const sized = whole && [guest.branches, guest.loanOffices].every((list) => Array.isArray(list) && list.length === k) && [guest.deposits, guest.depositLost, guest.depositGained].every((list) => Array.isArray(list) && list.length === k * S) && [guest.loans, guest.lending].every((list) => Array.isArray(list) && list.length === k * M) && Array.isArray(guest.perceivedRate) && guest.perceivedRate.length === S && typeof guest.survey === 'object' && guest.survey !== null && [guest.depositMarket, guest.loanMarket].every(Array.isArray);
     if (!sized) return { code: 'incompatible', message: 'this save was made with a different set of markets' };
+    const kinds: readonly string[] = OFFICE_KINDS;
+    const planned = (office: { county?: unknown; kind?: unknown }) => Number.isInteger(office?.county) && (office.county as number) >= 0 && (office.county as number) < markets.counties && kinds.includes(office.kind as string);
+    if (!Array.isArray(guest.opening) || !guest.opening.every((office) => planned(office) && Number.isInteger(office.started) && Number.isInteger(office.opens) && guest.counties.includes(office.county))) return { code: 'corrupt', message: 'the save does not say which offices the bank is opening' };
+    if (!Array.isArray(state.settings.offices) || !state.settings.offices.every(planned)) return { code: 'corrupt', message: 'the save does not say which offices the bank means to open' };
   }
   const lists: readonly (readonly [readonly unknown[] | undefined, number])[] = [
     [state.settings.depositRates, catalog.deposits.length],

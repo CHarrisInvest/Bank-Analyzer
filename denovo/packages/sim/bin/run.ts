@@ -8,7 +8,9 @@
  * Options: --seed, --months, --style (handsOn, balanced, chair), --volatility (calm, historical,
  * turbulent), --state, --county (five-digit county code; otherwise the county of the state
  * whose deposits are nearest to --county-deposits), --capital, --pre-opening, --name, --data
- * (folder of shipped data assets), --save, --load, --no-check (skip the invariants).
+ * (folder of shipped data assets), --save, --load, --no-check (skip the invariants), --open
+ * (offices to open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:06085@24; the
+ * county is a five-digit code, or "home"; the month counts from the first month played).
  *
  * Reads the economy's starting point and the other banks from the shipped data assets; nothing
  * is fetched.
@@ -24,7 +26,7 @@ import {
   outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig,
   loanProducts,
   MANAGEMENT_STYLES,
-  opexConfig,
+  officesConfig, opexConfig,
   playerDefaults,
   securitiesConfig,
   standinConfig,
@@ -39,7 +41,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { createEngine, industryTotals, marketTotals, money, monthIndex, readSaveHeader, type EngineAssets, type GameState, type MonthSummary } from '../src/index';
+import { createEngine, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, type EngineAssets, type GameState, type MonthSummary, type OfficeOrder } from '../src/index';
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
@@ -50,7 +52,8 @@ const USAGE = [
   '',
   'Options: --seed, --months, --style (handsOn, balanced, chair), --volatility (calm, historical,',
   'turbulent), --state, --county-deposits, --capital, --pre-opening, --name, --data (folder of',
-  'shipped data assets), --save, --load, --no-check (skip the invariants).',
+  'shipped data assets), --save, --load, --no-check (skip the invariants), --open (offices to',
+  'open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:home@24).',
 ].join('\n');
 
 const { values: args } = parseArgs({
@@ -64,6 +67,7 @@ const { values: args } = parseArgs({
     state: { type: 'string', default: 'CA' },
     'county-deposits': { type: 'string', default: '2000000000' },
     county: { type: 'string' },
+    open: { type: 'string' },
     capital: { type: 'string', default: '30000000' },
     'pre-opening': { type: 'string', default: '1500000' },
     name: { type: 'string', default: 'Headless Bank' },
@@ -147,7 +151,7 @@ const engine = createEngine(
     capital: capitalConfig,
     liquidity: liquidityConfig,
     player: playerDefaults,
-    game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig,
+    game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig,
   },
   { checkInvariants: !args['no-check'], assets },
 );
@@ -211,12 +215,31 @@ const series = (name: string): string => {
 };
 console.log(`\n${'Month'.padEnd(16)}${headings}   $ millions`);
 
+// Offices to open, by the month (counted from the first month played) in which each is decided.
+const openings: { readonly after: number; readonly order: OfficeOrder }[] = (args.open ?? '')
+  .split(',')
+  .filter((entry) => entry.trim() !== '')
+  .map((entry) => {
+    const found = /^(branch|lpo):(home|\d{5})@(\d+)$/.exec(entry.trim());
+    if (!found) return fail(`--open takes kind:county@month entries such as branch:06069@12, got "${entry}"`);
+    const counties = engine.markets?.assets.geo.counties ?? [];
+    const county = found[2] === 'home' ? (state.setup.homeCounty ?? -1) : counties.findIndex((entry) => entry.fips === found[2]);
+    if (county < 0) return fail(`--open names the county ${found[2]}, which is not a county of the data (or the game has no home county)`);
+    return { after: Number(found[3]), order: { county, kind: found[1] as OfficeOrder['kind'] } };
+  });
+
 const started = performance.now();
 let ran = 0;
 let alerts = 0;
 let trailing: MonthSummary[] = [];
 while (ran < months && state.status === 'active') {
+  const due = openings.filter((opening) => opening.after === ran).map((opening) => opening.order);
+  if (due.length > 0) {
+    const result = engine.submitDecisions(state, { offices: due });
+    if (!result.ok) console.log(`Month ${ran}: the offices were refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')}).`);
+  }
   const turn = engine.advanceMonth(state);
+  for (const change of turn.changes) if (change.control.startsWith('office.')) console.log(`${engine.calendar.monthLabel(monthIndex(turn.month)).padEnd(16)}${change.control.replace('office.', '').replace('.', ' a ').replace('lpo', 'loan production office')} in ${String(change.to)}`);
   ran += 1;
   alerts += turn.alerts.length;
   trailing = [...trailing, turn.summary].slice(-12);
@@ -241,6 +264,12 @@ if (state.markets && engine.markets) {
   const totals = marketTotals(engine.markets, state.markets);
   console.log(`${engine.markets.counties} county markets with $${(totals.deposits / 1e12).toFixed(2)} trillion of deposits among ${engine.markets.holders} holders, each checked every month.`);
 }
+const network = networkView(engine.catalog, engine.markets, state);
+if (network && (network.counties.length > 1 || network.loanOffices > 0 || network.branches > 1)) {
+  console.log(`Offices: ${network.branches} branches and ${network.loanOffices} loan production offices in ${network.states} state(s).`);
+  for (const county of network.counties) console.log(`  ${county.label.padEnd(34)}${String(county.branches).padStart(3)} br${String(county.loanOffices).padStart(3)} lpo   deposits ${(county.deposits / 1e6).toFixed(1).padStart(8)}   loans ${(county.loans / 1e6).toFixed(1).padStart(8)}`);
+}
+if (state.franchise) console.log(`Rate survey of its counties: ${Object.keys(state.franchise.survey).sort().map((kind) => `${kind} ${(((state.franchise?.survey[kind] as number) ?? 0) * 100).toFixed(2)}%`).join(', ')}.`);
 console.log(`State hash ${engine.hash(state)}`);
 if (args.save) {
   const bytes = engine.save(state);

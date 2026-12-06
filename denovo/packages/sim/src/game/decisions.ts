@@ -3,7 +3,7 @@
  * §1, §10). `PlayerSettings` is what the player has set; `PlayerDecisions` is what the engine
  * resolved a month with, after policy and delegated areas had their say.
  */
-import { CONTROL_MODES, DECISION_AREAS, MANAGEMENT_STYLES, type BusinessModel, type ControlMode, type DecisionArea, type ManagementStyle } from '@denovo/config';
+import { CONTROL_MODES, DECISION_AREAS, MANAGEMENT_STYLES, OFFICE_KINDS, type BusinessModel, type ControlMode, type DecisionArea, type ManagementStyle, type OfficeKind } from '@denovo/config';
 import type { Catalog, SecurityDesignation } from '../bank/catalog';
 
 export type Modes = Record<DecisionArea, ControlMode>;
@@ -20,6 +20,22 @@ export interface SecuritiesPolicy {
 export type SecurityOrder =
   | { readonly kind: 'buy'; readonly classIndex: number; readonly designation: SecurityDesignation; readonly maturityMonths: number; readonly amount: number }
   | { readonly kind: 'sell'; readonly classIndex: number; readonly share: number };
+
+/** An office to open: where, and which kind. Never decided by a policy or a department head (26_automation_and_delegation.md §4). */
+export interface OfficeOrder {
+  /** Position of the county among the counties of the market data. */
+  readonly county: number;
+  readonly kind: OfficeKind;
+}
+
+/** What a patch that opens offices is checked against; null where the bank is not in the county markets and cannot open any. */
+export interface OfficeLimits {
+  readonly counties: number;
+  /** Offices already decided and not yet open. */
+  readonly underWay: number;
+  /** False while the bank is too short of capital for a branch application to be approved. */
+  readonly branchesAllowed: boolean;
+}
 
 export interface PlayerSettings {
   modes: Modes;
@@ -38,6 +54,8 @@ export interface PlayerSettings {
   depositOffered: boolean[];
   /** Trades queued for the coming month; cleared when it resolves. */
   orders: SecurityOrder[];
+  /** Offices to start on in the coming month; cleared when it resolves. */
+  offices: OfficeOrder[];
 }
 
 export interface PlayerDecisions {
@@ -53,6 +71,7 @@ export interface PlayerDecisions {
   readonly cblrElected: boolean;
   readonly loanOffered: readonly boolean[];
   readonly depositOffered: readonly boolean[];
+  readonly offices: readonly OfficeOrder[];
 }
 
 /** A change to settings: only what is named changes. Products are named by id. */
@@ -68,13 +87,15 @@ export interface DecisionPatch {
   readonly cblrElected?: boolean;
   /** Replaces the queued trades. */
   readonly orders?: readonly SecurityOrder[];
+  /** Replaces the offices to start on in the coming month. */
+  readonly offices?: readonly OfficeOrder[];
 }
 
 export interface ValidationIssue {
   /** The control at fault, e.g. "depositRates.savings". */
   readonly control: string;
   /** A stable code the UI turns into a message. */
-  readonly code: 'unknown' | 'outOfRange' | 'notWholeNumber' | 'notAllowed';
+  readonly code: 'unknown' | 'outOfRange' | 'notWholeNumber' | 'notAllowed' | 'undercapitalized';
   readonly min?: number;
   readonly max?: number;
 }
@@ -100,6 +121,7 @@ export function defaultSettings(catalog: Catalog, startingDepositRates: readonly
     loanOffered: model ? [...catalog.models[model].loans] : catalog.loans.map(() => true),
     depositOffered: model ? [...catalog.models[model].deposits] : catalog.deposits.map(() => true),
     orders: [],
+    offices: [],
   };
 }
 
@@ -109,7 +131,7 @@ export function defaultSecuritiesPolicy(catalog: Catalog): SecuritiesPolicy {
 }
 
 /** Applies a patch to a copy of the settings and checks the result. Nothing changes unless every part is valid. */
-export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: DecisionPatch): { settings: PlayerSettings; result: ValidationResult } {
+export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: DecisionPatch, offices: OfficeLimits | null = null): { settings: PlayerSettings; result: ValidationResult } {
   const issues: ValidationIssue[] = [];
   const next: PlayerSettings = {
     ...settings,
@@ -121,6 +143,7 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
     loanOffered: [...settings.loanOffered],
     depositOffered: [...settings.depositOffered],
     orders: [...settings.orders],
+    offices: [...settings.offices],
   };
   const inRange = (control: string, value: number, min: number, max: number): boolean => {
     if (Number.isFinite(value) && value >= min && value <= max) return true;
@@ -199,6 +222,19 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
       } else {
         issues.push({ control, code: 'unknown' });
       }
+    });
+  }
+  if (patch.offices) {
+    next.offices = [];
+    // A bank that is not in the county markets has nowhere to open an office.
+    if (!offices && patch.offices.length > 0) issues.push({ control: 'offices', code: 'notAllowed' });
+    const room = catalog.config.offices.maxUnderWay - (offices?.underWay ?? 0);
+    if (offices && patch.offices.length > room) issues.push({ control: 'offices', code: 'outOfRange', min: 0, max: Math.max(0, room) });
+    patch.offices.forEach((order, i) => {
+      if (!offices) return;
+      if (!(OFFICE_KINDS as readonly string[]).includes(order.kind)) issues.push({ control: `offices.${i}.kind`, code: 'unknown' });
+      else if (order.kind === 'branch' && !offices.branchesAllowed) issues.push({ control: `offices.${i}`, code: 'undercapitalized' });
+      else if (whole(`offices.${i}.county`, order.county, 0, offices.counties - 1)) next.offices.push({ county: order.county, kind: order.kind });
     });
   }
   return issues.length > 0 ? { settings, result: { ok: false, issues } } : { settings: next, result: { ok: true, issues } };

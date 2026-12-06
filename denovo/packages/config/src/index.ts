@@ -70,3 +70,4 @@ export { calibrationConfig, calibrationConfigSchema, type CalibrationBand, type 
 export { industryConfig, industryConfigSchema, type IndustryConfig } from './industry';
 export { marketStructureConfig, marketStructureSchema, type MarketStructureConfig } from './markets';
 export { marketDynamicsConfig, marketDynamicsSchema, type MarketDynamicsConfig } from './market-dynamics';
+export { OFFICE_KINDS, officesConfig, officesConfigSchema, type OfficeKind, type OfficesConfig } from './network';

@@ -2067,3 +2067,64 @@ automated check and was not measured again.
 - **Files:** `denovo/packages/config/{src/cohorts.ts,data/credit/cohorts.json}`,
   `denovo/packages/sim/src/industry/{model,state,month}.ts`, `denovo/packages/sim/src/save/save.ts`,
   `denovo/packages/sim/test/industry.test.ts`.
+
+### 2026-12-05 — Phase 3 opening offices: a leased branch and a loan production office (`05_markets_and_geography.md` §9, `13_costs_staffing_operations.md` §7.1, `10_capital_and_regulation.md` §7 and §11, `26_automation_and_delegation.md` §4)
+
+- **What is in.** By the owner's decision, Phase 3 opens two kinds of office: a leased
+  full-service branch and a loan production office. Building, buying, in-store branches, ATM
+  sites, closing, selling, relocating and converting come with facilities (Phase 7).
+  `denovo/packages/sim/src/game/network.ts`; settings in `denovo/packages/config/data/network/offices.json`.
+- **An always-ask decision.** Offices are queued by the player (`DecisionPatch.offices`) and
+  started when the month is advanced; no policy or department head opens one. Each start and
+  each opening is a line of the month's change list. At most 12 may be under way at once.
+- **Time and cost** (middle of the ranges of `13` §7.1 and appendix B §9.2, §9.5; not yet scaled
+  by a county's cost index): a branch opens 6 months after it is decided (fit-out, and the
+  application), for $1.0 million once and $605,000 a year to run; a loan production office in
+  2 months, for $125,000 and $460,000 a year. The first office in a state the bank is not in
+  costs $275,000 once and $140,000 a year (70% of that for a national bank). All grow with the
+  3% a year of the other fixed costs. They are added to the stand-in expense lines of Phase 1,
+  which already carry the bank's first branch and home state; staffing replaces this in Phase 7.
+- **The branch application** (`10` §7 lists CAMELS, CRA and capital as approval factors, with
+  odds). Until examinations and CRA exist it is decided on capital alone and without chance: a
+  bank that was undercapitalized at the last month end cannot start a branch
+  (`branchApplication.lowestCategory`), and is told so when it tries. A loan production office
+  needs no approval. **For the owner:** this makes capital a hard condition of a branch
+  application for now; the odds and the other factors come with Phase 6.
+- **In the markets.** A county the bank is entering counts among its counties from the day it
+  decides, with no office there, so that the markets record what it faces there; from the day
+  the office opens it competes there as in its home county. A loan production office gathers no
+  deposits. The rate survey the bank prices against now weights each county by the bank's own
+  branches there. It was weighted by what the counties' banks hold: one branch in Clark County,
+  Nevada then set the survey for the whole bank, 64 basis points above its home county's, and
+  its deposits rose everywhere. The bank still has one rate for all its counties.
+- **A ceiling on what one office stands for** (`entrant.maxStanding`, a correction to the
+  entry of the same day on the bank in the markets). A newcomer's standing was its share of the
+  county's offices times what the county's branches hold, without limit; in a county where a
+  few offices hold very large balances one new office took an outsized share (on the test
+  data, a loan office lending $7 million a month for a $27 million bank). An office now stands
+  for at most $150 million of deposits and $75 million of loans in the markets the bank lends
+  in, scaled by the same diminishing returns as the offices. That is roughly $20 million of
+  deposits and $25–35 million of loans a year from an office priced at the market. **Judgment
+  figures**, to be replaced by what staff can do (`07` §4 capacity) and calibrated with
+  `entrant.standingShare`. The ceiling binds in the home county of the headless run as well:
+  $31 million of loans after 18 months where there were $34 million.
+- **Forecasts.** An office is in the forecast from the moment it is queued: its cost at once and
+  its business from the month it opens. For a county the markets have not yet cleared with the
+  bank in, what it would face there is taken from the markets as they stand, at rest
+  (`scoutCounty`); the first real clearing replaces it. `engine.forecastState` gives the app's
+  forecasting worker a copy with that done.
+- **On the supplied data** (San Benito County, default settings, one economy, ten years): alone,
+  $264 million of deposits and $112 million of loans; with a branch in Monterey County from
+  month 18, a loan office in Santa Clara County from month 38 and a branch in Clark County,
+  Nevada from month 66, $646 million and $305 million, and net income positive from the fifth
+  year. **Seen and left:** deposits then outgrow capital (leverage 4.6% at ten years), and a
+  bank that opens a branch and a loan office in large counties a year in, at default loan
+  pricing, lends faster than it gathers deposits and fails for want of funding within a year.
+  Both are for the player to manage; the Policy and Delegated loan pricing of the next stage
+  give the bank the same funding brake the other banks have.
+- **Save version 12:** older games have no offices queued or under way. Golden hashes re-pinned
+  for the two new empty lists after checking that results are unchanged without them.
+- **Files:** `denovo/packages/config/{src/network.ts,data/network/offices.json,src/market-dynamics.ts,data/markets/dynamics.json}`,
+  `denovo/packages/sim/src/game/{network,decisions,loop}.ts`, `denovo/packages/sim/src/markets/{guest,clearing}.ts`,
+  `denovo/packages/sim/src/bank/opex.ts`, `denovo/packages/sim/src/save/save.ts`, `denovo/packages/sim/bin/run.ts`
+  (`--open`), `denovo/packages/sim/test/franchise.test.ts`.
