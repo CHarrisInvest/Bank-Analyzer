@@ -147,7 +147,8 @@ describe('save and load', () => {
     const state = played(7);
     const header = readSaveHeader(engine.save(state, '2026-12-05T10:00:00Z'));
     expect(header).toMatchObject({ format: 'denovo-save', saveVersion: SAVE_VERSION, bankName: 'Golden State Bank', seed: 'GOLDEN-1', monthIndex: 7, status: 'active', savedAt: '2026-12-05T10:00:00Z', stateHash: engine.hash(state) });
-    expect(header.catalog.loans).toEqual(['auto_direct', 'ci_term', 'res_1st_fixed30']);
+    expect(header.catalog.loans.slice(0, 3)).toEqual(['auto_direct', 'ci_term', 'res_1st_fixed30']);
+    expect(header.catalog.loans).toEqual(catalog.loans.map((p) => p.id));
     expect(readSaveHeader(engine.save(state)).savedAt).toBeNull();
   });
 
@@ -171,7 +172,7 @@ describe('save and load', () => {
     const header = readSaveHeader(bytes);
     const rest = withoutHash(header);
     expect(codeOf(() => engine.load(packSave({ ...rest, saveVersion: SAVE_VERSION + 1 }, state)))).toBe('newerVersion');
-    expect(codeOf(() => engine.load(packSave({ ...rest, catalog: { ...rest.catalog, loans: ['auto_direct'] } }, state)))).toBe('incompatible');
+    expect(codeOf(() => engine.load(packSave({ ...rest, catalog: { ...rest.catalog, loans: ['ci_term'] } }, state)))).toBe('incompatible');
     // A state whose books do not tie is not accepted, even with a valid hash.
     const tampered = structuredClone(state);
     tampered.bank.deposits.balance[0] = (tampered.bank.deposits.balance[0] as number) + 100;
@@ -207,7 +208,7 @@ describe('save and load', () => {
       const { loanOffered: _loans, depositOffered: _deposits, ...kept } = value;
       void _loans;
       void _deposits;
-      return Object.fromEntries(Object.entries(kept).filter(([key]) => !['offices', 'fundingBand', 'loanPricingMoves', 'takenOver'].includes(key)));
+      return Object.fromEntries(Object.entries(kept).filter(([key]) => !['loanOpens', 'offices', 'fundingBand', 'loanPricingMoves', 'takenOver'].includes(key)));
     };
     const old = { ...others, setup: { bankName: now.bankName, homeState: now.homeState, countyDeposits: now.countyDeposits }, settings: strip(settings), decisions: decisions && strip(decisions) };
     const loaded = engine.load(packSave({ ...rest, saveVersion: 1 }, old));
@@ -280,21 +281,55 @@ describe('journal retention', () => {
 // Re-pinned 2026-12-06 with loan repricing (docs/spec/24, Phase 4 stage 1): the bank's loan grid gained the rate each cohort was made at
 // (`firstCoupon`) and its month the balloons paid off (`flows.matured`). Results did not change: none of these loans resets or comes due,
 // and hashed without the two fields both games gave the hashes pinned before.
+// Re-pinned 2026-12-06 with the loan catalog (docs/spec/24, Phase 4 stage 2): results changed. A loan's fee is no longer income when the loan
+// is made: it is carried as not yet earned and comes into interest income over the loan's life. The state also gained the fees not yet
+// earned by product, and for each of the catalog's 34 loan products its cohorts, its settings and whether the bank is adding it.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"274fc6aefc282268"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"18a9d7a28b0dcda3"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"39608f42d22a7bf6"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"730fc8afca09cfe2"`);
   });
 });
 
 describe('a save and the catalog it is opened on', () => {
+  it('opens a game saved when the catalog had fewer loan products and accounts, and plays it on unchanged', () => {
+    // The catalog as it was: three loan products, and a chart without the accounts of the others or the groups only they fill.
+    const three = loanProducts.slice(0, 3);
+    const gone = new Set(loanProducts.slice(3).map((p) => p.ledger.balance));
+    const kept = coaConfig.accounts.filter((account) => !gone.has(account.code));
+    const accounts = kept.filter((account) => account.callReport !== undefined || account.class !== undefined || kept.some((other) => other.code !== account.code && other.code.startsWith(account.code)));
+    const models = { consumer: { ...newGameConfig.businessModels.consumer, loans: ['auto_direct', 'res_1st_fixed30'] }, commercial: { ...newGameConfig.businessModels.commercial, loans: ['ci_term'] } };
+    const older = createEngine({ ...config, loanProducts: three, coa: { ...coaConfig, accounts }, newGame: { ...newGameConfig, businessModels: models } }, { checkInvariants: true });
+    expect(older.catalog.chart.leaves.length).toBeLessThan(catalog.chart.leaves.length);
+    const was = older.newGame(setup());
+    older.advance(was, { target: { months: 7 }, stopOn: [] });
+    const opened = engine.load(older.save(was));
+    // Every balance is where its account now sits; the loan book has room for every product and holds what it held.
+    for (const account of older.catalog.chart.leaves) expect(opened.bank.ledger.balances[catalog.chart.leafByCode.get(account.code) as number]).toBe(was.bank.ledger.balances[account.leaf]);
+    expect(opened.bank.loans.grid.products).toBe(catalog.loans.length);
+    expect(Array.from(opened.bank.loans.grid.balance.subarray(0, was.bank.loans.grid.cells))).toEqual(Array.from(was.bank.loans.grid.balance));
+    expect(opened.bank.loans.grid.balance.subarray(was.bank.loans.grid.cells).every((held) => held === 0)).toBe(true);
+    // It offers what it offered, and none of the products that have come since.
+    expect(opened.settings.loanOffered).toEqual(catalog.loans.map((_, i) => i < 3));
+    expect(opened.settings.loanPricingLevel).toHaveLength(catalog.loans.length);
+    expect(opened.decisions?.loanOpens).toEqual(catalog.loans.map(() => -1));
+    // Statements of the months already played read as they did.
+    expect(opened.bank.ledger.periods.at(-1)?.netIncome).toBe(was.bank.ledger.periods.at(-1)?.netIncome);
+    // And it plays on exactly as the game it came from.
+    older.advance(was, { target: { months: 8 }, stopOn: [] });
+    engine.advance(opened, { target: { months: 8 }, stopOn: [] });
+    expect(opened.summaries).toEqual(was.summaries);
+    // A catalog that has lost a product, or an account, cannot open what was saved with it.
+    expect(codeOf(() => older.load(engine.save(played(2))))).toBe('incompatible');
+  });
+
   it('refuses a save whose products have changed shape, though their names have not', () => {
     const bytes = engine.save(played(4));
     const reshaped = (over: Partial<BankConfig>) => createEngine({ ...config, ...over }, { checkInvariants: true });
@@ -302,8 +337,10 @@ describe('a save and the catalog it is opened on', () => {
     expect(codeOf(() => longerCd.load(bytes))).toBe('incompatible');
     const longerNotes = reshaped({ securities: { ...securitiesConfig, classes: securitiesConfig.classes.map((c) => (c.id === 'ust_note' ? { ...c, maxMaturityMonths: 180 } : c)) } });
     expect(codeOf(() => longerNotes.load(bytes))).toBe('incompatible');
-    const fewerVintages = reshaped({ cohorts: { ...cohortsConfig, playerVintageQuarters: cohortsConfig.playerVintageQuarters - 1 } });
-    expect(codeOf(() => fewerVintages.load(bytes))).toBe('incompatible');
+    const moreVintages = reshaped({ cohorts: { ...cohortsConfig, playerVintageQuarters: cohortsConfig.playerVintageQuarters + 1 } });
+    expect(codeOf(() => moreVintages.load(bytes))).toBe('incompatible');
+    // Fewer vintages than the longest balloon needs is no catalog at all.
+    expect(() => reshaped({ cohorts: { ...cohortsConfig, playerVintageQuarters: cohortsConfig.playerVintageQuarters - 1 } })).toThrow(/a balloon at 120 months is beyond the 39 quarters/);
     expect(engine.load(bytes).meta.monthIndex).toBe(4);
   });
 
@@ -323,7 +360,7 @@ describe('a save and the catalog it is opened on', () => {
   it('gives a migrated version 1 save the same fingerprint as the game played natively', () => {
     const state = played(3, { style: 'handsOn' });
     const rest = withoutHash(readSaveHeader(engine.save(state)));
-    const added = ['loanOffered', 'depositOffered', 'offices', 'fundingBand', 'loanPricingMoves', 'takenOver'];
+    const added = ['loanOffered', 'depositOffered', 'loanOpens', 'offices', 'fundingBand', 'loanPricingMoves', 'takenOver'];
     const without = (value: object) => Object.fromEntries(Object.entries(value).filter(([key]) => !added.includes(key)));
     // The same game as version 1 wrote it, part for part in the same order.
     const old = Object.fromEntries(

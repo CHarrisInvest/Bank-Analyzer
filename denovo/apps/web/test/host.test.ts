@@ -145,7 +145,7 @@ describe('engine host', () => {
     const host = createHost({ checkInvariants: true });
     host.newGame(request({ style: 'handsOn' }));
     const before = host.decisions();
-    expect(before.loans.filter((p) => p.offered).map((p) => p.id)).toEqual(['auto_direct', 'res_1st_fixed30']);
+    expect(before.loans.filter((p) => p.offered).map((p) => p.id)).toEqual(['auto_direct', 'res_1st_fixed30', 'heloc', 'personal_installment']);
     expect(before.deposits.find((p) => p.id === 'dda_business')?.offered).toBe(false);
     const auto = before.loans.find((p) => p.id === 'auto_direct');
     expect(auto?.quotedRateByLevel).toHaveLength(before.pricingLevels.length);

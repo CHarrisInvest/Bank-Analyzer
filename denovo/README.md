@@ -7,6 +7,9 @@ BankSift site at the repo root.
 ```
 pnpm install
 pnpm check        # lint, typecheck, unit tests
+pnpm verify       # everything a stage is checked with, in one run with one summary: check, the backtest, the start
+                  # checks, a ten-year game, the web build and the browser tests (--data rebuilds the data first; --quick
+                  # runs check and the browser tests only)
 pnpm sim:bench    # scale benchmark: 4,300 synthetic banks through a month
 pnpm sim:run      # headless game: --seed, --months, --save, --load (see --help)
 pnpm sim:calibrate # the economy over many seeds against its calibration bands (needs pnpm data:build first)

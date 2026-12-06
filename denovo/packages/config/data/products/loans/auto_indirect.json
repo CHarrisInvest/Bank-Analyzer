@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "auto_indirect",
+  "name": "Auto loans (through dealers)",
+  "description": "Car loans arranged by dealers, who are paid for sending them.",
+  "family": "consumer",
+  "callReport": { "rcLine": "RC-C 6.c", "y9cLine": "HC-C 6.c" },
+  "ledger": { "balance": "1431", "interestIncome": "4130" },
+  "rate": { "type": "fixed", "benchmark": "ust3y", "spread": 0.025 },
+  "term": { "months": 66, "amortMonths": 66, "balloon": false },
+  "fees": { "upfront": 0 },
+  "collateral": "vehicle",
+  "riskWeight": 1,
+  "prepayment": { "model": "constantSmm", "smm": 0.018 },
+  "credit": { "tiers": "consumer", "ttcNco": 0.009, "lgd": 0.55 },
+  "segment": "consumer",
+  "offered": { "through": "program", "name": "a dealer network" },
+  "marketShare": 0.55
+}

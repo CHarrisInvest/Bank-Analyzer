@@ -38,6 +38,15 @@
       ],
       "risks": "Looser standards add volume now. The losses they bring appear two to six quarters after origination."
     },
+    "loanOffered": {
+      "what": "Whether the bank makes this kind of loan.",
+      "affects": [
+        "Loan originations",
+        "Loan mix",
+        "Operating expenses"
+      ],
+      "risks": "Each product brings its own borrowers and its own losses. A product the bank stops is not sold: its loans stay on the books until they are repaid."
+    },
     "mode": {
       "what": "Who makes this area's decisions each month: you, a rule you set, or the department head.",
       "affects": [

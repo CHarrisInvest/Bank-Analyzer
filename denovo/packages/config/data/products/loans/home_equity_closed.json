@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "home_equity_closed",
+  "name": "Home equity loans",
+  "description": "Second mortgages at a fixed rate, repaid over ten to twenty years.",
+  "family": "residential",
+  "callReport": { "rcLine": "RC-C 1.c.(2)(b)", "y9cLine": "HC-C 1.c.(2)(b)" },
+  "ledger": { "balance": "1415", "interestIncome": "4110" },
+  "rate": { "type": "fixed", "benchmark": "ust5y", "spread": 0.03 },
+  "term": { "months": 180, "amortMonths": 180, "balloon": false },
+  "fees": { "upfront": 0.005 },
+  "collateral": "residentialJunior",
+  "riskWeight": 1,
+  "prepayment": { "model": "constantCpr", "cpr": 0.1 },
+  "credit": { "tiers": "consumer", "ttcNco": 0.004, "lgd": 0.6 },
+  "segment": "consumer",
+  "offered": { "through": "lending" },
+  "marketShare": 0.4
+}

@@ -20,6 +20,17 @@ export interface AddedCosts {
   readonly oneTime: Readonly<Record<string, number>>;
 }
 
+/** Two sets of added costs as one; either may be missing. */
+export function addCosts(a: AddedCosts | undefined, b: AddedCosts | undefined): AddedCosts | undefined {
+  if (!a || !b) return a ?? b;
+  const sum = (x: Readonly<Record<string, number>>, y: Readonly<Record<string, number>>) => {
+    const out: Record<string, number> = { ...x };
+    for (const line of Object.keys(y).sort()) out[line] = (out[line] ?? 0) + (y[line] as number);
+    return out;
+  };
+  return { annual: sum(a.annual, b.annual), oneTime: sum(a.oneTime, b.oneTime) };
+}
+
 /** The month's operating expenses, paid in cash. `added` is what the offices the bank has opened cost on top of the lines' own amounts. */
 export function payOperatingExpenses(catalog: Catalog, bank: PlayerBank, period: number, added?: AddedCosts): void {
   const { opex } = catalog.config;

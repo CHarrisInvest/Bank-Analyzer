@@ -22,7 +22,8 @@
     "web": "pnpm --filter @denovo/web run dev",
     "web:build": "pnpm --filter @denovo/web run build",
     "e2e": "pnpm --filter @denovo/web run e2e",
-    "sim:calibrate": "pnpm --filter @denovo/sim run calibrate"
+    "sim:calibrate": "pnpm --filter @denovo/sim run calibrate",
+    "verify": "tsx tools/verify.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

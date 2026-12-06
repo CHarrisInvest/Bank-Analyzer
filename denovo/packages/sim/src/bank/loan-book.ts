@@ -26,6 +26,8 @@ export interface LoanBook {
   allowance: Float64Array;
   /** Interest earned but not yet collected, by product, cents. */
   accrued: Float64Array;
+  /** Origination fees taken and not yet earned, by product, cents. */
+  deferredFees: Float64Array;
   /** Balance × coupon by product at the start of the month. */
   weightedBegin: Float64Array;
   /** This month's charge-offs, provision and interest by product, cents. */
@@ -47,7 +49,7 @@ export function createLoanBook(catalog: Catalog): LoanBook {
     quantized: true,
   });
   const perProduct = () => new Float64Array(products);
-  return { grid, flows: createLoanFlows(grid), allowance: perProduct(), accrued: perProduct(), weightedBegin: perProduct(), chargedOff: perProduct(), provision: perProduct(), interest: perProduct(), weightedEnd: perProduct(), work: perProduct() };
+  return { grid, flows: createLoanFlows(grid), allowance: perProduct(), accrued: perProduct(), deferredFees: perProduct(), weightedBegin: perProduct(), chargedOff: perProduct(), provision: perProduct(), interest: perProduct(), weightedEnd: perProduct(), work: perProduct() };
 }
 
 /** This month's kernel inputs by product, with how each product's rates and terms change over a loan's life. */
@@ -122,7 +124,8 @@ export function beginLoanMonth(catalog: Catalog, book: LoanBook, ledger: Ledger,
 
 /**
  * Books new loans. `volume` (cents) and `coupon` are per product × tier row. The upfront fee is
- * taken out of the cash lent and recognized as loan fee income.
+ * taken out of the cash lent and carried as not yet earned: it comes into interest income over
+ * the loan's life (06_entities_accounting_reporting.md §2.3).
  */
 export function originateLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, volume: Float64Array, coupon: Float64Array, spread: Float64Array): void {
   for (let row = 0; row < volume.length; row++) {
@@ -137,7 +140,8 @@ export function originateLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
     if (lent === 0) return;
     const fee = roundHalfAway(lent * p.fees.upfront);
     lines.push(debit(p.ledger.balance, cents(lent), { product: p.id }));
-    if (fee > 0) lines.push(credit(p.ledger.interestIncome, cents(fee), { product: p.id, kind: 'originationFee' }));
+    if (fee > 0) lines.push(credit(catalog.roles.deferredLoanFees, cents(fee), { product: p.id, kind: 'originationFee' }));
+    book.deferredFees[i] = (book.deferredFees[i] as number) + fee;
     cashOut += lent - fee;
   });
   lines.push(credit(catalog.roles.cash, cents(cashOut)));
@@ -280,7 +284,10 @@ export function provideForLoans(catalog: Catalog, book: LoanBook, ledger: Ledger
   });
 }
 
-/** Interest for the month on the average of opening and closing balances. */
+/**
+ * Interest for the month on the average of opening and closing balances, and the month's share
+ * of the fees not yet earned.
+ */
 export function accrueLoanInterest(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number): void {
   loanTotals(book.grid, book.work, book.weightedEnd);
   accrueOnAverage(book.weightedBegin, book.weightedEnd, 1, MONTHS_PER_YEAR, true, book.interest);
@@ -294,6 +301,43 @@ export function accrueLoanInterest(catalog: Catalog, book: LoanBook, ledger: Led
   });
   lines.push(debit(catalog.roles.accruedInterestReceivable, cents(total)));
   post(catalog.chart, ledger, { period, phase: 'accrual', source: 'loans.interestAccrued', lines });
+  earnLoanFees(catalog, book, ledger, period);
+}
+
+/**
+ * Fees come into income with the loans they were taken on (an approximation of the effective
+ * yield): each month one month's share of the months the product's loans have left, and
+ * with them the fees of every loan paid off early, matured or charged off. A fee taken this
+ * month waits a month, as its loan does. A product with no loans left has earned all of its fees.
+ */
+function earnLoanFees(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number): void {
+  const { grid, flows } = book;
+  const perProduct = grid.tiers * grid.buckets;
+  const lines: PostingLine[] = [];
+  let total = 0;
+  catalog.loans.forEach((p, i) => {
+    const held = book.deferredFees[i] as number;
+    if (!(held > 0)) return;
+    const lent = flows.originated[i] as number;
+    const waiting = held - roundHalfAway(lent * p.fees.upfront);
+    if (!(waiting > 0)) return;
+    let balance = 0;
+    let months = 0;
+    for (let cell = i * perProduct, end = cell + perProduct; cell < end; cell++) {
+      balance += grid.balance[cell] as number;
+      months += (grid.balance[cell] as number) * (grid.remTerm[cell] as number);
+    }
+    const gone = (flows.prepaid[i] as number) + (flows.matured[i] as number) + (book.chargedOff[i] as number);
+    // What was owed before the month's repayments, without this month's loans.
+    const before = balance - lent + (flows.scheduled[i] as number) + gone;
+    const share = balance - lent > 0 && before > 0 && months > 0 ? Math.min(1, balance / months + gone / before) : 1;
+    const earned = Math.min(waiting, roundHalfAway(waiting * share));
+    if (!(earned > 0)) return;
+    book.deferredFees[i] = held - earned;
+    lines.push(credit(p.ledger.interestIncome, cents(earned), { product: p.id, kind: 'feeEarned' }));
+    total += earned;
+  });
+  if (total > 0) post(catalog.chart, ledger, { period, phase: 'accrual', source: 'loans.feesEarned', lines: [...lines, debit(catalog.roles.deferredLoanFees, cents(total))] });
 }
 
 /** Outstanding principal by product, cents. */

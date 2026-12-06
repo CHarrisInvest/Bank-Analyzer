@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "credit_card_consumer",
+  "name": "Consumer credit cards",
+  "description": "Cards issued to households in the bank’s own name.",
+  "family": "consumer",
+  "callReport": { "rcLine": "RC-C 6.a", "y9cLine": "HC-C 6.a" },
+  "ledger": { "balance": "1434", "interestIncome": "4135" },
+  "rate": { "type": "floating", "benchmark": "prime", "spread": 0.13 },
+  "term": { "months": 36, "amortMonths": 36, "balloon": false },
+  "fees": { "upfront": 0 },
+  "collateral": "unsecured",
+  "riskWeight": 1,
+  "prepayment": { "model": "constantSmm", "smm": 0.05 },
+  "credit": { "tiers": "consumer", "ttcNco": 0.04, "lgd": 0.9 },
+  "segment": "consumer",
+  "offered": { "through": "business", "business": "cards", "name": "Credit cards" },
+  "marketShare": 1
+}

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "land_development",
+  "name": "Land and development loans",
+  "description": "Loans to buy and develop land, interest only at a floating rate for two years.",
+  "family": "cre",
+  "callReport": { "rcLine": "RC-C 1.a.(2)", "y9cLine": "HC-C 1.a.(2)" },
+  "ledger": { "balance": "1441", "interestIncome": "4115" },
+  "rate": { "type": "floating", "benchmark": "prime", "spread": 0.015 },
+  "term": { "months": 24, "amortMonths": 240, "ioMonths": 24, "balloon": true, "refinancedShare": 0.25 },
+  "fees": { "upfront": 0.01 },
+  "collateral": "land",
+  "riskWeight": 1.5,
+  "prepayment": { "model": "constantCpr", "cpr": 0 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.012, "lgd": 0.5 },
+  "segment": "commercial",
+  "offered": { "through": "lending" },
+  "marketShare": 1
+}

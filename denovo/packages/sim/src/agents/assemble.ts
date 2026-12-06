@@ -113,6 +113,7 @@ export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, ra
     cblrElected: settings.cblrElected,
     loanOffered: [...settings.loanOffered],
     depositOffered: [...settings.depositOffered],
+    loanOpens: [...settings.loanOpens],
     // Opening an office is the player's own decision in every mode.
     offices: settings.offices.map((order) => ({ ...order })),
   };

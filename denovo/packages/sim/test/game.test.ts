@@ -42,7 +42,8 @@ describe('new game', () => {
     expect(state.settings.modes).toEqual(playerDefaults.styles.balanced);
     expect(state.settings.depositRates[depositIndex('mmda')]).toBeCloseTo(0.0363 * 0.6, 12);
     expect(state.settings.depositRates[depositIndex('dda_consumer')]).toBe(0);
-    expect(state.settings.loanPricingLevel).toEqual([3, 3, 3]);
+    expect(state.settings.loanPricingLevel).toEqual(catalog.loans.map(() => 3));
+    expect(state.settings.loanOpens).toEqual(catalog.loans.map(() => -1));
     expect(engine.newGame(setup({ style: 'chair' })).settings.modes.loanPricing).toBe('delegated');
     expect(() => engine.newGame(setup({ homeState: 'ZZ' }))).toThrow(/unknown home state/);
     expect(() => engine.newGame(setup({ charter: 'thrift' as never }))).toThrow(/unknown charter/);
@@ -406,12 +407,74 @@ describe('business model', () => {
   it('opens a consumer bank with consumer products only, and a commercial bank with business ones', () => {
     const consumer = engine.newGame(setup({ businessModel: 'consumer' }));
     const commercial = engine.newGame(setup({ businessModel: 'commercial' }));
-    expect(offered(loanIds, consumer.settings.loanOffered)).toEqual(['auto_direct', 'res_1st_fixed30']);
-    expect(offered(loanIds, commercial.settings.loanOffered)).toEqual(['ci_term']);
+    // 21_new_game_and_onboarding.md §4: auto, personal, a portfolio mortgage and a home equity line; and business lines and term loans with commercial real estate.
+    expect(offered(loanIds, consumer.settings.loanOffered)).toEqual(['auto_direct', 'res_1st_fixed30', 'heloc', 'personal_installment']);
+    expect(offered(loanIds, commercial.settings.loanOffered)).toEqual(['ci_term', 'cre_owner_occ', 'cre_nonowner_office', 'cre_nonowner_retail', 'cre_nonowner_industrial', 'cre_nonowner_other', 'ci_line']);
     expect(offered(depositIds, consumer.settings.depositOffered)).not.toContain('dda_business');
     expect(offered(depositIds, commercial.settings.depositOffered)).toEqual(expect.arrayContaining(['dda_business', 'mmda', 'cd_12m']));
     expect(offered(depositIds, commercial.settings.depositOffered)).not.toContain('savings');
-    expect(engine.newGame(setup()).settings.loanOffered.every(Boolean)).toBe(true);
+    // Without a business model: every product a bank may add from Lending, and none that waits for a business line, a partner or an approval.
+    expect(engine.newGame(setup()).settings.loanOffered).toEqual(catalog.loanOfferable);
+    expect(offered(loanIds, catalog.loanOfferable)).toHaveLength(23);
+    for (const id of ['credit_card_consumer', 'auto_indirect', 'sba_7a', 'equipment_lease']) expect(catalog.loanOfferable[loanIds.indexOf(id)]).toBe(false);
+  });
+
+  it('adds a loan product after its lead time, charges for a kind of lending the bank did not open with, and stops one at once', () => {
+    const state = engine.newGame(setup({ businessModel: 'consumer', style: 'handsOn' }));
+    const twin = engine.newGame(setup({ businessModel: 'consumer', style: 'handsOn' }));
+    const at = (id: string) => loanIds.indexOf(id);
+    const lead = playerDefaults.loanProductLaunch.leadMonths;
+    const view = (id: string) => decisionsView(catalog, state).loans[at(id)];
+    // A consumer bank lends on homes and to households: a jumbo mortgage is more of the same, a farm loan a new kind of lending.
+    expect(view('heloc')).toMatchObject({ status: 'offered', family: 'residential', waitsFor: null });
+    expect(view('res_jumbo')).toMatchObject({ status: 'available', toAdd: { leadMonths: lead, annualCost: 0 } });
+    expect(view('farmland')).toMatchObject({ status: 'available', toAdd: { leadMonths: lead, annualCost: opexConfig.loanPlatform.annualPerFamily } });
+    // What the bank cannot add from Lending says what it waits for.
+    expect(view('credit_card_consumer')).toMatchObject({ status: 'business', waitsFor: 'Credit cards' });
+    expect(view('auto_indirect')).toMatchObject({ status: 'program', waitsFor: 'a dealer network' });
+    expect(view('sba_7a')).toMatchObject({ status: 'approval', waitsFor: 'The bank must be approved as a Small Business Administration lender.' });
+    for (const id of ['credit_card_consumer', 'auto_indirect', 'sba_7a']) expect(engine.submitDecisions(state, { loanOffered: { [id]: true } })).toMatchObject({ ok: false, issues: [{ control: `loanOffered.${id}`, code: 'notAllowed' }] });
+    expect(engine.submitDecisions(state, { loanOffered: { nothing: true } }).issues[0]).toMatchObject({ control: 'loanOffered.nothing', code: 'unknown' });
+
+    // It adds business term loans and 15-year mortgages.
+    expect(engine.submitDecisions(state, { loanOffered: { ci_term: true, res_1st_fixed15: true } }).ok).toBe(true);
+    expect([state.settings.loanOffered[at('ci_term')], state.settings.loanOpens[at('ci_term')]]).toEqual([false, lead]);
+    expect(view('ci_term')).toMatchObject({ status: 'opening', opensInMonths: lead });
+    // Once the bank is setting up to lend to businesses, another business loan adds no cost of its own.
+    expect(view('ci_line')?.toAdd.annualCost).toBe(0);
+    const products = (changes: readonly { control: string; to: unknown }[]) => changes.filter((change) => change.control.startsWith('product.')).map((change) => [change.control, change.to]);
+    expect(products(engine.advanceMonth(state).changes)).toEqual([['product.started.ci_term', lead], ['product.started.res_1st_fixed15', lead]]);
+    engine.advanceMonth(twin);
+    // The platform for business lending is paid for from the month it is decided: one kind of lending, a twelfth of a year.
+    const dataProcessing = (game: GameState) => game.bank.ledger.periods.at(-1)?.activity[catalog.chart.leafByCode.get('8310') as number] as number;
+    expect(dataProcessing(state) - dataProcessing(twin)).toBe($(opexConfig.loanPlatform.annualPerFamily / 12));
+    // Asking again changes nothing; until the lead time is up neither product lends.
+    engine.submitDecisions(state, { loanOffered: { ci_term: true } });
+    expect(state.settings.loanOpens[at('ci_term')]).toBe(lead);
+    engine.advance(state, { target: { months: lead - 1 }, stopOn: [] });
+    expect(state.settings.loanOffered[at('ci_term')]).toBe(false);
+    const balance = (id: string) => state.bank.ledger.balances[catalog.chart.leafByCode.get(catalog.loans[at(id)]?.ledger.balance ?? '') as number] as number;
+    expect(balance('ci_term')).toBe(0);
+    expect(products(engine.advanceMonth(state).changes)).toEqual([['product.opened.ci_term', true], ['product.opened.res_1st_fixed15', true]]);
+    expect([state.settings.loanOffered[at('ci_term')], state.settings.loanOpens[at('ci_term')]]).toEqual([true, -1]);
+    expect(balance('ci_term')).toBeGreaterThan(0);
+    expect(decisionsView(catalog, state).loans[at('ci_term')]?.status).toBe('offered');
+
+    // Stopping is at once: the loans made stay and are repaid, no new ones are made, and the platform is no longer paid for.
+    engine.advance(state, { target: { months: 2 }, stopOn: [] });
+    expect(engine.submitDecisions(state, { loanOffered: { ci_term: false } }).ok).toBe(true);
+    const before = balance('ci_term');
+    expect(products(engine.advanceMonth(state).changes)).toEqual([['product.stopped.ci_term', false]]);
+    expect(balance('ci_term')).toBeLessThan(before);
+    expect(balance('ci_term')).toBeGreaterThan(0);
+    expect(state.bank.loans.flows.originated[at('ci_term')]).toBe(0);
+    // A product still being added can be dropped before it opens.
+    engine.submitDecisions(state, { loanOffered: { farmland: true } });
+    engine.submitDecisions(state, { loanOffered: { farmland: false } });
+    expect(state.settings.loanOpens[at('farmland')]).toBe(-1);
+    // A game started without a business model opened with every product, and pays for no platform.
+    const every = engine.newGame(setup({ style: 'handsOn' }));
+    expect(decisionsView(catalog, every).loans[at('farmland')]).toMatchObject({ status: 'offered', toAdd: { annualCost: 0 } });
   });
 
   it('books loans and takes deposits only in products it offers', () => {

@@ -24,6 +24,8 @@ import {
   createDepositPlan,
   createLoanPlan,
   createPlayerBank,
+  credit,
+  debit,
   incomeStatement,
   ledgerBalance,
   lifetimeLossShare,
@@ -36,6 +38,7 @@ import {
   originateLoans,
   planDeposits,
   planLoans,
+  post,
   provideForLoans,
   rampFactor,
   runOffLoans,
@@ -125,7 +128,18 @@ function runMonth(bank: PlayerBank, month: number, script: Script = {}): void {
 
 describe('catalog and market rates', () => {
   it('resolves the shipped products', () => {
-    expect(catalog.loans.map((p) => p.id)).toEqual(['auto_direct', 'ci_term', 'res_1st_fixed30']);
+    // The three products of Phase 1 keep their places; the rest of the catalog follows them (07_lending_and_credit.md §1).
+    expect(catalog.loans.slice(0, 3).map((p) => p.id)).toEqual(['auto_direct', 'ci_term', 'res_1st_fixed30']);
+    expect(catalog.loans).toHaveLength(34);
+    // Every product lends from an account of its own and has its sentence for the player.
+    expect(new Set(catalog.loans.map((p) => p.ledger.balance)).size).toBe(34);
+    expect(catalog.loans.every((p) => p.description.endsWith('.'))).toBe(true);
+    // A guarantee lowers the weight of the share it covers: three quarters of an SBA loan at 20%.
+    expect(catalog.loanRiskWeight[catalog.loans.findIndex((p) => p.id === 'sba_7a')]).toBeCloseTo(0.75 * 0.2 + 0.25, 12);
+    expect(catalog.loanRiskWeight[catalog.loans.findIndex((p) => p.id === 'land_development')]).toBe(1.5);
+    // A ten-year balloon falls due as its vintage leaves the forty quarters the bank keeps; a home equity line draws for all forty.
+    expect(catalog.loanRules.balloonQuarter[catalog.loans.findIndex((p) => p.id === 'multifamily')]).toBe(40);
+    expect(catalog.loanInterestOnlyQuarters[catalog.loans.findIndex((p) => p.id === 'heloc')]).toBe(40);
     expect(catalog.timeDeposits.map((i) => catalog.deposits[i]?.termMonths)).toEqual([3, 6, 12, 18, 24, 36, 60]);
     expect(catalog.ladderOf.filter((l) => l < 0).length).toBe(5);
     expect(catalog.loanSmm[0]).toBe(0.018);
@@ -209,7 +223,7 @@ describe('demand stand-in', () => {
     const market = { countyDeposits: 2_000_000_000, monthsOpen: 30 };
     const plan = (pricing: number, standards: number) => {
       const p = createLoanPlan(catalog);
-      planLoans(catalog, june2026, market, { pricingLevel: [pricing, pricing, pricing], standardsLevel: [standards, standards, standards] }, p);
+      planLoans(catalog, june2026, market, { pricingLevel: catalog.loans.map(() => pricing), standardsLevel: catalog.loans.map(() => standards) }, p);
       return p;
     };
     const sum = (a: Float64Array) => a.reduce((x, y) => x + y, 0);
@@ -223,7 +237,9 @@ describe('demand stand-in', () => {
     // Auto, middle tier, market pricing: the 3-year Treasury plus the product's spread.
     expect(base.coupon[2]).toBeCloseTo(treasuryYield(june2026, 36) + 0.02, 12);
     expect(base.coupon[4]).toBeCloseTo((base.coupon[2] as number) + 0.055, 12);
-    expect(() => planLoans(catalog, june2026, market, { pricingLevel: [0, 3, 3], standardsLevel: [3, 3, 3] }, createLoanPlan(catalog))).toThrow(RangeError);
+    // The stand-in draws applications only for the products it was written for.
+    expect(sum(base.volume.subarray(3 * catalog.tiers))).toBe(0);
+    expect(() => planLoans(catalog, june2026, market, { pricingLevel: catalog.loans.map((_, i) => (i === 0 ? 0 : 3)), standardsLevel: catalog.loans.map(() => 3) }, createLoanPlan(catalog))).toThrow(RangeError);
   });
 });
 
@@ -240,7 +256,7 @@ describe('a bank over ten years', () => {
     const balances = new Float64Array(catalog.loans.length);
     loanBalances(bank.loans, balances);
     catalog.loans.forEach((p, i) => expect(ledgerBalance(catalog, bank.ledger, p.ledger.balance)).toBe(balances[i]));
-    expect(balances.every((b) => b > 0)).toBe(true);
+    expect(balances.subarray(0, 3).every((b) => b > 0)).toBe(true);
     // The oldest vintages have merged into the seasoned bucket of the 30-year mortgage.
     const mortgageRow = (2 * catalog.tiers + 2) * bank.loans.grid.buckets;
     expect(bank.loans.grid.balance[mortgageRow + bank.loans.grid.buckets - 2]).toBeGreaterThan(0);
@@ -292,15 +308,18 @@ describe('loans', () => {
 
     beginLoanMonth(catalog, bank.loans, bank.ledger, 0, true, params);
     originateLoans(catalog, bank.loans, bank.ledger, 0, volume, coupon, new Float64Array(volume.length));
-    // 0.75% origination fee is kept back from the cash lent.
+    // 0.75% origination fee is kept back from the cash lent, and is not income yet.
     expect(opening - cash()).toBe($(992_500));
+    expect(bank.loans.deferredFees[2]).toBe($(7_500));
+    expect(-ledgerBalance(catalog, bank.ledger, catalog.roles.deferredLoanFees)).toBe($(7_500));
     runOffLoans(catalog, bank.loans, bank.ledger, 0, params);
     expect(opening - cash()).toBe($(992_500)); // no payment in the month a loan is booked
     accrueLoanInterest(catalog, bank.loans, bank.ledger, 0);
     // Half a month of interest on a loan booked during the month: 1,000,000 × 6% / 12 / 2.
     expect(bank.loans.accrued[2]).toBe($(2_500));
     closePeriod(catalog.chart, bank.ledger);
-    expect(incomeStatement(catalog.chart, bank.ledger, 0, 0).totals.interestIncome).toBe($(7_500 + 2_500));
+    // A fee waits a month, as its loan does.
+    expect(incomeStatement(catalog.chart, bank.ledger, 0, 0).totals.interestIncome).toBe($(2_500));
 
     const before = cash();
     beginLoanMonth(catalog, bank.loans, bank.ledger, 1, false, params);
@@ -312,6 +331,23 @@ describe('loans', () => {
     expect(scheduled).toBe($(995.51));
     expect(prepaid).toBe(Math.round(($(1_000_000) - scheduled) * (catalog.loanSmm[2] as number)));
     expect(ledgerBalance(catalog, bank.ledger, '1410')).toBe($(1_000_000) - scheduled - prepaid);
+    expect(checkBank(catalog, bank)).toEqual([]);
+    // The fee is earned with the loan: a month's share of the 360 months it has left, and the fee of what was paid off early.
+    accrueLoanInterest(catalog, bank.loans, bank.ledger, 1);
+    const owed = $(1_000_000) - scheduled - prepaid;
+    const earned = Math.round($(7_500) * (owed / (owed * 359) + prepaid / $(1_000_000)));
+    expect($(7_500) - (bank.loans.deferredFees[2] as number)).toBe(earned);
+    expect(earned).toBeGreaterThan($(7_500 / 360));
+    expect(checkBank(catalog, bank)).toEqual([]);
+    // A loan paid off whole brings the rest of its fee into income.
+    bank.loans.grid.balance.fill(0);
+    post(catalog.chart, bank.ledger, { period: 1, phase: 'runoff', source: 'test.paidOff', lines: [credit('1410', money.cents(owed)), debit(catalog.roles.cash, money.cents(owed))] });
+    bank.loans.flows.prepaid[2] = owed;
+    closePeriod(catalog.chart, bank.ledger);
+    beginLoanMonth(catalog, bank.loans, bank.ledger, 2, false, params);
+    bank.loans.flows.prepaid[2] = owed;
+    accrueLoanInterest(catalog, bank.loans, bank.ledger, 2);
+    expect(bank.loans.deferredFees[2]).toBe(0);
     expect(checkBank(catalog, bank)).toEqual([]);
   });
 
@@ -512,11 +548,13 @@ describe('rates and terms over a loan’s life', () => {
   // Three made-up products on the commercial term loan's accounts: commercial real estate fixed for a year at a time that comes
   // due after two, a mortgage fixed for a year and adjusting after it, and a floating line that pays interest only for its first year.
   const base = loanProducts.find((p) => p.id === 'ci_term') as (typeof loanProducts)[number];
-  const balloon = { ...base, id: 'test_balloon', rate: { type: 'reset' as const, benchmark: 'ust5y' as const, spread: 0.025, fixedMonths: 12 }, term: { months: 24, amortMonths: 240, balloon: true, refinancedShare: 0.5 } };
-  const hybrid = { ...base, id: 'test_hybrid', rate: { type: 'hybrid' as const, benchmark: 'ust5y' as const, spread: 0.02, fixedMonths: 12, adjusts: { benchmark: 'ust1y' as const, margin: 0.0275, everyMonths: 12, caps: { periodic: 0.005, lifetime: 0.05 } } }, term: { months: 360, amortMonths: 360, balloon: false } };
-  const line = { ...base, id: 'test_line', rate: { type: 'floating' as const, benchmark: 'prime' as const, spread: 0.005, floor: 0.06 }, term: { months: 120, amortMonths: 120, ioMonths: 12, balloon: false } };
-  const demand = { ...standinConfig.loans.annualDemandShareOfDeposits, test_balloon: 0, test_hybrid: 0, test_line: 0 };
-  const wide = buildCatalog({ ...bankConfig, loanProducts: [...loanProducts, balloon, hybrid, line], standin: { ...standinConfig, loans: { ...standinConfig.loans, annualDemandShareOfDeposits: demand } } });
+  // Each on an account of its own, which the three products the test catalog keeps leave free.
+  const three = loanProducts.slice(0, 3);
+  const on = (balance: string) => ({ balance, interestIncome: base.ledger.interestIncome });
+  const balloon = { ...base, ledger: on('1453'), id: 'test_balloon', rate: { type: 'reset' as const, benchmark: 'ust5y' as const, spread: 0.025, fixedMonths: 12 }, term: { months: 24, amortMonths: 240, balloon: true, refinancedShare: 0.5 } };
+  const hybrid = { ...base, ledger: on('1412'), id: 'test_hybrid', rate: { type: 'hybrid' as const, benchmark: 'ust5y' as const, spread: 0.02, fixedMonths: 12, adjusts: { benchmark: 'ust1y' as const, margin: 0.0275, everyMonths: 12, caps: { periodic: 0.005, lifetime: 0.05 } } }, term: { months: 360, amortMonths: 360, balloon: false } };
+  const line = { ...base, ledger: on('1421'), id: 'test_line', rate: { type: 'floating' as const, benchmark: 'prime' as const, spread: 0.005, floor: 0.06 }, term: { months: 120, amortMonths: 120, ioMonths: 12, balloon: false } };
+  const wide = buildCatalog({ ...bankConfig, loanProducts: [...three, balloon, hybrid, line], newGame: { ...bankConfig.newGame, businessModels: { consumer: { ...bankConfig.newGame.businessModels.consumer, loans: ['auto_direct'] }, commercial: { ...bankConfig.newGame.businessModels.commercial, loans: ['ci_term'] } } } });
   const T = wide.tiers;
   const [B, H, L] = [3, 4, 5];
   const row = (product: number) => product * T + 2;
@@ -530,7 +568,9 @@ describe('rates and terms over a loan’s life', () => {
     expect(Array.from(wide.loanInterestOnlyQuarters)).toEqual([0, 0, 0, 0, 0, 4]);
     expect(wide.loanRules.margin[row(H)]).toBeCloseTo(0.0275 + (tiersConfig.commercial.rateAdd[2] as number), 12);
     const late = { ...balloon, term: { ...balloon.term, months: 180 } };
-    expect(() => buildCatalog({ ...bankConfig, loanProducts: [...loanProducts, late, hybrid, line], standin: { ...standinConfig, loans: { ...standinConfig.loans, annualDemandShareOfDeposits: demand } } })).toThrow(/test_balloon: a balloon at 180 months is beyond/);
+    expect(() => buildCatalog({ ...wide.config, loanProducts: [...three, late, hybrid, line] })).toThrow(/test_balloon: a balloon at 180 months is beyond/);
+    // Two products on one account could not be tied to the ledger one by one.
+    expect(() => buildCatalog({ ...wide.config, loanProducts: [...three, balloon, { ...hybrid, ledger: balloon.ledger }, line] })).toThrow(/each needs its own/);
   });
 
   it('resets, adjusts, begins to amortize and comes due on schedule, with every book tied to the ledger', () => {

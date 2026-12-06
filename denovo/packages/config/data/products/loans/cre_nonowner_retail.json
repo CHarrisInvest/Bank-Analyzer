@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "cre_nonowner_retail",
+  "name": "Retail property loans",
+  "description": "Loans on shops and shopping centers, repaid from rents: a rate fixed five years at a time, due in ten.",
+  "family": "cre",
+  "callReport": { "rcLine": "RC-C 1.e.(2)", "y9cLine": "HC-C 1.e.(2)" },
+  "ledger": { "balance": "1454", "interestIncome": "4115" },
+  "rate": { "type": "reset", "benchmark": "ust5y", "spread": 0.026, "fixedMonths": 60 },
+  "term": { "months": 120, "amortMonths": 300, "balloon": true, "refinancedShare": 0.6 },
+  "fees": { "upfront": 0.0075 },
+  "collateral": "incomePropertyRetail",
+  "riskWeight": 1,
+  "prepayment": { "model": "constantCpr", "cpr": 0.05 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.0035, "lgd": 0.35 },
+  "segment": "commercial",
+  "offered": { "through": "lending" },
+  "marketShare": 1
+}

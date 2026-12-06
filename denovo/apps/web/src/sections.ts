@@ -32,7 +32,15 @@ export const SECTIONS: readonly Section[] = [
       { to: '/play/bank/income-statement', label: 'Income statement' },
     ],
   },
-  { id: 'lending', label: 'Lending', area: 'loanPricing', tabs: [{ to: '/play/lending/pricing', label: 'Pricing and standards' }] },
+  {
+    id: 'lending',
+    label: 'Lending',
+    area: 'loanPricing',
+    tabs: [
+      { to: '/play/lending/products', label: 'Products' },
+      { to: '/play/lending/pricing', label: 'Pricing and standards' },
+    ],
+  },
   { id: 'deposits', label: 'Deposits', area: 'depositPricing', tabs: [{ to: '/play/deposits/rates', label: 'Products and rates' }] },
   {
     id: 'treasury',

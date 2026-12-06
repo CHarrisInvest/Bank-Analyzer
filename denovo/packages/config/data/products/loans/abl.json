@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "abl",
+  "name": "Asset-based loans",
+  "description": "Revolving lines advanced against a business’s receivables and inventory, watched closely.",
+  "family": "specialty",
+  "callReport": { "rcLine": "RC-C 4", "y9cLine": "HC-C 4" },
+  "ledger": { "balance": "1423", "interestIncome": "4120" },
+  "rate": { "type": "floating", "benchmark": "sofr", "spread": 0.0225 },
+  "term": { "months": 36, "amortMonths": 60, "ioMonths": 36, "balloon": true, "refinancedShare": 0.8 },
+  "fees": { "upfront": 0.0075 },
+  "collateral": "borrowingBase",
+  "riskWeight": 1,
+  "prepayment": { "model": "constantCpr", "cpr": 0 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.004, "lgd": 0.25 },
+  "segment": "commercial",
+  "offered": { "through": "business", "business": "abl", "name": "Asset-based lending" },
+  "marketShare": 0.1
+}

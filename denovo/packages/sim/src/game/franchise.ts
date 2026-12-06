@@ -177,12 +177,14 @@ export function franchiseLoanPlan(catalog: Catalog, franchise: FranchiseModel, g
   guest.counties.forEach((_, k) => {
     for (let m = 0; m < M; m++) asked[m] = (asked[m] as number) + (guest.lending[k * M + m] as number);
   });
+  // Products of one loan market share what was asked of the bank there, by how many of the market's borrowers want each.
+  const wanted = (i: number) => catalog.loans[i]?.marketShare ?? 1;
   const sharing = new Array<number>(M).fill(0);
   catalog.loans.forEach((_, i) => {
     const market = franchise.marketOf[i] as number;
-    if (market >= 0 && !(decisions.offered && !decisions.offered[i])) sharing[market] = (sharing[market] as number) + 1;
+    if (market >= 0 && !(decisions.offered && !decisions.offered[i])) sharing[market] = (sharing[market] as number) + wanted(i);
   });
-  // Products of one loan market share what was asked of the bank there. The markets clear loans
+  // The markets clear loans
   // made, and a lender of ordinary standards makes a known share of the loans it is asked for: the
   // applications are what such a lender would have needed, so that looser standards book more of
   // them and tighter ones fewer.
@@ -190,9 +192,9 @@ export function franchiseLoanPlan(catalog: Catalog, franchise: FranchiseModel, g
   const ordinary = tiers.standards[tiers.defaultStandardsLevel - 1];
   const applications = catalog.loans.map((product, i) => {
     const market = franchise.marketOf[i] as number;
-    if (market < 0 || !((sharing[market] as number) > 0) || !ordinary) return 0;
+    if (market < 0 || !((sharing[market] as number) > 0) || !ordinary || (decisions.offered && !decisions.offered[i])) return 0;
     const made = tiers[product.credit.tiers].applicantMix.reduce((sum, mix, t) => sum + mix * (ordinary.approval[t] as number), 0) * standin.loans.pullThrough;
-    return made > 0 ? ((asked[market] as number) * CENTS) / (sharing[market] as number) / made : 0;
+    return made > 0 ? ((asked[market] as number) * CENTS * wanted(i)) / (sharing[market] as number) / made : 0;
   });
   planLoans(catalog, rates, { countyDeposits: 0, monthsOpen: 0 }, decisions, plan, applications);
 }

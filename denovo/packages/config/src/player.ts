@@ -42,6 +42,8 @@ export const playerDefaultsSchema = versioned(1, {
   minimumCashShareOfDeposits: share,
   /** The highest deposit rate a player may enter. */
   maxDepositRate: share,
+  /** Adding a loan product in Lending: months from the decision until the bank offers it (12_business_lines.md §1: an addition to a business the bank is in takes a quarter). */
+  loanProductLaunch: z.strictObject({ leadMonths: z.number().int().min(0).max(24) }),
   /** Month-end summaries kept in the game state. */
   summaryMonths: z.number().int().min(1),
   /** Months of individual ledger postings kept for drill-down; statements keep their full history regardless. */

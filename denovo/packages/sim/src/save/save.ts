@@ -17,6 +17,7 @@ import { NO_AUTOMATION } from '../agents/assemble';
 import { SAVE_FORMAT, saveHeaderSchema, type SaveHeader } from '@denovo/data-schema';
 import { unzlibSync, zlibSync } from 'fflate';
 import { checkBank, createPlayerBank } from '../bank/bank';
+import { createLoanBook } from '../bank/loan-book';
 import type { Catalog } from '../bank/catalog';
 import { fingerprint } from '../core/hash';
 import type { MarketRates } from '../bank/market-rates';
@@ -35,7 +36,7 @@ import { createRegionalState, regionalStateProblem } from '../regional/state';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 const CONTAINER_VERSION = 2;
 /** The first container version, whose arrays were compressed as they lay. Still opened. */
 const PLAIN_CONTAINER = 1;
@@ -74,11 +75,12 @@ export type Migrations = Readonly<Record<number, (tree: Record<string, unknown>,
 export const MIGRATIONS: Migrations = {
   // Version 2 added the founding record (county name, charter, business model) and the list of
   // products offered. Version 1 games offered every product and had no charter choice.
-  1: (tree) => {
+  1: (tree, { catalog }) => {
     const setup = tree.setup as Record<string, unknown>;
     const settings = tree.settings as { depositRates: unknown[]; loanPricingLevel: unknown[] };
     const decisions = tree.decisions as Record<string, unknown> | null;
-    const loanOffered = settings.loanPricingLevel.map(() => true);
+    // Every product of its day, all of which a bank may still add from Lending.
+    const loanOffered = settings.loanPricingLevel.map((_, i) => catalog.loanOfferable[i] ?? true);
     const depositOffered = settings.depositRates.map(() => true);
     // Keys in the order a version 2 game writes them, so a migrated game hashes like one played natively.
     const { orders, ...kept } = settings as typeof settings & { orders: unknown };
@@ -304,7 +306,89 @@ export const MIGRATIONS: Migrations = {
     });
     return tree;
   },
+  // Version 16 defers loan fees and lets the bank add loan products. An older game took every fee as income when the loan was
+  // made, so it has none left to earn; and it was adding no product.
+  15: (tree) => {
+    const bank = tree.bank as GameState['bank'];
+    const settings = tree.settings as GameState['settings'];
+    const decisions = (tree.decisions ?? null) as GameState['decisions'];
+    const none = settings.loanPricingLevel.map(() => -1);
+    // A game that already carries them (laid out afresh on the way here) is left as it is.
+    return {
+      ...tree,
+      bank: bank.loans.deferredFees === undefined ? { ...bank, loans: withAfter(bank.loans, 'accrued', 'deferredFees', new Float64Array(bank.loans.accrued.length)) } : bank,
+      settings: settings.loanOpens === undefined ? withAfter(settings, 'loanOffered', 'loanOpens', [...none]) : settings,
+      decisions: decisions && decisions.loanOpens === undefined ? withAfter(decisions, 'depositOffered', 'loanOpens', [...none]) : decisions,
+    };
+  },
 };
+
+/** A copy of `value` with `key` added after `after`: keys in the order a game of today writes them, so a migrated game hashes like one played natively. */
+function withAfter<T extends object>(value: T, after: string, key: string, added: unknown): T {
+  const out: Record<string, unknown> = {};
+  for (const [name, held] of Object.entries(value)) {
+    if (name !== key) out[name] = held;
+    if (name === after) out[key] = added;
+  }
+  return out as T;
+}
+
+/**
+ * Fits a game saved on an older catalog to today's, where today's only adds to it: loan products
+ * after the ones the save knows, and accounts anywhere in the chart. The ledger is laid out again
+ * by account code, the loan book gains empty cohorts for the new products, and each new product
+ * takes the settings of a product the bank does not offer. Any other difference cannot be opened.
+ */
+function fitCatalog(tree: Record<string, unknown>, saved: SaveHeader['catalog'], catalog: Catalog): Record<string, unknown> {
+  const now = catalogSignature(catalog);
+  if (same(saved.loans, now.loans) && same(saved.accounts, now.accounts)) return tree;
+  if (saved.loans.length > now.loans.length || !saved.loans.every((id, i) => now.loans[i] === id)) throw new SaveError('incompatible', 'this save was made with a different set of loans');
+  const moved = saved.accounts.map((code) => catalog.chart.leafByCode.get(code) ?? -1);
+  if (moved.includes(-1)) throw new SaveError('incompatible', 'this save was made with a different set of accounts');
+  const state = tree as unknown as GameState;
+  const leaves = catalog.chart.leaves.length;
+  const place = (old: Float64Array): Float64Array => {
+    const out = new Float64Array(leaves);
+    for (let i = 0; i < old.length; i++) out[moved[i] as number] = old[i] as number;
+    return out;
+  };
+  const { ledger } = state.bank;
+  const fitted = {
+    ...ledger,
+    balances: place(ledger.balances),
+    journal: ledger.journal.map((entry) => ({ ...entry, lines: entry.lines.map((line) => ({ ...line, account: moved[line.account] as number })) })),
+    periods: ledger.periods.map((period) => ({ ...period, closing: place(period.closing), activity: place(period.activity), equityMoves: period.equityMoves.map((move) => ({ ...move, account: moved[move.account] as number })) })),
+  };
+  // The loan book of today's catalog, with what the save holds at its head: a bank's cohorts lie product after product.
+  const old = state.bank.loans;
+  const fresh = createLoanBook(catalog);
+  if (old.grid.tiers !== fresh.grid.tiers || old.grid.buckets !== fresh.grid.buckets) throw new SaveError('incompatible', 'this save was made with products of a different shape (loans.grid)');
+  const fill = (into: Record<string, unknown>, from: Record<string, unknown>) => {
+    for (const [key, target] of Object.entries(into)) {
+      const held = from[key];
+      if (ArrayBuffer.isView(target) && ArrayBuffer.isView(held)) (target as unknown as Float64Array).set((held as unknown as Float64Array).subarray(0, (target as unknown as Float64Array).length));
+      else if (target !== null && typeof target === 'object' && !ArrayBuffer.isView(target) && held !== null && typeof held === 'object') fill(target as Record<string, unknown>, held as Record<string, unknown>);
+    }
+  };
+  fill(fresh as unknown as Record<string, unknown>, old as unknown as Record<string, unknown>);
+  const n = now.loans.length;
+  const grown = <T>(list: readonly T[], with_: T): T[] => [...list, ...new Array<T>(Math.max(0, n - list.length)).fill(with_)];
+  const { tiers } = catalog.config;
+  const lists = <T extends { loanPricingLevel: readonly number[]; loanStandardsLevel: readonly number[]; loanOffered: readonly boolean[]; loanOpens: readonly number[] }>(value: T): T => ({
+    ...value,
+    loanPricingLevel: grown(value.loanPricingLevel, tiers.defaultPricingLevel),
+    loanStandardsLevel: grown(value.loanStandardsLevel, tiers.defaultStandardsLevel),
+    loanOffered: grown(value.loanOffered, false),
+    loanOpens: grown(value.loanOpens, -1),
+  });
+  const settings = lists(state.settings);
+  return {
+    ...tree,
+    bank: { ...state.bank, ledger: fitted, loans: fresh },
+    settings: { ...settings, takenOver: { ...settings.takenOver, loans: grown(settings.takenOver.loans, false) } },
+    decisions: state.decisions ? lists(state.decisions) : null,
+  };
+}
 
 const text = new TextEncoder();
 const fromText = new TextDecoder('utf-8', { fatal: true });
@@ -525,8 +609,15 @@ export function decodeSave(catalog: Catalog, bytes: Uint8Array, migrations: Migr
     tree = migrate(tree, { catalog, assets, regional, industry, markets });
   }
   const now = catalogSignature(catalog);
-  for (const key of ['loans', 'deposits', 'securities', 'accounts'] as const) {
+  for (const key of ['deposits', 'securities'] as const) {
     if (!same(header.catalog[key], now[key])) throw new SaveError('incompatible', `this save was made with a different set of ${key}`);
+  }
+  // A catalog that has only gained loan products and accounts since the save was written is fitted to; any other difference is refused.
+  try {
+    tree = fitCatalog(tree, header.catalog, catalog);
+  } catch (error) {
+    if (error instanceof SaveError) throw error;
+    throw new SaveError('corrupt', 'the save does not hold a complete game');
   }
   // Saves from before the economy list no series; they gain today's when they are migrated.
   if (header.catalog.macro && !same(header.catalog.macro, now.macro ?? [])) throw new SaveError('incompatible', 'this save was made with a different set of economic series');

@@ -71,6 +71,12 @@ for (const theme of THEMES) {
     await shot(page, 'income-statement', setup);
 
     await visit(page, 'Lending');
+    await page.getByRole('checkbox', { name: 'Offer Jumbo mortgages' }).check();
+    await expect(page.getByText(/adds no platform cost/)).toBeVisible();
+    await expect(page.getByText('Calculating')).toHaveCount(0);
+    await shot(page, 'lending-products', setup);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await visit(page, 'Lending', 'Pricing and standards');
     await page.getByRole('combobox', { name: 'Auto loans (direct) pricing' }).click();
     await page.getByRole('option', { name: 'Aggressive' }).click();
     await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();

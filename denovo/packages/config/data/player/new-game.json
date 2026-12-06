@@ -5,17 +5,65 @@
   "defaultVolatility": "historical",
   "businessModels": {
     "consumer": {
-      "loans": ["auto_direct", "res_1st_fixed30"],
-      "deposits": ["dda_consumer", "checking_interest", "savings", "mmda", "cd_3m", "cd_6m", "cd_12m", "cd_18m", "cd_24m", "cd_36m", "cd_60m"]
+      "loans": [
+        "auto_direct",
+        "personal_installment",
+        "res_1st_fixed30",
+        "heloc"
+      ],
+      "deposits": [
+        "dda_consumer",
+        "checking_interest",
+        "savings",
+        "mmda",
+        "cd_3m",
+        "cd_6m",
+        "cd_12m",
+        "cd_18m",
+        "cd_24m",
+        "cd_36m",
+        "cd_60m"
+      ]
     },
     "commercial": {
-      "loans": ["ci_term"],
-      "deposits": ["dda_business", "mmda", "cd_3m", "cd_6m", "cd_12m", "cd_18m", "cd_24m", "cd_36m", "cd_60m"]
+      "loans": [
+        "ci_line",
+        "ci_term",
+        "cre_owner_occ",
+        "cre_nonowner_office",
+        "cre_nonowner_retail",
+        "cre_nonowner_industrial",
+        "cre_nonowner_other"
+      ],
+      "deposits": [
+        "dda_business",
+        "mmda",
+        "cd_3m",
+        "cd_6m",
+        "cd_12m",
+        "cd_18m",
+        "cd_24m",
+        "cd_36m",
+        "cd_60m"
+      ]
     }
   },
-  "capital": { "min": 15000000, "max": 60000000, "default": 30000000, "step": 1000000 },
-  "preOpeningCosts": { "min": 1000000, "max": 2000000, "default": 1500000, "step": 100000 },
-  "share": { "price": 10, "par": 1 },
+  "capital": {
+    "min": 15000000,
+    "max": 60000000,
+    "default": 30000000,
+    "step": 1000000
+  },
+  "preOpeningCosts": {
+    "min": 1000000,
+    "max": 2000000,
+    "default": 1500000,
+    "step": 100000
+  },
+  "share": {
+    "price": 10,
+    "par": 1
+  },
   "planMonths": 36,
   "recommendedCountyDeposits": 3000000000
 }

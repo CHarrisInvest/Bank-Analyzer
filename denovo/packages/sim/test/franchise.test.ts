@@ -12,7 +12,11 @@ import {
   countyLoans,
   createDepositClearing,
   createEngine,
+  buildCatalog,
+  buildFranchiseModel,
   createGuest,
+  createLoanPlan,
+  franchiseLoanPlan,
   createIndustryMonth,
   createIndustryState,
   createLoanClearing,
@@ -298,6 +302,33 @@ describe('clearing with a newcomer in the county', () => {
     const offset = market('ci') * LOAN_MARKET.length;
     expect(faced[offset + LMK.turnover]).toBe(model.loanMarkets[market('ci')]?.turnover);
     expect(even.guest.lending[market('ci')]).toBeCloseTo(guestLending(faced, offset, 0, guestLoanPull(dynamics, faced, offset, 0, 0, 1, 0, countyLocalLoans(even.guest, 0, at(0)))), 4);
+  });
+});
+
+describe('products of one loan market', () => {
+  it('share what is asked of the bank there by how many borrowers want each, whichever of them it offers', () => {
+    const catalog = buildCatalog({ coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: dynamics, offices: officesConfig });
+    // The mortgage market as the supplied data lists it: four products.
+    const mortgages = ['res_1st_fixed30', 'res_1st_fixed15', 'res_1st_arm', 'res_jumbo'];
+    const franchise = buildFranchiseModel(catalog, { ...model, loanMarkets: model.loanMarkets.map((entry) => (entry.id === 'mortgage' ? { ...entry, products: mortgages } : entry)) });
+    const guest = createGuest(LARCH, S, LM);
+    guest.lending[market('mortgage')] = 1_000_000;
+    const at = (id: string) => catalog.loans.findIndex((p) => p.id === id);
+    const share = (id: string) => catalog.loans[at(id)]?.marketShare ?? 0;
+    const lent = (offered: readonly string[]) => {
+      const plan = createLoanPlan(catalog);
+      franchiseLoanPlan(catalog, franchise, guest, rates, { pricingLevel: catalog.loans.map(() => 3), standardsLevel: catalog.loans.map(() => 3), offered: catalog.loans.map((p) => offered.includes(p.id)) }, plan);
+      return (id: string) => sum(plan.volume.subarray(at(id) * catalog.tiers, (at(id) + 1) * catalog.tiers));
+    };
+    // The shares of the four add to one, so a bank that offers them all lends each its share of the million.
+    expect(sum(mortgages.map(share))).toBeCloseTo(1, 12);
+    const all = lent(mortgages);
+    for (const id of mortgages) expect(all(id) / 100).toBeCloseTo(1_000_000 * share(id), -2);
+    // A bank with only the 30-year mortgage makes the whole million in it; one with two of them splits it by their shares.
+    expect(lent(['res_1st_fixed30'])('res_1st_fixed30') / 100).toBeCloseTo(1_000_000, -2);
+    const two = lent(['res_1st_fixed30', 'res_jumbo']);
+    expect(two('res_jumbo') / two('res_1st_fixed30')).toBeCloseTo(share('res_jumbo') / share('res_1st_fixed30'), 4);
+    expect(two('res_1st_arm')).toBe(0);
   });
 });
 

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "ndfi_fund_finance",
+  "name": "Fund subscription lines",
+  "description": "Lines to investment funds secured by what their investors have committed to pay in.",
+  "family": "specialty",
+  "callReport": { "rcLine": "RC-C 9.a", "y9cLine": "HC-C 9.a" },
+  "ledger": { "balance": "1474", "interestIncome": "4140" },
+  "rate": { "type": "floating", "benchmark": "sofr", "spread": 0.02 },
+  "term": { "months": 24, "amortMonths": 60, "ioMonths": 24, "balloon": true, "refinancedShare": 0.8 },
+  "fees": { "upfront": 0.0025 },
+  "collateral": "capitalCommitments",
+  "riskWeight": 1,
+  "prepayment": { "model": "constantCpr", "cpr": 0 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.0001, "lgd": 0.1 },
+  "segment": "commercial",
+  "offered": { "through": "business", "business": "fund_finance", "name": "Lending to financial firms" }
+}

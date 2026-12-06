@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "id": "auto_direct",
   "name": "Auto loans (direct)",
+  "description": "Loans to buy or refinance a car, made to the borrower at a branch or online.",
   "family": "consumer",
   "callReport": { "rcLine": "RC-C 6.c", "y9cLine": "HC-C 6.c", "mdrm": ["RCONK137"] },
   "ledger": { "balance": "1430", "interestIncome": "4130" },
@@ -9,8 +10,10 @@
   "term": { "months": 66, "amortMonths": 66, "balloon": false },
   "fees": { "upfront": 0 },
   "collateral": "vehicle",
-  "riskWeight": 1.0,
+  "riskWeight": 1,
   "prepayment": { "model": "constantSmm", "smm": 0.018 },
   "credit": { "tiers": "consumer", "ttcNco": 0.006, "lgd": 0.5 },
-  "segment": "consumer"
+  "segment": "consumer",
+  "offered": { "through": "lending" },
+  "marketShare": 0.45
 }

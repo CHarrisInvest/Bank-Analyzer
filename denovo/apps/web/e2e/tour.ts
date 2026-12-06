@@ -80,6 +80,7 @@ const visit = async (hash: string, name: string) => {
   await shot(name);
 };
 await visit('/play/deposits/rates', 'deposits-before');
+await visit('/play/lending/products', 'lending-products');
 await visit('/play/lending/pricing', 'lending');
 await visit('/play/treasury/securities', 'securities');
 await visit('/play/treasury/funding', 'funding');

@@ -16,7 +16,8 @@ import { accrueDepositInterest, applyDepositFlows, beginDepositMonth } from '../
 import { fundBank, lendingCapacity, type FundingResult } from '../bank/funding';
 import { accrueLoanInterest, beginLoanMonth, chargeOffLoans, loanParams, originateLoans, provideForLoans, runOffLoans, type BankLoanParams } from '../bank/loan-book';
 import { grossLoans, netAssets, totalAssets, totalDeposits } from '../bank/measures';
-import { accrueDepositInsurance, payOperatingExpenses } from '../bank/opex';
+import { accrueDepositInsurance, addCosts, payOperatingExpenses } from '../bank/opex';
+import { loanPlatformCosts } from './products';
 import { accrueSecuritiesInterest, beginSecuritiesMonth, buySecurities, markSecurities, securitiesCost, sellSecurities } from '../bank/securities-book';
 import { accrueIncomeTax, payIncomeTax, taxRate } from '../bank/tax';
 import type { MonthIndex } from '../core/ids';
@@ -310,6 +311,14 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           depositFactors = null;
           loanOriginations = null;
           // Automated pricing moves with the bank's funding as last month left it.
+          // A loan product the bank has been adding is offered from the month its lead time ends.
+          const opened: number[] = [];
+          state.settings.loanOpens.forEach((opens, i) => {
+            if (opens < 0 || opens > ctx.month) return;
+            state.settings.loanOffered[i] = true;
+            state.settings.loanOpens[i] = -1;
+            opened.push(i);
+          });
           const ratio = fundingRatio(catalog, state.bank);
           const before = state.automation;
           state.automation = stepAutomation(catalog, state.settings, before, ratio);
@@ -323,6 +332,14 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
             depositBalances: state.bank.deposits.balance,
             loanPriceSensitivity: state.franchise ? config.marketDynamics.loans.priceSensitivity : config.standin.loans.priceSensitivity,
             takenOver: state.settings.takenOver,
+          });
+          // Loan products added and dropped are the player's own doing in every mode: begun this month, opened this month, or stopped.
+          const lead = config.player.loanProductLaunch.leadMonths;
+          catalog.loans.forEach((p, i) => {
+            const note = (what: string, to: number | boolean, unit: 'months' | 'flag') => state.changes.push({ month: ctx.month, area: 'loanPricing', mode: 'manual', kind: 'action', control: `product.${what}.${p.id}`, to, unit });
+            if (opened.includes(i)) note('opened', true, 'flag');
+            else if (state.settings.loanOpens[i] === ctx.month + lead) note('started', lead, 'months');
+            else if (state.decisions?.loanOffered[i] === true && next.loanOffered[i] !== true) note('stopped', false, 'flag');
           });
           state.alerts = [];
           state.decisions = next;
@@ -464,7 +481,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       ],
       opex: [
         (state, ctx) => {
-          payOperatingExpenses(catalog, state.bank, ctx.month, markets ? officeCosts(catalog, markets, state, ctx.month) : undefined);
+          payOperatingExpenses(catalog, state.bank, ctx.month, addCosts(markets ? officeCosts(catalog, markets, state, ctx.month) : undefined, loanPlatformCosts(catalog, state)));
           accrueDepositInsurance(catalog, state.bank, ctx.month, ctx.month, quarterStart(ctx.month));
           // Paid here, ahead of funding, so the funding step finds the cash for it.
           if (quarterStart(ctx.month)) payIncomeTax(catalog, state.bank, ctx.month);
@@ -651,7 +668,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     markets,
     newGame: (setup) => newGameState(catalog, setup, options.assets ?? null, regional, industry, markets),
     submitDecisions(state, patch) {
-      const { settings, result } = applyPatch(catalog, state.settings, patch, officeLimits(catalog, markets, state));
+      const { settings, result } = applyPatch(catalog, state.settings, patch, officeLimits(catalog, markets, state), state.meta.monthIndex);
       if (!result.ok) return result;
       // Taking loan pricing, or one product of it, back into one's own hands starts from the level last decided for it, not from where the policy began.
       const decided = state.decisions?.loanPricingLevel;

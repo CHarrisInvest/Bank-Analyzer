@@ -53,6 +53,10 @@ export interface Catalog {
   readonly loanRules: VintageRules;
   /** Per loan product: the leading quarters of a loan's life in which it pays interest only. */
   readonly loanInterestOnlyQuarters: Int32Array;
+  /** Per loan product: its risk weight, with the lower weight of any guaranteed share blended in. */
+  readonly loanRiskWeight: Float64Array;
+  /** Per loan product: true where a bank may add it from Lending today: it needs no business line or partner, and no approval it lacks. */
+  readonly loanOfferable: readonly boolean[];
   readonly deposits: readonly DepositProduct[];
   /** Deposit product positions of time deposits, in ladder order; and each product's ladder position (-1 if not a time deposit). */
   readonly timeDeposits: readonly number[];
@@ -81,8 +85,11 @@ export function buildCatalog(config: BankConfig): Catalog {
   for (const p of config.loanProducts) {
     need(`loan product ${p.id}`, p.ledger.balance);
     need(`loan product ${p.id}`, p.ledger.interestIncome);
-    if (config.standin.loans.annualDemandShareOfDeposits[p.id] === undefined) throw new RangeError(`markets/standin.json has no loan demand for ${p.id}`);
   }
+  // Each product keeps its own balance account, so that its cohorts tie to the ledger line by line.
+  const balanceAccounts = new Set(config.loanProducts.map((p) => p.ledger.balance));
+  if (balanceAccounts.size !== config.loanProducts.length) throw new RangeError('two loan products post their balances to one account; each needs its own');
+  need('loan fees not yet earned', config.coa.roles.deferredLoanFees);
   for (const p of config.depositProducts) {
     need(`deposit product ${p.id}`, p.ledger.balance);
     if (p.ledger.interestExpense) need(`deposit product ${p.id}`, p.ledger.interestExpense);
@@ -133,7 +140,7 @@ export function buildCatalog(config: BankConfig): Catalog {
     }
     if (p.term.balloon) {
       const quarter = p.term.months / MONTHS_PER_QUARTER;
-      if (quarter > config.cohorts.playerVintageQuarters - 1) throw new RangeError(`loan product ${p.id}: a balloon at ${p.term.months} months is beyond the ${config.cohorts.playerVintageQuarters} quarters of vintages the bank keeps (credit/cohorts.json)`);
+      if (quarter > config.cohorts.playerVintageQuarters) throw new RangeError(`loan product ${p.id}: a balloon at ${p.term.months} months is beyond the ${config.cohorts.playerVintageQuarters} quarters of vintages the bank keeps (credit/cohorts.json)`);
       loanRules.balloonQuarter[i] = quarter;
       loanRules.refinancedShare[i] = p.term.refinancedShare ?? 0;
     }
@@ -161,6 +168,9 @@ export function buildCatalog(config: BankConfig): Catalog {
     loanSmm: Float64Array.from(config.loanProducts, (p) => (p.prepayment.model === 'constantSmm' ? p.prepayment.smm : smmFromCpr(p.prepayment.cpr))),
     loanRules,
     loanInterestOnlyQuarters: Int32Array.from(config.loanProducts, (p) => (p.term.ioMonths ?? 0) / MONTHS_PER_QUARTER),
+    loanRiskWeight: Float64Array.from(config.loanProducts, (p) => (p.guarantee ? p.guarantee.share * p.guarantee.riskWeight + (1 - p.guarantee.share) * p.riskWeight : p.riskWeight)),
+    // No approval can be had yet (they arrive with guaranteed lending), so a product with a gate cannot be added.
+    loanOfferable: config.loanProducts.map((p) => p.offered.through === 'lending' && (p.gates ?? []).length === 0),
     deposits: config.depositProducts,
     timeDeposits,
     ladderOf,

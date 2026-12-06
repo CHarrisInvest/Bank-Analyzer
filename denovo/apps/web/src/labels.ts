@@ -1,5 +1,5 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
-import type { BusinessModel, Charter, ControlMode, DecisionArea, EconomicVolatility, ManagementStyle } from '@denovo/config';
+import type { BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, EconomicVolatility, LoanFamily, ManagementStyle } from '@denovo/config';
 import type { Alert, ChangeEntry, MonthRef, StopCondition } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
 import type { LoadFailure } from './engine/api';
@@ -15,6 +15,34 @@ export const AREA_NAMES: Record<DecisionArea | 'corporate', string> = {
   securities: 'Securities',
   funding: 'Funding',
   corporate: 'Corporate',
+};
+
+/** Kinds of lending a bank's loan products fall into. */
+export const LOAN_FAMILY_NAMES: Record<LoanFamily, string> = {
+  residential: 'Home loans',
+  consumer: 'Consumer loans',
+  commercial: 'Business loans',
+  cre: 'Commercial real estate',
+  ag: 'Farm loans',
+  specialty: 'Other lending',
+};
+
+/** The market rates a loan is priced from, as they read in a sentence. */
+export const BENCHMARK_NAMES: Record<BenchmarkId, string> = {
+  fedFunds: 'the federal funds rate',
+  iorb: 'the rate on reserves',
+  sofr: 'SOFR',
+  prime: 'prime',
+  mortgage30y: 'the 30-year mortgage rate',
+  ust3m: 'the 3-month Treasury',
+  ust6m: 'the 6-month Treasury',
+  ust1y: 'the 1-year Treasury',
+  ust2y: 'the 2-year Treasury',
+  ust3y: 'the 3-year Treasury',
+  ust5y: 'the 5-year Treasury',
+  ust7y: 'the 7-year Treasury',
+  ust10y: 'the 10-year Treasury',
+  ust30y: 'the 30-year Treasury',
 };
 
 /** The customers a county's deposits belong to (05_markets_and_geography.md §3.1). */
@@ -210,6 +238,9 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'depositRate') what = `${nameOf(id)} rate`;
   else if (head === 'loanPricingLevel') what = `${nameOf(id)} pricing`;
   else if (head === 'loanStandardsLevel') what = `${nameOf(id)} standards`;
+  else if (head === 'product' && rest[0] === 'started') what = `Began adding ${nameOf(rest.slice(1).join('.'))}`;
+  else if (head === 'product' && rest[0] === 'opened') what = `Now offering ${nameOf(rest.slice(1).join('.'))}`;
+  else if (head === 'product' && rest[0] === 'stopped') what = `Stopped offering ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'securities' && rest[0] === 'bought') what = `Bought ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'securities' && rest[0] === 'sold') what = `Sold ${nameOf(rest.slice(1).join('.'))}`;
   else what = SETTING_NAMES[change.control] ?? change.control;
@@ -223,11 +254,12 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
       case 'cents':
         return formatMoney(value as number);
       case 'months':
-        return `${String(value)} months`;
+        // A product being added says when it will be offered.
+        return head === 'product' ? `Offered in ${String(value)} months` : `${String(value)} months`;
       case 'level':
         return levelName(head, value as number);
       case 'flag':
-        return value ? 'On' : 'Off';
+        return head === 'product' ? (value ? 'Offered' : 'Not offered') : value ? 'On' : 'Off';
       case 'text':
         // An office's change names its county, which is shown as it is.
         return head === 'office' ? String(value) : (TEXT_VALUES[String(value)] ?? nameOf(String(value)));

@@ -195,13 +195,15 @@ describe('golden hashes, with an economy', () => {
   // engine's own power function. The engine itself was not changed.
   // Re-pinned 2026-12-06 with loan repricing (docs/spec/24, Phase 4 stage 1): the bank's loan grid gained the rate each cohort was made at
   // and its month the balloons paid off. Results did not change: hashed without the two fields the game gave the hashes pinned before.
+  // Re-pinned 2026-12-06 with the loan catalog (docs/spec/24, Phase 4 stage 2): results changed. Loan fees are deferred and earned over each
+  // loan's life, and the state holds the 34 loan products of the catalog.
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"c03269238f57a13b"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"55d93613c63b433d"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"65ec78e18bf6114f"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"d0c358b4f141d598"`);
   });
 });

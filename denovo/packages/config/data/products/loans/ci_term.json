@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "id": "ci_term",
   "name": "Commercial term loans",
+  "description": "Loans to businesses for equipment and expansion, repaid over three to seven years.",
   "family": "commercial",
   "callReport": { "rcLine": "RC-C 4", "y9cLine": "HC-C 4", "mdrm": ["RCON1766"] },
   "ledger": { "balance": "1420", "interestIncome": "4120" },
@@ -9,8 +10,10 @@
   "term": { "months": 60, "amortMonths": 60, "balloon": false },
   "fees": { "upfront": 0.005 },
   "collateral": "businessAssets",
-  "riskWeight": 1.0,
+  "riskWeight": 1,
   "prepayment": { "model": "constantCpr", "cpr": 0.1 },
   "credit": { "tiers": "commercial", "ttcNco": 0.006, "lgd": 0.45 },
-  "segment": "commercial"
+  "segment": "commercial",
+  "offered": { "through": "lending" },
+  "marketShare": 0.35
 }

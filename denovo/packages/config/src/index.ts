@@ -8,6 +8,7 @@ export {
   DEPOSIT_TYPES,
   depositProducts,
   depositProductSchema,
+  LOAN_FAMILIES,
   loanProducts,
   loanProductSchema,
   securitiesConfig,
@@ -16,6 +17,7 @@ export {
   type BenchmarkId,
   type DepositProduct,
   type DepositType,
+  type LoanFamily,
   type LoanProduct,
   type SecuritiesConfig,
 } from './products';

@@ -2874,3 +2874,130 @@ allows 5e-8. No loan in a game has such a rate, and both pinned games give the s
   `denovo/packages/data-schema/src/seeds.ts`, `denovo/tools/data-pipeline/{src/seeds/{build,config}.ts,config/bank-seeds.json}`,
   `denovo/packages/sim/src/{industry/{model,state,month}.ts,kernels/{loan-grid,loan-kernels}.ts,bank/{catalog,loan-book}.ts,markets/{clearing,state}.ts,macro/rates.ts,game/{loop,state}.ts,save/save.ts}`,
   `denovo/packages/sim/bin/{backtest,calibrate,run}.ts`, tests beside each, `docs/spec/22_calibration_and_validation.md`.
+
+### 2026-12-06 — Phase 4 stage 2: the loan catalog, the chart of accounts and adding products (`07_lending_and_credit.md` §1; `06_entities_accounting_reporting.md` §2; `21_new_game_and_onboarding.md` §4; `12_business_lines.md` §1)
+
+**The owner confirmed** the reading of decision 6 (the two missing tables are written as config
+from general knowledge, marked for checking), and asked that stages move faster where that
+costs no quality. The last part of this entry says what changed for that.
+
+**The catalog: 34 loan products** (`denovo/packages/config/data/products/loans/`), every product
+of `07` §1 but margin loans (a broker-dealer's, not a bank's) and purchased participations
+(stage 9).
+
+- **23 a bank can add from Lending:** four first mortgages (30-year, 15-year, adjustable, jumbo),
+  home equity lines and loans, home construction, land and development, apartment buildings,
+  owner-occupied commercial real estate, SBA 504 first mortgages, five kinds of income property
+  (office, retail, industrial, hotel, other), farmland, farm operating loans, commercial lines
+  and term loans, direct auto, personal loans, and loans to local governments.
+- **8 open with a business line** (Phase 9): consumer and business credit cards, asset-based
+  loans, equipment leases, securities-based loans, mortgage warehouse lines, fund subscription
+  lines and loans to other banks. **2 come through a partner program** (stage 9): auto loans
+  through dealers and private student loans. **1 waits for an approval** (stage 9): SBA 7(a).
+  The Products screen names what each waits for.
+- **Each product file gained** one sentence on what the product is, how a bank comes to offer
+  it, its legal gates, any guarantee (the share covered and that share's risk weight), and the
+  share of its loan market's borrowers who want it. **A deviation from the plan,** which said
+  the files would follow appendix A §2 in full: channels, capacity, the default and loss model
+  references, the seasoning curve, line utilization and prepayment penalties are left for the
+  stages that read them (3 and 5), as earlier phases left them. A number nothing reads cannot
+  be checked.
+- **Rates and terms use stage 1's mechanics.** Commercial real estate is fixed five years at a
+  time and due in ten on a 25-year schedule; the adjustable mortgage is fixed for five years
+  and then adjusts yearly within caps of two and five points; home equity lines pay interest
+  only for ten years. **Revolving lines are carried as one-year loans that pay interest only
+  and are renewed** (85% of commercial and farm lines); how much of a line is drawn comes with
+  the funnel in stage 5.
+- **Figures that are not in appendix B, for the owner to review.** Every product's share of its
+  loan market, and the share of each balloon that is refinanced with the bank (60% to 90%).
+  The 15-year mortgage (60 basis points under the 30-year rate; losses of 0.10% a year) and
+  "other" income property (as office). SBA 504 first mortgages (five-year Treasury plus 2.25%,
+  losses of 0.15%). Business cards, private student loans, loans to other banks. Loans to
+  local governments are priced 50 basis points under the 10-year Treasury, because the economy
+  carries no municipal curve. SBA 7(a) losses are stated on the whole loan (0.45% a year, 15%
+  of a defaulted loan) from appendix B's 3% default rate and 60% loss on the unguaranteed
+  quarter. Prepayment speeds where appendix B gives none.
+
+**The chart of accounts** (`accounting/coa.json`).
+
+- **Each product has a balance account of its own**, in seven groups (homes, business, consumer,
+  construction and land, commercial real estate, farm, other), so a product's cohorts tie to
+  one ledger line and a statement can show either the group or the product. Two products on
+  one account are refused. Interest and fees post by the call report's income lines (homes,
+  other real estate, commercial, cards, other consumer, all other loans, leases).
+- **A deviation from the plan:** loans held for sale, other real estate owned and the reserve
+  for unfunded commitments are not added yet. Nothing posts to them until stages 4, 8 and 9,
+  and where each sits in the statements is that stage's to decide.
+- New lines carry no MDRM codes, and their report lines are from memory of the forms, to be
+  checked before the Reports screens show them (as recorded for Phase 1's lines).
+
+**Loan fees are deferred** (`06` §2.3; `bank/loan-book.ts`, account 1480 "Loan fees not yet
+earned"). Phase 1 took an origination fee as income on the day the loan was made, which made a
+month of fast lending look profitable. A fee is now carried against the loan and comes into
+interest income over its life: each month one month's share of the months the product's loans
+have left, and with it the fees of every loan paid off early, matured or charged off. A fee
+taken this month waits a month, as its loan does. Capital carries loans net of these fees.
+Tax follows the books. **This changes results**: income moves from the month a loan is made to
+the years it is held. Both pinned games were re-pinned for it.
+
+**Adding and dropping products** (`game/products.ts`, `game/decisions.ts`).
+
+- **A bank opens with its business model's products** (`21` §4): a consumer bank with direct
+  auto, personal loans, the 30-year mortgage and home equity lines; a commercial bank with
+  commercial lines and term loans, owner-occupied real estate and four kinds of income
+  property (not hotels). Before, each opened with one or two.
+- **Adding one takes three months** (`player/defaults.json`; `12` §1 gives a quarter for an
+  addition to a business the bank is in). **Lending in a kind of loan the bank did not open
+  with costs $36,000 a year** for each such kind, from the month it is decided: the fixed fee
+  of a basic loan platform (appendix B §9.3), until staffing and technology replace it in
+  Phase 7. A product of a kind the bank already lends in adds no cost. Stopping is at once:
+  no new loans, and the book is repaid on its terms.
+- Always the player's own decision, in every control mode, and each start, opening and stop
+  is a line of the month's change list.
+- **Products of one loan market share what is asked of the bank there**, by how many of the
+  market's borrowers want each. A bank with one product of a market still makes all the loans
+  the market sends it, as before. **So a second product in a market the bank already lends in
+  adds no lending yet**; borrowers who go elsewhere for want of a product come with the funnel
+  (stage 5). A product in a new market does add lending, which is why adding has a lead time
+  and a cost.
+- The stand-in used where a game has no county markets draws applications for the three
+  products of Phase 1 only.
+
+**Saves: version 16, and a save from an older catalog.** A save names the loan products and
+accounts it was written with. Where today's catalog has only added to them (products after the
+ones it knows, accounts anywhere in the chart), the game is fitted to it when opened: the
+ledger is laid out again by account code, the loan book gains empty cohorts, and each new
+product takes the settings of one the bank does not offer. Tested by saving on the Phase 1
+catalog, opening on today's and playing both on to the same figures. Any other difference is
+refused as before. Later stages that add accounts or products need no migration for it.
+
+**Screen: Lending > Products**, the section's first tab: what the bank offers, what it could
+add, and what waits for a business line, a partner or an approval, each with its rate, term
+and balance, and the projected effect of a change before it is applied.
+
+**On the supplied data** (San Benito County, ten years, one economy; the headless runner now
+takes `--model` and opens a consumer bank by default): $200 million of loans and $284 million
+of deposits, earning $0.6 million a year; a commercial bank ends with $179 million of loans
+and a 3.3% leverage ratio, losing money, with 51 alerts. The backtest and the start checks are
+unchanged (this stage does not touch the other banks). A month takes about 125 ms on a
+machine that is running about a third slower than in stage 1; the replay of the other banks,
+whose code did not change, slowed by as much.
+
+**Moving through stages faster** (the owner's request).
+
+- **`pnpm verify`** (`denovo/tools/verify.ts`) runs everything a stage is checked with and
+  prints one summary: lint, typecheck and unit tests beside the backtest and the start checks,
+  then the ten-year game, the web build and the browser tests. 1.5 minutes where the same
+  checks took several runs and about ten minutes. `--data` rebuilds the data first, for stages
+  that change the pipeline. Nothing was dropped from what is checked.
+- While a stage is being built only the tests it touches are run; the whole chain runs once
+  before the one push of the stage, and the checks on GitHub are confirmed once.
+
+**What is left.** The other banks' 25 books do not yet take anything from the catalog (stage
+6). Commercial banks as they open are not viable on default settings: their costs are still
+the Phase 1 stand-ins and their credit the stand-in of Phase 2, which stages 3 and 4 replace.
+
+- **Files:** `denovo/packages/config/{data/products/loans/*.json,data/accounting/coa.json,data/player/{defaults,new-game}.json,data/costs/opex.json,data/ui/guidance.json,src/{products,coa,player,finance}.ts}`,
+  `denovo/packages/sim/src/{bank/{catalog,loan-book,bank,capital,opex,demand}.ts,game/{products,decisions,loop,views,franchise}.ts,agents/assemble.ts,save/save.ts}`,
+  `denovo/packages/sim/bin/run.ts`, `denovo/apps/web/src/{screens/LoanProducts.tsx,screens/LoanProducts.module.css,router.tsx,sections.ts,labels.ts}`,
+  `denovo/tools/verify.ts`, tests beside each, every screenshot regenerated.

@@ -65,6 +65,8 @@ export const coaConfigSchema = versioned(1, {
     accruedInterestReceivable: code,
     accruedInterestPayable: code,
     allowance: code,
+    /** Origination fees taken and not yet earned: carried against loans and brought into interest income over each loan's life. */
+    deferredLoanFees: code,
     provision: code,
     commonStock: code,
     surplus: code,

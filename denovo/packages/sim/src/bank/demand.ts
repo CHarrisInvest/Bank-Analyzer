@@ -133,7 +133,8 @@ export function planLoans(catalog: Catalog, rates: MarketRates, market: HomeMark
     const pricing = tiers.pricingLevels[(decisions.pricingLevel[product] as number) - 1];
     const standards = tiers.standards[(decisions.standardsLevel[product] as number) - 1];
     if (!pricing || !standards) throw new RangeError(`${p.id}: pricing and standards levels run from 1 to 5`);
-    const countyMonthly = (market.countyDeposits * CENTS_PER_DOLLAR * (l.annualDemandShareOfDeposits[p.id] as number)) / MONTHS_PER_YEAR;
+    // The stand-in knows the products it was written for; any other draws no applications from it.
+    const countyMonthly = (market.countyDeposits * CENTS_PER_DOLLAR * (l.annualDemandShareOfDeposits[p.id] ?? 0)) / MONTHS_PER_YEAR;
     const applications = asked ? (asked[product] as number) : countyMonthly * l.matureShare * ramp * exp(-l.priceSensitivity * pricing.dispersions) * (market.loanDemandMultiple ?? 1);
     const tierSet = tiers[p.credit.tiers];
     const base = benchmarkRate(rates, p.rate.benchmark);

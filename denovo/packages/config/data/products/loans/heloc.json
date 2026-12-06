@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "heloc",
+  "name": "Home equity lines",
+  "description": "Revolving lines secured by a home, at a rate that follows prime: interest only for ten years, then repaid over twenty.",
+  "family": "residential",
+  "callReport": { "rcLine": "RC-C 1.c.(1)", "y9cLine": "HC-C 1.c.(1)" },
+  "ledger": { "balance": "1414", "interestIncome": "4110" },
+  "rate": { "type": "floating", "benchmark": "prime", "spread": 0.005 },
+  "term": { "months": 360, "amortMonths": 240, "ioMonths": 120, "balloon": false },
+  "fees": { "upfront": 0 },
+  "collateral": "residentialJunior",
+  "riskWeight": 1,
+  "prepayment": { "model": "constantCpr", "cpr": 0.12 },
+  "credit": { "tiers": "consumer", "ttcNco": 0.003, "lgd": 0.6 },
+  "segment": "consumer",
+  "offered": { "through": "lending" },
+  "marketShare": 0.6
+}

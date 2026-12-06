@@ -303,16 +303,18 @@ describe('regulatory capital', () => {
     const bank = sized(200_000_000, 0, 160_000_000);
     const capital = measureCapital(catalog, bank, 0, { monthsIntoQuarter: 1, monthsOpen: 0 });
     const item = (id: string) => capital.items.find((i) => i.id === id);
-    expect(item('loan:ci_term')).toEqual({ id: 'loan:ci_term', exposure: $(80_000_000), weight: 1 });
-    expect(item('loan:res_1st_fixed30')?.weight).toBe(0.5);
+    // A loan is carried net of the fee taken on it and not yet earned: 0.5% on the business loans, 0.75% on the mortgages.
+    expect(item('loan:ci_term')).toEqual({ id: 'loan:ci_term', exposure: $(80_000_000 - 400_000), weight: 1 });
+    expect(item('loan:res_1st_fixed30')).toEqual({ id: 'loan:res_1st_fixed30', exposure: $(80_000_000 - 600_000), weight: 0.5 });
     expect(item('cash')?.weight).toBe(0);
-    expect(capital.riskWeightedAssets).toBe($(120_000_000));
+    expect(capital.riskWeightedAssets).toBe($(79_600_000 + 39_700_000));
     const allowance = -ledgerBalance(catalog, bank.ledger, roles.allowance);
     // The allowance is larger than 1.25% of risk-weighted assets, so only that much counts.
     expect(allowance).toBeGreaterThan($(1_500_000));
-    expect(capital.tier2).toBe($(1_500_000));
-    expect(capital.cet1).toBe($(28_500_000) - allowance + $(600_000) + $(400_000)); // fees on the loans: 0.75% and 0.5%
-    expect(capital.cet1Ratio).toBeCloseTo(capital.cet1 / $(120_000_000), 12);
+    expect(capital.tier2).toBe(Math.round($(119_300_000) * 0.0125));
+    // The fees are not income until they are earned, so they are no part of capital yet.
+    expect(capital.cet1).toBe($(28_500_000) - allowance);
+    expect(capital.cet1Ratio).toBeCloseTo(capital.cet1 / $(119_300_000), 12);
     expect(capital.totalRatio).toBeGreaterThan(capital.tier1Ratio);
     expect(capital.leverageRatio).toBeCloseTo(capital.tier1 / capital.totalAssets, 12);
     expect(capital.category).toBe('wellCapitalized');
@@ -322,10 +324,10 @@ describe('regulatory capital', () => {
   it('walks down the prompt corrective action categories as capital falls', () => {
     const category = (loss: number) => measureCapital(catalog, sized(400_000_000, loss, 300_000_000), 0, { monthsIntoQuarter: 1, monthsOpen: 40 }).category;
     expect(category(0)).toBe('wellCapitalized'); // leverage about 6.7%
-    expect(category(8_000_000)).toBe('adequatelyCapitalized'); // leverage under 5%
-    expect(category(13_000_000)).toBe('undercapitalized'); // leverage under 4%
-    expect(category(17_500_000)).toBe('significantlyUndercapitalized'); // leverage under 3%
-    expect(category(22_000_000)).toBe('criticallyUndercapitalized'); // tangible equity under 2% of assets
+    expect(category(6_000_000)).toBe('adequatelyCapitalized'); // leverage under 5%
+    expect(category(11_000_000)).toBe('undercapitalized'); // leverage under 4%
+    expect(category(15_500_000)).toBe('significantlyUndercapitalized'); // leverage under 3%
+    expect(category(20_000_000)).toBe('criticallyUndercapitalized'); // tangible equity under 2% of assets
   });
 
   it('flags a leverage ratio under 8% during the first three years only', () => {
@@ -402,7 +404,7 @@ describe('a bank over ten years, with expenses, tax and capital', () => {
     beginBankMonth(catalog, bank);
     catalog.deposits.forEach((p, i) => (deposits.rate[i] = p.type === 'nib' ? 0 : marketDepositRate(catalog, rates, i)));
     planDeposits(catalog, deposits, rates, market, depositPlan);
-    planLoans(catalog, rates, market, { pricingLevel: [3, 3, 3], standardsLevel: [3, 3, 3] }, loanPlan);
+    planLoans(catalog, rates, market, { pricingLevel: catalog.loans.map(() => 3), standardsLevel: catalog.loans.map(() => 3) }, loanPlan);
     beginLoanMonth(catalog, loans, ledger, m, f.quarterStart, params);
     beginDepositMonth(catalog, deposits, ledger, m, depositPlan.renewalShare);
     beginSecuritiesMonth(catalog, securities, ledger, m);

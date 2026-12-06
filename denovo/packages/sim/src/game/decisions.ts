@@ -52,6 +52,8 @@ export interface PlayerSettings {
   /** Which loan and deposit products the bank offers, by product position. Set by the business model at opening. */
   loanOffered: boolean[];
   depositOffered: boolean[];
+  /** By loan product: the month from which a product the bank is adding will be offered; -1 for a product it is not adding. */
+  loanOpens: number[];
   /** Trades queued for the coming month; cleared when it resolves. */
   orders: SecurityOrder[];
   /** Offices to start on in the coming month; cleared when it resolves. */
@@ -77,6 +79,7 @@ export interface PlayerDecisions {
   readonly cblrElected: boolean;
   readonly loanOffered: readonly boolean[];
   readonly depositOffered: readonly boolean[];
+  readonly loanOpens: readonly number[];
   readonly offices: readonly OfficeOrder[];
 }
 
@@ -88,6 +91,8 @@ export interface DecisionPatch {
   readonly depositOffsetVsMarket?: number;
   readonly loanPricingLevel?: Readonly<Record<string, number>>;
   readonly loanStandardsLevel?: Readonly<Record<string, number>>;
+  /** Adds a loan product (true: it is offered after the lead time) or stops offering one (false: at once; its loans run off). By product id. */
+  readonly loanOffered?: Readonly<Record<string, boolean>>;
   readonly securitiesPolicy?: Partial<Omit<SecuritiesPolicy, 'classIndex'>> & { readonly classId?: string };
   readonly minimumCashShareOfDeposits?: number;
   readonly cblrElected?: boolean;
@@ -128,7 +133,9 @@ export function defaultSettings(catalog: Catalog, startingDepositRates: readonly
     securitiesPolicy: defaultSecuritiesPolicy(catalog),
     minimumCashShareOfDeposits: defaults.minimumCashShareOfDeposits,
     cblrElected: false,
-    loanOffered: model ? [...catalog.models[model].loans] : catalog.loans.map(() => true),
+    // Without a business model, every product a bank may add from Lending.
+    loanOffered: model ? [...catalog.models[model].loans] : [...catalog.loanOfferable],
+    loanOpens: catalog.loans.map(() => -1),
     depositOffered: model ? [...catalog.models[model].deposits] : catalog.deposits.map(() => true),
     orders: [],
     offices: [],
@@ -144,7 +151,7 @@ export function defaultSecuritiesPolicy(catalog: Catalog): SecuritiesPolicy {
 }
 
 /** Applies a patch to a copy of the settings and checks the result. Nothing changes unless every part is valid. */
-export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: DecisionPatch, offices: OfficeLimits | null = null): { settings: PlayerSettings; result: ValidationResult } {
+export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: DecisionPatch, offices: OfficeLimits | null = null, month = 0): { settings: PlayerSettings; result: ValidationResult } {
   const issues: ValidationIssue[] = [];
   const next: PlayerSettings = {
     ...settings,
@@ -155,6 +162,7 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
     securitiesPolicy: { ...settings.securitiesPolicy },
     loanOffered: [...settings.loanOffered],
     depositOffered: [...settings.depositOffered],
+    loanOpens: [...settings.loanOpens],
     orders: [...settings.orders],
     offices: [...settings.offices],
     fundingBand: { ...settings.fundingBand },
@@ -238,6 +246,22 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
       if (i < 0) issues.push({ control: `${key}.${id}`, code: 'unknown' });
       else if (!settings.loanOffered[i]) issues.push({ control: `${key}.${id}`, code: 'notAllowed' });
       else if (whole(`${key}.${id}`, level, 1, 5)) target[i] = level;
+    }
+  }
+  for (const [id, offer] of Object.entries(patch.loanOffered ?? {})) {
+    const i = catalog.loans.findIndex((p) => p.id === id);
+    const control = `loanOffered.${id}`;
+    if (i < 0 || typeof offer !== 'boolean') issues.push({ control, code: 'unknown' });
+    else if (!offer) {
+      // Stopping is at once: no new loans, and what is on the books runs off. A product still being added is dropped.
+      next.loanOffered[i] = false;
+      next.loanOpens[i] = -1;
+      next.takenOver.loans[i] = false;
+    } else if (!catalog.loanOfferable[i]) issues.push({ control, code: 'notAllowed' });
+    else if (!next.loanOffered[i] && (next.loanOpens[i] as number) < 0) {
+      const lead = catalog.config.player.loanProductLaunch.leadMonths;
+      if (lead === 0) next.loanOffered[i] = true;
+      else next.loanOpens[i] = month + lead;
     }
   }
   if (patch.securitiesPolicy) {

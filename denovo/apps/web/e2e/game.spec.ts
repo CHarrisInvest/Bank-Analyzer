@@ -64,8 +64,13 @@ test('founds a bank, plays it, and finds the game again after a reload', async (
   await expect(header).toContainText('July 2026');
   await expect(page.getByRole('heading', { name: 'Opening position' })).toBeVisible();
 
-  // A commercial bank lends to businesses only.
+  // A commercial bank lends to businesses only: its products are offered, and a consumer loan is one it could add.
   await rail(page, 'Lending').click();
+  const offered = page.getByRole('region', { name: 'Business loans: offered' });
+  await expect(offered.getByRole('rowheader', { name: /Commercial term loans/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Consumer loans: available to add' }).getByRole('rowheader', { name: /Auto loans/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Not open to the bank yet' }).getByRole('row', { name: /Consumer credit cards/ })).toContainText('Opens with the Credit cards business');
+  await page.getByRole('link', { name: 'Pricing and standards' }).click();
   await expect(page.getByRole('rowheader', { name: 'Commercial term loans' })).toBeVisible();
   await expect(page.getByRole('rowheader', { name: /Auto/ })).toHaveCount(0);
 
@@ -318,6 +323,7 @@ test('forecasts the bank on a chosen scenario and horizon, with the range of out
 
   // A decision's projected effect now comes from the same worker.
   await rail(page, 'Lending').click();
+  await page.getByRole('link', { name: 'Pricing and standards' }).click();
   await page.getByRole('combobox', { name: 'Auto loans (direct) pricing' }).click();
   await page.getByRole('option', { name: 'Aggressive' }).click();
   await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();

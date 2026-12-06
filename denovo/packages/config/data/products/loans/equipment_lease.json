@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "equipment_lease",
+  "name": "Equipment leases",
+  "description": "Equipment the bank owns and leases to businesses for three to seven years.",
+  "family": "specialty",
+  "callReport": { "rcLine": "RC-C 10", "y9cLine": "HC-C 10" },
+  "ledger": { "balance": "1471", "interestIncome": "4150" },
+  "rate": { "type": "fixed", "benchmark": "ust3y", "spread": 0.0275 },
+  "term": { "months": 60, "amortMonths": 60, "balloon": false },
+  "fees": { "upfront": 0.005 },
+  "collateral": "equipment",
+  "riskWeight": 1,
+  "prepayment": { "model": "constantCpr", "cpr": 0.05 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.004, "lgd": 0.4 },
+  "segment": "commercial",
+  "offered": { "through": "business", "business": "equipment_leasing", "name": "Equipment leasing" },
+  "marketShare": 1
+}

@@ -1,7 +1,38 @@
 import { z } from 'zod';
-import autoDirect from '../data/products/loans/auto_direct.json' with { type: 'json' };
-import ciTerm from '../data/products/loans/ci_term.json' with { type: 'json' };
-import resFixed30 from '../data/products/loans/res_1st_fixed30.json' with { type: 'json' };
+import autoDirectLoan from '../data/products/loans/auto_direct.json' with { type: 'json' };
+import ciTermLoan from '../data/products/loans/ci_term.json' with { type: 'json' };
+import res1stFixed30Loan from '../data/products/loans/res_1st_fixed30.json' with { type: 'json' };
+import res1stFixed15Loan from '../data/products/loans/res_1st_fixed15.json' with { type: 'json' };
+import res1stArmLoan from '../data/products/loans/res_1st_arm.json' with { type: 'json' };
+import resJumboLoan from '../data/products/loans/res_jumbo.json' with { type: 'json' };
+import helocLoan from '../data/products/loans/heloc.json' with { type: 'json' };
+import homeEquityClosedLoan from '../data/products/loans/home_equity_closed.json' with { type: 'json' };
+import construction1to4Loan from '../data/products/loans/construction_1to4.json' with { type: 'json' };
+import landDevelopmentLoan from '../data/products/loans/land_development.json' with { type: 'json' };
+import multifamilyLoan from '../data/products/loans/multifamily.json' with { type: 'json' };
+import creOwnerOccLoan from '../data/products/loans/cre_owner_occ.json' with { type: 'json' };
+import sba504FirstLoan from '../data/products/loans/sba_504_first.json' with { type: 'json' };
+import creNonownerOfficeLoan from '../data/products/loans/cre_nonowner_office.json' with { type: 'json' };
+import creNonownerRetailLoan from '../data/products/loans/cre_nonowner_retail.json' with { type: 'json' };
+import creNonownerIndustrialLoan from '../data/products/loans/cre_nonowner_industrial.json' with { type: 'json' };
+import creNonownerHotelLoan from '../data/products/loans/cre_nonowner_hotel.json' with { type: 'json' };
+import creNonownerOtherLoan from '../data/products/loans/cre_nonowner_other.json' with { type: 'json' };
+import farmlandLoan from '../data/products/loans/farmland.json' with { type: 'json' };
+import agProductionLoan from '../data/products/loans/ag_production.json' with { type: 'json' };
+import ciLineLoan from '../data/products/loans/ci_line.json' with { type: 'json' };
+import sba7aLoan from '../data/products/loans/sba_7a.json' with { type: 'json' };
+import ablLoan from '../data/products/loans/abl.json' with { type: 'json' };
+import creditCardBusinessLoan from '../data/products/loans/credit_card_business.json' with { type: 'json' };
+import autoIndirectLoan from '../data/products/loans/auto_indirect.json' with { type: 'json' };
+import personalInstallmentLoan from '../data/products/loans/personal_installment.json' with { type: 'json' };
+import studentPrivateLoan from '../data/products/loans/student_private.json' with { type: 'json' };
+import creditCardConsumerLoan from '../data/products/loans/credit_card_consumer.json' with { type: 'json' };
+import municipalLoansLoan from '../data/products/loans/municipal_loans.json' with { type: 'json' };
+import equipmentLeaseLoan from '../data/products/loans/equipment_lease.json' with { type: 'json' };
+import securitiesBasedLoan from '../data/products/loans/securities_based.json' with { type: 'json' };
+import ndfiWarehouseLoan from '../data/products/loans/ndfi_warehouse.json' with { type: 'json' };
+import ndfiFundFinanceLoan from '../data/products/loans/ndfi_fund_finance.json' with { type: 'json' };
+import loansToDepositoriesLoan from '../data/products/loans/loans_to_depositories.json' with { type: 'json' };
 import cd3 from '../data/products/deposits/cd_3m.json' with { type: 'json' };
 import cd6 from '../data/products/deposits/cd_6m.json' with { type: 'json' };
 import cd12 from '../data/products/deposits/cd_12m.json' with { type: 'json' };
@@ -27,6 +58,10 @@ export const BENCHMARKS = ['fedFunds', 'iorb', 'sofr', 'prime', 'mortgage30y', '
 export type BenchmarkId = (typeof BENCHMARKS)[number];
 
 export const SEGMENTS = ['consumer', 'smallBusiness', 'commercial', 'wealth', 'municipal'] as const;
+export const LOAN_FAMILIES = ['residential', 'consumer', 'commercial', 'cre', 'ag', 'specialty'] as const;
+export type LoanFamily = (typeof LOAN_FAMILIES)[number];
+/** Kinds of legal gate (appendix A §2). */
+export const GATE_KINDS = ['structure', 'charterPower', 'license', 'approval', 'capitalCategory', 'camels', 'cra', 'date'] as const;
 
 const MONTHS_PER_QUARTER = 3;
 /** Months that are a whole number of quarters: the bank's loans are kept by the quarter they were made in. */
@@ -40,7 +75,9 @@ const wholeQuarters = (max: number) => z.number().int().min(MONTHS_PER_QUARTER).
 export const loanProductSchema = versioned(1, {
   id: productId,
   name: z.string().min(1),
-  family: z.enum(['residential', 'consumer', 'commercial', 'cre', 'ag', 'specialty']),
+  /** One plain sentence on what the product is, shown where the player decides whether to offer it. */
+  description: z.string().min(1),
+  family: z.enum(LOAN_FAMILIES),
   callReport: z.strictObject({ rcLine: z.string().min(1), y9cLine: z.string().min(1), mdrm: z.array(z.string()).optional() }),
   /** Ledger accounts the product's balance and interest post to. */
   ledger: z.strictObject({ balance: accountCode, interestIncome: accountCode }),
@@ -85,6 +122,8 @@ export const loanProductSchema = versioned(1, {
   fees: z.strictObject({ upfront: z.number().min(0).max(0.1) }),
   collateral: z.string().min(1),
   riskWeight: z.number().min(0).max(12.5),
+  /** A government guarantee: the share of each loan it covers, and the risk weight of that share. */
+  guarantee: z.strictObject({ share: z.number().positive().max(1), riskWeight: z.number().min(0).max(12.5) }).optional(),
   prepayment: z.discriminatedUnion('model', [
     /** A fixed share of the balance prepays each month. */
     z.strictObject({ model: z.literal('constantSmm'), smm: z.number().min(0).max(0.5) }),
@@ -98,6 +137,25 @@ export const loanProductSchema = versioned(1, {
     lgd: z.number().min(0).max(1),
   }),
   segment: z.enum(SEGMENTS),
+  /**
+   * How a bank comes to offer the product: by deciding to, in Lending; with a business line it
+   * has opened (12_business_lines.md); or through a partner program that sends the loans
+   * (07_lending_and_credit.md §14). `name` is how the business or the partner is named to the
+   * player.
+   */
+  offered: z.discriminatedUnion('through', [
+    z.strictObject({ through: z.literal('lending') }),
+    z.strictObject({ through: z.literal('business'), business: productId, name: z.string().min(1) }),
+    z.strictObject({ through: z.literal('program'), name: z.string().min(1) }),
+  ]),
+  /** Legal requirements the bank must meet before it may offer the product (appendix A §2); `message` is shown while one is unmet. */
+  gates: z.array(z.strictObject({ kind: z.enum(GATE_KINDS), value: z.string().min(1), message: z.string().min(1) })).optional(),
+  /**
+   * Of the borrowers in the product's loan market, the share who want this product from a bank
+   * that offers every product of the market. Left out for a product that lends in no county
+   * market.
+   */
+  marketShare: z.number().positive().max(1).optional(),
 }).superRefine((p, ctx) => {
   const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path, message });
   const resets = p.rate.type === 'reset' || p.rate.type === 'hybrid';
@@ -176,7 +234,42 @@ function loadAll<S extends z.ZodType>(folder: string, schema: S, files: readonly
  * The product catalog. Order is the order of the engine's product arrays, so new products are
  * added at the end of each list.
  */
-export const loanProducts: LoanProduct[] = loadAll('products/loans', loanProductSchema, [autoDirect, ciTerm, resFixed30]);
+export const loanProducts: LoanProduct[] = loadAll('products/loans', loanProductSchema, [
+  autoDirectLoan,
+  ciTermLoan,
+  res1stFixed30Loan,
+  res1stFixed15Loan,
+  res1stArmLoan,
+  resJumboLoan,
+  helocLoan,
+  homeEquityClosedLoan,
+  construction1to4Loan,
+  landDevelopmentLoan,
+  multifamilyLoan,
+  creOwnerOccLoan,
+  sba504FirstLoan,
+  creNonownerOfficeLoan,
+  creNonownerRetailLoan,
+  creNonownerIndustrialLoan,
+  creNonownerHotelLoan,
+  creNonownerOtherLoan,
+  farmlandLoan,
+  agProductionLoan,
+  ciLineLoan,
+  sba7aLoan,
+  ablLoan,
+  creditCardBusinessLoan,
+  autoIndirectLoan,
+  personalInstallmentLoan,
+  studentPrivateLoan,
+  creditCardConsumerLoan,
+  municipalLoansLoan,
+  equipmentLeaseLoan,
+  securitiesBasedLoan,
+  ndfiWarehouseLoan,
+  ndfiFundFinanceLoan,
+  loansToDepositoriesLoan,
+]);
 export const depositProducts: DepositProduct[] = loadAll('products/deposits', depositProductSchema, [
   ddaConsumer,
   ddaBusiness,

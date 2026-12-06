@@ -5,7 +5,8 @@
  *   pnpm sim:run --months 24 --save out.dnsave
  *   pnpm sim:run --load out.dnsave --months 12
  *
- * Options: --seed, --months, --style (handsOn, balanced, chair), --volatility (calm, historical,
+ * Options: --seed, --months, --style (handsOn, balanced, chair), --model (consumer, commercial: the
+ * products the bank opens with), --volatility (calm, historical,
  * turbulent), --state, --county (five-digit county code; otherwise the county of the state
  * whose deposits are nearest to --county-deposits), --capital, --pre-opening, --name, --data
  * (folder of shipped data assets), --save, --load, --no-check (skip the invariants), --industry
@@ -26,6 +27,7 @@ import {
   macroModelConfig,
   outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig,
   loanProducts,
+  BUSINESS_MODELS,
   MANAGEMENT_STYLES,
   officesConfig, opexConfig,
   playerDefaults,
@@ -35,6 +37,7 @@ import {
   tiersConfig,
   ECONOMIC_VOLATILITIES,
   type EconomicVolatility,
+  type BusinessModel,
   type ManagementStyle,
 } from '@denovo/config';
 import { bankSeedsMetaSchema, banksFileSchema, creditUnionsFileSchema, currentDataSchema, decodeColumns, depositModelsFileSchema, depositTamMetaSchema, geoIndexSchema, geoStatesSchema, loanFeeTamMetaSchema, loanFootprintMetaSchema, macroInitialStateSchema, regionalMetaSchema } from '@denovo/data-schema';
@@ -51,7 +54,8 @@ const USAGE = [
   '  pnpm sim:run --months 24 --save out.dnsave',
   '  pnpm sim:run --load out.dnsave --months 12',
   '',
-  'Options: --seed, --months, --style (handsOn, balanced, chair), --volatility (calm, historical,',
+  'Options: --seed, --months, --style (handsOn, balanced, chair), --model (consumer, commercial),',
+  '--volatility (calm, historical,',
   'turbulent), --state, --county-deposits, --capital, --pre-opening, --name, --data (folder of',
   'shipped data assets), --save, --load, --no-check (skip the invariants), --industry (a line',
   'each year on what the other banks earned), --open (offices to',
@@ -65,6 +69,7 @@ const { values: args } = parseArgs({
     seed: { type: 'string', default: 'DE-NOVO' },
     months: { type: 'string', default: '120' },
     style: { type: 'string', default: playerDefaults.defaultStyle },
+    model: { type: 'string', default: newGameConfig.defaultBusinessModel },
     volatility: { type: 'string', default: newGameConfig.defaultVolatility },
     state: { type: 'string', default: 'CA' },
     'county-deposits': { type: 'string', default: '2000000000' },
@@ -101,6 +106,7 @@ function atLeast(name: string, text: string, min: number): number {
 const months = atLeast('months', args.months, 1);
 if (!Number.isInteger(months)) fail('--months must be a whole number');
 if (!(MANAGEMENT_STYLES as readonly string[]).includes(args.style)) fail(`--style must be one of ${MANAGEMENT_STYLES.join(', ')}`);
+if (!(BUSINESS_MODELS as readonly string[]).includes(args.model)) fail(`--model must be one of ${BUSINESS_MODELS.join(', ')}`);
 if (!(ECONOMIC_VOLATILITIES as readonly string[]).includes(args.volatility)) fail(`--volatility must be one of ${ECONOMIC_VOLATILITIES.join(', ')}`);
 
 /** The national starting point, the counties, the other banks and the county markets, as the game loads them. */
@@ -204,6 +210,7 @@ function open(): GameState {
     surplus: money.cents(money.fromDollars(capital) - commonStock),
     preOpeningCosts: money.fromDollars(atLeast('pre-opening', args['pre-opening'], 0)),
     style: args.style as ManagementStyle,
+    businessModel: args.model as BusinessModel,
     volatility: args.volatility as EconomicVolatility,
   });
 }

@@ -131,6 +131,10 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
   });
   for (const [account, balance] of loanAccounts) tie('loans', balance, account, 1);
   tie('allowance for credit losses', total(loans.allowance), catalog.roles.allowance, -1);
+  catalog.loans.forEach((p, product) => {
+    if ((loans.deferredFees[product] as number) < 0) failures.push(`${bank.name}: fees not yet earned on ${p.id} are negative (${loans.deferredFees[product]} cents)`);
+  });
+  tie('loan fees not yet earned', total(loans.deferredFees), catalog.roles.deferredLoanFees, -1);
 
   // Deposits by ledger account; certificates against their ladders.
   const depositAccounts = new Map<string, number>();

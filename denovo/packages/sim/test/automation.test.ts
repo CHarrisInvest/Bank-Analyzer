@@ -315,8 +315,8 @@ describe('a game priced by policy', () => {
     // By hand: loans priced to win and nothing paid on deposits, in a large county. More borrowers than a new bank's cash, lines and securities cover.
     const game = engine.newGame(setup({ style: 'handsOn', countyDeposits: 12_000_000_000 }));
     engine.submitDecisions(game, {
-      loanPricingLevel: Object.fromEntries(catalog.loans.map((p) => [p.id, 1])),
-      loanStandardsLevel: Object.fromEntries(catalog.loans.map((p) => [p.id, 1])),
+      loanPricingLevel: Object.fromEntries(catalog.loans.filter((_, i) => game.settings.loanOffered[i]).map((p) => [p.id, 1])),
+      loanStandardsLevel: Object.fromEntries(catalog.loans.filter((_, i) => game.settings.loanOffered[i]).map((p) => [p.id, 1])),
       depositRates: Object.fromEntries(catalog.deposits.filter((p) => p.type !== 'nib').map((p) => [p.id, 0])),
     });
     const kinds = new Set<string>();

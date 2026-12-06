@@ -92,8 +92,10 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
   const loans = new Float64Array(catalog.loans.length);
   loanBalances(bank.loans, loans);
   catalog.loans.forEach((p, i) => {
-    items.push({ id: `loan:${p.id}`, exposure: loans[i] as number, weight: p.riskWeight });
-    listed += loans[i] as number;
+    // A loan is carried net of the fees taken on it and not yet earned.
+    const carried = (loans[i] as number) - (bank.loans.deferredFees[i] as number);
+    items.push({ id: `loan:${p.id}`, exposure: carried, weight: catalog.loanRiskWeight[i] as number });
+    listed += carried;
   });
   const { ladder } = bank.securities;
   catalog.securities.forEach((c, classIndex) => {

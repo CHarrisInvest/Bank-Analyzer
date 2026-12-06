@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "cre_owner_occ",
+  "name": "Owner-occupied commercial real estate",
+  "description": "Loans on the buildings businesses work from, repaid from the business: a rate fixed five years at a time, due in ten.",
+  "family": "cre",
+  "callReport": { "rcLine": "RC-C 1.e.(1)", "y9cLine": "HC-C 1.e.(1)" },
+  "ledger": { "balance": "1451", "interestIncome": "4115" },
+  "rate": { "type": "reset", "benchmark": "ust5y", "spread": 0.025, "fixedMonths": 60 },
+  "term": { "months": 120, "amortMonths": 240, "balloon": true, "refinancedShare": 0.7 },
+  "fees": { "upfront": 0.005 },
+  "collateral": "ownerOccupied",
+  "riskWeight": 1,
+  "prepayment": { "model": "constantCpr", "cpr": 0.08 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.0025, "lgd": 0.3 },
+  "segment": "smallBusiness",
+  "offered": { "through": "lending" },
+  "marketShare": 0.85
+}

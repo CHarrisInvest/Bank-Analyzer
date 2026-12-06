@@ -1,0 +1,115 @@
+/**
+ * Everything a stage is checked with before it is pushed, in one run with one summary:
+ *
+ *   pnpm verify            lint, typecheck and unit tests; the backtest of the other banks, the
+ *                          start checks and a ten-year game on the data already built; the web
+ *                          build and the browser tests
+ *   pnpm verify --data     first rebuilds the data and the backtest's inputs (after a change to
+ *                          the data pipeline or to what the seeds carry)
+ *   pnpm verify --quick    lint, typecheck, unit tests and the browser tests only
+ *
+ * The unit tests and the calibrations run side by side; the ten-year game and the browser tests
+ * run alone, since one is timed and the others time what they see. Each step's full output is kept in `.verify/`. Exits with 1 if any step
+ * fails.
+ */
+import { spawn } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const logs = resolve(root, '.verify');
+mkdirSync(logs, { recursive: true });
+const flags = new Set(process.argv.slice(2).filter((arg) => arg !== '--'));
+const unknown = [...flags].filter((flag) => !['--data', '--quick'].includes(flag));
+if (unknown.length > 0) {
+  console.error(`verify: unknown option ${unknown.join(', ')}. Options: --data, --quick.`);
+  process.exit(2);
+}
+
+interface StepResult {
+  readonly id: string;
+  readonly label: string;
+  readonly ok: boolean;
+  readonly seconds: number;
+  readonly note: string;
+}
+type Step = () => Promise<StepResult>;
+
+/** Colour codes a tool writes to a terminal. */
+const COLOUR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
+
+/** Runs one command, keeps its output, and says what came of it in a line. */
+function step(id: string, label: string, command: string, tell?: (output: string) => string): Step {
+  return () =>
+    new Promise<StepResult>((done) => {
+      const started = Date.now();
+      const child = spawn(command, { cwd: root, shell: true });
+      let output = '';
+      child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString()));
+      child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()));
+      child.on('close', (code) => {
+        writeFileSync(resolve(logs, `${id}.log`), output);
+        done({ id, label, ok: code === 0, seconds: (Date.now() - started) / 1000, note: tell ? tell(output.replace(COLOUR, '')) : '' });
+      });
+    });
+}
+
+const last = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].at(-1);
+const steps = {
+  check: step('check', 'Lint, typecheck, unit tests', 'pnpm check', (out) => {
+    const tests = last(out, /Tests\s+(.+)/g)?.[1]?.trim() ?? '';
+    const problems = last(out, /✖ (\d+ problems?)/g)?.[1] ?? '';
+    return [tests, problems].filter(Boolean).join('; ');
+  }),
+  build: step('data-build', 'Data build', 'pnpm data:build', (out) => last(out, /data version (\S+): (\d+ files shipped)/g)?.slice(1, 3).join(', ') ?? ''),
+  backtestData: step('data-backtest', 'Backtest inputs', 'pnpm data:backtest'),
+  backtest: step('backtest', 'Backtest of the other banks', 'pnpm sim:calibrate --layer agents --markets', (out) => (/PASS: every figure/.test(out) ? 'every figure and total meets the rule' : (last(out, /(\d+ of \d+ figures and totals miss the rule)/g)?.[1] ?? ''))),
+  industry: step('industry', 'Industry at the start', 'pnpm sim:calibrate --layer industry', (out) => {
+    const margin = last(out, /Net interest margin, all banks\s+([\d.]+%)/g)?.[1];
+    return margin ? `first simulated quarter margin ${margin}` : '';
+  }),
+  run: step('run', 'Ten-year game, every invariant', 'pnpm sim:run --months 120 --industry', (out) => {
+    const pace = last(out, /([\d.]+) ms a month/g)?.[1];
+    const failed = /The bank failed/.test(out) ? '; the bank failed' : '';
+    return pace ? `${Number(pace).toFixed(0)} ms a month${failed}` : '';
+  }),
+  web: step('web-build', 'Web build', 'pnpm web:build'),
+  e2e: step('e2e', 'Browser tests', 'pnpm e2e', (out) => last(out, /(\d+ passed.*)/g)?.[1] ?? last(out, /(\d+ failed.*)/g)?.[1] ?? ''),
+};
+
+/** Runs steps one after another; stops at the first that fails, since the rest depend on it. */
+async function inOrder(list: readonly Step[]): Promise<StepResult[]> {
+  const results: StepResult[] = [];
+  for (const run of list) {
+    const result = await run();
+    results.push(result);
+    if (!result.ok) break;
+  }
+  return results;
+}
+
+async function main(): Promise<void> {
+  const started = Date.now();
+  const results: StepResult[] = [];
+  if (flags.has('--data')) results.push(...(await inOrder([steps.build, steps.backtestData])));
+  if (results.every((result) => result.ok)) {
+    const calibrations = flags.has('--quick') ? [] : [steps.backtest, steps.industry];
+    const [checked, calibrated] = await Promise.all([inOrder([steps.check]), inOrder(calibrations)]);
+    results.push(...checked, ...calibrated);
+    // Alone, and whatever came before: the ten-year game is timed, the browser tests time what they see, and a failed unit test says nothing about either.
+    results.push(...(await inOrder(flags.has('--quick') ? [steps.e2e] : [steps.run, steps.web, steps.e2e])));
+  }
+
+  console.log('');
+  for (const result of results) console.log(`${result.ok ? 'ok  ' : 'FAIL'}  ${result.label.padEnd(34)}${`${result.seconds.toFixed(0)} s`.padStart(7)}   ${result.note}`);
+  const failed = results.filter((result) => !result.ok);
+  console.log(`\n${failed.length === 0 ? 'PASS' : 'FAIL'}: ${results.length - failed.length} of ${results.length} steps passed in ${((Date.now() - started) / 60000).toFixed(1)} minutes. Full output of each is in .verify/.`);
+  for (const result of failed) {
+    const tail = readFileSync(resolve(logs, `${result.id}.log`), 'utf8').replace(COLOUR, '').trimEnd().split(/\r?\n/).slice(-25).join('\n');
+    console.log(`\n---- ${result.label}: the end of its output ----\n${tail}`);
+  }
+  process.exit(failed.length === 0 ? 0 : 1);
+}
+
+void main();
