@@ -16,7 +16,14 @@ export interface Section {
 
 export const SECTIONS: readonly Section[] = [
   { id: 'home', label: 'Home', tabs: [{ to: '/play/home', label: 'Dashboard' }] },
-  { id: 'markets', label: 'Markets', tabs: [{ to: '/play/markets/list', label: 'List' }] },
+  {
+    id: 'markets',
+    label: 'Markets',
+    tabs: [
+      { to: '/play/markets/map', label: 'Map' },
+      { to: '/play/markets/list', label: 'List' },
+    ],
+  },
   {
     id: 'bank',
     label: 'Bank',

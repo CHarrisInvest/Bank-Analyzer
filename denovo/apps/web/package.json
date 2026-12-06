@@ -12,6 +12,8 @@
     "e2e:update": "playwright test --update-snapshots"
   },
   "dependencies": {
+    "@deck.gl/core": "^9.4.2",
+    "@deck.gl/layers": "^9.4.2",
     "@denovo/config": "workspace:*",
     "@denovo/data-schema": "workspace:*",
     "@denovo/sim": "workspace:*",
@@ -21,6 +23,7 @@
     "dexie": "^4.0.11",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "topojson-client": "^3.1.0",
     "zod": "^4.6.7",
     "zustand": "^5.0.6"
   },
@@ -28,6 +31,8 @@
     "@playwright/test": "^1.65.2",
     "@types/react": "^18.3.32",
     "@types/react-dom": "^18.3.7",
+    "@types/topojson-client": "^3.1.5",
+    "@types/topojson-specification": "^1.0.5",
     "@vitejs/plugin-react": "^6.3.1",
     "vite": "^8.4.1"
   }

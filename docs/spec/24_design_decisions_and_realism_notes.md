@@ -2336,3 +2336,34 @@ automated check and was not measured again.
 - **Files:** `denovo/apps/web/src/screens/{Markets.tsx,Markets.module.css,Industry.tsx}`, `denovo/apps/web/src/{sections.ts,router.tsx,labels.ts,engine/{api,host}.ts}`,
   `denovo/packages/sim/src/{markets,industry}/selectors.ts`, tests in `denovo/packages/sim/test/{markets,industry}.test.ts`,
   `denovo/apps/web/test/host.test.ts` and `denovo/apps/web/e2e/{game,visual}.spec.ts`; every screenshot regenerated for the new rail.
+
+### 2026-12-05 — Phase 3 the Markets map (`05_markets_and_geography.md` §7; `19_ui_ux_spec.md` §4.2; `01_architecture.md` §8)
+
+- **What is in.** Markets opens on a *Map* tab: every county drawn from the pipeline's shapes
+  with deck.gl on a flat canvas (the insets for Alaska, Hawaii and the territories as the
+  pipeline lays them out), shaded by one of six figures: deposits, loans, banks with an
+  office, concentration, credit union share, or the bank's own share of deposits. The map can
+  be dragged and zoomed; the county under the pointer is named with its figure; a click
+  selects it and shows the same county detail as the List tab below the map.
+- **Shading.** A figure is a quantity, so the map uses the design system's one-hue ramp for
+  quantities (`--seq-1` to `--seq-7`, its own steps in each theme). Counties differ by orders
+  of magnitude, so each of up to seven shades holds about the same number of counties
+  (quantiles) and the legend gives each shade's range; fewer shades are used when many counties
+  share a figure. A county with no figure takes a surface color and the legend says so.
+  Counties the bank has an office in, and the selected one, are marked by outlines and named in
+  the legend, so neither depends on a color. The List tab is the table of the same figures.
+- **Measured.** On the supplied data (3,241 counties, about 10,700 arcs), zooming in, dragging
+  the map about and zooming out for 5.6 seconds drew 60 frames a second, the middle frame in
+  16.7 ms and the slowest in twenty in 16.9 ms, with one frame of 68 ms. That is in a browser
+  with no window, drawing in software, which is a floor: a player's graphics card does better.
+  `pnpm --filter @denovo/web exec tsx e2e/map-look.ts <folder>` repeats it.
+- **Loading.** The shapes (0.7 MB) are read when the map is first opened, and the drawing code
+  is in a part of the app loaded with the map, so neither weighs on the first screen.
+- **Not in yet** from `05` §7 and `19` §4.2: overlays of offices as points, competitor and
+  for-sale offices, MSA and state boundaries, compare mode, and actions from the map (the
+  Network screen opens offices). The legend's ranges are of today's counties, not fixed bands.
+- **A new dependency:** `@deck.gl/core` and `@deck.gl/layers` (named in `CLAUDE.md` §3) and
+  `topojson-client`, all bundled; nothing is fetched at run time.
+- **Files:** `denovo/apps/web/src/{components/CountyMap.tsx,screens/MarketsMap.tsx,data/shapes.ts,data/assets.ts}`,
+  `denovo/apps/web/{vite.config.ts,package.json}`, `denovo/apps/web/test/shapes.test.ts`, `denovo/apps/web/e2e/{game,visual}.spec.ts`,
+  `denovo/apps/web/e2e/map-look.ts`.

@@ -149,6 +149,10 @@ for (const theme of THEMES) {
     await visit(page, 'Deposits');
     await shot(page, 'deposits-with-markets', setup);
     await visit(page, 'Markets');
+    await expect(page.getByRole('img', { name: /^Map of counties/ }).locator('canvas')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Who holds the deposits' })).toBeVisible();
+    await shot(page, 'markets-map', setup);
+    await visit(page, 'Markets', 'List');
     await expect(page.getByRole('heading', { name: 'Who holds the deposits' })).toBeVisible();
     await shot(page, 'markets', setup);
     await page.getByRole('heading', { name: 'Who holds the deposits' }).scrollIntoViewIfNeeded();

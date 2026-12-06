@@ -59,6 +59,27 @@ const text = new TextEncoder();
 const json = (value: unknown): FixtureFile => ({ body: text.encode(JSON.stringify(value)), contentType: 'application/json' });
 const binary = (body: Uint8Array): FixtureFile => ({ body, contentType: 'application/octet-stream' });
 
+/**
+ * Shapes for `count` counties on a canvas: upright strips side by side, with a margin round
+ * them, in the layout of the pipeline's `geo/counties.topo.json`. County `i` is the i-th strip
+ * from the left.
+ */
+export function stripTopology(count: number, canvas: { readonly width: number; readonly height: number }): unknown {
+  const margin = 0.1;
+  const left = canvas.width * margin;
+  const top = canvas.height * margin;
+  const wide = (canvas.width * (1 - 2 * margin)) / count;
+  const tall = canvas.height * (1 - 2 * margin);
+  return {
+    type: 'Topology',
+    objects: { counties: { type: 'GeometryCollection', geometries: Array.from({ length: count }, (_, i) => ({ type: 'Polygon', arcs: [[i]], id: i })) } },
+    arcs: Array.from({ length: count }, (_, i) => {
+      const [x0, x1, y0, y1] = [left + i * wide, left + (i + 1) * wide, top, top + tall];
+      return [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]];
+    }),
+  };
+}
+
 /** Every file of the data set, keyed by its path under the app's `data/` folder. */
 export function buildFixtureData(): Map<string, FixtureFile> {
   const count = COUNTIES.length;
@@ -172,6 +193,7 @@ export function buildFixtureData(): Map<string, FixtureFile> {
   const files = new Map<string, FixtureFile>();
   const root = FIXTURE_VERSION;
   files.set(`${root}/geo/geo-index.json`, json(geo));
+  files.set(`${root}/geo/counties.topo.json`, json(stripTopology(count, geo.canvas)));
   files.set(`${root}/geo/states.json`, json(states));
   files.set(`${root}/markets/deposit-tam.json`, json(tamMeta));
   files.set(`${root}/markets/deposit-tam.bin`, binary(encodeColumns(count, tamColumns.map((c) => c.spec))));
@@ -234,6 +256,7 @@ export function buildMarketFixtureData(): Map<string, FixtureFile> {
   const files = new Map<string, FixtureFile>();
   const root = MARKET_FIXTURE_VERSION;
   files.set(`${root}/geo/geo-index.json`, json(markets.geo));
+  files.set(`${root}/geo/counties.topo.json`, json(stripTopology(count, markets.geo.canvas)));
   files.set(`${root}/geo/states.json`, json(markets.states));
   files.set(`${root}/markets/deposit-tam.json`, json(markets.depositTam.meta));
   files.set(`${root}/markets/${markets.depositTam.meta.file}`, packed(markets.depositTam.table));

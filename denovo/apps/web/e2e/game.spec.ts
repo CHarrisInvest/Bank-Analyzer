@@ -367,9 +367,31 @@ test('shows the county markets and the other banks', async ({ page }) => {
   await foundBank(page);
   await playMonth(page);
 
-  // Markets: every county, the bank's own selected, and who holds its deposits.
+  // Markets opens on the map: every county shaded by its deposits, with what each shade stands for.
   await rail(page, 'Markets').click();
-  await expect(page).toHaveTitle('Markets – Quarry Lane Bank – De Novo');
+  await expect(page).toHaveTitle('Map, Markets – Quarry Lane Bank – De Novo');
+  const map = page.getByRole('img', { name: /^Map of counties shaded by deposits/ });
+  await expect(map.locator('canvas')).toBeVisible();
+  const legend = page.getByRole('list', { name: 'Deposits, by shade' });
+  await expect(legend.getByRole('listitem')).toHaveCount(5);
+  await expect(legend).toContainText('Your offices');
+  // The invented counties are three upright strips. The left one is Fir: selecting it on the map shows it below.
+  const box = await map.boundingBox();
+  if (!box) throw new Error('the map has no box');
+  const scale = Math.min((box.width - 24) / 100, (box.height - 24) / 100);
+  await page.mouse.click(box.x + box.width / 2 - 27 * scale, box.y + box.height / 2);
+  await expect(page.getByRole('heading', { name: 'Fir, CA' })).toBeVisible();
+  // The pointer over a county names it with its figure.
+  await page.mouse.move(box.x + box.width / 2 + 27 * scale, box.y + box.height / 2);
+  await expect(page.getByRole('status').filter({ hasText: 'Maple, NV' })).toContainText('Deposits: $');
+  // Another figure shades the map again, and the legend follows.
+  await page.getByRole('combobox', { name: 'Shade counties by' }).click();
+  await page.getByRole('option', { name: 'Banks with an office' }).click();
+  await expect(page.getByRole('img', { name: /^Map of counties shaded by banks with an office/ })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Banks with an office, by shade' })).toContainText('Selected');
+
+  // The list: every county, the bank's own selected, and who holds its deposits.
+  await page.getByRole('link', { name: 'List', exact: true }).click();
   const counties = page.getByRole('grid', { name: 'County markets' });
   await expect(counties.getByRole('row')).toHaveCount(4);
   await expect(counties.getByRole('row', { selected: true })).toContainText('1 branch');

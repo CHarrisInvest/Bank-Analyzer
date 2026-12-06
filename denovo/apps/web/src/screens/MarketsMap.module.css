@@ -1,0 +1,80 @@
+.page {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 1480px;
+  align-items: start;
+}
+
+/* What the map is shaded by, in one row above it. */
+.controls {
+  max-width: 420px;
+  margin-bottom: var(--space-5);
+}
+
+.metric {
+  min-width: 16em;
+}
+
+.mapBox {
+  position: relative;
+  height: min(60vh, 600px);
+  min-height: 360px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-2, 4px);
+  background: var(--surface-0);
+}
+
+.mapBox > p {
+  padding: var(--space-5);
+}
+
+/* The county under the pointer: its name and figure, in the text inks, beside the pointer. */
+.tip {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  gap: var(--space-1);
+  max-width: 280px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-2, 4px);
+  background: var(--surface-overlay);
+  color: var(--ink);
+  font-size: var(--text-legend);
+  pointer-events: none;
+  transform: translate(12px, 12px);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  margin: var(--space-5) 0 var(--space-4);
+  padding: 0;
+  color: var(--ink);
+  font-size: var(--text-legend);
+  list-style: none;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.swatch,
+.outline {
+  flex: none;
+  width: 18px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+.swatch {
+  border: 1px solid var(--rule);
+}
+
+.outline {
+  border: 1.5px solid;
+  background: transparent;
+}

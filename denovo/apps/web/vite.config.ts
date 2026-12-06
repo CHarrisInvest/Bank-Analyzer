@@ -7,6 +7,8 @@ export default defineConfig({
   base: process.env.DENOVO_BASE ?? '/game/de-novo/',
   plugins: [react()],
   worker: { format: 'es' },
+  // The map's libraries are met only when the map is first opened; naming them here keeps the development server from reloading the page then.
+  optimizeDeps: { include: ['@deck.gl/core', '@deck.gl/layers', 'topojson-client'] },
   // Saves grow with play; the data folder is large. Neither belongs in the size warning.
   build: { target: 'es2022', sourcemap: true, chunkSizeWarningLimit: 1200 },
   server: { port: 5173, strictPort: true },

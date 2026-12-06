@@ -40,7 +40,7 @@ const holderName = (holder: MarketCountyView['holders'][number]): string => (hol
 /** Holders shown one by one; the rest of a large county's are added together below them. */
 const HOLDERS_SHOWN = 12;
 
-function CountyDetail({ place, view }: { readonly place: Place; readonly view: MarketCountyView }) {
+export function CountyDetail({ place, view }: { readonly place: Place; readonly view: MarketCountyView }) {
   const shown = view.holders.slice(0, HOLDERS_SHOWN);
   const rest = view.holders.slice(HOLDERS_SHOWN);
   const restDeposits = rest.reduce((total, holder) => total + holder.deposits, 0);

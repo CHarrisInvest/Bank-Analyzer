@@ -25,6 +25,7 @@ import {
 } from '@denovo/data-schema';
 import type { EngineAssets, RegionalAssets } from '@denovo/sim';
 import type { ZodType } from 'zod';
+import { shapesOf, type CountyShapes } from './shapes';
 
 export interface CountyOption {
   readonly idx: number;
@@ -73,6 +74,8 @@ export interface GameData {
    */
   readonly industry: NonNullable<EngineAssets['industry']> | null;
   readonly markets: NonNullable<EngineAssets['markets']> | null;
+  /** The shapes of the counties for the map, read the first time they are asked for. Fails with a `DataError` in a data set without them. */
+  countyShapes(): Promise<CountyShapes>;
   /** True when another institution already uses the name. */
   isNameTaken(name: string): boolean;
 }
@@ -253,6 +256,19 @@ export async function loadGameData(fetcher: Fetcher): Promise<GameData> {
     });
   }
   if (counties.length === 0) throw new DataError(at('geo/geo-index.json'), 'invalid', 'The data set has no county a bank could open in.');
+  // The map's shapes are large and only the map needs them: they are read when it is first opened.
+  let shapes: Promise<CountyShapes> | null = null;
+  const readShapes = async (): Promise<CountyShapes> => {
+    const file = geo.lods[0]?.file;
+    const path = `${root}/geo/${file ?? 'counties.topo.json'}`;
+    if (!file || !listed.has(`geo/${file}`)) throw new DataError(path, 'missing', 'The data set has no county shapes.');
+    const bytes = await fetchBytes(fetcher, path);
+    try {
+      return shapesOf(JSON.parse(new TextDecoder().decode(bytes)), geo.canvas);
+    } catch {
+      throw new DataError(path, 'invalid', `The data file ${path} could not be read.`);
+    }
+  };
   const offered = new Set(counties.map((c) => c.state));
 
   return {
@@ -269,6 +285,14 @@ export async function loadGameData(fetcher: Fetcher): Promise<GameData> {
     regional,
     industry,
     markets,
+    countyShapes: () => {
+      shapes ??= readShapes().catch((error: unknown) => {
+        // A failed read is tried again the next time the map is opened.
+        shapes = null;
+        throw error;
+      });
+      return shapes;
+    },
     isNameTaken: (name) => taken.has(normalizeName(name)),
   };
 }
