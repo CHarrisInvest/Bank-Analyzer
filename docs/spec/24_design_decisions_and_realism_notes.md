@@ -2859,6 +2859,17 @@ The bank's own loans gain the rate each cohort was made at (what it pays now, si
 older game's loans has reset). Golden hashes re-pinned for the two new fields of the bank's
 loan grid, after checking that both pinned games give their old hashes without them.
 
+**The checks on GitHub, and an old weakness they found.** The stage's first push failed the unit
+tests on GitHub and passed here. The test was the random check of the allowance's lifetime-loss
+formula against a month-by-month rundown, which the Phase 3 log had recorded as failing about
+one run in a dozen and left. The formula was at fault, not the test: its closed form takes the
+difference of two sums that nearly agree when a loan's rate is all but nothing, and each sum is
+known less well the less of the loan leaves in a month. At a rate of a billionth of a percent
+it was out by 7%. Where the monthly rate is under 1e-7, or under a hundredth of a percent of
+the loan leaves in a month, the months are now added up one by one. Against the rundown the
+largest gap over 300,000 cases spread across every order of magnitude is 5e-10, where the test
+allows 5e-8. No loan in a game has such a rate, and both pinned games give the same hashes.
+
 - **Files:** `denovo/packages/config/{src/{industry,products,backtest}.ts,data/industry/{books,backtest}.json}`,
   `denovo/packages/data-schema/src/seeds.ts`, `denovo/tools/data-pipeline/{src/seeds/{build,config}.ts,config/bank-seeds.json}`,
   `denovo/packages/sim/src/{industry/{model,state,month}.ts,kernels/{loan-grid,loan-kernels}.ts,bank/{catalog,loan-book}.ts,markets/{clearing,state}.ts,macro/rates.ts,game/{loop,state}.ts,save/save.ts}`,

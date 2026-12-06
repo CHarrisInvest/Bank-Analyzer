@@ -10,7 +10,7 @@
  * quarter, when the vintages roll: fixed rates that reset and hybrids past their fixed years
  * take the quarter's rate, and balloons come due.
  */
-import { exp, log1p, pow } from '../core/dmath';
+import { exp, expm1, log1p, pow } from '../core/dmath';
 import { credit, debit, post, type Ledger, type PostingLine } from '../accounting/ledger';
 import { cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
@@ -198,33 +198,45 @@ export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
 }
 
 /**
+ * The closed form of the lifetime loss share takes the difference of two sums that nearly agree
+ * when the monthly rate is all but nothing, and each sum is itself known less well the less of a
+ * loan leaves in a month. Below either of these the months are added up one by one instead. The
+ * first sits far under any rate a loan pays; the second is met by any loan that prepays at an
+ * ordinary pace, and a loan that hardly prepays or loses takes the slower sum. Numerical
+ * tolerances, not tunables.
+ */
+const CLOSED_FORM_FROM = { monthlyRate: 1e-7, monthlyOutflow: 1e-4 };
+
+/**
  * Expected lifetime losses on a level-payment loan, as a share of today's balance: a monthly
  * loss rate applied to the balance each month until it is repaid, with the balance falling by
  * its schedule, by prepayments and by the losses themselves.
  */
-/** Monthly rates below this are treated as zero by `lifetimeLossShare`: numerical tolerance, not a tunable. */
-const ZERO_RATE = 1e-10;
-
 export function lifetimeLossShare(annualRate: number, monthsLeft: number, smm: number, monthlyLoss: number): number {
   if (!(monthlyLoss > 0) || !(monthsLeft > 0)) return 0;
   const n = monthsLeft;
   const i = annualRate / MONTHS_PER_YEAR;
   const q = (1 - smm) * (1 - monthlyLoss);
-  // Σ x^t for t = 0..n-1.
-  const series = (x: number) => (Math.abs(1 - x) < 1e-9 ? n : (1 - pow(x, n)) / (1 - x));
   let balanceMonths: number;
-  // The level-payment form stays accurate far closer to a zero rate than any coupon comes; below
-  // that, a zero-rate loan repays in equal parts.
-  if (Math.abs(i) < ZERO_RATE) {
-    // Straight-line schedule: the balance share at month t is 1 − t/n.
-    const d = 1 - q;
-    const weighted = d < 1e-9 ? (n * (n - 1)) / 2 : (q * (1 - n * pow(q, n - 1) + (n - 1) * pow(q, n))) / (d * d);
-    balanceMonths = series(q) - weighted / n;
-  } else {
-    // Level payments: the balance share at month t is (g^n − g^t) / (g^n − 1) with g = 1 + i.
+  if (Math.abs(i) >= CLOSED_FORM_FROM.monthlyRate && 1 - q >= CLOSED_FORM_FROM.monthlyOutflow) {
+    // Level payments: the balance share at month t is (g^n − g^t) / (g^n − 1) with g = 1 + i, summed over the months in closed form.
+    // Σ x^t for t = 0..n-1.
+    const series = (x: number) => (Math.abs(1 - x) < 1e-9 ? n : (1 - pow(x, n)) / (1 - x));
     const g = 1 + i;
     const gn = exp(n * log1p(i));
     balanceMonths = (gn * series(q) - series(g * q)) / (gn - 1);
+  } else {
+    // A rate too close to nothing for that, or too little leaving each month: the same share, 1 − (g^t − 1) / (g^n − 1), month by month.
+    // At a zero rate the loan repays in equal parts.
+    const growth = log1p(i);
+    const whole = expm1(n * growth);
+    let left = 1;
+    balanceMonths = 0;
+    for (let t = 0; t < n; t++) {
+      const repaid = whole === 0 ? t / n : expm1(t * growth) / whole;
+      balanceMonths += left * (1 - repaid);
+      left *= q;
+    }
   }
   return Math.min(1, monthlyLoss * balanceMonths);
 }

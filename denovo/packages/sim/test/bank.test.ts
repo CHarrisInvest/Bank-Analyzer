@@ -162,6 +162,12 @@ describe('formulas', () => {
       }),
     );
     expect(lifetimeLossShare(0.06, 60, 0.01, 0)).toBe(0);
+    // Where the rate is all but nothing the closed form would keep few of its digits (a case the
+    // random runs above found on the build server): the months are added up one by one, and a zero rate repays in equal parts.
+    expect(lifetimeLossShare(1.2e-9, 2, 0, 1e-6)).toBeCloseTo(1e-6 + 0.5 * (1 - 1e-6) * 1e-6, 15);
+    expect(lifetimeLossShare(0, 4, 0, 0.01)).toBeCloseTo(0.01 * (1 + 0.75 * 0.99 + 0.5 * 0.99 ** 2 + 0.25 * 0.99 ** 3), 12);
+    // The two forms meet: either side of where one hands over to the other, the same answer.
+    expect(lifetimeLossShare(1.21e-6, 24, 0.01, 0.001)).toBeCloseTo(lifetimeLossShare(1.19e-6, 24, 0.01, 0.001), 9);
   });
 
   it('prices a bond at par when its coupon is the market yield, and as its discounted payments otherwise', () => {
