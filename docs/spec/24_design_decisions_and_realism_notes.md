@@ -1829,3 +1829,73 @@ automated check and was not measured again.
   `denovo/packages/config/{src/industry.ts,data/industry/books.json}`,
   `denovo/packages/sim/test/{industry.test.ts,industry-fixture.ts,markets.test.ts}`,
   `denovo/apps/web/e2e/{visual.spec.ts,snapshots/*saves*}`.
+
+### 2026-12-05 — Phase 3 deposits are cleared among each county's holders (`05_markets_and_geography.md` §3.1, §5; `08_deposits_funding_liquidity.md` §3.4; `14_ai_banks_and_competition.md` §4.1)
+
+- **Where.** `denovo/packages/sim/src/markets/clearing.ts`, settings in
+  `denovo/packages/config/data/markets/dynamics.json`. It runs in the clearing phase, before the
+  banks' month, on the rates of the month before; the banks' deposit lines then move as the
+  markets cleared them. Loans still follow each bank's own pace: clearing loan flows is next.
+- **A month, in every county and segment.**
+  - The county's deposits grow by the regional economy's figure for the county (4% a year where
+    a game has no regional economy).
+  - A share of every holder's balances goes looking for a home: the segment's yearly churn
+    (`05` §3.1: 8% for consumer checking, 15% savings, 35% time, 10% small business, 12%
+    commercial; 20% for public funds and 10% for wealth are chosen here), faster for a holder
+    whose rate has fallen behind (`08` §3.4, with the sensitivities of `appendix_B` §4).
+  - The money in motion, with the county's growth, is split among the holders in proportion to
+    balances held × appetite × e^(price sensitivity × rate gap). Every holder is cleared at once.
+- **What stands in for the terms that have no system yet.** `05` §5 lists nine terms. Here a
+  holder's existing balances stand for convenience, brand, relationship and incumbency
+  together, and marketing, satisfaction, features and capability are held equal. So a county
+  where nobody's rate has moved and everyone grows alike keeps its shares exactly (tested).
+  Branch counts are in the model and are not yet a term of their own: that comes when the
+  player, who starts with no balances, enters a market.
+- **Price is a change, not a level.** A large bank has always paid less than a small one and
+  kept its customers. Taken as levels, those differences emptied the low-rate banks: the first
+  version moved $5 trillion in three years. What moves money now is how far a bank's rate has
+  moved against the nation's since the start (`rateStanding` holds where it stood), compared
+  with the other holders of the county, in units of the county's dispersion of such moves, at
+  least 75 basis points (the figure the Phase 1 stand-in used). Credit unions keep their
+  standing: their premium over banks (`14` §8) is part of where they started, so they take
+  their share of the money in motion and their own pace of growth, and no rate of their own is
+  modelled yet.
+- **Appetite.** A holder growing faster than its county draws more than its share of the money
+  in motion, by as much as its pace takes: 1 + (pace − county growth) ÷ (churn + county
+  growth), held between 0.2 and 5. A bank's pace is its own of the last two years, fading; a
+  credit union's is its last year's; a channel's is that of the banks behind it. This is how
+  "keeps doing what it has been doing" (`14` §1) enters a market whose total is fixed: only the
+  differences between holders' paces matter.
+- **Partial adjustment is on the rate customers act on, not on flow shares** (`05` §5 has the
+  share of flow move 0.6 of the way). The rate customers take a bank to be paying moves 60% of
+  the way each month to what it offers, which lags the response the same way and costs one
+  figure per bank and segment; a flow share for each of 45,700 holders and seven segments would
+  add over a megabyte to a save already at its budget. There is no separate cap on a month's
+  change of share: the rate gap is held to three dispersions.
+- **The channels.** A channel holder in a county has moved its rate as the banks behind it have,
+  by their shares. Within a channel, the banks behind it compete for one another's share by the
+  same rule, at the channel's own average churn and sensitivity.
+- **From markets to balance sheets.** A bank's deposit line moves with the segments whose
+  customers hold that kind of line (`dynamics.json`, `lines`), and the lines together are
+  scaled to the bank's deposits in the markets, so the monthly tie holds by construction.
+  Deposits booked abroad are in no county and grow at the bank's own pace.
+- **A bank's rates answer to its need for funding** (`14` §4.1): for each point its loans have
+  grown over its deposits since the start, as a share of deposits, it adds two basis points to
+  every rate it offers, moving a quarter of the way each month, up to 50 basis points either
+  way. **These are judgment figures.**
+- **What it looks like on the supplied data** (one economy, five years): deposits grow with the
+  national series (about 4.7% a year in this run), no bank is driven to heavy borrowing (banks
+  repaid $0.4 trillion of what they started with), the average premium settles near 15 basis
+  points, and about 30 banks have negative equity after five years, as before. **The margin
+  still drifts up** (3.27% in the first quarter, 3.6% to 4.0% from the second year): the
+  funding premium is small beside the repricing of fixed-rate assets, and loans are not yet
+  priced in competition. A month takes about 190 ms with every check on.
+- **Not measured yet:** how far shares move in a year against the Summary of Deposits of 2024
+  to 2026 (`22` §1), which is what the sensitivities are to be calibrated to.
+- **Save version 8** (the banks' funding premium; what customers take each bank to pay, and
+  where it stood). A ten-year save is 40.2 MB in the units the runner prints (1,024-byte
+  kilobytes): still at the budget, still open.
+- **Files:** `denovo/packages/sim/src/markets/{clearing,model,state}.ts`,
+  `denovo/packages/sim/src/industry/{month,model,state}.ts`, `denovo/packages/sim/src/{game,save}/**`,
+  `denovo/packages/config/{src/market-dynamics.ts,data/markets/dynamics.json}`,
+  `denovo/packages/sim/test/markets.test.ts`.

@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketStructureConfig, newGameConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig, type MarketStructureConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketStructureConfig, marketDynamicsConfig, newGameConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig, type MarketDynamicsConfig, type MarketStructureConfig } from '@denovo/config';
 import { DEPOSIT_SEGMENTS, LOAN_MARKETS } from '@denovo/data-schema';
 import { describe, expect, it } from 'vitest';
 import {
@@ -9,15 +9,20 @@ import {
   CHANNEL,
   countyDeposits,
   countyLoans,
+  createDepositClearing,
   createEngine,
+  createIndustryMonth,
   createIndustryState,
   createMarketState,
+  followBanks,
+  industryFailures,
   CREDIT_UNION,
   marketFailures,
   marketRatesFromMacro,
   marketStateProblem,
   marketTotals,
   money,
+  NO_CYCLE,
   packSave,
   readSaveHeader,
   SAVE_VERSION,
@@ -36,9 +41,9 @@ const M = 1e6;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 const industry = buildIndustryModel(industryConfig, tiersConfig, cohortsConfig.aiSeasoningBucketMonths, industryFixture());
 const banks = createIndustryState(industry, rates);
-const build = (assets = marketsFixture(), config: MarketStructureConfig = marketStructureConfig): MarketModel => buildMarketModel(config, industry, assets);
+const build = (assets = marketsFixture(), config: MarketStructureConfig = marketStructureConfig): MarketModel => buildMarketModel(config, marketDynamicsConfig, industry, assets);
 const model = build();
-const state = createMarketState(model, industry);
+const state = createMarketState(model, industry, banks);
 const S = DEPOSIT_SEGMENTS.length;
 const LM = LOAN_MARKETS.length;
 const segment = (id: (typeof DEPOSIT_SEGMENTS)[number]) => DEPOSIT_SEGMENTS.indexOf(id);
@@ -210,6 +215,158 @@ describe('the county markets at the start', () => {
   });
 });
 
+describe('clearing a month of deposits', () => {
+  const D = industry.sheet.deposits.length;
+  const L = industry.sheet.count;
+  const dynamics = marketDynamicsConfig;
+  /** Every holder growing at one pace: banks, credit unions (3% in the fixture) and the counties. */
+  const even: MarketDynamicsConfig = { ...dynamics, deposits: { ...dynamics.deposits, fallbackGrowth: 0.03 } };
+  const fresh = (config: MarketDynamicsConfig = even, pace: number | null = 0.03) => {
+    const sheets = createIndustryState(industry, rates);
+    if (pace !== null) sheets.depositGrowth.fill(pace);
+    const built = buildMarketModel(marketStructureConfig, config, industry, marketsFixture());
+    return { sheets, built, held: createMarketState(built, industry, sheets), clearing: createDepositClearing(config, built, industry) };
+  };
+  const total = (s: MarketState, h: number) => sum(held(s, h));
+  const lineAt = (column: string) => industry.sheet.deposits.findIndex((entry) => industry.sheet.columns[entry.line] === column);
+
+  it('keeps every share where it is when nobody’s rate has moved and everyone grows alike', () => {
+    const { sheets, built, held: s, clearing } = fresh();
+    const before = Array.from(s.deposits);
+    const factors = clearing.clear(s, sheets, null);
+    // The pace is kept in single precision, so a month's growth is right to about seven digits.
+    before.forEach((amount, i) => expect((s.deposits[i] as number) / (amount || 1)).toBeCloseTo(amount > 0 ? 1 + 0.03 / 12 : 0, 7));
+    // Every domestic line of every bank grows with its deposits in the markets; deposits abroad at the bank's own pace.
+    // A line the bank does not have stays empty.
+    for (let bank = 0; bank < 4; bank++) industry.sheet.deposits.forEach((entry, line) => expect(factors[bank * D + line]).toBeCloseTo((sheets.sheet[bank * L + entry.line] as number) > 0 || entry.type === 'foreign' ? 1 + 0.03 / 12 : 1, 7));
+    expect(Array.from(s.poolShare)).toEqual([1, 1]);
+    expect(built.segments).toHaveLength(S);
+  });
+
+  it('grows each county by its own growth, whoever gains inside it', () => {
+    const { sheets, held: s, clearing } = fresh(dynamics, null);
+    const before = Array.from(s.segments);
+    clearing.clear(s, sheets, [0.12, 0, -0.06]);
+    [0.12, 0, -0.06].forEach((growth, county) => {
+      for (let seg = 0; seg < S; seg++) expect(s.segments[county * S + seg]).toBeCloseTo((before[county * S + seg] as number) * (1 + growth / 12), 2);
+    });
+    // The holders of each county still add up to its segments, and nothing is below zero.
+    for (let county = 0; county < 3; county++) {
+      for (let seg = 0; seg < S; seg++) {
+        const holders = Array.from({ length: 6 }, (_, i) => s.deposits[(county * 6 + i) * S + seg] as number);
+        expect(sum(holders)).toBeCloseTo(s.segments[county * S + seg] as number, 3);
+        expect(Math.min(...holders)).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
+  it('gives a bank growing faster than its county more than its share of the money in motion', () => {
+    const { sheets, held: s, clearing } = fresh();
+    sheets.depositGrowth[0] = 0.15;
+    const alder = holder(0, BANK, 0);
+    const birch = holder(0, BANK, 1);
+    const before = [total(s, alder), total(s, birch)];
+    clearing.clear(s, sheets, null);
+    const grew = [total(s, alder) / (before[0] as number) - 1, total(s, birch) / (before[1] as number) - 1];
+    // Alder gains at close to the pace it means to keep; the rest of the county gives a little way.
+    expect(grew[0] as number).toBeGreaterThan(0.1 / 12);
+    expect(grew[0] as number).toBeLessThan(0.15 / 12);
+    expect(grew[1] as number).toBeLessThan(0.03 / 12);
+    expect(grew[1] as number).toBeGreaterThan(0);
+  });
+
+  it('moves money toward a bank that raises its rates, most where customers shop for rate, and with a lag', () => {
+    const run = (premium: number, months: number) => {
+      const made = fresh();
+      made.sheets.depositPremium[0] = premium;
+      for (let i = 0; i < months; i++) made.clearing.clear(made.held, made.sheets, null);
+      return made.held;
+    };
+    const alder = holder(0, BANK, 0);
+    const same = run(0, 1);
+    const raised = run(0.005, 1);
+    const cut = run(-0.005, 1);
+    const gain = (s: MarketState, id: (typeof DEPOSIT_SEGMENTS)[number]) => (s.deposits[alder * S + segment(id)] as number) / (same.deposits[alder * S + segment(id)] as number) - 1;
+    expect(gain(raised, 'consumerTime')).toBeGreaterThan(gain(raised, 'consumerSavings'));
+    expect(gain(raised, 'consumerSavings')).toBeGreaterThan(gain(raised, 'consumerTransaction'));
+    expect(gain(raised, 'consumerTransaction')).toBeGreaterThan(0);
+    // Paying less loses more than paying more gains: customers leave faster, and fewer arrive.
+    expect(-gain(cut, 'consumerTime')).toBeGreaterThan(gain(raised, 'consumerTime'));
+    // Customers act on 60% of a change in the first month and most of it by the third.
+    const seen = (s: MarketState) => (s.perceivedRate[0 * S + segment('consumerTime')] as number) - (same.perceivedRate[0 * S + segment('consumerTime')] as number);
+    expect(seen(raised)).toBeCloseTo(0.005 * dynamics.deposits.partialAdjustment, 6);
+    expect(seen(run(0.005, 3)) - (run(0, 3).perceivedRate[segment('consumerTime')] as number) + (same.perceivedRate[segment('consumerTime')] as number)).toBeCloseTo(0.005 * (1 - (1 - dynamics.deposits.partialAdjustment) ** 3), 6);
+    // What a large bank has always paid less than a small one moves nobody: only the change does.
+    expect(same.rateStanding[1 * S + segment('consumerTime')]).not.toBe(same.rateStanding[0 * S + segment('consumerTime')]);
+  });
+
+  it('moves each bank’s deposit lines with the segments whose customers hold them, and keeps the bank tied to the markets', () => {
+    const { sheets, built, held: s, clearing } = fresh();
+    sheets.depositPremium[0] = 0.005;
+    const factors = clearing.clear(s, sheets, null);
+    // A higher rate draws time deposits and savings more than checking balances.
+    expect(factors[lineAt('depTimeSmall')]).toBeGreaterThan(factors[lineAt('depSavings')] as number);
+    expect(factors[lineAt('depSavings')]).toBeGreaterThan(factors[lineAt('depNoninterest')] as number);
+    // Applied to the balance sheet, the lines come to the bank's deposits in the markets, by the scale between the two.
+    const inMarkets = bankMarketDeposits(built, s, new Float64Array(4));
+    for (const bank of [0, 1, 2, 3]) {
+      let lines = 0;
+      industry.sheet.deposits.forEach((entry, d) => {
+        if (entry.type !== 'foreign') lines += (sheets.sheet[bank * L + entry.line] as number) * (factors[bank * D + d] as number);
+      });
+      expect(lines).toBeCloseTo((inMarkets[bank] as number) * (built.depositScale[bank] as number), 2);
+    }
+    // Deposits booked abroad are in no county: they grow at the bank's own pace.
+    expect(factors[1 * D + lineAt('depForeign')]).toBeCloseTo(1 + 0.03 / 12, 8);
+  });
+
+  it('keeps banks and markets tied through two years of clearing, lending and moving rates', () => {
+    const { sheets, built, held: s, clearing } = fresh(dynamics, null);
+    const month = createIndustryMonth(industry);
+    const up = { ...rates, fedFunds: rates.fedFunds + 0.01, prime: rates.prime + 0.01 };
+    for (let i = 0; i < 24; i++) {
+      const now = i % 7 < 3 ? up : rates;
+      month.decide(sheets, now, dynamics.deposits.fundingNeed);
+      const factors = clearing.clear(s, sheets, [0.05, 0.02, -0.01]);
+      const flows = month.resolve(sheets, { rates: now, cycle: NO_CYCLE, daysInMonth: 30, quarterEnd: i % 3 === 2, depositLineFactor: factors });
+      followBanks(built, industry, s, null, flows.loanFactor, 1.003);
+      expect(marketFailures(built, industry, s, sheets)).toEqual([]);
+      expect(industryFailures(industry, sheets)).toEqual([]);
+    }
+  });
+
+  it('has a bank whose loans outgrow its deposits offer more, up to a limit', () => {
+    const { sheets } = fresh();
+    const month = createIndustryMonth(industry);
+    const need = dynamics.deposits.fundingNeed;
+    month.decide(sheets, rates, need);
+    expect(sheets.depositPremium[0]).toBe(0);
+    // Alder's loans grow by a tenth of its deposits.
+    const mortgage = industry.books.find((book) => book.id === 'mortgage')?.line ?? 0;
+    sheets.sheet[0 * L + mortgage] = (sheets.sheet[0 * L + mortgage] as number) + 65 * M;
+    month.decide(sheets, rates, need);
+    expect(sheets.depositPremium[0]).toBeCloseTo(need.adjustmentPerMonth * need.perLoanToDepositGap * 0.1, 7);
+    for (let i = 0; i < 40; i++) month.decide(sheets, rates, need);
+    expect(sheets.depositPremium[0]).toBeCloseTo(need.perLoanToDepositGap * 0.1, 6);
+    sheets.sheet[0 * L + mortgage] = (sheets.sheet[0 * L + mortgage] as number) + 6500 * M;
+    for (let i = 0; i < 40; i++) month.decide(sheets, rates, need);
+    expect(sheets.depositPremium[0]).toBeCloseTo(need.maxPremium, 6);
+    // Without clearing, a bank's rates do not answer to its funding.
+    const plain = createIndustryState(industry, rates);
+    plain.sheet[0 * L + mortgage] = (plain.sheet[0 * L + mortgage] as number) + 65 * M;
+    month.decide(plain, rates);
+    expect(plain.depositPremium[0]).toBe(0);
+  });
+
+  it('refuses settings that name segments or deposit lines the data does not have', () => {
+    const { consumerTime: _time, ...fewer } = dynamics.deposits.segments;
+    void _time;
+    expect(() => fresh({ ...dynamics, deposits: { ...dynamics.deposits, segments: fewer } })).toThrow(/no entry for the deposit segment consumerTime/);
+    expect(() => fresh({ ...dynamics, deposits: { ...dynamics.deposits, segments: { ...dynamics.deposits.segments, yachtOwners: dynamics.deposits.segments.consumerTime as MarketDynamicsConfig['deposits']['segments'][string] } } })).toThrow(/yachtOwners/);
+    expect(() => fresh({ ...dynamics, deposits: { ...dynamics.deposits, segments: { ...dynamics.deposits.segments, consumerTime: { ...(dynamics.deposits.segments.consumerTime as MarketDynamicsConfig['deposits']['segments'][string]), lines: { jumbo: 1 } } } } })).toThrow(/line type jumbo/);
+  });
+});
+
 describe('what a county’s markets look like', () => {
   it('ranks the holders of a county’s deposits, with shares that add to one', () => {
     const fir = countyDeposits(model, state, 0);
@@ -243,7 +400,7 @@ describe('what a county’s markets look like', () => {
 });
 
 describe('a game with county markets', () => {
-  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig };
+  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig };
   const $ = money.fromDollars;
   const setup: NewGameSetup = { seed: 'MARKETS-1', bankName: 'Sycamore Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000) };
   const engine = createEngine(config, { checkInvariants: true, assets: { ...fixtureAssets(), industry: industryFixture(), markets: marketsFixture() } });
@@ -280,7 +437,8 @@ describe('a game with county markets', () => {
     banksOnly.advance(plain, { target: { months: 4 }, stopOn: [] });
     expect(game.summaries).toEqual(plain.summaries);
     expect(engine.forecast(game, { months: 6 }).months).toEqual(banksOnly.forecast(plain, { months: 6 }).months);
-    (game.markets as MarketState).poolShare[0] = 0.5;
+    // A market knocked out of line with a bank's books stops the month.
+    (game.markets as MarketState).loanLocal[market('mortgage')] = 1;
     expect(() => engine.advanceMonth(game)).toThrow(/markets\.holders-add-up-and-tie-to-the-banks/);
   });
 

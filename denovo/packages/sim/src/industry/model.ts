@@ -115,6 +115,8 @@ export interface IndustryModel {
   };
   /** Cash over assets at the start, by bank: what the bank keeps cash at. */
   readonly cashShare: Float64Array;
+  /** Loans over deposits at the start, by bank: what the bank's need for funding is measured from. Zero for a bank with no deposits. */
+  readonly loansToDeposits: Float64Array;
   /** The seeds themselves, for whatever else a module reads by column name. */
   readonly seeds: ColumnTable;
   column(name: string): ColumnArray;
@@ -321,6 +323,10 @@ export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, s
     return assets > 0 ? Math.min(1, Math.max(0, (cashLine[b] as number) / assets)) : 0;
   });
 
+  const loansOf = lineSum(books.map((book) => book.line));
+  const depositsOf = lineSum(sheet.deposits.map((entry) => entry.line));
+  const loansToDeposits = Float64Array.from({ length: n }, (_, b) => (depositsOf(b) > 0 ? loansOf(b) / depositsOf(b) : 0));
+
   return {
     config,
     count: n,
@@ -345,6 +351,7 @@ export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, s
     betaFalling,
     rates,
     cashShare,
+    loansToDeposits,
     seeds: table,
     column,
   };

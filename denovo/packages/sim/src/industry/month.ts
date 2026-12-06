@@ -27,6 +27,13 @@ export interface IndustryMonthEnv {
   readonly daysInMonth: number;
   /** True in the last month of a quarter, when dividends are declared. */
   readonly quarterEnd: boolean;
+  /**
+   * Bank × deposit line: the month's balance over the last, as the deposit markets cleared.
+   * Left out, every line grows at the bank's own pace.
+   */
+  readonly depositLineFactor?: ArrayLike<number>;
+  /** How a bank's rates answer to its need for funding. Left out, they do not. */
+  readonly fundingNeed?: { readonly maxPremium: number; readonly perLoanToDepositGap: number; readonly adjustmentPerMonth: number };
 }
 
 /** How much each bank's deposits and each of its books changed in the month, for the county markets to follow. */
@@ -40,9 +47,10 @@ export interface IndustryFlows {
 export interface IndustryMonth {
   /**
    * Before the month: each bank sets what it offers and its pace of growth from what it knew at
-   * the end of the month before. `rates` are that month end's.
+   * the end of the month before. `rates` are that month end's. With `fundingNeed`, a bank whose
+   * loans have outgrown its deposits offers more, and one flush with deposits less.
    */
-  decide(state: IndustryState, rates: MarketRates): void;
+  decide(state: IndustryState, rates: MarketRates, fundingNeed?: IndustryMonthEnv['fundingNeed']): void;
   /** The month itself. The flows returned are valid until the next call. */
   resolve(state: IndustryState, env: IndustryMonthEnv): IndustryFlows;
 }
@@ -70,6 +78,7 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
   const yieldPremium = model.column(config.parameters.yieldPremium);
   const payout = Float64Array.from(model.column(config.parameters.payoutRatio), (ratio) => Math.min(behavior.dividends.maxPayout, Math.max(0, ratio)));
   const isTime = sheet.deposits.map((entry) => entry.type === 'time');
+  const paysInterest = sheet.deposits.map((entry) => entry.type !== 'nib');
   const otherAssets = sheet.otherEarningAssets.filter((line) => line !== sheet.cash);
   // What a bank buys when it has cash to invest: the spread of maturities it started with, or the industry's where it started with none.
   const mix = new Float64Array(n * Q);
@@ -103,7 +112,20 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
   /** By bank: the month's provision, exact (the results kept for display are single precision). */
   const provisionOf = new Float64Array(n);
 
-  function decide(state: IndustryState, rates: MarketRates): void {
+  function decide(state: IndustryState, rates: MarketRates, fundingNeed?: IndustryMonthEnv['fundingNeed']): void {
+    if (fundingNeed) {
+      for (let b = 0; b < n; b++) {
+        const start = model.loansToDeposits[b] as number;
+        let loans = 0;
+        for (const book of books) loans += state.sheet[b * L + book.line] as number;
+        let deposits = 0;
+        for (const entry of sheet.deposits) deposits += state.sheet[b * L + entry.line] as number;
+        if (!(start > 0) || !(deposits > 0)) continue;
+        // Loans over deposits against where the bank started: each point of deposits the loans have outgrown them by raises what it offers.
+        const wanted = Math.min(fundingNeed.maxPremium, Math.max(-fundingNeed.maxPremium, fundingNeed.perLoanToDepositGap * (loans / deposits - start)));
+        state.depositPremium[b] = (state.depositPremium[b] as number) + (wanted - (state.depositPremium[b] as number)) * fundingNeed.adjustmentPerMonth;
+      }
+    }
     const moved = rates.fedFunds - state.policyRate;
     if (moved !== 0) {
       const betas = moved > 0 ? model.betaRising : model.betaFalling;
@@ -252,20 +274,26 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
       }
 
       // Deposits: every line grows at the bank's pace; rates move toward what the bank offers.
-      const grown = (state.depositGrowth[b] as number) / MONTHS_PER_YEAR;
-      depositFactor[b] = 1 + grown;
+      const grown = 1 + (state.depositGrowth[b] as number) / MONTHS_PER_YEAR;
+      const premium = state.depositPremium[b] as number;
       let interestExpense = 0;
+      let depositsBefore = 0;
+      let depositsAfter = 0;
       for (let d = 0; d < D; d++) {
         const line = at + (sheet.deposits[d]?.line ?? 0);
         const before = state.sheet[line] as number;
         const rateBefore = state.depositRate[b * D + d] as number;
-        const rateAfter = rateBefore + ((state.depositOffered[b * D + d] as number) - rateBefore) * (isTime[d] ? roll : pass);
+        const offered = paysInterest[d] ? Math.max(0, (state.depositOffered[b * D + d] as number) + premium) : 0;
+        const rateAfter = rateBefore + (offered - rateBefore) * (isTime[d] ? roll : pass);
         state.depositRate[b * D + d] = rateAfter;
-        const after = before * (1 + grown);
+        const after = before * (env.depositLineFactor ? (env.depositLineFactor[b * D + d] as number) : grown);
         state.sheet[line] = after;
         cash += after - before;
+        depositsBefore += before;
+        depositsAfter += after;
         interestExpense += ((before * rateBefore + after * (state.depositRate[b * D + d] as number)) / 2) * year;
       }
+      depositFactor[b] = depositsBefore > 0 ? depositsAfter / depositsBefore : 1;
 
       // Interest on securities, cash and the other earning assets; interest on borrowed money.
       let earnedAfter = 0;

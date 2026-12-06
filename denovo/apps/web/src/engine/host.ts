@@ -11,7 +11,7 @@ import {
   gameConfig,
   liquidityConfig,
   macroModelConfig,
-  outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig,
+  outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig,
   loanProducts,
   newGameConfig,
   opexConfig,
@@ -76,7 +76,7 @@ export function buildEngine(options: HostOptions & { readonly assets?: EngineAss
       liquidity: liquidityConfig,
       player: playerDefaults,
       game: gameConfig,
-      newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig,
+      newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig,
     },
     { checkInvariants: options.checkInvariants, ...(options.assets ? { assets: options.assets } : {}) },
   );

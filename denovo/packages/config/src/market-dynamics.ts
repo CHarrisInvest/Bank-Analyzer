@@ -31,14 +31,10 @@ export const marketDynamicsSchema = versioned(1, {
     /** A rate counts as no further from the market than this many dispersions. */
     maxGapDispersions: z.number().positive().max(10),
     maxAttritionPerMonth: share,
-    /** Share of the way a holder's share of the money in motion moves each month toward what its pull earns it. */
+    /** Share of the way the rate customers act on moves each month toward the rate a bank now offers. */
     partialAdjustment: share,
-    /** Most a holder's share of the money in motion may change in a month. */
-    maxFlowShareChange: share,
-    /** Share of the way a holder's standing in a county moves each month toward its share of balances: a share bought with rate becomes franchise slowly. */
-    franchiseFollowPerMonth: share,
-    /** What credit unions pay over the banks of their county (14_ai_banks_and_competition.md §8). */
-    creditUnionPremium: z.number().min(0).max(0.02),
+    /** A holder growing faster or slower than its county draws this much more or less than its share of the money in motion, at the outside. */
+    appetite: z.strictObject({ lowest: z.number().positive().max(1), highest: z.number().min(1).max(20) }),
     /** Yearly growth of every county's deposits when the game has no regional economy. */
     fallbackGrowth: z.number().min(-0.1).max(0.2),
     /** How a bank's deposit rates answer to its need for funding (14_ai_banks_and_competition.md §4.1). */

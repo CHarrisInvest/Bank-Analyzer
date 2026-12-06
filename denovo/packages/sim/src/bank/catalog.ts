@@ -2,7 +2,7 @@
  * The product catalog as the engine uses it: config resolved once into arrays indexed the way
  * the bank's books are. Derived from config, never stored in a save.
  */
-import type { BusinessModel, CapitalConfig, CoaConfig, NewGameConfig, CohortsConfig, GameConfig, IndustryConfig, LiquidityConfig, MarketStructureConfig, MacroModelConfig, OutlookConfig, OpexConfig, RegionalModelConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
+import type { BusinessModel, CapitalConfig, CoaConfig, NewGameConfig, CohortsConfig, GameConfig, IndustryConfig, LiquidityConfig, MarketDynamicsConfig, MarketStructureConfig, MacroModelConfig, OutlookConfig, OpexConfig, RegionalModelConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { MONTHS_PER_QUARTER } from '../core/time';
 import { smmFromCpr } from '../kernels/loan-kernels';
@@ -31,6 +31,8 @@ export interface BankConfig {
   readonly industry: IndustryConfig;
   /** How the county markets are laid out; used when the engine is given the market data. */
   readonly markets: MarketStructureConfig;
+  /** How deposits move among a county's holders each month. */
+  readonly marketDynamics: MarketDynamicsConfig;
 }
 
 export type SecurityDesignation = 'afs' | 'htm';

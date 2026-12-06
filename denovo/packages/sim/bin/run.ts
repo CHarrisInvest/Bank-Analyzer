@@ -20,7 +20,7 @@ import {
   gameConfig, newGameConfig,
   liquidityConfig,
   macroModelConfig,
-  outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig,
+  outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig,
   loanProducts,
   MANAGEMENT_STYLES,
   opexConfig,
@@ -143,7 +143,7 @@ const engine = createEngine(
     capital: capitalConfig,
     liquidity: liquidityConfig,
     player: playerDefaults,
-    game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig,
+    game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig,
   },
   { checkInvariants: !args['no-check'], assets: startingData() },
 );

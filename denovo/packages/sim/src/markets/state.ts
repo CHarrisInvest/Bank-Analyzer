@@ -4,6 +4,7 @@
  */
 import type { IndustryModel } from '../industry/model';
 import type { IndustryState } from '../industry/state';
+import { nationalSegmentRates, segmentRates } from './clearing';
 import { BANK, CHANNEL, CREDIT_UNION, type MarketModel } from './model';
 
 /** Most a market may be off by, in dollars (CLAUDE.md §5). */
@@ -25,6 +26,13 @@ export interface MarketState {
   /** County × loan market: loans held by credit unions, and by lenders that are neither banks nor credit unions. */
   loanCreditUnions: Float64Array;
   loanOther: Float64Array;
+  /** Bank × segment: the rate customers take the bank to be paying the segment, which follows what it offers with a lag. */
+  perceivedRate: Float32Array;
+  /**
+   * Bank × segment: where the bank's rate stood against the nation's at the start. Customers
+   * have long lived with that difference; only a move away from it shifts them.
+   */
+  rateStanding: Float32Array;
 }
 
 /**
@@ -60,7 +68,7 @@ function fitCounty(cells: Float64Array, rows: number, S: number, rowTotals: Arra
 }
 
 /** The markets as the pipeline's files show them: every holder's deposits by segment and every bank's loans by county. */
-export function createMarketState(model: MarketModel, industry: IndustryModel): MarketState {
+export function createMarketState(model: MarketModel, industry: IndustryModel, banks: IndustryState): MarketState {
   const { counties: C, holders: H, pairs: P, segments, channels, config } = model;
   const S = segments.length;
   const M = model.loanMarkets.length;
@@ -74,7 +82,11 @@ export function createMarketState(model: MarketModel, industry: IndustryModel): 
     remoteShare: new Float64Array(n * M),
     loanCreditUnions: new Float64Array(C * M),
     loanOther: new Float64Array(C * M),
+    // At the start customers know what every bank pays.
+    perceivedRate: Float32Array.from(segmentRates(model.segmentLines, S, industry, banks, new Float64Array(n * S))),
+    rateStanding: new Float32Array(n * S),
   };
+  setRateStanding(industry, banks, state, S);
 
   // ---- Deposits: credit unions by their own mix, banks and channels fitted to what the segments have left ----
   const floor = config.deposits.affinityFloor;
@@ -178,6 +190,12 @@ export function createMarketState(model: MarketModel, industry: IndustryModel): 
   return state;
 }
 
+/** Takes where every bank's rate stands against the nation's today as the standing its customers are used to. */
+export function setRateStanding(industry: IndustryModel, banks: IndustryState, state: MarketState, segments: number): void {
+  const national = nationalSegmentRates(state.perceivedRate, segments, industry, banks, new Float64Array(segments));
+  for (let b = 0; b < industry.count; b++) for (let s = 0; s < segments; s++) state.rateStanding[b * segments + s] = (state.perceivedRate[b * segments + s] as number) - (national[s] as number);
+}
+
 /** A bank's deposits in the county markets: its branches' and its share of each channel it reaches counties through. */
 export function bankMarketDeposits(model: MarketModel, state: MarketState, out: Float64Array): Float64Array {
   const S = model.segments.length;
@@ -206,6 +224,8 @@ export function marketStateProblem(model: MarketModel, industry: IndustryModel, 
     [state.remoteShare, industry.count * M],
     [state.loanCreditUnions, model.counties * M],
     [state.loanOther, model.counties * M],
+    [state.perceivedRate, industry.count * S],
+    [state.rateStanding, industry.count * S],
   ];
   return lengths.some(([list, length]) => !list || list.length !== length) ? 'this save was made with a different set of markets' : null;
 }
@@ -296,12 +316,17 @@ export function marketFailures(model: MarketModel, industry: IndustryModel, stat
  * offices follow. This is how the markets move until competition for the flows is cleared
  * (05_markets_and_geography.md §5); it keeps every market tied to the banks' books.
  */
-export function followBanks(model: MarketModel, industry: IndustryModel, state: MarketState, depositFactor: ArrayLike<number>, loanFactor: ArrayLike<number>, others: number): void {
+export function followBanks(model: MarketModel, industry: IndustryModel, state: MarketState, depositFactor: ArrayLike<number> | null, loanFactor: ArrayLike<number>, others: number): void {
   const { counties: C, holders: H, pairs: P, segments } = model;
   const S = segments.length;
   const M = model.loanMarkets.length;
   const n = industry.count;
   const B = industry.books.length;
+  if (depositFactor) followDeposits();
+  followLoans();
+
+  function followDeposits(): void {
+    if (!depositFactor) return;
 
   // Deposits: what each pool bank holds through its channel grows with the bank; the channel grows by the sum.
   const channelTotal = new Float64Array(model.channels.length);
@@ -334,8 +359,10 @@ export function followBanks(model: MarketModel, industry: IndustryModel, state: 
       state.segments[county * S + s] = (state.segments[county * S + s] as number) + held;
     }
   }
+  }
 
   // Loans, market by market.
+  function followLoans(): void {
   const away = new Float64Array(n);
   for (let m = 0; m < M; m++) {
     const book = (model.loanMarkets[m] as MarketModel['loanMarkets'][number]).book;
@@ -354,5 +381,6 @@ export function followBanks(model: MarketModel, industry: IndustryModel, state: 
       state.loanCreditUnions[c * M + m] = (state.loanCreditUnions[c * M + m] as number) * others;
       state.loanOther[c * M + m] = (state.loanOther[c * M + m] as number) * others;
     }
+  }
   }
 }

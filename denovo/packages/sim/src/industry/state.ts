@@ -32,6 +32,8 @@ export interface IndustryState {
   depositRate: Float32Array;
   /** Bank × deposit line: the rate the bank offers on new money, which the rate it pays moves toward. */
   depositOffered: Float32Array;
+  /** By bank: what the bank adds to, or takes off, every rate it offers because of its need for funding. */
+  depositPremium: Float32Array;
   /** Bank × book: the allowance the bank keeps against a dollar of the book in an ordinary economy. */
   allowanceRate: Float32Array;
   /** By bank: the pace, a year, at which the bank is growing its loans and its deposits; each fades toward the long-run pace. */
@@ -73,6 +75,7 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates): I
     securitiesYield: new Float32Array(n * model.securitiesBuckets.length),
     depositRate: Float32Array.from(model.depositRate),
     depositOffered: Float32Array.from(model.depositRate),
+    depositPremium: new Float32Array(n),
     allowanceRate: new Float32Array(n * B),
     loanGrowth: new Float32Array(n),
     depositGrowth: new Float32Array(n),
@@ -224,6 +227,7 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
     [state.securitiesYield, n * R],
     [state.depositRate, n * sheet.deposits.length],
     [state.depositOffered, n * sheet.deposits.length],
+    [state.depositPremium, n],
     [state.allowanceRate, n * books.length],
     [state.loanGrowth, n],
     [state.depositGrowth, n],

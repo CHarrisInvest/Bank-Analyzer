@@ -193,6 +193,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
   if (!Number.isInteger(charterNumber) || charterNumber < 0) throw new RangeError(`the charter number must be a whole number, got ${charterNumber}`);
   const bank = createPlayerBank(catalog, setup.bankName);
   capitalize(catalog, bank, { commonStock: setup.commonStock, surplus: setup.surplus, preOpeningCosts: setup.preOpeningCosts });
+  const banks = industry ? createIndustryState(industry, rates) : null;
   const startingRates = catalog.deposits.map((p, i) => (p.type === 'nib' ? 0 : marketDepositRate(catalog, rates, i)));
   return {
     meta: { seed: setup.seed, monthIndex: monthIndex(0), rng: initialStreamStates(parseSeed(setup.seed)) },
@@ -218,7 +219,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     failure: null,
     macro,
     regional: macro && regional ? createRegionalState(regional, catalog.macro, macro) : null,
-    industry: industry ? createIndustryState(industry, rates) : null,
-    markets: industry && markets ? createMarketState(markets, industry) : null,
+    industry: banks,
+    markets: banks && industry && markets ? createMarketState(markets, industry, banks) : null,
   };
 }

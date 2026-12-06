@@ -4,9 +4,10 @@
  * branches, and the loan markets. Built once per engine from the pipeline's files; never part of
  * a save. What each holder holds is in `state.ts`.
  */
-import type { MarketStructureConfig } from '@denovo/config';
+import type { MarketDynamicsConfig, MarketStructureConfig } from '@denovo/config';
 import { DEPOSIT_CHANNELS, type ColumnArray, type ColumnTable, type CreditUnionsFile, type DepositChannel, type DepositModelsFile, type DepositTamMeta, type GeoIndex, type LoanFeeTamMeta, type LoanFootprintMeta } from '@denovo/data-schema';
 import type { IndustryModel } from '../industry/model';
+import { segmentLineWeights } from './clearing';
 
 /** The market files a game starts from, as the host loaded them. */
 export interface MarketAssets {
@@ -94,6 +95,9 @@ export interface MarketModel {
    * has none of either.
    */
   readonly depositScale: Float64Array;
+  /** Segment × deposit line of the industry's sheet: the share of the segment's balances held in lines of that line's type. */
+  readonly segmentLines: Float64Array;
+  readonly dynamics: MarketDynamicsConfig;
   readonly assets: MarketAssets;
 }
 
@@ -103,7 +107,7 @@ function need(table: ColumnTable, name: string, file: string): ColumnArray {
   return values;
 }
 
-export function buildMarketModel(config: MarketStructureConfig, industry: IndustryModel, assets: MarketAssets): MarketModel {
+export function buildMarketModel(config: MarketStructureConfig, dynamics: MarketDynamicsConfig, industry: IndustryModel, assets: MarketAssets): MarketModel {
   const C = assets.geo.counties.length;
   const n = industry.count;
   const { meta: tamMeta, table: tam } = assets.depositTam;
@@ -302,6 +306,8 @@ export function buildMarketModel(config: MarketStructureConfig, industry: Indust
     unbanked: need(tam, 'unbankedPotential', 'markets/deposit-tam.bin'),
     loanMarkets,
     depositScale,
+    segmentLines: segmentLineWeights(dynamics, segments, industry),
+    dynamics,
     assets,
   };
 }

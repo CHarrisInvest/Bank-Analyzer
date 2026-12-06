@@ -16,16 +16,17 @@ import { fingerprint } from '../core/hash';
 import type { MarketRates } from '../bank/market-rates';
 import type { EngineAssets, GameState } from '../game/state';
 import type { IndustryModel } from '../industry/model';
-import { createIndustryState, industryFailures, industryStateProblem } from '../industry/state';
+import { createIndustryState, industryFailures, industryStateProblem, type IndustryState } from '../industry/state';
+import { segmentRates } from '../markets/clearing';
 import { createMacroState, type MacroState } from '../macro/state';
 import type { MarketModel } from '../markets/model';
-import { createMarketState, marketFailures, marketStateProblem } from '../markets/state';
+import { createMarketState, marketFailures, marketStateProblem, setRateStanding, type MarketState } from '../markets/state';
 import type { RegionalModel } from '../regional/model';
 import { createRegionalState, regionalStateProblem } from '../regional/state';
 import { CodecError, decodeTree, encodeTree } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 const CONTAINER_VERSION = 1;
 const MAGIC = [0x44, 0x4e, 0x53, 0x56]; // "DNSV"
 const PREFIX = MAGIC.length + 1 + 4;
@@ -107,16 +108,31 @@ export const MIGRATIONS: Migrations = {
   // was no data for the banks is given them here.
   5: (tree, { industry, markets }) => {
     const banks = tree.industry ?? (industry ? createIndustryState(industry, tree.rates as MarketRates) : null);
-    return { ...tree, industry: banks, markets: banks && industry && markets ? createMarketState(markets, industry) : null };
+    return { ...tree, industry: banks, markets: banks && industry && markets ? createMarketState(markets, industry, banks as IndustryState) : null };
   },
   // Version 7 gave the banks a month of their own: what each offers on deposits, its pace of
   // growth, and a year of results. Nothing had moved the banks or the markets before, so both
   // are laid out afresh from the starting data in the month the game is opened.
-  6: (tree, { industry, markets }) => ({
-    ...tree,
-    industry: industry ? createIndustryState(industry, tree.rates as MarketRates) : null,
-    markets: industry && markets ? createMarketState(markets, industry) : null,
-  }),
+  6: (tree, { industry, markets }) => {
+    const banks = industry ? createIndustryState(industry, tree.rates as MarketRates) : null;
+    return { ...tree, industry: banks, markets: banks && industry && markets ? createMarketState(markets, industry, banks) : null };
+  },
+  // Version 8 cleared deposits among banks: a bank gained a premium on its rates that answers to
+  // its need for funding (none yet), and the markets what customers take each bank to be paying
+  // (what it offers, at the month the game is opened) and where that stands against the nation's.
+  7: (tree, { industry, markets }) => {
+    const banks = (tree.industry ?? null) as IndustryState | null;
+    if (!banks || !industry) return tree;
+    banks.depositPremium = new Float32Array(industry.count);
+    const held = (tree.markets ?? null) as MarketState | null;
+    if (held && markets) {
+      const segments = markets.segments.length;
+      held.perceivedRate = Float32Array.from(segmentRates(markets.segmentLines, segments, industry, banks, new Float64Array(industry.count * segments)));
+      held.rateStanding = new Float32Array(industry.count * segments);
+      setRateStanding(industry, banks, held, segments);
+    }
+    return tree;
+  },
 };
 
 const text = new TextEncoder();
