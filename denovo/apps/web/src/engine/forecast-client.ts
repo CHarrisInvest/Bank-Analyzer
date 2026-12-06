@@ -1,4 +1,6 @@
 import { transfer, wrap, type Remote } from 'comlink';
+import type { MacroInitialState } from '@denovo/data-schema';
+import type { EngineAssets } from '@denovo/sim';
 import type { ForecastApi } from './api';
 import { engine } from './client';
 
@@ -9,11 +11,21 @@ let client: ForecastClient | null = null;
 let sent: number | null = null;
 let sending: { revision: number; done: Promise<void> } | null = null;
 
+/** The starting data the worker needs before it can open a game of a bank in the county markets, and whether it has been sent. */
+let data: Parameters<ForecastApi['setStartingData']> | null = null;
+let dataSent: Promise<void> | null = null;
+
 function worker(): ForecastClient {
   if (!client) {
     client = wrap<ForecastApi>(new Worker(new URL('../workers/forecast.worker.ts', import.meta.url), { type: 'module', name: 'de-novo-forecast' }));
   }
   return client;
+}
+
+/** Keeps the starting data for the forecast worker, which is handed it before its first game. */
+export function giveForecasterData(macro: MacroInitialState, industry: NonNullable<EngineAssets['industry']> | null, markets: NonNullable<EngineAssets['markets']> | null): void {
+  data = industry && markets ? [macro, industry, markets] : null;
+  dataSent = null;
 }
 
 /**
@@ -25,6 +37,7 @@ export async function forecaster(revision: number): Promise<ForecastClient> {
   if (sent === revision) return target;
   if (sending?.revision !== revision) {
     const done = (async () => {
+      if (data) await (dataSent ??= target.setStartingData(...data));
       const bytes = await engine().forecastSnapshot();
       await target.setGame(transfer(bytes, [bytes.buffer]), revision);
       sent = revision;

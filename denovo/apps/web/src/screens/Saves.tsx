@@ -95,7 +95,7 @@ export function SavesScreen() {
     <div className={styles.page}>
       <Panel title="Save this game">
         <div className={styles.saveRow}>
-          <Field label="Name for the save" hint="Autosaves are made after every month. The three most recent are kept.">
+          <Field label="Name for the save" hint="The game saves itself after every month you play. The three most recent autosaves are kept.">
             {(control) => <TextField {...control} className="full-width" value={name} maxLength={60} placeholder={monthName(shell.month)} onChange={(e) => setName(e.target.value)} />}
           </Field>
           <Button variant="primary" onClick={() => void saveNamed()}>

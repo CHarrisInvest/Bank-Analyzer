@@ -64,6 +64,7 @@ function requestOf(choices: Choices, county: CountyOption): NewGameRequest {
     homeState: county.state,
     countyName: county.name,
     countyDeposits: county.deposits,
+    homeCounty: county.idx,
     charter: choices.charter,
     charterNumber: choices.charterNumber,
     businessModel: choices.model,

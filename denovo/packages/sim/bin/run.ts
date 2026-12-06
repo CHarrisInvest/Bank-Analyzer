@@ -272,7 +272,11 @@ if (network && (network.counties.length > 1 || network.loanOffices > 0 || networ
 if (state.franchise) console.log(`Rate survey of its counties: ${Object.keys(state.franchise.survey).sort().map((kind) => `${kind} ${(((state.franchise?.survey[kind] as number) ?? 0) * 100).toFixed(2)}%`).join(', ')}.`);
 console.log(`State hash ${engine.hash(state)}`);
 if (args.save) {
+  const began = performance.now();
   const bytes = engine.save(state);
+  const packed = performance.now() - began;
   writeFileSync(args.save, bytes);
-  console.log(`Saved ${args.save} (${(bytes.length / 1024).toFixed(0)} KB).`);
+  const reopened = performance.now();
+  engine.load(bytes);
+  console.log(`Saved ${args.save} (${(bytes.length / 1024).toFixed(0)} KB) in ${packed.toFixed(0)} ms; it opens in ${(performance.now() - reopened).toFixed(0)} ms.`);
 }

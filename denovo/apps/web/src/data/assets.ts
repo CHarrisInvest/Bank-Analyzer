@@ -5,11 +5,16 @@
 import { generateName, nameBankSchema, taxConfig, type NameBank } from '@denovo/config';
 import {
   assetManifestSchema,
+  bankSeedsMetaSchema,
   banksFileSchema,
   countyFeaturesMetaSchema,
+  creditUnionsFileSchema,
   currentDataSchema,
   decodeColumns,
+  depositModelsFileSchema,
   depositTamMetaSchema,
+  loanFeeTamMetaSchema,
+  loanFootprintMetaSchema,
   geoIndexSchema,
   geoMsasSchema,
   geoStatesSchema,
@@ -18,7 +23,7 @@ import {
   type ColumnTable,
   type MacroInitialState,
 } from '@denovo/data-schema';
-import type { RegionalAssets } from '@denovo/sim';
+import type { EngineAssets, RegionalAssets } from '@denovo/sim';
 import type { ZodType } from 'zod';
 
 export interface CountyOption {
@@ -62,6 +67,12 @@ export interface GameData {
   readonly places: readonly Place[];
   /** How each county responds to the nation, and its hazards; null in a data set built before the regional stage. */
   readonly regional: RegionalAssets | null;
+  /**
+   * Every other bank as its filings showed it, and the county markets they compete in; null in
+   * a data set built before them, where a new bank is given a share of its county by rule.
+   */
+  readonly industry: NonNullable<EngineAssets['industry']> | null;
+  readonly markets: NonNullable<EngineAssets['markets']> | null;
   /** True when another institution already uses the name. */
   isNameTaken(name: string): boolean;
 }
@@ -177,6 +188,33 @@ export async function loadGameData(fetcher: Fetcher): Promise<GameData> {
   const tamPath = at(`markets/${tamMeta.file}`);
   const featuresPath = at(`markets/${featuresMeta.features.file}`);
   const [tamBytes, featureBytes] = await Promise.all([fetchBytes(fetcher, tamPath), fetchBytes(fetcher, featuresPath)]);
+
+  // The other banks and the county markets are the newest and largest part: a data set without all of it founds a bank without them.
+  let industry: GameData['industry'] = null;
+  let markets: GameData['markets'] = null;
+  const competitors = ['institutions/seeds.json', 'institutions/branches.bin', 'institutions/deposit-models.json', 'institutions/credit-unions.json', 'markets/loan-fee-tam.json', 'institutions/loan-footprint.json'];
+  if (competitors.every((path) => listed.has(path))) {
+    const table = async (path: string): Promise<ColumnTable> => {
+      const bytes = await fetchBytes(fetcher, path);
+      try {
+        return decodeColumns(bytes);
+      } catch {
+        throw new DataError(path, 'invalid', `The data file ${path} could not be read.`);
+      }
+    };
+    const [seedsMeta, depositModels, creditUnions, loanTamMeta, footprintMeta, branches] = await Promise.all([
+      fetchJson(fetcher, at('institutions/seeds.json'), bankSeedsMetaSchema),
+      fetchJson(fetcher, at('institutions/deposit-models.json'), depositModelsFileSchema),
+      fetchJson(fetcher, at('institutions/credit-unions.json'), creditUnionsFileSchema),
+      fetchJson(fetcher, at('markets/loan-fee-tam.json'), loanFeeTamMetaSchema),
+      fetchJson(fetcher, at('institutions/loan-footprint.json'), loanFootprintMetaSchema),
+      table(at('institutions/branches.bin')),
+    ]);
+    const [seeds, loanTam, loanFootprint] = await Promise.all([table(at(`institutions/${seedsMeta.file}`)), table(at(`markets/${loanTamMeta.file}`)), table(at(`institutions/${footprintMeta.file}`))]);
+    if (seedsMeta.count !== banks.banks.length || seeds.count !== seedsMeta.count) throw new DataError(at('institutions/seeds.json'), 'invalid', 'The data set does not hold one starting record for every bank.');
+    industry = { banks, seeds: { meta: seedsMeta, table: seeds } };
+    markets = { geo, states, branches, depositModels, creditUnions, depositTam: { meta: tamMeta, table: decodeColumns(tamBytes) }, loanTam: { meta: loanTamMeta, table: loanTam }, loanFootprint: { meta: footprintMeta, table: loanFootprint } };
+  }
   const count = geo.counties.length;
   const tam = columnsOf(tamPath, tamBytes, count);
   const features = columnsOf(featuresPath, featureBytes, count);
@@ -229,6 +267,8 @@ export async function loadGameData(fetcher: Fetcher): Promise<GameData> {
       return { name: county.name, state: state?.abbr ?? '', stateName: state?.name ?? '', area: county.cbsa === null ? null : (metros?.cbsas[county.cbsa]?.title ?? null) };
     }),
     regional,
+    industry,
+    markets,
     isNameTaken: (name) => taken.has(normalizeName(name)),
   };
 }

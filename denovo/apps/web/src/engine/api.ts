@@ -6,6 +6,7 @@
 import type { BusinessModel, Charter, EconomicVolatility, ManagementStyle } from '@denovo/config';
 import type { MacroInitialState } from '@denovo/data-schema';
 import type {
+  EngineAssets,
   AdvanceRequest,
   Alert,
   ConsensusView,
@@ -45,6 +46,8 @@ export interface NewGameRequest {
   readonly countyName: string;
   /** Deposits in the home county, dollars. */
   readonly countyDeposits: number;
+  /** Position of the home county among the counties of the data; left out where the data has no county markets. */
+  readonly homeCounty?: number;
   readonly charter: Charter;
   readonly charterNumber: number;
   readonly businessModel: BusinessModel;
@@ -110,7 +113,7 @@ export interface EngineApi {
    * need it; a save from before the economy was simulated gets its economy from it when opened.
    * With the regional data (`markets/regional.*`) new games have counties too.
    */
-  setStartingData(macro: MacroInitialState, regional?: RegionalAssets): void;
+  setStartingData(macro: MacroInitialState, regional?: RegionalAssets, industry?: NonNullable<EngineAssets['industry']>, markets?: NonNullable<EngineAssets['markets']>): void;
   loadGame(bytes: Uint8Array): Outcome<Snapshot>;
   saveGame(savedAt: string): SavedGame;
   closeGame(): void;
@@ -145,6 +148,8 @@ export interface ForecastRequest {
  * file whenever the game has changed.
  */
 export interface ForecastApi {
+  /** The banks and county markets the game was started with, without which a save of a bank in those markets cannot be opened. Sent before the first game. */
+  setStartingData(macro: MacroInitialState, industry: NonNullable<EngineAssets['industry']>, markets: NonNullable<EngineAssets['markets']>): void;
   setGame(bytes: Uint8Array, revision: number): void;
   clearGame(): void;
   /** The revision of the game it holds; null when it holds none. */

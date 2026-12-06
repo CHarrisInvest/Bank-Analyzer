@@ -90,6 +90,7 @@ function setupOf(request: NewGameRequest): NewGameSetup {
     homeState: request.homeState,
     countyName: request.countyName,
     countyDeposits: request.countyDeposits,
+    ...(request.homeCounty === undefined ? {} : { homeCounty: request.homeCounty }),
     charter: request.charter,
     charterNumber: request.charterNumber,
     businessModel: request.businessModel,
@@ -141,8 +142,8 @@ export function createHost(options: HostOptions): EngineApi {
   };
 
   return {
-    setStartingData(macro, regional) {
-      engine = buildEngine({ ...options, assets: { macro, ...(regional ? { regional } : {}) } });
+    setStartingData(macro, regional, industry, markets) {
+      engine = buildEngine({ ...options, assets: { macro, ...(regional ? { regional } : {}), ...(industry ? { industry } : {}), ...(industry && markets ? { markets } : {}) } });
     },
     newGame(request) {
       state = engine.newGame(setupOf(request));
@@ -222,11 +223,12 @@ export function createHost(options: HostOptions): EngineApi {
 
 /**
  * The forecast worker's side: an engine of its own that holds a copy of the game and plays it
- * forward. It needs no starting data: the copy carries its economy with it.
+ * forward. The copy carries its economy with it, and no other banks; the worker is handed the
+ * banks and county markets the game started with only to know the bank's place in them.
  */
 export function createForecastHost(): ForecastApi {
   // Invariants are the game's business; a projection that broke one would already have failed there.
-  const engine = buildEngine({ checkInvariants: false });
+  let engine = buildEngine({ checkInvariants: false });
   const { catalog, calendar } = engine;
   let held: { state: GameState; revision: number } | null = null;
   /** The next twelve months as things stand, kept until the game changes. */
@@ -236,6 +238,11 @@ export function createForecastHost(): ForecastApi {
     return held.state;
   };
   return {
+    setStartingData(macro, industry, markets) {
+      engine = buildEngine({ checkInvariants: false, assets: { macro, industry, markets } });
+      held = null;
+      baseline = null;
+    },
     setGame(bytes, revision) {
       held = { state: engine.load(bytes), revision };
       baseline = null;

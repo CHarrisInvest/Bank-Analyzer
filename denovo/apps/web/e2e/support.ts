@@ -61,6 +61,8 @@ export async function playMonth(page: Page): Promise<void> {
   const month = (await page.getByRole('banner').getByText(/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/).textContent()) ?? '';
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: `${month} closed` })).toBeVisible();
+  // The month is saved a moment after it closes; months played faster than that share a save.
+  await expect(page.getByRole('banner').getByText('Saved', { exact: true })).toBeVisible();
 }
 
 export async function settle(page: Page): Promise<void> {

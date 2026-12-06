@@ -44,11 +44,51 @@ interface GameStore {
   setPendingDraft(applyLabel: string | null): void;
 }
 
+/** How long after a month the autosave starts: long enough for the screen to ask the engine for the month's figures first. */
+const AUTOSAVE_DELAY_MS = 400;
+
 const newId = () => (typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now()}-${Math.round(Math.random() * 1e9)}`);
 
 export const useGame = create<GameStore>((set, get) => {
   const apply = (snapshot: Snapshot) => set({ shell: snapshot.shell, revision: snapshot.revision });
   const reasonOf = (error: unknown) => (error instanceof Error ? error.message : '');
+
+  /**
+   * Autosaving after a month. A save of a game with every bank in it keeps the engine busy for
+   * about a second, so it waits until the screen has asked the engine for the month's figures,
+   * and months played in quick succession share one save.
+   */
+  let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
+  let autosaveRunning: Promise<void> | null = null;
+  let autosaveWanted = false;
+  const runAutosave = (): Promise<void> => {
+    autosaveWanted = false;
+    autosaveRunning = get()
+      .save('auto')
+      .then(() => {
+        autosaveRunning = null;
+        if (autosaveWanted) autosaveSoon();
+      });
+    return autosaveRunning;
+  };
+  const autosaveSoon = () => {
+    autosaveWanted = true;
+    if (autosaveTimer !== null || autosaveRunning) return;
+    set({ autosave: 'saving' });
+    autosaveTimer = setTimeout(() => {
+      autosaveTimer = null;
+      void runAutosave();
+    }, AUTOSAVE_DELAY_MS);
+  };
+  /** Saves now whatever a month has left waiting, and waits for a save under way: before the game is left or another is opened. */
+  const settleAutosave = async (): Promise<void> => {
+    if (autosaveTimer !== null) {
+      clearTimeout(autosaveTimer);
+      autosaveTimer = null;
+      await runAutosave();
+    }
+    while (autosaveRunning) await autosaveRunning;
+  };
 
   // The worker itself failing (its script not loading, an error outside a call) answers no call.
   onEngineFailure(() => set({ advancing: false, problem: 'The game engine stopped working. Reload the page; the game continues from its last autosave.' }));
@@ -66,6 +106,7 @@ export const useGame = create<GameStore>((set, get) => {
     pendingDraft: null,
 
     async start(request) {
+      await settleAutosave();
       const snapshot = await engine().newGame(request);
       set({ gameId: newId(), founding: true, recap: null, recapUnread: false, autosave: 'idle', problem: null });
       apply(snapshot);
@@ -76,6 +117,7 @@ export const useGame = create<GameStore>((set, get) => {
       const record = await readSave(saveId);
       if (!record) return 'gone';
       // Decisions made since the last month closed are in no save yet: keep them before the game is replaced.
+      await settleAutosave();
       if (get().shell) await get().save('auto');
       // A save from before the economy was simulated needs the starting data to gain one.
       await gameDataIfAvailable();
@@ -87,6 +129,7 @@ export const useGame = create<GameStore>((set, get) => {
     },
 
     async importFile(bytes) {
+      await settleAutosave();
       await gameDataIfAvailable();
       const outcome = await engine().loadGame(bytes);
       if (!outcome.ok) return outcome.code;
@@ -97,6 +140,8 @@ export const useGame = create<GameStore>((set, get) => {
     },
 
     async close() {
+      // A month just played may still be waiting to be saved.
+      await settleAutosave();
       await engine().closeGame();
       forgetForecastGame();
       set({ gameId: null, shell: null, recap: null, recapUnread: false, pendingDraft: null, founding: false, autosave: 'idle' });
@@ -106,11 +151,12 @@ export const useGame = create<GameStore>((set, get) => {
       const { shell, advancing } = get();
       if (!shell || advancing || shell.status !== 'active') return;
       set({ advancing: true });
+      let played = false;
       try {
         const { recap, snapshot } = await engine().advance(request);
         apply(snapshot);
         set({ recap, recapUnread: recap.months > 1, founding: false });
-        await get().save('auto');
+        played = true;
       } catch (error) {
         // The engine may have stopped part-way through a month. Go back to the last state known to be whole.
         const said = `The month could not be played. ${reasonOf(error)}`.trim();
@@ -119,6 +165,8 @@ export const useGame = create<GameStore>((set, get) => {
       } finally {
         set({ advancing: false });
       }
+      // The month is on screen; it is saved once the screen has its figures, without holding up the next month.
+      if (played) autosaveSoon();
     },
 
     async submit(patch) {

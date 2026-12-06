@@ -2258,3 +2258,26 @@ automated check and was not measured again.
   `denovo/packages/sim/bin/{backtest,calibrate}.ts`, `denovo/packages/config/{src/backtest.ts,data/industry/backtest.json,src/industry.ts,data/industry/books.json}`,
   `denovo/packages/sim/src/industry/{model,state,month}.ts`, `denovo/packages/sim/src/save/save.ts`,
   `denovo/packages/sim/test/industry.test.ts`.
+
+### 2026-12-05 — Phase 3 the app plays with every bank and the county markets (`01_architecture.md` §4, §7, §8; `21_new_game_and_onboarding.md` §3)
+
+- **What changed.** The app reads the other banks and the county markets with the rest of its
+  data (about 9 MB compressed, once a visit) and hands them to the engine's worker; a new bank
+  is founded in the county the player picks and competes there from its first month. A data
+  set built without those files still founds a bank, on the Phase 1 stand-in. The Markets,
+  Network and Industry screens are the next stage: until then the bank's place in its markets
+  shows in its own figures, its rate survey and its change list only.
+- **The forecast worker** is handed the same banks and markets (not their month-by-month
+  state) so that it can open the small copy of the game it forecasts from: it needs them to
+  know the bank's place in its counties. It holds no other banks while it runs.
+- **Saving.** A save of a game with every bank in it takes the engine about 0.6 to 0.9 seconds
+  to write and 0.35 to open (`pnpm sim:run --save` now reports both). The autosave therefore no
+  longer holds up the next month: it starts 0.4 seconds after a month closes, once the screen
+  has asked the engine for the month's figures, and months played faster than that share one
+  save. A waiting autosave is written before the game is left or another is opened.
+  Compression is lighter (level 3 for 6): a quarter less time for 1% more size.
+- **Measured on the supplied data, in the browser:** the walk-through of every screen with 15
+  months of play, a forecast and its range of outcomes runs in 34 seconds with no errors.
+- **Files:** `denovo/apps/web/src/{data/assets.ts,data/use-game-data.ts,engine/{api,host,forecast-client}.ts,state/game.ts,screens/{Saves.tsx,new-game/NewGame.tsx}}`,
+  `denovo/apps/web/test/host.test.ts`, `denovo/apps/web/e2e/support.ts`, `denovo/packages/sim/src/save/save.ts`,
+  `denovo/packages/sim/bin/run.ts`.

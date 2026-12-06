@@ -317,7 +317,7 @@ export function stateHash(state: GameState): string {
 export function packSave(header: Omit<SaveHeader, 'stateHash'>, tree: unknown, container: number = CONTAINER_VERSION): Uint8Array {
   const { json, binary } = encodeTree(tree);
   const headerBytes = text.encode(JSON.stringify({ ...header, stateHash: fingerprint(layOut(json, binary)) } satisfies SaveHeader));
-  const compressed = zlibSync(container === PLAIN_CONTAINER ? layOut(json, binary) : layOut(json, regroupBytes(binary, arraySections(json), false)), { level: 6 });
+  const compressed = zlibSync(container === PLAIN_CONTAINER ? layOut(json, binary) : layOut(json, regroupBytes(binary, arraySections(json), false)), { level: 3 });
   const out = new Uint8Array(PREFIX + headerBytes.length + compressed.length);
   out.set(MAGIC, 0);
   out[MAGIC.length] = container;
