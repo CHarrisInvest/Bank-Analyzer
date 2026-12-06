@@ -69,6 +69,7 @@ const steps = {
     const margin = last(out, /Net interest margin, all banks\s+([\d.]+%)/g)?.[1];
     return margin ? `first simulated quarter margin ${margin}` : '';
   }),
+  stress: step('stress', 'Severe recession, every bank', 'pnpm sim:calibrate --layer stress --markets', (out) => (/PASS: every kind of loan/.test(out) ? `${last(out, /All loans: the worst quarter's net charge-offs were ([\d.]+%)/g)?.[1] ?? ''} of loans a year at the worst` : (last(out, /(\d+ kinds of loan are outside the band)/g)?.[1] ?? ''))),
   credit: step('credit', 'Credit model against the record', 'pnpm sim:calibrate --layer credit', (out) => (/PASS: every product/.test(out) ? 'every product and kind of loan in its band' : (last(out, /(\d+ figures are outside their band)/g)?.[1] ?? ''))),
   run: step('run', 'Ten-year game, every invariant', 'pnpm sim:run --months 120 --industry', (out) => {
     const pace = last(out, /([\d.]+) ms a month/g)?.[1];
@@ -95,7 +96,7 @@ async function main(): Promise<void> {
   const results: StepResult[] = [];
   if (flags.has('--data')) results.push(...(await inOrder([steps.build, steps.backtestData])));
   if (results.every((result) => result.ok)) {
-    const calibrations = flags.has('--quick') ? [] : [steps.backtest, steps.industry, steps.credit];
+    const calibrations = flags.has('--quick') ? [] : [steps.backtest, steps.industry, steps.stress, steps.credit];
     const [checked, calibrated] = await Promise.all([inOrder([steps.check]), inOrder(calibrations)]);
     results.push(...checked, ...calibrated);
     // Alone, and whatever came before: the ten-year game is timed, the browser tests time what they see, and a failed unit test says nothing about either.

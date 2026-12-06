@@ -28,6 +28,9 @@ const COLUMNS: readonly DataColumn<Row>[] = [
   { id: 'equity', header: 'Equity to assets', kind: 'number', value: (row) => row.equityToAssets, format: (v) => ratio(v as number), width: 140 },
   { id: 'loansToDeposits', header: 'Loans to deposits', kind: 'number', value: (row) => row.loansToDeposits, format: (v) => ratio(v as number | null), width: 148 },
   { id: 'chargeOffs', header: 'Net charge-offs', kind: 'number', value: (row) => row.chargeOffRate, format: (v) => rate(v as number), width: 136, description: 'Loans charged off over the latest twelve months, over loans.' },
+  { id: 'pastDue', header: '30 to 89 days late', kind: 'number', value: (row) => row.pastDueShare, format: (v) => rate(v as number), width: 156, description: 'Loans 30 to 89 days past due, over loans. Before a month is played, as the bank last reported them.' },
+  { id: 'noncurrent', header: 'Noncurrent loans', kind: 'number', value: (row) => row.noncurrentShare, format: (v) => rate(v as number), width: 148, description: 'Loans 90 days late, written down and waiting on their collateral, or not accruing, over loans.' },
+  { id: 'standards', header: 'Credit standards', kind: 'number', value: (row) => row.standards, format: (v) => (v as number).toFixed(1), width: 144, description: 'From 1, very loose, to 5, very tight. A bank tightens when lenders everywhere do and when its own losses rise.' },
   { id: 'income', header: 'Net income, a year', kind: 'number', value: (row) => row.netIncome, format: (v) => formatMoney(v as number), width: 156 },
 ];
 
@@ -65,7 +68,7 @@ export function CompetitorsScreen() {
             rows={rows}
             columns={COLUMNS}
             rowId={(row) => String(row.bank)}
-            defaultView={{ sort: [{ id: 'assets', desc: true }], hidden: ['loansToDeposits', 'chargeOffs', 'income'], filter: '' }}
+            defaultView={{ sort: [{ id: 'assets', desc: true }], hidden: ['loansToDeposits', 'chargeOffs', 'pastDue', 'noncurrent', 'standards', 'income'], filter: '' }}
             filterPlaceholder="Filter by bank or place"
             exportName="banks"
             emptyText="No bank matches the filter."
@@ -83,6 +86,7 @@ const FIGURES: readonly { readonly id: PeerFigure; readonly label: string; reado
   { id: 'returnOnAssets', label: 'Return on assets', kind: 'rate', note: 'Net income over average assets, a year.' },
   { id: 'efficiencyRatio', label: 'Efficiency ratio', kind: 'ratio', note: 'Noninterest expense over revenue. Lower is leaner.' },
   { id: 'chargeOffRate', label: 'Net charge-offs over loans', kind: 'rate', note: 'Yours is the latest month at a yearly rate.' },
+  { id: 'noncurrentShare', label: 'Noncurrent loans over loans', kind: 'rate', note: 'Loans 90 days late, written down and waiting on their collateral, or not accruing.' },
   { id: 'equityToAssets', label: 'Equity to assets', kind: 'ratio', note: 'A new bank starts with far more capital than it will keep.' },
   { id: 'loansToDeposits', label: 'Loans to deposits', kind: 'ratio', note: 'How much of its deposits a bank has lent.' },
 ];

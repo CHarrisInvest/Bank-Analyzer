@@ -8,13 +8,14 @@ BankSift site at the repo root.
 pnpm install
 pnpm check        # lint, typecheck, unit tests
 pnpm verify       # everything a stage is checked with, in one run with one summary: check, the backtest, the start
-                  # checks, the credit calibration, a ten-year game, the web build and the browser tests (--data rebuilds the data first; --quick
+                  # checks, the severe recession, the credit calibration, a ten-year game, the web build and the browser tests (--data rebuilds the data first; --quick
                   # runs check and the browser tests only)
 pnpm sim:bench    # scale benchmark: 4,300 synthetic banks through a month
 pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel for a line each year on the
                   # month's applications, approvals and loans (see --help)
 pnpm sim:calibrate # the economy over many seeds against its calibration bands (needs pnpm data:build first)
-                  # --layer industry, agents (the backtest) or credit (the credit model against the Federal
+                  # --layer industry, agents (the backtest), stress (a severe recession forced on every bank)
+                  # or credit (the credit model against the Federal
                   # Reserve's charge-off rates and appendix B) for the other layers
 pnpm web          # the game at http://localhost:5173/game/de-novo/ (needs pnpm data:build first)
 pnpm web:build    # production build of the game to apps/web/dist

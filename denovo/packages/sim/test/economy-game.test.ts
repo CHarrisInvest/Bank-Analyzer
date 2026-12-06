@@ -94,17 +94,15 @@ describe('the business cycle and the bank', () => {
     return macro;
   };
 
-  it('raises loan losses with unemployment and cuts loan demand with the output gap, inside bounds', () => {
+  it('cuts loan demand with the output gap, inside bounds', () => {
     const { cycle } = standinConfig;
     expect(cycleEffects(catalog, null)).toEqual(NO_CYCLE);
-    expect(cycleEffects(catalog, economy(0, 0))).toEqual({ lossMultiple: 1, allowanceMultiple: 1, demandMultiple: 1 });
+    expect(cycleEffects(catalog, economy(0, 0))).toEqual({ demandMultiple: 1 });
     const severe = cycleEffects(catalog, economy(0.05, -0.065));
-    expect(severe.lossMultiple).toBeCloseTo(1 + cycle.lossPerUnemploymentGap * 0.05, 12);
-    expect(severe.allowanceMultiple).toBeCloseTo(1 + cycle.allowanceShare * (severe.lossMultiple - 1), 12);
     expect(severe.demandMultiple).toBeGreaterThan(0.6);
     expect(severe.demandMultiple).toBeLessThan(0.75);
-    expect(cycleEffects(catalog, economy(0.3, -0.5))).toMatchObject({ lossMultiple: cycle.highestLossMultiple, demandMultiple: cycle.lowestDemandMultiple });
-    expect(cycleEffects(catalog, economy(-0.05, 0.2))).toMatchObject({ lossMultiple: cycle.lowestLossMultiple, demandMultiple: cycle.highestDemandMultiple });
+    expect(cycleEffects(catalog, economy(0.3, -0.5))).toEqual({ demandMultiple: cycle.lowestDemandMultiple });
+    expect(cycleEffects(catalog, economy(-0.05, 0.2))).toEqual({ demandMultiple: cycle.highestDemandMultiple });
   });
 
   it('makes a bank in a slump lend less, lose more and provide more than the same bank in a quiet economy', () => {

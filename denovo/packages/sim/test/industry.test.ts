@@ -7,8 +7,9 @@ import {
   benchmarkRate,
   bookIndex,
   bookReference,
-  buildIndustryModel,
+  buildIndustryModel, industryCreditParts,
   competitorsTable,
+  createBookConditions,
   createEngine,
   createIndustryMonth,
   createIndustryState,
@@ -19,6 +20,7 @@ import {
   type IndustryState,
   industryStateProblem,
   industryTotals,
+  LATE_SLOTS,
   marketRatesFromMacro,
   money,
   type NewGameSetup,
@@ -43,7 +45,7 @@ const M = 1e6;
 const WIDTHS = cohortsConfig.aiSeasoningBucketMonths;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 /** With a set of cohorts for each credit tier, which the tests below lay out; a game keeps one set a book (see the last tests of the month). */
-const build = (assets = industryFixture(), config: IndustryConfig = industryConfig, mergeTiers = false): IndustryModel => buildIndustryModel(config, tiersConfig, WIDTHS, assets, mergeTiers);
+const build = (assets = industryFixture(), config: IndustryConfig = industryConfig, mergeTiers = false): IndustryModel => buildIndustryModel(config, tiersConfig, WIDTHS, assets, industryCreditParts({ credit: creditConfig, loanProducts, macro: macroModelConfig }), mergeTiers);
 const model = build();
 /** How far the business loans of a bank follow prime: less at a community bank. */
 const ciShare = (bank: number): number => {
@@ -145,7 +147,7 @@ describe('the industry model', () => {
     expect(() => build(industryFixture(), { ...industryConfig, books: { ...industryConfig.books, yachts: industryConfig.books.auto as IndustryConfig['books'][string] } })).toThrow(/yachts/);
     expect(() => build(industryFixture(), { ...industryConfig, lines: { ...industryConfig.lines, cash: 'vault' } })).toThrow(/vault as cash/);
     expect(() => build(industryFixture(), { ...industryConfig, lines: { ...industryConfig.lines, deposits: industryConfig.lines.deposits.slice(1) } })).toThrow(/depNoninterest/);
-    expect(() => buildIndustryModel(industryConfig, tiersConfig, [6, 6, 12], industryFixture())).toThrow(/buckets/);
+    expect(() => buildIndustryModel(industryConfig, tiersConfig, [6, 6, 12], industryFixture(), industryCreditParts({ credit: creditConfig, loanProducts, macro: macroModelConfig }))).toThrow(/buckets/);
     const assets = industryFixture();
     expect(() => build({ ...assets, banks: { ...assets.banks, banks: assets.banks.banks.slice(1) } })).toThrow(/lists 3 banks and the seeds 4/);
   });
@@ -348,7 +350,7 @@ describe('a month of the banks', () => {
     for (let i = 0; i < 24; i++) {
       for (const run of [a, b]) {
         run.month.decide(run.banks, i % 5 === 0 ? up : rates);
-        run.month.resolve(run.banks, { rates: i % 5 === 0 ? up : rates, cycle: i > 12 ? { lossMultiple: 3, allowanceMultiple: 2, demandMultiple: 0.6 } : NO_CYCLE, daysInMonth: 28 + (i % 4), quarterEnd: i % 3 === 2 });
+        run.month.resolve(run.banks, { rates: i % 5 === 0 ? up : rates, cycle: i > 12 ? { demandMultiple: 0.6 } : NO_CYCLE, daysInMonth: 28 + (i % 4), quarterEnd: i % 3 === 2 });
       }
       expect(industryFailures(model, a.banks)).toEqual([]);
     }
@@ -373,21 +375,53 @@ describe('a month of the banks', () => {
     expect(line(slow.banks, 0, 'loanMortgage')).toBeCloseTo(300 * M * (1 + (0.06 - behavior.growth.cycleSwing * 0.4) / 12), 0);
   });
 
-  it('charges off each book at the bank’s own rate, scaled by the cycle, and keeps the allowance where the book calls for', () => {
+  it('goes on charging off what each book reported losing, by the credit model, and keeps the allowance where the book calls for', () => {
     const { banks: s, month } = fresh();
     const allowanceBefore = line(s, 0, 'allowance');
     month.resolve(s, quiet);
-    // A twelfth of 0.1% of mortgages, 0.6% of business loans and 0.8% of auto loans, on what was left after the month's repayments.
-    const most = (300 * 0.001 + 200 * 0.006 + 100 * 0.008) * M / 12;
-    expect(result(s, 0, 'chargeOffs')).toBeLessThan(most);
-    expect(result(s, 0, 'chargeOffs')).toBeGreaterThan(most * 0.9);
+    // A twelfth of 0.1% of mortgages, 0.6% of business loans and 0.8% of auto loans: the bank's own record carries the model to what it reported.
+    const reported = ((300 * 0.001 + 200 * 0.006 + 100 * 0.008) * M) / 12;
+    expect(result(s, 0, 'chargeOffs')).toBeGreaterThan(reported * 0.85);
+    expect(result(s, 0, 'chargeOffs')).toBeLessThan(reported * 1.05);
+    expect(s.creditMonths).toBe(1);
+    const { record } = behavior.credit;
+    for (const id of ['mortgage', 'ci', 'auto'] as const) {
+      expect(s.record[bookAt(id)], id).toBeGreaterThan(record.lowest);
+      expect(s.record[bookAt(id)], id).toBeLessThan(record.highest);
+    }
     // The provision covers the charge-offs and a quarter of the way to the allowance the larger books call for.
     const growth = (300 * 0.06 + 200 * 0.06 + 100 * 0.06 + 50 * 0.06) / 650 / 12;
     expect(result(s, 0, 'provision') - result(s, 0, 'chargeOffs')).toBeCloseTo(behavior.credit.allowanceAdjustmentPerMonth * allowanceBefore * growth, -2);
     expect(line(s, 0, 'allowance')).toBeCloseTo(allowanceBefore + result(s, 0, 'provision') - result(s, 0, 'chargeOffs'), 0);
-    const stressed = fresh();
-    stressed.month.resolve(stressed.banks, { ...quiet, cycle: { ...NO_CYCLE, lossMultiple: 3 } });
-    expect(result(stressed.banks, 0, 'chargeOffs') / result(s, 0, 'chargeOffs')).toBeCloseTo(3, 2);
+    // Its loans by stage: some behind for a missed payment, some on their way to a loss, some written down and waiting on their collateral.
+    const stages = (banks: IndustryState, id: 'mortgage' | 'ci' | 'auto') => Array.from(banks.late.subarray(bookAt(id) * LATE_SLOTS, (bookAt(id) + 1) * LATE_SLOTS));
+    for (const id of ['mortgage', 'ci', 'auto'] as const) {
+      const behind = stages(s, id);
+      expect(behind.every((amount) => amount >= 0), id).toBe(true);
+      expect(sum(behind), id).toBeGreaterThan(0);
+      expect(sum(behind), id).toBeLessThan(0.1 * line(s, 0, model.sheet.columns[model.books[bookAt(id)]?.line ?? 0] as string));
+    }
+
+    // In a downturn the model gives every book more defaults, and they are charged off some months after.
+    const run = (cycle: number) => {
+      const made = fresh();
+      const conditions = createBookConditions(model.credit);
+      let lost = 0;
+      for (let i = 0; i < 12; i++) {
+        // The first month is as the banks started; the downturn comes after it.
+        conditions.cycle.fill(i === 0 ? 0 : cycle);
+        made.month.resolve(made.banks, { ...quiet, credit: { conditions } });
+        if (i >= 9) lost += result(made.banks, 0, 'chargeOffs');
+      }
+      return { lost, made };
+    };
+    const calm = run(0);
+    const slump = run(1);
+    expect(slump.lost).toBeGreaterThan(1.5 * calm.lost);
+    expect(sum(stages(slump.made.banks, 'ci'))).toBeGreaterThan(sum(stages(calm.made.banks, 'ci')));
+    // The allowance looks through to part of what the model now expects.
+    expect(line(slump.made.banks, 0, 'allowance')).toBeGreaterThan(line(calm.made.banks, 0, 'allowance'));
+    expect(industryFailures(model, slump.made.banks)).toEqual([]);
   });
 
   it('resets floating loans to the month’s index and prices new fixed loans at the market', () => {
@@ -527,13 +561,14 @@ describe('a month of the banks', () => {
     for (let i = 0; i < 24; i++) {
       for (const run of [merged, apart]) {
         run.month.decide(run.banks, i % 5 === 0 ? up : rates);
-        run.month.resolve(run.banks, { rates: i % 5 === 0 ? up : rates, cycle: i > 12 ? { lossMultiple: 2, allowanceMultiple: 1.5, demandMultiple: 0.8 } : NO_CYCLE, daysInMonth: 30, quarterEnd: i % 3 === 2 });
+        run.month.resolve(run.banks, { rates: i % 5 === 0 ? up : rates, cycle: i > 12 ? { demandMultiple: 0.8 } : NO_CYCLE, daysInMonth: 30, quarterEnd: i % 3 === 2 });
       }
     }
     expect(industryFailures(one, merged.banks)).toEqual([]);
-    // Two years on, every line of every balance sheet agrees to a tenth of a percent, and a month's net income to one percent. They are not identical: a level
-    // payment is not linear in the rate, so tiers at their own rates pay down a shade differently from the book at its average.
-    merged.banks.sheet.forEach((amount, at) => expect(Math.abs(amount - (apart.banks.sheet[at] as number))).toBeLessThan(1e-3 * Math.max(1e6, Math.abs(amount))));
+    // Two years on, every line of every balance sheet agrees to half a percent, and a month's net income to one percent. They are not identical: a level
+    // payment is not linear in the rate, so tiers at their own rates pay down a shade differently from the book at its average; and a book kept as one set
+    // of cohorts has one mix of tiers at every age, where the tiers of a book kept apart change with the loans made each month.
+    merged.banks.sheet.forEach((amount, at) => expect(Math.abs(amount - (apart.banks.sheet[at] as number))).toBeLessThan(5e-3 * Math.max(1e6, Math.abs(amount))));
     for (const bank of [0, 1, 2, 3]) expect(Math.abs(result(merged.banks, bank, 'netIncome') - result(apart.banks, bank, 'netIncome'))).toBeLessThan(1e-2 * Math.max(1e4, Math.abs(result(apart.banks, bank, 'netIncome'))));
   });
 

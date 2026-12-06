@@ -6,7 +6,7 @@ import {
   addCounty,
   countyBranchHeld,
   countyLocalLoans,
-  buildIndustryModel,
+  buildIndustryModel, industryCreditParts,
   buildMarketModel,
   countyDeposits,
   countyLoans,
@@ -54,7 +54,7 @@ const S = DEPOSIT_SEGMENTS.length;
 const LM = LOAN_MARKETS.length;
 const dynamics = marketDynamicsConfig;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
-const industry = buildIndustryModel(industryConfig, tiersConfig, cohortsConfig.aiSeasoningBucketMonths, industryFixture());
+const industry = buildIndustryModel(industryConfig, tiersConfig, cohortsConfig.aiSeasoningBucketMonths, industryFixture(), industryCreditParts({ credit: creditConfig, loanProducts, macro: macroModelConfig }));
 const model = buildMarketModel(marketStructureConfig, dynamics, industry, marketsFixture());
 const segment = (id: (typeof DEPOSIT_SEGMENTS)[number]) => DEPOSIT_SEGMENTS.indexOf(id);
 const market = (id: (typeof LOAN_MARKETS)[number]) => LOAN_MARKETS.indexOf(id);

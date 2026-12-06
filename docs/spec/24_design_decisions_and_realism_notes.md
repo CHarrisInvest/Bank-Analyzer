@@ -3612,3 +3612,149 @@ prepayment and draws (stage 6); large loans one by one (stage 7); foreclosure an
 - **Files:** `denovo/packages/config/{data/credit/{prepayment,pd-lgd}.json,data/markets/dynamics.json,data/products/loans/*.json,src/{prepayment,credit,products,market-dynamics,index}.ts}`,
   `denovo/packages/sim/src/{bank/{prepayment,loan-book,catalog,bank}.ts,credit/{draws,losses,allowance,model,replay}.ts,kernels/{loan-grid,loan-kernels}.ts,markets/{loan-demand,clearing}.ts,game/{credit,credit-views,loop}.ts,save/save.ts,index.ts}`,
   `denovo/apps/web/src/screens/{Portfolio,CreditQuality}.tsx`, tests beside each, screenshots regenerated.
+
+### 2026-12-06 — Owner's decisions on Phase 4 stage 5
+
+The owner approved all four as recommended:
+
+1. Capacity and the ceiling on a new office's standing are both kept, at the capacity figures
+   of `credit/funnel.json`.
+2. Two months of operating costs are kept back from what the bank will lend
+   (`liquidity.lendingReserveExpenseMonths`), a deviation from `08` §7.3.
+3. The term-sheet settings of `07` §3.3 that are not built land as proposed: term,
+   amortization, rate type, floors and the prepayment penalty with interest-rate risk in Phase
+   5; line assignment with the card business in Phase 9; maximum loan size in stage 7;
+   appraisal thresholds in stage 8.
+4. The judgment figures of `credit/funnel.json`, `credit/prepayment.json`, the stress
+   utilization of `credit/pd-lgd.json`, and `loans.demand` and `loans.nonbank` of
+   `markets/dynamics.json` stand as written.
+
+### 2026-12-06 — Phase 4 stage 6: the other banks on the credit model (`07_lending_and_credit.md` §7-§8; `14_ai_banks_and_competition.md` §4.1, §4.5; `22_calibration_and_validation.md` §3-§4)
+
+**A bank's book no longer loses at a rate of its own scaled by unemployment.** Each of a
+bank's 25 books loses by the same credit model as the player's loans
+(`industry/credit.ts`): the default probability and the loss on a default of the catalog
+product its entry names (`industry/books.json`, `product`), tier by tier and age by age, in
+the economy as it is. This replaces what was left of the loss side of the Phase 2 stand-in,
+which is removed (`standin.cycle` keeps only loan demand, for a bank in no county market and
+for books that are no county market).
+
+- **Read once a month for the whole industry.** The model is read on one bank's worth of
+  every book, tier and seasoning bucket. Each bank's book then takes it at its own mix of
+  tiers and ages. The model itself was built for these books in stage 3
+  (`buildCreditModel` over seasoning buckets), so a book's losses are normalised over its
+  ordinary ages as the player's are.
+- **Collateral by age.** A bucket's collateral covers what the model takes as ordinary for
+  the bucket, moved by what prices have done over its loans' life against their ordinary
+  pace: from the economy's history as far back as it reaches (five years at the start), at
+  the ordinary pace before that. The prices of each kind of commercial property have a
+  history only since the game began; all commercial property together stands for them before.
+- **The bank's area** adds its factor of the regional credit cycle (`07` §7.1), by the area
+  its head office is in.
+- **Each book has one stand-in product**, which is an approximation where a book holds
+  several (business loans lose as term loans, home equity as lines, auto loans as indirect
+  loans, loans booked abroad as business loans). The other banks' lines are taken as drawn to
+  their ordinary share, their construction loans as lent whole, and their fixed-rate loans
+  prepay at constant paces: the player's commitments and rate-sensitive prepayment need
+  cohorts by vintage, which the other banks do not keep.
+
+**A bank's own record** (`14` §4.5). What it reported losing on a book, over what the model
+expects of such a book in the starting economy, is its record (`state.record`, within 0.02
+and 8).
+- **In the economy the banks started in, a book loses the model's figure times its record**,
+  so every bank starts losing what it reported.
+- **What the economy adds after that is the model's own**, times the bank's standing against
+  the banks of its size (its record over theirs, within 0.5 and 2). A first build multiplied
+  the whole of the model by the record, and the severe scenario showed why that is wrong: a
+  record earned in good years, when home loans lose almost nothing, scaled the industry's
+  worst quarter on home loans to 8% of appendix B's figure. What the economy takes away comes
+  off in proportion.
+- **It drifts toward its peers' record** (what the banks of its size lost on the book,
+  together, against the model): by 35% of the distance a year where the bank loses more than
+  they do, and by 10% where it loses less. **A deviation, set against the backtest:** `14`
+  §4.5 has loss rates drift to peer norms in four to eight quarters, which is 50% a year or
+  more, for outliers. At 50% a year from above the backtest still passed, a tenth of a point
+  inside its rule. Fading every bank toward the model itself did not: most small banks lose
+  far less than the industry does on the same kind of loan, and go on doing so (53% of banks
+  in band against 85% for a forecast of no change).
+
+**Loans by stage for every book** (`state.late`: a missed payment, in trouble, 60 days, 90
+days, written down and waiting on collateral), moving month by month by the stand-in
+product's own cure and roll rates, as the player's do.
+- **Where they start.** A book starts with its loans by stage where its own rate of loss
+  puts them when loans flow through the stages evenly, so that it goes on charging off what
+  it reported. What it reported past due beyond that (the seeds' 30 to 89 days, 90 days and
+  nonaccrual figures) is added as loans behind without being on their way to a loss:
+  payments missed, and loans already written down to their collateral. **A deviation from
+  the plan**, which had the stages started from the reported figures alone: a first build
+  did that, and banks whose reported past-due loans did not match their losses charged off
+  nothing for three months or several times their rate.
+- **Lighter than the player's book:** one set of stages for a book and not one for each
+  cohort; a loss taken net of what will be recovered the month it is charged off, with no
+  recoveries after; and loans that are behind go on earning their interest (a bank's yield
+  at the start is already net of what its nonaccrual loans do not pay).
+
+**Losses come in lumps where loans are few** (`07` §7.1; the plan's substitute for a list of
+large loans). A book expecting fewer than 20 loans to fall into trouble in a month draws how
+many do (a Poisson draw on the `agents` stream, one bank's draws independent of every other's);
+one expecting more takes the expected figure. The size of an ordinary loan of each book is in
+config. A run made to follow a given economy draws nothing, as the credit model's own factors
+do not, so the backtest and the severe scenario are not luck.
+
+**Standards** (`14` §4.1). A bank's level moves from where it started by one level for a net
+share of 1 of lenders tightening on its kinds of loan, and by one level for each percentage
+point its charge-offs over loans stand above where they started; by no more than a level and
+a half, closing 15% of the gap a month. Tighter standards approve fewer of those who come to
+it (its pull in the county loan markets and its own pace of lending fall in proportion), send
+its new loans to stronger tiers at lower rates, and make them less likely to default. Each
+book's mix of tiers and its terms follow by how much of the book is lent each month.
+
+**The allowance** moves toward the bank's starting share of the book times what the model now
+expects the industry's book to lose against the first month, looking through to a quarter of
+the change (`allowanceShare`; the stand-in looked through to half of its own cruder measure).
+Set against the backtest, where a half put the leverage ratio a tenth of a point outside its
+rule.
+
+**The checks.**
+- *Backtest* (`pnpm sim:calibrate --layer agents --markets`): passes, 11 of 11. Net
+  charge-offs over loans: the middle bank's gap is nothing, 84.5% of banks within 15 basis
+  points against 84.8% for a forecast of no change. Leverage: 37.8% in band against 38.6%.
+- *Industry at the start*: passes. The first simulated quarter's return on assets is 1.28%
+  and its net charge-offs 0.64% of loans a year.
+- *A severe recession forced on every bank* (`22` §4; new: `pnpm sim:calibrate --layer
+  stress --markets`, and a step of `pnpm verify`): every bank played 48 months through the
+  forecast's severely adverse scenario. Each kind of loan the banks hold at least 0.5% of
+  their loans in is held to 0.5 to 2.25 of appendix B's severe-recession figure for its
+  stand-in product (the band approved for products in stage 3); farm loans are not held, by
+  the owner's ruling of stage 3. All pass: home loans peak at 1.75 of the figure, as the
+  product does in the credit calibration; cards at 1.05; business loans at 0.75; office
+  loans at 0.98; construction at 0.69. All loans together lose 2.9% a year in the worst
+  quarter, and loans 90 days late, written down or not accruing reach 2.8% of loans. Return
+  on assets by year: 0.45%, −0.04%, 0.58%, 0.89%.
+- **What `22` §4 asks that is not yet checked:** that failures concentrate in banks heavy in
+  commercial real estate, uninsured deposits and long securities. Banks do not yet fail
+  (Phase 6). The report counts banks with equity under 2% of assets: 7 at the start, 87 at
+  the end of the scenario. The thirty seeds of twenty years are Phase 6's as well.
+
+**Screens.** *Industry > Competitors* gains each bank's loans 30 to 89 days late, its
+noncurrent loans and its credit standards (columns, hidden until chosen), and *Peer group*
+sets the player's noncurrent loans against its peers'.
+
+**Saves are version 21.** An older game's banks start on the credit model the first month
+played from it: at the tiers their starting standards approve, with their records and their
+loans by stage set from what they reported at the start. A ten-year save is 23 MB (the budget
+is 40) and a month takes 119 ms.
+
+**Judgment figures, for the owner to review** (`industry/books.json`): the product that
+stands for each book; the size of an ordinary loan of each book; the record's limits (0.02
+and 8), its drift (0.35 and 0.1 a year) and the limits on a bank's standing (0.5 and 2); the
+allowance's look-through (0.25); the standards' figures (one level for all lenders
+tightening, one for a point of charge-offs, a level and a half at most, 15% a month); the
+most of a book that can fall into trouble in a month (20%).
+
+**What is left.** Large loans one by one (stage 7); foreclosure and workouts (stage 8).
+
+- **Files:** `denovo/packages/config/{data/industry/books.json,data/markets/standin.json,src/{industry,standin}.ts}`,
+  `denovo/packages/sim/src/{industry/{credit,model,state,month,selectors}.ts,bank/cycle.ts,markets/clearing.ts,game/loop.ts,save/save.ts,index.ts}`,
+  `denovo/packages/sim/bin/{industry-stress,calibrate,backtest}.ts`, `denovo/tools/verify.ts`,
+  `denovo/apps/web/src/{screens/Industry.tsx,engine/host.ts}`, tests beside each, screenshots regenerated.

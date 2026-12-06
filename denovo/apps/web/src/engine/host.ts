@@ -294,6 +294,7 @@ export function createHost(options: HostOptions): EngineApi {
       const model = engine.industry;
       if (!model || !current.industry) return null;
       const home = homeView(catalog, calendar, current);
+      const quality = engine.creditQuality(current);
       const year = home.history.slice(-PEER_MONTHS);
       const last = year[year.length - 1];
       const mean = (values: readonly number[]) => (values.length > 0 ? values.reduce((total, value) => total + value, 0) / values.length : null);
@@ -312,6 +313,7 @@ export function createHost(options: HostOptions): EngineApi {
           returnOnAssets: averageAssets ? (sumOf((point) => point.netIncome) * yearly) / averageAssets : null,
           efficiencyRatio: revenue > 0 ? sumOf((point) => point.noninterestExpense) / revenue : null,
           chargeOffRate: last && last.loans > 0 ? (home.credit.chargeOffsLastMonth * PEER_MONTHS) / last.loans : null,
+          noncurrentShare: quality.loans > 0 ? (quality.days90 + quality.nonaccrual) / quality.loans : null,
           equityToAssets: last && last.totalAssets > 0 ? last.equity / last.totalAssets : null,
           loansToDeposits: last?.loansToDeposits ?? null,
         },

@@ -4,7 +4,7 @@
  * (CLAUDE.md §4). Seeded from the model, saved with the game.
  */
 import { benchmarkRate, type MarketRates } from '../bank/market-rates';
-import { createLoanGrid, type LoanGrid } from '../kernels/loan-grid';
+import { createLoanGrid, LATE_SLOTS, type LoanGrid } from '../kernels/loan-grid';
 import { TIER_SETS, type IndustryModel } from './model';
 
 /** Most a bank's books may be off by, in dollars (CLAUDE.md §5.1). */
@@ -56,6 +56,28 @@ export interface IndustryState {
   /** The last `RESULT_MONTHS` months of every bank's results: month slot × bank × `RESULT_LINES`. `resultsAt` is the slot the next month takes. */
   results: Float32Array;
   resultsAt: number;
+  /** Bank × book × credit tier: the share of the book lent to each tier. Read where one set of cohorts holds every tier. */
+  tierMix: Float32Array;
+  /** Bank × book × stage of `LATE`: dollars of the book that are behind. What is in none of them is paying. */
+  late: Float64Array;
+  /** Bank × book: the bank's own record, which multiplies the defaults the credit model gives the book; it drifts toward its peers'. */
+  record: Float32Array;
+  /** Peer group × book: the record of the group's banks together at the start, which each of them drifts toward. */
+  peerRecord: Float32Array;
+  /** Bank × book: what the standards its loans were made on add to the logit of their default probability, against the standards it started with. */
+  risk: Float32Array;
+  /** By bank: its credit standards level, and what it lends against what it would at the standards it started with. */
+  standards: Float32Array;
+  appetite: Float32Array;
+  /** By book: the economy as the banks' credit model read it the first month, and how hard lines were then drawn on. A bank's record is its losses against the model in that economy. */
+  startCycle: Float64Array;
+  startStress: number;
+  /** By book: what the credit model expected the industry's book to lose in a year, the first month it was read. */
+  referenceLoss: Float64Array;
+  /** By book: what every bank together charged off in the month just played. */
+  bookChargeOffs: Float64Array;
+  /** Months the credit model has been read on these banks; at 0 each bank's record and its loans by stage are yet to be set. */
+  creditMonths: number;
 }
 
 /** Puts what rounding left over on the largest of `count` cells from `start`, so that they add up to `total`. */
@@ -173,7 +195,23 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates, pa
     policyRate: rates.fedFunds,
     results: new Float32Array(RESULT_MONTHS * n * RESULT_LINES.length),
     resultsAt: 0,
+    tierMix: new Float32Array(n * B * model.tiers),
+    late: new Float64Array(n * B * LATE_SLOTS),
+    record: new Float32Array(n * B).fill(1),
+    peerRecord: new Float32Array(model.peerGroups.length * B).fill(1),
+    risk: new Float32Array(n * B),
+    standards: Float32Array.from(model.column(config.parameters.standardsLevel)),
+    appetite: new Float32Array(n).fill(1),
+    startCycle: new Float64Array(B),
+    startStress: 0,
+    referenceLoss: new Float64Array(B),
+    bookChargeOffs: new Float64Array(B),
+    creditMonths: 0,
   };
+  // Each book starts lent to the tiers its bank's standards approve.
+  books.forEach((book, p) => {
+    for (let b = 0; b < n; b++) for (let t = 0; t < model.tiers; t++) state.tierMix[(b * B + p) * model.tiers + t] = model.tierShare[(b * S + book.tierSet) * model.tiers + t] as number;
+  });
   const { growth } = config.behavior;
   const paces = [model.column(config.parameters.loanGrowth), model.column(config.parameters.depositGrowth)] as const;
   for (let b = 0; b < n; b++) {
@@ -306,7 +344,8 @@ function seedResults(model: IndustryModel, state: IndustryState): void {
       noninterestExpense: costs(b) / RESULT_MONTHS,
       incomeTax: (tax[b] as number) / RESULT_MONTHS,
       netIncome: (net[b] as number) / RESULT_MONTHS,
-      chargeOffs: 0,
+      // What it charged off over the year, at each book's reported rate.
+      chargeOffs: books.reduce((total, book) => total + Math.max(0, book.chargeOff[b] as number) * Math.max(0, state.sheet[b * L + book.line] as number), 0) / RESULT_MONTHS,
       dividends: paid(b) / RESULT_MONTHS,
       assets,
       earningAssets,
@@ -344,8 +383,19 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
     [loans.spread, cells],
     [loans.remTerm, cells],
     [loans.fresh, n * books.length * tiers],
+    [state.tierMix, n * books.length * model.tiers],
+    [state.late, n * books.length * LATE_SLOTS],
+    [state.record, n * books.length],
+    [state.peerRecord, model.peerGroups.length * books.length],
+    [state.risk, n * books.length],
+    [state.standards, n],
+    [state.appetite, n],
+    [state.startCycle, books.length],
+    [state.referenceLoss, books.length],
+    [state.bookChargeOffs, books.length],
   ];
   if (lengths.some(([list, length]) => !list || list.length !== length)) return 'this save was made with a different set of banks or loan books';
+  if (!Number.isFinite(state.startStress) || !Number.isInteger(state.creditMonths) || state.creditMonths < 0) return 'the banks of the save are not valid';
   if (!Number.isFinite(state.policyRate) || !Number.isInteger(state.resultsAt) || state.resultsAt < 0 || state.resultsAt >= RESULT_MONTHS) return 'the banks of the save are not valid';
   return null;
 }

@@ -38,7 +38,7 @@ import { createRegionalState, regionalStateProblem } from '../regional/state';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 21;
 const CONTAINER_VERSION = 2;
 /** The first container version, whose arrays were compressed as they lay. Still opened. */
 const PLAIN_CONTAINER = 1;
@@ -425,6 +425,33 @@ export const MIGRATIONS: Migrations = {
       }
     }
     return { ...tree, bank: { ...bank, loans: { ...loans, grid: { ...grid, used: share }, drawn: drawn ?? new Float64Array(loans.allowance.length) } } };
+  },
+  // Version 21 puts the other banks on the credit model: each book keeps its mix of tiers, its loans by stage of delinquency, the
+  // bank's own record and what its standards have done. An older game's banks start as a new game's do: at the tiers their
+  // starting standards approve, with their records and stages set, the first month played, from what they reported at the start.
+  20: (tree, { industry }) => {
+    const banks = (tree.industry ?? null) as IndustryState | null;
+    if (!banks || !industry) return tree;
+    const { tierMix, late, record, peerRecord, risk, standards, appetite, startCycle, startStress, referenceLoss, bookChargeOffs, creditMonths, ...rest } = banks;
+    const fresh = createIndustryState(industry, tree.rates as MarketRates);
+    return {
+      ...tree,
+      industry: {
+        ...rest,
+        tierMix: tierMix ?? fresh.tierMix,
+        late: late ?? fresh.late,
+        record: record ?? fresh.record,
+        peerRecord: peerRecord ?? fresh.peerRecord,
+        risk: risk ?? fresh.risk,
+        standards: standards ?? fresh.standards,
+        appetite: appetite ?? fresh.appetite,
+        startCycle: startCycle ?? fresh.startCycle,
+        startStress: startStress ?? 0,
+        referenceLoss: referenceLoss ?? fresh.referenceLoss,
+        bookChargeOffs: bookChargeOffs ?? fresh.bookChargeOffs,
+        creditMonths: creditMonths ?? 0,
+      },
+    };
   },
 };
 

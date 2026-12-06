@@ -39,7 +39,7 @@ import {
 import { bankSeedsMetaSchema, banksFileSchema, decodeColumns, macroInitialStateSchema, type MacroInitialState } from '@denovo/data-schema';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { bankAssets, buildIndustryModel, createEngine, createIndustryState, createMacroState, industryFailures, industryTotals, marketRatesOf, money, RESULT_AT, RESULT_LINES, RESULT_MONTHS, type BankConfig, type EngineAssets, type IndustryModel, type IndustryState, type MacroPath } from '../src/index';
+import { bankAssets, buildIndustryModel, industryCreditParts, createEngine, createIndustryState, createMacroState, industryFailures, industryTotals, marketRatesOf, money, RESULT_AT, RESULT_LINES, RESULT_MONTHS, type BankConfig, type EngineAssets, type IndustryModel, type IndustryState, type MacroPath } from '../src/index';
 
 export interface BacktestOptions {
   /** Folder of the shipped data assets, and the version in it. */
@@ -306,7 +306,7 @@ export function runBacktest(options: BacktestOptions, fail: (message: string) =>
   const untied = industryFailures(model, after);
 
   // The same banks as they reported at the data date.
-  const modelNow = buildIndustryModel(industryConfig, tiersConfig, cohortsConfig.aiSeasoningBucketMonths, { banks, seeds: { meta: seedsNow, table: decodeColumns(bytes(shipped, `institutions/${seedsNow.file}`)) } }, cohortsConfig.aiTiersMerged);
+  const modelNow = buildIndustryModel(industryConfig, tiersConfig, cohortsConfig.aiSeasoningBucketMonths, { banks, seeds: { meta: seedsNow, table: decodeColumns(bytes(shipped, `institutions/${seedsNow.file}`)) } }, industryCreditParts({ credit: creditConfig, loanProducts, macro: macroModelConfig }), cohortsConfig.aiTiersMerged);
   const ratesNow = marketRatesOf(engine.catalog.macro, createMacroState(engine.catalog.macro, months[months.length - 1] as MacroInitialState, 'historical'));
   const actual = createIndustryState(modelNow, ratesNow);
 

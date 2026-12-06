@@ -650,7 +650,8 @@ export function createLoanClearing(dynamics: MarketDynamicsConfig, model: Market
         left[b] = held > 0 ? Math.min(1, ((repaid[b * B + book] as number) + (chargedOff[b * B + book] as number)) / held) : 0;
         const posture = clamp(banks.loanPosture[b] as number, -d.maxGapDispersions, d.maxGapDispersions);
         // Appetite is set against each county's growth below; what does not depend on the county is kept here.
-        pull[b] = exp(-d.priceSensitivity * posture);
+        // A bank that has tightened its standards approves fewer of those who come to it.
+        pull[b] = exp(-d.priceSensitivity * posture) * (banks.appetite[b] as number);
         const share = state.remoteShare[b * M + m] as number;
         leftAway += share * (left[b] as number);
         awayPull[b] = share * ((left[b] as number) + awayBase) * (pull[b] as number) * clamp(1 + ((banks.loanGrowth[b] as number) - awayGrowth) / (awayYearly > 0 ? awayYearly : 1), d.appetite.lowest, d.appetite.highest);

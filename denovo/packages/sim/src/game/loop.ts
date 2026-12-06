@@ -21,7 +21,8 @@ import { accrueLoanInterest, advancePipeline, assessLoans, beginLoanMonth, charg
 import { grossLoans, netAssets, totalAssets, totalDeposits } from '../bank/measures';
 import { accrueDepositInsurance, addCosts, payOperatingExpenses } from '../bank/opex';
 import { loanPlatformCosts } from './products';
-import { stepCredit } from '../credit/conditions';
+import { createBookConditions, createDrivers, macroSource, nationalConditions, nationalDrivers, stepCredit } from '../credit/conditions';
+import type { IndustryCreditEnv } from '../industry/credit';
 import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
 import { createLossRates, type LossRates } from '../credit/losses';
 import { allowanceBasis, bankConcentration, createConditionsWork, playerConditions } from './credit';
@@ -42,9 +43,9 @@ import { stepNational } from '../macro/national';
 import { updateOutlook } from '../macro/outlook';
 import { followPath, type MacroPath } from '../macro/path';
 import { fanPath, scenarioPath, type Scenario } from '../macro/scenarios';
-import { parseSeed } from '../core/rng';
+import { parseSeed, type Rng } from '../core/rng';
 import { marketRatesOf } from '../macro/rates';
-import { buildIndustryModel, type IndustryModel } from '../industry/model';
+import { buildIndustryModel, industryCreditParts, type IndustryModel } from '../industry/model';
 import { createIndustryMonth } from '../industry/month';
 import { industryFailures } from '../industry/state';
 import { createDepositClearing, createLoanClearing, scoutCounty } from '../markets/clearing';
@@ -262,7 +263,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const calendar = createCalendar(config.game.startDate);
   const { chart } = catalog;
   const regional = options.assets?.regional ? buildRegionalModel(config.regional, options.assets.regional, catalog.macro) : null;
-  const industry = options.assets?.industry ? buildIndustryModel(config.industry, config.tiers, config.cohorts.aiSeasoningBucketMonths, options.assets.industry, config.cohorts.aiTiersMerged) : null;
+  const industry = options.assets?.industry ? buildIndustryModel(config.industry, config.tiers, config.cohorts.aiSeasoningBucketMonths, options.assets.industry, industryCreditParts(config), config.cohorts.aiTiersMerged) : null;
   const markets = industry && options.assets?.markets ? buildMarketModel(config.markets, config.marketDynamics, industry, options.assets.markets) : null;
   const industryMonth = industry ? createIndustryMonth(industry) : null;
   const depositClearing = industry && markets ? createDepositClearing(config.marketDynamics, markets, industry) : null;
@@ -332,6 +333,21 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     /** The month's approvals as they close, after the pipeline. */
     const closing = createClosings(catalog);
   let speeds = new Float64Array(0);
+  // The other banks' credit: the nation's conditions as their model reads them, the area each bank's head office is in, and its draws.
+  const bankConditions = industry ? createBookConditions(industry.credit) : null;
+  const bankDrivers = industry ? createDrivers(industry.credit) : null;
+  const bankArea = industry && regional ? Int32Array.from(industry.banks, (bank) => regional.areaOf[bank.hqCounty] ?? -1) : null;
+  const bankAreaFactor = industry ? new Float64Array(industry.count) : null;
+  function industryCreditEnv(state: GameState, ctx: { readonly mode: string; rngFor(stream: 'agents', entity: number): Rng }): IndustryCreditEnv {
+    if (!industry || !state.macro || !bankConditions || !bankDrivers || !bankAreaFactor) return {};
+    const source = macroSource(industry.credit, catalog.macro, state.macro);
+    const conditions = nationalConditions(industry.credit, nationalDrivers(industry.credit, source, bankDrivers), state.credit.factor, bankConditions);
+    const area = state.credit.area;
+    if (area && bankArea) for (let b = 0; b < industry.count; b++) bankAreaFactor[b] = (bankArea[b] as number) >= 0 ? (area[bankArea[b] as number] as number) : 0;
+    // A run made to follow a given economy draws nothing, as the credit model's own factors do not.
+    const drawn = ctx.mode === 'stochastic' && !driven;
+    return { conditions, source, historyMonths: state.macro.historyRows - 1, ...(area && bankArea ? { areaFactor: bankAreaFactor } : {}), ...(drawn ? { rng: (bank: number) => ctx.rngFor('agents', bank) } : {}) };
+  }
   const marketIds = markets ? markets.loanMarkets.map((market) => market.id) : [];
   let loanDemandWork: LoanDemand | null = null;
     const lendingOf = (decisions: PlayerDecisions) => ({ pricingLevel: decisions.loanPricingLevel, standardsLevel: decisions.loanStandardsLevel, offered: decisions.loanOffered, terms: decisions.loanTerms, tierLimits: decisions.loanTierLimits });
@@ -350,7 +366,11 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         (state, ctx) => {
           // The other banks decide on what they knew at the end of last month, as the player does.
           // Where deposits are cleared among banks, a bank's rates also answer to its need for funding.
-          if (state.industry && industryMonth) industryMonth.decide(state.industry, state.rates, state.markets && markets ? fundingNeed : undefined);
+          if (state.industry && industryMonth) {
+            const read = (name: string) => (state.macro ? ((state.macro.values[catalog.macro.layout.index[name] ?? -1] as number | undefined) ?? 0) : 0);
+            const tightening = state.macro ? { consumer: read('tighteningConsumer'), business: read('tighteningBusiness'), commercialRealEstate: read('tighteningCommercialRealEstate') } : null;
+            industryMonth.decide(state.industry, state.rates, state.markets && markets ? fundingNeed : undefined, tightening);
+          }
           depositFactors = null;
           loanOriginations = null;
           // Automated pricing moves with the bank's funding as last month left it.
@@ -439,7 +459,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         // Loans: what each county's lenders were repaid this month, with the county's growth, is lent again and split among them.
         (state, ctx) => {
           if (!state.industry || !state.markets || !markets || !industryMonth || !loanClearing) return;
-          const { repaid, chargedOff } = industryMonth.runOff(state.industry, { rates: state.rates, cycle });
+          const { repaid, chargedOff } = industryMonth.runOff(state.industry, { rates: state.rates, cycle, credit: industryCreditEnv(state, ctx) });
           const counties = state.regional && regional && regional.count === markets.counties ? state.regional.growth.subarray(GROWTH_AT.income * regional.count, (GROWTH_AT.income + 1) * regional.count) : null;
           const decisions = decisionsOf(state);
           const postures = franchise ? franchisePostures(catalog, franchise, lendingOf(decisions)) : [];
@@ -469,6 +489,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           industryMonth.resolve(state.industry, {
             rates: state.rates,
             cycle,
+            credit: industryCreditEnv(state, ctx),
             daysInMonth: calendar.daysInMonth(ctx.month),
             quarterEnd: calendar.isQuarterEnd(ctx.month),
             ...(depositFactors ? { depositLineFactor: depositFactors } : {}),

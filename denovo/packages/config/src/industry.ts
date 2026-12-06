@@ -66,6 +66,8 @@ export const industryConfigSchema = versioned(1, {
   books: z.record(
     z.string().regex(/^[a-z][A-Za-z0-9]*$/),
     z.strictObject({
+      /** The loan product of the catalog whose credit terms stand for the book: what it loses by, how it falls behind, what its collateral is. */
+      product: z.string().min(1),
       /** Which tier set of `credit/tiers.json` the book's borrowers are graded on. */
       tiers: z.enum(['consumer', 'commercial']),
       /** Months a new loan of the book amortizes over. */
@@ -129,6 +131,38 @@ export const industryConfigSchema = versioned(1, {
     credit: z.strictObject({
       /** Share of the gap between the allowance and where the book's loss rate puts it that a month's provision closes. */
       allowanceAdjustmentPerMonth: rate,
+      /** Share of a rise in what the credit model expects a book to lose, against the starting economy, that the allowance looks through to. */
+      allowanceShare: rate,
+      /** The most of a book's paying loans that fall into trouble in a month, whatever the model and the bank's record say. */
+      mostDefaultsPerMonth: z.number().positive().max(1),
+      /**
+       * A bank's own record (14 §4.5): what it reported losing on a book over what the credit model
+       * expects of such a book in the starting economy. It multiplies the defaults the model gives
+       * the book in that economy, and is held within the limits. Each year it closes a share of its distance from the record of the
+       * banks of its size on the same book, taken together: `above` where it loses more than they
+       * do, `below` where it loses less.
+       */
+      record: z.strictObject({
+        lowest: z.number().min(0).max(1),
+        highest: z.number().min(1).max(50),
+        fadePerYear: z.strictObject({ above: rate, below: rate }),
+        /** What the economy adds to a book's defaults beyond where it stood at the start is the model's, times the bank's record over its peers', held within these. */
+        standing: z.strictObject({ lowest: z.number().positive().max(1), highest: z.number().min(1).max(10) }),
+      }),
+      /**
+       * Losses come loan by loan (07 §7.1): a book expecting fewer than `exactAboveDefaults` loans
+       * to fall into trouble in a month draws how many do; one expecting more takes the expected
+       * figure. `averageLoan` is the size of an ordinary loan of each book, dollars.
+       */
+      lumpy: z.strictObject({ exactAboveDefaults: z.number().min(0).max(1000), averageLoan: z.record(z.string().min(1), z.number().positive()) }),
+      /**
+       * Credit standards (14 §4.1): a bank's level moves from where it started by `perTightening`
+       * for a net share of 1 of banks tightening on its kinds of loan, and by `perChargeOffPoint`
+       * for each percentage point its charge-offs over loans stand above where they started; by no
+       * more than `mostMove` levels, closing `adjustmentPerMonth` of the gap each month.
+       */
+      standards: z.strictObject({ perTightening: z.number().min(0).max(10), perChargeOffPoint: z.number().min(0).max(10), mostMove: z.number().min(0).max(4), adjustmentPerMonth: rate }),
+      source: z.string().min(1),
     }),
     securities: z.strictObject({
       /** Months a holding spends in each maturity bucket of the seeds before moving to the next shorter one; from the shortest it comes due. */

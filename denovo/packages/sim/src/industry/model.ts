@@ -3,8 +3,21 @@
  * showed it at the start, read from `institutions/seeds.*` and joined to the engine's config.
  * Built once per engine; never part of a save. What changes during play is in `state.ts`.
  */
-import type { BenchmarkId, IndustryConfig, TiersConfig } from '@denovo/config';
+import type { BenchmarkId, CreditConfig, IndustryConfig, LoanProduct, MacroModelConfig, TiersConfig } from '@denovo/config';
 import type { BankSeedsMeta, BanksFile, ColumnArray, ColumnTable } from '@denovo/data-schema';
+import { buildCreditModel, seasoningAges, type CreditModel } from '../credit/model';
+
+/** What the banks' credit model is built from: the credit config, the loan catalog its books name products of, and the economy's property types. */
+export interface IndustryCreditParts {
+  readonly config: CreditConfig;
+  readonly loans: readonly LoanProduct[];
+  readonly propertyTypes: readonly string[];
+}
+
+/** The parts of an engine's config the banks' credit model is built from. */
+export function industryCreditParts(config: { readonly credit: CreditConfig; readonly loanProducts: readonly LoanProduct[]; readonly macro: MacroModelConfig }): IndustryCreditParts {
+  return { config: config.credit, loans: config.loanProducts, propertyTypes: config.macro.commercialRealEstate.types.map((type) => type.id) };
+}
 
 /** The banks a game starts with: `institutions/banks.json`, and `institutions/seeds.json` with its decoded table. */
 export interface IndustryAssets {
@@ -90,6 +103,10 @@ export interface IndustryModel {
   readonly established: Uint8Array;
   readonly sheet: SheetLayout;
   readonly books: readonly BookModel[];
+  /** The credit model the books lose by (07 §7): one product for each book, the one its entry names, over the seasoning buckets. */
+  readonly credit: CreditModel;
+  /** The credit tiers and what each standards level approves of them. */
+  readonly tierSets: TiersConfig;
   readonly tiers: number;
   /** Sets of cohorts kept for each loan book: one, with the tiers as shares of the book, or one for each tier. */
   readonly cohortTiers: number;
@@ -166,7 +183,7 @@ function approvalAt(tiers: TiersConfig, level: number): number[] {
   return a.map((rate, t) => rate + ((b[t] ?? rate) - rate) * weight);
 }
 
-export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, seasoningWidths: readonly number[], assets: IndustryAssets, mergeTiers = true): IndustryModel {
+export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, seasoningWidths: readonly number[], assets: IndustryAssets, creditParts: IndustryCreditParts, mergeTiers = true): IndustryModel {
   const { meta, table } = assets.seeds;
   const n = meta.count;
   if (table.count !== n) throw new RangeError(`institutions/seeds.bin has ${table.count} banks, described as ${n}`);
@@ -243,6 +260,16 @@ export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, s
   });
   const extra = Object.keys(config.books).filter((id) => !meta.books.some((book) => book.id === id));
   if (extra.length > 0) throw new RangeError(`industry/books.json has entries for loan books the seeds do not have: ${extra.join(', ')}`);
+
+  // The credit model, read for the product each book names.
+  const standIns = books.map((book) => {
+    const id = config.books[book.id]?.product;
+    const product = creditParts.loans.find((loan) => loan.id === id);
+    if (!product) throw new RangeError(`industry/books.json: the book ${book.id} names the loan product ${id}, which the catalog does not have`);
+    return product;
+  });
+  const credit = buildCreditModel(creditParts.config, standIns, tiers, seasoningAges(seasoningWidths), creditParts.propertyTypes);
+  for (const book of books) if (config.behavior.credit.lumpy.averageLoan[book.id] === undefined) throw new RangeError(`industry/books.json gives no size of an ordinary loan for the book ${book.id}`);
 
   // Average age of a bucket's loans: the middle of the bucket; the open-ended one starts where the last ends.
   const bucketAge: number[] = [];
@@ -374,6 +401,8 @@ export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, s
     established,
     sheet,
     books,
+    credit,
+    tierSets: tiers,
     tiers: T,
     cohortTiers: mergeTiers ? 1 : T,
     seasoningWidths: [...seasoningWidths],

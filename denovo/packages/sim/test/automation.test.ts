@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   bandGap,
   bandOf,
-  buildIndustryModel,
+  buildIndustryModel, industryCreditParts,
   createEngine,
   createIndustryMonth,
   createIndustryState,
@@ -79,7 +79,7 @@ describe('the funding rule', () => {
   });
 
   it('is the rule the other banks follow: a bank whose loans outgrow its deposits moves by the same steps', () => {
-    const model = buildIndustryModel(industryConfig, tiersConfig, cohortsConfig.aiSeasoningBucketMonths, industryFixture());
+    const model = buildIndustryModel(industryConfig, tiersConfig, cohortsConfig.aiSeasoningBucketMonths, industryFixture(), industryCreditParts({ credit: creditConfig, loanProducts, macro: macroModelConfig }));
     const banks = createIndustryState(model, rates);
     const month = createIndustryMonth(model);
     // Alder's loans grow by a fifth of its deposits against where it started.

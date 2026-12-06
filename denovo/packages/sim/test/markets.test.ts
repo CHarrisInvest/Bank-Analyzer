@@ -5,7 +5,7 @@ import {
   BANK,
   type BankConfig,
   bankMarketDeposits,
-  buildIndustryModel,
+  buildIndustryModel, industryCreditParts,
   buildMarketModel,
   CHANNEL,
   countyDeposits,
@@ -42,7 +42,7 @@ import { BANK_SEGMENT_SHARES, LOAN_FIXTURE, marketsFixture, OFFICES, POOLS, UNBA
 
 const M = 1e6;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
-const industry = buildIndustryModel(industryConfig, tiersConfig, cohortsConfig.aiSeasoningBucketMonths, industryFixture());
+const industry = buildIndustryModel(industryConfig, tiersConfig, cohortsConfig.aiSeasoningBucketMonths, industryFixture(), industryCreditParts({ credit: creditConfig, loanProducts, macro: macroModelConfig }));
 const banks = createIndustryState(industry, rates);
 const build = (assets = marketsFixture(), config: MarketStructureConfig = marketStructureConfig): MarketModel => buildMarketModel(config, marketDynamicsConfig, industry, assets);
 const model = build();
