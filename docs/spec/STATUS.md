@@ -4,12 +4,12 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**As of 2026-12-06, stage 8 is done: commit `1d5d4f93` on branch
-`claude/affectionate-lamport-4cjrb9`, made in a cloud session and waiting in pull request
-#359 into `de-novo`** (the commit before it is `afcb4bb` on `de-novo`). The checks on GitHub
-passed for it. **Stage 9 starts only after that pull request is merged**: a session started
-before then would not have stage 8, and no second session branch is begun while the first
-waits (`CLAUDE.md` §9.6).
+**As of 2026-12-06, stage 8 is done and merged into `de-novo`** (commit `1d5d4f93`, pull
+request #359, merge `79afa5d0`; the checks on GitHub passed). The owner has answered its
+decisions. The commit that records those answers was made in the same cloud session and
+waits in a second pull request from `claude/affectionate-lamport-4cjrb9` into `de-novo`,
+"De Novo: the owner's decisions on stage 8" (it changes only `docs/spec/`). **Merge it before
+stage 9 starts**; no other session branch is begun while it waits (`CLAUDE.md` §9.6).
 
 ## Done
 
@@ -52,9 +52,9 @@ with a plan entry in the log and the owner's decisions on it, as Phases 3 and 4 
 
 ### Stage 9, for the session that starts it
 
-- **Before it starts.** Pull request #359 is merged and the session is on `de-novo` with
-  stage 8 in it (`git log` shows "Phase 4 stage 8"). None of the six decisions waiting below
-  holds stage 9 up; record the owner's answers when they come (`CLAUDE.md` §8.8).
+- **Before it starts.** The session is on `de-novo` with stage 8 and the owner's decisions
+  on it (the design log ends with "Owner's decisions on Phase 4 stage 8"). Nothing waits on
+  the owner.
 - **Scope, by the plan** (the log, "Phase 4 plan", and the owner's decisions on it): mortgages
   held for sale and sold with servicing released at a gain on sale; sales of whole loans and
   of participations; guarantees that cut the loss and the risk weight of SBA, USDA, FSA, FHA
@@ -85,36 +85,25 @@ with a plan entry in the log and the owner's decisions on it, as Phases 3 and 4 
 - **Can a cloud session finish it?** Nothing in the scope above reads the raw data: products,
   fees and programs are config. If the stage turns out to need the data pipeline or the
   seeds, `CLAUDE.md` §9.3 applies. Screenshots stay owed either way.
-- **Left for stage 10 by stage 8:** the modification program and the way of disposing of
-  property in Policy and Delegated modes, and what a generous program costs (the first
-  decision below).
+- **Left for later stages by stage 8 and the owner's decisions on it**
+  (`OWNER_DECISIONS.md` 4.8.1, 4.8.4, 4.8.5):
+  - Stage 10: the modification program and the way of disposing of property in Policy and
+    Delegated modes; and what a generous program costs (workout staff time, and some
+    borrowers who fall behind to get it), since every program now beats having none.
+  - Stage 11 (acceptance): compare nonperforming assets and property held with the record,
+    and review the judgment figures of `credit/workouts.json` against it.
+  - The Phase 6 plan: the limit on how long property may be held.
 
 ## Waiting on the owner
 
-The decisions stage 8 leaves, each with a recommendation (the log's entry for the stage has
-the figures). The decisions of stages 6 and 7 were approved as recommended on 2026-12-06. All
-decisions made so far, with the other course for each and where it lives, are kept in
-`OWNER_DECISIONS.md` so that any of them can be reconsidered.
+No decision. The owner approved every decision of stages 6, 7 and 8 as recommended on
+2026-12-06. All decisions made so far, with the other course for each and where it lives, are
+kept in `OWNER_DECISIONS.md` so that any of them can be reconsidered.
 
-1. **A modification program always pays as the figures stand**: every program ends ten years
-   with $0.9 to $1.5 million more equity than having none, on the supplied data.
-   *Recommended:* keep "No program" as what a bank opens with (the credit model is calibrated
-   to it) and add what a generous program costs at stage 10: workout staff time, and some
-   borrowers who fall behind to get it. The other course: lower take-up or raise the failure
-   rates now, by judgment.
-2. **The other banks keep the fixed schedule and hold no property.** *Recommended:* leave it.
-3. **Property is booked at its worth with no cost to sell taken off**; the cost is in the way
-   of selling chosen. *Recommended:* leave it.
-4. **The five-year limit on holding property is not enforced.** *Recommended:* with
-   examinations, Phase 6.
-5. **The judgment figures** in `denovo/packages/config/data/credit/workouts.json` (months and
-   cost of a foreclosure, cost of holding and rent, months and discounts of the ways of
-   selling, each program's take-up, failure rate and terms) and what appraising every loan
-   does in `credit/funnel.json`. *Recommended:* accept until acceptance (stage 11).
-6. **Which states foreclose through the courts** (`regulation/states.json`) and the report
-   codes of the four new accounts are from general knowledge (decision 4.P6). The states most
-   open to argument: HI, OK, NM, SD (marked judicial) and DC, MA, MD, NE (marked
-   non-judicial). *Recommended:* the owner checks those eight; the rest stand.
+One check is the owner's to make when convenient, and holds nothing up
+(`OWNER_DECISIONS.md` 4.8.6): whether eight states are marked with the foreclosure process
+lenders mostly use in `denovo/packages/config/data/regulation/states.json`. HI, OK, NM and SD
+are marked judicial; DC, MA, MD and NE non-judicial. A correction changes that file alone.
 
 When a stage ends with decisions for the owner, list them here until they are answered; then
 move them to `OWNER_DECISIONS.md` and the design log (`CLAUDE.md` §8.8).
@@ -126,13 +115,13 @@ data (the raw files are not committed) and cannot regenerate the committed scree
 are taken with Edge on Windows (`CLAUDE.md` §9). Whatever a session leaves undone for those
 reasons, or because a step could not run, is listed here until it is done.
 
-- **Merge the pull request** from `claude/affectionate-lamport-4cjrb9` into `de-novo`
-  (stage 8), once its checks have passed.
+- **Merge the pull request** "De Novo: the owner's decisions on stage 8" from
+  `claude/affectionate-lamport-4cjrb9` into `de-novo`.
 - **Regenerate screenshots** (stage 8): delete the files in `denovo/apps/web/e2e/snapshots/`
   and run `pnpm --filter @denovo/web e2e:update`, then look at the new images. New:
   `lending-workouts`, both themes. Changed: Material loans (the program a restructuring
-  uses), Credit quality (its text), the balance sheet if it shows the new line for property held, and every
-  screen under Lending, whose row of tabs gained "Workouts and OREO".
+  uses), Credit quality (its text), the balance sheet if it shows the new line for property
+  held, and every screen under Lending, whose row of tabs gained "Workouts and OREO".
 
 ## Starting a session
 
