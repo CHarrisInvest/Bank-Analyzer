@@ -4508,3 +4508,42 @@ the decisions a bank opens with unless said; all figures at June 2036, $ million
   `denovo/packages/sim/src/{bank/{sales,loan-book,material,catalog,bank,capital,demand}.ts,game/{programs,programs-views,sales,sales-views,decisions,loop,state,franchise,views,material-views}.ts,agents/assemble.ts,core/dmath.ts,save/save.ts,index.ts}`, `denovo/packages/sim/bin/run.ts`,
   `denovo/apps/web/src/{screens/{LoanSales,Programs,Participations,LoanProducts,MaterialLoans}.tsx,screens/decision-table.module.css,router.tsx,sections.ts,labels.ts,engine/{api,host}.ts}`, `denovo/apps/web/e2e/{game.spec,visual.spec,tour}.ts`,
   tests beside each (`sales.test.ts` and `programs.test.ts` in the engine, `programs.test.ts` in the config); `denovo/README.md`. Screenshots not regenerated (owed).
+
+### 2026-12-06 — Owner's decisions on Phase 4 stage 9
+
+**The owner approved all eight decisions of stage 9 as recommended** ("Handle decisions as
+you recommend"), and added one direction on the seventh: **the other banks should later sell
+and buy loans too, where it fits them; it need not be part of this stage.** The entry above
+has the figures behind each. The checks on GitHub passed for stage 9's commit (`2dc86bb3`,
+pull request #361).
+
+1. **Partners and purchases stay bounded only by what is offered**, the bank's cash, twelve
+   programs and its limit on one borrower. The figures are not cut now. Phase 6 gives capital
+   rules, examiners' view of third-party lending and concentration limits their force;
+   acceptance (stage 11) compares the size of these books with banks of the record.
+2. **Selling mortgages may lose money for a bank with deposits to spare**: the gain of 1% and
+   the commission of 1% stand, as appendix B has them. The commission is taken up again with
+   staffing (Phase 7), when making a mortgage has a cost whether it is sold or held.
+3. **The SBA's fees and caps and the other guarantors' fees stand as written from general
+   knowledge.** The owner is to check the SBA's upfront fee by size of loan, its yearly fee
+   and the most a loan may charge over prime; a correction is a change to
+   `credit/programs.json` alone.
+4. **The part of a loan over the bank's limit earns the servicing fee.**
+5. **A guaranteed loan type takes only its own share of its market**, and the other products
+   keep the rule they had. Giving every product its own share is to be considered at
+   acceptance (stage 11).
+6. **An approval once held is not lost.** Losing one is left to examinations, in the Phase 6
+   plan.
+7. **The other banks neither sell loans nor buy them in this stage**, and are not the buyers
+   of what the player sells. **They are to do both later, where it fits them**: selling the
+   mortgages they make, selling and buying parts of loans, and standing on the other side of
+   the player's sales and purchases, as far as their books can carry it. It is to be planned
+   with the business lines that deal in loans (mortgage banking, the SBA desk and
+   syndications: Phase 9), or sooner if an earlier phase's plan finds the place for it; the
+   plan of that phase puts how to the owner.
+8. **The judgment figures** of `credit/sales.json`, `credit/programs.json` and the five new
+   loan types stand as written until acceptance (stage 11).
+
+Each has a row in `OWNER_DECISIONS.md`. Nothing in the code changed with this entry.
+
+- **Files:** `docs/spec/{STATUS,OWNER_DECISIONS}.md`.

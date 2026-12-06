@@ -8,8 +8,10 @@ The one page a new session reads to pick the work up. It is updated in every sta
 that can push only to its own branch, `claude/elegant-cannon-b64x6t`, and is in one pull
 request from that branch into `de-novo`, "De Novo Phase 4 stage 9: sales, guarantees,
 programs and participations". **Merge it before stage 10 starts**; no other session branch
-is begun while it waits (`CLAUDE.md` §9.6). Its eight decisions wait on the owner (below).
-Stage 8 and the owner's decisions on it are merged (pull requests #359 and #360).
+is begun while it waits (`CLAUDE.md` §9.6). The pull request is #361; it carries the stage
+(commit `2dc86bb3`, for which the checks on GitHub passed) and the commit that records the
+owner's answers to its eight decisions (it changes only `docs/spec/`). Stage 8 and the
+owner's decisions on it are merged (pull requests #359 and #360).
 
 ## Done
 
@@ -34,15 +36,15 @@ Phase 4 follows the plan in the log, "Phase 4 plan" (2026-12-06), as the owner a
 | 6 | The other banks on the credit model | `c404170e` |
 | 7 | Material loans: the large loans kept one by one | `46c685c8` |
 | 8 | Foreclosure, other real estate owned and workouts | `1d5d4f93` (pull request #359) |
-| 9 | Sales, guarantees, programs and participations | the commit this page is in (pull request from `claude/elegant-cannon-b64x6t`) |
+| 9 | Sales, guarantees, programs and participations | `2dc86bb3` (pull request #361) |
 
 Stage 9 as last verified (cloud session on Linux, the committed data, `pnpm verify`, 8 of 8
 steps): 1,026 unit tests; the backtest meets its rule; a severe recession costs 2.93% of
 loans a year at the worst; every credit product in its band, the five new ones included; a
 ten-year game holds every invariant at 196 ms a month on that machine (the commit before it
 ran at the same pace there; the owner's machine measured 118 ms at stage 7); 24 browser
-tests, with screenshots not compared (see what is owed). Whether the checks on GitHub passed
-for the commit is in the pull request. Saves are version 24. Data version
+tests, with screenshots not compared (see what is owed). The checks on GitHub passed for the
+commit. Saves are version 24. Data version
 `2026-06-30-ba8e91da0b`, unchanged: the stage changed nothing in the data pipeline.
 
 ## Next
@@ -54,9 +56,9 @@ plan entry in the log and the owner's decisions on it, as Phases 3 and 4 did.
 
 ### Stage 10, for the session that starts it
 
-- **Before it starts.** The session is on `de-novo` with stage 9 merged (the design log ends
-  with the stage 9 entry, or with the owner's decisions on it). If the owner has answered
-  stage 9's decisions and they are not yet recorded, record them first (`CLAUDE.md` §8.8).
+- **Before it starts.** The session is on `de-novo` with stage 9 and the owner's decisions
+  on it merged (the design log ends with "Owner's decisions on Phase 4 stage 9"). Nothing
+  waits on the owner.
 - **Scope, by the plan** (the log, "Phase 4 plan", item 10): Policy and Delegated modes
   (`26_automation_and_delegation.md` §2) for loan pricing and standards with a floor on
   return and a risk appetite, tightening as delinquencies rise; tier limits; credit
@@ -76,43 +78,30 @@ plan entry in the log and the owner's decisions on it, as Phases 3 and 4 did.
 - **Left for later**:
   - Stage 11 (acceptance): compare nonperforming assets and property held with the record
     and review the judgment figures of `credit/workouts.json` (`OWNER_DECISIONS.md` 4.8.5);
-    compare the size of partner programs and participations with banks of the record, and
-    review the judgment figures of `credit/sales.json` and `credit/programs.json` (stage 9).
+    compare the size of partner programs and participations with banks of the record,
+    review the judgment figures of `credit/sales.json` and `credit/programs.json`, and
+    consider giving every loan product only its own share of its market
+    (`OWNER_DECISIONS.md` 4.9.1, 4.9.5, 4.9.8).
   - Phase 5: hedging the mortgages held for sale. Phase 6: capital rules and examiners on
-    third-party lending, concentrations and approvals; the limit on how long property may be
-    held (`OWNER_DECISIONS.md` 4.8.4). Phase 7: what making a mortgage costs in staff. Phase
-    9: servicing kept, sales of guaranteed parts, securitization, desks.
+    third-party lending, concentrations and approvals, an approval lost
+    (`OWNER_DECISIONS.md` 4.9.1, 4.9.6); the limit on how long property may be held (4.8.4).
+    Phase 7: what making a mortgage costs in staff, and the commission on one sold (4.9.2).
+    Phase 9: servicing kept, sales of guaranteed parts, securitization, desks; and **the
+    other banks selling and buying loans**, which the owner asked for on 2026-12-06 (4.9.7):
+    the plan of that phase, or of an earlier one that finds the place, puts how to the owner.
 
 ## Waiting on the owner
 
-**Stage 9's eight decisions**, each with the figures behind it and a recommendation in the
-log's stage 9 entry ("For the owner"):
-
-1. Partners and purchases are bounded only by what is offered, cash, twelve programs and the
-   limit on one borrower; a bank that takes everything doubles in ten years. *Recommended:*
-   leave until Phase 6 gives capital rules their force; acceptance compares with the record.
-2. Selling mortgages loses money for a bank with deposits to spare (a 1% gain against a 1%
-   commission). *Recommended:* accept; take the commission up again with staffing (Phase 7).
-3. The SBA's fees and caps and the other guarantors' fees are from general knowledge.
-   *Recommended:* the owner checks the SBA figures in `credit/programs.json`; the rest stand.
-4. The part of a loan over the bank's limit now earns a servicing fee, which changes games
-   with large loans a little. *Recommended:* keep.
-5. A guaranteed loan type takes only its own share of its market; other products do not.
-   *Recommended:* keep the difference; consider giving every product its share at acceptance.
-6. An approval once held is never lost. *Recommended:* leave to examinations, Phase 6.
-7. The other banks neither sell loans nor buy them. *Recommended:* leave it.
-8. The judgment figures of `credit/sales.json`, `credit/programs.json` and the five new loan
-   types. *Recommended:* accept until acceptance (stage 11).
-
-The owner approved every decision of stages 6, 7 and 8 as recommended on 2026-12-06. All
-decisions made so far, with the other course for each and where it lives, are kept in
-`OWNER_DECISIONS.md` so that any of them can be reconsidered.
+No decision. The owner approved every decision of stages 6, 7, 8 and 9 as recommended on
+2026-12-06, and asked that the other banks later sell and buy loans too (`OWNER_DECISIONS.md`
+4.9.7). All decisions made so far, with the other course for each and where it lives, are
+kept in `OWNER_DECISIONS.md` so that any of them can be reconsidered.
 
 Two checks are the owner's to make when convenient, and hold nothing up. Whether eight
 states are marked with the foreclosure process lenders mostly use in
 `denovo/packages/config/data/regulation/states.json` (`OWNER_DECISIONS.md` 4.8.6): HI, OK, NM
 and SD are marked judicial; DC, MA, MD and NE non-judicial. And the SBA's figures in
-`denovo/packages/config/data/credit/programs.json` under `guarantees` (decision 3 above): the
+`denovo/packages/config/data/credit/programs.json` under `guarantees` (4.9.3): the
 upfront fee by size of loan, the yearly fee and the most a loan may charge over prime. A
 correction changes that file alone.
 
@@ -126,8 +115,8 @@ data (the raw files are not committed) and cannot regenerate the committed scree
 are taken with Edge on Windows (`CLAUDE.md` §9). Whatever a session leaves undone for those
 reasons, or because a step could not run, is listed here until it is done.
 
-- **Merge the pull request** "De Novo Phase 4 stage 9: sales, guarantees, programs and
-  participations" from `claude/elegant-cannon-b64x6t` into `de-novo`.
+- **Merge pull request #361**, "De Novo Phase 4 stage 9: sales, guarantees, programs and
+  participations", from `claude/elegant-cannon-b64x6t` into `de-novo`.
 - **Regenerate screenshots** (stages 8 and 9): delete the files in
   `denovo/apps/web/e2e/snapshots/` and run `pnpm --filter @denovo/web e2e:update`, then look
   at the new images. New, both themes: `lending-workouts` (stage 8); `lending-sales`,
