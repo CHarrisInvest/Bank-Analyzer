@@ -4031,7 +4031,7 @@ line on workouts.
 
 **Deviations and what is left out, each for a reason.**
 - **The other banks, and the replay the credit model is calibrated with, keep the schedule
-  they had**: their written-down loans are paid down over the months `credit.json` gives each
+  they had**: their written-down loans are paid down over the months `credit/pd-lgd.json` gives each
   kind of collateral, and they hold no property. Their books are too coarse to hold property
   with meaning (one stand-in product a book, stage 6), and the calibration is of charge-offs,
   which this stage leaves where they were. So the Call Report line for other real estate
