@@ -4149,3 +4149,30 @@ Delegated modes (stage 10); acceptance (stage 11).
   `denovo/packages/sim/src/{bank/{workouts,loan-book,material,catalog,bank,tax}.ts,credit/{workout,delinquency}.ts,kernels/{loan-grid,loan-kernels}.ts,game/{workouts,material-views,decisions,loop,state}.ts,agents/assemble.ts,save/save.ts,index.ts}`, `denovo/packages/sim/bin/run.ts`,
   `denovo/apps/web/src/{screens/{Workouts,MaterialLoans,CreditQuality}.tsx,router.tsx,sections.ts,labels.ts,engine/{api,host}.ts}`, `denovo/apps/web/e2e/{game.spec,visual.spec,tour}.ts`,
   tests beside each (`workouts.test.ts` in both packages); `denovo/README.md`. Screenshots not regenerated (owed).
+
+### 2026-12-06 — Owner's decisions on Phase 4 stage 8
+
+**The owner approved all six decisions of stage 8 "as recommended"** (the entry above has the
+figures behind each). Stage 8's pull request, #359, was merged into `de-novo` the same day.
+
+1. **"No program" stays what a bank opens with**, though every program ends ten years ahead
+   of it as the figures stand: it is the case the credit model is calibrated to. **Stage 10
+   adds what a generous program costs** (workout staff time, and some borrowers who fall
+   behind to get it), when a department head can choose the program. The programs' take-up
+   and failure rates are not changed now.
+2. The other banks keep the schedule they had for selling collateral and hold no property.
+3. Property taken is booked at what it is worth, with no cost to sell taken off; the cost of
+   selling is in the way chosen.
+4. The limit on how long property may be held is not enforced; it is to be taken up with
+   examinations in the Phase 6 plan.
+5. The judgment figures of `credit/workouts.json`, and what appraising every loan does in
+   `credit/funnel.json`, stand as written until acceptance (stage 11) compares nonperforming
+   assets with the record.
+6. The table of states that foreclose through the courts and the report codes of the four new
+   accounts stand as written from general knowledge. The owner is to check the eight states
+   most open to argument (HI, OK, NM, SD, marked judicial; DC, MA, MD, NE, marked
+   non-judicial); a correction is a change to `regulation/states.json` alone.
+
+Each has a row in `OWNER_DECISIONS.md`. Nothing in the code changed with this entry.
+
+- **Files:** `docs/spec/{STATUS,OWNER_DECISIONS}.md`.
