@@ -33,6 +33,8 @@ export interface LoanMarketModel {
   readonly label: string;
   /** Position of the market's loan book among the industry's books. */
   readonly book: number;
+  /** New lending in a year over loans outstanding, nationally: the share of credit unions' and other lenders' loans that is repaid in a year. */
+  readonly turnover: number;
   /** County stock of the whole market at the start, all lenders, by county. */
   readonly stock: ColumnArray;
   /** Shares of every county's stock held by credit unions and by lenders that are neither banks nor credit unions. */
@@ -255,6 +257,7 @@ export function buildMarketModel(config: MarketStructureConfig, dynamics: Market
       id: market.id,
       label: market.label,
       book,
+      turnover: Math.min(1, market.flow.turnover),
       stock: need(assets.loanTam.table, market.stockColumn, 'markets/loan-fee-tam.bin'),
       creditUnionShare: market.national.stock > 0 ? market.national.creditUnions / market.national.stock : 0,
       otherShare: market.otherShare,

@@ -346,3 +346,134 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
 
   return { clear };
 }
+
+export interface LoanClearing {
+  /**
+   * Clears a month of lending in every county loan market: moves every lender's loans in
+   * `state`, and returns what each bank lends in each of its books (bank × book; below zero for a
+   * book that is no county market, which the bank decides itself). `repaid` and `chargedOff` are
+   * what left each bank's books this month; the banks' balance sheets must still show the books
+   * as they were before that. `countyGrowth` is each county's growth of lending this month at a
+   * yearly rate, or null; `shift` is added to it everywhere. Valid until the next call.
+   */
+  clear(state: MarketState, banks: IndustryState, repaid: ArrayLike<number>, chargedOff: ArrayLike<number>, countyGrowth: ArrayLike<number> | null, shift: number): Float64Array;
+}
+
+/**
+ * Clearing of loans (05_markets_and_geography.md §3.2, §5). What borrowers of a county want in a
+ * month is what its lenders were repaid, since most of what is repaid is borrowed again, plus
+ * the county's growth. That is split among the banks with offices there, banks lending from
+ * elsewhere, credit unions and other lenders. A lender's standing is what it needs to lend to
+ * keep its place: what it was repaid, and its share of the county's growth. So a county where
+ * nobody's pricing or appetite stands out keeps its shares, whether a lender's loans are repaid
+ * in one year or in ten. Appetite and how far each has moved its pricing against the county
+ * shift the split from there. Loans are an asset the lender chooses to make, so a bank that
+ * prices up lends less; nothing here is random.
+ */
+export function createLoanClearing(dynamics: MarketDynamicsConfig, model: MarketModel, industry: IndustryModel): LoanClearing {
+  const { counties: C } = model;
+  const M = model.loanMarkets.length;
+  const n = industry.count;
+  const B = industry.books.length;
+  const L = industry.sheet.count;
+  const d = dynamics.loans;
+  const originations = new Float64Array(n * B);
+  const left = new Float64Array(n);
+  const pull = new Float64Array(n);
+  const awayPull = new Float64Array(n);
+  const awayNew = new Float64Array(n);
+
+  function clear(state: MarketState, banks: IndustryState, repaid: ArrayLike<number>, chargedOff: ArrayLike<number>, countyGrowth: ArrayLike<number> | null, shift: number): Float64Array {
+    originations.fill(-1);
+    for (let m = 0; m < M; m++) {
+      const market = model.loanMarkets[m] as MarketModel['loanMarkets'][number];
+      const book = market.book;
+      const line = industry.books[book]?.line ?? 0;
+      const others = market.turnover / MONTHS_PER_YEAR;
+      // The share of each bank's book that left this month, and how hard each pulls on new lending wherever it lends.
+      let away = 0;
+      let awayGrowth = 0;
+      for (let c = 0; c < C; c++) {
+        const remote = state.loanRemote[c * M + m] as number;
+        away += remote;
+        awayGrowth += remote * (countyGrowth ? (countyGrowth[c] as number) : d.fallbackGrowth);
+      }
+      // Lending away from offices follows the growth of the counties it is in, taken together.
+      awayGrowth = (away > 0 ? awayGrowth / away : d.fallbackGrowth) + shift;
+      const awayYearly = market.turnover + Math.max(0, awayGrowth);
+      const awayBase = Math.max(0, awayGrowth) / MONTHS_PER_YEAR;
+      let leftAway = 0;
+      let pullAway = 0;
+      for (let b = 0; b < n; b++) {
+        const held = banks.sheet[b * L + line] as number;
+        originations[b * B + book] = 0;
+        left[b] = held > 0 ? Math.min(1, ((repaid[b * B + book] as number) + (chargedOff[b * B + book] as number)) / held) : 0;
+        const posture = clamp(banks.loanPosture[b] as number, -d.maxGapDispersions, d.maxGapDispersions);
+        // Appetite is set against each county's growth below; what does not depend on the county is kept here.
+        pull[b] = exp(-d.priceSensitivity * posture);
+        const share = state.remoteShare[b * M + m] as number;
+        leftAway += share * (left[b] as number);
+        awayPull[b] = share * ((left[b] as number) + awayBase) * (pull[b] as number) * clamp(1 + ((banks.loanGrowth[b] as number) - awayGrowth) / (awayYearly > 0 ? awayYearly : 1), d.appetite.lowest, d.appetite.highest);
+        pullAway += awayPull[b] as number;
+      }
+
+      // County by county: demand, and its split.
+      let lentAway = 0;
+      for (let c = 0; c < C; c++) {
+        const growth = (countyGrowth ? (countyGrowth[c] as number) : d.fallbackGrowth) + shift;
+        const from = model.countyStart[c] as number;
+        const to = model.countyStart[c + 1] as number;
+        const remote = state.loanRemote[c * M + m] as number;
+        const unions = state.loanCreditUnions[c * M + m] as number;
+        const other = state.loanOther[c * M + m] as number;
+        let stock = remote + unions + other;
+        let demand = remote * leftAway + (unions + other) * others;
+        const base = Math.max(0, growth) / MONTHS_PER_YEAR;
+        let pulls = remote * pullAway + (unions + other) * (others + base);
+        const yearly = market.turnover + Math.max(0, growth);
+        for (let h = from; h < to; h++) {
+          const pair = model.holderPair[h] as number;
+          if (pair < 0) continue;
+          const held = state.loanLocal[pair * M + m] as number;
+          if (!(held > 0)) continue;
+          const bank = model.pairBank[pair] as number;
+          stock += held;
+          demand += held * (left[bank] as number);
+          pulls += held * ((left[bank] as number) + base) * (pull[bank] as number) * clamp(1 + ((banks.loanGrowth[bank] as number) - growth) / (yearly > 0 ? yearly : 1), d.appetite.lowest, d.appetite.highest);
+        }
+        if (!(stock > 0)) continue;
+        // What was repaid is borrowed again, and the county's growth is added; loans cannot shrink faster than they are repaid.
+        const lending = Math.max(0, demand + (stock * growth) / MONTHS_PER_YEAR);
+        const each = pulls > 0 ? lending / pulls : 0;
+        for (let h = from; h < to; h++) {
+          const pair = model.holderPair[h] as number;
+          if (pair < 0) continue;
+          const held = state.loanLocal[pair * M + m] as number;
+          if (!(held > 0)) continue;
+          const bank = model.pairBank[pair] as number;
+          const lent = each * held * ((left[bank] as number) + base) * (pull[bank] as number) * clamp(1 + ((banks.loanGrowth[bank] as number) - growth) / (yearly > 0 ? yearly : 1), d.appetite.lowest, d.appetite.highest);
+          state.loanLocal[pair * M + m] = held * (1 - (left[bank] as number)) + lent;
+          originations[bank * B + book] = (originations[bank * B + book] as number) + lent;
+        }
+        const lentRemote = each * remote * pullAway;
+        state.loanRemote[c * M + m] = remote * (1 - leftAway) + lentRemote;
+        state.loanCreditUnions[c * M + m] = unions * (1 - others) + each * unions * (others + base);
+        state.loanOther[c * M + m] = other * (1 - others) + each * other * (others + base);
+        lentAway += lentRemote;
+      }
+
+      // Lending away from offices is shared among the banks that do it, by the same pulls.
+      let total = 0;
+      for (let b = 0; b < n; b++) {
+        const lent = pullAway > 0 ? (lentAway * (awayPull[b] as number)) / pullAway : 0;
+        awayNew[b] = (state.remoteShare[b * M + m] as number) * away * (1 - (left[b] as number)) + lent;
+        originations[b * B + book] = (originations[b * B + book] as number) + lent;
+        total += awayNew[b] as number;
+      }
+      if (total > 0) for (let b = 0; b < n; b++) state.remoteShare[b * M + m] = (awayNew[b] as number) / total;
+    }
+    return originations;
+  }
+
+  return { clear };
+}

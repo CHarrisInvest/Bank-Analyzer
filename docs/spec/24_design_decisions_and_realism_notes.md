@@ -1916,3 +1916,55 @@ automated check and was not measured again.
 - **Old files still open.** The container version in the file's fifth byte is 2; a file of
   container 1 is read as it was written.
 - **Files:** `denovo/packages/sim/src/save/{codec,save}.ts`, `denovo/packages/sim/test/save.test.ts`.
+
+### 2026-12-05 — Phase 3 lending is cleared among each county's lenders (`05_markets_and_geography.md` §3.2, §5; `14_ai_banks_and_competition.md` §4.1; `03_time_and_turn_loop.md` §2)
+
+- **Where.** `createLoanClearing` in `denovo/packages/sim/src/markets/clearing.ts`, settings under
+  `loans` in `denovo/packages/config/data/markets/dynamics.json`. All 19 county loan markets are
+  cleared. A bank's books that are no county market (the five national pools and loans booked
+  abroad) still replace what ran off and add the bank's own pace.
+- **Demand is what was repaid, plus growth.** `05` §3.2 sizes new lending as a base rate times a
+  county driver, a macro multiplier and a seasonal factor for each product. Here a county's new
+  lending in a month is what its lenders were repaid and charged off that month, since most of
+  what is repaid is borrowed again, plus the county's growth: its personal income growth from
+  the regional economy (4% a year without one), shifted by the cycle stand-in (demand 30% above
+  normal adds three points a year). This keeps stock and flow consistent whatever a book's
+  turnover, and needs no per-product base rate. **The per-product drivers of §3.2 (home sales,
+  the refinancing incentive, permits, farm income) and seasons are not modelled yet**; they
+  belong with the full loan catalog of Phase 4. Loans in a county cannot shrink faster than
+  they are repaid.
+- **The banks' loans run off before the markets clear**, in the clearing phase, where `03` §2
+  puts runoff after originations: what is repaid in the month is what is lent again in it.
+- **The split.** A lender's standing is what it needs to lend to keep its place (what it was
+  repaid, and its share of the growth), so a county where nobody stands out keeps its shares
+  whether a lender's loans are repaid in one year or in ten (tested). From there:
+  - *appetite*: a bank growing faster than its county takes more, by as much as its pace
+    takes, between 0.2 and 5 times its standing;
+  - *price*: a bank's standing is multiplied by e^(−1.2 × its pricing posture), the stand-in's
+    sensitivity, where the posture is how many dispersions of loan rates (50 basis points) it
+    has moved its pricing from where it started. As with deposits, price is a change and not a
+    level.
+  Credit unions and other lenders (mortgage companies, captives, the Farm Credit System,
+  private credit) hold their standing and are repaid at the market's turnover; **their shares
+  do not yet move with the cycle** (`05` §3.4). Lending away from a bank's offices is one
+  lender in each county and is shared among the banks that do it by the same rule.
+- **No approval stage yet.** `05` §5 has clearing give a share of applications, with approval by
+  credit standards after it (`07` §4). An AI bank's cleared lending is booked whole, spread over
+  the tiers its standards approve. The funnel is Phase 4's.
+- **A bank's pricing answers to its need for funding** (`14` §4.1): for each point its loans
+  have outgrown its deposits since the start, as a share of deposits, it moves its pricing 0.05
+  dispersions dearer, a quarter of the way each month, up to 1.5 dispersions either way. A bank
+  that has moved its pricing charges that much more on every new loan, fixed or floating.
+  **Judgment figures.** New floating loans are priced at the spread the book started with
+  (kept per bank and book), not at the book's current average, so that a posture does not
+  compound.
+- **On the supplied data** (one economy, five years, every check on): loans grow about 4.6% a
+  year and deposits 4.7%, where before clearing each bank's own pace gave 7% and 6%; banks have
+  repaid $0.7 trillion of what they had borrowed at the start; the margin runs between 3.5% and
+  3.9% and moves with the policy rate. About 30 banks have negative equity after five years. A
+  month takes about 210 ms.
+- **Save version 9** (a bank's pricing posture and its floating books' starting spreads).
+- **Files:** `denovo/packages/sim/src/markets/{clearing,model}.ts`,
+  `denovo/packages/sim/src/industry/{month,state}.ts`, `denovo/packages/sim/src/{game,save}/**`,
+  `denovo/packages/config/{src/market-dynamics.ts,data/markets/dynamics.json}`,
+  `denovo/packages/sim/test/markets.test.ts`.

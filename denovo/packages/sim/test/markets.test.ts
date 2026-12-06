@@ -11,10 +11,10 @@ import {
   countyLoans,
   createDepositClearing,
   createEngine,
+  createLoanClearing,
   createIndustryMonth,
   createIndustryState,
   createMarketState,
-  followBanks,
   industryFailures,
   CREDIT_UNION,
   marketFailures,
@@ -48,6 +48,7 @@ const S = DEPOSIT_SEGMENTS.length;
 const LM = LOAN_MARKETS.length;
 const segment = (id: (typeof DEPOSIT_SEGMENTS)[number]) => DEPOSIT_SEGMENTS.indexOf(id);
 const market = (id: (typeof LOAN_MARKETS)[number]) => LOAN_MARKETS.indexOf(id);
+const line = (s: IndustryState, bank: number, column: string) => s.sheet[bank * industry.sheet.count + industry.sheet.columns.indexOf(column)] as number;
 const sum = (values: ArrayLike<number>) => Array.from(values).reduce((a, b) => a + b, 0);
 /** The holder of a kind and owner in a county. */
 const holder = (county: number, kind: number, owner: number): number => {
@@ -229,6 +230,7 @@ describe('clearing a month of deposits', () => {
   };
   const total = (s: MarketState, h: number) => sum(held(s, h));
   const lineAt = (column: string) => industry.sheet.deposits.findIndex((entry) => industry.sheet.columns[entry.line] === column);
+  const need = { deposits: dynamics.deposits.fundingNeed, loans: dynamics.loans.fundingNeed };
 
   it('keeps every share where it is when nobody’s rate has moved and everyone grows alike', () => {
     const { sheets, built, held: s, clearing } = fresh();
@@ -323,13 +325,15 @@ describe('clearing a month of deposits', () => {
   it('keeps banks and markets tied through two years of clearing, lending and moving rates', () => {
     const { sheets, built, held: s, clearing } = fresh(dynamics, null);
     const month = createIndustryMonth(industry);
+    const lending = createLoanClearing(dynamics, built, industry);
     const up = { ...rates, fedFunds: rates.fedFunds + 0.01, prime: rates.prime + 0.01 };
     for (let i = 0; i < 24; i++) {
       const now = i % 7 < 3 ? up : rates;
-      month.decide(sheets, now, dynamics.deposits.fundingNeed);
+      month.decide(sheets, now, need);
       const factors = clearing.clear(s, sheets, [0.05, 0.02, -0.01]);
-      const flows = month.resolve(sheets, { rates: now, cycle: NO_CYCLE, daysInMonth: 30, quarterEnd: i % 3 === 2, depositLineFactor: factors });
-      followBanks(built, industry, s, null, flows.loanFactor, 1.003);
+      const left = month.runOff(sheets, { rates: now, cycle: NO_CYCLE });
+      const lent = lending.clear(s, sheets, left.repaid, left.chargedOff, [0.06, 0.01, -0.02], i > 12 ? -0.05 : 0);
+      month.resolve(sheets, { rates: now, cycle: NO_CYCLE, daysInMonth: 30, quarterEnd: i % 3 === 2, depositLineFactor: factors, loanOriginations: lent, loanRateDispersion: dynamics.loans.rateDispersion });
       expect(marketFailures(built, industry, s, sheets)).toEqual([]);
       expect(industryFailures(industry, sheets)).toEqual([]);
     }
@@ -338,19 +342,22 @@ describe('clearing a month of deposits', () => {
   it('has a bank whose loans outgrow its deposits offer more, up to a limit', () => {
     const { sheets } = fresh();
     const month = createIndustryMonth(industry);
-    const need = dynamics.deposits.fundingNeed;
     month.decide(sheets, rates, need);
     expect(sheets.depositPremium[0]).toBe(0);
+    expect(sheets.loanPosture[0]).toBe(0);
     // Alder's loans grow by a tenth of its deposits.
     const mortgage = industry.books.find((book) => book.id === 'mortgage')?.line ?? 0;
     sheets.sheet[0 * L + mortgage] = (sheets.sheet[0 * L + mortgage] as number) + 65 * M;
     month.decide(sheets, rates, need);
-    expect(sheets.depositPremium[0]).toBeCloseTo(need.adjustmentPerMonth * need.perLoanToDepositGap * 0.1, 7);
+    expect(sheets.depositPremium[0]).toBeCloseTo(need.deposits.adjustmentPerMonth * need.deposits.perLoanToDepositGap * 0.1, 7);
+    expect(sheets.loanPosture[0]).toBeCloseTo(need.loans.adjustmentPerMonth * need.loans.perLoanToDepositGap * 0.1, 6);
     for (let i = 0; i < 40; i++) month.decide(sheets, rates, need);
-    expect(sheets.depositPremium[0]).toBeCloseTo(need.perLoanToDepositGap * 0.1, 6);
+    expect(sheets.depositPremium[0]).toBeCloseTo(need.deposits.perLoanToDepositGap * 0.1, 6);
+    expect(sheets.loanPosture[0]).toBeCloseTo(need.loans.perLoanToDepositGap * 0.1, 5);
     sheets.sheet[0 * L + mortgage] = (sheets.sheet[0 * L + mortgage] as number) + 6500 * M;
     for (let i = 0; i < 40; i++) month.decide(sheets, rates, need);
-    expect(sheets.depositPremium[0]).toBeCloseTo(need.maxPremium, 6);
+    expect(sheets.depositPremium[0]).toBeCloseTo(need.deposits.maxPremium, 6);
+    expect(sheets.loanPosture[0]).toBeCloseTo(need.loans.maxPosture, 4);
     // Without clearing, a bank's rates do not answer to its funding.
     const plain = createIndustryState(industry, rates);
     plain.sheet[0 * L + mortgage] = (plain.sheet[0 * L + mortgage] as number) + 65 * M;
@@ -364,6 +371,101 @@ describe('clearing a month of deposits', () => {
     expect(() => fresh({ ...dynamics, deposits: { ...dynamics.deposits, segments: fewer } })).toThrow(/no entry for the deposit segment consumerTime/);
     expect(() => fresh({ ...dynamics, deposits: { ...dynamics.deposits, segments: { ...dynamics.deposits.segments, yachtOwners: dynamics.deposits.segments.consumerTime as MarketDynamicsConfig['deposits']['segments'][string] } } })).toThrow(/yachtOwners/);
     expect(() => fresh({ ...dynamics, deposits: { ...dynamics.deposits, segments: { ...dynamics.deposits.segments, consumerTime: { ...(dynamics.deposits.segments.consumerTime as MarketDynamicsConfig['deposits']['segments'][string]), lines: { jumbo: 1 } } } } })).toThrow(/line type jumbo/);
+  });
+});
+
+describe('clearing a month of lending', () => {
+  const dynamics = marketDynamicsConfig;
+  const B = industry.books.length;
+  const L = industry.sheet.count;
+  const bookOf = (id: (typeof LOAN_MARKETS)[number]) => industry.books.findIndex((book) => book.id === id);
+  /** Banks at the pace of their counties, nothing charged off: what moves is only what a test moves. */
+  const fresh = (pace = 0.04) => {
+    const sheets = createIndustryState(industry, rates);
+    sheets.loanGrowth.fill(pace);
+    const built = buildMarketModel(marketStructureConfig, dynamics, industry, marketsFixture());
+    return { sheets, built, held: createMarketState(built, industry, sheets), month: createIndustryMonth(industry), lending: createLoanClearing(dynamics, built, industry) };
+  };
+  const clearOnce = (made: ReturnType<typeof fresh>, growth: readonly number[] | null = null, shift = 0) => {
+    const left = made.month.runOff(made.sheets, { rates, cycle: NO_CYCLE });
+    const lent = made.lending.clear(made.held, made.sheets, left.repaid, left.chargedOff, growth, shift);
+    return { left, lent };
+  };
+  const local = (s: MarketState, pair: number, id: (typeof LOAN_MARKETS)[number]) => s.loanLocal[pair * LM + market(id)] as number;
+  const stockOf = (s: MarketState, county: number, id: (typeof LOAN_MARKETS)[number]) => countyLoans(model, s, county, market(id)).stock;
+
+  it('keeps every lender’s share when nobody stands out, however fast each one’s loans are repaid', () => {
+    const made = fresh();
+    const before = structuredClone(made.held);
+    const { left, lent } = clearOnce(made);
+    const grown = 1 + 0.04 / 12;
+    for (const id of ['mortgage', 'ci', 'auto', 'card'] as const) {
+      for (let pair = 0; pair < 6; pair++) expect(local(made.held, pair, id) / (local(before, pair, id) || 1)).toBeCloseTo(local(before, pair, id) > 0 ? grown : 0, 7);
+      for (let county = 0; county < 3; county++) {
+        const at = county * LM + market(id);
+        for (const part of ['loanRemote', 'loanCreditUnions', 'loanOther'] as const) expect((made.held[part][at] as number) / ((before[part][at] as number) || 1)).toBeCloseTo((before[part][at] as number) > 0 ? grown : 0, 7);
+      }
+    }
+    // Each bank lends what it was repaid and its share of the growth: its book grows at the county's pace.
+    const mortgage = bookOf('mortgage');
+    expect(lent[0 * B + mortgage]).toBeCloseTo((left.repaid[0 * B + mortgage] as number) + (left.chargedOff[0 * B + mortgage] as number) + (300 * M * 0.04) / 12, -1);
+    // Banks' loans are repaid at their own speed and other lenders' at the market's turnover; neither loses its place.
+    expect((left.repaid[0 * B + mortgage] as number) / (300 * M)).not.toBeCloseTo(0.2 / 12, 4);
+    // A book that is no county market is left to the bank.
+    expect(lent[1 * B + industry.books.findIndex((book) => book.id === 'fundFinance')]).toBe(-1);
+    expect(Array.from(made.held.remoteShare.subarray(0, LM))).toEqual(Array.from(before.remoteShare.subarray(0, LM)).map((share) => expect.closeTo(share, 9)));
+  });
+
+  it('grows each county’s loans by the county’s growth, and lets them shrink no faster than they are repaid', () => {
+    const made = fresh();
+    const before = [0, 1, 2].map((county) => stockOf(made.held, county, 'mortgage'));
+    clearOnce(made, [0.12, 0, -6], 0.012);
+    expect(stockOf(made.held, 0, 'mortgage') / (before[0] as number)).toBeCloseTo(1 + 0.132 / 12, 7);
+    expect(stockOf(made.held, 1, 'mortgage') / (before[1] as number)).toBeCloseTo(1 + 0.012 / 12, 7);
+    // A county losing half its loans in a month has no new lending at all: what is left is what was not repaid.
+    const shrunk = stockOf(made.held, 2, 'mortgage') / (before[2] as number);
+    expect(shrunk).toBeLessThan(1);
+    expect(shrunk).toBeGreaterThan(0.95);
+  });
+
+  it('gives a bank that means to grow faster more of the new lending, and one that prices up less', () => {
+    const lentBy = (change: (made: ReturnType<typeof fresh>) => void) => {
+      const made = fresh();
+      change(made);
+      const { lent } = clearOnce(made);
+      return { alder: lent[0 * B + bookOf('ci')] as number, birch: lent[1 * B + bookOf('ci')] as number, held: made.held };
+    };
+    const even = lentBy(() => undefined);
+    const keen = lentBy((made) => (made.sheets.loanGrowth[0] = 0.16));
+    expect(keen.alder).toBeGreaterThan(even.alder);
+    expect(keen.birch).toBeLessThan(even.birch);
+    // Asking half a dispersion more than it used to costs Alder nearly half its new lending; asking less wins it more.
+    const dear = lentBy((made) => (made.sheets.loanPosture[0] = 0.5));
+    const cheap = lentBy((made) => (made.sheets.loanPosture[0] = -0.5));
+    expect(dear.alder / even.alder).toBeGreaterThan(Math.exp(-dynamics.loans.priceSensitivity * 0.5));
+    expect(dear.alder / even.alder).toBeLessThan(0.75);
+    expect(cheap.alder / even.alder).toBeGreaterThan(1.3);
+    // What Alder does not lend, the county's other lenders do: the county's loans are the same.
+    expect(stockOf(dear.held, 0, 'ci')).toBeCloseTo(stockOf(even.held, 0, 'ci'), 0);
+  });
+
+  it('prices a bank’s new loans by where it has moved its pricing', () => {
+    const made = fresh();
+    made.sheets.loanPosture[0] = 1;
+    const { lent } = clearOnce(made);
+    const mortgage = bookOf('mortgage');
+    const start = (0 * B + mortgage) * industry.tiers * industry.buckets;
+    const seasoned = made.sheets.loans.coupon[start + 3] as number;
+    made.month.resolve(made.sheets, { rates: { ...rates, mortgage30y: 0.08 }, cycle: NO_CYCLE, daysInMonth: 30, quarterEnd: false, loanOriginations: lent, loanRateDispersion: dynamics.loans.rateDispersion });
+    // The youngest bucket blends in new loans at 8% plus one dispersion; older loans keep their coupon.
+    expect(made.sheets.loans.coupon[start + 3]).toBeCloseTo(seasoned, 6);
+    const added = lent[0 * B + mortgage] as number;
+    expect(line(made.sheets, 0, 'loanMortgage')).toBeGreaterThan(300 * M * (1 - 0.02));
+    expect(added).toBeGreaterThan(0);
+    const youngest = made.sheets.loans.coupon[start] as number;
+    expect(youngest).toBeGreaterThan(seasoned);
+    expect(youngest).toBeLessThan(0.08 + dynamics.loans.rateDispersion + (industry.tierRateAdd[0] as number) + 1e-6);
+    expect(L).toBe(59);
   });
 });
 

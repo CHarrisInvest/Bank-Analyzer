@@ -30,7 +30,7 @@ import { createRegionalState, regionalStateProblem } from '../regional/state';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 const CONTAINER_VERSION = 2;
 /** The first container version, whose arrays were compressed as they lay. Still opened. */
 const PLAIN_CONTAINER = 1;
@@ -136,6 +136,28 @@ export const MIGRATIONS: Migrations = {
       held.perceivedRate = Float32Array.from(segmentRates(markets.segmentLines, segments, industry, banks, new Float64Array(industry.count * segments)));
       held.rateStanding = new Float32Array(industry.count * segments);
       setRateStanding(industry, banks, held, segments);
+    }
+    return tree;
+  },
+  // Version 9 cleared loans among lenders: a bank gained a pricing posture (none yet) and the
+  // spread its floating books paid over their index. The spread at the start is not kept, so it
+  // is taken from each book's loans as they stand in the month the game is opened.
+  8: (tree, { industry }) => {
+    const banks = (tree.industry ?? null) as IndustryState | null;
+    if (!banks || !industry) return tree;
+    const B = industry.books.length;
+    const perBook = industry.tiers * industry.buckets;
+    banks.loanPosture = new Float32Array(industry.count);
+    banks.bookSpread = new Float32Array(industry.count * B);
+    for (let bp = 0; bp < industry.count * B; bp++) {
+      if (!industry.books[bp % B]?.floating) continue;
+      let held = 0;
+      let weighted = 0;
+      for (let i = bp * perBook, end = i + perBook; i < end; i++) {
+        held += banks.loans.balance[i] as number;
+        weighted += (banks.loans.balance[i] as number) * (banks.loans.spread[i] as number);
+      }
+      banks.bookSpread[bp] = held > 0 ? weighted / held : (industry.books[bp % B]?.spread ?? 0);
     }
     return tree;
   },

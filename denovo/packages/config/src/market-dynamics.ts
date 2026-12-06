@@ -46,6 +46,26 @@ export const marketDynamicsSchema = versioned(1, {
       adjustmentPerMonth: share,
     }),
   }),
+  /** How a county's new lending is split among its lenders each month (05_markets_and_geography.md §3.2, §5). */
+  loans: z.strictObject({
+    /** A lender's pull on new lending is multiplied by e to minus this, times how many dispersions its pricing has moved above the county's. */
+    priceSensitivity: z.number().min(0).max(10),
+    /** How far apart lenders' rates on a kind of loan usually are: the unit a pricing posture is counted in. */
+    rateDispersion: z.number().positive().max(0.05),
+    maxGapDispersions: z.number().positive().max(10),
+    /** A lender growing faster or slower than its county draws this much more or less than its share of new lending, at the outside. */
+    appetite: z.strictObject({ lowest: z.number().positive().max(1), highest: z.number().min(1).max(20) }),
+    /** Yearly growth of every county's loans when the game has no regional economy. */
+    fallbackGrowth: z.number().min(-0.1).max(0.2),
+    /** How a bank's loan pricing answers to its need for funding: a bank whose loans have outgrown its deposits prices up, and lends less. */
+    fundingNeed: z.strictObject({
+      /** Most dispersions a bank moves its pricing, either way. */
+      maxPosture: z.number().min(0).max(3),
+      /** Dispersions added for each point its loans have grown over its deposits since the start, as a share of deposits. */
+      perLoanToDepositGap: z.number().min(0).max(100),
+      adjustmentPerMonth: share,
+    }),
+  }),
 });
 export type MarketDynamicsConfig = z.infer<typeof marketDynamicsSchema>;
 

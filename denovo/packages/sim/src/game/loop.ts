@@ -36,9 +36,9 @@ import { marketRatesOf } from '../macro/rates';
 import { buildIndustryModel, type IndustryModel } from '../industry/model';
 import { createIndustryMonth } from '../industry/month';
 import { industryFailures } from '../industry/state';
-import { createDepositClearing } from '../markets/clearing';
+import { createDepositClearing, createLoanClearing } from '../markets/clearing';
 import { buildMarketModel, type MarketModel } from '../markets/model';
-import { followBanks, marketFailures } from '../markets/state';
+import { marketFailures } from '../markets/state';
 import { buildRegionalModel, type RegionalModel } from '../regional/model';
 import { GROWTH_AT } from '../regional/state';
 import { stepRegional } from '../regional/step';
@@ -175,6 +175,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const markets = industry && options.assets?.markets ? buildMarketModel(config.markets, config.marketDynamics, industry, options.assets.markets) : null;
   const industryMonth = industry ? createIndustryMonth(industry) : null;
   const depositClearing = industry && markets ? createDepositClearing(config.marketDynamics, markets, industry) : null;
+  const loanClearing = industry && markets ? createLoanClearing(config.marketDynamics, markets, industry) : null;
+  const fundingNeed = { deposits: config.marketDynamics.deposits.fundingNeed, loans: config.marketDynamics.loans.fundingNeed };
 
   const invariants: Invariant<GameState>[] = [
     { id: 'bank.books-tie-to-ledger', check: (state) => checkBank(catalog, state.bank) },
@@ -227,6 +229,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     let cycle = NO_CYCLE;
     /** Bank × deposit line: how the month's clearing moved each line; null in a month without clearing. */
     let depositFactors: Float64Array | null = null;
+    /** Bank × book: what the month's clearing has each bank lend; null in a month without clearing. */
+    let loanOriginations: Float64Array | null = null;
     /** When set, the economy follows this path instead of being simulated. */
     let driven: MacroPath | null = null;
     const decisionsOf = (state: GameState): PlayerDecisions => {
@@ -243,8 +247,9 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         (state, ctx) => {
           // The other banks decide on what they knew at the end of last month, as the player does.
           // Where deposits are cleared among banks, a bank's rates also answer to its need for funding.
-          if (state.industry && industryMonth) industryMonth.decide(state.industry, state.rates, state.markets && markets ? config.marketDynamics.deposits.fundingNeed : undefined);
+          if (state.industry && industryMonth) industryMonth.decide(state.industry, state.rates, state.markets && markets ? fundingNeed : undefined);
           depositFactors = null;
+          loanOriginations = null;
           const next = assembleDecisions(catalog, state.settings, state.rates, ctx.month);
           state.changes = diffDecisions(catalog, state.decisions, next);
           state.alerts = [];
@@ -291,13 +296,26 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           const counties = state.regional && regional && regional.count === markets.counties ? state.regional.growth.subarray(GROWTH_AT.deposits * regional.count, (GROWTH_AT.deposits + 1) * regional.count) : null;
           depositFactors = depositClearing.clear(state.markets, state.industry, counties);
         },
+        // Loans: what each county's lenders were repaid this month, with the county's growth, is lent again and split among them.
+        (state) => {
+          if (!state.industry || !state.markets || !markets || !industryMonth || !loanClearing) return;
+          const { repaid, chargedOff } = industryMonth.runOff(state.industry, { rates: state.rates, cycle });
+          const counties = state.regional && regional && regional.count === markets.counties ? state.regional.growth.subarray(GROWTH_AT.income * regional.count, (GROWTH_AT.income + 1) * regional.count) : null;
+          loanOriginations = loanClearing.clear(state.markets, state.industry, repaid, chargedOff, counties, config.industry.behavior.growth.cycleSwing * (cycle.demandMultiple - 1));
+        },
       ],
       originations: [
-        // The other banks' month, in one pass: their deposits move as the markets cleared them, and their loans in each county follow their books.
+        // The other banks' month: their deposits and their lending as the markets cleared them, and the rest of each bank's own doing.
         (state, ctx) => {
           if (!state.industry || !industry || !industryMonth) return;
-          const flows = industryMonth.resolve(state.industry, { rates: state.rates, cycle, daysInMonth: calendar.daysInMonth(ctx.month), quarterEnd: calendar.isQuarterEnd(ctx.month), ...(depositFactors ? { depositLineFactor: depositFactors } : {}) });
-          if (state.markets && markets) followBanks(markets, industry, state.markets, null, flows.loanFactor, 1 + config.industry.behavior.growth.longRun / 12);
+          industryMonth.resolve(state.industry, {
+            rates: state.rates,
+            cycle,
+            daysInMonth: calendar.daysInMonth(ctx.month),
+            quarterEnd: calendar.isQuarterEnd(ctx.month),
+            ...(depositFactors ? { depositLineFactor: depositFactors } : {}),
+            ...(loanOriginations ? { loanOriginations, loanRateDispersion: config.marketDynamics.loans.rateDispersion } : {}),
+          });
         },
         (state, ctx) => {
           const { bank } = state;

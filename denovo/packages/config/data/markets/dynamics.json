@@ -17,5 +17,13 @@
     "appetite": { "lowest": 0.2, "highest": 5 },
     "fallbackGrowth": 0.04,
     "fundingNeed": { "maxPremium": 0.005, "perLoanToDepositGap": 0.02, "adjustmentPerMonth": 0.25 }
+  },
+  "loans": {
+    "priceSensitivity": 1.2,
+    "rateDispersion": 0.005,
+    "maxGapDispersions": 3,
+    "appetite": { "lowest": 0.2, "highest": 5 },
+    "fallbackGrowth": 0.04,
+    "fundingNeed": { "maxPosture": 1.5, "perLoanToDepositGap": 5, "adjustmentPerMonth": 0.25 }
   }
 }

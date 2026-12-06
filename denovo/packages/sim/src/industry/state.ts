@@ -34,6 +34,10 @@ export interface IndustryState {
   depositOffered: Float32Array;
   /** By bank: what the bank adds to, or takes off, every rate it offers because of its need for funding. */
   depositPremium: Float32Array;
+  /** By bank: how far the bank has moved its loan pricing from where it started, in dispersions of loan rates; above zero is dearer. */
+  loanPosture: Float32Array;
+  /** Bank × book: what the bank's loans of a floating book paid over their index at the start, before the tier's add. Zero for a fixed book. */
+  bookSpread: Float32Array;
   /** Bank × book: the allowance the bank keeps against a dollar of the book in an ordinary economy. */
   allowanceRate: Float32Array;
   /** By bank: the pace, a year, at which the bank is growing its loans and its deposits; each fades toward the long-run pace. */
@@ -76,6 +80,8 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates): I
     depositRate: Float32Array.from(model.depositRate),
     depositOffered: Float32Array.from(model.depositRate),
     depositPremium: new Float32Array(n),
+    loanPosture: new Float32Array(n),
+    bookSpread: new Float32Array(n * B),
     allowanceRate: new Float32Array(n * B),
     loanGrowth: new Float32Array(n),
     depositGrowth: new Float32Array(n),
@@ -105,6 +111,7 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates): I
   books.forEach((book, p) => {
     const index = benchmarkRate(rates, book.benchmark);
     for (let b = 0; b < n; b++) {
+      if (book.floating) state.bookSpread[b * B + p] = (book.yield[b] as number) - index;
       const owed = state.sheet[b * L + book.line] as number;
       if (!(owed > 0)) continue;
       let dated = 0;
@@ -228,6 +235,8 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
     [state.depositRate, n * sheet.deposits.length],
     [state.depositOffered, n * sheet.deposits.length],
     [state.depositPremium, n],
+    [state.loanPosture, n],
+    [state.bookSpread, n * books.length],
     [state.allowanceRate, n * books.length],
     [state.loanGrowth, n],
     [state.depositGrowth, n],
