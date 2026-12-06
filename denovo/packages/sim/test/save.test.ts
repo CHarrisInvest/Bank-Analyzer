@@ -2,6 +2,7 @@ import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfi
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
+  arraySections,
   CodecError,
   createEngine,
   decodeSave,
@@ -15,6 +16,7 @@ import {
   packSave,
   postingsOf,
   readSaveHeader,
+  regroupBytes,
   SAVE_VERSION,
   SaveError,
   type BankConfig,
@@ -79,6 +81,24 @@ describe('tree codec', () => {
     expect(back.nested.f64).toBeInstanceOf(Float64Array);
     expect(back.nested.f32).toBeInstanceOf(Float32Array);
     expect(encodeTree(back)).toEqual({ json, binary });
+  });
+
+  it('regroups the bytes of every array for the file and puts them back exactly', () => {
+    const tree = { a: Float64Array.of(1.5, -2.25, 1e300, 5e-324), list: [{ b: Float32Array.of(0.0525, -1, 3) }, { c: Uint8Array.of(9, 8, 7) }], d: Int32Array.of(-7, 7), none: new Float64Array(0) };
+    const { json, binary } = encodeTree(tree);
+    const sections = arraySections(json);
+    expect(sections).toEqual([{ offset: 0, length: 4, bytesEach: 8 }, { offset: 32, length: 3, bytesEach: 4 }, { offset: 48, length: 3, bytesEach: 1 }, { offset: 56, length: 2, bytesEach: 4 }, { offset: 64, length: 0, bytesEach: 8 }]);
+    const packed = regroupBytes(binary, sections, false);
+    expect(packed).toHaveLength(binary.length);
+    expect(packed).not.toEqual(binary);
+    // The first bytes of the four numbers come first, then their second bytes: 1.5 and -2.25 end in the same six zero bytes.
+    expect(Array.from(packed.subarray(0, 8))).toEqual([binary[0], binary[8], binary[16], binary[24], binary[1], binary[9], binary[17], binary[25]]);
+    // Single bytes are left as they lie.
+    expect(Array.from(packed.subarray(48, 51))).toEqual([9, 8, 7]);
+    expect(regroupBytes(packed, sections, true)).toEqual(binary);
+    expect(decodeTree(json, regroupBytes(packed, sections, true))).toEqual(tree);
+    expect(() => regroupBytes(binary.subarray(0, 20), sections, false)).toThrow(/past the end/);
+    expect(() => arraySections('{"x":{"$array":["f64",0]}}')).toThrow(CodecError);
   });
 
   it('drops absent optional fields and refuses what it cannot hold', () => {
@@ -157,6 +177,24 @@ describe('save and load', () => {
     tampered.bank.deposits.balance[0] = (tampered.bank.deposits.balance[0] as number) + 100;
     expect(codeOf(() => engine.load(packSave(rest, tampered)))).toBe('corrupt');
     expect(codeOf(() => engine.load(packSave(rest, { meta: state.meta })))).toBe('corrupt');
+  });
+
+  it('opens a file of the first container, whose arrays were compressed as they lay, to the same game', () => {
+    const state = played(6);
+    const rest = withoutHash(readSaveHeader(engine.save(state)));
+    const plain = packSave(rest, state, 1);
+    const regrouped = packSave(rest, state);
+    expect(plain[4]).toBe(1);
+    expect(regrouped[4]).toBe(2);
+    // The hash is of the state, not of how the file packs it.
+    expect(readSaveHeader(plain).stateHash).toBe(readSaveHeader(regrouped).stateHash);
+    expect(engine.hash(engine.load(plain))).toBe(engine.hash(state));
+    expect(engine.hash(engine.load(regrouped))).toBe(engine.hash(state));
+    expect(codeOf(() => engine.load(packSave(rest, state, 3)))).toBe('newerVersion');
+    // A plain file labelled as regrouped, or the other way round, does not pass for the game.
+    const mislabelled = Uint8Array.from(plain);
+    mislabelled[4] = 2;
+    expect(codeOf(() => engine.load(mislabelled))).toBe('corrupt');
   });
 
   it('opens a version 1 save, which had no founding record or product list', () => {

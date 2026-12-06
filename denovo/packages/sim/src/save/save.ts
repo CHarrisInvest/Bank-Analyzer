@@ -7,6 +7,10 @@
  *   bytes 5-8   header length (little-endian)
  *   header      JSON (`saveHeaderSchema`)
  *   body        zlib of: JSON length (4 bytes), state JSON, padding to 8 bytes, array data
+ *
+ * From container version 2 the bytes of each array are regrouped before compression (see
+ * `regroupBytes`), which makes a save with every bank in it about a tenth smaller. The state
+ * hash is taken over the body before regrouping, so it does not depend on the container.
  */
 import { SAVE_FORMAT, saveHeaderSchema, type SaveHeader } from '@denovo/data-schema';
 import { unzlibSync, zlibSync } from 'fflate';
@@ -23,11 +27,13 @@ import type { MarketModel } from '../markets/model';
 import { createMarketState, marketFailures, marketStateProblem, setRateStanding, type MarketState } from '../markets/state';
 import type { RegionalModel } from '../regional/model';
 import { createRegionalState, regionalStateProblem } from '../regional/state';
-import { CodecError, decodeTree, encodeTree } from './codec';
+import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
 export const SAVE_VERSION = 8;
-const CONTAINER_VERSION = 1;
+const CONTAINER_VERSION = 2;
+/** The first container version, whose arrays were compressed as they lay. Still opened. */
+const PLAIN_CONTAINER = 1;
 const MAGIC = [0x44, 0x4e, 0x53, 0x56]; // "DNSV"
 const PREFIX = MAGIC.length + 1 + 4;
 const ALIGN = 8;
@@ -148,9 +154,8 @@ function catalogSignature(catalog: Catalog): SaveHeader['catalog'] {
   };
 }
 
-/** The uncompressed body of a save: what the state hash covers. */
-function bodyOf(tree: unknown): Uint8Array {
-  const { json, binary } = encodeTree(tree);
+/** A body laid out from its two parts; `binary` as the arrays lie, or regrouped for the file. */
+function layOut(json: string, binary: Uint8Array): Uint8Array {
   const jsonBytes = text.encode(json);
   const binaryStart = Math.ceil((4 + jsonBytes.length) / ALIGN) * ALIGN;
   const body = new Uint8Array(binaryStart + binary.length);
@@ -160,19 +165,28 @@ function bodyOf(tree: unknown): Uint8Array {
   return body;
 }
 
+/** The uncompressed body of a save: what the state hash covers. */
+function bodyOf(tree: unknown): Uint8Array {
+  const { json, binary } = encodeTree(tree);
+  return layOut(json, binary);
+}
+
 /** Sixteen hex digits that differ whenever two game states differ in any value. */
 export function stateHash(state: GameState): string {
   return fingerprint(bodyOf(state));
 }
 
-/** Assembles a save file from a header and a state tree. `encodeSave` is the normal way in; this exists for migration tests. */
-export function packSave(header: Omit<SaveHeader, 'stateHash'>, tree: unknown): Uint8Array {
-  const body = bodyOf(tree);
-  const headerBytes = text.encode(JSON.stringify({ ...header, stateHash: fingerprint(body) } satisfies SaveHeader));
-  const compressed = zlibSync(body, { level: 6 });
+/**
+ * Assembles a save file from a header and a state tree. `encodeSave` is the normal way in; this
+ * exists for migration tests, which may also ask for the first container.
+ */
+export function packSave(header: Omit<SaveHeader, 'stateHash'>, tree: unknown, container: number = CONTAINER_VERSION): Uint8Array {
+  const { json, binary } = encodeTree(tree);
+  const headerBytes = text.encode(JSON.stringify({ ...header, stateHash: fingerprint(layOut(json, binary)) } satisfies SaveHeader));
+  const compressed = zlibSync(container === PLAIN_CONTAINER ? layOut(json, binary) : layOut(json, regroupBytes(binary, arraySections(json), false)), { level: 6 });
   const out = new Uint8Array(PREFIX + headerBytes.length + compressed.length);
   out.set(MAGIC, 0);
-  out[MAGIC.length] = CONTAINER_VERSION;
+  out[MAGIC.length] = container;
   new DataView(out.buffer).setUint32(MAGIC.length + 1, headerBytes.length, true);
   out.set(headerBytes, PREFIX);
   out.set(compressed, PREFIX + headerBytes.length);
@@ -196,9 +210,10 @@ export function encodeSave(catalog: Catalog, state: GameState, savedAt: string |
   );
 }
 
-function split(bytes: Uint8Array): { header: SaveHeader; compressed: Uint8Array } {
+function split(bytes: Uint8Array): { header: SaveHeader; compressed: Uint8Array; container: number } {
   if (bytes.length < PREFIX || MAGIC.some((b, i) => bytes[i] !== b)) throw new SaveError('notASave', 'this is not a De Novo save file');
-  if (bytes[MAGIC.length] !== CONTAINER_VERSION) throw new SaveError('newerVersion', 'this save was written by a newer version of the game');
+  const container = bytes[MAGIC.length] as number;
+  if (container !== CONTAINER_VERSION && container !== PLAIN_CONTAINER) throw new SaveError('newerVersion', 'this save was written by a newer version of the game');
   const headerLength = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(MAGIC.length + 1, true);
   if (PREFIX + headerLength > bytes.length) throw new SaveError('corrupt', 'the save file is cut short');
   let raw: unknown;
@@ -209,7 +224,7 @@ function split(bytes: Uint8Array): { header: SaveHeader; compressed: Uint8Array 
   }
   const parsed = saveHeaderSchema.safeParse(raw);
   if (!parsed.success) throw new SaveError('corrupt', 'the save header is not valid');
-  return { header: parsed.data, compressed: bytes.subarray(PREFIX + headerLength) };
+  return { header: parsed.data, compressed: bytes.subarray(PREFIX + headerLength), container };
 }
 
 /** Reads the header alone, for listing saves. */
@@ -296,20 +311,25 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
 }
 
 export function decodeSave(catalog: Catalog, bytes: Uint8Array, migrations: Migrations = MIGRATIONS, assets: EngineAssets | null = null, regional: RegionalModel | null = null, industry: IndustryModel | null = null, markets: MarketModel | null = null): GameState {
-  const { header, compressed } = split(bytes);
+  const { header, compressed, container } = split(bytes);
   if (header.saveVersion > SAVE_VERSION) throw new SaveError('newerVersion', 'this save was written by a newer version of the game');
-  let body: Uint8Array;
+  let wire: Uint8Array;
   try {
-    body = unzlibSync(compressed);
+    wire = unzlibSync(compressed);
   } catch {
     throw new SaveError('corrupt', 'the save file is damaged');
   }
-  if (fingerprint(body) !== header.stateHash) throw new SaveError('corrupt', 'the save file is damaged');
   let tree: Record<string, unknown>;
   try {
-    const jsonLength = new DataView(body.buffer, body.byteOffset, body.byteLength).getUint32(0, true);
+    if (wire.length < 4) throw new CodecError('the save is cut short');
+    const jsonLength = new DataView(wire.buffer, wire.byteOffset, wire.byteLength).getUint32(0, true);
     const binaryStart = Math.ceil((4 + jsonLength) / ALIGN) * ALIGN;
-    tree = decodeTree(fromText.decode(body.subarray(4, 4 + jsonLength)), body.subarray(binaryStart)) as Record<string, unknown>;
+    if (binaryStart > wire.length) throw new CodecError('the save is cut short');
+    const json = fromText.decode(wire.subarray(4, 4 + jsonLength));
+    const binary = container === PLAIN_CONTAINER ? wire.subarray(binaryStart) : regroupBytes(wire.subarray(binaryStart), arraySections(json), true);
+    // The hash is of the body as the arrays lie, whichever way the file packed them.
+    if (fingerprint(container === PLAIN_CONTAINER ? wire : layOut(json, binary)) !== header.stateHash) throw new SaveError('corrupt', 'the save file is damaged');
+    tree = decodeTree(json, binary) as Record<string, unknown>;
   } catch (error) {
     if (error instanceof CodecError || error instanceof TypeError || error instanceof RangeError) throw new SaveError('corrupt', 'the save file is damaged');
     throw error;

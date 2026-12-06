@@ -39,6 +39,64 @@ export interface EncodedTree {
   readonly binary: Uint8Array;
 }
 
+/** Where one array sits in the binary section: its first byte, how many numbers it holds and how many bytes each takes. */
+export interface ArraySection {
+  readonly offset: number;
+  readonly length: number;
+  readonly bytesEach: number;
+}
+
+/** The arrays a tree's JSON points to, in the order they are met. */
+export function arraySections(json: string): ArraySection[] {
+  const sections: ArraySection[] = [];
+  const visit = (value: unknown): void => {
+    if (value === null || typeof value !== 'object') return;
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item);
+      return;
+    }
+    const marker = (value as Record<string, unknown>)[MARKER];
+    if (marker !== undefined) {
+      if (!Array.isArray(marker) || marker.length !== 3) throw new CodecError('malformed array marker');
+      const [type, offset, length] = marker as [ArrayType, number, number];
+      const ctor = ARRAY_TYPES[type];
+      if (!ctor || !Number.isInteger(offset) || !Number.isInteger(length) || offset < 0 || length < 0) throw new CodecError('malformed array marker');
+      sections.push({ offset, length, bytesEach: ctor.BYTES_PER_ELEMENT });
+      return;
+    }
+    for (const key of Object.keys(value)) visit((value as Record<string, unknown>)[key]);
+  };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(json);
+  } catch {
+    throw new CodecError('the save does not hold valid JSON');
+  }
+  visit(parsed);
+  return sections;
+}
+
+/**
+ * Regroups the bytes of every array of a binary section: all the first bytes of its numbers,
+ * then all the second bytes, and so on. Neighbouring numbers of one array share their high
+ * bytes far more often than whole numbers repeat, so the regrouped bytes compress better; no
+ * bit is changed. `back` undoes it.
+ */
+export function regroupBytes(binary: Uint8Array, sections: readonly ArraySection[], back: boolean): Uint8Array {
+  const out = new Uint8Array(binary.length);
+  out.set(binary);
+  for (const { offset, length, bytesEach } of sections) {
+    if (bytesEach === 1 || length === 0) continue;
+    if (offset + length * bytesEach > binary.length) throw new CodecError('array data runs past the end of the save');
+    for (let k = 0; k < bytesEach; k++) {
+      const plane = offset + k * length;
+      if (back) for (let i = 0; i < length; i++) out[offset + i * bytesEach + k] = binary[plane + i] as number;
+      else for (let i = 0; i < length; i++) out[plane + i] = binary[offset + i * bytesEach + k] as number;
+    }
+  }
+  return out;
+}
+
 export function encodeTree(root: unknown): EncodedTree {
   if (!littleEndian) throw new CodecError('saves are written on little-endian machines only');
   const sections: { bytes: Uint8Array; offset: number }[] = [];

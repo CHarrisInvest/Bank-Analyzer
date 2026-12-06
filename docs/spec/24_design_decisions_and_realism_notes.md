@@ -1899,3 +1899,20 @@ automated check and was not measured again.
   `denovo/packages/sim/src/industry/{month,model,state}.ts`, `denovo/packages/sim/src/{game,save}/**`,
   `denovo/packages/config/{src/market-dynamics.ts,data/markets/dynamics.json}`,
   `denovo/packages/sim/test/markets.test.ts`.
+
+### 2026-12-05 — Phase 3 save container 2: arrays regrouped before compression (`01_architecture.md` §7, §8)
+
+- **Why.** With every bank in it, a save after ten years had reached the 40 MB budget, and the
+  county markets and what follows add to it.
+- **What.** Before compression the bytes of each array are regrouped: all the first bytes of
+  its numbers, then all the second bytes, and so on (`regroupBytes` in `save/codec.ts`).
+  Neighbouring numbers share their high bytes far more often than whole numbers repeat, so the
+  result compresses better. No bit of the state changes: the state hash is taken over the body
+  before regrouping and is the same as before, and the golden hashes did not move.
+- **Measured** on the ten-year game of the supplied data: 41.2 MB before, 35.9 MB after, with
+  the same state hash, and slightly faster to write. The loan cohorts are still two thirds of
+  it. Compression stays at level 6 as `01` §7 has it; **open:** writing such a save takes about
+  two seconds, which matters once the web app carries the banks and saves after every month.
+- **Old files still open.** The container version in the file's fifth byte is 2; a file of
+  container 1 is read as it was written.
+- **Files:** `denovo/packages/sim/src/save/{codec,save}.ts`, `denovo/packages/sim/test/save.test.ts`.
