@@ -106,9 +106,20 @@ export function openTaxYear(catalog: Catalog, bank: PlayerBank): void {
 export interface TaxMonth {
   /** Combined rate for the month, from `taxRate`. */
   readonly rate: number;
-  readonly quarterStart: boolean;
   readonly quarterEnd: boolean;
   readonly yearEnd: boolean;
+}
+
+/**
+ * The estimated payment made at the start of a quarter: the tax accrued and not yet paid. Call
+ * before the funding step, which has to find the cash for it like any other outflow.
+ */
+export function payIncomeTax(catalog: Catalog, bank: PlayerBank, period: number): void {
+  const { roles, chart } = catalog;
+  const tax = bank.tax;
+  if (!(tax.payable > 0)) return;
+  post(chart, bank.ledger, { period, phase: 'tax', source: 'tax.paid', lines: [debit(roles.taxesPayable, cents(tax.payable)), credit(roles.cash, cents(tax.payable))] });
+  tax.payable = 0;
 }
 
 /**
@@ -120,12 +131,6 @@ export function accrueIncomeTax(catalog: Catalog, bank: PlayerBank, period: numb
   const config = catalog.config.tax;
   const tax = bank.tax;
   const { rate } = month;
-
-  // Estimated payment for the quarters before this one.
-  if (month.quarterStart && tax.payable > 0) {
-    post(chart, bank.ledger, { period, phase: 'tax', source: 'tax.paid', lines: [debit(roles.taxesPayable, cents(tax.payable)), credit(roles.cash, cents(tax.payable))] });
-    tax.payable = 0;
-  }
 
   // Taxable income: book income, with loan losses deducted when charged off rather than when provided for.
   const allowance = sumAllowance(bank);

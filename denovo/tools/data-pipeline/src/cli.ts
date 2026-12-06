@@ -1,3 +1,4 @@
+import { loadBacktestConfig, runBacktestStage } from './backtest/build';
 import { runDepositsStage } from './deposits/build';
 import { loadDepositsConfig } from './deposits/config';
 import { dollars } from './deposits/report';
@@ -8,6 +9,8 @@ import { runGeographyStage } from './geo/build';
 import { loadInstitutionsConfig, runInstitutionsStage } from './institutions/build';
 import { runMacroStage } from './macro/build';
 import { loadMacroConfig } from './macro/config';
+import { runRegionalStage } from './regional/build';
+import { loadRegionalConfig } from './regional/config';
 import { formatValue } from './macro/report';
 import { runBankSeedsStage } from './seeds/build';
 import { loadBankSeedsConfig } from './seeds/config';
@@ -32,8 +35,8 @@ function phaseArg(args: readonly string[]): number {
 
 async function main(): Promise<number> {
   const [command, ...args] = process.argv.slice(2);
-  if (command !== 'check' && command !== 'build') {
-    console.error('Usage: data-pipeline <check|build> [--phase N]');
+  if (command !== 'check' && command !== 'build' && command !== 'backtest') {
+    console.error('Usage: data-pipeline <check|build|backtest> [--phase N]');
     return 2;
   }
   const report = await checkInventory(rawDir(), RAW_INVENTORY, phaseArg(args));
@@ -111,6 +114,20 @@ async function main(): Promise<number> {
   for (const gate of t.gates) console.log(`  ${gate.label}: ${gate.value} (${gate.limit})`);
   for (const file of tam.files) console.log(`  wrote ${file}`);
 
+  // The backtest's inputs: the same banks as an earlier quarter showed them. Nothing of it is shipped.
+  if (command === 'backtest') {
+    console.log('\nBacktest inputs');
+    const backtest = await runBacktestStage(rawDir(), processedDir(), institutions.assets, deposits.assets, tam.assets, tamConfig, await loadBankSeedsConfig(), await loadMacroConfig(), await loadBacktestConfig());
+    const k = backtest.summary;
+    console.log(`  ${k.filed} of ${k.banks} banks seeded from call reports of ${k.quarters[0]} to ${k.quarters.at(-1)}`);
+    console.log(`  assets ${dollars(k.totals.assets)}, loans ${dollars(k.totals.loans)}, deposits ${dollars(k.totals.deposits)}, equity ${dollars(k.totals.equity)}`);
+    console.log(`  ${k.months} months of the economy as it went, to ${k.through}; ${k.mergers} banks took over another institution on the way`);
+    for (const gate of k.gates) console.log(`  ${gate.pass ? 'ok  ' : 'NOTE'} ${gate.label}: ${gate.value} (${gate.limit})`);
+    for (const file of backtest.files) console.log(`  wrote ${file}`);
+    console.log('\nBACKTEST INPUTS WRITTEN. Run pnpm sim:calibrate --layer agents.');
+    return 0;
+  }
+
   console.log('\nBank seeds');
   const seeds = await runBankSeedsStage(rawDir(), processedDir(), institutions.assets, deposits.assets, tam.assets, tamConfig, await loadBankSeedsConfig());
   const b = seeds.assets.summary;
@@ -141,6 +158,20 @@ async function main(): Promise<number> {
   }
   for (const gate of m.gates) console.log(`  ${gate.label}: ${gate.value} (${gate.limit})`);
   for (const file of macro.files) console.log(`  wrote ${file}`);
+
+  console.log('\nRegional economy and hazards');
+  const regional = await runRegionalStage(processedDir(), geography.context, countyFeatures.assets, macro.assets, await loadRegionalConfig());
+  const r = regional.assets.summary;
+  console.log(`  ${r.areas.cbsa} metro and micro areas and ${r.areas.restOfState} rest-of-state areas`);
+  for (const v of r.variables) {
+    console.log(
+      `  ${v.label}: ${v.years[0]}-${v.years.at(-1)}, ${(v.levels[0] ?? 0) + (v.levels[1] ?? 0)} counties on their own history; response to the nation ` +
+        `${v.beta.p10.toFixed(2)} to ${v.beta.p90.toFixed(2)} (10th to 90th percentile), ${(v.areaShare * 100).toFixed(0)}% of the rest shared within an area`,
+    );
+  }
+  console.log(`  starting unemployment: counties average ${(r.start.unemploymentWeighted * 100).toFixed(2)}% against ${(r.start.unemploymentNational * 100).toFixed(2)}% nationally`);
+  console.log(`  ${r.hazards.length} hazards with seasons; ${r.freelyAssociated.length} freely associated markets on config exposure; ${r.assumptions.length} figures rest on judgment (see reports/regional.html)`);
+  for (const file of regional.files) console.log(`  wrote ${file}`);
 
   console.log('\nAsset manifest and shipping');
   const realNames = new Set([...institutions.assets.realNames, ...deposits.assets.creditUnionRealNames]);

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "deposits": {
+    "segments": {
+      "consumerTransaction": { "churnPerYear": 0.08, "attritionSensitivity": 0.3, "priceSensitivity": 0.4, "lines": { "nib": 0.6, "ib_transaction": 0.4 } },
+      "consumerSavings": { "churnPerYear": 0.15, "attritionSensitivity": 0.8, "priceSensitivity": 1.0, "lines": { "savings": 0.5, "mmda": 0.5 } },
+      "consumerTime": { "churnPerYear": 0.35, "attritionSensitivity": 1.5, "priceSensitivity": 2.0, "lines": { "time": 1 } },
+      "smallBusiness": { "churnPerYear": 0.1, "attritionSensitivity": 0.6, "priceSensitivity": 0.6, "lines": { "nib": 0.6, "mmda": 0.4 } },
+      "commercial": { "churnPerYear": 0.12, "attritionSensitivity": 1.0, "priceSensitivity": 1.0, "lines": { "nib": 0.4, "mmda": 0.6 } },
+      "publicFunds": { "churnPerYear": 0.2, "attritionSensitivity": 3.0, "priceSensitivity": 2.5, "lines": { "mmda": 0.5, "time": 0.5 } },
+      "highBalanceWealth": { "churnPerYear": 0.1, "attritionSensitivity": 1.2, "priceSensitivity": 1.2, "lines": { "mmda": 0.6, "time": 0.4 } }
+    },
+    "minDispersion": 0.0075,
+    "maxGapDispersions": 3,
+    "maxAttritionPerMonth": 0.2,
+    "partialAdjustment": 0.6,
+    "appetite": { "lowest": 0.2, "highest": 5 },
+    "fallbackGrowth": 0.04,
+    "fundingNeed": { "maxPremium": 0.005, "perLoanToDepositGap": 0.02, "adjustmentPerMonth": 0.25 }
+  },
+  "loans": {
+    "priceSensitivity": 1.2,
+    "rateDispersion": 0.005,
+    "maxGapDispersions": 3,
+    "appetite": { "lowest": 0.2, "highest": 5 },
+    "fallbackGrowth": 0.04,
+    "fundingNeed": { "maxPosture": 1.5, "perLoanToDepositGap": 5, "adjustmentPerMonth": 0.25 }
+  },
+  "entrant": {
+    "densityExponent": 0.7,
+    "limitedOfficeWeight": 0.35,
+    "loanOfficeWeight": 0.7,
+    "standingShare": 1,
+    "maxStanding": {
+      "depositsPerBranch": 150000000,
+      "loansPerOffice": 75000000
+    }
+  }
+}

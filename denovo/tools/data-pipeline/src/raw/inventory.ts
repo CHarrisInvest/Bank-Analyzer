@@ -2,7 +2,7 @@
  * The raw-file inventory: every item in docs/spec/REQUIRED_DATA_FILES.md, mapped to where the
  * file actually sits under data/raw/ and what it is actually called.
  *
- * Item numbers are the spec's (#1-#40), not the numbering of the data-pull manifest. Where a
+ * Item numbers are the spec's (#1-#42), not the numbering of the data-pull manifest. Where a
  * supplied file is named or shaped differently from the spec, the pattern here is the supplied
  * name and the difference is recorded in docs/spec/24_design_decisions_and_realism_notes.md §7.
  */
@@ -259,6 +259,7 @@ export const RAW_INVENTORY: readonly RawItem[] = [
     rules: [
       req('call-report-data-2026-06.zip', 'ncua', /^call-report-data-2026-06\.zip$/i),
       req('call-report-data-2025-06.zip', 'ncua', /^call-report-data-2025-06\.zip$/i),
+      pref('call-report-data-2024-06.zip (credit unions at the start of the AI-bank backtest)', 'ncua', /^call-report-data-2024-06\.zip$/i),
     ],
   },
   {
@@ -450,5 +451,27 @@ export const RAW_INVENTORY: readonly RawItem[] = [
     title: 'Regulation II interchange fee data',
     status: 'O',
     rules: [pref('Avg_IF_by_PCN.csv', 'payments', /^Avg_IF_by_PCN\.csv$/i)],
+  },
+  {
+    id: 41,
+    title: 'FDIC Summary of Deposits, branch level, June 30 2024 and 2025',
+    status: 'O',
+    rules: [2024, 2025].map((year) => ({
+      label: `FDIC_SOD_${year}_branches.csv (plain or zipped), or the FDIC custom download SOD_CustomDownload_${year}_06_30.csv`,
+      level: 'preferred' as const,
+      anyOf: [
+        { dir: 'sod', pattern: escape(`FDIC_SOD_${year}_branches.csv`) },
+        { dir: 'sod', pattern: escape(`SOD_CustomDownload_${year}_06_30.csv`) },
+        { dir: 'sod', pattern: escape(`FDIC_SOD_${year}_branches.zip`), zipEntries: [new RegExp(`(^|/)FDIC_SOD_${year}_branches[.]csv$`, 'i')] },
+      ],
+    })),
+    note: 'Supplied as the FDIC custom download: the columns of the 2026 file without the community bank flag. 2024 gives each bank its offices at the start of the AI-bank backtest; the three years together show how far market shares move in a year.',
+  },
+  {
+    id: 42,
+    title: 'NCUA field-of-membership (TOM) code table',
+    status: 'O',
+    rules: [pref('tom_codes.csv', 'ncua', /^tom_codes\.csv$/i)],
+    note: 'Columns TOM_CODE, description. Without it a credit union competes only in the counties of its offices.',
   },
 ];

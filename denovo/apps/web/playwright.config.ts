@@ -27,6 +27,8 @@ export default defineConfig({
   use: {
     baseURL: base,
     channel,
+    // A machine with no graphics card draws the map in software, which newer Chrome allows only when asked.
+    launchOptions: { args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] },
     viewport: { width: 1280, height: 800 },
     deviceScaleFactor: 1,
     locale: 'en-US',

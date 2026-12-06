@@ -52,6 +52,9 @@ ${table(['File', 'Size', 'Gzipped'], s.files.map((file) => [file.file, `${whole(
 (insured branches of foreign banks) start as cash funded by their office deposits and their head office, with every parameter at its peer median.</p>
 ${table(['Quarter', 'Banks of the game that filed'], s.quarters.map((label, q) => [label, whole(s.filersByQuarter[q] ?? 0)]))}
 ${table(['Quarters of income behind the yearly lines', 'Banks'], s.incomeQuarters.map((banks, quarters) => [quarters === 0 ? 'First filing: year to date at a yearly rate' : quarters, whole(banks)]))}
+<p>A bank with fewer than ${whole(s.incomeQuarters.length - 1)} quarters is too new to show what it earns and spends in a normal year: its opening months
+include start-up costs. Its yearly lines are kept as filed, and every trait that rests on income (yields, cost of deposits, efficiency, fee
+shares, charge-offs, payout, marketing) is its peer group's median.</p>
 
 <h2>All banks together</h2>
 ${table(['', 'Amount'], [

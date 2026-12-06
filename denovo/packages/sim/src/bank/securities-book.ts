@@ -4,8 +4,12 @@
  * (09_securities_alm_irr.md §1-§3). Available-for-sale holdings are marked to fair value through
  * other comprehensive income; held-to-maturity holdings stay at cost.
  *
- * Month order: beginSecuritiesMonth, buySecurities / sellSecurities, markSecurities,
- * accrueSecuritiesInterest.
+ * Month order: beginSecuritiesMonth, buySecurities / sellSecurities, markSecurities, and
+ * accrueSecuritiesInterest once the month's last trade is done (funding trades included).
+ *
+ * Interest is earned on the average of the holdings at the start and end of the month. The
+ * start is taken before bonds that come due are repaid, so a bond earns half a month in the month
+ * it is bought and half in the month it is repaid: its term in months, in all.
  */
 import { exp, log1p } from '../core/dmath';
 import { credit, debit, post, type Ledger, type PostingLine } from '../accounting/ledger';
@@ -38,11 +42,14 @@ export function createSecuritiesBook(catalog: Catalog): SecuritiesBook {
   return { ladder: createLadderGrid(1, months, true), unrealized: 0, accrued: 0, weightedBegin: perLadder(), interest: perLadder(), par: perLadder(), weightedEnd: perLadder() };
 }
 
-/** Market yield of a class at a maturity: the Treasury curve plus the class's spread. */
+/**
+ * Market yield of a class at a maturity: the Treasury curve plus the class's spread, and never
+ * below zero (a bond is not bought to pay its issuer).
+ */
 export function securityYield(catalog: Catalog, rates: MarketRates, classIndex: number, months: number): number {
   const c = catalog.securities[classIndex];
   if (!c) throw new RangeError(`no security class ${classIndex}`);
-  return treasuryYield(rates, months) + c.spread;
+  return Math.max(0, treasuryYield(rates, months) + c.spread);
 }
 
 /**
@@ -72,6 +79,8 @@ export function beginSecuritiesMonth(catalog: Catalog, book: SecuritiesBook, led
   });
   book.accrued = 0;
   book.interest.fill(0);
+  // The month's opening holdings, bonds about to be repaid included.
+  ladderTotals(book.ladder, book.par, book.weightedBegin);
   matureLadders(book.ladder, book.par, book.weightedEnd);
   const lines: PostingLine[] = [];
   let repaid = 0;
@@ -85,7 +94,6 @@ export function beginSecuritiesMonth(catalog: Catalog, book: SecuritiesBook, led
   });
   lines.push(debit(catalog.roles.cash, cents(repaid)));
   post(catalog.chart, ledger, { period, phase: 'securities', source: 'securities.matured', lines });
-  ladderTotals(book.ladder, book.par, book.weightedBegin);
 }
 
 export interface SecurityPurchase {
@@ -183,7 +191,7 @@ export function markSecurities(catalog: Catalog, book: SecuritiesBook, ledger: L
   });
 }
 
-/** Interest for the month on the average of opening and closing holdings. */
+/** Interest for the month on the average of opening and closing holdings. Call after the month's last trade. */
 export function accrueSecuritiesInterest(catalog: Catalog, book: SecuritiesBook, ledger: Ledger, period: number): void {
   ladderTotals(book.ladder, book.par, book.weightedEnd);
   accrueOnAverage(book.weightedBegin, book.weightedEnd, 1, MONTHS_PER_YEAR, true, book.interest);

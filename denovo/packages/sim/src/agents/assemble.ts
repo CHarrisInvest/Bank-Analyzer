@@ -3,25 +3,93 @@
  * come from the player's own settings (Manual), from the player's policy (Policy), or from the
  * department head (Delegated), merged into one `PlayerDecisions`.
  *
- * Phase 1 policies are deliberately plain: deposit rates follow the market median plus an
- * offset, and spare cash is invested along one rule. Loan pricing and credit standards are held
- * where the player left them in every mode. The AI-bank policies of Phase 3 take over these
- * functions, so player automation and AI banks share one code path.
+ * Pricing follows the rule the other banks follow (`funding-rule.ts`). Deposit rates track
+ * what the bank's markets pay, plus the player's offset in Policy, plus a premium that rises
+ * when loans outgrow the bank's funding and falls when funding is to spare. Loan pricing starts
+ * from the level the player chose (the house level when Delegated) and is moved dearer or
+ * cheaper by the same need, within a set number of levels. Credit standards are held where the
+ * player left them in every mode. A product the player has taken over keeps the player's own
+ * setting while the rest of its area is automated.
  */
 import type { ControlMode } from '@denovo/config';
+import type { PlayerBank } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
-import { marketDepositRate } from '../bank/demand';
+import { surveyedDepositRate } from '../bank/demand';
 import type { MarketRates } from '../bank/market-rates';
+import { grossLoans, netAssets, totalDeposits } from '../bank/measures';
 import { defaultSecuritiesPolicy, type PlayerDecisions, type PlayerSettings, type SecuritiesPolicy } from '../game/decisions';
+import { bandGap, moveToward, postureWanted, premiumWanted, type Band } from './funding-rule';
 
-/** Deposit rates for the month, by product. */
-export function decideDepositRates(catalog: Catalog, mode: ControlMode, settings: PlayerSettings, rates: MarketRates): number[] {
+/** Where the bank's automated pricing stands: carried from month to month, since it moves part of the way each month. */
+export interface Automation {
+  /** Added to what the bank's markets pay on deposits, decimal; below zero when funding is to spare. */
+  depositPremium: number;
+  /** Dispersions of loan rates the bank prices above (below zero: under) the level it started from. */
+  loanPosture: number;
+}
+
+export const NO_AUTOMATION: Readonly<Automation> = { depositPremium: 0, loanPosture: 0 };
+
+/**
+ * Loans as a share of deposits and capital: what the pricing policies steer by. Capital counts
+ * because a new bank funds its first loans with it. Null while the bank has no funding at all.
+ */
+export function fundingRatio(catalog: Catalog, bank: PlayerBank): number | null {
+  const balances = bank.ledger.balances;
+  const funding = totalDeposits(catalog, balances) + netAssets(catalog, balances);
+  return funding > 0 ? grossLoans(catalog, balances) / funding : null;
+}
+
+/** The band an area steers by: the player's in Policy, the house's when Delegated. */
+export function bandOf(catalog: Catalog, mode: ControlMode, settings: PlayerSettings): Band {
+  return mode === 'policy' ? settings.fundingBand : catalog.config.player.fundingBand;
+}
+
+/** A month's move of the bank's automated pricing, given where its funding stands. An area run by hand has none. */
+export function stepAutomation(catalog: Catalog, settings: PlayerSettings, automation: Readonly<Automation>, ratio: number | null): Automation {
+  const { deposits: need, loans: lending } = { deposits: catalog.config.marketDynamics.deposits.fundingNeed, loans: catalog.config.marketDynamics.loans.fundingNeed };
+  const { depositPricing, loanPricing } = settings.modes;
+  return {
+    depositPremium: depositPricing === 'manual' ? 0 : moveToward(automation.depositPremium, premiumWanted(need, bandGap(ratio, bandOf(catalog, depositPricing, settings))), need.adjustmentPerMonth),
+    loanPosture: loanPricing === 'manual' ? 0 : moveToward(automation.loanPosture, postureWanted(lending, bandGap(ratio, bandOf(catalog, loanPricing, settings))), lending.adjustmentPerMonth),
+  };
+}
+
+/** Deposit rates for the month, by product. `survey` is what the banks of the bank's counties offered last month, where the bank is in the county markets; `premium` what its funding adds. */
+export function decideDepositRates(catalog: Catalog, mode: ControlMode, settings: PlayerSettings, rates: MarketRates, survey: Readonly<Record<string, number>> | null = null, premium = 0): number[] {
   const offset = mode === 'policy' ? settings.depositOffsetVsMarket : catalog.config.player.depositOffsetVsMarket;
   const cap = catalog.config.player.maxDepositRate;
   return catalog.deposits.map((p, i) => {
     if (p.type === 'nib') return 0;
-    if (mode === 'manual') return settings.depositRates[i] as number;
-    return Math.min(cap, Math.max(0, marketDepositRate(catalog, rates, i) + offset));
+    if (mode === 'manual' || settings.takenOver.deposits[i]) return settings.depositRates[i] as number;
+    return Math.min(cap, Math.max(0, surveyedDepositRate(catalog, rates, i, survey) + offset + premium));
+  });
+}
+
+/**
+ * Loan pricing levels for the month, by product: the level nearest to where the bank started
+ * (the player's level in Policy, the house level when Delegated) moved by `posture`
+ * dispersions, no more levels down or up than the area allows.
+ */
+export function decideLoanPricing(catalog: Catalog, mode: ControlMode, settings: PlayerSettings, posture = 0): number[] {
+  const { pricingLevels, defaultPricingLevel } = catalog.config.tiers;
+  const moves = mode === 'policy' ? settings.loanPricingMoves : catalog.config.player.loanPricingMoves;
+  return catalog.loans.map((_, i) => {
+    const own = settings.loanPricingLevel[i] as number;
+    if (mode === 'manual' || settings.takenOver.loans[i]) return own;
+    const base = mode === 'policy' ? own : defaultPricingLevel;
+    const wanted = (pricingLevels[base - 1]?.dispersions ?? 0) + posture;
+    let best = base;
+    let distance = Math.abs((pricingLevels[base - 1]?.dispersions ?? 0) - wanted);
+    for (const level of pricingLevels) {
+      if (level.level < base - moves.down || level.level > base + moves.up) continue;
+      const away = Math.abs(level.dispersions - wanted);
+      if (away < distance) {
+        best = level.level;
+        distance = away;
+      }
+    }
+    return best;
   });
 }
 
@@ -31,13 +99,13 @@ export function decideAutoInvest(catalog: Catalog, mode: ControlMode, settings: 
   return mode === 'policy' ? { ...settings.securitiesPolicy } : defaultSecuritiesPolicy(catalog);
 }
 
-export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, rates: MarketRates, month: number): PlayerDecisions {
+export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, rates: MarketRates, month: number, survey: Readonly<Record<string, number>> | null = null, automation: Readonly<Automation> = NO_AUTOMATION): PlayerDecisions {
   const { modes } = settings;
   return {
     month,
     modes: { ...modes },
-    depositRates: decideDepositRates(catalog, modes.depositPricing, settings, rates),
-    loanPricingLevel: [...settings.loanPricingLevel],
+    depositRates: decideDepositRates(catalog, modes.depositPricing, settings, rates, survey, automation.depositPremium),
+    loanPricingLevel: decideLoanPricing(catalog, modes.loanPricing, settings, automation.loanPosture),
     loanStandardsLevel: [...settings.loanStandardsLevel],
     orders: settings.orders.map((o) => ({ ...o })),
     autoInvest: decideAutoInvest(catalog, modes.securities, settings),
@@ -45,5 +113,7 @@ export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, ra
     cblrElected: settings.cblrElected,
     loanOffered: [...settings.loanOffered],
     depositOffered: [...settings.depositOffered],
+    // Opening an office is the player's own decision in every mode.
+    offices: settings.offices.map((order) => ({ ...order })),
   };
 }

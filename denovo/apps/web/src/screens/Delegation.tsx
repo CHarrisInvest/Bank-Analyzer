@@ -84,7 +84,7 @@ function Editor({ view }: { readonly view: DecisionsView }) {
                   <th scope="row">
                     <a href={AREA_PAGES[area].href}>{AREA_NAMES[area]}</a>
                   </th>
-                  <td>{AREA_PAGES[area].covers}</td>
+                  <td className={table.prose}>{AREA_PAGES[area].covers}</td>
                   <td>
                     <SegmentedControl label={`Who decides ${AREA_NAMES[area].toLowerCase()}`} value={modes[area]} onValueChange={(mode) => setDraft((d) => ({ ...d, [area]: mode }))} options={MODES} />
                   </td>

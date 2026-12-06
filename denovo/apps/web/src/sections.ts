@@ -17,6 +17,14 @@ export interface Section {
 export const SECTIONS: readonly Section[] = [
   { id: 'home', label: 'Home', tabs: [{ to: '/play/home', label: 'Dashboard' }] },
   {
+    id: 'markets',
+    label: 'Markets',
+    tabs: [
+      { to: '/play/markets/map', label: 'Map' },
+      { to: '/play/markets/list', label: 'List' },
+    ],
+  },
+  {
     id: 'bank',
     label: 'Bank',
     tabs: [
@@ -35,6 +43,28 @@ export const SECTIONS: readonly Section[] = [
       { to: '/play/treasury/funding', label: 'Funding' },
     ],
   },
+  { id: 'network', label: 'Network', tabs: [{ to: '/play/network/offices', label: 'Branches and offices' }] },
+  {
+    id: 'economy',
+    label: 'Economy',
+    tabs: [
+      { to: '/play/economy/national', label: 'National dashboard' },
+      { to: '/play/economy/rates', label: 'Rates and curve' },
+      { to: '/play/economy/consensus', label: 'Consensus outlook' },
+      { to: '/play/economy/fed', label: 'Fed' },
+      { to: '/play/economy/regional', label: 'Regional' },
+      { to: '/play/economy/disasters', label: 'Disasters' },
+    ],
+  },
+  {
+    id: 'industry',
+    label: 'Industry',
+    tabs: [
+      { to: '/play/industry/competitors', label: 'Competitors' },
+      { to: '/play/industry/peers', label: 'Peer group' },
+    ],
+  },
+  { id: 'plan', label: 'Plan', tabs: [{ to: '/play/plan/forecast', label: 'Forecast' }] },
   { id: 'delegation', label: 'Delegation', tabs: [{ to: '/play/delegation', label: 'Control modes' }] },
   {
     id: 'settings',

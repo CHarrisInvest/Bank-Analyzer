@@ -1,0 +1,370 @@
+/**
+ * The industry's fixed parts (14_ai_banks_and_competition.md §2): every bank as its filings
+ * showed it at the start, read from `institutions/seeds.*` and joined to the engine's config.
+ * Built once per engine; never part of a save. What changes during play is in `state.ts`.
+ */
+import type { BenchmarkId, IndustryConfig, TiersConfig } from '@denovo/config';
+import type { BankSeedsMeta, BanksFile, ColumnArray, ColumnTable } from '@denovo/data-schema';
+
+/** The banks a game starts with: `institutions/banks.json`, and `institutions/seeds.json` with its decoded table. */
+export interface IndustryAssets {
+  readonly banks: BanksFile;
+  readonly seeds: { readonly meta: BankSeedsMeta; readonly table: ColumnTable };
+}
+
+const QUARTERS_PER_YEAR = 4;
+export const TIER_SETS = ['consumer', 'commercial'] as const;
+export type TierSet = (typeof TIER_SETS)[number];
+
+/** The balance sheet every bank carries, line by line, as `institutions/seeds.json` lists it. */
+export interface SheetLayout {
+  readonly count: number;
+  readonly columns: readonly string[];
+  readonly labels: readonly string[];
+  readonly groups: readonly string[];
+  /** +1 for an asset, −1 for a contra-asset, a liability or equity: a sheet ties when Σ sign × line is zero. */
+  readonly sign: Float64Array;
+  /** +1 for an asset, −1 for a contra-asset, 0 otherwise: Σ gives total assets. */
+  readonly assetSign: Float64Array;
+  readonly cash: number;
+  readonly allowance: number;
+  readonly retainedEarnings: number;
+  readonly plugBorrowing: number;
+  readonly borrowings: readonly number[];
+  readonly debtSecurities: readonly number[];
+  readonly otherEarningAssets: readonly number[];
+  readonly equity: readonly number[];
+  /** Deposit lines, in the order of the config. */
+  readonly deposits: readonly { readonly line: number; readonly type: IndustryConfig['lines']['deposits'][number]['type'] }[];
+}
+
+/** One loan book of the seeds, with how the engine carries it. */
+export interface BookModel {
+  readonly id: string;
+  readonly label: string;
+  /** Position of the book's balance in the sheet. */
+  readonly line: number;
+  readonly tierSet: number;
+  readonly termMonths: number;
+  readonly floating: boolean;
+  /** How far a floating book's yield follows its benchmark, 0 to 1; nothing for a fixed book. */
+  readonly floatingShare: number;
+  /** The same for a community bank. */
+  readonly communityFloatingShare: number;
+  /** The share of a fixed book's balance whose rate is set again at the market in a year; nothing for a floating book. */
+  readonly resetPerYear: number;
+  readonly benchmark: BenchmarkId;
+  /** What a new loan of the middle tier pays over the benchmark at a bank that prices with the market. */
+  readonly spread: number;
+  /** Share of the balance that leaves in a year, as the seeds dated the book's loans with. */
+  readonly runoff: number;
+  /** By bank: what the bank earns on the book, decimal a year. Books of one income line share one figure. */
+  readonly yield: ColumnArray;
+  /** By bank: net charge-offs a year over the balance, and the shares past due and on nonaccrual at the start. */
+  readonly chargeOff: ColumnArray;
+  readonly pastDue30: ColumnArray;
+  readonly pastDue90: ColumnArray;
+  readonly nonaccrual: ColumnArray;
+  /** By seasoning bucket, by bank: share of the starting balance. */
+  readonly seasoning: readonly ColumnArray[];
+}
+
+export interface IndustryModel {
+  readonly config: IndustryConfig;
+  readonly count: number;
+  readonly asOf: string;
+  /** Identity of each bank: fictional name, holding company, head office, charter. */
+  readonly banks: BanksFile['banks'];
+  /** 1 for a bank seeded from its own call report; 0 for an insured branch of a foreign bank, seeded from its deposits. */
+  readonly filed: ColumnArray;
+  readonly peerGroup: ColumnArray;
+  readonly peerGroups: BankSeedsMeta['peerGroups'];
+  /** 1 for a bank whose yearly income rests on a full year of filings. */
+  readonly established: Uint8Array;
+  readonly sheet: SheetLayout;
+  readonly books: readonly BookModel[];
+  readonly tiers: number;
+  /** Sets of cohorts kept for each loan book: one, with the tiers as shares of the book, or one for each tier. */
+  readonly cohortTiers: number;
+  /** Months a loan spends in each seasoning bucket; one open-ended bucket follows. */
+  readonly seasoningWidths: readonly number[];
+  readonly buckets: number;
+  /** Average age in months of the loans in each bucket at the start. */
+  readonly bucketAge: readonly number[];
+  /** Share of each bank's lending in each credit tier: bank × tier set × tier. */
+  readonly tierShare: Float64Array;
+  /** Rate each tier pays over or under the book's average for the bank: bank × tier set × tier. */
+  readonly tierRateAdd: Float64Array;
+  /** Yield on debt securities at the start, by bank. */
+  readonly securitiesYield: Float64Array;
+  /** Share of debt securities in each repricing bucket of the seeds, by bucket, by bank. */
+  readonly securitiesBuckets: readonly ColumnArray[];
+  /** Rate paid on each deposit line at the start: bank × deposit line. */
+  readonly depositRate: Float64Array;
+  /** How far each deposit line's rate follows the policy rate up and down: bank × deposit line. */
+  readonly betaRising: Float64Array;
+  readonly betaFalling: Float64Array;
+  /**
+   * What each bank's filings show it earning and spending, carried forward as rates, by bank: a
+   * bank without a full year of filings takes the median of its peer group.
+   */
+  readonly rates: {
+    /** Interest on cash and balances over cash, a year. */
+    readonly cash: Float64Array;
+    /** Interest on the other earning assets over those assets. */
+    readonly otherAssets: Float64Array;
+    /** Interest on borrowed money over borrowed money; NaN-free: a bank that borrows nothing takes its peers' rate. */
+    readonly borrowings: Float64Array;
+    /** Noninterest income and noninterest expense over average assets. */
+    readonly noninterestIncome: Float64Array;
+    readonly noninterestExpense: Float64Array;
+    /** Income tax over income before tax. */
+    readonly tax: Float64Array;
+  };
+  /** Cash over assets at the start, by bank: what the bank keeps cash at. */
+  readonly cashShare: Float64Array;
+  /** Loans over deposits at the start, by bank: what the bank's need for funding is measured from. Zero for a bank with no deposits. */
+  readonly loansToDeposits: Float64Array;
+  /** The seeds themselves, for whatever else a module reads by column name. */
+  readonly seeds: ColumnTable;
+  column(name: string): ColumnArray;
+}
+
+function median(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  return sorted.length % 2 === 1 ? (sorted[mid] as number) : ((sorted[mid - 1] as number) + (sorted[mid] as number)) / 2;
+}
+
+/** Approval rate by tier at a credit standards level between two whole levels. */
+function approvalAt(tiers: TiersConfig, level: number): number[] {
+  const held = Math.min(tiers.standards.length, Math.max(1, level));
+  const low = Math.floor(held);
+  const high = Math.min(tiers.standards.length, low + 1);
+  const weight = held - low;
+  const a = tiers.standards[low - 1]?.approval ?? [];
+  const b = tiers.standards[high - 1]?.approval ?? a;
+  return a.map((rate, t) => rate + ((b[t] ?? rate) - rate) * weight);
+}
+
+export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, seasoningWidths: readonly number[], assets: IndustryAssets, mergeTiers = true): IndustryModel {
+  const { meta, table } = assets.seeds;
+  const n = meta.count;
+  if (table.count !== n) throw new RangeError(`institutions/seeds.bin has ${table.count} banks, described as ${n}`);
+  if (assets.banks.banks.length !== n) throw new RangeError(`institutions/banks.json lists ${assets.banks.banks.length} banks and the seeds ${n}`);
+  if (meta.seasoningBuckets.length !== seasoningWidths.length + 1) throw new RangeError(`the seeds date loans in ${meta.seasoningBuckets.length} buckets and credit/cohorts.json has ${seasoningWidths.length + 1}`);
+  const column = (name: string): ColumnArray => {
+    const values = table.columns[name];
+    if (!values) throw new RangeError(`institutions/seeds.bin has no column ${name}`);
+    return values;
+  };
+
+  // ---- The balance sheet ----
+  const columns = meta.balanceSheet.map((line) => line.column);
+  const lineOf = (name: string, what: string): number => {
+    const at = columns.indexOf(name);
+    if (at < 0) throw new RangeError(`industry/books.json names ${name} as ${what}, which is not a balance sheet line of the seeds`);
+    return at;
+  };
+  for (const name of columns) column(name);
+  const sheet: SheetLayout = {
+    count: columns.length,
+    columns,
+    labels: meta.balanceSheet.map((line) => line.label),
+    groups: meta.balanceSheet.map((line) => line.group),
+    sign: Float64Array.from(meta.balanceSheet, (line) => (line.side === 'asset' ? 1 : -1)),
+    assetSign: Float64Array.from(meta.balanceSheet, (line) => (line.side === 'asset' ? 1 : line.side === 'contraAsset' ? -1 : 0)),
+    cash: lineOf(config.lines.cash, 'cash'),
+    allowance: lineOf(config.lines.allowance, 'the allowance'),
+    retainedEarnings: lineOf(config.lines.retainedEarnings, 'retained earnings'),
+    plugBorrowing: lineOf(config.lines.plugBorrowing, 'the borrowing line'),
+    borrowings: config.lines.borrowings.map((name) => lineOf(name, 'borrowed money')),
+    debtSecurities: config.lines.debtSecurities.map((name) => lineOf(name, 'a debt security')),
+    otherEarningAssets: config.lines.otherEarningAssets.map((name) => lineOf(name, 'an earning asset')),
+    equity: meta.balanceSheet.flatMap((line, at) => (line.side === 'equity' ? [at] : [])),
+    deposits: config.lines.deposits.map((entry) => ({ line: lineOf(entry.line, 'a deposit line'), type: entry.type })),
+  };
+  const depositGroup = meta.balanceSheet.flatMap((line, at) => (line.group === 'deposits' ? [at] : []));
+  const listed = new Set(sheet.deposits.map((entry) => entry.line));
+  const unlisted = depositGroup.filter((at) => !listed.has(at)).map((at) => columns[at]);
+  if (unlisted.length > 0 || listed.size !== sheet.deposits.length) throw new RangeError(`industry/books.json must list each deposit line of the seeds once; missing or repeated: ${unlisted.join(', ') || 'a repeated line'}`);
+
+  // ---- Loan books ----
+  const established = Uint8Array.from(column(config.income.quarters), (quarters) => (quarters >= QUARTERS_PER_YEAR ? 1 : 0));
+  const yieldOf = new Map(meta.yieldGroups.map((group) => [group.id as string, column(group.column)]));
+  const books: BookModel[] = meta.books.map((book) => {
+    const entry = config.books[book.id];
+    if (!entry) throw new RangeError(`industry/books.json has no entry for the loan book ${book.id}`);
+    const yields = yieldOf.get(book.yieldGroup);
+    if (!yields) throw new RangeError(`the seeds give no yield for ${book.yieldGroup}`);
+    return {
+      id: book.id,
+      label: book.label,
+      line: lineOf(book.column, `the balance of ${book.id}`),
+      tierSet: TIER_SETS.indexOf(entry.tiers),
+      termMonths: entry.termMonths,
+      floating: entry.rate === 'floating',
+      floatingShare: entry.rate === 'floating' ? (entry.floatingShare ?? 1) : 0,
+      communityFloatingShare: entry.rate === 'floating' ? (entry.communityFloatingShare ?? entry.floatingShare ?? 1) : 0,
+      resetPerYear: entry.rate === 'fixed' ? (entry.resetPerYear ?? 0) : 0,
+      benchmark: entry.benchmark,
+      spread: entry.spread,
+      runoff: book.runoff,
+      yield: yields,
+      chargeOff: column(book.chargeOffColumn),
+      pastDue30: column(book.pastDue30Column),
+      pastDue90: column(book.pastDue90Column),
+      nonaccrual: column(book.nonaccrualColumn),
+      seasoning: book.seasoningColumns.map(column),
+    };
+  });
+  const extra = Object.keys(config.books).filter((id) => !meta.books.some((book) => book.id === id));
+  if (extra.length > 0) throw new RangeError(`industry/books.json has entries for loan books the seeds do not have: ${extra.join(', ')}`);
+
+  // Average age of a bucket's loans: the middle of the bucket; the open-ended one starts where the last ends.
+  const bucketAge: number[] = [];
+  let age = 0;
+  for (const width of seasoningWidths) {
+    bucketAge.push(age + width / 2);
+    age += width;
+  }
+  bucketAge.push(age + config.openBucketExtraMonths);
+
+  // ---- Credit tiers: a bank lends to the tiers its standards approve (appendix B §3.2-§3.3) ----
+  const T = tiers.labels.length;
+  const S = TIER_SETS.length;
+  const tierShare = new Float64Array(n * S * T);
+  const tierRateAdd = new Float64Array(n * S * T);
+  const standards = column(config.parameters.standardsLevel);
+  for (let b = 0; b < n; b++) {
+    const approval = approvalAt(tiers, standards[b] as number);
+    TIER_SETS.forEach((set, s) => {
+      const { applicantMix, rateAdd } = tiers[set];
+      const weights = applicantMix.map((mix, t) => mix * (approval[t] ?? 0));
+      const total = weights.reduce((sum, weight) => sum + weight, 0);
+      // The tiers' rates average the bank's yield on the book, so the starting income is what the bank reported.
+      let average = 0;
+      weights.forEach((weight, t) => {
+        const share = total > 0 ? weight / total : (applicantMix[t] as number);
+        tierShare[(b * S + s) * T + t] = share;
+        average += share * (rateAdd[t] as number);
+      });
+      rateAdd.forEach((add, t) => (tierRateAdd[(b * S + s) * T + t] = add - average));
+    });
+  }
+
+  // ---- Securities and deposits: what the bank earns and pays at the start ----
+  const established1 = (b: number) => established[b] === 1;
+  const securitiesIncome = column(config.income.securities);
+  const debtColumns = sheet.debtSecurities.map((at) => column(columns[at] as string));
+  const ownYield = new Float64Array(n).fill(Number.NaN);
+  for (let b = 0; b < n; b++) {
+    let balance = 0;
+    for (const values of debtColumns) balance += values[b] as number;
+    if (established1(b) && balance > 0) ownYield[b] = Math.min(config.rates.maxSecuritiesYield, Math.max(0, (securitiesIncome[b] as number) / balance));
+  }
+  // A bank too new to show a year of income, or with no securities, takes the median bank's yield.
+  const typicalYield = median(Array.from(ownYield).filter(Number.isFinite));
+  const securitiesYield = ownYield.map((value) => (Number.isFinite(value) ? value : typicalYield));
+
+  const D = sheet.deposits.length;
+  const depositRate = new Float64Array(n * D);
+  const depositCost = column(config.parameters.depositCost);
+  const expenseColumns = [...new Set(config.lines.deposits.flatMap((entry) => (entry.expense ? [entry.expense] : [])))];
+  for (const expense of expenseColumns) {
+    const paid = column(expense);
+    const members = config.lines.deposits.flatMap((entry, d) => (entry.expense === expense ? [d] : []));
+    const balances = members.map((d) => column(columns[sheet.deposits[d]?.line ?? 0] as string));
+    for (let b = 0; b < n; b++) {
+      let balance = 0;
+      for (const values of balances) balance += values[b] as number;
+      // The lines an income line covers are priced together: the filing does not split its interest among them.
+      const rate = established1(b) && balance > 0 ? (paid[b] as number) / balance : (depositCost[b] as number);
+      for (const d of members) depositRate[b * D + d] = Math.min(config.rates.maxDepositRate, Math.max(0, rate));
+    }
+  }
+
+  // ---- Deposit betas, line by line ----
+  const betaRising = new Float64Array(n * D);
+  const betaFalling = new Float64Array(n * D);
+  config.lines.deposits.forEach((entry, d) => {
+    const betas = config.parameters.betas[entry.type];
+    if (!betas) return;
+    const rising = column(betas.rising);
+    const falling = column(betas.falling);
+    for (let b = 0; b < n; b++) {
+      betaRising[b * D + d] = rising[b] as number;
+      betaFalling[b * D + d] = falling[b] as number;
+    }
+  });
+
+  // ---- What a bank earns and spends beyond loans, securities and deposits, as rates it carries forward ----
+  const peerGroup = column(meta.peerGroupColumn);
+  const sumOf = (names: readonly string[]) => {
+    const columnsOf = names.map(column);
+    return (b: number) => columnsOf.reduce((total, values) => total + (values[b] as number), 0);
+  };
+  const lineSum = (lines: readonly number[]) => sumOf(lines.map((at) => columns[at] as string));
+  const averageAssets = column(config.income.averageAssets);
+  const netIncome = column(config.income.netIncome);
+  const taxes = column(config.income.taxes);
+  const carried = (over: (b: number) => number, base: (b: number) => number, highest: number): Float64Array => {
+    const own = new Float64Array(n).fill(Number.NaN);
+    for (let b = 0; b < n; b++) if (established1(b) && base(b) > 0) own[b] = Math.min(highest, Math.max(0, over(b) / base(b)));
+    // A bank that cannot show the figure takes the median of its peer group, or of all banks where the group has none.
+    const everyone = median(Array.from(own).filter(Number.isFinite));
+    const groups = new Map<number, number[]>();
+    for (let b = 0; b < n; b++) if (Number.isFinite(own[b])) groups.set(peerGroup[b] as number, [...(groups.get(peerGroup[b] as number) ?? []), own[b] as number]);
+    const peers = new Map([...groups].map(([group, values]) => [group, median(values)]));
+    return own.map((value, b) => (Number.isFinite(value) ? value : (peers.get(peerGroup[b] as number) ?? everyone)));
+  };
+  const cashLine = column(config.lines.cash);
+  const assetsAtStart = (b: number) => sheet.assetSign.reduce((total, sign, at) => total + sign * (column(columns[at] as string)[b] as number), 0);
+  const rates = {
+    cash: carried((b) => column(config.income.cash)[b] as number, (b) => cashLine[b] as number, config.rates.maxSecuritiesYield),
+    otherAssets: carried((b) => column(config.income.otherInterest)[b] as number, lineSum(sheet.otherEarningAssets.filter((at) => at !== sheet.cash)), config.rates.maxSecuritiesYield),
+    borrowings: carried(sumOf(config.income.borrowings), lineSum(sheet.borrowings), config.rates.maxSecuritiesYield),
+    noninterestIncome: carried(sumOf(config.income.noninterestIncome), (b) => averageAssets[b] as number, 1),
+    noninterestExpense: carried(sumOf(config.income.noninterestExpense), (b) => averageAssets[b] as number, 1),
+    tax: carried((b) => taxes[b] as number, (b) => (netIncome[b] as number) + (taxes[b] as number), config.behavior.tax.maxRate),
+  };
+  const cashShare = Float64Array.from({ length: n }, (_, b) => {
+    const assets = assetsAtStart(b);
+    return assets > 0 ? Math.min(1, Math.max(0, (cashLine[b] as number) / assets)) : 0;
+  });
+
+  const loansOf = lineSum(books.map((book) => book.line));
+  const depositsOf = lineSum(sheet.deposits.map((entry) => entry.line));
+  const loansToDeposits = Float64Array.from({ length: n }, (_, b) => (depositsOf(b) > 0 ? loansOf(b) / depositsOf(b) : 0));
+
+  return {
+    config,
+    count: n,
+    asOf: meta.asOf,
+    banks: assets.banks.banks,
+    filed: column(meta.filedColumn),
+    peerGroup: column(meta.peerGroupColumn),
+    peerGroups: meta.peerGroups,
+    established,
+    sheet,
+    books,
+    tiers: T,
+    cohortTiers: mergeTiers ? 1 : T,
+    seasoningWidths: [...seasoningWidths],
+    buckets: seasoningWidths.length + 1,
+    bucketAge,
+    tierShare,
+    tierRateAdd,
+    securitiesYield,
+    securitiesBuckets: meta.repricing.securitiesColumns.map(column),
+    depositRate,
+    betaRising,
+    betaFalling,
+    rates,
+    cashShare,
+    loansToDeposits,
+    seeds: table,
+    column,
+  };
+}

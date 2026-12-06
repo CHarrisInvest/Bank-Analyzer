@@ -1,11 +1,12 @@
 import { writeFileSync } from 'node:fs';
-import { capitalConfig, coaConfig, cohortsConfig, gameConfig, newGameConfig, liquidityConfig, playerDefaults, depositProducts, loanProducts, opexConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, gameConfig, newGameConfig, liquidityConfig, playerDefaults, depositProducts, loanProducts, officesConfig, opexConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
   accrueCashInterest,
   accrueDepositInsurance,
   accrueDepositInterest,
   accrueIncomeTax,
+  payIncomeTax,
   accrueLoanInterest,
   accrueSecuritiesInterest,
   applyDepositFlows,
@@ -48,7 +49,7 @@ import {
   type PlayerBank,
 } from '../src/index';
 
-const catalog = buildCatalog({ coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig });
+const catalog = buildCatalog({ coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig });
 const { chart, roles } = catalog;
 const $ = money.fromDollars;
 const calendar = createCalendar('2026-07-01');
@@ -70,6 +71,7 @@ const check = (bank: PlayerBank) => expect(checkBank(catalog, bank)).toEqual([])
 /** A month whose only business is a given pre-tax result, then tax and the close. */
 function plainMonth(bank: PlayerBank, m: number, pretaxDollars: number, rate = california) {
   const amount = $(Math.abs(pretaxDollars));
+  if (flags(m).quarterStart) payIncomeTax(catalog, bank, m);
   post(chart, bank.ledger, { period: m, phase: 'opex', source: 'test.result', lines: pretaxDollars >= 0 ? [debit(roles.cash, amount), credit('7190', amount)] : [debit('8390', amount), credit(roles.cash, amount)] });
   accrueIncomeTax(catalog, bank, m, { rate, ...flags(m) });
   const record = closePeriod(chart, bank.ledger);
@@ -417,6 +419,7 @@ describe('a bank over ten years, with expenses, tax and capital', () => {
     accrueSecuritiesInterest(catalog, securities, ledger, m);
     payOperatingExpenses(catalog, bank, m);
     accrueDepositInsurance(catalog, bank, m, m, f.quarterStart);
+    if (f.quarterStart) payIncomeTax(catalog, bank, m);
     accrueCashInterest(catalog, bank, m, rates.iorb);
     accrueIncomeTax(catalog, bank, m, { rate: california, ...f });
     closePeriod(chart, ledger);

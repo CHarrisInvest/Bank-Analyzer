@@ -10,6 +10,12 @@ export const nameBankSchema = versioned(1, {
   stems: words,
   qualifiers: words,
   forms: z.strictObject({ bank: forms, savingsBank: forms, holdingCompany: forms, creditUnion: forms }),
+  /**
+   * Names the generator must never produce, as `nameHash` values: the few it could assemble that
+   * are a real institution's name. The data pipeline fills this in for the copy that ships, where
+   * the real names themselves cannot go.
+   */
+  blocked: z.array(z.number().int().nonnegative()).optional(),
 });
 export type NameBank = z.infer<typeof nameBankSchema>;
 export type NameKind = keyof NameBank['forms'];
@@ -26,9 +32,31 @@ function mix(seed: number, attempt: number, salt: number): number {
 
 const KIND_SALT: Record<NameKind, number> = { bank: 101, savingsBank: 151, holdingCompany: 211, creditUnion: 307 };
 
+const assemble = (pattern: string, stem: string, qualifier: string): string => pattern.replace('{stem}', stem).replace('{qualifier}', qualifier);
+
+/** 32-bit hash of a name exactly as written (FNV-1a); integer arithmetic only, so identical everywhere. */
+export function nameHash(name: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < name.length; i += 1) h = Math.imul(h ^ name.charCodeAt(i), 0x01000193);
+  return h >>> 0;
+}
+
+/** Every distinct name `generateName` can assemble from a name bank, of any kind. */
+export function assemblableNames(bank: NameBank): string[] {
+  const names = new Set<string>();
+  for (const patterns of Object.values(bank.forms)) {
+    for (const pattern of patterns) {
+      const qualifiers = pattern.includes('{qualifier}') ? bank.qualifiers : [''];
+      for (const stem of bank.stems) for (const qualifier of qualifiers) names.add(assemble(pattern, stem, qualifier));
+    }
+  }
+  return [...names];
+}
+
 /**
  * Deterministic fictional name for `seed` (an internal ID). `isTaken` is asked about each candidate;
- * the first one it accepts is returned. Throws if no free name is found.
+ * the first one it accepts is returned. A name on the bank's blocked list is never offered. Throws
+ * if no free name is found.
  */
 export function generateName(
   kind: NameKind,
@@ -39,11 +67,13 @@ export function generateName(
 ): string {
   const patterns = bank.forms[kind];
   const base = KIND_SALT[kind];
+  const blocked = bank.blocked && bank.blocked.length > 0 ? new Set(bank.blocked) : null;
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     const pattern = patterns[mix(seed, attempt, base) % patterns.length] ?? '';
     const stem = bank.stems[mix(seed, attempt, base + 1) % bank.stems.length] ?? '';
     const qualifier = bank.qualifiers[mix(seed, attempt, base + 2) % bank.qualifiers.length] ?? '';
-    const name = pattern.replace('{stem}', stem).replace('{qualifier}', qualifier);
+    const name = assemble(pattern, stem, qualifier);
+    if (blocked?.has(nameHash(name))) continue;
     if (!isTaken(name)) return name;
   }
   throw new Error(`No free ${kind} name for seed ${seed} after ${maxAttempts} attempts`);

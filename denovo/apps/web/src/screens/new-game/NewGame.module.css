@@ -80,6 +80,11 @@
   font-size: var(--text-panel);
 }
 
+/* A step's heading takes focus when the step opens, so it is read out; it is not a control. */
+.body h2:focus {
+  outline: none;
+}
+
 .footer {
   display: flex;
   align-items: center;
@@ -107,6 +112,14 @@
 
 .medium {
   max-width: 900px;
+}
+
+/* Two columns of equal standing. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 560px));
+  gap: var(--space-8);
+  align-items: start;
 }
 
 .split {
@@ -182,6 +195,12 @@
   background: var(--selection);
 }
 
+/* Muted ink falls below 4.5:1 on the selection wash in the light theme. */
+.choiceCurrent .muted,
+.choiceCurrent .facts dt {
+  color: var(--ink);
+}
+
 .choiceBody {
   display: flex;
   flex-direction: column;
@@ -226,6 +245,10 @@
 .note,
 .muted {
   color: var(--ink-muted);
+}
+
+.note {
+  max-width: 75ch;
 }
 
 .sealPanel .note {
@@ -319,6 +342,7 @@
 }
 
 @media (max-width: 1000px) {
+  .pair,
   .split,
   .countyStep,
   .choicesWide {

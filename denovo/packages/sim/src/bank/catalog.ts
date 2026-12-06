@@ -2,9 +2,11 @@
  * The product catalog as the engine uses it: config resolved once into arrays indexed the way
  * the bank's books are. Derived from config, never stored in a save.
  */
-import type { BusinessModel, CapitalConfig, CoaConfig, NewGameConfig, CohortsConfig, GameConfig, LiquidityConfig, OpexConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
+import type { BusinessModel, CapitalConfig, CoaConfig, NewGameConfig, CohortsConfig, GameConfig, IndustryConfig, LiquidityConfig, MarketDynamicsConfig, MarketStructureConfig, OfficesConfig, MacroModelConfig, OutlookConfig, OpexConfig, RegionalModelConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
+import { MONTHS_PER_QUARTER } from '../core/time';
 import { smmFromCpr } from '../kernels/loan-kernels';
+import { buildMacroModel, type MacroModel } from '../macro/state';
 
 export interface BankConfig {
   readonly coa: CoaConfig;
@@ -21,6 +23,18 @@ export interface BankConfig {
   readonly player: PlayerDefaults;
   readonly game: GameConfig;
   readonly newGame: NewGameConfig;
+  readonly macro: MacroModelConfig;
+  readonly outlook: OutlookConfig;
+  /** The regional economy and disaster odds; used when the engine is given regional data. */
+  readonly regional: RegionalModelConfig;
+  /** How AI banks' books are carried; used when the engine is given the banks' starting data. */
+  readonly industry: IndustryConfig;
+  /** How the county markets are laid out; used when the engine is given the market data. */
+  readonly markets: MarketStructureConfig;
+  /** How deposits move among a county's holders each month. */
+  readonly marketDynamics: MarketDynamicsConfig;
+  /** What opening an office takes and costs. */
+  readonly offices: OfficesConfig;
 }
 
 export type SecurityDesignation = 'afs' | 'htm';
@@ -39,6 +53,8 @@ export interface Catalog {
   readonly timeDeposits: readonly number[];
   readonly ladderOf: readonly number[];
   readonly securities: SecuritiesConfig['classes'];
+  /** The national economy's model: its config and the layout of its series. */
+  readonly macro: MacroModel;
   /** Which loan and deposit products each business model opens with, by product position. */
   readonly models: Readonly<Record<BusinessModel, { readonly loans: readonly boolean[]; readonly deposits: readonly boolean[] }>>;
 }
@@ -72,9 +88,25 @@ export function buildCatalog(config: BankConfig): Catalog {
   for (const code of Object.values(config.securities.ledger)) need('securities', code);
   for (const c of config.securities.classes) need(`security class ${c.id}`, c.interestIncome);
 
-  if (!config.securities.classes.some((c) => c.id === config.player.securitiesPolicy.classId)) {
-    throw new RangeError(`player/defaults.json names security class ${config.player.securitiesPolicy.classId}, which is not in the catalog`);
+  for (const c of config.securities.classes) {
+    if (c.minMaturityMonths > c.maxMaturityMonths) throw new RangeError(`security class ${c.id}: the shortest maturity (${c.minMaturityMonths} months) is longer than the longest (${c.maxMaturityMonths})`);
   }
+  const house = config.player.securitiesPolicy;
+  const houseClass = config.securities.classes.find((c) => c.id === house.classId);
+  if (!houseClass) throw new RangeError(`player/defaults.json names security class ${house.classId}, which is not in the catalog`);
+  if (house.maturityMonths < houseClass.minMaturityMonths || house.maturityMonths > houseClass.maxMaturityMonths) {
+    throw new RangeError(`player/defaults.json buys ${houseClass.id} at ${house.maturityMonths} months; the class runs from ${houseClass.minMaturityMonths} to ${houseClass.maxMaturityMonths}`);
+  }
+  // Deposit mix and loan demand are keyed by product: a key that is no product would silently go unused.
+  for (const id of Object.keys(config.standin.deposits.mix)) {
+    if (!config.depositProducts.some((p) => p.id === id)) throw new RangeError(`markets/standin.json: deposit mix names "${id}", which is not a deposit product`);
+  }
+  for (const id of Object.keys(config.standin.loans.annualDemandShareOfDeposits)) {
+    if (!config.loanProducts.some((p) => p.id === id)) throw new RangeError(`markets/standin.json: loan demand names "${id}", which is not a loan product`);
+  }
+  // Quarters are counted from the start date, so the game must open on the first month of a quarter.
+  const startMonth = Number(config.game.startDate.slice(5, 7));
+  if ((startMonth - 1) % MONTHS_PER_QUARTER !== 0) throw new RangeError(`game.json: the start date ${config.game.startDate} is not the first month of a quarter`);
 
   const timeDeposits: number[] = [];
   const ladderOf = config.depositProducts.map((p, i) => {
@@ -100,6 +132,7 @@ export function buildCatalog(config: BankConfig): Catalog {
     timeDeposits,
     ladderOf,
     securities: config.securities.classes,
+    macro: buildMacroModel(config.macro, config.outlook),
     models: { consumer: offered('consumer'), commercial: offered('commercial') },
   };
 }

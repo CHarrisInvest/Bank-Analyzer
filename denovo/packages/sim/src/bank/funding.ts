@@ -34,16 +34,34 @@ export interface FundingResult {
   readonly cash: number;
 }
 
+/**
+ * What the bank can lend now and still pay its way, cents: its cash above the operating minimum,
+ * what its overnight lines still allow, and what its available-for-sale securities would fetch.
+ * A bank does not make a loan it has no money to fund: applications beyond this are turned away
+ * (07_lending_and_credit.md §4, where demand beyond what a bank can do is not booked).
+ */
+export function lendingCapacity(catalog: Catalog, bank: PlayerBank, rates: MarketRates, minimumCash: number): number {
+  const lines = catalog.config.liquidity.fedFundsPurchased;
+  const limit = Math.max(0, roundHalfAway(totalAssets(catalog, bank.ledger.balances) * lines.maxShareOfAssets));
+  const sellable = Math.max(0, securitiesCost(catalog, bank.securities).afs + unrealizedGain(catalog, bank.securities, rates));
+  return Math.max(0, Math.floor(cashBalance(catalog, bank) - minimumCash + Math.max(0, limit - bank.borrowed) + sellable));
+}
+
 export function fundBank(catalog: Catalog, bank: PlayerBank, period: number, rates: MarketRates, minimumCash: number, autoInvest: AutoInvest | null): FundingResult {
   const { roles, chart } = catalog;
   const lines = catalog.config.liquidity.fedFundsPurchased;
   const { ledger } = bank;
 
   // 1. Overnight borrowing: repay what is not needed, borrow what is, up to the lines available.
+  // Interest is paid on the average of the month's opening and closing borrowing, so the amount
+  // borrowed has to cover its own interest as well as the cash that is short.
   const before = bank.borrowed;
   const withoutBorrowing = cashBalance(catalog, bank) - before;
   const limit = Math.max(0, roundHalfAway(totalAssets(catalog, ledger.balances) * lines.maxShareOfAssets));
-  const borrowed = Math.min(limit, Math.max(0, minimumCash - withoutBorrowing));
+  const borrowingRate = Math.max(0, rates.fedFunds + lines.spreadOverFedFunds);
+  const interestShare = borrowingRate / (2 * MONTHS_PER_YEAR);
+  const needed = Math.ceil((minimumCash - withoutBorrowing + before * interestShare) / (1 - interestShare));
+  const borrowed = Math.min(limit, Math.max(0, needed));
   const borrowedChange = borrowed - before;
   const amount = cents(Math.abs(borrowedChange));
   post(chart, ledger, {
@@ -53,7 +71,7 @@ export function fundBank(catalog: Catalog, bank: PlayerBank, period: number, rat
     lines: borrowedChange >= 0 ? [debit(roles.cash, amount), credit(roles.fedFundsPurchased, amount)] : [debit(roles.fedFundsPurchased, amount), credit(roles.cash, amount)],
   });
   bank.borrowed = borrowed;
-  const interest = cents(roundHalfAway((((before + borrowed) / 2) * (rates.fedFunds + lines.spreadOverFedFunds)) / MONTHS_PER_YEAR));
+  const interest = cents(roundHalfAway((before + borrowed) * interestShare));
   post(chart, ledger, { period, phase: 'funding', source: 'funding.interestPaid', lines: [debit(roles.fedFundsInterestExpense, interest), credit(roles.cash, interest)] });
 
   // 2. Sell available-for-sale securities, the same share of each class, for what is still missing.

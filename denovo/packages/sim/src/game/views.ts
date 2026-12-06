@@ -8,12 +8,14 @@ import { balanceSheet, incomeStatement, postingsOf, type StatementLine } from '.
 import { cashBalance } from '../bank/bank';
 import type { CblrStatus } from '../bank/capital';
 import type { Catalog } from '../bank/catalog';
-import { marketDepositRate } from '../bank/demand';
+import { bandOf, decideDepositRates, decideLoanPricing, fundingRatio, stepAutomation } from '../agents/assemble';
+import { surveyedDepositRate } from '../bank/demand';
 import { benchmarkRate } from '../bank/market-rates';
 import { netAssets, totalAssets } from '../bank/measures';
 import { monthIndex } from '../core/ids';
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR, type Calendar } from '../core/time';
 import type { SecuritiesPolicy } from './decisions';
+import { FAN_FIGURES, type Fan, type FanFigure, type Forecast } from './loop';
 import type { Alert, ChangeEntry, GameState, MonthSummary } from './state';
 
 const CENTS = 100;
@@ -92,7 +94,11 @@ export function shellView(catalog: Catalog, calendar: Calendar, state: GameState
     lastMonth: last ? { month: monthRef(calendar, last.month), netIncome: dollars(last.netIncome) } : null,
     modes: { ...state.settings.modes },
     alerts: state.alerts.map((a) => ({ ...a, ...(a.amount === undefined ? {} : { amount: dollars(a.amount) }) })),
-    changes: state.changes.map((c) => (c.unit === 'cents' ? { ...c, to: dollars(c.to as number), ...(c.from === undefined ? {} : { from: dollars(c.from as number) }) } : { ...c })),
+    changes: state.changes.map((c) => ({
+      ...c,
+      ...(c.unit === 'cents' ? { to: dollars(c.to as number), ...(c.from === undefined ? {} : { from: dollars(c.from as number) }) } : {}),
+      ...(c.effect?.kind === 'annualInterestCost' ? { effect: { ...c.effect, amount: dollars(c.effect.amount) } } : {}),
+    })),
   };
 }
 
@@ -378,19 +384,26 @@ export interface DepositProductView {
   readonly offered: boolean;
   /** False for accounts that pay no interest. */
   readonly priced: boolean;
-  /** The rate in force: the player's own in Manual, the last one set for them otherwise. */
+  /** The rate the coming month will pay: the player's own in Manual, the one their policy or department head would set otherwise. */
   readonly rate: number;
   readonly marketRate: number;
   readonly balance: number;
+  /** True for a product the player prices by hand while the rest of deposit pricing is automated. */
+  readonly takenOver: boolean;
 }
 
 export interface LoanProductView {
   readonly id: string;
   readonly name: string;
   readonly offered: boolean;
+  /** The level the player set: the one in force in Manual, where a policy starts from otherwise. */
   readonly pricingLevel: number;
+  /** The level the coming month will price at: the player's own in Manual, the one their policy or department head would set otherwise. */
+  readonly decidedLevel: number;
+  /** True for a product the player prices by hand while the rest of loan pricing is automated. */
+  readonly takenOver: boolean;
   readonly standardsLevel: number;
-  /** The rate a middle-tier borrower is quoted at this pricing level. */
+  /** The rate a middle-tier borrower is quoted at the level the coming month will price at. */
   readonly quotedRate: number;
   /** The same quote at each pricing level, lowest level first. */
   readonly quotedRateByLevel: readonly number[];
@@ -398,11 +411,34 @@ export interface LoanProductView {
   readonly balance: number;
 }
 
+/** Loans against the bank's funding, the bands automated pricing steers between, and what that adds to its pricing in the coming month. */
+export interface FundingView {
+  /** Loans as a share of deposits and capital; null before the bank has any funding. */
+  readonly ratio: number | null;
+  /** The player's own band and moves, used in Policy. */
+  readonly band: { readonly low: number; readonly high: number };
+  readonly loanPricingMoves: { readonly down: number; readonly up: number };
+  /** The house band and moves a department head uses. */
+  readonly house: { readonly band: { readonly low: number; readonly high: number }; readonly loanPricingMoves: { readonly down: number; readonly up: number } };
+  /** The bands in force for each area in its present mode. */
+  readonly depositBand: { readonly low: number; readonly high: number };
+  readonly loanBand: { readonly low: number; readonly high: number };
+  /** Added to what the market pays on deposits in the coming month, decimal; nothing in Manual. */
+  readonly depositPremium: number;
+  /** Dispersions the coming month prices loans above (below zero: under) the starting level; nothing in Manual. */
+  readonly loanPosture: number;
+  /** The most the premium and the posture move either way. */
+  readonly maxDepositPremium: number;
+  readonly maxLoanPosture: number;
+}
+
 export interface DecisionsView {
   readonly modes: Readonly<Record<DecisionArea, ControlMode>>;
   readonly deposits: readonly DepositProductView[];
   readonly depositOffsetVsMarket: number;
   readonly maxDepositRate: number;
+  /** What automated pricing steers by, as the coming month will see it. */
+  readonly funding: FundingView;
   readonly loans: readonly LoanProductView[];
   readonly pricingLevels: readonly { readonly level: number; readonly name: string }[];
   readonly standardsLevels: readonly { readonly level: number; readonly name: string }[];
@@ -422,6 +458,14 @@ export function decisionsView(catalog: Catalog, state: GameState): DecisionsView
   const { tiers, standin } = catalog.config;
   const middle = Math.floor(catalog.tiers / 2);
   const securities = catalog.securities[settings.securitiesPolicy.classIndex];
+  // What the coming month will pay: the player's own rates in Manual, today's market with the offset otherwise.
+  const survey = state.franchise?.survey ?? null;
+  // Automated pricing as the coming month will set it: one more month's move from where it stands.
+  const ratio = fundingRatio(catalog, bank);
+  const automation = stepAutomation(catalog, settings, state.automation, ratio);
+  const depositRates = decideDepositRates(catalog, settings.modes.depositPricing, settings, rates, survey, automation.depositPremium);
+  const loanLevels = decideLoanPricing(catalog, settings.modes.loanPricing, settings, automation.loanPosture);
+  const player = catalog.config.player;
   return {
     modes: { ...settings.modes },
     deposits: catalog.deposits.map((p, i) => ({
@@ -430,14 +474,27 @@ export function decisionsView(catalog: Catalog, state: GameState): DecisionsView
       type: p.type,
       offered: settings.depositOffered[i] === true,
       priced: p.type !== 'nib',
-      rate: p.type === 'nib' ? 0 : (settings.depositRates[i] as number),
-      marketRate: marketDepositRate(catalog, rates, i),
+      rate: depositRates[i] as number,
+      marketRate: surveyedDepositRate(catalog, rates, i, survey),
       balance: dollars(bank.deposits.balance[i] as number),
+      takenOver: settings.takenOver.deposits[i] === true,
     })),
     depositOffsetVsMarket: settings.depositOffsetVsMarket,
     maxDepositRate: catalog.config.player.maxDepositRate,
+    funding: {
+      ratio,
+      band: { ...settings.fundingBand },
+      loanPricingMoves: { ...settings.loanPricingMoves },
+      house: { band: { ...player.fundingBand }, loanPricingMoves: { ...player.loanPricingMoves } },
+      depositBand: { ...bandOf(catalog, settings.modes.depositPricing, settings) },
+      loanBand: { ...bandOf(catalog, settings.modes.loanPricing, settings) },
+      depositPremium: automation.depositPremium,
+      loanPosture: automation.loanPosture,
+      maxDepositPremium: catalog.config.marketDynamics.deposits.fundingNeed.maxPremium,
+      maxLoanPosture: catalog.config.marketDynamics.loans.fundingNeed.maxPosture,
+    },
     loans: catalog.loans.map((p, i) => {
-      const level = tiers.pricingLevels[(settings.loanPricingLevel[i] as number) - 1];
+      const level = tiers.pricingLevels[(loanLevels[i] as number) - 1];
       const tierAdd = tiers[p.credit.tiers].rateAdd[middle] as number;
       const market = benchmarkRate(rates, p.rate.benchmark) + p.rate.spread + tierAdd;
       const quote = (dispersions: number) => Math.max(p.rate.floor ?? 0, market + dispersions * standin.loans.rateDispersion);
@@ -446,6 +503,8 @@ export function decisionsView(catalog: Catalog, state: GameState): DecisionsView
         name: p.name,
         offered: settings.loanOffered[i] === true,
         pricingLevel: settings.loanPricingLevel[i] as number,
+        decidedLevel: loanLevels[i] as number,
+        takenOver: settings.takenOver.loans[i] === true,
         standardsLevel: settings.loanStandardsLevel[i] as number,
         quotedRate: quote(level?.dispersions ?? 0),
         quotedRateByLevel: tiers.pricingLevels.map((l) => quote(l.dispersions)),
@@ -500,26 +559,128 @@ export function planYears(calendar: Calendar, projection: readonly MonthSummary[
 
 /** The change a decision makes to the next twelve months, against leaving things as they are. */
 export interface ImpactView {
+  /** Months compared: fewer than asked for when either path ends with the bank closed. */
   readonly months: number;
+  /** True when the change closes the bank sooner than leaving things as they are would. */
+  readonly closesBank: boolean;
   readonly netIncome: number;
   readonly netInterestIncome: number;
   readonly provision: number;
   readonly loans: number;
   readonly deposits: number;
   readonly leverageRatio: number;
+  /** Change in the net interest margin over the months, and in cash to deposits at their end. */
+  readonly netInterestMargin: number;
+  readonly cashToDeposits: number;
+  /** What accounts for most of the change in net income. */
+  readonly driver: 'netInterestIncome' | 'provision' | 'other' | 'none';
 }
 
 export function impactBetween(base: readonly MonthSummary[], changed: readonly MonthSummary[]): ImpactView {
-  const sum = (list: readonly MonthSummary[], pick: (s: MonthSummary) => number) => list.reduce((total, s) => total + pick(s), 0);
-  const end = (list: readonly MonthSummary[]) => list[list.length - 1];
+  // A path that ends early (the bank fails) is compared over the months both paths have.
+  const months = Math.min(base.length, changed.length);
+  const sum = (list: readonly MonthSummary[], pick: (s: MonthSummary) => number) => list.slice(0, months).reduce((total, s) => total + pick(s), 0);
+  const end = (list: readonly MonthSummary[]) => list[months - 1];
   const [a, b] = [end(base), end(changed)];
+  /** Net interest income at a yearly rate over the average of cash, loans and securities. */
+  const margin = (list: readonly MonthSummary[]): number => {
+    const earning = sum(list, (s) => s.cash + s.loans + s.securities) / Math.max(1, months);
+    return earning > 0 ? (sum(list, (s) => s.netInterestIncome) * MONTHS_PER_YEAR) / Math.max(1, months) / earning : 0;
+  };
+  const liquidity = (s: MonthSummary | undefined): number => (s && s.deposits > 0 ? s.cash / s.deposits : 0);
+  const income = sum(changed, (s) => s.netIncome) - sum(base, (s) => s.netIncome);
+  const interest = sum(changed, (s) => s.netInterestIncome) - sum(base, (s) => s.netInterestIncome);
+  const provision = sum(changed, (s) => s.provision) - sum(base, (s) => s.provision);
+  // Before tax, income changes by the interest change less the provision change, and by whatever else moved.
+  const parts = [
+    ['netInterestIncome', Math.abs(interest)],
+    ['provision', Math.abs(provision)],
+    ['other', Math.abs(income - interest + provision)],
+  ] as const;
+  const largest = parts.reduce((best, part) => (part[1] > best[1] ? part : best));
   return {
-    months: Math.min(base.length, changed.length),
-    netIncome: dollars(sum(changed, (s) => s.netIncome) - sum(base, (s) => s.netIncome)),
-    netInterestIncome: dollars(sum(changed, (s) => s.netInterestIncome) - sum(base, (s) => s.netInterestIncome)),
-    provision: dollars(sum(changed, (s) => s.provision) - sum(base, (s) => s.provision)),
+    months,
+    closesBank: changed.length < base.length,
+    netInterestMargin: margin(changed) - margin(base),
+    cashToDeposits: liquidity(b) - liquidity(a),
+    driver: income === 0 || largest[1] === 0 ? 'none' : largest[0],
+    netIncome: dollars(income),
+    netInterestIncome: dollars(interest),
+    provision: dollars(provision),
     loans: dollars((b?.loans ?? 0) - (a?.loans ?? 0)),
     deposits: dollars((b?.deposits ?? 0) - (a?.deposits ?? 0)),
     leverageRatio: (b?.leverageRatio ?? 0) - (a?.leverageRatio ?? 0),
+  };
+}
+
+/** Series of the economy a forecast is shown with: rates and the unemployment rate as they stand, prices as their change from today. */
+export const FORECAST_ECONOMY = ['policyRate', 'treasury2y', 'treasury10y', 'mortgage30y', 'primeRate', 'unemploymentRate', 'housePrices', 'commercialRealEstate', 'equities'] as const;
+export type ForecastEconomySeries = (typeof FORECAST_ECONOMY)[number];
+
+/** The bank's months ahead on one economy, in dollars. */
+export interface ForecastView {
+  /** The last month end before the forecast; null at the start of a game. */
+  readonly start: MonthPoint | null;
+  readonly months: readonly MonthPoint[];
+  /** Set when the bank is closed before the last month asked for. */
+  readonly failure: { readonly month: MonthRef; readonly reason: 'liquidity' | 'capital' } | null;
+  /** The economy the forecast ran on, month by month; null in a game whose rates are frozen. */
+  readonly economy: Readonly<Record<ForecastEconomySeries, readonly number[]>> | null;
+}
+
+export function forecastView(catalog: Catalog, calendar: Calendar, state: GameState, forecast: Forecast): ForecastView {
+  const last = state.summaries[state.summaries.length - 1];
+  const months = forecast.months.map((s, i) => point(calendar, s, i === 0 ? last : forecast.months[i - 1]));
+  const path = forecast.economy;
+  let economy: ForecastView['economy'] = null;
+  if (path && state.macro) {
+    const { layout } = catalog.macro;
+    const { at, count } = layout;
+    const now = state.macro.values;
+    const cell = (series: number, h: number) => path.values[h * count + series] as number;
+    const level = (series: number) => Array.from({ length: forecast.months.length }, (_, h) => cell(series, h));
+    const change = (series: number) => Array.from({ length: forecast.months.length }, (_, h) => cell(series, h) / (now[series] as number) - 1);
+    economy = {
+      policyRate: Array.from({ length: forecast.months.length }, (_, h) => (cell(at.fedFundsTargetLower, h) + cell(at.fedFundsTargetUpper, h)) / 2),
+      treasury2y: level(layout.yieldAt[layout.tenor2y] as number),
+      treasury10y: level(layout.yieldAt[layout.tenor10y] as number),
+      mortgage30y: level(at.mortgage30y),
+      primeRate: level(at.primeRate),
+      unemploymentRate: level(at.unemploymentRate),
+      housePrices: change(at.housePriceIndex),
+      commercialRealEstate: change(at.crePriceIndex),
+      equities: change(at.equityIndex),
+    };
+  }
+  return {
+    start: last ? point(calendar, last, state.summaries[state.summaries.length - 2]) : null,
+    months,
+    failure: forecast.failure ? { month: monthRef(calendar, forecast.failure.month), reason: forecast.failure.reason } : null,
+    economy,
+  };
+}
+
+/** The spread of outcomes over many random economies, in dollars: for each month the 10th, 50th and 90th percentile of each figure. */
+export interface FanView {
+  readonly paths: number;
+  readonly months: readonly MonthRef[];
+  readonly figures: Readonly<Record<FanFigure, { readonly p10: readonly number[]; readonly p50: readonly number[]; readonly p90: readonly number[] }>>;
+  /** Share of the paths on which the bank is closed within the months. */
+  readonly shareClosed: number;
+}
+
+export function fanView(calendar: Calendar, fan: Fan): FanView {
+  const scale = (figure: FanFigure) => (figure === 'leverageRatio' ? 1 : 1 / CENTS);
+  return {
+    paths: fan.paths,
+    months: fan.months.map((month) => monthRef(calendar, month)),
+    figures: Object.fromEntries(
+      FAN_FIGURES.map((figure) => {
+        const band = fan.figures[figure];
+        const to = (values: readonly number[]) => values.map((value) => value * scale(figure));
+        return [figure, { p10: to(band.p10), p50: to(band.p50), p90: to(band.p90) }];
+      }),
+    ) as unknown as FanView['figures'],
+    shareClosed: fan.shareClosed,
   };
 }

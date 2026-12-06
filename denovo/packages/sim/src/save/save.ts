@@ -7,18 +7,38 @@
  *   bytes 5-8   header length (little-endian)
  *   header      JSON (`saveHeaderSchema`)
  *   body        zlib of: JSON length (4 bytes), state JSON, padding to 8 bytes, array data
+ *
+ * From container version 2 the bytes of each array are regrouped before compression (see
+ * `regroupBytes`), which makes a save with every bank in it about a tenth smaller. The state
+ * hash is taken over the body before regrouping, so it does not depend on the container.
  */
+import { OFFICE_KINDS } from '@denovo/config';
+import { NO_AUTOMATION } from '../agents/assemble';
 import { SAVE_FORMAT, saveHeaderSchema, type SaveHeader } from '@denovo/data-schema';
 import { unzlibSync, zlibSync } from 'fflate';
-import { checkBank } from '../bank/bank';
+import { checkBank, createPlayerBank } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
 import { fingerprint } from '../core/hash';
-import type { GameState } from '../game/state';
-import { CodecError, decodeTree, encodeTree } from './codec';
+import { benchmarkRate, type MarketRates } from '../bank/market-rates';
+import type { EngineAssets, GameState } from '../game/state';
+import type { IndustryModel } from '../industry/model';
+import { bookIndex, createIndustryState, industryFailures, industryStateProblem, type IndustryState } from '../industry/state';
+import { buildFranchiseModel, reconcileFranchise } from '../game/franchise';
+import { segmentRates, surveyDepositRates } from '../markets/clearing';
+import { createMacroState, type MacroState } from '../macro/state';
+import { createLoanGrid } from '../kernels/loan-grid';
+import { createGuest, type Guest } from '../markets/guest';
+import { countyNamed, type MarketModel } from '../markets/model';
+import { createMarketState, marketFailures, marketStateProblem, setRateStanding, type MarketState } from '../markets/state';
+import type { RegionalModel } from '../regional/model';
+import { createRegionalState, regionalStateProblem } from '../regional/state';
+import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
-export const SAVE_VERSION = 2;
-const CONTAINER_VERSION = 1;
+export const SAVE_VERSION = 14;
+const CONTAINER_VERSION = 2;
+/** The first container version, whose arrays were compressed as they lay. Still opened. */
+const PLAIN_CONTAINER = 1;
 const MAGIC = [0x44, 0x4e, 0x53, 0x56]; // "DNSV"
 const PREFIX = MAGIC.length + 1 + 4;
 const ALIGN = 8;
@@ -35,8 +55,20 @@ export class SaveError extends Error {
   }
 }
 
+/** What a migration may draw on: the catalog the save is opened on, and the starting data when the engine has it. */
+export interface MigrationContext {
+  readonly catalog: Catalog;
+  readonly assets: EngineAssets | null;
+  /** The regional model, when the engine has regional data. */
+  readonly regional: RegionalModel | null;
+  /** The other banks' model, when the engine has their starting data. */
+  readonly industry: IndustryModel | null;
+  /** The county markets' model, when the engine has the banks and the market data. */
+  readonly markets: MarketModel | null;
+}
+
 /** Rewrites a decoded state tree of one save version into the next. Keyed by the version it reads. */
-export type Migrations = Readonly<Record<number, (tree: Record<string, unknown>) => Record<string, unknown>>>;
+export type Migrations = Readonly<Record<number, (tree: Record<string, unknown>, context: MigrationContext) => Record<string, unknown>>>;
 
 /** Migrations of shipped versions. */
 export const MIGRATIONS: Migrations = {
@@ -48,12 +80,198 @@ export const MIGRATIONS: Migrations = {
     const decisions = tree.decisions as Record<string, unknown> | null;
     const loanOffered = settings.loanPricingLevel.map(() => true);
     const depositOffered = settings.depositRates.map(() => true);
+    // Keys in the order a version 2 game writes them, so a migrated game hashes like one played natively.
+    const { orders, ...kept } = settings as typeof settings & { orders: unknown };
     return {
       ...tree,
       setup: { bankName: setup.bankName, homeState: setup.homeState, countyName: '', countyDeposits: setup.countyDeposits, charter: 'stateNonmember', charterNumber: 0, businessModel: null },
-      settings: { ...settings, loanOffered, depositOffered },
+      settings: { ...kept, loanOffered, depositOffered, orders },
       decisions: decisions ? { ...decisions, loanOffered, depositOffered } : null,
     };
+  },
+  // Version 3 added the economy. A version 2 game was played with rates frozen at the starting
+  // data's, so its economy starts from that same data in the month it is opened; where the engine
+  // has no starting data its rates stay frozen.
+  2: (tree, { catalog, assets }) => {
+    const setup = tree.setup as Record<string, unknown>;
+    return {
+      ...tree,
+      setup: { ...setup, volatility: catalog.config.newGame.defaultVolatility },
+      macro: tree.macro ?? (assets ? createMacroState(catalog.macro, assets.macro, catalog.config.newGame.defaultVolatility) : null),
+    };
+  },
+  // Version 4 added the regional economy. A version 3 game had none, so its counties start from
+  // the regional data in the month it is opened, set against the national economy as it then
+  // stands; where the engine has no regional data, or the game no economy, it stays without one.
+  3: (tree, { catalog, regional }) => {
+    const macro = (tree.macro ?? null) as MacroState | null;
+    return { ...tree, regional: macro && regional ? createRegionalState(regional, catalog.macro, macro) : null };
+  },
+  // Version 5 added the other banks. A version 4 game was played without them, so they start as
+  // their filings showed them for the starting date, in the month the game is opened, with floating
+  // rates set against that month's market rates; where the engine has no data for them it stays
+  // without them (owner decision, December 2026).
+  // A save opened where there is no data for the banks comes out as version 5 without them: the next
+  // migration must give the banks to any game that still has none, or that game would never get them.
+  4: (tree, { industry }) => ({ ...tree, industry: industry ? createIndustryState(industry, tree.rates as MarketRates) : null }),
+  // Version 6 added the county markets. They are laid out as the starting data shows them, which is
+  // how the banks stand until something moves them. A game that came through version 5 where there
+  // was no data for the banks is given them here.
+  5: (tree, { industry, markets }) => {
+    const banks = tree.industry ?? (industry ? createIndustryState(industry, tree.rates as MarketRates) : null);
+    return { ...tree, industry: banks, markets: banks && industry && markets ? createMarketState(markets, industry, banks as IndustryState) : null };
+  },
+  // Version 7 gave the banks a month of their own: what each offers on deposits, its pace of
+  // growth, and a year of results. Nothing had moved the banks or the markets before, so both
+  // are laid out afresh from the starting data in the month the game is opened.
+  6: (tree, { industry, markets }) => {
+    const banks = industry ? createIndustryState(industry, tree.rates as MarketRates) : null;
+    return { ...tree, industry: banks, markets: banks && industry && markets ? createMarketState(markets, industry, banks) : null };
+  },
+  // Version 8 cleared deposits among banks: a bank gained a premium on its rates that answers to
+  // its need for funding (none yet), and the markets what customers take each bank to be paying
+  // (what it offers, at the month the game is opened) and where that stands against the nation's.
+  7: (tree, { industry, markets }) => {
+    const banks = (tree.industry ?? null) as IndustryState | null;
+    if (!banks || !industry) return tree;
+    banks.depositPremium = new Float32Array(industry.count);
+    const held = (tree.markets ?? null) as MarketState | null;
+    if (held && markets) {
+      const segments = markets.segments.length;
+      held.perceivedRate = Float32Array.from(segmentRates(markets.segmentLines, segments, industry, banks, new Float64Array(industry.count * segments)));
+      held.rateStanding = new Float32Array(industry.count * segments);
+      setRateStanding(industry, banks, held, segments);
+    }
+    return tree;
+  },
+  // Version 9 cleared loans among lenders: a bank gained a pricing posture (none yet) and the
+  // spread its floating books paid over their index. The spread at the start is not kept, so it
+  // is taken from each book's loans as they stand in the month the game is opened.
+  8: (tree, { industry }) => {
+    const banks = (tree.industry ?? null) as IndustryState | null;
+    if (!banks || !industry) return tree;
+    const B = industry.books.length;
+    const perBook = banks.loans.tiers * banks.loans.buckets;
+    banks.loanPosture = new Float32Array(industry.count);
+    banks.bookSpread = new Float32Array(industry.count * B);
+    for (let bp = 0; bp < industry.count * B; bp++) {
+      if (!industry.books[bp % B]?.floating) continue;
+      let held = 0;
+      let weighted = 0;
+      for (let i = bp * perBook, end = i + perBook; i < end; i++) {
+        held += banks.loans.balance[i] as number;
+        weighted += (banks.loans.balance[i] as number) * (banks.loans.spread[i] as number);
+      }
+      banks.bookSpread[bp] = held > 0 ? weighted / held : (industry.books[bp % B]?.spread ?? 0);
+    }
+    return tree;
+  },
+  // Version 10 put the player's bank into the county markets. A game from before knows its home
+  // county by name: where the market data can find it, and the game has the markets, the bank
+  // takes its place there with one branch and the deposits and loans it already has; elsewhere
+  // it carries on as before, with a share of its home county's business.
+  9: (tree, { catalog, industry, markets }) => {
+    const setup = tree.setup as Record<string, unknown>;
+    const homeCounty = markets ? countyNamed(markets, String(setup.countyName ?? ''), String(setup.homeState ?? '')) : -1;
+    const held = (tree.markets ?? null) as MarketState | null;
+    const banks = (tree.industry ?? null) as IndustryState | null;
+    // Keys in the order a version 10 game writes them, so a migrated game hashes like one played natively.
+    const { bankName, homeState, countyName, ...rest } = setup;
+    const founded = (county: number | null) => ({ bankName, homeState, countyName, homeCounty: county, ...rest });
+    if (!markets || !industry || !held || !banks || homeCounty < 0) return { ...tree, setup: founded(null), franchise: null };
+    const guest = createGuest(homeCounty, markets.segments.length, markets.loanMarkets.length);
+    guest.survey = surveyDepositRates(markets, industry, held, banks, guest.counties);
+    // What the bank already holds is placed in its home county; the county's total takes it in.
+    const game = tree as unknown as GameState;
+    reconcileFranchise(catalog, buildFranchiseModel(catalog, markets), guest, game.bank.deposits, game.bank.loans, held);
+    return { ...tree, setup: founded(homeCounty), franchise: guest };
+  },
+  // Version 11 keeps one set of cohorts for each loan book of an AI bank where there was one for
+  // each credit tier: the tiers' cohorts of a book and age are added together, at the rate, spread
+  // and remaining term their balances average to.
+  10: (tree, { industry }) => {
+    const banks = (tree.industry ?? null) as IndustryState | null;
+    if (!banks || !industry || banks.loans.tiers === industry.cohortTiers || industry.cohortTiers !== 1) return tree;
+    const { tiers: T, buckets: K, banks: n, products: B } = banks.loans;
+    const one = createLoanGrid({ banks: n, products: B, tiers: 1, scheme: banks.loans.scheme, quantized: false });
+    for (let bp = 0; bp < n * B; bp++) {
+      for (let k = 0; k < K; k++) {
+        let held = 0;
+        let coupon = 0;
+        let spread = 0;
+        let term = 0;
+        for (let t = 0; t < T; t++) {
+          const i = (bp * T + t) * K + k;
+          const balance = banks.loans.balance[i] as number;
+          held += balance;
+          coupon += balance * (banks.loans.coupon[i] as number);
+          spread += balance * (banks.loans.spread[i] as number);
+          term += balance * (banks.loans.remTerm[i] as number);
+        }
+        const to = bp * K + k;
+        one.balance[to] = held;
+        if (held > 0) {
+          one.coupon[to] = coupon / held;
+          one.spread[to] = spread / held;
+          one.remTerm[to] = term / held;
+        }
+      }
+    }
+    banks.loans = one;
+    return tree;
+  },
+  // Version 12 lets the bank open offices: none are queued or under way in an older game.
+  11: (tree) => {
+    const settings = { ...(tree.settings as object), offices: [] };
+    const decisions = tree.decisions ? { ...(tree.decisions as object), offices: [] } : tree.decisions;
+    const guest = (tree.franchise ?? null) as Omit<Guest, 'opening'> | null;
+    if (!guest) return { ...tree, settings, decisions };
+    const { counties, branches, loanOffices, ...rest } = guest;
+    return { ...tree, settings, decisions, franchise: { counties, branches, loanOffices, opening: [], ...rest } };
+  },
+  // Version 13 has automated pricing answer to the bank's funding: the house band and moves, no product taken over, and pricing where the market is.
+  12: (tree, { catalog }) => {
+    const { fundingBand, loanPricingMoves } = catalog.config.player;
+    const settings = { ...(tree.settings as object), fundingBand: { ...fundingBand }, loanPricingMoves: { ...loanPricingMoves }, takenOver: { deposits: catalog.deposits.map(() => false), loans: catalog.loans.map(() => false) } };
+    return { ...tree, settings, automation: { ...NO_AUTOMATION } };
+  },
+  // Version 14 has a floating loan book follow only a share of its benchmark. A saved game carried
+  // each floating loan's spread over the whole benchmark: the spreads are restated over the share,
+  // at today's rates, so that every loan pays what it paid.
+  13: (tree, { industry }) => {
+    const banks = (tree.industry ?? null) as IndustryState | null;
+    if (!banks || !industry) return tree;
+    const rates = tree.rates as MarketRates;
+    const B = industry.books.length;
+    const perBook = banks.loans.tiers * banks.loans.buckets;
+    const moreOf = (book: IndustryModel['books'][number], b: number) => benchmarkRate(rates, book.benchmark) - bookIndex(book, rates, industry.banks[b]?.flags.communityBank === true);
+    // Banks made anew by an earlier step of this opening already stand against the share: a loan that
+    // pays its whole benchmark plus its spread is one carried the old way, and one such loan tells for all.
+    let carriedWhole: boolean | null = null;
+    for (let p = 0; p < B && carriedWhole === null; p++) {
+      const book = industry.books[p] as IndustryModel['books'][number];
+      if (!book.floating) continue;
+      for (let b = 0; b < industry.count && carriedWhole === null; b++) {
+        if (!(moreOf(book, b) > 0)) continue;
+        for (let i = (b * B + p) * perBook, end = i + perBook; i < end; i++) {
+          if ((banks.loans.balance[i] as number) === 0 || (banks.loans.coupon[i] as number) <= 0) continue;
+          carriedWhole = Math.abs((banks.loans.coupon[i] as number) - benchmarkRate(rates, book.benchmark) - (banks.loans.spread[i] as number)) < 1e-5;
+          break;
+        }
+      }
+    }
+    if (carriedWhole !== true) return tree;
+    industry.books.forEach((book, p) => {
+      if (!book.floating) return;
+      for (let b = 0; b < industry.count; b++) {
+        const more = moreOf(book, b);
+        if (more === 0) continue;
+        const bp = b * B + p;
+        banks.bookSpread[bp] = (banks.bookSpread[bp] as number) + more;
+        for (let i = bp * perBook, end = i + perBook; i < end; i++) banks.loans.spread[i] = (banks.loans.spread[i] as number) + more;
+      }
+    });
+    return tree;
   },
 };
 
@@ -66,12 +284,12 @@ function catalogSignature(catalog: Catalog): SaveHeader['catalog'] {
     deposits: catalog.deposits.map((p) => p.id),
     securities: catalog.securities.map((c) => c.id),
     accounts: catalog.chart.leaves.map((a) => a.code),
+    macro: [...catalog.macro.layout.names],
   };
 }
 
-/** The uncompressed body of a save: what the state hash covers. */
-function bodyOf(tree: unknown): Uint8Array {
-  const { json, binary } = encodeTree(tree);
+/** A body laid out from its two parts; `binary` as the arrays lie, or regrouped for the file. */
+function layOut(json: string, binary: Uint8Array): Uint8Array {
   const jsonBytes = text.encode(json);
   const binaryStart = Math.ceil((4 + jsonBytes.length) / ALIGN) * ALIGN;
   const body = new Uint8Array(binaryStart + binary.length);
@@ -81,19 +299,28 @@ function bodyOf(tree: unknown): Uint8Array {
   return body;
 }
 
+/** The uncompressed body of a save: what the state hash covers. */
+function bodyOf(tree: unknown): Uint8Array {
+  const { json, binary } = encodeTree(tree);
+  return layOut(json, binary);
+}
+
 /** Sixteen hex digits that differ whenever two game states differ in any value. */
 export function stateHash(state: GameState): string {
   return fingerprint(bodyOf(state));
 }
 
-/** Assembles a save file from a header and a state tree. `encodeSave` is the normal way in; this exists for migration tests. */
-export function packSave(header: Omit<SaveHeader, 'stateHash'>, tree: unknown): Uint8Array {
-  const body = bodyOf(tree);
-  const headerBytes = text.encode(JSON.stringify({ ...header, stateHash: fingerprint(body) } satisfies SaveHeader));
-  const compressed = zlibSync(body, { level: 6 });
+/**
+ * Assembles a save file from a header and a state tree. `encodeSave` is the normal way in; this
+ * exists for migration tests, which may also ask for the first container.
+ */
+export function packSave(header: Omit<SaveHeader, 'stateHash'>, tree: unknown, container: number = CONTAINER_VERSION): Uint8Array {
+  const { json, binary } = encodeTree(tree);
+  const headerBytes = text.encode(JSON.stringify({ ...header, stateHash: fingerprint(layOut(json, binary)) } satisfies SaveHeader));
+  const compressed = zlibSync(container === PLAIN_CONTAINER ? layOut(json, binary) : layOut(json, regroupBytes(binary, arraySections(json), false)), { level: 3 });
   const out = new Uint8Array(PREFIX + headerBytes.length + compressed.length);
   out.set(MAGIC, 0);
-  out[MAGIC.length] = CONTAINER_VERSION;
+  out[MAGIC.length] = container;
   new DataView(out.buffer).setUint32(MAGIC.length + 1, headerBytes.length, true);
   out.set(headerBytes, PREFIX);
   out.set(compressed, PREFIX + headerBytes.length);
@@ -117,9 +344,10 @@ export function encodeSave(catalog: Catalog, state: GameState, savedAt: string |
   );
 }
 
-function split(bytes: Uint8Array): { header: SaveHeader; compressed: Uint8Array } {
+function split(bytes: Uint8Array): { header: SaveHeader; compressed: Uint8Array; container: number } {
   if (bytes.length < PREFIX || MAGIC.some((b, i) => bytes[i] !== b)) throw new SaveError('notASave', 'this is not a De Novo save file');
-  if (bytes[MAGIC.length] !== CONTAINER_VERSION) throw new SaveError('newerVersion', 'this save was written by a newer version of the game');
+  const container = bytes[MAGIC.length] as number;
+  if (container !== CONTAINER_VERSION && container !== PLAIN_CONTAINER) throw new SaveError('newerVersion', 'this save was written by a newer version of the game');
   const headerLength = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(MAGIC.length + 1, true);
   if (PREFIX + headerLength > bytes.length) throw new SaveError('corrupt', 'the save file is cut short');
   let raw: unknown;
@@ -130,7 +358,7 @@ function split(bytes: Uint8Array): { header: SaveHeader; compressed: Uint8Array 
   }
   const parsed = saveHeaderSchema.safeParse(raw);
   if (!parsed.success) throw new SaveError('corrupt', 'the save header is not valid');
-  return { header: parsed.data, compressed: bytes.subarray(PREFIX + headerLength) };
+  return { header: parsed.data, compressed: bytes.subarray(PREFIX + headerLength), container };
 }
 
 /** Reads the header alone, for listing saves. */
@@ -140,21 +368,122 @@ export function readSaveHeader(bytes: Uint8Array): SaveHeader {
 
 const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
-export function decodeSave(catalog: Catalog, bytes: Uint8Array, migrations: Migrations = MIGRATIONS): GameState {
-  const { header, compressed } = split(bytes);
+/**
+ * The first place a saved book is laid out differently from one built on today's catalog, or
+ * null when they match: every array of figures must have the same type and length, and every
+ * list that describes a layout (ladder lengths) the same values.
+ */
+function layoutMismatch(saved: unknown, fresh: unknown, path: string): string | null {
+  if (ArrayBuffer.isView(fresh)) {
+    const length = (view: unknown) => (view as { length: number }).length;
+    return ArrayBuffer.isView(saved) && saved.constructor === fresh.constructor && length(saved) === length(fresh) ? null : path;
+  }
+  if (Array.isArray(fresh)) {
+    if (!Array.isArray(saved) || saved.length !== fresh.length) return path;
+    return fresh.every((value, i) => typeof value !== 'number' || value === saved[i]) ? null : path;
+  }
+  if (fresh !== null && typeof fresh === 'object') {
+    if (saved === null || typeof saved !== 'object') return path;
+    for (const key of Object.keys(fresh)) {
+      const found = layoutMismatch((saved as Record<string, unknown>)[key], (fresh as Record<string, unknown>)[key], `${path}.${key}`);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+/**
+ * What a save's product ids cannot show: a product whose term, a security whose longest maturity,
+ * or a tier or vintage count that has changed since the save was written, and a state whose own
+ * parts disagree. Returns what is wrong, or null.
+ */
+function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, regional: RegionalModel | null, industry: IndustryModel | null, markets: MarketModel | null): { code: SaveErrorCode; message: string } | null {
+  const fresh = createPlayerBank(catalog, state.bank.name);
+  const moved = layoutMismatch(state.bank.loans, fresh.loans, 'loans') ?? layoutMismatch(state.bank.deposits, fresh.deposits, 'deposits') ?? layoutMismatch(state.bank.securities, fresh.securities, 'securities');
+  if (moved) return { code: 'incompatible', message: `this save was made with products of a different shape (${moved})` };
+  const { macro } = state;
+  if (macro) {
+    const { layout } = catalog.macro;
+    const whole = macro.values.length === layout.count && macro.history.length % layout.count === 0 && macro.historyRows * layout.count <= macro.history.length && macro.curveResidual.length === layout.tenors.length && macro.observedFrom.length === layout.count && macro.outlook.path.length === macro.outlook.pathMonths * layout.count && macro.outlook.errors.length === catalog.macro.outlook.series.length;
+    if (!whole) return { code: 'incompatible', message: 'this save was made with a different set of economic series' };
+  }
+  if (state.regional) {
+    if (!macro) return { code: 'corrupt', message: 'the save has a regional economy and no national one' };
+    if (!regional) return { code: 'incompatible', message: 'this save has a regional economy, and the game was started here without regional data' };
+    const wrong = regionalStateProblem(regional, state.regional);
+    if (wrong) return { code: 'incompatible', message: wrong };
+  }
+  if (state.industry) {
+    if (!industry) return { code: 'incompatible', message: 'this save has other banks in it, and the game was started here without their data' };
+    const wrong = industryStateProblem(industry, state.industry);
+    if (wrong) return { code: 'incompatible', message: wrong };
+    const untied = industryFailures(industry, state.industry, 1);
+    if (untied.length > 0) return { code: 'corrupt', message: `the save does not tie out: ${untied[0]}` };
+  }
+  if (state.markets) {
+    if (!state.industry || !industry) return { code: 'corrupt', message: 'the save has county markets and no banks to hold them' };
+    if (!markets) return { code: 'incompatible', message: 'this save has county markets in it, and the game was started here without their data' };
+    const wrong = marketStateProblem(markets, industry, state.markets);
+    if (wrong) return { code: 'incompatible', message: wrong };
+    const untied = marketFailures(markets, industry, state.markets, state.industry, 1, state.franchise);
+    if (untied.length > 0) return { code: 'corrupt', message: `the save does not tie out: ${untied[0]}` };
+  }
+  if (state.franchise) {
+    if (!markets) return { code: 'incompatible', message: 'this save has the bank in the county markets, and the game was started here without their data' };
+    const S = markets.segments.length;
+    const M = markets.loanMarkets.length;
+    const guest = state.franchise;
+    const k = Array.isArray(guest.counties) ? guest.counties.length : -1;
+    const whole = k > 0 && guest.counties.every((county, i) => Number.isInteger(county) && county >= 0 && county < markets.counties && (i === 0 || county > (guest.counties[i - 1] as number)));
+    const sized = whole && [guest.branches, guest.loanOffices].every((list) => Array.isArray(list) && list.length === k) && [guest.deposits, guest.depositLost, guest.depositGained].every((list) => Array.isArray(list) && list.length === k * S) && [guest.loans, guest.lending].every((list) => Array.isArray(list) && list.length === k * M) && Array.isArray(guest.perceivedRate) && guest.perceivedRate.length === S && typeof guest.survey === 'object' && guest.survey !== null && [guest.depositMarket, guest.loanMarket].every(Array.isArray);
+    if (!sized) return { code: 'incompatible', message: 'this save was made with a different set of markets' };
+    const kinds: readonly string[] = OFFICE_KINDS;
+    const planned = (office: { county?: unknown; kind?: unknown }) => Number.isInteger(office?.county) && (office.county as number) >= 0 && (office.county as number) < markets.counties && kinds.includes(office.kind as string);
+    if (!Array.isArray(guest.opening) || !guest.opening.every((office) => planned(office) && Number.isInteger(office.started) && Number.isInteger(office.opens) && guest.counties.includes(office.county))) return { code: 'corrupt', message: 'the save does not say which offices the bank is opening' };
+    if (!Array.isArray(state.settings.offices) || !state.settings.offices.every(planned)) return { code: 'corrupt', message: 'the save does not say which offices the bank means to open' };
+  }
+  const band = state.settings.fundingBand;
+  const moves = state.settings.loanPricingMoves;
+  const automated = state.automation;
+  if (!band || !(band.low < band.high) || !moves || !Number.isInteger(moves.down) || !Number.isInteger(moves.up) || !automated || !Number.isFinite(automated.depositPremium) || !Number.isFinite(automated.loanPosture)) return { code: 'corrupt', message: 'the save does not say how the bank prices by policy' };
+  const lists: readonly (readonly [readonly unknown[] | undefined, number])[] = [
+    [state.settings.takenOver?.deposits, catalog.deposits.length],
+    [state.settings.takenOver?.loans, catalog.loans.length],
+    [state.settings.depositRates, catalog.deposits.length],
+    [state.settings.depositOffered, catalog.deposits.length],
+    [state.settings.loanPricingLevel, catalog.loans.length],
+    [state.settings.loanStandardsLevel, catalog.loans.length],
+    [state.settings.loanOffered, catalog.loans.length],
+    [state.decisions?.depositRates ?? state.settings.depositRates, catalog.deposits.length],
+    [state.decisions?.loanPricingLevel ?? state.settings.loanPricingLevel, catalog.loans.length],
+  ];
+  if (lists.some(([list, length]) => !Array.isArray(list) || list.length !== length)) return { code: 'corrupt', message: 'the save does not hold a setting for every product' };
+  if (state.meta.monthIndex !== header.monthIndex || state.meta.seed !== header.seed) return { code: 'corrupt', message: 'the save header does not describe the game inside it' };
+  // One period for opening and one for each month played.
+  if (state.bank.ledger.periods.length !== state.meta.monthIndex + 1) return { code: 'corrupt', message: 'the ledger and the calendar of the save disagree' };
+  return null;
+}
+
+export function decodeSave(catalog: Catalog, bytes: Uint8Array, migrations: Migrations = MIGRATIONS, assets: EngineAssets | null = null, regional: RegionalModel | null = null, industry: IndustryModel | null = null, markets: MarketModel | null = null): GameState {
+  const { header, compressed, container } = split(bytes);
   if (header.saveVersion > SAVE_VERSION) throw new SaveError('newerVersion', 'this save was written by a newer version of the game');
-  let body: Uint8Array;
+  let wire: Uint8Array;
   try {
-    body = unzlibSync(compressed);
+    wire = unzlibSync(compressed);
   } catch {
     throw new SaveError('corrupt', 'the save file is damaged');
   }
-  if (fingerprint(body) !== header.stateHash) throw new SaveError('corrupt', 'the save file is damaged');
   let tree: Record<string, unknown>;
   try {
-    const jsonLength = new DataView(body.buffer, body.byteOffset, body.byteLength).getUint32(0, true);
+    if (wire.length < 4) throw new CodecError('the save is cut short');
+    const jsonLength = new DataView(wire.buffer, wire.byteOffset, wire.byteLength).getUint32(0, true);
     const binaryStart = Math.ceil((4 + jsonLength) / ALIGN) * ALIGN;
-    tree = decodeTree(fromText.decode(body.subarray(4, 4 + jsonLength)), body.subarray(binaryStart)) as Record<string, unknown>;
+    if (binaryStart > wire.length) throw new CodecError('the save is cut short');
+    const json = fromText.decode(wire.subarray(4, 4 + jsonLength));
+    const binary = container === PLAIN_CONTAINER ? wire.subarray(binaryStart) : regroupBytes(wire.subarray(binaryStart), arraySections(json), true);
+    // The hash is of the body as the arrays lie, whichever way the file packed them.
+    if (fingerprint(container === PLAIN_CONTAINER ? wire : layOut(json, binary)) !== header.stateHash) throw new SaveError('corrupt', 'the save file is damaged');
+    tree = decodeTree(json, binary) as Record<string, unknown>;
   } catch (error) {
     if (error instanceof CodecError || error instanceof TypeError || error instanceof RangeError) throw new SaveError('corrupt', 'the save file is damaged');
     throw error;
@@ -162,20 +491,25 @@ export function decodeSave(catalog: Catalog, bytes: Uint8Array, migrations: Migr
   for (let version = header.saveVersion; version < SAVE_VERSION; version++) {
     const migrate = migrations[version];
     if (!migrate) throw new SaveError('noMigration', `saves of version ${version} can no longer be opened`);
-    tree = migrate(tree);
+    tree = migrate(tree, { catalog, assets, regional, industry, markets });
   }
   const now = catalogSignature(catalog);
   for (const key of ['loans', 'deposits', 'securities', 'accounts'] as const) {
     if (!same(header.catalog[key], now[key])) throw new SaveError('incompatible', `this save was made with a different set of ${key}`);
   }
+  // Saves from before the economy list no series; they gain today's when they are migrated.
+  if (header.catalog.macro && !same(header.catalog.macro, now.macro ?? [])) throw new SaveError('incompatible', 'this save was made with a different set of economic series');
   const state = tree as unknown as GameState;
-  // The books must tie exactly as they did when the save was written.
+  // The books must be laid out as today's catalog lays them out, and tie exactly as they did when the save was written.
   let failures: string[];
+  let problem: ReturnType<typeof stateProblem>;
   try {
-    failures = checkBank(catalog, state.bank);
+    problem = stateProblem(catalog, header, state, regional, industry, markets);
+    failures = problem ? [] : checkBank(catalog, state.bank);
   } catch {
     throw new SaveError('corrupt', 'the save does not hold a complete game');
   }
+  if (problem) throw new SaveError(problem.code, problem.message);
   if (failures.length > 0) throw new SaveError('corrupt', `the save does not tie out: ${failures[0]}`);
   return state;
 }

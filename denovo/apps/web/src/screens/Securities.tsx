@@ -1,6 +1,6 @@
 import { playerDefaults, securitiesConfig, type ControlMode } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, SecurityOrder } from '@denovo/sim';
-import { Button, Field, Panel, SegmentedControl, Select, TextField, formatMoney, formatPercent } from '@denovo/ui';
+import { Button, Field, Panel, SegmentedControl, Select, TextField, cx, formatMoney, formatPercent } from '@denovo/ui';
 import { useMemo, useState } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
 import { ModeControl } from '../components/ModeControl';
@@ -142,11 +142,11 @@ function Editor({ view }: { readonly view: DecisionsView }) {
         <div className={table.stack} onFocus={() => setTopic({ id: 'securityOrder', label: 'Buying securities' })}>
           <p className={table.muted}>A purchase is made once, when the month is played. Cash on hand is {formatMoney(view.cash)}.</p>
           <div className={table.orderForm}>
-            <Field label="Security">{(control) => <Select {...control} value={ticket.classId} onValueChange={(v) => setTicket((t) => ({ ...t, classId: v }))} options={classOptions} />}</Field>
+            <Field label="Security">{(control) => <Select {...control} className={cx(table.fill)} value={ticket.classId} onValueChange={(v) => setTicket((t) => ({ ...t, classId: v }))} options={classOptions} />}</Field>
             <Field label="Maturity" error={ticketMaturityError}>
               {(control) => <TextField {...control} numeric suffix="months" inputMode="numeric" value={ticket.maturity} onChange={(e) => setTicket((t) => ({ ...t, maturity: e.target.value }))} />}
             </Field>
-            <Field label="Designation">{(control) => <Select {...control} value={ticket.designation} onValueChange={(v) => setTicket((t) => ({ ...t, designation: v }))} options={DESIGNATIONS} />}</Field>
+            <Field label="Designation">{(control) => <Select {...control} className={cx(table.fill)} value={ticket.designation} onValueChange={(v) => setTicket((t) => ({ ...t, designation: v }))} options={DESIGNATIONS} />}</Field>
             <Field label="Amount" error={ticketAmountError}>
               {(control) => <TextField {...control} numeric prefix="$" suffix="M" inputMode="decimal" value={ticket.amount} onChange={(e) => setTicket((t) => ({ ...t, amount: e.target.value }))} />}
             </Field>

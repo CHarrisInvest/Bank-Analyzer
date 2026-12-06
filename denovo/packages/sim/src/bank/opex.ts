@@ -1,7 +1,7 @@
 /**
  * Operating expenses and deposit insurance (13_costs_staffing_operations.md §1,
  * 10_capital_and_regulation.md §8). Phase 1 costs are a fixed amount plus a rate on balances per
- * expense line; staffing and facilities replace them in Phase 5.
+ * expense line; staffing and facilities replace them in Phase 7.
  */
 import { pow } from '../core/dmath';
 import { credit, debit, post, type PostingLine } from '../accounting/ledger';
@@ -14,8 +14,14 @@ import { grossLoans, netAssets, totalAssets, totalDeposits } from './measures';
 const CENTS_PER_DOLLAR = 100;
 const BPS = 10_000;
 
-/** The month's operating expenses, paid in cash. */
-export function payOperatingExpenses(catalog: Catalog, bank: PlayerBank, period: number): void {
+/** Costs beyond the fixed lines, in dollars by expense line: a year's running cost of what the bank has added, and what it spends once this month. */
+export interface AddedCosts {
+  readonly annual: Readonly<Record<string, number>>;
+  readonly oneTime: Readonly<Record<string, number>>;
+}
+
+/** The month's operating expenses, paid in cash. `added` is what the offices the bank has opened cost on top of the lines' own amounts. */
+export function payOperatingExpenses(catalog: Catalog, bank: PlayerBank, period: number, added?: AddedCosts): void {
   const { opex } = catalog.config;
   const balances = bank.ledger.balances;
   const growth = pow(1 + opex.annualGrowth, period / MONTHS_PER_YEAR);
@@ -25,8 +31,8 @@ export function payOperatingExpenses(catalog: Catalog, bank: PlayerBank, period:
   const lines: PostingLine[] = [];
   let total = 0;
   for (const line of opex.lines) {
-    const annual = line.annualFixed * CENTS_PER_DOLLAR * growth + (line.perDollar.loans ?? 0) * loans + (line.perDollar.deposits ?? 0) * deposits + (line.perDollar.assets ?? 0) * assets;
-    const amount = Math.max(0, roundHalfAway(annual / MONTHS_PER_YEAR));
+    const annual = (line.annualFixed + (added?.annual[line.id] ?? 0)) * CENTS_PER_DOLLAR * growth + (line.perDollar.loans ?? 0) * loans + (line.perDollar.deposits ?? 0) * deposits + (line.perDollar.assets ?? 0) * assets;
+    const amount = Math.max(0, roundHalfAway(annual / MONTHS_PER_YEAR + (added?.oneTime[line.id] ?? 0) * CENTS_PER_DOLLAR * growth));
     lines.push(debit(line.account, cents(amount), { line: line.id }));
     total += amount;
   }

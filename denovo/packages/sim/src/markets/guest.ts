@@ -1,0 +1,203 @@
+/**
+ * A bank that is not one of the market model's own holders: the player's. It competes in the
+ * counties where it has offices by the same rules as everyone else (05_markets_and_geography.md
+ * §4.5, §5), with two differences. It starts with no customers, so its standing in a county is
+ * at least what its offices are worth there: a share of the branch-gathered balances equal to
+ * its share of the county's offices, with diminishing returns to density (§4.2). And its price
+ * is a level, set against what the county's banks pay, since it has no history to move from.
+ *
+ * What the bank faces in each county (every other holder taken together) is kept from the last
+ * month that was cleared, so that a projection, which carries no other banks, can be played
+ * against the same market held still.
+ */
+import type { MarketDynamicsConfig } from '@denovo/config';
+import { exp, pow } from '../core/dmath';
+import { MONTHS_PER_YEAR } from '../core/time';
+
+/** What the bank faces in one county and deposit segment, in the order the state keeps them. */
+export const DEPOSIT_MARKET = ['moving', 'pulls', 'total', 'branchHeld', 'presence', 'localRate', 'dispersion', 'growth'] as const;
+export const DM = Object.fromEntries(DEPOSIT_MARKET.map((id, i) => [id, i])) as Readonly<Record<(typeof DEPOSIT_MARKET)[number], number>>;
+/** What the bank faces in one county and loan market. */
+export const LOAN_MARKET = ['demand', 'pulls', 'stock', 'localStock', 'presence', 'growth', 'turnover'] as const;
+export const LMK = Object.fromEntries(LOAN_MARKET.map((id, i) => [id, i])) as Readonly<Record<(typeof LOAN_MARKET)[number], number>>;
+
+export interface Guest {
+  /** Counties where the bank has an office, ascending. */
+  counties: number[];
+  /** By county: full-service branches, and loan production offices. */
+  branches: number[];
+  loanOffices: number[];
+  /**
+   * Offices the bank has decided to open and that are not open yet, in the order decided: where,
+   * which kind, the month it was decided and the month it opens. A county it is entering is among
+   * `counties` from the day it decides, with no office there until one opens.
+   */
+  opening: { county: number; kind: 'branch' | 'lpo'; started: number; opens: number }[];
+  /** County × deposit segment: deposits held, dollars. Derived from the bank's books at each month end. */
+  deposits: number[];
+  /** County × loan market: loans held, dollars. Derived from the bank's books at each month end. */
+  loans: number[];
+  /** By deposit segment: the rate customers take the bank to be paying. */
+  perceivedRate: number[];
+  /**
+   * What the banks of the bank's counties offered on each kind of deposit when the markets last
+   * cleared, by kind (`savings`, `mmda`, `time`, ...), weighted by what each holds there: the
+   * rate survey a month's pricing is set against (08_deposits_funding_liquidity.md §3.2).
+   */
+  survey: Record<string, number>;
+  /** County × segment × `DEPOSIT_MARKET`, and county × loan market × `LOAN_MARKET`: every other holder together, as last cleared. */
+  depositMarket: number[];
+  loanMarket: number[];
+  /** The last clearing's outcome: balances that left and arrived by county × segment, and loans asked of the bank by county × loan market. */
+  depositLost: number[];
+  depositGained: number[];
+  lending: number[];
+}
+
+export function createGuest(homeCounty: number, segments: number, loanMarkets: number): Guest {
+  const guest: Guest = { counties: [], branches: [], loanOffices: [], opening: [], deposits: [], loans: [], perceivedRate: new Array<number>(segments).fill(0), survey: {}, depositMarket: [], loanMarket: [], depositLost: [], depositGained: [], lending: [] };
+  addCounty(guest, homeCounty, segments, loanMarkets);
+  guest.branches[0] = 1;
+  return guest;
+}
+
+/** Makes room for a county the bank is entering, keeping counties in ascending order; returns its position. */
+export function addCounty(guest: Guest, county: number, segments: number, loanMarkets: number): number {
+  const found = guest.counties.indexOf(county);
+  if (found >= 0) return found;
+  let at = guest.counties.findIndex((other) => other > county);
+  if (at < 0) at = guest.counties.length;
+  guest.counties.splice(at, 0, county);
+  guest.branches.splice(at, 0, 0);
+  guest.loanOffices.splice(at, 0, 0);
+  const zeros = (count: number) => new Array<number>(count).fill(0);
+  guest.deposits.splice(at * segments, 0, ...zeros(segments));
+  guest.depositLost.splice(at * segments, 0, ...zeros(segments));
+  guest.depositGained.splice(at * segments, 0, ...zeros(segments));
+  guest.depositMarket.splice(at * segments * DEPOSIT_MARKET.length, 0, ...zeros(segments * DEPOSIT_MARKET.length));
+  guest.loans.splice(at * loanMarkets, 0, ...zeros(loanMarkets));
+  guest.lending.splice(at * loanMarkets, 0, ...zeros(loanMarkets));
+  guest.loanMarket.splice(at * loanMarkets * LOAN_MARKET.length, 0, ...zeros(loanMarkets * LOAN_MARKET.length));
+  return at;
+}
+
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+
+/** What an office network is worth against others: offices to a power below one, so that a tenth branch adds less than the first. */
+export function officeWeight(entrant: MarketDynamicsConfig['entrant'], full: number, limited: number): number {
+  const offices = full + entrant.limitedOfficeWeight * limited;
+  return offices > 0 ? pow(offices, entrant.densityExponent) : 0;
+}
+
+export interface GuestPull {
+  /** Balances leaving the bank this month, dollars. */
+  readonly lost: number;
+  /** The bank's pull on the money in motion, on the scale of the other holders' pulls. */
+  readonly pull: number;
+}
+
+/** How much of a standing in a county an office network can carry: all of it, or the share that its ceiling allows. */
+function carried(standing: number, ceiling: number): number {
+  return standing > ceiling ? ceiling / standing : 1;
+}
+
+/** What the county's branches hold across every segment, from what the bank faces in its county at position `k`. */
+export function countyBranchHeld(guest: Guest, k: number, segments: number): number {
+  let held = 0;
+  for (let s = 0; s < segments; s++) held += guest.depositMarket[(k * segments + s) * DEPOSIT_MARKET.length + DM.branchHeld] as number;
+  return held;
+}
+
+/** What local banks hold in the loan markets the bank lends in, from what it faces in its county at position `k`. */
+export function countyLocalLoans(guest: Guest, k: number, postures: readonly (number | null)[]): number {
+  const M = postures.length;
+  let held = 0;
+  for (let m = 0; m < M; m++) if (postures[m] !== null && postures[m] !== undefined) held += guest.loanMarket[(k * M + m) * LOAN_MARKET.length + LMK.localStock] as number;
+  return held;
+}
+
+/**
+ * How much of its balances the bank loses in a county and segment this month and how hard it
+ * pulls on the money in motion, given what it faces there (`market`, from `at`).
+ * `countyHeld` is what the county's branches hold across every segment: an office's standing
+ * across them all is held to what one office can carry.
+ */
+export function guestDepositPull(dynamics: MarketDynamicsConfig, segment: string, market: ArrayLike<number>, at: number, balance: number, rate: number, branches: number, countyHeld: number): GuestPull {
+  const d = dynamics.deposits;
+  const setting = d.segments[segment];
+  if (!setting) throw new RangeError(`markets/dynamics.json has no entry for the deposit segment ${segment}`);
+  const dispersion = Math.max(d.minDispersion, market[at + DM.dispersion] as number);
+  const z = clamp((rate - (market[at + DM.localRate] as number)) / dispersion, -d.maxGapDispersions, d.maxGapDispersions);
+  const lost = balance * Math.min(d.maxAttritionPerMonth, (setting.churnPerYear / MONTHS_PER_YEAR) * exp(setting.attritionSensitivity * Math.max(0, -z)));
+  // An office is worth its share of what the county's branches hold, however few customers the bank has yet.
+  const own = officeWeight(dynamics.entrant, branches, 0);
+  const others = market[at + DM.presence] as number;
+  const share = own > 0 ? dynamics.entrant.standingShare * (own / (others + own)) : 0;
+  const floor = share * (market[at + DM.branchHeld] as number) * carried(share * countyHeld, dynamics.entrant.maxStanding.depositsPerBranch * own);
+  return { lost, pull: Math.max(balance, floor) * exp(setting.priceSensitivity * z) };
+}
+
+/** The money in motion in a county and segment once the bank's own leaving balances are in it, and the bank's share of it. */
+export function guestDepositGain(market: ArrayLike<number>, at: number, balance: number, own: GuestPull): number {
+  const growth = market[at + DM.growth] as number;
+  const inMotion = Math.max(0, (market[at + DM.moving] as number) + own.lost + ((market[at + DM.total] as number) + balance) * growth);
+  const pulls = (market[at + DM.pulls] as number) + own.pull;
+  return pulls > 0 ? (inMotion * own.pull) / pulls : 0;
+}
+
+/**
+ * The bank's pull on a county's new lending in one loan market. `posture` is how many
+ * dispersions of loan rates its pricing sits above the market's; `offices` its branches plus
+ * its loan production offices at their weight. `countyLocal` is what local banks hold across
+ * the loan markets the bank lends in, to which the ceiling on an office's standing applies.
+ */
+export function guestLoanPull(dynamics: MarketDynamicsConfig, market: ArrayLike<number>, at: number, stock: number, posture: number, branches: number, loanOffices: number, countyLocal: number): number {
+  const d = dynamics.loans;
+  const own = officeWeight(dynamics.entrant, branches + dynamics.entrant.loanOfficeWeight * loanOffices, 0);
+  const others = market[at + LMK.presence] as number;
+  const share = own > 0 ? dynamics.entrant.standingShare * (own / (others + own)) : 0;
+  const floor = share * (market[at + LMK.localStock] as number) * carried(share * countyLocal, dynamics.entrant.maxStanding.loansPerOffice * own);
+  const base = Math.max(0, market[at + LMK.growth] as number) / MONTHS_PER_YEAR;
+  const need = Math.max(stock, floor) * ((market[at + LMK.turnover] as number) / MONTHS_PER_YEAR + base);
+  return need * exp(-d.priceSensitivity * clamp(posture, -d.maxGapDispersions, d.maxGapDispersions));
+}
+
+/** What borrowers ask of the bank in a county and loan market this month, dollars, given its pull. */
+export function guestLending(market: ArrayLike<number>, at: number, stock: number, pull: number): number {
+  const turnover = (market[at + LMK.turnover] as number) / MONTHS_PER_YEAR;
+  const lending = Math.max(0, (market[at + LMK.demand] as number) + stock * turnover + (((market[at + LMK.stock] as number) + stock) * (market[at + LMK.growth] as number)) / MONTHS_PER_YEAR);
+  const pulls = (market[at + LMK.pulls] as number) + pull;
+  return pulls > 0 ? (lending * pull) / pulls : 0;
+}
+
+/**
+ * A month of the bank's markets with no other banks to clear against: every county it is in is
+ * taken as last cleared, grown by its own growth. `rates` is what the bank offers each segment
+ * and `postures` its pricing by loan market (null for a market it does not lend in).
+ */
+export function projectGuest(dynamics: MarketDynamicsConfig, segments: readonly string[], loanMarkets: number, guest: Guest, rates: ArrayLike<number>, postures: readonly (number | null)[]): void {
+  const S = segments.length;
+  for (let s = 0; s < S; s++) guest.perceivedRate[s] = (guest.perceivedRate[s] as number) + ((rates[s] as number) - (guest.perceivedRate[s] as number)) * dynamics.deposits.partialAdjustment;
+  guest.counties.forEach((_, k) => {
+    const countyHeld = countyBranchHeld(guest, k, S);
+    const countyLocal = countyLocalLoans(guest, k, postures);
+    for (let s = 0; s < S; s++) {
+      const at = (k * S + s) * DEPOSIT_MARKET.length;
+      const balance = guest.deposits[k * S + s] as number;
+      const own = guestDepositPull(dynamics, segments[s] as string, guest.depositMarket, at, balance, guest.perceivedRate[s] as number, guest.branches[k] as number, countyHeld);
+      guest.depositLost[k * S + s] = own.lost;
+      guest.depositGained[k * S + s] = guestDepositGain(guest.depositMarket, at, balance, own);
+      // The other holders carry on: their balances, and what moves among them, grow with the county.
+      const grown = 1 + (guest.depositMarket[at + DM.growth] as number);
+      for (const field of [DM.moving, DM.pulls, DM.total, DM.branchHeld]) guest.depositMarket[at + field] = (guest.depositMarket[at + field] as number) * grown;
+    }
+    for (let m = 0; m < loanMarkets; m++) {
+      const at = (k * loanMarkets + m) * LOAN_MARKET.length;
+      const posture = postures[m];
+      const stock = guest.loans[k * loanMarkets + m] as number;
+      guest.lending[k * loanMarkets + m] = posture === null || posture === undefined ? 0 : guestLending(guest.loanMarket, at, stock, guestLoanPull(dynamics, guest.loanMarket, at, stock, posture, guest.branches[k] as number, guest.loanOffices[k] as number, countyLocal));
+      const grown = 1 + (guest.loanMarket[at + LMK.growth] as number) / MONTHS_PER_YEAR;
+      for (const field of [LMK.demand, LMK.pulls, LMK.stock, LMK.localStock]) guest.loanMarket[at + field] = (guest.loanMarket[at + field] as number) * grown;
+    }
+  });
+}

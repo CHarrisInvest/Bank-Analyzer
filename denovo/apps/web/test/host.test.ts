@@ -1,22 +1,25 @@
 import { newGameConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
-import type { NewGameRequest } from '../src/engine/api';
-import { createHost } from '../src/engine/host';
+import type { EngineApi, NewGameRequest } from '../src/engine/api';
+import { createForecastHost, createHost as createBareHost } from '../src/engine/host';
 import { splitCapital } from '../src/engine/split-capital';
+import { industryFixture } from '../../../packages/sim/test/industry-fixture';
+import { macroFixture } from '../../../packages/sim/test/macro-fixture';
+import { marketsFixture } from '../../../packages/sim/test/markets-fixture';
+import { regionalFixture } from '../../../packages/sim/test/regional-fixture';
 
-const macro = {
-  fedFundsEffective: 0.0363,
-  interestOnReserves: 0.0365,
-  sofr: 0.0363,
-  primeRate: 0.0675,
-  mortgage30y: 0.0649,
-  treasury3m: 0.0381,
-  treasury6m: 0.0387,
-  treasury1y: 0.0391,
-  treasury2y: 0.0411,
-  treasury5y: 0.0421,
-  treasury10y: 0.0447,
-  treasury30y: 0.0495,
+/** A host that has been handed the starting data, as the app does once its data is read. */
+const createHost = (options: { checkInvariants: boolean }) => {
+  const host = createBareHost(options);
+  host.setStartingData(macroFixture());
+  return host;
+};
+
+/** The forecast worker's side, handed the game as the app hands it over: as a save without its counties. */
+const forecasting = (host: EngineApi) => {
+  const worker = createForecastHost();
+  worker.setGame(host.forecastSnapshot(), 1);
+  return worker;
 };
 
 const request = (over: Partial<NewGameRequest> = {}): NewGameRequest => ({
@@ -31,7 +34,7 @@ const request = (over: Partial<NewGameRequest> = {}): NewGameRequest => ({
   style: 'balanced',
   capital: 30_000_000,
   preOpeningCosts: 1_500_000,
-  macro,
+  volatility: 'historical',
   ...over,
 });
 
@@ -149,12 +152,13 @@ describe('engine host', () => {
     expect(auto?.quotedRateByLevel[(auto?.pricingLevel ?? 1) - 1]).toBe(auto?.quotedRate);
 
     const patch = { loanPricingLevel: { auto_direct: 1, res_1st_fixed30: 1 } };
-    const impact = host.previewImpact(patch);
+    const worker = forecasting(host);
+    const impact = worker.previewImpact(patch);
     expect(impact?.months).toBe(12);
     expect(impact?.loans).toBeGreaterThan(0);
     expect(host.decisions()).toEqual(before);
-    expect(host.previewImpact({ loanPricingLevel: { ci_term: 1 } })).toBeNull();
-    expect(host.previewImpact({})).toMatchObject({ netIncome: 0, loans: 0, deposits: 0, leverageRatio: 0 });
+    expect(worker.previewImpact({ loanPricingLevel: { ci_term: 1 } })).toBeNull();
+    expect(worker.previewImpact({})).toMatchObject({ netIncome: 0, loans: 0, deposits: 0, leverageRatio: 0 });
 
     const refused = host.submitDecisions({ depositRates: { savings: 9 } });
     expect(refused.result.ok).toBe(false);
@@ -211,5 +215,340 @@ describe('engine host', () => {
     const outcome = host.loadGame(damaged);
     expect(outcome.ok).toBe(false);
     expect(host.home().history).toEqual([]);
+  });
+
+  it('recaps a run of months: where the bank stood before and after, and every alert with its month', () => {
+    const host = createHost({ checkInvariants: true });
+    host.newGame(request());
+    const first = host.advance({ target: { months: 2 }, stopOn: [] }).recap;
+    // Nothing had closed before the first run, so it has no starting point.
+    expect(first.start).toBeNull();
+    expect(first.end.totalAssets).toBe(host.home().history[1]?.totalAssets);
+    const second = host.advance({ target: { months: 4 }, stopOn: [] }).recap;
+    expect(second.start).toEqual(first.end);
+    const history = host.home().history;
+    expect(second.end).toEqual({ totalAssets: history[5]?.totalAssets, loans: history[5]?.loans, deposits: history[5]?.deposits, equity: history[5]?.equity, leverageRatio: history[5]?.leverageRatio });
+
+    // A purchase larger than the bank's cash is covered by borrowing: the alert carries the month it was raised in.
+    const strapped = createHost({ checkInvariants: true });
+    strapped.newGame(request({ style: 'handsOn' }));
+    strapped.submitDecisions({ orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 60, amount: 2_900_000_000 }] });
+    const { recap } = strapped.advance({ target: { months: 3 }, stopOn: [] });
+    const borrowed = recap.alerts.filter((a) => a.kind === 'borrowedFunds');
+    expect(borrowed.length).toBeGreaterThan(0);
+    expect(borrowed[0]?.when).toEqual({ period: 0, year: 2026, monthOfYear: 7 });
+    expect(borrowed.every((a) => a.when.period === a.month)).toBe(true);
+  });
+
+  it('will not play on or save a game whose last month did not finish, until a save is opened', () => {
+    const host = createHost({ checkInvariants: true });
+    host.newGame(request());
+    host.advance({ target: { months: 2 }, stopOn: [] });
+    const saved = host.saveGame('x');
+    expect(() => host.advance({ target: { months: 0 }, stopOn: [] })).toThrow();
+    expect(() => host.saveGame('x')).toThrow(/stopped part-way/);
+    expect(() => host.advance({ target: { months: 1 }, stopOn: [] })).toThrow(/stopped part-way/);
+    // A half-played month is not handed to the forecast worker either.
+    expect(() => host.forecastSnapshot()).toThrow(/stopped part-way/);
+    // The screens can still be read, and a save puts the game right.
+    expect(host.home().history).toHaveLength(2);
+    expect(host.loadGame(saved.bytes).ok).toBe(true);
+    expect(host.advance({ target: { months: 1 }, stopOn: [] }).recap.months).toBe(1);
+  });
+
+  it('projects the effect of a change over the months both paths last', () => {
+    const host = createHost({ checkInvariants: true });
+    host.newGame(request());
+    const impact = forecasting(host).previewImpact({ depositOffsetVsMarket: 0.002 });
+    expect(impact).toMatchObject({ months: 12, closesBank: false });
+    expect(impact?.deposits).toBeGreaterThan(0);
+  });
+});
+
+describe('the engine host and the economy screens', () => {
+  const withCounties = () => {
+    const host = createBareHost({ checkInvariants: true });
+    host.setStartingData(macroFixture(), regionalFixture());
+    host.newGame(request());
+    return host;
+  };
+
+  it('answers the national screens from the economy as published', () => {
+    const host = createHost({ checkInvariants: true });
+    host.newGame(request());
+    host.advance({ target: { months: 6 }, stopOn: [] });
+    const economy = host.economy();
+    expect(economy?.month).toMatchObject({ year: 2026, monthOfYear: 12 });
+    expect(economy?.indicators.map((row) => row.id)).toContain('unemploymentRate');
+    expect(economy?.indicators.find((row) => row.id === 'unemploymentRate')?.lagMonths).toBe(1);
+    expect(host.rates()?.curve.months).toContain(120);
+    expect(host.consensus()?.rows).toHaveLength(9);
+    expect(host.fed()?.meetingsPerYear).toBe(8);
+    // No regional data was handed over: the county screens say so instead of failing.
+    expect(host.regional()).toBeNull();
+    expect(host.county(0)).toBeNull();
+    expect(host.disasters()).toBeNull();
+    expect(host.countyHazards(0)).toBeNull();
+  });
+
+  it('answers the county screens when the regional data is there', () => {
+    const host = withCounties();
+    host.advance({ target: { months: 3 }, stopOn: [] });
+    const table = host.regional();
+    expect(table?.count).toBe(8);
+    expect(table?.unemployment).toHaveLength(8);
+    const county = host.county(0);
+    expect(county?.variables.map((variable) => variable.id)).toEqual(['unemployment', 'income', 'housePrices']);
+    expect(county?.sectors.find((sector) => sector.id === 'energy')?.share).toBeCloseTo(0.6, 6);
+    // Left out, the month is the one about to be played: October, three months after the July start.
+    expect(host.disasters()?.monthOfYear).toBe(10);
+    expect(host.disasters(9)?.hazards.find((hazard) => hazard.id === 'hurricane')?.countiesInSeason).toBe(3);
+    expect(host.countyHazards(7)?.source).toBe('assumed');
+  });
+
+  it('hands the forecast worker the game without its counties, and the worker forecasts it', () => {
+    const host = withCounties();
+    host.advance({ target: { months: 4 }, stopOn: [] });
+    const whole = host.saveGame('x').bytes;
+    const snapshot = host.forecastSnapshot();
+    expect(snapshot.byteLength).toBeLessThan(whole.byteLength);
+    const worker = createForecastHost();
+    expect(worker.revision()).toBeNull();
+    expect(() => worker.forecast({ months: 12, scenario: 'consensus' })).toThrow(/no game/);
+    worker.setGame(snapshot, 7);
+    expect(worker.revision()).toBe(7);
+    const base = worker.forecast({ months: 24, scenario: 'consensus' });
+    expect(base.months).toHaveLength(24);
+    expect(base.start?.month).toMatchObject({ year: 2026, monthOfYear: 10 });
+    expect(base.economy?.policyRate).toHaveLength(24);
+    const severe = worker.forecast({ months: 24, scenario: 'severelyAdverse' });
+    expect(severe.economy?.unemploymentRate[18]).toBeGreaterThan(base.economy?.unemploymentRate[18] ?? 1);
+    const fan = worker.fan(12);
+    expect(fan.months).toHaveLength(12);
+    expect(fan.figures.netIncome.p10[11]).toBeLessThanOrEqual(fan.figures.netIncome.p90[11] ?? -Infinity);
+    // The game itself is untouched by any of it.
+    expect(host.saveGame('x').stateHash).toBe(host.saveGame('y').stateHash);
+    worker.clearGame();
+    expect(worker.revision()).toBeNull();
+  });
+});
+
+describe('the engine host and the starting data', () => {
+  it('cannot found a bank until it has the starting data, and then gives it a simulated economy', () => {
+    const host = createBareHost({ checkInvariants: true });
+    expect(() => host.newGame(request())).toThrow(/starting rates/);
+    host.setStartingData(macroFixture());
+    host.newGame(request({ volatility: 'turbulent' }));
+    const before = host.decisions().deposits.find((p) => p.id === 'mmda')?.marketRate;
+    host.advance({ target: { months: 12 }, stopOn: [] });
+    // Market rates move with the economy.
+    expect(host.decisions().deposits.find((p) => p.id === 'mmda')?.marketRate).not.toBe(before);
+  });
+});
+
+describe('engine host, with the other banks and the county markets', () => {
+  const data = () => [macroFixture(), undefined, industryFixture(), marketsFixture()] as const;
+  const among = () => {
+    const host = createBareHost({ checkInvariants: true });
+    host.setStartingData(...data());
+    return host;
+  };
+  // Larch County of the invented markets: position 1.
+  const founded = request({ homeState: 'CA', countyName: 'Larch', homeCounty: 1, countyDeposits: 316_000_000 });
+
+  it('founds the bank in its home county and wins its business there', () => {
+    const host = among();
+    host.newGame(founded);
+    const opening = host.decisions();
+    // Its opening rates are what the county's banks pay, not a national rule of thumb.
+    const savings = opening.deposits.find((p) => p.id === 'savings');
+    expect(savings?.rate).toBeGreaterThan(0);
+    host.advance({ target: { months: 12 }, stopOn: [] });
+    const year = host.home();
+    expect(year.history.at(-1)?.deposits ?? 0).toBeGreaterThan(1_000_000);
+    expect(year.history.at(-1)?.loans ?? 0).toBeGreaterThan(500_000);
+    // The same request without the county markets founds a bank that takes a share of its county by rule.
+    const alone = createBareHost({ checkInvariants: true });
+    alone.setStartingData(macroFixture());
+    alone.newGame(founded);
+    alone.advance({ target: { months: 12 }, stopOn: [] });
+    expect(alone.home().history.at(-1)?.deposits).not.toBe(year.history.at(-1)?.deposits);
+  });
+
+  it('hands the forecast worker a game it can open and play forward, once the worker has the same data', () => {
+    const host = among();
+    host.newGame(founded);
+    host.advance({ target: { months: 6 }, stopOn: [] });
+    const snapshot = host.forecastSnapshot();
+    // Without the banks and markets the worker cannot place the bank, and says so by refusing the game.
+    expect(() => createForecastHost().setGame(snapshot, 1)).toThrow();
+    const worker = createForecastHost();
+    const [macro, , industry, markets] = data();
+    worker.setStartingData(macro, industry, markets);
+    worker.setGame(snapshot, 1);
+    const forecast = worker.forecast({ months: 12, scenario: 'consensus' });
+    expect(forecast.months).toHaveLength(12);
+    host.advance({ target: { months: 1 }, stopOn: [] });
+    const real = host.home().history.at(-1);
+    expect((forecast.months[0]?.deposits ?? 0) / (real?.deposits ?? 1)).toBeGreaterThan(0.9);
+    expect((forecast.months[0]?.deposits ?? 0) / (real?.deposits ?? 1)).toBeLessThan(1.1);
+    // A decision's projected effect comes from the same copy.
+    expect(worker.previewImpact({ depositOffsetVsMarket: 0.005 })).not.toBeNull();
+    // The snapshot leaves the banks behind: it is a small file.
+    expect(snapshot.byteLength).toBeLessThan(host.saveGame('x').bytes.byteLength);
+  });
+
+  it('saves and loads the game with its banks and markets exactly', () => {
+    const host = among();
+    host.newGame(founded);
+    host.advance({ target: { months: 3 }, stopOn: [] });
+    const saved = host.saveGame('2026-12-05T10:00:00.000Z');
+    const other = among();
+    expect(other.loadGame(saved.bytes).ok).toBe(true);
+    host.advance({ target: { months: 2 }, stopOn: [] });
+    other.advance({ target: { months: 2 }, stopOn: [] });
+    expect(other.saveGame('x').stateHash).toBe(host.saveGame('x').stateHash);
+    // A site without the banks' data says the save does not fit, and keeps what it had open.
+    const alone = createBareHost({ checkInvariants: true });
+    alone.setStartingData(macroFixture());
+    expect(alone.loadGame(saved.bytes)).toEqual({ ok: false, code: 'incompatible' });
+  });
+});
+
+describe('the bank’s offices, through the host', () => {
+  const among = () => {
+    const host = createBareHost({ checkInvariants: true });
+    host.setStartingData(macroFixture(), undefined, industryFixture(), marketsFixture());
+    return host;
+  };
+  const founded = request({ homeState: 'CA', countyName: 'Larch', homeCounty: 1, countyDeposits: 316_000_000, style: 'handsOn' });
+  const FIR = 0;
+  const MAPLE = 2;
+
+  it('shows where the bank is and what it may still start', () => {
+    const host = among();
+    host.newGame(founded);
+    expect(host.network()).toMatchObject({ counties: [{ county: 1, label: 'Larch, CA', branches: 1, loanOffices: 0 }], opening: [], queued: [], branches: 1, loanOffices: 0, states: 1, annualCost: 0, branchesAllowed: true, homeCounty: 1 });
+    expect(host.network()?.room).toBeGreaterThan(0);
+    // A game without the county markets has its one office and no screen of them.
+    const alone = createBareHost({ checkInvariants: true });
+    alone.setStartingData(macroFixture());
+    alone.newGame(founded);
+    expect(alone.network()).toBeNull();
+    expect(alone.officePlan([{ county: FIR, kind: 'branch' }])).toBeNull();
+  });
+
+  it('costs a list of offices, compares the bank with and without them, and leaves the game as it was', () => {
+    const host = among();
+    host.newGame(founded);
+    host.advance({ target: { months: 3 }, stopOn: [] });
+    const before = host.saveGame('x').stateHash;
+    const plan = host.officePlan([{ county: FIR, kind: 'branch' }, { county: MAPLE, kind: 'lpo' }], { county: MAPLE, kind: 'branch' });
+    expect(host.saveGame('x').stateHash).toBe(before);
+    expect(plan?.issues).toEqual([]);
+    expect(plan?.quotes.map((quote) => [quote.label, quote.kind, quote.newState !== null])).toEqual([['Fir, CA', 'branch', false], ['Maple, NV', 'lpo', true]]);
+    // The branch opens six months on, the loan office in two.
+    expect(plan?.quotes[0]?.opensMonth).toEqual({ period: 9, year: 2027, monthOfYear: 4 });
+    expect(plan?.quotes[1]?.opensMonth).toEqual({ period: 5, year: 2026, monthOfYear: 12 });
+    // The office being considered comes after the list: Nevada has been entered by then.
+    expect(plan?.candidate).toMatchObject({ label: 'Maple, NV', kind: 'branch', allowed: true, newState: null });
+    expect(plan?.spentAtOnce).toBeCloseTo((plan?.quotes[0]?.oneTime ?? 0) + (plan?.quotes[1]?.oneTime ?? 0) + (plan?.quotes[1]?.newState?.oneTime ?? 0), 6);
+    // Five years with and without: more deposits and loans with the offices, and their cost in the first year.
+    expect(plan?.years?.with).toHaveLength(5);
+    expect(plan?.years?.with[4]?.deposits ?? 0).toBeGreaterThan(plan?.years?.without[4]?.deposits ?? Infinity);
+    expect(plan?.years?.with[4]?.loans ?? 0).toBeGreaterThan(plan?.years?.without[4]?.loans ?? Infinity);
+    expect(plan?.impact?.netIncome ?? 0).toBeLessThan(0);
+    // An empty list is the bank as it is.
+    const none = host.officePlan([]);
+    expect(none).toMatchObject({ issues: [], quotes: [], candidate: null, spentAtOnce: 0 });
+    expect(none?.years?.with).toEqual(none?.years?.without);
+    // A list that cannot be started says why, and is not forecast.
+    const many = Array.from({ length: 13 }, () => ({ county: FIR, kind: 'lpo' as const }));
+    expect(host.officePlan(many)).toMatchObject({ issues: [{ control: 'offices', code: 'outOfRange' }], years: null, impact: null });
+    expect(host.officePlan([{ county: 99, kind: 'branch' }])).toMatchObject({ issues: [{ control: 'offices.0.county', code: 'outOfRange' }], quotes: [], years: null });
+  });
+
+  it('queues an office, starts it with the month, and opens it when its months are up', () => {
+    const host = among();
+    host.newGame(founded);
+    expect(host.submitDecisions({ offices: [{ county: MAPLE, kind: 'lpo' }] }).result.ok).toBe(true);
+    expect(host.network()?.queued).toEqual([{ county: MAPLE, kind: 'lpo', label: 'Maple, NV' }]);
+    host.advance({ target: { months: 1 }, stopOn: [] });
+    const underWay = host.network();
+    expect(underWay?.queued).toEqual([]);
+    expect(underWay?.opening).toEqual([{ county: MAPLE, kind: 'lpo', label: 'Maple, NV', started: 0, opens: 2, startedMonth: { period: 0, year: 2026, monthOfYear: 7 }, opensMonth: { period: 2, year: 2026, monthOfYear: 9 } }]);
+    // The county is the bank's from the day it decides, with no office in it yet.
+    expect(underWay?.counties.map((entry) => [entry.label, entry.branches, entry.loanOffices])).toEqual([['Larch, CA', 1, 0], ['Maple, NV', 0, 0]]);
+    host.advance({ target: { months: 2 }, stopOn: [] });
+    const open = host.network();
+    expect(open).toMatchObject({ opening: [], loanOffices: 1, states: 2 });
+    expect(open?.annualCost ?? 0).toBeGreaterThan(0);
+    host.advance({ target: { months: 3 }, stopOn: [] });
+    expect(host.network()?.counties.find((entry) => entry.label === 'Maple, NV')?.loans ?? 0).toBeGreaterThan(0);
+  });
+});
+
+describe('the markets and the other banks, through the host', () => {
+  const among = () => {
+    const host = createBareHost({ checkInvariants: true });
+    host.setStartingData(macroFixture(), undefined, industryFixture(), marketsFixture());
+    return host;
+  };
+  const founded = request({ bankName: 'Sycamore Bank', homeState: 'CA', countyName: 'Larch', homeCounty: 1, countyDeposits: 316_000_000 });
+
+  it('lists every county, with the bank’s place in its own', () => {
+    const host = among();
+    host.newGame(founded);
+    host.advance({ target: { months: 6 }, stopOn: [] });
+    const rows = host.markets() ?? [];
+    expect(rows.map((row) => row.county)).toEqual([0, 1, 2]);
+    expect(rows.map((row) => row.player !== null)).toEqual([false, true, false]);
+    const home = rows[1]?.player;
+    expect(home?.branches).toBe(1);
+    expect(home?.deposits ?? 0).toBeGreaterThan(0);
+    expect(home?.depositShare ?? 0).toBeCloseTo((home?.deposits ?? 0) / (rows[1]?.deposits ?? 1), 12);
+    // The same county in detail: the bank is one of its holders, by name, and the shares add up.
+    const larch = host.marketCounty(1);
+    expect(larch?.deposits).toBeCloseTo(rows[1]?.deposits ?? 0, 2);
+    const own = larch?.holders.find((holder) => holder.kind === 'player');
+    expect(own).toMatchObject({ name: 'Sycamore Bank', offices: 1, deposits: home?.deposits });
+    expect(larch?.holders.reduce((total, holder) => total + holder.share, 0)).toBeCloseTo(1, 9);
+    expect(larch?.holders.filter((holder) => holder.kind === 'bank').map((holder) => holder.name)).toEqual(expect.arrayContaining(['Alder Bank']));
+    expect(larch?.holders.filter((holder) => holder.kind === 'channel').map((holder) => holder.name)).toEqual(expect.arrayContaining(['digital']));
+    expect(larch?.segments.reduce((total, segment) => total + segment.deposits, 0)).toBeCloseTo(larch?.deposits ?? 0, 0);
+    // Its loan markets, largest first, with every lender's share adding to one.
+    expect(larch?.loans.length ?? 0).toBeGreaterThan(0);
+    for (const market of larch?.loans ?? []) expect(market.player + market.localBanks + market.remoteBanks + market.creditUnions + market.other).toBeCloseTo(1, 9);
+    expect([...(larch?.loans ?? [])].sort((a, b) => b.stock - a.stock)).toEqual(larch?.loans);
+    expect(larch?.loans.some((market) => market.player > 0)).toBe(true);
+    expect(host.marketCounty(9)).toBeNull();
+  });
+
+  it('lists the other banks and sets the bank beside those of its size', () => {
+    const host = among();
+    host.newGame(founded);
+    expect(host.peers()).toMatchObject({ months: 0, own: { netInterestMargin: null, returnOnAssets: null } });
+    host.advance({ target: { months: 6 }, stopOn: [] });
+    const banks = host.competitors() ?? [];
+    expect(banks.map((bank) => bank.name)).toEqual(['Alder Bank', 'Birch National Bank', 'Cedar Bank', 'Dogwood Branch']);
+    expect(banks[1]?.assets ?? 0).toBeGreaterThan(banks[0]?.assets ?? Infinity);
+    expect(banks[0]?.netInterestMargin ?? 0).toBeGreaterThan(0.01);
+    const peers = host.peers();
+    expect(peers?.months).toBe(6);
+    // The invented banks come in two size groups; a new bank is in the smaller.
+    expect(peers?.group).toMatchObject({ group: 0, label: 'Under $1 billion' });
+    expect(peers?.group.banks ?? 0).toBeGreaterThan(0);
+    expect(peers?.assets).toBe(host.home().history.at(-1)?.totalAssets);
+    // A new bank loses money and holds far more capital than it has lent.
+    expect(peers?.own.returnOnAssets ?? 0).toBeLessThan(0);
+    expect(peers?.own.equityToAssets ?? 0).toBeGreaterThan(0.3);
+    expect(peers?.own.netInterestMargin ?? 0).toBeGreaterThan(0);
+  });
+
+  it('has neither in a game without them', () => {
+    const alone = createBareHost({ checkInvariants: true });
+    alone.setStartingData(macroFixture());
+    alone.newGame(founded);
+    expect([alone.markets(), alone.marketCounty(1), alone.competitors(), alone.peers()]).toEqual([null, null, null, null]);
   });
 });

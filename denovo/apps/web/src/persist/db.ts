@@ -61,8 +61,19 @@ export async function deleteSave(id: number): Promise<void> {
   await db().saves.delete(id);
 }
 
+/** The newest autosave of a game, if it has one. */
+export async function latestAutosave(gameId: string): Promise<SaveRecord | undefined> {
+  const autos = await db().saves.where('[gameId+kind]').equals([gameId, 'auto']).sortBy('savedAt');
+  return autos[autos.length - 1];
+}
+
 export async function writeSave(record: Omit<SaveRecord, 'id'>): Promise<number> {
   return db().transaction('rw', db().saves, async () => {
+    if (record.kind === 'auto') {
+      // An autosave of a state already autosaved replaces it, so the slots hold different points of the game.
+      const same = await db().saves.where('[gameId+kind]').equals([record.gameId, 'auto']).filter((r) => r.stateHash === record.stateHash).primaryKeys();
+      await db().saves.bulkDelete(same);
+    }
     const id = await db().saves.add(record);
     if (record.kind === 'auto') {
       const autos = await db().saves.where('[gameId+kind]').equals([record.gameId, 'auto']).sortBy('savedAt');

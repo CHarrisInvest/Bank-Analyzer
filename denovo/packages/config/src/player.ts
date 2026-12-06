@@ -23,6 +23,14 @@ export const playerDefaultsSchema = versioned(1, {
   defaultStyle: z.enum(MANAGEMENT_STYLES),
   /** Deposit rates relative to the market median, decimal: 0 pays the median. */
   depositOffsetVsMarket: z.number().min(-0.05).max(0.05),
+  /**
+   * Loans as a share of deposits and capital that automated pricing steers between: above it the
+   * bank pays more for deposits and asks more on loans, below it the opposite. A department head
+   * uses this band; a policy starts from it.
+   */
+  fundingBand: z.strictObject({ low: z.number().min(0).max(2), high: z.number().min(0).max(2) }).refine((band) => band.low < band.high, 'the band needs its low end below its high end'),
+  /** How many pricing levels automated loan pricing may move below and above the level it starts from. */
+  loanPricingMoves: z.strictObject({ down: z.number().int().min(0).max(4), up: z.number().int().min(0).max(4) }),
   /** Cash above this share of assets is invested in the named security. */
   securitiesPolicy: z.strictObject({
     targetCashShareOfAssets: share,

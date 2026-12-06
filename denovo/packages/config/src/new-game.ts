@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import raw from '../data/player/new-game.json' with { type: 'json' };
+import { ECONOMIC_VOLATILITIES } from './macro';
 import { parseConfig, versioned } from './parse';
 
 /** Charters offered to a new bank (10_capital_and_regulation.md §1). */
@@ -23,6 +24,8 @@ const products = z.strictObject({
 export const newGameConfigSchema = versioned(1, {
   defaultCharter: z.enum(CHARTERS),
   defaultBusinessModel: z.enum(BUSINESS_MODELS),
+  /** How eventful the economy is unless the player chooses otherwise. */
+  defaultVolatility: z.enum(ECONOMIC_VOLATILITIES),
   businessModels: z.strictObject({ consumer: products, commercial: products }),
   /** Capital raised from investors, dollars. */
   capital: range,

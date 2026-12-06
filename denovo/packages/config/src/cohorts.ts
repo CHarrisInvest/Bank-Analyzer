@@ -11,6 +11,13 @@ export const cohortsConfigSchema = versioned(1, {
    * One open-ended bucket follows the last. Must match the buckets of `institutions/seeds.json`.
    */
   aiSeasoningBucketMonths: z.array(z.number().int().min(1)).min(1),
+  /**
+   * AI banks: keep one set of cohorts for each loan book, with the credit tiers of its loans as
+   * shares of the book, instead of a set of cohorts for each tier. Until the credit model treats
+   * the tiers differently every tier of a book moves in step, and keeping each apart multiplies
+   * the largest arrays of a save by five for nothing.
+   */
+  aiTiersMerged: z.boolean(),
 });
 export type CohortsConfig = z.infer<typeof cohortsConfigSchema>;
 

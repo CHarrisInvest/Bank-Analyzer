@@ -27,6 +27,19 @@
   border-bottom: 0;
 }
 
+/* Why a policy or a department head made the change, and what to expect of it: a sentence or two under the change. */
+.why {
+  display: block;
+  max-width: 56ch;
+  padding-bottom: var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--text-legend);
+}
+
+.table tbody th:has(.why) {
+  padding-top: var(--space-3);
+}
+
 .empty {
   color: var(--ink-muted);
 }

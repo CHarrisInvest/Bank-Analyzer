@@ -308,7 +308,7 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
   consumer loans are total loans less auto, real estate, card and business.
 - **Field of membership is shipped as NCUA's code**, with potential members, not as community or
   select-group: the supplied files have no table explaining the codes, and none was invented.
-  `14_ai_banks_and_competition.md` §8 needs that table before Phase 2 uses reach.
+  `14_ai_banks_and_competition.md` §8 needs that table before Phase 3 uses reach.
 - **Unbanked rates** exist for the 50 states and DC. Puerto Rico and the territories take the
   national rate. The survey file is listed as optional in `REQUIRED_DATA_FILES.md` but this stage
   stops without it.
@@ -412,7 +412,10 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
   loans booked in offices abroad ($0.66 trillion, 35 banks). The five investment property books
   are one call report line divided by fixed shares, so they share one quality and seasoning.
 - **Ten banks file no call report** (insured branches of foreign banks). They start as cash
-  funded by their office deposits and their head office, with every parameter at its peer median.
+  funded by their office deposits and their head office, with every peer-anchored parameter at its
+  peer median. The four ratios read straight from a filing (leverage ratio, noninterest income
+  share, mortgage banking share, fiduciary fee rate) and every capital figure are zero for them:
+  a branch has no capital of its own, and the engine has to treat these ten as branches.
 - **One-time items (§2.1).** Gains on securities and on other assets are kept out of the
   run-rate, and goodwill impairment and intangible amortization are a line of their own outside
   the efficiency ratio. Merger charges, unusual reserve builds, deferred tax swings and bargain
@@ -688,11 +691,11 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
   turns negative. Deferred tax on unrealized securities losses is not reserved.
 - **Operating expenses are a stand-in:** six expense lines, each a fixed annual amount growing
   3% a year plus a rate on loans, deposits or assets (`costs/opex.json`), paid in cash each
-  month. No premises are owned, so there is no depreciation. Phase 5 replaces this with
+  month. No premises are owned, so there is no depreciation. Phase 7 replaces this with
   staffing, facilities and vendors.
 - **Deposit insurance** is a flat 9 basis points while newly insured (risk category I) and 5
   after five years, on average assets less average tangible equity, accrued monthly and paid at
-  the start of the next quarter. The scorecard and risk categories come with CAMELS (Phase 7).
+  the start of the next quarter. The scorecard and risk categories come with CAMELS (Phase 6).
 - **Capital.** Accumulated OCI is left out of regulatory capital (the opt-out election) and
   securities are risk-weighted at cost. Carryforward deferred tax assets net of the valuation
   allowance are deducted from CET1; timing-difference deferred tax assets are deducted above
@@ -732,7 +735,7 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
 - **Funding waterfall has two sources:** overnight federal funds purchased (up to 10% of assets,
   at federal funds plus 10 basis points, repaid as soon as cash allows) and then sales of
   available-for-sale securities, the same share of each class. FHLB advances, brokered
-  certificates and the discount window come in Phase 4. If cash is still negative the bank fails.
+  certificates and the discount window come in Phase 5. If cash is still negative the bank fails.
 - **Failure.** Liquidity: cash below zero after the waterfall. Capital: tangible equity at or
   below zero, or three consecutive month ends critically undercapitalized. When both happen in
   one month the reason recorded is capital.
@@ -845,10 +848,10 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
   from version 1.
 - **Guidance panel** shows the explanation, what the control affects, risks and lags, and a
   projected effect over 12 months from running the engine forward with and without the change.
-  The peer range is omitted until the other banks are simulated (Phase 2).
+  The peer range is omitted until the other banks are simulated (Phase 3).
 - **Control modes.** Deposit rates, securities and funding work in Manual, Policy and Delegated.
   Loan pricing shows all three, but Policy and Delegated hold the levels last set: there is no
-  market to respond to until Phase 2.
+  market to respond to until Phase 3.
 - **Invariants** run every month in development and in the build the browser tests use, not in
   the production build.
 - **Visual regression** (19 §11) covers every screen in both themes at the default density, and
@@ -861,3 +864,1619 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
 - **Files:** `denovo/apps/web/**`, `denovo/packages/config/data/player/new-game.json`,
   `denovo/packages/config/data/ui/guidance.json`, `denovo/packages/sim/src/game/views.ts`,
   `.github/workflows/denovo-checks.yml`.
+
+### 2026-12-05 — Review of Phases 0 and 1: corrections before Phase 2
+
+A review of the data pipeline, the engine and the web app, made before Phase 2 builds on them.
+Everything below was checked against the raw files or by running the engine.
+
+**Engine: results changed.** The golden hashes in `packages/sim/test/save.test.ts` were re-pinned
+(24 months `4faea876fe39a94b`, 120 months `aec1f3cfab39d99c`). The layout of the state, and so
+the save version, did not change: an existing save opens and plays on under the corrected rules.
+
+- **Securities and certificates of deposit earn interest for their whole term.** The month's
+  opening balances were taken after the bonds and certificates coming due had been removed, so
+  each lost half a month of interest at maturity. They are now taken before. A bond or a
+  certificate earns half a month in the month it starts and half in the month it comes due.
+- **Securities interest is accrued after the funding step.** Purchases made by automatic
+  investing, and sales made to raise cash, happen in the funding step, after interest had already
+  been accrued: a purchase earned nothing in its first month and a sale earned a full month. With
+  the item above, spare cash invested in one-month bills earned no interest at all. Purchases and
+  sales in the funding step now earn half a month, like every other trade.
+- **The quarterly tax payment is made before the funding step,** with the deposit insurance
+  payment. It was made after, so nothing was borrowed or sold to cover it: a profitable bank that
+  kept no spare cash was closed for lack of cash by its first tax payment, holding securities it
+  could have sold.
+- **Overnight borrowing covers its own interest.** The amount borrowed was sized before its
+  interest was paid, so every month with borrowing ended short by the interest, sold a few
+  hundred dollars of securities to cover it, and raised two alerts. The amount borrowed now
+  includes the interest. Securities are sold only when the borrowing line is used up.
+
+**Engine: no change to results.**
+
+- **Rates below zero.** A security's yield and the overnight borrowing rate are held at zero or
+  above, and a floating-rate loan resets to no less than its product's floor (the floor was
+  applied only when the loan was made). The Phase 1 products are all fixed-rate and rates do not
+  move yet, so nothing changes today; a path of falling rates used to stop the month with an error.
+- **A new game checks its starting figures** (county deposits and every rate must be numbers, the
+  curve in ascending order) and stores the rates in a fixed order, so the state hash does not
+  depend on the order the caller listed them in.
+- **The catalog checks more of its config when the engine starts:** the house investment rule's
+  maturity against its security class, each class's shortest maturity against its longest, deposit
+  mix and loan demand keys against the product lists, and that the start date is the first month
+  of a quarter.
+- **A save is checked against the shape of the catalog,** not only its product names: a
+  certificate term, a security's longest maturity, or the number of tiers or vintages that has
+  changed since the save was written is refused as incompatible instead of failing in the next
+  month. The header must agree with the state, and the ledger with the calendar.
+- **More is checked every month** (`CLAUDE.md` §5.6): no holding on the securities ladders, no
+  certificate, no accrued interest, overnight borrowing or accrued deposit insurance is negative.
+- **The decisions view shows the deposit rate the coming month will pay.** In Policy and
+  Delegated modes it showed the rate the month before used, which is the same only while market
+  rates do not move.
+- **The projected effect of a change compares equal spans.** When the changed plan closes the
+  bank early, its few months were compared with the full twelve of the unchanged plan, which
+  could show a large gain for a decision that closes the bank. The view now says so.
+- **A month that throws part-way** leaves the state half played. The web host then refuses to
+  play on or save until a save is opened, and the app goes back to the last autosave.
+- **A zero-rate threshold** in the lifetime loss formula was far above where the exact form
+  loses accuracy, which made a property test fail about one run in seven. A migrated version 1
+  save now has the same fingerprint as the game played natively.
+- **Not changed, for the phase that owns them:** the community bank leverage ratio grace period
+  does not check that the bank ever qualified (needs a state field: Phase 6); loan product files
+  accept hybrid rates, balloons and interest-only periods that the engine treats as fixed and
+  fully amortizing (Phase 4); the capital invariant recomputes from stored inputs rather than
+  from the books (Phase 6).
+
+**Data pipeline: shipped data changed** (the data version is new).
+
+- **Common equity tier 1 capital was zero for the largest banks and holding companies.** Banks
+  on the advanced approaches leave the usual line blank and report it on another
+  (`RCFWP859`, `BHCWP859`). 21 filers with $971 billion of it were affected. A build gate now
+  fails when a filer reports tier 1 capital and no common equity tier 1. (One bank reports a
+  negative figure, with additional tier 1 capital making up the difference; that is its filing.)
+- **Unused credit card lines were zero for 476 banks** ($41.8 billion): banks under $300 million
+  report only the total (`3815`), not the split the mapping read.
+- **`macro/history.json` names its table `history.bin`,** relative to its own folder like every
+  other description; it gave `macro/history.bin`.
+- **The name generator that ships carries a list of names it must not make,** as hashes. Five of
+  the names it can assemble are a real institution's name. The build checks them out when it
+  assigns names, but the game also makes names in the browser, where it has no list of real
+  names. The shipping stage writes the hashes into the shipped `names/name-bank.json` and a gate
+  fails if any is missing. No assigned name changed.
+- **A bank with no call report is put in a peer group by its deposits** when the deposit file
+  gives no asset figure (one bank), as it is seeded. Fifty interest-checking balances that were a
+  fraction of a cent below zero are zero.
+- **Found and left, with the reason:**
+  - Fiduciary assets are zero for about 500 banks that report trust detail only in December
+    (about 0.35% of the wealth pool). Using December changes two stages together; to be done
+    with the fee businesses.
+  - A bank filing for the first time has its year to date multiplied up to a year, start-up costs
+    included (nine banks). `02_data_pipeline.md` §6 calls for peer anchoring; to be done with
+    the AI-bank backtest of Phase 3, which will show what the right figure is.
+  - The loan footprint is stored in single precision, so a bank's rows and its remainder miss
+    its book by up to about $900. The decoder Phase 3 writes must absorb the difference.
+  - Sector establishment counts fall short of the total in small counties (about 0.1%).
+  - The shipping stage checks names and sizes but does not validate each file against its
+    schema, and `pnpm data:check` lists as optional three inputs the build stops without.
+  - **For the owner:** the real-name check compares whole names. About 60 banks ship a supplied
+    fictional name that contains, or is contained in, their own real name, and several hundred
+    share its distinctive words. All come from the supplied fake-name file. Whether that meets
+    "real names never ship" is the owner's call; `data/raw/names/overrides.csv` renames any of them.
+
+**Web app.**
+
+- **Continue asks first when the screen holds changes that were not applied,** and the note
+  beside the apply button names the button. A month was played with the old settings without a word.
+- **A run of several months ends in a recap** (`26_automation_and_delegation.md` §6): where the
+  bank stood before and after, every alert with its month, and the count of automated changes.
+- **Failures are said in words:** leaving a game whose save failed no longer discards it; a
+  failed autosave links to the save file; a screen, projection or plan the engine does not answer
+  for says so instead of staying blank; the engine worker failing to start is reported.
+- **Saves:** an autosave of an unchanged game replaces the one before instead of using another
+  of the three slots; loading a save keeps the open game's unsaved decisions in an autosave first.
+- **Keyboard and screen readers:** Ctrl+Enter is ignored behind a dialog and on a held key;
+  Alt+digit works on macOS; the browser tab names the page; each new-game step moves focus to its
+  heading; the month-close message stays announced on narrow windows; a selected row is scrolled
+  into view and the table keeps a tab stop when its active row scrolls away.
+- **Figures:** negative amounts outside statements use a minus sign (`19_ui_ux_spec.md` §7; they
+  were in parentheses). A ratio over 1,000% reads "Over 1,000%". Ledger entries are named in
+  words. The funding help text gave the order of borrowing and selling backwards.
+- **Layout:** the mode control on Delegation and the designation list on Securities were cut off
+  or wrapped at the default width.
+- **Type scale, a deviation left as built:** page titles inside the shell are 20 px and panel
+  titles 16.8 px, one step below the 24 and 20 of `19_ui_ux_spec.md` §1.4. Changing them moves
+  every screen, and the review did not find the larger sizes an improvement; statement titles use
+  the spec's 24 px. For the owner to confirm or reverse.
+- **Not built yet from the review:** the "/" shortcut (there is no global search to focus), and
+  a way to carry a draft from one screen to another.
+- **Files:** `denovo/packages/sim/src/{bank,game,kernels,save}/**`,
+  `denovo/packages/config/src/names.ts`, `denovo/tools/data-pipeline/src/{seeds,ship,macro}/**`,
+  `denovo/tools/data-pipeline/mappings/call-report-mdrm.json`, `denovo/apps/web/**`,
+  `denovo/packages/ui/src/{table/DataTable.tsx,components/Select.module.css}`.
+
+### 2026-12-05 — Phase 2 national economy (`04_macro_economy.md` §1-§3, §7; `appendix_B_parameter_tables.md` §12)
+
+- **Where.** Parameters are `denovo/packages/config/data/macro/model.json`; the model is
+  `denovo/packages/sim/src/macro/`. `pnpm sim:calibrate` runs it over many seeds and prints what
+  it does. Published-data lags, the consensus survey, the regional model and disaster
+  probabilities are the next steps of this phase and are not in this entry.
+- **Three calibration targets cannot hold together.** A recession share of 12-14% of months, a
+  mean expansion of 7-9 years and a mean recession of about 10 months are inconsistent (10 months
+  after 8 years is 9%). The share is stated twice in the spec and is kept: the model gives about
+  12% of months, expansions of about 6.8 years on average (2 to 13) and recessions of about 11.5
+  months (6 to 18). The bands are fixed in the calibration step.
+- **Unemployment rises by more than the output gap explains in a recession.** With an Okun
+  coefficient of 0.5 alone, a 5.5-point rise in unemployment needs output to fall about 9%, twice
+  the 4.6% of the severely adverse scenario. 35% of a recession's rise in unemployment comes on
+  top of the gap (`regime.wedgeShare`) and fades in the recovery. A severe recession then gives
+  unemployment up about 5.2 points, GDP down about 4%, house prices down about 27% and commercial
+  property down about 37%.
+- **Equity drift in an expansion is 9% a year, not 7%.** At 7% the long-run price return with
+  recessions and shocks is under 4%; at 9% it is about 5.5%, with a yearly standard deviation near 20%.
+- **Rates that start from the data, not from the appendix.** The effective federal funds rate
+  sits 13 basis points over the bottom of the range, as it did in June 2026 (the spec says about
+  8). The term premium starts at whatever the data leaves once the expected policy path is taken
+  out of the 10-year yield, about 1.4%, and returns slowly to its 0.5% mean, so the model expects
+  long yields to drift down over the first years. The Federal Reserve's lean starts at whatever
+  makes its rule give June's policy rate.
+- **The curve is Nelson-Siegel plus a gap at each maturity.** Each maturity keeps its starting
+  distance from the fitted curve and closes it slowly; 20- and 30-year yields keep a standing
+  premium (`curve.longEndPremium`), which the three-factor curve cannot give. Maturities the data
+  lacks (1 month, 3, 7 and 20 years) start between their neighbours.
+- **Recessions last 6 to 18 months whatever their type,** so a pandemic-style recession lasts at
+  least 6 months, with its fall in the first third.
+- **House and commercial property prices fall over a recession's aftermath,** not only during it
+  (2 and 1.6 times its length). Commercial property then returns toward a fair value that grows
+  with prices; without that it never recovered.
+- **The series of §1.2 follow the core by rules in config** (`auxiliary`): each grows or moves
+  toward a target by weights on the output gap, rates, house prices and so on. Series the data
+  does not carry start from a configured level and have no history before July 2026: business
+  investment, money fund yield, farm income, bankruptcies, consumer sentiment, used vehicle
+  sales, and prices and vacancy by commercial property type.
+- **Without random numbers** (expectation mode) every random part is zero, no shock arrives, no
+  recession starts, and a recession under way runs to its planned end. This is the path
+  projections are built on until the consensus survey replaces it.
+- **Seasonal patterns (§6)** belong to product flows and come with market sizing in Phase 3; the
+  national series are seasonally adjusted.
+- **Banks feel the cycle through a stand-in** (`markets/standin.json`, `cycle`): charge-off rates
+  are multiplied by 1 + 40 × (unemployment over its natural rate), between 0.6 and 4, the
+  allowance looks through to half of that, and loan applications are multiplied by
+  e^(6 × output gap). The roadmap puts macro-driven credit in Phase 4; without this a recession
+  would reach the bank through interest rates alone. Phase 3 and 4 replace it.
+- **A frozen economy for tests.** An engine built without the starting data gives games whose
+  rates stay where they are put, with no economy in the state. The bank's own tests use it, and
+  their golden hashes (`test/save.test.ts`) cover the bank alone; `test/economy-game.test.ts`
+  pins a second pair with the economy running.
+- **Save version 3.** The state gains the economy and the founding record its volatility
+  setting. A version 2 game was played on rates frozen at the starting data's, so on opening it
+  gets an economy that starts from that data in that month. Saves list the economy's series, and
+  a save with a different set is refused.
+- **New game.** The economy choice (Calm, Historical, Turbulent) is on the first step. The web
+  app hands the engine the starting data once it has read it; a bank cannot be founded without it.
+- **Files:** `denovo/packages/config/{src/macro.ts,data/macro/model.json}`,
+  `denovo/packages/sim/src/macro/**`, `denovo/packages/sim/src/bank/cycle.ts`,
+  `denovo/packages/sim/src/{game,save}/**`, `denovo/packages/sim/bin/{run,calibrate}.ts`,
+  `denovo/apps/web/src/{engine,data,state,screens/new-game}/**`.
+
+### 2026-12-05 — Phase 2 consensus survey, published data and forecasts (`04_macro_economy.md` §8-§9, `03_time_and_turn_loop.md` §5)
+
+- **Where.** `denovo/packages/config/data/macro/outlook.json`; `denovo/packages/sim/src/macro/{outlook,path,scenarios}.ts`;
+  forecasts and the fan in `denovo/packages/sim/src/game/loop.ts`.
+- **How the survey is made.** Each month, after the economy, the model is run forward 60 months
+  with nothing random from the economy *as forecasters see it*. On that path are laid the views
+  of ten series forecasters form their own opinion of (unemployment, inflation, the policy rate,
+  the 10-year yield, the mortgage and BBB spreads, GDP, house prices, commercial property,
+  equities): part of the way from the model's expectation toward "the latest published figure
+  and its recent trend", fading with the horizon, plus an error forecasters share that persists
+  from survey to survey. Every other rate on the path is then brought back into line with those
+  (the curve between the policy rate and the 10-year yield, prime, mortgage and BBB yields).
+- **How it lags turning points.** Forecasters do not see a recession until it has run one to
+  three months; until then their path has no recession in it, only the recent trend. The survey's
+  recession probability is the model's own, read two months late, scaled and capped at 60% until
+  they see one, then 90%. The survey never contains anything the random months ahead hold.
+- **The survey's path is the whole economy, monthly,** not only the nine series and eight
+  quarters of the spec's table: the forecast engine runs the bank on it. The table is a reading
+  of it for the Economy screens.
+- **Published data.** Lags by series are in config: unemployment, prices and spending one month,
+  house prices two, commercial property and lending standards a quarter. GDP is published a month
+  after the quarter with an error, revised a month later to half of it and final the month after.
+  The engine keeps true values; the lags are applied where data is shown and where forecasters
+  read it. The Federal Reserve's projections are the model's expectation from the true economy,
+  remade each March, June, September and December.
+- **Scenarios** (`03_time_and_turn_loop.md` §5.2). Consensus; the model's own expectation; rates
+  up and down 200 basis points on the consensus, with no rate taken below zero; adverse and
+  severely adverse, which are recessions run through the model with the spec's figures as their
+  targets (so every series moves together), starting next month from wherever the economy
+  stands; and custom shocks to named series laid over the consensus, at once or as a ramp. A
+  custom shock moves the named series only.
+- **The model's own expectation is built but not offered to the player.** The spec shows it only
+  after buying economic research, which does not exist until Phase 7.
+- **The fan** is 50 random economies from the economy as forecasters see it, drawn from the
+  cosmetic stream (`noise_ui`) by path number, so it cannot show the game's own random months.
+  The bank is run on each; the bands are the 10th, 50th and 90th percentiles by month.
+- **Forecast against what happens** (`23_roadmap.md`, Phase 2 acceptance). `Engine.playAlong`
+  plays the real month loop with the economy made to follow a given path; it is for tests and the
+  later backtest, never the game. With the economy on the consensus path the realized months
+  equal the forecast exactly, since nothing in the bank is random yet; the test will need a
+  tolerance once credit and deposits have random parts.
+- **Impact previews** now also give the change in net interest margin and in cash to deposits,
+  and name what accounts for most of the change in net income. A preview is two 12-month
+  forecasts on the consensus: about 25 ms against the 300 ms budget.
+- **Files:** as above, with `denovo/packages/sim/src/game/views.ts`,
+  `denovo/apps/web/src/components/DecisionPage.tsx`.
+
+### 2026-12-05 — Phase 2 calibration of the economy (`22_calibration_and_validation.md` §1, `23_roadmap.md` Phase 2)
+
+- **Where.** The bands are `denovo/packages/config/data/macro/calibration.json`, each with the
+  range a figure must fall in and where the range comes from. The figures are measured in
+  `denovo/packages/sim/src/macro/{moments,calibration}.ts`. `pnpm sim:calibrate` prints them,
+  shows the same figure measured from the data's own history since 1985 where the data has the
+  series, and writes `data/processed/reports/calibration-macro.html`.
+  `denovo/packages/sim/test/calibration.test.ts` asserts every band, so `pnpm check` fails when
+  a change to the model takes a figure outside its range.
+- **What is run.** 30 seeds of 40 years under the Historical setting, as the roadmap asks. The
+  four figures about the survey use 10 seeds, because the survey is retaken every month and
+  costs most of the run time. The four recession shapes are one demand-led recession of each
+  severity, started in a quiet economy with nothing random. All 37 bands pass, on the shipped
+  starting data and on the test's stand-in for it.
+- **The bands are set to the spec where the spec gives a figure, not to history.** Where they
+  disagree the spec wins, and the model then differs from 1985-2026 as below. None of this is
+  hidden by the bands passing: the report prints the history beside the model.
+
+  | Figure | Model | 1985-2026 data | Why |
+  |---|---|---|---|
+  | Real growth by quarter, standard deviation | 2.1 points | 4.2 points (2.3 without the two 2020 quarters) | See the next item |
+  | Equity prices, mean yearly change | 5.5% | 10.6% | See the next item |
+  | Share of months in recession | 12.2% | 7.2% | The spec asks for 12-14% (`04_macro_economy.md` §2.1) |
+  | Real growth, mean | 1.9% | 2.7% | Potential growth today is 1.9%, not the 1990s' |
+  | Unemployment rate, mean | 4.7% | 5.7% | The natural rate starts at 4.2% |
+  | Policy rate, mean | 2.7% | 3.5% | Neutral real rate of 0.75% and a 2% target; the 1980s and 1990s were higher |
+  | Months with the policy rate at its floor | 6.9% | 21.9% | 2009-2015 and 2020-2021 are one long episode in the data |
+  | 10-year less 3-month yield, mean | 0.9 points | 1.5 points | The term premium returns to 0.5% |
+  | House prices, mean yearly change | 3.5% | 4.4% | Follows lower inflation and income growth |
+
+- **The model is calmer than 1985-2026 in two ways, and this is known, not an accident of the
+  bands.**
+  - *Quarterly growth.* The model's quarter-to-quarter growth varies by 2.1 points against 4.2
+    in the data. Nearly all of the gap is 2020: two quarters of −28% and +35%. Without them the
+    data gives 2.3. The model has pandemic-style recessions, about one in 57 years, but most
+    are mild: in the 1,200 years of the runs, four took 6% or more off output, and even those
+    spread the fall over two months or more and do not snap back in the next quarter. A typical
+    40-year run has no quarter like those two. The band (1.2 to 3.5) is set around history
+    without 2020. A player should not expect the game to produce a quarter as violent as
+    spring 2020.
+  - *Equity returns.* Share prices rise 5.5% in an average year against 10.6% in the data
+    (8.4% a year compounded). The data's period began with shares cheap and ended with them
+    dear, and had a recession in 7% of months; the model has one in 12%, each with its fall in
+    share prices. Matching 10.6% would need share prices to rise about 17% a year in every
+    expansion (they rise 9%; at 14% the average year gives 8.8%). The band (3% to 10%) accepts
+    the lower figure. What it means in the game: an equity-linked
+    business line (wealth fees, later phases) grows more slowly than it did over the last 40
+    years, and the swings around that growth are about as large as history's (a yearly
+    standard deviation of 19.5 points against 16.7).
+- **One band sits exactly on its edge by construction.** The survey's recession probability
+  before forecasters have seen a recession is capped at 60% in `macro/outlook.json`, and the
+  highest value the runs produce is that cap. The band's upper limit is the same 60%, so the
+  figure passes with no room: it tests that the cap holds, nothing more.
+- **Three targets in the spec cannot hold together** (recorded with the national economy,
+  above). The bands follow the choice made there: the share of months is kept at 11-14%, the
+  mean expansion is allowed down to 6 years, and the mean recession up to 13.5 months. Mild
+  recessions were lengthened from 8-14 to 9-14 months in this step to bring the share to 12%.
+- **Bands that are wide because nothing pins them down.** Inflation's correlation with a year
+  earlier (0.15 to 0.75), the share of recessions that follow an inverted curve (25% to 80%)
+  and the survey's error at turning points against quiet months (3 to 30 times) are ranges
+  inside which the behaviour is plausible, not estimates with a known error. They catch a model
+  that stops doing the thing at all.
+- **The settings are tested against each other, not against bands.** Calm must give fewer
+  months in recession and fewer severe ones than Historical, and Turbulent more (11.4%, 12.1%
+  and 13.1% of months on the test's data). The bands themselves apply to Historical only, and
+  `pnpm sim:calibrate --setting calm` reports without failing.
+- **Not in this step.** The regional, credit, deposit and later layers of
+  `22_calibration_and_validation.md` §1 are calibrated in the phases that build them; the
+  `--layer` option accepts only `macro`. The tool reports and does not write suggested
+  parameter changes (§7), since nothing was fitted by search.
+- **Files:** `denovo/packages/config/{src/calibration.ts,data/macro/calibration.json}`,
+  `denovo/packages/sim/src/macro/{moments,calibration}.ts`, `denovo/packages/sim/bin/calibrate.ts`,
+  `denovo/packages/sim/test/calibration.test.ts`.
+
+### 2026-12-05 — Phase 2 regional stage of the data pipeline (`04_macro_economy.md` §4-§5, `02_data_pipeline.md` §2.4, `22_calibration_and_validation.md` §1 "Regional")
+
+- **Where.** `denovo/tools/data-pipeline/src/regional/`, with its judgment figures in
+  `denovo/tools/data-pipeline/config/regional.json`. It runs after the macro stage and writes
+  `markets/regional.bin` (53 columns, one row a county) and `markets/regional.json` (its
+  description, the areas, the seasons), both shipped, and `reports/regional.html`. The spec
+  names no such files; the engine needs one place to start the regional economy and the
+  disaster probabilities from. Data version `2026-06-30-87e3d33d61`; the load is 13.09 MB
+  gzipped on a wide screen against the 15 MB budget (it was 12.33).
+- **Three of the seven county variables are estimated: unemployment, personal income growth
+  and house price growth.** Those are the ones the county history covers. For each, a county's
+  figure is fitted to the nation's by least squares over 2000-2025 (unemployment, as the rate
+  itself), 2002-2025 (income) and 2001-2025 (house prices, both as yearly growth). The other
+  four have no county history in the supplied files and are left to the engine: commercial
+  property (from the house price response), population (its recent growth is carried in the
+  file), employment and deposits (from the others). See the next step's entry.
+- **Shrinkage** (`04` §4: "shrinkage to MSA/state estimates for small counties"). Each county's
+  response and average level is pulled toward its area's, the area's toward its state's, and
+  the state's toward the nation's. The pull is by noise, not by size: an estimate keeps the
+  share of its weight that the true spread at its level is of that spread plus its own sampling
+  variance, and the true spread is measured from the estimates themselves. Small counties are
+  pulled hardest because their histories are noisiest. What came out: unemployment keeps most
+  of each county's own estimate (median weight 0.82); income and house prices keep little
+  (0.04 and 0.13), so a county takes nearly its area's figure and the differences that
+  survive are between areas and states.
+- **"Area" is the metro or micro area, or the rest of the state.** A county outside any metro
+  or micro area would otherwise share nothing with its neighbours. 935 areas are metro or micro
+  areas and 52 are the rest of a state. The spec's "MSA term" is this area term.
+- **The counties add up to the nation.** After shrinkage the responses are rescaled so their
+  weighted average is 1, and the intercepts shifted so theirs is 0 (weights: labor force,
+  personal income, households times median home value). Before rescaling the averages were
+  0.99, 1.00 and 0.88. The last is because the national house price index (Case-Shiller) moves
+  more than the county index (FHFA); the rescaling takes that difference out.
+- **Income is fitted to the counties' own total, not to national disposable income.** County
+  income is before tax and the national series after; in 2022 a jump in tax payments moved one
+  and not the other, and the counties appeared to move 0.61 for 1. The engine applies the
+  response to its disposable income series, the nearest it has.
+- **The built county history was lengthened** (`config/county-features.json`,
+  `incomeHistoryFromYear` 2015 to 2001). On 2015-2025 the income responses were dominated by
+  the pandemic transfers: the strongest were poor rural counties, which is the opposite of how
+  transfers behave in a recession. On 2002-2025 the strongest are counties living on investment
+  income (Indian River and Collier FL, Blaine ID, Teton WY) and the weakest are government and
+  university counties (Athens OH, St. Mary's MD, Centre PA, Honolulu). `county-history.bin`
+  grows by about 0.34 MB gzipped. No new raw file is read.
+- **A county whose history was filled in takes its area's figure.** The history's flag says
+  only the weakest level used in any year, so a county with one year estimated from its state
+  is treated as having no history of its own (876 counties for house prices, 112 for
+  unemployment, 114 for income). The file says where each estimate comes from and how much of
+  it is the county's own.
+- **Limits in config.** Responses are held to 0.3-2.5 (unemployment; 199 counties at a limit,
+  nearly all at the bottom in the Dakotas, Wyoming and the Texas panhandle), 0.3-2 (income)
+  and 0.2-2.5 (house prices; 76). A county's average house price growth differs from the
+  nation's by at most −0.7 to +0.3 points a year after shrinkage: the model does not carry the
+  last 25 years' winners forward as winners.
+- **What the nation leaves unexplained** is measured for the engine's two fading terms: how
+  much of it an area shares (68% unemployment, 27% income, 82% house prices), and how long it
+  lasts. A monthly carry-over is found that gives yearly averages the year-to-year correlation
+  seen in the residuals (0.70 for an area's unemployment and house prices, so 0.955 a month,
+  half gone in 15 months; a county's own income and house price terms do not last at all).
+  Short series understate correlation; the usual correction is added back. The county history
+  is yearly averages, so this is an approximation for growth series, whose yearly figure blends
+  two years of monthly growth.
+- **Sector exposures are shares of county output (BEA GDP by industry), not of employment
+  (County Business Patterns)** as `04` §4 says. County Business Patterns leaves out farms and
+  government, two of the eight sectors. Seven groups are shipped: energy and mining 1.3% of
+  national output, agriculture 0.8%, manufacturing 9.6%, tourism and leisure 4.2%, technology
+  and finance 27.5% (information, finance, professional services), government 10.6%, health
+  care and education 8.7%. There is no military sector (decided earlier); the counties around
+  large bases have the highest government shares (Pulaski MO, Geary KS, Onslow NC).
+- **What each sector's driver adds is estimated for the report only.** Across counties each
+  year, then against the driver over the years: for a county with all its output in the sector
+  and a one-standard-deviation rise in the driver, income growth rises 9.6 points for energy
+  with oil (standard error 1.9), 5.8 for agriculture with farm prices (1.7), 6.1 for tourism
+  with consumer spending (1.8), 3.3 for technology and finance with equities (1.2) and 0.9 for
+  manufacturing with industrial production (0.7). For unemployment every sign is the expected
+  one and none is distinguishable from zero; for house prices nothing is. These go into the
+  engine's config by hand in the next step; the game reads none of it from this file.
+  Government and health care and education have no driver and act only by lowering a county's
+  response to the nation.
+- **Starting unemployment is smoothed.** County monthly rates are not seasonally adjusted. A
+  county starts from the average of its last 12 months, moved to June 2026 by its response to
+  the change in the national rate. The counties then average 4.22% against 4.20% nationally.
+- **Hazards.** Events a year and the season are shipped for the eight hazards, with expected
+  yearly loss as a share of building value. **The risk index's "events a year" are of any
+  size** (hail 12 a year in some counties, winter weather 56): they are not disasters. The
+  engine turns them into the chance of a damaging event in the next step.
+- **Seasons are entered by hand** (`config/regional.json`, listed in the report), following
+  the months `04` §5 names. Tropical cyclones have four: Atlantic and Gulf (June to November),
+  central Pacific for Hawaii, western Pacific for Guam, the Northern Marianas and the freely
+  associated states (all year, most from July to November), and South Pacific for American
+  Samoa, which is south of the equator (November to April). **For the owner:** the monthly
+  shares are from memory of the long-run records, not from a supplied file. A file of storm
+  events by month (NOAA Storm Events) would replace them.
+- **Freely associated states** (`02` §2.4, left open by the county features stage). The six
+  markets had the national average of every hazard, including nine winter storms a year. They
+  now take typhoon, coastal flooding, inland flooding and earthquake figures from
+  `config/regional.json` and nothing else: typhoons from 0.05 a year (Kosrae, Majuro) to 0.25
+  (Yap), set beside Guam's 0.37 and Saipan's 0.22 from the risk index. **Rough figures entered
+  by hand, flagged `assumed`, for the owner to replace.** The hazard columns of
+  `county-features.bin` still hold the national averages for these six; the engine and the
+  screens read hazards from the regional file.
+- **Words excused from the real-name scan** (`config/shipping.json`): `energy`,
+  `agriculture`, `atlantic`, `wildfire` and `area`, which are ids and a column name in the
+  regional file and also some credit union's whole name; and the `label` property of
+  `regional.json` ("Agriculture").
+- **Not done.** No county history of deposits, employment or commercial property is built, so
+  nothing is estimated for them. The regional layer of `22_calibration_and_validation.md` §1
+  has no bands yet: the report shows the fit, and nothing fails a build except the gates (too
+  few counties with their own history, a national series in the wrong unit, a market without
+  exposure).
+- **Files:** `denovo/tools/data-pipeline/src/regional/**`,
+  `denovo/tools/data-pipeline/config/{regional,shipping,county-features}.json`,
+  `denovo/tools/data-pipeline/src/cli.ts`, `denovo/packages/data-schema/src/regional.ts`,
+  `denovo/tools/data-pipeline/test/regional-{parts,build}.test.ts`.
+
+### 2026-12-05 — Phase 2 regional economy and disaster probabilities in the engine (`04_macro_economy.md` §4-§5)
+
+- **Where.** `denovo/packages/sim/src/regional/` (model, state, monthly step, read models) and
+  `denovo/packages/config/data/macro/regional.json`. The engine is given the regional data as
+  `EngineAssets.regional`; without it a game has no counties, which is how the bank's own tests
+  run. The headless runner loads it; the web app loads it in the next step.
+- **The month.** After the national economy, for every county:
+  `figure = intercept + response × national figure + sector drivers + area term + own term`,
+  for unemployment (the rate), personal income and house prices (growth). The intercepts,
+  responses and the sizes of the two terms are the pipeline's estimates; the sector
+  sensitivities are config. Draws come from the `regional` stream in a fixed order, so the
+  counties never shift the nation's or the bank's numbers: a game with counties and one without
+  have the same bank and the same national economy, month for month (tested).
+- **Four of the seven variables are rules, not estimates** (`04` §4 lists seven; the supplied
+  files have county history for three):
+  - *Employment* is not a separate equation. A county's labor force grows with its population
+    and the unemployed are taken out. A separate equation could contradict the other two.
+  - *Commercial property* follows the national index with a response half as far from 1 as the
+    county's house price response, shares half of its area's house price term, and has a
+    passing departure of its own (4%, fading 3% a month). All assumed.
+  - *Population* grows at a trend that starts from the Census figures (held to −2% to +4% a
+    year) and drifts toward 0.2% a year, 5% of the gap a year; less 0.3 points for each point
+    its unemployment sits above what the nation explains, plus 0.05 for each point of its area's
+    house price term, plus a small shock. On two runs the nation's population reaches 410
+    million in 2066 (+18%). **For the owner:** the Census Bureau's main projection is lower,
+    about +8%; the long-run figure is `population.longRunGrowth`.
+  - *Deposits* grow with national deposits, shifted by half the gap between the county's income
+    growth and the nation's and half the gap in population growth, with a passing departure of
+    their own. Phase 3 replaces this with the deposit market itself.
+- **A county's own income and house price terms are departures of the level, not of growth.**
+  The history shows them reversing from year to year (−0.11 and −0.22), which is what a level
+  that strays and returns does. Carried as lasting changes in growth they would let a small
+  county's income wander without limit over 40 years. The pipeline finds the monthly carry-over
+  that reproduces the yearly reversal and ships which form each term takes.
+- **An area's house prices return to the nation's path.** With the persistence the history
+  shows (0.70 from year to year) and nothing else, areas drifted apart without limit: after 40
+  years some counties' prices were 60% below their start while the nation's had quadrupled.
+  Growth is now pulled back by 5% a year of how far (in logs) the area's price level has run
+  ahead (`housePrices.levelReversionPerYear`), so a boom is followed by a correction. After 40
+  years the middle 80% of counties span about 1.9 to 1 against 4 to 1 before, and none is below
+  its start. The figure is a judgment; nothing in the supplied data pins it down.
+- **Sector drivers.** Each is put in standard deviations and held inside ±3: oil, farm prices,
+  consumer spending and equities as the change in their 12-month average over the 12 months
+  before; business investment growth as it stands. The standard deviation is history's (the
+  unit the pipeline's estimate is in) and the mean is the model's own long-run figure, so a
+  driver averages zero in play and an energy county is not held down for ever by a model whose
+  oil price rises more slowly than history's did. Manufacturing was estimated on industrial
+  production (no business investment history is supplied) and is driven in play by business
+  investment growth, as `04` §4 says, in its own standard deviations. The model's consumer
+  spending is more volatile than history's (4.4 points against 2.7), so tourism counties swing
+  more than they did.
+- **The start continues the data.** Each county starts at its smoothed unemployment rate; what
+  the nation and the sectors do not explain of it is split between its area (the average of the
+  area's counties by labor force) and the county, and both fade. An area's house prices keep
+  half of last year's growth beyond what the nation explains, within 4 points. The year before
+  play is drawn back from the data (unemployment a year earlier, house prices and income over
+  the latest year, population at its recent pace), so the first twelve-month changes shown are
+  not blank or zero. The regional file gained three columns for this and the form of each
+  county term: data version `2026-06-30-e2e4226e10`, 13.11 MB of the 15 MB budget.
+- **Checks on the supplied data** (two seeds, 40 years, all 3,241 counties): the counties'
+  unemployment, weighted by labor force, stays within 0.3 points of the national rate; county
+  rates run from about 2.5% (10th percentile) to 6.5% (90th) with the national rate near 4.5%.
+  A month of the regional economy takes 4 to 10 ms; a 120-month game with counties resolves in
+  17.5 ms a month against the 100 ms budget.
+- **Projections carry no counties.** Nothing the bank does depends on them yet, and they are
+  most of the state (about 1.5 MB). A forecast, an impact preview and the fan run on a copy of
+  the game without them. Phase 3 will carry the player's own counties into a projection.
+- **Disaster probabilities** (`04` §5; no events and no effects yet). The risk index's events a
+  year are of any size. A *damaging* event is one costing at least 0.25% of the value of a
+  county's buildings (`hazards.damagingLossShare`). Losses per event are taken to follow a
+  heavy-tailed (Pareto) law whose mean is the county's expected loss per event, with a shape by
+  hazard (1.3 for hurricane, coastal flooding, wildfire and earthquake; 1.5 for inland flooding
+  and tornado; 1.6 for hail and winter weather); the share of events over the threshold follows.
+  A month's chance is `1 − e^(−damaging events a year × the month's share of the season)`.
+  What came out: the median county has a 6.5% chance of some damaging event in a year (3% at
+  the 10th percentile, 18% at the 90th); Miami-Dade 5.6% for a hurricane, Los Angeles 8.9% for
+  an earthquake, Guam 31% for a typhoon; in September the Outer Banks counties have a 13% to
+  16% chance. **The threshold and the shapes are judgments, for the owner to review with the
+  events of Phase 11.** At a threshold of 0.05% the median county had a 42% chance a year,
+  which is not what "disaster" means. The risk index's own loss figures drive the rest: its
+  inland flooding losses look high in some large counties (Los Angeles 5% a year).
+- **Save version 4.** The state gains the counties. A version 3 game gets counties that start
+  from the regional data in the month it is opened. A save with counties is refused by an
+  engine without regional data, or with a different set of counties. The golden hashes were
+  re-pinned: the state has a new field (empty in those games) and nothing else changed, which
+  was checked by hashing without the field.
+- **Kept for display only:** twelve month ends of seven series a county, in single precision.
+  Nothing in the simulation reads them.
+- **Not done.** No regional calibration bands (`22` §1). Permits, which `04` §10 lists for the
+  regional view, are not modeled by county. Disasters have no events, footprints or effects.
+- **Files:** `denovo/packages/sim/src/regional/**`, `denovo/packages/sim/src/{game,save}/**`,
+  `denovo/packages/sim/bin/run.ts`, `denovo/packages/config/{src/regional.ts,data/macro/regional.json}`,
+  `denovo/packages/sim/test/{regional.test.ts,regional-fixture.ts}`,
+  `denovo/tools/data-pipeline/src/regional/**`, `denovo/packages/data-schema/src/regional.ts`.
+
+### 2026-12-05 — Phase 2 web: forecast worker, Plan > Forecast and the Economy section (`01_architecture.md` §5-§6, `04_macro_economy.md` §10, `19_ui_ux_spec.md` §3-§8)
+
+- **Where.** Screens: `denovo/apps/web/src/screens/economy/*` and `screens/Forecast.tsx`.
+  Read models: `denovo/packages/sim/src/macro/views.ts`, `regional/selectors.ts` and the
+  forecast views in `game/views.ts`. Charts: `denovo/packages/ui/src/charts/`. Text:
+  `denovo/packages/config/data/ui/economy.json`.
+- **A second worker.** `workers/forecast.worker.ts` runs an engine of its own. The page hands it
+  the game as a save file, without its counties, the first time a forecast is wanted after the
+  game changes; forecasts, the range of outcomes and the projected effect beside each decision
+  all run there, so none of them holds up the game's worker. `previewImpact` moved off the
+  game's interface for this. The architecture has the worker receive "the player organization
+  plus minimal market context": today that is the whole game less the counties.
+- **Plan > Forecast.** Scenario (consensus, rates up or down two points, adverse, severely
+  adverse), horizon (12, 24, 36 or 60 months), one figure over time or a statement by quarter
+  (by year beyond 24 months), and the range of outcomes on request: the bank on 50 random
+  economies, drawn as the middle 80% with its median, and the share of them on which the bank
+  is closed. Below, the economy the forecast runs on. **Not built from `19` §4.4:** plan against
+  last month's plan, and the driver tree. Custom shocks exist in the engine and have no screen.
+  The "model" scenario stays hidden (decided earlier).
+- **Economy section, six tabs.**
+  - *National dashboard:* 32 indicators as published, each with its change over a month and a
+    year, the survey's figure a year ahead and five years of history; GDP with which estimate
+    it is; the survey's recession chance; rate decisions, shocks and recession dates as lines
+    of news. Selecting a row explains it.
+  - *Rates and curve:* the Treasury curve now, a month ago and a year ago; policy and money
+    market rates; spreads; ten years of the main rates with the survey's path after a rule.
+  - *Consensus outlook:* the survey's table (nine figures, eight quarters, three years), the
+    range of forecasters for the row selected, the recession chance over time, and the dating
+    committee's announcements.
+  - *Fed:* target range, next meeting, a tone gauge with its reading in words and what the
+    lean amounts to in basis points, its projections, and its changes to the range.
+  - *Regional and Disasters:* tables of all 3,241 counties (decided: the map is Phase 3), with
+    the bank's home county selected first and a panel beside the table for the county chosen.
+- **"What is driving this" comes from the model's own breakdown, not from written text.** A
+  rate is split as the model builds it (the mortgage rate into the 10-year yield and its
+  spread; the 10-year yield into the expected policy path and the term premium; unemployment
+  into slack, the natural rate, job losses beyond slack, and the survey's own month-to-month
+  noise). A county's figure is split into the nation at the county's response, each sector's
+  driver, the term shared with its area and the county's own. The model's workings are shown
+  only this way, as what moved a published figure; they are never listed as data.
+- **Figures are shown as published.** Each series has its publication lag, the dashboard says
+  which month a figure is for, and GDP says which estimate it is. A series the supplied data
+  has no history of starts with an empty chart that fills as months are played.
+- **Guidance** (`19` §6). Every indicator has "what it is" and "what it affects" in config;
+  each screen's controls and readings have a note there too. The projected-impact part of the
+  pattern does not apply: nothing in the Economy section is a decision. No peer ranges exist
+  until Phase 3.
+- **Charts** (`01` §3). Time series are uPlot, loaded when the first chart is shown; the yield
+  curve, the forecasters' range and the hazard season are visx. Every chart sits in one frame
+  that gives it a legend when it has two or more series and a switch to the same figures as a
+  table, which is always in the page for a screen reader (`19` §8). A chart can be focused and
+  read with the arrow keys; the readout lists every series at the point. One y axis per chart.
+  A series keeps its color whatever else is shown. Projections and earlier periods are dashed;
+  the range of outcomes is a wash. The first four data colors were checked against both
+  themes' panel surfaces for color-blind separation and contrast.
+- **The detail panel stands in for the inspector.** `19` §2 has a toggleable inspector on the
+  right of every screen. The shell has none yet; these screens put the selected row's
+  explanation in a panel beside the table.
+- **Data.** The app now loads `markets/regional.*` and `geo/msas.json` with the rest. A data
+  set built before the regional stage still founds a bank; its Regional and Disasters tabs say
+  there is no county data instead of failing.
+- **Seen on the screens and not changed.** Two of the national model's secondary series move
+  more than they should: business investment growth reached its 30% ceiling and retail sales
+  rose 22% in a year, both in a recovery. They are outside the calibration bands, which cover
+  the core series. Business investment is the manufacturing counties' driver, held to three
+  standard deviations. To be fixed with the national model, not here.
+- **Not shown.** Building permits by county (`04` §10) are not modeled. Disasters have odds
+  and no tracker of events, since there are none.
+- **Tests.** Read models and the worker's side are unit-tested; two browser tests cover the
+  Economy section and the forecast by keyboard and pointer; every new screen has a screenshot
+  in both themes (74 images in all, regenerated because the rail gained two sections). The
+  walk-through script `e2e/tour.ts` had been waiting on a status line that the recap dialog
+  now covers; it waits for the dialog.
+- **For the owner, unchanged from before:** page and panel titles on the new screens use the
+  same sizes as the rest of the app (one step below `19` §1.4); the deployed build's data now
+  includes the regional file (13.11 MB of the 15 MB budget).
+- **Files:** as above, with `denovo/apps/web/src/{engine,data,state,workers}/**`,
+  `denovo/apps/web/src/{router.tsx,sections.ts}`, `denovo/apps/web/{e2e,test}/**`,
+  `denovo/packages/config/src/economy-ui.ts`, `denovo/packages/ui/src/table/height.ts`.
+
+### 2026-12-05 — Phase 2 acceptance (`23_roadmap.md`, Phase 2)
+
+Checked on data version `2026-06-30-e2e4226e10` at the commit that adds this entry:
+`pnpm check` passes (667 tests), `pnpm e2e` passes (14), `pnpm data:build` passes every gate,
+`pnpm sim:calibrate` passes all 37 bands.
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| Macro moments within calibration bands over 30 seeds × 40 years | Met | `pnpm sim:calibrate` on the shipped data: every figure inside its band. `packages/sim/test/calibration.test.ts` asserts each band on the test's stand-in data |
+| Consensus lags turning points | Met | The survey sees a recession 2.15 months after it starts on average (band 1 to 3); it never gives more than 60% before it sees one; its unemployment forecasts miss by 9 times as much in the six months before a recession as in quiet times. `packages/sim/test/outlook.test.ts` |
+| Impact previews under 300 ms | Met | In the forecast worker, on the real data two years into a game: 10 ms with the baseline already worked out, 22 ms without, plus 39 ms to hand the game over and 16 ms to open it after a change: under 80 ms in all |
+| Forecast in expectation mode matches the realized path when the economy follows the consensus | Met, exactly | `outlook.test.ts`, "match what happens, month for month": nothing in the bank is random yet, so the tolerance is zero. It will need one when credit and deposits have random parts |
+
+Also measured: a 24-month forecast takes 9 ms and a 60-month one 22 ms (target 150 ms for 24
+months); the range of outcomes over 50 economies and 24 months takes 0.3 s; a month with all
+3,241 counties and every invariant checked takes 10 to 18 ms (budget 100 ms for one bank); a
+save with counties is 1.6 MB and the copy handed to the forecast worker 114 KB.
+
+**Scope of the phase** (`23`): the national model with regimes, the Federal Reserve, the curve,
+spreads and asset prices; shocks; the regional factor model; disaster probabilities; the
+consensus survey; the Economy screens; the forecast worker with scenarios; impact previews on
+the controls built so far. All are in.
+
+**What the phase leaves open, each recorded in its own entry above:**
+
+- The model is calmer than 1985-2026 on quarterly growth and on equity returns.
+- Four of the seven county variables follow from rules, not estimates, for want of county
+  history; the regional layer has no calibration bands.
+- Disaster odds rest on a damage threshold and tail shapes chosen by judgment, on seasons
+  entered by hand, and for the six freely associated markets on hand-entered exposure.
+- Two secondary national series (business investment growth, retail sales) swing too far.
+- Plan > Forecast has no comparison with last month's plan, no driver tree and no screen for
+  custom shocks. Regional and Disasters are tables.
+- Projections carry no counties, which is right only until markets depend on them (Phase 3).
+
+**For the owner to decide** (none blocks Phase 3): how a deployed build gets its data
+(13.11 MB, not committed); the roughly 60 supplied fictional bank names that resemble their
+own real names; page and panel titles one step below the spec; the long-run population growth
+figure (0.2% a year, giving +18% by 2066 against about +8% in the Census Bureau's main
+projection); the damage threshold that makes an event a disaster (0.25% of building value).
+
+### 2026-12-05 — Phase 3 plan: scope, owner decisions and the first pipeline changes (`23_roadmap.md` Phase 3, `02_data_pipeline.md` §6, §8)
+
+Phase 2 was checked again before this phase started: `pnpm check` (667 tests), `pnpm sim:calibrate`
+(every band) and `pnpm e2e` (14) pass at commit `6ad66fbe`. The impact preview's latency has no
+automated check and was not measured again.
+
+**How Phase 3 is scoped.** Each choice below keeps a later phase's work in that phase.
+
+- **AI banks run at continuation depth.** A bank carries its whole seeded balance sheet (25 loan
+  books), but its yields, deposit costs, loss rates and expenses carry on from its own filings,
+  moved by rates and by the cycle stand-in. Credit, funding and cost models arrive in Phases 4,
+  5 and 7, for the player and the AI banks alike.
+- **Deposits clear by county and by the seven segments of `markets/deposit-tam.bin`; a bank's
+  books stay by product.** A config table maps segments to product types, with an invariant that
+  the two add up. The full segment model (`08` §2) stays in Phase 5.
+- **All 19 county loan markets are sized and cleared among AI banks.** The player competes in
+  the three it has products for. The five national pools and loans booked abroad roll over at
+  their turnover.
+- **Attraction terms whose systems do not exist yet are neutral** (`05` §5): marketing,
+  satisfaction, features, capability and relationship have coefficients in config and no effect
+  until Phases 7 and 9. Brand is a stock built from presence, size and tenure.
+- **The industry's structure is fixed in this phase.** AI banks do not open or close branches,
+  fail, merge or enter (Phases 6 and 10). An AI bank short of cash borrows on a plug line.
+- **The forecast worker receives the player and a snapshot of its counties' markets**, with
+  competitors held at continuation, not the industry.
+
+**Decided by the owner (2026-12-05).**
+
+- **Player expansion in Phase 3 is a leased full-service branch or a loan production office**
+  (`13` §7.1 lists six ways to open). Building, buying, in-store branches and ATM sites come
+  with facilities in Phase 7.
+- **A version 4 save is carried forward** by giving it the industry as seeded for June 2026 in
+  the month it is opened, as version 3 saves were given their counties.
+- **Three more inputs will be supplied** (`REQUIRED_DATA_FILES.md` items 41, 17 and 42): the
+  Summary of Deposits for June 2024 and June 2025, the NCUA call report data for June 2024, and
+  NCUA's field-of-membership code table. `pnpm data:check` lists them. Until they arrive
+  nothing reads them, and nothing was invented in their place.
+
+**Pipeline changes made now** (data version `2026-06-30-16b951d3d4`).
+
+- **A bank with less than a full run of quarters takes its income-based traits from its peers**
+  (`02` §6, left open by the review of Phases 0 and 1). Nine banks with a call report have
+  fewer than the four quarters the run-rates use: eight opened between December 2025 and June
+  2026, and one filed for June 2026 but not for March. Their year to date at a yearly rate
+  carries their start-up costs (one showed a $41 million yearly loss on $39 million of assets,
+  and an efficiency ratio at the 300% cap). Their yearly income lines are kept as filed, so they
+  still add up to reported net income; yields, cost of deposits, efficiency, compensation,
+  service charges, fee shares, charge-off rate, payout and marketing are the peer group's
+  median, flagged in the `anchored` column like any other anchored figure. The two fee shares
+  have no flag of their own: `incQuarters` below 4 marks the bank. A new bank therefore starts
+  as an ordinary small bank, not as a start-up still losing money; how AI start-ups ramp belongs
+  with de novo entrants (`14` §7).
+- **The shipping stage reads every shipped file with its schema** (also left open by that
+  review). Each entry of `config/shipping.json` names what the file must be; a JSON file is
+  parsed with its schema from `packages/data-schema`, and a table is opened and compared with
+  the file that describes its rows, columns and column types. Two gates were added: no shipped
+  file may fail its schema, and no shipped file may be without one. The map files have no
+  schema of ours and are checked for being a TopoJSON topology with arcs.
+- **Not done here:** the 2024Q2 seeds for the backtest wait for the 2024 deposit file, since a
+  bank's offices and loan footprint come from it. `pnpm data:check` still lists as optional some
+  inputs the build stops without (the unbanked rates, at least).
+- **Files:** `denovo/tools/data-pipeline/src/{seeds,ship,raw}/**`,
+  `denovo/tools/data-pipeline/config/shipping.json`, `denovo/tools/data-pipeline/test/**`,
+  `docs/spec/REQUIRED_DATA_FILES.md`.
+
+### 2026-12-05 — Phase 3 industry state: every bank in the engine (`01_architecture.md` §4.1, `14_ai_banks_and_competition.md` §2.3, `22_calibration_and_validation.md` §2)
+
+- **Where.** `denovo/packages/sim/src/industry/` (model, state, read models) and
+  `denovo/packages/config/data/industry/books.json`. The engine is given the banks as
+  `EngineAssets.industry` (`institutions/banks.json` and `institutions/seeds.*`); without them a
+  game has no other banks, which is how the bank's own tests and, for now, the web app run. The
+  headless runner loads them.
+- **What is fixed and what is saved.** Everything read from the seeds and never changed by play
+  (names, peer groups, revealed traits, loss rates, starting yields) is in the model, built once
+  and not saved. The state holds what a month will change: each bank's balance sheet, its loan
+  cohorts, its allowance by book, its debt securities by maturity, and the rate on each deposit
+  line.
+- **A bank's balance sheet is the 59 lines of its seed**, bank × line, in dollars. The engine
+  names no line: `industry/books.json` says which line is cash, the allowance, retained
+  earnings, the borrowing line, the debt securities and each deposit line, as `coa.json` does
+  for the player's chart.
+- **Loan cohorts** are the player's cohort grid at AI resolution: bank × 25 books × 5 tiers × 6
+  seasoning buckets. At the start a book is spread
+  - over tiers by the applicant mix times the approval rate of the bank's credit standards
+    level (`appendix_B` §3.2-§3.3), taken between whole levels in proportion; and
+  - over buckets by the seasoning shares of the seed (a book with none sits in the oldest).
+  A tier's coupon is the bank's yield on the book's income line plus the tier's rate add, less
+  the bank's own average add, so the book earns what the filing shows. A floating book carries
+  the spread over its benchmark at the start. Months left are the book's term less the bucket's
+  average age, at least six.
+- **Book terms, rate types and benchmarks are judgment figures** (`industry/books.json`), read
+  from `appendix_B` §2 where a book is one product and chosen where it is several: revolving
+  books (cards, home equity, commercial lines) are floating; investment property, apartments,
+  farmland and owner-occupied property are fixed against the 5-year Treasury.
+- **The allowance is one figure a bank** in the filings. It is shared among the books by
+  balance × loss rate, with a floor of 0.1% a year so a book with no loss history still takes a
+  share, to give the per-book allowance of `CLAUDE.md` §5.3.
+- **Debt securities are six maturity buckets a bank**, the call report's, not classes on
+  ladders: the seed has one maturity split for all debt securities together. The five class
+  lines stay on the balance sheet. A bank whose filing dates none of its securities takes the
+  industry's split. The starting yield is a year of securities income over the holdings.
+- **Deposit rates at the start** are a year of interest over the balance, for the lines each
+  income line covers: savings and money market accounts share one, as do small and large time
+  deposits. A bank without a full year of filings pays its peers' cost of deposits and earns the
+  median bank's securities yield.
+- **Invariants, every bank, every month end** (`CLAUDE.md` §5.1, §5.3, §5.6): assets equal
+  liabilities plus equity within $1; a book's cohorts add up to its line; the allowance by book
+  adds up to the allowance; securities by maturity add up to the securities lines; no cohort,
+  securities bucket, deposit line, cash or borrowing line is below zero. On the supplied data
+  all 4,249 banks pass at the start.
+- **Start-of-game checks** (`22` §2), `pnpm sim:calibrate --layer industry`:
+
+  | Figure | Seeded | Published for Q2 2026 | Result |
+  |---|---|---|---|
+  | Insured institutions | 4,249 | 4,249 | met |
+  | Net interest margin, all banks | 3.23% | 3.32% ± 0.10 | met |
+  | Net interest margin, community banks | 3.66% | 3.81% ± 0.15 | missed by under a basis point |
+  | Return on assets, without one-time items | 1.27% | 1.37% ± 0.10 | missed by under a basis point |
+
+  The seeded figures are a year of income (the four quarters to June 2026) over the year's
+  average assets; the published ones are the second quarter alone, when margins were higher
+  than a year before. The margin's denominator is average assets times the share of assets that
+  earn interest today, since the seeds carry no average of earning assets. **These are
+  measurements of the seeds, not yet of the simulation:** the check that matters is the first
+  simulated quarter, taken when AI banks earn income (the AI bank month, later in this phase).
+  Problem banks and credit union shares are not checked here (CAMELS is Phase 6; credit unions
+  come with the markets).
+- **Save version 5.** The state gains the banks. A version 4 game gets them as seeded for June
+  2026 in the month it is opened, with floating coupons set against that month's rates (owner
+  decision). A save with banks is refused by an engine without their data, with a different set
+  of banks, or whose banks do not tie. The golden hashes were re-pinned: the state has a new
+  field, empty in those games; hashed without it, both games gave the hashes pinned before.
+- **Measured on the supplied data.** Reading and building the model takes about 50 ms and the
+  state 50 ms. The loan grid is 3.19 million cells, 1.96 million of them in use; the industry is
+  71 MB in memory. A save with all banks is 18.2 MB against a budget of 40 MB after ten years
+  (`01` §8), and writing it takes about 1.3 s, most of it compression. **Open:** an autosave
+  every month at that cost is slow; compressing less hard halves the time for 4% more size.
+  Checking every bank's invariants takes 8 ms a month.
+- **A projection leaves the banks behind**, as it does the counties: nothing in the player's
+  month reads them yet, and a game played with them matches the same game without them month
+  for month (tested).
+- **Not here yet, with the stage that uses each:** branches, credit unions and holding company
+  seeds (markets and presence); income, growth and decisions of AI banks (the AI bank month);
+  the web app loading the banks (when the player joins the market).
+- **Files:** `denovo/packages/sim/src/industry/**`, `denovo/packages/sim/src/{game,save}/**`,
+  `denovo/packages/sim/bin/{run,calibrate}.ts`, `denovo/packages/config/{src/industry.ts,data/industry/books.json}`,
+  `denovo/packages/sim/test/{industry.test.ts,industry-fixture.ts}`.
+
+### 2026-12-05 — Phase 3 inputs received: earlier deposit surveys and the 2024 credit union data (`REQUIRED_DATA_FILES.md` items 41 and 17)
+
+- **Supplied:** `data/raw/sod/SOD_CustomDownload_2024_06_30.csv`, `SOD_CustomDownload_2025_06_30.csv`
+  and `data/raw/ncua/call-report-data-2024-06.zip`. They arrived in `data/raw/` itself and were
+  moved into their folders unchanged. `pnpm data:check` accepts the deposit files under the
+  FDIC's own download name as well as the game file's naming.
+- **Not supplied:** the NCUA field-of-membership code table (item 42). Until it is, a credit
+  union competes only in the counties of its offices.
+- **The deposit files are the FDIC's custom download**, which differs from the 2026 file in
+  three ways the reader absorbs (`readSodYear`): every field is wrapped in quotes; the
+  community bank flag (`CB`) is absent, and reads as false; and a quote inside a field is not
+  escaped (two addresses in the 2024 file), which stops a CSV parser, so rows are split on the
+  quote-comma-quote between fields and a row that does not then match the header stops the
+  build.
+- **What they hold:** June 2024, 76,727 offices of 4,548 banks with $17.405 trillion; June 2025,
+  76,097 offices of 4,431 banks with $18.103 trillion; against 75,859 offices of 4,249 banks with
+  $19.050 trillion in June 2026. Of the game's 4,249 banks, 4,233 are in the 2024 file and 4,241
+  in the 2025 file. The 2024 credit union archive reads with the existing reader.
+- **Nothing reads them in the game build yet.** They are for the AI-bank backtest (each bank's
+  offices and deposits by county at its start) and for measuring how far market shares move in
+  a year (`22_calibration_and_validation.md` §1 and §3), both later in this phase.
+- **Files:** `denovo/tools/data-pipeline/src/institutions/sod.ts`,
+  `denovo/tools/data-pipeline/src/raw/inventory.ts`, `denovo/tools/data-pipeline/test/sod-history.test.ts`.
+
+### 2026-12-05 — Phase 3 county markets at the start: who holds what (`05_markets_and_geography.md` §1-§2, §4.1, §6; `CLAUDE.md` §5.4-§5.5)
+
+- **Where.** `denovo/packages/sim/src/markets/` (model, state, read models) and
+  `denovo/packages/config/data/markets/structure.json`. The engine is given the market files as
+  `EngineAssets.markets` (the map index, offices, deposit pools, credit unions, the deposit and
+  loan market files and the loan footprint). They are used only together with the banks. Nothing
+  moves the markets yet: this is the starting position the sizing and clearing stages act on.
+- **Holders of a county's deposits.** In each county: every bank with an office there, every
+  credit union with an office there, and one holder for each of the three channels (corporate,
+  digital, custodial) through which deposits held away from branches reach a county. On the
+  supplied data that is 45,700 holders: 25,481 bank-and-county pairs, 10,496 credit union
+  pairs, and three channels in each of 3,241 counties.
+- **Deposits held away from branches are three national pools, not 77 banks in every county**
+  (`05` §1 lists them as national pools; §2 speaks of a "digital aggregate"). The 77 pools of
+  `deposit-models.json` hold $7.65 trillion, 40% of bank deposits. A channel's deposits in a
+  county are the pools' amounts spread by the channel's county weights; each pool bank holds a
+  share of its channel everywhere. A pool the file limits to some states is spread over those
+  states at the start, but its bank's share then applies to the whole channel: the state limit
+  is not kept after the start.
+- **Holder by segment is fitted, because no file has it.** The data gives a county's deposits
+  by holder and, separately, by the seven segments. Credit unions take their own mix of drafts,
+  savings and certificates, as the pipeline built the segments. Banks and channels are fitted
+  county by county so that holders add up to the segments and each holder keeps its total
+  (iterative proportional fitting), starting from how each kind of holder leans: a branch
+  equally to every segment, the corporate channel to commercial and public funds, the digital
+  channel to consumer savings and time, the custodial channel to wealth and commercial. **The
+  leanings are judgment figures** (`markets/structure.json`), with a floor of 0.02 so that every
+  county's fit has a solution. A branch bank therefore holds its county's mix of segments, less
+  what the channels lean to; a bank's own product mix is not used yet.
+- **What came out, nationally ($ trillion, in the order transaction, savings, time, small
+  business, commercial, public funds, wealth):** branches 1.98, 2.19, 1.52, 2.57, 1.98, 0.49,
+  0.67; credit unions 0.41, 1.01, 0.70; corporate channel 0.09, 0.10, 0.07, 0.52, 3.08, 0.30,
+  0.12; digital 0.15, 0.79, 0.32, 0.05, 0.02, 0.00, 0.07; custodial 0.05, 0.25, 0.04, 0.06,
+  0.86, 0.01, 0.74. Every county's segments match the pipeline's to within a part in a trillion.
+- **Offices as presence.** Service types 11 and 12 count as full-service branches; 22, 23 and 29
+  (military, drive-through, mobile) as limited offices; 13, 21 and 30 (internet, administrative,
+  trust) hold deposits and give no presence.
+- **Unbanked potential** ($6.3 billion) is part of a county's market and no holder's, and no
+  segment's, as in the pipeline.
+- **A bank's deposits in the markets against its balance sheet.** Offices and pools come from
+  the Summary of Deposits, the balance sheet from the call report. They agree to the dollar for
+  all but 675 banks, and within 1% for all but 6 (the widest is 26% apart). Each bank carries
+  the ratio of the two as a fixed scale, and the monthly check is balance sheet = scale ×
+  markets.
+- **Loans.** A bank's loans in a county where it has offices are the loan footprint's rows; what
+  its book holds beyond them is lent "away", and all such lending is one holder a county, placed
+  where banks' share of the county's stock exceeds what local banks hold. Each bank holds a
+  share of that lending in every county. The footprint is stored in single precision: a bank it
+  places a few dollars over its book is cut back to its book (the review of Phases 0 and 1 left
+  this to the decoder). Credit unions and other lenders hold the national share of every
+  county's stock: **credit union lending is a county aggregate, not placed by credit union**,
+  since the files give each credit union's loans in total only.
+- **Invariants, every month end:** no holding below zero; a county's holders add up to its
+  segment totals (so shares add to 1); each channel's shares and each loan market's away-shares
+  add to 1; every bank's deposits and loans in the markets are the ones on its balance sheet.
+  All pass on the supplied data.
+- **Read models:** a county's deposits by holder with shares and the Herfindahl index, for all
+  segments or one; a county's loans by local bank, banks from elsewhere, credit unions and other
+  lenders; national totals.
+- **Save version 6.** The state gains the markets. A version 5 game gets them as the starting
+  data shows them, and gets the banks as well if it had none. The golden hashes were re-pinned
+  for the new field, empty in those games, after the same check as before.
+- **Measured on the supplied data:** the layout builds in 120 ms and the starting state in
+  50 ms; the checks take 14 ms a month; the market state is 8.7 MB in memory. A save with banks
+  and markets is 23.8 MB (budget 40 MB after ten years). A month with all of it checked takes
+  19 ms.
+- **Files:** `denovo/packages/sim/src/markets/**`, `denovo/packages/sim/src/{game,save}/**`,
+  `denovo/packages/sim/bin/run.ts`, `denovo/packages/config/{src/markets.ts,data/markets/structure.json}`,
+  `denovo/packages/sim/test/{markets.test.ts,markets-fixture.ts}`.
+
+### 2026-12-05 — Phase 3 the banks' month: every bank carries on as its filings show (`14_ai_banks_and_competition.md` §1, §4.1; `22_calibration_and_validation.md` §2)
+
+- **Where.** `denovo/packages/sim/src/industry/month.ts`, with the settings under `behavior` in
+  `denovo/packages/config/data/industry/books.json`. Banks decide at the start of the month on
+  what they knew at the end of the month before, and their whole month then resolves in one
+  pass. **Banks do not yet compete with one another:** each grows at its own pace and the
+  county markets follow the banks (`followBanks`). Clearing the flows among banks is the next
+  stage; this is the continuation it acts on.
+- **A bank's month.**
+  - *Loans.* Floating books reset to their benchmark plus each cohort's spread. Every cohort
+    pays down (the level payment of its remaining term, plus a prepayment speed that brings the
+    book's turnover to the seeds' figure) and is charged off at the bank's own rate for the
+    book, scaled by the cycle stand-in. New loans replace what left and add the bank's own pace
+    of growth, which the cycle quickens or slows (`growth.cycleSwing`: demand 30% above normal
+    adds three points a year). A new floating loan takes the spread its book already pays; a
+    new fixed loan is priced at the market (benchmark plus the book's spread of `appendix_B` §2,
+    plus the bank's revealed yield premium and its tier's rate add).
+  - *Allowance.* The provision covers the month's charge-offs and a quarter of the gap between
+    the allowance and what the bank kept against the book at the start, scaled by the cycle.
+  - *Securities.* A share of each maturity bucket moves to the next shorter one each month and
+    of the shortest comes due (bucket lengths 3, 9, 24, 24, 120 and 180 months).
+  - *Deposits.* Every line grows at the bank's pace. What the bank offers moves with the policy
+    rate by its own beta for the line (rising or falling, as the seeds measured them); what it
+    pays moves half the way to that each month, and an eighth of the way on time deposits, as
+    they come due.
+  - *The rest of the income statement* keeps its share of assets: noninterest income and
+    expense as the filings show them over average assets, the bank's own tax rate, interest on
+    cash as a share of the rate on reserves, and the bank's own rates on other earning assets
+    and borrowed money, which follow 60% of a move in the policy rate. A bank without a full
+    year of filings takes its peer group's median for each.
+  - *Dividends* at each quarter end: the bank's payout ratio of the quarter's earnings, when
+    there are any.
+  - *Funding.* A bank keeps the share of assets in cash it started with: cash above that
+    repays what it borrowed and then buys securities in the mix of maturities it started with,
+    at the Treasury curve plus 40 basis points. A bank whose cash falls below 2% of assets
+    borrows to bring it back there. No bank sells securities.
+- **A bank's pace of growth** starts at its own of the last two years (held inside −10% to +25%)
+  and closes a quarter of the gap to 4% a year each year. Until markets are sized, 4% is also
+  what credit unions and other lenders grow at. **All of these are judgment figures.**
+- **The first simulated quarter against the published figures** (`22` §2, `pnpm sim:calibrate
+  --layer industry`, rates held at the start): net interest margin 3.26% (published 3.32%
+  ± 0.10), community banks 3.71% (3.81% ± 0.15), return on assets 1.31% (1.37% ± 0.10). All
+  three are met; the efficiency ratio is 55.4% and net charge-offs 0.54% of loans a year. The
+  year of filings, by comparison, gives 3.23%, 3.66% and 1.27%.
+- **What ten years of it look like, and what is not right yet** (one economy, the supplied
+  data):
+  - **The margin drifts up**, from 3.26% to about 3.7% after two years and 3.9% after four,
+    and return on assets with it to 1.6% to 1.9%. Most of it is real mechanics: fixed-rate loans
+    and securities made at lower rates roll over at today's, and deposit costs move only when
+    the policy rate does. What holds this back in practice, banks bidding for deposits as their
+    margins widen, comes with clearing and with pricing that answers to funding need. The
+    AI-bank backtest, which has the actual path of 2024 to 2026 to compare with, is the judge.
+  - **Loans grow faster than deposits** (about 7% a year against 6% over five years), because
+    banks' own paces differ. After five years 527 banks had borrowed $116 billion more than
+    they started with.
+  - **About 30 banks have negative equity after five years.** Nothing closes a bank until
+    Phase 6, and nothing yet pulls a loss-making bank's figures back toward its peers'
+    (`14` §4.5).
+- **Measured.** A month of all 4,249 banks with every check on takes about 170 ms (budget
+  1.5 s). **A save after ten years is 40.0 MB, at the 40 MB budget** (`01` §8), against 23.8 MB
+  at the start: the cohort arrays are most of it and compress less as the banks grow apart.
+  The month's new-loan scratch is now cleared before a save, which took 2.6 MB off. **Open:**
+  later phases will add to the save. The credit tier of an AI bank's cohorts carries nothing
+  until Phase 4 (every tier of a book moves alike), so it is the first place to look.
+- **Save version 7.** The banks' state gains what each offers on deposits, its paces of growth,
+  its allowance rates and a year of monthly results. Nothing had moved the banks or the markets
+  before, so a version 6 game has both laid out afresh from the starting data.
+- **Browser tests: a screenshot that depended on the time of day.** The Saves table shows when
+  each save was made; the cell was masked, but its text set the width of the column, so the
+  comparison passed at four in the afternoon and failed at five. The test now replaces the
+  text before masking it, and the two Saves images were regenerated.
+- **Files:** `denovo/packages/sim/src/industry/**`, `denovo/packages/sim/src/markets/state.ts`,
+  `denovo/packages/sim/src/{game,save}/**`, `denovo/packages/sim/bin/calibrate.ts`,
+  `denovo/packages/config/{src/industry.ts,data/industry/books.json}`,
+  `denovo/packages/sim/test/{industry.test.ts,industry-fixture.ts,markets.test.ts}`,
+  `denovo/apps/web/e2e/{visual.spec.ts,snapshots/*saves*}`.
+
+### 2026-12-05 — Phase 3 deposits are cleared among each county's holders (`05_markets_and_geography.md` §3.1, §5; `08_deposits_funding_liquidity.md` §3.4; `14_ai_banks_and_competition.md` §4.1)
+
+- **Where.** `denovo/packages/sim/src/markets/clearing.ts`, settings in
+  `denovo/packages/config/data/markets/dynamics.json`. It runs in the clearing phase, before the
+  banks' month, on the rates of the month before; the banks' deposit lines then move as the
+  markets cleared them. Loans still follow each bank's own pace: clearing loan flows is next.
+- **A month, in every county and segment.**
+  - The county's deposits grow by the regional economy's figure for the county (4% a year where
+    a game has no regional economy).
+  - A share of every holder's balances goes looking for a home: the segment's yearly churn
+    (`05` §3.1: 8% for consumer checking, 15% savings, 35% time, 10% small business, 12%
+    commercial; 20% for public funds and 10% for wealth are chosen here), faster for a holder
+    whose rate has fallen behind (`08` §3.4, with the sensitivities of `appendix_B` §4).
+  - The money in motion, with the county's growth, is split among the holders in proportion to
+    balances held × appetite × e^(price sensitivity × rate gap). Every holder is cleared at once.
+- **What stands in for the terms that have no system yet.** `05` §5 lists nine terms. Here a
+  holder's existing balances stand for convenience, brand, relationship and incumbency
+  together, and marketing, satisfaction, features and capability are held equal. So a county
+  where nobody's rate has moved and everyone grows alike keeps its shares exactly (tested).
+  Branch counts are in the model and are not yet a term of their own: that comes when the
+  player, who starts with no balances, enters a market.
+- **Price is a change, not a level.** A large bank has always paid less than a small one and
+  kept its customers. Taken as levels, those differences emptied the low-rate banks: the first
+  version moved $5 trillion in three years. What moves money now is how far a bank's rate has
+  moved against the nation's since the start (`rateStanding` holds where it stood), compared
+  with the other holders of the county, in units of the county's dispersion of such moves, at
+  least 75 basis points (the figure the Phase 1 stand-in used). Credit unions keep their
+  standing: their premium over banks (`14` §8) is part of where they started, so they take
+  their share of the money in motion and their own pace of growth, and no rate of their own is
+  modelled yet.
+- **Appetite.** A holder growing faster than its county draws more than its share of the money
+  in motion, by as much as its pace takes: 1 + (pace − county growth) ÷ (churn + county
+  growth), held between 0.2 and 5. A bank's pace is its own of the last two years, fading; a
+  credit union's is its last year's; a channel's is that of the banks behind it. This is how
+  "keeps doing what it has been doing" (`14` §1) enters a market whose total is fixed: only the
+  differences between holders' paces matter.
+- **Partial adjustment is on the rate customers act on, not on flow shares** (`05` §5 has the
+  share of flow move 0.6 of the way). The rate customers take a bank to be paying moves 60% of
+  the way each month to what it offers, which lags the response the same way and costs one
+  figure per bank and segment; a flow share for each of 45,700 holders and seven segments would
+  add over a megabyte to a save already at its budget. There is no separate cap on a month's
+  change of share: the rate gap is held to three dispersions.
+- **The channels.** A channel holder in a county has moved its rate as the banks behind it have,
+  by their shares. Within a channel, the banks behind it compete for one another's share by the
+  same rule, at the channel's own average churn and sensitivity.
+- **From markets to balance sheets.** A bank's deposit line moves with the segments whose
+  customers hold that kind of line (`dynamics.json`, `lines`), and the lines together are
+  scaled to the bank's deposits in the markets, so the monthly tie holds by construction.
+  Deposits booked abroad are in no county and grow at the bank's own pace.
+- **A bank's rates answer to its need for funding** (`14` §4.1): for each point its loans have
+  grown over its deposits since the start, as a share of deposits, it adds two basis points to
+  every rate it offers, moving a quarter of the way each month, up to 50 basis points either
+  way. **These are judgment figures.**
+- **What it looks like on the supplied data** (one economy, five years): deposits grow with the
+  national series (about 4.7% a year in this run), no bank is driven to heavy borrowing (banks
+  repaid $0.4 trillion of what they started with), the average premium settles near 15 basis
+  points, and about 30 banks have negative equity after five years, as before. **The margin
+  still drifts up** (3.27% in the first quarter, 3.6% to 4.0% from the second year): the
+  funding premium is small beside the repricing of fixed-rate assets, and loans are not yet
+  priced in competition. A month takes about 190 ms with every check on.
+- **Not measured yet:** how far shares move in a year against the Summary of Deposits of 2024
+  to 2026 (`22` §1), which is what the sensitivities are to be calibrated to.
+- **Save version 8** (the banks' funding premium; what customers take each bank to pay, and
+  where it stood). A ten-year save is 40.2 MB in the units the runner prints (1,024-byte
+  kilobytes): still at the budget, still open.
+- **Files:** `denovo/packages/sim/src/markets/{clearing,model,state}.ts`,
+  `denovo/packages/sim/src/industry/{month,model,state}.ts`, `denovo/packages/sim/src/{game,save}/**`,
+  `denovo/packages/config/{src/market-dynamics.ts,data/markets/dynamics.json}`,
+  `denovo/packages/sim/test/markets.test.ts`.
+
+### 2026-12-05 — Phase 3 save container 2: arrays regrouped before compression (`01_architecture.md` §7, §8)
+
+- **Why.** With every bank in it, a save after ten years had reached the 40 MB budget, and the
+  county markets and what follows add to it.
+- **What.** Before compression the bytes of each array are regrouped: all the first bytes of
+  its numbers, then all the second bytes, and so on (`regroupBytes` in `save/codec.ts`).
+  Neighbouring numbers share their high bytes far more often than whole numbers repeat, so the
+  result compresses better. No bit of the state changes: the state hash is taken over the body
+  before regrouping and is the same as before, and the golden hashes did not move.
+- **Measured** on the ten-year game of the supplied data: 41.2 MB before, 35.9 MB after, with
+  the same state hash, and slightly faster to write. The loan cohorts are still two thirds of
+  it. Compression stays at level 6 as `01` §7 has it; **open:** writing such a save takes about
+  two seconds, which matters once the web app carries the banks and saves after every month.
+- **Old files still open.** The container version in the file's fifth byte is 2; a file of
+  container 1 is read as it was written.
+- **Files:** `denovo/packages/sim/src/save/{codec,save}.ts`, `denovo/packages/sim/test/save.test.ts`.
+
+### 2026-12-05 — Phase 3 lending is cleared among each county's lenders (`05_markets_and_geography.md` §3.2, §5; `14_ai_banks_and_competition.md` §4.1; `03_time_and_turn_loop.md` §2)
+
+- **Where.** `createLoanClearing` in `denovo/packages/sim/src/markets/clearing.ts`, settings under
+  `loans` in `denovo/packages/config/data/markets/dynamics.json`. All 19 county loan markets are
+  cleared. A bank's books that are no county market (the five national pools and loans booked
+  abroad) still replace what ran off and add the bank's own pace.
+- **Demand is what was repaid, plus growth.** `05` §3.2 sizes new lending as a base rate times a
+  county driver, a macro multiplier and a seasonal factor for each product. Here a county's new
+  lending in a month is what its lenders were repaid and charged off that month, since most of
+  what is repaid is borrowed again, plus the county's growth: its personal income growth from
+  the regional economy (4% a year without one), shifted by the cycle stand-in (demand 30% above
+  normal adds three points a year). This keeps stock and flow consistent whatever a book's
+  turnover, and needs no per-product base rate. **The per-product drivers of §3.2 (home sales,
+  the refinancing incentive, permits, farm income) and seasons are not modelled yet**; they
+  belong with the full loan catalog of Phase 4. Loans in a county cannot shrink faster than
+  they are repaid.
+- **The banks' loans run off before the markets clear**, in the clearing phase, where `03` §2
+  puts runoff after originations: what is repaid in the month is what is lent again in it.
+- **The split.** A lender's standing is what it needs to lend to keep its place (what it was
+  repaid, and its share of the growth), so a county where nobody stands out keeps its shares
+  whether a lender's loans are repaid in one year or in ten (tested). From there:
+  - *appetite*: a bank growing faster than its county takes more, by as much as its pace
+    takes, between 0.2 and 5 times its standing;
+  - *price*: a bank's standing is multiplied by e^(−1.2 × its pricing posture), the stand-in's
+    sensitivity, where the posture is how many dispersions of loan rates (50 basis points) it
+    has moved its pricing from where it started. As with deposits, price is a change and not a
+    level.
+  Credit unions and other lenders (mortgage companies, captives, the Farm Credit System,
+  private credit) hold their standing and are repaid at the market's turnover; **their shares
+  do not yet move with the cycle** (`05` §3.4). Lending away from a bank's offices is one
+  lender in each county and is shared among the banks that do it by the same rule.
+- **No approval stage yet.** `05` §5 has clearing give a share of applications, with approval by
+  credit standards after it (`07` §4). An AI bank's cleared lending is booked whole, spread over
+  the tiers its standards approve. The funnel is Phase 4's.
+- **A bank's pricing answers to its need for funding** (`14` §4.1): for each point its loans
+  have outgrown its deposits since the start, as a share of deposits, it moves its pricing 0.05
+  dispersions dearer, a quarter of the way each month, up to 1.5 dispersions either way. A bank
+  that has moved its pricing charges that much more on every new loan, fixed or floating.
+  **Judgment figures.** New floating loans are priced at the spread the book started with
+  (kept per bank and book), not at the book's current average, so that a posture does not
+  compound.
+- **On the supplied data** (one economy, five years, every check on): loans grow about 4.6% a
+  year and deposits 4.7%, where before clearing each bank's own pace gave 7% and 6%; banks have
+  repaid $0.7 trillion of what they had borrowed at the start; the margin runs between 3.5% and
+  3.9% and moves with the policy rate. About 30 banks have negative equity after five years. A
+  month takes about 210 ms.
+- **Save version 9** (a bank's pricing posture and its floating books' starting spreads).
+- **Files:** `denovo/packages/sim/src/markets/{clearing,model}.ts`,
+  `denovo/packages/sim/src/industry/{month,state}.ts`, `denovo/packages/sim/src/{game,save}/**`,
+  `denovo/packages/config/{src/market-dynamics.ts,data/markets/dynamics.json}`,
+  `denovo/packages/sim/test/markets.test.ts`.
+
+### 2026-12-05 — Phase 3 the player's bank in the county markets (`05_markets_and_geography.md` §4.2, §4.5, §5; `03_time_and_turn_loop.md` §5; `08_deposits_funding_liquidity.md` §3.2; `01_architecture.md` §6)
+
+- **Where.** `denovo/packages/sim/src/markets/guest.ts` (a newcomer facing a county's holders),
+  hooks in `markets/clearing.ts`, and `denovo/packages/sim/src/game/franchise.ts` (the bridge to
+  the bank's own products). A new game is given the position of its home county
+  (`NewGameSetup.homeCounty`); with it and the county markets, the bank wins its deposits and
+  loan applications in that county's markets. **Without either the Phase 1 stand-in still
+  applies** (`bank/demand.ts`): the bank's own tests, and the web app until it loads the banks,
+  run on it. The headless runner picks the county of the chosen state nearest to
+  `--county-deposits`, or takes `--county` with a five-digit code.
+- **The bank is cleared with everyone else**, in the same pass, on the rates of the month
+  before, and what it gains the county's other holders do not (tested).
+- **A newcomer's standing.** It has no balances to stand on, so its standing in a county and
+  segment is the larger of what it holds and its share of the county's offices times what the
+  county's branches (banks and credit unions) hold there. Offices count to the power 0.7
+  (`05` §4.2), a limited office for 0.35 of a branch. In a county where its one branch is a
+  tenth of the offices so counted, it pulls like a holder with a tenth of the branch-gathered
+  deposits, and its balances grow toward that as the county's money turns over. For loans the
+  standing is the same share of what banks with offices in the county hold, turning over at the
+  market's pace; a loan production office counts for 0.7 of a branch and gathers no deposits.
+  **`entrant.standingShare` (1) is a judgment figure** and the main lever on how fast a new
+  bank grows; it is to be set against how de novo banks have actually grown.
+- **Its price is a level**, where an established bank's is a change: its rate for a segment
+  against the average of what the county's banks pay that segment, in units of the county's
+  dispersion (at least 75 basis points). Customers act on 60% of a change each month.
+- **From segments to products.** The bank's rate for a segment is the rate on the kinds of
+  product the segment's customers hold (`dynamics.json`, `lines`); a kind it does not offer
+  counts as paying nothing and its share of the segment's money is not received. New money in a
+  segment goes to the products of each kind by the stand-in's mix within the kind, tilted for
+  certificates by how each term's rate stands against the market's. Withdrawals from a product
+  are the share of balances that left the segments its customers belong to. **Certificates
+  keep the stand-in's renewal rule** (a share renews by the rate against the term's market
+  rate) and are not counted as leaving before they come due.
+- **A county rate survey replaces the stand-in's market rate** wherever the bank is in the
+  markets (`08` §3.2): what the banks with offices in its counties offered on each kind of
+  deposit when the markets last cleared, weighted by what each holds there. Policy and Delegated
+  deposit pricing follow it, the decision screen shows it, and a new bank opens at it. The
+  survey has one figure for all certificates, so a term takes it with the difference the
+  stand-in's curve puts between terms. A weighted average, not yet the 10th, 50th and 90th
+  percentiles of §3.2.
+- **Loans.** What borrowers ask of the bank in a loan market is what the clearing sends it,
+  given its pricing level as dispersions from the market (levels 1 to 5 of `credit/tiers.json`).
+  The markets clear loans made, so the applications are scaled up by what a lender of ordinary
+  standards books of them; looser standards then book more and tighter ones fewer, through the
+  approval rates and pull-through that were already there. The three Phase 1 products lend in
+  the auto, business and first-mortgage markets.
+- **Month end.** The bank's place in each county is read back from its books: a segment's
+  deposits are the balances of the kinds of product its customers hold, put in the counties
+  where the month's flows left them; the county's total takes any difference (interest
+  credited, rounding). Loans likewise.
+- **Forecasts** (`03` §5, `01` §6). A projection carries no other banks. What the bank faced in
+  each of its counties when the markets last cleared (every other holder taken together) is
+  kept, and a projected month is played against that, grown by the county's own growth. On the
+  test data the first forecast month is within 10% of what the next real month brings for
+  deposits and loans; competitors' reactions are not in a forecast.
+- **A version 9 save** knows its home county by name. Where the market data finds it (the map's
+  states were added to the engine's market data for this), the bank takes its place there with
+  one branch and what it already holds; otherwise it carries on under the stand-in.
+- **On the supplied data** (a $2.1 billion California county, default settings, one economy): 
+  $34 million of deposits and of loans after 18 months, $125 million and $85 million after
+  four and a half years, $327 million and $137 million after ten. Net income is still slightly
+  negative at ten years: operating expenses, loan losses and the cost of funds are stand-ins or
+  uncalibrated, and the scripted-strategy targets of `22` §5 are for a later pass.
+- **Seen and left:** one of the bank's property tests (`bank.test.ts`, lifetime loss share)
+  failed once in about a dozen runs on a random case and passed on every rerun; the review of
+  Phases 0 and 1 had recorded and narrowed the same test.
+- **Save version 10.** Files: `denovo/packages/sim/src/markets/{guest,clearing,model,state,selectors}.ts`,
+  `denovo/packages/sim/src/game/{franchise,loop,state,views}.ts`, `denovo/packages/sim/src/{agents,bank,save}/**`,
+  `denovo/packages/sim/bin/run.ts`, `denovo/packages/config/{src/market-dynamics.ts,data/markets/dynamics.json}`,
+  `denovo/packages/sim/test/{franchise.test.ts,markets-fixture.ts}`.
+
+### 2026-12-05 — Phase 3 one set of cohorts for each loan book of an AI bank (`07_lending_and_credit.md` §6, `01_architecture.md` §8)
+
+- **The deviation.** `07` §6 gives AI banks cohorts by product, credit tier and six seasoning
+  buckets. They now keep one set of cohorts for each loan book (book × bucket), with the tiers
+  of its loans as shares of the book (`credit/cohorts.json`, `aiTiersMerged: true`; the engine
+  runs either way and `false` restores a set for each tier).
+- **Why.** Until the credit model treats tiers differently (Phase 4), every tier of a book
+  moves in step: the same runoff, the same loss rate, new loans in the same proportions. The
+  five copies were two thirds of a save. With all banks, the county markets and the player in
+  them, a ten-year save had passed the 40 MB budget again (41.5 MB).
+- **What it changes.** A ten-year save is 19.2 MB, and a month of the industry takes about
+  90 ms where it took 210. Results are not bit-identical to the tiered layout: a level payment
+  is not linear in the rate, so five tiers at their own rates pay down a shade differently from
+  the book at its average. Over two years on the test banks every balance sheet line agrees to
+  a tenth of a percent and a month's net income to one percent (tested). The first simulated
+  quarter on the supplied data is unchanged to the basis point (margin 3.26%, 3.71% for
+  community banks, return on assets 1.31%).
+- **For Phase 4.** The tier shares and rate adds stay in the model. When tiers start to differ
+  (losses, approvals), the choice is between turning the setting off and finding the 20 MB, or
+  carrying a tier mix for each book beside its cohorts. **For the owner:** this is a change to
+  what the spec says AI banks carry, made to stay inside the save budget; say if the tiers
+  should be kept apart now and the budget met another way.
+- **Save version 11:** a game with tiered cohorts has each book's tiers added together, at the
+  rate, spread and remaining term their balances average to.
+- **Files:** `denovo/packages/config/{src/cohorts.ts,data/credit/cohorts.json}`,
+  `denovo/packages/sim/src/industry/{model,state,month}.ts`, `denovo/packages/sim/src/save/save.ts`,
+  `denovo/packages/sim/test/industry.test.ts`.
+
+### 2026-12-05 — Phase 3 opening offices: a leased branch and a loan production office (`05_markets_and_geography.md` §9, `13_costs_staffing_operations.md` §7.1, `10_capital_and_regulation.md` §7 and §11, `26_automation_and_delegation.md` §4)
+
+- **What is in.** By the owner's decision, Phase 3 opens two kinds of office: a leased
+  full-service branch and a loan production office. Building, buying, in-store branches, ATM
+  sites, closing, selling, relocating and converting come with facilities (Phase 7).
+  `denovo/packages/sim/src/game/network.ts`; settings in `denovo/packages/config/data/network/offices.json`.
+- **An always-ask decision.** Offices are queued by the player (`DecisionPatch.offices`) and
+  started when the month is advanced; no policy or department head opens one. Each start and
+  each opening is a line of the month's change list. At most 12 may be under way at once.
+- **Time and cost** (middle of the ranges of `13` §7.1 and appendix B §9.2, §9.5; not yet scaled
+  by a county's cost index): a branch opens 6 months after it is decided (fit-out, and the
+  application), for $1.0 million once and $605,000 a year to run; a loan production office in
+  2 months, for $125,000 and $460,000 a year. The first office in a state the bank is not in
+  costs $275,000 once and $140,000 a year (70% of that for a national bank). All grow with the
+  3% a year of the other fixed costs. They are added to the stand-in expense lines of Phase 1,
+  which already carry the bank's first branch and home state; staffing replaces this in Phase 7.
+- **The branch application** (`10` §7 lists CAMELS, CRA and capital as approval factors, with
+  odds). Until examinations and CRA exist it is decided on capital alone and without chance: a
+  bank that was undercapitalized at the last month end cannot start a branch
+  (`branchApplication.lowestCategory`), and is told so when it tries. A loan production office
+  needs no approval. **For the owner:** this makes capital a hard condition of a branch
+  application for now; the odds and the other factors come with Phase 6.
+- **In the markets.** A county the bank is entering counts among its counties from the day it
+  decides, with no office there, so that the markets record what it faces there; from the day
+  the office opens it competes there as in its home county. A loan production office gathers no
+  deposits. The rate survey the bank prices against now weights each county by the bank's own
+  branches there. It was weighted by what the counties' banks hold: one branch in Clark County,
+  Nevada then set the survey for the whole bank, 64 basis points above its home county's, and
+  its deposits rose everywhere. The bank still has one rate for all its counties.
+- **A ceiling on what one office stands for** (`entrant.maxStanding`, a correction to the
+  entry of the same day on the bank in the markets). A newcomer's standing was its share of the
+  county's offices times what the county's branches hold, without limit; in a county where a
+  few offices hold very large balances one new office took an outsized share (on the test
+  data, a loan office lending $7 million a month for a $27 million bank). An office now stands
+  for at most $150 million of deposits and $75 million of loans in the markets the bank lends
+  in, scaled by the same diminishing returns as the offices. That is roughly $20 million of
+  deposits and $25–35 million of loans a year from an office priced at the market. **Judgment
+  figures**, to be replaced by what staff can do (`07` §4 capacity) and calibrated with
+  `entrant.standingShare`. The ceiling binds in the home county of the headless run as well:
+  $31 million of loans after 18 months where there were $34 million.
+- **Forecasts.** An office is in the forecast from the moment it is queued: its cost at once and
+  its business from the month it opens. For a county the markets have not yet cleared with the
+  bank in, what it would face there is taken from the markets as they stand, at rest
+  (`scoutCounty`); the first real clearing replaces it. `engine.forecastState` gives the app's
+  forecasting worker a copy with that done.
+- **On the supplied data** (San Benito County, default settings, one economy, ten years): alone,
+  $264 million of deposits and $112 million of loans; with a branch in Monterey County from
+  month 18, a loan office in Santa Clara County from month 38 and a branch in Clark County,
+  Nevada from month 66, $646 million and $305 million, and net income positive from the fifth
+  year. **Seen and left:** deposits then outgrow capital (leverage 4.6% at ten years), and a
+  bank that opens a branch and a loan office in large counties a year in, at default loan
+  pricing, lends faster than it gathers deposits and fails for want of funding within a year.
+  Both are for the player to manage; the Policy and Delegated loan pricing of the next stage
+  give the bank the same funding brake the other banks have.
+- **Save version 12:** older games have no offices queued or under way. Golden hashes re-pinned
+  for the two new empty lists after checking that results are unchanged without them.
+- **Files:** `denovo/packages/config/{src/network.ts,data/network/offices.json,src/market-dynamics.ts,data/markets/dynamics.json}`,
+  `denovo/packages/sim/src/game/{network,decisions,loop}.ts`, `denovo/packages/sim/src/markets/{guest,clearing}.ts`,
+  `denovo/packages/sim/src/bank/opex.ts`, `denovo/packages/sim/src/save/save.ts`, `denovo/packages/sim/bin/run.ts`
+  (`--open`), `denovo/packages/sim/test/franchise.test.ts`.
+
+### 2026-12-05 — Phase 3 pricing by policy and by department head; a bank lends only what it can fund (`26_automation_and_delegation.md` §1, §2, §5; `14_ai_banks_and_competition.md` §4.1; `07_lending_and_credit.md` §4)
+
+- **One rule for every bank** (`denovo/packages/sim/src/agents/funding-rule.ts`). The other banks'
+  monthly pricing already answered to their funding: loans outgrowing deposits raise what a bank
+  pays for deposits and what it asks on loans, a quarter of the way each month. That rule is now
+  a module of its own, and the player's Policy and Delegated pricing use it with the same
+  settings (`markets/dynamics.json`, `fundingNeed`). The other banks' results are unchanged to
+  the bit (checked against the code before).
+- **What the player's automated pricing steers by.** `26` §2 names a loan-to-deposit band. The
+  measure used is **loans as a share of deposits and capital**, because a new bank funds its
+  first loans with its capital and has a loan-to-deposit ratio that means nothing for its first
+  years. The band is 60% to 85% for a department head (`player/defaults.json`, `fundingBand`);
+  a policy starts from it and the player sets its two ends. Deposit pricing and loan pricing
+  share the one band. **A deviation in the measure, for the owner to note.**
+- **Deposit pricing.** Policy and Delegated pay what the banks of the bank's markets pay, plus
+  the player's offset in Policy, plus a premium of up to 50 basis points either way that
+  follows the band. The other policy targets of `26` §2 (deposit growth, a cap by product,
+  new-money-only) are not in yet.
+- **Loan pricing.** Policy starts from the level the player set for each loan type, a
+  department head from the market level, and the same funding need moves it to the nearest of
+  the five levels, no more than one level cheaper and two dearer unless the player's policy
+  says otherwise (`loanPricingMoves`). Credit standards stay the player's own in every mode: the
+  yield floors, tier limits and the response to delinquencies of `26` §2 wait for Phase 4.
+  The *Balanced* style now runs loan pricing by policy, as `26` §1 has it.
+- **Taking one product over** (`26` §5). Any deposit account or loan type of an automated area
+  can be priced by hand while the rest stays automated; setting the area's mode hands them all
+  back. Taken over, or switched to Manual, a product starts from what was last decided for it.
+- **The digest** (`26` §5). Every automated pricing change carries its reason (followed the
+  market; loans above, below or back inside the band, with the figures) and an estimated effect
+  (a year's interest on the product's present balance at the change in rate; the change in new
+  lending a pricing move brings). Borrowing, repaying, selling securities for cash and investing
+  spare cash carry their reason too. The estimates are arithmetic on today's balances, not runs
+  of the forecast engine. The change list in the app shows them, with a Take over button.
+- **A bank lends only what it can fund** (`bank/funding.ts`, `lendingCapacity`). Before, a bank
+  whose borrowers outran its deposits lent until it ran out of cash and was closed for want of
+  liquidity: a failure it chose. It now lends no more in a month than its cash above the
+  operating minimum, its unused overnight lines and its saleable securities cover, turns the
+  rest of its borrowers away, every loan type alike, and says so (alert `loansTurnedAway`).
+  `07` §4 has demand beyond what a bank can do go unbooked; staffing capacity joins this in
+  Phase 4. Closure for want of liquidity is left for what a bank cannot refuse: withdrawals
+  and what it owes. Games in which the limit never binds are unchanged to the bit.
+- **On the supplied data** (San Benito County, one economy, ten years, no new offices): priced
+  by hand at the defaults the bank ends with $112 million of loans against $226 million of
+  deposits, $9.7 million of equity and a loss of $2.3 million a year; priced by policy or by
+  its department heads, with $163 million of loans against $235 million of deposits, $18.6
+  million of equity and a loss of $0.7 million. With a loan office in Santa Clara County and a
+  branch in Monterey County from its second year, which by hand at default pricing used to end
+  in closure within a year, it ends with $281 million of loans and $434 million of deposits,
+  earning $1.6 million a year, by policy, and with $250 million and $378 million, earning
+  $0.7 million, by hand. A bank with one branch is still not profitable at ten years:
+  operating costs and the scripted-strategy targets of `22` §5 are a later pass.
+- **Save version 13.** Older games get the house band and moves and automated pricing at the
+  market. Golden hashes re-pinned: the pinned games price by policy, which now answers to
+  funding. Games run entirely by hand were checked against the code before, with and without
+  the county markets, and are unchanged to the bit.
+- **Files:** `denovo/packages/sim/src/agents/{funding-rule,assemble}.ts`, `denovo/packages/sim/src/industry/month.ts`,
+  `denovo/packages/sim/src/game/{decisions,state,loop,views}.ts`, `denovo/packages/sim/src/bank/funding.ts`,
+  `denovo/packages/sim/src/save/save.ts`, `denovo/packages/config/{src/player.ts,data/player/defaults.json,data/ui/guidance.json}`,
+  `denovo/apps/web/src/{labels.ts,components/{ChangeList,FundingBand}.tsx,screens/{DepositRates,LoanPricing}.tsx}`,
+  `denovo/packages/sim/test/automation.test.ts`; every screenshot regenerated.
+
+### 2026-12-05 — Phase 3 the backtest of the other banks, and what it changed (`22_calibration_and_validation.md` §3; `14_ai_banks_and_competition.md` §4)
+
+- **The backtest exists and runs; it does not pass.** `pnpm data:backtest` builds its inputs
+  and `pnpm sim:calibrate --layer agents --markets --detail` runs it: the banks of the game as
+  they reported for 2024Q2 are played for 24 months through the economy as it went, cleared in
+  the county markets with no player among them, and each is set against what it reported for
+  2026Q2. The tolerances and the pass rule of `22` §3 are in `industry/backtest.json`.
+- **The inputs** (`denovo/tools/data-pipeline/src/backtest/build.ts`, written to
+  `data/processed/backtest/`, never shipped): seeds for the game's 4,249 banks from the call
+  reports of 2021Q4 to 2024Q2 (4,222 filed then); the economy as of June 2024 and the 24 months
+  after it from the supplied series; and the banks that took over another institution in
+  between, from the NIC transformations (249 of those compared), whose growth is not their own.
+  Two loan items of the current call report did not exist in 2024 and are read as absent; one
+  macro series whose supplied file starts later (existing home sales) stands at its first value.
+  **The county markets are the shipped ones** (offices of 2026): the 2024 and 2025 office files
+  are read by the pipeline but markets as of 2024 are not yet built from them.
+- **The result**, 3,973 banks compared (banks in band, by count and by assets; needed 80% and 90%):
+
+  | Figure | Tolerance | Banks | Assets | Middle bank's gap | A no-change forecast |
+  |---|---|---|---|---|---|
+  | Net interest margin | 15 bps | 22% | 15% | −27 bps | 16% |
+  | Efficiency ratio | 4 pts | 40% | 25% | +2.1 pts | 32% |
+  | Loan growth a year | 4 pts | 52% | 38% | −0.9 pts | 51% |
+  | Deposit growth a year | 4 pts | 62% | 64% | −0.7 pts | 61% |
+  | Net charge-offs | 15 bps | 86% | 62% | 0 bps | 85% |
+  | Leverage ratio | 50 bps | 38% | 32% | +5 bps | 39% |
+
+  Totals of the banks compared: assets −5.0%, loans −2.9%, deposits −3.3%, equity −1.3% (all
+  inside the 5% asked); net interest income −7.8% (outside).
+- **What the last column says.** A forecast that knows nothing of the two years (each bank's
+  ratios unchanged, every bank growing at the middle bank's pace) puts 16% of banks inside the
+  margin band and 51% to 61% inside the growth bands. Banks moved by more than the tolerances
+  of `22` §3 in two years, so 80% in band asks for foresight of each bank's own two years that
+  continuation from its filings cannot have. The model beats the yardstick on margin and
+  efficiency, matches it on growth and charge-offs, and is level on leverage. **For the owner:
+  the per-bank pass rule of `22` §3 is not met and, on this evidence, is out of reach for any
+  model of this kind; `22` §3 step 6 allows the tolerances to be widened. Say whether to
+  restate the rule (for instance: totals within 5%, the middle bank's gap inside the band, and
+  no worse than the no-change forecast on every figure), or to keep it as the target.** Until
+  then Phase 3's backtest criterion stands as not passed.
+- **What the backtest found and changed in the banks' model:**
+  - *Loan yields fell with the policy rate one for one* on every floating book, where the
+    banks' own yields barely fell. A floating book now follows a share of its benchmark
+    (`industry/books.json`, `floatingShare`, 0.5 to 1 by book), and a smaller one at a community
+    bank (`communityFloatingShare`, 0.25 to 0.7), whose commercial, farm and construction loans
+    are more often fixed for a term or floored. The middle bank's margin gap went from −46 to
+    −27 basis points.
+  - *Fixed loans whose rate is set again*: commercial real estate, multifamily and farmland
+    loans have 15% of their balance take the market rate each year beyond what is repaid
+    (`resetPerYear`; mortgages 3%, municipal 5%).
+  - *A bank's own pace of growth carried on too long.* A bank's growth over its last two years
+    said little about its next two: its own pace now fades to the industry's in about a year
+    (`fadePerYear` 1, was 0.25). Deposit growth in band rose from 52% to 62% of banks.
+- **What is left, in order of size.** Community banks' loan yields still end 44 basis points
+  under what they reported: their reported yields rose 49 basis points while rates fell. The
+  seeds carry each bank's yield as the average of its latest year, which lags when yields are
+  rising; seeding from the latest quarter is the next thing to try, and would also bear on the
+  first simulated quarter of the game (margin 3.27% against 3.32% published). Efficiency
+  follows the margin. Leverage follows growth. Charge-offs by assets fail on a few large card
+  lenders. Loan growth of the largest banks runs 5 to 14 points a year under what they did.
+- **The game itself:** start checks unchanged within tolerance (margin 3.27%, community banks
+  3.71%, return on assets 1.31%); a ten-year run takes 84 ms a month and saves 19.2 MB.
+- **Save version 14:** a game saved while floating loans were carried against their whole
+  benchmark has their spreads restated over the share, so that every loan pays what it paid.
+- **Files:** `denovo/tools/data-pipeline/{src/backtest/build.ts,config/backtest.json,src/cli.ts,src/seeds/build.ts,src/macro/build.ts,test/backtest.test.ts}`,
+  `denovo/packages/sim/bin/{backtest,calibrate}.ts`, `denovo/packages/config/{src/backtest.ts,data/industry/backtest.json,src/industry.ts,data/industry/books.json}`,
+  `denovo/packages/sim/src/industry/{model,state,month}.ts`, `denovo/packages/sim/src/save/save.ts`,
+  `denovo/packages/sim/test/industry.test.ts`.
+
+### 2026-12-05 — Phase 3 the app plays with every bank and the county markets (`01_architecture.md` §4, §7, §8; `21_new_game_and_onboarding.md` §3)
+
+- **What changed.** The app reads the other banks and the county markets with the rest of its
+  data (about 9 MB compressed, once a visit) and hands them to the engine's worker; a new bank
+  is founded in the county the player picks and competes there from its first month. A data
+  set built without those files still founds a bank, on the Phase 1 stand-in. The Markets,
+  Network and Industry screens are the next stage: until then the bank's place in its markets
+  shows in its own figures, its rate survey and its change list only.
+- **The forecast worker** is handed the same banks and markets (not their month-by-month
+  state) so that it can open the small copy of the game it forecasts from: it needs them to
+  know the bank's place in its counties. It holds no other banks while it runs.
+- **Saving.** A save of a game with every bank in it takes the engine about 0.6 to 0.9 seconds
+  to write and 0.35 to open (`pnpm sim:run --save` now reports both). The autosave therefore no
+  longer holds up the next month: it starts 0.4 seconds after a month closes, once the screen
+  has asked the engine for the month's figures, and months played faster than that share one
+  save. A waiting autosave is written before the game is left or another is opened.
+  Compression is lighter (level 3 for 6): a quarter less time for 1% more size.
+- **Measured on the supplied data, in the browser:** the walk-through of every screen with 15
+  months of play, a forecast and its range of outcomes runs in 34 seconds with no errors.
+- **Files:** `denovo/apps/web/src/{data/assets.ts,data/use-game-data.ts,engine/{api,host,forecast-client}.ts,state/game.ts,screens/{Saves.tsx,new-game/NewGame.tsx}}`,
+  `denovo/apps/web/test/host.test.ts`, `denovo/apps/web/e2e/support.ts`, `denovo/packages/sim/src/save/save.ts`,
+  `denovo/packages/sim/bin/run.ts`.
+
+### 2026-12-05 — Phase 3 the Network screen: opening offices from the app (`19_ui_ux_spec.md` §3, §6; `13_costs_staffing_operations.md` §7.2; `05_markets_and_geography.md` §9)
+
+- **What is in.** A *Network* section with one tab, *Branches and offices*: the bank's counties
+  with its offices, deposits and loans in each; offices under way with the months they were
+  started and open; and a planner. The planner lists every county (filter by state or name),
+  takes a branch or a loan production office, and shows for the county chosen when the office
+  would open, what is spent at once, what it costs a year to run, and the cost of a first
+  office in another state. Offices are added to a list for the month, the list is put in
+  force like any other decision, and they start when the month is advanced.
+- **Projected effect** (`19` §6, `13` §7.2). The list's effect on the next twelve months is in
+  the guidance panel as for every control, and below the list the bank is shown year by year
+  for five years with the offices and without (deposits, loans, net income, leverage). Both
+  come from the engine's forecast with the county markets as they stand: a county the bank is
+  not in yet is read at rest (see the entry on opening offices). They are worked out by the
+  engine's own worker, which has the markets, not by the forecast worker.
+- **Not in yet** from `05` §9 and `13` §7: the branch-level table (accounts, fee income,
+  contribution, staffing, lease), closing, selling, relocating and converting offices, the
+  other kinds of office, and costs scaled by a county's cost index. A game founded without
+  the county markets shows a sentence saying its one office is all it has.
+- **Tested** in the engine host, and in the browser on a second invented data set that has
+  banks and county markets (three counties, four banks): a loan production office is added,
+  queued, started and seen open two months on. On the supplied data a branch and a loan office
+  were opened in two other states from the screen, with no errors in the page.
+- **Files:** `denovo/apps/web/src/screens/{Network.tsx,Network.module.css}`, `denovo/apps/web/src/{sections.ts,router.tsx,engine/{api,host}.ts}`,
+  `denovo/packages/config/data/ui/guidance.json`, `denovo/apps/web/test/{host,assets}.test.ts`, `denovo/apps/web/test/fixture-data.ts`,
+  `denovo/apps/web/e2e/{game.spec.ts,visual.spec.ts,support.ts,network-look.ts}`, `denovo/packages/sim/test/markets-fixture.ts`.
+
+### 2026-12-05 — Phase 3 the Markets list and the Industry screens (`19_ui_ux_spec.md` §2, §3, §4.2; `05_markets_and_geography.md` §6; `14_ai_banks_and_competition.md` §7)
+
+- **Markets, List.** Every county with its deposits, loans, banks, concentration (HHI), credit
+  union share and the share held with no office there, and beside them the bank's own deposits,
+  share and offices where it has any. The bank's home county is selected to begin with.
+  Selecting a county shows it in detail: who holds its deposits (banks, credit unions, the
+  three kinds of deposit gathered with no office, and the player's bank, largest first; a large
+  county's smaller holders added together after the first twelve), whose deposits they are by
+  customer segment, and who lends in each of its loan markets (the bank, banks with an office
+  there, banks without, credit unions, others). This is the market share report of `05` §6.
+- **Industry.** *Competitors*: all 4,249 other banks with assets, loans, deposits, offices and
+  their latest twelve months (margin, return on assets, efficiency, equity, loans to deposits,
+  charge-offs, net income), sortable, filterable and exportable. *Peer group*: the bank beside
+  the banks whose assets put them in its size group today, with the lower quarter, middle and
+  upper quarter of the group on six figures.
+- **The rail** is now in the order of `19` §2: Home, Markets, Bank, Lending, Deposits,
+  Treasury, Network, Economy, Industry, Plan, Delegation, Settings. The keyboard shortcuts
+  Alt+1 to Alt+9 follow it, so Bank is Alt+3 and Economy Alt+8.
+- **Read models** in the engine: `marketsTable`, `bankFigures`, `competitorsTable`,
+  `peerGroup` (`denovo/packages/sim/src/{markets,industry}/selectors.ts`), each tested.
+- **Not in yet** from the same sections: the map (the next stage), Opportunities, MSA and
+  state detail, Compare, league tables, deals and failures, the credit unions list, the rate
+  survey's percentiles on the Deposits screen, and peer ranges in each control's guidance.
+- **A game founded without the other banks** shows a sentence in place of each screen.
+- **Files:** `denovo/apps/web/src/screens/{Markets.tsx,Markets.module.css,Industry.tsx}`, `denovo/apps/web/src/{sections.ts,router.tsx,labels.ts,engine/{api,host}.ts}`,
+  `denovo/packages/sim/src/{markets,industry}/selectors.ts`, tests in `denovo/packages/sim/test/{markets,industry}.test.ts`,
+  `denovo/apps/web/test/host.test.ts` and `denovo/apps/web/e2e/{game,visual}.spec.ts`; every screenshot regenerated for the new rail.
+
+### 2026-12-05 — Phase 3 the Markets map (`05_markets_and_geography.md` §7; `19_ui_ux_spec.md` §4.2; `01_architecture.md` §8)
+
+- **What is in.** Markets opens on a *Map* tab: every county drawn from the pipeline's shapes
+  with deck.gl on a flat canvas (the insets for Alaska, Hawaii and the territories as the
+  pipeline lays them out), shaded by one of six figures: deposits, loans, banks with an
+  office, concentration, credit union share, or the bank's own share of deposits. The map can
+  be dragged and zoomed; the county under the pointer is named with its figure; a click
+  selects it and shows the same county detail as the List tab below the map.
+- **Shading.** A figure is a quantity, so the map uses the design system's one-hue ramp for
+  quantities (`--seq-1` to `--seq-7`, its own steps in each theme). Counties differ by orders
+  of magnitude, so each of up to seven shades holds about the same number of counties
+  (quantiles) and the legend gives each shade's range; fewer shades are used when many counties
+  share a figure. A county with no figure takes a surface color and the legend says so.
+  Counties the bank has an office in, and the selected one, are marked by outlines and named in
+  the legend, so neither depends on a color. The List tab is the table of the same figures.
+- **Measured.** On the supplied data (3,241 counties, about 10,700 arcs), zooming in, dragging
+  the map about and zooming out for 5.6 seconds drew 60 frames a second, the middle frame in
+  16.7 ms and the slowest in twenty in 16.9 ms, with one frame of 68 ms. That is in a browser
+  with no window, drawing in software, which is a floor: a player's graphics card does better.
+  `pnpm --filter @denovo/web exec tsx e2e/map-look.ts <folder>` repeats it.
+- **Loading.** The shapes (0.7 MB) are read when the map is first opened, and the drawing code
+  is in a part of the app loaded with the map, so neither weighs on the first screen.
+- **Not in yet** from `05` §7 and `19` §4.2: overlays of offices as points, competitor and
+  for-sale offices, MSA and state boundaries, compare mode, and actions from the map (the
+  Network screen opens offices). The legend's ranges are of today's counties, not fixed bands.
+- **A new dependency:** `@deck.gl/core` and `@deck.gl/layers` (named in `CLAUDE.md` §3) and
+  `topojson-client`, all bundled; nothing is fetched at run time.
+- **Files:** `denovo/apps/web/src/{components/CountyMap.tsx,screens/MarketsMap.tsx,data/shapes.ts,data/assets.ts}`,
+  `denovo/apps/web/{vite.config.ts,package.json}`, `denovo/apps/web/test/shapes.test.ts`, `denovo/apps/web/e2e/{game,visual}.spec.ts`,
+  `denovo/apps/web/e2e/map-look.ts`.
+
+### 2026-12-05 — Phase 3 acceptance (`23_roadmap.md`, Phase 3)
+
+Checked on data version `2026-06-30-16b951d3d4` at the commit that adds this entry:
+`pnpm check` passes (801 tests), `pnpm e2e` passes (18), `pnpm data:build` passes every gate,
+`pnpm sim:calibrate --layer industry` passes. **Five of the six criteria are met; the AI
+backtest is not.**
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| A month of the full industry under 1.5 s | Met | `pnpm sim:run --months 120` on the supplied data: 84 to 98 ms a month with all 4,249 banks, 3,241 county markets, the player in them and every invariant checked |
+| Shares sum to 1 everywhere | Met | The market invariant runs every month (`marketFailures`: every county's holders add up to its segments, every channel's shares to one, every bank's markets to its books); ten years on the supplied data with the player in up to four counties pass |
+| AI backtest (`22` §3) passes | **Not met** | `pnpm data:backtest` then `pnpm sim:calibrate --layer agents --markets`: 3,973 banks from 2024Q2 to 2026Q2. In band by count: margin 22%, efficiency 40%, loan growth 52%, deposit growth 62%, charge-offs 86%, leverage 38% (80% asked). Totals within 5% for assets, loans, deposits and equity; net interest income 7.8% low. A no-change forecast scores 16%, 32%, 51%, 61%, 85% and 39%. See the entry on the backtest: the rule needs the owner's decision |
+| Map interactions at 60 fps | Met | `e2e/map-look.ts` on the supplied data: 60 frames a second while zooming and dragging, middle frame 16.7 ms, drawn in software |
+| The player can open branches and loan production offices | Met | Engine (`franchise.test.ts`), host (`host.test.ts`) and browser (`game.spec.ts`, on invented data with markets); on the supplied data a branch and a loan office were opened in two other states from the Network screen |
+| Market share responds sensibly to price and presence | Met | `franchise.test.ts`: paying 50 basis points more gathers over 30% more deposits in 18 months and paying less gathers fewer; cheaper loan pricing lends more, tighter standards less; a branch in a second county adds its deposits and loans, a loan office loans only. `markets.test.ts`: the same among the other banks. On the supplied data a second branch takes the bank from $264 million to $445 million of deposits in ten years |
+
+Also measured: a ten-year save is 19.2 MB (budget 40 MB), written in 0.6 to 0.9 s and opened in
+0.35 s; the app's walk-through of every screen on the supplied data, with 15 months of play, a
+forecast and its range of outcomes, runs in about 35 s with no errors in the page.
+
+**Scope of the phase** (`23`): deposit and core loan markets that grow with their counties;
+competition clearing; the other banks from their filings with continuation policies; the
+player's branches and loan production offices; credit unions (minimal); non-bank lenders'
+shares; the Markets map and list with market shares; the Industry competitors list and peer
+group; Policy and Delegated deposit and loan pricing on the other banks' own rule; the
+delegation digest with reasons, estimated effects and take over. All are in.
+
+**Decisions waiting for the owner, each in its own entry above:**
+
+- **The backtest's pass rule.** Restate it (the entry proposes how), or keep it as the target.
+- **One set of loan cohorts for each book of an AI bank**, not one for each credit tier, to
+  keep saves inside their budget until tiers differ (Phase 4).
+- **Capital as a hard condition of a branch application**, until examinations and CRA exist.
+- **Automated pricing steers by loans over deposits and capital**, not loans over deposits.
+- **A bank lends only what it can fund** and turns the rest away, where it used to lend
+  itself into closure.
+
+**What the phase leaves open, each recorded above:**
+
+- The other banks: community banks' loan yields still end 44 basis points under what they
+  reported over the backtest; seeds carry a trailing-year yield. Banks do not open or close
+  branches, merge or fail (Phases 6 and 9). About 30 have negative equity after five years.
+- The player's bank with one branch is not profitable at ten years on default settings: the
+  operating costs are the Phase 1 stand-ins, and the scripted-strategy targets of `22` §5 are
+  unmet. `entrant.standingShare` and `entrant.maxStanding` are judgment figures.
+- Markets as of 2024 are not built from the 2024 and 2025 office files, so the backtest clears
+  in the 2026 markets and county share stability has not been measured against history.
+- Credit unions compete only where they have offices: the field-of-membership table
+  (`data/raw/ncua/tom_codes.csv`) was not supplied.
+- Screens not in yet: Opportunities, MSA and state detail, Compare, league tables, the credit
+  unions list, the rate survey's percentiles, peer ranges in each control's guidance, office
+  overlays on the map, and the branch-level table.
+
+### 2026-12-05 — Owner's decisions on Phase 3; the backtest under its restated rule
+
+- **The owner approved** the four decisions listed in the Phase 3 acceptance entry: one set of
+  loan cohorts for each book of an AI bank; capital as a hard condition of a branch
+  application; automated pricing steering by loans over deposits and capital; and a bank
+  lending only what it can fund. They stand as recorded in their entries above.
+- **The backtest's pass rule is restated** (`22_calibration_and_validation.md` §3 step 5, and
+  `denovo/packages/config/src/backtest.ts`): on every figure the middle bank's gap is inside the
+  band and at least as many banks are inside it as a no-change forecast puts there; the totals
+  are within 5%. The fixed shares of 80% of banks and 90% of assets are gone from the settings
+  (`industry/backtest.json`); the share of assets in band is still reported.
+- **Under the restated rule the backtest passes 8 of its 11 checks and misses 3**, so the
+  Phase 3 criterion is still not met:
+
+  | Check | Result |
+  |---|---|
+  | Net interest margin | **Miss**: the middle bank is 27 bps under its report (15 allowed); 22.4% in band against 15.8% for no change |
+  | Efficiency ratio | Pass: middle bank +2.1 pts; 40.3% against 31.9% |
+  | Loan growth | Pass: −0.9 pts; 51.8% against 50.9% |
+  | Deposit growth | Pass: −0.7 pts; 61.7% against 61.4% |
+  | Net charge-offs | Pass: 0 bps; 85.9% against 84.8% |
+  | Leverage ratio | **Miss**: middle bank +5 bps, but 37.6% in band against 38.6% for no change |
+  | Assets, loans, deposits, equity | Pass: −5.0%, −2.9%, −3.3%, −1.3% |
+  | Net interest income | **Miss**: 7.8% under the reported total |
+
+- **The three misses have one cause between them and one of their own.** The margin and the net
+  interest income are the same shortfall: community banks' loan yields end 44 basis points
+  under what they reported, and the seeds carry each bank's yield as the average of its latest
+  year, which lags when yields are rising. Seeding yields from the latest quarter is the next
+  step, and bears on the game's own first quarter too. Leverage is a point short of the
+  yardstick because a bank's capital ratio follows its growth, and each bank's growth is as
+  hard to call as the yardstick shows.
+- **Files:** `docs/spec/22_calibration_and_validation.md`, `denovo/packages/config/{src/backtest.ts,data/industry/backtest.json}`,
+  `denovo/packages/sim/bin/backtest.ts`.
+
+### 2026-12-06 — The checks on GitHub: a pinned game that differed between Windows and Linux (`CLAUDE.md` §2.4, §5.9)
+
+- **What failed.** The "De Novo checks" workflow has failed at its unit tests on every push since
+  Phase 2, and so on the pull request from `de-novo` to `main`: the golden hash of a game with
+  an economy, pinned on Windows, came out different on the Linux runner. Because the step
+  failed, the build and the browser tests after it had not run in the checks since Phase 1.
+  **These failures were not noticed during Phases 2 and 3**, which recorded `pnpm check` as
+  passing on the strength of the local run alone.
+- **The cause was the test's data, not the engine.** The invented economy history the pinned
+  game starts from (`denovo/packages/sim/test/macro-fixture.ts`) was built with the `**`
+  operator, whose last bit differs between machines. The engine uses only its own
+  `core/dmath.ts` and gave the same result on both from the same inputs. Ruled out on the way:
+  the Node version (the pinned hash holds under Node 24 and 26 here) and the time zone.
+- **The fix.** The history uses the engine's `pow`; the hash is re-pinned for it. The lint rule
+  that keeps machine-dependent math out of the engine now covers the invented data sets too
+  (`packages/sim/test/*-fixture.ts`, `apps/web/test/fixture-data.ts`), so a pinned game's
+  starting data is held to the rule the engine is.
+- **The map where a browser cannot draw.** The runner has no graphics card. The browser tests
+  now ask Chrome to draw in software, and the map itself says so and points to the List tab if a
+  browser cannot draw it, instead of failing.
+- **From here on** a stage is not recorded as passing until the checks on GitHub pass for its
+  commit, not only the local run.
+- **Files:** `denovo/packages/sim/test/{macro-fixture.ts,economy-game.test.ts}`, `denovo/eslint.config.js`,
+  `denovo/apps/web/{playwright.config.ts,src/components/CountyMap.tsx,src/components/CountyMap.module.css}`.

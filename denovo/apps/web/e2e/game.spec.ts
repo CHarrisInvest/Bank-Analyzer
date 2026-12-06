@@ -95,7 +95,8 @@ test('founds a bank, plays it, and finds the game again after a reload', async (
   await page.keyboard.press('Escape');
 
   // The balance sheet balances, and an amount opens its entries.
-  await page.keyboard.press('Alt+2');
+  // Alt+3 is the Bank section, the third in the rail.
+  await page.keyboard.press('Alt+3');
   await expect(page.getByRole('heading', { name: 'Bank', exact: true })).toBeVisible();
   const lastCell = (name: string) => page.getByRole('row', { name: new RegExp(`^${name} `) }).getByRole('cell').last();
   const assets = await lastCell('Total assets').textContent();
@@ -188,4 +189,227 @@ test('remembers the display settings', async ({ page }) => {
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'ledger');
   await expect(page.locator('html')).toHaveAttribute('data-density', 'compact');
+});
+
+test('asks before playing over changes not applied, and recaps a run of several months', async ({ page }) => {
+  await prepare(page);
+  await foundBank(page);
+  await rail(page, 'Deposits').click();
+  await expect(page).toHaveTitle('Deposits – Quarry Lane Bank – De Novo');
+
+  // A draft that has not been applied holds Continue back.
+  await page.getByLabel('Offset to the market').fill('25');
+  // The band is set wide, so that the bank's funding adds nothing of its own to the rates.
+  await page.getByLabel('Lend at least').fill('0');
+  await page.getByLabel('Lend at most').fill('200');
+  await expect(page.getByText('Not yet in force. Select Set deposit rates to apply these changes to July 2026.')).toBeVisible();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  const ask = page.getByRole('dialog', { name: 'Changes on this screen are not in force' });
+  await expect(ask).toContainText('Select Set deposit rates to put them in force.');
+  // The keyboard shortcut does nothing behind a dialog.
+  await page.keyboard.press('Control+Enter');
+  await ask.getByRole('button', { name: 'Go back to the changes' }).click();
+  await expect(page.getByRole('banner')).toContainText('July 2026');
+  await page.getByRole('button', { name: 'Set deposit rates' }).click();
+  await expect(page.getByText('No changes to apply.')).toBeVisible();
+
+  // Several months at once end in a recap of the whole run.
+  await page.getByRole('button', { name: 'More ways to continue' }).click();
+  await page.getByRole('menuitem', { name: 'Play to the quarter end' }).click();
+  const recap = page.getByRole('dialog', { name: '3 months played' });
+  await expect(recap).toContainText('July 2026 to September 2026.');
+  await expect(recap.getByRole('row', { name: /^Total assets/ })).toContainText('$');
+  await expect(recap).toContainText('Your policies and department heads made');
+  await page.keyboard.press('Escape');
+  await expect(recap).toBeHidden();
+  await expect(page.getByRole('banner')).toContainText('October 2026');
+
+  // The applied offset was used: every priced account pays 25 bps over the market.
+  await expect(page.getByRole('row', { name: /^Savings/ })).toContainText('+25 bps');
+});
+
+test('shows the economy as published, with what is driving it, by keyboard as well as pointer', async ({ page }) => {
+  await prepare(page);
+  await foundBank(page);
+  for (let i = 0; i < 4; i++) await playMonth(page);
+
+  // Alt+8 is the Economy section, the eighth in the rail.
+  await page.keyboard.press('Alt+8');
+  await expect(page.getByRole('heading', { name: 'Economy', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'The economy as of October 2026' })).toBeVisible();
+  // Unemployment is published a month late.
+  const unemployment = page.getByRole('row', { name: /^Unemployment rate/ });
+  await expect(unemployment).toContainText('Sep 2026');
+  await expect(page.getByRole('heading', { name: 'What is driving this' })).toBeVisible();
+  await expect(page.getByText(/The unemployment rate (rose|fell|did not move)/)).toBeVisible();
+  // Another indicator is chosen from the table with the keyboard.
+  await unemployment.click();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Real GDP', exact: true })).toBeVisible();
+  // Every chart has its figures as a table.
+  await page.getByRole('button', { name: 'Show data table' }).click();
+  await expect(page.getByRole('table', { name: 'Real GDP, as published' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Rates and curve', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Treasury yield curve, October 2026' })).toBeVisible();
+  const curve = page.getByRole('img', { name: /Treasury yields by maturity/ });
+  await curve.focus();
+  await page.keyboard.press('End');
+  await expect(curve.locator('[role="presentation"]')).toContainText('30 yr');
+  await expect(page.getByText(/The 30-year mortgage rate (rose|fell|did not move)/)).toBeVisible();
+
+  await page.getByRole('link', { name: 'Consensus outlook', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /Lodestar Consensus Economic Survey, taken after October 2026/ })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Q4 2026' })).toBeVisible();
+  await page.getByRole('row', { name: /^House prices/ }).click();
+  await expect(page.getByRole('heading', { name: 'House prices: the range of forecasters' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Fed', exact: true }).click();
+  await expect(page.getByRole('img', { name: /The Federal Reserve's lean: / })).toBeVisible();
+  await expect(page.getByRole('row', { name: /^Longer run/ })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Regional', exact: true }).click();
+  // The bank's own county is the one first shown.
+  await expect(page.getByRole('heading', { name: 'Alder County, AR' })).toBeVisible();
+  await expect(page.getByText(/Unemployment is \d/)).toBeVisible();
+  await page.getByPlaceholder('Filter by county or state').fill('Ivy');
+  await page.getByRole('row', { name: /^Ivy County/ }).click();
+  await expect(page.getByRole('heading', { name: 'Ivy County, TX' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Disasters', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Across the country in November' })).toBeVisible();
+  await expect(page.getByText('These are odds only.')).toBeVisible();
+  await page.getByRole('combobox', { name: 'Month' }).click();
+  await page.getByRole('option', { name: 'September' }).click();
+  await expect(page.getByRole('heading', { name: 'Across the country in September' })).toBeVisible();
+});
+
+test('forecasts the bank on a chosen scenario and horizon, with the range of outcomes on request', async ({ page }) => {
+  await prepare(page);
+  await foundBank(page);
+  for (let i = 0; i < 3; i++) await playMonth(page);
+  await rail(page, 'Plan').click();
+  await expect(page.getByRole('heading', { name: 'Net income a month, consensus scenario' })).toBeVisible();
+  await expect(page.getByRole('img', { name: /Net income a month: the last 3 months and the forecast/ })).toBeVisible();
+
+  // The statement view, by quarter for two years and by year for five.
+  await page.getByRole('radio', { name: 'Statement' }).check();
+  await expect(page.getByRole('columnheader', { name: 'Q4 2026' })).toBeVisible();
+  await expect(page.getByRole('row', { name: /^Net interest income/ })).toContainText('$');
+  await page.getByRole('radio', { name: '60 months' }).check();
+  await expect(page.getByRole('columnheader', { name: '2031, 9 mo' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: '2027', exact: true })).toBeVisible();
+
+  // A severe recession raises the unemployment rate the forecast runs on.
+  const unemployment = page.getByRole('row', { name: /^Unemployment rate/ });
+  const before = await unemployment.textContent();
+  await page.getByRole('combobox', { name: 'Scenario' }).click();
+  await page.getByRole('option', { name: 'Severely adverse' }).click();
+  await expect(page.getByRole('heading', { name: 'Forecast statement, severely adverse scenario' })).toBeVisible();
+  await expect(unemployment).not.toHaveText(before ?? '');
+
+  // The range of outcomes is worked out only when asked for.
+  await page.getByRole('radio', { name: 'One figure' }).check();
+  await page.getByRole('radio', { name: '12 months' }).check();
+  await page.getByRole('button', { name: 'Show the range of outcomes' }).click();
+  await expect(page.getByText(/random economies\. The wash covers/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('list', { name: 'Series' })).toContainText('Middle 80% of the random economies');
+
+  // A decision's projected effect now comes from the same worker.
+  await rail(page, 'Lending').click();
+  await page.getByRole('combobox', { name: 'Auto loans (direct) pricing' }).click();
+  await page.getByRole('option', { name: 'Aggressive' }).click();
+  await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
+});
+
+test('opens a loan production office in another county from the Network screen', async ({ page }) => {
+  // The data set with the other banks and the county markets in it: three counties.
+  await prepare(page, { markets: true });
+  await foundBank(page);
+  await rail(page, 'Network').click();
+  await expect(page).toHaveTitle('Network – Quarry Lane Bank – De Novo');
+  const yours = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Your offices', exact: true }) });
+  await expect(yours.getByRole('row')).toHaveCount(2);
+  await expect(yours).toContainText('1 branch');
+
+  // A county the bank is not in: whichever of the two is not its home.
+  const home = (await yours.getByRole('rowheader').first().textContent()) ?? '';
+  const target = home.startsWith('Maple') ? 'Fir' : 'Maple';
+  const counties = page.getByRole('grid', { name: 'Counties' });
+  await counties.getByRole('row', { name: new RegExp(`^${target}`) }).click();
+  await page.getByRole('radio', { name: 'Loan production office' }).check();
+  await expect(page.getByText('Fit-out and opening, spent at once')).toBeVisible();
+  await page.getByRole('button', { name: 'Add to this month’s list' }).click();
+  const list = page.locator('section').filter({ has: page.getByRole('heading', { name: 'To be started this month', exact: true }) });
+  await expect(list.getByRole('row', { name: new RegExp(`Loan production office ${target}`) })).toBeVisible();
+  // The office's cost shows at once in the projected effect, and five years with and without it below.
+  await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'The bank with these offices, and without' })).toBeVisible();
+  await page.getByRole('button', { name: 'Queue these offices' }).click();
+  await expect(page.getByText('No changes to apply.')).toBeVisible();
+
+  // Started with the month, it opens two months on.
+  await playMonth(page);
+  const opening = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Being opened', exact: true }) });
+  await expect(opening.getByRole('row', { name: new RegExp(`Loan production office ${target}.*July 2026 September 2026`) })).toBeVisible();
+  await expect(list).toContainText('No office is on the list.');
+  await playMonth(page);
+  await playMonth(page);
+  await expect(opening).toHaveCount(0);
+  await expect(yours.getByRole('row', { name: new RegExp(`^${target}.*1 loan office`) })).toBeVisible();
+  await page.getByRole('button', { name: /^Changes/ }).click();
+  await expect(page.getByRole('dialog').getByRole('row', { name: new RegExp(`Loan production office opened.*${target}`) })).toBeVisible();
+});
+
+test('shows the county markets and the other banks', async ({ page }) => {
+  await prepare(page, { markets: true });
+  await foundBank(page);
+  await playMonth(page);
+
+  // Markets opens on the map: every county shaded by its deposits, with what each shade stands for.
+  await rail(page, 'Markets').click();
+  await expect(page).toHaveTitle('Map, Markets – Quarry Lane Bank – De Novo');
+  const map = page.getByRole('img', { name: /^Map of counties shaded by deposits/ });
+  await expect(map.locator('canvas')).toBeVisible();
+  const legend = page.getByRole('list', { name: 'Deposits, by shade' });
+  await expect(legend.getByRole('listitem')).toHaveCount(5);
+  await expect(legend).toContainText('Your offices');
+  // The invented counties are three upright strips. The left one is Fir: selecting it on the map shows it below.
+  const box = await map.boundingBox();
+  if (!box) throw new Error('the map has no box');
+  const scale = Math.min((box.width - 24) / 100, (box.height - 24) / 100);
+  await page.mouse.click(box.x + box.width / 2 - 27 * scale, box.y + box.height / 2);
+  await expect(page.getByRole('heading', { name: 'Fir, CA' })).toBeVisible();
+  // The pointer over a county names it with its figure.
+  await page.mouse.move(box.x + box.width / 2 + 27 * scale, box.y + box.height / 2);
+  await expect(page.getByRole('status').filter({ hasText: 'Maple, NV' })).toContainText('Deposits: $');
+  // Another figure shades the map again, and the legend follows.
+  await page.getByRole('combobox', { name: 'Shade counties by' }).click();
+  await page.getByRole('option', { name: 'Banks with an office' }).click();
+  await expect(page.getByRole('img', { name: /^Map of counties shaded by banks with an office/ })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Banks with an office, by shade' })).toContainText('Selected');
+
+  // The list: every county, the bank's own selected, and who holds its deposits.
+  await page.getByRole('link', { name: 'List', exact: true }).click();
+  const counties = page.getByRole('grid', { name: 'County markets' });
+  await expect(counties.getByRole('row')).toHaveCount(4);
+  await expect(counties.getByRole('row', { selected: true })).toContainText('1 branch');
+  const holders = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Who holds the deposits', exact: true }) });
+  await expect(holders.getByRole('row', { name: /^Quarry Lane Bank Your bank/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Who lends here' })).toBeVisible();
+  // Another county: no office of the bank's there.
+  const other = counties.getByRole('row', { selected: false }).nth(1);
+  const name = ((await other.getByRole('rowheader').first().textContent()) ?? '').trim();
+  await other.click();
+  await expect(page.getByRole('heading', { name: new RegExp(`^${name}, `) })).toBeVisible();
+  await expect(page.getByText('No office here').first()).toBeVisible();
+
+  // Industry: the other banks, and the bank beside those of its size.
+  await rail(page, 'Industry').click();
+  await expect(page.getByRole('grid', { name: 'Banks' }).getByRole('row')).toHaveCount(5);
+  await expect(page.getByRole('grid', { name: 'Banks' })).toContainText('Birch National Bank');
+  await page.getByRole('link', { name: 'Peer group', exact: true }).click();
+  await expect(page.getByRole('row', { name: /^Net interest margin/ })).toBeVisible();
+  await expect(page.getByText('Banks in it today')).toBeVisible();
 });

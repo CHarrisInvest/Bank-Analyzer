@@ -33,6 +33,33 @@
   text-align: right;
 }
 
+/* A cell of prose, which may run to a second line so the controls beside it stay in view. */
+.table .prose {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+  white-space: normal;
+}
+
+/* A name that may run to a second line, where a table has many columns of controls. */
+.table tbody th.wrap {
+  min-width: 8em;
+  white-space: normal;
+}
+
+/* A control with a line beneath it saying what it comes to. */
+.stacked {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+}
+
+.under {
+  color: var(--ink-muted);
+  font-size: var(--text-legend);
+}
+
 .rateInput {
   width: 7.5em;
   margin-left: auto;
@@ -69,14 +96,21 @@
 }
 
 .muted {
+  max-width: 75ch;
   color: var(--ink-muted);
 }
 
+/* Security and designation hold words and get more room than the two figures. */
 .orderForm {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.85fr) minmax(0, 1.3fr) minmax(0, 0.85fr) auto;
   gap: var(--space-5);
   align-items: end;
+}
+
+.orderForm .fill {
+  width: 100%;
+  min-width: 0;
 }
 
 .stack {

@@ -5,6 +5,7 @@
  */
 import type { PcaCategory } from '@denovo/config';
 import { periodRecord } from '../accounting/ledger';
+import { MONTHS_PER_QUARTER } from '../core/time';
 import type { PlayerBank } from './bank';
 import { securityLadder, type Catalog } from './catalog';
 import { loanBalances } from './loan-book';
@@ -230,7 +231,7 @@ export function measureCapital(catalog: Catalog, bank: PlayerBank, period: numbe
     riskWeightedItems(catalog, bank, deducted, kept),
   );
   // A quarter spent in the grace range counts against the grace period; a quarter back above the line resets it.
-  if (inputs.monthsIntoQuarter === 3) {
+  if (inputs.monthsIntoQuarter === MONTHS_PER_QUARTER) {
     if (position.cblr === 'grace') bank.cblrGraceQuartersUsed += 1;
     else if (position.cblr === 'qualifying') bank.cblrGraceQuartersUsed = 0;
   }

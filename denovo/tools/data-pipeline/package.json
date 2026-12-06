@@ -7,6 +7,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "check": "tsx src/cli.ts check",
     "build": "tsx src/cli.ts build",
+    "backtest": "tsx src/cli.ts backtest",
     "snapshot-listing": "tsx src/raw/snapshot-listing.ts"
   },
   "dependencies": {

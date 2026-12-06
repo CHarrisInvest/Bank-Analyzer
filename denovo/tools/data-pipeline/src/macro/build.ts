@@ -47,7 +47,9 @@ import {
   type StressRow,
 } from './series';
 
+/** Where the table is written, and its name beside its description: every description names its table relative to its own folder. */
 const HISTORY_FILE = 'macro/history.bin';
+const HISTORY_NAME = 'history.bin';
 const STRESS_DIR = 'macro/fed_stress_2026';
 const STRESS_FILES = {
   history: /^2026_Final_Historic_Domestic\.csv$/i,
@@ -82,6 +84,11 @@ export interface MacroInputs {
   /** Observations by FRED series id. A series whose file was not supplied is absent. */
   fred: ReadonlyMap<string, readonly Observation[]>;
   stress: { history: readonly StressRow[]; baseline: readonly StressRow[]; severelyAdverse: readonly StressRow[] };
+  /**
+   * Set for a data date earlier than the files were gathered for (the backtest): a series whose
+   * supplied file only starts after that date is left out, where it is otherwise an error.
+   */
+  leaveOutLateSeries?: boolean;
 }
 
 interface Built {
@@ -266,7 +273,7 @@ export function buildMacro(inputs: MacroInputs, config: MacroConfig): MacroAsset
       column = quarterlyColumn(quarterly, start, count, series.scale);
     } else column = monthlyColumn(monthly, start, count, series.scale);
     if (!column) {
-      if (series.optional) {
+      if (series.optional || inputs.leaveOutLateSeries) {
         skipped.push({ id: series.id, file: fredFile(series.fred) });
         continue;
       }
@@ -442,7 +449,7 @@ export function buildMacro(inputs: MacroInputs, config: MacroConfig): MacroAsset
   const history = encodeColumns(count, all.map((entry) => ({ name: entry.name, type: 'f64' as const, values: entry.column.values })));
   const historyMeta = macroHistoryMetaSchema.parse({
     schemaVersion: 1,
-    file: HISTORY_FILE,
+    file: HISTORY_NAME,
     count,
     start: monthLabel(start),
     end: monthLabel(endMonth),
@@ -607,7 +614,8 @@ async function exists(file: string): Promise<boolean> {
 }
 
 /** Read the inputs, build, write the assets and the validation report, then apply the gates. */
-export async function runMacroStage(rawDir: string, processedDir: string, config: MacroConfig): Promise<{ assets: MacroAssets; files: string[] }> {
+/** The raw series the macro build reads: the same whatever the data date. */
+export async function readMacroSources(rawDir: string, config: MacroConfig): Promise<Pick<MacroInputs, 'fred' | 'stress'>> {
   const fred = new Map<string, Observation[]>();
   for (const id of new Set([...config.series.map((series) => series.fred), config.stress.equity.chainWithFred])) {
     const file = path.join(rawDir, 'macro', 'fred', `${id}.csv`);
@@ -618,15 +626,11 @@ export async function runMacroStage(rawDir: string, processedDir: string, config
     if (!file) throw new Error(`Missing raw file: data/raw/${STRESS_DIR}/ has nothing matching ${String(pattern)}`);
     return parseStressCsv(await readFile(file), `${STRESS_DIR}/${path.basename(file)}`);
   };
-  const assets = buildMacro(
-    {
-      asOf: gameConfig.dataAsOf,
-      startDate: gameConfig.startDate,
-      fred,
-      stress: { history: await stress(STRESS_FILES.history), baseline: await stress(STRESS_FILES.baseline), severelyAdverse: await stress(STRESS_FILES.severelyAdverse) },
-    },
-    config,
-  );
+  return { fred, stress: { history: await stress(STRESS_FILES.history), baseline: await stress(STRESS_FILES.baseline), severelyAdverse: await stress(STRESS_FILES.severelyAdverse) } };
+}
+
+export async function runMacroStage(rawDir: string, processedDir: string, config: MacroConfig): Promise<{ assets: MacroAssets; files: string[] }> {
+  const assets = buildMacro({ asOf: gameConfig.dataAsOf, startDate: gameConfig.startDate, ...(await readMacroSources(rawDir, config)) }, config);
   const macroDir = path.join(processedDir, 'macro');
   const reportDir = path.join(processedDir, 'reports');
   await mkdir(macroDir, { recursive: true });

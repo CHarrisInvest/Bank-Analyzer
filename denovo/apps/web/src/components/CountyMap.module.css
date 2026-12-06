@@ -1,0 +1,14 @@
+/* The map fills the box it is given; deck.gl puts its canvas inside. */
+.map {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.unavailable {
+  max-width: 75ch;
+  padding: var(--space-5);
+  color: var(--ink-muted);
+}

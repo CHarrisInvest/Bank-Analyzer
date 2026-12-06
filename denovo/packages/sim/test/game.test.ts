@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, newGameConfig, liquidityConfig, loanProducts, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, depositProducts, gameConfig, newGameConfig, liquidityConfig, loanProducts, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -8,6 +8,8 @@ import {
   createEngine,
   credit,
   debit,
+  decisionsView,
+  impactBetween,
   delegationDigest,
   marketDepositRate,
   marketRatesFromMacro,
@@ -24,7 +26,7 @@ import {
   type StopCondition,
 } from '../src/index';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig };
+const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
 const $ = money.fromDollars;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'OAK-7', bankName: 'Test Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates, ...over });
@@ -100,7 +102,7 @@ describe('a month', () => {
     expect(state.meta.monthIndex).toBe(1);
     const order = turn.timings.map((t) => PHASES.indexOf(t.phase));
     expect(order).toEqual([...order].sort((a, b) => a - b));
-    expect(turn.timings.map((t) => t.phase)).toEqual(['lockDecisions', 'marketSizing', 'originations', 'runoff', 'securities', 'credit', 'accrual', 'opex', 'funding', 'tax', 'postingAndCapital', 'riskChecks', 'reports']);
+    expect(turn.timings.map((t) => t.phase)).toEqual(['lockDecisions', 'macro', 'marketSizing', 'clearing', 'originations', 'runoff', 'securities', 'credit', 'accrual', 'opex', 'funding', 'tax', 'postingAndCapital', 'riskChecks', 'reports']);
     expect(turn.summary.month).toBe(0);
     expect(turn.summary.totalAssets).toBe(turn.summary.deposits + turn.summary.equity + (turn.summary.totalAssets - turn.summary.deposits - turn.summary.equity));
     expect(turn.summary.deposits).toBeGreaterThan(0);
@@ -130,13 +132,14 @@ describe('a month', () => {
     expect(delegationDigest(state)).toEqual([]);
 
     // Hand deposit pricing to a policy 25 basis points above the market: every rate moves, and the digest says so.
-    engine.submitDecisions(state, { modes: { depositPricing: 'policy' }, depositOffsetVsMarket: 0.0025 });
+    // The band is set wide, so that the bank's funding adds nothing of its own (automation.test.ts covers that).
+    engine.submitDecisions(state, { modes: { depositPricing: 'policy' }, depositOffsetVsMarket: 0.0025, fundingBand: { low: 0, high: 2 } });
     engine.advanceMonth(state);
     const market = marketDepositRate(catalog, rates, savings);
     expect(state.bank.deposits.rate[savings]).toBeCloseTo(market + 0.0025, 12);
     const digest = delegationDigest(state);
     expect(digest.find((c) => c.control === 'mode.depositPricing')).toMatchObject({ kind: 'mode', from: 'manual', to: 'policy', mode: 'policy' });
-    expect(digest.find((c) => c.control === 'depositRate.savings')).toMatchObject({ from: 0.035, mode: 'policy', unit: 'rate' });
+    expect(digest.find((c) => c.control === 'depositRate.savings')).toMatchObject({ from: 0.035, mode: 'policy', unit: 'rate', reason: { code: 'followedMarket' }, effect: { kind: 'annualInterestCost' } });
     expect(digest.filter((c) => c.control.startsWith('depositRate.')).length).toBe(catalog.deposits.filter((p) => p.type !== 'nib').length);
 
     // Back to Manual: the policy's rates are the starting point, so nothing moves.
@@ -208,13 +211,48 @@ describe('funding and failure', () => {
     const state = engine.newGame(setup({ style: 'handsOn', countyDeposits: 50_000_000 }));
     engine.submitDecisions(state, { orders: [{ kind: 'buy', classIndex: 1, designation: 'afs', maturityMonths: 60, amount: $(28_000_000) }] });
     let sold = false;
-    for (let m = 0; m < 12 && !sold; m++) {
+    let monthsOnTheLineAlone = 0;
+    for (let m = 0; m < 24 && !sold; m++) {
       const turn = engine.advanceMonth(state);
       sold = turn.alerts.some((a) => a.kind === 'securitiesSoldForCash');
       expect(turn.summary.cash).toBeGreaterThanOrEqual(0);
+      if (!sold && state.bank.borrowed > 0) {
+        // What is borrowed covers its own interest: cash is not left short of the minimum.
+        monthsOnTheLineAlone += 1;
+        expect(turn.alerts.some((a) => a.kind === 'cashBelowMinimum')).toBe(false);
+      }
     }
+    // Borrowing comes first, for as long as the line lasts; only then are securities sold.
+    expect(monthsOnTheLineAlone).toBeGreaterThan(6);
     expect(sold).toBe(true);
+    expect(state.bank.borrowed).toBeGreaterThan(0);
     expect(monthChangeList(state).some((c) => c.control === 'funding.securitiesSold' && c.area === 'funding')).toBe(true);
+  });
+
+  it('finds the cash for a tax payment like any other outflow', () => {
+    // A profitable bank that keeps no spare cash: the quarterly tax payment must not be what closes it.
+    const state = engine.newGame(setup());
+    engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, minimumCashShareOfDeposits: 0, securitiesPolicy: { targetCashShareOfAssets: 0 } });
+    let taxPaid = 0;
+    for (let m = 0; m < 120; m++) {
+      const turn = engine.advanceMonth(state);
+      expect(turn.failed).toBe(false);
+      expect(turn.summary.cash).toBeGreaterThanOrEqual(0);
+      if (state.bank.ledger.journal.some((e) => e.period === turn.month && e.source === 'tax.paid')) taxPaid += 1;
+    }
+    expect(taxPaid).toBeGreaterThan(4);
+  });
+
+  it('earns interest on spare cash however short the securities it is invested in', () => {
+    const earned = (maturityMonths: number) => {
+      const state = engine.newGame(setup());
+      engine.submitDecisions(state, { securitiesPolicy: { classId: 'ust_bill', maturityMonths } });
+      engine.advance(state, { target: { months: 24 }, stopOn: [] });
+      return state.summaries.reduce((sum, s) => sum + s.netInterestIncome, 0);
+    };
+    // One-month bills are bought at a month end and repaid at the next month's start: they still earn their month.
+    const [oneMonth, threeMonths] = [earned(1), earned(3)];
+    expect(oneMonth).toBeGreaterThan(0.95 * threeMonths);
   });
 
   it('ends the game when cash runs out with nothing left to sell', () => {
@@ -394,5 +432,66 @@ describe('business model', () => {
     expect(engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 } }).issues).toEqual([{ control: 'loanPricingLevel.ci_term', code: 'notAllowed' }]);
     expect(engine.submitDecisions(state, { depositRates: { dda_business: 0.01 } }).issues[0]?.code).toBe('notAllowed');
     expect(engine.submitDecisions(state, { loanPricingLevel: { auto_direct: 2 } }).ok).toBe(true);
+  });
+});
+
+describe('what a new game is started from', () => {
+  it('refuses figures that are not numbers, before any month is played', () => {
+    expect(() => engine.newGame(setup({ countyDeposits: Infinity }))).toThrow(/county deposits/);
+    expect(() => engine.newGame(setup({ rates: { ...rates, prime: NaN } }))).toThrow(/starting rate prime/);
+    expect(() => engine.newGame(setup({ rates: { ...rates, curveYields: rates.curveYields.slice(1) } }))).toThrow(/one yield for each maturity/);
+    expect(() => engine.newGame(setup({ rates: { ...rates, curveMonths: [...rates.curveMonths].reverse() } }))).toThrow(/ascending/);
+  });
+
+  it('gives the same game whatever order the starting rates are listed in', () => {
+    const { curveYields, curveMonths, mortgage30y, prime, sofr, iorb, fedFunds } = rates;
+    const reordered = { curveYields, curveMonths, mortgage30y, prime, sofr, iorb, fedFunds };
+    expect(engine.hash(engine.newGame(setup({ rates: reordered })))).toBe(engine.hash(engine.newGame(setup())));
+  });
+
+  it('refuses a catalog whose parts do not fit together', () => {
+    const withPolicy = (maturityMonths: number) => createEngine({ ...config, player: { ...playerDefaults, securitiesPolicy: { ...playerDefaults.securitiesPolicy, classId: 'ust_note', maturityMonths } } }, { checkInvariants: true });
+    expect(() => withPolicy(6)).toThrow(/ust_note at 6 months/);
+    expect(() => withPolicy(36)).not.toThrow();
+    expect(() => createEngine({ ...config, game: { ...gameConfig, startDate: '2026-09-01' } }, { checkInvariants: true })).toThrow(/first month of a quarter/);
+    expect(() => createEngine({ ...config, standin: { ...standinConfig, deposits: { ...standinConfig.deposits, mix: { ...standinConfig.deposits.mix, cd_120m: 0 } } } }, { checkInvariants: true })).toThrow(/cd_120m/);
+  });
+});
+
+describe('the decisions view', () => {
+  it('shows the deposit rate the coming month will pay, in every mode', () => {
+    const state = engine.newGame(setup({ style: 'balanced' }));
+    engine.submitDecisions(state, { fundingBand: { low: 0, high: 2 } });
+    engine.advanceMonth(state);
+    const mmda = depositIndex('mmda');
+    // The market moves after the month closes, as it will once the economy is simulated.
+    state.rates = { ...state.rates, fedFunds: state.rates.fedFunds + 0.005 };
+    const market = marketDepositRate(catalog, state.rates, mmda);
+    expect(decisionsView(catalog, state).deposits[mmda]?.rate).toBeCloseTo(market, 12);
+    engine.advanceMonth(state);
+    expect(state.decisions?.depositRates[mmda]).toBeCloseTo(market, 12);
+    // In Manual the rate stays where the player put it.
+    engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.031 } });
+    expect(decisionsView(catalog, state).deposits[mmda]?.rate).toBe(0.031);
+  });
+});
+
+describe('the projected effect of a change', () => {
+  it('compares the months both paths have, and says when the change closes the bank', () => {
+    const month = (netIncome: number, loans: number) => ({ netIncome, netInterestIncome: netIncome, provision: 0, loans, deposits: 0, leverageRatio: 0.1 }) as unknown as Parameters<typeof impactBetween>[0][number];
+    const base = Array.from({ length: 12 }, () => month(-100_00, 5_000_00));
+    const closes = [month(-300_00, 9_000_00), month(-300_00, 9_500_00)];
+    const impact = impactBetween(base, closes);
+    expect(impact.months).toBe(2);
+    expect(impact.closesBank).toBe(true);
+    // Two months against two months: not the changed path's two against the base's twelve.
+    expect(impact.netIncome).toBe(-400);
+    expect(impact.loans).toBe(4_500);
+    expect(impactBetween(base, base)).toMatchObject({ months: 12, closesBank: false, netIncome: 0, netInterestMargin: 0, cashToDeposits: 0, driver: 'none' });
+    // What accounts for most of a change is named.
+    const lends = base.map((m) => ({ ...m, netIncome: m.netIncome + 900_00, netInterestIncome: m.netInterestIncome + 1_000_00, provision: m.provision + 100_00, cash: 1_000_00, loans: 9_000_00, securities: 0, deposits: 5_000_00 }));
+    expect(impactBetween(base, lends).driver).toBe('netInterestIncome');
+    const reserves = base.map((m) => ({ ...m, netIncome: m.netIncome - 700_00, provision: m.provision + 800_00 }));
+    expect(impactBetween(base, reserves).driver).toBe('provision');
   });
 });

@@ -25,6 +25,8 @@ export const saveHeaderSchema = z.strictObject({
     deposits: z.array(z.string()),
     securities: z.array(z.string()),
     accounts: z.array(z.string()),
+    /** The economy's series, in order. Absent in saves from before the economy was simulated. */
+    macro: z.array(z.string()).optional(),
   }),
 });
 export type SaveHeader = z.infer<typeof saveHeaderSchema>;

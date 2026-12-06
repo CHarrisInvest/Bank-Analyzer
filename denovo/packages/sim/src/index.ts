@@ -155,6 +155,7 @@ export {
   createDepositPlan,
   createLoanPlan,
   marketDepositRate,
+  surveyedDepositRate,
   planDeposits,
   planLoans,
   rampFactor,
@@ -176,7 +177,7 @@ export {
 } from './bank/bank';
 export { classTotal, grossLoans, netAssets, pretaxIncome, totalAssets, totalDeposits } from './bank/measures';
 export { accrueDepositInsurance, payOperatingExpenses } from './bank/opex';
-export { accrueIncomeTax, createTaxState, openTaxYear, taxRate, type TaxMonth, type TaxState } from './bank/tax';
+export { accrueIncomeTax, createTaxState, openTaxYear, payIncomeTax, taxRate, type TaxMonth, type TaxState } from './bank/tax';
 export {
   capitalFrom,
   checkCapital,
@@ -188,14 +189,17 @@ export {
   type CblrStatus,
   type RiskWeightedItem,
 } from './bank/capital';
-export { fundBank, type AutoInvest, type FundingResult } from './bank/funding';
-export { assembleDecisions, decideAutoInvest, decideDepositRates } from './agents/assemble';
+export { fundBank, lendingCapacity, type AutoInvest, type FundingResult } from './bank/funding';
+export { assembleDecisions, bandOf, decideAutoInvest, decideDepositRates, decideLoanPricing, fundingRatio, NO_AUTOMATION, stepAutomation, type Automation } from './agents/assemble';
+export { bandGap, moveToward, postureWanted, premiumWanted, type Band, type DepositNeed, type LendingNeed } from './agents/funding-rule';
 export {
   applyPatch,
   defaultSecuritiesPolicy,
   defaultSettings,
   type DecisionPatch,
   type Modes,
+  type OfficeLimits,
+  type OfficeOrder,
   type PlayerDecisions,
   type PlayerSettings,
   type SecuritiesPolicy,
@@ -203,16 +207,20 @@ export {
   type ValidationIssue,
   type ValidationResult,
 } from './game/decisions';
-export { ALERT_KINDS, newGameState, type Alert, type AlertKind, type ChangeEntry, type GameState, type MonthSummary, type NewGameSetup } from './game/state';
+export { ALERT_KINDS, CHANGE_REASONS, newGameState, type Alert, type AlertKind, type ChangeEffect, type ChangeEntry, type ChangeReason, type GameState, type MonthSummary, type NewGameSetup } from './game/state';
 export { autoAdvance, STOP_CONDITIONS, stopReason, type AdvanceRequest, type AdvanceResult, type MonthOutcome, type StopCondition } from './game/advance';
-export { createEngine, diffDecisions, type AdvanceRecap, type Engine, type EngineOptions, type TurnResult } from './game/loop';
+export { createEngine, diffDecisions, type AdvanceRecap, type DigestContext, type Engine, type EngineOptions, type TurnResult } from './game/loop';
 export { delegationDigest, monthAlerts, monthChangeList, monthSummaries } from './game/selectors';
 export * as dmath from './core/dmath';
 export { fingerprint } from './core/hash';
 export { CodecError, decodeTree, encodeTree, type EncodedTree } from './save/codec';
+export { arraySections, regroupBytes, type ArraySection } from './save/codec';
 export { decodeSave, encodeSave, MIGRATIONS, packSave, readSaveHeader, SAVE_VERSION, SaveError, stateHash, type Migrations, type SaveErrorCode } from './save/save';
 export {
   decisionsView,
+  fanView,
+  FORECAST_ECONOMY,
+  forecastView,
   homeView,
   impactBetween,
   planYears,
@@ -220,6 +228,9 @@ export {
   shellView,
   statementView,
   type DecisionsView,
+  type FanView,
+  type ForecastEconomySeries,
+  type ForecastView,
   type DepositProductView,
   type HomeView,
   type ImpactView,
@@ -237,3 +248,55 @@ export {
   type StatementView,
 } from './game/views';
 export type { FoundingRecord } from './game/state';
+export { buildMacroLayout, treasuryName, type CoreSeries, type MacroLayout, type MacroUnit } from './macro/layout';
+export { buildMacroModel, createMacroState, past, regimeOf, type MacroModel, type MacroNews, type MacroState, type RecessionOrder, type RecessionState, type TurningPoint } from './macro/state';
+export { stepNational, type MacroStepContext } from './macro/national';
+export { imbalances, recessionHazard } from './macro/regime';
+export { measureConsensus, measureMacro, measureRecession, type ConsensusMoments, type MacroMoments, type MomentsRun, type RecessionRecord } from './macro/moments';
+export { marketRatesOf } from './macro/rates';
+export type { EngineAssets } from './game/state';
+export { cycleEffects, NO_CYCLE, type CycleEffects } from './bank/cycle';
+export { cloneMacro, followPath, pathValue, projectPath, reshapePath, type MacroPath, type PathOptions, type PathStart } from './macro/path';
+export { consensusPath, forecasterBand, perceivedEconomy, publicationLag, publishedGrowth, updateOutlook, type FedProjections, type GdpRelease, type OutlookState } from './macro/outlook';
+export { fanPath, scenarioPath, SCENARIOS, type CustomShock, type Scenario, type ScenarioId } from './macro/scenarios';
+export { FAN_FIGURES, type Fan, type FanFigure, type Forecast, type ForecastRequest } from './game/loop';
+export { againstBands, macroMeasures, type CalibrationRow } from './macro/calibration';
+export { buildIndustryModel, TIER_SETS, type BookModel, type IndustryAssets, type IndustryModel, type SheetLayout, type TierSet } from './industry/model';
+export { createIndustryState, industryFailures, bookIndex, industryStateProblem, RESULT_AT, RESULT_LINES, RESULT_MONTHS, TIE_TOLERANCE, type IndustryState, type ResultLine } from './industry/state';
+export { createIndustryMonth, type FundingNeed, type IndustryFlows, type IndustryMonth, type IndustryMonthEnv, type LoanRunoff } from './industry/month';
+export { bankAssets, bankFigures, competitorsTable, industryResults, industryStartChecks, industryTotals, PEER_FIGURES, peerGroup, peerGroupOf, type BankFigures, type IndustryResults, type IndustryTotals, type PeerFigure, type PeerGroup, type StartCheck } from './industry/selectors';
+export { BANK, buildMarketModel, CHANNEL, countyNamed, CREDIT_UNION, HOLDER_KINDS, type HolderKind, type LoanMarketModel, type MarketAssets, type MarketModel } from './markets/model';
+export { addCounty, countyBranchHeld, countyLocalLoans, createGuest, DEPOSIT_MARKET, DM, guestDepositGain, guestDepositPull, guestLending, guestLoanPull, LMK, LOAN_MARKET, officeWeight, projectGuest, type Guest, type GuestPull } from './markets/guest';
+export { buildFranchiseModel, franchiseDepositPlan, franchiseLoanPlan, franchisePostures, franchiseSegmentRates, reconcileFranchise, type FranchiseModel } from './game/franchise';
+export { countyOfficeWeights, scoutCounty, surveyDepositRates, type DepositVisitor, type LoanVisitor } from './markets/clearing';
+export { advanceOffices, branchesAllowed, countyLabel, networkView, officeCosts, officeLimits, officeQuote, type NetworkCounty, type NetworkView, type OfficeQuote } from './game/network';
+export { createDepositClearing, createLoanClearing, nationalSegmentRates, segmentLineWeights, segmentRates, type DepositClearing, type LoanClearing } from './markets/clearing';
+export { bankMarketDeposits, createMarketState, followBanks, marketFailures, marketStateProblem, MARKET_TOLERANCE, type MarketState } from './markets/state';
+export { countyDeposits, countyLoans, marketsTable, marketTotals, type CountyDeposits, type CountyLoans, type DepositHolder, type MarketRow, type MarketTotals } from './markets/selectors';
+export { buildRegionalModel, GROWTH_SERIES, TERM_VARIABLES, YEARLY_SERIES, type GrowthSeries, type HazardModel, type RegionalAssets, type RegionalModel, type SectorModel, type VariableModel, type YearlySeries } from './regional/model';
+export { createRegionalState, driverOf, employmentOf, GROWTH_AT, regionalStateProblem, sectorEffect, YEARLY_AT, type RegionalState } from './regional/state';
+export { stepRegional } from './regional/step';
+export { countyEconomy, countyHazards, disasterTable, hazardProbability, hazardYearlyProbability, regionalTable, type CountyEconomy, type CountyHazards, type CountyVariable, type DisasterTable, type Driver, type RegionalTable } from './regional/selectors';
+export {
+  consensusView,
+  economyView,
+  fedView,
+  RATE_SERIES,
+  ratesView,
+  SURVEY_SERIES,
+  type ConsensusView,
+  type EconomyMonth,
+  type EconomyNews,
+  type EconomyView,
+  type FedView,
+  type GdpView,
+  type IndicatorDriver,
+  type IndicatorRequest,
+  type IndicatorShow,
+  type IndicatorView,
+  type RateSeries,
+  type RatesView,
+  type SurveyFigure,
+  type SurveyRow,
+  type SurveySeries,
+} from './macro/views';

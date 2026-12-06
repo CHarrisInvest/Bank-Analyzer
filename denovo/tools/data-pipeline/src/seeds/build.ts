@@ -253,7 +253,8 @@ export function buildBankSeeds(inputs: SeedInputs, config: BankSeedsConfig): See
   const groups = config.peerGroups.length;
   const assetsOf = (b: number): number => {
     const rssd = inputs.bankRssd[b] ?? 0;
-    return history.filed(rssd, latest) ? history.value(rssd, 'totalAssets') : (inputs.banks[b]?.assets ?? 0);
+    // A bank with no call report is sized as it is seeded: by its assets, or its deposits where the deposit file gives no asset figure.
+    return history.filed(rssd, latest) ? history.value(rssd, 'totalAssets') : Math.max(inputs.banks[b]?.assets ?? 0, inputs.banks[b]?.deposits ?? 0);
   };
   for (let b = 0; b < n; b += 1) {
     let group = 0;
@@ -294,6 +295,8 @@ export function buildBankSeeds(inputs: SeedInputs, config: BankSeedsConfig): See
   const revenue = new Float64Array(n).fill(Number.NaN);
   const loanShare = new Float64Array(n);
   const marketingCap = new Float64Array(n).fill(Number.NaN);
+  /** Banks with a call report and less than a full run of quarters behind their income. */
+  const shortHistory: number[] = [];
   const yieldRaw = config.yieldGroups.map(() => new Float64Array(n).fill(Number.NaN));
   const yieldWeight = config.yieldGroups.map(() => new Float64Array(n));
   const decemberQuarter = history.labels.map((label, q) => (label.endsWith('Q4') ? q : -1)).filter((q) => q >= 0).at(-1) ?? -1;
@@ -341,6 +344,10 @@ export function buildBankSeeds(inputs: SeedInputs, config: BankSeedsConfig): See
 
     // Income over the latest quarters; a bank filing for the first time gives its year to date at a yearly rate.
     const quarters = history.flowQuarters(rssd, config.runRateQuarters);
+    // A bank with less than a full run of quarters has no run-rate of its own (02_data_pipeline.md §6): its opening months,
+    // start-up costs included, would be carried forward as its business. Figures that rest on its income are left to its peers.
+    const established = quarters.length >= config.runRateQuarters;
+    if (!established) shortHistory.push(b);
     const yearly = (item: string): number => (quarters.length > 0 ? history.yearly(rssd, item, quarters) : v(item) * 4);
     const income = buildIncome(yearly);
     for (const [name, value] of Object.entries(income)) col(name)[b] = value;
@@ -356,20 +363,20 @@ export function buildBankSeeds(inputs: SeedInputs, config: BankSeedsConfig): See
     const loans = v('totalLoansConsolidated');
     const deposits = v('domesticDeposits') + v('foreignDeposits');
     loanShare[b] = assets > 0 ? loans / assets : 0;
-    if (bankRevenue > 0) {
+    if (bankRevenue > 0 && established) {
       revenue[b] = bankRevenue;
       P.efficiencyRatio[b] = clamp(expense / bankRevenue, config.efficiency.min, config.efficiency.max);
       P.compensationToRevenue[b] = clamp((income.expSalaries ?? 0) / bankRevenue, 0, config.efficiency.max);
       plainColumns.noninterestIncomeShare[b] = clamp(fees / bankRevenue, -1, 1);
       plainColumns.mortgageBankingShare[b] = clamp((income.incMortgageBanking ?? 0) / bankRevenue, -1, 1);
     }
-    if (deposits > 0) P.serviceChargeRate[b] = Math.max(0, (income.incServiceCharges ?? 0) / deposits);
+    if (deposits > 0 && established) P.serviceChargeRate[b] = Math.max(0, (income.incServiceCharges ?? 0) / deposits);
     if ((sheet.values.fiduciaryAssets ?? 0) > 0) plainColumns.fiduciaryFeeRate[b] = Math.max(0, (income.incFiduciary ?? 0) / (sheet.values.fiduciaryAssets ?? 1));
     if (v('leverageAssets') > 0) plainColumns.leverageRatio[b] = v('tier1') / v('leverageAssets');
 
     // Marketing is itemised only above a threshold, and by most banks only in December.
     marketingCap[b] = avgAssets > 0 ? Math.max(config.marketing.reportingFloor, config.marketing.reportingShare * (income.expOtherNoninterest ?? 0)) / avgAssets : Number.NaN;
-    if (decemberQuarter >= 0 && history.filed(rssd, decemberQuarter)) {
+    if (established && decemberQuarter >= 0 && history.filed(rssd, decemberQuarter)) {
       const year = [decemberQuarter - 3, decemberQuarter - 2, decemberQuarter - 1, decemberQuarter].filter((q) => q >= 0 && history.filed(rssd, q));
       const spent = history.value(rssd, 'marketingExpense', decemberQuarter);
       const base = history.mean(rssd, 'avgAssets', year);
@@ -379,7 +386,7 @@ export function buildBankSeeds(inputs: SeedInputs, config: BankSeedsConfig): See
     // Deposit cost and betas.
     const all = DEPOSIT_TYPES[0];
     const depositBase = quarters.length > 0 ? all.average.reduce((sum, item) => sum + history.mean(rssd, item, quarters), 0) : all.average.reduce((sum, item) => sum + v(item), 0);
-    if (depositBase > 0) P.depositCost[b] = clamp(all.interest.reduce((sum, item) => sum + yearly(item), 0) / depositBase, 0, config.yields.max);
+    if (depositBase > 0 && established) P.depositCost[b] = clamp(all.interest.reduce((sum, item) => sum + yearly(item), 0) / depositBase, 0, config.yields.max);
     for (const type of DEPOSIT_TYPES) {
       P[`betaRising${type.suffix}`][b] = betaOf(rssd, type.interest, type.average, config.betas.rising);
       P[`betaFalling${type.suffix}`][b] = betaOf(rssd, type.interest, type.average, config.betas.falling);
@@ -394,7 +401,7 @@ export function buildBankSeeds(inputs: SeedInputs, config: BankSeedsConfig): See
       const balance = group.average === null ? mean('avgLoans') + mean('avgLeases') - namedBalance : mean(group.average);
       if (group.interest !== null) namedInterest += interest;
       if (group.average !== null) namedBalance += balance;
-      if (balance > 0 && balance >= config.yields.minBalanceShare * avgAssets) {
+      if (established && balance > 0 && balance >= config.yields.minBalanceShare * avgAssets) {
         (yieldRaw[g] ?? new Float64Array(0))[b] = clamp(interest / balance, config.yields.min, config.yields.max);
         (yieldWeight[g] ?? new Float64Array(0))[b] = balance;
       }
@@ -450,7 +457,7 @@ export function buildBankSeeds(inputs: SeedInputs, config: BankSeedsConfig): See
     if (loans > 0) {
       P.noncurrentRate[b] = Math.min(1, (v('totalPastDue90') + v('totalNonaccrual')) / loans);
       const lossBase = history.mean(rssd, 'totalLoansConsolidated', lossQuarters);
-      if (lossBase > 0) P.chargeOffRate[b] = clamp((history.yearly(rssd, 'totalChargeOffs', lossQuarters) - history.yearly(rssd, 'totalRecoveries', lossQuarters)) / lossBase, config.chargeOffs.minRate, config.chargeOffs.maxRate);
+      if (lossBase > 0 && established) P.chargeOffRate[b] = clamp((history.yearly(rssd, 'totalChargeOffs', lossQuarters) - history.yearly(rssd, 'totalRecoveries', lossQuarters)) / lossBase, config.chargeOffs.minRate, config.chargeOffs.maxRate);
     }
 
     const reprice = repricing(v, config.securities);
@@ -460,7 +467,7 @@ export function buildBankSeeds(inputs: SeedInputs, config: BankSeedsConfig): See
     // Payout and growth.
     const payoutQuarters = history.flowQuarters(rssd, config.payout.quarters);
     const earned = history.yearly(rssd, 'netIncome', payoutQuarters);
-    if (earned > 0) P.payoutRatio[b] = clamp((history.yearly(rssd, 'commonDividends', payoutQuarters) + history.yearly(rssd, 'preferredDividends', payoutQuarters)) / earned, 0, config.payout.max);
+    if (earned > 0 && established) P.payoutRatio[b] = clamp((history.yearly(rssd, 'commonDividends', payoutQuarters) + history.yearly(rssd, 'preferredDividends', payoutQuarters)) / earned, 0, config.payout.max);
     const start = latest - config.growth.quarters;
     const grown = (now: number, then: number): number => (then > 0 && now > 0 ? clamp((now / then) ** (4 / config.growth.quarters) - 1, config.growth.min, config.growth.max) : Number.NaN);
     const depositsAt = (q: number): number => history.value(rssd, 'domesticDeposits', q) + history.value(rssd, 'foreignDeposits', q);
@@ -559,6 +566,16 @@ export function buildBankSeeds(inputs: SeedInputs, config: BankSeedsConfig): See
     }
     distributions.push({ column: name, label: text, own: own.length, anchored: filled, p5: quantile(own, 0.05), p25: quantile(own, 0.25), p50: quantile(own, 0.5), p75: quantile(own, 0.75), p95: quantile(own, 0.95) });
   });
+  // The two income shares every filing gives are no better than the rest for a bank with a short history: it takes its peers' median.
+  const short = new Set(shortHistory);
+  for (const name of ['noninterestIncomeShare', 'mortgageBankingShare'] as const) {
+    const values = plainColumns[name];
+    const peers = groupMedians(Float64Array.from(values, (value, b) => (filed[b] === 1 && !short.has(b) ? value : Number.NaN)), peerGroup, groups, config.minPeers);
+    for (const b of shortHistory) {
+      const peer = peers[peerGroup[b] ?? 0] ?? Number.NaN;
+      values[b] = Number.isFinite(peer) ? peer : 0;
+    }
+  }
   for (const [name, text] of PLAIN) {
     const own = notFiled.length === n ? [] : Array.from(plainColumns[name]).filter((_, b) => filed[b] === 1);
     medians.set(name, own.length > 0 ? median(own) : 0);
@@ -691,6 +708,12 @@ export function buildBankSeeds(inputs: SeedInputs, config: BankSeedsConfig): See
   const hcWithFiling = hcValues.source.reduce((count, source) => count + (source > 0 ? 1 : 0), 0);
   const worstMarket = marketGaps.reduce((a, b) => (Math.abs(b.gap) > Math.abs(a.gap) ? b : a), { id: '', gap: 0 });
   const worstNetIncome = Math.max(0, ...Array.from({ length: n }, (_, b) => Math.abs((col('incNetIncome')[b] ?? 0) - total(INCOME_LINES.map((entry) => entry.sign * (col(entry.column)[b] ?? 0))))));
+  // The balance sheet lines tie out by construction, so a wrong code in the mapping shows up only here:
+  // a filer with tier 1 capital always reports common equity tier 1 (which can be negative, but not blank).
+  let banksWithoutCet1 = 0;
+  for (let b = 0; b < n; b += 1) if (filed[b] === 1 && (col('capTier1')[b] ?? 0) > 0 && (col('capCet1')[b] ?? 0) === 0) banksWithoutCet1 += 1;
+  let hcWithoutCet1 = 0;
+  for (let h = 0; h < hcCount; h += 1) if ((hcValues.tier1[h] ?? 0) > 0 && (hcValues.cet1[h] ?? 0) === 0) hcWithoutCet1 += 1;
   const gates: Gate[] = [
     {
       label: 'Largest gap between assets and liabilities plus equity, as reported by any bank',
@@ -733,6 +756,12 @@ export function buildBankSeeds(inputs: SeedInputs, config: BankSeedsConfig): See
       value: pct(nim, 2),
       limit: `${pct(config.gates.netInterestMargin.min, 1)} to ${pct(config.gates.netInterestMargin.max, 1)}`,
       pass: nim >= config.gates.netInterestMargin.min && nim <= config.gates.netInterestMargin.max,
+    },
+    {
+      label: 'Banks and holding companies reporting tier 1 capital but no common equity tier 1',
+      value: `${banksWithoutCet1} banks, ${hcWithoutCet1} holding companies`,
+      limit: 'none',
+      pass: banksWithoutCet1 === 0 && hcWithoutCet1 === 0,
     },
   ];
   const metaJson = JSON.stringify(meta);
@@ -857,22 +886,28 @@ export function quarterlyAverages(content: Buffer | string, source: string, seri
 }
 
 /** Read the inputs, build, write the assets and the validation report, then apply the gates. */
-export async function runBankSeedsStage(
+/**
+ * Reads what the seeds are built from, for the banks of the game as of `asOf`: their call
+ * reports up to that quarter, and the holding company filings and structure of that date. The
+ * backtest reads an earlier date than the game's (22_calibration_and_validation.md §3).
+ */
+export async function readSeedInputs(
   rawDir: string,
-  processedDir: string,
   institutions: InstitutionAssets,
   deposits: DepositAssets,
   tam: TamAssets,
   tamConfig: LoanFeeTamConfig,
   config: BankSeedsConfig,
-): Promise<{ assets: SeedAssets; files: string[] }> {
-  const asOf = gameConfig.dataAsOf;
+  asOf: string,
+  /** False for a quarter whose form lacks items the latest form has: they are read as absent, not as an error. */
+  strict = true,
+): Promise<SeedInputs> {
   const mapping = await loadCallReportMapping();
   const ends = quarterEnds(config.history.first, quarterLabel(asOf));
   const quarters = await Promise.all(
     ends.map((end, i) => {
       const last = i === ends.length - 1;
-      return readCallQuarter(rawDir, `${end.yyyy}-${end.mm}-${end.dd}`, mapping, last ? Object.keys(mapping.sections) : config.history.sections, last);
+      return readCallQuarter(rawDir, `${end.yyyy}-${end.mm}-${end.dd}`, mapping, last ? Object.keys(mapping.sections) : config.history.sections, last && strict);
     }),
   );
   const [y9, fedFunds, nic] = await Promise.all([readY9(rawDir, asOf), readFile(path.join(rawDir, 'macro', 'fred', 'FEDFUNDS.csv')), readNic(rawDir, Number(asOf.replaceAll('-', '')))]);
@@ -891,23 +926,32 @@ export async function runBankSeedsStage(
     above.delete(own);
     return [own, ...[...above].sort((a, b) => a - b)];
   });
-  const assets = buildBankSeeds(
-    {
-      asOf,
-      banks: institutions.banks.banks,
-      bankRssd,
-      holdingCompanies: institutions.holdingCompanies.holdingCompanies,
-      hcFilers,
-      history: new History(quarters),
-      fedFunds: quarterlyAverages(fedFunds, 'FEDFUNDS.csv', 'FEDFUNDS'),
-      y9,
-      tamConfig,
-      tamMeta: tam.meta,
-      tam: decodeColumns(tam.tam),
-      branches: decodeColumns(deposits.branches),
-    },
-    config,
-  );
+  return {
+    asOf,
+    banks: institutions.banks.banks,
+    bankRssd,
+    holdingCompanies: institutions.holdingCompanies.holdingCompanies,
+    hcFilers,
+    history: new History(quarters),
+    fedFunds: quarterlyAverages(fedFunds, 'FEDFUNDS.csv', 'FEDFUNDS'),
+    y9,
+    tamConfig,
+    tamMeta: tam.meta,
+    tam: decodeColumns(tam.tam),
+    branches: decodeColumns(deposits.branches),
+  };
+}
+
+export async function runBankSeedsStage(
+  rawDir: string,
+  processedDir: string,
+  institutions: InstitutionAssets,
+  deposits: DepositAssets,
+  tam: TamAssets,
+  tamConfig: LoanFeeTamConfig,
+  config: BankSeedsConfig,
+): Promise<{ assets: SeedAssets; files: string[] }> {
+  const assets = buildBankSeeds(await readSeedInputs(rawDir, institutions, deposits, tam, tamConfig, config, gameConfig.dataAsOf), config);
   const institutionsDir = path.join(processedDir, 'institutions');
   const reportDir = path.join(processedDir, 'reports');
   await mkdir(institutionsDir, { recursive: true });

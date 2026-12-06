@@ -5,17 +5,27 @@
 import { generateName, nameBankSchema, taxConfig, type NameBank } from '@denovo/config';
 import {
   assetManifestSchema,
+  bankSeedsMetaSchema,
   banksFileSchema,
   countyFeaturesMetaSchema,
+  creditUnionsFileSchema,
   currentDataSchema,
   decodeColumns,
+  depositModelsFileSchema,
   depositTamMetaSchema,
+  loanFeeTamMetaSchema,
+  loanFootprintMetaSchema,
   geoIndexSchema,
+  geoMsasSchema,
   geoStatesSchema,
   macroInitialStateSchema,
+  regionalMetaSchema,
   type ColumnTable,
+  type MacroInitialState,
 } from '@denovo/data-schema';
+import type { EngineAssets, RegionalAssets } from '@denovo/sim';
 import type { ZodType } from 'zod';
+import { shapesOf, type CountyShapes } from './shapes';
 
 export interface CountyOption {
   readonly idx: number;
@@ -35,6 +45,16 @@ export interface CountyOption {
   readonly banksBased: number;
 }
 
+/** A county as the Economy screens name it. Position in the list is the county's index everywhere. */
+export interface Place {
+  readonly name: string;
+  /** Two-letter state or territory. */
+  readonly state: string;
+  readonly stateName: string;
+  /** Title of its metro or micro area; null outside one. */
+  readonly area: string | null;
+}
+
 export interface GameData {
   readonly dataVersion: string;
   /** Date of the data, `YYYY-MM-DD`. */
@@ -42,8 +62,20 @@ export interface GameData {
   readonly counties: readonly CountyOption[];
   readonly states: readonly { readonly abbr: string; readonly name: string }[];
   readonly nameBank: NameBank;
-  /** Starting values of the macro series, by name. */
-  readonly macro: Readonly<Record<string, number>>;
+  /** Where the national economy stands at the start. */
+  readonly macro: MacroInitialState;
+  /** Every county, by index. */
+  readonly places: readonly Place[];
+  /** How each county responds to the nation, and its hazards; null in a data set built before the regional stage. */
+  readonly regional: RegionalAssets | null;
+  /**
+   * Every other bank as its filings showed it, and the county markets they compete in; null in
+   * a data set built before them, where a new bank is given a share of its county by rule.
+   */
+  readonly industry: NonNullable<EngineAssets['industry']> | null;
+  readonly markets: NonNullable<EngineAssets['markets']> | null;
+  /** The shapes of the counties for the map, read the first time they are asked for. Fails with a `DataError` in a data set without them. */
+  countyShapes(): Promise<CountyShapes>;
   /** True when another institution already uses the name. */
   isNameTaken(name: string): boolean;
 }
@@ -140,9 +172,52 @@ export async function loadGameData(fetcher: Fetcher): Promise<GameData> {
     fetchJson(fetcher, at('names/name-bank.json'), nameBankSchema),
     fetchJson(fetcher, at('macro/initial-state.json'), macroInitialStateSchema),
   ]);
+  // The regional economy is newer than the rest: a data set without it still founds a bank, without counties.
+  const regionalMeta = listed.has('markets/regional.json') ? await fetchJson(fetcher, at('markets/regional.json'), regionalMetaSchema) : null;
+  const metros = listed.has('geo/msas.json') ? await fetchJson(fetcher, at('geo/msas.json'), geoMsasSchema) : null;
+  let regional: RegionalAssets | null = null;
+  if (regionalMeta) {
+    const regionalPath = at(`markets/${regionalMeta.file}`);
+    let table: ColumnTable;
+    try {
+      table = decodeColumns(await fetchBytes(fetcher, regionalPath));
+    } catch (error) {
+      if (error instanceof DataError) throw error;
+      throw new DataError(regionalPath, 'invalid', `The data file ${regionalPath} could not be read.`);
+    }
+    if (regionalMeta.count !== geo.counties.length || table.count !== regionalMeta.count) throw new DataError(regionalPath, 'invalid', `The data file ${regionalPath} does not hold one row for every county.`);
+    regional = { meta: regionalMeta, table };
+  }
   const tamPath = at(`markets/${tamMeta.file}`);
   const featuresPath = at(`markets/${featuresMeta.features.file}`);
   const [tamBytes, featureBytes] = await Promise.all([fetchBytes(fetcher, tamPath), fetchBytes(fetcher, featuresPath)]);
+
+  // The other banks and the county markets are the newest and largest part: a data set without all of it founds a bank without them.
+  let industry: GameData['industry'] = null;
+  let markets: GameData['markets'] = null;
+  const competitors = ['institutions/seeds.json', 'institutions/branches.bin', 'institutions/deposit-models.json', 'institutions/credit-unions.json', 'markets/loan-fee-tam.json', 'institutions/loan-footprint.json'];
+  if (competitors.every((path) => listed.has(path))) {
+    const table = async (path: string): Promise<ColumnTable> => {
+      const bytes = await fetchBytes(fetcher, path);
+      try {
+        return decodeColumns(bytes);
+      } catch {
+        throw new DataError(path, 'invalid', `The data file ${path} could not be read.`);
+      }
+    };
+    const [seedsMeta, depositModels, creditUnions, loanTamMeta, footprintMeta, branches] = await Promise.all([
+      fetchJson(fetcher, at('institutions/seeds.json'), bankSeedsMetaSchema),
+      fetchJson(fetcher, at('institutions/deposit-models.json'), depositModelsFileSchema),
+      fetchJson(fetcher, at('institutions/credit-unions.json'), creditUnionsFileSchema),
+      fetchJson(fetcher, at('markets/loan-fee-tam.json'), loanFeeTamMetaSchema),
+      fetchJson(fetcher, at('institutions/loan-footprint.json'), loanFootprintMetaSchema),
+      table(at('institutions/branches.bin')),
+    ]);
+    const [seeds, loanTam, loanFootprint] = await Promise.all([table(at(`institutions/${seedsMeta.file}`)), table(at(`markets/${loanTamMeta.file}`)), table(at(`institutions/${footprintMeta.file}`))]);
+    if (seedsMeta.count !== banks.banks.length || seeds.count !== seedsMeta.count) throw new DataError(at('institutions/seeds.json'), 'invalid', 'The data set does not hold one starting record for every bank.');
+    industry = { banks, seeds: { meta: seedsMeta, table: seeds } };
+    markets = { geo, states, branches, depositModels, creditUnions, depositTam: { meta: tamMeta, table: decodeColumns(tamBytes) }, loanTam: { meta: loanTamMeta, table: loanTam }, loanFootprint: { meta: footprintMeta, table: loanFootprint } };
+  }
   const count = geo.counties.length;
   const tam = columnsOf(tamPath, tamBytes, count);
   const features = columnsOf(featuresPath, featureBytes, count);
@@ -181,6 +256,19 @@ export async function loadGameData(fetcher: Fetcher): Promise<GameData> {
     });
   }
   if (counties.length === 0) throw new DataError(at('geo/geo-index.json'), 'invalid', 'The data set has no county a bank could open in.');
+  // The map's shapes are large and only the map needs them: they are read when it is first opened.
+  let shapes: Promise<CountyShapes> | null = null;
+  const readShapes = async (): Promise<CountyShapes> => {
+    const file = geo.lods[0]?.file;
+    const path = `${root}/geo/${file ?? 'counties.topo.json'}`;
+    if (!file || !listed.has(`geo/${file}`)) throw new DataError(path, 'missing', 'The data set has no county shapes.');
+    const bytes = await fetchBytes(fetcher, path);
+    try {
+      return shapesOf(JSON.parse(new TextDecoder().decode(bytes)), geo.canvas);
+    } catch {
+      throw new DataError(path, 'invalid', `The data file ${path} could not be read.`);
+    }
+  };
   const offered = new Set(counties.map((c) => c.state));
 
   return {
@@ -189,7 +277,22 @@ export async function loadGameData(fetcher: Fetcher): Promise<GameData> {
     counties,
     states: states.states.filter((s) => offered.has(s.abbr)).map((s) => ({ abbr: s.abbr, name: s.name })),
     nameBank,
-    macro: Object.fromEntries(Object.entries(macro.values).map(([name, v]) => [name, v.value])),
+    macro,
+    places: geo.counties.map((county) => {
+      const state = states.states[county.state];
+      return { name: county.name, state: state?.abbr ?? '', stateName: state?.name ?? '', area: county.cbsa === null ? null : (metros?.cbsas[county.cbsa]?.title ?? null) };
+    }),
+    regional,
+    industry,
+    markets,
+    countyShapes: () => {
+      shapes ??= readShapes().catch((error: unknown) => {
+        // A failed read is tried again the next time the map is opened.
+        shapes = null;
+        throw error;
+      });
+      return shapes;
+    },
     isNameTaken: (name) => taken.has(normalizeName(name)),
   };
 }

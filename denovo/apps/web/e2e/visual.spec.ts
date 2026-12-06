@@ -22,7 +22,7 @@ async function visit(page: Page, section: string, tab?: string) {
 
 for (const theme of THEMES) {
   test(`every screen, ${theme}`, async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(300_000);
     const setup = { theme, density: 'comfortable' } as const;
     await prepare(page, setup);
     await page.goto('');
@@ -84,12 +84,85 @@ for (const theme of THEMES) {
     await shot(page, 'funding', setup);
     await visit(page, 'Delegation');
     await shot(page, 'delegation', setup);
+
+    // The economy and the forecast. A chart is drawn once its plotting code has loaded.
+    const drawn = (count: number) => expect(page.locator('.uplot canvas')).toHaveCount(count);
+    await visit(page, 'Economy');
+    await expect(page.getByRole('heading', { name: 'What is driving this' })).toBeVisible();
+    await drawn(1);
+    await shot(page, 'economy-national', setup);
+    await visit(page, 'Economy', 'Rates and curve');
+    await drawn(1);
+    await shot(page, 'economy-rates', setup);
+    await visit(page, 'Economy', 'Consensus outlook');
+    await drawn(1);
+    await shot(page, 'economy-consensus', setup);
+    await visit(page, 'Economy', 'Fed');
+    await drawn(1);
+    await shot(page, 'economy-fed', setup);
+    await visit(page, 'Economy', 'Regional');
+    await expect(page.getByRole('heading', { name: 'Alder County, AR' })).toBeVisible();
+    await shot(page, 'economy-regional', setup);
+    await visit(page, 'Economy', 'Disasters');
+    await expect(page.getByRole('heading', { name: 'Alder County, AR' })).toBeVisible();
+    await shot(page, 'economy-disasters', setup);
+    await visit(page, 'Plan');
+    await drawn(1);
+    await page.getByRole('button', { name: 'Show the range of outcomes' }).click();
+    await expect(page.getByText(/random economies\. The wash covers/)).toBeVisible({ timeout: 30_000 });
+    await shot(page, 'plan-forecast', setup);
+    await page.getByRole('radio', { name: 'Statement' }).check();
+    await expect(page.getByRole('row', { name: /^Net interest income/ })).toBeVisible();
+    await shot(page, 'plan-forecast-statement', setup);
     await visit(page, 'Settings');
     await expect(page.getByRole('row', { name: /Autosave/ }).first()).toBeVisible();
-    // The time a save was made is today's.
+    // The time a save was made is today's: the cell is masked, and its text is replaced first, since its width moves every column beside it.
+    await page.locator('tbody td:nth-child(4)').evaluateAll((cells) => cells.forEach((cell) => (cell.textContent = 'Dec 5, 2026, 12:00 PM')));
     await shot(page, 'saves', setup, ['tbody td:nth-child(4)']);
     await visit(page, 'Settings', 'Display');
     await shot(page, 'display', setup);
+
+    // A run of several months ends in its recap.
+    await page.getByRole('button', { name: 'More ways to continue' }).click();
+    await page.getByRole('menuitem', { name: 'Play to the quarter end' }).click();
+    await expect(page.getByRole('dialog', { name: '2 months played' })).toBeVisible();
+    await shot(page, 'recap', setup);
+  });
+
+  test(`the network, with the county markets, ${theme}`, async ({ page }) => {
+    const setup = { theme, density: 'comfortable' } as const;
+    // The data set with the other banks and the county markets in it.
+    await prepare(page, { ...setup, markets: true });
+    await foundBank(page);
+    await playMonth(page);
+    await visit(page, 'Network');
+    await expect(page.getByText('Fit-out and opening, spent at once')).toBeVisible();
+    await shot(page, 'network', setup);
+    // An office on the list, with what it costs and what it brings.
+    await page.getByRole('grid', { name: 'Counties' }).getByRole('row').nth(1).click();
+    await page.getByRole('button', { name: 'Add to this month’s list' }).click();
+    await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
+    await expect(page.getByText('Calculating')).toHaveCount(0);
+    await page.getByRole('heading', { name: 'The bank with these offices, and without' }).scrollIntoViewIfNeeded();
+    await shot(page, 'network-plan', setup);
+    // The same data shows what the banks of the county pay, where deposits are priced.
+    await visit(page, 'Deposits');
+    await shot(page, 'deposits-with-markets', setup);
+    await visit(page, 'Markets');
+    await expect(page.getByRole('img', { name: /^Map of counties/ }).locator('canvas')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Who holds the deposits' })).toBeVisible();
+    await shot(page, 'markets-map', setup);
+    await visit(page, 'Markets', 'List');
+    await expect(page.getByRole('heading', { name: 'Who holds the deposits' })).toBeVisible();
+    await shot(page, 'markets', setup);
+    await page.getByRole('heading', { name: 'Who holds the deposits' }).scrollIntoViewIfNeeded();
+    await shot(page, 'markets-county', setup);
+    await visit(page, 'Industry');
+    await expect(page.getByRole('grid', { name: 'Banks' })).toBeVisible();
+    await shot(page, 'industry-competitors', setup);
+    await visit(page, 'Industry', 'Peer group');
+    await expect(page.getByRole('row', { name: /^Net interest margin/ })).toBeVisible();
+    await shot(page, 'industry-peers', setup);
   });
 
   for (const density of DENSITIES) {

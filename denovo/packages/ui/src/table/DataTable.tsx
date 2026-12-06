@@ -200,6 +200,14 @@ export function DataTable<T>({
   });
   useEffect(() => virtualizer.measure(), [rowHeight, virtualizer]);
 
+  // A row selected from outside (a default, a choice made elsewhere) is brought into view; one already in view stays put.
+  const selectedIndex = selectedId === undefined || selectedId === null ? -1 : modelRows.findIndex((row) => row.id === selectedId);
+  const selectedIndexRef = useRef(selectedIndex);
+  selectedIndexRef.current = selectedIndex;
+  useEffect(() => {
+    if (selectedIndexRef.current >= 0) virtualizer.scrollToIndex(selectedIndexRef.current, { align: 'auto' });
+  }, [selectedId, virtualizer]);
+
   // One cell is the tab stop; arrow keys move it (the grid pattern).
   const [active, setActive] = useState<{ row: number; column: number }>({ row: HEADER_ROW, column: 0 });
   const focusWanted = useRef(false);
@@ -238,7 +246,22 @@ export function DataTable<T>({
     table.getColumn(column.id)?.toggleSorting(undefined, add);
   };
 
-  const copy = (text: string) => void navigator.clipboard?.writeText(text);
+  // What a copy did, shown where the row count is for a moment.
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (notice === null) return;
+    const timer = setTimeout(() => setNotice(null), 2500);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  const copy = (text: string, done: string) => {
+    const written = navigator.clipboard?.writeText(text);
+    if (!written) setNotice('This browser does not allow copying from here.');
+    else
+      written.then(
+        () => setNotice(done),
+        () => setNotice('The browser did not allow the copy.'),
+      );
+  };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const page = Math.max(1, Math.floor(((viewportRef.current?.clientHeight ?? 0) - headerHeight) / rowHeight) - 1);
@@ -287,7 +310,7 @@ export function DataTable<T>({
         const row = modelRows[activeRow];
         const column = shown[activeColumn];
         if (!row || !column) return;
-        copy(display(column, column.value(row.original)));
+        copy(display(column, column.value(row.original)), 'Copied the cell');
         break;
       }
       default:
@@ -319,6 +342,9 @@ export function DataTable<T>({
     ...(height === undefined ? {} : { height }),
   } as CSSProperties;
 
+  const virtualItems = virtualizer.getVirtualItems();
+  // The active cell is the grid's one tab stop. Scrolled out of the drawn rows, it hands the stop to its column's header.
+  const activeDrawn = activeRow === HEADER_ROW || virtualItems.some((item) => item.index === activeRow);
   const hideable = columns.filter((c, i) => i > 0 && c.hideable !== false);
   const sortOrder = (id: string) => view.sort.findIndex((s) => s.id === id);
 
@@ -336,7 +362,7 @@ export function DataTable<T>({
             onChange={(event) => setView({ ...view, filter: event.target.value })}
           />
           <span className={styles.count} role="status">
-            {modelRows.length === rows.length ? `${formatNumber(rows.length)} rows` : `${formatNumber(modelRows.length)} of ${formatNumber(rows.length)} rows`}
+            {notice ?? (modelRows.length === rows.length ? `${formatNumber(rows.length)} rows` : `${formatNumber(modelRows.length)} of ${formatNumber(rows.length)} rows`)}
           </span>
           <div className={styles.tools}>
             {onDensityChange ? (
@@ -376,7 +402,7 @@ export function DataTable<T>({
                 </MenuItem>
               </Menu>
             ) : null}
-            <Button variant="quiet" icon={<CopyIcon />} onClick={() => copy(toTsv(exportHeaders(), exportRows()))}>
+            <Button variant="quiet" icon={<CopyIcon />} onClick={() => copy(toTsv(exportHeaders(), exportRows()), `Copied ${formatNumber(modelRows.length)} rows`)}>
               Copy
             </Button>
             <Button variant="quiet" icon={<DownloadIcon />} onClick={() => downloadText(`${exportName}.csv`, toCsv(exportHeaders(), exportRows()))}>
@@ -400,7 +426,7 @@ export function DataTable<T>({
                   aria-sort={sort ? (sort.desc ? 'descending' : 'ascending') : sortable ? 'none' : undefined}
                   className={cx(styles.cell, styles.header, column.kind === 'number' && styles.number, c === 0 && styles.first, sortable && styles.sortable)}
                   title={column.description}
-                  tabIndex={activeRow === HEADER_ROW && activeColumn === c ? 0 : -1}
+                  tabIndex={(activeRow === HEADER_ROW || !activeDrawn) && activeColumn === c ? 0 : -1}
                   data-row={HEADER_ROW}
                   data-column={c}
                   onFocus={() => setActive({ row: HEADER_ROW, column: c })}
@@ -423,7 +449,7 @@ export function DataTable<T>({
         </div>
         <div className={styles.body} role="rowgroup" style={{ height: modelRows.length === 0 ? undefined : virtualizer.getTotalSize() }}>
           {modelRows.length === 0 ? <p className={styles.empty}>{rows.length === 0 ? 'Nothing to show yet.' : emptyText}</p> : null}
-          {virtualizer.getVirtualItems().map((item) => {
+          {virtualItems.map((item) => {
             const row = modelRows[item.index];
             if (!row) return null;
             const selected = selectedId !== undefined && selectedId !== null && row.id === selectedId;

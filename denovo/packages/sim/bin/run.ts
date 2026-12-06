@@ -5,11 +5,15 @@
  *   pnpm sim:run --months 24 --save out.dnsave
  *   pnpm sim:run --load out.dnsave --months 12
  *
- * Options: --seed, --months, --style (handsOn, balanced, chair), --state, --county-deposits,
- * --capital, --pre-opening, --name, --data (folder of shipped data assets), --save, --load,
- * --no-check (skip the invariants).
+ * Options: --seed, --months, --style (handsOn, balanced, chair), --volatility (calm, historical,
+ * turbulent), --state, --county (five-digit county code; otherwise the county of the state
+ * whose deposits are nearest to --county-deposits), --capital, --pre-opening, --name, --data
+ * (folder of shipped data assets), --save, --load, --no-check (skip the invariants), --open
+ * (offices to open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:06085@24; the
+ * county is a five-digit code, or "home"; the month counts from the first month played).
  *
- * Reads market rates from the shipped data assets; nothing is fetched.
+ * Reads the economy's starting point and the other banks from the shipped data assets; nothing
+ * is fetched.
  */
 import {
   capitalConfig,
@@ -18,22 +22,26 @@ import {
   depositProducts,
   gameConfig, newGameConfig,
   liquidityConfig,
+  macroModelConfig,
+  outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig,
   loanProducts,
   MANAGEMENT_STYLES,
-  opexConfig,
+  officesConfig, opexConfig,
   playerDefaults,
   securitiesConfig,
   standinConfig,
   taxConfig,
   tiersConfig,
+  ECONOMIC_VOLATILITIES,
+  type EconomicVolatility,
   type ManagementStyle,
 } from '@denovo/config';
-import { currentDataSchema, macroInitialStateSchema } from '@denovo/data-schema';
+import { bankSeedsMetaSchema, banksFileSchema, creditUnionsFileSchema, currentDataSchema, decodeColumns, depositModelsFileSchema, depositTamMetaSchema, geoIndexSchema, geoStatesSchema, loanFeeTamMetaSchema, loanFootprintMetaSchema, macroInitialStateSchema, regionalMetaSchema } from '@denovo/data-schema';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { createEngine, marketRatesFromMacro, money, monthIndex, readSaveHeader, type GameState, type MarketRates, type MonthSummary } from '../src/index';
+import { createEngine, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, type EngineAssets, type GameState, type MonthSummary, type OfficeOrder } from '../src/index';
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
@@ -42,9 +50,10 @@ const USAGE = [
   '  pnpm sim:run --months 24 --save out.dnsave',
   '  pnpm sim:run --load out.dnsave --months 12',
   '',
-  'Options: --seed, --months, --style (handsOn, balanced, chair), --state, --county-deposits,',
-  '--capital, --pre-opening, --name, --data (folder of shipped data assets), --save, --load,',
-  '--no-check (skip the invariants).',
+  'Options: --seed, --months, --style (handsOn, balanced, chair), --volatility (calm, historical,',
+  'turbulent), --state, --county-deposits, --capital, --pre-opening, --name, --data (folder of',
+  'shipped data assets), --save, --load, --no-check (skip the invariants), --open (offices to',
+  'open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:home@24).',
 ].join('\n');
 
 const { values: args } = parseArgs({
@@ -54,8 +63,11 @@ const { values: args } = parseArgs({
     seed: { type: 'string', default: 'DE-NOVO' },
     months: { type: 'string', default: '120' },
     style: { type: 'string', default: playerDefaults.defaultStyle },
+    volatility: { type: 'string', default: newGameConfig.defaultVolatility },
     state: { type: 'string', default: 'CA' },
     'county-deposits': { type: 'string', default: '2000000000' },
+    county: { type: 'string' },
+    open: { type: 'string' },
     capital: { type: 'string', default: '30000000' },
     'pre-opening': { type: 'string', default: '1500000' },
     name: { type: 'string', default: 'Headless Bank' },
@@ -86,7 +98,45 @@ function atLeast(name: string, text: string, min: number): number {
 const months = atLeast('months', args.months, 1);
 if (!Number.isInteger(months)) fail('--months must be a whole number');
 if (!(MANAGEMENT_STYLES as readonly string[]).includes(args.style)) fail(`--style must be one of ${MANAGEMENT_STYLES.join(', ')}`);
+if (!(ECONOMIC_VOLATILITIES as readonly string[]).includes(args.volatility)) fail(`--volatility must be one of ${ECONOMIC_VOLATILITIES.join(', ')}`);
 
+/** The national starting point, the counties, the other banks and the county markets, as the game loads them. */
+function startingData(): EngineAssets {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const root = resolve(args.data ?? resolve(here, '../../../apps/web/public/data'));
+  const bytes = (file: string): Buffer => {
+    try {
+      return readFileSync(resolve(root, file));
+    } catch {
+      return fail(`cannot read ${resolve(root, file)}. Build the data assets first, or point --data at them.`);
+    }
+  };
+  const read = (file: string): unknown => JSON.parse(bytes(file).toString('utf8'));
+  const current = currentDataSchema.parse(read('current.json'));
+  const meta = regionalMetaSchema.parse(read(`${current.dataVersion}/markets/regional.json`));
+  const seeds = bankSeedsMetaSchema.parse(read(`${current.dataVersion}/institutions/seeds.json`));
+  const table = (file: string) => decodeColumns(bytes(`${current.dataVersion}/${file}`));
+  const depositTam = depositTamMetaSchema.parse(read(`${current.dataVersion}/markets/deposit-tam.json`));
+  const loanTam = loanFeeTamMetaSchema.parse(read(`${current.dataVersion}/markets/loan-fee-tam.json`));
+  const loanFootprint = loanFootprintMetaSchema.parse(read(`${current.dataVersion}/institutions/loan-footprint.json`));
+  return {
+    markets: {
+      geo: geoIndexSchema.parse(read(`${current.dataVersion}/geo/geo-index.json`)),
+      states: geoStatesSchema.parse(read(`${current.dataVersion}/geo/states.json`)),
+      branches: table('institutions/branches.bin'),
+      depositModels: depositModelsFileSchema.parse(read(`${current.dataVersion}/institutions/deposit-models.json`)),
+      creditUnions: creditUnionsFileSchema.parse(read(`${current.dataVersion}/institutions/credit-unions.json`)),
+      depositTam: { meta: depositTam, table: table(`markets/${depositTam.file}`) },
+      loanTam: { meta: loanTam, table: table(`markets/${loanTam.file}`) },
+      loanFootprint: { meta: loanFootprint, table: table(`institutions/${loanFootprint.file}`) },
+    },
+    industry: { banks: banksFileSchema.parse(read(`${current.dataVersion}/institutions/banks.json`)), seeds: { meta: seeds, table: decodeColumns(bytes(`${current.dataVersion}/institutions/${seeds.file}`)) } },
+    macro: macroInitialStateSchema.parse(read(`${current.dataVersion}/macro/initial-state.json`)),
+    regional: { meta, table: decodeColumns(bytes(`${current.dataVersion}/markets/${meta.file}`)) },
+  };
+}
+
+const assets = startingData();
 const engine = createEngine(
   {
     coa: coaConfig,
@@ -101,25 +151,10 @@ const engine = createEngine(
     capital: capitalConfig,
     liquidity: liquidityConfig,
     player: playerDefaults,
-    game: gameConfig, newGame: newGameConfig,
+    game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig,
   },
-  { checkInvariants: !args['no-check'] },
+  { checkInvariants: !args['no-check'], assets },
 );
-
-function startingRates(): MarketRates {
-  const here = dirname(fileURLToPath(import.meta.url));
-  const root = resolve(args.data ?? resolve(here, '../../../apps/web/public/data'));
-  const read = (file: string): unknown => {
-    try {
-      return JSON.parse(readFileSync(resolve(root, file), 'utf8'));
-    } catch {
-      return fail(`cannot read ${resolve(root, file)}. Build the data assets first, or point --data at them.`);
-    }
-  };
-  const current = currentDataSchema.parse(read('current.json'));
-  const initial = macroInitialStateSchema.parse(read(`${current.dataVersion}/macro/initial-state.json`));
-  return marketRatesFromMacro(Object.fromEntries(Object.entries(initial.values).map(([name, v]) => [name, v.value])));
-}
 
 function open(): GameState {
   if (args.load) {
@@ -135,33 +170,76 @@ function open(): GameState {
     return loaded;
   }
   const capital = atLeast('capital', args.capital, 1);
+  // The home county: the one named by its five-digit code, or the county of the state whose deposits are nearest to --county-deposits.
+  const geo = assets.markets?.geo;
+  const states = assets.markets?.states?.states;
+  const tam = assets.markets?.depositTam.table.columns.tamDeposits;
+  let homeCounty = -1;
+  if (geo && states && tam) {
+    if (args.county) {
+      homeCounty = geo.counties.findIndex((county) => county.fips === args.county);
+      if (homeCounty < 0) fail(`--county ${args.county} is not a county of the data`);
+    } else {
+      const wanted = atLeast('county-deposits', args['county-deposits'], 1);
+      geo.counties.forEach((county, c) => {
+        if (states[county.state]?.abbr !== args.state) return;
+        if (homeCounty < 0 || Math.abs((tam[c] as number) - wanted) < Math.abs((tam[homeCounty] as number) - wanted)) homeCounty = c;
+      });
+    }
+  }
+  const home = homeCounty >= 0 && geo && tam ? { homeCounty, countyName: geo.counties[homeCounty]?.name ?? '', countyDeposits: tam[homeCounty] as number } : null;
+  if (home) console.log(`Home county: ${home.countyName}, ${args.state}, with $${(home.countyDeposits / 1e9).toFixed(2)} billion of deposits.`);
   const commonStock = money.fromDollars(Math.round(capital / 10));
-  console.log(`${args.name}: seed ${args.seed}, ${args.state}, ${args.style} style, $${(capital / 1e6).toFixed(1)}M of capital.`);
+  console.log(`${args.name}: seed ${args.seed}, ${args.state}, ${args.style} style, ${args.volatility} economy, $${(capital / 1e6).toFixed(1)}M of capital.`);
   return engine.newGame({
     seed: args.seed,
     bankName: args.name,
     homeState: args.state,
-    countyDeposits: atLeast('county-deposits', args['county-deposits'], 1),
+    countyDeposits: home ? home.countyDeposits : atLeast('county-deposits', args['county-deposits'], 1),
+    ...(home ? { homeCounty: home.homeCounty, countyName: home.countyName } : {}),
     commonStock,
     surplus: money.cents(money.fromDollars(capital) - commonStock),
     preOpeningCosts: money.fromDollars(atLeast('pre-opening', args['pre-opening'], 0)),
-    rates: startingRates(),
     style: args.style as ManagementStyle,
+    volatility: args.volatility as EconomicVolatility,
   });
 }
 
 const state = open();
-const millions = (cents: number) => (cents / 1e8).toFixed(1).padStart(9);
-const percent = (ratio: number) => `${(ratio * 100).toFixed(1)}%`.padStart(9);
-const headings = ['Assets', 'Loans', 'Deposits', 'Equity', 'NI (12m)', 'Leverage'].map((h) => h.padStart(9)).join('');
+const millions = (cents: number) => (cents / 1e8).toFixed(1).padStart(10);
+const percent = (ratio: number) => `${(ratio * 100).toFixed(1)}%`.padStart(10);
+const headings = ['Assets', 'Loans', 'Deposits', 'Equity', 'NI (12m)', 'Leverage', 'Fed funds', '10-year', 'Unemploy.'].map((h) => h.padStart(10)).join('');
+const series = (name: string): string => {
+  const at = engine.catalog.macro.layout.index[name];
+  return state.macro && at !== undefined ? `${((state.macro.values[at] as number) * 100).toFixed(2)}%`.padStart(10) : ''.padStart(10);
+};
 console.log(`\n${'Month'.padEnd(16)}${headings}   $ millions`);
+
+// Offices to open, by the month (counted from the first month played) in which each is decided.
+const openings: { readonly after: number; readonly order: OfficeOrder }[] = (args.open ?? '')
+  .split(',')
+  .filter((entry) => entry.trim() !== '')
+  .map((entry) => {
+    const found = /^(branch|lpo):(home|\d{5})@(\d+)$/.exec(entry.trim());
+    if (!found) return fail(`--open takes kind:county@month entries such as branch:06069@12, got "${entry}"`);
+    const counties = engine.markets?.assets.geo.counties ?? [];
+    const county = found[2] === 'home' ? (state.setup.homeCounty ?? -1) : counties.findIndex((entry) => entry.fips === found[2]);
+    if (county < 0) return fail(`--open names the county ${found[2]}, which is not a county of the data (or the game has no home county)`);
+    return { after: Number(found[3]), order: { county, kind: found[1] as OfficeOrder['kind'] } };
+  });
 
 const started = performance.now();
 let ran = 0;
 let alerts = 0;
 let trailing: MonthSummary[] = [];
 while (ran < months && state.status === 'active') {
+  const due = openings.filter((opening) => opening.after === ran).map((opening) => opening.order);
+  if (due.length > 0) {
+    const result = engine.submitDecisions(state, { offices: due });
+    if (!result.ok) console.log(`Month ${ran}: the offices were refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')}).`);
+  }
   const turn = engine.advanceMonth(state);
+  for (const change of turn.changes) if (change.control.startsWith('office.')) console.log(`${engine.calendar.monthLabel(monthIndex(turn.month)).padEnd(16)}${change.control.replace('office.', '').replace('.', ' a ').replace('lpo', 'loan production office')} in ${String(change.to)}`);
   ran += 1;
   alerts += turn.alerts.length;
   trailing = [...trailing, turn.summary].slice(-12);
@@ -169,7 +247,8 @@ while (ran < months && state.status === 'active') {
     const s = turn.summary;
     const income = trailing.reduce((sum, m) => sum + m.netIncome, 0);
     const label = engine.calendar.monthLabel(monthIndex(turn.month)).padEnd(16);
-    console.log(`${label}${millions(s.totalAssets)}${millions(s.loans)}${millions(s.deposits)}${millions(s.equity)}${millions(income)}${percent(s.leverageRatio)}`);
+    const mark = state.macro?.inRecession ? '  recession' : '';
+    console.log(`${label}${millions(s.totalAssets)}${millions(s.loans)}${millions(s.deposits)}${millions(s.equity)}${millions(income)}${percent(s.leverageRatio)}${series('fedFundsEffective')}${series('treasury10y')}${series('unemploymentRate')}${mark}`);
   }
 }
 const elapsed = performance.now() - started;
@@ -177,9 +256,27 @@ const elapsed = performance.now() - started;
 console.log('');
 if (state.failure) console.log(`The bank failed in ${engine.calendar.monthLabel(monthIndex(state.failure.month))} (${state.failure.reason}).`);
 console.log(`${ran} months, ${alerts} alerts, ${(elapsed / ran).toFixed(2)} ms a month${args['no-check'] ? '' : ', every invariant checked'}.`);
+if (state.industry && engine.industry) {
+  const totals = industryTotals(engine.industry, state.industry);
+  console.log(`${totals.banks} other banks with $${(totals.assets / 1e12).toFixed(2)} trillion of assets, each checked every month.`);
+}
+if (state.markets && engine.markets) {
+  const totals = marketTotals(engine.markets, state.markets);
+  console.log(`${engine.markets.counties} county markets with $${(totals.deposits / 1e12).toFixed(2)} trillion of deposits among ${engine.markets.holders} holders, each checked every month.`);
+}
+const network = networkView(engine.catalog, engine.markets, state);
+if (network && (network.counties.length > 1 || network.loanOffices > 0 || network.branches > 1)) {
+  console.log(`Offices: ${network.branches} branches and ${network.loanOffices} loan production offices in ${network.states} state(s).`);
+  for (const county of network.counties) console.log(`  ${county.label.padEnd(34)}${String(county.branches).padStart(3)} br${String(county.loanOffices).padStart(3)} lpo   deposits ${(county.deposits / 1e6).toFixed(1).padStart(8)}   loans ${(county.loans / 1e6).toFixed(1).padStart(8)}`);
+}
+if (state.franchise) console.log(`Rate survey of its counties: ${Object.keys(state.franchise.survey).sort().map((kind) => `${kind} ${(((state.franchise?.survey[kind] as number) ?? 0) * 100).toFixed(2)}%`).join(', ')}.`);
 console.log(`State hash ${engine.hash(state)}`);
 if (args.save) {
+  const began = performance.now();
   const bytes = engine.save(state);
+  const packed = performance.now() - began;
   writeFileSync(args.save, bytes);
-  console.log(`Saved ${args.save} (${(bytes.length / 1024).toFixed(0)} KB).`);
+  const reopened = performance.now();
+  engine.load(bytes);
+  console.log(`Saved ${args.save} (${(bytes.length / 1024).toFixed(0)} KB) in ${packed.toFixed(0)} ms; it opens in ${(performance.now() - reopened).toFixed(0)} ms.`);
 }

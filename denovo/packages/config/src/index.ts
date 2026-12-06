@@ -1,6 +1,6 @@
 export { ConfigError, parseConfig, versioned } from './parse';
 export { gameConfig, gameConfigSchema, type GameConfig } from './game';
-export { generateName, nameBank, nameBankSchema, type NameBank, type NameKind } from './names';
+export { assemblableNames, generateName, nameBank, nameBankSchema, nameHash, type NameBank, type NameKind } from './names';
 export { cohortsConfig, cohortsConfigSchema, type CohortsConfig } from './cohorts';
 export { ACCOUNT_CLASSES, coaConfig, coaConfigSchema, parentCode, type AccountClass, type CoaAccount, type CoaConfig } from './coa';
 export {
@@ -50,3 +50,25 @@ export {
 } from './player';
 export { BUSINESS_MODELS, CHARTERS, newGameConfig, newGameConfigSchema, type BusinessModel, type Charter, type NewGameConfig } from './new-game';
 export { guidanceConfig, guidanceConfigSchema, type GuidanceConfig } from './guidance';
+export {
+  ECONOMIC_VOLATILITIES,
+  MACRO_INPUTS,
+  macroModelConfig,
+  macroModelSchema,
+  type AuxiliarySeries,
+  type EconomicVolatility,
+  type MacroInput,
+  type MacroModelConfig,
+  type RecessionSeverity,
+  type RecessionType,
+  type ShockDefinition,
+} from './macro';
+export { outlookConfig, outlookConfigSchema, type OutlookConfig } from './outlook';
+export { regionalModelConfig, regionalModelSchema, type RegionalModelConfig } from './regional';
+export { economyUiConfig, economyUiSchema, type EconomyUiConfig } from './economy-ui';
+export { calibrationConfig, calibrationConfigSchema, type CalibrationBand, type CalibrationConfig } from './calibration';
+export { industryConfig, industryConfigSchema, type IndustryConfig } from './industry';
+export { marketStructureConfig, marketStructureSchema, type MarketStructureConfig } from './markets';
+export { marketDynamicsConfig, marketDynamicsSchema, type MarketDynamicsConfig } from './market-dynamics';
+export { OFFICE_KINDS, officesConfig, officesConfigSchema, type OfficeKind, type OfficesConfig } from './network';
+export { backtestConfig, backtestConfigSchema, type BacktestConfig, type BacktestFigure } from './backtest';

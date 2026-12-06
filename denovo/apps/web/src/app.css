@@ -21,6 +21,11 @@ body {
   border: 0;
 }
 
+/* A region that takes focus when what had it is removed; it is not a control and shows no ring. */
+.focus-target:focus {
+  outline: none;
+}
+
 /* A control that fills its field instead of taking its own width. */
 .full-width {
   width: 100%;

@@ -1,7 +1,8 @@
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, newGameConfig, liquidityConfig, loanProducts, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, depositProducts, gameConfig, newGameConfig, liquidityConfig, loanProducts, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
+  arraySections,
   CodecError,
   createEngine,
   decodeSave,
@@ -15,6 +16,7 @@ import {
   packSave,
   postingsOf,
   readSaveHeader,
+  regroupBytes,
   SAVE_VERSION,
   SaveError,
   type BankConfig,
@@ -22,7 +24,7 @@ import {
   type NewGameSetup,
 } from '../src/index';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig };
+const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
 const $ = money.fromDollars;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'GOLDEN-1', bankName: 'Golden State Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates, ...over });
@@ -79,6 +81,24 @@ describe('tree codec', () => {
     expect(back.nested.f64).toBeInstanceOf(Float64Array);
     expect(back.nested.f32).toBeInstanceOf(Float32Array);
     expect(encodeTree(back)).toEqual({ json, binary });
+  });
+
+  it('regroups the bytes of every array for the file and puts them back exactly', () => {
+    const tree = { a: Float64Array.of(1.5, -2.25, 1e300, 5e-324), list: [{ b: Float32Array.of(0.0525, -1, 3) }, { c: Uint8Array.of(9, 8, 7) }], d: Int32Array.of(-7, 7), none: new Float64Array(0) };
+    const { json, binary } = encodeTree(tree);
+    const sections = arraySections(json);
+    expect(sections).toEqual([{ offset: 0, length: 4, bytesEach: 8 }, { offset: 32, length: 3, bytesEach: 4 }, { offset: 48, length: 3, bytesEach: 1 }, { offset: 56, length: 2, bytesEach: 4 }, { offset: 64, length: 0, bytesEach: 8 }]);
+    const packed = regroupBytes(binary, sections, false);
+    expect(packed).toHaveLength(binary.length);
+    expect(packed).not.toEqual(binary);
+    // The first bytes of the four numbers come first, then their second bytes: 1.5 and -2.25 end in the same six zero bytes.
+    expect(Array.from(packed.subarray(0, 8))).toEqual([binary[0], binary[8], binary[16], binary[24], binary[1], binary[9], binary[17], binary[25]]);
+    // Single bytes are left as they lie.
+    expect(Array.from(packed.subarray(48, 51))).toEqual([9, 8, 7]);
+    expect(regroupBytes(packed, sections, true)).toEqual(binary);
+    expect(decodeTree(json, regroupBytes(packed, sections, true))).toEqual(tree);
+    expect(() => regroupBytes(binary.subarray(0, 20), sections, false)).toThrow(/past the end/);
+    expect(() => arraySections('{"x":{"$array":["f64",0]}}')).toThrow(CodecError);
   });
 
   it('drops absent optional fields and refuses what it cannot hold', () => {
@@ -159,19 +179,39 @@ describe('save and load', () => {
     expect(codeOf(() => engine.load(packSave(rest, { meta: state.meta })))).toBe('corrupt');
   });
 
-  it('opens a version 1 save, which had no founding record or product list', () => {
-    const state = played(3);
+  it('opens a file of the first container, whose arrays were compressed as they lay, to the same game', () => {
+    const state = played(6);
     const rest = withoutHash(readSaveHeader(engine.save(state)));
-    const { setup: now, settings, decisions, ...others } = structuredClone(state);
+    const plain = packSave(rest, state, 1);
+    const regrouped = packSave(rest, state);
+    expect(plain[4]).toBe(1);
+    expect(regrouped[4]).toBe(2);
+    // The hash is of the state, not of how the file packs it.
+    expect(readSaveHeader(plain).stateHash).toBe(readSaveHeader(regrouped).stateHash);
+    expect(engine.hash(engine.load(plain))).toBe(engine.hash(state));
+    expect(engine.hash(engine.load(regrouped))).toBe(engine.hash(state));
+    expect(codeOf(() => engine.load(packSave(rest, state, 3)))).toBe('newerVersion');
+    // A plain file labelled as regrouped, or the other way round, does not pass for the game.
+    const mislabelled = Uint8Array.from(plain);
+    mislabelled[4] = 2;
+    expect(codeOf(() => engine.load(mislabelled))).toBe('corrupt');
+  });
+
+  it('opens a version 1 save, which had no founding record or product list', () => {
+    // Run by hand: a version 1 save does not say where automated pricing stood, so a game priced by policy picks that up afresh.
+    const state = played(3, { style: 'handsOn' });
+    const rest = withoutHash(readSaveHeader(engine.save(state)));
+    const { setup: now, settings, decisions, automation: _automation, ...others } = structuredClone(state);
+    void _automation;
     const strip = <T extends { loanOffered: unknown; depositOffered: unknown }>(value: T) => {
       const { loanOffered: _loans, depositOffered: _deposits, ...kept } = value;
       void _loans;
       void _deposits;
-      return kept;
+      return Object.fromEntries(Object.entries(kept).filter(([key]) => !['offices', 'fundingBand', 'loanPricingMoves', 'takenOver'].includes(key)));
     };
     const old = { ...others, setup: { bankName: now.bankName, homeState: now.homeState, countyDeposits: now.countyDeposits }, settings: strip(settings), decisions: decisions && strip(decisions) };
     const loaded = engine.load(packSave({ ...rest, saveVersion: 1 }, old));
-    expect(loaded.setup).toEqual({ bankName: 'Golden State Bank', homeState: 'CA', countyName: '', countyDeposits: 2_000_000_000, charter: 'stateNonmember', charterNumber: 0, businessModel: null });
+    expect(loaded.setup).toEqual({ bankName: 'Golden State Bank', homeState: 'CA', countyName: '', homeCounty: null, countyDeposits: 2_000_000_000, charter: 'stateNonmember', charterNumber: 0, businessModel: null, volatility: 'historical' });
     expect(loaded).toEqual({ ...state, setup: loaded.setup });
     // It plays on exactly as the game it came from.
     engine.advance(state, { target: { months: 6 }, stopOn: [] });
@@ -211,16 +251,73 @@ describe('journal retention', () => {
   });
 });
 
+// Re-pinned 2026-12-05 with the review of Phase 1 (docs/spec/24, "Review of Phases 0 and 1"): securities and
+// certificates now earn interest for their whole term, the quarterly tax payment is made ahead of the funding step,
+// and overnight borrowing covers its own interest. Results changed; the layout of the state did not.
+// Re-pinned again 2026-12-05 with the regional economy (docs/spec/24, Phase 2): the state gained a `regional`
+// field, empty in these games. Results did not change: without the field the hashes are the ones pinned before.
+// Re-pinned 2026-12-05 with the other banks (docs/spec/24, Phase 3): the state gained an `industry` field, empty in
+// these games. Results did not change: hashed without the field, both games gave the hashes pinned before.
+// Re-pinned again the same day with the county markets: a `markets` field, empty here, and the same check made.
+// And again with the bank's own place in the markets: a `franchise` field and the home county's position, both empty here; same check.
+// And with offices to open: an empty list in the settings and in the month's decisions; hashed without them both games gave the hashes pinned before.
+// Re-pinned 2026-12-05 with pricing by policy (docs/spec/24, Phase 3): results changed. This game leaves loan pricing to a policy, which now
+// answers to the bank's funding. Games run entirely by hand were checked against the code before and are unchanged to the bit.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"396935a31c173bf3"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"89718c52815fe7de"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"4198ab939699fa44"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"6b24af97f66043bc"`);
+  });
+});
+
+describe('a save and the catalog it is opened on', () => {
+  it('refuses a save whose products have changed shape, though their names have not', () => {
+    const bytes = engine.save(played(4));
+    const reshaped = (over: Partial<BankConfig>) => createEngine({ ...config, ...over }, { checkInvariants: true });
+    const longerCd = reshaped({ depositProducts: depositProducts.map((p) => (p.id === 'cd_3m' ? { ...p, termMonths: 4 } : p)) });
+    expect(codeOf(() => longerCd.load(bytes))).toBe('incompatible');
+    const longerNotes = reshaped({ securities: { ...securitiesConfig, classes: securitiesConfig.classes.map((c) => (c.id === 'ust_note' ? { ...c, maxMaturityMonths: 180 } : c)) } });
+    expect(codeOf(() => longerNotes.load(bytes))).toBe('incompatible');
+    const fewerVintages = reshaped({ cohorts: { ...cohortsConfig, playerVintageQuarters: cohortsConfig.playerVintageQuarters - 1 } });
+    expect(codeOf(() => fewerVintages.load(bytes))).toBe('incompatible');
+    expect(engine.load(bytes).meta.monthIndex).toBe(4);
+  });
+
+  it('refuses a state whose parts disagree with each other or with the header', () => {
+    const state = played(3);
+    const rest = withoutHash(readSaveHeader(engine.save(state)));
+    expect(codeOf(() => engine.load(packSave({ ...rest, monthIndex: 9 }, state)))).toBe('corrupt');
+    expect(codeOf(() => engine.load(packSave({ ...rest, seed: 'OTHER' }, state)))).toBe('corrupt');
+    const ahead = structuredClone(state);
+    ahead.meta.monthIndex = (ahead.meta.monthIndex + 1) as typeof ahead.meta.monthIndex;
+    expect(codeOf(() => engine.load(packSave({ ...rest, monthIndex: 4 }, ahead)))).toBe('corrupt');
+    const short = structuredClone(state);
+    short.settings.depositRates.pop();
+    expect(codeOf(() => engine.load(packSave(rest, short)))).toBe('corrupt');
+  });
+
+  it('gives a migrated version 1 save the same fingerprint as the game played natively', () => {
+    const state = played(3, { style: 'handsOn' });
+    const rest = withoutHash(readSaveHeader(engine.save(state)));
+    const added = ['loanOffered', 'depositOffered', 'offices', 'fundingBand', 'loanPricingMoves', 'takenOver'];
+    const without = (value: object) => Object.fromEntries(Object.entries(value).filter(([key]) => !added.includes(key)));
+    // The same game as version 1 wrote it, part for part in the same order.
+    const old = Object.fromEntries(
+      Object.entries(structuredClone(state)).filter(([key]) => key !== 'automation').map(([key, value]) => {
+        if (key === 'setup') return [key, { bankName: state.setup.bankName, homeState: state.setup.homeState, countyDeposits: state.setup.countyDeposits }];
+        if (key === 'settings' || (key === 'decisions' && value)) return [key, without(value as object)];
+        return [key, value];
+      }),
+    );
+    const loaded = engine.load(packSave({ ...rest, saveVersion: 1 }, old));
+    // The founding record differs (a version 1 game had none); everything else is laid out identically.
+    expect(engine.hash({ ...loaded, setup: state.setup })).toBe(engine.hash(state));
   });
 });

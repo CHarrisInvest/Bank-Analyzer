@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 1,
+  "historyMonths": 240,
+  "newsKept": 120,
+  "regime": {
+    "recoveryMonths": 12,
+    "earlyMonths": 36,
+    "midMonths": 72,
+    "baseHazardMonthly": 0.0036,
+    "lengthMonths": [6, 18],
+    "ageHazard": { "startMonths": 36, "perMonth": 0.015 },
+    "recoveryHazardMultiple": 0.25,
+    "imbalance": {
+      "creditGap": 7,
+      "curveInversionYears": 0.7,
+      "equityOvervaluation": 1.2,
+      "policyTightness": 30,
+      "oilShock": 0.8,
+      "oilShockThreshold": 0.3,
+      "maxMultiple": 5
+    },
+    "wedgeShare": 0.35,
+    "severities": [
+      { "id": "mild", "weight": 0.55, "months": [9, 14], "unemploymentRise": 0.015, "equity": -0.14, "housePrices": -0.02, "crePrices": -0.06, "spreadAdd": 0.007, "volatilityPeak": 28 },
+      { "id": "moderate", "weight": 0.3, "months": [10, 16], "unemploymentRise": 0.03, "equity": -0.25, "housePrices": -0.1, "crePrices": -0.16, "spreadAdd": 0.014, "volatilityPeak": 38 },
+      { "id": "severe", "weight": 0.12, "months": [13, 18], "unemploymentRise": 0.052, "equity": -0.42, "housePrices": -0.35, "crePrices": -0.43, "spreadAdd": 0.024, "volatilityPeak": 55, "crisis": true },
+      { "id": "extreme", "weight": 0.03, "months": [16, 18], "unemploymentRise": 0.07, "equity": -0.5, "housePrices": -0.4, "crePrices": -0.49, "spreadAdd": 0.034, "volatilityPeak": 68, "crisis": true }
+    ],
+    "types": [
+      { "id": "demand", "weight": 0.3, "frontLoading": 1, "durationScale": 1, "recoverySpeed": 1, "equity": 1, "housePrices": 0.8, "crePrices": 0.9, "spread": 1, "supplyAdd": -0.004, "termPremiumAdd": 0, "oilChange": -0.2 },
+      { "id": "housing", "weight": 0.14, "frontLoading": 1.2, "durationScale": 1.1, "recoverySpeed": 0.7, "equity": 0.9, "housePrices": 1.3, "crePrices": 1, "spread": 1.1, "supplyAdd": -0.004, "termPremiumAdd": 0, "oilChange": -0.15 },
+      { "id": "commercialRealEstate", "weight": 0.1, "frontLoading": 1.1, "durationScale": 1, "recoverySpeed": 0.9, "equity": 0.9, "housePrices": 0.7, "crePrices": 1.5, "spread": 1.1, "supplyAdd": -0.003, "termPremiumAdd": 0, "oilChange": -0.1 },
+      { "id": "financialCrisis", "weight": 0.12, "frontLoading": 0.6, "durationScale": 1.1, "recoverySpeed": 0.6, "equity": 1.2, "housePrices": 1.1, "crePrices": 1.1, "spread": 1.5, "supplyAdd": -0.006, "termPremiumAdd": -0.002, "oilChange": -0.35, "crisis": true },
+      { "id": "inflation", "weight": 0.16, "frontLoading": 1.2, "durationScale": 1, "recoverySpeed": 0.9, "equity": 0.9, "housePrices": 0.8, "crePrices": 1, "spread": 0.9, "supplyAdd": 0.012, "termPremiumAdd": 0.006, "oilChange": 0.1 },
+      { "id": "energy", "weight": 0.1, "frontLoading": 1, "durationScale": 0.9, "recoverySpeed": 1, "equity": 0.8, "housePrices": 0.5, "crePrices": 0.7, "spread": 0.9, "supplyAdd": 0.01, "termPremiumAdd": 0.002, "oilChange": 0.5 },
+      { "id": "pandemic", "weight": 0.08, "frontLoading": 0.35, "durationScale": 0.55, "recoverySpeed": 3, "equity": 0.8, "housePrices": 0.2, "crePrices": 0.8, "spread": 1.2, "supplyAdd": 0.004, "termPremiumAdd": -0.002, "oilChange": -0.4, "crisis": true }
+    ],
+    "dating": { "peakLagMonths": [4, 12], "troughLagMonths": [6, 15] }
+  },
+  "real": {
+    "gapPersistence": 0.96,
+    "recoveryGapPersistence": 0.945,
+    "gapNoisePersistence": 0.9,
+    "gapNoiseSd": 0.002,
+    "expansionGapTargets": { "recovery": 0, "early": 0.001, "mid": 0.005, "late": 0.011 },
+    "potentialGrowth": { "mean": 0.019, "persistence": 0.995, "sd": 0.00012, "min": 0.012, "max": 0.026 },
+    "nairu": { "mean": 0.042, "driftSdAnnual": 0.0005, "min": 0.035, "max": 0.052 },
+    "okun": 0.5,
+    "unemploymentNoiseSd": 0.0004,
+    "wedgePersistence": 0.955,
+    "income": { "gdpBeta": 0.7, "recessionTransfers": 0.02, "noiseSd": 0.012 }
+  },
+  "prices": {
+    "target": 0.02,
+    "persistence": 0.975,
+    "phillipsSlope": 0.0075,
+    "noiseSd": 0.0009,
+    "measurementNoiseSd": 0.012,
+    "oilPassThrough": 0.03,
+    "expectationsLookbackMonths": 24,
+    "supply": { "persistence": 0.96, "noiseSd": 0.0015 },
+    "credibility": { "erodeAbove": 0.035, "erodeAfterMonths": 12, "erodePerMonth": 0.02, "recoverBelow": 0.03, "recoverPerMonth": 0.01, "min": 0.3 },
+    "minTrend": -0.01,
+    "maxTrend": 0.12
+  },
+  "fed": {
+    "meetingMonths": [1, 3, 4, 6, 7, 9, 10, 12],
+    "neutralReal": { "mean": 0.0075, "persistence": 0.995, "sd": 0.00012, "min": 0, "max": 0.02 },
+    "inflationWeight": 0.5,
+    "gapWeight": 1,
+    "smoothing": 0.3,
+    "step": 0.0025,
+    "rangeWidth": 0.0025,
+    "lowestLower": 0,
+    "highestLower": 0.12,
+    "effectiveOverLower": 0.0013,
+    "reservesUnderUpper": 0.001,
+    "discountOverUpper": 0,
+    "primeOverUpper": 0.03,
+    "sofrOverEffective": { "mean": -0.0001, "sd": 0.0003 },
+    "stance": { "persistence": 0.985, "sd": 0.0004, "changesPerYear": 0.14, "changeSd": 0.005, "limit": 0.015 },
+    "emergency": { "equityReturn": -0.2, "spreadJump": 0.02, "cut": 0.005, "largestCut": 0.01 },
+    "balanceSheet": { "easeSpeed": 0.08, "tightenSpeed": 0.02, "runoffLevel": 0.3, "termPremiumEffect": 0.004 }
+  },
+  "curve": {
+    "tenorsMonths": [1, 3, 6, 12, 24, 36, 60, 84, 120, 240, 360],
+    "decayPerMonth": 0.0609,
+    "expectedPolicyWeights": { "policy": 0.15, "target": 0.25, "longRun": 0.6 },
+    "termPremium": { "mean": 0.005, "sd": 0.004, "persistence": 0.985, "inflationLoading": 0.15, "inflationThreshold": 0.03 },
+    "curvature": { "mean": 0, "persistence": 0.95, "sd": 0.0012 },
+    "residualPersistence": 0.97,
+    "longEndPremium": [
+      { "months": 240, "premium": 0.003 },
+      { "months": 360, "premium": 0.004 }
+    ],
+    "lowestYield": 0
+  },
+  "volatility": { "mean": 15.5, "persistence": 0.82, "noiseSd": 1.6, "perPointOfLoss": 80, "lossThreshold": 0.06, "lowest": 9, "recessionRampShare": 0.3, "recessionEndShare": 0.5 },
+  "equity": {
+    "drift": { "expansion": 0.09, "recovery": 0.16 },
+    "volatility": { "expansion": 0.15, "recession": 0.2, "recovery": 0.17 },
+    "trendGrowth": 0.055,
+    "troughAtShare": 0.7,
+    "reboundShare": 0.12
+  },
+  "spreads": {
+    "bbb": { "base": 0.014, "perVolatilityPoint": 0.0003, "residualPersistence": 0.95, "noiseSd": 0.0006, "lowest": 0.006 },
+    "mortgage": { "mean": 0.018, "perVolatilityPoint": 0.0003, "residualPersistence": 0.95, "noiseSd": 0.0005, "lowest": 0.014, "highest": 0.03 }
+  },
+  "housing": {
+    "momentum": 0.85,
+    "noiseSd": 0.0012,
+    "affordabilitySensitivity": 0.008,
+    "normalMortgageRate": 0.06,
+    "mortgageTermMonths": 360,
+    "recessionAftermathMultiple": 2,
+    "realIncomeTrendShare": 1
+  },
+  "commercialRealEstate": {
+    "rateSensitivity": 6,
+    "rateAnchorSpeed": 0.08,
+    "spreadWeight": 0.5,
+    "gapSensitivity": 0.6,
+    "vacancySensitivity": 1.2,
+    "vacancySpeed": 0.06,
+    "fairValueSpeed": 0.012,
+    "noiseSd": 0.004,
+    "recessionAftermathMultiple": 1.6,
+    "types": [
+      { "id": "office", "weight": 0.2, "vacancy": 0.19, "vacancyNorm": 0.17, "vacancyPerGap": 0.9, "headwind": -0.02, "recessionMultiple": 1.2 },
+      { "id": "retail", "weight": 0.2, "vacancy": 0.1, "vacancyNorm": 0.1, "vacancyPerGap": 0.6, "headwind": -0.005, "recessionMultiple": 1 },
+      { "id": "industrial", "weight": 0.2, "vacancy": 0.07, "vacancyNorm": 0.065, "vacancyPerGap": 0.5, "headwind": 0.005, "recessionMultiple": 0.8 },
+      { "id": "multifamily", "weight": 0.3, "vacancy": 0.08, "vacancyNorm": 0.07, "vacancyPerGap": 0.4, "headwind": 0, "recessionMultiple": 0.8 },
+      { "id": "hotel", "weight": 0.1, "vacancy": 0.36, "vacancyNorm": 0.35, "vacancyPerGap": 1.6, "headwind": 0, "recessionMultiple": 1.4 }
+    ]
+  },
+  "creditCycle": {
+    "creditGap": { "persistence": 0.985, "expansionDrift": 0.001, "recessionDrift": -0.004, "noiseSd": 0.0015, "limit": 0.12 },
+    "tightening": { "persistence": 0.85, "base": 0.02, "perRecessionProbability": 0.5, "inRecession": 0.45, "perIndustryLossRate": 20, "noiseSd": 0.025, "lowest": -0.3, "highest": 0.9 },
+    "applicantShift": { "perUnemploymentGap": 2.4, "highest": 0.12 }
+  },
+  "shocks": [
+    { "id": "oilSpike", "perYear": 0.07, "oilChange": 0.55, "supply": 0.012, "volatility": 5, "equity": -0.04, "hazardMultiple": 1.5, "hazardMonths": 12 },
+    { "id": "financialPanic", "perYear": 0.035, "volatility": 22, "equity": -0.17, "spread": 0.012, "hazardMultiple": 3, "hazardMonths": 9, "crisis": true },
+    { "id": "rateShock", "perYear": 0.04, "termPremium": 0.015, "volatility": 6, "equity": -0.06, "hazardMultiple": 1.4, "hazardMonths": 12 },
+    { "id": "fiscalStandoff", "perYear": 0.06, "termPremium": 0.003, "volatility": 8, "equity": -0.06, "spread": 0.002, "hazardMultiple": 1.2, "hazardMonths": 4 },
+    { "id": "pandemic", "perYear": 0.012, "volatility": 30, "equity": -0.22, "spread": 0.015, "oilChange": -0.4, "hazardMultiple": 1, "hazardMonths": 1, "recession": { "type": "pandemic", "probability": 1 }, "crisis": true },
+    { "id": "tariffSupply", "perYear": 0.05, "supply": 0.01, "volatility": 5, "equity": -0.05, "hazardMultiple": 1.3, "hazardMonths": 12 },
+    { "id": "regionalBankStress", "perYear": 0.035, "volatility": 8, "equity": -0.06, "spread": 0.004, "bankStress": 1, "hazardMultiple": 1.6, "hazardMonths": 9 },
+    { "id": "officeCrisis", "perYear": 0.02, "officePrices": -0.15, "spread": 0.003, "volatility": 3, "hazardMultiple": 1.4, "hazardMonths": 12 },
+    { "id": "farmBust", "perYear": 0.04, "farmPrices": -0.25, "hazardMultiple": 1.05, "hazardMonths": 6 }
+  ],
+  "shockSize": { "lowest": 0.6, "highest": 1.4 },
+  "bankStress": { "persistence": 0.85 },
+  "volatilitySettings": {
+    "calm": { "shockRate": 0.5, "hazard": 0.7, "noise": 0.85, "severityTilt": -0.5 },
+    "historical": { "shockRate": 1, "hazard": 1, "noise": 1, "severityTilt": 0 },
+    "turbulent": { "shockRate": 1.7, "hazard": 1.4, "noise": 1.15, "severityTilt": 0.6 }
+  },
+  "initial": {
+    "outputGap": 0,
+    "equityOvervaluation": 0.1,
+    "affordabilityStress": 1.12,
+    "supply": 0.004
+  },
+  "auxiliary": [
+    { "id": "oilPrice", "kind": "level", "trend": 0.02, "noiseSd": 0.07, "reversion": { "anchor": 75, "speed": 0.015, "anchorGrowth": 0.02 }, "drivers": [{ "input": "gapChange", "weight": 2 }], "start": 75 },
+    { "id": "farmPriceIndex", "kind": "level", "trend": 0.02, "noiseSd": 0.035, "drivers": [{ "input": "gapChange", "weight": 2 }], "start": 240 },
+    { "id": "farmIncomeIndex", "kind": "level", "trend": 0.02, "noiseSd": 0.05, "drivers": [{ "input": "farmPriceGrowth", "weight": 1.5 }], "start": 100 },
+    { "id": "usedVehiclePriceIndex", "kind": "level", "trend": 0.01, "noiseSd": 0.012, "drivers": [{ "input": "outputGap", "weight": 0.8 }, { "input": "supply", "weight": 3 }], "start": 180 },
+    { "id": "existingHomeSales", "kind": "target", "base": 4800000, "speed": 0.12, "noiseSd": 0.025, "drivers": [{ "input": "mortgageRateGap", "weight": -9 }, { "input": "outputGap", "weight": 3 }, { "input": "housePriceGrowth", "weight": 0.8 }], "start": 4100000, "lowest": 2500000 },
+    { "id": "newHomeSales", "kind": "target", "base": 700000, "speed": 0.12, "noiseSd": 0.04, "drivers": [{ "input": "mortgageRateGap", "weight": -8 }, { "input": "outputGap", "weight": 4 }, { "input": "housePriceGrowth", "weight": 1 }], "start": 680000, "lowest": 250000 },
+    { "id": "housingStarts", "kind": "target", "base": 1450000, "speed": 0.1, "noiseSd": 0.045, "drivers": [{ "input": "mortgageRateGap", "weight": -7 }, { "input": "outputGap", "weight": 5 }, { "input": "housePriceGrowth", "weight": 1.5 }], "start": 1440000, "lowest": 450000 },
+    { "id": "buildingPermits", "kind": "target", "base": 1450000, "speed": 0.12, "noiseSd": 0.03, "drivers": [{ "input": "mortgageRateGap", "weight": -7 }, { "input": "outputGap", "weight": 5 }, { "input": "housePriceGrowth", "weight": 1.5 }], "start": 1370000, "lowest": 450000 },
+    { "id": "newVehicleSales", "dataSeries": "vehicleSales", "kind": "target", "base": 16500000, "speed": 0.15, "noiseSd": 0.03, "drivers": [{ "input": "outputGap", "weight": 4 }, { "input": "policyRateGap", "weight": -2 }], "start": 16500000, "lowest": 8000000 },
+    { "id": "usedVehicleSales", "kind": "target", "base": 38000000, "speed": 0.15, "noiseSd": 0.02, "drivers": [{ "input": "outputGap", "weight": 1.5 }], "start": 38000000, "lowest": 28000000 },
+    { "id": "consumerSpending", "kind": "level", "trend": 0, "noiseSd": 0.012, "drivers": [{ "input": "nominalIncomeGrowth", "weight": 1 }, { "input": "gapChange", "weight": 2 }], "start": 22000000000000 },
+    { "id": "retailSales", "kind": "level", "trend": 0, "noiseSd": 0.025, "drivers": [{ "input": "nominalIncomeGrowth", "weight": 1 }, { "input": "gapChange", "weight": 4 }], "start": 730000000000 },
+    { "id": "savingRate", "kind": "target", "additive": true, "base": 0.05, "speed": 0.08, "noiseSd": 0.002, "drivers": [{ "input": "unemploymentGap", "weight": 0.6 }, { "input": "recession", "weight": 0.02 }], "start": 0.045, "lowest": 0.01, "highest": 0.3 },
+    { "id": "consumerCredit", "kind": "level", "trend": 0.04, "noiseSd": 0.006, "drivers": [{ "input": "outputGap", "weight": 1.2 }, { "input": "tightening", "weight": -0.06 }], "start": 5170000000000 },
+    { "id": "businessInvestmentGrowth", "kind": "target", "additive": true, "base": 0.03, "speed": 0.2, "noiseSd": 0.012, "drivers": [{ "input": "gapChange", "weight": 30 }, { "input": "outputGap", "weight": 1.5 }, { "input": "spreadGap", "weight": -3 }], "start": 0.03, "lowest": -0.35, "highest": 0.3 },
+    { "id": "bankDeposits", "kind": "level", "trend": 0.055, "noiseSd": 0.004, "drivers": [{ "input": "policyRate", "weight": -0.3 }, { "input": "balanceSheet", "weight": -0.03 }, { "input": "recession", "weight": 0.03 }], "start": 19300000000000 },
+    { "id": "moneyFundYield", "kind": "target", "additive": true, "base": 0, "speed": 0.7, "noiseSd": 0.0002, "drivers": [{ "input": "policyRate", "weight": 1 }, { "input": "constant", "weight": -0.0025 }], "start": 0.034, "lowest": 0, "highest": 0.2 },
+    { "id": "retailMoneyFunds", "kind": "level", "trend": 0.01, "noiseSd": 0.008, "drivers": [{ "input": "policyRate", "weight": 1.2 }, { "input": "recession", "weight": 0.05 }], "start": 3020000000000 },
+    { "id": "bankruptcyIndex", "kind": "target", "base": 100, "speed": 0.1, "noiseSd": 0.03, "drivers": [{ "input": "unemploymentGap", "weight": 14 }, { "input": "tightening", "weight": 0.4 }], "start": 100, "lowest": 50 },
+    { "id": "consumerSentiment", "kind": "target", "additive": true, "base": 85, "speed": 0.25, "noiseSd": 2.2, "drivers": [{ "input": "unemploymentGap", "weight": -600 }, { "input": "inflationGap", "weight": -350 }, { "input": "equityReturn12m", "weight": 15 }], "start": 70, "lowest": 45, "highest": 112 }
+  ]
+}

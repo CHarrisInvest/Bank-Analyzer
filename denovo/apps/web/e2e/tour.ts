@@ -93,7 +93,9 @@ for (let i = 0; i < 3; i++) {
 await shot('home-3-months');
 await page.getByRole('button', { name: 'More ways to continue' }).click();
 await page.getByRole('menuitem', { name: 'Play 12 months' }).click();
-await page.getByRole('status').filter({ hasText: 'months played' }).waitFor({ timeout: 30_000 });
+await page.getByRole('dialog', { name: '12 months played' }).waitFor({ timeout: 60_000 });
+await shot('recap');
+await page.getByRole('dialog').getByRole('button', { name: 'Close' }).first().click();
 await shot('home-15-months');
 await page.getByRole('button', { name: /^Changes/ }).click();
 await shot('changes');
@@ -110,6 +112,36 @@ await shot('income-statement-quarterly');
 await visit('/play/deposits/rates', 'deposits');
 await visit('/play/settings/saves', 'saves');
 await visit('/play/settings/display', 'display');
+
+// The economy and the forecast. Charts load their plotting code on first use: give them a moment.
+const chart = async (hash: string, name: string) => {
+  await page.goto(`${base}#${hash}`);
+  await page.waitForTimeout(1200);
+  await shot(name);
+};
+await chart('/play/economy/national', 'economy-national');
+await chart('/play/economy/rates', 'economy-rates');
+await chart('/play/economy/consensus', 'economy-consensus');
+await chart('/play/economy/fed', 'economy-fed');
+await chart('/play/economy/regional', 'economy-regional');
+await chart('/play/economy/disasters', 'economy-disasters');
+
+// The county markets, the bank's offices and the other banks.
+await visit('/play/markets/list', 'markets');
+await page.getByRole('heading', { name: 'Who holds the deposits' }).scrollIntoViewIfNeeded();
+await shot('markets-county');
+await page.getByRole('heading', { name: 'Who lends here' }).scrollIntoViewIfNeeded();
+await shot('markets-county-loans');
+await visit('/play/network/offices', 'network');
+await visit('/play/industry/competitors', 'industry-competitors');
+await visit('/play/industry/peers', 'industry-peers');
+await chart('/play/plan/forecast', 'plan-forecast');
+await page.getByRole('button', { name: 'Show the range of outcomes' }).click();
+await page.getByText(/random economies\. The wash covers/).waitFor({ timeout: 60_000 });
+await shot('plan-forecast-range');
+await page.getByRole('radio', { name: 'Statement' }).check();
+await page.waitForTimeout(500);
+await shot('plan-forecast-statement');
 
 await browser.close();
 if (problems.length > 0) {

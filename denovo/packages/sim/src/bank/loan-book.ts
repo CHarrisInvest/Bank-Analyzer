@@ -52,6 +52,7 @@ export function loanParams(catalog: Catalog, rates: MarketRates): LoanProductPar
   catalog.loans.forEach((p, i) => {
     params.floating[i] = p.rate.type === 'floating' ? 1 : 0;
     params.indexRate[i] = benchmarkRate(rates, p.rate.benchmark);
+    params.floorRate[i] = p.rate.floor ?? 0;
     params.smm[i] = catalog.loanSmm[i] as number;
   });
   return params;
@@ -133,15 +134,15 @@ export function monthlyLossRate(catalog: Catalog, product: number, tier: number)
   return Math.min(1, (p.credit.ttcNco * multiplier) / MONTHS_PER_YEAR);
 }
 
-/** Net charge-offs at each product's through-the-cycle rate, taken against the allowance. */
-export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number): void {
+/** Net charge-offs at each product's through-the-cycle rate times `lossMultiple`, taken against the allowance. */
+export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, lossMultiple = 1): void {
   const { grid } = book;
   const lines: PostingLine[] = [];
   let total = 0;
   catalog.loans.forEach((p, product) => {
     let lost = 0;
     for (let tier = 0; tier < grid.tiers; tier++) {
-      const rate = monthlyLossRate(catalog, product, tier);
+      const rate = Math.min(1, monthlyLossRate(catalog, product, tier) * lossMultiple);
       const row = product * grid.tiers + tier;
       const base = row * grid.buckets;
       for (let k = 0; k < grid.buckets; k++) {
@@ -167,6 +168,9 @@ export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
  * loss rate applied to the balance each month until it is repaid, with the balance falling by
  * its schedule, by prepayments and by the losses themselves.
  */
+/** Monthly rates below this are treated as zero by `lifetimeLossShare`: numerical tolerance, not a tunable. */
+const ZERO_RATE = 1e-10;
+
 export function lifetimeLossShare(annualRate: number, monthsLeft: number, smm: number, monthlyLoss: number): number {
   if (!(monthlyLoss > 0) || !(monthsLeft > 0)) return 0;
   const n = monthsLeft;
@@ -175,7 +179,9 @@ export function lifetimeLossShare(annualRate: number, monthsLeft: number, smm: n
   // Σ x^t for t = 0..n-1.
   const series = (x: number) => (Math.abs(1 - x) < 1e-9 ? n : (1 - pow(x, n)) / (1 - x));
   let balanceMonths: number;
-  if (Math.abs(i) < 1e-7) {
+  // The level-payment form stays accurate far closer to a zero rate than any coupon comes; below
+  // that, a zero-rate loan repays in equal parts.
+  if (Math.abs(i) < ZERO_RATE) {
     // Straight-line schedule: the balance share at month t is 1 − t/n.
     const d = 1 - q;
     const weighted = d < 1e-9 ? (n * (n - 1)) / 2 : (q * (1 - n * pow(q, n - 1) + (n - 1) * pow(q, n))) / (d * d);
@@ -190,14 +196,14 @@ export function lifetimeLossShare(annualRate: number, monthsLeft: number, smm: n
 }
 
 /** The allowance each product should carry: expected lifetime losses on what is on the books. */
-export function requiredAllowance(catalog: Catalog, book: LoanBook, out: Float64Array): void {
+export function requiredAllowance(catalog: Catalog, book: LoanBook, out: Float64Array, lossMultiple = 1): void {
   const { grid } = book;
   const overlay = 1 + catalog.config.standin.credit.qFactor;
   catalog.loans.forEach((_, product) => {
     const smm = catalog.loanSmm[product] as number;
     let expected = 0;
     for (let tier = 0; tier < grid.tiers; tier++) {
-      const rate = monthlyLossRate(catalog, product, tier);
+      const rate = Math.min(1, monthlyLossRate(catalog, product, tier) * lossMultiple);
       const base = (product * grid.tiers + tier) * grid.buckets;
       for (let k = 0; k < grid.buckets; k++) {
         const held = grid.balance[base + k] as number;
@@ -210,8 +216,8 @@ export function requiredAllowance(catalog: Catalog, book: LoanBook, out: Float64
 }
 
 /** Brings each product's allowance to its required level through the provision. */
-export function provideForLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number): void {
-  requiredAllowance(catalog, book, book.provision);
+export function provideForLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, lossMultiple = 1): void {
+  requiredAllowance(catalog, book, book.provision, lossMultiple);
   let build = 0;
   for (let p = 0; p < book.provision.length; p++) {
     const change = (book.provision[p] as number) - (book.allowance[p] as number);

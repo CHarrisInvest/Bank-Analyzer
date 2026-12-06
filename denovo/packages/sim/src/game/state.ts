@@ -2,16 +2,40 @@
  * The whole game as one plain, serializable object (01_architecture.md §4.1). Phase 1 holds a
  * single player bank; the economy, markets and industry join in later phases.
  */
-import { BUSINESS_MODELS, CHARTERS, type BusinessModel, type Charter, type ControlMode, type DecisionArea, type ManagementStyle, type PcaCategory } from '@denovo/config';
+import { BUSINESS_MODELS, CHARTERS, ECONOMIC_VOLATILITIES, type BusinessModel, type Charter, type ControlMode, type DecisionArea, type EconomicVolatility, type ManagementStyle, type PcaCategory } from '@denovo/config';
+import type { MacroInitialState } from '@denovo/data-schema';
 import { capitalize, createPlayerBank, type PlayerBank } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
-import { marketDepositRate } from '../bank/demand';
+import { surveyedDepositRate } from '../bank/demand';
 import type { MarketRates } from '../bank/market-rates';
 import { monthIndex } from '../core/ids';
 import type { Cents } from '../core/money';
 import { initialStreamStates, parseSeed } from '../core/rng';
 import type { MetaState } from '../core/tick';
+import { marketRatesOf } from '../macro/rates';
+import type { IndustryAssets, IndustryModel } from '../industry/model';
+import { createIndustryState, type IndustryState } from '../industry/state';
+import { createMacroState, type MacroState } from '../macro/state';
+import { surveyDepositRates } from '../markets/clearing';
+import { createGuest, type Guest } from '../markets/guest';
+import type { MarketAssets, MarketModel } from '../markets/model';
+import { createMarketState, type MarketState } from '../markets/state';
+import type { RegionalAssets, RegionalModel } from '../regional/model';
+import { createRegionalState, type RegionalState } from '../regional/state';
+import { NO_AUTOMATION, type Automation } from '../agents/assemble';
 import { defaultSettings, type PlayerDecisions, type PlayerSettings } from './decisions';
+
+/** The data a game starts from, built by the data pipeline and loaded by the host. */
+export interface EngineAssets {
+  /** Where the national economy stands at the start (`macro/initial-state.json`). */
+  readonly macro: MacroInitialState;
+  /** How each county responds to the nation, and its hazards (`markets/regional.*`). Without it a game has no regional economy. */
+  readonly regional?: RegionalAssets;
+  /** Every bank as its filings showed it (`institutions/banks.json`, `institutions/seeds.*`). Without it a game has no other banks. */
+  readonly industry?: IndustryAssets;
+  /** The county markets: offices, deposit pools, credit unions and loan markets. Used only together with `industry`. */
+  readonly markets?: MarketAssets;
+}
 
 export interface NewGameSetup {
   readonly seed: string;
@@ -23,11 +47,23 @@ export interface NewGameSetup {
   readonly commonStock: Cents;
   readonly surplus: Cents;
   readonly preOpeningCosts: Cents;
-  /** Market rates at the start; held for the whole game until the macro model exists. */
-  readonly rates: MarketRates;
+  /**
+   * Market rates for an engine without starting data: they are then held for the whole game (a
+   * frozen economy, for tests of the bank's own mechanics). An engine with starting data takes
+   * its rates from the economy and refuses these.
+   */
+  readonly rates?: MarketRates;
+  /** How eventful the economy is. */
+  readonly volatility?: EconomicVolatility;
   readonly style?: ManagementStyle;
   /** Name of the home county, for display. */
   readonly countyName?: string;
+  /**
+   * Position of the home county among the counties of the market data. With it, and with the
+   * county markets, the bank wins its deposits and loans in that county's markets; without
+   * either it is given a share of `countyDeposits` as before the markets were cleared.
+   */
+  readonly homeCounty?: number;
   readonly charter?: Charter;
   /** The number on the charter; the seed of the bank's seal. */
   readonly charterNumber?: number;
@@ -40,14 +76,17 @@ export interface FoundingRecord {
   bankName: string;
   homeState: string;
   countyName: string;
+  /** Position of the home county among the counties of the market data; null in a game started without one. */
+  homeCounty: number | null;
   countyDeposits: number;
   charter: Charter;
   charterNumber: number;
   /** Null when the game was started without one (headless runs): every product offered. */
   businessModel: BusinessModel | null;
+  volatility: EconomicVolatility;
 }
 
-export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'notWellCapitalized', 'deNovoLeverageShortfall', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure'] as const;
+export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'notWellCapitalized', 'deNovoLeverageShortfall', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure'] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 /** Something the month produced that the player should see. Wording is the UI's, keyed by kind. */
@@ -73,6 +112,31 @@ export interface ChangeEntry {
   readonly from?: number | string | boolean;
   readonly to: number | string | boolean;
   readonly unit: 'rate' | 'level' | 'share' | 'months' | 'cents' | 'flag' | 'text';
+  /** Why a policy or a department head made the change (26_automation_and_delegation.md §5). Wording is the UI's, keyed by code. */
+  readonly reason?: ChangeReason;
+  /** What the change is estimated to do. */
+  readonly effect?: ChangeEffect;
+}
+
+export const CHANGE_REASONS = ['followedMarket', 'fundingShort', 'fundingAmple', 'fundingInBand', 'cashBelowMinimum', 'cashToSpare', 'cashAboveTarget'] as const;
+
+/** The reason for an automated change, with the figures it turned on. */
+export interface ChangeReason {
+  readonly code: (typeof CHANGE_REASONS)[number];
+  /** Loans as a share of deposits and capital when the decision was made, and the band it is steered between. */
+  readonly ratio?: number;
+  readonly low?: number;
+  readonly high?: number;
+}
+
+/**
+ * The estimated effect of an automated change: a year's interest on the balances a deposit
+ * rate applies to, in cents (more paid is positive), or the change in new lending a loan
+ * pricing move brings, as a share of what the bank would have lent.
+ */
+export interface ChangeEffect {
+  readonly kind: 'annualInterestCost' | 'newLendingShare';
+  readonly amount: number;
 }
 
 /** Month-end figures kept for the Home screen and recaps. Money in cents. */
@@ -112,12 +176,56 @@ export interface GameState {
   criticalMonths: number;
   status: 'active' | 'failed';
   failure: { month: number; reason: 'liquidity' | 'capital' } | null;
+  /** The national economy; null in a game whose rates are frozen. */
+  macro: MacroState | null;
+  /** The regional economy; null in a game without one (no regional data, or a frozen economy). */
+  regional: RegionalState | null;
+  /** The other banks; null in a game without them (no starting data for them). */
+  industry: IndustryState | null;
+  /** The county markets; null in a game without the other banks or without market data. */
+  markets: MarketState | null;
+  /** The bank's own place in the county markets: its offices, and what it holds and faces in each of its counties. Null where it is not in them. */
+  franchise: Guest | null;
+  /** Where the bank's automated pricing stands; nothing while both pricing areas are run by hand. */
+  automation: Automation;
 }
 
-export function newGameState(catalog: Catalog, setup: NewGameSetup): GameState {
+/**
+ * The starting rates, checked and rebuilt field by field: a month must never start from a rate
+ * that is not a number, and the state's layout (and so its hash) must not depend on the order
+ * the caller happened to list the rates in.
+ */
+function checkedRates(rates: MarketRates): MarketRates {
+  const finite = (name: string, value: number): number => {
+    if (!Number.isFinite(value)) throw new RangeError(`starting rate ${name} must be a number, got ${value}`);
+    return value;
+  };
+  const { curveMonths, curveYields } = rates;
+  if (curveMonths.length === 0 || curveMonths.length !== curveYields.length) throw new RangeError('the starting Treasury curve needs one yield for each maturity');
+  curveMonths.forEach((months, i) => {
+    if (!(months > 0) || !Number.isFinite(months) || (i > 0 && months <= (curveMonths[i - 1] as number))) throw new RangeError('the starting Treasury curve must list its maturities in ascending order');
+  });
+  return {
+    fedFunds: finite('fedFunds', rates.fedFunds),
+    iorb: finite('iorb', rates.iorb),
+    sofr: finite('sofr', rates.sofr),
+    prime: finite('prime', rates.prime),
+    mortgage30y: finite('mortgage30y', rates.mortgage30y),
+    curveMonths: [...curveMonths],
+    curveYields: curveYields.map((y, i) => finite(`curve yield ${i}`, y)),
+  };
+}
+
+export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: EngineAssets | null = null, regional: RegionalModel | null = null, industry: IndustryModel | null = null, markets: MarketModel | null = null): GameState {
   if (setup.bankName.trim() === '') throw new RangeError('the bank needs a name');
   if (catalog.config.tax.stateRates[setup.homeState] === undefined) throw new RangeError(`unknown home state "${setup.homeState}"`);
-  if (!(setup.countyDeposits > 0)) throw new RangeError(`county deposits must be positive, got ${setup.countyDeposits}`);
+  if (!(setup.countyDeposits > 0) || !Number.isFinite(setup.countyDeposits)) throw new RangeError(`county deposits must be a positive amount, got ${setup.countyDeposits}`);
+  const volatility = setup.volatility ?? catalog.config.newGame.defaultVolatility;
+  if (!ECONOMIC_VOLATILITIES.includes(volatility)) throw new RangeError(`unknown economic volatility "${String(volatility)}"`);
+  if (assets && setup.rates) throw new RangeError('this engine takes its starting rates from the starting data; a new game cannot supply its own');
+  if (!assets && !setup.rates) throw new RangeError('a new game needs starting rates when the engine has no starting data');
+  const macro = assets ? createMacroState(catalog.macro, assets.macro, volatility) : null;
+  const rates = macro ? marketRatesOf(catalog.macro, macro) : checkedRates(setup.rates as MarketRates);
   const charter = setup.charter ?? catalog.config.newGame.defaultCharter;
   if (!CHARTERS.includes(charter)) throw new RangeError(`unknown charter "${String(charter)}"`);
   if (setup.businessModel !== undefined && !BUSINESS_MODELS.includes(setup.businessModel)) throw new RangeError(`unknown business model "${String(setup.businessModel)}"`);
@@ -125,19 +233,28 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup): GameState {
   if (!Number.isInteger(charterNumber) || charterNumber < 0) throw new RangeError(`the charter number must be a whole number, got ${charterNumber}`);
   const bank = createPlayerBank(catalog, setup.bankName);
   capitalize(catalog, bank, { commonStock: setup.commonStock, surplus: setup.surplus, preOpeningCosts: setup.preOpeningCosts });
-  const startingRates = catalog.deposits.map((p, i) => (p.type === 'nib' ? 0 : marketDepositRate(catalog, setup.rates, i)));
+  const banks = industry ? createIndustryState(industry, rates) : null;
+  const homeCounty = setup.homeCounty ?? null;
+  if (homeCounty !== null && markets && (!Number.isInteger(homeCounty) || homeCounty < 0 || homeCounty >= markets.counties)) throw new RangeError(`the home county must be one of the ${markets.counties} counties, got ${homeCounty}`);
+  const held = banks && industry && markets ? createMarketState(markets, industry, banks) : null;
+  // A bank in the county markets opens knowing what the banks of its home county pay.
+  const franchise = banks && industry && markets && held && homeCounty !== null ? createGuest(homeCounty, markets.segments.length, markets.loanMarkets.length) : null;
+  if (franchise && markets && industry && held && banks) franchise.survey = surveyDepositRates(markets, industry, held, banks, franchise.counties);
+  const startingRates = catalog.deposits.map((_, i) => surveyedDepositRate(catalog, rates, i, franchise?.survey));
   return {
     meta: { seed: setup.seed, monthIndex: monthIndex(0), rng: initialStreamStates(parseSeed(setup.seed)) },
     setup: {
       bankName: setup.bankName,
       homeState: setup.homeState,
       countyName: setup.countyName ?? '',
+      homeCounty,
       countyDeposits: setup.countyDeposits,
       charter,
       charterNumber,
       businessModel: setup.businessModel ?? null,
+      volatility,
     },
-    rates: { ...setup.rates, curveMonths: [...setup.rates.curveMonths], curveYields: [...setup.rates.curveYields] },
+    rates,
     bank,
     settings: defaultSettings(catalog, startingRates, setup.style, setup.businessModel),
     decisions: null,
@@ -147,5 +264,11 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup): GameState {
     criticalMonths: 0,
     status: 'active',
     failure: null,
+    macro,
+    regional: macro && regional ? createRegionalState(regional, catalog.macro, macro) : null,
+    industry: banks,
+    markets: held,
+    franchise,
+    automation: { ...NO_AUTOMATION },
   };
 }

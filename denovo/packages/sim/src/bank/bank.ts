@@ -155,6 +155,25 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
   tie('unrealized gain on securities', securities.unrealized, accounts.unrealized, 1);
   tie('interest receivable', total(loans.accrued) + securities.accrued, catalog.roles.accruedInterestReceivable, 1);
 
+  // Nothing that cannot be negative is (CLAUDE.md §5.6): every holding and certificate on the
+  // ladders, interest earned and owed, and what is borrowed and accrued.
+  const whole = (what: string, values: ArrayLike<number>) => {
+    for (let i = 0; i < values.length; i++) {
+      const value = values[i] as number;
+      if (value < 0 || !Number.isSafeInteger(value)) {
+        failures.push(`${bank.name}: ${what} holds ${value} cents`);
+        return;
+      }
+    }
+  };
+  whole('a securities holding', securities.ladder.balance);
+  whole('a certificate of deposit', deposits.ladder.balance);
+  whole('interest receivable on loans', loans.accrued);
+  whole('interest payable on deposits', deposits.accrued);
+  whole('interest receivable on securities', [securities.accrued]);
+  whole('overnight borrowing', [bank.borrowed]);
+  whole('accrued deposit insurance', [bank.assessmentAccrued]);
+
   // Deposit insurance and taxes.
   const { tax } = bank;
   tie('accrued deposit insurance', bank.assessmentAccrued, catalog.roles.accruedExpenses, -1);

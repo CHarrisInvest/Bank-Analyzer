@@ -4,6 +4,11 @@
  * §1, §4). Every change posts to the ledger in the same call.
  *
  * Month order: beginDepositMonth, applyDepositFlows, accrueDepositInterest.
+ *
+ * Interest is owed on the average of the balances at the start and end of the month. For
+ * certificates the start is taken before those that come due are renewed or paid out, so a
+ * certificate is paid half a month in the month it opens and half in the month it comes due: its
+ * term in months, in all.
  */
 import { credit, debit, post, type Ledger, type PostingLine } from '../accounting/ledger';
 import { cents, roundHalfAway } from '../core/money';
@@ -100,6 +105,10 @@ export function beginDepositMonth(catalog: Catalog, book: DepositBook, ledger: L
   book.outflow.fill(0);
   book.interest.fill(0);
 
+  // The month's opening balances: accounts without a term after their interest is credited,
+  // certificates before those that come due are renewed or paid out.
+  weighted(catalog, book, book.weightedBegin);
+
   if (catalog.timeDeposits.length > 0) {
     matureLadders(book.ladder, book.ladderBalance, book.ladderWeighted);
     const lines: PostingLine[] = [];
@@ -121,7 +130,6 @@ export function beginDepositMonth(catalog: Catalog, book: DepositBook, ledger: L
     lines.push(credit(catalog.roles.cash, cents(paidOut)));
     post(catalog.chart, ledger, { period, phase: 'runoff', source: 'deposits.certificatesPaidOut', lines });
   }
-  weighted(catalog, book, book.weightedBegin);
 }
 
 /**

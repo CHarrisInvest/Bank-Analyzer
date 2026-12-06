@@ -1,0 +1,248 @@
+{
+  "schemaVersion": 1,
+  "lines": {
+    "cash": "cash",
+    "allowance": "allowance",
+    "retainedEarnings": "retainedEarnings",
+    "plugBorrowing": "otherBorrowings",
+    "debtSecurities": [
+      "secTreasuryAgency",
+      "secMunicipal",
+      "secAgencyMbs",
+      "secOtherMbs",
+      "secOtherDebt"
+    ],
+    "otherEarningAssets": [
+      "cash",
+      "fedFundsSold",
+      "equitySecurities",
+      "tradingAssets"
+    ],
+    "deposits": [
+      {
+        "line": "depNoninterest",
+        "type": "nib",
+        "expense": null
+      },
+      {
+        "line": "depInterestChecking",
+        "type": "ib_transaction",
+        "expense": "expTransaction"
+      },
+      {
+        "line": "depMoneyMarket",
+        "type": "mmda",
+        "expense": "expSavings"
+      },
+      {
+        "line": "depSavings",
+        "type": "savings",
+        "expense": "expSavings"
+      },
+      {
+        "line": "depTimeSmall",
+        "type": "time",
+        "expense": "expTime"
+      },
+      {
+        "line": "depTimeLarge",
+        "type": "time",
+        "expense": "expTime"
+      },
+      {
+        "line": "depForeign",
+        "type": "foreign",
+        "expense": "expForeignDeposits"
+      }
+    ],
+    "borrowings": [
+      "fedFundsPurchased",
+      "fhlbAdvances",
+      "otherBorrowings",
+      "subordinatedDebt"
+    ]
+  },
+  "income": {
+    "interestIncome": [
+      "incLoans",
+      "incSecurities",
+      "incBalances",
+      "incOtherInterest"
+    ],
+    "interestExpense": [
+      "expTransaction",
+      "expSavings",
+      "expTime",
+      "expForeignDeposits",
+      "expFedFunds",
+      "expBorrowings",
+      "expOtherInterest"
+    ],
+    "securities": "incSecurities",
+    "netIncome": "incNetIncome",
+    "oneTime": "incOneTime",
+    "taxes": "expTaxes",
+    "averageAssets": "incAverageAssets",
+    "quarters": "incQuarters",
+    "borrowings": [
+      "expFedFunds",
+      "expBorrowings",
+      "expOtherInterest"
+    ],
+    "cash": "incBalances",
+    "otherInterest": "incOtherInterest",
+    "noninterestIncome": [
+      "incServiceCharges",
+      "incFiduciary",
+      "incBrokerageInsurance",
+      "incMortgageBanking",
+      "incTrading",
+      "incOtherNoninterest"
+    ],
+    "noninterestExpense": [
+      "expSalaries",
+      "expPremises",
+      "expIntangibles",
+      "expOtherNoninterest"
+    ],
+    "dividends": [
+      "divCommon",
+      "divPreferred"
+    ]
+  },
+  "parameters": {
+    "standardsLevel": "standardsLevel",
+    "depositCost": "depositCost",
+    "yieldPremium": "yieldPremium",
+    "loanGrowth": "loanGrowth",
+    "depositGrowth": "depositGrowth",
+    "payoutRatio": "payoutRatio",
+    "efficiencyRatio": "efficiencyRatio",
+    "noninterestIncomeShare": "noninterestIncomeShare",
+    "betas": {
+      "ib_transaction": {
+        "rising": "betaRisingTransaction",
+        "falling": "betaFallingTransaction"
+      },
+      "savings": {
+        "rising": "betaRisingSavings",
+        "falling": "betaFallingSavings"
+      },
+      "mmda": {
+        "rising": "betaRisingSavings",
+        "falling": "betaFallingSavings"
+      },
+      "time": {
+        "rising": "betaRisingTime",
+        "falling": "betaFallingTime"
+      },
+      "foreign": {
+        "rising": "betaRising",
+        "falling": "betaFalling"
+      }
+    }
+  },
+  "books": {
+    "mortgage": { "tiers": "consumer", "termMonths": 360, "rate": "fixed", "benchmark": "mortgage30y", "spread": 0, "resetPerYear": 0.03 },
+    "homeEquity": { "tiers": "consumer", "termMonths": 240, "rate": "floating", "benchmark": "prime", "spread": 0.005, "floatingShare": 0.85, "communityFloatingShare": 0.7 },
+    "auto": { "tiers": "consumer", "termMonths": 66, "rate": "fixed", "benchmark": "ust3y", "spread": 0.0225 },
+    "card": { "tiers": "consumer", "termMonths": 36, "rate": "floating", "benchmark": "prime", "spread": 0.13, "floatingShare": 0.5 },
+    "personal": { "tiers": "consumer", "termMonths": 48, "rate": "fixed", "benchmark": "ust3y", "spread": 0.07 },
+    "ci": { "tiers": "commercial", "termMonths": 60, "rate": "floating", "benchmark": "prime", "spread": 0.0075, "floatingShare": 0.6, "communityFloatingShare": 0.3 },
+    "creOwnerOccupied": { "tiers": "commercial", "termMonths": 240, "rate": "fixed", "benchmark": "ust5y", "spread": 0.025, "resetPerYear": 0.15 },
+    "creOffice": { "tiers": "commercial", "termMonths": 300, "rate": "fixed", "benchmark": "ust5y", "spread": 0.0275, "resetPerYear": 0.15 },
+    "creRetail": { "tiers": "commercial", "termMonths": 300, "rate": "fixed", "benchmark": "ust5y", "spread": 0.026, "resetPerYear": 0.15 },
+    "creIndustrial": { "tiers": "commercial", "termMonths": 300, "rate": "fixed", "benchmark": "ust5y", "spread": 0.023, "resetPerYear": 0.15 },
+    "creHotel": { "tiers": "commercial", "termMonths": 300, "rate": "fixed", "benchmark": "ust5y", "spread": 0.0325, "resetPerYear": 0.15 },
+    "creOther": { "tiers": "commercial", "termMonths": 300, "rate": "fixed", "benchmark": "ust5y", "spread": 0.0275, "resetPerYear": 0.15 },
+    "multifamily": { "tiers": "commercial", "termMonths": 300, "rate": "fixed", "benchmark": "ust5y", "spread": 0.02, "resetPerYear": 0.15 },
+    "construction1to4": { "tiers": "commercial", "termMonths": 12, "rate": "floating", "benchmark": "prime", "spread": 0.01, "floatingShare": 0.8, "communityFloatingShare": 0.5 },
+    "landDevelopment": { "tiers": "commercial", "termMonths": 24, "rate": "floating", "benchmark": "prime", "spread": 0.015, "floatingShare": 0.8, "communityFloatingShare": 0.5 },
+    "farmland": { "tiers": "commercial", "termMonths": 240, "rate": "fixed", "benchmark": "ust5y", "spread": 0.02, "resetPerYear": 0.15 },
+    "agProduction": { "tiers": "commercial", "termMonths": 12, "rate": "floating", "benchmark": "prime", "spread": 0.0075, "floatingShare": 0.5, "communityFloatingShare": 0.25 },
+    "leases": { "tiers": "commercial", "termMonths": 48, "rate": "fixed", "benchmark": "ust3y", "spread": 0.0275 },
+    "municipal": { "tiers": "commercial", "termMonths": 120, "rate": "fixed", "benchmark": "ust10y", "spread": -0.005, "resetPerYear": 0.05 },
+    "mortgageWarehouse": { "tiers": "commercial", "termMonths": 3, "rate": "floating", "benchmark": "sofr", "spread": 0.0225, "floatingShare": 1 },
+    "fundFinance": { "tiers": "commercial", "termMonths": 24, "rate": "floating", "benchmark": "sofr", "spread": 0.02, "floatingShare": 0.9 },
+    "otherNonbankFinancial": { "tiers": "commercial", "termMonths": 36, "rate": "floating", "benchmark": "sofr", "spread": 0.02, "floatingShare": 0.8 },
+    "securitiesBased": { "tiers": "commercial", "termMonths": 36, "rate": "floating", "benchmark": "sofr", "spread": 0.02, "floatingShare": 0.9 },
+    "otherLoans": { "tiers": "commercial", "termMonths": 60, "rate": "floating", "benchmark": "prime", "spread": 0.005, "floatingShare": 0.5, "communityFloatingShare": 0.3 },
+    "foreignOffice": { "tiers": "commercial", "termMonths": 60, "rate": "floating", "benchmark": "sofr", "spread": 0.0175, "floatingShare": 0.7 }
+  },
+  "minRemainingTermMonths": 6,
+  "openBucketExtraMonths": 24,
+  "rates": {
+    "maxLoanCoupon": 0.4,
+    "maxSecuritiesYield": 0.12,
+    "maxDepositRate": 0.12
+  },
+  "allowance": {
+    "minLossRateWeight": 0.001
+  },
+  "behavior": {
+    "deposits": {
+      "passThroughPerMonth": 0.5,
+      "timeRollPerMonth": 0.125
+    },
+    "growth": {
+      "longRun": 0.04,
+      "fadePerYear": 1,
+      "lowest": -0.1,
+      "highest": 0.25,
+      "cycleSwing": 0.1
+    },
+    "credit": {
+      "allowanceAdjustmentPerMonth": 0.25
+    },
+    "securities": {
+      "bucketMonths": [
+        3,
+        9,
+        24,
+        24,
+        120,
+        180
+      ],
+      "reinvestAtMonths": [
+        2,
+        8,
+        24,
+        48,
+        108,
+        240
+      ],
+      "spread": 0.004
+    },
+    "cash": {
+      "floorShareOfAssets": 0.02
+    },
+    "borrowings": {
+      "passThrough": 0.6
+    },
+    "tax": {
+      "defaultRate": 0.2,
+      "maxRate": 0.35
+    },
+    "dividends": {
+      "maxPayout": 1
+    }
+  },
+  "startChecks": {
+    "institutions": {
+      "target": 4249,
+      "tolerance": 0
+    },
+    "netInterestMargin": {
+      "target": 0.0332,
+      "tolerance": 0.001
+    },
+    "communityBankNetInterestMargin": {
+      "target": 0.0381,
+      "tolerance": 0.0015
+    },
+    "returnOnAssets": {
+      "target": 0.0137,
+      "tolerance": 0.001
+    }
+  }
+}

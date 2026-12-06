@@ -15,10 +15,16 @@ import {
   depositTamMetaSchema,
   encodeColumns,
   geoIndexSchema,
+  geoMsasSchema,
   geoStatesSchema,
   macroInitialStateSchema,
   type ColumnSpec,
+  type ColumnTable,
 } from '@denovo/data-schema';
+import { industryFixture } from '../../../packages/sim/test/industry-fixture';
+import { macroFixture } from '../../../packages/sim/test/macro-fixture';
+import { marketsFixture } from '../../../packages/sim/test/markets-fixture';
+import { regionalFixture } from '../../../packages/sim/test/regional-fixture';
 
 export const FIXTURE_VERSION = '2026-06-30-0123456789';
 
@@ -44,21 +50,6 @@ const COUNTIES: readonly (readonly [string, number, number, number, number, numb
   ['Larch County', 2, 2_300_000_000, 96_000, 34_000, 0.009],
 ];
 
-const MACRO: Readonly<Record<string, number>> = {
-  fedFundsEffective: 0.0363,
-  interestOnReserves: 0.0365,
-  sofr: 0.0363,
-  primeRate: 0.0675,
-  mortgage30y: 0.0649,
-  treasury3m: 0.0381,
-  treasury6m: 0.0387,
-  treasury1y: 0.0391,
-  treasury2y: 0.0411,
-  treasury5y: 0.0421,
-  treasury10y: 0.0447,
-  treasury30y: 0.0495,
-};
-
 export interface FixtureFile {
   readonly body: Uint8Array;
   readonly contentType: string;
@@ -67,6 +58,27 @@ export interface FixtureFile {
 const text = new TextEncoder();
 const json = (value: unknown): FixtureFile => ({ body: text.encode(JSON.stringify(value)), contentType: 'application/json' });
 const binary = (body: Uint8Array): FixtureFile => ({ body, contentType: 'application/octet-stream' });
+
+/**
+ * Shapes for `count` counties on a canvas: upright strips side by side, with a margin round
+ * them, in the layout of the pipeline's `geo/counties.topo.json`. County `i` is the i-th strip
+ * from the left.
+ */
+export function stripTopology(count: number, canvas: { readonly width: number; readonly height: number }): unknown {
+  const margin = 0.1;
+  const left = canvas.width * margin;
+  const top = canvas.height * margin;
+  const wide = (canvas.width * (1 - 2 * margin)) / count;
+  const tall = canvas.height * (1 - 2 * margin);
+  return {
+    type: 'Topology',
+    objects: { counties: { type: 'GeometryCollection', geometries: Array.from({ length: count }, (_, i) => ({ type: 'Polygon', arcs: [[i]], id: i })) } },
+    arcs: Array.from({ length: count }, (_, i) => {
+      const [x0, x1, y0, y1] = [left + i * wide, left + (i + 1) * wide, top, top + tall];
+      return [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]];
+    }),
+  };
+}
 
 /** Every file of the data set, keyed by its path under the app's `data/` folder. */
 export function buildFixtureData(): Map<string, FixtureFile> {
@@ -82,7 +94,8 @@ export function buildFixtureData(): Map<string, FixtureFile> {
       fips: `${STATES[state]?.fips ?? '00'}${String(idx * 2 + 1).padStart(3, '0')}`,
       name,
       state,
-      cbsa: null,
+      // The first three counties of each state share a metro area.
+      cbsa: idx % 4 < 3 ? state : null,
       frame: 'lower48',
       lon: -95 + idx,
       lat: 34 + idx / 10,
@@ -169,25 +182,18 @@ export function buildFixtureData(): Map<string, FixtureFile> {
     })),
   });
 
-  const macro = macroInitialStateSchema.parse({
+  const macro = macroInitialStateSchema.parse(macroFixture());
+  const metros = geoMsasSchema.parse({
     schemaVersion: 1,
-    asOf: '2026-06-30',
-    month: '2026-06',
-    values: Object.fromEntries(Object.entries(MACRO).map(([name, value]) => [name, { value, estimated: false }])),
-    recent: { start: '2026-06', months: 1, series: Object.fromEntries(Object.entries(MACRO).map(([name, value]) => [name, [value]])) },
-    regime: {
-      state: 'expansion_mid',
-      inRecession: false,
-      lastPeak: '2020-02',
-      lastTrough: '2020-04',
-      ageMonths: 74,
-      indicators: { unemploymentRise: 0.001, termSpread: 0.008, curveInversionMonths: 0, curveInversionWindowMonths: 18, realPolicyRate: 0.009, oilPriceChange12m: -0.04, equityDrawdown: -0.03, creditToGdpGap: -0.01, creditToGdpGapYears: 10 },
-    },
+    cbsas: STATES.map((s, idx) => ({ idx, code: `${10000 + idx * 100}`, title: `${COUNTIES[idx * 4]?.[0].replace(' County', '') ?? 'Metro'} City, ${s.abbr}`, type: 'metro', csa: null, counties: [idx * 4, idx * 4 + 1, idx * 4 + 2], centralCounties: [idx * 4], divisions: [] })),
+    csas: [],
   });
+  const regional = regionalFixture({ counties: count });
 
   const files = new Map<string, FixtureFile>();
   const root = FIXTURE_VERSION;
   files.set(`${root}/geo/geo-index.json`, json(geo));
+  files.set(`${root}/geo/counties.topo.json`, json(stripTopology(count, geo.canvas)));
   files.set(`${root}/geo/states.json`, json(states));
   files.set(`${root}/markets/deposit-tam.json`, json(tamMeta));
   files.set(`${root}/markets/deposit-tam.bin`, binary(encodeColumns(count, tamColumns.map((c) => c.spec))));
@@ -196,6 +202,78 @@ export function buildFixtureData(): Map<string, FixtureFile> {
   files.set(`${root}/institutions/banks.json`, json(banks));
   files.set(`${root}/names/name-bank.json`, json(nameBank));
   files.set(`${root}/macro/initial-state.json`, json(macro));
+  files.set(`${root}/geo/msas.json`, json(metros));
+  files.set(`${root}/markets/regional.json`, json(regional.meta));
+  files.set(`${root}/markets/${regional.meta.file}`, binary(encodeColumns(count, Object.entries(regional.table.columns).map(([name, values]) => ({ name, type: 'f64' as const, values })))));
+  const manifest = assetManifestSchema.parse({
+    schemaVersion: 1,
+    dataVersion: root,
+    assets: [...files.entries()].map(([path, file]) => ({ path: path.slice(root.length + 1), bytes: file.body.byteLength, gzipBytes: file.body.byteLength, sha256: '0'.repeat(64), variant: 'all' })),
+  });
+  files.set(`${root}/manifest.json`, json(manifest));
+  files.set('current.json', json(currentDataSchema.parse({ schemaVersion: 1, dataVersion: root, manifest: `${root}/manifest.json` })));
+  return files;
+}
+
+export const MARKET_FIXTURE_VERSION = '2026-06-30-0123456790';
+
+/**
+ * A second invented data set, with the other banks and the county markets in it: the three
+ * counties and four banks the engine's own tests use. A bank founded on it competes in its
+ * county and can open offices in the others.
+ */
+export function buildMarketFixtureData(): Map<string, FixtureFile> {
+  const markets = marketsFixture();
+  const industry = industryFixture();
+  const count = markets.geo.counties.length;
+  const packed = (table: ColumnTable): FixtureFile => binary(encodeColumns(table.count, Object.entries(table.columns).map(([name, values]) => ({ name, type: table.types[name] as ColumnSpec['type'], values }))));
+  const flags = new Uint8Array(count);
+  const featureColumns: ColumnSpec[] = [
+    { name: 'population', type: 'u32', values: [212_000, 61_000, 880_000] },
+    { name: 'households', type: 'u32', values: [78_000, 23_500, 331_000] },
+    { name: 'populationGrowth', type: 'f32', values: [0.006, -0.002, 0.017] },
+    { name: 'populationFlag', type: 'u8', values: flags },
+    { name: 'householdsFlag', type: 'u8', values: flags },
+    { name: 'populationGrowthFlag', type: 'u8', values: flags },
+  ];
+  const featuresMeta = countyFeaturesMetaSchema.parse({
+    schemaVersion: 1,
+    count,
+    asOf: '2026-06',
+    levels: ['reported', 'split', 'metro', 'state', 'national', 'assumed'],
+    sources: [{ id: 'fixture', title: 'Invented figures for tests', period: '2026' }],
+    features: {
+      file: 'county-features.bin',
+      columns: [
+        { name: 'population', type: 'u32', unit: 'count', label: 'Resident population', source: 'fixture', flag: 'populationFlag' },
+        { name: 'households', type: 'u32', unit: 'count', label: 'Households', source: 'fixture', flag: 'householdsFlag' },
+        { name: 'populationGrowth', type: 'f32', unit: 'rate', label: 'Population growth per year over 5 years', source: 'fixture', flag: 'populationGrowthFlag' },
+      ],
+    },
+    history: { file: 'county-history.bin', series: [] },
+  });
+
+  const files = new Map<string, FixtureFile>();
+  const root = MARKET_FIXTURE_VERSION;
+  files.set(`${root}/geo/geo-index.json`, json(markets.geo));
+  files.set(`${root}/geo/counties.topo.json`, json(stripTopology(count, markets.geo.canvas)));
+  files.set(`${root}/geo/states.json`, json(markets.states));
+  files.set(`${root}/markets/deposit-tam.json`, json(markets.depositTam.meta));
+  files.set(`${root}/markets/${markets.depositTam.meta.file}`, packed(markets.depositTam.table));
+  files.set(`${root}/markets/county-features.json`, json(featuresMeta));
+  files.set(`${root}/markets/county-features.bin`, binary(encodeColumns(count, featureColumns)));
+  files.set(`${root}/markets/loan-fee-tam.json`, json(markets.loanTam.meta));
+  files.set(`${root}/markets/${markets.loanTam.meta.file}`, packed(markets.loanTam.table));
+  files.set(`${root}/institutions/banks.json`, json(industry.banks));
+  files.set(`${root}/institutions/seeds.json`, json(industry.seeds.meta));
+  files.set(`${root}/institutions/${industry.seeds.meta.file}`, packed(industry.seeds.table));
+  files.set(`${root}/institutions/branches.bin`, packed(markets.branches));
+  files.set(`${root}/institutions/deposit-models.json`, json(markets.depositModels));
+  files.set(`${root}/institutions/credit-unions.json`, json(markets.creditUnions));
+  files.set(`${root}/institutions/loan-footprint.json`, json(markets.loanFootprint.meta));
+  files.set(`${root}/institutions/${markets.loanFootprint.meta.file}`, packed(markets.loanFootprint.table));
+  files.set(`${root}/names/name-bank.json`, json(nameBank));
+  files.set(`${root}/macro/initial-state.json`, json(macroInitialStateSchema.parse(macroFixture())));
   const manifest = assetManifestSchema.parse({
     schemaVersion: 1,
     dataVersion: root,

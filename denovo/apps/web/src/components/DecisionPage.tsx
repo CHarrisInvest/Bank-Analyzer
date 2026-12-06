@@ -1,6 +1,6 @@
 import { guidanceConfig } from '@denovo/config';
 import { Button, Delta, formatMoney } from '@denovo/ui';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { monthName } from '../labels';
 import { useGame } from '../state/game';
 import type { Impact } from '../state/use-impact';
@@ -23,6 +23,13 @@ export interface DecisionPageProps {
   readonly children: ReactNode;
 }
 
+/** One line on what accounts for most of the change in net income. */
+const DRIVER_TEXT = {
+  netInterestIncome: 'Most of the change in net income comes from net interest income.',
+  provision: 'Most of the change in net income comes from the provision for credit losses.',
+  other: 'Most of the change in net income comes from expenses and taxes.',
+} as const;
+
 /** A change in a ratio, in percentage points. */
 const points = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value * 100).toFixed(2)} pts`;
 
@@ -42,16 +49,26 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
   const shell = useGame((s) => s.shell);
   const guidance = guidanceConfig.controls[topic];
   const closed = shell?.status !== 'active';
+  const setPendingDraft = useGame((s) => s.setPendingDraft);
+  // Continue asks before playing a month over changes that have not been applied.
+  const pending = dirty && !closed;
+  useEffect(() => {
+    setPendingDraft(pending ? applyLabel : null);
+    return () => setPendingDraft(null);
+  }, [pending, applyLabel, setPendingDraft]);
   const view = impact.view;
   // Changes too small to show are shown as none.
-  const leverage = view && Math.abs(view.leverageRatio) >= 0.00005 ? view.leverageRatio : 0;
+  const shown = (ratio: number | undefined) => (ratio !== undefined && Math.abs(ratio) >= 0.00005 ? ratio : 0);
+  const leverage = shown(view?.leverageRatio);
+  const margin = shown(view?.netInterestMargin);
+  const liquidity = shown(view?.cashToDeposits);
   return (
     <div className={styles.page}>
       <div className={styles.controls}>
         {children}
         <div className={styles.bar}>
           <p className={styles.barNote} role="status">
-            {closed ? 'The bank is closed. Its settings can no longer be changed.' : problem ? problem : dirty ? `Not yet in force. Changes apply when ${shell ? monthName(shell.month) : 'the month'} is played.` : 'No changes to apply.'}
+            {closed ? 'The bank is closed. Its settings can no longer be changed.' : problem ? problem : dirty ? `Not yet in force. Select ${applyLabel} to apply these changes to ${shell ? monthName(shell.month) : 'the coming month'}.` : 'No changes to apply.'}
           </p>
           <Button onClick={onReset} disabled={!dirty}>
             Discard changes
@@ -83,7 +100,14 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
           <p className={styles.muted}>{impact.pending ? 'Calculating' : 'No projection is available.'}</p>
         ) : (
           <div className={impact.pending ? styles.stale : undefined}>
-            <p className={styles.muted}>Over the next {view.months} months, against leaving things as they are.</p>
+            {view.closesBank ? (
+              <p className={styles.warning} role="alert">
+                With these changes the bank is projected to be closed within {view.months} {view.months === 1 ? 'month' : 'months'}. The figures below compare those months only.
+              </p>
+            ) : null}
+            <p className={styles.muted}>
+              Over the next {view.months} {view.months === 1 ? 'month' : 'months'}, against leaving things as they are.
+            </p>
             <dl className={styles.effects}>
               <Effect label="Net income" value={view.netIncome} text={formatMoney(view.netIncome, { signed: true })} />
               <Effect label="Net interest income" value={view.netInterestIncome} text={formatMoney(view.netInterestIncome, { signed: true })} />
@@ -91,7 +115,10 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
               <Effect label="Loans at the end" value={view.loans} text={formatMoney(view.loans, { signed: true })} good="none" />
               <Effect label="Deposits at the end" value={view.deposits} text={formatMoney(view.deposits, { signed: true })} good="none" />
               <Effect label="Leverage ratio at the end" value={leverage} text={points(leverage)} />
+              <Effect label="Net interest margin" value={margin} text={points(margin)} />
+              <Effect label="Cash to deposits at the end" value={liquidity} text={points(liquidity)} good="none" />
             </dl>
+            {view.driver !== 'none' ? <p className={styles.muted}>{DRIVER_TEXT[view.driver]}</p> : null}
           </div>
         )}
         {guidance?.risks ? (

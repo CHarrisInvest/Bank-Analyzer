@@ -29,7 +29,42 @@ function columnLabel(kind: StatementKind, grouping: StatementGrouping, column: S
 
 const DETAIL_NAMES: Record<string, string> = { product: 'Product', class: 'Security', maturityMonths: 'Months to maturity', tier: 'Credit tier', vintage: 'Month made', designation: 'Designation' };
 
+/** What produced an entry, in a banker's words; a source not listed here is spelled out from its key. */
+const SOURCE_NAMES: Record<string, string> = {
+  'cash.interestEarned': 'Interest earned on cash at the Federal Reserve',
+  'depositInsurance.accrued': 'Deposit insurance assessment accrued',
+  'depositInsurance.paid': 'Deposit insurance assessment paid',
+  'deposits.certificatesPaidOut': 'Certificates of deposit paid out at maturity',
+  'deposits.flows': 'Deposits received and withdrawn',
+  'deposits.interestAccrued': 'Deposit interest accrued',
+  'deposits.interestPaid': 'Deposit interest paid',
+  'funding.borrowed': 'Borrowed overnight',
+  'funding.repaid': 'Overnight borrowing repaid',
+  'funding.interestPaid': 'Interest paid on overnight borrowing',
+  'loans.chargedOff': 'Loans charged off',
+  'loans.interestAccrued': 'Loan interest accrued',
+  'loans.interestCollected': 'Loan interest collected',
+  'loans.originated': 'Loans made',
+  'loans.principalRepaid': 'Loan principal repaid',
+  'loans.provision': 'Provision for credit losses',
+  'opening.capitalRaised': 'Capital raised from investors',
+  'opening.preOpeningCosts': 'Costs before opening',
+  'opex.paid': 'Operating expenses paid',
+  'securities.interestAccrued': 'Securities interest accrued',
+  'securities.interestCollected': 'Securities interest collected',
+  'securities.marked': 'Securities marked to fair value',
+  'securities.matured': 'Securities matured',
+  'securities.purchased': 'Securities bought',
+  'securities.sold': 'Securities sold',
+  'tax.current': 'Income tax for the period',
+  'tax.deferred': 'Deferred income tax',
+  'tax.onOci': 'Tax on unrealized securities gains and losses',
+  'tax.paid': 'Income tax paid',
+};
+
 function sourceName(source: string): string {
+  const known = SOURCE_NAMES[source];
+  if (known) return known;
   const words = source
     .split('.')
     .map((part) => part.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase())
@@ -44,18 +79,28 @@ interface Drill {
 
 function Postings({ drill, onClose }: { readonly drill: Drill | null; readonly onClose: () => void }) {
   const [view, setView] = useState<PostingsView | null>(null);
+  const report = useGame((s) => s.report);
   useEffect(() => {
     setView(null);
     if (!drill?.row.code) return;
     let current = true;
     void engine()
       .postings(drill.row.code, drill.column.from.period, drill.column.to.period)
-      .then((next) => {
-        if (current) setView(next);
-      });
+      .then(
+        (next) => {
+          if (current) setView(next);
+        },
+        (error: unknown) => {
+          if (!current) return;
+          onClose();
+          report(`The entries could not be read. ${error instanceof Error ? error.message : ''}`.trim());
+        },
+      );
     return () => {
       current = false;
     };
+    // `onClose` and `report` do not change what is asked for.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drill]);
 
   const span = drill ? (drill.column.from.period === drill.column.to.period ? monthName(drill.column.to) : `${monthName(drill.column.from)} to ${monthName(drill.column.to)}`) : '';

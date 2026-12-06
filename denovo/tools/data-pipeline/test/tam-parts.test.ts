@@ -174,3 +174,23 @@ describe('farm income and retail sales', () => {
     expect(() => trailingYear('date,RSAFS\n2026-05-01,1\n', 'RSAFS.csv', 'RSAFS', '2026-06-30')).toThrow(/needs the 12 months to 2026-06/);
   });
 });
+
+describe('items a bank reports on one of several lines', () => {
+  it('takes common equity tier 1 from the advanced-approaches line when the usual one is blank', async () => {
+    const { loadCallReportMapping: load, itemValue: value } = await import('../src/tam/call-report');
+    const mapping = await load();
+    const cet1 = mapping.sections.capital?.items.cet1 ?? [];
+    expect(value(new Map([['RCFAP859', 500]]), cet1)).toBe(500_000);
+    expect(value(new Map([['RCOAP859', 40]]), cet1)).toBe(40_000);
+    // The largest banks leave RCFAP859 blank.
+    expect(value(new Map([['RCFWP859', 250_000_000]]), cet1)).toBe(250_000_000_000);
+    expect(value(new Map([['RCFA8274', 9]]), cet1)).toBe(0);
+  });
+
+  it('takes unused card lines from the total where a small bank gives no split', async () => {
+    const { loadCallReportMapping: load, itemValue: value } = await import('../src/tam/call-report');
+    const unusedCard = (await load()).sections.commitments?.items.unusedCard ?? [];
+    expect(value(new Map([['RCONJ455', 30], ['RCONJ456', 12], ['RCON3815', 42]]), unusedCard)).toBe(42_000);
+    expect(value(new Map([['RCON3815', 7]]), unusedCard)).toBe(7_000);
+  });
+});

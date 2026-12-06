@@ -1,0 +1,54 @@
+/* Choosing where to open: the counties on top, what an office there takes beneath them. */
+.planner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.pick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.stateSelect {
+  max-width: 280px;
+}
+
+.countyTable {
+  height: 300px;
+  min-height: 0;
+}
+
+.quote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+
+.quote > * {
+  max-width: 100%;
+}
+
+.where {
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.note {
+  max-width: 75ch;
+  margin-top: var(--space-3);
+  color: var(--ink-muted);
+}
+
+.refusal {
+  max-width: 75ch;
+  color: var(--negative);
+}
+
+.empty {
+  padding: var(--space-5) var(--pad-x);
+  color: var(--ink-muted);
+}

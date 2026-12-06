@@ -26,8 +26,12 @@
     "@radix-ui/react-visually-hidden": "^1.2.13",
     "@tanstack/react-table": "^8.21.3",
     "@tanstack/react-virtual": "^3.14.32",
+    "@visx/group": "^4.0.0",
+    "@visx/scale": "^4.0.0",
+    "@visx/shape": "^4.0.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "uplot": "^1.6.32"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.3",

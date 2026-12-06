@@ -15,6 +15,8 @@ const CODES = [
   'BHSP8519',
   ...['2170', '3210', '3163', '4074', '4079', '4093', '4340', '4460', '4598', '4783', '4062', 'C699'].map((suffix) => `BHCK${suffix}`),
   ...['P859', '8274', '3792', 'A223'].map((suffix) => `BHCA${suffix}`),
+  // Advanced-approaches companies leave BHCAP859 blank and report common equity tier 1 here.
+  'BHCWP859',
 ];
 
 /** Filled-in codes by RSSD id, dollars. */
@@ -157,7 +159,7 @@ export function buildHcSeed(candidates: readonly number[], banks: HcBankTotals, 
     parentEquity,
     preferredStock: form ? now(`${form}3283`) : 0,
     subordinatedDebt: now('BHCK4062') + now('BHCKC699'),
-    cet1: now('BHCAP859'),
+    cet1: filer?.has('BHCAP859') ? now('BHCAP859') : now('BHCWP859'),
     tier1: now('BHCA8274'),
     totalCapital: now('BHCA3792'),
     riskWeightedAssets: now('BHCAA223'),

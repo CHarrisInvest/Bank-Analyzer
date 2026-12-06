@@ -11,9 +11,15 @@ export function useView<T>(ask: (client: EngineClient) => Promise<T>, deps: read
   const [value, setValue] = useState<T | null>(null);
   useEffect(() => {
     let current = true;
-    void ask(engine()).then((next) => {
-      if (current) setValue(next);
-    });
+    ask(engine()).then(
+      (next) => {
+        if (current) setValue(next);
+      },
+      (error: unknown) => {
+        // Without this the screen would stay blank with no word of why.
+        if (current) useGame.getState().report(`This screen could not be read from the game. ${error instanceof Error ? error.message : ''}`.trim());
+      },
+    );
     return () => {
       current = false;
     };

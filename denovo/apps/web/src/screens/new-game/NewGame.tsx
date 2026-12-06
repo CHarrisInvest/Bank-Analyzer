@@ -1,14 +1,14 @@
-import { BUSINESS_MODELS, CHARTERS, MANAGEMENT_STYLES, capitalConfig, gameConfig, newGameConfig, playerDefaults, taxConfig, type BusinessModel, type Charter, type ManagementStyle } from '@denovo/config';
+import { BUSINESS_MODELS, CHARTERS, ECONOMIC_VOLATILITIES, MANAGEMENT_STYLES, capitalConfig, gameConfig, newGameConfig, playerDefaults, taxConfig, type BusinessModel, type Charter, type EconomicVolatility, type ManagementStyle } from '@denovo/config';
 import type { PlanYear } from '@denovo/sim';
 import { Button, DataTable, Field, Figure, Figures, Panel, Seal, Select, Slider, TextField, cx, formatCount, formatMoney, formatMoneyFull, formatNumber, formatPercent, type DataColumn } from '@denovo/ui';
 import { useNavigate } from '@tanstack/react-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { nameProblem, suggestNames, type CountyOption, type GameData } from '../../data/assets';
 import { useGameData } from '../../data/use-game-data';
 import type { NewGameRequest } from '../../engine/api';
 import { engine } from '../../engine/client';
 import { splitCapital } from '../../engine/split-capital';
-import { CHARTER_FACTS, CHARTER_NAMES, MODEL_FACTS, MODEL_NAMES, STYLE_NAMES, STYLE_NOTES } from '../../labels';
+import { CHARTER_FACTS, CHARTER_NAMES, MODEL_FACTS, MODEL_NAMES, STYLE_NAMES, STYLE_NOTES, VOLATILITY_NAMES, VOLATILITY_NOTES } from '../../labels';
 import { nameOf } from '../../names';
 import { useGame } from '../../state/game';
 import { Certificate } from './Certificate';
@@ -52,30 +52,32 @@ interface Choices {
   readonly model: BusinessModel;
   readonly capital: number;
   readonly preOpeningCosts: number;
+  readonly volatility: EconomicVolatility;
 }
 
 const millions = (dollars: number) => `$${dollars / 1_000_000}M`;
 
-function requestOf(data: GameData, choices: Choices, county: CountyOption): NewGameRequest {
+function requestOf(choices: Choices, county: CountyOption): NewGameRequest {
   return {
     seed: choices.seed.trim(),
     bankName: choices.name.trim(),
     homeState: county.state,
     countyName: county.name,
     countyDeposits: county.deposits,
+    homeCounty: county.idx,
     charter: choices.charter,
     charterNumber: choices.charterNumber,
     businessModel: choices.model,
     style: choices.style,
     capital: choices.capital,
     preOpeningCosts: choices.preOpeningCosts,
-    macro: data.macro,
+    volatility: choices.volatility,
   };
 }
 
 /** The business plan for the choices so far, recalculated shortly after they change. */
 function usePlan(request: NewGameRequest | null): { plan: readonly PlanYear[] | null; pending: boolean } {
-  const key = request ? JSON.stringify({ ...request, macro: undefined, bankName: '', charterNumber: 0, seed: request.seed }) : '';
+  const key = request ? JSON.stringify({ ...request, bankName: '', charterNumber: 0, seed: request.seed }) : '';
   const [state, setState] = useState<{ plan: readonly PlanYear[] | null; pending: boolean }>({ plan: null, pending: false });
   useEffect(() => {
     if (!request) return;
@@ -84,9 +86,16 @@ function usePlan(request: NewGameRequest | null): { plan: readonly PlanYear[] | 
     const timer = setTimeout(() => {
       void engine()
         .businessPlan(request)
-        .then((plan) => {
-          if (current) setState({ plan, pending: false });
-        });
+        .then(
+          (plan) => {
+            if (current) setState({ plan, pending: false });
+          },
+          (error: unknown) => {
+            if (!current) return;
+            setState((s) => ({ plan: s.plan, pending: false }));
+            useGame.getState().report(`The business plan could not be calculated. ${error instanceof Error ? error.message : ''}`.trim());
+          },
+        );
     }, 150);
     return () => {
       current = false;
@@ -101,7 +110,7 @@ function usePlan(request: NewGameRequest | null): { plan: readonly PlanYear[] | 
 const COUNTY_COLUMNS: readonly DataColumn<CountyOption>[] = [
   { id: 'name', header: 'County', value: (c) => c.name, width: 230, hideable: false },
   { id: 'state', header: 'State', value: (c) => c.state, width: 76 },
-  { id: 'deposits', header: 'Deposit market', kind: 'number', value: (c) => c.deposits, format: (v) => formatMoney(v as number), description: 'Deposits held by banks and credit unions in the county, plus what households without an account could bring.', width: 132 },
+  { id: 'deposits', header: 'Deposit market', kind: 'number', value: (c) => c.deposits, format: (v) => formatMoney(v as number), description: 'Deposits held by banks and credit unions in the county, plus what households without an account could bring.', width: 152 },
   { id: 'creditUnions', header: 'Credit union share', kind: 'number', value: (c) => c.creditUnionDeposits / c.deposits, format: (v) => formatPercent(v as number, { kind: 'ratio' }), width: 140 },
   { id: 'population', header: 'Population', kind: 'number', value: (c) => c.population, format: (v) => formatCount(v as number) },
   { id: 'growth', header: 'Growth a year', kind: 'number', value: (c) => c.populationGrowth, format: (v) => (v === null ? 'Not reported' : formatPercent(v as number, { kind: 'ratio', signed: true })), description: 'Population growth per year over the last five years.', width: 124 },
@@ -168,7 +177,7 @@ function PlanTable({ plan }: { readonly plan: readonly PlanYear[] }) {
     { label: 'Total assets', value: (y) => formatMoney(y.totalAssets) },
     { label: 'Loans', value: (y) => formatMoney(y.loans) },
     { label: 'Deposits', value: (y) => formatMoney(y.deposits) },
-    { label: 'Net income for the year', value: (y) => formatMoney(y.netIncome, { accounting: true }) },
+    { label: 'Net income for the year', value: (y) => formatMoney(y.netIncome) },
     { label: 'Equity', value: (y) => formatMoney(y.equity) },
     { label: 'Tier 1 leverage ratio', value: (y) => formatPercent(y.leverageRatio, { kind: 'ratio' }) },
   ];
@@ -225,18 +234,21 @@ function Flow({ data }: { readonly data: GameData }) {
       model: newGameConfig.defaultBusinessModel,
       capital: newGameConfig.capital.default,
       preOpeningCosts: newGameConfig.preOpeningCosts.default,
+      volatility: newGameConfig.defaultVolatility,
     };
   });
   const set = <K extends keyof Choices>(key: K, value: Choices[K]) => setChoices((c) => ({ ...c, [key]: value }));
   const county = data.counties.find((c) => c.idx === choices.county) ?? (data.counties[0] as CountyOption);
   const nameError = nameProblem(data, choices.name);
   const seedError = choices.seed.trim() === '' ? 'Enter a seed, or draw a new one.' : null;
-  const request = useMemo(() => (nameError || seedError ? null : requestOf(data, choices, county)), [data, choices, county, nameError, seedError]);
-  const planRequest = useMemo(() => requestOf(data, { ...choices, name: 'Plan', seed: choices.seed.trim() || 'plan' }, county), [data, choices, county]);
+  const request = useMemo(() => (nameError || seedError ? null : requestOf(choices, county)), [choices, county, nameError, seedError]);
+  const planRequest = useMemo(() => requestOf({ ...choices, name: 'Plan', seed: choices.seed.trim() || 'plan' }, county), [choices, county]);
   const index = STEPS.findIndex((s) => s.id === step);
   const needsPlan = step === 'capital' || step === 'plan';
   const { plan, pending } = usePlan(needsPlan ? planRequest : null);
   const blocked = step === 'setup' ? seedError : step === 'charter' ? nameError : null;
+  // A step is closed while an earlier one holds an entry that must be fixed, whichever step is open.
+  const firstInvalid = seedError ? STEPS.findIndex((s) => s.id === 'setup') : nameError ? STEPS.findIndex((s) => s.id === 'charter') : STEPS.length;
   const { shares, commonStock, surplus } = splitCapital(choices.capital);
   const lastYear = plan?.[plan.length - 1];
   const minimum = capitalConfig.deNovo.minLeverage;
@@ -248,6 +260,17 @@ function Flow({ data }: { readonly data: GameData }) {
     setReached((r) => Math.max(r, to));
     setStep(target.id);
   };
+  // Each step announces itself: focus moves to its heading, as it would on a new page.
+  const body = useRef<HTMLElement>(null);
+  const firstStep = useRef(true);
+  useEffect(() => {
+    document.title = `Found a new bank: ${STEPS.find((s) => s.id === step)?.label.toLowerCase() ?? ''} – De Novo`;
+    if (firstStep.current) firstStep.current = false;
+    else body.current?.querySelector<HTMLElement>('h2')?.focus();
+    return () => {
+      document.title = 'De Novo';
+    };
+  }, [step]);
   const open = async () => {
     if (!request) return;
     setOpening(true);
@@ -268,7 +291,7 @@ function Flow({ data }: { readonly data: GameData }) {
         <ol className={styles.steps} aria-label="Steps">
           {STEPS.map((s, i) => (
             <li key={s.id}>
-              <button type="button" className={cx(styles.step, s.id === step && styles.stepCurrent)} aria-current={s.id === step ? 'step' : undefined} disabled={i > reached || (blocked !== null && i > index)} onClick={() => go(i)}>
+              <button type="button" className={cx(styles.step, s.id === step && styles.stepCurrent)} aria-current={s.id === step ? 'step' : undefined} disabled={i > reached || i > firstInvalid} onClick={() => go(i)}>
                 <span className={styles.stepNumber}>{i + 1}</span>
                 {s.label}
               </button>
@@ -277,34 +300,49 @@ function Flow({ data }: { readonly data: GameData }) {
         </ol>
       </header>
 
-      <main className={styles.body}>
+      <main className={styles.body} ref={body}>
         {step === 'setup' ? (
-          <div className={styles.narrow}>
-            <h2>When and how you will run it</h2>
-            <Field label="Opening date" hint={`The economy and every other bank start from data as of ${longDate(gameConfig.dataAsOf)}.`}>
-              {(control) => <Select {...control} value={gameConfig.startDate} onValueChange={() => undefined} options={[{ value: gameConfig.startDate, label: longDate(gameConfig.startDate) }]} />}
-            </Field>
-            <fieldset className={styles.choices}>
-              <legend>Management style</legend>
-              {MANAGEMENT_STYLES.map((style) => (
-                <Choice key={style} name="style" value={style} current={choices.style} onChange={(v) => set('style', v)} title={STYLE_NAMES[style]}>
-                  <span>{STYLE_NOTES[style]}</span>
-                </Choice>
-              ))}
-              <p className={styles.note}>This sets who makes each recurring decision to begin with. It can be changed area by area at any time.</p>
-            </fieldset>
-            <div className={styles.inlineRow}>
-              <Field label="Seed" hint="The same seed and the same decisions always give the same game." error={seedError ?? undefined}>
-                {(control) => <TextField {...control} className="full-width" value={choices.seed} maxLength={32} onChange={(e) => set('seed', e.target.value)} />}
-              </Field>
-              <Button onClick={() => set('seed', newSeed())}>Draw a new seed</Button>
+          <div className={styles.stack}>
+            <h2 tabIndex={-1}>When and how you will run it</h2>
+            <div className={styles.pair}>
+              <div className={styles.stack}>
+                <Field label="Opening date" hint={`The economy and every other bank start from data as of ${longDate(gameConfig.dataAsOf)}.`}>
+                  {(control) => <Select {...control} value={gameConfig.startDate} onValueChange={() => undefined} options={[{ value: gameConfig.startDate, label: longDate(gameConfig.startDate) }]} />}
+                </Field>
+                <fieldset className={styles.choices}>
+                  <legend>Management style</legend>
+                  {MANAGEMENT_STYLES.map((style) => (
+                    <Choice key={style} name="style" value={style} current={choices.style} onChange={(v) => set('style', v)} title={STYLE_NAMES[style]}>
+                      <span>{STYLE_NOTES[style]}</span>
+                    </Choice>
+                  ))}
+                  <p className={styles.note}>This sets who makes each recurring decision to begin with. It can be changed area by area at any time.</p>
+                </fieldset>
+              </div>
+              <div className={styles.stack}>
+                <fieldset className={styles.choices}>
+                  <legend>The economy</legend>
+                  {ECONOMIC_VOLATILITIES.map((volatility) => (
+                    <Choice key={volatility} name="volatility" value={volatility} current={choices.volatility} onChange={(v) => set('volatility', v)} title={VOLATILITY_NAMES[volatility]}>
+                      <span>{VOLATILITY_NOTES[volatility]}</span>
+                    </Choice>
+                  ))}
+                  <p className={styles.note}>This is fixed for the whole game. The economy starts from where it stood on {longDate(gameConfig.dataAsOf)} whichever you choose.</p>
+                </fieldset>
+                <div className={styles.inlineRow}>
+                  <Field label="Seed" hint="The same seed and the same decisions always give the same game." error={seedError ?? undefined}>
+                    {(control) => <TextField {...control} className="full-width" value={choices.seed} maxLength={32} onChange={(e) => set('seed', e.target.value)} />}
+                  </Field>
+                  <Button onClick={() => set('seed', newSeed())}>Draw a new seed</Button>
+                </div>
+              </div>
             </div>
           </div>
         ) : null}
 
         {step === 'county' ? (
           <>
-            <h2>Where the bank opens</h2>
+            <h2 tabIndex={-1}>Where the bank opens</h2>
             <CountyStep data={data} selected={county} onSelect={(idx) => set('county', idx)} />
           </>
         ) : null}
@@ -312,7 +350,7 @@ function Flow({ data }: { readonly data: GameData }) {
         {step === 'charter' ? (
           <div className={styles.split}>
             <div className={styles.stack}>
-              <h2>Name and charter</h2>
+              <h2 tabIndex={-1}>Name and charter</h2>
               <Field label="Bank name" error={nameError ?? undefined}>
                 {(control) => <TextField {...control} className="full-width" value={choices.name} maxLength={60} onChange={(e) => set('name', e.target.value)} />}
               </Field>
@@ -349,7 +387,7 @@ function Flow({ data }: { readonly data: GameData }) {
 
         {step === 'model' ? (
           <div className={styles.medium}>
-            <h2>What kind of bank it is</h2>
+            <h2 tabIndex={-1}>What kind of bank it is</h2>
             <fieldset className={cx(styles.choices, styles.choicesWide)}>
               <legend className="sr-only">Business model</legend>
               {BUSINESS_MODELS.map((model) => (
@@ -374,7 +412,7 @@ function Flow({ data }: { readonly data: GameData }) {
         {step === 'capital' ? (
           <div className={styles.split}>
             <div className={styles.stack}>
-              <h2>Capital raised from investors</h2>
+              <h2 tabIndex={-1}>Capital raised from investors</h2>
               <Field label={`Capital raised: ${millions(choices.capital)}`} hint="More capital lets the bank grow further before it must raise more, and earns less for each share while it sits in cash.">
                 {(control) => (
                   <Slider
@@ -426,7 +464,7 @@ function Flow({ data }: { readonly data: GameData }) {
 
         {step === 'plan' ? (
           <div className={styles.medium}>
-            <h2>The business plan</h2>
+            <h2 tabIndex={-1}>The business plan</h2>
             <p className={styles.lead}>
               What the bank expects of its first three years as a {MODEL_NAMES[choices.model].toLowerCase()} in {county.name}, {county.state}, with {millions(choices.capital)} of capital. Regulators and the board measure the bank against it.
             </p>
@@ -439,13 +477,15 @@ function Flow({ data }: { readonly data: GameData }) {
                 Calculating the plan
               </p>
             )}
-            <p className={styles.note}>The plan assumes ordinary conditions, interest rates staying where they are today, and the pricing the bank opens with. Results in play will differ.</p>
+            <p className={styles.note}>The plan assumes the economy follows its expected course from today, with no recession and no surprises, and the pricing the bank opens with. Results in play will differ.</p>
           </div>
         ) : null}
 
         {step === 'certificate' ? (
           <div className={styles.stack}>
-            <h2 className="sr-only">Charter</h2>
+            <h2 className="sr-only" tabIndex={-1}>
+              Charter
+            </h2>
             <Certificate bankName={choices.name.trim()} charter={choices.charter} charterNumber={choices.charterNumber} countyName={county.name} stateName={county.stateName} capital={choices.capital} date={longDate(gameConfig.startDate)} />
             {failure ? (
               <p className={styles.error} role="alert">

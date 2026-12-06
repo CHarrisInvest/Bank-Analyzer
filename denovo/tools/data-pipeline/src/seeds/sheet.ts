@@ -107,6 +107,8 @@ export const MEMO_COLUMNS = [
 
 const FIDUCIARY_ITEMS = ['personalTrustManaged', 'personalTrustNonManaged', 'otherRetirementManaged', 'otherRetirementNonManaged', 'investmentAgencyManaged', 'investmentAdvisoryNonManaged'];
 const UNINSURED_LIMIT = 250_000;
+/** Call report figures are whole thousands of dollars: a difference smaller than half a cent is arithmetic, not money. */
+const ROUNDING_DOLLARS = 0.005;
 
 /** Reads one item of the bank's latest call report, dollars. */
 export type Reader = (item: string) => number;
@@ -182,7 +184,9 @@ export function buildSheet(v: Reader, books: readonly BookDef[], loanTotalItems:
   const liquidTotal = liquid[0] + liquid[1] + liquid[2];
   out.depMoneyMarket = liquidTotal > 0 ? (liquidRoom * liquid[1]) / liquidTotal : 0;
   out.depSavings = liquidTotal > 0 ? (liquidRoom * liquid[2]) / liquidTotal : 0;
-  out.depInterestChecking = domesticDeposits - out.depNoninterest - out.depTimeSmall - out.depTimeLarge - out.depMoneyMarket - out.depSavings;
+  // What the other lines leave. Where they leave nothing, the subtraction can end a hair below zero; a balance is never negative.
+  const interestChecking = domesticDeposits - out.depNoninterest - out.depTimeSmall - out.depTimeLarge - out.depMoneyMarket - out.depSavings;
+  out.depInterestChecking = interestChecking < 0 && interestChecking > -ROUNDING_DOLLARS ? 0 : interestChecking;
   out.depForeign = v('foreignDeposits');
   out.fedFundsPurchased = v('fedFundsPurchased') + v('repos');
   out.fhlbAdvances = Math.min(v('fhlbAdvances'), v('otherBorrowedMoney'));

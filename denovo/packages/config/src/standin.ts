@@ -67,6 +67,19 @@ export const standinConfigSchema = versioned(1, {
     /** Management overlay on the modelled allowance (07_lending_and_credit.md §9): 0.1 adds 10%. */
     qFactor: z.number().min(-0.2).max(0.5),
   }),
+  /** How the business cycle reaches the bank until the credit and market models exist. */
+  cycle: z.strictObject({
+    /** Added to the multiple on charge-off rates per unit of unemployment over its natural rate: 40 triples losses at 5 points. */
+    lossPerUnemploymentGap: z.number().min(0),
+    lowestLossMultiple: z.number().positive(),
+    highestLossMultiple: z.number().positive(),
+    /** Share of the rise in losses that the allowance looks through to. */
+    allowanceShare: share,
+    /** Loan applications change by e^(this × output gap). */
+    demandPerOutputGap: z.number().min(0),
+    lowestDemandMultiple: z.number().positive(),
+    highestDemandMultiple: z.number().positive(),
+  }),
 });
 export type StandinConfig = z.infer<typeof standinConfigSchema>;
 

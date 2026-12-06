@@ -90,12 +90,14 @@ export interface LoanProductParams {
   readonly floating: Uint8Array;
   /** This month's value of each product's benchmark, decimal annual. */
   readonly indexRate: Float64Array;
+  /** The lowest coupon a floating-rate loan of each product resets to; zero where the product has no floor. */
+  readonly floorRate: Float64Array;
   /** Share of the balance left after scheduled principal that prepays this month. */
   readonly smm: Float64Array;
 }
 
 export function createLoanProductParams(products: number): LoanProductParams {
-  return { floating: new Uint8Array(products), indexRate: new Float64Array(products), smm: new Float64Array(products) };
+  return { floating: new Uint8Array(products), indexRate: new Float64Array(products), floorRate: new Float64Array(products), smm: new Float64Array(products) };
 }
 
 /** Month's loan flows by bank × product (index = bank × products + product). */
