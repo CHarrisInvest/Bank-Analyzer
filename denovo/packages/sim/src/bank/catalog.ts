@@ -3,7 +3,7 @@
  * the bank's books are. Derived from config, never stored in a save.
  */
 import { LOAN_FAMILIES } from '@denovo/config';
-import type { BusinessModel, CapitalConfig, CoaConfig, CreditConfig, FunnelConfig, MaterialConfig, PrepaymentConfig, PrepaymentResponse, LoanFamily, NewGameConfig, CohortsConfig, GameConfig, IndustryConfig, LiquidityConfig, MarketDynamicsConfig, MarketStructureConfig, OfficesConfig, MacroModelConfig, OutlookConfig, OpexConfig, RegionalModelConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
+import type { BusinessModel, CapitalConfig, CoaConfig, CreditConfig, FunnelConfig, MaterialConfig, StatesConfig, WorkoutsConfig, PrepaymentConfig, PrepaymentResponse, LoanFamily, NewGameConfig, CohortsConfig, GameConfig, IndustryConfig, LiquidityConfig, MarketDynamicsConfig, MarketStructureConfig, OfficesConfig, MacroModelConfig, OutlookConfig, OpexConfig, RegionalModelConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { MONTHS_PER_QUARTER } from '../core/time';
 import { createVintageRules, type VintageRules } from '../kernels/loan-grid';
@@ -24,6 +24,9 @@ export interface BankConfig {
   readonly funnel: FunnelConfig;
   readonly prepayment: PrepaymentConfig;
   readonly material: MaterialConfig;
+  /** Foreclosure, property taken and modifications; and what differs from state to state. */
+  readonly workouts: WorkoutsConfig;
+  readonly states: StatesConfig;
   readonly standin: StandinConfig;
   readonly opex: OpexConfig;
   readonly tax: TaxConfig;
@@ -68,6 +71,15 @@ export interface Catalog {
   readonly materialKind: readonly ('property' | 'farm' | 'business')[];
   readonly materialFarmIndustry: number;
   readonly materialIndustryWeights: Float64Array;
+  /**
+   * Foreclosure and workouts (07 §8.3, §8.4). Per loan product: what holding a property taken on
+   * its loans costs and what letting it brings, a year, as shares of its worth; null where its
+   * collateral is not real property the bank forecloses on. Then, for each modification program
+   * and each way of disposing of a property, the loan products it is for.
+   */
+  readonly loanProperty: readonly ({ readonly holdingCostPerYear: number; readonly rentPerYear: number } | null)[];
+  readonly programApplies: readonly (readonly boolean[])[];
+  readonly dispositionApplies: readonly (readonly boolean[])[];
   /** Per loan product: how its loans' rates and terms change over their life, but for the month's index (`loanParams` sets that). */
   readonly loanRules: VintageRules;
   /** Per loan product: the leading quarters of a loan's life in which it pays interest only. */
@@ -200,10 +212,29 @@ export function buildCatalog(config: BankConfig): Catalog {
     if (at === undefined) throw new RangeError(`credit/funnel.json: the national economy has no series "${config.funnel.tightening.series[family]}" for the tightening of ${family} lenders`);
     return at;
   };
+  // Property the bank takes: the collateral must be one whose value is followed, behind loans written down to it.
+  for (const [id, entry] of Object.entries(config.workouts.property)) {
+    const lgd = config.credit.lgd[id];
+    if (!lgd || lgd.index === null) throw new RangeError(`credit/workouts.json: "${id}" is not a kind of collateral whose value the credit model follows`);
+    if (entry.rentPerYear > 0 && entry.rentPerYear <= entry.holdingCostPerYear) throw new RangeError(`credit/workouts.json: letting ${id} brings no more than holding it costs`);
+  }
+  const loanProperty = config.loanProducts.map((p) => {
+    const entry = config.workouts.property[p.credit.lgdModel] ?? null;
+    if (entry && config.credit.delinquency[p.credit.delinquencyModel]?.recovery !== 'collateral') throw new RangeError(`loan product ${p.id}: its collateral is taken in foreclosure, and its loans are not written down to their collateral`);
+    return entry;
+  });
+  for (const state of Object.keys(config.tax.stateRates)) {
+    if (config.states.foreclosure[state] === undefined) throw new RangeError(`regulation/states.json has no foreclosure process for ${state}`);
+  }
+  for (const code of [config.coa.roles.otherRealEstateOwned, config.coa.roles.otherRealEstateGains, config.coa.roles.otherRealEstateRent, config.coa.roles.otherRealEstateExpense]) need('other real estate owned', code);
   return {
     config,
     chart,
     roles: config.coa.roles,
+    loanProperty,
+    programApplies: config.workouts.programs.map((program) => config.loanProducts.map((p) => program.families === undefined || program.families.includes(p.family))),
+    // A property is let only where its kind brings rent.
+    dispositionApplies: config.workouts.dispositions.map((entry) => loanProperty.map((property) => property !== null && (!entry.lease || property.rentPerYear > 0))),
     families,
     loanFamily: Int32Array.from(config.loanProducts, (p) => families.indexOf(p.family)),
     loanClosingMonths: Int32Array.from(config.loanProducts, (p) => config.funnel.closingMonths[p.family]),
@@ -211,7 +242,12 @@ export function buildCatalog(config: BankConfig): Catalog {
     terms: config.funnel.terms.map((term) => ({
       id: term.id,
       // A term on collateral is a term of the products whose collateral's value is followed.
-      applies: config.loanProducts.map((p) => (term.appliesTo.tiers === undefined || term.appliesTo.tiers === p.credit.tiers) && (term.appliesTo.secured === undefined || term.appliesTo.secured === ((config.credit.lgd[p.credit.lgdModel]?.index ?? null) !== null))),
+      applies: config.loanProducts.map((p) => {
+        const index = config.credit.lgd[p.credit.lgdModel]?.index ?? null;
+        // A term on real property is a term of the products lent against land and buildings, junior liens among them.
+        const realProperty = index !== null && index !== 'vehiclePrices';
+        return (term.appliesTo.tiers === undefined || term.appliesTo.tiers === p.credit.tiers) && (term.appliesTo.secured === undefined || term.appliesTo.secured === (index !== null)) && (term.appliesTo.realProperty === undefined || term.appliesTo.realProperty === realProperty);
+      }),
       standard: term.options.findIndex((option) => option.id === term.default),
     })),
     pipelineDue: longest + 1,

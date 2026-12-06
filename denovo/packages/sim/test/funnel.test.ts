@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, creditConfig, depositProducts, funnelConfig, prepaymentConfig, materialConfig, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, creditConfig, depositProducts, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
   advancePipeline,
@@ -23,7 +23,7 @@ import {
 } from '../src/index';
 import { fixtureAssets } from './macro-fixture';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
 const catalog = buildCatalog(config);
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 const $ = money.fromDollars;
@@ -122,6 +122,16 @@ describe('the origination funnel', () => {
     expect(applies('guarantee', 'ci_term')).toBe(true);
     expect(applies('guarantee', 'auto_direct')).toBe(false);
     expect(applies('covenants', 'cre_owner_occ')).toBe(true);
+    // An appraisal is a term of every loan on real property, a junior lien among them, and of no other.
+    expect(applies('appraisal', 'res_1st_fixed30')).toBe(true);
+    expect(applies('appraisal', 'heloc')).toBe(true);
+    expect(applies('appraisal', 'cre_owner_occ')).toBe(true);
+    expect(applies('appraisal', 'farmland')).toBe(true);
+    expect(applies('appraisal', 'auto_direct')).toBe(false);
+    expect(applies('appraisal', 'ci_term')).toBe(false);
+    const every = funnelConfig.terms[term('appraisal')]?.options.find((entry) => entry.id === 'every');
+    expect(every?.demand).toBeLessThan(1);
+    expect(every?.lgd).toBeLessThan(1);
 
     const standard = defaultLoanTerms(catalog, catalog.loans.length);
     expect(termEffects(catalog, at('ci_term'), standard)).toEqual({ demand: 1, approval: 1, pd: 1, lgd: 1 });

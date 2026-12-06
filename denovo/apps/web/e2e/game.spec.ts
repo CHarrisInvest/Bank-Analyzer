@@ -329,6 +329,57 @@ test('forecasts the bank on a chosen scenario and horizon, with the range of out
   await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
 });
 
+test('sets a modification program and how property taken is sold, and lists both in the month’s changes', async ({ page }) => {
+  await prepare(page);
+  await foundBank(page);
+  await playMonth(page);
+  await rail(page, 'Lending').click();
+  await page.getByRole('link', { name: 'Workouts and OREO', exact: true }).click();
+  await expect(page).toHaveTitle('Workouts and OREO, Lending – Quarry Lane Bank – De Novo');
+  await expect(page.getByRole('heading', { name: 'Loans in trouble and property held' })).toBeVisible();
+  // A new bank has no loan in trouble and holds no property; a home loan ends in a foreclosure, an auto loan does not.
+  await expect(page.getByText('The bank holds no property taken on a loan kept one by one.', { exact: false })).toBeVisible();
+  const property = page.getByRole('region', { name: 'Foreclosure and property held, by loan type' });
+  await expect(property.getByRole('rowheader', { name: /30-year fixed/ })).toBeVisible();
+  await expect(property.getByRole('rowheader', { name: /Auto/ })).toHaveCount(0);
+
+  // A program for home loans, by keyboard; then one for every loan type at once.
+  const program = page.getByRole('combobox', { name: /30-year fixed.*: modification program/ });
+  await program.focus();
+  await expect(page.getByRole('complementary', { name: 'Guidance' }).getByRole('heading', { name: 'Modification program' })).toBeVisible();
+  await program.press('Enter');
+  await page.getByRole('option', { name: 'Rate reduction' }).click();
+  await expect(page.getByText(/Not yet in force/)).toBeVisible();
+  await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
+  await page.getByRole('combobox', { name: 'Set the modification program for every loan type' }).click();
+  await page.getByRole('option', { name: 'Term extension' }).click();
+  await expect(program).toContainText('Term extension');
+  await program.click();
+  await page.getByRole('option', { name: 'Rate reduction' }).click();
+  // An A/B note is for commercial property: a home loan is not offered it.
+  await program.click();
+  await expect(page.getByRole('option', { name: 'A/B note' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  // How the houses it takes are sold. A house cannot be let.
+  const way = page.getByRole('combobox', { name: /30-year fixed.*: how property taken is sold/ });
+  await way.click();
+  await expect(page.getByRole('option', { name: 'Lease out' })).toHaveCount(0);
+  await page.getByRole('option', { name: 'Price to sell' }).click();
+  await expect(property.getByText(/About 4 months to sell, at 10% under the market/)).toBeVisible();
+  await page.getByRole('button', { name: 'Set workouts' }).click();
+  await expect(page.getByText('No changes to apply.')).toBeVisible();
+  await expect(program).toContainText('Rate reduction');
+  await expect(way).toContainText('Price to sell');
+
+  await playMonth(page);
+  await page.getByRole('button', { name: /^Changes/ }).click();
+  const changes = page.getByRole('dialog', { name: 'Changes in August 2026' });
+  await expect(changes.getByRole('row', { name: /30-year fixed.*: modification program/ })).toContainText('Rate reduction');
+  await expect(changes.getByRole('row', { name: /Auto loans \(direct\): modification program/ })).toContainText('Term extension');
+  await expect(changes.getByRole('row', { name: /30-year fixed.*: property taken is/ })).toContainText('Price to sell');
+});
+
 test('opens a loan production office in another county from the Network screen', async ({ page }) => {
   // The data set with the other banks and the county markets in it: three counties.
   await prepare(page, { markets: true });

@@ -1,6 +1,6 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
 import type { CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, EconomicVolatility, LoanFamily, ManagementStyle } from '@denovo/config';
-import { funnelConfig } from '@denovo/config';
+import { funnelConfig, workoutsConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, MonthRef, StopCondition } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
 import type { LoadFailure } from './engine/api';
@@ -142,6 +142,10 @@ export function alertText(alert: Alert): string {
       return `Loans kept one by one owing ${money(alert.amount)} went 90 days late.`;
     case 'largeLoanChargedOff':
       return `${money(alert.amount)} was charged off on loans kept one by one.`;
+    case 'propertyTaken':
+      return `A foreclosure was completed on a loan kept one by one: the bank now holds its property, booked at ${money(alert.amount)}.`;
+    case 'propertySold':
+      return `Property taken on a loan kept one by one was sold for ${money(alert.amount)}.`;
     case 'propertyConcentration':
       return `Commercial real estate lending is ${(alert.ratio ?? 0).toFixed(1)} times the supervisors’ guidance for the bank’s capital. Its property loans answer more sharply to the economy while it is.`;
     case 'nonperformingLoans':
@@ -172,6 +176,8 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   overLendingLimit: 'Stopped because borrowers were turned away for the bank’s limit on one loan.',
   largeLoanBehind: 'Stopped because a large loan went 90 days late.',
   largeLoanChargedOff: 'Stopped because a large loan was charged off.',
+  propertyTaken: 'Stopped because the bank took the property of a large loan in foreclosure.',
+  propertySold: 'Stopped because a property the bank held was sold.',
   propertyConcentration: 'Stopped because commercial real estate lending is past the supervisors’ guidance.',
   nonperformingLoans: 'Stopped because many loans are 90 days late or no longer accruing.',
   notWellCapitalized: 'Stopped because the bank is no longer well capitalized.',
@@ -214,6 +220,9 @@ const SETTING_NAMES: Record<string, string> = {
 };
 
 const TEXT_VALUES: Record<string, string> = { afs: 'Available for sale', htm: 'Held to maturity', ...MODE_NAMES };
+
+/** The ways a property is disposed of by id, as Lending > Workouts and OREO names them. */
+const PROPERTY_WAYS = new Map(workoutsConfig.dispositions.map((way) => [way.id, way.label]));
 
 /** The terms of the term sheet by id, as Lending > Pricing and standards names them. */
 const LOAN_TERM_NAMES = new Map(funnelConfig.terms.map((term) => [term.id, term.label]));
@@ -276,6 +285,9 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'loanStandardsLevel') what = `${nameOf(id)} standards`;
   else if (head === 'loanTerm') what = `${nameOf(rest[0] ?? '')}: ${(LOAN_TERM_NAMES.get(rest[1] ?? '') ?? rest[1] ?? '').toLowerCase()}`;
   else if (head === 'loanTierLimit') what = `${nameOf(rest[0] ?? '')}: most of tier ${rest[1] ?? ''} booked`;
+  else if (head === 'workouts' && rest[0] === 'program') what = `${nameOf(rest.slice(1).join('.'))}: modification program`;
+  else if (head === 'workouts' && rest[0] === 'disposition') what = `${nameOf(rest.slice(1).join('.'))}: property taken is`;
+  else if (head === 'property') what = `${PROPERTY_WAYS.get(id) ?? 'As its kind of property is sold'}: the property taken from`;
   else if (head === 'product' && rest[0] === 'started') what = `Began adding ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'product' && rest[0] === 'opened') what = `Now offering ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'product' && rest[0] === 'stopped') what = `Stopped offering ${nameOf(rest.slice(1).join('.'))}`;
@@ -301,7 +313,8 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
       case 'text':
         // An office's change names its county, which is shown as it is.
         // An office's change names its county, and a loan's its borrower: each is shown as it is.
-        return head === 'office' || head === 'loan' ? String(value) : (TEXT_VALUES[String(value)] ?? nameOf(String(value)));
+        // A workout setting carries the name of the program or the way of selling.
+        return head === 'office' || head === 'loan' || head === 'property' || head === 'workouts' ? String(value) : (TEXT_VALUES[String(value)] ?? nameOf(String(value)));
     }
   };
   const why = [reasonText(change), effectText(change)].filter((part) => part !== null).join(' ');

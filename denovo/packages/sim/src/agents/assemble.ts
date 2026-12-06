@@ -124,5 +124,8 @@ export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, ra
     // The loans kept one by one are management's own in every mode.
     material: { ...settings.material },
     loanActions: [...settings.loanActions],
+    // Workouts are management's own in every mode until credit administration can be handed over (26 §2).
+    workouts: { program: [...settings.workouts.program], disposition: [...settings.workouts.disposition] },
+    propertyActions: [...settings.propertyActions],
   };
 }

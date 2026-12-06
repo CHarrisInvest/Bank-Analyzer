@@ -18,7 +18,7 @@ import { formLoans } from '../bank/material';
 import { prepaySpeeds } from '../bank/prepayment';
 import { createLoanDemand, loanDemand, type LoanDemand } from '../markets/loan-demand';
 import { demandInputs } from './credit';
-import { accrueLoanInterest, actOnMaterialLoans, advancePipeline, assessLoans, beginLoanMonth, chargeOffLoans, closeLoanQuarter, createClosings, drawOnCommitments, loanParams, originateLoans, provideForLoans, runOffLoans, type BankLoanParams } from '../bank/loan-book';
+import { accrueLoanInterest, actOnMaterialLoans, advancePipeline, assessLoans, beginLoanMonth, chargeOffLoans, closeLoanQuarter, holdPropertyTaken, createClosings, drawOnCommitments, loanParams, originateLoans, provideForLoans, runOffLoans, type BankLoanParams } from '../bank/loan-book';
 import { grossLoans, netAssets, totalAssets, totalDeposits } from '../bank/measures';
 import { accrueDepositInsurance, addCosts, payOperatingExpenses } from '../bank/opex';
 import { loanPlatformCosts } from './products';
@@ -30,6 +30,7 @@ import { allowanceBasis, bankConcentration, createConditionsWork, playerConditio
 import { creditQualityView, vintagesView, type CreditQualityView, type VintagesView } from './credit-views';
 import { lendingView, type LendingView } from './lending-views';
 import { materialLoansView, type MaterialLoansView } from './material-views';
+import { countyProcesses, playerPace, workoutsView, type WorkoutsView } from './workouts';
 import { accrueSecuritiesInterest, beginSecuritiesMonth, buySecurities, markSecurities, securitiesCost, sellSecurities } from '../bank/securities-book';
 import { accrueIncomeTax, payIncomeTax, taxRate } from '../bank/tax';
 import type { MonthIndex } from '../core/ids';
@@ -70,6 +71,8 @@ const CREDIT_AREAS = 1;
 const MATERIAL_LOANS = 2;
 const MATERIAL_MONTH = 3;
 const MATERIAL_ACTIONS = 4;
+/** The sales of the properties held one by one. */
+const PROPERTY_SALES = 5;
 
 export interface TurnResult extends MonthOutcome {
   readonly alerts: readonly Alert[];
@@ -172,6 +175,8 @@ export interface Engine {
   lending(state: GameState): LendingView;
   /** Lending > Material loans: the loans kept one by one. */
   materialLoans(state: GameState): MaterialLoansView;
+  /** Lending > Workouts and OREO: loans in foreclosure and on modified terms, the property the bank holds, and how each is worked out. */
+  workouts(state: GameState): WorkoutsView;
 }
 
 /** What a month's automated pricing turned on, for the reasons and estimated effects of the delegation digest. */
@@ -263,6 +268,11 @@ export function diffDecisions(catalog: Catalog, previous: PlayerDecisions | null
   setting('loanPricing', 'material.program', catalog.config.material.review.programs[previous.material.program]?.label ?? '', catalog.config.material.review.programs[next.material.program]?.label ?? '', 'text');
   setting('loanPricing', 'material.houseLimitShare', previous.material.houseLimitShare, next.material.houseLimitShare, 'share');
   setting('loanPricing', 'material.participate', previous.material.participate, next.material.participate, 'flag');
+  const { programs, dispositions } = catalog.config.workouts;
+  catalog.loans.forEach((p, i) => {
+    setting('loanPricing', `workouts.program.${p.id}`, programs[previous.workouts.program[i] as number]?.label ?? '', programs[next.workouts.program[i] as number]?.label ?? '', 'text');
+    setting('loanPricing', `workouts.disposition.${p.id}`, dispositions[previous.workouts.disposition[i] as number]?.label ?? '', dispositions[next.workouts.disposition[i] as number]?.label ?? '', 'text');
+  });
   setting('corporate', 'allowance.overlay', previous.allowance.overlay, next.allowance.overlay, 'share');
   setting('corporate', 'allowance.adverseWeight', previous.allowance.adverseWeight, next.allowance.adverseWeight, 'share');
   setting('corporate', 'allowance.severelyAdverseWeight', previous.allowance.severelyAdverseWeight, next.allowance.severelyAdverseWeight, 'share');
@@ -281,6 +291,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const loanClearing = industry && markets ? createLoanClearing(config.marketDynamics, markets, industry) : null;
   const fundingNeed = { deposits: config.marketDynamics.deposits.fundingNeed, loans: config.marketDynamics.loans.fundingNeed };
   const franchise = markets ? buildFranchiseModel(catalog, markets) : null;
+  /** How lenders foreclose in each county's state. */
+  const processes = countyProcesses(catalog, markets);
 
   const invariants: Invariant<GameState>[] = [
     { id: 'bank.books-tie-to-ledger', check: (state) => checkBank(catalog, state.bank) },
@@ -421,6 +433,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           state.settings.depositRates = [...next.depositRates];
           state.settings.orders = [];
           state.settings.loanActions = [];
+          state.settings.propertyActions = [];
           // Offices: those whose day has come open, and those decided for this month are started.
           if (markets) advanceOffices(catalog, markets, state, next.offices, ctx.month, state.changes);
           state.settings.offices = [];
@@ -598,7 +611,19 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
             const times = Math.max(concentration.commercialRealEstate / guidance.commercialRealEstate.ofCapital, concentration.construction / guidance.construction.ofCapital);
             state.alerts.push({ kind: 'propertyConcentration', severity: 'amber', month: ctx.month, ratio: times });
           }
-          chargeOffLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, lossRates, ctx.mode === 'stochastic' && !driven ? ctx.rngFor('credit', MATERIAL_MONTH) : null);
+          // Workouts (07 §8.3, §8.4): the property the bank holds is carried, written down and sold; then the month's foreclosures and modifications, with its charge-offs.
+          const drawn = ctx.mode === 'stochastic' && !driven;
+          const chosen = decisionsOf(state);
+          const { workouts } = state.bank.loans;
+          for (const entry of chosen.propertyActions) {
+            const property = workouts.properties.find((held) => held.id === entry.property);
+            if (property) state.changes.push({ month: ctx.month, area: 'loanPricing', mode: 'manual', kind: 'action', control: `property.${entry.disposition === -1 ? 'asProduct' : (config.workouts.dispositions[entry.disposition]?.id ?? '')}`, to: property.name, unit: 'text' });
+          }
+          holdPropertyTaken(catalog, state.bank.loans, state.bank.ledger, ctx.month, conditions, chosen.workouts, chosen.propertyActions, drawn ? ctx.rngFor('credit', PROPERTY_SALES) : null);
+          chargeOffLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, lossRates, drawn ? ctx.rngFor('credit', MATERIAL_MONTH) : null, { settings: chosen.workouts, pace: playerPace(catalog, processes, franchise, state) });
+          // A property taken from a large borrower, or sold, is news of its own.
+          if (workouts.news.taken > 0) state.alerts.push({ kind: 'propertyTaken', severity: 'amber', month: ctx.month, amount: workouts.news.taken });
+          if (workouts.news.sold > 0) state.alerts.push({ kind: 'propertySold', severity: 'amber', month: ctx.month, amount: workouts.news.sold });
           // A large loan that went 90 days late, or was charged off, is news of its own.
           const single = state.bank.loans.material.month;
           if (single.seriouslyLate > 0) state.alerts.push({ kind: 'largeLoanBehind', severity: 'amber', month: ctx.month, amount: single.seriouslyLate });
@@ -848,6 +873,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     vintages: (state) => vintagesView(catalog, calendar, state),
     lending: (state) => lendingView(catalog, calendar, regional, franchise, state),
     materialLoans: (state) => materialLoansView(catalog, calendar, markets, state),
+    workouts: (state) => workoutsView(catalog, calendar, markets, processes, franchise, state),
     advanceMonth: (state) => turn(runner, state),
     advance(state, request) {
       const start = state.summaries[state.summaries.length - 1] ?? null;

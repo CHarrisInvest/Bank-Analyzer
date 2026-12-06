@@ -6,6 +6,7 @@
 import { CONTROL_MODES, DECISION_AREAS, MANAGEMENT_STYLES, OFFICE_KINDS, type BusinessModel, type ControlMode, type DecisionArea, type ManagementStyle, type OfficeKind } from '@denovo/config';
 import type { Catalog, SecurityDesignation } from '../bank/catalog';
 import { LOAN_ACTIONS, type LoanAction, type MaterialSettings } from '../bank/material';
+import { defaultWorkoutSettings, type PropertyAction, type WorkoutSettings } from '../bank/workouts';
 
 export type Modes = Record<DecisionArea, ControlMode>;
 
@@ -74,6 +75,10 @@ export interface PlayerSettings {
   material: MaterialSettings;
   /** What to do about single loans in the coming month; cleared when it resolves. */
   loanActions: LoanAction[];
+  /** Workouts (07 §8.3, §8.4): each loan product's modification program, and how property taken on its loans is disposed of. */
+  workouts: WorkoutSettings;
+  /** How single properties are to be disposed of from the coming month; cleared when it resolves. */
+  propertyActions: PropertyAction[];
 }
 
 /**
@@ -107,6 +112,8 @@ export interface PlayerDecisions {
   readonly loanTierLimits: readonly number[];
   readonly material: MaterialSettings;
   readonly loanActions: readonly LoanAction[];
+  readonly workouts: WorkoutSettings;
+  readonly propertyActions: readonly PropertyAction[];
 }
 
 /** A change to settings: only what is named changes. Products are named by id. */
@@ -139,6 +146,10 @@ export interface DecisionPatch {
   readonly material?: { readonly program?: string; readonly houseLimitShare?: number; readonly participate?: boolean };
   /** Replaces the actions queued on single loans. */
   readonly loanActions?: readonly LoanAction[];
+  /** Workouts, by loan product id: the modification program by id, and the way property taken on its loans is disposed of by id. */
+  readonly workouts?: { readonly program?: Readonly<Record<string, string>>; readonly disposition?: Readonly<Record<string, string>> };
+  /** Replaces the changes queued to how single properties are disposed of: the property's number, and the way by id (null to follow its product's). */
+  readonly propertyActions?: readonly { readonly property: number; readonly disposition: string | null }[];
 }
 
 export interface ValidationIssue {
@@ -182,6 +193,8 @@ export function defaultSettings(catalog: Catalog, startingDepositRates: readonly
     loanTierLimits: new Array<number>(catalog.loans.length * catalog.tiers).fill(1),
     material: defaultMaterialSettings(catalog),
     loanActions: [],
+    workouts: defaultWorkoutSettings(catalog),
+    propertyActions: [],
   };
 }
 
@@ -228,6 +241,8 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
     loanTierLimits: [...settings.loanTierLimits],
     material: { ...settings.material },
     loanActions: [...settings.loanActions],
+    workouts: { program: [...settings.workouts.program], disposition: [...settings.workouts.disposition] },
+    propertyActions: [...settings.propertyActions],
   };
   /** Setting an area's mode hands every product of the area back to it. */
   const handBack = (area: string) => {
@@ -378,7 +393,38 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
     patch.loanActions.forEach((entry, i) => {
       if (!Number.isInteger(entry.loan) || entry.loan < 1) issues.push({ control: `loanActions.${i}.loan`, code: 'unknown' });
       else if (!(LOAN_ACTIONS as readonly string[]).includes(entry.action)) issues.push({ control: `loanActions.${i}.action`, code: 'unknown' });
-      else next.loanActions.push({ loan: entry.loan, action: entry.action });
+      else if (entry.program !== undefined && (entry.action !== 'restructure' || !catalog.config.workouts.programs.some((program) => program.id === entry.program && program.takeUp > 0))) issues.push({ control: `loanActions.${i}.program`, code: 'unknown' });
+      else next.loanActions.push(entry.program === undefined ? { loan: entry.loan, action: entry.action } : { loan: entry.loan, action: entry.action, program: entry.program });
+    });
+  }
+  if (patch.workouts) {
+    const { programs, dispositions } = catalog.config.workouts;
+    for (const [id, chosen] of Object.entries(patch.workouts.program ?? {})) {
+      const i = catalog.loans.findIndex((p) => p.id === id);
+      const k = programs.findIndex((program) => program.id === chosen);
+      const control = `workouts.program.${id}`;
+      if (i < 0 || k < 0) issues.push({ control, code: 'unknown' });
+      // A program that is not for loans of the product's kind has nothing to offer its borrowers.
+      else if (!catalog.programApplies[k]?.[i]) issues.push({ control, code: 'notAllowed' });
+      else next.workouts.program[i] = k;
+    }
+    for (const [id, chosen] of Object.entries(patch.workouts.disposition ?? {})) {
+      const i = catalog.loans.findIndex((p) => p.id === id);
+      const k = dispositions.findIndex((entry) => entry.id === chosen);
+      const control = `workouts.disposition.${id}`;
+      if (i < 0 || k < 0) issues.push({ control, code: 'unknown' });
+      // Only real property is taken, and only what can be let is leased.
+      else if (!catalog.dispositionApplies[k]?.[i]) issues.push({ control, code: 'notAllowed' });
+      else next.workouts.disposition[i] = k;
+    }
+  }
+  if (patch.propertyActions) {
+    next.propertyActions = [];
+    patch.propertyActions.forEach((entry, i) => {
+      const k = entry.disposition === null ? -1 : catalog.config.workouts.dispositions.findIndex((way) => way.id === entry.disposition);
+      if (!Number.isInteger(entry.property) || entry.property < 1) issues.push({ control: `propertyActions.${i}.property`, code: 'unknown' });
+      else if (entry.disposition !== null && k < 0) issues.push({ control: `propertyActions.${i}.disposition`, code: 'unknown' });
+      else next.propertyActions.push({ property: entry.property, disposition: k });
     });
   }
   if (patch.allowance) {

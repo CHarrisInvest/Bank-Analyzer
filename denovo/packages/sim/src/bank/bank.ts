@@ -13,6 +13,7 @@ import type { Catalog } from './catalog';
 import { createDepositBook, type DepositBook } from './deposit-book';
 import { createLoanBook, type LoanBook } from './loan-book';
 import { materialProblem } from './material';
+import { propertyCarried, workoutProblem } from './workouts';
 import { createSecuritiesBook, securitiesCost, type SecuritiesBook } from './securities-book';
 import { checkCapital, type CapitalBasis, type CapitalPosition } from './capital';
 import { createTaxState, openTaxYear, type TaxState } from './tax';
@@ -175,6 +176,10 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
   // Each loan kept one by one is a part of its cohort.
   const apart = materialProblem(catalog, grid, loans.material);
   if (apart) failures.push(`${bank.name}: ${apart}`);
+  // Property taken in foreclosure is carried in its own account; what is in foreclosure and on modified terms is a part of its cohort.
+  tie('other real estate owned', propertyCarried(loans.workouts), catalog.roles.otherRealEstateOwned, 1);
+  const worked = workoutProblem(catalog, grid, loans.workouts);
+  if (worked) failures.push(`${bank.name}: ${worked}`);
 
   // Deposits by ledger account; certificates against their ladders.
   const depositAccounts = new Map<string, number>();

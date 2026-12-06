@@ -3923,3 +3923,229 @@ committed with the change that needed it, and needs a machine with the raw data
 - **Files:** `CLAUDE.md`, `.claude/settings.json`, `.gitattributes`, `.gitignore`, `denovo/.gitignore`,
   `docs/spec/{STATUS,OWNER_DECISIONS,README}.md`, `denovo/{README.md,tools/{session-start.sh,verify.ts},apps/web/playwright.config.ts}`,
   the built data.
+
+### 2026-12-06 — Phase 4 stage 8: foreclosure, other real estate owned and workouts (`07_lending_and_credit.md` §8.3-§8.4; `06_entities_accounting_reporting.md` §2; `19_ui_ux_spec.md` §3)
+
+Done in a cloud session (`CLAUDE.md` §9): every check of the stage ran there on the committed
+data; the committed screenshots could not be regenerated and are owed.
+
+**Foreclosure** (`bank/workouts.ts`, `credit/delinquency.ts`, `credit/workouts.json`,
+`regulation/states.json`). At the player's bank a defaulted loan on real property is no longer
+sold off on a fixed schedule.
+
+- **Which loans.** First mortgages, construction and land loans, every kind of commercial
+  property loan and farmland: the products whose collateral is one of the kinds listed in
+  `workouts.property`. A junior lien is not foreclosed on (the first lien takes the house): a
+  home equity loan's collateral is sold on the schedule it had. Cars, equipment and business
+  assets are sold as before.
+- **The loan waits in the loans.** When it is charged off it is written down to what the
+  property should bring, as before, and what is left stays in its cohort, not accruing, "in
+  foreclosure", until the foreclosure is done.
+- **How long, by state.** A foreclosure takes 6 months on average where lenders sell under a
+  power of sale and 18 where they go through the courts (`07` §8.3 gives 4 to 9 and 12 to 24).
+  Each month one in that many of a product's foreclosures is completed. A product's pace is
+  that of the states its loans are in, by where the bank's loans of that market are (its
+  offices where it has none yet, its home state where the game has no counties). A loan kept
+  one by one completes by a draw at the pace of its own county's state. While a foreclosure
+  lasts it costs 4% of the loan a year (legal fees, taxes and insurance advanced), to a new
+  expense account.
+- **The collateral is revalued every month.** What the collateral behind each product's loans
+  in foreclosure will bring is kept beside them and moves with the month's prices for that
+  kind of property, as the credit model has them for the bank's counties. Where it has fallen
+  below what the loans are carried at, the allowance holds the whole difference. When a
+  foreclosure is done the property is booked at the lower of the two and the rest of the loan
+  is charged off against that allowance.
+
+**Other real estate owned** (`07` §8.3). Property taken leaves the loans for a new asset
+account (1710, Schedule RC line 7), at what it was booked at. It is held in a pool for each
+loan type; the property of a loan kept one by one is held as a property of its own, with the
+borrower's name on it.
+
+- **Each month** its worth moves with prices; it costs 8% of its worth a year to hold (6% for
+  land, half-built houses and farmland), to the same expense account as foreclosure costs
+  (8360, RI 7.d); and it is carried at the lower of what it was booked at and what it is worth:
+  written down when prices fall, and written back up, no further than it was booked at, when
+  they recover (a recovery is taken up to the loss recognized before, as for any asset held
+  for sale).
+- **Four ways to dispose of it**, chosen by loan type and for any single property: *list at
+  market* (about 12 months, at its worth), *price to sell* (about 4 months, 10% under),
+  *bulk sale to an investor* (within a month, 25% under), and *lease out* (income
+  property and farmland only: nothing is sold, and rent of 11% of its worth a year comes in, 8%
+  for farmland). A pool sells a share each month; a single property sells whole, by a draw,
+  with an alert when it does. The share sold moves with the market: for each point a year
+  that prices run behind their trend it sells 4% slower (ahead, faster), between 0.4 and 1.6
+  times the ordinary pace. The last $25,000 of a pool goes in one piece.
+- **Gains and losses** on sales and the write-downs go to one new account (7140, RI 5.j); rent
+  to another (7150). A write-down is not deducted for tax until the property is sold: it joins
+  the allowance in the timing difference.
+- **An invariant** ties the property the book holds to the ledger account every month, and
+  checks that nothing is carried above what it was booked at, that collateral is reckoned
+  only where loans are in foreclosure, and that modified loans are no more than each cohort
+  has paying.
+
+**Modifications** (`07` §8.4). Each loan type has a program, offered every month to its
+borrowers who are 60 days late.
+
+| Program | Take it each month | What it gives | Fail again |
+|---|---|---|---|
+| No program (what a bank opens with) | none | | |
+| Payment deferral | 35% | missed payments go to the end of the loan | 50% |
+| Term extension | 30% | five more years | 40% |
+| Rate reduction | 35% | two points off the rate for the loan's life | 32% |
+| Principal forgiveness | 40% | 15% of the loan written off | 22% |
+| A/B note (commercial property only) | 40% | a quarter of the loan charged off as a B note, three tenths of that expected back | 25% |
+
+- **A modified loan is a paying loan of its cohort** (a new figure for each cohort: what of it
+  is on modified terms). The cohort's rate and term take the easier terms for the share of it
+  that was modified. Modified loans do not fall behind as other loans do: each month a share
+  of them fails again and is charged off as any default is, and one in 24 has paid long
+  enough to be a loan like any other, in the proportion that makes the program's share fail
+  before they are seasoned. They pay down with their cohort.
+- **The allowance** holds, on top of what it holds for every loan, the loss on a default for
+  the share of the modified loans expected to fail again.
+- **A loan kept one by one** is restructured on a program the player names for it (the term
+  extension where none is named, which is what stage 7's restructuring was): a rate cut and a
+  longer term ease the cohort, forgiven principal is charged off when the action is taken,
+  and the loan's fortunes are set back by the program's own figure.
+- **Disclosure.** Loans on modified terms are shown by loan type with the share expected to
+  fail again.
+
+**Appraisals** (left to this stage by stage 5). The term sheet has a sixth term for loans on
+real property: appraise where the regulators require it (the thresholds, $400,000 on a home
+and $500,000 on commercial property, are named in its text and do nothing of their own), or
+appraise every loan, which loses 4% of applicants to the cost and the wait and cuts the loss
+on a default by 7%.
+
+**Screen: Lending > Workouts and OREO** (`19` §3). Nonperforming assets, loans in foreclosure,
+loans on modified terms and property held, with last month's taking, sales, write-downs, costs
+and rent; how lenders foreclose in the home state and how long each process takes; the
+program by loan type with one control to set them all; the programs with what each gives and
+how often it fails again; foreclosure and property held by loan type with the way of
+disposing and one control to set them all; and the properties held one by one, each with its
+own way. Guidance for the screen and for each of its two controls, and the twelve-month
+preview, as on every decision screen. Material loans names the program a restructuring uses,
+and shows a written-down loan on real property as in foreclosure. Two alerts (a large loan's
+property taken, a single property sold), each a reason auto-advance can stop for. Changes are
+in the month's change list. `pnpm sim:run` takes `--program` and `--dispose` and prints a
+line on workouts.
+
+**Deviations and what is left out, each for a reason.**
+- **The other banks, and the replay the credit model is calibrated with, keep the schedule
+  they had**: their written-down loans are paid down over the months `credit.json` gives each
+  kind of collateral, and they hold no property. Their books are too coarse to hold property
+  with meaning (one stand-in product a book, stage 6), and the calibration is of charge-offs,
+  which this stage leaves where they were. So the Call Report line for other real estate
+  owned is empty for them. For the owner.
+- **The property of a loan type is a pool**, valued and sold as one: a bank with $12,000 of
+  houses holds a share of a house. Only the property of loans kept one by one are properties.
+  Loans below that size have no borrower to name (stage 7).
+- **A program's take-up and failure are shares of the cohort**, not draws, except for a loan
+  kept one by one.
+- **The property is booked at what it is worth, with no cost to sell taken off** (`07` §8.3 has
+  fair value less cost to sell). The cost of selling is in the way chosen: nothing for a
+  listing, the discount for the two faster ways. A listed property so sells at its worth.
+- **Regulatory holding periods** (five years, extendable) are not enforced: nothing in the
+  game holds property that long unless it is let, and letting has no end date. Proposed with
+  examinations in Phase 6. For the owner.
+- **Sales of pools of nonperforming loans (note sales)** are with the loan sales of stage 9;
+  a single loan can already be sold (stage 7).
+- **Policy and Delegated modes** for the program and the way of disposing are stage 10; until
+  then they are the player's own in every mode.
+- **Forgiven principal on a single loan** is charged off when the action is taken and its
+  expected recovery is scheduled then, a month before a cohort's would be.
+
+**Written from general knowledge, to be checked** (the owner's decision 4.P6: no file supplies
+them).
+- `regulation/states.json`: which states foreclose through the courts. Twenty-four are marked
+  judicial (CT, DE, FL, HI, IL, IN, IA, KS, KY, LA, ME, NJ, NM, NY, ND, OH, OK, PA, PR, SC, SD,
+  VI, VT, WI). Several states allow both processes and are marked by the one lenders mostly
+  use; the ones most open to argument are HI, OK, NM, SD (marked judicial) and DC, MA, MD, NE
+  (marked non-judicial).
+- The Call Report codes of the four new accounts (RCON2150, RIAD5415; RI-E items for rent and
+  expenses) and the FR Y-9C line for other real estate owned (HC-M 13).
+
+**Saves are version 23.** An older game gains the figure for modified loans in each cohort,
+the workouts book, the settings (no program; list at market) and the sixth term. What it held
+written down on real property is in foreclosure from the month it is opened, reckoned at what
+it is carried at. Both pinned games are re-pinned: results changed.
+
+**Judgment figures, for the owner to review** (`credit/workouts.json`): the months a
+foreclosure takes (6 and 18) and what it costs (4% a year); the cost of holding each kind of
+property and the rent of what can be let; the months and discounts of the three ways of
+selling; how far the market moves the pace of sales; each program's take-up, failure rate
+and terms; the 24 months a modified loan takes to season; the program a single loan is
+restructured on. In `credit/funnel.json`: what appraising every loan does.
+
+**Measured** (this session's machine, Linux; `pnpm verify`, 8 of 8 steps). 981 unit tests;
+the backtest meets its rule; a severe recession costs 2.93% of loans a year at the worst, as
+before; every credit product is in its band (the calibration replay is untouched); a ten-year
+game holds every invariant at 192 ms a month with the other banks' yearly line (160 ms without
+it, against 159 ms for the commit before on the same machine: the stage costs no time that
+shows); 21 browser tests.
+
+**On the supplied data** (`pnpm sim:run --months 120`, seed DE-NOVO, San Benito County, CA,
+the decisions a bank opens with; all figures at June 2036).
+
+| Game | Equity | In foreclosure | Modified | Property held | Nonperforming assets |
+|---|---|---|---|---|---|
+| The commit before this stage | $12.6M | | | | |
+| No program, list at market (what a bank opens with) | $12.4M | $281K | $0 | $576K | 1.43% |
+| Payment deferral | $13.3M | $262K | $1,193K | $506K | 1.12% |
+| Term extension | $13.6M | $246K | $1,250K | $477K | 1.10% |
+| Rate reduction | $13.9M | $228K | $1,584K | $436K | 1.00% |
+| Principal forgiveness | $13.5M | $183K | $1,623K | $354K | 0.84% |
+| Price to sell | $12.3M | $281K | $0 | $173K | 1.03% |
+| Bulk sale | $12.0M | $281K | $0 | $48K | 0.90% |
+| Lease out | $12.4M | $281K | $0 | $576K | 1.43% |
+
+- **Foreclosure and holding property cost the bank about $0.2 million of equity over ten
+  years** against the schedule it had, on loans of $98 million.
+- **The faster ways of selling cost what they should**: $0.1 million over ten years for
+  pricing to sell and $0.4 million for bulk sales, for a third and a twelfth of the property
+  on the books. Choosing to lease changed no figure shown for this bank.
+- **Every program beats having none, by $0.9 to $1.5 million of equity over ten years.** On
+  the invented data set of the tests (seed WORKOUT-1, ten years) the order is the same: net
+  income better by $0.1 to $0.4 million and charge-offs lower by 3% (forgiveness) to 26%
+  (rate reduction). Having no program is so never the right choice as the figures stand. For
+  the owner, below.
+- **A commercial lender** (`--model commercial`): $290K in foreclosure after four years,
+  nothing held at ten years when listing, $703K held when leasing (nonperforming assets 2.89%
+  against 1.88%: let property stays on the books). The A/B note as a loan type's program
+  modified nothing at 48, 84 or 120 months, and the term extension $5K and $7K: this bank's
+  commercial property loans are nearly all above the size kept one by one (0.5% of its
+  capital: $150,000 at most for this bank), where the program is the player's choice for
+  each loan.
+- **By state.** The same bank in New York and in California, on the invented data set (seed
+  LARGE-3, ten years): California ends with $177.5K in foreclosure and $74.5K of property,
+  New York with $390.0K and $20.7K; nonperforming assets 0.56% and 0.76% of loans and
+  property. On the supplied data `--state NY` is a different bank (Delaware County): it fails
+  in April 2035, in the same month as on the commit before this stage, holding $103K in
+  foreclosure and $6K of property.
+
+**For the owner, with a recommendation each.**
+1. **A program always pays as the figures stand.** The programs cost the bank nothing but
+   what they give up (rate, principal), and a borrower who would have paid is never drawn
+   into one. *Recommended:* keep "No program" as what a bank opens with for now, since it is
+   the case the credit model is calibrated to, and at stage 10, when a department head can
+   choose the program, add what a generous program costs: workout staff time, and some
+   borrowers who fall behind to get it. The other course is to lower the programs' take-up or
+   raise their failure rates now, by judgment alone.
+2. **The other banks keep the schedule and hold no property.** *Recommended:* leave it; their
+   books are one stand-in product each, and their charge-offs are calibrated as they are.
+3. **Property is booked with no cost to sell taken off**, the cost being in the way of
+   selling. *Recommended:* leave it; taking a cost to sell off at booking as well would
+   count it twice for the two faster ways.
+4. **Holding-period limits are not enforced.** *Recommended:* with examinations, Phase 6.
+5. **The judgment figures** in `credit/workouts.json` and the appraisal option in
+   `credit/funnel.json`, listed above. *Recommended:* accept them until acceptance (stage 11)
+   compares nonperforming assets with the record.
+6. **The table of states and the report codes are from general knowledge** (decision 4.P6).
+   *Recommended:* the owner checks the eight states named above; the rest stand.
+
+**What is left.** Sales, guarantees, programs and participations (stage 9); Policy and
+Delegated modes (stage 10); acceptance (stage 11).
+
+- **Files:** `denovo/packages/config/{data/{credit/{workouts,funnel,material}.json,regulation/states.json,accounting/coa.json,ui/guidance.json},src/{workouts,coa,funnel,material,index}.ts}`,
+  `denovo/packages/sim/src/{bank/{workouts,loan-book,material,catalog,bank,tax}.ts,credit/{workout,delinquency}.ts,kernels/{loan-grid,loan-kernels}.ts,game/{workouts,material-views,decisions,loop,state}.ts,agents/assemble.ts,save/save.ts,index.ts}`, `denovo/packages/sim/bin/run.ts`,
+  `denovo/apps/web/src/{screens/{Workouts,MaterialLoans,CreditQuality}.tsx,router.tsx,sections.ts,labels.ts,engine/{api,host}.ts}`, `denovo/apps/web/e2e/{game.spec,visual.spec,tour}.ts`,
+  tests beside each (`workouts.test.ts` in both packages); `denovo/README.md`. Screenshots not regenerated (owed).

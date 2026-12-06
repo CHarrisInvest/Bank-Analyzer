@@ -77,6 +77,17 @@
         { "id": "standard", "label": "Standard", "demand": 1, "approval": 1, "pd": 1, "lgd": 1 },
         { "id": "heavy", "label": "Heavy", "demand": 0.9, "approval": 1, "pd": 0.9, "lgd": 0.95 }
       ]
+    },
+    {
+      "id": "appraisal",
+      "label": "Appraisals",
+      "what": "Whether the property behind a loan is appraised by a licensed appraiser only where the regulators require it (above $400,000 on a home, $500,000 on commercial property), or on every loan.",
+      "appliesTo": { "realProperty": true },
+      "default": "thresholds",
+      "options": [
+        { "id": "thresholds", "label": "Where required", "demand": 1, "approval": 1, "pd": 1, "lgd": 1 },
+        { "id": "every", "label": "Every loan", "demand": 0.96, "approval": 1, "pd": 1, "lgd": 0.93 }
+      ]
     }
   ],
   "returns": {

@@ -12,7 +12,8 @@
  * charged off:
  *
  * - written down to what its collateral will bring, the rest staying on the books until the
- *   collateral is sold (`liquidationRate` of it each month), or
+ *   collateral is sold (`liquidationRate` of it each month) or, for real property where the
+ *   caller says how its foreclosures run, until the property is taken (07 §8.3), or
  * - charged off whole, with what is expected back coming in over the months of `recoveries`.
  *
  * A loan that is behind pays nothing and earns nothing. When it catches up it pays the interest
@@ -23,6 +24,7 @@ import { roundHalfAway } from '../core/money';
 import { LATE, LATE_SLOTS, lateIn, type LoanGrid } from '../kernels/loan-grid';
 import type { LossRates } from './losses';
 import type { CreditModel } from './model';
+import { easeTerms, type Workout } from './workout';
 
 /** A month's doings by product (one bank's), in the grid's units. */
 export interface DelinquencyFlows {
@@ -54,9 +56,15 @@ export interface LoansApart {
   readonly late: ArrayLike<number>;
 }
 
-/** The month's delinquency pass over one bank's cohorts. `rates` is the month's `lossRates`. With `apart`, the loans it names are left out. */
-export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number, rates: LossRates, flows: DelinquencyFlows, apart?: LoansApart): void {
-  const { products, tiers, buckets, quantized, balance, coupon, fresh, late, lost } = grid;
+/**
+ * The month's delinquency pass over one bank's cohorts. `rates` is the month's `lossRates`. With
+ * `apart`, the loans it names are left out. With `workout` (07 §8.3, §8.4): what is left of a
+ * written-down loan on real property waits for its foreclosure, and leaves the grid when that
+ * is done, at what the property is booked at; loans 60 days late are modified on the product's
+ * program; and modified loans fail again or are seasoned.
+ */
+export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number, rates: LossRates, flows: DelinquencyFlows, apart?: LoansApart, workout?: Workout): void {
+  const { products, tiers, buckets, quantized, balance, coupon, fresh, late, lost, modified } = grid;
   if (!late) throw new TypeError('stepDelinquency needs a grid that keeps what is behind');
   const whole = (amount: number) => (quantized ? roundHalfAway(amount) : amount);
   const first = bank * products * tiers * buckets;
@@ -71,12 +79,23 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
     const reaches = model.reaches[p] as number;
     const collections = model.collections[p] === 1;
     const sellRate = model.liquidationRate[p] as number;
+    const forecloses = workout !== undefined && workout.forecloses[p] === 1;
+    const completes = forecloses ? (workout.completes[p] as number) : 0;
+    const worth = forecloses ? Math.min(1, Math.max(0, workout.worth[p] as number)) : 1;
+    const takeUp = workout && modified ? (workout.terms.takeUp[p] as number) : 0;
+    const failAgain = workout ? (workout.failAgain[p] as number) : 0;
     let chargedOff = 0;
     let recoverable = 0;
     let liquidated = 0;
     let curedInterest = 0;
     let entered = 0;
     let cured = 0;
+    let awaiting = 0;
+    let completed = 0;
+    let taken = 0;
+    let changed = 0;
+    let forgiven = 0;
+    let failed = 0;
     for (let t = 0; t < tiers; t++) {
       const row = (bank * products + p) * tiers + t;
       for (let k = 0; k < buckets; k++, at++) {
@@ -88,50 +107,107 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
         const kept = apart ? at * LATE_SLOTS : 0;
         const ownAt = (stage: number) => (apart ? (apart.late[kept + stage] as number) : 0);
         const behind = lateIn(late, cell);
+        // Loans on modified terms have their own odds: they fail again, or pay until they are loans like any other.
+        const eased = modified ? (modified[cell] as number) : 0;
         // A loan made this month has had no time to miss a payment.
-        const performing = (k === 0 ? held - (fresh[row] as number) : held) - behind - (apart ? (apart.paying[at] as number) : 0);
+        const performing = (k === 0 ? held - (fresh[row] as number) : held) - behind - (apart ? (apart.paying[at] as number) : 0) - eased;
         const monthly = (coupon[cell] as number) / MONTHS_PER_YEAR;
         let left = held;
+        /** What is charged off this month: loans that fall out of 90 days, and modified loans that fail again. */
+        let off = 0;
 
         if (behind > 0) {
-          // Collateral awaiting sale: some is sold, and pays down what was left of its loans.
           const waiting = (late[slot + LATE.liquidation] as number) - ownAt(LATE.liquidation);
           if (waiting > 0) {
-            const sold = sellRate >= 1 ? waiting : whole(waiting * sellRate);
-            late[slot + LATE.liquidation] = (late[slot + LATE.liquidation] as number) - sold;
-            left -= sold;
-            liquidated += sold;
+            if (forecloses) {
+              // Foreclosures completed: the property is taken at what it will bring, and what the loan was carried at beyond that is charged off.
+              const done = completes >= 1 ? waiting : whole(waiting * completes);
+              if (done > 0) {
+                const booked = worth >= 1 ? done : whole(done * worth);
+                late[slot + LATE.liquidation] = (late[slot + LATE.liquidation] as number) - done;
+                left -= done;
+                completed += done;
+                taken += booked;
+                if (done > booked) {
+                  chargedOff += done - booked;
+                  if (lost) lost[cell] = (lost[cell] as number) + (done - booked);
+                }
+              }
+            } else {
+              // Collateral awaiting sale: some is sold, and pays down what was left of its loans.
+              const sold = sellRate >= 1 ? waiting : whole(waiting * sellRate);
+              late[slot + LATE.liquidation] = (late[slot + LATE.liquidation] as number) - sold;
+              left -= sold;
+              liquidated += sold;
+            }
           }
           // 90 days late: caught up, charged off, or still there.
           const at90 = (late[slot + LATE.days90] as number) - ownAt(LATE.days90);
           if (at90 > 0) {
-            const off = whole(at90 * roll90);
+            off = whole(at90 * roll90);
             const back = Math.min(at90 - off, whole(at90 * cure90));
             late[slot + LATE.days90] = (late[slot + LATE.days90] as number) - off - back;
             cured += back;
             curedInterest += back * monthly * 3;
-            if (off > 0) {
-              const loss = whole(off * (rates.loss[at] as number));
-              if (collections) {
-                left -= off;
-                chargedOff += off;
-                recoverable += off - loss;
-              } else {
-                left -= loss;
-                chargedOff += loss;
-                // What the collateral will bring stays on the books until it is sold; where it is sold at once, it is sold now.
-                if (sellRate >= 1) {
-                  left -= off - loss;
-                  liquidated += off - loss;
-                } else {
-                  late[slot + LATE.liquidation] = (late[slot + LATE.liquidation] as number) + (off - loss);
-                }
-              }
-              if (lost) lost[cell] = (lost[cell] as number) + loss;
+          }
+        }
+        if (eased > 0 && workout && modified) {
+          const again = Math.min(eased, whole(eased * failAgain));
+          const through = Math.min(eased - again, whole(eased * workout.seasoned));
+          modified[cell] = eased - again - through;
+          off += again;
+          failed += again;
+        }
+        if (off > 0) {
+          const loss = whole(off * (rates.loss[at] as number));
+          if (collections) {
+            left -= off;
+            chargedOff += off;
+            recoverable += off - loss;
+          } else {
+            left -= loss;
+            chargedOff += loss;
+            if (forecloses) {
+              // What the property will bring stays on the books until the foreclosure is done.
+              late[slot + LATE.liquidation] = (late[slot + LATE.liquidation] as number) + (off - loss);
+              awaiting += off - loss;
+            } else if (sellRate >= 1) {
+              // Where the collateral is sold at once, it is sold now.
+              left -= off - loss;
+              liquidated += off - loss;
+            } else {
+              // What the collateral will bring stays on the books until it is sold.
+              late[slot + LATE.liquidation] = (late[slot + LATE.liquidation] as number) + (off - loss);
             }
           }
-          // 60 days late: caught up, 90 days late, or still there.
-          const at60 = (late[slot + LATE.days60] as number) - ownAt(LATE.days60);
+          if (lost) lost[cell] = (lost[cell] as number) + loss;
+        }
+        if (behind > 0) {
+          // 60 days late: put on modified terms, caught up, 90 days late, or still there.
+          let at60 = (late[slot + LATE.days60] as number) - ownAt(LATE.days60);
+          if (at60 > 0 && takeUp > 0 && workout && modified) {
+            const eases = whole(at60 * takeUp);
+            if (eases > 0) {
+              const terms = workout.terms;
+              const written = whole(eases * (terms.forgiven[p] as number));
+              const goesOn = eases - written;
+              late[slot + LATE.days60] = (late[slot + LATE.days60] as number) - eases;
+              at60 -= eases;
+              if (written > 0) {
+                const back = collections ? 0 : whole(written * (terms.recovered[p] as number));
+                left -= written;
+                chargedOff += written;
+                recoverable += back;
+                forgiven += written;
+                if (lost) lost[cell] = (lost[cell] as number) + (written - back);
+              }
+              if (goesOn > 0) {
+                modified[cell] = (modified[cell] as number) + goesOn;
+                changed += goesOn;
+                easeTerms(grid, cell, goesOn / left, terms.rateCut[p] as number, terms.extendMonths[p] as number);
+              }
+            }
+          }
           if (at60 > 0) {
             const on = whole(at60 * roll60);
             const back = Math.min(at60 - on, whole(at60 * cure60));
@@ -172,6 +248,15 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
     flows.curedInterest[p] = whole(curedInterest);
     flows.entered[p] = entered;
     flows.cured[p] = cured;
+    if (workout) {
+      const { done } = workout;
+      done.entered[p] = awaiting;
+      done.completed[p] = completed;
+      done.taken[p] = taken;
+      done.modified[p] = changed;
+      done.forgiven[p] = forgiven;
+      done.failedAgain[p] = failed;
+    }
   }
 }
 
@@ -179,7 +264,7 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
  * What is expected back on loans charged off whole, by product and month due: `months` slots
  * for each product, the first due this month. Kept by the caller between months.
  */
-export function scheduleRecoveries(model: CreditModel, ring: Float64Array, flows: DelinquencyFlows, quantized: boolean): void {
+export function scheduleRecoveries(model: CreditModel, ring: Float64Array, flows: Pick<DelinquencyFlows, 'recoverable'>, quantized: boolean): void {
   const { fromMonth, toMonth } = model.config.recoveries;
   const span = toMonth - fromMonth + 1;
   for (let p = 0; p < flows.recoverable.length; p++) {

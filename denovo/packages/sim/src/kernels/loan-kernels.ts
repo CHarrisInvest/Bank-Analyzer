@@ -158,7 +158,11 @@ function blendInto(grid: LoanGrid, from: number, to: number, amount: number): vo
 
 /** Everything a cohort carries beyond its balance and rates goes with it into the cohort it joins: what is behind, what was lent and what was lost. */
 function joinHistory(grid: LoanGrid, from: number, to: number): void {
-  const { late, made, lost } = grid;
+  const { late, made, lost, modified } = grid;
+  if (modified) {
+    modified[to] = (modified[to] as number) + (modified[from] as number);
+    modified[from] = 0;
+  }
   if (late) {
     for (let s = 0; s < LATE_SLOTS; s++) {
       late[to * LATE_SLOTS + s] = (late[to * LATE_SLOTS + s] as number) + (late[from * LATE_SLOTS + s] as number);
@@ -239,7 +243,7 @@ export function ageSeasoning(grid: LoanGrid, resets?: SeasoningResets): void {
  */
 export function rollVintages(grid: LoanGrid): void {
   if (grid.scheme.kind !== 'vintage') throw new TypeError('rollVintages needs a vintage grid');
-  const { rows, buckets, balance, coupon, spread, remTerm, firstCoupon, value, risk, severity, late, made, lost, used } = grid;
+  const { rows, buckets, balance, coupon, spread, remTerm, firstCoupon, value, risk, severity, late, made, lost, used, modified } = grid;
   const last = buckets - 1;
   for (let row = 0; row < rows; row++) {
     const base = row * buckets;
@@ -260,6 +264,10 @@ export function rollVintages(grid: LoanGrid): void {
     if (used) {
       used.copyWithin(base + 1, base, oldest);
       used[base] = 0;
+    }
+    if (modified) {
+      modified.copyWithin(base + 1, base, oldest);
+      modified[base] = 0;
     }
     balance.copyWithin(base + 1, base, oldest);
     coupon.copyWithin(base + 1, base, oldest);
@@ -329,7 +337,7 @@ export function setRatesAgain(grid: LoanGrid, rules: VintageRules, params: LoanP
  */
 export function matureBalloons(grid: LoanGrid, rules: VintageRules, quoteCoupon: Float64Array, quoteSpread: Float64Array, flows: LoanFlows): void {
   if (grid.scheme.kind !== 'vintage') throw new TypeError('matureBalloons needs a vintage grid');
-  const { rows, buckets, tiers, products, quantized, balance, coupon, spread, remTerm, firstCoupon, value, risk, severity, late, made, used } = grid;
+  const { rows, buckets, tiers, products, quantized, balance, coupon, spread, remTerm, firstCoupon, value, risk, severity, late, made, used, modified } = grid;
   for (let row = 0; row < rows; row++) {
     const bankProduct = (row / tiers) | 0;
     const p = bankProduct % products;
@@ -346,6 +354,8 @@ export function matureBalloons(grid: LoanGrid, rules: VintageRules, quoteCoupon:
       if (quantized) kept = roundHalfAway(kept);
       flows.matured[bankProduct] = (flows.matured[bankProduct] as number) + (due - kept);
       balance[i] = behind;
+      // A modified loan that comes due is paid off or made again like any other: what is renewed is a new loan.
+      if (modified) modified[i] = 0;
       if (!(kept > 0)) continue;
       if (made) made[base] = (made[base] as number) + kept;
       const total = (balance[base] as number) + kept;

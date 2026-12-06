@@ -49,7 +49,7 @@ Log: 2026-12-06 "Owner's decisions on the Phase 4 plan".
 | 4.P3 | Loans, sales with servicing released and guarantees are Phase 4; servicing kept, sales of guaranteed portions, securitization and the desks are Phase 9 | Bring some of Phase 9 forward | The Phase 4 plan in the log |
 | 4.P4 | Lending capacity is a figure for each office until staffing arrives in Phase 7 | Lenders hired and paid one by one now | `config/data/credit/funnel.json`, `capacity` |
 | 4.P5 | The other banks keep no list of large loans; their losses are lumpier the fewer loans a book holds | Records of large loans for every bank | `config/data/industry/books.json`, `behavior.credit.lumpy` |
-| 4.P6 | The two tables no file supplies (states that foreclose through the courts; the SBA's fees and rate caps) are config values written from general knowledge and marked for checking | The owner supplies the files; a supplied file replaces the values whenever it arrives | First needed at stages 8 and 9 |
+| 4.P6 | The two tables no file supplies (states that foreclose through the courts; the SBA's fees and rate caps) are config values written from general knowledge and marked for checking | The owner supplies the files; a supplied file replaces the values whenever it arrives | The states: `denovo/packages/config/data/regulation/states.json` (stage 8), with the ones open to argument named in the stage's log entry. The SBA's: first needed at stage 9 |
 | 4.P7 | SBA, FHA and VA approvals are decided on capital alone until Phase 6 | Wait for examinations and ratings | Stage 9 |
 
 ## Phase 4 stage 3: the credit model

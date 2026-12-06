@@ -73,6 +73,11 @@ export interface LoanGrid extends LoanGridShape {
    * draw, which is every loan lent whole.
    */
   readonly used?: Float64Array;
+  /**
+   * Per cell, on vintage grids only: paying loans that were behind and are paying again on
+   * modified terms (07_lending_and_credit.md §8.4). Part of `balance` and of no slot of `late`.
+   */
+  readonly modified?: Float64Array;
 }
 
 /** The share drawn of two cohorts' commitments taken together: what both have drawn over what both are committed for. 0 stands for nothing left to draw. */
@@ -87,7 +92,8 @@ export function blendUse(a: number, amountA: number, b: number, amountB: number)
 /**
  * Where a loan that is behind stands. `missed` and `troubled` are both 30 to 59 days past due:
  * the first has only missed a payment, the second is on its way to 60. `liquidation` is what is
- * left of a loan written down to its collateral, while the collateral is sold.
+ * left of a loan written down to its collateral, while the collateral is sold or, where it is
+ * real property the bank forecloses on, until the foreclosure is done.
  */
 export const LATE = { missed: 0, troubled: 1, days60: 2, days90: 3, liquidation: 4 } as const;
 export const LATE_SLOTS = 5;
@@ -132,7 +138,7 @@ export function createLoanGrid(shape: LoanGridShape): LoanGrid {
     spread: new Float32Array(cells),
     remTerm: new Float32Array(cells),
     fresh: new Float64Array(rows),
-    ...(shape.scheme.kind === 'vintage' ? { firstCoupon: new Float32Array(cells), value: new Float32Array(cells), risk: new Float32Array(cells), severity: new Float32Array(cells), late: new Float64Array(cells * LATE_SLOTS), made: new Float64Array(cells), lost: new Float64Array(cells), used: new Float64Array(cells) } : {}),
+    ...(shape.scheme.kind === 'vintage' ? { firstCoupon: new Float32Array(cells), value: new Float32Array(cells), risk: new Float32Array(cells), severity: new Float32Array(cells), late: new Float64Array(cells * LATE_SLOTS), made: new Float64Array(cells), lost: new Float64Array(cells), used: new Float64Array(cells), modified: new Float64Array(cells) } : {}),
   };
 }
 

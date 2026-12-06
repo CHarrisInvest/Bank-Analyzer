@@ -16,6 +16,7 @@ import { CreditQualityScreen } from './screens/CreditQuality';
 import { LoanPipelineScreen } from './screens/LoanPipeline';
 import { MaterialLoansScreen } from './screens/MaterialLoans';
 import { TierAllocationScreen } from './screens/TierAllocation';
+import { WorkoutsScreen } from './screens/Workouts';
 import { PortfolioScreen } from './screens/Portfolio';
 import { LoanPricingScreen } from './screens/LoanPricing';
 import { LoanProductsScreen } from './screens/LoanProducts';
@@ -77,6 +78,7 @@ const routeTree = root.addChildren([
     under('lending/portfolio', PortfolioScreen),
     under('lending/credit-quality', CreditQualityScreen),
     under('lending/material-loans', MaterialLoansScreen),
+    under('lending/workouts', WorkoutsScreen),
     under('deposits/rates', DepositRatesScreen),
     under('treasury/securities', SecuritiesScreen),
     under('treasury/funding', FundingScreen),

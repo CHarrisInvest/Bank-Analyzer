@@ -30,6 +30,7 @@ import { createMacroState, type MacroState } from '../macro/state';
 import { createLoanGrid, LATE_SLOTS } from '../kernels/loan-grid';
 import { defaultAllowanceSettings, defaultLoanTerms, defaultMaterialSettings } from '../game/decisions';
 import { createMaterialBook, type LoanAction, type MaterialSettings } from '../bank/material';
+import { createWorkoutBook, defaultWorkoutSettings, inForeclosure, type PropertyAction, type WorkoutSettings } from '../bank/workouts';
 import { creditStateProblem, type CreditState } from '../credit/conditions';
 import { createGuest, type Guest } from '../markets/guest';
 import { countyNamed, type MarketModel } from '../markets/model';
@@ -39,7 +40,7 @@ import { createRegionalState, regionalStateProblem } from '../regional/state';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
-export const SAVE_VERSION = 22;
+export const SAVE_VERSION = 23;
 const CONTAINER_VERSION = 2;
 /** The first container version, whose arrays were compressed as they lay. Still opened. */
 const PLAIN_CONTAINER = 1;
@@ -425,7 +426,7 @@ export const MIGRATIONS: Migrations = {
         for (let cell = p * tiers * buckets, end = cell + tiers * buckets; cell < end; cell++) if ((balance[cell] as number) !== 0) share[cell] = use;
       }
     }
-    return { ...tree, bank: { ...bank, loans: { ...loans, grid: { ...grid, used: share }, drawn: drawn ?? new Float64Array(loans.allowance.length) } } };
+    return { ...tree, bank: { ...bank, loans: { ...loans, grid: withAfter(grid, 'lost', 'used', share), drawn: drawn ?? new Float64Array(loans.allowance.length) } } };
   },
   // Version 21 puts the other banks on the credit model: each book keeps its mix of tiers, its loans by stage of delinquency, the
   // bank's own record and what its standards have done. An older game's banks start as a new game's do: at the tiers their
@@ -466,6 +467,33 @@ export const MIGRATIONS: Migrations = {
       return { ...rest, material: held ?? defaultMaterialSettings(catalog), loanActions: loanActions ?? [] } as unknown as T;
     };
     return { ...tree, bank: { ...bank, loans: { ...loans, material: material ?? createMaterialBook(loans.allowance.length) } }, settings: last(settings), decisions: decisions ? last(decisions) : null };
+  },
+  // Version 23 forecloses on real property and holds what it takes, and modifies loans (07 §8.3, §8.4). An older game holds no
+  // property and has modified no loan of a cohort. What is left of its written-down loans on real property, which it was
+  // collecting month by month, now waits for a foreclosure, the collateral reckoned to bring what the loans are carried at.
+  22: (tree, { catalog }) => {
+    const bank = tree.bank as GameState['bank'];
+    const settings = tree.settings as GameState['settings'];
+    const decisions = (tree.decisions ?? null) as GameState['decisions'];
+    const { workouts, ...loans } = bank.loans;
+    const products = loans.allowance.length;
+    const grid = loans.grid.modified ? loans.grid : withAfter(loans.grid, 'used', 'modified', new Float64Array(loans.grid.cells));
+    const book = workouts ?? createWorkoutBook(products);
+    if (!workouts) inForeclosure(catalog, grid, book.foreclosing);
+    // The term sheet gained a term, after the ones it had: an older game's loans are appraised where the regulators require it.
+    const terms = catalog.terms.length;
+    const sheet = (list: readonly number[]): number[] => {
+      const was = products > 0 ? list.length / products : terms;
+      if (!Number.isInteger(was) || was >= terms) return [...list];
+      const out = defaultLoanTerms(catalog, products);
+      for (let p = 0; p < products; p++) for (let k = 0; k < was; k++) out[p * terms + k] = list[p * was + k] as number;
+      return out;
+    };
+    const last = <T extends { loanTerms: readonly number[]; workouts?: WorkoutSettings; propertyActions?: readonly PropertyAction[] }>(value: T): T => {
+      const { workouts: held, propertyActions, ...rest } = value;
+      return { ...rest, loanTerms: sheet(value.loanTerms), workouts: held ?? defaultWorkoutSettings(catalog, products), propertyActions: propertyActions ?? [] } as unknown as T;
+    };
+    return { ...tree, bank: { ...bank, loans: { ...loans, grid, workouts: book } }, settings: last(settings), decisions: decisions ? last(decisions) : null };
   },
 };
 
@@ -519,10 +547,13 @@ function fitCatalog(tree: Record<string, unknown>, saved: SaveHeader['catalog'],
   fill(fresh as unknown as Record<string, unknown>, old as unknown as Record<string, unknown>);
   // The loans kept one by one are not arrays by product: they come across as they are, with the two that are.
   fresh.material = { ...old.material, pending: fresh.material.pending, forming: fresh.material.forming };
+  // So do the properties held one by one, with the figures of the month's news.
+  fresh.workouts = { ...fresh.workouts, properties: old.workouts.properties, nextId: old.workouts.nextId, news: old.workouts.news };
   const n = now.loans.length;
   const grown = <T>(list: readonly T[], with_: T): T[] => [...list, ...new Array<T>(Math.max(0, n - list.length)).fill(with_)];
   const { tiers } = catalog.config;
-  const lists = <T extends { loanPricingLevel: readonly number[]; loanStandardsLevel: readonly number[]; loanOffered: readonly boolean[]; loanOpens: readonly number[]; loanTerms: readonly number[]; loanTierLimits: readonly number[] }>(value: T): T => ({
+  const standard = defaultWorkoutSettings(catalog, n);
+  const lists = <T extends { loanPricingLevel: readonly number[]; loanStandardsLevel: readonly number[]; loanOffered: readonly boolean[]; loanOpens: readonly number[]; loanTerms: readonly number[]; loanTierLimits: readonly number[]; workouts: WorkoutSettings }>(value: T): T => ({
     ...value,
     loanPricingLevel: grown(value.loanPricingLevel, tiers.defaultPricingLevel),
     loanStandardsLevel: grown(value.loanStandardsLevel, tiers.defaultStandardsLevel),
@@ -531,6 +562,8 @@ function fitCatalog(tree: Record<string, unknown>, saved: SaveHeader['catalog'],
     // A new product takes every term at its default and holds no tier back.
     loanTerms: [...value.loanTerms, ...defaultLoanTerms(catalog, n).slice(value.loanTerms.length)],
     loanTierLimits: [...value.loanTierLimits, ...new Array<number>(Math.max(0, n * catalog.tiers - value.loanTierLimits.length)).fill(1)],
+    // A new product is on no program, and what is taken on its loans is disposed of in the ordinary way.
+    workouts: { program: [...value.workouts.program, ...standard.program.slice(value.workouts.program.length)], disposition: [...value.workouts.disposition, ...standard.disposition.slice(value.workouts.disposition.length)] },
   });
   const settings = lists(state.settings);
   return {
@@ -640,15 +673,15 @@ const same = (a: readonly string[], b: readonly string[]) => a.length === b.leng
  * null when they match: every array of figures must have the same type and length, and every
  * list that describes a layout (ladder lengths) the same values.
  */
-const RECORDS = 'loans.material.loans';
+const RECORDS: readonly string[] = ['loans.material.loans', 'loans.workouts.properties'];
 function layoutMismatch(saved: unknown, fresh: unknown, path: string): string | null {
   if (ArrayBuffer.isView(fresh)) {
     const length = (view: unknown) => (view as { length: number }).length;
     return ArrayBuffer.isView(saved) && saved.constructor === fresh.constructor && length(saved) === length(fresh) ? null : path;
   }
   if (Array.isArray(fresh)) {
-    // The loans kept one by one are a list of records, as long as the bank has made it: no layout to compare.
-    if (path === RECORDS) return Array.isArray(saved) ? null : path;
+    // The loans kept one by one, and the properties, are lists of records, as long as the bank has made them: no layout to compare.
+    if (RECORDS.includes(path)) return Array.isArray(saved) ? null : path;
     if (!Array.isArray(saved) || saved.length !== fresh.length) return path;
     return fresh.every((value, i) => typeof value !== 'number' || value === saved[i]) ? null : path;
   }

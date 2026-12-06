@@ -29,8 +29,8 @@ const term = z
     label: z.string().min(1),
     /** One sentence on what the term is. */
     what: z.string().min(1),
-    /** The products it is a term of: every product when empty; `secured` for those whose collateral's value is followed, `tiers` for consumer or commercial credit. */
-    appliesTo: z.strictObject({ secured: z.boolean().optional(), tiers: z.enum(['consumer', 'commercial']).optional() }),
+    /** The products it is a term of: every product when empty; `secured` for those whose collateral's value is followed, `realProperty` for those on land and buildings, `tiers` for consumer or commercial credit. */
+    appliesTo: z.strictObject({ secured: z.boolean().optional(), realProperty: z.boolean().optional(), tiers: z.enum(['consumer', 'commercial']).optional() }),
     default: id,
     options: z.array(termOption).min(2),
   })

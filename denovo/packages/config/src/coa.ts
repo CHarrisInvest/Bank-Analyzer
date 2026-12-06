@@ -73,6 +73,11 @@ export const coaConfigSchema = versioned(1, {
     /** What a loan sold brings over or under what was owed on it, and what reviews of loans cost. */
     loanSaleGains: code,
     loanReview: code,
+    /** Property taken in foreclosure (07 §8.3): what it is carried at, what its sales and write-downs gain and lose, the rent of what is let, and what foreclosing and holding cost. */
+    otherRealEstateOwned: code,
+    otherRealEstateGains: code,
+    otherRealEstateRent: code,
+    otherRealEstateExpense: code,
     commonStock: code,
     surplus: code,
     preOpeningCosts: code,
