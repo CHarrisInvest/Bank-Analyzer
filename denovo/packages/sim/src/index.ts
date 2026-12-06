@@ -128,7 +128,9 @@ export { buildCatalog, securityLadder, type BankConfig, type Catalog, type Secur
 export { benchmarkRate, marketRatesFromMacro, treasuryYield, type MarketRates } from './bank/market-rates';
 export {
   accrueLoanInterest,
+  advancePipeline,
   assessLoans,
+  createClosings,
   beginLoanMonth,
   chargeOffLoans,
   closeLoanQuarter,
@@ -141,6 +143,8 @@ export {
   requiredAllowance,
   runOffLoans,
   type AllowanceBasis,
+  type Closings,
+  type Pipeline,
   type BankLoanParams,
   type LoanBook,
   type LoanQuotes,
@@ -296,6 +300,10 @@ export { addLifetimeLosses, createAllowanceForecast, createAllowanceWork, ordina
 export { bankConcentration, createConditionsWork, playerConditions, type ConditionsWork } from './game/credit';
 export { creditQualityView, vintagesView, type CreditDriverView, type CreditProductView, type CreditQualityView, type PastDueView, type TierView, type VintageProductView, type VintageView, type VintagesView } from './game/credit-views';
 export { allowanceBasis } from './game/credit';
+export { lendingView, type LendingProductView, type LendingView, type LoanReturnView, type LoanTermView } from './game/lending-views';
+export { lendingCapacityOf } from './game/network';
+export { defaultLoanTerms } from './game/decisions';
+export { applicantMix, termEffects, type TermEffects } from './bank/demand';
 export { defaultAllowanceSettings, type AllowanceSettings } from './game/decisions';
 export { cloneMacro, followPath, pathValue, projectPath, reshapePath, type MacroPath, type PathOptions, type PathStart } from './macro/path';
 export { consensusPath, forecasterBand, perceivedEconomy, publicationLag, publishedGrowth, updateOutlook, type FedProjections, type GdpRelease, type OutlookState } from './macro/outlook';

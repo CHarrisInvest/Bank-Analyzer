@@ -3344,3 +3344,145 @@ and workouts (stage 8).
   `denovo/packages/sim/src/{credit/{delinquency,allowance,losses,model,conditions,replay}.ts,kernels/{loan-grid,loan-kernels}.ts,bank/{loan-book,bank,tax}.ts,game/{credit,credit-views,decisions,loop,state,views}.ts,agents/assemble.ts,save/save.ts,index.ts}`,
   `denovo/packages/sim/bin/credit-calibration.ts`, `denovo/apps/web/src/{screens/{CreditQuality,Portfolio}.tsx,router.tsx,sections.ts,labels.ts,engine/{api,host}.ts}`,
   tests beside each, twelve screenshots regenerated or new.
+
+### 2026-12-06 — Owner's decisions on Phase 4 stage 4
+
+The owner approved both as recommended:
+
+1. The two bands for delinquency rates stand as proposed: a kind of loan's average rate of
+   loans 30 days late or more within 0.6 to 1.4 times the Federal Reserve's, and its peak in
+   the severe episode within 0.5 to 1.75 times.
+2. Day-one allowances stay as appendix B's loss rates and prepayment speeds give them.
+
+### 2026-12-06 — Phase 4 stage 5, part 1: the origination funnel (`07_lending_and_credit.md` §3.3-§4; `19_ui_ux_spec.md` §4.3; appendix B §3)
+
+Stage 5 is built in two parts. This is the first: applications, approvals and loans by tier,
+the term sheet, tier limits, the pipeline and what the bank's lenders can close. The second
+brings commitments and draws, prepayment that answers to rates, and the loan markets' own
+drivers.
+
+**A loan is no longer made the month it is asked for** (`bank/demand.ts`, `bank/loan-book.ts`):
+
+```
+applications_p,tier = asked_p × term sheet's demand × applicant mix_tier(economy)
+approved            = applications × min(1, approval_tier(standards) × term sheet's approval
+                                            × (1 − effect × lenders' tightening)) × tier limit
+taken up            = approved × pull-through
+```
+
+- **What is asked of the bank** is, as before, what the county loan markets cleared for it on
+  its pricing (or the stand-in's share of its home county in a game without them).
+- **Applicants weaken in a downturn.** The economy's applicant shift (appendix B §3.2) moves
+  that share of applicants out of the two strongest tiers and into the two weakest
+  (`funnel.applicantShift`), for consumer and commercial borrowers alike.
+- **Lenders tighten together.** The economy's net share of lenders tightening, for the kind
+  of loan, lowers what a given standards level approves by `tightening.effect` (0.3) times
+  the share; easing raises it, never past every applicant.
+- **Tier limits** (`07` §4): for each product and tier, the most of the tier's approvable
+  applications the bank will book, from all to none. A limit does not change what the markets
+  send the bank: `07` has a tier at 0% lose its price attraction too, which needs the markets
+  cleared by tier and is left out.
+- **Pull-through** is the share of approved borrowers who take the loan (0.7, moved here from
+  the stand-in). `07` §4 has it answer to price and speed. Price already has its say in what
+  the markets send the bank, and counting it twice would double the effect; speed arrives
+  with technology tiers in Phase 7.
+- **The term sheet** (`07` §3.3). Four terms, each a choice whose every option says what it
+  multiplies: applications, the share approved, the odds of default and the loss on a default.
+  *Loan to value* for products whose collateral's value is followed; *debt service* for every
+  product; *personal guarantee* and *covenants* for commercial credit. A term's default is
+  the ordinary term and changes nothing, so the credit calibration is untouched. Terms are
+  carried by each cohort as its standards are, through the `risk` and `severity` it was made
+  with.
+- **Adverse selection on price** was built with the credit model (stage 3) and is unchanged.
+
+**The pipeline** (`07` §4). An approved loan that is taken up closes after its kind's closing
+time: a consumer loan the same month, a home, business, farm or specialty loan a month later,
+a commercial real estate loan two months later (`funnel.closingMonths`). It closes at the
+rate, risk and terms it was approved at; a floating-rate loan closes at the month's index
+plus the spread it was approved at. Stopping a product stops approvals; loans already
+approved are honored. Nothing is posted for a loan in the pipeline, and no reserve is held
+for it: it has a month or two to run.
+
+**Capacity** (the plan's "capacity before staffing"). An office's lenders close so many
+dollars of each kind of loan in a month (`funnel.capacity`, by branch and by loan production
+office; a bank outside the county markets has its one branch). When more comes due than they
+can close, every loan due closes in the same proportion and the rest wait: a quarter of
+those waiting go elsewhere each month and all of them after two months
+(`funnel.pipeline`). An alert (`lendersAtCapacity`) says how much left.
+- In the county markets the same capacity bounds what borrowers ask of the bank in a county
+  (`guestLoanPull`), shared evenly among the loan markets of a kind that the bank lends in.
+- **A deviation from the plan:** it said capacity would replace
+  `entrant.maxStanding.loansPerOffice`. Both are kept, because they do different work. The
+  ceiling holds what a new office with no customers stands for in a large county; capacity
+  holds what any office can close once it has them. Without the ceiling a new loan office in
+  a large county was at full capacity from its first month, three times the business it drew
+  before.
+- **The figures are judgment** (a branch closes $2.5 million of home loans a month, $1.25
+  million of consumer loans, $2.0 million of business loans, $2.5 million of commercial real
+  estate; a loan production office more of the commercial kinds and less of the consumer).
+  At the markets' turnover one branch's lenders carry about $190 million of home and consumer
+  loans; past that the bank needs another office. They are the owner's to change. Staffing
+  replaces them in Phase 7.
+
+**Two months of operating costs are kept back from what the bank will lend**
+(`liquidity.lendingReserveExpenseMonths`). The month's loans are funded before its bills are
+paid; with loans now closing a month or two after they are approved, a bank lending to the
+last dollar of its cash, lines and securities could not then pay its staff and was closed for
+want of liquidity. A deviation from `08` §7.3, which has no such reserve; it applies in every
+mode.
+
+**What a new loan is expected to return** (`game/lending-views.ts`), for each product on the
+settings in force: its rate across the tiers as the bank books them, its fee spread over its
+average life, less expected losses (the lifetime loss the allowance would hold for it the
+month it is made, by the same code and forecast, over its life), the cost of the money (the
+Treasury yield for as long as the rate is fixed; funds transfer pricing proper is Phase 5)
+and servicing; and that margin over the capital held against the loan, taken as 10% of its
+risk-weighted amount, before tax. `funnel.returns` holds the two judgment figures (the
+capital share and servicing cost by kind of loan) until costs are built in Phase 7.
+
+**Screens.**
+- *Lending > Pricing and standards* gains, for each product, the lifetime loss and the return
+  on capital of a loan made today; and for a product chosen, its term sheet (each option with
+  what it does in words), last month's applications, approvals and loans taken by tier with
+  what the standards approve of each tier today, the use of its lenders' capacity, and the
+  whole reckoning of the return. Terms are previewed over twelve months like every control.
+- *Lending > Tier allocation* is new: the limits as a table of product by tier, a row that
+  sets a tier for every product at once, and last month's funnel by tier.
+- *Lending > Pipeline* is new: the month's funnel, what closes next month and later, what is
+  waiting on the bank's lenders and what left, capacity and its use by kind of loan, and all
+  of it by product.
+- `19` §4.3 has a row open an inspector with sliders. The product chosen is set out below the
+  table instead, with the guidance and the preview in the panel every decision screen has;
+  tier limits are typed, which is quicker than sixty sliders and exact.
+
+**Not built from `07` §3.3, and where each lands.** Maximum term and amortization, the mix
+of fixed and floating, floors on floating rates and the prepayment penalty: part 2, with
+prepayment. Line assignment for cards and home equity lines: part 2, with commitments.
+Maximum loan size: stage 7, with the lending limit. Appraisal thresholds: stage 8. A required
+deposit relationship: Phase 5, with relationship pricing.
+
+**Policy and Delegated modes.** The term sheet and tier limits are the player's own in every
+mode until stage 10, as credit standards are. Changes to them are in the month's change list.
+
+**Saves are version 19.** An older game closed every loan the month it was approved, on
+every term's default, with no tier held back. Both pinned games are re-pinned: results changed.
+
+**Judgment figures, for the owner to review** (`credit/funnel.json`): pull-through 0.7 (as
+it was); which tiers applicants leave and join; the effect of tightening (0.3); closing times;
+patience (two months) and fallout (a quarter a month); capacity by office; every multiple of
+the term sheet's options; the capital share and servicing costs of the expected return.
+
+**On the supplied data** (San Benito County, ten years, one branch, nothing decided by hand):
+the bank's lending tracks what it was before until about its sixth year, when its home-loan
+lenders are fully used; it ends with $126 million of loans where it had $193 million, and
+with $222 million of deposits, losing about $1 million a year. A second office is what the
+funnel now asks of it. A month takes 92 ms. `pnpm sim:run --funnel` prints a line each year
+on the month's applications, approvals and loans and the use of the bank's lenders.
+
+**What is left of stage 5.** Part 2: commitments and draws on lines and construction loans,
+prepayment that answers to rates, and the loan markets' own drivers.
+
+- **Files:** `denovo/packages/config/{data/credit/funnel.json,data/funding/liquidity.json,data/markets/standin.json,data/ui/guidance.json,src/{funnel,player,standin,index}.ts}`,
+  `denovo/packages/sim/src/{bank/{demand,loan-book,catalog}.ts,game/{lending-views,decisions,loop,franchise,network,state}.ts,markets/{guest,clearing}.ts,agents/assemble.ts,save/save.ts,index.ts}`,
+  `denovo/packages/sim/bin/run.ts`, `denovo/apps/web/src/{screens/{LoanPricing,TierAllocation,LoanPipeline}.tsx,screens/decision-table.module.css,router.tsx,sections.ts,labels.ts,engine/{api,host}.ts}`,
+  tests beside each, screenshots regenerated or new.

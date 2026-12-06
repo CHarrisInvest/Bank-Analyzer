@@ -1,9 +1,9 @@
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, liquidityConfig, loanProducts, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, newGameConfig, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, creditConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, liquidityConfig, loanProducts, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, newGameConfig, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, tiersConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import { createEngine, cycleEffects, marketDepositRate, marketRatesFromMacro, marketRatesOf, money, NO_CYCLE, packSave, readSaveHeader, type BankConfig, type GameState, type NewGameSetup } from '../src/index';
 import { fixtureAssets } from './macro-fixture';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
 const $ = money.fromDollars;
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'ECON-1', bankName: 'Tidewater Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), ...over });
 const engine = createEngine(config, { checkInvariants: true, assets: fixtureAssets() });
@@ -187,6 +187,11 @@ describe('saving a game with an economy', () => {
 // and are charged off months after they default, a loan that is behind earns nothing, and the allowance is what the loans are expected
 // to lose over the rest of their lives on a forecast. The state also gained what is behind in each cohort, what each was lent and has
 // lost, each vintage's losses by quarter, recoveries to come, the reserve for unfunded commitments and the allowance's settings.
+// Re-pinned 2026-12-06 with the origination funnel (docs/spec/24, Phase 4 stage 5): results changed. Applications are approved by tier
+// on the bank's standards, term sheet and tier limits and on how far lenders everywhere have tightened; applicants weaken in a
+// downturn; an approved loan closes one or two months later, as far as the bank's offices can close it; and two months of operating
+// costs are kept back from what the bank will lend. The state also gained the pipeline, the month's funnel, the term sheet and the
+// tier limits.
 describe('golden hashes, with an economy', () => {
   // Pinned 2026-12-05 with the national model (docs/spec/24, Phase 2). These move with any change to
   // the economy or the bank; the hashes in save.test.ts cover the bank alone, with rates frozen.
@@ -210,9 +215,9 @@ describe('golden hashes, with an economy', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"f4afa22667ff5b8b"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"5409ae455f2b0bb2"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"0fb53d19c07f8110"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"820bdb1152e6171b"`);
   });
 });

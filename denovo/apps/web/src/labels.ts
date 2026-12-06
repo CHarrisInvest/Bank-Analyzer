@@ -1,5 +1,6 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
 import type { CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, EconomicVolatility, LoanFamily, ManagementStyle } from '@denovo/config';
+import { funnelConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, MonthRef, StopCondition } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
 import type { LoadFailure } from './engine/api';
@@ -133,6 +134,8 @@ export function alertText(alert: Alert): string {
       return `Cash ended the month ${money(alert.amount)} below the operating minimum.`;
     case 'loansTurnedAway':
       return `The bank turned away ${money(alert.amount)} of loans it had no money to fund.`;
+    case 'lendersAtCapacity':
+      return `Borrowers approved for ${money(alert.amount)} went to other lenders: the bank’s lenders could not close their loans in time.`;
     case 'propertyConcentration':
       return `Commercial real estate lending is ${(alert.ratio ?? 0).toFixed(1)} times the supervisors’ guidance for the bank’s capital. Its property loans answer more sharply to the economy while it is.`;
     case 'nonperformingLoans':
@@ -159,6 +162,7 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   securitiesSoldForCash: 'Stopped because securities were sold for cash.',
   cashBelowMinimum: 'Stopped because cash fell below the minimum.',
   loansTurnedAway: 'Stopped because the bank turned loans away for want of funding.',
+  lendersAtCapacity: 'Stopped because approved borrowers left: the bank’s lenders could not close their loans in time.',
   propertyConcentration: 'Stopped because commercial real estate lending is past the supervisors’ guidance.',
   nonperformingLoans: 'Stopped because many loans are 90 days late or no longer accruing.',
   notWellCapitalized: 'Stopped because the bank is no longer well capitalized.',
@@ -190,6 +194,9 @@ const SETTING_NAMES: Record<string, string> = {
 };
 
 const TEXT_VALUES: Record<string, string> = { afs: 'Available for sale', htm: 'Held to maturity', ...MODE_NAMES };
+
+/** The terms of the term sheet by id, as Lending > Pricing and standards names them. */
+const LOAN_TERM_NAMES = new Map(funnelConfig.terms.map((term) => [term.id, term.label]));
 
 export interface ChangeLine {
   readonly what: string;
@@ -247,6 +254,8 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'depositRate') what = `${nameOf(id)} rate`;
   else if (head === 'loanPricingLevel') what = `${nameOf(id)} pricing`;
   else if (head === 'loanStandardsLevel') what = `${nameOf(id)} standards`;
+  else if (head === 'loanTerm') what = `${nameOf(rest[0] ?? '')}: ${(LOAN_TERM_NAMES.get(rest[1] ?? '') ?? rest[1] ?? '').toLowerCase()}`;
+  else if (head === 'loanTierLimit') what = `${nameOf(rest[0] ?? '')}: most of tier ${rest[1] ?? ''} booked`;
   else if (head === 'product' && rest[0] === 'started') what = `Began adding ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'product' && rest[0] === 'opened') what = `Now offering ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'product' && rest[0] === 'stopped') what = `Stopped offering ${nameOf(rest.slice(1).join('.'))}`;

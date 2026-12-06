@@ -65,6 +65,10 @@ export interface PlayerSettings {
   /** Products the player prices by hand while the rest of their area is automated, by product position. Cleared when the area's mode is set. */
   takenOver: { deposits: boolean[]; loans: boolean[] };
   allowance: AllowanceSettings;
+  /** The term sheet (07_lending_and_credit.md §3.3): for each loan product × term of the catalog, the position of the option chosen. */
+  loanTerms: number[];
+  /** By loan product × tier: the most of the approvable applications of the tier the bank will book, 0 to 1 (07 §4). */
+  loanTierLimits: number[];
 }
 
 /**
@@ -94,6 +98,8 @@ export interface PlayerDecisions {
   readonly loanOpens: readonly number[];
   readonly offices: readonly OfficeOrder[];
   readonly allowance: Readonly<AllowanceSettings>;
+  readonly loanTerms: readonly number[];
+  readonly loanTierLimits: readonly number[];
 }
 
 /** A change to settings: only what is named changes. Products are named by id. */
@@ -118,6 +124,10 @@ export interface DecisionPatch {
   /** Takes a product over from an automated area (true), or hands it back (false). Products are named by id. */
   readonly takeOver?: { readonly deposits?: Readonly<Record<string, boolean>>; readonly loans?: Readonly<Record<string, boolean>> };
   readonly allowance?: Partial<AllowanceSettings>;
+  /** The option chosen for a term of a product's term sheet: product id, then term id, then option id. */
+  readonly loanTerms?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /** A product's tier limits: one share for each tier, strongest first. By product id. */
+  readonly loanTierLimits?: Readonly<Record<string, readonly number[]>>;
 }
 
 export interface ValidationIssue {
@@ -157,7 +167,14 @@ export function defaultSettings(catalog: Catalog, startingDepositRates: readonly
     loanPricingMoves: { ...defaults.loanPricingMoves },
     takenOver: { deposits: catalog.deposits.map(() => false), loans: catalog.loans.map(() => false) },
     allowance: defaultAllowanceSettings(catalog),
+    loanTerms: defaultLoanTerms(catalog, catalog.loans.length),
+    loanTierLimits: new Array<number>(catalog.loans.length * catalog.tiers).fill(1),
   };
+}
+
+/** Every term at its default, for `products` loan products. */
+export function defaultLoanTerms(catalog: Catalog, products: number): number[] {
+  return Array.from({ length: products * catalog.terms.length }, (_, i) => catalog.terms[i % catalog.terms.length]?.standard ?? 0);
 }
 
 export function defaultAllowanceSettings(catalog: Catalog): AllowanceSettings {
@@ -189,6 +206,8 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
     loanPricingMoves: { ...settings.loanPricingMoves },
     takenOver: { deposits: [...settings.takenOver.deposits], loans: [...settings.takenOver.loans] },
     allowance: { ...settings.allowance },
+    loanTerms: [...settings.loanTerms],
+    loanTierLimits: [...settings.loanTierLimits],
   };
   /** Setting an area's mode hands every product of the area back to it. */
   const handBack = (area: string) => {
@@ -298,6 +317,29 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
     if (p.targetCashShareOfAssets !== undefined && inRange('securitiesPolicy.targetCashShareOfAssets', p.targetCashShareOfAssets, 0, 1)) policy.targetCashShareOfAssets = p.targetCashShareOfAssets;
     maturity('securitiesPolicy.maturityMonths', policy.classIndex, policy.maturityMonths);
     if (policy.designation !== 'afs' && policy.designation !== 'htm') issues.push({ control: 'securitiesPolicy.designation', code: 'unknown' });
+  }
+  for (const [id, chosen] of Object.entries(patch.loanTerms ?? {})) {
+    const i = catalog.loans.findIndex((p) => p.id === id);
+    if (i < 0) {
+      issues.push({ control: `loanTerms.${id}`, code: 'unknown' });
+      continue;
+    }
+    for (const [termId, optionId] of Object.entries(chosen)) {
+      const control = `loanTerms.${id}.${termId}`;
+      const k = catalog.terms.findIndex((term) => term.id === termId);
+      const option = k < 0 ? -1 : (catalog.config.funnel.terms[k]?.options.findIndex((o) => o.id === optionId) ?? -1);
+      if (k < 0 || option < 0) issues.push({ control, code: 'unknown' });
+      // A term the product does not have, or a product the bank does not offer, has nothing to set.
+      else if (!catalog.terms[k]?.applies[i] || !settings.loanOffered[i]) issues.push({ control, code: 'notAllowed' });
+      else next.loanTerms[i * catalog.terms.length + k] = option;
+    }
+  }
+  for (const [id, limits] of Object.entries(patch.loanTierLimits ?? {})) {
+    const i = catalog.loans.findIndex((p) => p.id === id);
+    const control = `loanTierLimits.${id}`;
+    if (i < 0 || !Array.isArray(limits) || limits.length !== catalog.tiers) issues.push({ control, code: 'unknown' });
+    else if (!settings.loanOffered[i]) issues.push({ control, code: 'notAllowed' });
+    else if (limits.every((limit, t) => inRange(`${control}.${t}`, limit as number, 0, 1))) limits.forEach((limit, t) => (next.loanTierLimits[i * catalog.tiers + t] = limit as number));
   }
   if (patch.allowance) {
     const limits = catalog.config.player.allowance;

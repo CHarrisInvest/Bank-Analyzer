@@ -21,6 +21,7 @@ export {
   type LoanProduct,
   type SecuritiesConfig,
 } from './products';
+export { funnelConfig, funnelConfigSchema, type FunnelConfig, type LoanTerm } from './funnel';
 export { creditCalibrationConfig, creditCalibrationConfigSchema, type CreditCalibrationConfig } from './credit-calibration';
 export { COLLATERAL_INDEXES, CREDIT_DRIVERS, LINE_KINDS, creditConfig, creditConfigSchema, tiersConfig, tiersConfigSchema, type CollateralIndex, type CreditConfig, type CreditDriver, type LineKind, type TiersConfig } from './credit';
 export { standinConfig, standinConfigSchema, type StandinConfig } from './standin';

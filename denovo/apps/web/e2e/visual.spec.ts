@@ -83,6 +83,24 @@ for (const theme of THEMES) {
     await expect(page.getByText('Calculating')).toHaveCount(0);
     await shot(page, 'lending', setup);
     await page.getByRole('button', { name: 'Discard changes' }).click();
+    // The term sheet of a loan type, its borrowers by tier and what a new loan returns.
+    await expect(page.getByRole('heading', { name: /what a loan made today is expected to return/ })).toBeVisible();
+    await page.getByRole('combobox', { name: 'Loan to value' }).click();
+    await page.getByRole('option', { name: 'High' }).click();
+    await expect(page.getByText(/more lost on a default/)).toBeVisible();
+    await expect(page.getByText('Calculating')).toHaveCount(0);
+    await page.getByRole('heading', { name: /term sheet$/ }).scrollIntoViewIfNeeded();
+    await shot(page, 'lending-term-sheet', setup);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await visit(page, 'Lending', 'Tier allocation');
+    await page.getByRole('textbox', { name: 'Limit on tier T5 for every loan type' }).fill('0');
+    await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
+    await expect(page.getByText('Calculating')).toHaveCount(0);
+    await shot(page, 'lending-tiers', setup);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await visit(page, 'Lending', 'Pipeline');
+    await expect(page.getByRole('heading', { name: 'What the bank’s lenders can close' })).toBeVisible();
+    await shot(page, 'lending-pipeline', setup);
     await visit(page, 'Lending', 'Credit quality');
     await expect(page.getByRole('heading', { name: 'What is moving losses' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'By loan type' })).toBeVisible();

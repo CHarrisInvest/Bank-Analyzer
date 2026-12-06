@@ -28,7 +28,7 @@ import { buildFranchiseModel, reconcileFranchise } from '../game/franchise';
 import { segmentRates, surveyDepositRates } from '../markets/clearing';
 import { createMacroState, type MacroState } from '../macro/state';
 import { createLoanGrid, LATE_SLOTS } from '../kernels/loan-grid';
-import { defaultAllowanceSettings } from '../game/decisions';
+import { defaultAllowanceSettings, defaultLoanTerms } from '../game/decisions';
 import { creditStateProblem, type CreditState } from '../credit/conditions';
 import { createGuest, type Guest } from '../markets/guest';
 import { countyNamed, type MarketModel } from '../markets/model';
@@ -38,7 +38,7 @@ import { createRegionalState, regionalStateProblem } from '../regional/state';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
-export const SAVE_VERSION = 18;
+export const SAVE_VERSION = 19;
 const CONTAINER_VERSION = 2;
 /** The first container version, whose arrays were compressed as they lay. Still opened. */
 const PLAIN_CONTAINER = 1;
@@ -377,6 +377,35 @@ export const MIGRATIONS: Migrations = {
     };
     return { ...tree, bank: { ...bank, loans }, settings: last(settings), decisions: decisions ? last(decisions) : null };
   },
+  // Version 19 brings the funnel: a pipeline of loans approved and not yet closed, a term sheet and tier limits. An older game
+  // closed every loan the month it was approved, on every term's default, with no tier held back.
+  18: (tree, { catalog }) => {
+    const bank = tree.bank as GameState['bank'];
+    const settings = tree.settings as GameState['settings'];
+    const decisions = (tree.decisions ?? null) as GameState['decisions'];
+    let { loans } = bank;
+    const products = loans.allowance.length;
+    const rows = products * loans.grid.tiers;
+    // The pipeline and the month's funnel come last in the loan book, as a game of today lays them out; a game that already carries them keeps its own.
+    {
+      const waiting = () => new Float64Array(rows * catalog.pipelineSlots);
+      const { pipeline, applied, approved, booked, waitedOut, ...rest } = loans;
+      loans = {
+        ...rest,
+        pipeline: pipeline ?? { volume: waiting(), coupon: waiting(), spread: waiting(), risk: waiting(), severity: waiting() },
+        applied: applied ?? new Float64Array(rows),
+        approved: approved ?? new Float64Array(rows),
+        booked: booked ?? new Float64Array(rows),
+        waitedOut: waitedOut ?? new Float64Array(products),
+      };
+    }
+    // The term sheet and the tier limits come last, as a game of today lays them out.
+    const last = <T extends { loanTerms?: readonly number[]; loanTierLimits?: readonly number[] }>(value: T): T => {
+      const { loanTerms, loanTierLimits, ...rest } = value;
+      return { ...rest, loanTerms: loanTerms ?? defaultLoanTerms(catalog, products), loanTierLimits: loanTierLimits ?? new Array<number>(rows).fill(1) } as unknown as T;
+    };
+    return { ...tree, bank: { ...bank, loans }, settings: last(settings), decisions: decisions ? last(decisions) : null };
+  },
 };
 
 /** A copy of `value` with `key` added after `after`: keys in the order a game of today writes them, so a migrated game hashes like one played natively. */
@@ -430,12 +459,15 @@ function fitCatalog(tree: Record<string, unknown>, saved: SaveHeader['catalog'],
   const n = now.loans.length;
   const grown = <T>(list: readonly T[], with_: T): T[] => [...list, ...new Array<T>(Math.max(0, n - list.length)).fill(with_)];
   const { tiers } = catalog.config;
-  const lists = <T extends { loanPricingLevel: readonly number[]; loanStandardsLevel: readonly number[]; loanOffered: readonly boolean[]; loanOpens: readonly number[] }>(value: T): T => ({
+  const lists = <T extends { loanPricingLevel: readonly number[]; loanStandardsLevel: readonly number[]; loanOffered: readonly boolean[]; loanOpens: readonly number[]; loanTerms: readonly number[]; loanTierLimits: readonly number[] }>(value: T): T => ({
     ...value,
     loanPricingLevel: grown(value.loanPricingLevel, tiers.defaultPricingLevel),
     loanStandardsLevel: grown(value.loanStandardsLevel, tiers.defaultStandardsLevel),
     loanOffered: grown(value.loanOffered, false),
     loanOpens: grown(value.loanOpens, -1),
+    // A new product takes every term at its default and holds no tier back.
+    loanTerms: [...value.loanTerms, ...defaultLoanTerms(catalog, n).slice(value.loanTerms.length)],
+    loanTierLimits: [...value.loanTierLimits, ...new Array<number>(Math.max(0, n * catalog.tiers - value.loanTierLimits.length)).fill(1)],
   });
   const settings = lists(state.settings);
   return {

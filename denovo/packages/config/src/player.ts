@@ -81,6 +81,8 @@ export const liquidityConfigSchema = versioned(1, {
     /** Lines available, as a share of total assets. */
     maxShareOfAssets: share,
   }),
+  /** Of what the bank could lend out of cash, lines and saleable securities, this many months of its operating costs are kept back: the month's bills come due after its loans are made. */
+  lendingReserveExpenseMonths: z.number().min(0).max(12),
 });
 export type LiquidityConfig = z.infer<typeof liquidityConfigSchema>;
 export const liquidityConfig: LiquidityConfig = parseConfig('funding/liquidity.json', liquidityConfigSchema, liquidityRaw);

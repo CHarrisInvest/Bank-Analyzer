@@ -10,7 +10,8 @@
  * turbulent), --state, --county (five-digit county code; otherwise the county of the state
  * whose deposits are nearest to --county-deposits), --capital, --pre-opening, --name, --data
  * (folder of shipped data assets), --save, --load, --no-check (skip the invariants), --industry
- * (a line each year on what the other banks earned), --open
+ * (a line each year on what the other banks earned), --funnel (a line each year on the month's
+ * applications, approvals and loans, and the use of its lenders), --open
  * (offices to open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:06085@24; the
  * county is a five-digit code, or "home"; the month counts from the first month played).
  *
@@ -34,7 +35,7 @@ import {
   securitiesConfig,
   standinConfig,
   taxConfig,
-  creditConfig, tiersConfig,
+  creditConfig, funnelConfig, tiersConfig,
   ECONOMIC_VOLATILITIES,
   type EconomicVolatility,
   type BusinessModel,
@@ -83,6 +84,7 @@ const { values: args } = parseArgs({
     load: { type: 'string' },
     'no-check': { type: 'boolean', default: false },
     industry: { type: 'boolean', default: false },
+    funnel: { type: 'boolean', default: false },
     help: { type: 'boolean', default: false },
   },
 });
@@ -153,7 +155,7 @@ const engine = createEngine(
     loanProducts,
     depositProducts,
     securities: securitiesConfig,
-    tiers: tiersConfig, credit: creditConfig,
+    tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig,
     standin: standinConfig,
     opex: opexConfig,
     tax: taxConfig,
@@ -259,6 +261,15 @@ while (ran < months && state.status === 'active') {
     const label = engine.calendar.monthLabel(monthIndex(turn.month)).padEnd(16);
     const mark = state.macro?.inRecession ? '  recession' : '';
     console.log(`${label}${millions(s.totalAssets)}${millions(s.loans)}${millions(s.deposits)}${millions(s.equity)}${millions(income)}${percent(s.leverageRatio)}${series('fedFundsEffective')}${series('treasury10y')}${series('unemploymentRate')}${mark}`);
+    // With --funnel: the month's applications, approvals and loans, and how much of what its lenders can close was used.
+    if (args.funnel) {
+      const view = engine.lending(state);
+      const total = (pick: (p: (typeof view.products)[number]) => number) => view.products.reduce((sum, p) => sum + pick(p), 0);
+      const add = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0);
+      const use = view.capacity.filter((entry) => entry.closed > 0 || entry.waiting > 0).map((entry) => `${entry.family} ${((entry.closed / entry.perMonth) * 100).toFixed(0)}%`).join(', ');
+      const m = (dollars: number) => `${(dollars / 1e6).toFixed(2)}M`;
+      console.log(`${''.padEnd(16)}the funnel: applied ${m(total((p) => add(p.applications)))}, approved ${m(total((p) => add(p.approved)))}, taken ${m(total((p) => add(p.booked)))}, closed ${m(total((p) => p.closed))}, waiting ${m(total((p) => p.waiting))}, left ${m(total((p) => p.waitedOut))}; lenders in use: ${use || 'none'}`);
+    }
     // With --industry: what the other banks earned over the year, all together.
     if (args.industry && state.industry && engine.industry) {
       const banks = industryResults(engine.industry, state.industry);

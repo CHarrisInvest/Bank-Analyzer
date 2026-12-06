@@ -98,6 +98,26 @@
       ],
       "risks": "A low minimum leaves little room for a month of heavy withdrawals."
     },
+    "loanTerms": {
+      "what": "The terms a loan is made on beyond its rate: how much is lent against the collateral, how much of a borrower's income its payments may take, and what a business borrower must promise.",
+      "affects": [
+        "Loan applications",
+        "Approval rate",
+        "Charge-offs",
+        "Provision for credit losses"
+      ],
+      "risks": "Easier terms bring more borrowers and approve more of them. Loans made on them default more, or lose more on a default, for as long as they are on the books. A change applies to loans approved from the coming month; loans already made keep their terms."
+    },
+    "loanTierLimits": {
+      "what": "The most of each credit tier's approvable applications the bank will book, from all of them to none.",
+      "affects": [
+        "Loan originations",
+        "Mix of borrowers by credit tier",
+        "Loan yield",
+        "Charge-offs"
+      ],
+      "risks": "Holding back the weaker tiers gives up their volume and their higher rates along with their losses. Holding back the stronger tiers leaves a book that earns more and loses more."
+    },
     "allowanceOverlay": {
       "what": "Management's adjustment to the allowance the model calls for: a percentage added to it, or taken from it.",
       "affects": [

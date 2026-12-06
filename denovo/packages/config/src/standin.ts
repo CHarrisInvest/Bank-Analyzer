@@ -61,7 +61,6 @@ export const standinConfigSchema = versioned(1, {
     /** A year of loan applications in the county as a share of the county's deposits, by loan product id. */
     annualDemandShareOfDeposits: z.record(z.string(), z.number().min(0).max(2)),
     /** Share of approved applications that close. */
-    pullThrough: share,
   }),
   credit: z.strictObject({
     /** Management overlay on the modelled allowance (07_lending_and_credit.md §9): 0.1 adds 10%. */

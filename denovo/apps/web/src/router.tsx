@@ -13,6 +13,8 @@ import { ForecastScreen } from './screens/Forecast';
 import { FundingScreen } from './screens/Funding';
 import { HomeScreen } from './screens/Home';
 import { CreditQualityScreen } from './screens/CreditQuality';
+import { LoanPipelineScreen } from './screens/LoanPipeline';
+import { TierAllocationScreen } from './screens/TierAllocation';
 import { PortfolioScreen } from './screens/Portfolio';
 import { LoanPricingScreen } from './screens/LoanPricing';
 import { LoanProductsScreen } from './screens/LoanProducts';
@@ -69,6 +71,8 @@ const routeTree = root.addChildren([
     under('bank/income-statement', () => <StatementScreen kind="incomeStatement" />),
     under('lending/products', LoanProductsScreen),
     under('lending/pricing', LoanPricingScreen),
+    under('lending/tiers', TierAllocationScreen),
+    under('lending/pipeline', LoanPipelineScreen),
     under('lending/portfolio', PortfolioScreen),
     under('lending/credit-quality', CreditQualityScreen),
     under('deposits/rates', DepositRatesScreen),

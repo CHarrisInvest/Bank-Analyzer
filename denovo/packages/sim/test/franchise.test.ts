@@ -1,5 +1,5 @@
 import { officesConfig as officeSettings } from '@denovo/config';
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, creditConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, tiersConfig } from '@denovo/config';
 import { DEPOSIT_SEGMENTS, LOAN_MARKETS } from '@denovo/data-schema';
 import { describe, expect, it } from 'vitest';
 import {
@@ -108,11 +108,11 @@ describe('a newcomer to a county', () => {
     expect(guestDepositPull(dynamics, 'consumerSavings', faced, 0, 0, 0.02, 0, 300 * M).pull).toBe(0);
     // One office carries only so much: where the county's branches hold ten times as much across all segments, its standing in this one is held to the ceiling's share.
     const { depositsPerBranch, loansPerOffice } = dynamics.entrant.maxStanding;
+    expect(loansPerOffice).toBeGreaterThan(0);
     expect(guestDepositPull(dynamics, 'consumerSavings', faced, 0, 0, 0.02, 1, 3000 * M).pull).toBeCloseTo(75 * M * (depositsPerBranch / (750 * M)), 6);
     // Four branches carry more, with the same diminishing returns as their standing.
     const four = 4 ** dynamics.entrant.densityExponent;
     expect(guestDepositPull(dynamics, 'consumerSavings', faced, 0, 0, 0.02, 4, 3000 * M).pull).toBeCloseTo(300 * M * (four / (3 + four)) * ((depositsPerBranch * four) / (3000 * M * (four / (3 + four)))), 4);
-    expect(loansPerOffice).toBeGreaterThan(0);
     const large = guestDepositPull(dynamics, 'consumerSavings', faced, 0, 200 * M, 0.02, 1, 300 * M);
     expect(large.pull).toBe(200 * M);
     expect(large.lost).toBeCloseTo((200 * M * (setting?.churnPerYear ?? 0)) / 12, 6);
@@ -153,8 +153,12 @@ describe('a newcomer to a county', () => {
     expect(office).toBeLessThan(pull);
     expect(office).toBeGreaterThan(0);
     expect(guestLoanPull(dynamics, faced, 0, 0, 0, 1, 1, 300 * M)).toBeGreaterThan(pull);
-    // Where local banks hold far more across the markets it lends in, an office's standing is held to its ceiling.
+    // Where local banks hold far more across the markets it lends in, a new office's standing is held to its ceiling.
     expect(guestLoanPull(dynamics, faced, 0, 0, 0, 1, 0, 3000 * M) / pull).toBeCloseTo(dynamics.entrant.maxStanding.loansPerOffice / (750 * M), 9);
+    // Borrowers do not come for more than its lenders can close in a month, however cheaply it prices.
+    expect(guestLoanPull(dynamics, faced, 0, 0, 0, 1, 0, 300 * M, 1 * M)).toBe(1 * M);
+    expect(guestLoanPull(dynamics, faced, 0, 0, -1, 1, 0, 300 * M, 1 * M)).toBeCloseTo(1 * M * Math.exp(dynamics.loans.priceSensitivity), 6);
+    expect(guestLoanPull(dynamics, faced, 0, 0, 0, 1, 0, 300 * M, 100 * M)).toBe(pull);
     expect(guestLending(faced, 0, 0, pull)).toBeCloseTo(((20 * M + (1200 * M * 0.06) / 12) * pull) / (30 * M + pull), 6);
     expect(guestLending(faced, 0, 0, 0)).toBe(0);
   });
@@ -307,7 +311,7 @@ describe('clearing with a newcomer in the county', () => {
 
 describe('products of one loan market', () => {
   it('share what is asked of the bank there by how many borrowers want each, whichever of them it offers', () => {
-    const catalog = buildCatalog({ coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: dynamics, offices: officesConfig });
+    const catalog = buildCatalog({ coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: dynamics, offices: officesConfig });
     // The mortgage market as the supplied data lists it: four products.
     const mortgages = ['res_1st_fixed30', 'res_1st_fixed15', 'res_1st_arm', 'res_jumbo'];
     const franchise = buildFranchiseModel(catalog, { ...model, loanMarkets: model.loanMarkets.map((entry) => (entry.id === 'mortgage' ? { ...entry, products: mortgages } : entry)) });
@@ -333,7 +337,7 @@ describe('products of one loan market', () => {
 });
 
 describe('a game with the bank in its home county’s markets', () => {
-  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: dynamics, offices: officesConfig };
+  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: dynamics, offices: officesConfig };
   const $ = money.fromDollars;
   const setup: NewGameSetup = { seed: 'FRANCHISE-1', bankName: 'Sycamore Bank', homeState: 'CA', countyName: 'Larch', homeCounty: LARCH, countyDeposits: 316_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000) };
   const assets = { ...fixtureAssets(), industry: industryFixture(), markets: marketsFixture() };
@@ -483,17 +487,18 @@ describe('a game with the bank in its home county’s markets', () => {
     expect(game.franchise).toMatchObject({ branches: [0, 1, 0], loanOffices: [0, 0, 1] });
     expect(game.franchise?.opening).toHaveLength(1);
     const grown = 1.03 ** (2 / 12);
-    expect(expense(game) - expense(plain)).toBeGreaterThan(((yearly('lpo') + newState.annual) / 12) * grown);
-    // A little more than the office itself: the loans it makes take staff too, as every loan does.
+    // The office itself, to within a few hundred dollars: its first loans have been approved and have yet to close.
+    expect(expense(game) - expense(plain)).toBeGreaterThan(((yearly('lpo') + newState.annual) / 12) * grown * 0.99);
     expect(expense(game) - expense(plain)).toBeLessThan(((yearly('lpo') + newState.annual) / 12) * grown * 1.15);
     const inMaple = (list: readonly number[] | undefined, width: number) => sum((list ?? []).slice(2 * width, 3 * width));
-    expect(inMaple(game.franchise?.loans, LM)).toBeGreaterThan(0);
+    expect(sum(Array.from(game.bank.loans.pipeline.volume))).toBeGreaterThan(sum(Array.from(plain.bank.loans.pipeline.volume)));
     expect(inMaple(game.franchise?.deposits, S)).toBe(0);
     // The rates it prices against stay those of the county it gathers deposits in.
     expect(game.franchise?.survey).toEqual(plain.franchise?.survey);
 
-    // The branch opens in its seventh month and gathers deposits in Fir from then on.
+    // The branch opens in its seventh month and gathers deposits in Fir from then on. By then the loan office's loans have closed.
     engine.advance(game, { target: { months: 3 }, stopOn: [] });
+    expect(inMaple(game.franchise?.loans, LM)).toBeGreaterThan(0);
     expect(game.franchise).toMatchObject({ branches: [0, 1, 0] });
     expect(sum((game.franchise?.deposits ?? []).slice(0, S))).toBe(0);
     const seventh = engine.advanceMonth(game);

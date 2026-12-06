@@ -149,16 +149,18 @@ export function guestDepositGain(market: ArrayLike<number>, at: number, balance:
  * The bank's pull on a county's new lending in one loan market. `posture` is how many
  * dispersions of loan rates its pricing sits above the market's; `offices` its branches plus
  * its loan production offices at their weight. `countyLocal` is what local banks hold across
- * the loan markets the bank lends in, to which the ceiling on an office's standing applies.
+ * the loan markets the bank lends in, to which the ceiling on a new office's standing applies.
+ * `monthlyCapacity` is what its lenders in the county can close in a month of the market's
+ * kind of loan, dollars: borrowers do not come to a bank for more than it can lend.
  */
-export function guestLoanPull(dynamics: MarketDynamicsConfig, market: ArrayLike<number>, at: number, stock: number, posture: number, branches: number, loanOffices: number, countyLocal: number): number {
+export function guestLoanPull(dynamics: MarketDynamicsConfig, market: ArrayLike<number>, at: number, stock: number, posture: number, branches: number, loanOffices: number, countyLocal: number, monthlyCapacity = Number.POSITIVE_INFINITY): number {
   const d = dynamics.loans;
   const own = officeWeight(dynamics.entrant, branches + dynamics.entrant.loanOfficeWeight * loanOffices, 0);
   const others = market[at + LMK.presence] as number;
   const share = own > 0 ? dynamics.entrant.standingShare * (own / (others + own)) : 0;
   const floor = share * (market[at + LMK.localStock] as number) * carried(share * countyLocal, dynamics.entrant.maxStanding.loansPerOffice * own);
   const base = Math.max(0, market[at + LMK.growth] as number) / MONTHS_PER_YEAR;
-  const need = Math.max(stock, floor) * ((market[at + LMK.turnover] as number) / MONTHS_PER_YEAR + base);
+  const need = Math.min(monthlyCapacity, Math.max(stock, floor) * ((market[at + LMK.turnover] as number) / MONTHS_PER_YEAR + base));
   return need * exp(-d.priceSensitivity * clamp(posture, -d.maxGapDispersions, d.maxGapDispersions));
 }
 
@@ -173,14 +175,14 @@ export function guestLending(market: ArrayLike<number>, at: number, stock: numbe
 /**
  * A month of the bank's markets with no other banks to clear against: every county it is in is
  * taken as last cleared, grown by its own growth. `rates` is what the bank offers each segment
- * and `postures` its pricing by loan market (null for a market it does not lend in).
+ * and `postures` its pricing by loan market (null for a market it does not lend in);
+ * `capacity` what its lenders can close in a month by county × loan market, dollars.
  */
-export function projectGuest(dynamics: MarketDynamicsConfig, segments: readonly string[], loanMarkets: number, guest: Guest, rates: ArrayLike<number>, postures: readonly (number | null)[]): void {
+export function projectGuest(dynamics: MarketDynamicsConfig, segments: readonly string[], loanMarkets: number, guest: Guest, rates: ArrayLike<number>, postures: readonly (number | null)[], capacity?: ArrayLike<number>): void {
   const S = segments.length;
   for (let s = 0; s < S; s++) guest.perceivedRate[s] = (guest.perceivedRate[s] as number) + ((rates[s] as number) - (guest.perceivedRate[s] as number)) * dynamics.deposits.partialAdjustment;
   guest.counties.forEach((_, k) => {
     const countyHeld = countyBranchHeld(guest, k, S);
-    const countyLocal = countyLocalLoans(guest, k, postures);
     for (let s = 0; s < S; s++) {
       const at = (k * S + s) * DEPOSIT_MARKET.length;
       const balance = guest.deposits[k * S + s] as number;
@@ -191,11 +193,12 @@ export function projectGuest(dynamics: MarketDynamicsConfig, segments: readonly 
       const grown = 1 + (guest.depositMarket[at + DM.growth] as number);
       for (const field of [DM.moving, DM.pulls, DM.total, DM.branchHeld]) guest.depositMarket[at + field] = (guest.depositMarket[at + field] as number) * grown;
     }
+    const countyLocal = countyLocalLoans(guest, k, postures);
     for (let m = 0; m < loanMarkets; m++) {
       const at = (k * loanMarkets + m) * LOAN_MARKET.length;
       const posture = postures[m];
       const stock = guest.loans[k * loanMarkets + m] as number;
-      guest.lending[k * loanMarkets + m] = posture === null || posture === undefined ? 0 : guestLending(guest.loanMarket, at, stock, guestLoanPull(dynamics, guest.loanMarket, at, stock, posture, guest.branches[k] as number, guest.loanOffices[k] as number, countyLocal));
+      guest.lending[k * loanMarkets + m] = posture === null || posture === undefined ? 0 : guestLending(guest.loanMarket, at, stock, guestLoanPull(dynamics, guest.loanMarket, at, stock, posture, guest.branches[k] as number, guest.loanOffices[k] as number, countyLocal, capacity ? (capacity[k * loanMarkets + m] as number) : undefined));
       const grown = 1 + (guest.loanMarket[at + LMK.growth] as number) / MONTHS_PER_YEAR;
       for (const field of [LMK.demand, LMK.pulls, LMK.stock, LMK.localStock]) guest.loanMarket[at + field] = (guest.loanMarket[at + field] as number) * grown;
     }

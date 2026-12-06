@@ -118,5 +118,8 @@ export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, ra
     offices: settings.offices.map((order) => ({ ...order })),
     // The allowance's overlay and forecast are management's own in every mode.
     allowance: { ...settings.allowance },
+    // So are the term sheet and the tier limits, as credit standards are.
+    loanTerms: [...settings.loanTerms],
+    loanTierLimits: [...settings.loanTierLimits],
   };
 }

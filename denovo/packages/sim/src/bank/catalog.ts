@@ -2,7 +2,8 @@
  * The product catalog as the engine uses it: config resolved once into arrays indexed the way
  * the bank's books are. Derived from config, never stored in a save.
  */
-import type { BusinessModel, CapitalConfig, CoaConfig, CreditConfig, NewGameConfig, CohortsConfig, GameConfig, IndustryConfig, LiquidityConfig, MarketDynamicsConfig, MarketStructureConfig, OfficesConfig, MacroModelConfig, OutlookConfig, OpexConfig, RegionalModelConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
+import { LOAN_FAMILIES } from '@denovo/config';
+import type { BusinessModel, CapitalConfig, CoaConfig, CreditConfig, FunnelConfig, LoanFamily, NewGameConfig, CohortsConfig, GameConfig, IndustryConfig, LiquidityConfig, MarketDynamicsConfig, MarketStructureConfig, OfficesConfig, MacroModelConfig, OutlookConfig, OpexConfig, RegionalModelConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { MONTHS_PER_QUARTER } from '../core/time';
 import { createVintageRules, type VintageRules } from '../kernels/loan-grid';
@@ -19,6 +20,8 @@ export interface BankConfig {
   readonly tiers: TiersConfig;
   /** What defaults answer to and what a default loses. */
   readonly credit: CreditConfig;
+  /** How applications become loans, and the terms a bank can vary. */
+  readonly funnel: FunnelConfig;
   readonly standin: StandinConfig;
   readonly opex: OpexConfig;
   readonly tax: TaxConfig;
@@ -69,6 +72,17 @@ export interface Catalog {
   readonly macro: MacroModel;
   /** The credit model, for the bank's quarterly vintages. */
   readonly credit: CreditModel;
+  /** The kinds of loan, in order, and each loan product's. */
+  readonly families: readonly LoanFamily[];
+  readonly loanFamily: Int32Array;
+  /** Per loan product: months from approval to closing, and where the economy keeps the tightening of lenders of its kind. */
+  readonly loanClosingMonths: Int32Array;
+  readonly loanTighteningAt: Int32Array;
+  /** The term sheet: for each term of `funnel.terms`, the loan products it is a term of and the position of its default option. */
+  readonly terms: readonly { readonly id: string; readonly applies: readonly boolean[]; readonly standard: number }[];
+  /** Slots of a pipeline: loans due in 0 to the longest closing time, then loans that have waited one month to the most the config allows. */
+  readonly pipelineDue: number;
+  readonly pipelineSlots: number;
   /** Which loan and deposit products each business model opens with, by product position. */
   readonly models: Readonly<Record<BusinessModel, { readonly loans: readonly boolean[]; readonly deposits: readonly boolean[] }>>;
 }
@@ -163,10 +177,30 @@ export function buildCatalog(config: BankConfig): Catalog {
     for (const id of deposits) if (!config.depositProducts.some((x) => x.id === id)) throw new RangeError(`player/new-game.json: ${model} names unknown deposit product "${id}"`);
     return { loans: config.loanProducts.map((x) => loans.includes(x.id)), deposits: config.depositProducts.map((x) => deposits.includes(x.id)) };
   };
+  const macroModel = buildMacroModel(config.macro, config.outlook);
+  const families: readonly LoanFamily[] = LOAN_FAMILIES;
+  const longest = Math.max(...families.map((family) => config.funnel.closingMonths[family]));
+  const tighteningAt = (family: LoanFamily): number => {
+    const at = macroModel.layout.index[config.funnel.tightening.series[family]];
+    if (at === undefined) throw new RangeError(`credit/funnel.json: the national economy has no series "${config.funnel.tightening.series[family]}" for the tightening of ${family} lenders`);
+    return at;
+  };
   return {
     config,
     chart,
     roles: config.coa.roles,
+    families,
+    loanFamily: Int32Array.from(config.loanProducts, (p) => families.indexOf(p.family)),
+    loanClosingMonths: Int32Array.from(config.loanProducts, (p) => config.funnel.closingMonths[p.family]),
+    loanTighteningAt: Int32Array.from(config.loanProducts, (p) => tighteningAt(p.family)),
+    terms: config.funnel.terms.map((term) => ({
+      id: term.id,
+      // A term on collateral is a term of the products whose collateral's value is followed.
+      applies: config.loanProducts.map((p) => (term.appliesTo.tiers === undefined || term.appliesTo.tiers === p.credit.tiers) && (term.appliesTo.secured === undefined || term.appliesTo.secured === ((config.credit.lgd[p.credit.lgdModel]?.index ?? null) !== null))),
+      standard: term.options.findIndex((option) => option.id === term.default),
+    })),
+    pipelineDue: longest + 1,
+    pipelineSlots: longest + 1 + config.funnel.pipeline.patienceMonths,
     tiers: config.tiers.labels.length,
     loans: config.loanProducts,
     loanTermMonths: Float64Array.from(config.loanProducts, (p) => p.term.amortMonths),
@@ -180,7 +214,7 @@ export function buildCatalog(config: BankConfig): Catalog {
     timeDeposits,
     ladderOf,
     securities: config.securities.classes,
-    macro: buildMacroModel(config.macro, config.outlook),
+    macro: macroModel,
     credit: buildCreditModel(config.credit, config.loanProducts, config.tiers, vintageAges(config.cohorts.playerVintageQuarters), config.macro.commercialRealEstate.types.map((type) => type.id)),
     models: { consumer: offered('consumer'), commercial: offered('commercial') },
   };

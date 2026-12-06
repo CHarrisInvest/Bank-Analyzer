@@ -3,8 +3,8 @@
  * (07_lending_and_credit.md §6). Every change to a balance posts to the ledger in the same call,
  * so the cohorts and the ledger cannot drift apart.
  *
- * Month order: beginLoanMonth, originateLoans, runOffLoans, assessLoans, chargeOffLoans,
- * provideForLoans, accrueLoanInterest; closeLoanQuarter at a quarter end.
+ * Month order: beginLoanMonth, advancePipeline, originateLoans, runOffLoans, assessLoans,
+ * chargeOffLoans, provideForLoans, accrueLoanInterest; closeLoanQuarter at a quarter end.
  *
  * What a rate does over a loan's life (07_lending_and_credit.md §5) happens at the start of a
  * quarter, when the vintages roll: fixed rates that reset and hybrids past their fixed years
@@ -57,6 +57,42 @@ export interface LoanBook {
    * Vintage v is the one made v quarters ago; filled at each quarter end up to its age.
    */
   vintages: Float32Array;
+  /** Loans approved and not yet closed (07_lending_and_credit.md §4). */
+  pipeline: Pipeline;
+  /** This month's funnel by product × tier row, cents: applications, approvals, and approvals taken up. */
+  applied: Float64Array;
+  approved: Float64Array;
+  booked: Float64Array;
+  /** This month, by product, cents: loans that waited for the bank to have room to close them and went elsewhere. */
+  waitedOut: Float64Array;
+}
+
+/**
+ * Loans approved and taken up, waiting to close. For each product × tier row, `slots` figures:
+ * first the loans due in 0 months, 1 month and so on to the longest closing time, then those
+ * that were due and have waited one month, two, to the most a borrower will wait. Rates and
+ * terms are those of the month each loan was approved, weighted by volume.
+ */
+export interface Pipeline {
+  volume: Float64Array;
+  coupon: Float64Array;
+  spread: Float64Array;
+  risk: Float64Array;
+  severity: Float64Array;
+}
+
+/** What closes in a month, per row: what `originateLoans` books. */
+export interface Closings {
+  readonly volume: Float64Array;
+  readonly coupon: Float64Array;
+  readonly spread: Float64Array;
+  readonly risk: Float64Array;
+  readonly severity: Float64Array;
+}
+
+export function createClosings(catalog: Catalog): Closings {
+  const rows = catalog.loans.length * catalog.tiers;
+  return { volume: new Float64Array(rows), coupon: new Float64Array(rows), spread: new Float64Array(rows), risk: new Float64Array(rows), severity: new Float64Array(rows).fill(1) };
 }
 
 export function createLoanBook(catalog: Catalog): LoanBook {
@@ -70,6 +106,8 @@ export function createLoanBook(catalog: Catalog): LoanBook {
   });
   const perProduct = () => new Float64Array(products);
   const quarters = catalog.config.cohorts.playerVintageQuarters;
+  const rows = products * catalog.tiers;
+  const waiting = () => new Float64Array(rows * catalog.pipelineSlots);
   return {
     grid,
     flows: createLoanFlows(grid),
@@ -90,6 +128,11 @@ export function createLoanBook(catalog: Catalog): LoanBook {
     unfunded: perProduct(),
     recoveries: new Float64Array(products * catalog.config.credit.recoveries.toMonth),
     vintages: new Float32Array(products * quarters * quarters),
+    pipeline: { volume: waiting(), coupon: waiting(), spread: waiting(), risk: waiting(), severity: waiting() },
+    applied: new Float64Array(rows),
+    approved: new Float64Array(rows),
+    booked: new Float64Array(rows),
+    waitedOut: perProduct(),
   };
 }
 
@@ -173,6 +216,105 @@ export function beginLoanMonth(catalog: Catalog, book: LoanBook, ledger: Ledger,
   }
   reprice(book.grid, params);
   performingWeighted(book.grid, book.weightedBegin);
+}
+
+/** Adds `volume` at the given rate and terms to one slot of a pipeline, weighing each by volume. */
+function intoPipeline(pipe: Pipeline, at: number, volume: number, coupon: number, spread: number, risk: number, severity: number): void {
+  const total = (pipe.volume[at] as number) + volume;
+  if (!(total > 0)) return;
+  const w = volume / total;
+  pipe.coupon[at] = (pipe.coupon[at] as number) + (coupon - (pipe.coupon[at] as number)) * w;
+  pipe.spread[at] = (pipe.spread[at] as number) + (spread - (pipe.spread[at] as number)) * w;
+  pipe.risk[at] = (pipe.risk[at] as number) + (risk - (pipe.risk[at] as number)) * w;
+  pipe.severity[at] = (pipe.severity[at] as number) + (severity - (pipe.severity[at] as number)) * w;
+  pipe.volume[at] = total;
+}
+
+function emptySlot(pipe: Pipeline, at: number): void {
+  pipe.volume[at] = 0;
+  pipe.coupon[at] = 0;
+  pipe.spread[at] = 0;
+  pipe.risk[at] = 0;
+  pipe.severity[at] = 0;
+}
+
+/**
+ * A month of the pipeline (07_lending_and_credit.md §4). The month's approvals that were taken
+ * up (`plan`) join it, to close when their kind of loan closes; loans whose time has come
+ * close, into `closing`, as far as the bank's offices can close them. `capacity` is what they
+ * can close in a month by kind of loan, cents. Loans that cannot be closed wait, some of them
+ * going elsewhere each month, and all of them after the longest a borrower will wait. A loan
+ * closes at the rate it was approved at, but for a floating rate, which is the month's.
+ */
+export function advancePipeline(catalog: Catalog, book: LoanBook, plan: Closings & { readonly applications: Float64Array; readonly approved: Float64Array }, capacity: ArrayLike<number>, params: BankLoanParams, closing: Closings): void {
+  const pipe = book.pipeline;
+  const { tiers } = catalog;
+  const slots = catalog.pipelineSlots;
+  const due = catalog.pipelineDue;
+  const patience = slots - due;
+  const { falloutPerMonth } = catalog.config.funnel.pipeline;
+  const rows = catalog.loans.length * tiers;
+  book.applied.set(plan.applications);
+  book.approved.set(plan.approved);
+  book.booked.set(plan.volume);
+  book.waitedOut.fill(0);
+  const wanted = new Float64Array(catalog.families.length);
+  for (let row = 0; row < rows; row++) {
+    const p = (row / tiers) | 0;
+    const base = row * slots;
+    // A month nearer: what was due next month is due now. Nothing is left in the first slot from last month: it closed or began to wait.
+    for (let s = 1; s < due; s++) {
+      const held = pipe.volume[base + s] as number;
+      if (held > 0) intoPipeline(pipe, base + s - 1, held, pipe.coupon[base + s] as number, pipe.spread[base + s] as number, pipe.risk[base + s] as number, pipe.severity[base + s] as number);
+      emptySlot(pipe, base + s);
+    }
+    const taken = plan.volume[row] as number;
+    if (taken > 0) intoPipeline(pipe, base + (catalog.loanClosingMonths[p] as number), taken, plan.coupon[row] as number, plan.spread[row] as number, plan.risk[row] as number, plan.severity[row] as number);
+    let ready = pipe.volume[base] as number;
+    for (let s = due; s < slots; s++) ready += pipe.volume[base + s] as number;
+    const family = catalog.loanFamily[p] as number;
+    wanted[family] = (wanted[family] as number) + ready;
+  }
+  for (let row = 0; row < rows; row++) {
+    const p = (row / tiers) | 0;
+    const base = row * slots;
+    const family = catalog.loanFamily[p] as number;
+    const room = capacity[family] as number;
+    const share = (wanted[family] as number) > room ? room / (wanted[family] as number) : 1;
+    let volume = 0;
+    let coupon = 0;
+    let spread = 0;
+    let risk = 0;
+    let severity = 0;
+    let gone = 0;
+    // Those that have waited longest first, so that each can move a month on without meeting the next.
+    for (let w = patience; w >= 0; w--) {
+      const at = w === 0 ? base : base + due + w - 1;
+      const held = pipe.volume[at] as number;
+      if (!(held > 0)) continue;
+      const closes = share >= 1 ? held : Math.floor(held * share);
+      if (closes > 0) {
+        volume += closes;
+        coupon += closes * (pipe.coupon[at] as number);
+        spread += closes * (pipe.spread[at] as number);
+        risk += closes * (pipe.risk[at] as number);
+        severity += closes * (pipe.severity[at] as number);
+      }
+      const rest = held - closes;
+      if (rest > 0) {
+        const stays = w < patience ? roundHalfAway(rest * (1 - falloutPerMonth)) : 0;
+        if (stays > 0) intoPipeline(pipe, base + due + w, stays, pipe.coupon[at] as number, pipe.spread[at] as number, pipe.risk[at] as number, pipe.severity[at] as number);
+        gone += rest - stays;
+      }
+      emptySlot(pipe, at);
+    }
+    closing.volume[row] = volume;
+    closing.spread[row] = volume > 0 ? spread / volume : 0;
+    closing.risk[row] = volume > 0 ? risk / volume : 0;
+    closing.severity[row] = volume > 0 ? severity / volume : 1;
+    closing.coupon[row] = volume > 0 ? (params.floating[p] === 1 ? Math.max(params.floorRate[p] as number, (params.indexRate[p] as number) + (closing.spread[row] as number)) : coupon / volume) : 0;
+    book.waitedOut[p] = (book.waitedOut[p] as number) + gone;
+  }
 }
 
 /**

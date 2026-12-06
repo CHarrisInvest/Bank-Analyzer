@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, creditConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, tiersConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -34,7 +34,7 @@ import { industryFixture } from './industry-fixture';
 import { fixtureAssets } from './macro-fixture';
 import { marketsFixture } from './markets-fixture';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
 const $ = money.fromDollars;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'POLICY-1', bankName: 'Juniper Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates, ...over });
@@ -313,6 +313,9 @@ describe('a game priced by policy', () => {
 
   it('lends no more than it has the money for, turning the rest away', () => {
     // By hand: loans priced to win and nothing paid on deposits, in a large county. More borrowers than a new bank's cash, lines and securities cover.
+    // With lenders enough to close them all, so that money is what runs short.
+    const staffed = <T extends Record<string, number>>(perOffice: T) => Object.fromEntries(Object.keys(perOffice).map((family) => [family, 1e9])) as T;
+    const engine = createEngine({ ...config, funnel: { ...funnelConfig, capacity: { ...funnelConfig.capacity, branch: staffed(funnelConfig.capacity.branch), lpo: staffed(funnelConfig.capacity.lpo) } } }, { checkInvariants: true });
     const game = engine.newGame(setup({ style: 'handsOn', countyDeposits: 12_000_000_000 }));
     engine.submitDecisions(game, {
       loanPricingLevel: Object.fromEntries(catalog.loans.filter((_, i) => game.settings.loanOffered[i]).map((p) => [p.id, 1])),
@@ -389,20 +392,27 @@ describe('a bank in the county markets, priced by policy', () => {
     // Three loan offices in large counties at once: far more borrowers than a new bank can fund.
     among.submitDecisions(game, { offices: [{ county: 0, kind: 'lpo' }, { county: 2, kind: 'lpo' }, { county: 2, kind: 'lpo' }] });
     const alerts = new Set<string>();
-    for (let i = 0; i < 36 && game.status === 'active'; i++) for (const alert of among.advanceMonth(game).alerts) alerts.add(alert.kind);
-    return { game, alerts };
+    let turnedAway = 0;
+    for (let i = 0; i < 36 && game.status === 'active'; i++) {
+      for (const alert of among.advanceMonth(game).alerts) {
+        alerts.add(alert.kind);
+        if (alert.kind === 'loansTurnedAway') turnedAway += alert.amount ?? 0;
+      }
+    }
+    return { game, alerts, turnedAway };
   };
 
   it('keeps lending within what the bank can fund where a bank run by hand at the same settings runs short', () => {
-    const { game: byHand, alerts: handAlerts } = run('handsOn');
-    const { game: byPolicy } = run('balanced');
+    const { game: byHand, alerts: handAlerts, turnedAway: handTurnedAway } = run('handsOn');
+    const { game: byPolicy, turnedAway: policyTurnedAway } = run('balanced');
     const { game: delegated } = run('chair');
     // No bank lends money it does not have: left alone it borrows all it can and turns the rest of its borrowers away, and stays open.
     expect([byHand.status, byPolicy.status, delegated.status]).toEqual(['active', 'active', 'active']);
     expect([...handAlerts]).toEqual(expect.arrayContaining(['borrowedFunds', 'loansTurnedAway']));
     expect(byHand.summaries.every((summary) => summary.cash >= 0)).toBe(true);
     const ratio = (game: GameState) => fundingRatio(among.catalog, game.bank) as number;
-    // The policy prices loans up and pays up for deposits instead, and ends with more deposits and loans nearer its band.
+    // The policy prices loans up and pays up for deposits instead: it turns away far fewer borrowers it has approved, and ends with more deposits and loans near its band.
+    expect(policyTurnedAway).toBeLessThan(handTurnedAway / 2);
     expect(ratio(byHand)).toBeGreaterThan(ratio(byPolicy));
     expect(ratio(byPolicy)).toBeLessThan(house.high + 0.15);
     expect(byPolicy.summaries.at(-1)?.deposits ?? 0).toBeGreaterThan(byHand.summaries.at(-1)?.deposits ?? 0);

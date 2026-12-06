@@ -105,11 +105,18 @@ export interface LendingDecisions {
   readonly standardsLevel: ArrayLike<number>;
   /** Products the bank offers; all of them when left out. */
   readonly offered?: readonly boolean[];
+  /** The term sheet: for each product × term of the catalog, the position of the option chosen; every term at its default when left out. */
+  readonly terms?: ArrayLike<number>;
+  /** By product × tier: the most of the approvable applications of the tier the bank will book, 0 to 1; all of them when left out. */
+  readonly tierLimits?: ArrayLike<number>;
 }
 
 export interface LoanPlan {
-  /** Loans closed by product × tier row, cents. */
+  /** Loans approved and taken up by product × tier row, cents: what enters the pipeline, to close when its time comes. */
   readonly volume: Float64Array;
+  /** The month's applications and approvals by row, cents. */
+  readonly applications: Float64Array;
+  readonly approved: Float64Array;
   /** Their coupon and spread over the product's benchmark, by row. */
   readonly coupon: Float64Array;
   readonly spread: Float64Array;
@@ -124,39 +131,102 @@ export interface LoanPlan {
 
 export function createLoanPlan(catalog: Catalog): LoanPlan {
   const rows = catalog.loans.length * catalog.tiers;
-  return { volume: new Float64Array(rows), coupon: new Float64Array(rows), spread: new Float64Array(rows), risk: new Float64Array(rows), severity: new Float64Array(rows).fill(1) };
+  return { volume: new Float64Array(rows), applications: new Float64Array(rows), approved: new Float64Array(rows), coupon: new Float64Array(rows), spread: new Float64Array(rows), risk: new Float64Array(rows), severity: new Float64Array(rows).fill(1) };
+}
+
+/** What a product's term sheet multiplies, against every term at its default. */
+export interface TermEffects {
+  demand: number;
+  approval: number;
+  pd: number;
+  lgd: number;
+}
+
+/** The effects of the options chosen for one product; nothing where `terms` is left out. */
+export function termEffects(catalog: Catalog, product: number, terms: ArrayLike<number> | undefined, out: TermEffects = { demand: 1, approval: 1, pd: 1, lgd: 1 }): TermEffects {
+  out.demand = 1;
+  out.approval = 1;
+  out.pd = 1;
+  out.lgd = 1;
+  if (!terms) return out;
+  const count = catalog.terms.length;
+  catalog.terms.forEach((term, k) => {
+    if (!term.applies[product]) return;
+    const option = catalog.config.funnel.terms[k]?.options[terms[product * count + k] as number];
+    if (!option) throw new RangeError(`${catalog.loans[product]?.id}: no such option of the term ${term.id}`);
+    out.demand *= option.demand;
+    out.approval *= option.approval;
+    out.pd *= option.pd;
+    out.lgd *= option.lgd;
+  });
+  return out;
+}
+
+/** The share of a kind of applicant in each tier, with the economy's applicant shift (appendix B §3.2): in a downturn applicants move from the strongest tiers to the weakest. */
+export function applicantMix(catalog: Catalog, kind: 'consumer' | 'commercial', shift: number, out: number[]): number[] {
+  const base = catalog.config.tiers[kind].applicantMix;
+  const { from, to } = catalog.config.funnel.applicantShift;
+  if (shift === 0) {
+    for (let t = 0; t < base.length; t++) out[t] = base[t] as number;
+    out.length = base.length;
+    return out;
+  }
+  let total = 0;
+  for (let t = 0; t < base.length; t++) {
+    out[t] = Math.max(0, (base[t] as number) - shift * (from[t] as number) + shift * (to[t] as number));
+    total += out[t] as number;
+  }
+  for (let t = 0; t < base.length; t++) out[t] = total > 0 ? (out[t] as number) / total : 0;
+  return out;
 }
 
 /**
- * The month's loan originations given the bank's pricing and credit standards. With `asked`
- * (cents of applications by product, as the loan markets cleared) the stand-in's own sizing is
- * not used: applications are those, and the bank's pricing has already had its say.
+ * The month's origination funnel given the bank's pricing, credit standards, term sheet and tier
+ * limits (07_lending_and_credit.md §4): applications by tier, the share approved, and the share
+ * of those that take the loan. With `asked` (cents of applications by product, as the loan
+ * markets cleared) the stand-in's own sizing is not used: applications are those, and the bank's
+ * pricing has already had its say. `economy` is the national economy's values, for how
+ * applicants weaken and lenders tighten in a downturn; an economy at rest when null.
  */
-export function planLoans(catalog: Catalog, rates: MarketRates, market: HomeMarket, decisions: LendingDecisions, plan: LoanPlan, asked?: ArrayLike<number>): void {
+export function planLoans(catalog: Catalog, rates: MarketRates, market: HomeMarket, decisions: LendingDecisions, plan: LoanPlan, asked?: ArrayLike<number>, economy: ArrayLike<number> | null = null): void {
   const l = catalog.config.standin.loans;
   const tiers = catalog.config.tiers;
+  const funnel = catalog.config.funnel;
   const ramp = rampFactor(market.monthsOpen, l.rampMonths);
+  const shift = economy ? Math.max(0, economy[catalog.macro.layout.at.applicantShift] as number) : 0;
+  const mix: number[] = [];
+  const effects: TermEffects = { demand: 1, approval: 1, pd: 1, lgd: 1 };
   catalog.loans.forEach((p, product) => {
     const pricing = tiers.pricingLevels[(decisions.pricingLevel[product] as number) - 1];
     const standards = tiers.standards[(decisions.standardsLevel[product] as number) - 1];
     if (!pricing || !standards) throw new RangeError(`${p.id}: pricing and standards levels run from 1 to 5`);
     // The stand-in knows the products it was written for; any other draws no applications from it.
     const countyMonthly = (market.countyDeposits * CENTS_PER_DOLLAR * (l.annualDemandShareOfDeposits[p.id] ?? 0)) / MONTHS_PER_YEAR;
-    const applications = asked ? (asked[product] as number) : countyMonthly * l.matureShare * ramp * exp(-l.priceSensitivity * pricing.dispersions) * (market.loanDemandMultiple ?? 1);
+    termEffects(catalog, product, decisions.terms, effects);
+    const applications = (asked ? (asked[product] as number) : countyMonthly * l.matureShare * ramp * exp(-l.priceSensitivity * pricing.dispersions) * (market.loanDemandMultiple ?? 1)) * effects.demand;
     const tierSet = tiers[p.credit.tiers];
+    applicantMix(catalog, p.credit.tiers, shift, mix);
+    // When lenders everywhere tighten, the same standard approves fewer; when they ease, more.
+    const tightening = economy ? (economy[catalog.loanTighteningAt[product] as number] as number) : 0;
+    const approving = Math.max(0, 1 - funnel.tightening.effect * tightening) * effects.approval;
     const base = benchmarkRate(rates, p.rate.benchmark);
     // Looser standards let in weaker borrowers within each tier; a rate above the market's draws those with fewer choices.
     const above = Math.max(0, pricing.dispersions * l.rateDispersion);
     const { adverseSelection } = catalog.config.credit;
-    const risk = log(standards.pdMultiplier) + log(1 + Math.min(adverseSelection.cap, adverseSelection.perRate * above));
+    const risk = log(standards.pdMultiplier * effects.pd) + log(1 + Math.min(adverseSelection.cap, adverseSelection.perRate * above));
+    const offered = !(decisions.offered && !decisions.offered[product]);
     for (let tier = 0; tier < catalog.tiers; tier++) {
       const row = product * catalog.tiers + tier;
       const spread = p.rate.spread + pricing.dispersions * l.rateDispersion + (tierSet.rateAdd[tier] as number);
-      plan.volume[row] = decisions.offered && !decisions.offered[product] ? 0 : roundHalfAway(applications * (tierSet.applicantMix[tier] as number) * (standards.approval[tier] as number) * l.pullThrough);
+      const applied = offered ? applications * (mix[tier] as number) : 0;
+      const approved = applied * Math.min(1, (standards.approval[tier] as number) * approving) * (decisions.tierLimits ? (decisions.tierLimits[row] as number) : 1);
+      plan.applications[row] = roundHalfAway(applied);
+      plan.approved[row] = roundHalfAway(approved);
+      plan.volume[row] = roundHalfAway(approved * funnel.pullThrough);
       plan.coupon[row] = Math.max(p.rate.floor ?? 0, base + spread);
       plan.spread[row] = spread;
       plan.risk[row] = risk;
-      plan.severity[row] = standards.lgdMultiplier;
+      plan.severity[row] = standards.lgdMultiplier * effects.lgd;
     }
   });
 }

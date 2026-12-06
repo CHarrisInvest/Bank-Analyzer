@@ -167,6 +167,28 @@ describe('engine host', () => {
     expect(view.local).toBe(false);
   });
 
+  it('shows the funnel, and takes a term sheet and tier limits', () => {
+    const host = createHost({ checkInvariants: true });
+    expect(() => host.lending()).toThrow(/no game is open/);
+    host.newGame(request({ style: 'handsOn' }));
+    host.advance({ target: { months: 3 }, stopOn: [] });
+    const view = host.lending();
+    const mortgage = view.products.find((p) => p.id === 'res_1st_fixed30');
+    // Dollars, tier by tier: more applied than were approved, and a home loan approved last month closes in the coming one.
+    expect(mortgage?.applications.reduce((a, b) => a + b, 0)).toBeGreaterThan(mortgage?.approved.reduce((a, b) => a + b, 0) ?? 0);
+    expect(mortgage?.pipeline[0]).toBeCloseTo(mortgage?.booked.reduce((a, b) => a + b, 0) ?? 0, 2);
+    expect(mortgage?.returns?.lifetimeLoss).toBeGreaterThan(0);
+    expect(view.capacity.map((entry) => entry.family)).toEqual(['residential', 'consumer', 'commercial', 'cre', 'ag', 'specialty']);
+    expect(host.submitDecisions({ loanTerms: { res_1st_fixed30: { loanToValue: 'low' } }, loanTierLimits: { res_1st_fixed30: [1, 1, 1, 0.25, 0] } }).result.ok).toBe(true);
+    const next = host.lending().products.find((p) => p.id === 'res_1st_fixed30');
+    expect(next?.terms.find((term) => term.id === 'loanToValue')?.chosen).toBe('low');
+    expect(next?.tierLimits).toEqual([1, 1, 1, 0.25, 0]);
+    // Lower loan to value and no subprime: a loan made on them is expected to lose less.
+    expect(next?.returns?.lifetimeLoss).toBeLessThan(mortgage?.returns?.lifetimeLoss ?? 0);
+    const { recap } = host.advance({ target: { months: 1 }, stopOn: [] });
+    expect(recap.to.monthOfYear).toBe(10);
+  });
+
   it('takes decisions, and previews them without changing the game', () => {
     const host = createHost({ checkInvariants: true });
     host.newGame(request({ style: 'handsOn' }));

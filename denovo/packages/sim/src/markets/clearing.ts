@@ -574,6 +574,8 @@ export interface LoanClearing {
 export interface LoanVisitor {
   readonly guest: Guest;
   readonly postures: readonly (number | null)[];
+  /** By the visitor's county × loan market: what its lenders there can close in a month, dollars; no limit when left out. */
+  readonly capacity?: ArrayLike<number>;
 }
 
 /**
@@ -690,7 +692,7 @@ export function createLoanClearing(dynamics: MarketDynamicsConfig, model: Market
           guest.lending[k * M + m] = 0;
           if (posture !== null && posture !== undefined) {
             const ownStock = guest.loans[k * M + m] as number;
-            ownPull = guestLoanPull(dynamics, faced, at, ownStock, posture, guest.branches[k] as number, guest.loanOffices[k] as number, guestLocal[k] as number);
+            ownPull = guestLoanPull(dynamics, faced, at, ownStock, posture, guest.branches[k] as number, guest.loanOffices[k] as number, guestLocal[k] as number, visitor.capacity ? (visitor.capacity[k * M + m] as number) : undefined);
             demand += ownStock * others;
             stock += ownStock;
             pulls += ownPull;

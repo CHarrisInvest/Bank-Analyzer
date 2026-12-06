@@ -33,6 +33,15 @@
   text-align: right;
 }
 
+/* A table of many columns lets its headings run to a second line, so the columns stay as narrow as their figures. */
+.wrapHead thead th {
+  height: auto;
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+  vertical-align: bottom;
+  white-space: normal;
+}
+
 /* A cell of prose, which may run to a second line so the controls beside it stay in view. */
 .table .prose {
   padding-top: var(--space-3);
@@ -62,6 +71,12 @@
 
 .rateInput {
   width: 7.5em;
+  margin-left: auto;
+}
+
+/* A share in a column of five, one for each credit tier. */
+.tierInput {
+  width: 5.75em;
   margin-left: auto;
 }
 
