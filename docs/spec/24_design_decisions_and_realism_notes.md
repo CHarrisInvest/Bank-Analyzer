@@ -2367,3 +2367,56 @@ automated check and was not measured again.
 - **Files:** `denovo/apps/web/src/{components/CountyMap.tsx,screens/MarketsMap.tsx,data/shapes.ts,data/assets.ts}`,
   `denovo/apps/web/{vite.config.ts,package.json}`, `denovo/apps/web/test/shapes.test.ts`, `denovo/apps/web/e2e/{game,visual}.spec.ts`,
   `denovo/apps/web/e2e/map-look.ts`.
+
+### 2026-12-05 — Phase 3 acceptance (`23_roadmap.md`, Phase 3)
+
+Checked on data version `2026-06-30-16b951d3d4` at the commit that adds this entry:
+`pnpm check` passes (801 tests), `pnpm e2e` passes (18), `pnpm data:build` passes every gate,
+`pnpm sim:calibrate --layer industry` passes. **Five of the six criteria are met; the AI
+backtest is not.**
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| A month of the full industry under 1.5 s | Met | `pnpm sim:run --months 120` on the supplied data: 84 to 98 ms a month with all 4,249 banks, 3,241 county markets, the player in them and every invariant checked |
+| Shares sum to 1 everywhere | Met | The market invariant runs every month (`marketFailures`: every county's holders add up to its segments, every channel's shares to one, every bank's markets to its books); ten years on the supplied data with the player in up to four counties pass |
+| AI backtest (`22` §3) passes | **Not met** | `pnpm data:backtest` then `pnpm sim:calibrate --layer agents --markets`: 3,973 banks from 2024Q2 to 2026Q2. In band by count: margin 22%, efficiency 40%, loan growth 52%, deposit growth 62%, charge-offs 86%, leverage 38% (80% asked). Totals within 5% for assets, loans, deposits and equity; net interest income 7.8% low. A no-change forecast scores 16%, 32%, 51%, 61%, 85% and 39%. See the entry on the backtest: the rule needs the owner's decision |
+| Map interactions at 60 fps | Met | `e2e/map-look.ts` on the supplied data: 60 frames a second while zooming and dragging, middle frame 16.7 ms, drawn in software |
+| The player can open branches and loan production offices | Met | Engine (`franchise.test.ts`), host (`host.test.ts`) and browser (`game.spec.ts`, on invented data with markets); on the supplied data a branch and a loan office were opened in two other states from the Network screen |
+| Market share responds sensibly to price and presence | Met | `franchise.test.ts`: paying 50 basis points more gathers over 30% more deposits in 18 months and paying less gathers fewer; cheaper loan pricing lends more, tighter standards less; a branch in a second county adds its deposits and loans, a loan office loans only. `markets.test.ts`: the same among the other banks. On the supplied data a second branch takes the bank from $264 million to $445 million of deposits in ten years |
+
+Also measured: a ten-year save is 19.2 MB (budget 40 MB), written in 0.6 to 0.9 s and opened in
+0.35 s; the app's walk-through of every screen on the supplied data, with 15 months of play, a
+forecast and its range of outcomes, runs in about 35 s with no errors in the page.
+
+**Scope of the phase** (`23`): deposit and core loan markets that grow with their counties;
+competition clearing; the other banks from their filings with continuation policies; the
+player's branches and loan production offices; credit unions (minimal); non-bank lenders'
+shares; the Markets map and list with market shares; the Industry competitors list and peer
+group; Policy and Delegated deposit and loan pricing on the other banks' own rule; the
+delegation digest with reasons, estimated effects and take over. All are in.
+
+**Decisions waiting for the owner, each in its own entry above:**
+
+- **The backtest's pass rule.** Restate it (the entry proposes how), or keep it as the target.
+- **One set of loan cohorts for each book of an AI bank**, not one for each credit tier, to
+  keep saves inside their budget until tiers differ (Phase 4).
+- **Capital as a hard condition of a branch application**, until examinations and CRA exist.
+- **Automated pricing steers by loans over deposits and capital**, not loans over deposits.
+- **A bank lends only what it can fund** and turns the rest away, where it used to lend
+  itself into closure.
+
+**What the phase leaves open, each recorded above:**
+
+- The other banks: community banks' loan yields still end 44 basis points under what they
+  reported over the backtest; seeds carry a trailing-year yield. Banks do not open or close
+  branches, merge or fail (Phases 6 and 9). About 30 have negative equity after five years.
+- The player's bank with one branch is not profitable at ten years on default settings: the
+  operating costs are the Phase 1 stand-ins, and the scripted-strategy targets of `22` §5 are
+  unmet. `entrant.standingShare` and `entrant.maxStanding` are judgment figures.
+- Markets as of 2024 are not built from the 2024 and 2025 office files, so the backtest clears
+  in the 2026 markets and county share stability has not been measured against history.
+- Credit unions compete only where they have offices: the field-of-membership table
+  (`data/raw/ncua/tom_codes.csv`) was not supplied.
+- Screens not in yet: Opportunities, MSA and state detail, Compare, league tables, the credit
+  unions list, the rate survey's percentiles, peer ranges in each control's guidance, office
+  overlays on the map, and the branch-level table.
