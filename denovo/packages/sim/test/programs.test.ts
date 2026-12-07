@@ -390,6 +390,18 @@ describe('partners', () => {
     const many = sum(seen($(300_000_000))) / 200;
     expect(few).toBeGreaterThan(0.4);
     expect(many).toBeLessThan(0.05);
+    // The player is told once when a program's loans are seen to default well over the record its partner gave, and not again while they still are.
+    program.seen = 0;
+    expect(Math.exp(0.5)).toBeGreaterThan(program.history * partners.recordAlert);
+    expect(observePrograms(catalog, state, (id) => rngOf('PARTNER-4', id))).toBe(1);
+    expect(observePrograms(catalog, state, (id) => rngOf('PARTNER-4', id, 1))).toBe(0);
+    // A partner as good as its record is no news.
+    const sound = createProgramsState(catalog);
+    sound.partners.offers.push(offerOf({ risk: 0 }));
+    sound.partners.nextId = 2;
+    stepPartnerActions(catalog, sound, [{ kind: 'accept', offer: 1, tiers: T, cap: 0 }], 0, []);
+    (sound.partners.programs[0] as (typeof sound.partners.programs)[number]).lent = $(300_000_000);
+    expect(observePrograms(catalog, sound, (id) => rngOf('PARTNER-4', id))).toBe(0);
   });
 
   it('carries what it pays a partner against the loans, and expenses it over their lives', () => {

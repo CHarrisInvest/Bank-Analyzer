@@ -21,7 +21,10 @@
  * sbaLender, fhaVaLender, usdaLender, fsaLender; the products each opens are added once it is
  * given), --partners (how much is spent finding partners: none, modest, active; every offer is
  * accepted), --buy (every part of a loan offered is bought, after looking into it at this
- * level: none, standard, thorough).
+ * level: none, standard, thorough), --credit (a line each year on loans that are late, on modified
+ * terms or in foreclosure, property held and what was charged off, and their averages at the
+ * end), --budgets (times a forecast and a preview of a change on the game as it ends, and stops
+ * with an error if either, the pace of a month or the size of its save is over its budget).
  *
  * Reads the economy's starting point and the other banks from the shipped data assets; nothing
  * is fetched.
@@ -76,7 +79,10 @@ const USAGE = [
   'offer is accepted), --buy (buy every part of a loan offered: none, standard, thorough),',
   '--patch (a change to the settings before the first month, as JSON, e.g.',
   '\'{"modes":{"loanPricing":"delegated"},"lendingPolicy":{"returnFloor":0.1}}\'), --digest (a count',
-  'at the end of what the policies and department heads changed, by area and reason).',
+  'at the end of what the policies and department heads changed, by area and reason), --credit (a',
+  'line each year on late and modified loans, property held and charge-offs, and their averages',
+  'at the end), --budgets (times a forecast and a preview on the game as it ends; an error if',
+  'either, a month or the save is over its budget in game.json).',
 ].join('\n');
 
 const { values: args } = parseArgs({
@@ -109,6 +115,8 @@ const { values: args } = parseArgs({
     'no-check': { type: 'boolean', default: false },
     industry: { type: 'boolean', default: false },
     funnel: { type: 'boolean', default: false },
+    credit: { type: 'boolean', default: false },
+    budgets: { type: 'boolean', default: false },
     help: { type: 'boolean', default: false },
   },
 });
@@ -307,9 +315,48 @@ const openings: { readonly after: number; readonly order: OfficeOrder }[] = (arg
     return { after: Number(found[3]), order: { county, kind: found[1] as OfficeOrder['kind'] } };
   });
 
+/**
+ * With --credit: month ends summed over a span, dollars. Each share printed is a sum over a sum,
+ * so a month counts by the loans the bank then had.
+ */
+interface CreditTally {
+  months: number;
+  loans: number;
+  late30: number;
+  noncurrent: number;
+  foreclosure: number;
+  modified: number;
+  property: number;
+  nonperforming: number;
+  chargedOff: number;
+}
+const noTally = (): CreditTally => ({ months: 0, loans: 0, late30: 0, noncurrent: 0, foreclosure: 0, modified: 0, property: 0, nonperforming: 0, chargedOff: 0 });
+const tallies = { year: noTally(), game: noTally(), seasoned: noTally() };
+/** Months before a bank's loans are old enough to set beside a bank that has been lending for years. */
+const SEASONED_AFTER = 36;
+const tally = (into: CreditTally): void => {
+  const quality = engine.creditQuality(state);
+  const worked = engine.workouts(state).totals;
+  into.months += 1;
+  into.loans += quality.loans;
+  into.late30 += quality.days30 + quality.days60;
+  into.noncurrent += quality.days90 + quality.nonaccrual;
+  into.foreclosure += worked.inForeclosure;
+  into.modified += worked.modified;
+  into.property += worked.carrying;
+  into.nonperforming += worked.nonperformingAssets;
+  into.chargedOff += quality.chargedOff - quality.recovered;
+};
+const creditLine = (t: CreditTally): string => {
+  const of = (amount: number, over: number) => `${over > 0 ? ((amount / over) * 100).toFixed(2) : '0.00'}%`;
+  return `30 to 89 days late ${of(t.late30, t.loans)}, 90 days or not accruing ${of(t.noncurrent, t.loans)}, in foreclosure ${of(t.foreclosure, t.loans)}, on modified terms ${of(t.modified, t.loans)}, property held ${of(t.property, t.loans + t.property)}, nonperforming assets ${of(t.nonperforming, t.loans + t.property)}, charged off ${of(t.chargedOff * 12, t.loans)} a year`;
+};
+
 const started = performance.now();
+let aside = 0;
 let ran = 0;
 let alerts = 0;
+const alertsByKind = new Map<string, number>();
 let trailing: MonthSummary[] = [];
 while (ran < months && state.status === 'active') {
   const due = openings.filter((opening) => opening.after === ran).map((opening) => opening.order);
@@ -356,7 +403,16 @@ while (ran < months && state.status === 'active') {
   for (const change of turn.changes) if (change.control.startsWith('approval.')) console.log(`${engine.calendar.monthLabel(monthIndex(turn.month)).padEnd(16)}${change.control.replace('approval.', 'approval ').replace('.', ': ')}`);
   for (const change of turn.changes) if (change.control.startsWith('office.')) console.log(`${engine.calendar.monthLabel(monthIndex(turn.month)).padEnd(16)}${change.control.replace('office.', '').replace('.', ' a ').replace('lpo', 'loan production office')} in ${String(change.to)}`);
   ran += 1;
+  if (args.credit) {
+    // Reading the month is not part of its pace.
+    const reading = performance.now();
+    tally(tallies.year);
+    tally(tallies.game);
+    if (ran > SEASONED_AFTER) tally(tallies.seasoned);
+    aside += performance.now() - reading;
+  }
   alerts += turn.alerts.length;
+  for (const alert of turn.alerts) alertsByKind.set(alert.kind, (alertsByKind.get(alert.kind) ?? 0) + 1);
   trailing = [...trailing, turn.summary].slice(-12);
   if (turn.yearEnd || ran === months || turn.failed) {
     const s = turn.summary;
@@ -373,6 +429,11 @@ while (ran < months && state.status === 'active') {
       const m = (dollars: number) => `${(dollars / 1e6).toFixed(2)}M`;
       console.log(`${''.padEnd(16)}the funnel: applied ${m(total((p) => add(p.applications)))}, approved ${m(total((p) => add(p.approved)))}, taken ${m(total((p) => add(p.booked)))}, closed ${m(total((p) => p.closed))}, waiting ${m(total((p) => p.waiting))}, left ${m(total((p) => p.waitedOut))}; lenders in use: ${use || 'none'}`);
     }
+    // With --credit: the year's month ends, as shares of the loans the bank had.
+    if (args.credit) {
+      console.log(`${''.padEnd(16)}credit: ${creditLine(tallies.year)}`);
+      tallies.year = noTally();
+    }
     // With --industry: what the other banks earned over the year, all together.
     if (args.industry && state.industry && engine.industry) {
       const banks = industryResults(engine.industry, state.industry);
@@ -381,11 +442,12 @@ while (ran < months && state.status === 'active') {
     }
   }
 }
-const elapsed = performance.now() - started;
+const elapsed = performance.now() - started - aside;
 
 console.log('');
 if (state.failure) console.log(`The bank failed in ${engine.calendar.monthLabel(monthIndex(state.failure.month))} (${state.failure.reason}).`);
 console.log(`${ran} months, ${alerts} alerts, ${(elapsed / ran).toFixed(2)} ms a month${args['no-check'] ? '' : ', every invariant checked'}.`);
+if (alerts > 0) console.log(`Alerts, by kind (months): ${[...alertsByKind.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([kind, count]) => `${kind} ${count}`).join(', ')}.`);
 if (state.industry && engine.industry) {
   const totals = industryTotals(engine.industry, state.industry);
   console.log(`${totals.banks} other banks with $${(totals.assets / 1e12).toFixed(2)} trillion of assets, each checked every month.`);
@@ -412,11 +474,16 @@ console.log(`Workouts: ${thousands(workouts.inForeclosure)} of loans in foreclos
   for (const program of programs.programs) console.log(`  ${program.name.padEnd(34)}${program.productName.padEnd(30)} lent $${(program.lent / 1e6).toFixed(1)}M; early defaults reported ${program.history.toFixed(2)}, seen ${program.seen === null ? 'none yet' : program.seen.toFixed(2)}`);
   console.log(`Participations: $${(dealt.bought / 1e6).toFixed(1)}M bought (${thousands(dealt.declined)} walked away from, ${thousands(dealt.diligence)} spent looking), $${(parts.bought.total / 1e6).toFixed(1)}M held; other banks hold ${thousands(parts.sold.othersHold)} of loans the bank services, for ${thousands(dealt.servicing)} in fees.`);
 }
+if (args.credit) {
+  console.log(`Credit over the game: ${creditLine(tallies.game)}.`);
+  if (tallies.seasoned.months > 0) console.log(`Credit from the bank's fourth year on: ${creditLine(tallies.seasoned)}.`);
+}
 if (args.digest) {
   console.log('Done by policies and department heads, by area, control and reason (times):');
   for (const [key, count] of [...digest.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) console.log(`  ${key}: ${count}`);
 }
 console.log(`State hash ${engine.hash(state)}`);
+let saved: Uint8Array | null = null;
 if (args.save) {
   const began = performance.now();
   const bytes = engine.save(state);
@@ -425,4 +492,45 @@ if (args.save) {
   const reopened = performance.now();
   engine.load(bytes);
   console.log(`Saved ${args.save} (${(bytes.length / 1024).toFixed(0)} KB) in ${packed.toFixed(0)} ms; it opens in ${(performance.now() - reopened).toFixed(0)} ms.`);
+  saved = bytes;
+}
+if (args.budgets) {
+  // The game as it ends, against the budgets of game.json: a forecast, a preview of a change as the app makes one, a month and the save.
+  const { budgets } = gameConfig;
+  const middle = (times: number[]): number => [...times].sort((a, b) => a - b)[Math.floor(times.length / 2)] as number;
+  const timed = (run: () => void): number => {
+    run();
+    const times: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      const began = performance.now();
+      run();
+      times.push(performance.now() - began);
+    }
+    return middle(times);
+  };
+  const over: string[] = [];
+  const line = (what: string, measured: number, budget: number, unit: string, digits: number) => {
+    console.log(`  ${what.padEnd(58)}${measured.toFixed(digits).padStart(8)} ${unit}   budget ${budget.toFixed(digits)} ${unit}${measured > budget ? '   OVER' : ''}`);
+    if (measured > budget) over.push(what);
+  };
+  console.log('Budgets (game.json), on the game as it ends:');
+  line('A month, every bank and county market', elapsed / ran, budgets.monthMs, 'ms', 0);
+  if (state.status === 'active') {
+    const months = state.macro ? Math.min(budgets.forecastMonths, outlookConfig.pathMonths) : budgets.forecastMonths;
+    line(`A forecast of ${months} months`, timed(() => engine.forecast(state, { months })), budgets.forecastMs, 'ms', 0);
+    // What the app does when a control moves: a copy of the game with the change, and a forecast of each (apps/web engine/host.ts, previewImpact).
+    const other = policiesConfig.lending.appetites.find((_, at) => at !== state.settings.lendingPolicy.appetite)?.id ?? '';
+    const held = engine.forecastState(state);
+    line(`A preview of a change (two forecasts of ${budgets.previewMonths} months)`, timed(() => {
+      const copy = structuredClone(held);
+      if (!engine.submitDecisions(copy, { lendingPolicy: { appetite: other } }).ok) fail('the change to preview was refused');
+      engine.project(held, budgets.previewMonths);
+      engine.project(copy, budgets.previewMonths);
+    }), budgets.previewMs, 'ms', 0);
+  } else {
+    console.log('  The bank has failed: there is nothing to forecast.');
+  }
+  saved ??= engine.save(state);
+  line(`The save after ${ran} months`, saved.length / 1e6, budgets.saveBytes / 1e6, 'MB', 1);
+  if (over.length > 0) fail(`over budget: ${over.join('; ')}`);
 }

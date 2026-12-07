@@ -229,6 +229,9 @@ describe('golden hashes, with an economy', () => {
   // on return; mortgages are sold by a rule; and department heads run workouts (on a program, which now costs staff time and keeps some
   // borrowers behind) and the loans kept one by one. The state gained the modes of four areas, the policies and what they carry. A game
   // run entirely by hand was checked against the commit before: its ledger is what it was to the cent through 60 months.
+  // Re-pinned 2026-12-07 at Phase 4's acceptance (docs/spec/24, Phase 4 stage 11), the 120-month hash only: its last month now carries
+  // the alert that a review graded a large loan special mention or worse. With that alert taken out of the state the hash is the one
+  // pinned before, to the bit: nothing else moved.
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
@@ -236,6 +239,6 @@ describe('golden hashes, with an economy', () => {
     expect(engine.hash(state)).toMatchInlineSnapshot(`"00e8456584c527c4"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"976a3199dd006f8b"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"2497a05f60e5b5fc"`);
   });
 });

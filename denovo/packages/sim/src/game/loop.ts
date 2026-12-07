@@ -655,7 +655,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
             const ruled = at >= chosen.loanActions.length - (chosen.ruledLoanActions ?? 0);
             if (loan) state.changes.push({ month: ctx.month, area: 'materialLoans', mode: ruled ? chosen.modes.materialLoans : 'manual', kind: 'action', control: `loan.${entry.action}`, to: loan.borrower, unit: 'text', ...(ruled ? { reason: { code: 'loanGrade' as const, value: loan.rating } } : {}) });
           });
-          actOnMaterialLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material, chosen.loanActions, drawn ? ctx.rngFor('credit', MATERIAL_ACTIONS) : null, market);
+          const downgraded = actOnMaterialLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material, chosen.loanActions, drawn ? ctx.rngFor('credit', MATERIAL_ACTIONS) : null, market);
+          // A review that puts a large loan among the criticized, and a borrower who takes a loan elsewhere when asked for more collateral, are news of their own.
+          if (downgraded > 0) state.alerts.push({ kind: 'largeLoanDowngraded', severity: 'amber', month: ctx.month, amount: downgraded });
+          if (bank.loans.material.month.left > 0) state.alerts.push({ kind: 'largeLoanLeft', severity: 'amber', month: ctx.month, amount: bank.loans.material.month.left });
           // A run that draws nothing (a forecast, or an economy made to follow a path) has no loan fall behind on its own: from here every loan is a loan of its cohort like any other.
           if (!drawn) bank.loans.material.loans = [];
           // Something is kept back for the month's own bills, which come due after its loans are made.
@@ -899,7 +902,9 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           // Offers come only in the game itself: a forecast, or an economy made to follow a path, draws nothing.
           if (ctx.mode !== 'stochastic' || driven || state.status !== 'active') return;
           if (calendar.isQuarterEnd(ctx.month)) {
-            observePrograms(catalog, state.programs, (program) => ctx.rngFor('credit', PARTNER_RECORD + program));
+            // A partner whose loans are seen to default well over the record it gave is news: the player decides whether to keep its program.
+            const worse = observePrograms(catalog, state.programs, (program) => ctx.rngFor('credit', PARTNER_RECORD + program));
+            if (worse > 0) state.alerts.push({ kind: 'partnerRecordWorse', severity: 'amber', month: ctx.month, ratio: worse });
             const offers = offerPartners(catalog, state.programs, decisionsOf(state).partners.development, ctx.month, ctx.rngFor('credit', PARTNER_OFFERS));
             if (offers > 0) state.alerts.push({ kind: 'partnerOffers', severity: 'amber', month: ctx.month, ratio: offers });
           }

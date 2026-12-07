@@ -148,6 +148,10 @@ export function alertText(alert: Alert): string {
       return `Borrowers approved for ${money(alert.amount)} went to other lenders: the bank’s lenders could not close their loans in time.`;
     case 'overLendingLimit':
       return `Borrowers asking for ${money(alert.amount)} were turned away: their loans were over the bank’s limit on one loan, and it sells no part of a loan to other banks.`;
+    case 'largeLoanDowngraded':
+      return `A review graded loans kept one by one owing ${money(alert.amount)} special mention or worse. They are under Material loans.`;
+    case 'largeLoanLeft':
+      return `Asked for more collateral, borrowers owing ${money(alert.amount)} paid their loans off and took them to other lenders.`;
     case 'largeLoanBehind':
       return `Loans kept one by one owing ${money(alert.amount)} went 90 days late.`;
     case 'largeLoanChargedOff':
@@ -162,6 +166,8 @@ export function alertText(alert: Alert): string {
       return 'An application to lend under a government guarantee was refused: the bank was short of capital when it was decided.';
     case 'partnerOffers':
       return (alert.ratio ?? 1) > 1 ? `${String(alert.ratio)} partners have offered to send the bank loans. Their offers are under Programs.` : 'A partner has offered to send the bank loans. Its offer is under Programs.';
+    case 'partnerRecordWorse':
+      return (alert.ratio ?? 1) > 1 ? `The loans ${String(alert.ratio)} partners send are defaulting early well over the records those partners gave. Their programs are under Programs.` : 'The loans a partner sends are defaulting early well over the record it gave. Its program is under Programs.';
     case 'participationDeclined':
       return `The bank looked into parts of other banks’ loans it meant to buy and walked away from ${money(alert.amount)} of them.`;
     case 'propertyConcentration':
@@ -192,6 +198,8 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   loansTurnedAway: 'Stopped because the bank turned loans away for want of funding.',
   lendersAtCapacity: 'Stopped because approved borrowers left: the bank’s lenders could not close their loans in time.',
   overLendingLimit: 'Stopped because borrowers were turned away for the bank’s limit on one loan.',
+  largeLoanDowngraded: 'Stopped because a review graded a large loan special mention or worse.',
+  largeLoanLeft: 'Stopped because a large borrower took its loan to another lender.',
   largeLoanBehind: 'Stopped because a large loan went 90 days late.',
   largeLoanChargedOff: 'Stopped because a large loan was charged off.',
   propertyTaken: 'Stopped because the bank took the property of a large loan in foreclosure.',
@@ -199,6 +207,7 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   approvalGranted: 'Stopped because an approval to lend under a government guarantee was given.',
   approvalRefused: 'Stopped because an application to lend under a government guarantee was refused.',
   partnerOffers: 'Stopped because a partner offered to send the bank loans.',
+  partnerRecordWorse: 'Stopped because a partner’s loans are defaulting well over the record it gave.',
   participationDeclined: 'Stopped because the bank walked away from a loan it had meant to buy part of.',
   propertyConcentration: 'Stopped because commercial real estate lending is past the supervisors’ guidance.',
   nonperformingLoans: 'Stopped because many loans are 90 days late or no longer accruing.',

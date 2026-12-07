@@ -4,8 +4,10 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**As of 2026-12-07, stages 1 to 10 of Phase 4 are done and merged into `de-novo`** (pull
-request #361, merge `e67c8aed`; the checks on GitHub passed). Nothing waits on the owner.
+**As of 2026-12-07, Phase 4 is complete**: stage 11, its acceptance, found every criterion of
+the roadmap met (the log, "Phase 4 stage 11: acceptance"). It is on the branch
+`claude/gallant-hypatia-ruvwr6`, in a pull request into `de-novo` that waits to be merged; the
+stage passes when the checks on GitHub pass for it (`CLAUDE.md` §8.4). Nothing waits on the owner.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -20,7 +22,7 @@ one pass for each phase.
 | 1 Engine core and a single bank | Complete |
 | 2 Macro, outlook and forecasting | Complete (acceptance record in the log) |
 | 3 Markets, AI banks, credit unions | Complete (acceptance record in the log; the backtest of the other banks passes since Phase 4 stage 1) |
-| 4 Lending and credit depth | **Stages 1 to 10 of 11 done** |
+| 4 Lending and credit depth | Complete (acceptance record in the log) |
 
 Phase 4 follows the plan in the log, "Phase 4 plan" (2026-12-06), as the owner approved it
 ("Owner's decisions on the Phase 4 plan"). Each stage has its own log entry.
@@ -37,70 +39,68 @@ Phase 4 follows the plan in the log, "Phase 4 plan" (2026-12-06), as the owner a
 | 8 | Foreclosure, other real estate owned and workouts | `1d5d4f93` (pull request #359) |
 | 9 | Sales, guarantees, programs and participations | `2dc86bb3` (pull request #361) |
 | 10 | Policy and Delegated modes for lending and credit | `4d9d6c8a` (pull request #361) |
+| 11 | Acceptance | The commit that adds this row (its pull request into `de-novo`) |
 
-Stage 10 as last verified (cloud session on Linux, the committed data, `pnpm verify`, 8 of 8
-steps): 1,059 unit tests; the backtest meets its rule; a severe recession costs 2.93% of
+Stage 11 as last verified (cloud session on Linux, the committed data, `pnpm verify`, 8 of 8
+steps): 1,063 unit tests; the backtest meets its rule; a severe recession costs 2.93% of
 loans a year at the worst; every credit product in its band; a ten-year game holds every
-invariant at 184 ms a month on that machine (the commit before it ran at the same pace
-there; the owner's machine measured 118 ms at stage 7); 25 browser tests, with screenshots
-not compared (see what is owed). The checks on GitHub passed for the commit. Saves are
-version 25. Data version `2026-06-30-ba8e91da0b`, unchanged: the
-stage changed nothing in the data pipeline.
+invariant at 160 ms a month on that machine, with a 24-month forecast in 66 ms, a
+preview of a change in 79 ms and a save of 24.4 MB, each inside its budget (the chain now
+fails over one); 26 browser tests, with screenshots not compared (see what is owed). Saves
+are version 25. Data version `2026-06-30-ba8e91da0b`, unchanged: the stage changed nothing in
+the data pipeline.
 
 ## Next
 
-**Phase 4 stage 11: acceptance against `23_roadmap.md` Phase 4**, in a fresh session, when
-the owner says so. **Then a cleanup stage** with no new feature, before Phase 5 (the owner,
-2026-12-07, `OWNER_DECISIONS.md` W10; its scope is in the log, "How the work is run: seven
-changes", item 6). After that, each later phase starts with a plan entry in the log and the
-owner's decisions on it, as Phases 3 and 4 did; a plan names its screens stage.
+**A cleanup stage, with no new feature, before Phase 5**, in a fresh session, when the owner
+says so (the owner, 2026-12-07, `OWNER_DECISIONS.md` W10). **Then Phase 5** (deposits,
+liquidity, asset and liability management), which starts with a plan entry in the log and the
+owner's decisions on it, as Phases 3 and 4 did; the plan names its screens stage.
 
-### Stage 11, for the session that starts it
+### The cleanup stage, for the session that starts it
 
-- **Before it starts.** The session is on `de-novo` (the design log ends with "How the work
-  is run: seven changes to make stages cheaper"). Nothing waits on the owner. Acceptance is
-  where Phase 4's judgment figures are tuned (`CLAUDE.md` §8.3).
-- **Scope, by the plan** (the log, "Phase 4 plan", item 11 and "How the roadmap's criteria
-  will be judged"): the acceptance record for Phase 4, with events and log entries for what
-  the phase produces, and an automated check of forecast and preview latency. The criteria:
-  credit calibration within targets; vintage curves plausible; growth produces a day-one
-  provision; a severe scenario's peak charge-offs by product inside the ranges of appendix B
-  §2; the Lending screens complete with guidance and previews, by keyboard, in both themes;
-  and the budgets (a month of the industry under 1.5 s, a ten-year save under 40 MB, a
-  24-month forecast under 150 ms, a preview under 300 ms).
-- **What earlier stages left for acceptance:**
-  - Stage 8 (`OWNER_DECISIONS.md` 4.8.5): compare nonperforming assets and property held with
-    the record, and review the judgment figures of `credit/workouts.json`.
-  - Stage 9 (4.9.1, 4.9.5, 4.9.8): compare the size of partner programs and participations
-    with banks of the record; review the judgment figures of `credit/sales.json` and
-    `credit/programs.json`; consider giving every loan product only its own share of its
-    market.
-  - Stage 10 (`OWNER_DECISIONS.md` 4.10.4, 4.10.5): compare loans on modified terms with the
-    record now that programs cost staff time and keep some borrowers behind; review the house
-    figures of `player/policies.json`;
-    and the delegation checks of `26` §11 as far as Phase 4 can judge them (a bank left to
-    its department heads survives ten years across seeds; switching modes never changes a
-    setting without an entry in the change list).
-- **Can a cloud session finish it?** Acceptance reads the committed data and runs the checks
-  that exist; it adds no pipeline work. Screenshots stay owed either way.
-- **Left for later phases:**
-  - Phase 5: hedging the mortgages held for sale; what the mortgage rule and the floor on
-    return buy in rate risk. Phase 6: capital rules and examiners on third-party lending,
-    concentrations and approvals, an approval lost (`OWNER_DECISIONS.md` 4.9.1, 4.9.6); the
-    limit on how long property may be held (4.8.4); concentration caps as a lending policy.
-    Phase 7: what making a mortgage costs in staff, and the commission on one sold (4.9.2).
-    Phase 9: servicing kept, sales of guaranteed parts, securitization, desks; **the other
-    banks selling and buying loans** (4.9.7); a rule for buying parts of loans (4.10.1).
-    Phase 11: standing orders, advisors' suggestions and the delegation scorecard (`26` §3,
-    §5, §7).
+- **Before it starts.** The session is on `de-novo`, and the design log ends with "Phase 4
+  stage 11: acceptance". If stage 11's pull request has not been merged, say so and stop.
+- **Scope** (the log, "How the work is run: seven changes", item 6): one shared config for
+  tests (a new config file is named in 21 test files today); one place to declare a setting
+  (its default, its patch and check, its copy, its line in the change list: about eight places
+  today); the month loop and the decisions module split by area; shared pieces for decision
+  screens (who decides, the policy's panel, the draft); the save migrations and their tests
+  removed (`CLAUDE.md` §8.6).
+- **How it passes.** The pinned games of `save.test.ts` and `economy-game.test.ts` do not
+  change, and `pnpm verify` passes, its budgets included (`pnpm sim:run --budgets`).
+- **Can a cloud session finish it?** Yes: it changes nothing in the data pipeline. If a screen
+  is restructured, its screenshots join what is owed.
+
+### Left for later phases
+
+- Phase 5: hedging the mortgages held for sale; what the mortgage rule and the floor on
+  return buy in rate risk.
+- Phase 6: capital rules and examiners on third-party lending, concentrations and approvals,
+  an approval lost, and what bounds lending through partners (`OWNER_DECISIONS.md` 4.9.1,
+  4.9.6, 4.11.4); the limit on how long property may be held (4.8.4); concentration caps as a
+  lending policy.
+- Phase 7: what making a mortgage costs in staff, and the commission on one sold (4.9.2);
+  whether each loan product takes only its own share of its market (4.11.3). Operating costs
+  are still the Phase 1 stand-ins: on the default seed a household lender loses money every
+  year and a commercial lender ends ten years at 1.9% leverage.
+- Phase 9: servicing kept, sales of guaranteed parts, securitization, desks; **the other
+  banks selling and buying loans** (4.9.7); a rule for buying parts of loans (4.10.1).
+- Phase 11: standing orders, advisors' suggestions and the delegation scorecard (`26` §3,
+  §5, §7).
+- Phase 12: a delinquency target for small banks (loans 30 to 89 days late run four to five
+  times a community bank's, 4.11.2); modified loans set beside the record, which needs them in
+  the seeds (4.11.5); the two delegation checks of `26` §11 that need real costs and a
+  scripted expert (4.11.8); two wide tables that scroll sideways at 1,280 pixels (Pricing and
+  standards, Workouts).
 
 ## Waiting on the owner
 
-No decision. The owner approved every decision of stages 6 to 9 as recommended on
-2026-12-06 and of stage 10 on 2026-12-07, and asked that the other banks later sell and buy
-loans too (`OWNER_DECISIONS.md` 4.9.7). All decisions made so far, with the other course for
-each and where it lives, are kept in `OWNER_DECISIONS.md` so that any of them can be
-reconsidered.
+No decision. Stage 11 took its eight decisions as it recommended (`OWNER_DECISIONS.md`
+4.11.1 to 4.11.8; the log has the figures behind each): they are the owner's to read and to
+overturn. The owner approved every decision of stages 6 to 9 on 2026-12-06 and of stage 10 on
+2026-12-07. All decisions made so far, with the other course for each and where it lives, are
+kept in `OWNER_DECISIONS.md` so that any of them can be reconsidered.
 
 Two checks are the owner's to make when convenient, and hold nothing up. Whether eight
 states are marked with the foreclosure process lenders mostly use in
@@ -135,7 +135,8 @@ reasons, or because a step could not run, is listed here until it is done.
   Credit quality, Material loans, Workouts and OREO and Loan sales (each has the control for
   who decides, and a policy), Participations (two set-all controls) and Delegation (eight
   areas). The walkthroughs behind `lending-credit-quality` and `lending-workouts` now show a
-  policy being chosen.
+  policy being chosen. Stage 11 changed no screen: it added the sentences of three
+  alerts, which Home shows when one is raised.
 
 ## Starting a session
 

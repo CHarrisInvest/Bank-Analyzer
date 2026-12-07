@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, tiersConfig, DECISION_AREAS } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, tiersConfig, CONTROL_MODES, DECISION_AREAS } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -34,6 +34,7 @@ import {
   stepStandards,
   workoutCosts,
   type BankConfig,
+  type ChangeEntry,
   type GameState,
   type NewGameSetup,
   type PolicySignals,
@@ -636,5 +637,108 @@ describe('what a modification program costs', () => {
     expect(costly.game.summaries.at(-1)?.equity ?? 0).toBeLessThan(costless.game.summaries.at(-1)?.equity ?? 0);
     // No program, no cost: a bank that offers none is where it was.
     expect(workoutsConfig.programs.find((entry) => entry.id === 'none')).toMatchObject({ cost: 0, induced: 0 });
+  });
+});
+
+describe('switching who decides, mid-game (26 §11)', () => {
+  type Decided = NonNullable<GameState['decisions']>;
+  /**
+   * Every setting a month ran with, by the name the change list gives it. Written out here from
+   * the decisions themselves, not taken from the engine's own comparison, so that a setting the
+   * engine forgot to compare is found.
+   */
+  const inForce = (decided: Decided): Map<string, number | string | boolean> => {
+    const out = new Map<string, number | string | boolean>();
+    const K = catalog.terms.length;
+    for (const area of DECISION_AREAS) out.set(`mode.${area}`, decided.modes[area]);
+    catalog.deposits.forEach((p, i) => out.set(`depositRate.${p.id}`, decided.depositRates[i] as number));
+    catalog.loans.forEach((p, i) => {
+      out.set(`loanPricingLevel.${p.id}`, decided.loanPricingLevel[i] as number);
+      out.set(`loanStandardsLevel.${p.id}`, decided.loanStandardsLevel[i] as number);
+      catalog.terms.forEach((term, k) => out.set(`loanTerm.${p.id}.${term.id}`, decided.loanTerms[i * K + k] as number));
+      for (let t = 0; t < T; t++) out.set(`loanTierLimit.${p.id}.${tiersConfig.labels[t] as string}`, decided.loanTierLimits[i * T + t] as number);
+      out.set(`workouts.program.${p.id}`, decided.workouts.program[i] as number);
+      out.set(`workouts.disposition.${p.id}`, decided.workouts.disposition[i] as number);
+      if (catalog.loanSale[i]) out.set(`loanSales.mortgageShare.${p.id}`, decided.loanSales.mortgageShare[i] as number);
+    });
+    out.set('autoInvest', decided.autoInvest !== null);
+    if (decided.autoInvest) {
+      out.set('autoInvest.targetCashShareOfAssets', decided.autoInvest.targetCashShareOfAssets);
+      out.set('autoInvest.class', decided.autoInvest.classIndex);
+      out.set('autoInvest.maturityMonths', decided.autoInvest.maturityMonths);
+      out.set('autoInvest.designation', decided.autoInvest.designation);
+    }
+    out.set('minimumCashShareOfDeposits', decided.minimumCashShareOfDeposits);
+    out.set('cblrElected', decided.cblrElected);
+    out.set('material.program', decided.material.program);
+    out.set('material.houseLimitShare', decided.material.houseLimitShare);
+    out.set('material.participate', decided.material.participate);
+    out.set('partners.development', decided.partners.development);
+    out.set('allowance.overlay', decided.allowance.overlay);
+    out.set('allowance.adverseWeight', decided.allowance.adverseWeight);
+    out.set('allowance.severelyAdverseWeight', decided.allowance.severelyAdverseWeight);
+    return out;
+  };
+  /** The settings that differ between two months and have no entry in the later month's change list. */
+  const unseen = (before: Decided, after: Decided, changes: readonly ChangeEntry[]): string[] => {
+    const listed = new Set(changes.filter((entry) => entry.kind !== 'action').map((entry) => entry.control));
+    const was = inForce(before);
+    const missing: string[] = [];
+    for (const [control, value] of inForce(after)) {
+      // What spare cash is invested in has nothing to be compared with in the month investing begins: that month's entry is "autoInvest" itself.
+      if (!was.has(control)) continue;
+      if (was.get(control) !== value && !listed.has(control)) missing.push(control);
+    }
+    return missing;
+  };
+  // Two banks a few years in, so that there are late loans, a pipeline and mortgages for the rules to turn on: one that lends to households and one that keeps large loans one by one.
+  const consumer = engine.save(played(30, undefined, { seed: 'SWITCH-1', businessModel: 'consumer' }));
+  const commercial = engine.save(played(30, undefined, { seed: 'SWITCH-2', businessModel: 'commercial' }));
+  const banks = { consumer, commercial };
+  const anyBank = fc.constantFrom('consumer' as const, 'commercial' as const);
+  const anyModes = fc.dictionary(fc.constantFrom(...DECISION_AREAS), fc.constantFrom(...CONTROL_MODES), { maxKeys: DECISION_AREAS.length });
+
+  it('names every setting the comparison is made on', () => {
+    // The check below is only as good as its list: every setting of a month's decisions is in it, or is an order for the one month.
+    const game = engine.load(consumer);
+    const orders = ['month', 'orders', 'loanActions', 'ruledLoanActions', 'propertyActions', 'poolSales', 'applications', 'partnerActions', 'participationOrders', 'offices'];
+    const added = ['loanOffered', 'depositOffered', 'loanOpens'];
+    const compared = ['modes', 'depositRates', 'loanPricingLevel', 'loanStandardsLevel', 'loanTerms', 'loanTierLimits', 'workouts', 'loanSales', 'autoInvest', 'minimumCashShareOfDeposits', 'cblrElected', 'material', 'partners', 'allowance'];
+    expect(Object.keys(game.decisions ?? {}).sort()).toEqual([...orders, ...added, ...compared].sort());
+  });
+
+  it('never changes a setting without an entry in the change list', () => {
+    fc.assert(
+      fc.property(anyBank, fc.array(anyModes, { minLength: 2, maxLength: 4 }), (bank, switches) => {
+        const game = engine.load(banks[bank]);
+        for (const modes of switches) {
+          const before = game.decisions as Decided;
+          expect(engine.submitDecisions(game, { modes }).ok).toBe(true);
+          const turn = engine.advanceMonth(game);
+          expect(unseen(before, game.decisions as Decided, turn.changes)).toEqual([]);
+          // An area whose mode changed says so, and one taken back by hand moves nothing else of its own that month.
+          for (const area of DECISION_AREAS) {
+            if (before.modes[area] === game.decisions?.modes[area]) continue;
+            expect(turn.changes).toContainEqual(expect.objectContaining({ kind: 'mode', control: `mode.${area}` }));
+          }
+        }
+      }),
+      { numRuns: 25, seed: 26_11 },
+    );
+  });
+
+  it('starts an area taken back by hand from what was in force', () => {
+    fc.assert(
+      fc.property(anyBank, fc.constantFrom('creditAdministration', 'materialLoans', 'mortgageSales', 'allowance', 'loanPricing') as fc.Arbitrary<(typeof DECISION_AREAS)[number]>, fc.constantFrom('policy', 'delegated') as fc.Arbitrary<'policy' | 'delegated'>, (bank, area, mode) => {
+        const game = engine.load(banks[bank]);
+        expect(engine.submitDecisions(game, { modes: { [area]: mode } }).ok).toBe(true);
+        engine.advance(game, { target: { months: 4 }, stopOn: [] });
+        expect(engine.submitDecisions(game, { modes: { [area]: 'manual' } }).ok).toBe(true);
+        const turn = engine.advanceMonth(game);
+        // Nothing of the area's moves in the month it is taken back but its mode (26 §1: no reset).
+        expect(turn.changes.filter((entry) => entry.area === area && entry.kind === 'setting')).toEqual([]);
+      }),
+      { numRuns: 20, seed: 26_1 },
+    );
   });
 });

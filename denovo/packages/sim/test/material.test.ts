@@ -212,10 +212,13 @@ describe('what the bank does about a loan', () => {
     let done = actOnLoans(catalog, grid, material, annual, [], 3, null, createActionResults(catalog.loans.length));
     expect(done.reviews).toBe(1);
     expect([plain.rating, plain.reviewed, watched.rating, watched.reviewed]).toEqual([2, 0, T, 3]);
+    // Its review put it among the criticized, which is news; a grade that stays where it was, or worsens among the passing grades, is not.
+    expect(done.downgraded).toBe($(400_000));
     // A year on: both. Its file now shows what the year did to the first.
     done = actOnLoans(catalog, grid, material, annual, [], 12, null, createActionResults(catalog.loans.length));
     expect(done.reviews).toBe(2);
     expect([plain.rating, plain.reviewed]).toEqual([4, 12]);
+    expect(done.downgraded).toBe(0);
     // With no program a loan is reviewed when asked, and a loan on watch still every quarter.
     done = actOnLoans(catalog, grid, material, none, [{ loan: 1, action: 'review' }], 15, null, createActionResults(catalog.loans.length));
     expect(done.reviews).toBe(2);
@@ -324,8 +327,21 @@ describe('loans kept one by one in a game', () => {
     }
     expect(kinds.has('largeLoanBehind')).toBe(true);
     expect(kinds.has('largeLoanChargedOff')).toBe(true);
+    // Its department head reviews every loan each year: a review that puts one among the criticized is told too.
+    expect(kinds.has('largeLoanDowngraded')).toBe(true);
     expect(charged).toBeGreaterThan($(50_000));
     expect(stages.has(LATE.missed) || stages.has(LATE.days60)).toBe(true);
+  });
+
+  it('tells the player when borrowers asked for more collateral take their loans elsewhere', () => {
+    const game = played(30);
+    const paying = records(game).filter((loan) => loan.stage === PAYING);
+    expect(paying.length).toBeGreaterThan(5);
+    expect(engine.submitDecisions(game, { loanActions: paying.map((loan) => ({ loan: loan.id, action: 'secure' as const })) }).ok).toBe(true);
+    const turn = engine.advanceMonth(game);
+    const left = game.bank.loans.material.month.left;
+    expect(left).toBeGreaterThan(0);
+    expect(turn.alerts.filter((alert) => alert.kind === 'largeLoanLeft')).toEqual([{ kind: 'largeLoanLeft', severity: 'amber', month: 30, amount: left }]);
   });
 
   it('takes the settings and the actions as decisions, and shows the loans as their files have them', () => {

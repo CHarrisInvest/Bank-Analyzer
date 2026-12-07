@@ -435,10 +435,11 @@ export function drawOnCommitments(catalog: Catalog, book: LoanBook, ledger: Ledg
  * program calls for and the actions queued. Reviews are paid for; a loan sold brings what a
  * buyer gives for it, the rest of what was owed being a loss on the sale; a borrower who
  * leaves pays the loan off; and what a restructuring writes off a loan is charged off against
- * the allowance (07 §8.4).
+ * the allowance (07 §8.4). Returns what is owed, cents, on the loans a review of the month
+ * graded special mention or worse, and worse than their files had them.
  */
-export function actOnMaterialLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, settings: MaterialSettings, actions: readonly LoanAction[], draws: Rng | null, market?: SaleMarket): void {
-  if (book.material.loans.length === 0) return;
+export function actOnMaterialLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, settings: MaterialSettings, actions: readonly LoanAction[], draws: Rng | null, market?: SaleMarket): number {
+  if (book.material.loans.length === 0) return 0;
   const done = actOnLoans(catalog, book.grid, book.material, settings, actions, period, draws, createActionResults(catalog.loans.length), market?.stress ?? 1);
   const { chart, roles } = catalog;
   const cost = roundHalfAway(done.reviews * catalog.config.material.review.cost * 100);
@@ -469,11 +470,12 @@ export function actOnMaterialLoans(catalog: Catalog, book: LoanBook, ledger: Led
     owed += sold + left;
     cash += (done.proceeds[i] as number) + left;
   });
-  if (owed === 0) return;
+  if (owed === 0) return done.downgraded;
   lines.push(debit(roles.cash, cents(cash)));
   // What a buyer took off what was owed is a loss on the sale.
   if (owed > cash) lines.push(debit(roles.loanSaleGains, cents(owed - cash)));
   post(chart, ledger, { period, phase: 'originations', source: 'loans.sold', lines });
+  return done.downgraded;
 }
 
 /** What looking into parts of other banks' loans before buying them cost this month (07 §15), cents: paid as loan reviews are. */

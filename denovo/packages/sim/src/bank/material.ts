@@ -513,16 +513,20 @@ export interface ActionResults {
   left: Float64Array;
   forgiven: Float64Array;
   recoverable: Float64Array;
+  /** Owed on loans a review of the month graded special mention or worse, and worse than their files had them. */
+  downgraded: number;
 }
 
 export function createActionResults(products: number): ActionResults {
-  return { reviews: 0, sold: new Float64Array(products), proceeds: new Float64Array(products), left: new Float64Array(products), forgiven: new Float64Array(products), recoverable: new Float64Array(products) };
+  return { reviews: 0, sold: new Float64Array(products), proceeds: new Float64Array(products), left: new Float64Array(products), forgiven: new Float64Array(products), recoverable: new Float64Array(products), downgraded: 0 };
 }
 
-/** A review: the loan's file shows the grade its fortunes now put it at. */
-function review(catalog: Catalog, loan: MaterialLoan, month: number): void {
+/** A review: the loan's file shows the grade its fortunes now put it at. True where that is special mention or worse, and worse than the file had it. */
+function review(catalog: Catalog, loan: MaterialLoan, month: number): boolean {
+  const before = loan.rating;
   loan.rating = gradeOf(catalog.config.material, catalog.tiers, loan);
   loan.reviewed = month;
+  return loan.rating >= catalog.tiers && loan.rating > before;
 }
 
 /**
@@ -541,11 +545,12 @@ export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook,
   out.left.fill(0);
   out.forgiven.fill(0);
   out.recoverable.fill(0);
+  out.downgraded = 0;
   const every = config.review.programs[settings.program]?.everyMonths ?? 0;
   for (const loan of book.loans) {
     const due = loan.watch ? Math.min(every > 0 ? every : config.review.watchEveryMonths, config.review.watchEveryMonths) : every;
     if (due > 0 && month - loan.reviewed >= due) {
-      review(catalog, loan, month);
+      if (review(catalog, loan, month)) out.downgraded += loan.balance;
       out.reviews += 1;
     }
   }
@@ -558,7 +563,7 @@ export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook,
     if (loan.lead !== '' && (action === 'secure' || action === 'restructure' || action === 'exitAtMaturity' || action === 'renewAtMaturity' || action === 'participate')) continue;
     switch (action) {
       case 'review':
-        review(catalog, loan, month);
+        if (review(catalog, loan, month)) out.downgraded += loan.balance;
         out.reviews += 1;
         break;
       case 'watch':

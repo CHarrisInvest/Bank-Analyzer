@@ -4861,3 +4861,85 @@ merged into `de-novo` the same day.
 
 Each has a row in `OWNER_DECISIONS.md` (W5 to W11). Nothing in the code changed with this
 entry.
+
+### 2026-12-07 — Phase 4 stage 11: acceptance (`23_roadmap.md`, Phase 4)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 8 of 8 steps (1,063 unit tests, 26 browser tests). **Every
+criterion of the roadmap for Phase 4 is met, and every budget.** Nothing in the data pipeline
+changed; saves stay version 25. The committed screenshots stay owed (`STATUS.md`).
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| Credit calibration within targets | Met | `pnpm sim:calibrate --layer credit`: each of the 39 loan products at appendix B's figure for the cycle and for its worst quarter of 2008 to 2012; the eight kinds of loan of the Federal Reserve's release inside their bands for charge-offs (the average 0.96 to 1.43 of the release's, the worst quarter within a quarter of its, moving with it 0.62 to 0.88) and for delinquency (0.76 to 1.37 of it in ordinary years) |
+| Vintage curves plausible | Met | `credit.test.ts`: a consumer vintage is charged off most one to three years in, and what it has lost rises and flattens; loans made on looser standards lose more. `credit-game.test.ts` follows each of the bank's vintages through its life |
+| Growth produces a day-one provision | Met | `credit.test.ts`: a loan is provided for over its whole life the day it is made, in step with what is lent |
+| A severe scenario's peaks inside appendix B's ranges | Met | The player's products on the forecast's severely adverse scenario: each product's worst quarter inside the band of 0.5 to 2.25 of appendix B's figure (decision 4.3.1; home loans stand highest, at up to 1.8). Every bank in a severe recession (`--layer stress`): 2.93% of loans a year at the worst, every kind of loan in its band |
+| Lending screens complete, with guidance and previews, by keyboard, in both themes | Met | The eleven tabs of `19` §3. A browser test added here goes through each by keyboard: every control has a name and can be reached, and every setting says what it is and what it affects. Earlier tests set controls on the deciding screens and read their previews; the visual tests take each in both themes, and each was looked at in this session |
+| Budgets | Met | The chain's ten-year game, every bank and county market: a month 160 ms (budget 1,500; run alone on the same machine, 179 ms before the stage's changes and 166 ms after); a 24-month forecast 66 ms (150; 66 to 91 ms over three runs); a preview of a change 79 ms (300; 79 to 101 ms); the save 24.4 MB (40) |
+
+**Built in this stage.**
+
+- **The budgets are checked by the chain** (the plan's "automated check of forecast and preview
+  latency"). `game.json` holds them; `pnpm sim:run --budgets` times a forecast and a preview on
+  the game as it ends (a preview as the app makes one: a copy of the game with the change, and
+  a forecast of each) and stops with an error over any; `pnpm verify` runs it.
+- **`pnpm sim:run --credit`**: a line each year, and averages at the end, of loans late, on
+  modified terms and in foreclosure, property held and charge-offs. Every run now counts its
+  alerts by kind.
+- **Three alerts** for outcomes of the phase the player was not told of: a review that grades a
+  large loan special mention or worse; a large borrower who takes a loan elsewhere when asked
+  for collateral; a partner whose loans default well over the record it gave. Each is a stop
+  condition. The phase's other outcomes had an alert or a line in the month's change list.
+- **Two delegation checks of `26` §11 as tests** (`policies.test.ts`): over random switches of
+  who decides, no setting a month ran with differs from the month before without an entry in
+  the change list; and an area taken back by hand moves nothing but its mode. That auto-advance
+  stops on every enabled condition has been a property test since Phase 1.
+- **One hash re-pinned**: the 120th month of `economy-game.test.ts` now carries a new alert.
+  With that alert taken out of the state the hash is the old one to the bit, and the ten-year
+  game on the supplied data ends on the hash it had before the stage.
+
+**Measured against the banks' filings** (June 2026, 3,162 banks under $1 billion; the game from
+a bank's fourth year on, `pnpm sim:run --months 120 --style chair --credit`, five seeds).
+
+| Share of loans | The filings: the middle bank; one in four to nine in ten | The game, five seeds |
+|---|---|---|
+| Nonperforming assets (of loans and property) | 0.5%; 0.1% to 2.9% | 0.25% to 0.86% |
+| 90 days late or not accruing | 0.4%; 0.1% to 2.7% | 0.24% to 0.62% |
+| Property held (of loans and property) | none; none to 0.3% (0.1% over all banks) | 0.01% to 0.25% |
+| 30 to 89 days late | 0.4%; 0.1% to 2.5% | 1.8% to 2.3% |
+| On modified terms | not in the built data | 0.5% to 1.1% |
+
+- **Nonperforming assets and property held are inside what community banks report**, so the
+  figures of `credit/workouts.json` stand.
+- **Loans one payment late are four to five times the middle community bank's.** The model
+  holds them to the Federal Reserve's rates for all banks, inside the band of stage 4. The
+  figure is shown, and read by the lending policy against its own usual share; it earns and
+  loses nothing.
+- **A bank that takes every partner and buys every loan offered** ends at $633 million of
+  assets against $197 million, about 38% of its loans sent by partners (at the filings' 99th
+  percentile bank, auto and personal loans are 37% to 47% of loans), its leverage ratio as low
+  as 2.1%. It is the outlier the filings have; what bounds it is Phase 6's.
+- **Mortgages made for sale** come to $2 million in ten years on what a bank opens with; the
+  middle community bank earns under 0.2% of its revenue from them.
+- **A bank left to its department heads survives ten years on all five seeds**, ending with
+  $12.4 to $26.7 million of its $30 million (leverage 5.8% to 11.1%), three of them profitable
+  by the tenth year. A Hands-on bank whose settings are never touched fails in its eighth
+  year, as before.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 4.11.1 to 4.11.8). No judgment
+figure of the phase is changed. Loans one payment late stay at the all-bank level. A bank
+offering some of a market's products keeps the whole market's demand (answers 4.9.5): each
+product taking only its own share would cut a new household lender's mortgages by 45% and its
+auto loans by 55% while its costs are stand-ins. Partner lending stays unbounded until Phase 6.
+Modified loans are not compared: the built data has no figure for them. The partner alert
+comes at 1.5 times the record given (a judgment figure, `credit/programs.json`). The chain
+fails over a budget. Two checks of `26` §11 wait for Phase 12: results level with peers, and
+an expert by hand ahead of a department head.
+
+**What the phase leaves open.** For the owner, when convenient: the eight states' foreclosure
+process and the SBA's figures (4.8.6, 4.9.3). On the default seed a commercial lender ends ten
+years at 1.9% leverage and a household lender loses money every year: rates fall to 0.6% there
+and operating costs are the Phase 1 stand-ins (Phase 7). At 1,280 pixels the tables of Pricing
+and standards and of Workouts are wider than their panel and scroll sideways. What later
+phases owe is listed by phase in `STATUS.md`.
