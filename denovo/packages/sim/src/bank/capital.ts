@@ -8,6 +8,7 @@ import { periodRecord } from '../accounting/ledger';
 import { MONTHS_PER_QUARTER } from '../core/time';
 import type { PlayerBank } from './bank';
 import { securityLadder, type Catalog } from './catalog';
+import { hedgeTotals } from './hedges';
 import { loanBalances } from './loan-book';
 import { totalAssets } from './measures';
 
@@ -59,7 +60,8 @@ export interface CapitalPosition {
   /** True when the bank is inside its de novo period with a leverage ratio below the condition of its deposit insurance. */
   readonly deNovoLeverageShortfall: boolean;
   /**
-   * Capital all in (09 §3): with the marks on securities that regulatory capital leaves out. What
+   * Capital all in (09 §3): with the marks that regulatory capital leaves out, on securities and on
+   * cash-flow hedges (the latter are in accumulated other comprehensive income with the rest). What
    * the securities held to maturity would fetch over what they are carried at (below zero for a
    * loss), cents, and the tax rate it is taken after; common equity tier 1 with accumulated other
    * comprehensive income and that gain or loss after tax, over the same risk-weighted assets; and
@@ -136,6 +138,10 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
   items.push({ id: 'fedFundsSold', exposure: fedFundsSold, weight: catalog.config.borrowing.fedFundsSold.riskWeight });
   items.push({ id: 'homeLoanBankStock', exposure: membershipStock + activityStock, weight: catalog.config.borrowing.homeLoanBank.stockRiskWeight });
   listed += fedFundsSold + membershipStock + activityStock;
+  // What a dealer owes the bank on its hedges, and the cash posted with it: claims on a bank.
+  const dealer = hedgeTotals(bank.hedges).gains + bank.hedges.collateral;
+  items.push({ id: 'hedges', exposure: dealer, weight: catalog.config.hedges.riskWeight });
+  listed += dealer;
   items.push({ id: 'deferredTaxAssets', exposure: timingDtaKept, weight: rules.riskWeights.deferredTaxAssets });
   // Everything else on the balance sheet, with loans before the allowance and securities at cost
   // when accumulated OCI is left out of capital.

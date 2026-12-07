@@ -18,11 +18,12 @@ import { runoffCurve, worth } from '../kernels/cash-flows';
 import type { PlayerBank } from './bank';
 import type { Catalog } from './catalog';
 import { costOfInterestBearing, type DepositBook } from './deposit-book';
+import { HEDGE_ACCOUNTING, hedgesWorth } from './hedges';
 import { portfolioValue } from './investing';
 import type { MarketRates } from './market-rates';
 import { netAssets, totalDeposits } from './measures';
 import { lastingSpeeds } from './prepayment';
-import { keyRate, keyTenor, lineIsAsset, RATE_LINES, type Position } from './rate-positions';
+import { keyRate, keyTenor, lineIsAsset, lineIsHedge, lineOffGap, RATE_LINES, type Position } from './rate-positions';
 import { securitiesCost } from './securities-book';
 
 /** What the bank keeps of its interest-rate risk from month to month. */
@@ -197,6 +198,13 @@ export function economicValue(catalog: Catalog, bank: PlayerBank, positions: rea
   // Securities are valued by their own book; equity already holds what is marked of them.
   const cost = securitiesCost(catalog, bank.securities);
   let value = netAssets(catalog, bank.ledger.balances) - bank.securities.unrealized - bank.securities.frozenTotal + portfolioValue(catalog, bank.securities, shocked, scenario !== null) - cost.afs - cost.htm;
+  // Hedges are valued by their own book too. Equity already holds what cash-flow hedges were last marked at; what a fair-value hedge is worth is set against the loans it hedges, which are valued here from what is owed on them, so all of it is added, and so is what one closed early left against them.
+  const hedges = bank.hedges;
+  if (hedges.held.length > 0 || hedges.deferred.length > 0) {
+    value += hedgesWorth(catalog, hedges, shocked);
+    for (const hedge of hedges.held) if (HEDGE_ACCOUNTING[hedge.instrument] === 'cashFlow') value -= hedge.value;
+    for (const entry of hedges.deferred) if (HEDGE_ACCOUNTING[entry.instrument] === 'fairValue') value += entry.amount;
+  }
   for (const position of positions) {
     if (!position.valued) continue;
     const coupon = position.floats ? priced(position, move(position.key)) : position.rate;
@@ -249,6 +257,8 @@ export function gapReport(catalog: Catalog, positions: readonly Position[], assu
     amounts[row + B - 1] = (amounts[row + B - 1] as number) + amount * before;
   };
   for (const position of positions) {
+    // A cap, a floor and what a hedge closed early left are no balance that reprices.
+    if (lineOffGap(position.line)) continue;
     const row = position.line * B;
     totals[position.line] = (totals[position.line] as number) + position.amount;
     if (!position.floats) {
@@ -374,7 +384,8 @@ export function repricingWithin(catalog: Catalog, report: GapReport, lines: (lin
   let total = 0;
   let within = 0;
   for (let line = 0; line < RATE_LINES.length; line++) {
-    if (!lines(line)) continue;
+    // A hedge's notional is no balance of the bank's.
+    if (!lines(line) || lineIsHedge(line)) continue;
     total += report.totals[line] as number;
     for (let b = 0; b < B; b++) if ((buckets[b]?.toMonths ?? Number.POSITIVE_INFINITY) <= months) within += report.amounts[line * B + b] as number;
   }

@@ -1,6 +1,6 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
 import type { CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, EconomicVolatility, FundingStep, InvestMethod, LiquidityLimit, LoanFamily, ManagementStyle, SecuritySector, SpareCashUse } from '@denovo/config';
-import { feesConfig, funnelConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, securitiesConfig, segmentsConfig, tiersConfig, workoutsConfig } from '@denovo/config';
+import { feesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, securitiesConfig, segmentsConfig, tiersConfig, workoutsConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, MonthRef, StopCondition } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
 import type { LoadFailure } from './engine/api';
@@ -191,13 +191,17 @@ export function alertText(alert: Alert): string {
     case 'investmentPolicyBreached':
       return policyText(alert);
     case 'unrealizedLossesLarge':
-      return `Unrealized losses on securities come to ${money(alert.amount)} after tax, ${formatPercent(alert.ratio ?? 0, { kind: 'ratio', decimals: 0 })} of the bank’s common equity tier 1 capital. Regulatory capital leaves them out; depositors and investors do not.`;
+      return `Unrealized losses on securities and hedges come to ${money(alert.amount)} after tax, ${formatPercent(alert.ratio ?? 0, { kind: 'ratio', decimals: 0 })} of the bank’s common equity tier 1 capital. Regulatory capital leaves them out; depositors and investors do not.`;
     case 'rateRiskLimitBreached':
       return rateLimitText(alert);
     case 'rateAssumptionOff':
       return alert.policy === 'beta'
         ? `Since the policy rate last turned the bank’s deposits have been repriced by ${(alert.ratio ?? 0).toFixed(2)} of its move, where the bank assumes ${(alert.assumed ?? 0).toFixed(2)}. Its measures of interest-rate risk rest on that assumption.`
         : `Over the last year ${formatPercent(alert.ratio ?? 0, { kind: 'ratio', decimals: 0 })} of the bank’s deposits without a term were withdrawn, where the lives it assumes have ${formatPercent(alert.assumed ?? 0, { kind: 'ratio', decimals: 0 })} leaving in a year. Its measures of interest-rate risk rest on that assumption.`;
+    case 'hedgeRefused':
+      return `Hedges of ${money(alert.amount)} were not written: a dealer writes a hedge for a bank with the capital to stand behind it, of at least ${formatMoney(hedgesConfig.smallestNotional * 100)}, and for no more than the bank has to hedge.`;
+    case 'hedgesBeyondHedged':
+      return `The bank’s hedges of ${HEDGED_ITEM_NAMES[alert.policy ?? ''] ?? 'its balances'} now come to ${money(alert.amount)} more than it holds of them. A hedge with nothing behind it is a bet on rates.`;
     case 'propertyConcentration':
       return `Commercial real estate lending is ${(alert.ratio ?? 0).toFixed(1)} times the supervisors’ guidance for the bank’s capital. Its property loans answer more sharply to the economy while it is.`;
     case 'nonperformingLoans':
@@ -214,6 +218,9 @@ export function alertText(alert: Alert): string {
       return 'The bank stayed critically undercapitalized and was closed.';
   }
 }
+
+/** What a hedge is set against, as a sentence names it. */
+const HEDGED_ITEM_NAMES: Record<string, string> = { fixedAssets: 'its loans at fixed rates and securities for sale', floatingAssets: 'what it holds at floating rates', funding: 'the funding whose cost follows the market' };
 
 /** A limit on interest-rate risk the bank has gone outside: "netInterestIncome.200" is net interest income, for a move of two points. */
 function rateLimitText(alert: Alert): string {
@@ -297,6 +304,8 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   unrealizedLossesLarge: 'Stopped because unrealized losses on securities grew large beside the bank’s capital.',
   rateRiskLimitBreached: 'Stopped because the bank went outside a limit the board set on interest-rate risk.',
   rateAssumptionOff: 'Stopped because the bank’s deposits are not behaving as its measures of interest-rate risk assume.',
+  hedgeRefused: 'Stopped because a hedge the bank ordered was not written in full.',
+  hedgesBeyondHedged: 'Stopped because the bank’s hedges came to more than what they hedge.',
   propertyConcentration: 'Stopped because commercial real estate lending is past the supervisors’ guidance.',
   nonperformingLoans: 'Stopped because many loans are 90 days late or no longer accruing.',
   notWellCapitalized: 'Stopped because the bank is no longer well capitalized.',
@@ -502,6 +511,8 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'loanTierLimit') what = `${nameOf(rest[0] ?? '')}: most of tier ${rest[1] ?? ''} booked`;
   else if (head === 'workouts' && rest[0] === 'program') what = `${nameOf(rest.slice(1).join('.'))}: modification program`;
   else if (head === 'workouts' && rest[0] === 'disposition') what = `${nameOf(rest.slice(1).join('.'))}: property taken is`;
+  else if (change.control === 'loanSales.forwardShare') what = 'Share of mortgages made for sale that is sold forward';
+  else if (head === 'hedges') what = `${rest[0] === 'closed' ? 'Closed' : 'Struck'}: ${(hedgesConfig.instruments[rest[1] as keyof typeof hedgesConfig.instruments]?.name ?? rest[1] ?? '').toLowerCase()}`;
   else if (head === 'loanSales') what = `${nameOf(rest.slice(1).join('.'))}: share made to be sold`;
   else if (head === 'sale') what = rest[0] === 'defaulted' ? `Sold ${nameOf(rest.slice(1).join('.'))} in default` : `Sold ${nameOf(rest.slice(1).join('.'))} from the portfolio`;
   else if (head === 'approval') what = `${rest[0] === 'applied' ? 'Applied to be' : rest[0] === 'granted' ? 'Approved as' : 'Refused as'} ${APPROVAL_NAMES.get(rest.slice(1).join('.')) ?? rest.slice(1).join('.')}`;

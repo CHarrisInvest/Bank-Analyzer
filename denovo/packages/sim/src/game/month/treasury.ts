@@ -1,4 +1,5 @@
-/** The month's securities orders, the deposits raised in Treasury, what is borrowed in the wholesale markets, and the funding of the bank once everything else has moved its cash. */
+/** The month's securities orders and hedges, the deposits raised in Treasury, what is borrowed in the wholesale markets, and the funding of the bank once everything else has moved its cash. */
+import { HEDGED_ITEMS } from '@denovo/config';
 import { accrueCashInterest } from '../../bank/bank';
 import { advanceLimit, advancesOwed, beginBorrowingMonth, homeLoanBankOpen, joinHomeLoanBank, payDividend, settleStock, takeAdvance } from '../../bank/borrowing';
 import { fundBank, type FundingPlan } from '../../bank/funding';
@@ -8,7 +9,8 @@ import type { SecurityDesignation } from '../../bank/catalog';
 import { investmentBreaches, investmentLimitIds, investmentMeasure, ladderPurchases, ladderRungs, portfolioMeasures } from '../../bank/investing';
 import { accrueSecuritiesInterest, buySecurities, heldToMaturityOpen, lotsMarketValue, markSecurities, securitiesCost, sellSecurities, taintHeldToMaturity, taintsHeldToMaturity, transferToHeldToMaturity } from '../../bank/securities-book';
 import { brokeredAllowed, planWholesale } from '../../bank/wholesale';
-import { ratePositions } from '../../bank/rate-positions';
+import { closeHedge, HEDGE_ITEM, hedgeTotals, hedgingOpen, markHedges, openHedge, settleCollateral, settleHedges } from '../../bank/hedges';
+import { hedgedItems, ratePositions } from '../../bank/rate-positions';
 import { ASSUMPTIONS, checkAssumptions, rateLimitIds, rateRiskStanding } from '../../bank/rate-risk';
 import { roundHalfAway } from '../../core/money';
 import { productWeights } from '../franchise';
@@ -31,6 +33,8 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
       (state, ctx) => {
         const { bank } = state;
         const decisions = decisionsOf(state);
+        // What there is to hedge is read from the books as last month left them, before the month's cash comes and goes.
+        work.hedgeable = decisions.hedgeOrders.some((order) => order.kind === 'open') ? hedgedItems(catalog, bank, ratePositions(catalog, bank, state.rates, ctx.month, decisions.depositAssumptions, decisions.autoInvest?.maturityMonths ?? catalog.config.player.securitiesPolicy.maturityMonths)).amounts : null;
         const collateral = collateralPosition(catalog, bank, state.rates);
         productWeights(catalog, bank.deposits, state.rates, state.franchise?.survey ?? {}, decisions.depositOffered, weights);
         // Securities already held by the bank's lenders secure no deposit.
@@ -111,6 +115,35 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
           }
         }
         markSecurities(catalog, book, bank.ledger, ctx.month, state.rates);
+      },
+      // Hedges (09 §6): those held settle the month's interest, the month's orders are filled, and every hedge is marked to what it is worth, with the cash its dealer holds brought to what that requires.
+      (state, ctx) => {
+        const { bank } = state;
+        const decisions = decisionsOf(state);
+        settleHedges(catalog, bank, ctx.month, state.rates);
+        let refused = 0;
+        for (const order of decisions.hedgeOrders) {
+          if (order.kind !== 'close') continue;
+          const hedge = bank.hedges.held.find((held) => held.id === order.hedge);
+          if (hedge && closeHedge(catalog, bank, ctx.month, state.rates, order.hedge) !== null) action(state, 'funding', `hedges.closed.${hedge.instrument}`, hedge.notional, false);
+        }
+        const items = work.hedgeable;
+        if (items) {
+          // A hedge is written against something to hedge, as far as that goes, and for a bank a dealer will face.
+          const open = hedgingOpen(catalog, fundingStandingOf(catalog, bank, state.macro));
+          const used = [...hedgeTotals(bank.hedges).notional];
+          for (const order of decisions.hedgeOrders) {
+            if (order.kind !== 'open') continue;
+            const item = HEDGED_ITEMS.indexOf(HEDGE_ITEM[order.instrument]);
+            const written = openHedge(catalog, bank, ctx.month, state.rates, order, open ? (items[item] as number) - (used[item] as number) : 0);
+            used[item] = (used[item] as number) + written;
+            if (written > 0) action(state, 'funding', `hedges.opened.${order.instrument}`, written, false);
+            refused += order.notional - written;
+          }
+        }
+        if (refused > 0) state.alerts.push({ kind: 'hedgeRefused', severity: 'amber', month: ctx.month, amount: refused });
+        markHedges(catalog, bank, ctx.month, state.rates);
+        settleCollateral(catalog, bank, ctx.month, state.rates);
       },
     ],
     funding: [
@@ -193,6 +226,16 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
           if (off && !bank.rateRisk.flagged[at]) state.alerts.push({ kind: 'rateAssumptionOff', severity: 'amber', month: ctx.month, policy: kind, ratio: (kind === 'beta' ? check.realizedBeta : check.realizedDecay) ?? 0, assumed: kind === 'beta' ? check.assumedBeta : check.assumedDecay });
           bank.rateRisk.flagged[at] = off ? 1 : 0;
         });
+        // A hedge is one only while there is something to hedge: the player is told when the hedges set against a kind of balance come to more than it.
+        if (bank.hedges.held.length > 0 || bank.hedges.beyond.some((flag) => flag !== 0)) {
+          const items = hedgedItems(catalog, bank, positions).amounts;
+          const held = hedgeTotals(bank.hedges).notional;
+          HEDGED_ITEMS.forEach((item, at) => {
+            const over = (held[at] as number) - (items[at] as number);
+            if (over > 0 && !bank.hedges.beyond[at]) state.alerts.push({ kind: 'hedgesBeyondHedged', severity: 'amber', month: ctx.month, policy: item, amount: over });
+            bank.hedges.beyond[at] = over > 0 ? 1 : 0;
+          });
+        }
       },
     ],
   };

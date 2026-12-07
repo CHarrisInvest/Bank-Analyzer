@@ -479,6 +479,10 @@ export function buildCatalog(config: BankConfig): Catalog {
   for (const state of Object.keys(config.tax.stateRates)) {
     if (config.states.foreclosure[state] === undefined) throw new RangeError(`regulation/states.json has no foreclosure process for ${state}`);
   }
+  for (const role of ['hedgeCollateral', 'hedgeCollateralInterest', 'hedgeGains', 'hedgeLosses', 'hedgeAdjustment', 'hedgeAssetInterest', 'hedgeFundingInterest', 'hedgeOci'] as const) need('hedges', config.coa.roles[role]);
+  for (const [id, terms] of Object.entries(config.hedges.instruments)) {
+    if (terms.longestMonths > config.rateRisk.nonMaturity.longestMonths) throw new RangeError(`treasury/hedges.json: a ${id} of ${terms.longestMonths} months runs beyond what interest-rate risk is measured over`);
+  }
   for (const code of [config.coa.roles.otherRealEstateOwned, config.coa.roles.otherRealEstateGains, config.coa.roles.otherRealEstateRent, config.coa.roles.otherRealEstateExpense]) need('other real estate owned', code);
   for (const code of [config.coa.roles.loansHeldForSale, config.coa.roles.loanSaleGains, config.coa.roles.loanSaleCommissions, config.coa.roles.deferredLoanCosts, config.coa.roles.loanServicingFees, config.coa.roles.loanGuaranteeFees]) need('loan sales and programs', code);
 

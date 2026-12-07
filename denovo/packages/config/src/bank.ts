@@ -12,6 +12,7 @@ import { feesConfig, type FeesConfig } from './fees';
 import { capitalConfig, opexConfig, taxConfig, type CapitalConfig, type OpexConfig, type TaxConfig } from './finance';
 import { funnelConfig, type FunnelConfig } from './funnel';
 import { gameConfig, type GameConfig } from './game';
+import { hedgesConfig, type HedgesConfig } from './hedges';
 import { industryConfig, type IndustryConfig } from './industry';
 import { investmentConfig, type InvestmentConfig } from './investment';
 import { rateRiskConfig, type RateRiskConfig } from './rate-risk';
@@ -45,6 +46,8 @@ export interface BankConfig {
   readonly investment: InvestmentConfig;
   /** Interest-rate risk: the repricing buckets, the shocks, the board's limits and what is assumed of deposits without a term. */
   readonly rateRisk: RateRiskConfig;
+  /** Hedges: the swaps, caps and floors a bank can put on its own book, what a dealer charges and holds, and forward sales of mortgages. */
+  readonly hedges: HedgesConfig;
   /** The kinds of depositor: how large their accounts are, and so how much of their money is insured. */
   readonly segments: SegmentsConfig;
   /** How depositors behave, and what pricing can do beyond one rate for each product. */
@@ -101,6 +104,7 @@ export const bankConfig: BankConfig = {
   securities: securitiesConfig,
   investment: investmentConfig,
   rateRisk: rateRiskConfig,
+  hedges: hedgesConfig,
   segments: segmentsConfig,
   depositBehavior: depositBehaviorConfig,
   fees: feesConfig,

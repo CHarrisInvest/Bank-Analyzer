@@ -591,7 +591,7 @@ export { workoutCosts } from './bank/workouts';
 export type { MaterialRule, PolicyTables } from './bank/catalog';
 export type { PoliciesView, PolicyChoice } from './game/views';
 export { geometric, runoffCurve, worth } from './kernels/cash-flows';
-export { benchmarkKey, curveKey, houseDepositAssumptions, keyRate, lineIsAsset, monthsToQuarter, rateMoneyAssumptions, ratePositions, RATE_LINES, type DepositAssumptions, type Position, type RateLine } from './bank/rate-positions';
+export { benchmarkKey, curveKey, hedgedItems, houseDepositAssumptions, keyRate, lineIsAsset, lineIsHedge, lineOffGap, monthsToQuarter, rateMoneyAssumptions, ratePositions, RATE_LINES, type DepositAssumptions, type Position, type RateLine } from './bank/rate-positions';
 export { ASSUMPTIONS, checkAssumptions, createRateRiskBook, economicValue, gapReport, houseRateRiskLimits, incomeWork, rateLimitIds, rateRiskStanding, recordDepositDecay, repricingWithin, shockedRates, staticIncome, type AssumptionCheck, type GapReport, type RateRiskBook, type RateRiskLimits, type RateRiskStanding } from './bank/rate-risk';
 export { gamePositions, rateRiskView, withDynamicIncome, type DepositAssumptionView, type GapView, type RateLimitView, type RateLineView, type RateRiskView, type RateScenarioView, type ShockedFigure } from './game/rate-risk-views';
 export type { RateShock } from './macro/scenarios';
@@ -599,3 +599,39 @@ export { lastingSpeeds, refinancingHeld } from './bank/prepayment';
 export { joinAsProduct, penaltyRate } from './bank/loan-book';
 export { noTermEffects } from './bank/demand';
 export { followPolicyRate } from './game/franchise';
+export {
+  annuity,
+  closeHedge,
+  closeValue,
+  collateralRate,
+  collateralRequired as hedgeCollateralRequired,
+  createHedgeBook,
+  dealerSpread,
+  HEDGE_ACCOUNTING,
+  HEDGE_ITEM,
+  hedgeCurve,
+  hedgeOci,
+  hedgeProblems,
+  hedgeSettlement,
+  hedgeTotals,
+  hedgeWorth,
+  hedgesWorth,
+  hedgingOpen,
+  markHedges,
+  openHedge,
+  optionOnRate,
+  quoteHedge,
+  settleCollateral,
+  settleHedges,
+  swapRate,
+  type DeferredHedge,
+  type Hedge,
+  type HedgeBook,
+  type HedgeCurve,
+  type HedgeMonth,
+  type HedgeQuote,
+  type HedgeRequest,
+  type HedgeTotals,
+} from './bank/hedges';
+export { hedgesView, withHedgeOrders, type HedgedItemView, type HedgeInstrumentView, type HedgesView, type HedgeView } from './game/hedge-views';
+export type { HedgeOrder } from './game/decisions';

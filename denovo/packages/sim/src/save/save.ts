@@ -34,7 +34,7 @@ import { regionalStateProblem } from '../regional/state';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`: a save of an older version is refused. */
-export const SAVE_VERSION = 32;
+export const SAVE_VERSION = 33;
 const CONTAINER_VERSION = 2;
 const MAGIC = [0x44, 0x4e, 0x53, 0x56]; // "DNSV"
 const PREFIX = MAGIC.length + 1 + 4;
@@ -153,7 +153,7 @@ const same = (a: readonly string[], b: readonly string[]) => a.length === b.leng
  * null when they match: every array of figures must have the same type and length, and every
  * list that describes a layout (ladder lengths) the same values.
  */
-const RECORDS: readonly string[] = ['loans.material.loans', 'loans.workouts.properties'];
+const RECORDS: readonly string[] = ['loans.material.loans', 'loans.workouts.properties', 'hedges.held', 'hedges.deferred'];
 function layoutMismatch(saved: unknown, fresh: unknown, path: string): string | null {
   if (ArrayBuffer.isView(fresh)) {
     const length = (view: unknown) => (view as { length: number }).length;
@@ -182,7 +182,7 @@ function layoutMismatch(saved: unknown, fresh: unknown, path: string): string | 
  */
 function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, regional: RegionalModel | null, industry: IndustryModel | null, markets: MarketModel | null): { code: SaveErrorCode; message: string } | null {
   const fresh = createPlayerBank(catalog, state.bank.name);
-  const moved = layoutMismatch(state.bank.loans, fresh.loans, 'loans') ?? layoutMismatch(state.bank.deposits, fresh.deposits, 'deposits') ?? layoutMismatch(state.bank.securities, fresh.securities, 'securities') ?? layoutMismatch(state.bank.fees, fresh.fees, 'fees') ?? layoutMismatch(state.bank.borrowings, fresh.borrowings, 'borrowings') ?? layoutMismatch(state.bank.rateRisk, fresh.rateRisk, 'rateRisk');
+  const moved = layoutMismatch(state.bank.loans, fresh.loans, 'loans') ?? layoutMismatch(state.bank.deposits, fresh.deposits, 'deposits') ?? layoutMismatch(state.bank.securities, fresh.securities, 'securities') ?? layoutMismatch(state.bank.fees, fresh.fees, 'fees') ?? layoutMismatch(state.bank.borrowings, fresh.borrowings, 'borrowings') ?? layoutMismatch(state.bank.rateRisk, fresh.rateRisk, 'rateRisk') ?? layoutMismatch(state.bank.hedges, fresh.hedges, 'hedges');
   if (moved) return { code: 'incompatible', message: `this save was made with products of a different shape (${moved})` };
   const { macro } = state;
   if (macro) {

@@ -36,7 +36,10 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel fo
                   # --duration and --held for the rule that invests spare cash (classes with their shares;
                   # bullet, ladder or duration), --trades for securities orders as JSON, and --rate-risk for
                   # lines on what a move in rates would do to net interest income and the economic value of
-                  # equity, with the gap report, every shock and the board's limits at the end (see --help)
+                  # equity, with the gap report, every shock and the board's limits at the end, --hedge for
+                  # hedges to strike and close (payFixedSwap:5000000:60@24, cap:3000000:36:0.045@24,
+                  # close:1@60), --forward for the share of mortgages made for sale that is sold forward,
+                  # and --hedges for lines on the hedges held and the book at the end (see --help)
 pnpm sim:calibrate # the economy over many seeds against its calibration bands (needs pnpm data:build first)
                   # --layer industry, agents (the backtest), stress (a severe recession forced on every bank)
                   # credit (the credit model against the Federal

@@ -8,7 +8,7 @@
 import { RATE_RISK_MEASURES, type RateRiskMeasure, type RateScenario } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { netAssets, totalAssets } from '../bank/measures';
-import { houseDepositAssumptions, lineIsAsset, rateMoneyAssumptions, ratePositions, RATE_LINES, type Position, type RateLine } from '../bank/rate-positions';
+import { houseDepositAssumptions, lineIsAsset, lineIsHedge, rateMoneyAssumptions, ratePositions, RATE_LINES, type Position, type RateLine } from '../bank/rate-positions';
 import { checkAssumptions, economicValue, gapReport, incomeWork, rateLimitIds, rateRiskStanding, repricingWithin, staticIncome, type GapReport } from '../bank/rate-risk';
 import { MONTHS_PER_YEAR } from '../core/time';
 import type { GameState } from './state';
@@ -43,6 +43,8 @@ export interface RateScenarioView {
 export interface RateLineView {
   readonly id: RateLine;
   readonly asset: boolean;
+  /** True for a row of hedges: what a swap receives, and what it pays. Its amount is notional, and no balance of the bank's. */
+  readonly hedge: boolean;
   readonly amount: number;
   /** What the line earns or pays today, by balance. */
   readonly rate: number;
@@ -225,10 +227,13 @@ export function rateRiskView(catalog: Catalog, state: Pick<GameState, 'bank' | '
   let sensitiveLiabilities = 0;
   const lines = RATE_LINES.map((id, line): RateLineView => {
     const amount = assumed.totals[line] as number;
-    if (lineIsAsset(line)) sensitiveAssets += amount;
-    else sensitiveLiabilities += amount;
+    // A hedge's notional is no part of the balance sheet.
+    if (!lineIsHedge(line)) {
+      if (lineIsAsset(line)) sensitiveAssets += amount;
+      else sensitiveLiabilities += amount;
+    }
     const row = (report: GapReport) => Array.from(report.amounts.subarray(line * B, (line + 1) * B), (value) => value / CENTS);
-    return { id, asset: lineIsAsset(line), amount: amount / CENTS, rate: amount > 0 ? (rateOf[line] as number) / amount : 0, byBucket: row(assumed), byContract: row(byContract) };
+    return { id, asset: lineIsAsset(line), hedge: lineIsHedge(line), amount: amount / CENTS, rate: amount > 0 ? (rateOf[line] as number) / amount : 0, byBucket: row(assumed), byContract: row(byContract) };
   });
 
   return {

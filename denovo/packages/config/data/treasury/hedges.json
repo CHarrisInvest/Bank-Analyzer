@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "index": "sofr",
+  "instruments": {
+    "payFixedSwap": { "name": "Pay-fixed swap", "shortestMonths": 12, "longestMonths": 120 },
+    "receiveFixedSwap": { "name": "Receive-fixed swap", "shortestMonths": 12, "longestMonths": 120 },
+    "cap": { "name": "Interest-rate cap", "shortestMonths": 12, "longestMonths": 84 },
+    "floor": { "name": "Interest-rate floor", "shortestMonths": 12, "longestMonths": 84 }
+  },
+  "swapSpreadOverTreasury": 0,
+  "dealerSpread": [
+    { "assetsBelow": 1000000000, "spread": 0.0005 },
+    { "assetsBelow": 10000000000, "spread": 0.0003 },
+    { "assetsBelow": null, "spread": 0.0002 }
+  ],
+  "volatility": 0.009,
+  "strike": { "lowest": 0, "highest": 0.15 },
+  "smallestNotional": 1000000,
+  "mostHedges": 40,
+  "leastCategory": "adequatelyCapitalized",
+  "margin": { "initialShareOfNotional": 0.02, "rate": { "benchmark": "fedFunds", "spread": 0 } },
+  "riskWeight": 0.2,
+  "forwardSales": { "cost": 0.00125, "house": 0 },
+  "source": "09 §6; 07 §11, §16. The instruments, what each is for and how each is accounted for are 09 §6's table: a pay-fixed swap is a fair-value hedge of fixed-rate loans and securities for sale, a receive-fixed swap, a cap and a floor are cash-flow hedges. The floating side of every hedge is the overnight financing rate, settled monthly. Dealers charge a small bank two to five basis points a year, and less at scale (09 §6): five under $1 billion of assets, three under $10 billion, two beyond are judgment figures within that. Judgment figures: swaps are struck at the rate the Treasury curve's forwards give, with no spread to Treasuries; a cap or a floor is priced on rates that move 0.9 of a point a year (a normal volatility, near what such options on the overnight rate have traded at); no hedge is smaller than $1 million and a bank holds no more than forty; a dealer faces a bank that is at least adequately capitalized; a swap takes initial margin of 2% of its notional, and its loss is covered in cash as it arises, which earns the federal funds rate (a bought option is paid for in full and takes none); what a dealer owes the bank and the cash posted with it are weighted as a claim on a bank (10 §3). A forward sale of mortgages held for sale costs an eighth of a point of what is sold, and a bank opens selling none forward."
+}

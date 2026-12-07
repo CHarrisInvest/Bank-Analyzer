@@ -1,4 +1,4 @@
-/** Selling loans (07 §11): the share of each mortgage product made to be sold, sales out of the portfolio, and the rule mortgage sales are run by. */
+/** Selling loans (07 §11): the share of each mortgage product made to be sold, the share of those sold forward as they are made, sales out of the portfolio, and the rule mortgage sales are run by. */
 import { decideMortgageShare } from '../../agents/assemble';
 import { MORTGAGE_TRIGGER } from '../../agents/credit-policy';
 import type { PoolSale } from '../../bank/loan-book';
@@ -21,11 +21,14 @@ export interface SaleSettings {
   poolSales: PoolSale[];
   /** Policy mode: the rule by which saleable mortgages are all made to be sold. */
   mortgagePolicy: MortgagePolicy;
+  /** The share of the mortgages made for sale that is sold forward on the day they are made, 0 to 1 (07 §16): the player's own in every mode. */
+  mortgageForwardShare: number;
 }
 
 export interface SaleDecisions {
   readonly loanSales: LoanSaleSettings;
   readonly poolSales: readonly PoolSale[];
+  readonly mortgageForwardShare: number;
 }
 
 export interface SalePatch {
@@ -35,6 +38,8 @@ export interface SalePatch {
   readonly poolSales?: readonly { readonly product: string; readonly share: number; readonly kind: 'paying' | 'defaulted' }[];
   /** The rule for selling mortgages. */
   readonly mortgagePolicy?: { readonly holdCap?: number; readonly sellWhenFundingShort?: boolean };
+  /** The share of the mortgages made for sale that is sold forward. */
+  readonly mortgageForwardShare?: number;
 }
 
 export const saleControls: ControlSet<SaleSettings, SaleDecisions> = {
@@ -44,6 +49,7 @@ export const saleControls: ControlSet<SaleSettings, SaleDecisions> = {
     poolSales: [],
     // The rule starts from what a department head would do.
     mortgagePolicy: { ...catalog.config.policies.mortgageSales.house },
+    mortgageForwardShare: catalog.config.hedges.forwardSales.house,
   }),
   queued: ['poolSales'],
   patch({ catalog, patch, next, issues, inRange }) {
@@ -70,11 +76,13 @@ export const saleControls: ControlSet<SaleSettings, SaleDecisions> = {
       if (patch.mortgagePolicy.holdCap !== undefined && inRange('mortgagePolicy.holdCap', patch.mortgagePolicy.holdCap, 0, 1)) next.mortgagePolicy.holdCap = patch.mortgagePolicy.holdCap;
       if (patch.mortgagePolicy.sellWhenFundingShort !== undefined) next.mortgagePolicy.sellWhenFundingShort = patch.mortgagePolicy.sellWhenFundingShort === true;
     }
+    if (patch.mortgageForwardShare !== undefined && inRange('mortgageForwardShare', patch.mortgageForwardShare, 0, 1)) next.mortgageForwardShare = patch.mortgageForwardShare;
   },
   decide: ({ catalog, settings, automation }) => ({
     loanSales: { mortgageShare: decideMortgageShare(catalog, settings.modes.mortgageSales, settings, automation.mortgageTrigger) },
     // Sales out of the portfolio are the player's own in every mode (26 §4: commitments a department head may recommend and never make).
     poolSales: settings.poolSales.map((sale) => ({ ...sale })),
+    mortgageForwardShare: settings.mortgageForwardShare,
   }),
   // Mortgages made to be sold: the rule's doing where what it turns on changed.
   changes({ catalog, previous, next, digest, changes, funding, handed }) {
@@ -92,6 +100,8 @@ export const saleControls: ControlSet<SaleSettings, SaleDecisions> = {
         changes.push({ month, area: 'mortgageSales', mode: modes.mortgageSales, kind: 'setting', control, from: was, to: now, unit: 'share', reason });
       } else handed('mortgageSales', control, was, now, 'share');
     });
+    // The forward sale is the player's own in every mode.
+    if (previous.mortgageForwardShare !== next.mortgageForwardShare) changes.push({ month, area: 'mortgageSales', mode: 'manual', kind: 'setting', control: 'loanSales.forwardShare', from: previous.mortgageForwardShare, to: next.mortgageForwardShare, unit: 'share' });
   },
   takeBack({ catalog, patch, settings, last, taken }) {
     if (!taken('mortgageSales')) return;

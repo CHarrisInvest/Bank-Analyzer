@@ -5771,3 +5771,90 @@ inside every limit). What its deposits have been paid of the policy rate's moves
 like a beta where the bank has also been bidding for funding: realized -0.28 against 0.34
 assumed. And the longer repayment period, which brings a twelfth more borrowers, is what kept
 the commercial lender alive: its price in losses may be too low.
+
+### 2026-12-07 — Phase 5 stage 8: hedges (`09_securities_alm_irr.md` §3, §6; `07_lending_and_credit.md` §11, §16; `06_entities_accounting_reporting.md` §2.3; `10_capital_and_regulation.md` §3)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 9 of 9 steps. Nothing in the data pipeline changed. Saves are
+version 33. No screen was added (`CLAUDE.md` §8.11); the app gained the words for two alerts and
+the new lines of the change list and the ledger.
+
+**What was built.** The figures are in `treasury/hedges.json`.
+
+- **Four hedges** for the bank's own book (`bank/hedges.ts`): a swap that pays a fixed rate, one
+  that receives it, a cap and a floor bought. Each is kept one by one and settles every month
+  against the overnight financing rate.
+- **What a hedge is worth**, on the Treasury curve's own forwards: a swap is struck where it is
+  worth nothing, with the dealer's spread against the bank; an option is priced on rates that
+  move evenly either way. A cap less a floor at one strike is the swap at that rate.
+- **Accounting** by instrument, as 09 §6 has it: the pay-fixed swap against what the hedged
+  loans are carried at, with nothing in income or equity; the others through other
+  comprehensive income, taxed there; settlements into interest; an option's premium expensed
+  over its life; what a hedge closed early brought, over the months it had left.
+- **The dealer**: its spread by the size of the bank; cash posted for swaps; a new hedge only for
+  a bank that is adequately capitalized, and only against something to hedge. Two alerts: an
+  order not written in full, and hedges that have come to more than what they hedge.
+- **Interest-rate risk**: hedges are positions, so the gap report, both simulations of income,
+  economic value and the board's limits count them. `engine.rateRisk(state, { orders })` gives
+  every measure as it would stand with hedges struck or closed today, before they are ordered.
+- **Capital**: cash-flow hedges are in capital all in, through accumulated other comprehensive
+  income; what a dealer owes and holds is weighted as a claim on a bank.
+- **Mortgages sold forward** (`bank/sales.ts`): the share chosen of those made for sale is
+  delivered the month after at the price of the day it was made, for an eighth of a point.
+- **Settings, alerts, read models, tools**: hedge orders and the forward share, with their
+  checks; `engine.hedges()` for Treasury > Hedges, and forward sales in `engine.loanSales()`;
+  `pnpm sim:run --hedge`, `--forward`, `--hedges`.
+
+**Deviations and what was left out.**
+
+- A hedge is taken to work exactly (09 §6), and is still accounted for as one when what it
+  hedges has shrunk under it: the player is told, and nothing is unwound (5.8.5).
+- A pay-fixed swap is not set against securities for sale apart from loans, nor a receive-fixed
+  swap against certificates and advances, which 09 §6 also names (5.8.3, 5.8.5).
+- One volatility prices every option; a dealer never fails and posts nothing with the bank; tax
+  follows the books, so a closed hedge's gain is taxed as it comes into income.
+- Nothing is added to risk-weighted assets for what a hedge might come to be worth: Phase 6.
+- Mortgages are sold forward from the closing, not from the borrower's rate lock, and are not
+  marked against their forward sale in between (5.8.10).
+- Swaps sold to customers are Phase 9's, as planned. A band for the share hedged, swaps added
+  and removed by a department head, and a rule for the mortgage hedge: stage 10. The screen:
+  stage 11.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 5.8.1 to 5.8.13). A bank opens
+with no hedge and sells no mortgage forward, so a new bank's game is what it was. Any bank can
+hedge through its correspondent; capital alone decides until Phase 6. Collateral is cash. Eight
+accounts were added, their report lines from general knowledge. Every figure stands as written.
+
+**Measured.** Four games on the supplied data, default seed, ten years, beside the commit
+before. Six games with no hedge (three on the supplied data, three test games, the two pinned
+among them) are the commit before's to the cent through 120 months: every month's summary,
+alerts, the ledger by account, and a forecast from the end.
+
+| | Stage 7 (`a8f7cc3`) | Stage 8 |
+|---|---|---|
+| `pnpm verify` | 9 of 9; 1,240 unit tests, 26 browser tests | 9 of 9; 1,267 and 26 (1,268 once a test was split, below); both backtests as they were |
+| Household lender after ten years: deposits, equity, leverage | $174.0M, $14.2M, 7.6%; 43 alerts, outside a limit on interest-rate risk 12 times | the same at every year end, with the same alerts |
+| The same, receiving fixed on $3M for five years and with a floor at 3% from its third year | | the floor was written for $1.1M of the $2M asked: that was all the bank held at floating rates. The two paid $209K for $4K of premium as rates fell; $171.3M, $14.2M, 7.7%; outside a limit 10 times |
+| The same, paying fixed on $10M for five years with a cap at 4% on $5M; the swap closed after three | | a point's rise then earned it 9.6% more in a year where 4.6%, and two points' fall cost 17.6% where 10.5% (outside two limits); economic value fell 2.6% for two points up where 5.9%. Rates fell: it paid $447K, $84K in premium and $155K to close; $171.8M, $13.1M, 7.2% |
+| Commercial lender | fails October 2035 | the same, with the same figures |
+| The same, paying fixed on $10M for seven years | | paid $1.46M as rates fell, with up to $728K posted; fails June 2035 |
+| Household lender selling every saleable mortgage | $131.7M of deposits, $7.4M of equity; $96.5M sold for gains of $1,332K | the same |
+| The same, all of it sold forward | | $96.5M delivered for $117K less than the days' prices, $121K of it the cost: by the year, from $78K under to $76K over; gains $1,215K; $7.3M of equity |
+| The chain's ten-year game: a month, a forecast, a preview, the save | 157 to 163 ms a month in three games the same hour | 160 and 163 ms, 76 and 80 ms, 86 and 83 ms, 24.5 MB (two runs); the same three games at 155 to 159 ms |
+| Its last hash | `56a4e0f7823a7d58` | `0d51bfec82083518` |
+
+The chain was run twice: once on the stage as first written, and again after
+`engine.rateRisk` learned to take orders. Both passed. The two pinned games were re-pinned once,
+for the state alone. The checks on GitHub then failed for the stage's first commit (`0f2a939`)
+on a time limit and no figure: one test played 42 months and ran thirty forecasts, three seconds
+here and over the five a test is given there. It was split in two, each given the time other
+tests of many forecasts have, and every unit test was run again (1,268).
+
+Three things to look at when the phase is tuned. On this seed rates fall for ten years, so
+every hedge against a rise lost money, and the commercial lender that paid fixed failed four
+months sooner. The household lender's exposure is to a fall, and what hedges that (a
+receive-fixed swap, a floor) is held to what the bank has at floating rates, a few million
+dollars in its first years: too little to bring it inside its limits. Whether certificates and
+advances should count as something to hedge, as 09 §6 allows, belongs with the question of the
+limits themselves (5.7.14). And a forward sale's cost of an eighth of a point was, over ten
+years, nearly all it came to.

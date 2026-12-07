@@ -3,13 +3,15 @@
  * (09_securities_alm_irr.md §4): what it pays now, how what is owed on its present terms runs
  * down, when it is priced again and at what. A loan cohort, a holding of securities, a rung of
  * certificates, an advance and a kind of depositor's money in a product are each one position (a
- * cohort lent partly at a floating rate is two). The gap report, the simulation of net interest
- * income and the economic value of equity (`rate-risk.ts`) are all reckoned on these.
+ * cohort lent partly at a floating rate is two). A hedge is positions too (09 §6): the two sides of
+ * a swap, and what a cap or a floor pays less what its premium costs a year. The gap report, the
+ * simulation of net interest income and the economic value of equity (`rate-risk.ts`) are all
+ * reckoned on these.
  *
  * Time runs in months from the end of the month just played: a balance repaid or priced again at
  * the start of the coming month is so at month 0, which is at once.
  */
-import { BENCHMARKS, DEPOSIT_TYPES, LOAN_FAMILIES, type BenchmarkId } from '@denovo/config';
+import { BENCHMARKS, DEPOSIT_TYPES, HEDGED_ITEMS, LOAN_FAMILIES, type BenchmarkId } from '@denovo/config';
 import { leafOf } from '../accounting/coa';
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR } from '../core/time';
 import { lateIn } from '../kernels/loan-grid';
@@ -18,15 +20,19 @@ import type { PlayerBank } from './bank';
 import { advanceRate, dividendRate, discountWindowRate, fedFundsRate, fedFundsSoldRate, overnightAdvanceRate, repurchaseRate } from './borrowing';
 import type { Catalog } from './catalog';
 import { paidRate } from './deposit-book';
+import { collateralRate, quoteHedge, type HedgeBook } from './hedges';
 import { benchmarkRate, treasuryYield, type MarketRates } from './market-rates';
 import { lastingSpeeds } from './prepayment';
-import { poolSmm, securityYield } from './securities-book';
+import { totalAssets } from './measures';
+import { poolSmm, securitiesCost, securityYield } from './securities-book';
 
 /**
  * The rows of the gap report: what the bank holds and owes that earns or pays interest. Loans are
- * by kind of loan, deposits by kind of account.
+ * by kind of loan, deposits by kind of account. A swap is two rows, what it receives and what it
+ * pays, each of its notional; caps, floors and what hedges closed early left are a row the gap
+ * report leaves out, for they are no balance that reprices.
  */
-export const RATE_LINES = ['cash', 'fedFundsSold', 'securities', 'loansHeldForSale', ...LOAN_FAMILIES.map((family) => `loans.${family}` as const), 'homeLoanBankStock', ...DEPOSIT_TYPES.map((type) => `deposits.${type}` as const), 'borrowedOvernight', 'advances'] as const;
+export const RATE_LINES = ['cash', 'fedFundsSold', 'securities', 'loansHeldForSale', ...LOAN_FAMILIES.map((family) => `loans.${family}` as const), 'homeLoanBankStock', 'hedges.receive', 'hedges.options', ...DEPOSIT_TYPES.map((type) => `deposits.${type}` as const), 'borrowedOvernight', 'advances', 'hedges.pay'] as const;
 export type RateLine = (typeof RATE_LINES)[number];
 const LINE = Object.fromEntries(RATE_LINES.map((id, i) => [id, i])) as Readonly<Record<RateLine, number>>;
 /** The first line that is something the bank owes. */
@@ -34,6 +40,16 @@ const FIRST_LIABILITY = LINE['deposits.nib'];
 
 export function lineIsAsset(line: number): boolean {
   return line < FIRST_LIABILITY;
+}
+
+/** True for the rows that are hedges: their amounts are notional, and no part of the balance sheet. */
+export function lineIsHedge(line: number): boolean {
+  return line === LINE['hedges.receive'] || line === LINE['hedges.options'] || line === LINE['hedges.pay'];
+}
+
+/** True for the row the gap report leaves out. */
+export function lineOffGap(line: number): boolean {
+  return line === LINE['hedges.options'];
 }
 
 /**
@@ -164,6 +180,8 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
   // Cash at the Federal Reserve, federal funds sold, and the Home Loan Bank's stock, whose dividend follows the market.
   const { borrowing } = catalog.config;
   atCall(LINE.cash, Math.max(0, bank.ledger.balances[leafOf(catalog.chart, catalog.roles.cash)] as number), rates.iorb, benchmarkKey('iorb'));
+  // Cash posted with a dealer for the bank's hedges earns a market rate too.
+  atCall(LINE.cash, bank.hedges.collateral, collateralRate(catalog, rates), benchmarkKey(catalog.config.hedges.margin.rate.benchmark));
   atCall(LINE.fedFundsSold, bank.borrowings.fedFundsSold, fedFundsSoldRate(catalog, rates), benchmarkKey('fedFunds'));
   atCall(LINE.homeLoanBankStock, bank.borrowings.membershipStock + bank.borrowings.activityStock, dividendRate(catalog, rates), benchmarkKey(borrowing.homeLoanBank.dividend.benchmark));
 
@@ -184,7 +202,74 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
     // An advance that comes due is taken again for the term the bank's waterfall takes.
     add({ line: LINE.advances, amount: owed, rate: advances.rate[k] as number, payments: NONE, quiet: 0, smm: 0, until: k, floats: false, reset: advanceRate(catalog, rates, again), key: curveKey(again), passUp: 1, passDown: 1, floor: 0, discount: advanceRate(catalog, rates, Math.max(1, k)), discountKey: curveKey(k), valued: true, cell: -1, assumed: false });
   }
+  addHedges(catalog, bank.hedges, rates, totalAssets(catalog, bank.ledger.balances), add);
   return positions;
+}
+
+/**
+ * The bank's hedges (09 §6). None is valued here: what they are worth at any rates is reckoned by
+ * their own book (`hedges.ts`). A hedge that comes to its end is taken to be written again for the
+ * same term: a swap at the fixed rate swaps then cost, an option on the terms it has.
+ */
+function addHedges(catalog: Catalog, book: HedgeBook, rates: MarketRates, assets: number, add: (position: Position) => void): void {
+  const { index } = catalog.config.hedges;
+  const key = benchmarkKey(index);
+  const now = benchmarkRate(rates, index);
+  const plain = { payments: NONE, quiet: 0, smm: 0, floor: 0, discount: 0, discountKey: 0, valued: false, cell: -1, assumed: false } as const;
+  for (const hedge of book.held) {
+    const { instrument, notional, rate, termMonths, left } = hedge;
+    if (instrument === 'payFixedSwap' || instrument === 'receiveFixedSwap') {
+      const floating = { ...plain, amount: notional, rate: now, until: 0, floats: true, reset: now, key, passUp: 1, passDown: 1 };
+      const fixed = { ...plain, amount: notional, rate, until: left, floats: false, reset: quoteHedge(catalog, rates, assets, instrument, notional, termMonths).rate, key: curveKey(termMonths), passUp: 1, passDown: 1 };
+      const pays = instrument === 'payFixedSwap' ? fixed : floating;
+      const receives = instrument === 'payFixedSwap' ? floating : fixed;
+      add({ ...receives, line: LINE['hedges.receive'] });
+      add({ ...pays, line: LINE['hedges.pay'] });
+      continue;
+    }
+    // A cap pays what the index stands over its strike, a floor what it stands under; either costs its premium, a year, whatever rates do.
+    const cost = (hedge.premium / notional / termMonths) * MONTHS_PER_YEAR;
+    const pass = instrument === 'cap' ? 1 : -1;
+    const over = instrument === 'cap' ? now - rate : rate - now;
+    add({ ...plain, line: LINE['hedges.options'], amount: notional, rate: Math.max(0, over) - cost, until: left, floats: true, reset: over - cost, key, passUp: pass, passDown: pass, floor: -cost });
+  }
+  // What a hedge closed early brought comes into income by the month, whatever rates do, and is not replaced.
+  for (const entry of book.deferred) {
+    const amount = Math.abs(entry.amount);
+    add({ ...plain, line: LINE['hedges.options'], amount, rate: ((entry.amount < 0 ? -1 : 1) * MONTHS_PER_YEAR) / entry.left, until: entry.left, floats: false, reset: 0, key, passUp: 0, passDown: 0 });
+  }
+}
+
+/**
+ * What there is to hedge, by hedged item (`HEDGED_ITEMS`), cents, and what each earns or pays a
+ * year, by balance: loans at a fixed rate and the securities for sale; loans at a floating rate,
+ * cash and what is lent overnight; and the funding whose cost follows the market, which is
+ * deposits without a term that bear interest and what is borrowed overnight. Loans that are
+ * behind are no part of it.
+ */
+export function hedgedItems(catalog: Catalog, bank: PlayerBank, positions: readonly Position[]): { readonly amounts: number[]; readonly rates: number[] } {
+  const amounts = HEDGED_ITEMS.map(() => 0);
+  const weighted = HEDGED_ITEMS.map(() => 0);
+  const fixed = HEDGED_ITEMS.indexOf('fixedAssets');
+  const floating = HEDGED_ITEMS.indexOf('floatingAssets');
+  const funding = HEDGED_ITEMS.indexOf('funding');
+  const firstLoan = LINE[`loans.${LOAN_FAMILIES[0]}`];
+  const lastLoan = LINE[`loans.${LOAN_FAMILIES[LOAN_FAMILIES.length - 1] as (typeof LOAN_FAMILIES)[number]}`];
+  for (const position of positions) {
+    const { line } = position;
+    let at = -1;
+    if (line >= firstLoan && line <= lastLoan) at = position.floats ? floating : fixed;
+    else if (line === LINE.cash || line === LINE.fedFundsSold) at = floating;
+    else if (line === LINE.borrowedOvernight || (position.assumed && line !== LINE['deposits.nib'])) at = funding;
+    if (at < 0) continue;
+    amounts[at] = (amounts[at] as number) + position.amount;
+    weighted[at] = (weighted[at] as number) + position.amount * position.rate;
+  }
+  // Securities for sale, at cost: those held to maturity cannot be hedged.
+  const book = bank.securities;
+  amounts[fixed] = (amounts[fixed] as number) + securitiesCost(catalog, book).afs;
+  for (let l = 0; l < book.weightedEnd.length; l += 2) weighted[fixed] = (weighted[fixed] as number) + (book.weightedEnd[l] as number);
+  return { amounts: amounts.map((amount) => Math.floor(amount)), rates: amounts.map((amount, at) => (amount > 0 ? (weighted[at] as number) / amount : 0)) };
 }
 
 function addSecurities(catalog: Catalog, bank: PlayerBank, rates: MarketRates, reinvestMonths: number, add: (position: Position) => void): void {
