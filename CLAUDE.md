@@ -299,9 +299,11 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    - A stage that adds accounts moves every account's place in the ledger: a game is set beside
      the commit before by account code, not by position, and by the figures `pnpm sim:run`
      prints, never by its hash.
-   - A test that runs many forecasts (`engine.rateRisk(state, { dynamic: true })` is fifteen)
-     is given its time, as the others are (`}, 20_000);`): GitHub's machine is about half as
-     fast as a cloud session's, and a test has five seconds unless it says otherwise.
+   - A test may take 20 seconds (`denovo/vitest.config.ts`): GitHub's machine is about half as
+     fast as a cloud session's and its pace varies from run to run, and with the usual five
+     seconds a test of many forecasts passed on a pull request and failed on the merge of the
+     same code. How long a test takes checks nothing: the engine's speed is held to its budgets
+     by the chain's ten-year game.
    - Two banks that differ by a hedge differ in cash too (a premium paid, collateral posted,
      months of settlements): a test that compares their income allows for it.
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,

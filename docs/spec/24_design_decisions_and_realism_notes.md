@@ -5848,7 +5848,10 @@ The chain was run twice: once on the stage as first written, and again after
 for the state alone. The checks on GitHub then failed for the stage's first commit (`0f2a939`)
 on a time limit and no figure: one test played 42 months and ran thirty forecasts, three seconds
 here and over the five a test is given there. It was split in two, each given the time other
-tests of many forecasts have, and every unit test was run again (1,268).
+tests of many forecasts have, and every unit test was run again (1,268). The merge into
+`de-novo` (`a7d9176`) then failed the same way in another test, stage 7's of the forecast's
+figures, at 5.15 seconds: the same code had passed on the pull request. Every test may now take
+20 seconds (`vitest.config.ts`; 5.8.14), and the chain was run once more.
 
 Three things to look at when the phase is tuned. On this seed rates fall for ten years, so
 every hedge against a rise lost money, and the commercial lender that paid fixed failed four
