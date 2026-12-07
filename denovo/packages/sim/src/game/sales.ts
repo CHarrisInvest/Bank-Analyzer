@@ -3,6 +3,8 @@
  * (07_lending_and_credit.md §11): how far the mortgage rate has moved over a year, and how wide
  * credit spreads stand.
  */
+import type { PlayerBank } from '../bank/bank';
+import { fundingStanding, type FundingStanding } from '../bank/borrowing';
 import type { Catalog } from '../bank/catalog';
 import { ordinarySaleMarket, saleMarket, type SaleMarket } from '../bank/sales';
 import { MONTHS_PER_YEAR } from '../core/time';
@@ -15,4 +17,9 @@ export function saleMarketOf(catalog: Catalog, macro: MacroState | null): SaleMa
   const fall = past(layout, macro, layout.at.mortgage30y, MONTHS_PER_YEAR) - (macro.values[layout.at.mortgage30y] as number);
   const spread = (macro.values[layout.at.bbbSpread] as number) - catalog.config.marketDynamics.loans.nonbank.normalSpread;
   return saleMarket(catalog, fall, spread);
+}
+
+/** Where the bank stands with those who lend to it: its capital as last measured, and how stressed the credit markets are (08 §6). */
+export function fundingStandingOf(catalog: Catalog, bank: PlayerBank, macro: MacroState | null): FundingStanding {
+  return fundingStanding(catalog, bank, saleMarketOf(catalog, macro).stress);
 }

@@ -661,7 +661,16 @@ describe('switching who decides, mid-game (26 §11)', () => {
       out.set('autoInvest.maturityMonths', decided.autoInvest.maturityMonths);
       out.set('autoInvest.designation', decided.autoInvest.designation);
     }
+    else out.set('cashTargetShareOfAssets', decided.cashTargetShareOfAssets);
     out.set('minimumCashShareOfDeposits', decided.minimumCashShareOfDeposits);
+    // Funding: membership of the Home Loan Bank, the waterfall, what spare cash does and the limits on liquidity.
+    out.set('homeLoanBank', decided.homeLoanBank);
+    out.set('waterfall.order', decided.waterfall.map((entry) => entry.step).join(', '));
+    for (const entry of decided.waterfall) out.set(`waterfall.use.${entry.step}`, entry.use);
+    out.set('waterfall.advanceMonths', decided.fundingTerms.advanceMonths);
+    out.set('waterfall.brokeredMonths', decided.fundingTerms.brokeredMonths);
+    out.set('spareCash', decided.spareCash);
+    for (const [limit, value] of Object.entries(decided.liquidityLimits)) out.set(`liquidityLimit.${limit}`, value);
     out.set('cblrElected', decided.cblrElected);
     out.set('material.program', decided.material.program);
     out.set('material.houseLimitShare', decided.material.houseLimitShare);
@@ -695,10 +704,10 @@ describe('switching who decides, mid-game (26 §11)', () => {
   it('names every setting the comparison is made on', () => {
     // The check below is only as good as its list: every setting of a month's decisions is in it, or is an order for the one month.
     const game = engine.load(consumer);
-    const orders = ['month', 'orders', 'depositOrders', 'loanActions', 'ruledLoanActions', 'propertyActions', 'poolSales', 'applications', 'partnerActions', 'participationOrders', 'offices'];
+    const orders = ['month', 'orders', 'depositOrders', 'advanceOrders', 'loanActions', 'ruledLoanActions', 'propertyActions', 'poolSales', 'applications', 'partnerActions', 'participationOrders', 'offices'];
     // What is offered has its own lines; that rates were held to the cap on a bank short of capital is told by an alert.
     const added = ['loanOffered', 'depositOffered', 'loanOpens', 'depositRatesCapped'];
-    const compared = ['modes', 'depositRates', 'depositTerms', 'feeLevels', 'wholesale', 'loanPricingLevel', 'loanStandardsLevel', 'loanTerms', 'loanTierLimits', 'workouts', 'loanSales', 'autoInvest', 'minimumCashShareOfDeposits', 'cblrElected', 'material', 'partners', 'allowance'];
+    const compared = ['modes', 'depositRates', 'depositTerms', 'feeLevels', 'wholesale', 'loanPricingLevel', 'loanStandardsLevel', 'loanTerms', 'loanTierLimits', 'workouts', 'loanSales', 'autoInvest', 'cashTargetShareOfAssets', 'minimumCashShareOfDeposits', 'homeLoanBank', 'waterfall', 'fundingTerms', 'spareCash', 'liquidityLimits', 'cblrElected', 'material', 'partners', 'allowance'];
     expect(Object.keys(game.decisions ?? {}).sort()).toEqual([...orders, ...added, ...compared].sort());
   });
 

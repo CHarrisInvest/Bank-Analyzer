@@ -5510,3 +5510,89 @@ nothing came out $1.0M of equity ahead of the house's level over ten years, and 
 most $2.1M behind: whether a fee level costs too many customers is acceptance's to judge. And a
 bid a point over the market drew most of a county's public funds, since the other banks do not
 answer it.
+
+### 2026-12-07 — Phase 5 stage 5: wholesale funding and the contingency plan (`08_deposits_funding_liquidity.md` §6-§7; `09_securities_alm_irr.md` §2; `10_capital_and_regulation.md` §10; `04_macro_economy.md` §3)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 9 of 9 steps. Nothing in the data pipeline changed. Saves are
+version 30. No screen was added (`CLAUDE.md` §8.11); the app gained the words for five alerts
+and the new lines of the change list and the ledger.
+
+**What was built.** The figures are in `funding/borrowing.json` and `funding/liquidity.json`.
+
+- **Other banks' lines** shrink: halved at an adequately capitalized bank, withdrawn below
+  that, and cut by up to half as credit markets are stressed.
+- **The Federal Home Loan Bank**: a bank joins by buying stock for its membership, and holds
+  more against what it owes; advances overnight and for a term of 1 to 120 months, at a fixed
+  rate, repaid when due; a dividend on the stock each quarter; a limit on what a member owes.
+- **The discount window and repurchase agreements**, each a balance rolled from month to month.
+- **Collateral** (`bank/pledging.ts`): securities are held for secured deposits, for repurchase
+  agreements and for what the bank owes the Home Loan Bank and the Federal Reserve beyond what
+  its loans secure there, each lender at its own haircuts; loans on real estate are pledged to
+  the Home Loan Bank and the rest to the Federal Reserve, but for those 90 days late. What is
+  pledged is not sold, and secures no public funds.
+- **The contingency funding waterfall** (`bank/funding.ts`): seven steps in the bank's own
+  order, each used or not. What is owed overnight is set afresh each month, so an earlier step
+  is used first and a later one repaid first; an advance for a term and brokered certificates
+  are taken in lots when the steps before them run out. A bank is closed for want of cash only
+  when every step it turns to has.
+- **What spare cash does**: invested by the securities rule, left at the Federal Reserve, lent
+  to other banks overnight (federal funds sold), or put into Treasury bills.
+- **Measures and limits** (`bank/liquidity.ts`): liquid assets, loans to deposits, wholesale
+  and brokered funding, uninsured deposits, concentration, what the secured lenders would still
+  lend, days of survival in a stress scenario, and estimates of the liquidity coverage and
+  stable funding ratios; six limits the board sets, with an alert in the month the bank goes
+  outside one.
+- **Settings, alerts, read models, tools**: membership, advances asked for, the waterfall,
+  spare cash and the limits, with their checks and lines in the change list; five alerts;
+  `engine.funding()` for Treasury > Funding, Contingency plan and Bank > Liquidity;
+  `pnpm sim:run --funding`, `--join`, `--advance`, `--waterfall`, `--spare`.
+
+**Deviations and what was left out.**
+
+- Advances are bullets at a fixed rate, and overnight: none floats or amortizes, none is repaid
+  early, and membership is not given up. The window lends month to month where `08` §6 has
+  overnight to 90 days, and there is no secondary credit: a bank below adequately capitalized
+  has no window.
+- Repurchase agreements are with dealers, on the bank's own securities: customers' sweeps open
+  with their business line (Phase 9). A holding company's debt (`08` §6) is Phase 10's.
+- Nothing is tagged as pledged: each lender holds a slice of the whole portfolio (5.4.3).
+- `08` §7.1's twenty largest depositors are the two kinds of depositor with the largest
+  accounts, as the plan has it. The coverage and stable funding ratios are rough estimates.
+- A limit binds nothing and the board objects to none: funding's policy and department head are
+  stage 10's, examiners Phase 6's. Until stage 10 everything the stage adds is the player's own
+  in every control mode, but for the waterfall's own doing.
+- The other banks are untouched: their waterfall, runs and the emergency facility are stage 9's.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 5.5.1 to 5.5.12). A bank opens
+outside the Home Loan Bank, with `08` §7.3's order and repurchase agreements unused, so that a
+new bank's game is what it was. Lending is funded from every step but brokered certificates
+and the window. Spare cash follows the securities rule unless told otherwise. The limits on
+the mix of funding are not judged while deposits are no more than equity. Treasury's steps of
+a month now run before lending's. Five accounts were added (2217, 5217, 2225, 5225, 4240),
+their report lines from general knowledge. Every figure stands as written.
+
+**Measured.** Six games on the supplied data, default seed, ten years (two of them played
+again after a fault the invariants caught: customers' repurchase sweeps and the bank's own
+shared an account). Three games of a bank in no county market, and the pinned game with an
+economy, are the commit before's to the cent through 120 months.
+
+| | Stage 4 (`24f60b2`) | Stage 5 |
+|---|---|---|
+| `pnpm verify` | 9 of 9; 1,119 unit tests, 26 browser tests | 9 of 9; 1,150 and 26; both backtests as they were |
+| Household lender after ten years: deposits, equity, leverage | $174.0M, $14.2M, 7.6% | the same at every year end; 27 alerts where there were 26 (told once that loans were over deposits); its lines cut by up to a third at a year end, which cost it nothing |
+| Commercial lender | fails October 2035 | fails October 2035, with the same figures; in two months a cut to its lines sent it down the waterfall, and the month it ended under its minimum cash is gone |
+| A member that takes $10M for 36 months in its third year (4.64%) | | borrows overnight from the Home Loan Bank where it sold securities; $1.45M of interest on advances, $116K of dividends; $13.8M of equity, 7.5% |
+| Repurchase agreements ahead of sales | | sells no securities; owes overnight in 30 months where it did in 17; $14.0M of equity, 7.6% |
+| Spare cash into three-month bills, not three-year notes | | $7.6M of equity, 4.1%, not well capitalized in 14 months: the policy rate fell from 3.6% to 0.6% |
+| Commercial lender, a member | | fails October 2035 all the same; owes the Home Loan Bank in 33 months ($631K of interest), its lines cut in 19 |
+| Liquidity of the household lender through the game | | liquid assets 45% to 67% of assets; outlasts the scenario's 360 days in every year; no limit passed but the one above |
+| The chain's ten-year game: a month, a forecast, a preview, the save | 234 ms, 132 ms, 136 ms, 24.4 MB (alone on this machine, slower than stage 4's) | 225 ms, 121 ms, 130 ms, 24.4 MB |
+| Its last hash | `a2e2e6c4f0ca8d57` | `d6c78bdf0f1e68bc` |
+
+Three things to look at when the phase is tuned. No limit and no stress scenario bit in
+ordinary play: a new bank holds half its assets in cash and securities, and the scenario is
+mild beside a run, which stage 9 builds. What the default household lender earns on three-year
+notes is most of what keeps it whole (its costs are still the Phase 1 stand-ins). And the
+window costs no more than other banks' lines: only its place in the order makes it a last
+resort until examiners notice its use (Phase 6).

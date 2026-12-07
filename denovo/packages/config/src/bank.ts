@@ -3,6 +3,7 @@
  * line tools and the app all start from `bankConfig`, so a new config file is named here and
  * nowhere else. A test that needs a different figure spreads it: `{ ...bankConfig, funnel: ... }`.
  */
+import { borrowingConfig, type BorrowingConfig } from './borrowing';
 import { coaConfig, type CoaConfig } from './coa';
 import { cohortsConfig, type CohortsConfig } from './cohorts';
 import { creditConfig, tiersConfig, type CreditConfig, type TiersConfig } from './credit';
@@ -19,7 +20,8 @@ import { materialConfig, type MaterialConfig } from './material';
 import { officesConfig, type OfficesConfig } from './network';
 import { newGameConfig, type NewGameConfig } from './new-game';
 import { outlookConfig, type OutlookConfig } from './outlook';
-import { liquidityConfig, playerDefaults, type LiquidityConfig, type PlayerDefaults } from './player';
+import { liquidityConfig, type LiquidityConfig } from './liquidity';
+import { playerDefaults, type PlayerDefaults } from './player';
 import { policiesConfig, type PoliciesConfig } from './policies';
 import { prepaymentConfig, type PrepaymentConfig } from './prepayment';
 import { depositProducts, loanProducts, securitiesConfig, type DepositProduct, type LoanProduct, type SecuritiesConfig } from './products';
@@ -64,6 +66,8 @@ export interface BankConfig {
   readonly opex: OpexConfig;
   readonly tax: TaxConfig;
   readonly capital: CapitalConfig;
+  /** Wholesale borrowing and its collateral; then the contingency funding waterfall, what spare cash does and the limits on liquidity. */
+  readonly borrowing: BorrowingConfig;
   readonly liquidity: LiquidityConfig;
   readonly player: PlayerDefaults;
   readonly game: GameConfig;
@@ -107,6 +111,7 @@ export const bankConfig: BankConfig = {
   opex: opexConfig,
   tax: taxConfig,
   capital: capitalConfig,
+  borrowing: borrowingConfig,
   liquidity: liquidityConfig,
   player: playerDefaults,
   game: gameConfig,

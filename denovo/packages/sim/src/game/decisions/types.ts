@@ -57,6 +57,8 @@ export interface PatchStanding {
   /** On its capital as last measured: whether the bank is well capitalized, and whether it may sell brokered deposits. */
   readonly wellCapitalized: boolean;
   readonly brokeredAllowed: boolean;
+  /** The Federal Home Loan Bank: whether the bank is a member, and whether its capital lets it join and take advances. */
+  readonly homeLoanBank: { readonly member: boolean; readonly open: boolean };
 }
 
 /** What a bank is opened with. Without a business model every product in the catalog is offered (headless runs and tests). */

@@ -1,5 +1,55 @@
 {
-  "schemaVersion": 1,
-  "fedFundsPurchased": { "spreadOverFedFunds": 0.001, "maxShareOfAssets": 0.1 },
-  "lendingReserveExpenseMonths": 2
+  "schemaVersion": 2,
+  "lendingReserveExpenseMonths": 2,
+  "waterfall": {
+    "steps": [
+      { "id": "fedFunds", "use": true, "fundsLending": true, "heldInStress": false },
+      { "id": "homeLoanBankOvernight", "use": true, "fundsLending": true, "heldInStress": true },
+      { "id": "repurchase", "use": false, "fundsLending": true, "heldInStress": true },
+      { "id": "sellSecurities", "use": true, "fundsLending": true, "heldInStress": true },
+      { "id": "homeLoanBankTerm", "use": true, "fundsLending": true, "heldInStress": true },
+      { "id": "brokered", "use": true, "fundsLending": false, "heldInStress": false },
+      { "id": "discountWindow", "use": true, "fundsLending": false, "heldInStress": true }
+    ],
+    "advanceMonths": 3,
+    "brokeredMonths": 3,
+    "lot": 1000
+  },
+  "spareCash": {
+    "house": "securities",
+    "bills": { "classId": "ust_bill", "months": 3 }
+  },
+  "limits": {
+    "liquidity": { "house": 0.15, "lowest": 0, "highest": 0.6 },
+    "loansToDeposits": { "house": 1, "lowest": 0.5, "highest": 2 },
+    "wholesale": { "house": 0.25, "lowest": 0, "highest": 1 },
+    "brokered": { "house": 0.15, "lowest": 0, "highest": 1 },
+    "survivalDays": { "house": 90, "lowest": 0, "highest": 360 },
+    "concentration": { "house": 0.25, "lowest": 0, "highest": 1 }
+  },
+  "concentrationSegments": 2,
+  "stress": {
+    "horizonMonths": 12,
+    "runoffPerMonth": { "insured": 0.03, "uninsured": 0.15 },
+    "commitmentsDrawnPerMonth": 0.05
+  },
+  "coverage": {
+    "liquidAssets": {
+      "standard": 0.5,
+      "byClass": { "ust_bill": 0, "ust_note": 0, "agency_debt": 0.15 }
+    },
+    "outflow30Days": { "insured": 0.05, "uninsured": 0.25, "certificatesDue": 1, "unsecured": 1, "secured": 0.25, "commitments": 0.05, "inflowCap": 0.75 },
+    "stableFunding": { "equity": 1, "insured": 0.95, "uninsured": 0.5, "overOneYear": 1, "certificatesWithinYear": 0.5 },
+    "requiredFunding": {
+      "loans": 0.85,
+      "residentialLoans": 0.65,
+      "securities": {
+        "standard": 0.5,
+        "byClass": { "ust_bill": 0.05, "ust_note": 0.05, "agency_debt": 0.15 }
+      },
+      "otherAssets": 1,
+      "commitments": 0.05
+    }
+  },
+  "source": "08 §7. The waterfall is §7.3’s, in its order, with selling securities and lending them under a repurchase agreement as two steps, the second one not used unless the bank says so; the term of the waterfall’s advance and of its brokered certificates is three months, as §7.3 has it, and each comes in lots of $1,000, as brokered certificates do. That lending is funded out of every step but brokered certificates and the discount window, which are kept for a shortfall, is a judgment. Spare cash goes where the securities rule sends it unless the bank says otherwise; Treasury bills are bought at three months. Limits (§7.2): the house’s figures are judgment figures of the kind a community bank’s board sets (liquid assets of 15% of assets, as 19 §4.1 pictures it; loans no more than deposits; wholesale funding a quarter of liabilities; brokered deposits 15% of deposits; ninety days of survival; a quarter of deposits with the two kinds of depositor that have the largest accounts). The stress scenario of the survival horizon: each month 3% of insured and 15% of uninsured deposits leave, certificates raised in Treasury are paid out as they come due, other banks pull their federal funds lines and no brokered certificate can be sold, and 5% of undrawn commitments are drawn; judgment figures, mild beside a run (§8), which stage 9 builds. The liquidity coverage and stable funding ratios are estimates on a few of the rules’ factors (12 CFR 329): shown for information, as §7.1 has them for a bank under $100 billion."
 }

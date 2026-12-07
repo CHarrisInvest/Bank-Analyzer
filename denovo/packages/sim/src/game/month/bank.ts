@@ -5,14 +5,17 @@
 import { workoutCosts } from '../../bank/workouts';
 import { incomeStatement } from '../../accounting/selectors';
 import { closePeriod, trimJournal } from '../../accounting/ledger';
+import { LIQUIDITY_LIMITS } from '@denovo/config';
 import { beginBankMonth, cashBalance, ledgerBalance } from '../../bank/bank';
+import { borrowedMoney } from '../../bank/borrowing';
+import { limitMeasure, limitsBreached, liquidityMeasures } from '../../bank/liquidity';
 import { measureCapital } from '../../bank/capital';
 import { shiftedLines } from '../../bank/deposit-behavior';
 import { accrueDepositInterest, applyDepositFlows, beginDepositMonth, recordDepositCosts, shiftDeposits } from '../../bank/deposit-book';
 import { cardEconomy, collectFees, stepInterchangeCoverage } from '../../bank/fees';
 import { accrueLoanInterest, beginLoanMonth, closeLoanQuarter, settleLoanFees, type BankLoanParams } from '../../bank/loan-book';
 import { accrueHeldForSale, markHeldForSale } from '../../bank/sales';
-import { saleMarketOf } from '../sales';
+import { fundingStandingOf, saleMarketOf } from '../sales';
 import { programCosts } from '../programs';
 import { grossLoans, netAssets, totalAssets, totalDeposits } from '../../bank/measures';
 import { accrueDepositInsurance, addCosts, payOperatingExpenses } from '../../bank/opex';
@@ -46,7 +49,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       loans: grossLoans(catalog, closing),
       securities: securities.afs + securities.htm + bank.securities.unrealized,
       deposits: totalDeposits(catalog, closing),
-      borrowed: bank.borrowed,
+      borrowed: borrowedMoney(bank),
       equity: netAssets(catalog, closing),
       netInterestIncome: income.netInterestIncome,
       provision: income.provision,
@@ -129,8 +132,20 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const result = work.funding;
         if (!capital || !result) throw new Error('risk checks run after funding and capital');
         const alert = (a: Omit<Alert, 'month'>) => state.alerts.push({ ...a, month });
-        if (bank.borrowed > 0) alert({ kind: 'borrowedFunds', severity: 'amber', amount: bank.borrowed });
+        // What is owed overnight to other banks, the Home Loan Bank and under repurchase agreements; the discount window is news of its own.
+        const overnight = bank.borrowed + bank.borrowings.overnightAdvances + bank.borrowings.repurchase;
+        if (overnight > 0) alert({ kind: 'borrowedFunds', severity: 'amber', amount: overnight });
         if (result.soldProceeds > 0) alert({ kind: 'securitiesSoldForCash', severity: 'amber', amount: result.soldProceeds });
+        if (result.linesCut > 0) alert({ kind: 'fedFundsLinesCut', severity: 'amber', amount: result.linesCut });
+        if (bank.borrowings.discountWindow > 0) alert({ kind: 'discountWindowUsed', severity: 'amber', amount: bank.borrowings.discountWindow });
+        if (result.collateralShort > 0) alert({ kind: 'collateralShort', severity: 'amber', amount: result.collateralShort });
+        // The board's limits on liquidity (08 §7.2): the player is told in the month the bank goes outside one.
+        const measures = liquidityMeasures(catalog, bank, state.rates, fundingStandingOf(catalog, bank, state.macro), decisionsOf(state).waterfall);
+        limitsBreached(measures, decisionsOf(state).liquidityLimits).forEach((outside, at) => {
+          const limit = LIQUIDITY_LIMITS[at] as (typeof LIQUIDITY_LIMITS)[number];
+          if (outside && !bank.borrowings.breached[at]) alert({ kind: 'liquidityLimitBreached', severity: 'amber', limit, ratio: limitMeasure(measures, limit) ?? 0 });
+          bank.borrowings.breached[at] = outside ? 1 : 0;
+        });
         const cash = cashBalance(catalog, bank);
         if (cash < 0) alert({ kind: 'liquidityFailure', severity: 'red', amount: cash });
         else if (result.shortfall > 0) alert({ kind: 'cashBelowMinimum', severity: 'amber', amount: result.shortfall });

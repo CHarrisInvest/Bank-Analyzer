@@ -19,6 +19,8 @@ export interface SecuritiesDecisions {
   readonly orders: readonly SecurityOrder[];
   /** Null when spare cash is left where it is. */
   readonly autoInvest: SecuritiesPolicy | null;
+  /** The share of assets kept in cash before any is spare: the player's own, the house's under a department head. What spare cash does when it is not invested by the rule above is a setting of funding. */
+  readonly cashTargetShareOfAssets: number;
 }
 
 export interface SecuritiesPatch {
@@ -75,6 +77,7 @@ export const securitiesControls: ControlSet<SecuritiesSettings, SecuritiesDecisi
   decide: ({ catalog, settings }) => ({
     orders: settings.orders.map((o) => ({ ...o })),
     autoInvest: decideAutoInvest(catalog, settings.modes.securities, settings),
+    cashTargetShareOfAssets: (settings.modes.securities === 'delegated' ? defaultSecuritiesPolicy(catalog) : settings.securitiesPolicy).targetCashShareOfAssets,
   }),
   changes({ catalog, previous, next, setting }) {
     const was = previous.autoInvest;
@@ -86,5 +89,7 @@ export const securitiesControls: ControlSet<SecuritiesSettings, SecuritiesDecisi
       setting('securities', 'autoInvest.maturityMonths', was.maturityMonths, now.maturityMonths, 'months');
       setting('securities', 'autoInvest.designation', was.designation, now.designation, 'text');
     }
+    // With no rule investing it, the target is still what cash is kept before any is lent overnight or put into bills.
+    if (!was && !now) setting('securities', 'cashTargetShareOfAssets', previous.cashTargetShareOfAssets, next.cashTargetShareOfAssets, 'share');
   },
 };

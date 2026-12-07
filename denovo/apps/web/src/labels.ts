@@ -1,5 +1,5 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
-import type { CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, EconomicVolatility, LoanFamily, ManagementStyle } from '@denovo/config';
+import type { CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, EconomicVolatility, FundingStep, LiquidityLimit, LoanFamily, ManagementStyle, SpareCashUse } from '@denovo/config';
 import { feesConfig, funnelConfig, materialConfig, programsConfig, tiersConfig, workoutsConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, MonthRef, StopCondition } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
@@ -176,6 +176,16 @@ export function alertText(alert: Alert): string {
       return `Local governments withdrew ${money(alert.amount)}: the bank no longer had the securities to pledge for it.`;
     case 'depositRatesCapped':
       return 'The bank is not well capitalized, so what it pays on deposits was held to the national rate cap.';
+    case 'advanceRefused':
+      return `The Federal Home Loan Bank did not lend ${money(alert.amount)} the bank asked for: it lends to a member with the capital and the collateral for it, up to its limit.`;
+    case 'fedFundsLinesCut':
+      return `Other banks cut the lines they lend to the bank on overnight: ${money(alert.amount)} it would have borrowed there had to be found elsewhere.`;
+    case 'discountWindowUsed':
+      return `The bank owes ${money(alert.amount)} at the Federal Reserve’s discount window.`;
+    case 'collateralShort':
+      return `What the bank has borrowed is ${money(alert.amount)} more than its collateral secures.`;
+    case 'liquidityLimitBreached':
+      return limitText(alert);
     case 'propertyConcentration':
       return `Commercial real estate lending is ${(alert.ratio ?? 0).toFixed(1)} times the supervisors’ guidance for the bank’s capital. Its property loans answer more sharply to the economy while it is.`;
     case 'nonperformingLoans':
@@ -191,6 +201,21 @@ export function alertText(alert: Alert): string {
     case 'capitalFailure':
       return 'The bank stayed critically undercapitalized and was closed.';
   }
+}
+
+/** The board's limits on liquidity, as a sentence says each. */
+const LIMIT_SENTENCES: Record<LiquidityLimit, (value: string) => string> = {
+  liquidity: (value) => `Liquid assets are ${value} of assets, under the limit the board set.`,
+  loansToDeposits: (value) => `Loans are ${value} of deposits, over the limit the board set.`,
+  wholesale: (value) => `Wholesale funding is ${value} of liabilities, over the limit the board set.`,
+  brokered: (value) => `Brokered deposits are ${value} of deposits, over the limit the board set.`,
+  survivalDays: (value) => `In its stress scenario the bank would last ${value} days, fewer than the limit the board set.`,
+  concentration: (value) => `The kinds of depositor with the largest accounts hold ${value} of deposits, over the limit the board set.`,
+};
+
+function limitText(alert: Alert): string {
+  const limit = alert.limit ?? 'liquidity';
+  return LIMIT_SENTENCES[limit](limit === 'survivalDays' ? String(Math.round(alert.ratio ?? 0)) : formatPercent(alert.ratio ?? 0, { kind: 'ratio', decimals: 0 }));
 }
 
 export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
@@ -218,6 +243,11 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   brokeredRefused: 'Stopped because the bank could not sell brokered certificates: it is not well capitalized.',
   depositsUnsecured: 'Stopped because public funds left for want of securities to pledge.',
   depositRatesCapped: 'Stopped because the bank’s deposit rates were held to the national rate cap.',
+  advanceRefused: 'Stopped because the Federal Home Loan Bank did not lend what the bank asked for.',
+  fedFundsLinesCut: 'Stopped because other banks cut the bank’s overnight lines.',
+  discountWindowUsed: 'Stopped because the bank borrowed at the discount window.',
+  collateralShort: 'Stopped because the bank has borrowed more than its collateral secures.',
+  liquidityLimitBreached: 'Stopped because the bank went outside a limit the board set on liquidity.',
   propertyConcentration: 'Stopped because commercial real estate lending is past the supervisors’ guidance.',
   nonperformingLoans: 'Stopped because many loans are 90 days late or no longer accruing.',
   notWellCapitalized: 'Stopped because the bank is no longer well capitalized.',
@@ -268,8 +298,51 @@ const SETTING_NAMES: Record<string, string> = {
   'allowance.severelyAdverseWeight': 'Weight of the severely adverse scenario in the allowance',
   'funding.borrowed': 'Borrowed overnight',
   'funding.repaid': 'Repaid overnight borrowing',
+  'funding.borrowed.homeLoanBank': 'Borrowed overnight from the Federal Home Loan Bank',
+  'funding.repaid.homeLoanBank': 'Repaid the Federal Home Loan Bank overnight',
+  'funding.borrowed.repurchase': 'Borrowed against securities under repurchase agreements',
+  'funding.repaid.repurchase': 'Repaid repurchase agreements',
+  'funding.borrowed.discountWindow': 'Borrowed at the discount window',
+  'funding.repaid.discountWindow': 'Repaid the discount window',
   'funding.securitiesSold': 'Securities sold for cash',
+  'funding.advanceTaken': 'Advance taken from the Federal Home Loan Bank',
+  'funding.certificatesSold': 'Brokered certificates sold for cash',
+  'funding.joinedHomeLoanBank': 'Joined the Federal Home Loan Bank: stock bought',
+  'funding.lentOvernight': 'Spare cash lent to other banks overnight',
+  'funding.lentOvernightReturned': 'Cash lent overnight brought back',
+  'funding.billsBought': 'Spare cash put into Treasury bills',
   'securities.invested': 'Spare cash invested',
+  cashTargetShareOfAssets: 'Target cash share of assets',
+  homeLoanBank: 'Membership of the Federal Home Loan Bank',
+  'waterfall.order': 'Order of the funding waterfall',
+  'waterfall.advanceMonths': 'Term of an advance the waterfall takes',
+  'waterfall.brokeredMonths': 'Term of brokered certificates the waterfall sells',
+  spareCash: 'What spare cash does',
+  'liquidityLimit.liquidity': 'Limit: least liquid assets, of assets',
+  'liquidityLimit.loansToDeposits': 'Limit: most loans, of deposits',
+  'liquidityLimit.wholesale': 'Limit: most wholesale funding, of liabilities',
+  'liquidityLimit.brokered': 'Limit: most brokered deposits, of deposits',
+  'liquidityLimit.survivalDays': 'Limit: least days of survival in the stress scenario',
+  'liquidityLimit.concentration': 'Limit: most deposits with the largest depositors',
+};
+
+/** The steps of the contingency funding waterfall, as Treasury > Contingency plan names them. */
+export const FUNDING_STEP_NAMES: Record<FundingStep, string> = {
+  fedFunds: 'Federal funds bought on other banks’ lines',
+  homeLoanBankOvernight: 'Overnight advances from the Federal Home Loan Bank',
+  repurchase: 'Securities lent under repurchase agreements',
+  sellSecurities: 'Sale of securities',
+  homeLoanBankTerm: 'Advances from the Federal Home Loan Bank for a term',
+  brokered: 'Brokered certificates',
+  discountWindow: 'The Federal Reserve’s discount window',
+};
+
+/** What spare cash does, as Treasury > Funding names each choice. */
+export const SPARE_CASH_NAMES: Record<SpareCashUse, string> = {
+  reserves: 'Stays at the Federal Reserve',
+  fedFundsSold: 'Lent to other banks overnight',
+  bills: 'Buys Treasury bills',
+  securities: 'Invested by the securities rule',
 };
 
 const TEXT_VALUES: Record<string, string> = { afs: 'Available for sale', htm: 'Held to maturity', ...MODE_NAMES };
@@ -381,6 +454,7 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'product' && rest[0] === 'started') what = `Began adding ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'product' && rest[0] === 'opened') what = `Now offering ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'product' && rest[0] === 'stopped') what = `Stopped offering ${nameOf(rest.slice(1).join('.'))}`;
+  else if (head === 'waterfall' && rest[0] === 'use') what = `Funding waterfall: ${FUNDING_STEP_NAMES[rest[1] as FundingStep] ?? rest[1] ?? ''}`;
   else if (head === 'securities' && rest[0] === 'bought') what = `Bought ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'securities' && rest[0] === 'sold') what = `Sold ${nameOf(rest.slice(1).join('.'))}`;
   else what = SETTING_NAMES[change.control] ?? change.control;
@@ -393,6 +467,8 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
         return formatPercent(value as number, { kind: 'ratio' });
       case 'cents':
         return formatMoney(value as number);
+      case 'days':
+        return `${String(value)} days`;
       case 'months':
         // A product being added says when it will be offered.
         return head === 'product' ? `Offered in ${String(value)} months` : head === 'approval' ? `Decided in ${String(value)} months` : `${String(value)} months`;
@@ -406,6 +482,9 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
         // A workout setting carries the name of the program or the way of selling.
         // A partner's and a selling bank's borrower are named as they are, and so is the level of spending on finding partners.
         if (head === 'feeLevel') return FEE_LEVEL_NAMES.get(String(value)) ?? String(value);
+        // The waterfall's order names its steps, first to last; what spare cash does is one of four things.
+        if (head === 'waterfall') return String(value).split(', ').map((step) => FUNDING_STEP_NAMES[step as FundingStep] ?? step).join('; ');
+        if (head === 'spareCash') return SPARE_CASH_NAMES[String(value) as SpareCashUse] ?? String(value);
         return head === 'office' || head === 'loan' || head === 'property' || head === 'workouts' || head === 'partner' || head === 'partners' || head === 'participation' ? String(value) : (TEXT_VALUES[String(value)] ?? nameOf(String(value)));
     }
   };

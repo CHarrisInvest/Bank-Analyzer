@@ -4,11 +4,12 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**As of 2026-12-07, Phase 5 has its plan, approved in full by the owner, and its first four
-stages are done** (the log, "Phase 5 plan" and "Phase 5 stage 1" to "Phase 5 stage 4"). Stage 4
+**As of 2026-12-07, Phase 5 has its plan, approved in full by the owner, and its first five
+stages are done** (the log, "Phase 5 plan" and "Phase 5 stage 1" to "Phase 5 stage 5"). Stage 5
 was checked in a cloud session with `pnpm verify`, 9 of 9 steps; the checks on GitHub passed
-for its commit (`24f60b26`). Stages 1 to 3 are merged (pull request #365). Stage 4 is on
-`claude/serene-planck-xs4oe4`, in pull request #366 into `de-novo`, which waits to be merged. Stage 5 is next, in a fresh session, when the owner says so.
+for its commit (`78bc3416`). Stages 1 to 4 are merged (pull requests #365 and #366). Stage 5 is
+on `claude/adoring-pascal-v08atd`, in pull request #367 into `de-novo`, which waits to be merged. Stage 6 is next, in a fresh session, when the owner
+says so.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -64,8 +65,8 @@ pipeline.
 | 2 | Pricing and behaviour: tiers, specials, money that came for the rate, attrition, the shift between kinds of account, betas | `17db3bdd` (pull request #365) |
 | 3 | The other banks' deposits, and the beta backtest | `876a258a` (pull request #365) |
 | 4 | Wholesale deposits, fees and interchange | `24f60b26` (pull request #366) |
-| 5 | Wholesale funding and the contingency plan | next |
-| 6 | Securities in depth, and all-in capital | |
+| 5 | Wholesale funding and the contingency plan | `78bc3416` (pull request #367) |
+| 6 | Securities in depth, and all-in capital | next |
 | 7 | Interest-rate risk; the loan terms Phase 4 left | |
 | 8 | Hedges | |
 | 9 | Runs and contagion | |
@@ -79,25 +80,29 @@ And for stage 3's commit (`876a258a`).
 
 And for stage 4's commit (`24f60b26`), on pull request #366.
 
-Stage 4 as last verified (cloud session on Linux, the committed data): 1,119 unit tests; the
-pinned games re-pinned once; both backtests pass as they did; a ten-year game holds every
-invariant at 173 ms a month on that machine (the commit before: 172 ms), with a forecast in
-77 ms, a preview in 86 ms and a save of 24.4 MB; 26 browser tests, screenshots not compared. Saves are
-version 29. Data version `2026-06-30-ba8e91da0b`, unchanged.
+And for stage 5's commit (`78bc3416`), on pull request #367: "De Novo checks" and "Checks".
 
-**What stage 5 starts from.** A bank earns service charges by a fee level for each family of
-accounts and interchange on its debit cards (`bank/fees.ts`), and raises brokered and
-listing-service certificates, public funds and reciprocal deposits in Treasury
-(`bank/wholesale.ts`, settings in `game/decisions/wholesale.ts`, read model `engine.wholesale`).
-Public funds are secured by securities worth 105% of the balance: `bank/pledging.ts` reckons
-what must stay pledged from the secured deposits (nothing is tagged bond by bond), and the
-funding step, an order to sell and the lending capacity all leave pledged securities alone.
-Stage 5 adds the other pledges there (advances, the discount window, repo) with their
-haircuts. Borrowing is still overnight federal funds alone, then sales of securities
-(`bank/funding.ts`); brokered certificates are not yet a step of the waterfall. What is raised
-in Treasury is the player's own in every mode until stage 10. The chain has nine steps: a
-change to how the other banks pay on deposits must keep the beta backtest and the backtest of
-Phase 3 passing.
+Stage 5 as last verified (cloud session on Linux, the committed data): 1,150 unit tests; the
+pinned games re-pinned once, for the state alone; both backtests pass as they did; a ten-year
+game holds every invariant at 225 ms a month on that machine (the commit before: 234 ms),
+with a forecast in 121 ms, a preview in 130 ms and a save of 24.4 MB; 26 browser
+tests, screenshots not compared. Saves are version 30. Data version `2026-06-30-ba8e91da0b`,
+unchanged.
+
+**What stage 6 starts from.** A bank borrows on other banks' lines, from the Federal Home Loan
+Bank once it has joined (overnight and for a term), under repurchase agreements and at the
+discount window, and can lend spare cash overnight or put it into Treasury bills
+(`bank/borrowing.ts`; settings in `game/decisions/funding.ts`; read model `engine.funding`,
+which also gives the measures and limits of liquidity from `bank/liquidity.ts`). The month's
+funding step is the contingency waterfall in the bank's own order (`bank/funding.ts`).
+Collateral is reckoned for every lender from what the bank owes (`bank/pledging.ts`): haircuts
+are by class of security in `funding/borrowing.json` (`collateral.securities`, with a standard
+figure for a class not named), and the liquid-asset and stable-funding factors by class are in
+`funding/liquidity.json` (`coverage`), so a class stage 6 adds wants a line in each. Securities
+are still three classes of bullets bought at par, and spare cash is invested by one rule
+(`securitiesPolicy`), which stage 6's investment policy replaces: the cash target it carries
+is also what spare cash lent overnight or put into bills keeps (`cashTargetShareOfAssets`).
+What funding adds is the player's own in every mode until stage 10. The chain has nine steps.
 
 No change to the data pipeline is planned, so every stage can be finished from a cloud session.
 Where a setting, a step of the month, a config file and a decision screen are added is in
@@ -105,7 +110,10 @@ Where a setting, a step of the month, a config file and a decision screen are ad
 
 ### Left for later phases
 
-- Phase 5, by stage: the loan terms left by Phase 4 (term, amortization, rate type, floors,
+- Phase 5, by stage: the other banks' waterfall, and whether the stress scenario and the limits
+  on liquidity are set where a run bites, at stage 9; a policy and a department head for
+  funding (the order of the waterfall, its terms, limits that bind it, joining the Home Loan
+  Bank), at stage 10; the loan terms left by Phase 4 (term, amortization, rate type, floors,
   the prepayment penalty: 4.5.3) at stage 7; hedging the mortgages held for sale at stage 8;
   what a reciprocal network is for, at stage 9 (runs); rules for the public funds bid, the
   certificates and the network, and what the mortgage rule and the floor on return buy in rate
@@ -134,8 +142,10 @@ Where a setting, a step of the month, a config file and a decision screen are ad
 
 No decision. The Phase 5 plan's seven were answered on 2026-12-07. Stage 1 of Phase 5 took seven
 decisions as it recommended (`OWNER_DECISIONS.md` 5.1.1 to 5.1.7) stage 2 eight (5.2.1 to
-5.2.8), stage 3 six (5.3.1 to 5.3.6) and stage 4 ten (5.4.1 to 5.4.10), which are the owner's to
-read and to overturn; 5.1.1 changes what a new bank opens with, 5.3.1 and 5.3.2 refit three
+5.2.8), stage 3 six (5.3.1 to 5.3.6), stage 4 ten (5.4.1 to 5.4.10) and stage 5 twelve (5.5.1 to
+5.5.12), which are the owner's to read and to overturn; 5.5.1 opens a bank outside the Federal
+Home Loan Bank, 5.5.4 says what funds lending, and 5.5.5 cuts other banks' lines in stressed
+markets; 5.1.1 changes what a new bank opens with, 5.3.1 and 5.3.2 refit three
 figures to the beta backtest, and 5.4.1 has a new bank bid for no public funds, so that it no
 longer holds local governments' money. The cleanup stage took seven decisions as it recommended (`OWNER_DECISIONS.md`
 C.1 to C.7), none of which changes a game, and stage 11 its eight (4.11.1 to 4.11.8; the log
@@ -151,7 +161,8 @@ and SD are marked judicial; DC, MA, MD and NE non-judicial. And the SBA's figure
 upfront fee by size of loan, the yearly fee and the most a loan may charge over prime. A
 correction changes that file alone. And the Call Report lines and codes of the fourteen
 accounts stage 1 of Phase 5 added to `denovo/packages/config/data/accounting/coa.json` (5.1.7),
-and of the two stage 4 added (8375 and 8380: 5.4.10).
+and of the two stage 4 added (8375 and 8380: 5.4.10) and the five stage 5 added (2217, 5217,
+2225, 5225 and 4240: 5.5.11).
 
 A stage takes its decisions as it recommends and records them in `OWNER_DECISIONS.md` in its
 own commit (`CLAUDE.md` §8.8). Only what must have the owner's own answer is listed here: a
@@ -175,7 +186,10 @@ reasons, or because a step could not run, is listed here until it is done.
   shows), three alerts' sentences on Home (stage 11), the business model step of a new game and
   a household lender's Deposits screen (Phase 5 stage 1), and the figures of any screen whose
   game is played in the county markets (Phase 5 stages 1 and 2), and of every game since Phase 5
-  stage 4 (fees and interchange are in every bank's income, and the income statement has their lines). The cleanup stage changed how
+  stage 4 (fees and interchange are in every bank's income, and the income statement has their lines).
+  Phase 5 stage 5 added lines to the balance sheet and the income statement (the Home Loan Bank's
+  advances and stock, the bank's own repurchase agreements, borrowings from the Federal Reserve)
+  and changed no figure of a game that never borrows there. The cleanup stage changed how
   no screen looks: a decision screen that differs from what its stage describes is its fault.
 
 ## Starting a session

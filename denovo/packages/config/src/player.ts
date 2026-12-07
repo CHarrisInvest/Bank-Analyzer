@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import liquidityRaw from '../data/funding/liquidity.json' with { type: 'json' };
 import defaultsRaw from '../data/player/defaults.json' with { type: 'json' };
 import { parseConfig, versioned } from './parse';
 
@@ -72,17 +71,3 @@ export const playerDefaultsSchema = versioned(1, {
 });
 export type PlayerDefaults = z.infer<typeof playerDefaultsSchema>;
 export const playerDefaults: PlayerDefaults = parseConfig('player/defaults.json', playerDefaultsSchema, defaultsRaw);
-
-/** Sources of cash when the bank falls below its operating minimum (08_deposits_funding_liquidity.md §7.3). */
-export const liquidityConfigSchema = versioned(1, {
-  fedFundsPurchased: z.strictObject({
-    /** Cost of overnight borrowing over the federal funds rate, decimal. */
-    spreadOverFedFunds: z.number().min(0).max(0.05),
-    /** Lines available, as a share of total assets. */
-    maxShareOfAssets: share,
-  }),
-  /** Of what the bank could lend out of cash, lines and saleable securities, this many months of its operating costs are kept back: the month's bills come due after its loans are made. */
-  lendingReserveExpenseMonths: z.number().min(0).max(12),
-});
-export type LiquidityConfig = z.infer<typeof liquidityConfigSchema>;
-export const liquidityConfig: LiquidityConfig = parseConfig('funding/liquidity.json', liquidityConfigSchema, liquidityRaw);

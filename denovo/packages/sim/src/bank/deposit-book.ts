@@ -442,6 +442,32 @@ export function applyDepositFlows(catalog: Catalog, book: DepositBook, ledger: L
 }
 
 /**
+ * Sells certificates of a product raised in Treasury outside the month's flows: the funding step
+ * does when cash is short (08 §7.3). They open at `rate` for `termMonths`, are held by the
+ * depositors of no county, and earn at once the half month a certificate earns in the month it
+ * opens, the month's interest having been reckoned already.
+ */
+export function sellCertificates(catalog: Catalog, book: DepositBook, ledger: Ledger, period: number, product: number, amount: number, termMonths: number, rate: number): void {
+  const p = catalog.deposits[product];
+  const ladder = catalog.ladderOf[product] as number;
+  if (!p || ladder < 0 || catalog.wholesaleSegment < 0 || !catalog.depositFunding[product]) throw new RangeError(`deposit product ${product} is not a certificate raised in Treasury`);
+  if (!Number.isSafeInteger(amount) || amount < 0) throw new RangeError(`certificates sold must be a non-negative whole number of cents, got ${amount}`);
+  if (amount === 0) return;
+  placeOnLadder(book.ladder, 0, ladder, termMonths, amount, rate);
+  const cell = product * catalog.depositSegments.length + catalog.wholesaleSegment;
+  book.segmentBalance[cell] = (book.segmentBalance[cell] as number) + amount;
+  book.balance[product] = (book.balance[product] as number) + amount;
+  book.inflow[product] = (book.inflow[product] as number) + amount;
+  post(catalog.chart, ledger, { period, phase: 'funding', source: 'deposits.certificatesSold', lines: [debit(catalog.roles.cash, cents(amount)), credit(p.ledger.balance, cents(amount), { product: p.id, kind: 'opened' })] });
+  const interest = roundHalfAway((amount * rate) / (2 * MONTHS_PER_YEAR));
+  if (interest > 0 && p.ledger.interestExpense) {
+    book.accrued[product] = (book.accrued[product] as number) + interest;
+    book.interest[product] = (book.interest[product] as number) + interest;
+    post(catalog.chart, ledger, { period, phase: 'funding', source: 'deposits.interestAccrued', lines: [debit(p.ledger.interestExpense, cents(interest), { product: p.id }), credit(catalog.roles.accruedInterestPayable, cents(interest))] });
+  }
+}
+
+/**
  * Money its owners move between the bank's own kinds of account as rates move (08 §3.4, "mix
  * shift"): out of the cells of `out` and into those of `into`, product × segment, cents. Each
  * kind of depositor moves only its own money, so the two add up segment by segment. No cash

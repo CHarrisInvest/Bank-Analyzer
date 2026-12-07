@@ -6,6 +6,7 @@ import {
   autoAdvance,
   cashBalance,
   createEngine,
+  houseWaterfall,
   credit,
   debit,
   decisionsView,
@@ -31,6 +32,8 @@ const $ = money.fromDollars;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'OAK-7', bankName: 'Test Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates, ...over });
 const engine = createEngine(config, { checkInvariants: true });
+/** A waterfall of the bank's overnight lines and the sale of its securities alone: nothing sold through brokers, and nothing borrowed against what it holds to maturity. */
+const LINES_ONLY = houseWaterfall(engine.catalog).map((entry) => ({ step: entry.step, use: entry.step === 'fedFunds' || entry.step === 'sellSecurities' }));
 const { catalog } = engine;
 const depositIndex = (id: string) => catalog.deposits.findIndex((p) => p.id === id);
 
@@ -258,7 +261,7 @@ describe('funding and failure', () => {
 
   it('ends the game when cash runs out with nothing left to sell', () => {
     const state = engine.newGame(setup({ style: 'handsOn', countyDeposits: 50_000_000 }));
-    engine.submitDecisions(state, { orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 120, amount: $(28_400_000) }] });
+    engine.submitDecisions(state, { orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 120, amount: $(28_400_000) }], waterfall: LINES_ONLY });
     const recap = engine.advance(state, { target: { months: 36 }, stopOn: [] });
     expect(recap.stoppedBy).toBe('failure');
     expect(state.status).toBe('failed');

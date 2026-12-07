@@ -2,7 +2,7 @@
  * The product catalog as the engine uses it: config resolved once into arrays indexed the way
  * the bank's books are. Derived from config, never stored in a save.
  */
-import { DEPOSIT_TYPES, LOAN_FAMILIES } from '@denovo/config';
+import { DEPOSIT_TYPES, LOAN_FAMILIES, LOAN_LENDERS, SECURED_LENDERS } from '@denovo/config';
 import type { BankConfig, BusinessModel, CoaConfig, SalesConfig, PrepaymentResponse, LoanFamily, DepositProduct, LoanProduct, SecuritiesConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { log, normalCdf } from '../core/dmath';
@@ -158,6 +158,25 @@ export interface Catalog {
   readonly timeDeposits: readonly number[];
   readonly ladderOf: readonly number[];
   readonly securities: SecuritiesConfig['classes'];
+  /**
+   * Wholesale borrowing and its collateral (08 §6; 09 §2). `securityLendable`: by lender
+   * (`SECURED_LENDERS`), then by class of security, what can be borrowed against a dollar of market
+   * value. `loanLender` and `loanLendable`: by loan product, the lender its loans are pledged to
+   * (position among `LOAN_LENDERS`) and what can be borrowed against a dollar owed.
+   * `brokeredCertificate`: the certificate the funding waterfall sells (position among
+   * `certificates`), -1 where the catalog has none. `billClass`: the Treasury bills spare cash
+   * buys, -1 where there are none. `securityLiquid` and `securityRequiredFunding`: by class, the
+   * share of an unpledged security counted as a liquid asset, and the stable funding it calls for.
+   * `concentrationSegments`: the kinds of depositor with the largest accounts.
+   */
+  readonly securityLendable: readonly Float64Array[];
+  readonly loanLender: Int32Array;
+  readonly loanLendable: Float64Array;
+  readonly brokeredCertificate: number;
+  readonly billClass: number;
+  readonly securityLiquid: Float64Array;
+  readonly securityRequiredFunding: Float64Array;
+  readonly concentrationSegments: readonly number[];
   /** The national economy's model: its config and the layout of its series. */
   readonly macro: MacroModel;
   /** The credit model, for the bank's quarterly vintages. */
@@ -401,6 +420,21 @@ export function buildCatalog(config: BankConfig): Catalog {
     if (entry && config.credit.delinquency[p.credit.delinquencyModel]?.recovery !== 'collateral') throw new RangeError(`loan product ${p.id}: its collateral is taken in foreclosure, and its loans are not written down to their collateral`);
     return entry;
   });
+  // Wholesale borrowing: what each lender lends against a security and a loan, and the accounts it is kept in.
+  const { borrowing, liquidity } = config;
+  for (const role of ['fedFundsSold', 'fedFundsSoldInterest', 'homeLoanBankStock', 'homeLoanBankDividends', 'repurchaseAgreements', 'repurchaseInterestExpense', 'homeLoanBankAdvances', 'homeLoanBankInterestExpense', 'discountWindow', 'discountWindowInterestExpense'] as const) need('wholesale funding', config.coa.roles[role]);
+  // What the bank borrows is kept apart from what its customers hold: no product posts to a lender's account.
+  for (const role of ['fedFundsPurchased', 'repurchaseAgreements', 'homeLoanBankAdvances', 'discountWindow', 'fedFundsSold', 'homeLoanBankStock'] as const) {
+    const taken = [...config.depositProducts, ...config.loanProducts].find((p) => p.ledger.balance === config.coa.roles[role]);
+    if (taken) throw new RangeError(`${taken.id} posts its balances to account ${config.coa.roles[role]}, which is kept for wholesale funding`);
+  }
+  const byClass = (table: { readonly standard: number; readonly byClass: Readonly<Record<string, number>> }, kept: boolean) => Float64Array.from(config.securities.classes, (c) => (kept ? 1 - (table.byClass[c.id] ?? table.standard) : (table.byClass[c.id] ?? table.standard)));
+  const loanPledge = config.loanProducts.map((p) => borrowing.collateral.loans.byProduct[p.id] ?? borrowing.collateral.loans.byFamily[p.family]);
+  const billClass = config.securities.classes.findIndex((c) => c.id === liquidity.spareCash.bills.classId);
+  if (billClass >= 0) {
+    const bills = config.securities.classes[billClass];
+    if (bills && (liquidity.spareCash.bills.months < bills.minMaturityMonths || liquidity.spareCash.bills.months > bills.maxMaturityMonths)) throw new RangeError(`funding/liquidity.json: ${bills.id} is not bought with ${liquidity.spareCash.bills.months} months to maturity`);
+  }
   for (const state of Object.keys(config.tax.stateRates)) {
     if (config.states.foreclosure[state] === undefined) throw new RangeError(`regulation/states.json has no foreclosure process for ${state}`);
   }
@@ -578,6 +612,15 @@ export function buildCatalog(config: BankConfig): Catalog {
     timeDeposits,
     ladderOf,
     securities: config.securities.classes,
+    securityLendable: SECURED_LENDERS.map((lender) => byClass(borrowing.collateral.securities[lender], true)),
+    loanLender: Int32Array.from(loanPledge, (pledge) => LOAN_LENDERS.indexOf(pledge.lender)),
+    loanLendable: Float64Array.from(loanPledge, (pledge) => pledge.lendable),
+    brokeredCertificate: certificates.findIndex((entry) => config.depositProducts[entry.product]?.source === 'brokered'),
+    billClass,
+    securityLiquid: byClass(liquidity.coverage.liquidAssets, true),
+    securityRequiredFunding: byClass(liquidity.coverage.requiredFunding.securities, false),
+    // The kinds of depositor with the largest accounts, whatever they hold.
+    concentrationSegments: depositSegments.map((segment, s) => ({ s, size: segment.averageBalance })).sort((a, b) => b.size - a.size || a.s - b.s).slice(0, liquidity.concentrationSegments).map((entry) => entry.s),
     macro: macroModel,
     credit: buildCreditModel(config.credit, config.loanProducts, config.tiers, vintageAges(config.cohorts.playerVintageQuarters), config.macro.commercialRealEstate.types.map((type) => type.id)),
     models: { consumer: offered('consumer'), commercial: offered('commercial') },
