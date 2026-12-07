@@ -13,7 +13,8 @@ import { marketSteps } from './markets';
 import type { EngineParts, MonthSteps, MonthWork } from './parts';
 import { treasurySteps } from './treasury';
 
-const AREAS = [decideSteps, economySteps, marketSteps, bankSteps, lendingSteps, creditSteps, treasurySteps];
+// Treasury opens its books before the month's loans are made: an advance repaid or taken changes what the bank can lend.
+const AREAS = [decideSteps, economySteps, marketSteps, bankSteps, treasurySteps, lendingSteps, creditSteps];
 
 export function monthSteps(parts: EngineParts, work: MonthWork): MonthSteps {
   const steps: MonthSteps = {};

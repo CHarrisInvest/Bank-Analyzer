@@ -1,110 +1,410 @@
 /**
  * The month's funding step (08_deposits_funding_liquidity.md §7.3): after every other cash flow,
- * bring cash back to the operating minimum through the contingency waterfall, or put spare cash
- * to work. Phase 1 has two sources: overnight federal funds purchased, then sales of
- * available-for-sale securities. If both run out and cash is negative, the bank has failed.
- * Securities pledged for deposits (`pledging.ts`) are not sold.
+ * bring cash back to the operating minimum through the contingency funding waterfall, or put
+ * spare cash to work.
+ *
+ * The waterfall is the bank's own order of sources. What is owed overnight (federal funds, the
+ * Home Loan Bank, repurchase agreements, the discount window) is set afresh each month: the step
+ * reckons what the bank would be short with all of it repaid and what it lent overnight returned,
+ * then borrows down the list, each source as far as it goes. So an earlier source is used before
+ * a later one, and a later one is repaid first. The other steps are not undone: securities sold,
+ * an advance taken for a term, brokered certificates sold. If every step runs out and cash is
+ * below zero, the bank has failed. Securities that are pledged (`pledging.ts`) are not sold.
  */
+import type { FundingStep, SpareCashUse } from '@denovo/config';
 import { credit, debit, post } from '../accounting/ledger';
 import { cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { cashBalance, type PlayerBank } from './bank';
+import {
+  activityStockRequired,
+  advanceInterestDue,
+  advanceLimit,
+  advanceRate,
+  discountWindowOpen,
+  discountWindowRate,
+  fedFundsLine,
+  fedFundsRate,
+  fedFundsSoldRate,
+  homeLoanBankOpen,
+  ORDINARY_STANDING,
+  overnightAdvanceRate,
+  payAdvanceInterest,
+  repurchaseRate,
+  settleStock,
+  takeAdvance,
+  termAdvances,
+  type FundingStanding,
+} from './borrowing';
 import type { Catalog, SecurityDesignation } from './catalog';
+import { sellCertificates } from './deposit-book';
 import type { MarketRates } from './market-rates';
 import { totalAssets } from './measures';
-import { collateralPosition } from './pledging';
+import { collateralPosition, type CollateralPosition, type SecuredBorrowing } from './pledging';
 import { buySecurities, markSecurities, securitiesCost, sellSecurities } from './securities-book';
+import { brokeredAllowed, certificateDepth, certificateRate } from './wholesale';
 
+const CENTS = 100;
+
+/** The rule spare cash is invested in securities by. */
 export interface AutoInvest {
-  /** Cash to keep, cents; anything above it is invested. */
-  readonly targetCash: number;
   readonly classIndex: number;
   readonly designation: SecurityDesignation;
   readonly maturityMonths: number;
 }
 
+/** A step of the waterfall, and whether the bank turns to it. */
+export interface WaterfallStep {
+  readonly step: FundingStep;
+  readonly use: boolean;
+}
+
+/** What the funding step works to. Cents. */
+export interface FundingPlan {
+  /** The operating minimum: cash is brought back to it. */
+  readonly minimumCash: number;
+  /** The waterfall, in the bank's order. */
+  readonly steps: readonly WaterfallStep[];
+  /** The term of an advance, and of brokered certificates, taken by the waterfall, months. */
+  readonly advanceMonths: number;
+  readonly brokeredMonths: number;
+  /** Where cash above `targetCash` goes; `autoInvest` is the securities rule, null where the bank invests none by rule. */
+  readonly spareCash: SpareCashUse;
+  readonly targetCash: number;
+  readonly autoInvest: AutoInvest | null;
+}
+
+/** The waterfall a bank opens with. */
+export function houseWaterfall(catalog: Catalog): WaterfallStep[] {
+  return catalog.config.liquidity.waterfall.steps.map((entry) => ({ step: entry.id, use: entry.use }));
+}
+
+/** A plan with the house's waterfall: cash kept at `minimumCash`, and spare cash invested by `autoInvest` above `targetCash`, or left where it is. */
+export function houseFundingPlan(catalog: Catalog, minimumCash: number, autoInvest: (AutoInvest & { readonly targetCash: number }) | null = null): FundingPlan {
+  const { waterfall } = catalog.config.liquidity;
+  return { minimumCash, steps: houseWaterfall(catalog), advanceMonths: waterfall.advanceMonths, brokeredMonths: waterfall.brokeredMonths, spareCash: autoInvest ? 'securities' : 'reserves', targetCash: autoInvest?.targetCash ?? minimumCash, autoInvest };
+}
+
 export interface FundingResult {
-  /** Change in overnight borrowing, cents: positive when more was borrowed. */
+  /** Change in federal funds bought, cents: positive when more was borrowed. */
   readonly borrowedChange: number;
+  /** Change in what is owed overnight to the Home Loan Bank, under repurchase agreements and at the discount window. */
+  readonly advancesChange: number;
+  readonly repurchaseChange: number;
+  readonly discountWindowChange: number;
+  /** An advance for a term, and brokered certificates, taken by the waterfall. */
+  readonly advanceTaken: number;
+  readonly certificatesSold: number;
   /** Cash raised by selling securities, and the gain or loss realized on them, cents. */
   readonly soldProceeds: number;
   readonly soldGain: number;
-  /** Spare cash invested, cents. */
+  /** Change in what is lent to other banks overnight; spare cash put into Treasury bills; and spare cash invested by the securities rule. */
+  readonly fedFundsSoldChange: number;
+  readonly billsBought: number;
   readonly invested: number;
+  /** Federal funds the bank would have bought on its lines as they ordinarily stand, and could not. */
+  readonly linesCut: number;
+  /** What the bank owes beyond what its collateral secures, cents. */
+  readonly collateralShort: number;
   /** How far cash still is below the operating minimum, cents. */
   readonly shortfall: number;
   readonly cash: number;
 }
 
+/** What a step could still raise, by step, cents: what `fundingRoom` gives. */
+export type StepRoom = Record<FundingStep, number>;
+
 /**
- * What the bank can lend now and still pay its way, cents: its cash above the operating minimum,
- * what its overnight lines still allow, and what its available-for-sale securities would fetch,
- * but for those pledged. A bank does not make a loan it has no money to fund: applications beyond
- * this are turned away (07_lending_and_credit.md §4, where demand beyond what a bank can do is
- * not booked).
+ * What more each step of the waterfall could raise today, with what is owed left as it is: the
+ * steps share the bank's collateral, so each is reckoned on what the steps before it, in the
+ * bank's order, would leave. `counted` says which steps to walk; the rest raise nothing.
+ * `position` is the bank's collateral as it stands, where the caller has reckoned it already.
  */
-export function lendingCapacity(catalog: Catalog, bank: PlayerBank, rates: MarketRates, minimumCash: number): number {
-  const lines = catalog.config.liquidity.fedFundsPurchased;
-  const limit = Math.max(0, roundHalfAway(totalAssets(catalog, bank.ledger.balances) * lines.maxShareOfAssets));
-  const sellable = collateralPosition(catalog, bank, rates).freeToSell;
-  return Math.max(0, Math.floor(cashBalance(catalog, bank) - minimumCash + Math.max(0, limit - bank.borrowed) + sellable));
+export function fundingRoom(catalog: Catalog, bank: PlayerBank, rates: MarketRates, standing: FundingStanding, steps: readonly WaterfallStep[], counted: (step: FundingStep) => boolean = () => true, position: CollateralPosition = collateralPosition(catalog, bank, rates)): StepRoom {
+  const room: StepRoom = { fedFunds: 0, homeLoanBankOvernight: 0, repurchase: 0, sellSecurities: 0, homeLoanBankTerm: 0, brokered: 0, discountWindow: 0 };
+  const book = bank.borrowings;
+  let spare = Math.max(0, position.spare);
+  let free = position.freeToSell;
+  const owedNow = termAdvances(book).owed + book.overnightAdvances;
+  // What the Home Loan Bank's limit leaves, and what of the bank's loans there secures nothing yet.
+  let advances = book.member && homeLoanBankOpen(catalog, standing) ? Math.max(0, advanceLimit(catalog, bank) - owedNow) : 0;
+  let loansAtBank = Math.max(0, position.loans.homeLoanBank - owedNow);
+  for (const { step, use } of steps) {
+    if (!use || !counted(step)) continue;
+    switch (step) {
+      case 'fedFunds':
+        room.fedFunds = Math.max(0, fedFundsLine(catalog, bank, standing) - bank.borrowed);
+        break;
+      case 'homeLoanBankOvernight':
+      case 'homeLoanBankTerm': {
+        const raised = Math.min(advances, loansAtBank + Math.floor(spare * position.lendable.homeLoanBank));
+        const onLoans = Math.min(raised, loansAtBank);
+        const pledged = position.lendable.homeLoanBank > 0 ? Math.ceil((raised - onLoans) / position.lendable.homeLoanBank) : 0;
+        loansAtBank -= onLoans;
+        spare = Math.max(0, spare - pledged);
+        free = Math.min(free, spare);
+        advances -= raised;
+        room[step] = raised;
+        break;
+      }
+      case 'repurchase':
+        room.repurchase = Math.floor(spare * position.lendable.repurchase);
+        spare = 0;
+        free = 0;
+        break;
+      case 'sellSecurities':
+        room.sellSecurities = free;
+        spare = Math.max(0, spare - free);
+        free = 0;
+        break;
+      case 'brokered': {
+        const c = catalog.brokeredCertificate;
+        room.brokered = c >= 0 && brokeredAllowed(catalog, bank.capital) ? certificateDepth(catalog, c, totalAssets(catalog, bank.ledger.balances)) : 0;
+        break;
+      }
+      case 'discountWindow':
+        room.discountWindow = discountWindowOpen(catalog, standing) ? Math.max(0, position.loans.discountWindow - book.discountWindow) + Math.floor(spare * position.lendable.discountWindow) : 0;
+        spare = 0;
+        free = 0;
+        break;
+    }
+  }
+  return room;
 }
 
-export function fundBank(catalog: Catalog, bank: PlayerBank, period: number, rates: MarketRates, minimumCash: number, autoInvest: AutoInvest | null): FundingResult {
+/**
+ * What the bank can lend now and still pay its way, cents: its cash above the operating minimum
+ * and what the steps of its waterfall that fund lending could raise (its overnight lines, the
+ * Home Loan Bank, its securities that no pledge holds). A bank does not make a loan it has no
+ * money to fund: applications beyond this are turned away (07_lending_and_credit.md §4, where
+ * demand beyond what a bank can do is not booked).
+ */
+export function lendingCapacity(catalog: Catalog, bank: PlayerBank, rates: MarketRates, minimumCash: number, standing: FundingStanding = ORDINARY_STANDING, steps: readonly WaterfallStep[] = houseWaterfall(catalog)): number {
+  const funds = new Set(catalog.config.liquidity.waterfall.steps.filter((entry) => entry.fundsLending).map((entry) => entry.id));
+  const room = fundingRoom(catalog, bank, rates, standing, steps, (step) => funds.has(step));
+  let raised = 0;
+  for (const { step } of steps) raised += room[step];
+  return Math.max(0, Math.floor(cashBalance(catalog, bank) - minimumCash + raised));
+}
+
+/** The share of a month's interest that half the month's rate comes to: interest is on the average of what was owed at the start and the end. */
+const half = (rate: number): number => rate / (2 * MONTHS_PER_YEAR);
+
+/**
+ * What to raise from a source so that `net` of it covers `need`, no more than `most`: `guess` is
+ * where to start, and the last cents, which rounding leaves, are added.
+ */
+function raise(need: number, most: number, guess: number, net: (amount: number) => number): number {
+  if (!(need > 0) || !(most > 0)) return 0;
+  let amount = Math.min(most, Math.max(0, guess));
+  for (let tries = 0; tries < 8 && amount < most; tries++) {
+    const short = need - net(amount);
+    if (!(short > 0)) break;
+    amount = Math.min(most, amount + short);
+  }
+  return amount;
+}
+
+export function fundBank(catalog: Catalog, bank: PlayerBank, period: number, rates: MarketRates, standing: FundingStanding, plan: FundingPlan): FundingResult {
   const { roles, chart } = catalog;
-  const lines = catalog.config.liquidity.fedFundsPurchased;
-  const { ledger } = bank;
+  const { ledger, borrowings: book } = bank;
+  const { minimumCash } = plan;
+  const activityShare = catalog.config.borrowing.homeLoanBank.activityStockShareOfAdvances;
+  const lot = Math.max(1, Math.round(catalog.config.liquidity.waterfall.lot * CENTS));
 
-  // 1. Overnight borrowing: repay what is not needed, borrow what is, up to the lines available.
-  // Interest is paid on the average of the month's opening and closing borrowing, so the amount
-  // borrowed has to cover its own interest as well as the cash that is short.
-  const before = bank.borrowed;
-  const withoutBorrowing = cashBalance(catalog, bank) - before;
-  const limit = Math.max(0, roundHalfAway(totalAssets(catalog, ledger.balances) * lines.maxShareOfAssets));
-  const borrowingRate = Math.max(0, rates.fedFunds + lines.spreadOverFedFunds);
-  const interestShare = borrowingRate / (2 * MONTHS_PER_YEAR);
-  const needed = Math.ceil((minimumCash - withoutBorrowing + before * interestShare) / (1 - interestShare));
-  const borrowed = Math.min(limit, Math.max(0, needed));
-  const borrowedChange = borrowed - before;
-  const amount = cents(Math.abs(borrowedChange));
-  post(chart, ledger, {
-    period,
-    phase: 'funding',
-    source: borrowedChange >= 0 ? 'funding.borrowed' : 'funding.repaid',
-    lines: borrowedChange >= 0 ? [debit(roles.cash, amount), credit(roles.fedFundsPurchased, amount)] : [debit(roles.fedFundsPurchased, amount), credit(roles.cash, amount)],
-  });
-  bank.borrowed = borrowed;
-  const interest = cents(roundHalfAway((before + borrowed) * interestShare));
-  post(chart, ledger, { period, phase: 'funding', source: 'funding.interestPaid', lines: [debit(roles.fedFundsInterestExpense, interest), credit(roles.cash, interest)] });
+  // What is owed overnight as the step begins, and what each source charges for half a month.
+  const before = { fedFunds: bank.borrowed, advances: book.overnightAdvances, repurchase: book.repurchase, discountWindow: book.discountWindow };
+  const cost = { fedFunds: half(fedFundsRate(catalog, rates)), advances: half(overnightAdvanceRate(catalog, rates)), repurchase: half(repurchaseRate(catalog, rates)), discountWindow: half(discountWindowRate(catalog, rates)) };
+  type Overnight = keyof typeof before;
+  /** Interest for the month on a source that ends it owing `after`. */
+  const interestOn = (source: Overnight, after: number): number => roundHalfAway((before[source] + after) * cost[source]);
+  const sold = book.fedFundsSold;
+  const term = termAdvances(book);
+  let termOwed = term.owed;
+  let termWeighted = term.weighted;
+  let termInterest = advanceInterestDue(book, termWeighted);
 
-  // 2. Sell available-for-sale securities, the same share of each class, for what is still missing: those no pledge holds.
+  // Cash as it would stand with everything owed overnight repaid and its interest paid, what was lent overnight returned, and the Home Loan Bank's stock at what the advances for a term require.
+  let need = minimumCash - (cashBalance(catalog, bank) - before.fedFunds - before.advances - before.repurchase - before.discountWindow + sold + (book.member ? book.activityStock - activityStockRequired(catalog, termOwed) : 0) - termInterest);
+  need += interestOn('fedFunds', 0) + interestOn('advances', 0) + interestOn('repurchase', 0) + interestOn('discountWindow', 0);
+
+  const after = { fedFunds: 0, advances: 0, repurchase: 0, discountWindow: 0 };
+  /** What the secured lenders are owed, as the walk has it so far. */
+  const owed = (): SecuredBorrowing => ({ repurchase: after.repurchase, advances: termOwed + after.advances, discountWindow: after.discountWindow });
+  /** Borrows overnight from a source, as far as `most`, for what is still needed; `stock` is the share of it that must be put into the lender's stock. */
+  const borrow = (source: Overnight, room: () => number, stock = 0): void => {
+    // What a source would lend is reckoned only where something is still needed.
+    const most = need > 0 ? room() : 0;
+    const idle = interestOn(source, 0);
+    const base = termOwed + after.advances;
+    const net = (amount: number): number => amount - (interestOn(source, amount) - idle) - (stock > 0 ? activityStockRequired(catalog, base + amount) - activityStockRequired(catalog, base) : 0);
+    const amount = raise(need, most, Math.ceil((need - idle + before[source] * cost[source]) / (1 - cost[source] - stock)), net);
+    after[source] = amount;
+    need -= net(amount);
+  };
+  const account = { fedFunds: roles.fedFundsPurchased, advances: roles.homeLoanBankAdvances, repurchase: roles.repurchaseAgreements, discountWindow: roles.discountWindow };
+  const expense = { fedFunds: roles.fedFundsInterestExpense, advances: roles.homeLoanBankInterestExpense, repurchase: roles.repurchaseInterestExpense, discountWindow: roles.discountWindowInterestExpense };
+  const settled = new Set<Overnight>();
+  /** Posts a source's month: what was borrowed or repaid, and its interest. Federal funds post every month, as they always have. */
+  const settle = (source: Overnight): void => {
+    if (settled.has(source)) return;
+    settled.add(source);
+    const change = after[source] - before[source];
+    const amount = cents(Math.abs(change));
+    const always = source === 'fedFunds';
+    const name = source === 'fedFunds' ? 'funding' : source === 'advances' ? 'homeLoanBank' : source;
+    if (always || change !== 0) post(chart, ledger, { period, phase: 'funding', source: change >= 0 ? `${name}.borrowed` : `${name}.repaid`, lines: change >= 0 ? [debit(roles.cash, amount), credit(account[source], amount)] : [debit(account[source], amount), credit(roles.cash, amount)] });
+    const interest = interestOn(source, after[source]);
+    if (always || interest !== 0) post(chart, ledger, { period, phase: 'funding', source: `${name}.interestPaid`, lines: [debit(expense[source], cents(interest)), credit(roles.cash, cents(interest))] });
+    if (source === 'fedFunds') {
+      bank.borrowed = after.fedFunds;
+      book.month.fedFundsInterest = interest;
+    } else if (source === 'advances') {
+      book.overnightAdvances = after.advances;
+      book.month.advancesInterest += interest;
+    } else if (source === 'repurchase') {
+      book.repurchase = after.repurchase;
+      book.month.repurchaseInterest = interest;
+    } else {
+      book.discountWindow = after.discountWindow;
+      book.month.discountWindowInterest = interest;
+    }
+  };
+
   let soldProceeds = 0;
   let soldGain = 0;
-  const missing = minimumCash - cashBalance(catalog, bank);
-  if (missing > 0) {
-    const cost = securitiesCost(catalog, bank.securities).afs;
-    const collateral = collateralPosition(catalog, bank, rates);
-    const fairValue = collateral.availableForSale;
-    if (fairValue > 0 && collateral.freeToSell > 0) {
-      const share = Math.min(1, Math.min(missing, collateral.freeToSell) / fairValue);
-      catalog.securities.forEach((_, classIndex) => {
-        soldProceeds += sellSecurities(catalog, bank.securities, ledger, period, rates, classIndex, share);
-      });
-      soldGain = soldProceeds - (cost - securitiesCost(catalog, bank.securities).afs);
+  let advanceTaken = 0;
+  let certificatesSold = 0;
+  let linesCut = 0;
+  const lender = (): { open: boolean; limit: number } => ({ open: book.member && homeLoanBankOpen(catalog, standing), limit: Math.max(0, advanceLimit(catalog, bank) - termOwed - after.advances) });
+  for (const { step, use } of plan.steps) {
+    if (!use) continue;
+    switch (step) {
+      case 'fedFunds': {
+        borrow('fedFunds', () => fedFundsLine(catalog, bank, standing));
+        // What its lines as they ordinarily stand would have covered, and did not.
+        if (need > 0) linesCut = Math.max(0, Math.min(need, fedFundsLine(catalog, bank, ORDINARY_STANDING) - after.fedFunds));
+        settle('fedFunds');
+        break;
+      }
+      case 'homeLoanBankOvernight': {
+        borrow('advances', () => {
+          const { open, limit } = lender();
+          return open ? Math.min(limit, collateralPosition(catalog, bank, rates, owed()).room.advances) : 0;
+        }, activityShare);
+        settle('advances');
+        break;
+      }
+      case 'repurchase':
+        borrow('repurchase', () => collateralPosition(catalog, bank, rates, owed()).room.repurchase);
+        settle('repurchase');
+        break;
+      case 'discountWindow':
+        borrow('discountWindow', () => (discountWindowOpen(catalog, standing) ? collateralPosition(catalog, bank, rates, owed()).room.discountWindow : 0));
+        settle('discountWindow');
+        break;
+      case 'sellSecurities': {
+        if (!(need > 0)) break;
+        // The same share of each class of the securities for sale: those no pledge holds.
+        const atCost = securitiesCost(catalog, bank.securities).afs;
+        const collateral = collateralPosition(catalog, bank, rates, owed());
+        if (collateral.availableForSale > 0 && collateral.freeToSell > 0) {
+          const share = Math.min(1, Math.min(need, collateral.freeToSell) / collateral.availableForSale);
+          let proceeds = 0;
+          catalog.securities.forEach((_, classIndex) => {
+            proceeds += sellSecurities(catalog, bank.securities, ledger, period, rates, classIndex, share);
+          });
+          soldGain += proceeds - (atCost - securitiesCost(catalog, bank.securities).afs);
+          soldProceeds += proceeds;
+          need -= proceeds;
+        }
+        break;
+      }
+      case 'homeLoanBankTerm': {
+        if (!(need > 0)) break;
+        const { open, limit } = lender();
+        const most = open ? Math.min(limit, collateralPosition(catalog, bank, rates, owed()).room.advances) : 0;
+        const rate = advanceRate(catalog, rates, plan.advanceMonths);
+        const base = termOwed + after.advances;
+        const net = (amount: number): number => amount - (advanceInterestDue(book, termWeighted + amount * rate) - termInterest) - (activityStockRequired(catalog, base + amount) - activityStockRequired(catalog, base));
+        // An advance comes in whole lots, as far as the lender goes.
+        const amount = Math.min(Math.floor(most / lot) * lot, Math.ceil(raise(need, most, Math.ceil(need / (1 - half(rate) - activityShare)), net) / lot) * lot);
+        if (amount > 0) {
+          takeAdvance(catalog, bank, period, rates, amount, plan.advanceMonths);
+          const now = termAdvances(book);
+          const interest = advanceInterestDue(book, now.weighted);
+          need -= amount - (interest - termInterest) - (activityStockRequired(catalog, base + amount) - activityStockRequired(catalog, base));
+          termOwed = now.owed;
+          termWeighted = now.weighted;
+          termInterest = interest;
+          advanceTaken += amount;
+        }
+        break;
+      }
+      case 'brokered': {
+        const c = catalog.brokeredCertificate;
+        const entry = catalog.certificates[c];
+        if (!(need > 0) || !entry || !brokeredAllowed(catalog, bank.capital)) break;
+        const months = Math.min(Math.max(plan.brokeredMonths, entry.terms.shortestMonths), catalog.deposits[entry.product]?.termMonths ?? plan.brokeredMonths);
+        // Certificates are sold in whole lots, as far as the market takes the bank's paper in a month.
+        const depth = Math.max(0, certificateDepth(catalog, c, totalAssets(catalog, ledger.balances)) - (bank.deposits.inflow[entry.product] as number));
+        const amount = Math.min(Math.floor(depth / lot) * lot, Math.ceil(need / lot) * lot);
+        if (amount > 0) {
+          sellCertificates(catalog, bank.deposits, ledger, period, entry.product, amount, months, certificateRate(catalog, rates, c, months));
+          certificatesSold += amount;
+          book.month.certificatesSold += amount;
+          need -= amount;
+        }
+        break;
+      }
     }
   }
+  // A source the bank no longer turns to is repaid.
+  for (const source of ['fedFunds', 'advances', 'repurchase', 'discountWindow'] as const) settle(source);
 
-  // 3. Or invest what is spare, once nothing is borrowed.
-  let invested = 0;
-  if (autoInvest && bank.borrowed === 0) {
-    const spare = cashBalance(catalog, bank) - Math.max(autoInvest.targetCash, minimumCash);
-    if (spare > 0) {
-      invested = Math.floor(spare);
-      buySecurities(catalog, bank.securities, ledger, period, rates, { classIndex: autoInvest.classIndex, designation: autoInvest.designation, maturityMonths: autoInvest.maturityMonths, amount: invested });
-    }
+  // What is spare, once nothing is owed overnight: lent to other banks overnight, put into Treasury bills, or invested by the securities rule.
+  const borrowing = after.fedFunds + after.advances + after.repurchase + after.discountWindow > 0;
+  const spare = borrowing ? 0 : Math.max(0, Math.floor(minimumCash - need - Math.max(plan.targetCash, minimumCash)));
+  const lent = plan.spareCash === 'fedFundsSold' ? spare : 0;
+  if (lent !== sold) {
+    const amount = cents(Math.abs(lent - sold));
+    post(chart, ledger, { period, phase: 'funding', source: lent > sold ? 'fedFundsSold.lent' : 'fedFundsSold.returned', lines: lent > sold ? [debit(roles.fedFundsSold, amount), credit(roles.cash, amount)] : [debit(roles.cash, amount), credit(roles.fedFundsSold, amount)] });
+    book.fedFundsSold = lent;
   }
+  const earned = roundHalfAway((sold + lent) * half(fedFundsSoldRate(catalog, rates)));
+  if (earned > 0) post(chart, ledger, { period, phase: 'funding', source: 'fedFundsSold.interestEarned', lines: [debit(roles.cash, cents(earned)), credit(roles.fedFundsSoldInterest, cents(earned))] });
+  book.month.fedFundsSoldInterest = earned;
+  let invested = 0;
+  let billsBought = 0;
+  if (spare > 0 && plan.spareCash === 'bills' && catalog.billClass >= 0) {
+    billsBought = spare;
+    buySecurities(catalog, bank.securities, ledger, period, rates, { classIndex: catalog.billClass, designation: 'afs', maturityMonths: catalog.config.liquidity.spareCash.bills.months, amount: spare });
+  } else if (spare > 0 && plan.spareCash === 'securities' && plan.autoInvest) {
+    invested = spare;
+    buySecurities(catalog, bank.securities, ledger, period, rates, { ...plan.autoInvest, amount: spare });
+  }
+  // The month's interest on advances for a term, and the Home Loan Bank's stock at what the bank now owes it requires.
+  payAdvanceInterest(catalog, bank, period);
+  settleStock(catalog, bank, period);
   // Holdings changed after this month's mark, so mark again.
-  if (soldProceeds > 0 || invested > 0) markSecurities(catalog, bank.securities, ledger, period, rates);
+  if (soldProceeds > 0 || invested > 0 || billsBought > 0) markSecurities(catalog, bank.securities, ledger, period, rates);
   const cash = cashBalance(catalog, bank);
-  return { borrowedChange, soldProceeds, soldGain, invested, shortfall: Math.max(0, minimumCash - cash), cash };
+  return {
+    borrowedChange: after.fedFunds - before.fedFunds,
+    advancesChange: after.advances - before.advances,
+    repurchaseChange: after.repurchase - before.repurchase,
+    discountWindowChange: after.discountWindow - before.discountWindow,
+    advanceTaken,
+    certificatesSold,
+    soldProceeds,
+    soldGain,
+    fedFundsSoldChange: lent - sold,
+    billsBought,
+    invested,
+    linesCut,
+    // Only what is owed a lender that holds collateral can be short of it: deposits that cannot be secured leave when the month's are planned.
+    collateralShort: termOwed + after.advances + after.repurchase + after.discountWindow > 0 ? Math.max(0, -collateralPosition(catalog, bank, rates).spare) : 0,
+    shortfall: Math.max(0, minimumCash - cash),
+    cash,
+  };
 }

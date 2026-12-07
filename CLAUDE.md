@@ -231,6 +231,24 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      in typed arrays.
    - An option of `pnpm sim:run` that takes a number below zero needs an equals sign
      (`--bid=-0.005`).
+   - What the bank borrows is in `bank.borrowings` (`bank/borrowing.ts`), but for federal funds
+     bought, which stay in `bank.borrowed`; `borrowedMoney(bank)` is all of it. What is owed
+     overnight is set afresh by the month's funding step (`bank/funding.ts`, `fundBank`), which
+     works out what the bank would be short with all of it repaid and borrows down the
+     waterfall: a new source is a step of `FUNDING_STEPS` (`config/src/liquidity.ts`) with its
+     case in `fundBank` and in `fundingRoom`.
+   - Collateral is reckoned from what is owed (`collateralPosition(catalog, bank, rates, owed)`),
+     for every lender: whatever lends against securities or loans asks its `room`.
+   - Securities held to maturity are collateral at the discount window, and brokered
+     certificates are a step of the waterfall: a test that fails a bank for want of cash cuts
+     the waterfall back first (`waterfall` in the patch; `LINES_ONLY` in `game.test.ts`).
+   - A bank's lines, the Home Loan Bank's limit and the brokers' market are shares of its
+     assets, which grow with what it borrows: a test that a source ran out reads them before
+     the month. A test that runs `fundBank` without the deposit book's month clears
+     `deposits.inflow`, which says what was sold through brokers in the month.
+   - A product's ledger account is never one of the wholesale funding roles of
+     `accounting/coa.json` (the catalog refuses it): customers' repurchase sweeps are 2215, the
+     bank's own repurchase agreements 2217.
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the

@@ -33,6 +33,8 @@ export { depositBehaviorConfig, depositBehaviorSchema, type DepositBehaviorConfi
 export { segmentsConfig, segmentsConfigSchema, type SegmentsConfig } from './segments';
 export { feesConfig, feesConfigSchema, type FeesConfig } from './fees';
 export { wholesaleDepositsConfig, wholesaleDepositsSchema, type WholesaleDepositsConfig } from './wholesale-deposits';
+export { borrowingConfig, borrowingConfigSchema, LOAN_LENDERS, SECURED_LENDERS, type BorrowingConfig, type LoanLender, type SecuredLender } from './borrowing';
+export { FUNDING_STEPS, LIQUIDITY_FLOORS, LIQUIDITY_LIMITS, liquidityConfig, liquidityConfigSchema, SPARE_CASH_USES, type FundingStep, type LiquidityConfig, type LiquidityLimit, type SpareCashUse } from './liquidity';
 export { programsConfig, programsConfigSchema, type ProgramsConfig } from './programs';
 export { policiesConfig, policiesConfigSchema, type PoliciesConfig } from './policies';
 export { creditCalibrationConfig, creditCalibrationConfigSchema, type CreditCalibrationConfig } from './credit-calibration';
@@ -54,14 +56,11 @@ export {
 export {
   CONTROL_MODES,
   DECISION_AREAS,
-  liquidityConfig,
-  liquidityConfigSchema,
   MANAGEMENT_STYLES,
   playerDefaults,
   playerDefaultsSchema,
   type ControlMode,
   type DecisionArea,
-  type LiquidityConfig,
   type ManagementStyle,
   type PlayerDefaults,
 } from './player';

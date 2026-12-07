@@ -115,6 +115,11 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
     items.push({ id: `security:${c.id}`, exposure: cost, weight: c.riskWeight });
     listed += cost;
   });
+  // Federal funds sold are a claim on another bank; the Home Loan Bank's stock has a weight of its own.
+  const { fedFundsSold, membershipStock, activityStock } = bank.borrowings;
+  items.push({ id: 'fedFundsSold', exposure: fedFundsSold, weight: catalog.config.borrowing.fedFundsSold.riskWeight });
+  items.push({ id: 'homeLoanBankStock', exposure: membershipStock + activityStock, weight: catalog.config.borrowing.homeLoanBank.stockRiskWeight });
+  listed += fedFundsSold + membershipStock + activityStock;
   items.push({ id: 'deferredTaxAssets', exposure: timingDtaKept, weight: rules.riskWeights.deferredTaxAssets });
   // Everything else on the balance sheet, with loans before the allowance and securities at cost
   // when accumulated OCI is left out of capital.

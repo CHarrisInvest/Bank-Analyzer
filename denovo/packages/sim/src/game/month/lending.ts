@@ -8,7 +8,7 @@ import { formLoans } from '../../bank/material';
 import { prepaySpeeds } from '../../bank/prepayment';
 import { actOnMaterialLoans, advancePipeline, originateLoans, payDiligence, payPartnerFees, runOffLoans, type BankLoanParams } from '../../bank/loan-book';
 import { makeForSale, sellHeldForSale } from '../../bank/sales';
-import { saleMarketOf } from '../sales';
+import { fundingStandingOf, saleMarketOf } from '../sales';
 import { buyParticipations, observePrograms, offerParticipations, offerPartners, partnerLending, type PurchaseResults } from '../programs';
 import { netAssets, totalDeposits } from '../../bank/measures';
 import { roundHalfAway } from '../../core/money';
@@ -25,7 +25,7 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // The mortgages made for sale last month are sold, at this month's price (07 §11).
         const market = saleMarketOf(catalog, state.macro);
         sellHeldForSale(catalog, bank.loans.sales, bank.ledger, ctx.month, state.rates, market);
-        // The bank makes the loans it has the money for: beyond what its cash, its lines and its saleable securities cover, borrowers are turned away, every product alike.
+        // The bank makes the loans it has the money for: beyond what its cash and the steps of its waterfall that fund lending cover, borrowers are turned away, every product alike.
         // The loans kept one by one: the reviews due, and what the player decided about this loan or that.
         const drawn = ctx.mode === 'stochastic' && !work.driven;
         const chosen = decisionsOf(state);
@@ -43,7 +43,7 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (!drawn) bank.loans.material.loans = [];
         // Something is kept back for the month's own bills, which come due after its loans are made.
         const bills = roundHalfAway((state.summaries.at(-1)?.noninterestExpense ?? 0) * config.liquidity.lendingReserveExpenseMonths);
-        const room = Math.max(0, lendingCapacity(catalog, bank, state.rates, roundHalfAway(totalDeposits(catalog, bank.ledger.balances) * decisionsOf(state).minimumCashShareOfDeposits)) - bills);
+        const room = Math.max(0, lendingCapacity(catalog, bank, state.rates, roundHalfAway(totalDeposits(catalog, bank.ledger.balances) * decisionsOf(state).minimumCashShareOfDeposits), fundingStandingOf(catalog, bank, state.macro), decisionsOf(state).waterfall) - bills);
         // The month's approvals join the pipeline, and what is due closes, as far as the bank's offices can close it.
         advancePipeline(catalog, bank.loans, loanPlan, lendingCapacityOf(catalog, state.franchise), work.params as BankLoanParams, closing);
         let waited = 0;

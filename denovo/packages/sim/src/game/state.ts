@@ -2,7 +2,7 @@
  * The whole game as one plain, serializable object (01_architecture.md §4.1). Phase 1 holds a
  * single player bank; the economy, markets and industry join in later phases.
  */
-import { BUSINESS_MODELS, CHARTERS, ECONOMIC_VOLATILITIES, type BusinessModel, type Charter, type ControlMode, type DecisionArea, type EconomicVolatility, type ManagementStyle, type PcaCategory } from '@denovo/config';
+import { BUSINESS_MODELS, CHARTERS, ECONOMIC_VOLATILITIES, type BusinessModel, type Charter, type ControlMode, type DecisionArea, type EconomicVolatility, type LiquidityLimit, type ManagementStyle, type PcaCategory } from '@denovo/config';
 import type { MacroInitialState } from '@denovo/data-schema';
 import { capitalize, createPlayerBank, type PlayerBank } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
@@ -88,7 +88,7 @@ export interface FoundingRecord {
   volatility: EconomicVolatility;
 }
 
-export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanDowngraded', 'largeLoanLeft', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'approvalGranted', 'approvalRefused', 'partnerOffers', 'partnerRecordWorse', 'participationDeclined', 'brokeredRefused', 'depositsUnsecured', 'depositRatesCapped', 'notWellCapitalized', 'deNovoLeverageShortfall', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure'] as const;
+export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanDowngraded', 'largeLoanLeft', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'approvalGranted', 'approvalRefused', 'partnerOffers', 'partnerRecordWorse', 'participationDeclined', 'brokeredRefused', 'depositsUnsecured', 'depositRatesCapped', 'advanceRefused', 'fedFundsLinesCut', 'discountWindowUsed', 'collateralShort', 'liquidityLimitBreached', 'notWellCapitalized', 'deNovoLeverageShortfall', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure'] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 /** Something the month produced that the player should see. Wording is the UI's, keyed by kind. */
@@ -100,6 +100,8 @@ export interface Alert {
   readonly amount?: number;
   /** Decimal, where it is about a ratio; for `propertyConcentration`, how many times the supervisors' guidance the bank's lending stands at; for `partnerOffers`, `partnerRecordWorse`, `approvalGranted` and `approvalRefused`, how many. */
   readonly ratio?: number;
+  /** For `liquidityLimitBreached`: the limit the bank now stands outside, with the measure in `ratio` (days, for the survival horizon). */
+  readonly limit?: LiquidityLimit;
 }
 
 /** One line of the month change list: a control that moved, a mode that changed, or an action taken. */
@@ -113,7 +115,7 @@ export interface ChangeEntry {
   readonly control: string;
   readonly from?: number | string | boolean;
   readonly to: number | string | boolean;
-  readonly unit: 'rate' | 'level' | 'share' | 'months' | 'cents' | 'flag' | 'text';
+  readonly unit: 'rate' | 'level' | 'share' | 'months' | 'days' | 'cents' | 'flag' | 'text';
   /** Why a policy or a department head made the change (26_automation_and_delegation.md §5). Wording is the UI's, keyed by code. */
   readonly reason?: ChangeReason;
   /** What the change is estimated to do. */
@@ -152,6 +154,7 @@ export interface MonthSummary {
   readonly loans: number;
   readonly securities: number;
   readonly deposits: number;
+  /** Everything borrowed that is not a deposit: federal funds, repurchase agreements, advances and the discount window. */
   readonly borrowed: number;
   readonly equity: number;
   readonly netInterestIncome: number;

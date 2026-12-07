@@ -154,9 +154,39 @@ export {
   type LoanBook,
   type LoanQuotes,
 } from './bank/loan-book';
-export { accrueDepositInterest, applyDepositFlows, beginDepositMonth, costOfInterestBearing, createDepositBook, paidRate, rateMoney, recordDepositCosts, segmentUninsured, shiftDeposits, uninsuredDeposits, type CertificateTerms, type DepositBook, type FlowTerms } from './bank/deposit-book';
+export { accrueDepositInterest, applyDepositFlows, beginDepositMonth, costOfInterestBearing, createDepositBook, paidRate, rateMoney, recordDepositCosts, segmentUninsured, sellCertificates, shiftDeposits, uninsuredDeposits, type CertificateTerms, type DepositBook, type FlowTerms } from './bank/deposit-book';
 export { cardEconomy, checkingAccounts, collectFees, costPerPurchase, createFeeState, feePerAccountPerYear, interchangePerPurchase, stepInterchangeCoverage, type CardEconomy, type FeeState } from './bank/fees';
-export { collateralPosition, collateralRequired, type CollateralPosition } from './bank/pledging';
+export { collateralPosition, collateralRequired, loanCollateral, securedBorrowing, type CollateralPosition, type SecuredBorrowing } from './bank/pledging';
+export {
+  activityStockRequired,
+  advanceLimit,
+  advanceRate,
+  advancesOwed,
+  beginBorrowingMonth,
+  borrowedMoney,
+  createBorrowingBook,
+  discountWindowOpen,
+  discountWindowRate,
+  dividendRate,
+  fedFundsLine,
+  fedFundsRate,
+  fedFundsSoldRate,
+  fundingStanding,
+  homeLoanBankOpen,
+  joinHomeLoanBank,
+  membershipStockRequired,
+  ORDINARY_STANDING,
+  overnightAdvanceRate,
+  payAdvanceInterest,
+  payDividend,
+  repurchaseRate,
+  settleStock,
+  takeAdvance,
+  termAdvances,
+  type BorrowingBook,
+  type FundingStanding,
+} from './bank/borrowing';
+export { limitMeasure, limitsBreached, liquidityMeasures, type LiquidityLimits, type LiquidityMeasures } from './bank/liquidity';
 export { brokeredAllowed, brokeredPosition, certificateDepth, certificateRate, defaultWholesaleSettings, depositRateCap, planWholesale, publicFundsBid, type BrokeredPosition, type DepositOrder, type WholesaleOutcome, type WholesaleSettings, type WholesaleStanding } from './bank/wholesale';
 export { plainDepositTerms, priceDeposits, segmentTerms, tierAdd, type DepositTerms, type SegmentTerms } from './bank/deposit-pricing';
 export { planMixShift, planMoneyFunds, shiftedLines } from './bank/deposit-behavior';
@@ -212,7 +242,7 @@ export {
   type CblrStatus,
   type RiskWeightedItem,
 } from './bank/capital';
-export { fundBank, lendingCapacity, type AutoInvest, type FundingResult } from './bank/funding';
+export { fundBank, fundingRoom, houseFundingPlan, houseWaterfall, lendingCapacity, type AutoInvest, type FundingPlan, type FundingResult, type StepRoom, type WaterfallStep } from './bank/funding';
 export { bandOf, decideAutoInvest, decideDepositRates, decideLoanPricing, fundingRatio, NO_AUTOMATION, stepAutomation, type Automation } from './agents/assemble';
 export { bandGap, moveToward, postureWanted, premiumWanted, type Band, type DepositNeed, type LendingNeed } from './agents/funding-rule';
 export {
@@ -446,6 +476,9 @@ export { participatedOut, recordPurchase, type Purchase } from './bank/material'
 export { saleMarketOf } from './game/sales';
 export { depositsView, type DepositBetaView, type DepositFeesView, type DepositProductHoldings, type DepositSegmentView, type DepositsView } from './game/deposit-views';
 export { wholesaleView, type WholesaleCertificateView, type WholesaleView } from './game/wholesale-views';
+export { fundingView, type FundingView, type LiquidityLimitView, type WaterfallStepView } from './game/funding-views';
+export { fundingStandingOf } from './game/sales';
+export type { AdvanceOrder } from './game/decisions/funding';
 export { loanSalesView, type LoanSalesView, type MortgageSaleView, type NoteSaleView, type PoolSaleView } from './game/sales-views';
 export {
   APPROVAL,

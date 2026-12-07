@@ -103,6 +103,22 @@ export const coaConfigSchema = versioned(1, {
     deferredTaxLiability: code,
     fedFundsPurchased: code,
     fedFundsInterestExpense: code,
+    /**
+     * Wholesale funding (08 §6): federal funds sold and what they earn; stock in the Federal Home
+     * Loan Bank and its dividends; and, each with its interest expense, securities sold under
+     * agreements to repurchase, advances from the Federal Home Loan Bank and borrowings at the
+     * Federal Reserve's discount window.
+     */
+    fedFundsSold: code,
+    fedFundsSoldInterest: code,
+    homeLoanBankStock: code,
+    homeLoanBankDividends: code,
+    repurchaseAgreements: code,
+    repurchaseInterestExpense: code,
+    homeLoanBankAdvances: code,
+    homeLoanBankInterestExpense: code,
+    discountWindow: code,
+    discountWindowInterestExpense: code,
   }),
   accounts: z.array(account).min(1),
 }).superRefine((coa, ctx) => {

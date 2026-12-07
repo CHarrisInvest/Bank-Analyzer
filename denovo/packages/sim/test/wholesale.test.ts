@@ -24,6 +24,8 @@ import {
   defaultWholesaleSettings,
   depositRateCap,
   fundBank,
+  houseFundingPlan,
+  ORDINARY_STANDING,
   lendingCapacity,
   marketDepositRate,
   marketRatesFromMacro,
@@ -236,7 +238,7 @@ describe('deposits secured by securities', () => {
     const lines = Math.round(0.1 * (cash + $(14_000_000)));
     expect(Math.abs(lendingCapacity(catalog, bank, rates, 0) - (cash + collateral.freeToSell + lines))).toBeLessThan($(50_000));
     // Short of far more cash than it has: it borrows what its lines allow and sells what no pledge holds, and no more.
-    const result = fundBank(catalog, bank, 1, rates, cash + $(60_000_000), null);
+    const result = fundBank(catalog, bank, 1, rates, ORDINARY_STANDING, { ...houseFundingPlan(catalog, cash + $(60_000_000)), steps: [{ step: 'fedFunds', use: true }, { step: 'sellSecurities', use: true }] });
     expect(Math.abs(result.soldProceeds - collateral.freeToSell)).toBeLessThanOrEqual(2);
     expect(collateralPosition(catalog, bank, rates).freeToSell).toBeLessThanOrEqual(2);
     expect(collateralPosition(catalog, bank, rates).spare).toBeGreaterThanOrEqual(-2);

@@ -34,7 +34,13 @@
  * --bid (bid for local governments' deposits, at this much over the federal funds rate, written
  * with an equals sign where it is under: --bid=-0.005; they are secured by the bank's securities),
  * --reciprocal (place large customers'
- * balances over the insurance limit through a reciprocal network).
+ * balances over the insurance limit through a reciprocal network), --funding (a line each year
+ * on the bank's liquidity and what it has borrowed, and its waterfall and limits at the end),
+ * --join (join the Federal Home Loan Bank in the first month), --advance (an advance taken from it:
+ * dollars, dollars:months or dollars:months@month, the month counted from the first played; joins too), --waterfall (the steps of the
+ * funding waterfall the bank turns to, in order, comma-separated: fedFunds,
+ * homeLoanBankOvernight, repurchase, sellSecurities, homeLoanBankTerm, brokered, discountWindow)
+ * and --spare (what spare cash does: reserves, fedFundsSold, bills, securities).
  *
  * Reads the economy's starting point and the other banks from the shipped data assets; nothing
  * is fetched.
@@ -47,7 +53,11 @@ import {
   MANAGEMENT_STYLES,
   playerDefaults, workoutsConfig, programsConfig, policiesConfig,
   ECONOMIC_VOLATILITIES,
+  FUNDING_STEPS,
+  SPARE_CASH_USES,
   type EconomicVolatility,
+  type FundingStep,
+  type SpareCashUse,
   type BusinessModel,
   type ManagementStyle,
 } from '@denovo/config';
@@ -88,7 +98,11 @@ const USAGE = [
   'high), --brokered and --listing (certificates sold in the first month and again as they come',
   'due: dollars, or dollars:months), --bid (bid for public funds at this much over the federal',
   'funds rate, e.g. --bid=-0.005), --reciprocal (place large balances through a reciprocal',
-  'network).',
+  'network), --funding (a line each year on liquidity and borrowing; the waterfall and the limits',
+  'at the end), --join (join the Federal Home Loan Bank), --advance (an advance from it:',
+  'dollars, dollars:months or dollars:months@month), --waterfall (the steps the bank turns to when cash',
+  `is short, in order: ${FUNDING_STEPS.join(', ')}) and`,
+  `--spare (what spare cash does: ${SPARE_CASH_USES.join(', ')}).`,
 ].join('\n');
 
 const { values: args } = parseArgs({
@@ -131,6 +145,11 @@ const { values: args } = parseArgs({
     listing: { type: 'string' },
     bid: { type: 'string' },
     reciprocal: { type: 'boolean', default: false },
+    funding: { type: 'boolean', default: false },
+    join: { type: 'boolean', default: false },
+    advance: { type: 'string' },
+    waterfall: { type: 'string' },
+    spare: { type: 'string' },
     help: { type: 'boolean', default: false },
   },
 });
@@ -301,6 +320,26 @@ if (args.fees !== undefined) {
     if (!result.ok) refused('what was to be raised in Treasury was', result);
   }
 }
+// An advance is asked for in the month named (dollars:months@month, counted from the first month played): a new bank has nothing to pledge in its first.
+const advance = (() => {
+  if (args.advance === undefined) return null;
+  const [rest = '', at] = args.advance.split('@');
+  const [dollars, term] = rest.split(':');
+  return { after: at !== undefined ? atLeast('advance', at, 0) : 0, order: { amount: Math.round(atLeast('advance', dollars ?? '', 1) * 100), termMonths: term !== undefined ? atLeast('advance', term, 1) : bankConfig.liquidity.waterfall.advanceMonths } };
+})();
+// Wholesale funding: membership of the Home Loan Bank, an advance, the waterfall and what spare cash does.
+if (args.join || args.advance !== undefined || args.waterfall !== undefined || args.spare !== undefined) {
+  const used = (args.waterfall ?? '').split(',').map((id) => id.trim()).filter((id) => id !== '') as FundingStep[];
+  for (const step of used) if (!FUNDING_STEPS.includes(step)) fail(`--waterfall names "${step}"; the steps are ${FUNDING_STEPS.join(', ')}`);
+  if (args.spare !== undefined && !(SPARE_CASH_USES as readonly string[]).includes(args.spare)) fail(`--spare must be one of ${SPARE_CASH_USES.join(', ')}`);
+  const result = engine.submitDecisions(state, {
+    ...(args.join || args.advance !== undefined ? { homeLoanBank: true } : {}),
+    // The steps named, in their order, are those the bank turns to; the rest follow, unused.
+    ...(args.waterfall !== undefined ? { waterfall: [...used.map((step) => ({ step, use: true })), ...FUNDING_STEPS.filter((step) => !used.includes(step)).map((step) => ({ step, use: false }))] } : {}),
+    ...(args.spare !== undefined ? { spareCash: args.spare as SpareCashUse } : {}),
+  });
+  if (!result.ok) refused('the funding was', result);
+}
 if (args.sell !== undefined) {
   const share = atLeast('sell', args.sell, 0);
   if (share > 1) fail('--sell is a share, from 0 to 1');
@@ -319,6 +358,8 @@ if (args.partners !== undefined) {
 if (args.buy !== undefined && !programsConfig.participations.diligence.some((level) => level.id === args.buy)) fail(`--buy must be one of ${programsConfig.participations.diligence.map((level) => level.id).join(', ')}`);
 /** What the options above came to over the run, dollars. */
 const digest = new Map<string, number>();
+/** With --funding: what borrowing cost and earned over the run, and the months in which each source was owed, dollars. */
+const funded = { fedFunds: 0, advances: 0, repurchase: 0, discountWindow: 0, lent: 0, dividends: 0, monthsFedFunds: 0, monthsAdvances: 0, monthsRepurchase: 0, monthsWindow: 0, certificates: 0 };
 const dealt = { made: 0, sold: 0, gain: 0, commission: 0, partnerLent: 0, partnerFees: 0, guaranteeFees: 0, bought: 0, declined: 0, diligence: 0, servicing: 0 };
 const millions = (cents: number) => (cents / 1e8).toFixed(1).padStart(10);
 const percent = (ratio: number) => `${(ratio * 100).toFixed(1)}%`.padStart(10);
@@ -408,6 +449,10 @@ while (ran < months && state.status === 'active') {
     });
     if (!result.ok) console.log(`Month ${ran}: refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')}).`);
   }
+  if (advance && advance.after === ran) {
+    const result = engine.submitDecisions(state, { advanceOrders: [advance.order] });
+    if (!result.ok) console.log(`Month ${ran}: the advance was refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')}).`);
+  }
   const turn = engine.advanceMonth(state);
   for (const change of turn.changes) {
     if (change.mode === 'manual') continue;
@@ -438,6 +483,20 @@ while (ran < months && state.status === 'active') {
     moved.broken += (state.bank.deposits.brokenEarly[i] as number) / 100;
     moved.penalties += (state.bank.deposits.penalties[i] as number) / 100;
     moved.shifted += (state.bank.deposits.movedOut[i] as number) / 100;
+  }
+  {
+    const book = state.bank.borrowings;
+    funded.fedFunds += book.month.fedFundsInterest / 100;
+    funded.advances += book.month.advancesInterest / 100;
+    funded.repurchase += book.month.repurchaseInterest / 100;
+    funded.discountWindow += book.month.discountWindowInterest / 100;
+    funded.lent += book.month.fedFundsSoldInterest / 100;
+    funded.dividends += book.month.dividends / 100;
+    funded.certificates += book.month.certificatesSold / 100;
+    if (state.bank.borrowed > 0) funded.monthsFedFunds += 1;
+    if (book.overnightAdvances > 0 || book.month.advancesInterest > 0) funded.monthsAdvances += 1;
+    if (book.repurchase > 0) funded.monthsRepurchase += 1;
+    if (book.discountWindow > 0) funded.monthsWindow += 1;
   }
   for (const tally of [fees.game, fees.year]) {
     tally.charges += state.bank.fees.serviceCharges.reduce((sum, amount) => sum + amount, 0) / 100;
@@ -485,6 +544,16 @@ while (ran < months && state.status === 'active') {
       fees.year = { charges: 0, interchange: 0, cardCosts: 0, network: 0 };
       const b = view.betas;
       console.log(`${''.padEnd(16)}          paid ${(b.costInterestBearing * 100).toFixed(2)}% on what bears interest; beta ${b.realized === null ? 'not yet measured' : b.realized.toFixed(2)} since ${b.sinceMonth < 0 ? 'opening' : engine.calendar.monthLabel(monthIndex(b.sinceMonth))} (policy rate ${b.policyMove >= 0 ? '+' : ''}${(b.policyMove * 100).toFixed(2)}); projected ${b.projectedRising.toFixed(2)} up, ${b.projectedFalling.toFixed(2)} down; ${((view.noninterestShare ?? 0) * 100).toFixed(0)}% in checking that pays nothing, ${((view.forRateShare ?? 0) * 100).toFixed(0)}% came for the rate`);
+    }
+    // With --funding: the bank's liquidity at the year's end, what it has borrowed and what more it could.
+    if (args.funding) {
+      const view = engine.funding(state);
+      const m = (dollars: number) => `$${(dollars / 1e6).toFixed(1)}M`;
+      const share = (value: number | null) => (value === null ? 'n/a' : `${(value * 100).toFixed(0)}%`);
+      const bank = view.homeLoanBank;
+      const owed = [view.fedFunds.owed > 0 ? `federal funds ${m(view.fedFunds.owed)}` : '', bank.overnight > 0 ? `overnight advances ${m(bank.overnight)}` : '', bank.term > 0 ? `advances for a term ${m(bank.term)} at ${(bank.termRate * 100).toFixed(2)}%` : '', view.repurchase.owed > 0 ? `repurchase agreements ${m(view.repurchase.owed)}` : '', view.discountWindow.owed > 0 ? `the discount window ${m(view.discountWindow.owed)}` : ''].filter((part) => part !== '');
+      console.log(`${''.padEnd(16)}funding: liquid assets ${share(view.measures.liquidityRatio)} of assets, loans ${share(view.measures.loansToDeposits)} of deposits, wholesale ${share(view.measures.wholesaleShare)} of liabilities, uninsured ${share(view.measures.uninsuredShare)}; ${view.survival.outlasts ? `outlasts ${view.survival.days} days` : `lasts ${view.survival.days} days`} of stress; could lend ${m(view.lendingCapacity)}`);
+      console.log(`${''.padEnd(16)}         borrowed: ${owed.join(', ') || 'nothing'}; lines ${m(view.fedFunds.line)}${view.fedFunds.line < view.fedFunds.ordinaryLine ? ` (cut from ${m(view.fedFunds.ordinaryLine)})` : ''}; ${bank.member ? `Home Loan Bank stock ${m(bank.membershipStock + bank.activityStock)}, room ${m(bank.room)}` : 'not a member of the Home Loan Bank'}; the window would lend ${m(view.discountWindow.room)}${view.spareCash.lent > 0 ? `; ${m(view.spareCash.lent)} lent overnight` : ''}${view.collateral.short > 0 ? `; collateral short by ${m(view.collateral.short)}` : ''}`);
     }
     // With --credit: the year's month ends, as shares of the loans the bank had.
     if (args.credit) {
@@ -541,6 +610,15 @@ if (args.deposits) {
   console.log(`Fees over the game: $${(fees.game.charges / 1e6).toFixed(2)}M of service charges (${view.fees.families.map((family) => `${family.name.toLowerCase()} ${family.levelInForce}`).join(', ')}), $${(fees.game.interchange / 1e6).toFixed(2)}M of interchange less $${(fees.game.cardCosts / 1e6).toFixed(2)}M of card costs, $${(fees.game.network / 1e3).toFixed(0)}K to the reciprocal network.`);
   console.log(`Raised in Treasury: $${(raised.wholesale / 1e6).toFixed(1)}M (${((raised.wholesaleShare ?? 0) * 100).toFixed(1)}% of deposits), $${(raised.brokered / 1e6).toFixed(1)}M of it brokered; securities worth $${((raised.collateral.availableForSale + raised.collateral.heldToMaturity) / 1e6).toFixed(1)}M, $${(raised.collateral.required / 1e6).toFixed(1)}M pledged for deposits; brokered deposits ${raised.brokeredAllowed ? 'open to the bank' : 'closed to the bank on its capital'}.`);
   console.log(`Over the game: $${(moved.broken / 1e6).toFixed(2)}M of certificates broken early for $${(moved.penalties / 1e3).toFixed(0)}K in penalties; $${(moved.shifted / 1e6).toFixed(2)}M moved between the bank's own kinds of account.`);
+}
+if (args.funding) {
+  const view = engine.funding(state);
+  const m = (dollars: number) => `$${(dollars / 1e6).toFixed(1)}M`;
+  const k = (dollars: number) => `$${(dollars / 1e3).toFixed(0)}K`;
+  console.log(`Funding: ${m(view.borrowed)} borrowed; securities worth ${m(view.collateral.securities)}, ${m(view.collateral.forDeposits)} held for deposits, ${m(view.collateral.forRepurchase + view.collateral.forAdvances + view.collateral.forDiscountWindow)} for lenders, ${m(view.collateral.free)} free; loans would secure ${m(view.collateral.loansAtHomeLoanBank)} at the Home Loan Bank and ${m(view.collateral.loansAtDiscountWindow)} at the discount window.`);
+  console.log(`The waterfall, in the bank's order (what each could raise today): ${view.waterfall.map((step) => `${step.id}${step.use ? '' : ' (not used)'}${step.closed ? ` (closed: ${step.closed})` : ''} ${m(step.room)}${step.rate === null ? '' : ` at ${(step.rate * 100).toFixed(2)}%`}`).join('; ')}.`);
+  console.log(`Limits: ${view.limits.map((limit) => `${limit.id} ${limit.value === null ? 'not judged yet' : limit.id === 'survivalDays' ? `${limit.value} days` : `${(limit.value * 100).toFixed(0)}%`} (${limit.floor ? 'at least' : 'at most'} ${limit.id === 'survivalDays' ? limit.limit : `${(limit.limit * 100).toFixed(0)}%`}${limit.breached ? ', OUTSIDE' : ''})`).join('; ')}. Estimates: liquidity coverage ${view.measures.liquidityCoverage === null ? 'n/a' : `${(view.measures.liquidityCoverage * 100).toFixed(0)}%`}, stable funding ${view.measures.stableFunding === null ? 'n/a' : `${(view.measures.stableFunding * 100).toFixed(0)}%`}.`);
+  console.log(`Over the game: interest of ${k(funded.fedFunds)} on federal funds (${funded.monthsFedFunds} months), ${k(funded.advances)} on advances (${funded.monthsAdvances}), ${k(funded.repurchase)} on repurchase agreements (${funded.monthsRepurchase}) and ${k(funded.discountWindow)} at the discount window (${funded.monthsWindow}); ${k(funded.dividends)} of dividends on Home Loan Bank stock, ${k(funded.lent)} earned lending overnight; ${m(funded.certificates)} of brokered certificates sold by the waterfall.`);
 }
 if (args.credit) {
   console.log(`Credit over the game: ${creditLine(tallies.game)}.`);

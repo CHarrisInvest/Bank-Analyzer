@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "fedFunds": {
+    "spreadOverFedFunds": 0.001,
+    "maxShareOfAssets": 0.1,
+    "byCategory": {
+      "wellCapitalized": 1,
+      "adequatelyCapitalized": 0.5,
+      "undercapitalized": 0,
+      "significantlyUndercapitalized": 0,
+      "criticallyUndercapitalized": 0
+    },
+    "stressCut": 0.5
+  },
+  "fedFundsSold": {
+    "spreadUnderFedFunds": 0.0005,
+    "riskWeight": 0.2
+  },
+  "homeLoanBank": {
+    "leastCategory": "adequatelyCapitalized",
+    "membershipStock": {
+      "shareOfAssets": 0.001,
+      "atLeast": 10000,
+      "atMost": 10000000
+    },
+    "activityStockShareOfAdvances": 0.045,
+    "stockRiskWeight": 0.2,
+    "dividend": {
+      "benchmark": "fedFunds",
+      "spread": 0.02,
+      "everyMonths": 3
+    },
+    "overnight": {
+      "benchmark": "fedFunds",
+      "spread": 0.002
+    },
+    "termSpread": 0.0035,
+    "shortestMonths": 1,
+    "longestMonths": 120,
+    "maxShareOfAssets": 0.35
+  },
+  "discountWindow": {
+    "leastCategory": "adequatelyCapitalized",
+    "rate": {
+      "benchmark": "iorb",
+      "spread": 0.001
+    }
+  },
+  "repurchase": {
+    "rate": {
+      "benchmark": "sofr",
+      "spread": 0.001
+    }
+  },
+  "collateral": {
+    "securities": {
+      "homeLoanBank": {
+        "standard": 0.07,
+        "byClass": {
+          "ust_bill": 0.03,
+          "ust_note": 0.04,
+          "agency_debt": 0.05
+        }
+      },
+      "discountWindow": {
+        "standard": 0.07,
+        "byClass": {
+          "ust_bill": 0.01,
+          "ust_note": 0.03,
+          "agency_debt": 0.04
+        }
+      },
+      "repurchase": {
+        "standard": 0.05,
+        "byClass": {
+          "ust_bill": 0.02,
+          "ust_note": 0.02,
+          "agency_debt": 0.03
+        }
+      }
+    },
+    "loans": {
+      "byFamily": {
+        "residential": { "lender": "homeLoanBank", "lendable": 0.75 },
+        "cre": { "lender": "homeLoanBank", "lendable": 0.6 },
+        "commercial": { "lender": "discountWindow", "lendable": 0.65 },
+        "consumer": { "lender": "discountWindow", "lendable": 0.6 },
+        "ag": { "lender": "discountWindow", "lendable": 0.6 },
+        "specialty": { "lender": "discountWindow", "lendable": 0.5 }
+      },
+      "byProduct": {
+        "heloc": { "lender": "homeLoanBank", "lendable": 0.55 },
+        "home_equity_closed": { "lender": "homeLoanBank", "lendable": 0.6 },
+        "multifamily": { "lender": "homeLoanBank", "lendable": 0.7 },
+        "construction_1to4": { "lender": "discountWindow", "lendable": 0.4 },
+        "land_development": { "lender": "discountWindow", "lendable": 0.3 }
+      }
+    }
+  },
+  "source": "08 §6; 09 §2 (pledging); 04 §3 (the primary credit rate is the top of the target range, ten basis points over the rate on reserves). Federal funds lines: a tenth of assets at ten basis points over the federal funds rate, as Phase 1 had them; that a line is halved at an adequately capitalized bank and withdrawn below that, and that half of it is withdrawn when credit markets are at their most stressed, are judgment figures. Federal funds sold earn five basis points under the federal funds rate and carry the 20% risk weight of a claim on a bank. The Federal Home Loan Bank: activity stock of 4.5% of advances is 08 §6's (4 to 4.5%); membership stock of 0.10% of assets, between $10,000 and $10 million, is in the range the twelve banks set and a judgment figure, as are a dividend two points over the federal funds rate, paid each quarter, advances at 20 basis points over federal funds overnight and 35 over the Treasury yield for a term, and a limit on advances of 35% of the member’s assets. Its stock carries a 20% risk weight (12 CFR 324.32). A bank must be adequately capitalized to join, to take or renew an advance and to borrow at the window (primary credit is for banks in sound condition; secondary credit is not built); until Phase 6 that is judged on capital alone. Repurchase agreements are priced ten basis points over SOFR. Collateral: the haircuts on securities and the lendable share of each kind of loan are judgment figures inside the ranges the Federal Reserve’s collateral margins table and the Home Loan Banks’ collateral guides publish; a kind of loan is pledged to one lender, loans on real estate to the Home Loan Bank and the rest to the Federal Reserve, as banks mostly do. Loans 90 days late or in liquidation are no collateral."
+}

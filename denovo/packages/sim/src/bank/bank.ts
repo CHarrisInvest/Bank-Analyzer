@@ -9,6 +9,7 @@ import { cents, roundHalfAway, type Cents } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { ladderTotals } from '../kernels/ladder-grid';
 import { LATE_SLOTS } from '../kernels/loan-grid';
+import { advancesOwed, borrowingProblems, createBorrowingBook, type BorrowingBook } from './borrowing';
 import type { Catalog } from './catalog';
 import { createDepositBook, type DepositBook } from './deposit-book';
 import { createFeeState, type FeeState } from './fees';
@@ -35,6 +36,8 @@ export interface PlayerBank {
   assessmentAccrued: number;
   /** Overnight federal funds purchased, cents. */
   borrowed: number;
+  /** The rest of what the bank borrows and lends in the wholesale markets: the Federal Home Loan Bank and its stock, repurchase agreements, the discount window, federal funds sold. */
+  borrowings: BorrowingBook;
   /** True when the bank has elected the community bank leverage ratio framework. */
   cblrElected: boolean;
   cblrGraceQuartersUsed: number;
@@ -44,7 +47,7 @@ export interface PlayerBank {
 }
 
 export function createPlayerBank(catalog: Catalog, name: string): PlayerBank {
-  return { name, ledger: createLedger(catalog.chart), loans: createLoanBook(catalog), deposits: createDepositBook(catalog), fees: createFeeState(catalog), securities: createSecuritiesBook(catalog), cashBegin: 0, tax: createTaxState(), assessmentAccrued: 0, borrowed: 0, cblrElected: false, cblrGraceQuartersUsed: 0, capital: null, capitalBasis: null };
+  return { name, ledger: createLedger(catalog.chart), loans: createLoanBook(catalog), deposits: createDepositBook(catalog), fees: createFeeState(catalog), securities: createSecuritiesBook(catalog), cashBegin: 0, tax: createTaxState(), assessmentAccrued: 0, borrowed: 0, borrowings: createBorrowingBook(catalog), cblrElected: false, cblrGraceQuartersUsed: 0, capital: null, capitalBasis: null };
 }
 
 /** The ledger balance of an account in the sign statements show for its side: debit-positive as stored. */
@@ -264,6 +267,14 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
   const { tax } = bank;
   tie('accrued deposit insurance', bank.assessmentAccrued, catalog.roles.accruedExpenses, -1);
   tie('federal funds purchased', bank.borrowed, catalog.roles.fedFundsPurchased, -1);
+  // Wholesale borrowing: each lender's balance in its own account, the Home Loan Bank's stock, and what is lent overnight.
+  const { borrowings } = bank;
+  for (const problem of borrowingProblems(catalog, borrowings)) failures.push(`${bank.name}: ${problem}`);
+  tie('advances from the Home Loan Bank', advancesOwed(borrowings), catalog.roles.homeLoanBankAdvances, -1);
+  tie('repurchase agreements', borrowings.repurchase, catalog.roles.repurchaseAgreements, -1);
+  tie('borrowings at the discount window', borrowings.discountWindow, catalog.roles.discountWindow, -1);
+  tie('stock in the Home Loan Bank', borrowings.membershipStock + borrowings.activityStock, catalog.roles.homeLoanBankStock, 1);
+  tie('federal funds sold', borrowings.fedFundsSold, catalog.roles.fedFundsSold, 1);
   tie('income taxes payable', tax.payable, catalog.roles.taxesPayable, -1);
   tie('deferred tax assets', tax.dtaLossCarryforward + tax.dtaTimingDifferences + tax.dtaUnrealizedLosses, catalog.roles.deferredTaxAsset, 1);
   tie('valuation allowance on deferred tax assets', tax.valuationAllowance, catalog.roles.deferredTaxValuationAllowance, -1);
