@@ -1,12 +1,13 @@
 import { playerDefaults, type ControlMode } from '@denovo/config';
 import type { DecisionPatch, DecisionsView } from '@denovo/sim';
-import { Button, Checkbox, Field, Panel, TextField, formatBps, formatMoney, formatMoneyFull, formatPercent } from '@denovo/ui';
+import { Button, Checkbox, Panel, TextField, formatBps, formatMoney, formatMoneyFull, formatPercent } from '@denovo/ui';
 import { useMemo, useState } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
 import { FundingBandFields, fundingSentence, readBand } from '../components/FundingBand';
 import { ModeControl } from '../components/ModeControl';
-import { useGame } from '../state/game';
-import { useImpact } from '../state/use-impact';
+import { NumberField } from '../components/NumberField';
+import { PolicyPanel, RuleStatus } from '../components/PolicyPanel';
+import { useDecision, useDraft, useTopic, useWhoDecides, type ModePatch } from '../state/use-decision';
 import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
 
@@ -43,19 +44,18 @@ interface Draft {
 const EMPTY: Draft = { mode: null, rates: {}, offset: null, bandLow: null, bandHigh: null, byHand: {} };
 
 function Editor({ view }: { readonly view: DecisionsView }) {
-  const submit = useGame((s) => s.submit);
-  const [draft, setDraft] = useState<Draft>(EMPTY);
-  const [topic, setTopic] = useState<{ id: string; label: string }>({ id: 'depositRate', label: 'Deposit rates' });
+  const [draft, setDraft, reset] = useDraft(EMPTY);
+  const [guide, setTopic] = useTopic('depositRate', 'Deposit rates');
   const [bulk, setBulk] = useState('0');
-  const saved = view.modes.depositPricing;
-  const mode = draft.mode ?? saved;
+  const who = useWhoDecides('depositPricing', view.modes, draft.mode);
+  const { mode, saved } = who;
   const products = view.deposits.filter((p) => p.offered);
   const offsetText = draft.offset ?? (view.depositOffsetVsMarket * 10_000).toFixed(0);
   const offset = parseBps(offsetText);
   const cap = view.maxDepositRate;
   const band = readBand(view, { low: draft.bandLow, high: draft.bandHigh });
   // Setting the area's mode hands every account back to it, so accounts are taken over only once the mode is in force.
-  const canTakeOver = mode !== 'manual' && mode === saved;
+  const canTakeOver = mode !== 'manual' && who.inForce;
   const byHand = (p: DecisionsView['deposits'][number]): boolean => p.priced && (mode === 'manual' || (canTakeOver && (draft.byHand[p.id] ?? p.takenOver)));
 
   const errors: Record<string, string> = {};
@@ -75,8 +75,7 @@ function Editor({ view }: { readonly view: DecisionsView }) {
   const taken = canTakeOver ? Object.fromEntries(products.filter((p) => draft.byHand[p.id] !== undefined && draft.byHand[p.id] !== p.takenOver).map((p) => [p.id, draft.byHand[p.id] as boolean])) : {};
 
   const patch = useMemo<DecisionPatch | null>(() => {
-    const next: { modes?: { depositPricing: ControlMode }; depositRates?: Record<string, number>; depositOffsetVsMarket?: number; fundingBand?: { low?: number; high?: number }; takeOver?: { deposits: Record<string, boolean> } } = {};
-    if (mode !== saved) next.modes = { depositPricing: mode };
+    const next: ModePatch & { depositRates?: Record<string, number>; depositOffsetVsMarket?: number; fundingBand?: { low?: number; high?: number }; takeOver?: { deposits: Record<string, boolean> } } = { ...who.patch };
     if (Object.keys(changedRates).length > 0) next.depositRates = changedRates;
     if (mode === 'policy' && offset !== null && Math.abs(offset - view.depositOffsetVsMarket) > 1e-9) next.depositOffsetVsMarket = offset;
     if (mode === 'policy' && band.patch) next.fundingBand = band.patch;
@@ -87,56 +86,42 @@ function Editor({ view }: { readonly view: DecisionsView }) {
   }, [mode, JSON.stringify(changedRates), JSON.stringify(taken), JSON.stringify(band.patch), offset, saved, view.depositOffsetVsMarket]);
 
   const problem = Object.values(errors)[0] ?? offsetError ?? bandError ?? null;
-  const impact = useImpact(problem ? null : patch);
+  // A rate that cannot be read is a change in itself; a policy's field that cannot be is one only with something else to apply.
+  const decision = useDecision(patch, reset, { problem, dirty: patch !== null || Object.keys(errors).length > 0 });
   const shown = (p: DecisionsView['deposits'][number]): number => {
     if (!p.priced) return 0;
     if (byHand(p)) return parsePercent(draft.rates[p.id] ?? '') ?? p.rate;
     // In the mode in force the view already has the coming month's rate; only a new offset moves it.
-    if (mode === saved && !p.takenOver) return Math.min(cap, Math.max(0, p.rate + (mode === 'policy' ? (offset ?? view.depositOffsetVsMarket) - view.depositOffsetVsMarket : 0)));
+    if (who.inForce && !p.takenOver) return Math.min(cap, Math.max(0, p.rate + (mode === 'policy' ? (offset ?? view.depositOffsetVsMarket) - view.depositOffsetVsMarket : 0)));
     const add = mode === 'policy' ? (offset ?? 0) : playerDefaults.depositOffsetVsMarket;
     return Math.min(cap, Math.max(0, p.marketRate + add + view.funding.depositPremium));
   };
   const bulkOffset = parseBps(bulk);
   const steering = mode === 'policy' ? view.funding.band : view.funding.house.band;
-  const premium = mode === saved ? view.funding.depositPremium : 0;
+  const premium = who.inForce ? view.funding.depositPremium : 0;
 
   return (
-    <DecisionPage
-      topic={topic.id}
-      topicLabel={topic.label}
-      impact={impact}
-      dirty={patch !== null || Object.keys(errors).length > 0}
-      problem={problem}
-      applyLabel="Set deposit rates"
-      onApply={() => {
-        if (patch) void submit(patch).then((result) => (result.ok ? setDraft(EMPTY) : undefined));
-      }}
-      onReset={() => setDraft(EMPTY)}
-    >
-      <ModeControl area="deposit pricing" value={mode} notes={MODE_NOTES} onChange={(next) => setDraft((d) => ({ ...d, mode: next, byHand: {} }))} onFocus={() => setTopic({ id: 'mode', label: 'Who decides deposit pricing' })} />
+    <DecisionPage {...guide} {...decision} applyLabel="Set deposit rates">
+      <ModeControl area="deposit pricing" value={mode} notes={MODE_NOTES} onChange={(next) => setDraft((d) => ({ ...d, mode: next, byHand: {} }))} onFocus={() => setTopic('mode', 'Who decides deposit pricing')} />
 
-      {mode === 'policy' ? (
-        <Panel title="Your policy">
-          <div className={table.stack}>
-            <div className={table.inlineField} onFocus={() => setTopic({ id: 'depositOffsetVsMarket', label: 'Offset to the market' })}>
-              <Field label="Offset to the market" hint="Zero pays what the banks in your markets pay. A positive offset pays more than most of them." error={offsetError}>
-                {(control) => <TextField {...control} numeric suffix="bps" inputMode="numeric" value={offsetText} onChange={(e) => setDraft((d) => ({ ...d, offset: e.target.value }))} />}
-              </Field>
-            </div>
-            <FundingBandFields
-              lowText={band.lowText}
-              highText={band.highText}
-              error={bandError}
-              onChange={(end, text) => setDraft((d) => (end === 'low' ? { ...d, bandLow: text } : { ...d, bandHigh: text }))}
-              onFocus={() => setTopic({ id: 'fundingBand', label: 'Share of funding lent' })}
-            />
+      <PolicyPanel who={who}>
+        <div className={table.stack}>
+          <div className={table.inlineField} onFocus={() => setTopic('depositOffsetVsMarket', 'Offset to the market')}>
+            <NumberField label="Offset to the market" hint="Zero pays what the banks in your markets pay. A positive offset pays more than most of them." error={offsetError} suffix="bps" inputMode="numeric" value={offsetText} onChange={(offset) => setDraft((d) => ({ ...d, offset }))} />
           </div>
-        </Panel>
-      ) : null}
+          <FundingBandFields
+            lowText={band.lowText}
+            highText={band.highText}
+            error={bandError}
+            onChange={(end, text) => setDraft((d) => (end === 'low' ? { ...d, bandLow: text } : { ...d, bandHigh: text }))}
+            onFocus={() => setTopic('fundingBand', 'Share of funding lent')}
+          />
+        </div>
+      </PolicyPanel>
       {mode !== 'manual' ? (
-        <p className={table.muted}>
+        <RuleStatus>
           {fundingSentence(view, steering)} {Math.abs(premium) < 0.00005 ? 'Nothing is added to the market’s rates for it.' : `For that, the coming month pays ${formatBps(Math.abs(premium))} ${premium > 0 ? 'more' : 'less'} than the market.`}
-        </p>
+        </RuleStatus>
       ) : null}
 
       <Panel
@@ -193,7 +178,7 @@ function Editor({ view }: { readonly view: DecisionsView }) {
               {products.map((p) => {
                 const rate = shown(p);
                 return (
-                  <tr key={p.id} onFocus={() => setTopic({ id: 'depositRate', label: `${p.name} rate` })}>
+                  <tr key={p.id} onFocus={() => setTopic('depositRate', `${p.name} rate`)}>
                     <th scope="row">{p.name}</th>
                     <td className={table.num} title={formatMoneyFull(p.balance)}>
                       {formatMoney(p.balance)}
@@ -219,7 +204,7 @@ function Editor({ view }: { readonly view: DecisionsView }) {
                     </td>
                     <td className={table.num}>{p.priced ? formatBps(rate - p.marketRate, { signed: true }) : ''}</td>
                     {canTakeOver ? (
-                      <td onFocus={() => setTopic({ id: 'takeOver', label: `${p.name}: priced by hand` })}>
+                      <td onFocus={() => setTopic('takeOver', `${p.name}: priced by hand`)}>
                         {p.priced ? <Checkbox checked={draft.byHand[p.id] ?? p.takenOver} onCheckedChange={(checked) => setDraft((d) => ({ ...d, byHand: { ...d.byHand, [p.id]: checked } }))} label={<span className="sr-only">{`Price ${p.name} by hand`}</span>} /> : null}
                       </td>
                     ) : null}
@@ -230,7 +215,7 @@ function Editor({ view }: { readonly view: DecisionsView }) {
           </table>
         </div>
       </Panel>
-      {mode !== 'manual' && mode !== saved ? <p className={table.muted}>Once this mode is in force you can price single accounts by hand from here.</p> : null}
+      {mode !== 'manual' && !who.inForce ? <p className={table.muted}>Once this mode is in force you can price single accounts by hand from here.</p> : null}
       {problem && Object.keys(errors).length > 0 ? (
         <p className={table.error} role="alert">
           {problem}

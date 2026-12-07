@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, gameConfig, newGameConfig, liquidityConfig, playerDefaults, officesConfig, opexConfig, taxConfig, depositProducts, loanProducts, securitiesConfig, standinConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, tiersConfig } from '@denovo/config';
+import { bankConfig, loanProducts, tiersConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -49,12 +49,11 @@ import {
   sellSecurities,
   treasuryYield,
   unrealizedGain,
-  type BankConfig,
   type MarketRates,
   type PlayerBank,
 } from '../src/index';
 
-const bankConfig: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+
 const catalog = buildCatalog(bankConfig);
 const $ = money.fromDollars;
 

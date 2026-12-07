@@ -4,10 +4,11 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**As of 2026-12-07, Phase 4 is complete**: stage 11, its acceptance, found every criterion of
-the roadmap met (the log, "Phase 4 stage 11: acceptance"). The checks on GitHub
-passed for its commit (`0de26893`). It is in pull request #363 into `de-novo`, which waits to
-be merged. Nothing else waits on the owner.
+**As of 2026-12-07, Phase 4 is complete and the cleanup stage before Phase 5 is done** (the
+log, "The cleanup stage before Phase 5"): no new feature, and no game changed. It is on the
+branch `claude/optimistic-cray-vd6rt2`, in a pull request into `de-novo` that waits to be
+merged; the stage passes when the checks on GitHub pass for it (`CLAUDE.md` §8.4). Nothing
+else waits on the owner.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -40,37 +41,33 @@ Phase 4 follows the plan in the log, "Phase 4 plan" (2026-12-06), as the owner a
 | 9 | Sales, guarantees, programs and participations | `2dc86bb3` (pull request #361) |
 | 10 | Policy and Delegated modes for lending and credit | `4d9d6c8a` (pull request #361) |
 | 11 | Acceptance | `0de26893` (pull request #363) |
+| Cleanup | One config for tests, settings declared by area, the month loop by area, shared pieces for decision screens, the migrations removed | The commit that adds this row (its pull request into `de-novo`) |
 
-Stage 11 as last verified (cloud session on Linux, the committed data, `pnpm verify`, 8 of 8
-steps): 1,063 unit tests; the backtest meets its rule; a severe recession costs 2.93% of
-loans a year at the worst; every credit product in its band; a ten-year game holds every
-invariant at 160 ms a month on that machine, with a 24-month forecast in 66 ms, a
-preview of a change in 79 ms and a save of 24.4 MB, each inside its budget (the chain now
-fails over one); 26 browser tests, with screenshots not compared (see what is owed). Saves
-are version 25. Data version `2026-06-30-ba8e91da0b`, unchanged: the stage changed nothing in
-the data pipeline.
+The cleanup stage as last verified (cloud session on Linux, the committed data, `pnpm verify`,
+8 of 8 steps): 1,047 unit tests; the pinned games unchanged; the backtest meets its rule; a
+severe recession costs 2.93% of loans a year at the worst; every credit product in its band; a
+ten-year game holds every invariant at 210 ms a month on that machine, with a 24-month forecast
+in 99 ms, a preview of a change in 108 ms and a save of 24.4 MB, each inside its budget;
+26 browser tests, with screenshots not compared (see what is owed). Saves are version 25.
+Data version `2026-06-30-ba8e91da0b`, unchanged: the stage changed nothing in the data
+pipeline.
 
 ## Next
 
-**A cleanup stage, with no new feature, before Phase 5**, in a fresh session, when the owner
-says so (the owner, 2026-12-07, `OWNER_DECISIONS.md` W10). **Then Phase 5** (deposits,
-liquidity, asset and liability management), which starts with a plan entry in the log and the
-owner's decisions on it, as Phases 3 and 4 did; the plan names its screens stage.
+**Phase 5** (deposits, liquidity, asset and liability management), in a fresh session, when
+the owner says so. It starts with a plan entry in the log and the owner's decisions on it, as
+Phases 3 and 4 did; the plan names its screens stage (`CLAUDE.md` §8.11).
 
-### The cleanup stage, for the session that starts it
+### Phase 5's plan, for the session that starts it
 
-- **Before it starts.** The session is on `de-novo`, and the design log ends with "Phase 4
-  stage 11: acceptance". If stage 11's pull request (#363) has not been merged, say so and stop.
-- **Scope** (the log, "How the work is run: seven changes", item 6): one shared config for
-  tests (a new config file is named in 21 test files today); one place to declare a setting
-  (its default, its patch and check, its copy, its line in the change list: about eight places
-  today); the month loop and the decisions module split by area; shared pieces for decision
-  screens (who decides, the policy's panel, the draft); the save migrations and their tests
-  removed (`CLAUDE.md` §8.6).
-- **How it passes.** The pinned games of `save.test.ts` and `economy-game.test.ts` do not
-  change, and `pnpm verify` passes, its budgets included (`pnpm sim:run --budgets`).
-- **Can a cloud session finish it?** Yes: it changes nothing in the data pipeline. If a screen
-  is restructured, its screenshots join what is owed.
+- **Before it starts.** The session is on `de-novo`, and the design log ends with "The cleanup
+  stage before Phase 5". If the cleanup stage's pull request has not been merged, say so and
+  stop.
+- **What to read.** `23_roadmap.md` (Phase 5), `08_deposits_funding_liquidity.md`,
+  `09_securities_alm_irr.md`, and what earlier phases left for it (below). Where a setting, a
+  step of the month, a config file and a decision screen are added is in `CLAUDE.md` §8.7.
+- **What it ends with.** The plan entry and the decisions it puts to the owner, listed under
+  "Waiting on the owner" below. No code before the owner has answered (`CLAUDE.md` §8.2).
 
 ### Left for later phases
 
@@ -96,9 +93,9 @@ owner's decisions on it, as Phases 3 and 4 did; the plan names its screens stage
 
 ## Waiting on the owner
 
-No decision. Stage 11 took its eight decisions as it recommended (`OWNER_DECISIONS.md`
-4.11.1 to 4.11.8; the log has the figures behind each): they are the owner's to read and to
-overturn. The owner approved every decision of stages 6 to 9 on 2026-12-06 and of stage 10 on
+No decision. The cleanup stage took seven decisions as it recommended (`OWNER_DECISIONS.md`
+C.1 to C.7), none of which changes a game, and stage 11 its eight (4.11.1 to 4.11.8; the log
+has the figures behind each): they are the owner's to read and to overturn. The owner approved every decision of stages 6 to 9 on 2026-12-06 and of stage 10 on
 2026-12-07. All decisions made so far, with the other course for each and where it lives, are
 kept in `OWNER_DECISIONS.md` so that any of them can be reconsidered.
 
@@ -136,7 +133,10 @@ reasons, or because a step could not run, is listed here until it is done.
   who decides, and a policy), Participations (two set-all controls) and Delegation (eight
   areas). The walkthroughs behind `lending-credit-quality` and `lending-workouts` now show a
   policy being chosen. Stage 11 changed no screen: it added the sentences of three
-  alerts, which Home shows when one is raised.
+  alerts, which Home shows when one is raised. The cleanup stage rebuilt the decision screens
+  on shared pieces and changed how none of them looks (this machine's screenshots before and
+  after are the same); when the screenshots are regenerated, a decision screen that differs
+  from what its stage describes is a fault of the cleanup stage.
 
 ## Starting a session
 

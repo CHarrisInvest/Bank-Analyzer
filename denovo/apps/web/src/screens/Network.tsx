@@ -9,6 +9,7 @@ import type { NetworkScreen as NetworkView, OfficePlan } from '../engine/api';
 import { engine } from '../engine/client';
 import { monthName } from '../labels';
 import { useGame } from '../state/game';
+import { useTopic } from '../state/use-decision';
 import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
 import styles from './Network.module.css';
@@ -78,7 +79,7 @@ function Planner({ view, counties, states }: { readonly view: NetworkView; reado
   const [county, setCounty] = useState(view.homeCounty);
   const [kind, setKind] = useState<OfficeKind>('branch');
   const [state, setState] = useState(ALL_STATES);
-  const [topic, setTopic] = useState<{ id: string; label: string }>({ id: 'officeOrder', label: 'Opening an office' });
+  const [guide, setTopic] = useTopic('officeOrder', 'Opening an office');
   const orders = draft ?? queued;
   const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(queued);
   const { plan, pending } = useOfficePlan(orders, { county, kind });
@@ -104,8 +105,7 @@ function Planner({ view, counties, states }: { readonly view: NetworkView; reado
 
   return (
     <DecisionPage
-      topic={topic.id}
-      topicLabel={topic.label}
+      {...guide}
       impact={{ view: plan?.impact ?? null, pending }}
       dirty={dirty}
       problem={dirty ? problem : null}
@@ -181,7 +181,7 @@ function Planner({ view, counties, states }: { readonly view: NetworkView; reado
 
       <Panel title="Open an office">
         <div className={styles.planner}>
-          <div className={styles.pick} onFocus={() => setTopic({ id: 'officeCounty', label: 'Where to open' })}>
+          <div className={styles.pick} onFocus={() => setTopic('officeCounty', 'Where to open')}>
             <Field label="State">
               {(control) => <Select {...control} className={cx(styles.stateSelect)} value={state} onValueChange={setState} options={[{ value: ALL_STATES, label: 'All states' }, ...states.map((s) => ({ value: s.abbr, label: s.name }))]} />}
             </Field>
@@ -201,7 +201,7 @@ function Planner({ view, counties, states }: { readonly view: NetworkView; reado
             </div>
           </div>
           <div className={styles.quote}>
-            <div onFocus={() => setTopic({ id: 'officeKind', label: 'Kind of office' })}>
+            <div onFocus={() => setTopic('officeKind', 'Kind of office')}>
               <SegmentedControl label="Kind of office" value={kind} onValueChange={(next) => setKind(next)} options={KIND_OPTIONS} />
               <p className={styles.note}>{KIND_NOTES[kind]}</p>
             </div>
@@ -226,7 +226,7 @@ function Planner({ view, counties, states }: { readonly view: NetworkView; reado
               disabled={!candidate || !candidate.allowed || full}
               onClick={() => {
                 setDraft([...orders, { county, kind }]);
-                setTopic({ id: 'officeOrder', label: 'Opening an office' });
+                setTopic('officeOrder', 'Opening an office');
               }}
             >
               Add to this month’s list

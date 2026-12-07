@@ -3,23 +3,10 @@
  * app and directly in tests.
  */
 import {
-  capitalConfig,
-  coaConfig,
-  cohortsConfig,
-  depositProducts,
+  bankConfig,
   economyUiConfig,
-  gameConfig,
-  liquidityConfig,
-  macroModelConfig,
-  outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig,
-  loanProducts,
   newGameConfig,
-  officesConfig, opexConfig,
-  playerDefaults,
-  securitiesConfig,
-  standinConfig,
-  taxConfig,
-  creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, tiersConfig,
+  officesConfig,
 } from '@denovo/config';
 import {
   branchesAllowed,
@@ -78,22 +65,7 @@ export interface HostOptions {
 
 export function buildEngine(options: HostOptions & { readonly assets?: EngineAssets }): Engine {
   return createEngine(
-    {
-      coa: coaConfig,
-      cohorts: cohortsConfig,
-      loanProducts,
-      depositProducts,
-      securities: securitiesConfig,
-      tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig,
-      standin: standinConfig,
-      opex: opexConfig,
-      tax: taxConfig,
-      capital: capitalConfig,
-      liquidity: liquidityConfig,
-      player: playerDefaults,
-      game: gameConfig,
-      newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig,
-    },
+    bankConfig,
     { checkInvariants: options.checkInvariants, ...(options.assets ? { assets: options.assets } : {}) },
   );
 }

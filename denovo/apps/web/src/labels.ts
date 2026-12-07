@@ -396,7 +396,7 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
 export const LOAD_PROBLEMS: Record<LoadFailure | 'gone', string> = {
   notASave: 'This file is not a De Novo save.',
   newerVersion: 'This save was made by a newer version of the game. Update the game to open it.',
-  noMigration: 'This save is from a version of the game that can no longer be opened.',
+  olderVersion: 'This save was made by an earlier build of the game and cannot be opened.',
   corrupt: 'This save is damaged and cannot be opened.',
   incompatible: 'This save was made with different game data and cannot be opened here.',
   gone: 'This save is no longer in the browser.',

@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, liquidityConfig, loanProducts, macroModelConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, tiersConfig, type RegionalModelConfig } from '@denovo/config';
+import { bankConfig, macroModelConfig, outlookConfig, regionalModelConfig, type RegionalModelConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
   buildMacroModel,
@@ -15,7 +15,6 @@ import {
   hazardProbability,
   hazardYearlyProbability,
   money,
-  packSave,
   parseSeed,
   readSaveHeader, SAVE_VERSION,
   regionalTable,
@@ -24,7 +23,6 @@ import {
   stepRegional,
   TERM_VARIABLES,
   YEARLY_AT,
-  type BankConfig,
   type GameState,
   type MacroState,
   type NewGameSetup,
@@ -367,7 +365,7 @@ describe('what is driving a county', () => {
 });
 
 describe('a game with a regional economy', () => {
-  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+  const config = bankConfig;
   const $ = money.fromDollars;
   const setup: NewGameSetup = { seed: 'REGION-1', bankName: 'Tidewater Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000) };
   const engine = createEngine(config, { checkInvariants: true, assets: regionalAssets() });
@@ -424,20 +422,6 @@ describe('a game with a regional economy', () => {
     engine.advanceMonth(state);
     engine.advanceMonth(opened);
     expect(engine.hash(opened)).toBe(engine.hash(state));
-  });
-
-  it('gives a version 3 save counties that start when it is opened', () => {
-    const state = playedGame(5, national);
-    const { regional: _none, ...tree } = state;
-    void _none;
-    const header = readSaveHeader(national.save(state));
-    const old = packSave({ format: header.format, saveVersion: 3, bankName: header.bankName, seed: header.seed, monthIndex: header.monthIndex, status: header.status, savedAt: null, catalog: header.catalog }, tree);
-    const opened = engine.load(old);
-    expect(opened.regional?.unemployment).toHaveLength(COUNTIES);
-    expect(Array.from(opened.regional?.housePriceIndex ?? [])).toEqual(Array.from({ length: COUNTIES }, () => 100));
-    engine.advanceMonth(opened);
-    // An engine without regional data opens the same save without counties.
-    expect(national.load(old).regional).toBeNull();
   });
 
   it('refuses a save whose counties are not this engine\'s', () => {

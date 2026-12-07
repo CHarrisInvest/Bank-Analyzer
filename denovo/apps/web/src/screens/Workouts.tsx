@@ -1,11 +1,12 @@
 import type { ControlMode } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, PropertyView, WorkoutProductView, WorkoutsView } from '@denovo/sim';
 import { Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatMonthShort, formatPercent } from '@denovo/ui';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
 import { ModeControl } from '../components/ModeControl';
-import { useGame } from '../state/game';
-import { useImpact } from '../state/use-impact';
+import { PolicyPanel } from '../components/PolicyPanel';
+import { SetAll } from '../components/SetAll';
+import { useDecision, useDraft, useTopics, useWhoDecides, type ModePatch } from '../state/use-decision';
 import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
 
@@ -19,8 +20,6 @@ const TOPICS = {
 } as const;
 /** In the policy: property is sold as the stance has it. */
 const AS_STANCE = 'stance';
-/** In a list that sets every row at once: leave each as it is. */
-const KEEP = 'keep';
 /** For one property: sold as property taken on its loan type is. */
 const FOLLOW = 'follow';
 
@@ -46,13 +45,12 @@ const EMPTY: Draft = { mode: null, stance: null, way: null, program: {}, disposi
 const standing = (property: PropertyView) => (property.queued !== undefined ? property.queued : property.disposition) ?? FOLLOW;
 
 function Editor({ view, decisions }: { readonly view: WorkoutsView; readonly decisions: DecisionsView }) {
-  const submit = useGame((s) => s.submit);
-  const [draft, setDraft] = useState<Draft>(EMPTY);
-  const [topic, setTopic] = useState<keyof typeof TOPICS>('workouts');
+  const [draft, setDraft, reset] = useDraft(EMPTY);
+  const [guide, setTopic] = useTopics(TOPICS, 'workouts');
   const { totals, foreclosure } = view;
   const policy = decisions.policies.creditAdministration;
-  const saved = decisions.modes.creditAdministration;
-  const mode = draft.mode ?? saved;
+  const who = useWhoDecides('creditAdministration', decisions.modes, draft.mode);
+  const { mode, saved } = who;
   const stanceId = draft.stance ?? policy.stance;
   const preferred = draft.way ?? policy.disposition ?? AS_STANCE;
   // The stance in force: the player's in Policy, the house's when Delegated.
@@ -91,8 +89,7 @@ function Editor({ view, decisions }: { readonly view: WorkoutsView; readonly dec
     const workouts: { program?: typeof program; disposition?: typeof disposition } = {};
     if (Object.keys(program).length > 0) workouts.program = program;
     if (Object.keys(disposition).length > 0) workouts.disposition = disposition;
-    const next: { modes?: { creditAdministration: ControlMode }; workoutPolicy?: { stance?: string; disposition?: string | null }; workouts?: typeof workouts; propertyActions?: { property: number; disposition: string | null }[] } = {};
-    if (mode !== saved) next.modes = { creditAdministration: mode };
+    const next: ModePatch & { workoutPolicy?: { stance?: string; disposition?: string | null }; workouts?: typeof workouts; propertyActions?: { property: number; disposition: string | null }[] } = { ...who.patch };
     if (mode === 'policy') {
       const changed = { ...(stanceId !== policy.stance ? { stance: stanceId } : {}), ...(preferred !== (policy.disposition ?? AS_STANCE) ? { disposition: preferred === AS_STANCE ? null : preferred } : {}) };
       if (Object.keys(changed).length > 0) next.workoutPolicy = changed;
@@ -111,7 +108,7 @@ function Editor({ view, decisions }: { readonly view: WorkoutsView; readonly dec
     // `ownProgram` and `ownWay` read the saved mode and the policy's view, which are listed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, mode, saved, stanceId, preferred, policy, view.products, view.properties]);
-  const impact = useImpact(patch);
+  const decision = useDecision(patch, reset);
 
   const setEvery = (kind: 'program' | 'disposition', id: string) =>
     setDraft((d) => ({
@@ -121,17 +118,7 @@ function Editor({ view, decisions }: { readonly view: WorkoutsView; readonly dec
   const chosenProgram = (id: string) => programName.get(id);
 
   return (
-    <DecisionPage
-      topic={topic}
-      topicLabel={TOPICS[topic]}
-      impact={impact}
-      dirty={patch !== null}
-      applyLabel="Set workouts"
-      onApply={() => {
-        if (patch) void submit(patch).then((result) => (result.ok ? setDraft(EMPTY) : undefined));
-      }}
-      onReset={() => setDraft(EMPTY)}
-    >
+    <DecisionPage {...guide} {...decision} applyLabel="Set workouts">
       <Panel title="Loans in trouble and property held">
         <div className={table.stack}>
           <Figures>
@@ -154,30 +141,28 @@ function Editor({ view, decisions }: { readonly view: WorkoutsView; readonly dec
       </Panel>
 
       <ModeControl area="credit administration" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
-      {mode === 'policy' ? (
-        <Panel title="Your policy">
-          <div className={table.fields}>
-            <div onFocus={() => setTopic('workoutStance')}>
-              <Field label="Workout stance" hint={stance?.what ?? ''}>
-                {(control) => <Select {...control} className={cx(table.select)} value={stanceId} onValueChange={(id) => setDraft((d) => ({ ...d, stance: id }))} options={policy.stances.map((entry) => ({ value: entry.id, label: entry.label }))} />}
-              </Field>
-            </div>
-            <div onFocus={() => setTopic('workoutDisposition')}>
-              <Field label="Property taken is" hint="One way for every loan type it can be used for, or each as the stance has it. A way set for a single property below stays as you set it.">
-                {(control) => (
-                  <Select
-                    {...control}
-                    className={cx(table.select)}
-                    value={preferred}
-                    onValueChange={(id) => setDraft((d) => ({ ...d, way: id }))}
-                    options={[{ value: AS_STANCE, label: 'Sold as the stance has it' }, ...policy.dispositions.map((way) => ({ value: way.id, label: way.label }))]}
-                  />
-                )}
-              </Field>
-            </div>
+      <PolicyPanel who={who}>
+        <div className={table.fields}>
+          <div onFocus={() => setTopic('workoutStance')}>
+            <Field label="Workout stance" hint={stance?.what ?? ''}>
+              {(control) => <Select {...control} className={cx(table.select)} value={stanceId} onValueChange={(id) => setDraft((d) => ({ ...d, stance: id }))} options={policy.stances.map((entry) => ({ value: entry.id, label: entry.label }))} />}
+            </Field>
           </div>
-        </Panel>
-      ) : null}
+          <div onFocus={() => setTopic('workoutDisposition')}>
+            <Field label="Property taken is" hint="One way for every loan type it can be used for, or each as the stance has it. A way set for a single property below stays as you set it.">
+              {(control) => (
+                <Select
+                  {...control}
+                  className={cx(table.select)}
+                  value={preferred}
+                  onValueChange={(id) => setDraft((d) => ({ ...d, way: id }))}
+                  options={[{ value: AS_STANCE, label: 'Sold as the stance has it' }, ...policy.dispositions.map((way) => ({ value: way.id, label: way.label }))]}
+                />
+              )}
+            </Field>
+          </div>
+        </div>
+      </PolicyPanel>
 
       <Panel
         title="Modifications, by loan type"
@@ -185,12 +170,7 @@ function Editor({ view, decisions }: { readonly view: WorkoutsView; readonly dec
         actions={
           lent.length > 1 && mode === 'manual' ? (
             <div className={table.bulk} onFocus={() => setTopic('modificationProgram')}>
-              <Select
-                aria-label="Set the modification program for every loan type"
-                value={KEEP}
-                onValueChange={(id) => (id === KEEP ? undefined : setEvery('program', id))}
-                options={[{ value: KEEP, label: 'Set all programs' }, ...view.programs.map((program) => ({ value: program.id, label: program.label }))]}
-              />
+              <SetAll label="Set the modification program for every loan type" placeholder="Set all programs" options={view.programs.map((program) => ({ value: program.id, label: program.label }))} onSet={(id) => setEvery('program', id)} />
             </div>
           ) : undefined
         }
@@ -325,12 +305,7 @@ function Editor({ view, decisions }: { readonly view: WorkoutsView; readonly dec
         actions={
           secured.length > 1 && mode === 'manual' ? (
             <div className={table.bulk} onFocus={() => setTopic('propertyDisposition')}>
-              <Select
-                aria-label="Set how property is sold for every loan type"
-                value={KEEP}
-                onValueChange={(id) => (id === KEEP ? undefined : setEvery('disposition', id))}
-                options={[{ value: KEEP, label: 'Set all property' }, ...view.dispositions.map((way) => ({ value: way.id, label: way.label }))]}
-              />
+              <SetAll label="Set how property is sold for every loan type" placeholder="Set all property" options={view.dispositions.map((way) => ({ value: way.id, label: way.label }))} onSet={(id) => setEvery('disposition', id)} />
             </div>
           ) : undefined
         }
@@ -426,11 +401,11 @@ function Editor({ view, decisions }: { readonly view: WorkoutsView; readonly dec
         actions={
           view.properties.length > 1 ? (
             <div className={table.bulk} onFocus={() => setTopic('propertyDisposition')}>
-              <Select
-                aria-label="Set how every property held one by one is sold"
-                value={KEEP}
-                onValueChange={(id) => (id === KEEP ? undefined : setDraft((d) => ({ ...d, properties: Object.fromEntries(view.properties.map((property) => [property.id, id === FOLLOW || property.dispositions.includes(id) ? id : (d.properties[property.id] ?? standing(property))])) })))}
-                options={[{ value: KEEP, label: 'Set all properties' }, { value: FOLLOW, label: 'As its loan type' }, ...view.dispositions.map((way) => ({ value: way.id, label: way.label }))]}
+              <SetAll
+                label="Set how every property held one by one is sold"
+                placeholder="Set all properties"
+                options={[{ value: FOLLOW, label: 'As its loan type' }, ...view.dispositions.map((way) => ({ value: way.id, label: way.label }))]}
+                onSet={(id) => setDraft((d) => ({ ...d, properties: Object.fromEntries(view.properties.map((property) => [property.id, id === FOLLOW || property.dispositions.includes(id) ? id : (d.properties[property.id] ?? standing(property))])) }))}
               />
             </div>
           ) : undefined

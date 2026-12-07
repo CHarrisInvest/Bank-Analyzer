@@ -1,0 +1,147 @@
+/**
+ * The bank's own books through the month: opened, their interest accrued, costs and tax paid,
+ * closed and measured, and the month's summary written.
+ */
+import { workoutCosts } from '../../bank/workouts';
+import { incomeStatement } from '../../accounting/selectors';
+import { closePeriod, trimJournal } from '../../accounting/ledger';
+import { beginBankMonth, cashBalance, ledgerBalance } from '../../bank/bank';
+import { measureCapital } from '../../bank/capital';
+import { accrueDepositInterest, applyDepositFlows, beginDepositMonth } from '../../bank/deposit-book';
+import { accrueLoanInterest, beginLoanMonth, closeLoanQuarter, settleLoanFees, type BankLoanParams } from '../../bank/loan-book';
+import { accrueHeldForSale, markHeldForSale } from '../../bank/sales';
+import { saleMarketOf } from '../sales';
+import { programCosts } from '../programs';
+import { grossLoans, netAssets, totalAssets, totalDeposits } from '../../bank/measures';
+import { accrueDepositInsurance, addCosts, payOperatingExpenses } from '../../bank/opex';
+import { loanPlatformCosts } from '../products';
+import { beginSecuritiesMonth, securitiesCost } from '../../bank/securities-book';
+import { accrueIncomeTax, payIncomeTax, taxRate } from '../../bank/tax';
+import type { MonthIndex } from '../../core/ids';
+import { MONTHS_PER_QUARTER } from '../../core/time';
+import { officeCosts } from '../network';
+import { reconcileFranchise } from '../franchise';
+import { type Alert, type GameState, type MonthSummary } from '../state';
+import { decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
+
+export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
+  const { catalog, calendar, markets, franchise } = parts;
+  const { chart } = catalog;
+  const { loanPlan, depositPlan } = work;
+  const quarterStart = (month: MonthIndex) => (calendar.monthOfYear(month) - 1) % MONTHS_PER_QUARTER === 0;
+
+  function summarize(state: GameState, month: MonthIndex): MonthSummary {
+    const { bank } = state;
+    const closing = bank.ledger.balances;
+    const income = incomeStatement(chart, bank.ledger, month, month).totals;
+    const securities = securitiesCost(catalog, bank.securities);
+    const capital = bank.capital;
+    if (!capital) throw new Error('the month summary is written after capital is measured');
+    return {
+      month,
+      totalAssets: totalAssets(catalog, closing),
+      cash: ledgerBalance(catalog, bank.ledger, catalog.roles.cash),
+      loans: grossLoans(catalog, closing),
+      securities: securities.afs + securities.htm + bank.securities.unrealized,
+      deposits: totalDeposits(catalog, closing),
+      borrowed: bank.borrowed,
+      equity: netAssets(catalog, closing),
+      netInterestIncome: income.netInterestIncome,
+      provision: income.provision,
+      noninterestExpense: income.noninterestExpense,
+      pretaxIncome: income.pretaxIncome,
+      netIncome: income.netIncome,
+      leverageRatio: capital.leverageRatio,
+      category: capital.category,
+      wellCapitalized: capital.wellCapitalized,
+    };
+  }
+
+  return {
+    originations: [
+      (state, ctx) => {
+        const { bank } = state;
+        beginBankMonth(catalog, bank);
+        // A balloon refinanced with the bank takes the rate the bank quotes this month.
+        beginLoanMonth(catalog, bank.loans, bank.ledger, ctx.month, quarterStart(ctx.month), work.params as BankLoanParams, loanPlan);
+        beginDepositMonth(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.renewalShare);
+        beginSecuritiesMonth(catalog, bank.securities, bank.ledger, ctx.month);
+        applyDepositFlows(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.inflow, depositPlan.outflow);
+      },
+    ],
+    accrual: [
+      (state, ctx) => {
+        const { bank } = state;
+        accrueLoanInterest(catalog, bank.loans, bank.ledger, ctx.month);
+        // Loans held for sale earn their interest and are carried at no more than they would bring; guarantors are paid, and the banks the bank services loans for pay it.
+        accrueHeldForSale(catalog, bank.loans.sales, bank.ledger, ctx.month);
+        markHeldForSale(catalog, bank.loans.sales, bank.ledger, ctx.month, state.rates, saleMarketOf(catalog, state.macro));
+        settleLoanFees(catalog, bank.loans, bank.ledger, ctx.month);
+        if (calendar.isQuarterEnd(ctx.month)) closeLoanQuarter(bank.loans);
+        accrueDepositInterest(catalog, bank.deposits, bank.ledger, ctx.month);
+        // Securities interest is accrued in the funding step, once its trades are done.
+      },
+    ],
+    opex: [
+      (state, ctx) => {
+        payOperatingExpenses(catalog, state.bank, ctx.month, addCosts(addCosts(markets ? officeCosts(catalog, markets, state, ctx.month) : undefined, loanPlatformCosts(catalog, state)), addCosts(programCosts(catalog, state.programs, decisionsOf(state).partners.development, ctx.month), workoutCosts(catalog, state.bank.loans.workouts, decisionsOf(state).workouts))));
+        accrueDepositInsurance(catalog, state.bank, ctx.month, ctx.month, quarterStart(ctx.month));
+        // Paid here, ahead of funding, so the funding step finds the cash for it.
+        if (quarterStart(ctx.month)) payIncomeTax(catalog, state.bank, ctx.month);
+      },
+    ],
+    tax: [
+      (state, ctx) => {
+        accrueIncomeTax(catalog, state.bank, ctx.month, {
+          rate: taxRate(catalog, { [state.setup.homeState]: 1 }),
+          quarterEnd: calendar.isQuarterEnd(ctx.month),
+          yearEnd: calendar.isYearEnd(ctx.month),
+        });
+      },
+    ],
+    postingAndCapital: [
+      (state, ctx) => {
+        closePeriod(chart, state.bank.ledger);
+        measureCapital(catalog, state.bank, ctx.month, { monthsIntoQuarter: ((calendar.monthOfYear(ctx.month) - 1) % MONTHS_PER_QUARTER) + 1, monthsOpen: ctx.month });
+      },
+    ],
+    riskChecks: [
+      (state, ctx) => {
+        const { bank } = state;
+        const month = ctx.month;
+        const capital = bank.capital;
+        const result = work.funding;
+        if (!capital || !result) throw new Error('risk checks run after funding and capital');
+        const alert = (a: Omit<Alert, 'month'>) => state.alerts.push({ ...a, month });
+        if (bank.borrowed > 0) alert({ kind: 'borrowedFunds', severity: 'amber', amount: bank.borrowed });
+        if (result.soldProceeds > 0) alert({ kind: 'securitiesSoldForCash', severity: 'amber', amount: result.soldProceeds });
+        const cash = cashBalance(catalog, bank);
+        if (cash < 0) alert({ kind: 'liquidityFailure', severity: 'red', amount: cash });
+        else if (result.shortfall > 0) alert({ kind: 'cashBelowMinimum', severity: 'amber', amount: result.shortfall });
+        if (capital.deNovoLeverageShortfall) alert({ kind: 'deNovoLeverageShortfall', severity: 'red', ratio: capital.leverageRatio });
+        const critical = capital.category === 'criticallyUndercapitalized';
+        state.criticalMonths = critical ? state.criticalMonths + 1 : 0;
+        if (critical) alert({ kind: 'criticallyUndercapitalized', severity: 'red', ratio: capital.tangibleEquityRatio });
+        else if (!capital.wellCapitalized) alert({ kind: 'notWellCapitalized', severity: capital.category === 'adequatelyCapitalized' ? 'amber' : 'red', ratio: capital.leverageRatio });
+        // Failure (10_capital_and_regulation.md §10).
+        const capitalFailure = capital.tangibleEquity <= 0 || state.criticalMonths >= catalog.config.player.failure.criticallyUndercapitalizedMonths;
+        if (capitalFailure) alert({ kind: 'capitalFailure', severity: 'red', ratio: capital.tangibleEquityRatio });
+        if (cash < 0 || capitalFailure) {
+          state.status = 'failed';
+          // A bank with no capital left is insolvent, whatever its cash.
+          state.failure = { month, reason: capitalFailure ? 'capital' : 'liquidity' };
+        }
+      },
+    ],
+    reports: [
+      (state, ctx) => {
+        // The bank's place in each county's markets, read back from its books now that the month is closed.
+        if (state.franchise && franchise) reconcileFranchise(catalog, franchise, state.franchise, state.bank.deposits, state.bank.loans, state.markets);
+        state.summaries.push(summarize(state, ctx.month));
+        const keep = catalog.config.player.summaryMonths;
+        if (state.summaries.length > keep) state.summaries.splice(0, state.summaries.length - keep);
+        trimJournal(state.bank.ledger, ctx.month + 1 - catalog.config.player.journalMonths);
+      },
+    ],
+  };
+}

@@ -1,12 +1,12 @@
 import { DECISION_AREAS, MANAGEMENT_STYLES, playerDefaults, type ControlMode, type DecisionArea, type ManagementStyle } from '@denovo/config';
 import type { DecisionPatch, DecisionsView } from '@denovo/sim';
 import { Panel, SegmentedControl, Select, cx } from '@denovo/ui';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ChangeList } from '../components/ChangeList';
 import { DecisionPage } from '../components/DecisionPage';
 import { AREA_NAMES, monthName, STYLE_NAMES, STYLE_NOTES } from '../labels';
 import { useGame } from '../state/game';
-import { useImpact } from '../state/use-impact';
+import { useDecision, useDraft } from '../state/use-decision';
 import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
 
@@ -34,32 +34,24 @@ function styleOf(modes: Readonly<Record<DecisionArea, ControlMode>>): Management
   return MANAGEMENT_STYLES.find((style) => DECISION_AREAS.every((area) => playerDefaults.styles[style][area] === modes[area])) ?? null;
 }
 
+/** By area: who is to decide it, where that has been chosen here and not yet applied. */
+const EMPTY: Partial<Record<DecisionArea, ControlMode>> = {};
+
 function Editor({ view }: { readonly view: DecisionsView }) {
   const shell = useGame((s) => s.shell);
-  const submit = useGame((s) => s.submit);
-  const [draft, setDraft] = useState<Partial<Record<DecisionArea, ControlMode>>>({});
+  const [draft, setDraft, reset] = useDraft(EMPTY);
   const modes = { ...view.modes, ...draft };
   const style = styleOf(modes);
   const patch = useMemo<DecisionPatch | null>(() => {
     const changed = Object.fromEntries(DECISION_AREAS.filter((area) => draft[area] !== undefined && draft[area] !== view.modes[area]).map((area) => [area, draft[area] as ControlMode]));
     return Object.keys(changed).length > 0 ? { modes: changed } : null;
   }, [draft, view.modes]);
-  const impact = useImpact(patch);
+  const decision = useDecision(patch, reset);
   if (!shell) return null;
   const automated = shell.changes.filter((c) => c.mode !== 'manual');
 
   return (
-    <DecisionPage
-      topic="mode"
-      topicLabel="Control modes"
-      impact={impact}
-      dirty={patch !== null}
-      applyLabel="Set control modes"
-      onApply={() => {
-        if (patch) void submit(patch).then((result) => (result.ok ? setDraft({}) : undefined));
-      }}
-      onReset={() => setDraft({})}
-    >
+    <DecisionPage topic="mode" topicLabel="Control modes" {...decision} applyLabel="Set control modes">
       <Panel title="Management style">
         <div className={table.stack}>
           <Select

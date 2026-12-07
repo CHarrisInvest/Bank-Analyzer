@@ -1,7 +1,8 @@
 /**
- * Decision assembly, tick phase 0 (26_automation_and_delegation.md §10): each area's controls
- * come from the player's own settings (Manual), from the player's policy (Policy), or from the
- * department head (Delegated), merged into one `PlayerDecisions`.
+ * The rules a month's decisions are taken by (26_automation_and_delegation.md §10): each area's
+ * controls come from the player's own settings (Manual), from the player's policy (Policy), or
+ * from the department head (Delegated). The sets of `game/decisions/` call these and merge what
+ * they give into one `PlayerDecisions`.
  *
  * Pricing follows the rule the other banks follow (`funding-rule.ts`). Deposit rates track
  * what the bank's markets pay, plus the player's offset in Policy, plus a premium that rises
@@ -23,7 +24,8 @@ import type { MarketRates } from '../bank/market-rates';
 import { grossLoans, netAssets, totalDeposits } from '../bank/measures';
 import type { LoanAction, MaterialSettings } from '../bank/material';
 import type { WorkoutSettings } from '../bank/workouts';
-import { defaultLoanTerms, defaultSecuritiesPolicy, type AllowanceSettings, type PlayerDecisions, type PlayerSettings, type SecuritiesPolicy } from '../game/decisions';
+import type { AllowanceSettings, PlayerSettings } from '../game/decisions';
+import { defaultLoanTerms, defaultSecuritiesPolicy, type SecuritiesPolicy } from '../game/decisions/house';
 import { allowanceOverlay, materialRuleActions, MORTGAGE_TRIGGER, mortgageTrigger, type RuledLoan } from './credit-policy';
 import { bandGap, moveToward, postureWanted, premiumWanted, type Band } from './funding-rule';
 import { squeezedLimit, standardsLevel, stepFloorMoves, stepHeld, stepSqueeze, stepStandards } from './lending-policy';
@@ -278,42 +280,4 @@ export function decideAllowance(catalog: Catalog, mode: ControlMode, settings: P
 export function decideAutoInvest(catalog: Catalog, mode: ControlMode, settings: PlayerSettings): SecuritiesPolicy | null {
   if (mode === 'manual') return null;
   return mode === 'policy' ? { ...settings.securitiesPolicy } : defaultSecuritiesPolicy(catalog);
-}
-
-export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, rates: MarketRates, month: number, survey: Readonly<Record<string, number>> | null = null, automation: Readonly<Automation> = NO_AUTOMATION, loans: readonly RuledLoan[] = []): PlayerDecisions {
-  const { modes } = settings;
-  const ruled = decideLoanActions(catalog, modes.materialLoans, settings, loans);
-  return {
-    month,
-    modes: { ...modes },
-    depositRates: decideDepositRates(catalog, modes.depositPricing, settings, rates, survey, automation.depositPremium),
-    loanPricingLevel: decideLoanPricing(catalog, modes.loanPricing, settings, automation.loanPosture, automation.floorMoves),
-    loanStandardsLevel: decideLoanStandards(catalog, modes.loanPricing, settings, automation.standardsHeld),
-    orders: settings.orders.map((o) => ({ ...o })),
-    autoInvest: decideAutoInvest(catalog, modes.securities, settings),
-    minimumCashShareOfDeposits: modes.funding === 'delegated' ? catalog.config.player.minimumCashShareOfDeposits : settings.minimumCashShareOfDeposits,
-    cblrElected: settings.cblrElected,
-    loanOffered: [...settings.loanOffered],
-    depositOffered: [...settings.depositOffered],
-    loanOpens: [...settings.loanOpens],
-    // Opening an office is the player's own decision in every mode.
-    offices: settings.offices.map((order) => ({ ...order })),
-    allowance: decideAllowance(catalog, modes.allowance, settings, automation.allowanceOverlay),
-    loanTerms: decideLoanTerms(catalog, modes.loanPricing, settings),
-    loanTierLimits: decideTierLimits(catalog, modes.loanPricing, settings, automation.tierSqueeze),
-    material: decideMaterial(catalog, modes.materialLoans, settings),
-    // What the player queued on single loans, then what the rule adds.
-    loanActions: [...settings.loanActions, ...ruled],
-    workouts: decideWorkouts(catalog, modes.creditAdministration, settings),
-    // A way set for one property is the player's own in every mode.
-    propertyActions: [...settings.propertyActions],
-    loanSales: { mortgageShare: decideMortgageShare(catalog, modes.mortgageSales, settings, automation.mortgageTrigger) },
-    // Sales out of the portfolio, approvals, partners and buying parts of loans are the player's own in every mode (26 §4: commitments a department head may recommend and never make).
-    poolSales: settings.poolSales.map((sale) => ({ ...sale })),
-    applications: [...settings.applications],
-    partners: { ...settings.partners },
-    partnerActions: settings.partnerActions.map((action) => ({ ...action })),
-    participationOrders: settings.participationOrders.map((order) => ({ ...order })),
-    ruledLoanActions: ruled.length,
-  };
 }

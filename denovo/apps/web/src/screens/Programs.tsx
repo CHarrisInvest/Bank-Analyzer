@@ -1,9 +1,8 @@
 import type { ApprovalView, DecisionPatch, GuaranteedProductView, PartnerOfferView, PartnerProgramView, ProgramsView } from '@denovo/sim';
 import { Checkbox, Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatPercent } from '@denovo/ui';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
-import { useGame } from '../state/game';
-import { useImpact } from '../state/use-impact';
+import { useDecision, useDraft, useTopics } from '../state/use-decision';
 import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
 
@@ -47,9 +46,8 @@ const capOf = (terms: Terms, volume: number) => (terms.limit > 0 ? Math.round(vo
 const sameTerms = (a: Terms | null, b: Terms | null) => (a === null || b === null ? a === b : a.tiers === b.tiers && a.limit === b.limit);
 
 function Editor({ view }: { readonly view: ProgramsView }) {
-  const submit = useGame((s) => s.submit);
-  const [draft, setDraft] = useState<Draft>(EMPTY);
-  const [topic, setTopic] = useState<keyof typeof TOPICS>('programs');
+  const [draft, setDraft, reset] = useDraft(EMPTY);
+  const [guide, setTopic] = useTopics(TOPICS, 'programs');
   const all = view.tiers.length;
   const level = draft.development ?? view.development.level;
   const chosenLevel = view.development.levels.find((entry) => entry.id === level);
@@ -95,7 +93,7 @@ function Editor({ view }: { readonly view: ProgramsView }) {
     // The helpers read only the draft and the view.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, view]);
-  const impact = useImpact(patch);
+  const decision = useDecision(patch, reset);
   const taking = view.offers.filter((offer) => acceptOf(offer) !== null).length;
   const problem = taking > view.room ? `The bank may run ${String(view.room + view.programs.length)} programs at once: take on ${String(view.room)} at most.` : null;
 
@@ -106,18 +104,8 @@ function Editor({ view }: { readonly view: ProgramsView }) {
   const guaranteed = view.approvals.flatMap((approval) => approval.products.map((product) => ({ approval, product })));
 
   return (
-    <DecisionPage
-      topic={topic}
-      topicLabel={TOPICS[topic]}
-      impact={impact}
-      dirty={patch !== null}
-      problem={problem}
-      applyLabel="Set programs"
-      onApply={() => {
-        if (patch) void submit(patch).then((result) => (result.ok ? setDraft(EMPTY) : undefined));
-      }}
-      onReset={() => setDraft(EMPTY)}
-    >
+    // Taking on more partners than there is room for is shown with what it would do, and cannot be applied.
+    <DecisionPage {...guide} {...decision} problem={problem} applyLabel="Set programs">
       <Panel title="Lending under a government guarantee" flush>
         <div className={table.scroll}>
           <table className={cx(table.table, table.wrapHead)}>

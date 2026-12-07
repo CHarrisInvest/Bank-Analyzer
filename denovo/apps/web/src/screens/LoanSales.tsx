@@ -1,11 +1,13 @@
 import type { ControlMode } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, LoanSalesView, MortgageSaleView, NoteSaleView, PoolSaleView } from '@denovo/sim';
-import { Checkbox, Field, Figure, Figures, Panel, Select, TextField, cx, formatMoney, formatMoneyFull, formatPercent } from '@denovo/ui';
-import { useMemo, useState } from 'react';
+import { Checkbox, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatPercent } from '@denovo/ui';
+import { useMemo } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
 import { ModeControl } from '../components/ModeControl';
-import { useGame } from '../state/game';
-import { useImpact } from '../state/use-impact';
+import { NumberField, asPercent, readPercent } from '../components/NumberField';
+import { PolicyPanel, RuleStatus } from '../components/PolicyPanel';
+import { SetAll } from '../components/SetAll';
+import { useDecision, useDraft, useTopics, useWhoDecides, type ModePatch } from '../state/use-decision';
 import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
 
@@ -17,11 +19,6 @@ const TOPICS = {
   mortgageRule: 'Rule for selling mortgages',
   mode: 'Who decides mortgage sales',
 } as const;
-
-const KEEP = 'keep';
-/** What a field of percent holds, as a share; null where it is not a number from 0 to 100. */
-const percent = (text: string): number | null => (text.trim() !== '' && Number.isFinite(Number(text)) && Number(text) >= 0 && Number(text) <= 100 ? Number(text) / 100 : null);
-const asPercent = (value: number) => String(Math.round(value * 1000) / 10);
 
 /** The shares of a product's new mortgages that can be made for sale, and of a pool that can be sold. */
 const MADE_FOR_SALE = [0, 0.25, 0.5, 0.75, 1] as const;
@@ -54,15 +51,14 @@ interface Draft {
 const EMPTY: Draft = { mode: null, cap: null, whenShort: null, made: {}, pools: {}, notes: {} };
 
 function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly decisions: DecisionsView }) {
-  const submit = useGame((s) => s.submit);
-  const [draft, setDraft] = useState<Draft>(EMPTY);
-  const [topic, setTopic] = useState<keyof typeof TOPICS>('loanSales');
+  const [draft, setDraft, reset] = useDraft(EMPTY);
+  const [guide, setTopic] = useTopics(TOPICS, 'loanSales');
   const { totals, market } = view;
   const rule = decisions.policies.mortgageSales;
-  const saved = decisions.modes.mortgageSales;
-  const mode = draft.mode ?? saved;
+  const who = useWhoDecides('mortgageSales', decisions.modes, draft.mode);
+  const { mode, saved } = who;
   const capText = draft.cap ?? asPercent(rule.holdCap);
-  const cap = percent(capText);
+  const cap = readPercent(capText, { min: 0, max: 100 });
   const capError = mode === 'policy' && cap === null ? 'Enter a share of assets from 0% to 100%.' : undefined;
   const whenShort = draft.whenShort ?? rule.sellWhenFundingShort;
   const house = rule.house;
@@ -74,11 +70,11 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
   };
   // What the rule is doing, where the mode on screen is the one in force.
   const status =
-    mode === 'manual' || mode !== saved
+    mode === 'manual' || !who.inForce
       ? null
       : `Mortgages the bank could have sold are ${share(rule.held)} of its assets. ${rule.selling === 'overCap' ? 'That is over what the rule holds: every new one is being made to be sold.' : rule.selling === 'fundingShort' ? 'Loans have outgrown the bank’s funding: every new one is being made to be sold.' : mode === 'policy' ? 'The rule is not selling: each mortgage type is made to be sold in the share you set.' : 'The rule is not selling: the bank holds what it makes.'}`;
   // Taken back into the player's own hands from a rule, each mortgage type starts from the share in force (26 §1: no reset).
-  const ownShare = (product: MortgageSaleView) => (mode === 'manual' && saved !== 'manual' ? (rule.inForce[product.id] ?? product.share) : product.share);
+  const ownShare = (product: MortgageSaleView) => (who.takenBack ? (rule.inForce[product.id] ?? product.share) : product.share);
   const madeOf = (product: MortgageSaleView) => draft.made[product.id] ?? ownShare(product);
   const poolOf = (product: PoolSaleView) => draft.pools[product.id] ?? product.queued;
   const noteOf = (product: NoteSaleView) => draft.notes[product.id] ?? product.queued;
@@ -91,8 +87,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
     }
     // The queue is sent whole: every sale that is to be made when the month is played.
     const queueChanged = view.pools.some((product) => (draft.pools[product.id] ?? product.queued) !== product.queued) || view.notes.some((product) => (draft.notes[product.id] ?? product.queued) !== product.queued);
-    const next: { modes?: { mortgageSales: ControlMode }; mortgagePolicy?: { holdCap?: number; sellWhenFundingShort?: boolean }; loanSales?: { mortgageShare: Record<string, number> }; poolSales?: { product: string; share: number; kind: 'paying' | 'defaulted' }[] } = {};
-    if (mode !== saved) next.modes = { mortgageSales: mode };
+    const next: ModePatch & { mortgagePolicy?: { holdCap?: number; sellWhenFundingShort?: boolean }; loanSales?: { mortgageShare: Record<string, number> }; poolSales?: { product: string; share: number; kind: 'paying' | 'defaulted' }[] } = { ...who.patch };
     if (mode === 'policy') {
       const changed = { ...(cap !== null && Math.abs(cap - rule.holdCap) > 1e-9 ? { holdCap: cap } : {}), ...(whenShort !== rule.sellWhenFundingShort ? { sellWhenFundingShort: whenShort } : {}) };
       if (Object.keys(changed).length > 0) next.mortgagePolicy = changed;
@@ -109,22 +104,11 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
     // `ownShare` reads the modes and the rule's view, which are listed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, mode, saved, cap, whenShort, rule, view.mortgages, view.pools, view.notes]);
-  const impact = useImpact(capError ? null : patch);
+  const decision = useDecision(patch, reset, { problem: capError });
   const offered = view.mortgages.filter((product) => product.offered || product.owed > 0);
 
   return (
-    <DecisionPage
-      topic={topic}
-      topicLabel={TOPICS[topic]}
-      impact={impact}
-      dirty={patch !== null || capError !== undefined}
-      problem={capError ?? null}
-      applyLabel="Set loan sales"
-      onApply={() => {
-        if (patch) void submit(patch).then((result) => (result.ok ? setDraft(EMPTY) : undefined));
-      }}
-      onReset={() => setDraft(EMPTY)}
-    >
+    <DecisionPage {...guide} {...decision} applyLabel="Set loan sales">
       <Panel title="Loans sold and held for sale">
         <div className={table.stack}>
           <Figures>
@@ -144,19 +128,22 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
       </Panel>
 
       <ModeControl area="mortgage sales" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
-      {mode === 'policy' ? (
-        <Panel title="Your rule">
-          <div className={table.stack} onFocus={() => setTopic('mortgageRule')}>
-            <div className={table.fields}>
-              <Field label="Hold no more than" hint="Of the bank’s assets, in mortgages it could have sold. Above this, every new one is made to be sold. 100% never sells for this reason." error={capError}>
-                {(control) => <TextField {...control} numeric suffix="% of assets" inputMode="decimal" value={capText} onChange={(e) => setDraft((d) => ({ ...d, cap: e.target.value }))} />}
-              </Field>
-            </div>
-            <Checkbox checked={whenShort} onCheckedChange={(checked) => setDraft((d) => ({ ...d, whenShort: checked }))} label={`Also sell every new mortgage while loans are more than ${share(band.band.high)} of deposits and capital, the top of your band`} />
+      <PolicyPanel who={who} title="Your rule">
+        <div className={table.stack} onFocus={() => setTopic('mortgageRule')}>
+          <div className={table.fields}>
+            <NumberField
+              label="Hold no more than"
+              hint="Of the bank’s assets, in mortgages it could have sold. Above this, every new one is made to be sold. 100% never sells for this reason."
+              error={capError}
+              suffix="% of assets"
+              value={capText}
+              onChange={(cap) => setDraft((d) => ({ ...d, cap }))}
+            />
           </div>
-        </Panel>
-      ) : null}
-      {status ? <p className={table.muted}>{status}</p> : null}
+          <Checkbox checked={whenShort} onCheckedChange={(checked) => setDraft((d) => ({ ...d, whenShort: checked }))} label={`Also sell every new mortgage while loans are more than ${share(band.band.high)} of deposits and capital, the top of your band`} />
+        </div>
+      </PolicyPanel>
+      <RuleStatus>{status}</RuleStatus>
 
       <Panel
         title="Mortgages made to be sold"
@@ -164,7 +151,12 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
         actions={
           offered.length > 1 && mode !== 'delegated' ? (
             <div className={table.bulk}>
-              <Select aria-label="Set the share made to be sold for every mortgage type" value={KEEP} onValueChange={(value) => (value === KEEP ? undefined : setDraft((d) => ({ ...d, made: Object.fromEntries(offered.map((product) => [product.id, Number(value)])) })))} options={[{ value: KEEP, label: 'Set all mortgage types' }, ...MADE_FOR_SALE.map((value) => ({ value: String(value), label: madeLabel(value) }))]} />
+              <SetAll
+                label="Set the share made to be sold for every mortgage type"
+                placeholder="Set all mortgage types"
+                options={MADE_FOR_SALE.map((value) => ({ value: String(value), label: madeLabel(value) }))}
+                onSet={(value) => setDraft((d) => ({ ...d, made: Object.fromEntries(offered.map((product) => [product.id, Number(value)])) }))}
+              />
             </div>
           ) : undefined
         }
@@ -198,7 +190,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
                     <td className={table.controls}>
                       <div className={table.stacked}>
                         {mode === 'delegated' ? (
-                          <span>{mode === saved ? madeLabel(rule.inForce[product.id] ?? 0) : madeLabel(0)}</span>
+                          <span>{who.inForce ? madeLabel(rule.inForce[product.id] ?? 0) : madeLabel(0)}</span>
                         ) : (
                           <Select
                             className={cx(table.select)}
@@ -208,7 +200,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
                             options={choices(MADE_FOR_SALE, ownShare(product), madeLabel)}
                           />
                         )}
-                        {mode === 'delegated' ? <span className={table.under}>Set by the head of mortgage lending</span> : mode === 'policy' && mode === saved && rule.selling !== 'none' ? <span className={table.under}>The rule is selling them all</span> : null}
+                        {mode === 'delegated' ? <span className={table.under}>Set by the head of mortgage lending</span> : mode === 'policy' && who.inForce && rule.selling !== 'none' ? <span className={table.under}>The rule is selling them all</span> : null}
                         <span className={table.under}>{product.tiers < 5 ? `Buyers take the ${String(product.tiers)} strongest credit tiers; the weakest stays with the bank` : 'Buyers take every credit tier'}</span>
                       </div>
                     </td>
@@ -238,7 +230,12 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
         actions={
           view.pools.length > 1 ? (
             <div className={table.bulk} onFocus={() => setTopic('poolSales')}>
-              <Select aria-label="Set how much is sold of every loan type" value={KEEP} onValueChange={(value) => (value === KEEP ? undefined : setDraft((d) => ({ ...d, pools: Object.fromEntries(view.pools.map((product) => [product.id, product.sellable > 0 ? Number(value) : (d.pools[product.id] ?? product.queued)])) })))} options={[{ value: KEEP, label: 'Set all loan types' }, ...POOL_SHARES.map((value) => ({ value: String(value), label: sellLabel(value) }))]} />
+              <SetAll
+                label="Set how much is sold of every loan type"
+                placeholder="Set all loan types"
+                options={POOL_SHARES.map((value) => ({ value: String(value), label: sellLabel(value) }))}
+                onSet={(value) => setDraft((d) => ({ ...d, pools: Object.fromEntries(view.pools.map((product) => [product.id, product.sellable > 0 ? Number(value) : (d.pools[product.id] ?? product.queued)])) }))}
+              />
             </div>
           ) : undefined
         }
@@ -315,7 +312,12 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
         actions={
           view.notes.length > 1 ? (
             <div className={table.bulk} onFocus={() => setTopic('noteSales')}>
-              <Select aria-label="Set how much is sold of every loan type’s loans in default" value={KEEP} onValueChange={(value) => (value === KEEP ? undefined : setDraft((d) => ({ ...d, notes: Object.fromEntries(view.notes.map((product) => [product.id, Number(value)])) })))} options={[{ value: KEEP, label: 'Set all loan types' }, ...NOTE_SHARES.map((value) => ({ value: String(value), label: sellLabel(value) }))]} />
+              <SetAll
+                label="Set how much is sold of every loan type’s loans in default"
+                placeholder="Set all loan types"
+                options={NOTE_SHARES.map((value) => ({ value: String(value), label: sellLabel(value) }))}
+                onSet={(value) => setDraft((d) => ({ ...d, notes: Object.fromEntries(view.notes.map((product) => [product.id, Number(value)])) }))}
+              />
             </div>
           ) : undefined
         }

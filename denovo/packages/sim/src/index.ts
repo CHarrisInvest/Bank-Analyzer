@@ -208,12 +208,17 @@ export {
   type RiskWeightedItem,
 } from './bank/capital';
 export { fundBank, lendingCapacity, type AutoInvest, type FundingResult } from './bank/funding';
-export { assembleDecisions, bandOf, decideAutoInvest, decideDepositRates, decideLoanPricing, fundingRatio, NO_AUTOMATION, stepAutomation, type Automation } from './agents/assemble';
+export { bandOf, decideAutoInvest, decideDepositRates, decideLoanPricing, fundingRatio, NO_AUTOMATION, stepAutomation, type Automation } from './agents/assemble';
 export { bandGap, moveToward, postureWanted, premiumWanted, type Band, type DepositNeed, type LendingNeed } from './agents/funding-rule';
 export {
   applyPatch,
+  assembleDecisions,
   defaultSecuritiesPolicy,
   defaultSettings,
+  diffDecisions,
+  settingsProblem,
+  type ControlSet,
+  type DigestContext,
   type DecisionPatch,
   type Modes,
   type OfficeLimits,
@@ -227,13 +232,13 @@ export {
 } from './game/decisions';
 export { ALERT_KINDS, CHANGE_REASONS, newGameState, type Alert, type AlertKind, type ChangeEffect, type ChangeEntry, type ChangeReason, type GameState, type MonthSummary, type NewGameSetup } from './game/state';
 export { autoAdvance, STOP_CONDITIONS, stopReason, type AdvanceRequest, type AdvanceResult, type MonthOutcome, type StopCondition } from './game/advance';
-export { createEngine, diffDecisions, type AdvanceRecap, type DigestContext, type Engine, type EngineOptions, type TurnResult } from './game/loop';
+export { createEngine, type AdvanceRecap, type Engine, type EngineOptions, type TurnResult } from './game/loop';
 export { delegationDigest, monthAlerts, monthChangeList, monthSummaries } from './game/selectors';
 export * as dmath from './core/dmath';
 export { fingerprint } from './core/hash';
 export { CodecError, decodeTree, encodeTree, type EncodedTree } from './save/codec';
 export { arraySections, regroupBytes, type ArraySection } from './save/codec';
-export { decodeSave, encodeSave, MIGRATIONS, packSave, readSaveHeader, SAVE_VERSION, SaveError, stateHash, type Migrations, type SaveErrorCode } from './save/save';
+export { decodeSave, encodeSave, packSave, readSaveHeader, SAVE_VERSION, SaveError, stateHash, type SaveErrorCode } from './save/save';
 export {
   decisionsView,
   fanView,
@@ -367,7 +372,7 @@ export { demandInputs } from './game/credit';
 export { blendUse } from './kernels/loan-grid';
 export { exposureAt, undrawnShareAt } from './credit/losses';
 export { applicantMix, termEffects, type TermEffects } from './bank/demand';
-export { defaultAllowanceSettings, type AllowanceSettings } from './game/decisions';
+export type { AllowanceSettings } from './game/decisions';
 export { cloneMacro, followPath, pathValue, projectPath, reshapePath, type MacroPath, type PathOptions, type PathStart } from './macro/path';
 export { consensusPath, forecasterBand, perceivedEconomy, publicationLag, publishedGrowth, updateOutlook, type FedProjections, type GdpRelease, type OutlookState } from './macro/outlook';
 export { fanPath, scenarioPath, SCENARIOS, type CustomShock, type Scenario, type ScenarioId } from './macro/scenarios';
@@ -479,7 +484,7 @@ export {
   type SellablePartView,
   type SoldPartView,
 } from './game/programs-views';
-export { defaultLoanSaleSettings, type LoanSaleSettings, type PatchStanding } from './game/decisions';
+export type { LoanSaleSettings, PatchStanding } from './game/decisions';
 export { normalCdf } from './core/dmath';
 export {
   allowanceRuleOf,
@@ -499,7 +504,7 @@ export {
 export { allowanceOverlay, materialRuleActions, MORTGAGE_TRIGGER, mortgageTrigger, type MortgageRule, type RuledLoan } from './agents/credit-policy';
 export { squeezedLimit, standardsCalls, standardsLevel, standardsWanted, stepFloorMoves, stepHeld, stepSqueeze, stepStandards, type StandardsSignal } from './agents/lending-policy';
 export { lateShares, policySignals, saleableMortgageShare, waitingMonths } from './game/policy';
-export { defaultPolicies, type AllowancePolicy, type LendingPolicy, type MortgagePolicy, type WorkoutPolicy } from './game/decisions';
+export type { AllowancePolicy, LendingPolicy, MortgagePolicy, WorkoutPolicy } from './game/decisions';
 export { newLoanReturns } from './game/lending-views';
 export { workoutCosts } from './bank/workouts';
 export type { MaterialRule, PolicyTables } from './bank/catalog';

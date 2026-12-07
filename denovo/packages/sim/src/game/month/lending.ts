@@ -1,0 +1,140 @@
+/**
+ * The month's lending: the mortgages made for sale are sold, the loans kept one by one are acted
+ * on, the month's loans are made as far as the bank has the money and the lenders, loans are
+ * repaid, and partners and other banks make their offers.
+ */
+import { lendingCapacity } from '../../bank/funding';
+import { formLoans } from '../../bank/material';
+import { prepaySpeeds } from '../../bank/prepayment';
+import { actOnMaterialLoans, advancePipeline, originateLoans, payDiligence, payPartnerFees, runOffLoans, type BankLoanParams } from '../../bank/loan-book';
+import { makeForSale, sellHeldForSale } from '../../bank/sales';
+import { saleMarketOf } from '../sales';
+import { buyParticipations, observePrograms, offerParticipations, offerPartners, partnerLending, type PurchaseResults } from '../programs';
+import { netAssets, totalDeposits } from '../../bank/measures';
+import { roundHalfAway } from '../../core/money';
+import { lendingCapacityOf } from '../network';
+import { MATERIAL_ACTIONS, MATERIAL_LOANS, PARTICIPATION_BUYS, PARTICIPATION_OFFERS, PARTNER_MONTH, PARTNER_OFFERS, PARTNER_RECORD, decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
+
+export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
+  const { config, catalog, calendar } = parts;
+  const { loanPlan, closing, partnerWork } = work;
+  return {
+    originations: [
+      (state, ctx) => {
+        const { bank } = state;
+        // The mortgages made for sale last month are sold, at this month's price (07 §11).
+        const market = saleMarketOf(catalog, state.macro);
+        sellHeldForSale(catalog, bank.loans.sales, bank.ledger, ctx.month, state.rates, market);
+        // The bank makes the loans it has the money for: beyond what its cash, its lines and its saleable securities cover, borrowers are turned away, every product alike.
+        // The loans kept one by one: the reviews due, and what the player decided about this loan or that.
+        const drawn = ctx.mode === 'stochastic' && !work.driven;
+        const chosen = decisionsOf(state);
+        chosen.loanActions.forEach((entry, at) => {
+          const loan = bank.loans.material.loans.find((held) => held.id === entry.loan);
+          // The last of them are the rule's: the grade on the loan's file called for them.
+          const ruled = at >= chosen.loanActions.length - (chosen.ruledLoanActions ?? 0);
+          if (loan) state.changes.push({ month: ctx.month, area: 'materialLoans', mode: ruled ? chosen.modes.materialLoans : 'manual', kind: 'action', control: `loan.${entry.action}`, to: loan.borrower, unit: 'text', ...(ruled ? { reason: { code: 'loanGrade' as const, value: loan.rating } } : {}) });
+        });
+        const downgraded = actOnMaterialLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material, chosen.loanActions, drawn ? ctx.rngFor('credit', MATERIAL_ACTIONS) : null, market);
+        // A review that puts a large loan among the criticized, and a borrower who takes a loan elsewhere when asked for more collateral, are news of their own.
+        if (downgraded > 0) state.alerts.push({ kind: 'largeLoanDowngraded', severity: 'amber', month: ctx.month, amount: downgraded });
+        if (bank.loans.material.month.left > 0) state.alerts.push({ kind: 'largeLoanLeft', severity: 'amber', month: ctx.month, amount: bank.loans.material.month.left });
+        // A run that draws nothing (a forecast, or an economy made to follow a path) has no loan fall behind on its own: from here every loan is a loan of its cohort like any other.
+        if (!drawn) bank.loans.material.loans = [];
+        // Something is kept back for the month's own bills, which come due after its loans are made.
+        const bills = roundHalfAway((state.summaries.at(-1)?.noninterestExpense ?? 0) * config.liquidity.lendingReserveExpenseMonths);
+        const room = Math.max(0, lendingCapacity(catalog, bank, state.rates, roundHalfAway(totalDeposits(catalog, bank.ledger.balances) * decisionsOf(state).minimumCashShareOfDeposits)) - bills);
+        // The month's approvals join the pipeline, and what is due closes, as far as the bank's offices can close it.
+        advancePipeline(catalog, bank.loans, loanPlan, lendingCapacityOf(catalog, state.franchise), work.params as BankLoanParams, closing);
+        let waited = 0;
+        for (let p = 0; p < bank.loans.waitedOut.length; p++) waited += bank.loans.waitedOut[p] as number;
+        if (waited > 0) state.alerts.push({ kind: 'lendersAtCapacity', severity: 'amber', month: ctx.month, amount: waited });
+        // What the bank's partners send joins the month's closings (07 §14): their loans come at the partner's rate and risk, and take none of the bank's own lenders' time.
+        const sent = partnerLending(catalog, state.programs, ctx.month, state.rates, work.cycle.demandMultiple, drawn ? (program) => ctx.rngFor('credit', PARTNER_MONTH + program) : null, partnerWork);
+        for (let row = 0; row < closing.volume.length; row++) {
+          const more = sent.volume[row] as number;
+          if (!(more > 0)) continue;
+          const total = (closing.volume[row] as number) + more;
+          const w = more / total;
+          closing.coupon[row] = (closing.coupon[row] as number) + ((sent.coupon[row] as number) - (closing.coupon[row] as number)) * w;
+          closing.spread[row] = (closing.spread[row] as number) + ((sent.spread[row] as number) - (closing.spread[row] as number)) * w;
+          closing.risk[row] = (closing.risk[row] as number) + ((sent.risk[row] as number) - (closing.risk[row] as number)) * w;
+          closing.severity[row] = (closing.severity[row] as number) + (1 - (closing.severity[row] as number)) * w;
+          closing.volume[row] = total;
+        }
+        let wanted = 0;
+        for (let row = 0; row < closing.volume.length; row++) wanted += closing.volume[row] as number;
+        let turnedAway = 0;
+        let closes = wanted;
+        if (wanted > room) {
+          closes = 0;
+          for (let row = 0; row < closing.volume.length; row++) {
+            closing.volume[row] = Math.floor(((closing.volume[row] as number) * room) / wanted);
+            closes += closing.volume[row] as number;
+          }
+          turnedAway = wanted - closes;
+        }
+        // Each partner is paid on what the bank took of its loans.
+        const funded = wanted > room ? room / wanted : 1;
+        const partnerFees = new Float64Array(catalog.loans.length);
+        for (const program of state.programs.partners.programs) program.lastMonth = 0;
+        for (const { program, byTier } of sent.sent) {
+          let took = 0;
+          for (const amount of byTier) took += Math.floor(amount * funded);
+          program.lastMonth = took;
+          program.lent += took;
+          partnerFees[program.product] = (partnerFees[program.product] as number) + roundHalfAway(took * program.fee);
+          bank.loans.sales.month.partnerLent[program.product] = (bank.loans.sales.month.partnerLent[program.product] as number) + took;
+        }
+        // Capital as last measured; before the first month end, what the bank's owners have in it.
+        const capital = bank.capital?.totalCapital ?? Math.max(0, netAssets(catalog, bank.ledger.balances));
+        // Parts of other banks' loans the bank decided to buy (07 §15): looked into first, and bought within its limit on one borrower and the cash it has.
+        const purchases: PurchaseResults = { bought: 0, byProduct: bank.loans.sales.month.bought, diligence: 0, declined: 0, overLimit: 0, unfunded: 0 };
+        let spare = room - closes;
+        if (chosen.participationOrders.length > 0) {
+          spare = buyParticipations(catalog, state.programs, bank.loans.material, chosen.participationOrders, closing, state.rates, capital, chosen.material, spare, ctx.month, drawn ? ctx.rngFor('credit', PARTICIPATION_BUYS) : null, state.changes, purchases);
+          payDiligence(catalog, bank.ledger, ctx.month, purchases.diligence);
+          state.programs.participations.month = { diligence: purchases.diligence, declined: purchases.declined };
+          if (purchases.declined > 0) state.alerts.push({ kind: 'participationDeclined', severity: 'amber', month: ctx.month, amount: purchases.declined });
+          turnedAway += purchases.unfunded;
+        }
+        if (turnedAway > 0) state.alerts.push({ kind: 'loansTurnedAway', severity: 'amber', month: ctx.month, amount: turnedAway });
+        // Commercial loans are made one at a time: the month's closings of each kind become whole loans, the largest of them kept one by one.
+        if (drawn) {
+          const guest = state.franchise;
+          const where = guest ? { counties: guest.counties, weights: guest.counties.map((_, k) => (guest.branches[k] as number) + (guest.loanOffices[k] as number)) } : { counties: state.setup.homeCounty === null ? [] : [state.setup.homeCounty], weights: [1] };
+          formLoans(catalog, bank.loans.material, closing, capital, chosen.material, chosen.loanTerms, where, spare, ctx.month, ctx.rngFor('credit', MATERIAL_LOANS));
+        }
+        const overLimit = bank.loans.material.month.overLimit + purchases.overLimit;
+        if (overLimit > 0) state.alerts.push({ kind: 'overLendingLimit', severity: 'amber', month: ctx.month, amount: overLimit });
+        // The share of the month's mortgages that is made to be sold is held for sale, and the rest goes on the books (07 §11).
+        makeForSale(catalog, bank.loans.sales, bank.ledger, ctx.month, closing, chosen.loanSales.mortgageShare);
+        originateLoans(catalog, bank.loans, bank.ledger, ctx.month, closing.volume, closing.coupon, closing.spread, closing);
+        payPartnerFees(catalog, bank.loans, bank.ledger, ctx.month, partnerFees);
+      },
+    ],
+    runoff: [
+      (state, ctx) => {
+        const { grid } = state.bank.loans;
+        if (work.speeds.length !== grid.balance.length) work.speeds = new Float64Array(grid.balance.length);
+        // Each cohort prepays as its rate stands against the market's this month.
+        prepaySpeeds(catalog, grid, state.rates, state.macro?.values ?? null, calendar.monthOfYear(ctx.month), work.speeds);
+        runOffLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, work.params as BankLoanParams, work.speeds);
+      },
+    ],
+    events: [
+      (state, ctx) => {
+        // Offers come only in the game itself: a forecast, or an economy made to follow a path, draws nothing.
+        if (ctx.mode !== 'stochastic' || work.driven || state.status !== 'active') return;
+        if (calendar.isQuarterEnd(ctx.month)) {
+          // A partner whose loans are seen to default well over the record it gave is news: the player decides whether to keep its program.
+          const worse = observePrograms(catalog, state.programs, (program) => ctx.rngFor('credit', PARTNER_RECORD + program));
+          if (worse > 0) state.alerts.push({ kind: 'partnerRecordWorse', severity: 'amber', month: ctx.month, ratio: worse });
+          const offers = offerPartners(catalog, state.programs, decisionsOf(state).partners.development, ctx.month, ctx.rngFor('credit', PARTNER_OFFERS));
+          if (offers > 0) state.alerts.push({ kind: 'partnerOffers', severity: 'amber', month: ctx.month, ratio: offers });
+        }
+        offerParticipations(catalog, state.programs, ctx.month, ctx.rngFor('credit', PARTICIPATION_OFFERS));
+      },
+    ],
+  };
+}

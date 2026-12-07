@@ -1,9 +1,8 @@
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketStructureConfig, marketDynamicsConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, tiersConfig, type MarketDynamicsConfig, type MarketStructureConfig } from '@denovo/config';
+import { bankConfig, cohortsConfig, industryConfig, loanProducts, macroModelConfig, marketStructureConfig, marketDynamicsConfig, creditConfig, tiersConfig, type MarketDynamicsConfig, type MarketStructureConfig } from '@denovo/config';
 import { DEPOSIT_SEGMENTS, LOAN_MARKETS } from '@denovo/data-schema';
 import { describe, expect, it } from 'vitest';
 import {
   BANK,
-  type BankConfig,
   bankMarketDeposits,
   buildIndustryModel, industryCreditParts,
   buildMarketModel,
@@ -590,7 +589,7 @@ describe('what a county’s markets look like', () => {
 });
 
 describe('a game with county markets', () => {
-  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+  const config = bankConfig;
   const $ = money.fromDollars;
   const setup: NewGameSetup = { seed: 'MARKETS-1', bankName: 'Sycamore Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000) };
   const engine = createEngine(config, { checkInvariants: true, assets: { ...fixtureAssets(), industry: industryFixture(), markets: marketsFixture() } });
@@ -650,29 +649,6 @@ describe('a game with county markets', () => {
     expect(marketStateProblem(engine.markets as MarketModel, industry, { ...(game.markets as MarketState), segments: new Float64Array(2) })).toMatch(/different set of markets/);
   });
 
-  it('gives a version 5 save its markets, and its banks too if it had none', () => {
-    // A game played with the banks and no markets.
-    const game = banksOnly.newGame(setup);
-    banksOnly.advance(game, { target: { months: 3 }, stopOn: [] });
-    const { markets: _none, ...tree } = game;
-    void _none;
-    const opened = engine.load(packSave({ ...without(readSaveHeader(banksOnly.save(game))), saveVersion: 5 }, tree));
-    expect(opened.markets?.deposits).toHaveLength(18 * S);
-    expect(opened.industry?.sheet).toHaveLength(4 * industry.sheet.count);
-    engine.advanceMonth(opened);
-    // A game that reached version 5 where there was no data for the banks.
-    const bare = createEngine(config, { checkInvariants: true, assets: fixtureAssets() });
-    const lone = bare.newGame(setup);
-    bare.advance(lone, { target: { months: 3 }, stopOn: [] });
-    const { markets: _gone, ...loneTree } = lone;
-    void _gone;
-    const old = packSave({ ...without(readSaveHeader(bare.save(lone))), saveVersion: 5 }, loneTree);
-    const given = engine.load(old);
-    expect(given.industry?.sheet).toHaveLength(4 * industry.sheet.count);
-    expect(given.markets?.segments).toHaveLength(3 * S);
-    engine.advanceMonth(given);
-    expect(bare.load(old).markets).toBeNull();
-  });
 });
 
 describe('the shipped market structure', () => {

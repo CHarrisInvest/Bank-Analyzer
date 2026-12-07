@@ -147,9 +147,8 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    **No save migrations before the beta** (the owner, 2026-12-07: no player has a saved
    game). A change to saved state raises `SAVE_VERSION` and nothing else: a save of an older
    version is refused with a message that it was made by an earlier build. No migration is
-   written and no test opens an older version. The migrations there are, and their tests, go
-   in the first stage that changes saved state or in the cleanup stage, whichever comes
-   first. Migrations return with the beta.
+   written and no test opens an older version. The cleanup stage (2026-12-07) removed the
+   migrations there were, and their tests. Migrations return with the beta.
 7. **Found the hard way.**
    - Simulation code uses `core/dmath.ts` for exp, log and powers: `Math.pow`, `**` and
      `Math.exp/log` differ in the last bit between machines, and lint forbids them in
@@ -181,6 +180,23 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      setting is kept and not used. `--program`, `--dispose` and `--sell` do so themselves.
    - The `hidden` attribute does not hide an element whose class sets `display`: render it
      conditionally.
+   - A setting is declared in one place: its area's file in
+     `packages/sim/src/game/decisions/` (its type, its default, its check, how the month's
+     decision is made from it, its line in the change list, what taking the area back
+     restores; `types.ts` says what each part is for). A new setting is saved after the ones
+     there are and raises `SAVE_VERSION`; the two lists in `decisions/index.ts` freeze the
+     order of version 25 and are not added to. A new file of settings joins `SETS` there, in
+     the place its lines should have in the change list.
+   - A step of the month is added in its area's file in `packages/sim/src/game/month/`; the
+     order of the areas within a phase is in `month/index.ts` and is part of a game's result.
+     A value the steps share for the month goes in `MonthWork` (`month/parts.ts`), never in
+     the state.
+   - A new config file is added to `bankConfig` in `packages/config/src/bank.ts`, with its
+     line in `BankConfig`. Tests, the tools and the app all build from `bankConfig`: a test
+     that needs another figure spreads it (`{ ...bankConfig, game: { ... } }`).
+   - A decision screen is written against `apps/web/src/state/use-decision.ts` (the draft,
+     who decides, the projection, applying and discarding) with `PolicyPanel`, `SetAll` and
+     `NumberField` from `components/`.
    - A new decision area is added in `packages/config/src/player.ts` (the list and the modes
      schema), every style of `player/defaults.json`, `AREA_NAMES` and the Delegation screen's
      pages. It raises `SAVE_VERSION` (§8.6).

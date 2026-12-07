@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, creditConfig, depositProducts, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { bankConfig, funnelConfig, tiersConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
   advancePipeline,
@@ -13,17 +13,14 @@ import {
   loanParams,
   marketRatesFromMacro,
   money,
-  packSave,
   planLoans,
-  readSaveHeader,
   termEffects,
-  type BankConfig,
   type GameState,
   type NewGameSetup,
 } from '../src/index';
 import { fixtureAssets } from './macro-fixture';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config = bankConfig;
 const catalog = buildCatalog(config);
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 const $ = money.fromDollars;
@@ -351,21 +348,4 @@ describe('the funnel in a game', () => {
     expect((game.bank.loans.grid.risk ?? [])[cell]).toBeGreaterThan(0);
   });
 
-  it('opens a version 18 save, which closed every loan the month it was approved', () => {
-    const state = played(7);
-    const { stateHash: _hash, ...rest } = readSaveHeader(engine.save(state));
-    const { pipeline: _a, applied: _b, approved: _c, booked: _d, waitedOut: _e, ...loans } = state.bank.loans;
-    const { loanTerms: _f, loanTierLimits: _g, ...settings } = state.settings;
-    const { loanTerms: _h, loanTierLimits: _i, ...decisions } = state.decisions as NonNullable<GameState['decisions']>;
-    void [_hash, _a, _b, _c, _d, _e, _f, _g, _h, _i];
-    const loaded = engine.load(packSave({ ...rest, saveVersion: 18 }, { ...state, bank: { ...state.bank, loans }, settings, decisions }));
-    expect(sum(loaded.bank.loans.pipeline.volume)).toBe(0);
-    expect(loaded.settings.loanTerms).toEqual(defaultLoanTerms(catalog, catalog.loans.length));
-    expect(loaded.settings.loanTierLimits).toEqual(new Array<number>(catalog.loans.length * T).fill(1));
-    expect(loaded.decisions?.loanTerms).toEqual(loaded.settings.loanTerms);
-    expect(Object.keys(loaded.bank.loans)).toEqual(Object.keys(state.bank.loans));
-    expect(Object.keys(loaded.settings)).toEqual(Object.keys(state.settings));
-    engine.advance(loaded, { target: { months: 6 }, stopOn: [] });
-    expect(loaded.status).toBe('active');
-  });
 });

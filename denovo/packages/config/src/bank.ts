@@ -1,0 +1,105 @@
+/**
+ * Everything the engine reads, in one object: the config a game is built on. Tests, the command
+ * line tools and the app all start from `bankConfig`, so a new config file is named here and
+ * nowhere else. A test that needs a different figure spreads it: `{ ...bankConfig, funnel: ... }`.
+ */
+import { coaConfig, type CoaConfig } from './coa';
+import { cohortsConfig, type CohortsConfig } from './cohorts';
+import { creditConfig, tiersConfig, type CreditConfig, type TiersConfig } from './credit';
+import { capitalConfig, opexConfig, taxConfig, type CapitalConfig, type OpexConfig, type TaxConfig } from './finance';
+import { funnelConfig, type FunnelConfig } from './funnel';
+import { gameConfig, type GameConfig } from './game';
+import { industryConfig, type IndustryConfig } from './industry';
+import { macroModelConfig, type MacroModelConfig } from './macro';
+import { marketDynamicsConfig, type MarketDynamicsConfig } from './market-dynamics';
+import { marketStructureConfig, type MarketStructureConfig } from './markets';
+import { materialConfig, type MaterialConfig } from './material';
+import { officesConfig, type OfficesConfig } from './network';
+import { newGameConfig, type NewGameConfig } from './new-game';
+import { outlookConfig, type OutlookConfig } from './outlook';
+import { liquidityConfig, playerDefaults, type LiquidityConfig, type PlayerDefaults } from './player';
+import { policiesConfig, type PoliciesConfig } from './policies';
+import { prepaymentConfig, type PrepaymentConfig } from './prepayment';
+import { depositProducts, loanProducts, securitiesConfig, type DepositProduct, type LoanProduct, type SecuritiesConfig } from './products';
+import { programsConfig, type ProgramsConfig } from './programs';
+import { regionalModelConfig, type RegionalModelConfig } from './regional';
+import { salesConfig, type SalesConfig } from './sales';
+import { standinConfig, type StandinConfig } from './standin';
+import { statesConfig, workoutsConfig, type StatesConfig, type WorkoutsConfig } from './workouts';
+
+export interface BankConfig {
+  readonly coa: CoaConfig;
+  readonly cohorts: CohortsConfig;
+  readonly loanProducts: readonly LoanProduct[];
+  readonly depositProducts: readonly DepositProduct[];
+  readonly securities: SecuritiesConfig;
+  readonly tiers: TiersConfig;
+  /** What defaults answer to and what a default loses. */
+  readonly credit: CreditConfig;
+  /** How applications become loans, and the terms a bank can vary. */
+  readonly funnel: FunnelConfig;
+  readonly prepayment: PrepaymentConfig;
+  readonly material: MaterialConfig;
+  /** Foreclosure, property taken and modifications; and what differs from state to state. */
+  readonly workouts: WorkoutsConfig;
+  readonly states: StatesConfig;
+  /** Selling loans; and lending under guarantees, through partners and by buying parts of other banks' loans. */
+  readonly sales: SalesConfig;
+  readonly programs: ProgramsConfig;
+  /** What the player's policies and the department heads steer by in lending and credit. */
+  readonly policies: PoliciesConfig;
+  readonly standin: StandinConfig;
+  readonly opex: OpexConfig;
+  readonly tax: TaxConfig;
+  readonly capital: CapitalConfig;
+  readonly liquidity: LiquidityConfig;
+  readonly player: PlayerDefaults;
+  readonly game: GameConfig;
+  readonly newGame: NewGameConfig;
+  readonly macro: MacroModelConfig;
+  readonly outlook: OutlookConfig;
+  /** The regional economy and disaster odds; used when the engine is given regional data. */
+  readonly regional: RegionalModelConfig;
+  /** How AI banks' books are carried; used when the engine is given the banks' starting data. */
+  readonly industry: IndustryConfig;
+  /** How the county markets are laid out; used when the engine is given the market data. */
+  readonly markets: MarketStructureConfig;
+  /** How deposits move among a county's holders each month. */
+  readonly marketDynamics: MarketDynamicsConfig;
+  /** What opening an office takes and costs. */
+  readonly offices: OfficesConfig;
+}
+
+/** The config as shipped. */
+export const bankConfig: BankConfig = {
+  coa: coaConfig,
+  cohorts: cohortsConfig,
+  loanProducts,
+  depositProducts,
+  securities: securitiesConfig,
+  tiers: tiersConfig,
+  credit: creditConfig,
+  funnel: funnelConfig,
+  prepayment: prepaymentConfig,
+  material: materialConfig,
+  workouts: workoutsConfig,
+  states: statesConfig,
+  sales: salesConfig,
+  programs: programsConfig,
+  policies: policiesConfig,
+  standin: standinConfig,
+  opex: opexConfig,
+  tax: taxConfig,
+  capital: capitalConfig,
+  liquidity: liquidityConfig,
+  player: playerDefaults,
+  game: gameConfig,
+  newGame: newGameConfig,
+  macro: macroModelConfig,
+  outlook: outlookConfig,
+  regional: regionalModelConfig,
+  industry: industryConfig,
+  markets: marketStructureConfig,
+  marketDynamics: marketDynamicsConfig,
+  offices: officesConfig,
+};

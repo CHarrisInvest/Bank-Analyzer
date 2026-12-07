@@ -1,11 +1,10 @@
-import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, depositProducts, gameConfig, newGameConfig, liquidityConfig, loanProducts, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, tiersConfig } from '@denovo/config';
+import { bankConfig, cohortsConfig, depositProducts, securitiesConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   arraySections,
   CodecError,
   createEngine,
-  decodeSave,
   decodeTree,
   encodeTree,
   equityRollForward,
@@ -24,7 +23,7 @@ import {
   type NewGameSetup,
 } from '../src/index';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config = bankConfig;
 const $ = money.fromDollars;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'GOLDEN-1', bankName: 'Golden State Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates, ...over });
@@ -180,119 +179,29 @@ describe('save and load', () => {
     expect(codeOf(() => engine.load(packSave(rest, { meta: state.meta })))).toBe('corrupt');
   });
 
-  it('opens a file of the first container, whose arrays were compressed as they lay, to the same game', () => {
-    const state = played(6);
-    const rest = withoutHash(readSaveHeader(engine.save(state)));
-    const plain = packSave(rest, state, 1);
-    const regrouped = packSave(rest, state);
-    expect(plain[4]).toBe(1);
-    expect(regrouped[4]).toBe(2);
-    // The hash is of the state, not of how the file packs it.
-    expect(readSaveHeader(plain).stateHash).toBe(readSaveHeader(regrouped).stateHash);
-    expect(engine.hash(engine.load(plain))).toBe(engine.hash(state));
-    expect(engine.hash(engine.load(regrouped))).toBe(engine.hash(state));
-    expect(codeOf(() => engine.load(packSave(rest, state, 3)))).toBe('newerVersion');
-    // A plain file labelled as regrouped, or the other way round, does not pass for the game.
-    const mislabelled = Uint8Array.from(plain);
-    mislabelled[4] = 2;
-    expect(codeOf(() => engine.load(mislabelled))).toBe('corrupt');
-  });
-
-  it('opens a version 1 save, which had no founding record or product list', () => {
-    // Run by hand: a version 1 save does not say where automated pricing stood, so a game priced by policy picks that up afresh.
-    const state = played(3, { style: 'handsOn' });
-    const rest = withoutHash(readSaveHeader(engine.save(state)));
-    const { setup: now, settings, decisions, automation: _automation, ...others } = structuredClone(state);
-    void _automation;
-    const strip = <T extends { loanOffered: unknown; depositOffered: unknown }>(value: T) => {
-      const { loanOffered: _loans, depositOffered: _deposits, ...kept } = value;
-      void _loans;
-      void _deposits;
-      return Object.fromEntries(Object.entries(kept).filter(([key]) => !['loanOpens', 'offices', 'fundingBand', 'loanPricingMoves', 'takenOver'].includes(key)));
-    };
-    const old = { ...others, setup: { bankName: now.bankName, homeState: now.homeState, countyDeposits: now.countyDeposits }, settings: strip(settings), decisions: decisions && strip(decisions) };
-    const loaded = engine.load(packSave({ ...rest, saveVersion: 1 }, old));
-    expect(loaded.setup).toEqual({ bankName: 'Golden State Bank', homeState: 'CA', countyName: '', homeCounty: null, countyDeposits: 2_000_000_000, charter: 'stateNonmember', charterNumber: 0, businessModel: null, volatility: 'historical' });
-    expect(loaded).toEqual({ ...state, setup: loaded.setup });
-    // It plays on exactly as the game it came from.
-    engine.advance(state, { target: { months: 6 }, stopOn: [] });
-    engine.advance(loaded, { target: { months: 6 }, stopOn: [] });
-    expect(loaded.summaries).toEqual(state.summaries);
-  });
-
-  it('opens a version 14 save, whose loans did not keep the rate each was made at', () => {
-    const state = played(7);
-    const rest = withoutHash(readSaveHeader(engine.save(state)));
-    const { firstCoupon: _first, ...grid } = state.bank.loans.grid;
-    const { matured: _matured, ...flows } = state.bank.loans.flows;
-    void _first;
-    void _matured;
-    const loaded = engine.load(packSave({ ...rest, saveVersion: 14 }, { ...state, bank: { ...state.bank, loans: { ...state.bank.loans, grid, flows } } }));
-    // None of these loans has had its rate set again, so what each cohort pays is what it was made at: the game is the one played natively.
-    expect(engine.hash(loaded)).toBe(engine.hash(state));
-    expect(Array.from(loaded.bank.loans.grid.firstCoupon ?? [])).toEqual(Array.from(state.bank.loans.grid.coupon));
-    expect(Array.from(loaded.bank.loans.flows.matured)).toEqual(Array.from(state.bank.loans.flows.matured, () => 0));
-  });
-
-  it('opens a version 16 save, which had no credit model', () => {
-    const state = played(7);
-    const rest = withoutHash(readSaveHeader(engine.save(state)));
-    const { value: _value, risk: _risk, severity: _severity, ...grid } = state.bank.loans.grid;
-    const { credit: _credit, ...others } = state;
-    void [_value, _risk, _severity, _credit];
-    const loaded = engine.load(packSave({ ...rest, saveVersion: 16 }, { ...others, bank: { ...state.bank, loans: { ...state.bank.loans, grid } } }));
-    // Its loans are taken as made on ordinary terms, with collateral worth what it was: where there is a balance, and only there.
-    const held = Array.from(state.bank.loans.grid.balance, (balance) => (balance !== 0 ? 1 : 0));
-    expect(Array.from(loaded.bank.loans.grid.value ?? [])).toEqual(held);
-    expect(Array.from(loaded.bank.loans.grid.severity ?? [])).toEqual(held);
-    expect(Array.from(loaded.bank.loans.grid.risk ?? [])).toEqual(held.map(() => 0));
-    expect(loaded.credit).toEqual({ factor: catalog.credit.pdModels.map(() => 0), area: null, local: catalog.loans.map(() => 0) });
-    // It is laid out as a game of today is, and plays on.
-    expect(Object.keys(loaded)).toEqual(Object.keys(state));
-    expect(Object.keys(loaded.bank.loans.grid)).toEqual(Object.keys(state.bank.loans.grid));
-    engine.advance(loaded, { target: { months: 6 }, stopOn: [] });
-    expect(loaded.status).toBe('active');
-  });
-
-  it('opens a version 17 save, whose loans were never behind and whose allowance had no forecast', () => {
-    const state = played(7);
-    const rest = withoutHash(readSaveHeader(engine.save(state)));
-    const { late: _late, made: _made, lost: _lost, ...grid } = state.bank.loans.grid;
-    const { recovered: _a, liquidated: _b, curedInterest: _c, provisionUnfunded: _d, allowanceBegin: _e, unfunded: _f, recoveries: _g, vintages: _h, ...held } = state.bank.loans;
-    // Nothing is in foreclosure where no loan was ever behind: what today's game reckons of that collateral goes with the stages.
-    const loans = { ...held, workouts: { ...held.workouts, foreclosing: held.workouts.foreclosing.map(() => 0) } };
-    const { allowance: _i, ...settings } = state.settings;
-    const { allowance: _j, ...decisions } = state.decisions as NonNullable<GameState['decisions']>;
-    void [_late, _made, _lost, _a, _b, _c, _d, _e, _f, _g, _h, _i, _j];
-    // As the version before had it: every loan paying, and the allowance moved only by the provision and by net charge-offs.
-    const before = Float64Array.from(loans.allowance, (held, p) => held - (loans.provision[p] as number) + (loans.chargedOff[p] as number));
-    const loaded = engine.load(packSave({ ...rest, saveVersion: 17 }, { ...state, bank: { ...state.bank, loans: { ...loans, grid } }, settings, decisions }));
-    expect(Array.from(loaded.bank.loans.grid.late ?? [1]).every((amount) => amount === 0)).toBe(true);
-    expect(Array.from(loaded.bank.loans.grid.made ?? [])).toEqual(Array.from(state.bank.loans.grid.balance));
-    expect(Array.from(loaded.bank.loans.grid.lost ?? [1]).every((amount) => amount === 0)).toBe(true);
-    expect(Array.from(loaded.bank.loans.allowanceBegin)).toEqual(Array.from(before));
-    expect(loaded.settings.allowance).toEqual({ overlay: 0, adverseWeight: 0, severelyAdverseWeight: 0 });
-    expect(loaded.decisions?.allowance).toEqual(loaded.settings.allowance);
-    // It is laid out as a game of today is, and plays on with every invariant.
-    expect(Object.keys(loaded.bank.loans)).toEqual(Object.keys(state.bank.loans));
-    expect(Object.keys(loaded.bank.loans.grid)).toEqual(Object.keys(state.bank.loans.grid));
-    expect(Object.keys(loaded.settings)).toEqual(Object.keys(state.settings));
-    engine.advance(loaded, { target: { months: 6 }, stopOn: [] });
-    expect(loaded.status).toBe('active');
-  });
-
-  it('migrates one version at a time and refuses versions it has no path from', () => {
+  it('refuses a save of an older version, an older container, or another catalog: none is migrated before the beta', () => {
     const state = played(3);
-    const rest = withoutHash(readSaveHeader(engine.save(state)));
-    expect(codeOf(() => decodeSave(catalog, packSave({ ...rest, saveVersion: 0 }, state)))).toBe('noMigration');
-    const steps: number[] = [];
-    const migrated = decodeSave(catalog, packSave({ ...rest, saveVersion: SAVE_VERSION - 2 }, state), {
-      [SAVE_VERSION - 2]: (tree) => (steps.push(SAVE_VERSION - 2), tree),
-      [SAVE_VERSION - 1]: (tree) => (steps.push(SAVE_VERSION - 1), tree),
-    });
-    expect(steps).toEqual([SAVE_VERSION - 2, SAVE_VERSION - 1]);
-    expect(migrated).toEqual(state);
+    const bytes = engine.save(state);
+    const rest = withoutHash(readSaveHeader(bytes));
+    for (const saveVersion of [1, SAVE_VERSION - 1]) expect(codeOf(() => engine.load(packSave({ ...rest, saveVersion }, state)))).toBe('olderVersion');
+    expect(() => engine.load(packSave({ ...rest, saveVersion: SAVE_VERSION - 1 }, state))).toThrow(/made by an earlier build/);
+    // The container: the byte after the four that name the file.
+    const container = (version: number) => {
+      const relabelled = Uint8Array.from(bytes);
+      relabelled[4] = version;
+      return relabelled;
+    };
+    expect(bytes[4]).toBe(2);
+    expect(codeOf(() => engine.load(container(1)))).toBe('olderVersion');
+    expect(codeOf(() => engine.load(container(3)))).toBe('newerVersion');
+    // A catalog that has gained or lost a loan product, an account or an economic series since the save was written.
+    const fewer = <T,>(list: readonly T[]) => list.slice(0, -1);
+    expect(codeOf(() => engine.load(packSave({ ...rest, catalog: { ...rest.catalog, loans: fewer(rest.catalog.loans) } }, state)))).toBe('incompatible');
+    expect(codeOf(() => engine.load(packSave({ ...rest, catalog: { ...rest.catalog, accounts: fewer(rest.catalog.accounts) } }, state)))).toBe('incompatible');
+    expect(codeOf(() => engine.load(packSave({ ...rest, catalog: { ...rest.catalog, macro: fewer(rest.catalog.macro ?? []) } }, state)))).toBe('incompatible');
+    expect(engine.load(bytes)).toEqual(state);
   });
+
 });
 
 describe('journal retention', () => {
@@ -379,36 +288,6 @@ describe('golden hashes', () => {
 });
 
 describe('a save and the catalog it is opened on', () => {
-  it('opens a game saved when the catalog had fewer loan products and accounts, and plays it on unchanged', () => {
-    // The catalog as it was: three loan products, and a chart without the accounts of the others or the groups only they fill.
-    const three = loanProducts.slice(0, 3);
-    const gone = new Set(loanProducts.slice(3).map((p) => p.ledger.balance));
-    const kept = coaConfig.accounts.filter((account) => !gone.has(account.code));
-    const accounts = kept.filter((account) => account.callReport !== undefined || account.class !== undefined || kept.some((other) => other.code !== account.code && other.code.startsWith(account.code)));
-    const models = { consumer: { ...newGameConfig.businessModels.consumer, loans: ['auto_direct', 'res_1st_fixed30'] }, commercial: { ...newGameConfig.businessModels.commercial, loans: ['ci_term'] } };
-    const older = createEngine({ ...config, loanProducts: three, coa: { ...coaConfig, accounts }, newGame: { ...newGameConfig, businessModels: models } }, { checkInvariants: true });
-    expect(older.catalog.chart.leaves.length).toBeLessThan(catalog.chart.leaves.length);
-    const was = older.newGame(setup());
-    older.advance(was, { target: { months: 7 }, stopOn: [] });
-    const opened = engine.load(older.save(was));
-    // Every balance is where its account now sits; the loan book has room for every product and holds what it held.
-    for (const account of older.catalog.chart.leaves) expect(opened.bank.ledger.balances[catalog.chart.leafByCode.get(account.code) as number]).toBe(was.bank.ledger.balances[account.leaf]);
-    expect(opened.bank.loans.grid.products).toBe(catalog.loans.length);
-    expect(Array.from(opened.bank.loans.grid.balance.subarray(0, was.bank.loans.grid.cells))).toEqual(Array.from(was.bank.loans.grid.balance));
-    expect(opened.bank.loans.grid.balance.subarray(was.bank.loans.grid.cells).every((held) => held === 0)).toBe(true);
-    // It offers what it offered, and none of the products that have come since.
-    expect(opened.settings.loanOffered).toEqual(catalog.loans.map((_, i) => i < 3));
-    expect(opened.settings.loanPricingLevel).toHaveLength(catalog.loans.length);
-    expect(opened.decisions?.loanOpens).toEqual(catalog.loans.map(() => -1));
-    // Statements of the months already played read as they did.
-    expect(opened.bank.ledger.periods.at(-1)?.netIncome).toBe(was.bank.ledger.periods.at(-1)?.netIncome);
-    // And it plays on exactly as the game it came from.
-    older.advance(was, { target: { months: 8 }, stopOn: [] });
-    engine.advance(opened, { target: { months: 8 }, stopOn: [] });
-    expect(opened.summaries).toEqual(was.summaries);
-    // A catalog that has lost a product, or an account, cannot open what was saved with it.
-    expect(codeOf(() => older.load(engine.save(played(2))))).toBe('incompatible');
-  });
 
   it('refuses a save whose products have changed shape, though their names have not', () => {
     const bytes = engine.save(played(4));
@@ -437,21 +316,4 @@ describe('a save and the catalog it is opened on', () => {
     expect(codeOf(() => engine.load(packSave(rest, short)))).toBe('corrupt');
   });
 
-  it('gives a migrated version 1 save the same fingerprint as the game played natively', () => {
-    const state = played(3, { style: 'handsOn' });
-    const rest = withoutHash(readSaveHeader(engine.save(state)));
-    const added = ['loanOffered', 'depositOffered', 'loanOpens', 'offices', 'fundingBand', 'loanPricingMoves', 'takenOver'];
-    const without = (value: object) => Object.fromEntries(Object.entries(value).filter(([key]) => !added.includes(key)));
-    // The same game as version 1 wrote it, part for part in the same order.
-    const old = Object.fromEntries(
-      Object.entries(structuredClone(state)).filter(([key]) => key !== 'automation').map(([key, value]) => {
-        if (key === 'setup') return [key, { bankName: state.setup.bankName, homeState: state.setup.homeState, countyDeposits: state.setup.countyDeposits }];
-        if (key === 'settings' || (key === 'decisions' && value)) return [key, without(value as object)];
-        return [key, value];
-      }),
-    );
-    const loaded = engine.load(packSave({ ...rest, saveVersion: 1 }, old));
-    // The founding record differs (a version 1 game had none); everything else is laid out identically.
-    expect(engine.hash({ ...loaded, setup: state.setup })).toBe(engine.hash(state));
-  });
 });

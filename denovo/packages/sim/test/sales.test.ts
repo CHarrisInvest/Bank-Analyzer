@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, creditConfig, depositProducts, funnelConfig, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, prepaymentConfig, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { bankConfig, coaConfig, loanProducts, materialConfig, salesConfig, newGameConfig, tiersConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
   accrueHeldForSale,
@@ -17,7 +17,6 @@ import {
   createEngine,
   createLossRates,
   createPlayerBank,
-  createProgramsState,
   defaultMaterialSettings,
   heldForSale,
   LATE,
@@ -33,14 +32,11 @@ import {
   noteDiscount,
   ordinarySaleMarket,
   originateLoans,
-  packSave,
   poolPrice,
   provideForLoans,
-  readSaveHeader,
   saleMarket,
   sellFromPortfolio,
   sellHeldForSale,
-  type BankConfig,
   type GameState,
   type LossRates,
   type MarketRates,
@@ -50,7 +46,7 @@ import {
 } from '../src/index';
 import { fixtureAssets } from './macro-fixture';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config = bankConfig;
 const catalog = buildCatalog(config);
 const $ = money.fromDollars;
 const P = catalog.loans.length;
@@ -472,30 +468,4 @@ describe('selling loans in a game', () => {
     expect(heldForSale(copy.bank.loans.sales)).toBe(0);
   });
 
-  it('opens a version 23 save, which sold no loans and knew no partners', () => {
-    const state = played(24);
-    const { stateHash: _hash, ...rest } = readSaveHeader(engine.save(state));
-    const { sales: _a, ...loans } = state.bank.loans;
-    const { loanSales: _b, poolSales: _c, applications: _d, partners: _e, partnerActions: _f, participationOrders: _g, ...settings } = state.settings;
-    const { loanSales: _h, poolSales: _i, applications: _j, partners: _k, partnerActions: _l, participationOrders: _m, ...decisions } = state.decisions as NonNullable<GameState['decisions']>;
-    const { programs: _n, ...game } = state;
-    void [_hash, _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n];
-    const material = { ...loans.material, loans: loans.material.loans.map(({ share: _share, lead: _lead, ...loan }) => loan) };
-    const old = engine.load(packSave({ ...rest, saveVersion: 23 }, { ...game, bank: { ...state.bank, loans: { ...loans, material } }, settings, decisions } as unknown as GameState));
-    expect(Object.keys(old)).toEqual(Object.keys(state));
-    expect(Object.keys(old.bank.loans)).toEqual(Object.keys(state.bank.loans));
-    expect(Object.keys(old.settings)).toEqual(Object.keys(state.settings));
-    expect(Object.keys(old.decisions ?? {})).toEqual(Object.keys(state.decisions ?? {}));
-    // It opens as the game it was, with nothing sold, nothing applied for, no partner and nothing on offer, and each loan it keeps one by one its own.
-    expect(old.programs).toEqual(createProgramsState(catalog));
-    expect(old.bank.loans.sales).toEqual(state.bank.loans.sales);
-    expect(old.settings.loanSales.mortgageShare).toEqual(catalog.loans.map(() => 0));
-    expect(old.bank.loans.material.loans).toEqual(state.bank.loans.material.loans);
-    expect(old.bank.loans.material.loans.every((loan) => loan.lead === '' && loan.share > 0 && loan.share <= 1)).toBe(true);
-    // The bank's own months go on as they would have: what it is offered from here does not touch its books.
-    engine.advance(old, { target: { months: 6 }, stopOn: [] });
-    engine.advance(state, { target: { months: 6 }, stopOn: [] });
-    expect(old.summaries).toEqual(state.summaries);
-    expect(engine.hash({ ...old, programs: state.programs })).toBe(engine.hash(state));
-  });
 });

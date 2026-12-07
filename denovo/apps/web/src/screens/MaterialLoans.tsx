@@ -1,12 +1,13 @@
 import type { ControlMode } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, LoanAction, LoanActionKind, LoanStage, MaterialLoansView, MaterialLoanView } from '@denovo/sim';
-import { Button, Checkbox, DataTable, Field, Figure, Figures, Panel, Select, TextField, cx, formatMoney, formatMoneyFull, formatMonthShort, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
+import { Button, Checkbox, DataTable, Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatMonthShort, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
 import { useMemo, useState } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
 import { ModeControl } from '../components/ModeControl';
+import { NumberField, asPercent, readPercent } from '../components/NumberField';
+import { PolicyPanel } from '../components/PolicyPanel';
 import { LOAN_GRADE_NAMES, loanGradePhrase } from '../labels';
-import { useGame } from '../state/game';
-import { useImpact } from '../state/use-impact';
+import { useDecision, useDraft, useTopics, useWhoDecides, type ModePatch } from '../state/use-decision';
 import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
 
@@ -104,19 +105,17 @@ interface Draft {
 }
 const EMPTY: Draft = { mode: null, rule: {}, program: null, houseShare: null, participate: null, actions: null };
 
-const asPercent = (value: number) => String(Math.round(value * 1000) / 10);
 const sameQueue = (a: readonly LoanAction[], b: readonly LoanAction[]) => a.length === b.length && a.every((entry, i) => entry.loan === b[i]?.loan && entry.action === b[i]?.action && entry.program === b[i]?.program && entry.share === b[i]?.share);
 
 function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonly decisions: DecisionsView }) {
-  const submit = useGame((s) => s.submit);
   const { density } = useUi();
-  const [draft, setDraft] = useState<Draft>(EMPTY);
-  const [topic, setTopic] = useState<keyof typeof TOPICS>('materialLoans');
+  const [draft, setDraft, reset] = useDraft(EMPTY);
+  const [guide, setTopic] = useTopics(TOPICS, 'materialLoans');
   const [chosen, setChosen] = useState<number | null>(null);
   const { settings, limits } = view;
   const policy = decisions.policies.materialLoans;
-  const savedMode = decisions.modes.materialLoans;
-  const mode = draft.mode ?? savedMode;
+  const who = useWhoDecides('materialLoans', decisions.modes, draft.mode);
+  const { mode } = who;
   const gradeText = (grade: number) => (grade < 0 ? NEVER : String(grade));
   const ruleOf = (key: RuleKey) => draft.rule[key] ?? gradeText(policy.rule[key]);
   const house = policy.house;
@@ -130,11 +129,11 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
   const saved = useMemo<LoanAction[]>(() => view.loans.flatMap((loan) => loan.queued.map((action) => ({ loan: loan.id, action, ...(action === 'restructure' && loan.queuedProgram !== null ? { program: loan.queuedProgram } : {}), ...(action === 'participate' && loan.queuedShare !== null ? { share: loan.queuedShare } : {}) }))), [view.loans]);
   const queue = draft.actions ?? saved;
   // Taken back from the department head, the limit and the review program start from what is in force (26 §1: no reset).
-  const own = savedMode === 'delegated' ? policy.inForce : settings;
+  const own = who.saved === 'delegated' ? policy.inForce : settings;
   const program = draft.program ?? own.program;
   const participate = draft.participate ?? own.participate;
   const houseText = draft.houseShare ?? asPercent(own.houseLimitShare);
-  const houseShare = houseText.trim() !== '' && Number.isFinite(Number(houseText)) ? Number(houseText) / 100 : null;
+  const houseShare = readPercent(houseText);
   const houseError = houseShare === null || houseShare < limits.lowestHouseShare - 1e-9 || houseShare > 1 + 1e-9 ? `Enter a share from ${asPercent(limits.lowestHouseShare)}% to 100% of the legal limit.` : undefined;
 
   const patch = useMemo<DecisionPatch | null>(() => {
@@ -142,8 +141,7 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
     if (program !== own.program) material.program = program;
     if (houseShare !== null && Math.abs(houseShare - own.houseLimitShare) > 1e-9) material.houseLimitShare = houseShare;
     if (participate !== own.participate) material.participate = participate;
-    const next: { modes?: { materialLoans: ControlMode }; materialPolicy?: Partial<Record<RuleKey, number | null>>; material?: typeof material; loanActions?: readonly LoanAction[] } = {};
-    if (mode !== savedMode) next.modes = { materialLoans: mode };
+    const next: ModePatch & { materialPolicy?: Partial<Record<RuleKey, number | null>>; material?: typeof material; loanActions?: readonly LoanAction[] } = { ...who.patch };
     if (mode === 'policy') {
       const changed = Object.fromEntries(RULE_FIELDS.flatMap(({ key }) => (draft.rule[key] !== undefined && draft.rule[key] !== gradeText(policy.rule[key]) ? [[key, draft.rule[key] === NEVER ? null : Number(draft.rule[key])]] : [])));
       if (Object.keys(changed).length > 0) next.materialPolicy = changed;
@@ -152,9 +150,9 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
     if (mode !== 'delegated' && Object.keys(material).length > 0) next.material = material;
     if (!sameQueue(queue, saved)) next.loanActions = queue;
     return Object.keys(next).length > 0 ? next : null;
-  }, [mode, savedMode, draft.rule, policy.rule, program, houseShare, participate, queue, saved, own.program, own.houseLimitShare, own.participate]);
+  }, [mode, who.patch, draft.rule, policy.rule, program, houseShare, participate, queue, saved, own.program, own.houseLimitShare, own.participate]);
   const limitError = mode === 'delegated' ? undefined : houseError;
-  const impact = useImpact(limitError ? null : patch);
+  const decision = useDecision(patch, reset, { problem: limitError });
 
   const queuedFor = (id: number) => queue.filter((entry) => entry.loan === id).map((entry) => entry.action);
   const toggle = (id: number, action: LoanActionKind) => {
@@ -185,18 +183,7 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
   const everyMonths = view.programs.find((entry) => entry.id === program)?.everyMonths ?? 0;
 
   return (
-    <DecisionPage
-      topic={topic}
-      topicLabel={TOPICS[topic]}
-      impact={impact}
-      dirty={patch !== null || limitError !== undefined}
-      problem={limitError ?? null}
-      applyLabel="Set loan actions"
-      onApply={() => {
-        if (patch) void submit(patch).then((result) => (result.ok ? setDraft(EMPTY) : undefined));
-      }}
-      onReset={() => setDraft(EMPTY)}
-    >
+    <DecisionPage {...guide} {...decision} applyLabel="Set loan actions">
       <Panel title="Loans kept one by one">
         <div className={table.stack}>
           <Figures>
@@ -217,28 +204,26 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
       </Panel>
 
       <ModeControl area="the loans kept one by one" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
-      {mode === 'policy' ? (
-        <Panel title="Your rule">
-          <div className={table.stack} onFocus={() => setTopic('materialRule')}>
-            <div className={table.fields}>
-              {RULE_FIELDS.map((field) => (
-                <Field key={field.key} label={field.label} hint={field.hint}>
-                  {(control) => (
-                    <Select
-                      {...control}
-                      className={cx(table.select)}
-                      value={ruleOf(field.key)}
-                      onValueChange={(value) => setDraft((d) => ({ ...d, rule: { ...d.rule, [field.key]: value } }))}
-                      options={[{ value: NEVER, label: 'Never' }, ...policy.grades.map((entry) => ({ value: String(entry.grade), label: LOAN_GRADE_NAMES[entry.grade] ?? entry.label }))]}
-                    />
-                  )}
-                </Field>
-              ))}
-            </div>
-            <p className={table.muted}>The rule reads the grade a loan’s last review gave it, so it acts on what the review program has found. Each thing is done once to a loan, in the month after the grade is given.</p>
+      <PolicyPanel who={who} title="Your rule">
+        <div className={table.stack} onFocus={() => setTopic('materialRule')}>
+          <div className={table.fields}>
+            {RULE_FIELDS.map((field) => (
+              <Field key={field.key} label={field.label} hint={field.hint}>
+                {(control) => (
+                  <Select
+                    {...control}
+                    className={cx(table.select)}
+                    value={ruleOf(field.key)}
+                    onValueChange={(value) => setDraft((d) => ({ ...d, rule: { ...d.rule, [field.key]: value } }))}
+                    options={[{ value: NEVER, label: 'Never' }, ...policy.grades.map((entry) => ({ value: String(entry.grade), label: LOAN_GRADE_NAMES[entry.grade] ?? entry.label }))]}
+                  />
+                )}
+              </Field>
+            ))}
           </div>
-        </Panel>
-      ) : null}
+          <p className={table.muted}>The rule reads the grade a loan’s last review gave it, so it acts on what the review program has found. Each thing is done once to a loan, in the month after the grade is given.</p>
+        </div>
+      </PolicyPanel>
 
       {mode === 'delegated' ? (
         <Panel title="Limit and review">
@@ -253,9 +238,14 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
         <Panel title="Limit and review">
           <div className={table.fields}>
             <div onFocus={() => setTopic('lendingLimit')}>
-              <Field label="The bank’s own limit on one loan" hint={houseShare === null || houseError ? 'A share of the legal limit.' : `A share of the legal limit: ${formatMoney(view.legalLimit * houseShare)} today.`} error={houseError}>
-                {(control) => <TextField {...control} numeric suffix="%" inputMode="decimal" value={houseText} onChange={(e) => setDraft((d) => ({ ...d, houseShare: e.target.value }))} />}
-              </Field>
+              <NumberField
+                label="The bank’s own limit on one loan"
+                hint={houseShare === null || houseError ? 'A share of the legal limit.' : `A share of the legal limit: ${formatMoney(view.legalLimit * houseShare)} today.`}
+                error={houseError}
+                suffix="%"
+                value={houseText}
+                onChange={(text) => setDraft((d) => ({ ...d, houseShare: text }))}
+              />
             </div>
             <div onFocus={() => setTopic('lendingLimit')}>
               <span className={table.fieldLabel}>A loan over the limit</span>

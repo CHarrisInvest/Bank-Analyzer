@@ -4943,3 +4943,80 @@ years at 1.9% leverage and a household lender loses money every year: rates fall
 and operating costs are the Phase 1 stand-ins (Phase 7). At 1,280 pixels the tables of Pricing
 and standards and of Workouts are wider than their panel and scroll sideways. What later
 phases owe is listed by phase in `STATUS.md`.
+
+### 2026-12-07 — The cleanup stage before Phase 5 (`OWNER_DECISIONS.md` W10; "How the work is run: seven changes", item 6)
+
+No new feature and no change to any game: the pinned games of `save.test.ts` and
+`economy-game.test.ts` are the same to the bit, no hash was re-pinned, and saves stay version
+25. Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit
+that adds this entry: `pnpm verify`, 8 of 8 steps. Nothing in the data pipeline changed.
+
+**What was built.**
+
+- **One config for every test, tool and the app.** `bankConfig` in the config package
+  (`packages/config/src/bank.ts`) is the config a game is built from, with its type. The 24
+  test files, the three command-line tools and the app's engine host each listed every config
+  file by hand; a new config file is now one line there.
+- **One place to declare a setting.** `packages/sim/src/game/decisions/` has a file for each
+  area (who decides, deposits, lending, securities, funding, corporate, offices, material
+  loans, workouts, loan sales, programs, the allowance). A file declares its settings' types
+  and defaults, checks its part of a patch, makes the month's decisions from the settings,
+  writes its lines of the change list, names what is queued for one month only, and says what
+  taking the area back by hand restores. `types.ts` describes the parts; `index.ts` puts the
+  areas together and is what the rest of the engine calls. Copying the settings and checking
+  a save's settings no longer name each setting.
+- **The month loop by area.** The steps of the month moved from `game/loop.ts` to
+  `game/month/`: deciding, the economy, the markets and the other banks, the bank's books,
+  lending, credit, treasury. `month/index.ts` lays them out by phase; `month/parts.ts` holds
+  what they share. `loop.ts` keeps the engine: building the models, forecasts, saves and the
+  screens' read models.
+- **Shared pieces for decision screens.** `apps/web/src/state/use-decision.ts` has the draft
+  and its reset, the guidance topic, who decides (the mode on screen against the mode in
+  force, and the start of the patch), and the projection with applying and discarding. With
+  it: `PolicyPanel` and `RuleStatus`, `SetAll` (set every row), `NumberField` and one pair of
+  percent helpers in place of each screen's copy. Thirteen screens are written against them.
+- **The save migrations are gone**, with their 17 tests and the parts of 6 more
+  (`CLAUDE.md` §8.6). A save of an older version is refused with "this save was made by an
+  earlier build of the game and cannot be opened"; one test covers every refusal.
+
+**Deviations and what was left out.**
+
+- A save from a build with a smaller catalog, and the first container format, are refused
+  where they were opened (C.1): both were ways of reading an older build's file. The app's
+  message for an older save changed with the error's code (`olderVersion`).
+- Four screens keep parts of their own beside the shared pieces (C.7); Network, whose plan
+  of offices is its own, takes only the guidance topic.
+- The decide functions of policies and department heads stay in `agents/assemble.ts`; an
+  area's file calls them. Read models (`*-views.ts`) were not touched.
+- No screen looks different: this machine's 118 screenshots before and after the web change
+  were compared, and every decision screen's image is the same to the byte (three images of
+  Home and the balance sheet differ by a few pixels of anti-aliasing, as two runs of the
+  unchanged code do). So no screenshot is added to what is owed.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` C.1 to C.7). Older catalogs
+and the first container are refused with the migrations. A save's settings are checked
+against a new game's shape. The saved order of settings is frozen in two lists so that no
+fingerprint moves; a new setting follows them. A patch wrong in several areas lists its
+problems by area. `bankConfig` lives in the config package and the app uses it. The month is
+split by area, not by phase. Decision screens share hooks, not one owning component.
+
+**Measured.**
+
+| | Before (`7826f40`) | After |
+|---|---|---|
+| Pinned games (`save.test.ts`, `economy-game.test.ts`) | | unchanged, none re-pinned |
+| Unit tests | 1,063 | 1,047 (the migrations' tests removed, one added) |
+| Browser tests | 26 | 26 |
+| The ten-year game on the supplied data: its last hash | `45598fd92ca3db6f` | `45598fd92ca3db6f` |
+| A month, this machine, two runs each | 217 and 211 ms | 210 and 208 ms; 210 in the chain (budget 1,500 ms) |
+| A 24-month forecast | 87 and 86 ms | 85 and 87 ms; 99 in the chain (budget 150 ms) |
+| A preview of a change | 91 and 105 ms | 99 and 119 ms; 108 in the chain (budget 300 ms) |
+| The save | 24.4 MB | 24.4 MB (budget 40 MB) |
+| `game/loop.ts` | 1,164 lines | 399, and 783 in the nine files of `game/month/` |
+| `game/decisions.ts`, with the change list and the assembling of a month's decisions | 702 lines, and about 240 in `loop.ts` and `agents/assemble.ts` | 1,419 in the fifteen files of `game/decisions/`, the largest 222 |
+| `save/save.ts` | 882 lines | 292 |
+| The engine's tests | 560 lines removed, 77 added | |
+| The fourteen decision screens | 4,197 lines | 4,022, and 175 of shared pieces |
+
+**For the next stage.** Where a setting, a step of the month, a config file and a decision
+screen are added is in `CLAUDE.md` §8.7. Phase 5 starts with its plan.

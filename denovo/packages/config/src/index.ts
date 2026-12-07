@@ -1,4 +1,5 @@
 export { ConfigError, parseConfig, versioned } from './parse';
+export { bankConfig, type BankConfig } from './bank';
 export { gameConfig, gameConfigSchema, type GameConfig } from './game';
 export { assemblableNames, generateName, nameBank, nameBankSchema, nameHash, type NameBank, type NameKind } from './names';
 export { cohortsConfig, cohortsConfigSchema, type CohortsConfig } from './cohorts';

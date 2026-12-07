@@ -9,36 +9,15 @@
  * The economy is made to follow the scenario by the engine's test override; the game never does.
  */
 import {
-  capitalConfig,
-  coaConfig,
-  cohortsConfig,
+  bankConfig,
   creditCalibrationConfig,
-  creditConfig,
-  depositProducts,
-  funnelConfig,
-  gameConfig,
   industryConfig,
-  liquidityConfig,
   loanProducts,
-  macroModelConfig,
-  marketDynamicsConfig,
-  marketStructureConfig,
-  newGameConfig,
-  officesConfig,
-  opexConfig,
-  outlookConfig,
-  playerDefaults,
-  prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig,
-  regionalModelConfig,
-  securitiesConfig,
-  standinConfig,
-  taxConfig,
-  tiersConfig,
 } from '@denovo/config';
 import { bankSeedsMetaSchema, banksFileSchema, decodeColumns, macroInitialStateSchema } from '@denovo/data-schema';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { bankAssets, createEngine, industryFailures, industryResults, LATE, LATE_SLOTS, money, scenarioPath, type BankConfig, type EngineAssets, type IndustryState } from '../src/index';
+import { bankAssets, createEngine, industryFailures, industryResults, LATE, LATE_SLOTS, money, scenarioPath, type EngineAssets, type IndustryState } from '../src/index';
 
 export interface StressOptions {
   /** Folder of the shipped data assets, and the version in it. */
@@ -69,7 +48,7 @@ export function runIndustryStress(options: StressOptions, fail: (message: string
   const banks = banksFileSchema.parse(json('institutions/banks.json'));
   const seeds = bankSeedsMetaSchema.parse(json('institutions/seeds.json'));
   const initial = macroInitialStateSchema.parse(json('macro/initial-state.json'));
-  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+  const config = bankConfig;
   const industry = { banks, seeds: { meta: seeds, table: decodeColumns(bytes(`institutions/${seeds.file}`)) } };
   const engine = createEngine(config, { checkInvariants: true, assets: { macro: initial, industry, ...(options.markets ? { markets: options.markets } : {}) } });
   const model = engine.industry;
