@@ -88,8 +88,57 @@
         { "id": "thresholds", "label": "Where required", "demand": 1, "approval": 1, "pd": 1, "lgd": 1 },
         { "id": "every", "label": "Every loan", "demand": 0.96, "approval": 1, "pd": 1, "lgd": 0.93 }
       ]
+    },
+    {
+      "id": "repayment",
+      "label": "Repayment period",
+      "what": "The months a loan's payments are worked out over: its term where it is repaid in full by them, its amortization where what is left comes due sooner.",
+      "appliesTo": { "families": ["consumer", "commercial", "cre", "ag", "specialty"], "amortizing": true, "own": true },
+      "default": "standard",
+      "options": [
+        { "id": "shorter", "label": "A fifth shorter", "demand": 0.92, "approval": 1, "pd": 0.94, "lgd": 0.96, "termScale": 0.8 },
+        { "id": "standard", "label": "Standard", "demand": 1, "approval": 1, "pd": 1, "lgd": 1 },
+        { "id": "longer", "label": "A fifth longer", "demand": 1.08, "approval": 1, "pd": 1.08, "lgd": 1.05, "termScale": 1.2 }
+      ]
+    },
+    {
+      "id": "rateType",
+      "label": "Rate type",
+      "what": "How much of what is lent is lent at a floating rate, which follows the overnight market month by month, and how much at the fixed rate the loan type comes at.",
+      "appliesTo": { "tiers": "commercial", "rateTypes": ["fixed", "reset"], "own": true },
+      "default": "fixed",
+      "options": [
+        { "id": "fixed", "label": "Fixed", "demand": 1, "approval": 1, "pd": 1, "lgd": 1 },
+        { "id": "mixed", "label": "Half floating", "demand": 0.98, "approval": 1, "pd": 1.02, "lgd": 1, "floatingShare": 0.5 },
+        { "id": "floating", "label": "Floating", "demand": 0.92, "approval": 1, "pd": 1.05, "lgd": 1, "floatingShare": 1 }
+      ]
+    },
+    {
+      "id": "rateFloor",
+      "label": "Rate floor",
+      "what": "The lowest a floating rate may fall, set against the rate the loan is approved at.",
+      "appliesTo": { "rateTypes": ["floating"], "own": true },
+      "default": "none",
+      "options": [
+        { "id": "none", "label": "None", "demand": 1, "approval": 1, "pd": 1, "lgd": 1 },
+        { "id": "low", "label": "A point under the starting rate", "demand": 0.97, "approval": 1, "pd": 1, "lgd": 1, "floorUnderStart": 0.01 },
+        { "id": "atStart", "label": "At the starting rate", "demand": 0.9, "approval": 1, "pd": 1.03, "lgd": 1, "floorUnderStart": 0 }
+      ]
+    },
+    {
+      "id": "prepaymentPenalty",
+      "label": "Prepayment penalty",
+      "what": "Whether a borrower who repays early pays for it: five points of what is repaid in the loan's first year, a point less each year after.",
+      "appliesTo": { "tiers": "commercial", "rateTypes": ["fixed", "reset"], "prepays": true, "own": true },
+      "default": "usual",
+      "options": [
+        { "id": "usual", "label": "As is usual", "demand": 1, "approval": 1, "pd": 1, "lgd": 1 },
+        { "id": "stepDown", "label": "Stepping down over five years", "demand": 0.93, "approval": 1, "pd": 1, "lgd": 1, "penalty": 1 }
+      ]
     }
   ],
+  "floatingIndex": "sofr",
+  "termsSource": "07 §3.3. Every multiple of an option is a judgment figure. The repayment period, the rate type, the rate floor and the prepayment penalty change the loan itself as well: payments worked out over a fifth fewer or more months; half or all of what is lent at a floating rate that follows the secured overnight rate; a floor a point under the rate a floating loan is approved at, or at it; and the penalty of credit/prepayment.json.",
   "returns": {
     "capitalShareOfRiskWeightedAssets": 0.1,
     "servicingCost": { "residential": 0.0025, "consumer": 0.0075, "commercial": 0.005, "cre": 0.003, "ag": 0.005, "specialty": 0.003 },

@@ -28,6 +28,8 @@ import { accrueOnAverage, beginMonth, loanTotals, matureBalloons, originate, per
 import type { Catalog } from './catalog';
 import { benchmarkRate, type MarketRates } from './market-rates';
 
+const QUARTERS_PER_YEAR = 4;
+
 export interface LoanBook {
   grid: LoanGrid;
   flows: LoanFlows;
@@ -79,6 +81,10 @@ export interface LoanBook {
   workouts: WorkoutBook;
   /** Loans held for sale, the month's sales, and fees paid to partners and not yet expensed (07 §11, §14). */
   sales: SalesBook;
+  /** The index the floating part of loans on fixed-rate products follows, as it stood when their rates were last set; -1 before the first month. */
+  floatIndex: number;
+  /** This month, by product, cents: what borrowers paid for repaying early (07 §3.3). */
+  penaltyFees: Float64Array;
 }
 
 /**
@@ -93,7 +99,16 @@ export interface Pipeline {
   spread: Float64Array;
   risk: Float64Array;
   severity: Float64Array;
+  /** How the loans are written (see `LoanPlan`). */
+  amort: Float64Array;
+  floor: Float64Array;
+  floating: Float64Array;
+  penalty: Float64Array;
 }
+
+/** The figures a loan carries from its approval to its closing, each weighted by volume. */
+const CARRIED = ['coupon', 'spread', 'risk', 'severity', 'amort', 'floor', 'floating', 'penalty'] as const;
+type Carried = Readonly<Record<(typeof CARRIED)[number], ArrayLike<number>>>;
 
 /** What closes in a month, per row: what `originateLoans` books. */
 export interface Closings {
@@ -102,11 +117,28 @@ export interface Closings {
   readonly spread: Float64Array;
   readonly risk: Float64Array;
   readonly severity: Float64Array;
+  readonly amort: Float64Array;
+  readonly floor: Float64Array;
+  readonly floating: Float64Array;
+  readonly penalty: Float64Array;
 }
 
 export function createClosings(catalog: Catalog): Closings {
   const rows = catalog.loans.length * catalog.tiers;
-  return { volume: new Float64Array(rows), coupon: new Float64Array(rows), spread: new Float64Array(rows), risk: new Float64Array(rows), severity: new Float64Array(rows).fill(1) };
+  const amort = new Float64Array(rows);
+  for (let row = 0; row < rows; row++) amort[row] = catalog.loanTermMonths[(row / catalog.tiers) | 0] as number;
+  return { volume: new Float64Array(rows), coupon: new Float64Array(rows), spread: new Float64Array(rows), risk: new Float64Array(rows), severity: new Float64Array(rows).fill(1), amort, floor: new Float64Array(rows), floating: new Float64Array(rows), penalty: new Float64Array(rows) };
+}
+
+/** Joins `more` cents of loans as a product has them (a partner's, a part bought) to a row of the month's closings: only the rate, the risk and what a default loses are the caller's to blend. */
+export function joinAsProduct(catalog: Catalog, closing: Closings, row: number, more: number): void {
+  const total = (closing.volume[row] as number) + more;
+  if (!(total > 0)) return;
+  const w = more / total;
+  closing.amort[row] = (closing.amort[row] as number) + ((catalog.loanTermMonths[(row / catalog.tiers) | 0] as number) - (closing.amort[row] as number)) * w;
+  closing.floor[row] = (closing.floor[row] as number) * (1 - w);
+  closing.floating[row] = (closing.floating[row] as number) * (1 - w);
+  closing.penalty[row] = (closing.penalty[row] as number) * (1 - w);
 }
 
 export function createLoanBook(catalog: Catalog): LoanBook {
@@ -142,7 +174,7 @@ export function createLoanBook(catalog: Catalog): LoanBook {
     unfunded: perProduct(),
     recoveries: new Float64Array(products * catalog.config.credit.recoveries.toMonth),
     vintages: new Float32Array(products * quarters * quarters),
-    pipeline: { volume: waiting(), coupon: waiting(), spread: waiting(), risk: waiting(), severity: waiting() },
+    pipeline: { volume: waiting(), coupon: waiting(), spread: waiting(), risk: waiting(), severity: waiting(), amort: waiting(), floor: waiting(), floating: waiting(), penalty: waiting() },
     applied: new Float64Array(rows),
     approved: new Float64Array(rows),
     booked: new Float64Array(rows),
@@ -151,12 +183,16 @@ export function createLoanBook(catalog: Catalog): LoanBook {
     material: createMaterialBook(products),
     workouts: createWorkoutBook(products),
     sales: createSalesBook(products),
+    floatIndex: -1,
+    penaltyFees: perProduct(),
   };
 }
 
 /** This month's kernel inputs by product, with how each product's rates and terms change over a loan's life. */
 export interface BankLoanParams extends LoanProductParams {
   readonly rules: VintageRules;
+  /** This month's value of the index the floating part of a loan on a fixed-rate product follows. */
+  readonly floatIndex: number;
 }
 
 export function loanParams(catalog: Catalog, rates: MarketRates): BankLoanParams {
@@ -171,7 +207,7 @@ export function loanParams(catalog: Catalog, rates: MarketRates): BankLoanParams
     // A hybrid adjusts to its own index; a fixed rate that resets, to the benchmark it was priced off.
     rules.resetIndex[i] = benchmarkRate(rates, p.rate.adjusts?.benchmark ?? p.rate.benchmark);
   });
-  return { ...params, rules };
+  return { ...params, rules, floatIndex: benchmarkRate(rates, catalog.loanFloatingIndex) };
 }
 
 /** What the bank quotes this month, per product × tier row: the rate a balloon refinanced with it takes. */
@@ -208,6 +244,7 @@ export function beginLoanMonth(catalog: Catalog, book: LoanBook, ledger: Ledger,
   book.liquidated.fill(0);
   book.curedInterest.fill(0);
   book.provisionUnfunded.fill(0);
+  book.penaltyFees.fill(0);
   book.allowanceBegin.set(book.allowance);
   book.material.month = { participated: 0, overLimit: 0, reviews: 0, seriouslyLate: 0, chargedOff: 0, left: 0 };
   beginWorkoutMonth(book.workouts);
@@ -222,7 +259,7 @@ export function beginLoanMonth(catalog: Catalog, book: LoanBook, ledger: Ledger,
       book.vintages.copyWithin(start + quarters, start, start + (quarters - 1) * quarters);
       book.vintages.fill(0, start, start + quarters);
     }
-    setRatesAgain(book.grid, params.rules, params);
+    setRatesAgain(book.grid, params.rules, params, params.floatIndex);
     const rules = quotes ? params.rules : { ...params.rules, refinancedShare: new Float64Array(catalog.loans.length) };
     matureBalloons(book.grid, rules, quotes?.coupon ?? book.work, quotes?.spread ?? book.work, book.flows);
     // The loans kept one by one are a quarter older too: those that came due are renewed with the rest, or let go.
@@ -238,7 +275,9 @@ export function beginLoanMonth(catalog: Catalog, book: LoanBook, ledger: Ledger,
     });
     if (paidOff > 0) post(catalog.chart, ledger, { period, phase: 'runoff', source: 'loans.matured', lines: [...lines, debit(catalog.roles.cash, cents(paidOff))] });
   }
-  reprice(book.grid, params);
+  // The floating part of loans on fixed-rate products moves by what its index has moved since rates were last set.
+  reprice(book.grid, params, book.floatIndex < 0 ? 0 : params.floatIndex - book.floatIndex);
+  book.floatIndex = params.floatIndex;
   performingWeighted(book.grid, book.weightedBegin);
 }
 
@@ -266,24 +305,18 @@ function anyModified(grid: LoanGrid): boolean {
   return false;
 }
 
-/** Adds `volume` at the given rate and terms to one slot of a pipeline, weighing each by volume. */
-function intoPipeline(pipe: Pipeline, at: number, volume: number, coupon: number, spread: number, risk: number, severity: number): void {
+/** Adds `volume` to one slot of a pipeline at the rate and terms `from` has at position `source`, weighing each by volume. */
+function intoPipeline(pipe: Pipeline, at: number, volume: number, from: Carried, source: number): void {
   const total = (pipe.volume[at] as number) + volume;
   if (!(total > 0)) return;
   const w = volume / total;
-  pipe.coupon[at] = (pipe.coupon[at] as number) + (coupon - (pipe.coupon[at] as number)) * w;
-  pipe.spread[at] = (pipe.spread[at] as number) + (spread - (pipe.spread[at] as number)) * w;
-  pipe.risk[at] = (pipe.risk[at] as number) + (risk - (pipe.risk[at] as number)) * w;
-  pipe.severity[at] = (pipe.severity[at] as number) + (severity - (pipe.severity[at] as number)) * w;
+  for (const key of CARRIED) pipe[key][at] = (pipe[key][at] as number) + ((from[key][source] as number) - (pipe[key][at] as number)) * w;
   pipe.volume[at] = total;
 }
 
 function emptySlot(pipe: Pipeline, at: number): void {
   pipe.volume[at] = 0;
-  pipe.coupon[at] = 0;
-  pipe.spread[at] = 0;
-  pipe.risk[at] = 0;
-  pipe.severity[at] = 0;
+  for (const key of CARRIED) pipe[key][at] = 0;
 }
 
 /**
@@ -313,11 +346,11 @@ export function advancePipeline(catalog: Catalog, book: LoanBook, plan: Closings
     // A month nearer: what was due next month is due now. Nothing is left in the first slot from last month: it closed or began to wait.
     for (let s = 1; s < due; s++) {
       const held = pipe.volume[base + s] as number;
-      if (held > 0) intoPipeline(pipe, base + s - 1, held, pipe.coupon[base + s] as number, pipe.spread[base + s] as number, pipe.risk[base + s] as number, pipe.severity[base + s] as number);
+      if (held > 0) intoPipeline(pipe, base + s - 1, held, pipe, base + s);
       emptySlot(pipe, base + s);
     }
     const taken = plan.volume[row] as number;
-    if (taken > 0) intoPipeline(pipe, base + (catalog.loanClosingMonths[p] as number), taken, plan.coupon[row] as number, plan.spread[row] as number, plan.risk[row] as number, plan.severity[row] as number);
+    if (taken > 0) intoPipeline(pipe, base + (catalog.loanClosingMonths[p] as number), taken, plan, row);
     let ready = pipe.volume[base] as number;
     for (let s = due; s < slots; s++) ready += pipe.volume[base + s] as number;
     const family = catalog.loanFamily[p] as number;
@@ -334,6 +367,10 @@ export function advancePipeline(catalog: Catalog, book: LoanBook, plan: Closings
     let spread = 0;
     let risk = 0;
     let severity = 0;
+    let amort = 0;
+    let floor = 0;
+    let floating = 0;
+    let penalty = 0;
     let gone = 0;
     // Those that have waited longest first, so that each can move a month on without meeting the next.
     for (let w = patience; w >= 0; w--) {
@@ -347,11 +384,15 @@ export function advancePipeline(catalog: Catalog, book: LoanBook, plan: Closings
         spread += closes * (pipe.spread[at] as number);
         risk += closes * (pipe.risk[at] as number);
         severity += closes * (pipe.severity[at] as number);
+        amort += closes * (pipe.amort[at] as number);
+        floor += closes * (pipe.floor[at] as number);
+        floating += closes * (pipe.floating[at] as number);
+        penalty += closes * (pipe.penalty[at] as number);
       }
       const rest = held - closes;
       if (rest > 0) {
         const stays = w < patience ? roundHalfAway(rest * (1 - falloutPerMonth)) : 0;
-        if (stays > 0) intoPipeline(pipe, base + due + w, stays, pipe.coupon[at] as number, pipe.spread[at] as number, pipe.risk[at] as number, pipe.severity[at] as number);
+        if (stays > 0) intoPipeline(pipe, base + due + w, stays, pipe, at);
         gone += rest - stays;
       }
       emptySlot(pipe, at);
@@ -360,7 +401,12 @@ export function advancePipeline(catalog: Catalog, book: LoanBook, plan: Closings
     closing.spread[row] = volume > 0 ? spread / volume : 0;
     closing.risk[row] = volume > 0 ? risk / volume : 0;
     closing.severity[row] = volume > 0 ? severity / volume : 1;
-    closing.coupon[row] = volume > 0 ? (params.floating[p] === 1 ? Math.max(params.floorRate[p] as number, (params.indexRate[p] as number) + (closing.spread[row] as number)) : coupon / volume) : 0;
+    // Whole months, however the loans that close together were written.
+    closing.amort[row] = volume > 0 ? Math.round(amort / volume) : (catalog.loanTermMonths[p] as number);
+    closing.floor[row] = volume > 0 ? floor / volume : 0;
+    closing.floating[row] = volume > 0 ? floating / volume : 0;
+    closing.penalty[row] = volume > 0 ? penalty / volume : 0;
+    closing.coupon[row] = volume > 0 ? (params.floating[p] === 1 ? Math.max(params.floorRate[p] as number, closing.floor[row] as number, (params.indexRate[p] as number) + (closing.spread[row] as number)) : coupon / volume) : 0;
     book.waitedOut[p] = (book.waitedOut[p] as number) + gone;
   }
 }
@@ -488,7 +534,8 @@ export function payDiligence(catalog: Catalog, ledger: Ledger, period: number, a
 export function runOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, params: BankLoanParams, speeds?: ArrayLike<number>): void {
   // A loan kept one by one is repaid with its cohort, in the same proportion.
   const before = book.material.loans.length > 0 || anyModified(book.grid) ? payingByCell(book.grid, new Float64Array(book.grid.cells)) : null;
-  runoff(book.grid, params, book.flows, speeds);
+  const charge = penaltyCharge(catalog, book.grid);
+  runoff(book.grid, params, book.flows, speeds, charge ? { rate: charge, out: book.penaltyFees } : undefined);
   if (before) {
     const after = payingByCell(book.grid, new Float64Array(book.grid.cells));
     moveWithCohorts(book.grid, book.material, period, before, after);
@@ -505,6 +552,40 @@ export function runOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, pe
   });
   lines.push(debit(catalog.roles.cash, cents(cashIn)));
   post(catalog.chart, ledger, { period, phase: 'runoff', source: 'loans.principalRepaid', lines });
+  // What borrowers pay for repaying early is a fee on their loans, earned when it is paid.
+  if (!charge) return;
+  const fees: PostingLine[] = [];
+  let paid = 0;
+  catalog.loans.forEach((p, i) => {
+    const fee = book.penaltyFees[i] as number;
+    if (!(fee > 0)) return;
+    fees.push(credit(p.ledger.interestIncome, cents(fee), { product: p.id, kind: 'prepaymentPenalty' }));
+    paid += fee;
+  });
+  if (paid > 0) post(catalog.chart, ledger, { period, phase: 'runoff', source: 'loans.prepaymentPenalties', lines: [...fees, debit(catalog.roles.cash, cents(paid))] });
+}
+
+/** The share of what a loan repays early that its borrower pays as a penalty, at an age in quarters: the first year's share, less by an equal step each year, and nothing once its years are up. */
+export function penaltyRate(catalog: Catalog, ageQuarters: number): number {
+  const { years, firstYear } = catalog.config.prepayment.penalty;
+  const year = Math.floor(ageQuarters / QUARTERS_PER_YEAR);
+  return year >= years ? 0 : (firstYear * (years - year)) / years;
+}
+
+/** By cell: the share of what is repaid early that is paid as a penalty; null where no loan of the bank carries one. The loans older than the vintages kept are past any penalty. */
+function penaltyCharge(catalog: Catalog, grid: LoanGrid): Float64Array | null {
+  const { penalty, buckets } = grid;
+  if (!penalty) return null;
+  let charge: Float64Array | null = null;
+  for (let cell = 0; cell < penalty.length; cell++) {
+    const carried = penalty[cell] as number;
+    if (!(carried > 0)) continue;
+    const k = cell % buckets;
+    if (k === buckets - 1) continue;
+    charge ??= new Float64Array(grid.cells);
+    charge[cell] = carried * penaltyRate(catalog, k);
+  }
+  return charge;
 }
 
 /**

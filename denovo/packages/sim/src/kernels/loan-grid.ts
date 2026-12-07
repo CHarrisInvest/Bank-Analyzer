@@ -78,6 +78,17 @@ export interface LoanGrid extends LoanGridShape {
    * modified terms (07_lending_and_credit.md §8.4). Part of `balance` and of no slot of `late`.
    */
   readonly modified?: Float64Array;
+  /**
+   * How a cell's loans were written (07_lending_and_credit.md §3.3), each weighted by balance; on
+   * vintage grids only. `amort`: the months their payments were worked out over when they were
+   * made. `floor`: the lowest their rate may fall, where it floats (0: no floor of their own).
+   * `floating`: the share of them, on a product that comes at a fixed rate, lent at a floating
+   * one. `penalty`: how much of a prepayment penalty they carry, from none (0) to all of it (1).
+   */
+  readonly amort?: Float32Array;
+  readonly floor?: Float32Array;
+  readonly floating?: Float32Array;
+  readonly penalty?: Float32Array;
 }
 
 /** The share drawn of two cohorts' commitments taken together: what both have drawn over what both are committed for. 0 stands for nothing left to draw. */
@@ -104,10 +115,18 @@ export function lateIn(late: Float64Array, cell: number): number {
   return (late[at] as number) + (late[at + 1] as number) + (late[at + 2] as number) + (late[at + 3] as number) + (late[at + 4] as number);
 }
 
-/** How a month's new loans were made, per row: see `LoanGrid.risk` and `LoanGrid.severity`. */
+/**
+ * How a month's new loans were made, per row: see `LoanGrid.risk` and `LoanGrid.severity`; and how
+ * they are written, where a bank varies that (`LoanGrid.amort`, `floor`, `floating`, `penalty`):
+ * left out, each loan is as its product has it.
+ */
 export interface OriginationTerms {
   readonly risk: Float64Array;
   readonly severity: Float64Array;
+  readonly amort?: Float64Array;
+  readonly floor?: Float64Array;
+  readonly floating?: Float64Array;
+  readonly penalty?: Float64Array;
 }
 
 export function bucketCount(scheme: BucketScheme): number {
@@ -138,7 +157,7 @@ export function createLoanGrid(shape: LoanGridShape): LoanGrid {
     spread: new Float32Array(cells),
     remTerm: new Float32Array(cells),
     fresh: new Float64Array(rows),
-    ...(shape.scheme.kind === 'vintage' ? { firstCoupon: new Float32Array(cells), value: new Float32Array(cells), risk: new Float32Array(cells), severity: new Float32Array(cells), late: new Float64Array(cells * LATE_SLOTS), made: new Float64Array(cells), lost: new Float64Array(cells), used: new Float64Array(cells), modified: new Float64Array(cells) } : {}),
+    ...(shape.scheme.kind === 'vintage' ? { firstCoupon: new Float32Array(cells), value: new Float32Array(cells), risk: new Float32Array(cells), severity: new Float32Array(cells), late: new Float64Array(cells * LATE_SLOTS), made: new Float64Array(cells), lost: new Float64Array(cells), used: new Float64Array(cells), modified: new Float64Array(cells), amort: new Float32Array(cells), floor: new Float32Array(cells), floating: new Float32Array(cells), penalty: new Float32Array(cells) } : {}),
   };
 }
 

@@ -303,17 +303,24 @@ describe('journal retention', () => {
 // capital all in, the credit spread among the market rates and six accounts. This game, one run by hand that buys an agency debenture
 // to hold to maturity, one as a commercial lender opens and the game of economy-game.test.ts were set beside the commit before: every
 // month's summary, alerts, the ledger and deposits by product the same to the cent through 120 months.
+// Re-pinned 2026-12-07 with interest-rate risk and the loan terms Phase 4 left (docs/spec/24, Phase 5 stage 7): the state changed and the
+// results did not. The state gained how each loan cohort is written (the months its payments were worked out over, a floor, the share at
+// a floating rate, a prepayment penalty) and the same for loans waiting to close, the index floating shares follow, the month's
+// prepayment penalties, the board's limits on interest-rate risk and where the bank stood against them, what is assumed of deposits
+// without a term and how fast they have been leaving. This game, the game of economy-game.test.ts, one run by hand as a commercial
+// lender and one run by department heads were set beside the commit before: every month's summary, the ledger and the alerts, but for
+// the two kinds the stage adds, are the same to the cent through 120 months, and so is a forecast from the last of them.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"c6418c4b3ace3117"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"9ce33d34f2754842"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"ce59a0fa355930b6"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"40124e2e20fd193f"`);
   });
 });
 

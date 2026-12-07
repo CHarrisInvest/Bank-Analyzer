@@ -22,7 +22,18 @@ export interface CustomShock {
   readonly rampMonths?: number;
 }
 
-export type Scenario = ScenarioId | { readonly custom: readonly CustomShock[] };
+/**
+ * A move in interest rates alone, laid over the consensus (09_securities_alm_irr.md §5): every
+ * rate by the same amount at once (`parallel`) or reached evenly over so many months (`ramp`), or
+ * short rates by one amount and long rates by another (`twist`: rates of `shortMonths` and under
+ * take the short move, those of `longMonths` and over the long one, those between a straight line).
+ */
+export interface RateShock {
+  readonly move: { readonly kind: 'parallel'; readonly shift: number } | { readonly kind: 'ramp'; readonly shift: number; readonly months: number } | { readonly kind: 'twist'; readonly short: number; readonly long: number };
+  readonly twist: { readonly shortMonths: number; readonly longMonths: number };
+}
+
+export type Scenario = ScenarioId | { readonly custom: readonly CustomShock[] } | { readonly rates: RateShock };
 
 /** Every series that is an interest rate: what a parallel move of rates moves. */
 function rateSeries(layout: MacroLayout): number[] {
@@ -30,6 +41,17 @@ function rateSeries(layout: MacroLayout): number[] {
   const named = [at.fedFundsTargetLower, at.fedFundsTargetUpper, at.fedFundsEffective, at.interestOnReserves, at.discountRate, at.sofr, at.primeRate, at.mortgage30y, at.bbbYield];
   const moneyFund = layout.index.moneyFundYield;
   return [...named, ...layout.yieldAt, ...(moneyFund === undefined ? [] : [moneyFund])];
+}
+
+/** Ten years: where the mortgage rate and corporate yields sit along the curve. */
+const LONG_MONTHS = 120;
+
+/** Every interest rate with how far along the curve it lies, months: what a twist turns on. */
+function rateTenors(layout: MacroLayout): { readonly series: number; readonly months: number }[] {
+  const { at } = layout;
+  const moneyFund = layout.index.moneyFundYield;
+  const short = [at.fedFundsTargetLower, at.fedFundsTargetUpper, at.fedFundsEffective, at.interestOnReserves, at.discountRate, at.sofr, at.primeRate, ...(moneyFund === undefined ? [] : [moneyFund])];
+  return [...short.map((series) => ({ series, months: 0 })), ...[at.mortgage30y, at.bbbYield].map((series) => ({ series, months: LONG_MONTHS })), ...layout.yieldAt.map((series, i) => ({ series, months: layout.tenors[i] as number }))];
 }
 
 /** The consensus for the months asked: the survey's own path, which must be the one taken on the month before `start`. */
@@ -55,6 +77,22 @@ function clearOfRecession(state: MacroState): MacroState {
 /** The economy of a scenario for `months` from `start`. The game's own economy is not touched. */
 export function scenarioPath(model: MacroModel, state: MacroState, start: PathStart, months: number, scenario: Scenario): MacroPath {
   const { outlook, layout, config } = model;
+  if (typeof scenario !== 'string' && 'rates' in scenario) {
+    const { move, twist } = scenario.rates;
+    const rates = rateTenors(layout);
+    const shiftAt = (months: number, ahead: number): number => {
+      if (move.kind === 'parallel') return move.shift;
+      // The first month of the path is a month into the ramp.
+      if (move.kind === 'ramp') return move.shift * Math.min(1, (ahead + 1) / move.months);
+      if (months <= twist.shortMonths) return move.short;
+      if (months >= twist.longMonths) return move.long;
+      return move.short + ((move.long - move.short) * (months - twist.shortMonths)) / (twist.longMonths - twist.shortMonths);
+    };
+    // No rate is taken below its floor, as in a parallel move of the forecast's own.
+    return reshapePath(model, consensus(state, start, months), (row, ahead) => {
+      for (const { series, months: tenor } of rates) row[series] = Math.max(Math.min(row[series] as number, config.curve.lowestYield), (row[series] as number) + shiftAt(tenor, ahead));
+    });
+  }
   if (typeof scenario !== 'string') {
     const shocks = scenario.custom.map((shock) => {
       const at = layout.index[shock.series];

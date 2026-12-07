@@ -20,6 +20,7 @@ import { heldForSale } from './sales';
 import { createSecuritiesBook, securitiesCost, securitiesProblems, type SecuritiesBook } from './securities-book';
 import { checkCapital, type CapitalBasis, type CapitalPosition } from './capital';
 import { createTaxState, openTaxYear, type TaxState } from './tax';
+import { createRateRiskBook, type RateRiskBook } from './rate-risk';
 
 export interface PlayerBank {
   name: string;
@@ -44,10 +45,12 @@ export interface PlayerBank {
   /** Regulatory capital at the last month end, and what it was measured from. */
   capital: CapitalPosition | null;
   capitalBasis: CapitalBasis | null;
+  /** Where the bank stood against the board's limits on interest-rate risk, and how fast its deposits without a term have been leaving. */
+  rateRisk: RateRiskBook;
 }
 
 export function createPlayerBank(catalog: Catalog, name: string): PlayerBank {
-  return { name, ledger: createLedger(catalog.chart), loans: createLoanBook(catalog), deposits: createDepositBook(catalog), fees: createFeeState(catalog), securities: createSecuritiesBook(catalog), cashBegin: 0, tax: createTaxState(), assessmentAccrued: 0, borrowed: 0, borrowings: createBorrowingBook(catalog), cblrElected: false, cblrGraceQuartersUsed: 0, capital: null, capitalBasis: null };
+  return { name, ledger: createLedger(catalog.chart), loans: createLoanBook(catalog), deposits: createDepositBook(catalog), fees: createFeeState(catalog), securities: createSecuritiesBook(catalog), cashBegin: 0, tax: createTaxState(), assessmentAccrued: 0, borrowed: 0, borrowings: createBorrowingBook(catalog), cblrElected: false, cblrGraceQuartersUsed: 0, capital: null, capitalBasis: null, rateRisk: createRateRiskBook(catalog) };
 }
 
 /** The ledger balance of an account in the sign statements show for its side: debit-positive as stored. */

@@ -49,7 +49,12 @@
  * --duration (the duration, in years, the portfolio is brought toward), --held (what the rule
  * buys is held to maturity) and --trades (securities trades, as a JSON list of orders, each with
  * "at", the month it is placed in counted from the first played, and "class" for a class's id:
- * '[{"at":24,"kind":"transfer","to":"htm","class":"ust_note","share":1}]').
+ * '[{"at":24,"kind":"transfer","to":"htm","class":"ust_note","share":1}]'), --rate-risk (a line
+ * each year on what a move in rates would do to a year's net interest income and to the economic
+ * value of equity; at the end the gap report, every scenario beside the forecast's own figures,
+ * the board's limits and what is assumed of deposits without a term). The limits, the
+ * assumptions and the term sheet (repayment, rateType, rateFloor, prepaymentPenalty) are set with
+ * --patch: '{"loanTerms":{"ci_term":{"rateType":"floating"}},"rateRiskLimits":{"netInterestIncome":{"200":0.2}}}'.
  *
  * Reads the economy's starting point and the other banks from the shipped data assets; nothing
  * is fetched.
@@ -118,7 +123,10 @@ const USAGE = [
   `ust_note:0.5,agency_mbs_30:0.5), --method (${INVEST_METHODS.join(', ')}), --maturity (months), --step`,
   '(months between a ladder’s rungs), --duration (years the portfolio is brought toward), --held',
   '(what the rule buys is held to maturity) and --trades (a JSON list of securities orders, each',
-  'with "at", the month it is placed in, and "class", a class id).',
+  'with "at", the month it is placed in, and "class", a class id), --rate-risk (a line each year on',
+  'what a move in rates would do to net interest income and the economic value of equity; the gap',
+  'report, every scenario with the forecast\u2019s own figures, the limits and the assumptions about',
+  'deposits at the end).',
 ].join('\n');
 
 const { values: args } = parseArgs({
@@ -167,6 +175,7 @@ const { values: args } = parseArgs({
     waterfall: { type: 'string' },
     spare: { type: 'string' },
     securities: { type: 'boolean', default: false },
+    'rate-risk': { type: 'boolean', default: false },
     invest: { type: 'string' },
     method: { type: 'string' },
     maturity: { type: 'string' },
@@ -632,6 +641,17 @@ while (ran < months && state.status === 'active') {
       console.log(`${''.padEnd(16)}funding: liquid assets ${share(view.measures.liquidityRatio)} of assets, loans ${share(view.measures.loansToDeposits)} of deposits, wholesale ${share(view.measures.wholesaleShare)} of liabilities, uninsured ${share(view.measures.uninsuredShare)}; ${view.survival.outlasts ? `outlasts ${view.survival.days} days` : `lasts ${view.survival.days} days`} of stress; could lend ${m(view.lendingCapacity)}`);
       console.log(`${''.padEnd(16)}         borrowed: ${owed.join(', ') || 'nothing'}; lines ${m(view.fedFunds.line)}${view.fedFunds.line < view.fedFunds.ordinaryLine ? ` (cut from ${m(view.fedFunds.ordinaryLine)})` : ''}; ${bank.member ? `Home Loan Bank stock ${m(bank.membershipStock + bank.activityStock)}, room ${m(bank.room)}` : 'not a member of the Home Loan Bank'}; the window would lend ${m(view.discountWindow.room)}${view.spareCash.lent > 0 ? `; ${m(view.spareCash.lent)} lent overnight` : ''}${view.collateral.short > 0 ? `; collateral short by ${m(view.collateral.short)}` : ''}`);
     }
+    // With --rate-risk: what a move in rates would do to a year's net interest income and to the economic value of equity, and how much reprices within the year.
+    if (args['rate-risk']) {
+      const view = engine.rateRisk(state);
+      const share = (value: number | null | undefined) => (value === null || value === undefined ? 'n/a' : `${value >= 0 ? '+' : ''}${(value * 100).toFixed(1)}%`);
+      const at = (id: string) => view.scenarios.find((entry) => entry.id === id);
+      const income = (id: string) => share(at(id)?.income[0]?.changeShare);
+      const value = (id: string) => share(at(id)?.value?.changeShare);
+      const year = view.buckets.findIndex((bucket) => bucket.toMonths === 12);
+      const outside = view.limits.filter((limit) => limit.outside).map((limit) => limit.id);
+      console.log(`${''.padEnd(16)}rate risk: a year's net interest income $${(((view.base.income[0] ?? 0)) / 1e6).toFixed(2)}M with rates unmoved; ${income('down200')} / ${income('down100')} / ${income('up100')} / ${income('up200')} at -200 / -100 / +100 / +200; economic value $${(view.base.value / 1e6).toFixed(1)}M, ${value('down200')} / ${value('up200')} at -200 / +200; gap to a year ${share(view.gap.cumulativeShare[year])} of assets (${share(view.gapByContract.cumulativeShare[year])} by contract); ${view.judged ? (outside.length > 0 ? `OUTSIDE ${outside.join(', ')}` : 'inside every limit') : 'limits not judged yet'}`);
+    }
     // With --securities: the portfolio at the year's end, its marks and the bank's capital with them.
     if (args.securities) {
       const view = engine.securities(state);
@@ -719,6 +739,30 @@ if (args.securities) {
   console.log(`Investment policy: ${view.policy.limits.map((limit) => (limit.id === 'duration' ? `duration ${limit.value.toFixed(2)} years (at most ${limit.limit})` : `${limit.id.replace('sector.', '')} ${(limit.value * 100).toFixed(0)}% (at most ${(limit.limit * 100).toFixed(0)}%)`) + (limit.breached ? ' OUTSIDE' : '')).join('; ')}.`);
   console.log(`Over the game: pools repaid ${m(held.scheduled)} on schedule and ${m(held.prepaid)} ahead of it; ${k(held.exempt)} of interest exempt from federal tax; ${k(held.realized)} of gains less losses realized; ${m(held.transferred)} moved to held to maturity and ${m(held.reclassified)} out of it.`);
   if (view.allIn) console.log(`Marks before tax: ${m(view.allIn.availableForSaleGain)} on securities for sale, ${m(view.allIn.frozenGain)} frozen on those moved to held to maturity, ${m(view.allIn.heldToMaturityGain)} unrecorded on those held to maturity: ${(view.allIn.lossShareOfCapital * 100).toFixed(1)}% of common equity tier 1 after tax.`);
+}
+if (args['rate-risk']) {
+  // The forecast's own figures too, where the bank is still open: a forecast on the consensus and on each scenario's economy.
+  const view = engine.rateRisk(state, { dynamic: state.status === 'active' });
+  const m = (dollars: number) => `${(dollars / 1e6).toFixed(1)}`;
+  const share = (value: number | null | undefined, digits = 1) => (value === null || value === undefined ? 'n/a' : `${value >= 0 ? '+' : ''}${(value * 100).toFixed(digits)}%`);
+  console.log(`Interest-rate risk. The gap report, $M: what reprices or comes due in each span (deposits without a term as the bank assumes of them).`);
+  console.log(`  ${''.padEnd(22)}${'total'.padStart(8)}${view.buckets.map((bucket) => bucket.id.padStart(10)).join('')}`);
+  for (const line of view.lines) if (line.amount > 0) console.log(`  ${line.id.padEnd(22)}${m(line.amount).padStart(8)}${line.byBucket.map((amount) => m(amount).padStart(10)).join('')}   at ${(line.rate * 100).toFixed(2)}%`);
+  console.log(`  ${'gap'.padEnd(30)}${view.gap.gap.map((amount) => m(amount).padStart(10)).join('')}`);
+  console.log(`  ${'cumulative, of assets'.padEnd(30)}${view.gap.cumulativeShare.map((value) => share(value, 0).padStart(10)).join('')}`);
+  console.log(`  ${'the same by contract'.padEnd(30)}${view.gapByContract.cumulativeShare.map((value) => share(value, 0).padStart(10)).join('')}`);
+  console.log(`  Not moved by rates: $${m(view.notSensitive.assets)}M of assets, $${m(view.notSensitive.liabilities)}M of liabilities; equity $${m(view.equity)}M.`);
+  const spans = view.horizons.map((months) => `${months}m`);
+  console.log(`Net interest income with the balance sheet held (${spans.join(', ')}), and the economic value of equity; then as the forecast has the bank grow:`);
+  const dynamicBase = view.base.dynamic ? `   forecast ${view.base.dynamic.map((amount) => (amount === null ? 'closed' : `$${m(amount)}M`)).join(', ')}` : '';
+  console.log(`  ${'rates unmoved'.padEnd(22)}${view.base.income.map((amount) => `$${m(amount)}M`).join(', ')}   value $${m(view.base.value)}M${dynamicBase}`);
+  for (const scenario of view.scenarios) console.log(`  ${scenario.id.padEnd(22)}${scenario.income.map((figure) => share(figure.changeShare).padStart(8)).join('')}   value ${(scenario.value ? share(scenario.value.changeShare) : 'n/a').padStart(7)}${scenario.dynamic ? `   forecast ${scenario.dynamic.map((figure) => (figure ? share(figure.changeShare) : 'closed').padStart(8)).join('')}` : ''}`);
+  console.log(`Limits over ${view.limitMonths} months${view.judged ? '' : ' (not judged yet)'}: ${view.limits.map((limit) => `${limit.id} ${share(limit.worst)} (no worse than -${(limit.limit * 100).toFixed(0)}%${limit.outside ? ', OUTSIDE' : ''})`).join('; ')}.`);
+  const i = view.indicator;
+  console.log(`Asset sensitivity: ${share(i.changeShare)} of a year's net interest income for ${i.scenario} ($${(i.change / 1e3).toFixed(0)}K); ${(i.loansWithinYear * 100).toFixed(0)}% of loans, ${(i.assetsWithinYear * 100).toFixed(0)}% of what earns and ${(i.liabilitiesWithinYear * 100).toFixed(0)}% of what costs reprice within a year; deposit betas average ${i.depositBeta.toFixed(2)}.`);
+  const a = view.assumptions;
+  console.log(`Deposits without a term: ${a.segments.filter((segment) => segment.balance > 0).map((segment) => `${segment.id} $${m(segment.balance)}M for ${segment.lifeYears.toFixed(1)} years, beta ${segment.betaRising.toFixed(2)}/${segment.betaFalling.toFixed(2)}`).join('; ') || 'none'}; $${m(a.rateMoney.balance)}M came for the rate.`);
+  console.log(`  Assumed beta ${a.assumedBeta.toFixed(2)}, realized ${a.realizedBeta === null ? 'not yet measured' : a.realizedBeta.toFixed(2)}${a.betaOff ? ' (OFF)' : ''}; assumed to leave ${(a.assumedDecay * 100).toFixed(1)}% a year, ${a.realizedDecay === null ? 'not yet measured' : `${(a.realizedDecay * 100).toFixed(1)}% did`}${a.decayOff ? ' (OFF)' : ''}.`);
 }
 if (args.credit) {
   console.log(`Credit over the game: ${creditLine(tallies.game)}.`);

@@ -34,18 +34,32 @@ export function beginMonth(grid: LoanGrid, flows: LoanFlows): void {
   flows.matured.fill(0);
 }
 
-/** Floating-rate products take this month's index plus each cell's spread, and no less than the product's floor. */
-export function reprice(grid: LoanGrid, params: LoanProductParams): void {
-  const { banks, products, coupon, spread, balance } = grid;
+/**
+ * Floating-rate products take this month's index plus each cell's spread, and no less than the
+ * product's floor or the cell's own. On a product that comes at a fixed rate, the share of a cell
+ * lent at a floating one moves by `floatMove`: what its index has moved since rates were last set.
+ */
+export function reprice(grid: LoanGrid, params: LoanProductParams, floatMove = 0): void {
+  const { banks, products, coupon, spread, balance, floor: floors, floating } = grid;
   const perProduct = grid.tiers * grid.buckets;
   for (let p = 0; p < products; p++) {
-    if (params.floating[p] !== 1) continue;
+    if (params.floating[p] !== 1) {
+      if (!floating || floatMove === 0) continue;
+      for (let b = 0; b < banks; b++) {
+        const start = (b * products + p) * perProduct;
+        for (let i = start, end = start + perProduct; i < end; i++) {
+          const share = floating[i] as number;
+          if (share > 0 && (balance[i] as number) !== 0) coupon[i] = (coupon[i] as number) + share * floatMove;
+        }
+      }
+      continue;
+    }
     const index = params.indexRate[p] as number;
     const floor = params.floorRate[p] as number;
     for (let b = 0; b < banks; b++) {
       const start = (b * products + p) * perProduct;
       for (let i = start, end = start + perProduct; i < end; i++) {
-        if ((balance[i] as number) !== 0) coupon[i] = Math.max(floor, index + (spread[i] as number));
+        if ((balance[i] as number) !== 0) coupon[i] = Math.max(floor, floors ? (floors[i] as number) : floor, index + (spread[i] as number));
       }
     }
   }
@@ -66,7 +80,7 @@ export function originate(
   /** Per product: the share of a new commitment that is drawn the day it closes, which `volume` then is; 0 for a loan lent whole. */
   useAtClosing?: ArrayLike<number>,
 ): void {
-  const { rows, buckets, tiers, products, balance, coupon, spread, remTerm, fresh, firstCoupon, value, risk, severity, made, used } = grid;
+  const { rows, buckets, tiers, products, balance, coupon, spread, remTerm, fresh, firstCoupon, value, risk, severity, made, used, amort, floor, floating, penalty } = grid;
   for (let row = 0; row < rows; row++) {
     const v = volume[row] as number;
     if (!(v > 0)) continue;
@@ -75,6 +89,12 @@ export function originate(
     const bankProduct = (row / tiers) | 0;
     const total = (balance[i] as number) + v;
     const w = v / total;
+    // How the loans are written: as their product has them, unless the bank wrote them otherwise.
+    const months = terms?.amort ? (terms.amort[row] as number) : (termMonths[bankProduct % products] as number);
+    if (amort) amort[i] = (amort[i] as number) + (months - (amort[i] as number)) * w;
+    if (floor) floor[i] = (floor[i] as number) + ((terms?.floor ? (terms.floor[row] as number) : 0) - (floor[i] as number)) * w;
+    if (floating) floating[i] = (floating[i] as number) + ((terms?.floating ? (terms.floating[row] as number) : 0) - (floating[i] as number)) * w;
+    if (penalty) penalty[i] = (penalty[i] as number) + ((terms?.penalty ? (terms.penalty[row] as number) : 0) - (penalty[i] as number)) * w;
     if (used) used[i] = blendUse(used[i] as number, balance[i] as number, useAtClosing ? (useAtClosing[bankProduct % products] as number) : 0, v);
     if (firstCoupon) firstCoupon[i] = (firstCoupon[i] as number) + ((newCoupon[row] as number) - (firstCoupon[i] as number)) * w;
     // A loan made today has collateral worth what it was lent against, and carries the terms it was made on.
@@ -85,15 +105,20 @@ export function originate(
     spread[i] = (spread[i] as number) + ((newSpread[row] as number) - (spread[i] as number)) * w;
     // One month more than the term: this month's runoff pass counts the bucket down by one,
     // and a loan booked this month has made no payment yet.
-    remTerm[i] = (remTerm[i] as number) + ((termMonths[bankProduct % products] as number) + 1 - (remTerm[i] as number)) * w;
+    remTerm[i] = (remTerm[i] as number) + (months + 1 - (remTerm[i] as number)) * w;
     balance[i] = total;
     fresh[row] = (fresh[row] as number) + v;
     flows.originated[bankProduct] = (flows.originated[bankProduct] as number) + v;
   }
 }
 
-/** Scheduled amortization and prepayment on everything except this month's originations and loans that are behind, which pay nothing. */
-export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlows, speeds?: ArrayLike<number>): void {
+/**
+ * Scheduled amortization and prepayment on everything except this month's originations and loans
+ * that are behind, which pay nothing. With `charge`, each cell's borrowers pay `charge.rate` of
+ * what they repay ahead of schedule (a prepayment penalty): the month's total by bank × product
+ * is written to `charge.out`.
+ */
+export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlows, speeds?: ArrayLike<number>, charge?: { readonly rate: ArrayLike<number>; readonly out: Float64Array }): void {
   const { banks, products, tiers, buckets, quantized, balance, coupon, remTerm, fresh, late } = grid;
   let i = 0;
   let row = 0;
@@ -103,6 +128,7 @@ export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlo
       const interestOnly = params.interestOnlyBuckets[p] as number;
       let scheduled = 0;
       let prepaid = 0;
+      let charged = 0;
       for (let t = 0; t < tiers; t++, row++) {
         for (let k = 0; k < buckets; k++, i++) {
           const held = balance[i] as number;
@@ -116,6 +142,7 @@ export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlo
               const pp = quantized ? roundHalfAway(seasoned * smm) : seasoned * smm;
               balance[i] = held - pp;
               prepaid += pp;
+              if (charge) charged += pp * (charge.rate[i] as number);
             }
             continue;
           }
@@ -129,6 +156,7 @@ export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlo
             balance[i] = held - s - pp;
             scheduled += s;
             prepaid += pp;
+            if (charge) charged += pp * (charge.rate[i] as number);
           }
           if (n > 1) remTerm[i] = n - 1;
         }
@@ -136,14 +164,25 @@ export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlo
       const bankProduct = b * products + p;
       flows.scheduled[bankProduct] = scheduled;
       flows.prepaid[bankProduct] = prepaid;
+      if (charge) charge.out[bankProduct] = quantized ? roundHalfAway(charged) : charged;
     }
   }
 }
 
+/** How a cell's loans were written: carried with them wherever they go. */
+const WRITTEN = ['amort', 'floor', 'floating', 'penalty'] as const;
+
 function blendInto(grid: LoanGrid, from: number, to: number, amount: number): void {
-  const { balance, coupon, spread, remTerm, firstCoupon, value, risk, severity, used } = grid;
+  const { balance, coupon, spread, remTerm, firstCoupon, value, risk, severity, used, amort, floor, floating, penalty } = grid;
   const total = (balance[to] as number) + amount;
   const w = amount / total;
+  // The four are kept together, on vintage grids.
+  if (amort && floor && floating && penalty) {
+    amort[to] = (amort[to] as number) + ((amort[from] as number) - (amort[to] as number)) * w;
+    floor[to] = (floor[to] as number) + ((floor[from] as number) - (floor[to] as number)) * w;
+    floating[to] = (floating[to] as number) + ((floating[from] as number) - (floating[to] as number)) * w;
+    penalty[to] = (penalty[to] as number) + ((penalty[from] as number) - (penalty[to] as number)) * w;
+  }
   if (used) used[to] = blendUse(used[to] as number, balance[to] as number, used[from] as number, amount);
   if (firstCoupon) firstCoupon[to] = (firstCoupon[to] as number) + ((firstCoupon[from] as number) - (firstCoupon[to] as number)) * w;
   if (value) value[to] = (value[to] as number) + ((value[from] as number) - (value[to] as number)) * w;
@@ -289,6 +328,12 @@ export function rollVintages(grid: LoanGrid): void {
       risk[base] = 0;
       severity[base] = 0;
     }
+    for (const key of WRITTEN) {
+      const written = grid[key];
+      if (!written) continue;
+      written.copyWithin(base + 1, base, oldest);
+      written[base] = 0;
+    }
   }
 }
 
@@ -299,9 +344,9 @@ export function rollVintages(grid: LoanGrid): void {
  * within its caps. The bucket of everything older than the grid tracks holds loans at every
  * point of their cycle, so one cycle's share of it is set each quarter.
  */
-export function setRatesAgain(grid: LoanGrid, rules: VintageRules, params: LoanProductParams): void {
+export function setRatesAgain(grid: LoanGrid, rules: VintageRules, params: LoanProductParams, floatIndex?: number): void {
   if (grid.scheme.kind !== 'vintage') throw new TypeError('setRatesAgain needs a vintage grid');
-  const { rows, buckets, tiers, products, balance, coupon, spread, firstCoupon } = grid;
+  const { rows, buckets, tiers, products, balance, coupon, spread, firstCoupon, floor: floors, floating } = grid;
   const last = buckets - 1;
   for (let row = 0; row < rows; row++) {
     const p = ((row / tiers) | 0) % products;
@@ -315,7 +360,9 @@ export function setRatesAgain(grid: LoanGrid, rules: VintageRules, params: LoanP
     const lifetime = rules.lifetimeCap[p] as number;
     const set = (i: number, share: number) => {
       const now = coupon[i] as number;
-      let target = Math.max(floor, index + (rules.keepsSpread[p] === 1 ? (spread[i] as number) : (rules.margin[row % (products * tiers)] as number)));
+      let target = Math.max(floor, floors ? (floors[i] as number) : floor, index + (rules.keepsSpread[p] === 1 ? (spread[i] as number) : (rules.margin[row % (products * tiers)] as number)));
+      // The share lent at a floating rate stands as far from the fixed rate as its index does from the fixed rate's.
+      if (floating && floatIndex !== undefined && (floating[i] as number) > 0) target -= (floating[i] as number) * (index - floatIndex);
       target = Math.min(now + periodic, Math.max(now - periodic, target));
       if (firstCoupon) target = Math.min(target, (firstCoupon[i] as number) + lifetime);
       coupon[i] = now + (target - now) * share;
@@ -368,6 +415,11 @@ export function matureBalloons(grid: LoanGrid, rules: VintageRules, quoteCoupon:
       if (value) value[base] = (value[base] as number) + ((value[i] as number) - (value[base] as number)) * w;
       if (risk) risk[base] = (risk[base] as number) + ((risk[i] as number) - (risk[base] as number)) * w;
       if (severity) severity[base] = (severity[base] as number) + ((severity[i] as number) - (severity[base] as number)) * w;
+      // And it is written as it was: the same schedule, floor, share at a floating rate and penalty.
+      for (const key of WRITTEN) {
+        const written = grid[key];
+        if (written) written[base] = (written[base] as number) + ((written[i] as number) - (written[base] as number)) * w;
+      }
       // A line that is renewed is as far drawn as it was.
       if (used) used[base] = blendUse(used[base] as number, balance[base] as number, used[i] as number, kept);
       balance[base] = total;

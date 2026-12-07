@@ -3,7 +3,7 @@
  * the bank's books are. Derived from config, never stored in a save.
  */
 import { DEPOSIT_TYPES, LOAN_FAMILIES, LOAN_LENDERS, SECURED_LENDERS, SECURITY_SECTORS } from '@denovo/config';
-import type { BankConfig, BusinessModel, CoaConfig, SalesConfig, PrepaymentResponse, LoanFamily, DepositProduct, LoanProduct, SecuritiesConfig } from '@denovo/config';
+import type { BankConfig, BenchmarkId, BusinessModel, CoaConfig, SalesConfig, PrepaymentResponse, LoanFamily, DepositProduct, LoanProduct, SecuritiesConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { log, normalCdf } from '../core/dmath';
 import { MONTHS_PER_QUARTER } from '../core/time';
@@ -112,6 +112,8 @@ export interface Catalog {
   readonly depositKindOf: Int32Array;
   /** Segment × kind of account: the share of a segment's balances its customers keep in each kind when the policy rate is where it was when they were measured; nothing for a segment of no county. */
   readonly segmentLines: Float64Array;
+  /** By kind of account: what the banks of a county come to pay of a rise, and of a fall, in the policy rate, as the kinds of depositor who hold such accounts are paid it. */
+  readonly depositKindBeta: { readonly rising: Float64Array; readonly falling: Float64Array };
   /**
    * Balance tiers (08 §3.1). Per deposit product: how many tiers it has (0 for a product with one
    * rate), and where its tiers start in `depositTierShare`: by segment and tier, the share of the
@@ -200,6 +202,8 @@ export interface Catalog {
   readonly loanTighteningAt: Int32Array;
   /** The term sheet: for each term of `funnel.terms`, the loan products it is a term of and the position of its default option. */
   readonly terms: readonly { readonly id: string; readonly applies: readonly boolean[]; readonly standard: number }[];
+  /** What the floating part of a loan follows, where a product that comes at a fixed rate is lent at a floating one (`funnel.floatingIndex`). */
+  readonly loanFloatingIndex: BenchmarkId;
   /** Slots of a pipeline: loans due in 0 to the longest closing time, then loans that have waited one month to the most the config allows. */
   readonly pipelineDue: number;
   readonly pipelineSlots: number;
@@ -373,6 +377,23 @@ export function buildCatalog(config: BankConfig): Catalog {
     // Where the bank's own customers of a kind keep their money, which for some differs from how the county markets have their holdings.
     const lines = segment.lines ?? config.marketDynamics.deposits.segments[segment.id]?.lines;
     if (lines) depositKinds.forEach((kind, k) => (segmentLines[s * depositKinds.length + k] = lines[kind] ?? 0));
+  });
+  // What a kind of account is paid of a move in the policy rate: the betas of the county markets' kinds of depositor, each by the share of its money it keeps in the kind.
+  const depositKindBeta = { rising: new Float64Array(depositKinds.length), falling: new Float64Array(depositKinds.length) };
+  depositKinds.forEach((kind, k) => {
+    if (kind === 'nib') return;
+    let weight = 0;
+    depositSegments.forEach((segment, s) => {
+      if (!segment.market) return;
+      const line = segmentLines[s * depositKinds.length + k] as number;
+      weight += line;
+      depositKindBeta.rising[k] = (depositKindBeta.rising[k] as number) + line * segment.betaRising;
+      depositKindBeta.falling[k] = (depositKindBeta.falling[k] as number) + line * segment.betaFalling;
+    });
+    if (weight > 0) {
+      depositKindBeta.rising[k] = (depositKindBeta.rising[k] as number) / weight;
+      depositKindBeta.falling[k] = (depositKindBeta.falling[k] as number) / weight;
+    }
   });
   // Fees and debit cards: each family's kinds of depositor, and the cards their checking accounts carry.
   const { fees, wholesale } = config;
@@ -565,10 +586,34 @@ export function buildCatalog(config: BankConfig): Catalog {
         const index = config.credit.lgd[p.credit.lgdModel]?.index ?? null;
         // A term on real property is a term of the products lent against land and buildings, junior liens among them.
         const realProperty = index !== null && index !== 'vehiclePrices';
-        return (term.appliesTo.tiers === undefined || term.appliesTo.tiers === p.credit.tiers) && (term.appliesTo.secured === undefined || term.appliesTo.secured === (index !== null)) && (term.appliesTo.realProperty === undefined || term.appliesTo.realProperty === realProperty);
+        const to = term.appliesTo;
+        // Repaid by level payments from the day it is made: no line, nothing drawn over months, no interest-only years.
+        const amortizing = p.credit.line === undefined && p.credit.draw === undefined && (p.term.ioMonths ?? 0) === 0;
+        const prepays = p.prepayment.model === 'constantCpr' && p.prepayment.response !== undefined;
+        const own = p.offered.through === 'lending' || p.offered.through === 'business';
+        const applies =
+          (to.tiers === undefined || to.tiers === p.credit.tiers) &&
+          (to.secured === undefined || to.secured === (index !== null)) &&
+          (to.realProperty === undefined || to.realProperty === realProperty) &&
+          (to.families === undefined || to.families.includes(p.family)) &&
+          (to.rateTypes === undefined || to.rateTypes.includes(p.rate.type)) &&
+          (to.amortizing === undefined || to.amortizing === amortizing) &&
+          (to.prepays === undefined || to.prepays === prepays) &&
+          (to.own === undefined || to.own === own);
+        // A balloon still comes due before the shortest schedule a term allows has run out; and a share at a floating rate, and a floor, are of the kinds of rate they are written for.
+        if (applies) {
+          for (const option of term.options) {
+            if (option.termScale !== undefined && p.term.balloon && Math.round(p.term.amortMonths * option.termScale) <= p.term.months) throw new RangeError(`credit/funnel.json: the ${option.id} ${term.id} would have ${p.id} repaid before its balloon comes due`);
+            if ((option.floatingShare ?? 0) > 0 && (p.rate.type === 'floating' || p.rate.type === 'hybrid')) throw new RangeError(`credit/funnel.json: ${term.id} lends ${p.id} at a floating rate, and its rate already adjusts`);
+            if (option.floorUnderStart !== undefined && p.rate.type !== 'floating') throw new RangeError(`credit/funnel.json: ${term.id} sets a floor under ${p.id}, whose rate does not float`);
+            if ((option.penalty ?? 0) > 0 && !prepays) throw new RangeError(`credit/funnel.json: ${term.id} puts a prepayment penalty on ${p.id}, whose prepayment does not answer to rates`);
+          }
+        }
+        return applies;
       }),
       standard: term.options.findIndex((option) => option.id === term.default),
     })),
+    loanFloatingIndex: config.funnel.floatingIndex,
     pipelineDue: longest + 1,
     pipelineSlots: longest + 1 + config.funnel.pipeline.patienceMonths,
     tiers: config.tiers.labels.length,
@@ -610,6 +655,7 @@ export function buildCatalog(config: BankConfig): Catalog {
     depositKinds,
     depositKindOf: Int32Array.from(config.depositProducts, (p) => depositKinds.indexOf(p.type)),
     segmentLines,
+    depositKindBeta,
     depositTiers,
     depositTierAt,
     depositTierShare,

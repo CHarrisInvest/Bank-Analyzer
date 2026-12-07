@@ -70,6 +70,8 @@ export interface MonthWork {
   readonly segmentTerms: SegmentTerms[];
   /** When set, the economy follows this path instead of being simulated. */
   driven: MacroPath | null;
+  /** How far the policy rate moved this month. */
+  policyMove: number;
   /** The month's approvals as they close, after the pipeline. */
   readonly closing: Closings;
   /** What the bank's partners send this month. */
@@ -101,6 +103,7 @@ export function createMonthWork(parts: EngineParts): MonthWork {
     depositLines: Float64Array.from(catalog.segmentLines),
     segmentTerms: [],
     driven: null,
+    policyMove: 0,
     closing: createClosings(catalog),
     partnerWork: createPartnerLending(catalog),
     speeds: new Float64Array(0),

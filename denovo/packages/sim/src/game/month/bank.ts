@@ -10,6 +10,7 @@ import { beginBankMonth, cashBalance, ledgerBalance } from '../../bank/bank';
 import { borrowedMoney } from '../../bank/borrowing';
 import { limitMeasure, limitsBreached, liquidityMeasures } from '../../bank/liquidity';
 import { measureCapital } from '../../bank/capital';
+import { recordDepositDecay } from '../../bank/rate-risk';
 import { shiftedLines } from '../../bank/deposit-behavior';
 import { accrueDepositInterest, applyDepositFlows, beginDepositMonth, recordDepositCosts, shiftDeposits } from '../../bank/deposit-book';
 import { cardEconomy, collectFees, stepInterchangeCoverage } from '../../bank/fees';
@@ -96,6 +97,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (calendar.isQuarterEnd(ctx.month)) closeLoanQuarter(bank.loans);
         accrueDepositInterest(catalog, bank.deposits, bank.ledger, ctx.month);
         recordDepositCosts(catalog, bank.deposits, state.rates.fedFunds, ctx.month);
+        recordDepositDecay(catalog, bank.rateRisk, bank.deposits);
         // Securities interest is accrued in the funding step, once its trades are done.
       },
     ],

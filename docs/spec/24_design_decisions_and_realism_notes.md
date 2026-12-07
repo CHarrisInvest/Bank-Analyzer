@@ -5686,3 +5686,88 @@ paid: the bank that held only 30-year pass-throughs ended with nearly twice the 
 having turned loans away in four months for want of securities to sell. The owner's tax table
 already allows for tax-exempt income, which a bank now also earns for itself. And the other
 banks start 5% under water on their securities: what depositors make of that is stage 9's.
+
+### 2026-12-07 — Phase 5 stage 7: interest-rate risk, and the loan terms Phase 4 left (`09_securities_alm_irr.md` §4-§5; `07_lending_and_credit.md` §3.3, §5; `03_time_and_turn_loop.md` §5)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 9 of 9 steps. Nothing in the data pipeline changed. Saves are
+version 32. No screen was added (`CLAUDE.md` §8.11); the app gained the words for two alerts,
+the new lines of the change list and the ledger, and on Lending > Pricing and standards the term
+sheet shows the four new terms, each option with what it does to the loan (looked at here).
+
+**What was built.** The figures are in `treasury/rate-risk.json`, `credit/funnel.json` (`terms`)
+and `credit/prepayment.json` (`penalty`).
+
+- **Positions** (`bank/rate-positions.ts`): every loan cohort, holding of securities, rung of
+  certificates, advance and kind of depositor's money in a product, with what it pays, how it
+  runs down, when it is priced again and at what, and the yield the market asks of it.
+- **The gap report**: what reprices or comes due in the ten spans of `09` §4, by kind of loan
+  and of account, assets less liabilities and added up; with deposits without a term as the
+  bank assumes of them, and by contract.
+- **Net interest income** over 12 and 24 months under fourteen shocks (parallel moves of one to
+  four points, one and two points over a year, a steepener and a flattener): with the balance
+  sheet held as it is, and, when asked for, as the forecast has the bank grow.
+- **The economic value of equity** at today's rates and at once after each parallel move and
+  twist: loans, certificates, deposits and advances by a closed form, securities by their book.
+- **The board's limits** on both (`09` §5's), an alert in the month the bank goes outside one,
+  and the one figure of asset sensitivity with what is behind it.
+- **What is assumed of deposits without a term**, by kind of depositor: a life and two betas,
+  the player's to set, set beside what the deposits have done, with an alert when they part.
+- **The loan terms Phase 4 left** (4.5.3), as four terms of the term sheet: the repayment
+  period, the rate type, a rate floor and a prepayment penalty. Each is kept by cohort, carried
+  from approval to closing, and does what it says: payments over more or fewer months, a share
+  of the rate following the overnight market, a floor under a floating rate, refinancing slowed
+  and a fee on what is repaid early.
+- **Forecasts on a move in rates** (`macro/scenarios.ts`, `RateShock`), laid over the consensus;
+  and in any forecast the banks of the bank's counties now follow the policy rate.
+- **Settings, alerts, read models, tools**: the limits and the assumptions with their checks
+  and lines in the change list; two alerts; `engine.rateRisk()` for Treasury > Interest-rate
+  risk and the ALCO summary; `pnpm sim:run --rate-risk`.
+
+**Deviations and what was left out.**
+
+- A balance runs down at one pace of prepayment for the rest of its life, and a hybrid's caps
+  are left out of the measures (5.7.1). Economic value is before tax and marks rates, not credit.
+- A balloon's date and the years a rate is fixed stay their product's; the repayment period is
+  one lever for `07` §3.3's term and amortization. Household loans have no rate type (5.7.9).
+- A cohort lent partly at a floating rate has one rate, moved by the share that floats (5.7.10).
+- Hedges are no position yet: stage 8. A limit binds nothing, and interest-rate risk is no
+  decision area: stage 10. Examiners on the assumptions: Phase 6.
+- A loan term that requires a deposit relationship, which Phase 4's log put in Phase 5, is in no
+  stage of the plan: left for Phase 7 (5.7.13).
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 5.7.1 to 5.7.14). The limits are
+judged each month on the balance sheet held as it is, and not while deposits are no more than
+equity; the forecast's figures are reckoned only when asked for (fifteen forecasts). A bank
+opens assuming its depositors stay as long as their ordinary turnover has it, and no longer
+than seven years. A forecast's county banks follow the policy rate, which changes forecasts and
+no game. Every default of the term sheet leaves a loan as its product has it, so a new bank's
+game is what it was. Every figure stands as written.
+
+**Measured.** Six games on the supplied data, default seed, ten years. Four test games (the two
+pinned, one by hand as a commercial lender, one run by department heads) are the commit
+before's to the cent through 120 months, alerts included but for the two new kinds, and so is
+a forecast from each.
+
+| | Stage 6 (`de23282`) | Stage 7 |
+|---|---|---|
+| `pnpm verify` | 9 of 9; 1,191 unit tests, 26 browser tests | 9 of 9; 1,240 and 26; both backtests as they were |
+| Household lender after ten years: deposits, equity, leverage | $174.0M, $14.2M, 7.6% | the same at every year end; 43 alerts where there were 27: outside a limit 12 times, an assumption called out 4 |
+| Its interest-rate risk at the end | | a year's net interest income $5.7M: -6.8% and -13.8% for a fall of one and two points, +5.6% for a rise of one; economic value $34.6M, -20.0% and +4.3% for two points down and up; 38% of loans and 30% of what costs reprice within a year; the gap to a year +9.5% of assets as assumed, -50.9% by contract |
+| The same, as the forecast has it | | $5.7M and $11.1M over 12 and 24 months where the balance sheet held gives $5.7M and $11.5M; two points up +3.6% where held gives +11.3%, two points down -12.8% where held gives -13.8% |
+| The same bank on a ladder of notes to 60 months | | never outside a limit; $14.3M of equity |
+| The same bank assuming deposits stay three years and are paid more of a move | | the same game; economic value $23.3M; +2.8% for a rise of one point; told that 33% was assumed to leave in a year and 13% did |
+| Commercial lender | fails October 2035 | fails October 2035, with the same figures; 72% of its loans reprice within a year, +15.4% for a rise of one point, -33.8% for a fall of two |
+| Its business and property loans all at a floating rate, its lines floored a point under | | fails November 2035; every loan reprices within the year; +19.5% for a rise of one point, -20.6% for a fall of two |
+| Its loans over a fifth more months, with a prepayment penalty | | lives the ten years: $143.0M of deposits, $4.7M of equity, 3.2% |
+| The chain's ten-year game: a month, a forecast, a preview, the save | 215 to 223 ms, 97 to 106 ms, 108 to 120 ms, 24.5 MB | 217 ms, 100 ms, 101 ms, 24.5 MB (one run; on this machine the commit before read 214 to 215 ms a month the same hour) |
+| A forecast and a month, each warmed and run turn about with the commit before | forecast 85 to 89 ms at best, 98 to 119 in the middle | 85 to 94 ms and 95 to 133: no difference to be seen; the month's check of the limits adds 1 to 2 ms |
+| Its last hash | `69abcd502200b36c` | `56a4e0f7823a7d58` |
+
+Three things to look at when the phase is tuned. The household lender a game opens with goes
+outside a limit twelve times in ten years: its notes are bought together and come due
+together, and a fall in rates costs a bank whose deposits are paid little (a ladder keeps it
+inside every limit). What its deposits have been paid of the policy rate's moves is nothing
+like a beta where the bank has also been bidding for funding: realized -0.28 against 0.34
+assumed. And the longer repayment period, which brings a twelfth more borrowers, is what kept
+the commercial lender alive: its price in losses may be too low.

@@ -15,6 +15,7 @@ import {
   money,
   planLoans,
   termEffects,
+  noTermEffects,
   type GameState,
   type NewGameSetup,
 } from '../src/index';
@@ -131,7 +132,7 @@ describe('the origination funnel', () => {
     expect(every?.lgd).toBeLessThan(1);
 
     const standard = defaultLoanTerms(catalog, catalog.loans.length);
-    expect(termEffects(catalog, at('ci_term'), standard)).toEqual({ demand: 1, approval: 1, pd: 1, lgd: 1 });
+    expect(termEffects(catalog, at('ci_term'), standard)).toEqual(noTermEffects());
     const chosen = [...standard];
     const count = catalog.terms.length;
     chosen[at('res_1st_fixed30') * count + term('loanToValue')] = option('loanToValue', 'high');
@@ -140,9 +141,9 @@ describe('the origination funnel', () => {
     // A term that is not the product's does nothing, whatever is put in its place.
     chosen[at('personal_installment') * count + term('loanToValue')] = option('loanToValue', 'high');
     const high = funnelConfig.terms[term('loanToValue')]?.options[option('loanToValue', 'high')];
-    expect(termEffects(catalog, at('res_1st_fixed30'), chosen)).toEqual({ demand: high?.demand, approval: high?.approval, pd: high?.pd, lgd: high?.lgd });
+    expect(termEffects(catalog, at('res_1st_fixed30'), chosen)).toEqual({ ...noTermEffects(), demand: high?.demand, approval: high?.approval, pd: high?.pd, lgd: high?.lgd });
     expect(termEffects(catalog, at('ci_term'), chosen).demand).toBeCloseTo(1.15 * 0.9, 12);
-    expect(termEffects(catalog, at('personal_installment'), chosen)).toEqual({ demand: 1, approval: 1, pd: 1, lgd: 1 });
+    expect(termEffects(catalog, at('personal_installment'), chosen)).toEqual(noTermEffects());
 
     const plain = funnel();
     const plan = funnel({ terms: chosen });
@@ -293,7 +294,7 @@ describe('the funnel in a game', () => {
     // What its standards approve of each tier today, as lenders everywhere have tightened or eased.
     const tightening = (game.macro?.values ?? [])[catalog.loanTighteningAt[at('auto_direct')] as number] ?? 0;
     auto.approvalRates.forEach((rate, t) => expect(rate).toBeCloseTo(Math.min(1, (tiersConfig.standards[2]?.approval[t] ?? 0) * (1 - funnelConfig.tightening.effect * tightening)), 12));
-    expect(auto.terms.map((entry) => entry.id)).toEqual(['loanToValue', 'debtService']);
+    expect(auto.terms.map((entry) => entry.id)).toEqual(['loanToValue', 'debtService', 'repayment']);
     expect(mortgage.terms.every((entry) => entry.chosen === funnelConfig.terms.find((spec) => spec.id === entry.id)?.default)).toBe(true);
     // What a new loan earns: its rate and fee, less expected losses, the cost of the money and servicing; and that as a return on the capital held against it.
     for (const product of [auto, mortgage]) {

@@ -7,7 +7,7 @@
  */
 import type { LoanFamily } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
-import { createLoanPlan, planLoans, termEffects, type LendingDecisions } from '../bank/demand';
+import { createLoanPlan, noTermEffects, planLoans, termEffects, type LendingDecisions } from '../bank/demand';
 import { requiredAllowance } from '../bank/loan-book';
 import { treasuryYield, type MarketRates } from '../bank/market-rates';
 import { pow } from '../core/dmath';
@@ -33,7 +33,8 @@ export interface LoanTermView {
   /** The option the player has chosen, and the standard one, which a department head lends on. */
   readonly chosen: string;
   readonly standard: string;
-  readonly options: readonly { readonly id: string; readonly label: string; readonly demand: number; readonly approval: number; readonly pd: number; readonly lgd: number }[];
+  /** Each option with what it multiplies, and what it does to the loan itself where it does anything: the months payments are worked out over (as a multiple of the product's), a floor so far under the starting rate, the share lent at a floating rate, and how much of a prepayment penalty the loan carries. */
+  readonly options: readonly { readonly id: string; readonly label: string; readonly demand: number; readonly approval: number; readonly pd: number; readonly lgd: number; readonly termScale?: number | undefined; readonly floorUnderStart?: number | undefined; readonly floatingShare?: number | undefined; readonly penalty?: number | undefined }[];
 }
 
 /** What a loan made today on the bank's terms is expected to earn and lose, at yearly rates on what is owed. */
@@ -175,7 +176,7 @@ export function lendingView(catalog: Catalog, calendar: Calendar, regional: Regi
 
   const waitingByFamily = new Float64Array(catalog.families.length);
   const closedByFamily = new Float64Array(catalog.families.length);
-  const effects = { demand: 1, approval: 1, pd: 1, lgd: 1 };
+  const effects = noTermEffects();
   const products = catalog.loans.map((p, i): LendingProductView => {
     const offered = settings.loanOffered[i] === true;
     const rows = (values: ArrayLike<number>) => Array.from({ length: T }, (_, t) => (values[i * T + t] as number) / CENTS);
