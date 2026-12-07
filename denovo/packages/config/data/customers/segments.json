@@ -53,7 +53,10 @@
       "averageBalance": 5000000,
       "balanceSigma": 1,
       "betaRising": 0.85,
-      "betaFalling": 0.85
+      "betaFalling": 0.85,
+      "lines": {
+        "mmda": 1
+      }
     },
     {
       "id": "highBalanceWealth",
@@ -74,5 +77,5 @@
       "betaFalling": 1
     }
   ],
-  "source": "Appendix B §4: the average balance of each kind of depositor and the share of its balances that is insured (household checking 95%, savings 92%, certificates 85%, small businesses 70%, larger businesses 20%, wealthy households 65%; local governments hold $5 million on average and are secured by collateral, not by insurance). Accounts are spread lognormally around the average; the spread of each segment is the one that leaves appendix B’s share over the insurance limit. Money raised through brokers and rate boards comes in pieces under the limit. The betas are appendix B §4’s: how much of a move in the policy rate each kind of depositor comes to be paid, on its interest-bearing balances; for holders of certificates, the middle bank’s beta on time deposits in the increases of 2022 to 2023 and the cuts of 2024 to 2025, as the banks’ filings have it."
+  "source": "Appendix B §4: the average balance of each kind of depositor and the share of its balances that is insured (household checking 95%, savings 92%, certificates 85%, small businesses 70%, larger businesses 20%, wealthy households 65%; local governments hold $5 million on average and are secured by collateral, not by insurance). Accounts are spread lognormally around the average; the spread of each segment is the one that leaves appendix B’s share over the insurance limit. Money raised through brokers and rate boards comes in pieces under the limit. The betas are appendix B §4’s: how much of a move in the policy rate each kind of depositor comes to be paid, on its interest-bearing balances; for holders of certificates, the middle bank’s beta on time deposits in the increases of 2022 to 2023 and the cuts of 2024 to 2025, as the banks’ filings have it. A local government’s money at the player’s bank is kept in its public funds accounts alone, whatever kinds of account the county markets have such money in."
 }

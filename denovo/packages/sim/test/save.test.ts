@@ -284,17 +284,22 @@ describe('journal retention', () => {
 // Re-pinned 2026-12-07 with the other banks' deposits (docs/spec/24, Phase 5 stage 3): the state changed and the results did not. A
 // bank's deposit book now carries the policy rate its shifts between accounts are measured from. The same three games of a bank in no
 // county market were set beside the commit before: the same to the cent through 120 months.
+// Re-pinned 2026-12-07 with wholesale deposits, fees and interchange (docs/spec/24, Phase 5 stage 4): results changed. Every bank now
+// earns service charges and debit card interchange on the checking accounts its balances come to, and pays what the cards cost. The
+// state gained the fee state, the fee levels, the settings for what is raised in Treasury and two accounts. With fees and cards
+// switched off in the config, this game, the one of economy-game.test.ts and a third were set beside the commit before: every month's
+// summary, the ledger and deposits by product the same to the cent through 120 months.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"6e0d5179edf8adf1"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"e00c956ca7d33797"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"82e527995d90a242"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"a219b532639c56ff"`);
   });
 });
 

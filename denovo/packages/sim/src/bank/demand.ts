@@ -32,7 +32,8 @@ export function marketDepositRate(catalog: Catalog, rates: MarketRates, product:
   const p = catalog.deposits[product];
   if (!p) throw new RangeError(`no deposit product ${product}`);
   if (p.type === 'nib') return 0;
-  const rule = catalog.config.standin.deposits.marketRates[p.type];
+  // Local governments are paid by their own rule, whatever kind of account their money is in.
+  const rule = product === catalog.publicFunds ? catalog.config.wholesale.publicFunds.market : catalog.config.standin.deposits.marketRates[p.type];
   if (!rule) throw new RangeError(`markets/standin.json has no market rate for deposit type ${p.type}`);
   const base = rule.benchmark === 'treasuryAtTerm' ? treasuryYield(rates, termMonths ?? p.termMonths ?? 1) : benchmarkRate(rates, rule.benchmark);
   return base * rule.multiple;

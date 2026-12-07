@@ -142,7 +142,7 @@ describe('catalog and market rates', () => {
     // A ten-year balloon falls due as its vintage leaves the forty quarters the bank keeps; a home equity line draws for all forty.
     expect(catalog.loanRules.balloonQuarter[catalog.loans.findIndex((p) => p.id === 'multifamily')]).toBe(40);
     expect(catalog.loanInterestOnlyQuarters[catalog.loans.findIndex((p) => p.id === 'heloc')]).toBe(40);
-    expect(catalog.timeDeposits.map((i) => catalog.deposits[i]?.termMonths)).toEqual([3, 6, 12, 18, 24, 36, 60, 36, 12, 12, 60]);
+    expect(catalog.timeDeposits.map((i) => catalog.deposits[i]?.termMonths)).toEqual([3, 6, 12, 18, 24, 36, 60, 36, 60, 60, 60]);
     // Deposit segments: the markets' seven and one of no county; the share of each kind's money over the insurance limit is appendix B's.
     expect(catalog.depositSegments.map((segment) => segment.id)).toEqual(['consumerTransaction', 'consumerSavings', 'consumerTime', 'smallBusiness', 'commercial', 'publicFunds', 'highBalanceWealth', 'wholesale']);
     expect(catalog.marketSegments).toBe(7);
@@ -557,9 +557,10 @@ describe('deposits', () => {
     const row = Array.from(deposits.segmentBalance.subarray(mmda * S, (mmda + 1) * S));
     expect(row.reduce((a, b) => a + b, 0)).toBe($(1_000_000.01));
     row.forEach((part, s) => expect(Math.abs(part - $(1_000_000.01) * (catalog.depositSplit[mmda * S + s] as number))).toBeLessThanOrEqual(1));
-    // Money market accounts are for savers, businesses, governments and the wealthy, and for no one's checking.
+    // Money market accounts are for savers, businesses and the wealthy, and for no one's checking; a local government's money is in public funds accounts.
     expect(row[catalog.depositSegments.findIndex((entry) => entry.id === 'consumerTransaction')]).toBe(0);
-    expect(row.filter((part) => part > 0)).toHaveLength(5);
+    expect(row[catalog.depositSegments.findIndex((entry) => entry.id === 'publicFunds')]).toBe(0);
+    expect(row.filter((part) => part > 0)).toHaveLength(4);
     accrueDepositInterest(catalog, deposits, ledger, 0);
     closePeriod(catalog.chart, ledger);
     expect(checkBank(catalog, bank)).toEqual([]);

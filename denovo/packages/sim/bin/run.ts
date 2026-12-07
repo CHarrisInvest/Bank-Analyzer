@@ -26,8 +26,15 @@
  * end), --budgets (times a forecast and a preview of a change on the game as it ends, and stops
  * with an error if either, the pace of a month or the size of its save is over its budget),
  * --deposits (a line each year on whose the bank's deposits are and what of them is uninsured, and
- * its deposits by product at the end), --offer and --drop (deposit products to add, and to stop
- * offering, from the first month, by id, comma-separated).
+ * its deposits by product at the end; with fees and interchange, and what is raised in Treasury),
+ * --offer and --drop (deposit products to add, and to stop offering, from the first month, by id,
+ * comma-separated), --fees (the fee level of every family of accounts: none, low, medium, high),
+ * --brokered and --listing (certificates sold in the first month through brokers, or a rate board,
+ * and sold again as they come due: dollars, or dollars:months for a term other than the usual),
+ * --bid (bid for local governments' deposits, at this much over the federal funds rate, written
+ * with an equals sign where it is under: --bid=-0.005; they are secured by the bank's securities),
+ * --reciprocal (place large customers'
+ * balances over the insurance limit through a reciprocal network).
  *
  * Reads the economy's starting point and the other banks from the shipped data assets; nothing
  * is fetched.
@@ -75,8 +82,13 @@ const USAGE = [
   'line each year on late and modified loans, property held and charge-offs, and their averages',
   'at the end), --budgets (times a forecast and a preview on the game as it ends; an error if',
   'either, a month or the save is over its budget in game.json), --deposits (a line each year on',
-  'whose the deposits are and what is uninsured, and deposits by product at the end), --offer and',
-  '--drop (deposit products to add and to stop offering, by id, comma-separated).',
+  'whose the deposits are and what is uninsured, fees and what is raised in Treasury, and deposits',
+  'by product at the end), --offer and --drop (deposit products to add and to stop offering, by',
+  'id, comma-separated), --fees (the fee level of every family of accounts: none, low, medium,',
+  'high), --brokered and --listing (certificates sold in the first month and again as they come',
+  'due: dollars, or dollars:months), --bid (bid for public funds at this much over the federal',
+  'funds rate, e.g. --bid=-0.005), --reciprocal (place large balances through a reciprocal',
+  'network).',
 ].join('\n');
 
 const { values: args } = parseArgs({
@@ -114,6 +126,11 @@ const { values: args } = parseArgs({
     deposits: { type: 'boolean', default: false },
     offer: { type: 'string' },
     drop: { type: 'string' },
+    fees: { type: 'string' },
+    brokered: { type: 'string' },
+    listing: { type: 'string' },
+    bid: { type: 'string' },
+    reciprocal: { type: 'boolean', default: false },
     help: { type: 'boolean', default: false },
   },
 });
@@ -262,6 +279,28 @@ if (args.offer !== undefined || args.drop !== undefined) {
   const result = engine.submitDecisions(state, { depositOffered: Object.fromEntries([...ids(args.offer).map((id) => [id, true] as const), ...ids(args.drop).map((id) => [id, false] as const)]) });
   if (!result.ok) refused('the deposit products were', result);
 }
+// Fees and what is raised in Treasury are the player's own in every style.
+if (args.fees !== undefined) {
+  const result = engine.submitDecisions(state, { feeLevels: Object.fromEntries(bankConfig.fees.families.map((family) => [family.id, args.fees as string])) });
+  if (!result.ok) refused('the fee level was', result);
+}
+{
+  const certificates: Record<string, { termMonths?: number; renew: boolean }> = {};
+  const orders: { product: string; amount: number }[] = [];
+  for (const [option, product] of [['brokered', 'brokered_cd'], ['listing', 'listing_service_cd']] as const) {
+    const asked = args[option];
+    if (asked === undefined) continue;
+    const [dollars, term] = asked.split(':');
+    certificates[product] = { renew: true, ...(term !== undefined ? { termMonths: atLeast(option, term, 1) } : {}) };
+    orders.push({ product, amount: Math.round(atLeast(option, dollars ?? '', 1) * 100) });
+  }
+  const bid = args.bid !== undefined ? Number(args.bid) : null;
+  if (bid !== null && !Number.isFinite(bid)) fail('--bid is a rate over the federal funds rate, such as -0.005');
+  if (orders.length > 0 || bid !== null || args.reciprocal) {
+    const result = engine.submitDecisions(state, { wholesale: { ...(orders.length > 0 ? { certificates } : {}), ...(bid !== null ? { publicFunds: { bid: true, spread: bid } } : {}), ...(args.reciprocal ? { reciprocal: true } : {}) }, ...(orders.length > 0 ? { depositOrders: orders } : {}) });
+    if (!result.ok) refused('what was to be raised in Treasury was', result);
+  }
+}
 if (args.sell !== undefined) {
   const share = atLeast('sell', args.sell, 0);
   if (share > 1) fail('--sell is a share, from 0 to 1');
@@ -346,6 +385,8 @@ let ran = 0;
 let alerts = 0;
 /** Over the game, dollars: certificates broken early, the penalties kept, and money moved between the bank's own kinds of account. */
 const moved = { broken: 0, penalties: 0, shifted: 0 };
+/** Fees on deposits over the game and over the year so far, dollars: service charges, interchange, and what the cards and the reciprocal network cost. */
+const fees = { game: { charges: 0, interchange: 0, cardCosts: 0, network: 0 }, year: { charges: 0, interchange: 0, cardCosts: 0, network: 0 } };
 const alertsByKind = new Map<string, number>();
 let trailing: MonthSummary[] = [];
 while (ran < months && state.status === 'active') {
@@ -398,6 +439,12 @@ while (ran < months && state.status === 'active') {
     moved.penalties += (state.bank.deposits.penalties[i] as number) / 100;
     moved.shifted += (state.bank.deposits.movedOut[i] as number) / 100;
   }
+  for (const tally of [fees.game, fees.year]) {
+    tally.charges += state.bank.fees.serviceCharges.reduce((sum, amount) => sum + amount, 0) / 100;
+    tally.interchange += state.bank.fees.interchange / 100;
+    tally.cardCosts += state.bank.fees.cardCosts / 100;
+    tally.network += state.bank.fees.networkFees / 100;
+  }
   if (args.credit) {
     // Reading the month is not part of its pace.
     const reading = performance.now();
@@ -429,6 +476,13 @@ while (ran < months && state.status === 'active') {
       const view = engine.deposits(state);
       const held = view.segments.filter((segment) => segment.balance > 0).map((segment) => `${segment.id} ${(segment.share * 100).toFixed(0)}%`).join(', ');
       console.log(`${''.padEnd(16)}deposits: ${held || 'none'}; uninsured ${((view.uninsuredShare ?? 0) * 100).toFixed(1)}%, ${view.accounts} accounts`);
+      const k = (dollars: number) => `$${(dollars / 1e3).toFixed(0)}K`;
+      const raised = engine.wholesale(state);
+      const funds = raised.publicFunds;
+      const wholesale = [...raised.certificates.filter((entry) => entry.balance > 0).map((entry) => `${entry.id} $${(entry.balance / 1e6).toFixed(1)}M at ${(entry.paid * 100).toFixed(2)}%`), ...(funds && (funds.balance > 0 || funds.bidding) ? [`public funds $${(funds.balance / 1e6).toFixed(1)}M at ${(funds.rate * 100).toFixed(2)}% (their market ${(funds.marketRate * 100).toFixed(2)}%), $${(funds.pledged / 1e6).toFixed(1)}M pledged, room for $${(funds.room / 1e6).toFixed(1)}M more`] : []), ...(raised.reciprocal && raised.reciprocal.balance > 0 ? [`reciprocal $${(raised.reciprocal.balance / 1e6).toFixed(1)}M`] : [])];
+      console.log(`${''.padEnd(16)}          fees in the year: service charges ${k(fees.year.charges)} on ${view.fees.families.map((family) => `${family.accounts} ${family.id} accounts`).join(' and ')}, interchange ${k(fees.year.interchange)} less ${k(fees.year.cardCosts)} of card costs${view.fees.interchange.covered ? ' (capped)' : ''}${fees.year.network > 0 ? `, ${k(fees.year.network)} to the reciprocal network` : ''}`);
+      if (wholesale.length > 0) console.log(`${''.padEnd(16)}          raised in Treasury: ${wholesale.join('; ')}; brokered ${((raised.brokeredShare ?? 0) * 100).toFixed(1)}% of deposits`);
+      fees.year = { charges: 0, interchange: 0, cardCosts: 0, network: 0 };
       const b = view.betas;
       console.log(`${''.padEnd(16)}          paid ${(b.costInterestBearing * 100).toFixed(2)}% on what bears interest; beta ${b.realized === null ? 'not yet measured' : b.realized.toFixed(2)} since ${b.sinceMonth < 0 ? 'opening' : engine.calendar.monthLabel(monthIndex(b.sinceMonth))} (policy rate ${b.policyMove >= 0 ? '+' : ''}${(b.policyMove * 100).toFixed(2)}); projected ${b.projectedRising.toFixed(2)} up, ${b.projectedFalling.toFixed(2)} down; ${((view.noninterestShare ?? 0) * 100).toFixed(0)}% in checking that pays nothing, ${((view.forRateShare ?? 0) * 100).toFixed(0)}% came for the rate`);
     }
@@ -483,6 +537,9 @@ if (args.deposits) {
   console.log(`Deposits: $${(view.total / 1e6).toFixed(1)}M in ${view.accounts} accounts, $${(view.uninsured / 1e6).toFixed(1)}M of it uninsured (${((view.uninsuredShare ?? 0) * 100).toFixed(1)}%); ${((view.largeAccountShare ?? 0) * 100).toFixed(1)}% held by the two kinds of depositor with the largest accounts.`);
   for (const segment of view.segments) if (segment.balance > 0) console.log(`  ${segment.name.padEnd(38)}$${(segment.balance / 1e6).toFixed(1).padStart(7)}M ${(segment.share * 100).toFixed(1).padStart(5)}%  ${String(segment.accounts).padStart(6)} accounts  uninsured ${(segment.uninsuredShare * 100).toFixed(0)}%`);
   for (const product of view.products) if (product.balance > 0 || product.offered) console.log(`  ${product.id.padEnd(38)}$${(product.balance / 1e6).toFixed(1).padStart(7)}M${product.type === 'nib' ? '' : `  offers ${(product.rate * 100).toFixed(2)}%, pays ${(product.paid * 100).toFixed(2)}%`}${product.forRate > 0 ? `, $${(product.forRate / 1e6).toFixed(1)}M for the rate` : ''}${product.offered ? '' : '  (no longer offered)'}`);
+  const raised = engine.wholesale(state);
+  console.log(`Fees over the game: $${(fees.game.charges / 1e6).toFixed(2)}M of service charges (${view.fees.families.map((family) => `${family.name.toLowerCase()} ${family.levelInForce}`).join(', ')}), $${(fees.game.interchange / 1e6).toFixed(2)}M of interchange less $${(fees.game.cardCosts / 1e6).toFixed(2)}M of card costs, $${(fees.game.network / 1e3).toFixed(0)}K to the reciprocal network.`);
+  console.log(`Raised in Treasury: $${(raised.wholesale / 1e6).toFixed(1)}M (${((raised.wholesaleShare ?? 0) * 100).toFixed(1)}% of deposits), $${(raised.brokered / 1e6).toFixed(1)}M of it brokered; securities worth $${((raised.collateral.availableForSale + raised.collateral.heldToMaturity) / 1e6).toFixed(1)}M, $${(raised.collateral.required / 1e6).toFixed(1)}M pledged for deposits; brokered deposits ${raised.brokeredAllowed ? 'open to the bank' : 'closed to the bank on its capital'}.`);
   console.log(`Over the game: $${(moved.broken / 1e6).toFixed(2)}M of certificates broken early for $${(moved.penalties / 1e3).toFixed(0)}K in penalties; $${(moved.shifted / 1e6).toFixed(2)}M moved between the bank's own kinds of account.`);
 }
 if (args.credit) {

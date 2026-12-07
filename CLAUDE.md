@@ -216,6 +216,21 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    - No bank's name is written in config, made up or not: the data build's check for real
      names reads the shipped data only, so a name in config is never checked. A bank is named
      from the shipped data, or by a label and a number ("Nearby bank 4").
+   - A deposit product raised in Treasury (`offered.through: 'funding'`) is named in
+     `funding/wholesale-deposits.json`. Its rate and whether it is on offer are set in
+     `decisions/deposits.ts` (`fundingProducts`), never by a patch of `depositRates` or
+     `depositOffered`, and its month is planned by `bank/wholesale.ts` (`planWholesale`), a step
+     of the treasury area that runs once both deposit planners have.
+   - No pledge is kept in the state: `bank/pledging.ts` reckons what must stay pledged from the
+     deposits that are secured. Whatever sells securities, or counts them as cash to be had,
+     asks `collateralPosition(...).freeToSell`.
+   - A bond bought at par is worth a little more or less a month on, as the curve slopes (it is
+     valued with a month less to run): a test of collateral reads the market value, not par.
+   - A list of plain numbers in one of the bank's books is taken by the save's layout check for
+     a list that describes the layout, and must then match a new bank's: a month's figures go
+     in typed arrays.
+   - An option of `pnpm sim:run` that takes a number below zero needs an equals sign
+     (`--bid=-0.005`).
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the

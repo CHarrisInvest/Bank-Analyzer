@@ -54,6 +54,9 @@ export interface PatchStanding {
   readonly partnerRoom: number;
   /** Parts of loans on offer: by number, cents offered. */
   readonly participations: ReadonlyMap<number, number>;
+  /** On its capital as last measured: whether the bank is well capitalized, and whether it may sell brokered deposits. */
+  readonly wellCapitalized: boolean;
+  readonly brokeredAllowed: boolean;
 }
 
 /** What a bank is opened with. Without a business model every product in the catalog is offered (headless runs and tests). */
@@ -94,6 +97,8 @@ export interface DecideContext {
   readonly automation: Readonly<Automation>;
   /** The loans kept one by one, as their rule reads them. */
   readonly loans: readonly RuledLoan[];
+  /** False where the bank, on its capital as last measured, is not well capitalized: what it may pay on deposits is then capped. */
+  readonly wellCapitalized: boolean;
 }
 
 /** What a month's automated decisions turned on, for the reasons and estimated effects of the delegation digest. */

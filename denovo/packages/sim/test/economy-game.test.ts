@@ -218,13 +218,16 @@ describe('golden hashes, with an economy', () => {
   // Re-pinned 2026-12-07 at Phase 4's acceptance (docs/spec/24, Phase 4 stage 11), the 120-month hash only: its last month now carries
   // the alert that a review graded a large loan special mention or worse. With that alert taken out of the state the hash is the one
   // pinned before, to the bit: nothing else moved.
+  // Re-pinned 2026-12-07 with wholesale deposits, fees and interchange (docs/spec/24, Phase 5 stage 4): results changed, for the
+  // service charges and interchange every bank now earns. With both switched off in the config the game is the commit before's to the
+  // cent through 120 months (the comment in save.test.ts).
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"3552c47e3a263b0e"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"c3825e1f7ed12f1c"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"bd9611540037c653"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"e7a5f17f3d557e59"`);
   });
 });

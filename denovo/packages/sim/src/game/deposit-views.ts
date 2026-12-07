@@ -6,8 +6,10 @@
  */
 import type { DepositSource, DepositType } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
-import { costOfInterestBearing, paidRate, rateMoney, uninsuredDeposits, type DepositBook } from '../bank/deposit-book';
+import { shiftedLines } from '../bank/deposit-behavior';
+import { costOfInterestBearing, paidRate, rateMoney, segmentUninsured, uninsuredDeposits, type DepositBook } from '../bank/deposit-book';
 import type { DepositTerms } from '../bank/deposit-pricing';
+import { cardEconomy, checkingAccounts, costPerPurchase, feePerAccountPerYear, interchangePerPurchase } from '../bank/fees';
 import type { GameState } from './state';
 
 const CENTS = 100;
@@ -25,7 +27,7 @@ export interface DepositSegmentView {
   /** The average balance of one of its accounts, and the accounts its balances come to at that average. */
   readonly averageBalance: number;
   readonly accounts: number;
-  /** What is over the insurance limit, and its share of the segment's balances. */
+  /** What is over the insurance limit, less what is placed through a reciprocal network, and its share of the segment's balances. */
   readonly uninsured: number;
   readonly uninsuredShare: number;
   /** The part of its balances that came for the rate. */
@@ -82,6 +84,41 @@ export interface DepositBetaView {
   readonly projectedFalling: number;
 }
 
+/** Fees on deposit accounts and debit cards (08 §5). Dollars; the month's figures are the last month played. */
+export interface DepositFeesView {
+  /** The fee levels, lowest first. */
+  readonly levels: readonly { readonly id: string; readonly name: string }[];
+  readonly families: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly description: string;
+    /** The level set, and the level in force (a department head keeps the house's). */
+    readonly level: string;
+    readonly levelInForce: string;
+    /** By level: what one account is charged in a year, and what the level multiplies the leaving of customers and the bank's pull on new ones by. */
+    readonly byLevel: readonly { readonly id: string; readonly perAccountPerYear: number; readonly attrition: number; readonly appeal: number }[];
+    /** Checking accounts today, at the average balance of their kind; and last month's charges. */
+    readonly accounts: number;
+    readonly chargedLastMonth: number;
+  }[];
+  readonly interchange: {
+    /** True while the cap on a large issuer's interchange covers the bank, and the assets from which it does. */
+    readonly covered: boolean;
+    readonly coveredFromAssets: number;
+    /** Active cards and last month's purchases on them; what a purchase earns and costs today. */
+    readonly cards: number;
+    readonly purchasesLastMonth: number;
+    readonly earnedPerPurchase: number;
+    readonly costPerPurchase: number;
+    readonly earnedLastMonth: number;
+    readonly costLastMonth: number;
+  };
+  /** What the reciprocal network charged last month. */
+  readonly networkFeesLastMonth: number;
+  /** Last month's service charges and interchange, less what the cards and the network cost. */
+  readonly netLastMonth: number;
+}
+
 export interface DepositsView {
   readonly total: number;
   readonly insured: number;
@@ -102,11 +139,61 @@ export interface DepositsView {
   readonly survey: Readonly<Record<string, { readonly p10: number; readonly median: number; readonly p90: number }>>;
   /** The pricing in force beyond the rates. */
   readonly terms: Readonly<DepositTerms> | null;
+  readonly fees: DepositFeesView;
   readonly segments: readonly DepositSegmentView[];
   readonly products: readonly DepositProductHoldings[];
 }
 
-export function depositsView(catalog: Catalog, state: Pick<GameState, 'bank' | 'settings' | 'decisions' | 'rates' | 'franchise'>): DepositsView {
+/** True where the bank is raising a product in Treasury: bidding, placing, or selling and renewing certificates. */
+function raising(catalog: Catalog, state: Pick<GameState, 'settings'>, product: number): boolean {
+  const { wholesale, depositOrders } = state.settings;
+  if (product === catalog.publicFunds) return wholesale.publicFunds.bid;
+  if (product === catalog.reciprocal) return wholesale.reciprocal;
+  const id = catalog.deposits[product]?.id ?? '';
+  return wholesale.certificates[id]?.renew === true || depositOrders.some((order) => order.product === id);
+}
+
+function feesView(catalog: Catalog, state: Pick<GameState, 'bank' | 'settings' | 'decisions' | 'macro'>): DepositFeesView {
+  const config = catalog.config.fees;
+  const { fees, deposits: book } = state.bank;
+  const S = catalog.depositSegments.length;
+  const accounts = checkingAccounts(catalog, book, shiftedLines(catalog, book, new Float64Array(S * catalog.depositKinds.length)), new Float64Array(S));
+  const economy = cardEconomy(catalog, fees, state.macro?.values ?? null);
+  let cards = 0;
+  for (let s = 0; s < S; s++) cards += (accounts[s] as number) * (catalog.cardsPerAccount[s] as number);
+  const charged = fees.serviceCharges.reduce((sum, amount) => sum + amount, 0);
+  return {
+    levels: config.levels.map((level) => ({ id: level.id, name: level.name })),
+    families: config.families.map((family, f) => {
+      let held = 0;
+      for (let s = 0; s < S; s++) if (catalog.feeFamilyOf[s] === f) held += accounts[s] as number;
+      return {
+        id: family.id,
+        name: family.name,
+        description: family.description,
+        level: config.levels[state.settings.feeLevels[f] ?? -1]?.id ?? '',
+        levelInForce: config.levels[state.decisions?.feeLevels[f] ?? state.settings.feeLevels[f] ?? -1]?.id ?? '',
+        byLevel: config.levels.map((level, at) => ({ id: level.id, perAccountPerYear: feePerAccountPerYear(catalog, f, at), attrition: family.levels[at]?.attrition ?? 1, appeal: family.levels[at]?.appeal ?? 1 })),
+        accounts: Math.round(held),
+        chargedLastMonth: (fees.serviceCharges[f] ?? 0) / CENTS,
+      };
+    }),
+    interchange: {
+      covered: fees.covered,
+      coveredFromAssets: config.interchange.covered.fromAssets,
+      cards: Math.round(cards),
+      purchasesLastMonth: Math.round(fees.purchases),
+      earnedPerPurchase: interchangePerPurchase(catalog, fees.covered, economy.prices),
+      costPerPurchase: costPerPurchase(catalog, economy.prices),
+      earnedLastMonth: fees.interchange / CENTS,
+      costLastMonth: fees.cardCosts / CENTS,
+    },
+    networkFeesLastMonth: fees.networkFees / CENTS,
+    netLastMonth: (charged + fees.interchange - fees.cardCosts - fees.networkFees) / CENTS,
+  };
+}
+
+export function depositsView(catalog: Catalog, state: Pick<GameState, 'bank' | 'settings' | 'decisions' | 'rates' | 'franchise' | 'macro'>): DepositsView {
   const book: DepositBook = state.bank.deposits;
   const S = catalog.depositSegments.length;
   const held = new Float64Array(S);
@@ -140,7 +227,7 @@ export function depositsView(catalog: Catalog, state: Pick<GameState, 'bank' | '
   for (let s = 0; s < S; s++) total += held[s] as number;
   const segments = catalog.depositSegments.map((segment, s): DepositSegmentView => {
     const balance = held[s] as number;
-    const share = catalog.uninsuredShare[s] as number;
+    const over = segmentUninsured(catalog, book, s);
     return {
       id: segment.id,
       name: segment.name,
@@ -149,14 +236,23 @@ export function depositsView(catalog: Catalog, state: Pick<GameState, 'bank' | '
       share: total > 0 ? balance / total : 0,
       averageBalance: segment.averageBalance,
       accounts: Math.round(balance / CENTS / segment.averageBalance),
-      uninsured: Math.round(balance * share) / CENTS,
-      uninsuredShare: share,
+      uninsured: over / CENTS,
+      uninsuredShare: balance > 0 ? over / balance : (catalog.uninsuredShare[s] as number),
       forRate: (forRate[s] as number) / CENTS,
       betaRising: segment.betaRising,
       betaFalling: segment.betaFalling,
     };
   });
   const uninsured = uninsuredDeposits(catalog, book);
+  // By segment: what of its balances over the limit is left once what it placed through the network is taken off, as a share of what its other accounts hold over the limit.
+  const left = catalog.depositSegments.map((_, s) => {
+    const share = catalog.uninsuredShare[s] as number;
+    let others = 0;
+    catalog.deposits.forEach((_, i) => {
+      if (i !== catalog.reciprocal) others += Math.round((book.segmentBalance[i * S + s] as number) * share);
+    });
+    return others > 0 ? Math.min(1, segmentUninsured(catalog, book, s) / others) : 0;
+  });
   // The two kinds of depositor with the largest accounts, whatever they hold.
   const largest = catalog.depositSegments.map((segment, s) => ({ s, size: segment.averageBalance })).sort((a, b) => b.size - a.size || a.s - b.s).slice(0, 2);
   return {
@@ -180,6 +276,7 @@ export function depositsView(catalog: Catalog, state: Pick<GameState, 'bank' | '
     },
     survey: state.franchise?.surveyRange ?? {},
     terms: state.decisions?.depositTerms ?? null,
+    fees: feesView(catalog, state),
     segments,
     products: catalog.deposits.map((p, i): DepositProductHoldings => {
       let over = 0;
@@ -187,7 +284,8 @@ export function depositsView(catalog: Catalog, state: Pick<GameState, 'bank' | '
       for (let s = 0; s < S; s++) {
         const balance = book.segmentBalance[i * S + s] as number;
         bySegment.push(balance / CENTS);
-        over += Math.round(balance * (catalog.uninsuredShare[s] as number));
+        // What is placed through a reciprocal network comes back insured.
+        if (i !== catalog.reciprocal) over += Math.round(balance * (catalog.uninsuredShare[s] as number)) * (left[s] as number);
       }
       return {
         id: p.id,
@@ -195,14 +293,14 @@ export function depositsView(catalog: Catalog, state: Pick<GameState, 'bank' | '
         description: p.description,
         type: p.type,
         source: p.source,
-        // The special is on offer while one is set.
-        offered: i === catalog.depositSpecial ? (state.decisions?.depositTerms ?? state.settings.depositTerms).special !== null : state.settings.depositOffered[i] === true,
+        // The special is on offer while one is set; what is raised in Treasury while the bank is raising it.
+        offered: i === catalog.depositSpecial ? (state.decisions?.depositTerms ?? state.settings.depositTerms).special !== null : catalog.depositFunding[i] ? raising(catalog, state, i) : state.settings.depositOffered[i] === true,
         through: p.offered.through,
         addable: catalog.depositOfferable[i] === true,
         business: p.offered.through === 'business' ? p.offered.name : null,
         balance: (book.balance[i] as number) / CENTS,
         bySegment,
-        uninsured: over / CENTS,
+        uninsured: Math.round(over) / CENTS,
         forRate: rateMoney(catalog, book, i) / CENTS,
         promoted: (book.promoBalance[i] as number) / CENTS,
         rate: book.rate[i] as number,

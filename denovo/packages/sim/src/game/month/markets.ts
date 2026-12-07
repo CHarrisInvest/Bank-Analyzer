@@ -39,7 +39,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     const book = state.bank.deposits;
     const lines = shiftedLines(catalog, book, work.depositLines);
     const weights = productWeights(catalog, book, state.rates, guest.survey, decisions.depositOffered, new Float64Array(catalog.deposits.length));
-    return { rates: franchiseSegmentRates(catalog, model, guest, book, state.rates, decisions.depositOffered, segmentRates, decisions.depositTerms, lines), terms: segmentTerms(catalog, book, decisions.depositTerms, weights, work.segmentTerms) };
+    return { rates: franchiseSegmentRates(catalog, model, guest, book, state.rates, decisions.depositOffered, segmentRates, decisions.depositTerms, lines), terms: segmentTerms(catalog, book, decisions.depositTerms, weights, work.segmentTerms, decisions.feeLevels) };
   }
   const lendingOf = (decisions: PlayerDecisions) => ({ pricingLevel: decisions.loanPricingLevel, standardsLevel: decisions.loanStandardsLevel, offered: decisions.loanOffered, terms: decisions.loanTerms, tierLimits: decisions.loanTierLimits });
   return {

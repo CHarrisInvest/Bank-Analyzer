@@ -31,6 +31,8 @@ export { FORECLOSURE_PROCESSES, statesConfig, statesConfigSchema, workoutsConfig
 export { salesConfig, salesConfigSchema, type SalesConfig } from './sales';
 export { depositBehaviorConfig, depositBehaviorSchema, type DepositBehaviorConfig } from './deposit-behavior';
 export { segmentsConfig, segmentsConfigSchema, type SegmentsConfig } from './segments';
+export { feesConfig, feesConfigSchema, type FeesConfig } from './fees';
+export { wholesaleDepositsConfig, wholesaleDepositsSchema, type WholesaleDepositsConfig } from './wholesale-deposits';
 export { programsConfig, programsConfigSchema, type ProgramsConfig } from './programs';
 export { policiesConfig, policiesConfigSchema, type PoliciesConfig } from './policies';
 export { creditCalibrationConfig, creditCalibrationConfigSchema, type CreditCalibrationConfig } from './credit-calibration';

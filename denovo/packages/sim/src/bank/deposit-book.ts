@@ -44,6 +44,8 @@ export interface DepositBook {
   promoMonths: Float64Array;
   /** The term new certificates of the special are opened for, months; 0 while the bank offers none. */
   specialTerm: number;
+  /** By product: the term a certificate raised in Treasury is sold for this month, months; 0 for the product's own. */
+  issueTerm: Float64Array;
   /** By shift of `depositBehavior.mixShift`: the share of balances that has moved so far for where the policy rate stands; and the policy rate the shifts are measured from, which is the one the bank opened at. */
   shifted: Float64Array;
   shiftReference: number;
@@ -102,6 +104,7 @@ export function createDepositBook(catalog: Catalog): DepositBook {
     promoAdd: perProduct(),
     promoMonths: perProduct(),
     specialTerm: 0,
+    issueTerm: perProduct(),
     shifted: new Float64Array(catalog.config.depositBehavior.mixShift.shifts.length),
     shiftReference: 0,
     record: { direction: 0, turnMonth: -1, turnPolicyRate: 0, turnCost: perProduct(), turnCostAll: 0, farMonth: -1, farPolicyRate: 0, farCost: perProduct(), farCostAll: 0 },
@@ -136,7 +139,9 @@ function weighted(catalog: Catalog, book: DepositBook, out: Float64Array): void 
 /** The term a new certificate of a product is opened for, months: the bank's choice for the special. */
 function termOf(catalog: Catalog, book: DepositBook, product: number): number {
   const p = catalog.deposits[product];
-  return product === catalog.depositSpecial && book.specialTerm > 0 ? book.specialTerm : (p?.termMonths ?? 1);
+  if (product === catalog.depositSpecial && book.specialTerm > 0) return book.specialTerm;
+  const chosen = book.issueTerm[product] as number;
+  return chosen > 0 ? Math.min(chosen, p?.termMonths ?? chosen) : (p?.termMonths ?? 1);
 }
 
 /** The part of a product's balance that came for the rate, cents. */
@@ -519,14 +524,23 @@ export function accrueDepositInterest(catalog: Catalog, book: DepositBook, ledge
 }
 
 /**
- * What of the bank's deposits is over the insurance limit, cents: each kind of depositor's
- * balances, times the share of that kind's money that is in accounts over the limit
- * (08_deposits_funding_liquidity.md §4).
+ * What one kind of depositor holds over the insurance limit, cents: its balances times the share
+ * of that kind's money that is in accounts over the limit, less what it has placed through a
+ * reciprocal network, which comes back insured (08_deposits_funding_liquidity.md §4).
  */
-export function uninsuredDeposits(catalog: Catalog, book: DepositBook): number {
+export function segmentUninsured(catalog: Catalog, book: DepositBook, segment: number): number {
   const S = catalog.depositSegments.length;
+  const share = catalog.uninsuredShare[segment] as number;
+  let over = 0;
+  for (let i = 0; i < catalog.deposits.length; i++) over += Math.round((book.segmentBalance[i * S + segment] as number) * share);
+  const placed = catalog.reciprocal >= 0 ? (book.segmentBalance[catalog.reciprocal * S + segment] as number) : 0;
+  return Math.max(0, over - placed);
+}
+
+/** What of the bank's deposits is over the insurance limit, cents (08_deposits_funding_liquidity.md §4). */
+export function uninsuredDeposits(catalog: Catalog, book: DepositBook): number {
   let uninsured = 0;
-  for (let cell = 0; cell < book.segmentBalance.length; cell++) uninsured += Math.round((book.segmentBalance[cell] as number) * (catalog.uninsuredShare[cell % S] as number));
+  for (let s = 0; s < catalog.depositSegments.length; s++) uninsured += segmentUninsured(catalog, book, s);
   return uninsured;
 }
 

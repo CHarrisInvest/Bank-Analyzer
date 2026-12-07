@@ -87,7 +87,7 @@ describe('money that came for the rate, in a county’s clearing', () => {
   faced[DM.presence] = 3;
   faced[DM.localRate] = 0.02;
   faced[DM.dispersion] = 0.01;
-  const plain = { rateShare: 0, attrition: 1, matched: 0, newMoney: 0 };
+  const plain = { rateShare: 0, attrition: 1, matched: 0, newMoney: 0, appeal: 1 };
   const pull = (rate: number, terms?: Parameters<typeof guestDepositPull>[8]) => guestDepositPull(dynamics, 'consumerSavings', faced, 0, 100e6, rate, 1, 300e6, terms);
 
   it('leaves at its own pace, and much faster once the bank pays below the market', () => {
@@ -119,6 +119,9 @@ describe('money that came for the rate, in a county’s clearing', () => {
     expect(promoted.drawn).toBeCloseTo(1 - Math.exp(-(dynamics.deposits.segments.consumerSavings?.priceSensitivity ?? 0) * 0.5), 12);
     expect(pull(0.02).drawn).toBe(0);
     expect(pull(0.015).drawn).toBe(0);
+    // What a bank charges on its accounts multiplies its pull on new money, and leaves what it loses to the pace of leaving.
+    expect(pull(0.02, { ...plain, appeal: 0.85 }).pull).toBeCloseTo(pull(0.02).pull * 0.85, 6);
+    expect(pull(0.02, { ...plain, appeal: 0.85 }).lost).toBe(pull(0.02).lost);
   });
 });
 
@@ -340,8 +343,8 @@ describe('pricing beyond one rate', () => {
     expect(commercial?.newMoney).toBeCloseTo(0.01 * (catalog.segmentLines[segment('commercial') * K + kind('mmda')] as number), 12);
     // Savers split their new money between savings, which is not promoted, and money market accounts, which are.
     expect(told[segment('consumerSavings')]?.newMoney).toBeCloseTo(0.01 * (catalog.segmentLines[segment('consumerSavings') * K + kind('mmda')] as number), 12);
-    expect(told[segment('consumerTransaction')]).toEqual({ rateShare: 0, attrition: 1, matched: 0, newMoney: 0 });
-    expect(segmentTerms(catalog, deposits, plainDepositTerms(catalog), weights, [])[segment('consumerSavings')]).toEqual({ rateShare: 0, attrition: 1, matched: 0, newMoney: 0 });
+    expect(told[segment('consumerTransaction')]).toEqual({ rateShare: 0, attrition: 1, matched: 0, newMoney: 0, appeal: 1 });
+    expect(segmentTerms(catalog, deposits, plainDepositTerms(catalog), weights, [])[segment('consumerSavings')]).toEqual({ rateShare: 0, attrition: 1, matched: 0, newMoney: 0, appeal: 1 });
   });
 });
 

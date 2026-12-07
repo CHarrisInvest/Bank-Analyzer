@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "mmda",
   "name": "Money market accounts",
-  "description": "Accounts that pay a rate close to the market’s on money that can be taken out at any time, held by households, businesses and local governments.",
+  "description": "Accounts that pay a rate close to the market’s on money that can be taken out at any time, held by households and businesses.",
   "callReport": {
     "rcELine": "RC-E M.2.a.(1)"
   },
@@ -29,7 +29,6 @@
     "consumerTime",
     "smallBusiness",
     "commercial",
-    "publicFunds",
     "highBalanceWealth"
   ],
   "offered": {

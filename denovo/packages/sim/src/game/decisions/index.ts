@@ -27,6 +27,7 @@ import { programControls, type ProgramDecisions, type ProgramPatch, type Program
 import { saleControls, type SaleDecisions, type SalePatch, type SaleSettings } from './sales';
 import { securitiesControls, type SecuritiesDecisions, type SecuritiesPatch, type SecuritiesSettings } from './securities';
 import type { ChangeContext, ControlSet, DigestContext, OfficeLimits, PatchStanding, ValidationIssue, ValidationResult } from './types';
+import { wholesaleControls, type WholesaleControlSettings, type WholesaleDecisions, type WholesalePatch } from './wholesale';
 import { workoutControls, type WorkoutControlSettings, type WorkoutDecisions, type WorkoutPatch } from './workouts';
 
 export type { AllowancePolicy, AllowanceSettings } from './allowance';
@@ -41,21 +42,21 @@ export type { ControlSet, DigestContext, OfficeLimits, PatchStanding, Validation
 export type { WorkoutPolicy } from './workouts';
 
 /** What the player has set: saved with the game. */
-export interface PlayerSettings extends ModeSettings, DepositSettings, LendingSettings, SecuritiesSettings, FundingSettings, CorporateSettings, OfficeSettings, MaterialLoanSettings, WorkoutControlSettings, SaleSettings, ProgramSettings, AllowanceControlSettings {}
+export interface PlayerSettings extends ModeSettings, DepositSettings, LendingSettings, SecuritiesSettings, FundingSettings, WholesaleControlSettings, CorporateSettings, OfficeSettings, MaterialLoanSettings, WorkoutControlSettings, SaleSettings, ProgramSettings, AllowanceControlSettings {}
 
 /** What a month was resolved with. */
-export interface PlayerDecisions extends ModeDecisions, DepositDecisions, LendingDecisions, SecuritiesDecisions, FundingDecisions, CorporateDecisions, OfficeDecisions, MaterialLoanDecisions, WorkoutDecisions, SaleDecisions, ProgramDecisions, AllowanceDecisions {
+export interface PlayerDecisions extends ModeDecisions, DepositDecisions, LendingDecisions, SecuritiesDecisions, FundingDecisions, WholesaleDecisions, CorporateDecisions, OfficeDecisions, MaterialLoanDecisions, WorkoutDecisions, SaleDecisions, ProgramDecisions, AllowanceDecisions {
   readonly month: number;
 }
 
 /** A change to settings: only what is named changes. Products are named by id. */
-export interface DecisionPatch extends ModePatch, DepositPatch, LendingPatch, SecuritiesPatch, FundingPatch, CorporatePatch, OfficePatch, MaterialLoanPatch, WorkoutPatch, SalePatch, ProgramPatch, AllowancePatch {}
+export interface DecisionPatch extends ModePatch, DepositPatch, LendingPatch, SecuritiesPatch, FundingPatch, WholesalePatch, CorporatePatch, OfficePatch, MaterialLoanPatch, WorkoutPatch, SalePatch, ProgramPatch, AllowancePatch {}
 
 /** A set whatever its own settings are. */
 type AnySet = Omit<ControlSet<object, object>, 'queued'> & { readonly queued?: readonly (keyof PlayerSettings)[] };
 
 /** Every set of controls. Who decides comes first: the sets after it read the modes a patch has just set. */
-const SETS: readonly AnySet[] = [modeControls, depositControls, lendingControls, securitiesControls, fundingControls, corporateControls, officeControls, materialControls, workoutControls, saleControls, programControls, allowanceControls];
+const SETS: readonly AnySet[] = [modeControls, depositControls, lendingControls, securitiesControls, fundingControls, wholesaleControls, corporateControls, officeControls, materialControls, workoutControls, saleControls, programControls, allowanceControls];
 
 /**
  * The order version 25 of a save lays the settings and a month's decisions out in. The state's
@@ -115,9 +116,9 @@ export function startFromLastDecided(catalog: Catalog, before: PlayerSettings, s
  * settings (Manual), from the player's policy (Policy), or from the department head (Delegated),
  * merged into one `PlayerDecisions`. The rules themselves are in `agents/`.
  */
-export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, rates: MarketRates, month: number, survey: Readonly<Record<string, number>> | null = null, automation: Readonly<Automation> = NO_AUTOMATION, loans: readonly RuledLoan[] = []): PlayerDecisions {
+export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, rates: MarketRates, month: number, survey: Readonly<Record<string, number>> | null = null, automation: Readonly<Automation> = NO_AUTOMATION, loans: readonly RuledLoan[] = [], wellCapitalized = true): PlayerDecisions {
   const decisions: Partial<PlayerDecisions> = { month };
-  for (const set of SETS) Object.assign(decisions, set.decide({ catalog, settings, rates, month, survey, automation, loans }));
+  for (const set of SETS) Object.assign(decisions, set.decide({ catalog, settings, rates, month, survey, automation, loans, wellCapitalized }));
   return laidOut(decisions as PlayerDecisions, DECISIONS_AS_SAVED);
 }
 

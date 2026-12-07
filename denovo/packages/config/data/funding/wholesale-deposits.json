@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "certificates": [
+    {
+      "product": "brokered_cd",
+      "spread": 0.001,
+      "placementFeePerYear": 0.0015,
+      "shortestMonths": 3,
+      "standardMonths": 12,
+      "mostPerMonth": {
+        "shareOfAssets": 0.1,
+        "atLeast": 5000000
+      },
+      "holdersMayWithdraw": false
+    },
+    {
+      "product": "listing_service_cd",
+      "spread": 0.004,
+      "placementFeePerYear": 0,
+      "shortestMonths": 3,
+      "standardMonths": 12,
+      "mostPerMonth": {
+        "shareOfAssets": 0.02,
+        "atLeast": 1000000
+      },
+      "holdersMayWithdraw": true
+    }
+  ],
+  "brokered": {
+    "leastCategory": "wellCapitalized"
+  },
+  "publicFunds": {
+    "product": "public_funds",
+    "market": {
+      "benchmark": "fedFunds",
+      "multiple": 0.65
+    },
+    "houseSpread": -0.0125,
+    "spreadRange": {
+      "lowest": -0.03,
+      "highest": 0.01
+    }
+  },
+  "reciprocal": {
+    "product": "reciprocal",
+    "kinds": [
+      "mmda"
+    ],
+    "takeUp": 0.5,
+    "networkFee": 0.00125,
+    "adjustmentMonths": 3,
+    "notBrokeredUpTo": {
+      "amount": 5000000000,
+      "shareOfLiabilities": 0.2
+    }
+  },
+  "rateCap": {
+    "over": 0.0075,
+    "treasuryMultiple": 1.2
+  },
+  "source": "08 §4 and §6; 10 §4.1. Brokered certificates are sold at the Treasury yield for their term plus a small spread and a placement fee, which is carried in the rate paid as the fee is in a bank’s books (it is deferred and brought into interest expense over the certificate’s life); listing-service certificates at the top of the retail market. The spreads (10 and 40 basis points), the fee (15 basis points a year) and what the market takes of a bank’s certificates in a month are judgment figures. A bank must be well capitalized to sell or renew brokered certificates: an adequately capitalized bank needs a waiver from the FDIC, which waits for the applications of Phase 6, and an undercapitalized one is forbidden them (12 CFR 337.6). A bank that is not well capitalized may pay no more than 75 basis points over the higher of the national rate and 120% of the Treasury yield for the term, or the federal funds rate on an account without one (12 CFR 337.7). Public funds: the bid is quoted over or under the federal funds rate. The bid a bank starts from, 125 basis points under, is about what local governments were being paid when the game starts: in the home county of the default game their deposits earned 2.30% with federal funds at 3.63%, which is also where the 0.65 of the policy rate comes from that they are taken to be paid where no county market says. Both are judgment figures. Reciprocal deposits: the network’s fee of 12.5 basis points a year is the middle of 08 §4’s 8 to 15; they are not brokered up to the lesser of $5 billion and 20% of liabilities at a well-capitalized bank (12 CFR 337.6(e)); that half of large customers’ balances over the insurance limit are placed, and that a third of the way is gone each month, are judgment figures."
+}
