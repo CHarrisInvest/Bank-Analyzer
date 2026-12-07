@@ -40,7 +40,16 @@
  * dollars, dollars:months or dollars:months@month, the month counted from the first played; joins too), --waterfall (the steps of the
  * funding waterfall the bank turns to, in order, comma-separated: fedFunds,
  * homeLoanBankOvernight, repurchase, sellSecurities, homeLoanBankTerm, brokered, discountWindow)
- * and --spare (what spare cash does: reserves, fedFundsSold, bills, securities).
+ * and --spare (what spare cash does: reserves, fedFundsSold, bills, securities), --securities (a
+ * line each year on the portfolio: what it is worth, its yield and duration, its marks and capital
+ * all in; its classes, the investment policy and what the month's pools repaid at the end),
+ * --invest (what the rule that invests spare cash buys: a class, or classes with their shares,
+ * e.g. ust_note:0.5,agency_mbs_30:0.5), --method (bullet, ladder, duration), --maturity (months:
+ * the maturity bought, or a ladder's longest rung), --step (months between a ladder's rungs),
+ * --duration (the duration, in years, the portfolio is brought toward), --held (what the rule
+ * buys is held to maturity) and --trades (securities trades, as a JSON list of orders, each with
+ * "at", the month it is placed in counted from the first played, and "class" for a class's id:
+ * '[{"at":24,"kind":"transfer","to":"htm","class":"ust_note","share":1}]').
  *
  * Reads the economy's starting point and the other banks from the shipped data assets; nothing
  * is fetched.
@@ -54,6 +63,7 @@ import {
   playerDefaults, workoutsConfig, programsConfig, policiesConfig,
   ECONOMIC_VOLATILITIES,
   FUNDING_STEPS,
+  INVEST_METHODS,
   SPARE_CASH_USES,
   type EconomicVolatility,
   type FundingStep,
@@ -66,7 +76,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { createEngine, industryDeposits, industryResults, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, type EngineAssets, type GameState, type MonthSummary, type OfficeOrder } from '../src/index';
+import { createEngine, industryDeposits, industryResults, industrySecurities, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, type EngineAssets, type GameState, type MonthSummary, type OfficeOrder, type SecurityOrder } from '../src/index';
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
@@ -102,7 +112,13 @@ const USAGE = [
   'at the end), --join (join the Federal Home Loan Bank), --advance (an advance from it:',
   'dollars, dollars:months or dollars:months@month), --waterfall (the steps the bank turns to when cash',
   `is short, in order: ${FUNDING_STEPS.join(', ')}) and`,
-  `--spare (what spare cash does: ${SPARE_CASH_USES.join(', ')}).`,
+  `--spare (what spare cash does: ${SPARE_CASH_USES.join(', ')}), --securities (a line each year on`,
+  'the portfolio, its marks and capital all in; its classes and the investment policy at the end),',
+  '--invest (what the rule that invests spare cash buys: a class id, or ids with shares such as',
+  `ust_note:0.5,agency_mbs_30:0.5), --method (${INVEST_METHODS.join(', ')}), --maturity (months), --step`,
+  '(months between a ladder’s rungs), --duration (years the portfolio is brought toward), --held',
+  '(what the rule buys is held to maturity) and --trades (a JSON list of securities orders, each',
+  'with "at", the month it is placed in, and "class", a class id).',
 ].join('\n');
 
 const { values: args } = parseArgs({
@@ -150,6 +166,14 @@ const { values: args } = parseArgs({
     advance: { type: 'string' },
     waterfall: { type: 'string' },
     spare: { type: 'string' },
+    securities: { type: 'boolean', default: false },
+    invest: { type: 'string' },
+    method: { type: 'string' },
+    maturity: { type: 'string' },
+    step: { type: 'string' },
+    duration: { type: 'string' },
+    held: { type: 'boolean', default: false },
+    trades: { type: 'string' },
     help: { type: 'boolean', default: false },
   },
 });
@@ -340,6 +364,41 @@ if (args.join || args.advance !== undefined || args.waterfall !== undefined || a
   });
   if (!result.ok) refused('the funding was', result);
 }
+// The rule that invests spare cash: what it buys and how. It is the bank's policy in the Balanced style, and is made so where a style would not use it.
+if (args.invest !== undefined || args.method !== undefined || args.maturity !== undefined || args.step !== undefined || args.duration !== undefined || args.held) {
+  if (args.method !== undefined && !(INVEST_METHODS as readonly string[]).includes(args.method)) fail(`--method must be one of ${INVEST_METHODS.join(', ')}`);
+  const bought = (args.invest ?? '').split(',').map((entry) => entry.trim()).filter((entry) => entry !== '').map((entry) => entry.split(':'));
+  const mix = Object.fromEntries(bought.map(([id, share]) => [id ?? '', share === undefined ? 1 / bought.length : atLeast('invest', share, 0)]));
+  const result = engine.submitDecisions(state, {
+    modes: { securities: 'policy' },
+    securitiesPolicy: {
+      ...(bought.length > 0 ? { mix } : {}),
+      ...(args.method !== undefined ? { method: args.method as (typeof INVEST_METHODS)[number] } : {}),
+      ...(args.maturity !== undefined ? { maturityMonths: atLeast('maturity', args.maturity, 1) } : {}),
+      ...(args.step !== undefined ? { ladderStepMonths: atLeast('step', args.step, 1) } : {}),
+      ...(args.duration !== undefined ? { durationYears: atLeast('duration', args.duration, 0) } : {}),
+      ...(args.held ? { designation: 'htm' as const } : {}),
+    },
+  });
+  if (!result.ok) refused('the investing rule was', result);
+}
+// Securities trades, each placed in its month.
+const trades: { readonly after: number; readonly order: SecurityOrder }[] = (() => {
+  if (args.trades === undefined) return [];
+  let list: unknown;
+  try {
+    list = JSON.parse(args.trades);
+  } catch {
+    fail('--trades is not JSON');
+  }
+  if (!Array.isArray(list)) fail('--trades is a JSON list of orders');
+  return (list as Record<string, unknown>[]).map((entry) => {
+    const { at, class: id, ...order } = entry;
+    const classIndex = id === undefined ? undefined : engine.catalog.securities.findIndex((c) => c.id === id);
+    if (classIndex !== undefined && classIndex < 0) fail(`--trades names the class "${String(id)}"; the classes are ${engine.catalog.securities.map((c) => c.id).join(', ')}`);
+    return { after: typeof at === 'number' ? at : 0, order: { ...order, ...(classIndex !== undefined ? { classIndex } : {}) } as unknown as SecurityOrder };
+  });
+})();
 if (args.sell !== undefined) {
   const share = atLeast('sell', args.sell, 0);
   if (share > 1) fail('--sell is a share, from 0 to 1');
@@ -360,6 +419,8 @@ if (args.buy !== undefined && !programsConfig.participations.diligence.some((lev
 const digest = new Map<string, number>();
 /** With --funding: what borrowing cost and earned over the run, and the months in which each source was owed, dollars. */
 const funded = { fedFunds: 0, advances: 0, repurchase: 0, discountWindow: 0, lent: 0, dividends: 0, monthsFedFunds: 0, monthsAdvances: 0, monthsRepurchase: 0, monthsWindow: 0, certificates: 0 };
+/** With --securities: what the portfolio's pools repaid, the interest exempt from federal tax, the gains realized and what moved into and out of held to maturity, over the run, dollars. */
+const held = { scheduled: 0, prepaid: 0, exempt: 0, realized: 0, transferred: 0, reclassified: 0 };
 const dealt = { made: 0, sold: 0, gain: 0, commission: 0, partnerLent: 0, partnerFees: 0, guaranteeFees: 0, bought: 0, declined: 0, diligence: 0, servicing: 0 };
 const millions = (cents: number) => (cents / 1e8).toFixed(1).padStart(10);
 const percent = (ratio: number) => `${(ratio * 100).toFixed(1)}%`.padStart(10);
@@ -449,6 +510,13 @@ while (ran < months && state.status === 'active') {
     });
     if (!result.ok) console.log(`Month ${ran}: refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')}).`);
   }
+  {
+    const placed = trades.filter((trade) => trade.after === ran).map((trade) => trade.order);
+    if (placed.length > 0) {
+      const result = engine.submitDecisions(state, { orders: placed });
+      if (!result.ok) console.log(`Month ${ran}: the trades were refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')}).`);
+    }
+  }
   if (advance && advance.after === ran) {
     const result = engine.submitDecisions(state, { advanceOrders: [advance.order] });
     if (!result.ok) console.log(`Month ${ran}: the advance was refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')}).`);
@@ -497,6 +565,15 @@ while (ran < months && state.status === 'active') {
     if (book.overnightAdvances > 0 || book.month.advancesInterest > 0) funded.monthsAdvances += 1;
     if (book.repurchase > 0) funded.monthsRepurchase += 1;
     if (book.discountWindow > 0) funded.monthsWindow += 1;
+  }
+  {
+    const month = state.bank.securities.month;
+    held.scheduled += month.scheduled / 100;
+    held.prepaid += month.prepaid / 100;
+    held.exempt += (month.exemptQualified + month.exemptOther) / 100;
+    held.realized += month.realized / 100;
+    held.transferred += month.transferred / 100;
+    held.reclassified += month.reclassified / 100;
   }
   for (const tally of [fees.game, fees.year]) {
     tally.charges += state.bank.fees.serviceCharges.reduce((sum, amount) => sum + amount, 0) / 100;
@@ -555,6 +632,16 @@ while (ran < months && state.status === 'active') {
       console.log(`${''.padEnd(16)}funding: liquid assets ${share(view.measures.liquidityRatio)} of assets, loans ${share(view.measures.loansToDeposits)} of deposits, wholesale ${share(view.measures.wholesaleShare)} of liabilities, uninsured ${share(view.measures.uninsuredShare)}; ${view.survival.outlasts ? `outlasts ${view.survival.days} days` : `lasts ${view.survival.days} days`} of stress; could lend ${m(view.lendingCapacity)}`);
       console.log(`${''.padEnd(16)}         borrowed: ${owed.join(', ') || 'nothing'}; lines ${m(view.fedFunds.line)}${view.fedFunds.line < view.fedFunds.ordinaryLine ? ` (cut from ${m(view.fedFunds.ordinaryLine)})` : ''}; ${bank.member ? `Home Loan Bank stock ${m(bank.membershipStock + bank.activityStock)}, room ${m(bank.room)}` : 'not a member of the Home Loan Bank'}; the window would lend ${m(view.discountWindow.room)}${view.spareCash.lent > 0 ? `; ${m(view.spareCash.lent)} lent overnight` : ''}${view.collateral.short > 0 ? `; collateral short by ${m(view.collateral.short)}` : ''}`);
     }
+    // With --securities: the portfolio at the year's end, its marks and the bank's capital with them.
+    if (args.securities) {
+      const view = engine.securities(state);
+      const m = (dollars: number) => `$${(dollars / 1e6).toFixed(1)}M`;
+      const pct = (value: number) => `${(value * 100).toFixed(2)}%`;
+      const t = view.totals;
+      const all = view.allIn;
+      console.log(`${''.padEnd(16)}securities: ${m(t.marketValue)} at market (${m(t.par)} at par, ${t.shareOfAssets === null ? 'n/a' : `${(t.shareOfAssets * 100).toFixed(0)}%`} of assets), yield ${pct(t.bookYield)}, duration ${t.durationYears.toFixed(2)} years, convexity ${t.convexity.toFixed(1)}; for sale ${m(t.availableForSale.cost)} marked ${m(t.availableForSale.unrealized)}, held to maturity ${m(t.heldToMaturity.carried)} marked ${m(t.heldToMaturity.unrealized)}${view.heldToMaturity.open ? '' : ` (closed until ${engine.calendar.monthLabel(monthIndex(view.heldToMaturity.opensMonth ?? 0))})`}`);
+      if (all) console.log(`${''.padEnd(16)}            capital all in: common equity tier 1 ${pct(all.cet1Ratio)} by the rules, ${pct(all.cet1AllInRatio)} with the marks; tangible equity ${pct(all.tangibleEquityRatio)} and ${pct(all.tangibleEquityAllInRatio)}${view.policy.breaches.length > 0 ? `; outside the investment policy: ${view.policy.breaches.join(', ')}` : ''}`);
+    }
     // With --credit: the year's month ends, as shares of the loans the bank had.
     if (args.credit) {
       console.log(`${''.padEnd(16)}credit: ${creditLine(tallies.year)}`);
@@ -566,6 +653,8 @@ while (ran < months && state.status === 'active') {
       const totals = industryTotals(engine.industry, state.industry);
 const held = industryDeposits(engine.industry, state.industry);
             console.log(`${''.padEnd(16)}the other banks: margin ${(banks.netInterestMargin * 100).toFixed(2)}%, community banks ${(banks.communityBankNetInterestMargin * 100).toFixed(2)}%, return on assets ${(banks.returnOnAssets * 100).toFixed(2)}%, efficiency ${(banks.efficiencyRatio * 100).toFixed(1)}%, loans $${(totals.loans / 1e12).toFixed(2)}T, deposits $${(totals.deposits / 1e12).toFixed(2)}T, equity $${(totals.equity / 1e12).toFixed(2)}T; ${((held.noninterest / held.domestic) * 100).toFixed(1)}% of their deposits in checking that pays nothing, ${((held.uninsured / held.domestic) * 100).toFixed(1)}% uninsured`);
+      const marks = industrySecurities(engine.industry, state.industry, 0.04);
+      console.log(`${''.padEnd(16)}                 their securities: $${(marks.cost / 1e12).toFixed(2)}T at cost, marked ${marks.unrealized >= 0 ? '+' : '-'}$${(Math.abs(marks.unrealized) / 1e9).toFixed(0)}B (${((marks.unrealized / marks.cost) * 100).toFixed(1)}%); ${marks.thinBanks} banks with equity under 4% of assets all in`);
     }
   }
 }
@@ -619,6 +708,17 @@ if (args.funding) {
   console.log(`The waterfall, in the bank's order (what each could raise today): ${view.waterfall.map((step) => `${step.id}${step.use ? '' : ' (not used)'}${step.closed ? ` (closed: ${step.closed})` : ''} ${m(step.room)}${step.rate === null ? '' : ` at ${(step.rate * 100).toFixed(2)}%`}`).join('; ')}.`);
   console.log(`Limits: ${view.limits.map((limit) => `${limit.id} ${limit.value === null ? 'not judged yet' : limit.id === 'survivalDays' ? `${limit.value} days` : `${(limit.value * 100).toFixed(0)}%`} (${limit.floor ? 'at least' : 'at most'} ${limit.id === 'survivalDays' ? limit.limit : `${(limit.limit * 100).toFixed(0)}%`}${limit.breached ? ', OUTSIDE' : ''})`).join('; ')}. Estimates: liquidity coverage ${view.measures.liquidityCoverage === null ? 'n/a' : `${(view.measures.liquidityCoverage * 100).toFixed(0)}%`}, stable funding ${view.measures.stableFunding === null ? 'n/a' : `${(view.measures.stableFunding * 100).toFixed(0)}%`}.`);
   console.log(`Over the game: interest of ${k(funded.fedFunds)} on federal funds (${funded.monthsFedFunds} months), ${k(funded.advances)} on advances (${funded.monthsAdvances}), ${k(funded.repurchase)} on repurchase agreements (${funded.monthsRepurchase}) and ${k(funded.discountWindow)} at the discount window (${funded.monthsWindow}); ${k(funded.dividends)} of dividends on Home Loan Bank stock, ${k(funded.lent)} earned lending overnight; ${m(funded.certificates)} of brokered certificates sold by the waterfall.`);
+}
+if (args.securities) {
+  const view = engine.securities(state);
+  const m = (dollars: number) => `$${(dollars / 1e6).toFixed(1)}M`;
+  const k = (dollars: number) => `$${(dollars / 1e3).toFixed(0)}K`;
+  console.log(`Securities: ${m(view.totals.marketValue)} at market in ${view.lots.length} holdings; ${m(view.totals.pledged)} pledged, ${m(view.totals.freeToSell)} free to sell; spreads at ${view.spreadMultiple.toFixed(2)} times their rest.`);
+  for (const c of view.classes) if (c.marketValue > 0) console.log(`  ${c.id.padEnd(16)}${m(c.availableForSale).padStart(9)} for sale${m(c.heldToMaturity).padStart(9)} held  ${(c.share * 100).toFixed(0).padStart(3)}%  yield ${(c.bookYield * 100).toFixed(2)}%  marked ${m(c.unrealized)}${c.allowed ? '' : '  (not allowed by the investment policy)'}`);
+  console.log(`  New issues today: ${view.classes.map((c) => `${c.id} ${((c.quotes.at(-1)?.yield ?? 0) * 100).toFixed(2)}% at ${c.quotes.at(-1)?.maturityMonths ?? 0}m`).join(', ')}.`);
+  console.log(`Investment policy: ${view.policy.limits.map((limit) => (limit.id === 'duration' ? `duration ${limit.value.toFixed(2)} years (at most ${limit.limit})` : `${limit.id.replace('sector.', '')} ${(limit.value * 100).toFixed(0)}% (at most ${(limit.limit * 100).toFixed(0)}%)`) + (limit.breached ? ' OUTSIDE' : '')).join('; ')}.`);
+  console.log(`Over the game: pools repaid ${m(held.scheduled)} on schedule and ${m(held.prepaid)} ahead of it; ${k(held.exempt)} of interest exempt from federal tax; ${k(held.realized)} of gains less losses realized; ${m(held.transferred)} moved to held to maturity and ${m(held.reclassified)} out of it.`);
+  if (view.allIn) console.log(`Marks before tax: ${m(view.allIn.availableForSaleGain)} on securities for sale, ${m(view.allIn.frozenGain)} frozen on those moved to held to maturity, ${m(view.allIn.heldToMaturityGain)} unrecorded on those held to maturity: ${(view.allIn.lossShareOfCapital * 100).toFixed(1)}% of common equity tier 1 after tax.`);
 }
 if (args.credit) {
   console.log(`Credit over the game: ${creditLine(tallies.game)}.`);

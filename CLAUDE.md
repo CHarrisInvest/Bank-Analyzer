@@ -249,6 +249,21 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    - A product's ledger account is never one of the wholesale funding roles of
      `accounting/coa.json` (the catalog refuses it): customers' repurchase sweeps are 2215, the
      bank's own repurchase agreements 2217.
+   - A class of security is named in five places: `products/securities.json`, a haircut at each
+     of the three lenders (`funding/borrowing.json`), its two factors in `funding/liquidity.json`
+     (the config tests refuse a class without them), and `treasury/investment.json` if the house's
+     policy allows it. A pool is bought only at its full term; cell `k` of its ladder has `k + 1`
+     payments left.
+   - A trade names holdings by the months of the game they come due in (`dueFrom`, `dueTo`:
+     `engine.securities()` gives each lot's `dueMonth`), not by months left, which change
+     between the order and the month it is filled in.
+   - What a holding is worth is kept between askings at the same rates (`securities-book.ts`,
+     `cellValue`), and read only where the holding and every rate are what they were. Rates
+     asked about once, such as a shock, are valued with `passing`: otherwise they empty what
+     was kept. A forecast measures nothing for the investment policy's alert (`ctx.mode`).
+   - A property test runs on a new seed every time: one that fails once in a few thousand runs
+     fails the chain some day. Give the edges (a rate of nothing, two terms that cancel) a test
+     of their own, and fix the arithmetic, not the tolerance.
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the

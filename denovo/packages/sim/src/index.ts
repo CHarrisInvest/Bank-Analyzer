@@ -195,15 +195,56 @@ export {
   beginSecuritiesMonth,
   bulletPrice,
   buySecurities,
+  classMarketValue,
+  classMarketValues,
   createSecuritiesBook,
+  exemptHoldings,
+  heldToMaturityGain,
+  heldToMaturityOpen,
+  holdingPrice,
+  lotsMarketValue,
   markSecurities,
+  marketValue,
+  poolPrice as securityPoolPrice,
+  poolSmm,
   securitiesCost,
+  securitiesProblems,
   securityYield,
   sellSecurities,
+  shiftRates,
+  spreadMultiple,
+  taintHeldToMaturity,
+  taintsHeldToMaturity,
+  transferToHeldToMaturity,
   unrealizedGain,
+  type Lots,
+  type PoolMarket,
   type SecuritiesBook,
+  type SecuritiesMonth,
   type SecurityPurchase,
 } from './bank/securities-book';
+export {
+  bulletRule,
+  houseInvestmentLimits,
+  investmentBreaches,
+  investmentLimitIds,
+  investmentMeasure,
+  ladderPurchases,
+  ladderRungs,
+  leadClass,
+  maturityForDuration,
+  newIssueDuration,
+  plannedPurchases,
+  portfolioMeasures,
+  portfolioValue,
+  quotedYield,
+  type InvestmentLimits,
+  type InvestRule,
+  type PortfolioMeasures,
+} from './bank/investing';
+export { securitiesView, type InvestmentLimitView, type SecuritiesView, type SecurityClassView, type SecurityLotView } from './game/securities-views';
+export { mixText } from './game/decisions/securities';
+export { exemptInterestAdjustment } from './bank/tax';
 export {
   createDepositPlan,
   createLoanPlan,
@@ -417,7 +458,7 @@ export { buildIndustryModel, industryCreditParts, TIER_SETS, type BookModel, typ
 export { approvedMix, createIndustryCredit, standardsAt, type IndustryCredit, type IndustryCreditEnv, type Tightening } from './industry/credit';
 export { createIndustryState, industryFailures, bookIndex, bookReference, floatingShareOf, industryStateProblem, RESULT_AT, RESULT_LINES, RESULT_MONTHS, TIE_TOLERANCE, type IndustryState, type PastRates, type ResultLine } from './industry/state';
 export { createIndustryMonth, type FundingNeed, type IndustryFlows, type IndustryMonth, type IndustryMonthEnv, type LoanRunoff } from './industry/month';
-export { bankAssets, bankDeposits, bankFigures, competitorsTable, industryDeposits, industryResults, industryStartChecks, industryTotals, type BankDeposits, PEER_FIGURES, peerGroup, peerGroupOf, type BankFigures, type IndustryResults, type IndustryTotals, type PeerFigure, type PeerGroup, type StartCheck } from './industry/selectors';
+export { bankAssets, bankDeposits, bankSecurities, industrySecurities, type BankSecurities, bankFigures, competitorsTable, industryDeposits, industryResults, industryStartChecks, industryTotals, type BankDeposits, PEER_FIGURES, peerGroup, peerGroupOf, type BankFigures, type IndustryResults, type IndustryTotals, type PeerFigure, type PeerGroup, type StartCheck } from './industry/selectors';
 export { BANK, buildMarketModel, CHANNEL, countyNamed, CREDIT_UNION, HOLDER_KINDS, type HolderKind, type LoanMarketModel, type MarketAssets, type MarketModel } from './markets/model';
 export { addCounty, countyBranchHeld, countyLocalLoans, createGuest, DEPOSIT_MARKET, DM, guestDepositGain, guestDepositPull, guestLending, guestLoanPull, type GuestTerms, LMK, LOAN_MARKET, officeWeight, projectGuest, type Guest, type GuestPull } from './markets/guest';
 export { buildFranchiseModel, franchiseDepositPlan, franchiseLoanPlan, franchisePostures, franchiseSegmentRates, productWeights, reconcileFranchise, type FranchiseModel } from './game/franchise';

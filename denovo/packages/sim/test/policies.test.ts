@@ -3,6 +3,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   allowanceOverlay,
+  mixText,
   createEngine,
   decideAllowance,
   decideLoanActions,
@@ -657,8 +658,11 @@ describe('switching who decides, mid-game (26 §11)', () => {
     out.set('autoInvest', decided.autoInvest !== null);
     if (decided.autoInvest) {
       out.set('autoInvest.targetCashShareOfAssets', decided.autoInvest.targetCashShareOfAssets);
-      out.set('autoInvest.class', decided.autoInvest.classIndex);
+      out.set('autoInvest.class', mixText(engine.catalog, decided.autoInvest.mix));
+      out.set('autoInvest.method', decided.autoInvest.method);
       out.set('autoInvest.maturityMonths', decided.autoInvest.maturityMonths);
+      if (decided.autoInvest.method === 'ladder') out.set('autoInvest.ladderStepMonths', decided.autoInvest.ladderStepMonths);
+      if (decided.autoInvest.method === 'duration') out.set('autoInvest.durationYears', String(decided.autoInvest.durationYears));
       out.set('autoInvest.designation', decided.autoInvest.designation);
     }
     else out.set('cashTargetShareOfAssets', decided.cashTargetShareOfAssets);
@@ -671,6 +675,10 @@ describe('switching who decides, mid-game (26 §11)', () => {
     out.set('waterfall.brokeredMonths', decided.fundingTerms.brokeredMonths);
     out.set('spareCash', decided.spareCash);
     for (const [limit, value] of Object.entries(decided.liquidityLimits)) out.set(`liquidityLimit.${limit}`, value);
+    // The investment policy.
+    out.set('investmentLimit.duration', String(decided.investmentLimits.durationYears));
+    for (const [sector, value] of Object.entries(decided.investmentLimits.sectors)) out.set(`investmentLimit.sector.${sector}`, value);
+    catalog.securities.forEach((c, i) => out.set(`investmentLimit.class.${c.id}`, decided.investmentLimits.allowed[i] === true));
     out.set('cblrElected', decided.cblrElected);
     out.set('material.program', decided.material.program);
     out.set('material.houseLimitShare', decided.material.houseLimitShare);
@@ -707,7 +715,7 @@ describe('switching who decides, mid-game (26 §11)', () => {
     const orders = ['month', 'orders', 'depositOrders', 'advanceOrders', 'loanActions', 'ruledLoanActions', 'propertyActions', 'poolSales', 'applications', 'partnerActions', 'participationOrders', 'offices'];
     // What is offered has its own lines; that rates were held to the cap on a bank short of capital is told by an alert.
     const added = ['loanOffered', 'depositOffered', 'loanOpens', 'depositRatesCapped'];
-    const compared = ['modes', 'depositRates', 'depositTerms', 'feeLevels', 'wholesale', 'loanPricingLevel', 'loanStandardsLevel', 'loanTerms', 'loanTierLimits', 'workouts', 'loanSales', 'autoInvest', 'cashTargetShareOfAssets', 'minimumCashShareOfDeposits', 'homeLoanBank', 'waterfall', 'fundingTerms', 'spareCash', 'liquidityLimits', 'cblrElected', 'material', 'partners', 'allowance'];
+    const compared = ['modes', 'depositRates', 'depositTerms', 'feeLevels', 'wholesale', 'loanPricingLevel', 'loanStandardsLevel', 'loanTerms', 'loanTierLimits', 'workouts', 'loanSales', 'autoInvest', 'cashTargetShareOfAssets', 'minimumCashShareOfDeposits', 'homeLoanBank', 'waterfall', 'fundingTerms', 'spareCash', 'liquidityLimits', 'investmentLimits', 'cblrElected', 'material', 'partners', 'allowance'];
     expect(Object.keys(game.decisions ?? {}).sort()).toEqual([...orders, ...added, ...compared].sort());
   });
 

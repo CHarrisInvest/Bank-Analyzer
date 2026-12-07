@@ -12,7 +12,9 @@ import { loanSalesView, type LoanSalesView } from './sales-views';
 import { depositsView, type DepositsView } from './deposit-views';
 import { wholesaleView, type WholesaleView } from './wholesale-views';
 import { fundingView, type FundingView } from './funding-views';
+import { securitiesView, type SecuritiesView } from './securities-views';
 import { homeLoanBankOpen } from '../bank/borrowing';
+import { heldToMaturityOpen } from '../bank/securities-book';
 import { fundingStandingOf } from './sales';
 import { brokeredAllowed } from '../bank/wholesale';
 import { participationsView, programsView, type ParticipationsView, type ProgramsView } from './programs-views';
@@ -156,6 +158,8 @@ export interface Engine {
   wholesale(state: GameState): WholesaleView;
   /** Treasury > Funding and Contingency plan, and Bank > Liquidity: what the bank borrows and against what, its waterfall step by step, and the measures and limits of its liquidity. */
   funding(state: GameState): FundingView;
+  /** Treasury > Securities and the trade ticket: the holdings lot by lot and class by class, what a new issue yields, the investment policy, and capital all in. */
+  securities(state: GameState): SecuritiesView;
   /** Lending > Programs: approvals for guaranteed lending, and the partners who send loans. */
   programs(state: GameState): ProgramsView;
   /** Lending > Participations: parts of loans sold to other banks, and parts of theirs on offer and bought. */
@@ -335,6 +339,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         wellCapitalized: state.bank.capital ? state.bank.capital.wellCapitalized : true,
         brokeredAllowed: brokeredAllowed(catalog, state.bank.capital),
         homeLoanBank: { member: state.bank.borrowings.member, open: homeLoanBankOpen(catalog, fundingStandingOf(catalog, state.bank, state.macro)) },
+        heldToMaturityOpen: heldToMaturityOpen(state.bank.securities, state.meta.monthIndex),
       });
       if (!result.ok) return result;
       startFromLastDecided(catalog, state.settings, settings, patch, state.decisions);
@@ -351,6 +356,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     deposits: (state) => depositsView(catalog, state),
     wholesale: (state) => wholesaleView(catalog, state),
     funding: (state) => fundingView(catalog, state),
+    securities: (state) => securitiesView(catalog, state),
     programs: (state) => programsView(catalog, state),
     participations: (state) => participationsView(catalog, sellersFor(state.setup.homeState), state),
     advanceMonth: (state) => turn(runner, state),

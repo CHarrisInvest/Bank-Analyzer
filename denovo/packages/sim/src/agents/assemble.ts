@@ -280,5 +280,5 @@ export function decideAllowance(catalog: Catalog, mode: ControlMode, settings: P
 /** What to do with spare cash: nothing in Manual, the player's rule in Policy, the house rule when Delegated. */
 export function decideAutoInvest(catalog: Catalog, mode: ControlMode, settings: PlayerSettings): SecuritiesPolicy | null {
   if (mode === 'manual') return null;
-  return mode === 'policy' ? { ...settings.securitiesPolicy } : defaultSecuritiesPolicy(catalog);
+  return mode === 'policy' ? { ...settings.securitiesPolicy, mix: [...settings.securitiesPolicy.mix] } : defaultSecuritiesPolicy(catalog);
 }

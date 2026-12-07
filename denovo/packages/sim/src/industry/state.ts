@@ -3,7 +3,7 @@
  * balance sheet and loan cohorts as structure-of-arrays indexed by bank. Balances are dollars
  * (CLAUDE.md §4). Seeded from the model, saved with the game.
  */
-import { benchmarkRate, type MarketRates } from '../bank/market-rates';
+import { benchmarkRate, treasuryYield, type MarketRates } from '../bank/market-rates';
 import { createLoanGrid, LATE_SLOTS, type LoanGrid } from '../kernels/loan-grid';
 import { TIER_SETS, type IndustryModel } from './model';
 
@@ -28,6 +28,14 @@ export interface IndustryState {
   securities: Float64Array;
   /** Bank × repricing bucket: what the bucket's holdings yield, decimal a year. */
   securitiesYield: Float32Array;
+  /**
+   * By bank: what its debt securities are worth over (below zero: under) their cost, dollars
+   * (09 §3). It starts at what the bank reported, is pulled toward nothing as its holdings come
+   * due, and moves with the yields of each bucket. It is kept beside the balance sheet, which
+   * carries securities at cost. Then, by bucket, the yield each bucket's mark was last moved from.
+   */
+  securitiesGain: Float64Array;
+  securitiesMarkYield: Float64Array;
   /** Bank × deposit line: the rate the bank pays, decimal a year. */
   depositRate: Float32Array;
   /** Bank × deposit line: the rate the bank offers on new money, which the rate it pays moves toward. */
@@ -191,6 +199,8 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates, pa
     allowance: new Float64Array(n * B),
     securities: new Float64Array(n * model.securitiesBuckets.length),
     securitiesYield: new Float32Array(n * model.securitiesBuckets.length),
+    securitiesGain: new Float64Array(n),
+    securitiesMarkYield: new Float64Array(model.securitiesBuckets.length),
     depositRate: Float32Array.from(model.depositRate),
     depositOffered: Float32Array.from(model.depositRate),
     uninsured: new Float64Array(n),
@@ -329,7 +339,11 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates, pa
       state.securitiesYield[b * R + r] = model.securitiesYield[b] as number;
     }
     settle(state.securities, b * R, R, total);
+    // What the bank's securities were worth beside their cost when it last reported.
+    state.securitiesGain[b] = model.securitiesFacts.unrealizedGain[b] as number;
   }
+  const bought = config.behavior.securities;
+  for (let r = 0; r < R; r++) state.securitiesMarkYield[r] = Math.max(0, treasuryYield(rates, bought.reinvestAtMonths[r] as number) + bought.spread);
   return state;
 }
 
@@ -385,6 +399,8 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
     [state.allowance, n * books.length],
     [state.securities, n * R],
     [state.securitiesYield, n * R],
+    [state.securitiesGain, n],
+    [state.securitiesMarkYield, R],
     [state.depositRate, n * sheet.deposits.length],
     [state.depositOffered, n * sheet.deposits.length],
     [state.uninsured, n],

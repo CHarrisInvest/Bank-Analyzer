@@ -368,3 +368,52 @@ export function peerGroup(model: IndustryModel, state: IndustryState, assets: nu
     ) as PeerGroup['figures'],
   };
 }
+
+/** One bank's debt securities beside their cost, and its equity with their marks (09 §3). Dollars. */
+export interface BankSecurities {
+  readonly cost: number;
+  /** What they are worth over (below zero: under) their cost, and that as a share of it. */
+  readonly unrealized: number;
+  readonly unrealizedShare: number;
+  /** The share of them held to maturity when the bank last reported: their marks are in no account. */
+  readonly heldToMaturityShare: number;
+  /** Equity as the balance sheet has it; and all in: with the marks, after tax, that it does not already hold. */
+  readonly equity: number;
+  readonly equityAllIn: number;
+  /** Equity all in over assets marked the same way; 0 for a bank with no assets. */
+  readonly equityAllInRatio: number;
+}
+
+/**
+ * A bank's securities all in. Its balance sheet carries them at cost, with the marks on those for
+ * sale as they stood when it last reported already in its equity: what is added is the rest of
+ * today's mark, after tax at the rate the banks' own taxes are reckoned at.
+ */
+export function bankSecurities(model: IndustryModel, state: IndustryState, bank: number): BankSecurities {
+  const { sheet, config } = model;
+  const at = bank * sheet.count;
+  let cost = 0;
+  for (const line of sheet.debtSecurities) cost += state.sheet[at + line] as number;
+  let equity = 0;
+  for (const line of sheet.equity) equity += state.sheet[at + line] as number;
+  const unrealized = state.securitiesGain[bank] as number;
+  const heldToMaturityShare = model.securitiesFacts.heldToMaturityShare[bank] as number;
+  const inEquity = (1 - heldToMaturityShare) * (model.securitiesFacts.unrealizedGain[bank] as number);
+  const added = (unrealized - inEquity) * (1 - config.behavior.tax.defaultRate);
+  const assets = bankAssets(model, state, bank) + added;
+  return { cost, unrealized, unrealizedShare: cost > 0 ? unrealized / cost : 0, heldToMaturityShare, equity, equityAllIn: equity + added, equityAllInRatio: assets > 0 ? (equity + added) / assets : 0 };
+}
+
+/** The banks' securities taken together: their cost and their marks, and how many banks would have less than `thinRatio` of their assets in equity all in. */
+export function industrySecurities(model: IndustryModel, state: IndustryState, thinRatio = 0): { readonly cost: number; readonly unrealized: number; readonly thinBanks: number } {
+  let cost = 0;
+  let unrealized = 0;
+  let thinBanks = 0;
+  for (let b = 0; b < model.count; b++) {
+    const held = bankSecurities(model, state, b);
+    cost += held.cost;
+    unrealized += held.unrealized;
+    if (held.equityAllInRatio < thinRatio) thinBanks += 1;
+  }
+  return { cost, unrealized, thinBanks };
+}

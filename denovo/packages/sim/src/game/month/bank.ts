@@ -20,7 +20,7 @@ import { programCosts } from '../programs';
 import { grossLoans, netAssets, totalAssets, totalDeposits } from '../../bank/measures';
 import { accrueDepositInsurance, addCosts, payOperatingExpenses } from '../../bank/opex';
 import { loanPlatformCosts } from '../products';
-import { beginSecuritiesMonth, securitiesCost } from '../../bank/securities-book';
+import { beginSecuritiesMonth, heldToMaturityGain, securitiesCost } from '../../bank/securities-book';
 import { accrueIncomeTax, payIncomeTax, taxRate } from '../../bank/tax';
 import type { MonthIndex } from '../../core/ids';
 import { MONTHS_PER_QUARTER } from '../../core/time';
@@ -47,7 +47,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       totalAssets: totalAssets(catalog, closing),
       cash: ledgerBalance(catalog, bank.ledger, catalog.roles.cash),
       loans: grossLoans(catalog, closing),
-      securities: securities.afs + securities.htm + bank.securities.unrealized,
+      securities: securities.afs + securities.htm + bank.securities.unrealized + bank.securities.frozenTotal,
       deposits: totalDeposits(catalog, closing),
       borrowed: borrowedMoney(bank),
       equity: netAssets(catalog, closing),
@@ -71,7 +71,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // A balloon refinanced with the bank takes the rate the bank quotes this month.
         beginLoanMonth(catalog, bank.loans, bank.ledger, ctx.month, quarterStart(ctx.month), work.params as BankLoanParams, loanPlan);
         beginDepositMonth(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.renewalShare, { rateRenewalShare: depositPlan.rateRenewalShare, breakRate: depositPlan.breakRate, breakStays: depositPlan.renewalShare });
-        beginSecuritiesMonth(catalog, bank.securities, bank.ledger, ctx.month);
+        beginSecuritiesMonth(catalog, bank.securities, bank.ledger, ctx.month, { rates: state.rates, economy: state.macro?.values ?? null, monthOfYear: calendar.monthOfYear(ctx.month) });
         const terms = decisionsOf(state).depositTerms;
         applyDepositFlows(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.inflow, depositPlan.outflow, { rateIn: depositPlan.inflowRate, rateOut: depositPlan.outflowRate, promoAdd: terms.promoAdd, promoMonths: terms.promoMonths });
         // What its owners move between the bank's own kinds of account as rates move.
@@ -121,7 +121,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         closePeriod(chart, state.bank.ledger);
         // The cap on debit interchange turns on the bank's assets each December 31.
         if (calendar.isYearEnd(ctx.month)) state.bank.fees.yearEndAssets = totalAssets(catalog, state.bank.ledger.balances);
-        measureCapital(catalog, state.bank, ctx.month, { monthsIntoQuarter: ((calendar.monthOfYear(ctx.month) - 1) % MONTHS_PER_QUARTER) + 1, monthsOpen: ctx.month });
+        measureCapital(catalog, state.bank, ctx.month, { monthsIntoQuarter: ((calendar.monthOfYear(ctx.month) - 1) % MONTHS_PER_QUARTER) + 1, monthsOpen: ctx.month, heldToMaturityGain: heldToMaturityGain(catalog, state.bank.securities, state.rates), taxRate: state.bank.tax.rate });
       },
     ],
     riskChecks: [
@@ -139,13 +139,15 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (result.linesCut > 0) alert({ kind: 'fedFundsLinesCut', severity: 'amber', amount: result.linesCut });
         if (bank.borrowings.discountWindow > 0) alert({ kind: 'discountWindowUsed', severity: 'amber', amount: bank.borrowings.discountWindow });
         if (result.collateralShort > 0) alert({ kind: 'collateralShort', severity: 'amber', amount: result.collateralShort });
-        // The board's limits on liquidity (08 §7.2): the player is told in the month the bank goes outside one.
-        const measures = liquidityMeasures(catalog, bank, state.rates, fundingStandingOf(catalog, bank, state.macro), decisionsOf(state).waterfall);
-        limitsBreached(measures, decisionsOf(state).liquidityLimits).forEach((outside, at) => {
-          const limit = LIQUIDITY_LIMITS[at] as (typeof LIQUIDITY_LIMITS)[number];
-          if (outside && !bank.borrowings.breached[at]) alert({ kind: 'liquidityLimitBreached', severity: 'amber', limit, ratio: limitMeasure(measures, limit) ?? 0 });
-          bank.borrowings.breached[at] = outside ? 1 : 0;
-        });
+        // The board's limits on liquidity (08 §7.2): the player is told in the month the bank goes outside one. A forecast reads no alert, and so measures nothing for one.
+        if (ctx.mode === 'stochastic') {
+          const measures = liquidityMeasures(catalog, bank, state.rates, fundingStandingOf(catalog, bank, state.macro), decisionsOf(state).waterfall);
+          limitsBreached(measures, decisionsOf(state).liquidityLimits).forEach((outside, at) => {
+            const limit = LIQUIDITY_LIMITS[at] as (typeof LIQUIDITY_LIMITS)[number];
+            if (outside && !bank.borrowings.breached[at]) alert({ kind: 'liquidityLimitBreached', severity: 'amber', limit, ratio: limitMeasure(measures, limit) ?? 0 });
+            bank.borrowings.breached[at] = outside ? 1 : 0;
+          });
+        }
         const cash = cashBalance(catalog, bank);
         if (cash < 0) alert({ kind: 'liquidityFailure', severity: 'red', amount: cash });
         else if (result.shortfall > 0) alert({ kind: 'cashBelowMinimum', severity: 'amber', amount: result.shortfall });

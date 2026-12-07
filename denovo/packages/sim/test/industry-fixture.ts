@@ -122,6 +122,8 @@ export function industryFixture(options: FixtureOptions = {}): IndustryAssets {
   // What the filings say of deposits beyond their lines: nothing, unless a bank says otherwise.
   for (const name of ['depUninsured', 'depBrokered', 'depReciprocal', 'depListing', 'depPublic']) add(name, 'f64', 'dollars');
   add('depAccounts', 'f64', 'count');
+  // And of their securities: at cost, none held to maturity, unless a bank says otherwise.
+  for (const name of ['secUnrealizedGain', 'secHeldToMaturity']) add(name, 'f64', 'dollars');
 
   // Retained earnings take whatever makes each bank's balance sheet tie.
   const valueOf = (bank: FixtureBank, name: string): number => {

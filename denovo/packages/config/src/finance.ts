@@ -43,7 +43,7 @@ export const opexConfig: OpexConfig = parseConfig('costs/opex.json', opexConfigS
  * reflects tax-exempt income and credits, plus an add-on for each state, weighted by where the
  * organization's deposits are.
  */
-export const taxConfigSchema = versioned(1, {
+export const taxConfigSchema = versioned(2, {
   source: z.string().min(1),
   federalRate: share,
   /** Add-on rate by state or territory abbreviation, decimal. */
@@ -55,7 +55,11 @@ export const taxConfigSchema = versioned(1, {
     lookbackMonths: z.number().int().min(1),
     /** ...and so is pre-tax income over this many of the latest months. */
     recentMonths: z.number().int().min(1),
-  }),
+  }),  /**
+   * Interest exempt from federal tax (17 §2): the share of what it costs to carry such a security
+   * that may not be deducted, for a bank-qualified municipal bond and for any other.
+   */
+  exemptInterest: z.strictObject({ disallowedCarry: z.strictObject({ exemptQualified: share, exempt: share }), source: z.string().min(1) }),
 });
 export type TaxConfig = z.infer<typeof taxConfigSchema>;
 export const taxConfig: TaxConfig = parseConfig('tax/rates.json', taxConfigSchema, taxRaw);

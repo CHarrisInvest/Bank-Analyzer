@@ -36,7 +36,7 @@
   "coverage": {
     "liquidAssets": {
       "standard": 0.5,
-      "byClass": { "ust_bill": 0, "ust_note": 0, "agency_debt": 0.15 }
+      "byClass": { "ust_bill": 0, "ust_note": 0, "agency_debt": 0.15, "agency_mbs_30": 0.15, "agency_mbs_15": 0.15, "agency_cmo": 0.15, "agency_cmbs": 0.15, "muni_go_bq": 0.5, "muni_go": 0.5, "muni_revenue": 0.5, "corp_ig": 0.5, "abs_auto": 1, "abs_card": 1 }
     },
     "outflow30Days": { "insured": 0.05, "uninsured": 0.25, "certificatesDue": 1, "unsecured": 1, "secured": 0.25, "commitments": 0.05, "inflowCap": 0.75 },
     "stableFunding": { "equity": 1, "insured": 0.95, "uninsured": 0.5, "overOneYear": 1, "certificatesWithinYear": 0.5 },
@@ -45,11 +45,11 @@
       "residentialLoans": 0.65,
       "securities": {
         "standard": 0.5,
-        "byClass": { "ust_bill": 0.05, "ust_note": 0.05, "agency_debt": 0.15 }
+        "byClass": { "ust_bill": 0.05, "ust_note": 0.05, "agency_debt": 0.15, "agency_mbs_30": 0.15, "agency_mbs_15": 0.15, "agency_cmo": 0.15, "agency_cmbs": 0.15, "muni_go_bq": 0.5, "muni_go": 0.5, "muni_revenue": 0.5, "corp_ig": 0.5, "abs_auto": 0.85, "abs_card": 0.85 }
       },
       "otherAssets": 1,
       "commitments": 0.05
     }
   },
-  "source": "08 §7. The waterfall is §7.3’s, in its order, with selling securities and lending them under a repurchase agreement as two steps, the second one not used unless the bank says so; the term of the waterfall’s advance and of its brokered certificates is three months, as §7.3 has it, and each comes in lots of $1,000, as brokered certificates do. That lending is funded out of every step but brokered certificates and the discount window, which are kept for a shortfall, is a judgment. Spare cash goes where the securities rule sends it unless the bank says otherwise; Treasury bills are bought at three months. Limits (§7.2): the house’s figures are judgment figures of the kind a community bank’s board sets (liquid assets of 15% of assets, as 19 §4.1 pictures it; loans no more than deposits; wholesale funding a quarter of liabilities; brokered deposits 15% of deposits; ninety days of survival; a quarter of deposits with the two kinds of depositor that have the largest accounts). The stress scenario of the survival horizon: each month 3% of insured and 15% of uninsured deposits leave, certificates raised in Treasury are paid out as they come due, other banks pull their federal funds lines and no brokered certificate can be sold, and 5% of undrawn commitments are drawn; judgment figures, mild beside a run (§8), which stage 9 builds. The liquidity coverage and stable funding ratios are estimates on a few of the rules’ factors (12 CFR 329): shown for information, as §7.1 has them for a bank under $100 billion."
+  "source": "08 §7. The waterfall is §7.3’s, in its order, with selling securities and lending them under a repurchase agreement as two steps, the second one not used unless the bank says so; the term of the waterfall’s advance and of its brokered certificates is three months, as §7.3 has it, and each comes in lots of $1,000, as brokered certificates do. That lending is funded out of every step but brokered certificates and the discount window, which are kept for a shortfall, is a judgment. Spare cash goes where the securities rule sends it unless the bank says otherwise; Treasury bills are bought at three months. Limits (§7.2): the house’s figures are judgment figures of the kind a community bank’s board sets (liquid assets of 15% of assets, as 19 §4.1 pictures it; loans no more than deposits; wholesale funding a quarter of liabilities; brokered deposits 15% of deposits; ninety days of survival; a quarter of deposits with the two kinds of depositor that have the largest accounts). The stress scenario of the survival horizon: each month 3% of insured and 15% of uninsured deposits leave, certificates raised in Treasury are paid out as they come due, other banks pull their federal funds lines and no brokered certificate can be sold, and 5% of undrawn commitments are drawn; judgment figures, mild beside a run (§8), which stage 9 builds. The liquidity coverage and stable funding ratios are estimates on a few of the rules’ factors (12 CFR 329): shown for information, as §7.1 has them for a bank under $100 billion. By class of security the factors follow the rules’ levels: Treasuries whole, agency debt and mortgage securities less 15%, municipal and corporate bonds less half, asset-backed securities not counted as liquid."
 }

@@ -10,6 +10,7 @@
  */
 import type { CycleEffects } from '../bank/cycle';
 import { treasuryYield, type MarketRates } from '../bank/market-rates';
+import { bulletPrice } from '../bank/securities-book';
 import { moveToward, postureWanted, premiumWanted } from '../agents/funding-rule';
 import { log, pow } from '../core/dmath';
 import { MONTHS_PER_YEAR } from '../core/time';
@@ -151,6 +152,7 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
   const depositFactor = new Float64Array(n);
   const loanFactor = new Float64Array(n * B);
   const purchaseYield = new Float64Array(Q);
+  const bucketMove = new Float64Array(Q);
   const shiftStep = new Float64Array(model.shifts.length);
   /** By bank: the month's provision, exact (the results kept for display are single precision). */
   const provisionOf = new Float64Array(n);
@@ -325,6 +327,11 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
 
     // ---- Everything else, bank by bank ----
     for (let q = 0; q < Q; q++) purchaseYield[q] = Math.max(0, treasuryYield(rates, behavior.securities.reinvestAtMonths[q] as number) + behavior.securities.spread);
+    // What a month's move in yields does to a dollar of each bucket: a bond paying last month's yield, priced at this month's.
+    for (let q = 0; q < Q; q++) {
+      bucketMove[q] = bulletPrice(state.securitiesMarkYield[q] as number, purchaseYield[q] as number, behavior.securities.reinvestAtMonths[q] as number) - 1;
+      state.securitiesMarkYield[q] = purchaseYield[q] as number;
+    }
     const pass = behavior.deposits.passThroughPerMonth;
     const roll = behavior.deposits.timeRollPerMonth;
     // Money moving between kinds of deposit line as rates move: how far each shift goes this month, at every bank alike.
@@ -366,6 +373,18 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
           state.securities[from] = (state.securities[from] as number) - moving;
         }
       }
+
+      // The mark on its securities (09 §3): pulled toward nothing as they come due, and moved by the month's yields, bucket by bucket.
+      let heldNow = 0;
+      let life = 0;
+      let moved = 0;
+      for (let q = 0; q < Q; q++) {
+        const cost = state.securities[b * Q + q] as number;
+        heldNow += cost;
+        life += cost * (behavior.securities.reinvestAtMonths[q] as number);
+        moved += cost * (bucketMove[q] as number);
+      }
+      state.securitiesGain[b] = heldNow > 0 && life > 0 ? (state.securitiesGain[b] as number) * (1 - Math.min(1, heldNow / life)) + moved : 0;
 
       // Deposits: every line grows at the bank's pace; rates move toward what the bank offers.
       const grown = 1 + (state.depositGrowth[b] as number) / MONTHS_PER_YEAR;

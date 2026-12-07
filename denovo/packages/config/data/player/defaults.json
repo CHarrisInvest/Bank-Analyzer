@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "styles": {
     "handsOn": { "depositPricing": "manual", "loanPricing": "manual", "securities": "manual", "funding": "manual", "creditAdministration": "manual", "materialLoans": "manual", "mortgageSales": "manual", "allowance": "manual" },
     "balanced": { "depositPricing": "policy", "loanPricing": "policy", "securities": "policy", "funding": "policy", "creditAdministration": "delegated", "materialLoans": "delegated", "mortgageSales": "policy", "allowance": "delegated" },
@@ -9,7 +9,7 @@
   "depositOffsetVsMarket": 0,
   "fundingBand": { "low": 0.6, "high": 0.85 },
   "loanPricingMoves": { "down": 1, "up": 2 },
-  "securitiesPolicy": { "targetCashShareOfAssets": 0.08, "classId": "ust_note", "maturityMonths": 36, "designation": "afs" },
+  "securitiesPolicy": { "targetCashShareOfAssets": 0.08, "classId": "ust_note", "method": "bullet", "maturityMonths": 36, "ladderStepMonths": 12, "durationYears": 3, "designation": "afs" },
   "minimumCashShareOfDeposits": 0.03,
   "maxDepositRate": 0.15,
   "loanProductLaunch": { "leadMonths": 3 },

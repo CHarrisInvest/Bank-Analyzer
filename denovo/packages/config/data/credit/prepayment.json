@@ -23,6 +23,12 @@
       "lockIn": 0.7,
       "burnout": 1,
       "source": "Fixed-rate business loans and leases: a small answer to rates. Judgment figures."
+    },
+    "plannedTranche": {
+      "refinance": { "mostCpr": 0.08, "midpoint": 0.0125, "width": 0.004 },
+      "lockIn": 0.85,
+      "burnout": 1,
+      "source": "A tranche of a collateralized mortgage obligation whose payments are planned (09 §1: more stable): the pools behind it take most of what refinancing and lock-in do, so it speeds up by no more than 8% a year when rates fall and slows to 85% of its pace when they rise. Judgment figures."
     }
   }
 }

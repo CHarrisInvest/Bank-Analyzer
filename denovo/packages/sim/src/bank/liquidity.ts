@@ -21,7 +21,7 @@ import { loanBalances } from './loan-book';
 import type { MarketRates } from './market-rates';
 import { classTotal, grossLoans, netAssets, totalAssets, totalDeposits } from './measures';
 import { collateralPosition } from './pledging';
-import { classMarketValue } from './securities-book';
+import { classMarketValues } from './securities-book';
 import { brokeredPosition } from './wholesale';
 
 /** The survival horizon is told in days of a thirty-day month. */
@@ -99,8 +99,11 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
   // Securities by class: what counts as liquid, and the stable funding they call for.
   let liquidWorth = 0;
   let fundingForSecurities = 0;
+  const forSale = new Float64Array(catalog.securities.length);
+  const toMaturity = new Float64Array(catalog.securities.length);
+  classMarketValues(catalog, bank.securities, rates, forSale, toMaturity);
   catalog.securities.forEach((_, c) => {
-    const held = classMarketValue(catalog, bank.securities, rates, c, 'afs') + classMarketValue(catalog, bank.securities, rates, c, 'htm');
+    const held = (forSale[c] as number) + (toMaturity[c] as number);
     liquidWorth += held * (catalog.securityLiquid[c] as number);
     fundingForSecurities += held * (catalog.securityRequiredFunding[c] as number);
   });

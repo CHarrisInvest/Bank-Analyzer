@@ -2,7 +2,7 @@
  * The product catalog as the engine uses it: config resolved once into arrays indexed the way
  * the bank's books are. Derived from config, never stored in a save.
  */
-import { DEPOSIT_TYPES, LOAN_FAMILIES, LOAN_LENDERS, SECURED_LENDERS } from '@denovo/config';
+import { DEPOSIT_TYPES, LOAN_FAMILIES, LOAN_LENDERS, SECURED_LENDERS, SECURITY_SECTORS } from '@denovo/config';
 import type { BankConfig, BusinessModel, CoaConfig, SalesConfig, PrepaymentResponse, LoanFamily, DepositProduct, LoanProduct, SecuritiesConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { log, normalCdf } from '../core/dmath';
@@ -159,6 +159,17 @@ export interface Catalog {
   readonly ladderOf: readonly number[];
   readonly securities: SecuritiesConfig['classes'];
   /**
+   * Securities by class (09 §1, §2). `securityPool`: for a pool, its pace of prepayment at rest, a
+   * year and a month, and how that answers to rates (null where it does not); null for a bullet.
+   * `securitySector`: its sector's position among `SECURITY_SECTORS`. `securityAllowed`: whether
+   * the house's investment policy allows it. `investmentLimits`: how many limits the investment
+   * policy has (the portfolio's duration, each sector, each class).
+   */
+  readonly securityPool: readonly ({ readonly cpr: number; readonly smm: number; readonly response: PrepaymentResponse | null } | null)[];
+  readonly securitySector: Int32Array;
+  readonly securityAllowed: readonly boolean[];
+  readonly investmentLimits: number;
+  /**
    * Wholesale borrowing and its collateral (08 §6; 09 §2). `securityLendable`: by lender
    * (`SECURED_LENDERS`), then by class of security, what can be borrowed against a dollar of market
    * value. `loanLender` and `loanLendable`: by loan product, the lender its loans are pledged to
@@ -231,6 +242,15 @@ export function buildCatalog(config: BankConfig): Catalog {
   for (const c of config.securities.classes) {
     if (c.minMaturityMonths > c.maxMaturityMonths) throw new RangeError(`security class ${c.id}: the shortest maturity (${c.minMaturityMonths} months) is longer than the longest (${c.maxMaturityMonths})`);
   }
+  for (const id of config.investment.limits.allowed) {
+    if (!config.securities.classes.some((c) => c.id === id)) throw new RangeError(`treasury/investment.json allows the security class ${id}, which is not in the catalog`);
+  }
+  const securityPool = config.securities.classes.map((c) => {
+    if (!c.pool) return null;
+    const response = c.pool.response === undefined ? null : config.prepayment.responses[c.pool.response];
+    if (response === undefined) throw new RangeError(`security class ${c.id}: credit/prepayment.json has no response "${c.pool.response}"`);
+    return { cpr: c.pool.cpr, smm: smmFromCpr(c.pool.cpr), response };
+  });
   const house = config.player.securitiesPolicy;
   const houseClass = config.securities.classes.find((c) => c.id === house.classId);
   if (!houseClass) throw new RangeError(`player/defaults.json names security class ${house.classId}, which is not in the catalog`);
@@ -612,6 +632,10 @@ export function buildCatalog(config: BankConfig): Catalog {
     timeDeposits,
     ladderOf,
     securities: config.securities.classes,
+    securityPool,
+    securitySector: Int32Array.from(config.securities.classes, (c) => SECURITY_SECTORS.indexOf(c.sector)),
+    securityAllowed: config.securities.classes.map((c) => config.investment.limits.allowed.includes(c.id)),
+    investmentLimits: 1 + SECURITY_SECTORS.length + config.securities.classes.length,
     securityLendable: SECURED_LENDERS.map((lender) => byClass(borrowing.collateral.securities[lender], true)),
     loanLender: Int32Array.from(loanPledge, (pledge) => LOAN_LENDERS.indexOf(pledge.lender)),
     loanLendable: Float64Array.from(loanPledge, (pledge) => pledge.lendable),

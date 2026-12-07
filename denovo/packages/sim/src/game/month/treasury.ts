@@ -4,7 +4,9 @@ import { advanceLimit, advancesOwed, beginBorrowingMonth, homeLoanBankOpen, join
 import { fundBank, type FundingPlan } from '../../bank/funding';
 import { totalAssets, totalDeposits } from '../../bank/measures';
 import { collateralPosition } from '../../bank/pledging';
-import { accrueSecuritiesInterest, buySecurities, classMarketValue, markSecurities, sellSecurities } from '../../bank/securities-book';
+import type { SecurityDesignation } from '../../bank/catalog';
+import { investmentBreaches, investmentLimitIds, investmentMeasure, ladderPurchases, ladderRungs, portfolioMeasures } from '../../bank/investing';
+import { accrueSecuritiesInterest, buySecurities, heldToMaturityOpen, lotsMarketValue, markSecurities, securitiesCost, sellSecurities, taintHeldToMaturity, taintsHeldToMaturity, transferToHeldToMaturity } from '../../bank/securities-book';
 import { brokeredAllowed, planWholesale } from '../../bank/wholesale';
 import { roundHalfAway } from '../../core/money';
 import { productWeights } from '../franchise';
@@ -19,6 +21,7 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
     state.changes.push({ month: state.meta.monthIndex, area, mode, kind: 'action', control, to: amount, unit: 'cents', ...(reason && mode !== 'manual' ? { reason: { code: reason } } : {}) });
   };
   const weights = new Float64Array(catalog.deposits.length);
+  const limitIds = investmentLimitIds(catalog);
   return {
     clearing: [
       // What is raised in Treasury joins the month's deposit plan once the bank's own customers' flows are in it (08 §6).
@@ -63,19 +66,48 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
     securities: [
       (state, ctx) => {
         const { bank } = state;
+        const book = bank.securities;
+        // A sale or a transfer out of held to maturity moves all of it to available for sale, and closes it to the bank for a time (09 §2).
+        const taint = () => {
+          const moved = taintHeldToMaturity(catalog, book, bank.ledger, ctx.month);
+          action(state, 'securities', 'securities.reclassified', moved, false);
+          state.alerts.push({ kind: 'heldToMaturityTainted', severity: 'amber', month: ctx.month, amount: moved });
+        };
+        // What the bank would hold to maturity while it may not is bought for sale.
+        const designated = (designation: SecurityDesignation): SecurityDesignation => (designation === 'htm' && !heldToMaturityOpen(book, ctx.month) ? 'afs' : designation);
         for (const order of decisionsOf(state).orders) {
+          if (order.kind === 'transfer' && order.to === 'afs') {
+            if (securitiesCost(catalog, book).htm > 0) taint();
+            continue;
+          }
           const id = catalog.securities[order.classIndex]?.id ?? '';
           if (order.kind === 'buy') {
-            buySecurities(catalog, bank.securities, bank.ledger, ctx.month, state.rates, order);
+            buySecurities(catalog, book, bank.ledger, ctx.month, state.rates, { ...order, designation: designated(order.designation) });
             action(state, 'securities', `securities.bought.${id}`, order.amount, false);
+          } else if (order.kind === 'ladder') {
+            for (const purchase of ladderPurchases(catalog, book, order.classIndex, designated(order.designation), ladderRungs(catalog, order.classIndex, order.stepMonths, order.longestMonths), order.amount)) buySecurities(catalog, book, bank.ledger, ctx.month, state.rates, purchase);
+            action(state, 'securities', `securities.bought.${id}`, order.amount, false);
+          } else if (order.kind === 'transfer') {
+            const moved = heldToMaturityOpen(book, ctx.month) ? transferToHeldToMaturity(catalog, book, bank.ledger, ctx.month, state.rates, order.classIndex, order.share, order) : 0;
+            if (moved > 0) action(state, 'securities', `securities.transferred.${id}`, moved, false);
           } else {
+            // A sale out of held to maturity of anything not about to come due taints the rest: what was to be sold is then sold from what is for sale.
+            let from: SecurityDesignation = order.designation ?? 'afs';
+            if (from === 'htm' && taintsHeldToMaturity(catalog, book, ctx.month, order.classIndex, { ...order, designation: 'htm' })) {
+              taint();
+              from = 'afs';
+            }
             // What is pledged is not sold: an order is filled as far as the rest allows.
-            const held = classMarketValue(catalog, bank.securities, state.rates, order.classIndex, 'afs');
-            const share = held > 0 ? Math.min(order.share, collateralPosition(catalog, bank, state.rates).freeToSell / held) : order.share;
-            action(state, 'securities', `securities.sold.${id}`, sellSecurities(catalog, bank.securities, bank.ledger, ctx.month, state.rates, order.classIndex, share), false);
+            const lots = { ...(order.dueFrom !== undefined ? { dueFrom: order.dueFrom } : {}), ...(order.dueTo !== undefined ? { dueTo: order.dueTo } : {}), designation: from };
+            const held = lotsMarketValue(catalog, book, state.rates, ctx.month, order.classIndex, lots);
+            const position = collateralPosition(catalog, bank, state.rates);
+            const free = from === 'afs' ? position.freeToSell : Math.max(0, position.spare);
+            const share = held > 0 ? Math.min(order.share, free / held) : order.share;
+            const proceeds = sellSecurities(catalog, book, bank.ledger, ctx.month, state.rates, order.classIndex, share, lots);
+            if (proceeds > 0 || order.designation === undefined) action(state, 'securities', `securities.sold.${id}`, proceeds, false);
           }
         }
-        markSecurities(catalog, bank.securities, bank.ledger, ctx.month, state.rates);
+        markSecurities(catalog, book, bank.ledger, ctx.month, state.rates);
       },
     ],
     funding: [
@@ -98,7 +130,7 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
           brokeredMonths: decisions.fundingTerms.brokeredMonths,
           spareCash: decisions.spareCash,
           targetCash: roundHalfAway(totalAssets(catalog, balances) * (policy ? policy.targetCashShareOfAssets : decisions.cashTargetShareOfAssets)),
-          autoInvest: policy ? { classIndex: policy.classIndex, designation: policy.designation, maturityMonths: policy.maturityMonths } : null,
+          autoInvest: policy,
         };
         const funding = (work.funding = fundBank(catalog, bank, ctx.month, state.rates, fundingStandingOf(catalog, bank, state.macro), plan));
         // What the waterfall did, source by source: borrowed where cash was short, repaid where it was to spare.
@@ -120,6 +152,26 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // Holdings are final for the month only now: purchases and sales made here earn half a month, like any other.
         accrueSecuritiesInterest(catalog, bank.securities, bank.ledger, ctx.month);
         accrueCashInterest(catalog, bank, ctx.month, state.rates.iorb);
+      },
+    ],
+    riskChecks: [
+      // The investment policy (09 §2): the player is told in the month the portfolio goes outside one of its limits; and when the losses on securities that regulatory capital leaves out grow large beside it (09 §3).
+      (state, ctx) => {
+        // A forecast reads no alert, and so measures nothing for one.
+        if (ctx.mode !== 'stochastic') return;
+        const { bank } = state;
+        const book = bank.securities;
+        const measures = portfolioMeasures(catalog, book, state.rates);
+        investmentBreaches(catalog, measures, decisionsOf(state).investmentLimits).forEach((outside, at) => {
+          if (outside && !book.breached[at]) state.alerts.push({ kind: 'investmentPolicyBreached', severity: 'amber', month: ctx.month, policy: limitIds[at] ?? '', ratio: investmentMeasure(catalog, measures, at) });
+          book.breached[at] = outside ? 1 : 0;
+        });
+        const capital = bank.capital;
+        if (!capital) return;
+        const loss = capital.cet1 - capital.cet1AllIn;
+        const large = capital.cet1 > 0 && loss > capital.cet1 * catalog.config.investment.unrealizedLossAlertShareOfCapital;
+        if (large && !book.lossesFlagged) state.alerts.push({ kind: 'unrealizedLossesLarge', severity: 'amber', month: ctx.month, amount: loss, ratio: loss / capital.cet1 });
+        book.lossesFlagged = large ? 1 : 0;
       },
     ],
   };

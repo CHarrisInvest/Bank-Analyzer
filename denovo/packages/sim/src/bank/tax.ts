@@ -7,7 +7,8 @@ import { credit, debit, post, type PostingLine } from '../accounting/ledger';
 import { cents, roundHalfAway } from '../core/money';
 import type { PlayerBank } from './bank';
 import type { Catalog } from './catalog';
-import { pretaxIncome } from './measures';
+import { classTotal, pretaxIncome, totalAssets } from './measures';
+import { exemptHoldings } from './securities-book';
 import { propertyWrittenDown } from './workouts';
 
 export interface TaxState {
@@ -125,6 +126,23 @@ export function payIncomeTax(catalog: Catalog, bank: PlayerBank, period: number)
 }
 
 /**
+ * What interest exempt from federal tax takes off the month's taxable income, cents (17 §2): the
+ * interest itself, less the part of what it cost to carry the securities that may not be deducted
+ * (the bank's interest expense, by the share of its assets they are). The states tax it like any
+ * other income, so it comes off in the proportion the federal rate is of the whole rate.
+ */
+export function exemptInterestAdjustment(catalog: Catalog, bank: PlayerBank, rate: number): number {
+  const { exemptQualified, exemptOther } = bank.securities.month;
+  if (exemptQualified === 0 && exemptOther === 0) return 0;
+  const { federalRate, exemptInterest } = catalog.config.tax;
+  const assets = totalAssets(catalog, bank.ledger.balances);
+  const expense = classTotal(catalog, bank.ledger.balances, 'interestExpense');
+  const held = exemptHoldings(catalog, bank.securities);
+  const disallowed = assets > 0 ? (Math.max(0, expense) * (held.qualified * exemptInterest.disallowedCarry.exemptQualified + held.other * exemptInterest.disallowedCarry.exempt)) / assets : 0;
+  return roundHalfAway((disallowed - exemptQualified - exemptOther) * (rate > 0 ? Math.min(1, federalRate / rate) : 0));
+}
+
+/**
  * The month's tax entries. Call after everything else that affects the month's income or the
  * securities marks, and before the close.
  */
@@ -136,7 +154,7 @@ export function accrueIncomeTax(catalog: Catalog, bank: PlayerBank, period: numb
 
   // Taxable income: book income, with loan losses deducted when charged off rather than when provided for.
   const allowance = sumAllowance(bank);
-  const taxable = pretaxIncome(catalog, bank.ledger.balances) + (allowance - tax.allowanceForLoansAtLastStep);
+  const taxable = pretaxIncome(catalog, bank.ledger.balances) + (allowance - tax.allowanceForLoansAtLastStep) + exemptInterestAdjustment(catalog, bank, rate);
   tax.allowanceForLoansAtLastStep = allowance;
   tax.taxableIncome = taxable;
   tax.ytdTaxableIncome += taxable;
@@ -180,7 +198,8 @@ export function accrueIncomeTax(catalog: Catalog, bank: PlayerBank, period: numb
   });
 
   // Deferred tax on unrealized securities gains and losses, through OCI.
-  const unrealized = bank.securities.unrealized;
+  // What is frozen of securities moved to held to maturity is in equity too, and taxed with the rest.
+  const unrealized = bank.securities.unrealized + bank.securities.frozenTotal;
   const dtaLosses = unrealized < 0 ? roundHalfAway(-unrealized * rate) : 0;
   const dtlGains = unrealized > 0 ? roundHalfAway(unrealized * rate) : 0;
   const lossChange = dtaLosses - tax.dtaUnrealizedLosses;

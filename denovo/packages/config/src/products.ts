@@ -289,8 +289,14 @@ export const depositProductSchema = versioned(1, {
 });
 export type DepositProduct = z.infer<typeof depositProductSchema>;
 
+/** The sectors an investment policy limits, and how a class's interest is taxed: fully, or exempt from federal tax as a bank-qualified municipal bond or as any other. */
+export const SECURITY_SECTORS = ['treasury', 'agency', 'mortgage', 'municipal', 'corporate', 'assetBacked'] as const;
+export type SecuritySector = (typeof SECURITY_SECTORS)[number];
+export const SECURITY_TAX = ['taxable', 'exemptQualified', 'exempt'] as const;
+export type SecurityTax = (typeof SECURITY_TAX)[number];
+
 /** Securities the bank can hold (09_securities_alm_irr.md §1). */
-export const securitiesConfigSchema = versioned(1, {
+export const securitiesConfigSchema = versioned(2, {
   ledger: z.strictObject({
     availableForSale: accountCode,
     heldToMaturity: accountCode,
@@ -298,22 +304,47 @@ export const securitiesConfigSchema = versioned(1, {
     unrealized: accountCode,
     unrealizedOci: accountCode,
     realizedGains: accountCode,
+    /** What securities moved to held to maturity were worth over or under their cost when they were moved, not yet amortized; and the line of other comprehensive income it is amortized through. */
+    transferred: accountCode,
+    transferredOci: accountCode,
+    realizedGainsHeldToMaturity: accountCode,
   }),
   classes: z
     .array(
-      z.strictObject({
-        id: productId,
-        name: z.string().min(1),
-        /** Yield over the Treasury curve at the same maturity. */
-        spread: rate,
-        minMaturityMonths: z.number().int().min(1),
-        maxMaturityMonths: z.number().int().min(1).max(360),
-        riskWeight: z.number().min(0).max(12.5),
-        dayCount: z.enum(['30/360', 'actual/365']),
-        interestIncome: accountCode,
-      }),
+      z
+        .strictObject({
+          id: productId,
+          name: z.string().min(1),
+          sector: z.enum(SECURITY_SECTORS),
+          /**
+           * What a new issue yields: `ofBenchmark` of its benchmark (all of it where none is given),
+           * plus a spread. The benchmark is the Treasury yield at the security's own maturity unless
+           * one is named. In stressed credit markets the spread is multiplied by 1 plus `widening`
+           * of what the market's own multiple adds; a spread under its benchmark does not widen.
+           */
+          yield: z.strictObject({ benchmark: z.enum(BENCHMARKS).optional(), ofBenchmark: z.number().positive().max(1.5).optional(), spread: z.number().min(-0.05).max(0.05), widening: z.number().min(0).max(1) }),
+          minMaturityMonths: z.number().int().min(1),
+          maxMaturityMonths: z.number().int().min(1).max(360),
+          /**
+           * A pool of loans: it pays level payments over its term and prepays at `cpr` a year at
+           * rest, moved by rates as `response` of credit/prepayment.json says (not at all where
+           * none is named). A class without this is a bullet: interest monthly, principal at maturity.
+           */
+          pool: z.strictObject({ cpr: z.number().min(0).max(0.9), response: z.string().regex(/^[a-z][A-Za-z0-9]*$/).optional() }).optional(),
+          riskWeight: z.number().min(0).max(12.5),
+          tax: z.enum(SECURITY_TAX),
+          dayCount: z.enum(['30/360', 'actual/365']),
+          interestIncome: accountCode,
+        })
+        .superRefine((c, ctx) => {
+          if (c.minMaturityMonths > c.maxMaturityMonths) ctx.addIssue({ code: 'custom', path: ['maxMaturityMonths'], message: 'the longest maturity is no shorter than the shortest' });
+          if (c.pool && c.minMaturityMonths !== c.maxMaturityMonths) ctx.addIssue({ code: 'custom', path: ['pool'], message: 'a pool is bought at its full term: its shortest and longest maturities are the same' });
+          if (c.yield.spread < 0 && c.yield.widening > 0) ctx.addIssue({ code: 'custom', path: ['yield', 'widening'], message: 'a spread under its benchmark does not widen' });
+        }),
     )
-    .min(1),
+    .min(1)
+    .refine((classes) => new Set(classes.map((c) => c.id)).size === classes.length, 'two classes share an id'),
+  source: z.string().min(1),
 });
 export type SecuritiesConfig = z.infer<typeof securitiesConfigSchema>;
 

@@ -31,7 +31,10 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel fo
                   # each year on liquidity and what is borrowed, with the waterfall and the limits at the end,
                   # --join to join the Federal Home Loan Bank, --advance for an advance from it (dollars,
                   # dollars:months or dollars:months@month), --waterfall for the steps the bank turns to when
-                  # cash is short, in order, and --spare for what spare cash does (see --help)
+                  # cash is short, in order, --spare for what spare cash does, --securities for lines on the
+                  # portfolio, its marks and capital all in, --invest, --method, --maturity, --step,
+                  # --duration and --held for the rule that invests spare cash (classes with their shares;
+                  # bullet, ladder or duration), and --trades for securities orders as JSON (see --help)
 pnpm sim:calibrate # the economy over many seeds against its calibration bands (needs pnpm data:build first)
                   # --layer industry, agents (the backtest), stress (a severe recession forced on every bank)
                   # credit (the credit model against the Federal
