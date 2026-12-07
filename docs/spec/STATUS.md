@@ -85,7 +85,7 @@ And for stage 6's commit (`de23282c`), on pull request #368: "De Novo checks" an
 
 And for stage 7's commit (`e4a3195b`), on pull request #369: "De Novo checks" and "Checks".
 
-Stage 8 as last verified (cloud session on Linux, the committed data): 1,267 unit tests; the
+Stage 8 as last verified (cloud session on Linux, the committed data): 1,268 unit tests; the
 pinned games re-pinned once, for the state alone; both backtests pass as they did; a ten-year
 game holds every invariant at 160 to 163 ms a month on that machine (three games played at the
 commit before and at this one the same hour: 157 to 163 ms and 155 to 159), with a forecast in

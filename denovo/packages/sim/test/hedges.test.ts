@@ -797,11 +797,17 @@ describe('hedges in a game', () => {
 });
 
 describe('hedges in an economy that moves', () => {
-  it('ties to the ledger every month, and puts cash-flow hedges into capital all in', () => {
-    const engine = createEngine(bankConfig, { checkInvariants: true, assets: fixtureAssets() });
+  const engine = createEngine(bankConfig, { checkInvariants: true, assets: fixtureAssets() });
+  const aYearIn = (): GameState => {
     const game = engine.newGame({ seed: 'HEDGE-2', bankName: 'Tidewater Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000) });
     engine.advance(game, { target: { months: 12 }, stopOn: [] });
-    // Before any is ordered: the forecast's own net interest income with a hedge queued, beside the forecast without. Paying fixed costs the bank while the index is under the fixed rate, and gains from a rise.
+    return game;
+  };
+
+  // Thirty forecasts: given the time other tests of many forecasts have.
+  it('shows what a hedge would do to the forecast’s own net interest income, before it is ordered', () => {
+    const game = aYearIn();
+    // The forecast with the hedge struck today, beside the forecast without. Paying fixed gains from a rise in rates and loses by a fall.
     const untouched = engine.hash(game);
     const plain = engine.rateRisk(game, { dynamic: true });
     const hedged = engine.rateRisk(game, { dynamic: true, orders: [{ kind: 'open', instrument: 'payFixedSwap', notional: $(5_000_000), termMonths: 60 }] });
@@ -810,6 +816,10 @@ describe('hedges in an economy that moves', () => {
     const forecast = (view: typeof plain, id: string) => view.scenarios.find((entry) => entry.id === id)?.dynamic?.[0]?.amount ?? NaN;
     expect(hedged.base.dynamic?.[0]).not.toBe(plain.base.dynamic?.[0]);
     expect(forecast(hedged, 'up200') - forecast(plain, 'up200')).toBeGreaterThan(forecast(hedged, 'down200') - forecast(plain, 'down200') + 100_000);
+  }, 30_000);
+
+  it('ties to the ledger every month, and puts cash-flow hedges into capital all in', () => {
+    const game = aYearIn();
     expect(
       engine.submitDecisions(game, {
         hedgeOrders: [
@@ -841,5 +851,5 @@ describe('hedges in an economy that moves', () => {
     expect(game.bank.hedges.held.map((hedge) => hedge.instrument)).toEqual(['receiveFixedSwap']);
     const reopened = engine.load(engine.save(game));
     expect(engine.hash(reopened)).toBe(engine.hash(game));
-  });
+  }, 20_000);
 });

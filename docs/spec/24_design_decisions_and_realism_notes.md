@@ -5832,7 +5832,7 @@ alerts, the ledger by account, and a forecast from the end.
 
 | | Stage 7 (`a8f7cc3`) | Stage 8 |
 |---|---|---|
-| `pnpm verify` | 9 of 9; 1,240 unit tests, 26 browser tests | 9 of 9; 1,267 and 26; both backtests as they were |
+| `pnpm verify` | 9 of 9; 1,240 unit tests, 26 browser tests | 9 of 9; 1,267 and 26 (1,268 once a test was split, below); both backtests as they were |
 | Household lender after ten years: deposits, equity, leverage | $174.0M, $14.2M, 7.6%; 43 alerts, outside a limit on interest-rate risk 12 times | the same at every year end, with the same alerts |
 | The same, receiving fixed on $3M for five years and with a floor at 3% from its third year | | the floor was written for $1.1M of the $2M asked: that was all the bank held at floating rates. The two paid $209K for $4K of premium as rates fell; $171.3M, $14.2M, 7.7%; outside a limit 10 times |
 | The same, paying fixed on $10M for five years with a cap at 4% on $5M; the swap closed after three | | a point's rise then earned it 9.6% more in a year where 4.6%, and two points' fall cost 17.6% where 10.5% (outside two limits); economic value fell 2.6% for two points up where 5.9%. Rates fell: it paid $447K, $84K in premium and $155K to close; $171.8M, $13.1M, 7.2% |
@@ -5845,7 +5845,10 @@ alerts, the ledger by account, and a forecast from the end.
 
 The chain was run twice: once on the stage as first written, and again after
 `engine.rateRisk` learned to take orders. Both passed. The two pinned games were re-pinned once,
-for the state alone.
+for the state alone. The checks on GitHub then failed for the stage's first commit (`0f2a939`)
+on a time limit and no figure: one test played 42 months and ran thirty forecasts, three seconds
+here and over the five a test is given there. It was split in two, each given the time other
+tests of many forecasts have, and every unit test was run again (1,268).
 
 Three things to look at when the phase is tuned. On this seed rates fall for ten years, so
 every hedge against a rise lost money, and the commercial lender that paid fixed failed four

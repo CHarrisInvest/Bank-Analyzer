@@ -299,6 +299,9 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    - A stage that adds accounts moves every account's place in the ledger: a game is set beside
      the commit before by account code, not by position, and by the figures `pnpm sim:run`
      prints, never by its hash.
+   - A test that runs many forecasts (`engine.rateRisk(state, { dynamic: true })` is fifteen)
+     is given its time, as the others are (`}, 20_000);`): GitHub's machine is about half as
+     fast as a cloud session's, and a test has five seconds unless it says otherwise.
    - Two banks that differ by a hedge differ in cash too (a premium paid, collateral posted,
      months of settlements): a test that compares their income allows for it.
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
