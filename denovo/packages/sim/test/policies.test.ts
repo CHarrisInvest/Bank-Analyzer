@@ -620,7 +620,8 @@ describe('switching who decides, mid-game (26 §11)', () => {
     const out = new Map<string, number | string | boolean>();
     const K = catalog.terms.length;
     for (const area of DECISION_AREAS) out.set(`mode.${area}`, decided.modes[area]);
-    catalog.deposits.forEach((p, i) => out.set(`depositRate.${p.id}`, decided.depositRates[i] as number));
+    // The rate of a product the bank does not offer is carried at the market's and is nobody's setting.
+    catalog.deposits.forEach((p, i) => (decided.depositOffered[i] ? out.set(`depositRate.${p.id}`, decided.depositRates[i] as number) : out));
     catalog.loans.forEach((p, i) => {
       out.set(`loanPricingLevel.${p.id}`, decided.loanPricingLevel[i] as number);
       out.set(`loanStandardsLevel.${p.id}`, decided.loanStandardsLevel[i] as number);

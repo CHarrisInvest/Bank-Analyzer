@@ -1,7 +1,9 @@
 /**
  * The player bank's deposits, in integer cents: one balance per product, with certificates of
  * deposit also laid out on a ladder by the month they come due (08_deposits_funding_liquidity.md
- * §1, §4). Every change posts to the ledger in the same call.
+ * §1, §4). Each product's balance is also kept by the kind of depositor who holds it (§2): who a
+ * bank's customers are is what its months made them. Every change posts to the ledger in the
+ * same call.
  *
  * Month order: beginDepositMonth, applyDepositFlows, accrueDepositInterest.
  *
@@ -11,7 +13,7 @@
  * term in months, in all.
  */
 import { credit, debit, post, type Ledger, type PostingLine } from '../accounting/ledger';
-import { cents, roundHalfAway } from '../core/money';
+import { apportion, cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { createLadderGrid, ladderTotals, matureLadders, placeOnLadder, type LadderGrid } from '../kernels/ladder-grid';
 import { accrueOnAverage } from '../kernels/loan-kernels';
@@ -20,6 +22,8 @@ import type { Catalog } from './catalog';
 export interface DepositBook {
   /** Balance by product, cents. For a time deposit this is the total of its ladder. */
   balance: Float64Array;
+  /** Balance by product × segment of `catalog.depositSegments`, cents. A product's segments add up to its balance. */
+  segmentBalance: Float64Array;
   /** The rate the bank offers on each product: paid on the whole balance, or locked in by new certificates. */
   rate: Float64Array;
   /** Certificates by month due; ladder products are the catalog's time deposits. */
@@ -46,6 +50,7 @@ export function createDepositBook(catalog: Catalog): DepositBook {
   const perLadder = () => new Float64Array(Math.max(1, months.length));
   return {
     balance: perProduct(),
+    segmentBalance: new Float64Array(catalog.deposits.length * catalog.depositSegments.length),
     rate: perProduct(),
     ladder: createLadderGrid(1, months.length > 0 ? months : [1], true),
     accrued: perProduct(),
@@ -93,6 +98,9 @@ export function beginDepositMonth(catalog: Catalog, book: DepositBook, ledger: L
       paidInCash += interest;
     } else {
       book.balance[i] = (book.balance[i] as number) + interest;
+      // Interest goes to each kind of depositor by what it holds; on an account that has since emptied, to those the product is for.
+      const S = catalog.depositSegments.length;
+      if (apportion(interest, book.segmentBalance, i * S, S, book.segmentBalance, i * S) > 0) apportion(interest, catalog.depositSplit, i * S, S, book.segmentBalance, i * S);
       paid.push(credit(p.ledger.balance, cents(interest), { product: p.id, kind: 'interestCredited' }));
     }
   });
@@ -124,6 +132,9 @@ export function beginDepositMonth(catalog: Catalog, book: DepositBook, ledger: L
       book.matured[i] = due;
       book.renewed[i] = renewed;
       book.balance[i] = (book.balance[i] as number) - leaving;
+      // The ladder does not say whose certificates come due: each kind of depositor gives up its share.
+      const S = catalog.depositSegments.length;
+      apportion(leaving, book.segmentBalance, i * S, S, book.segmentBalance, i * S, -1, true);
       if (leaving > 0) lines.push(debit(p.ledger.balance, cents(leaving), { product: p.id, kind: 'matured' }));
       paidOut += leaving;
     });
@@ -133,22 +144,59 @@ export function beginDepositMonth(catalog: Catalog, book: DepositBook, ledger: L
 }
 
 /**
- * The month's new money and withdrawals by product, in cents. Withdrawals stop at the balance.
- * New certificate money starts a certificate at today's rate; certificates are not withdrawn
- * before they come due.
+ * The month's new money and withdrawals, in cents, by product × segment: whose money arrives and
+ * whose leaves. Given by product alone (an array as long as the catalog's products), new money is
+ * taken to belong to the segments the product is for (`catalog.depositSplit`) and withdrawals
+ * come from each segment by what it holds. Withdrawals stop at the balance. New certificate money
+ * starts a certificate at today's rate; certificates are not withdrawn before they come due.
  */
-export function applyDepositFlows(catalog: Catalog, book: DepositBook, ledger: Ledger, period: number, inflow: Float64Array, outflow: Float64Array): void {
+export function applyDepositFlows(catalog: Catalog, book: DepositBook, ledger: Ledger, period: number, inflow: ArrayLike<number>, outflow: ArrayLike<number>): void {
+  const S = catalog.depositSegments.length;
+  const P = catalog.deposits.length;
+  const bySegment = (flows: ArrayLike<number>, what: string): boolean => {
+    if (flows.length !== P && flows.length !== P * S) throw new RangeError(`deposit ${what} must be given by product, or by product and segment`);
+    return flows.length === P * S && S > 1;
+  };
+  const arriving = bySegment(inflow, 'inflows');
+  const leaving = bySegment(outflow, 'withdrawals');
   const lines: PostingLine[] = [];
   let net = 0;
   catalog.deposits.forEach((p, i) => {
-    const added = inflow[i] as number;
     const ladder = catalog.ladderOf[i] as number;
-    const removed = ladder >= 0 ? 0 : Math.min(outflow[i] as number, book.balance[i] as number);
-    if (!Number.isSafeInteger(added) || added < 0 || !Number.isSafeInteger(removed) || removed < 0) {
-      throw new RangeError(`deposit flows for ${p.id} must be non-negative whole numbers of cents, got +${added} −${outflow[i]}`);
+    const row = i * S;
+    const before = book.balance[i] as number;
+    let added = 0;
+    let removed = 0;
+    const whole = (amount: number): number => {
+      if (!Number.isSafeInteger(amount) || amount < 0) throw new RangeError(`deposit flows for ${p.id} must be non-negative whole numbers of cents, got ${amount}`);
+      return amount;
+    };
+    // Withdrawals first, from the balances the month opened with.
+    if (ladder < 0) {
+      if (leaving) {
+        for (let s = 0; s < S; s++) {
+          const taken = Math.min(whole(outflow[row + s] as number), book.segmentBalance[row + s] as number);
+          book.segmentBalance[row + s] = (book.segmentBalance[row + s] as number) - taken;
+          removed += taken;
+        }
+      } else {
+        removed = Math.min(whole(outflow[i] as number), before);
+        apportion(removed, book.segmentBalance, row, S, book.segmentBalance, row, -1, true);
+      }
+    }
+    if (arriving) {
+      for (let s = 0; s < S; s++) {
+        const more = whole(inflow[row + s] as number);
+        if (more > 0 && !catalog.depositServes[row + s]) throw new RangeError(`${p.id} is not a product for ${catalog.depositSegments[s]?.id}`);
+        book.segmentBalance[row + s] = (book.segmentBalance[row + s] as number) + more;
+        added += more;
+      }
+    } else {
+      added = whole(inflow[i] as number);
+      apportion(added, catalog.depositSplit, row, S, book.segmentBalance, row);
     }
     if (ladder >= 0) placeOnLadder(book.ladder, 0, ladder, p.termMonths as number, added, book.rate[i] as number);
-    book.balance[i] = (book.balance[i] as number) + added - removed;
+    book.balance[i] = before + added - removed;
     book.inflow[i] = added;
     book.outflow[i] = removed;
     if (added > 0) lines.push(credit(p.ledger.balance, cents(added), { product: p.id, kind: 'opened' }));
@@ -174,4 +222,16 @@ export function accrueDepositInterest(catalog: Catalog, book: DepositBook, ledge
   });
   lines.push(credit(catalog.roles.accruedInterestPayable, cents(total)));
   post(catalog.chart, ledger, { period, phase: 'accrual', source: 'deposits.interestAccrued', lines });
+}
+
+/**
+ * What of the bank's deposits is over the insurance limit, cents: each kind of depositor's
+ * balances, times the share of that kind's money that is in accounts over the limit
+ * (08_deposits_funding_liquidity.md §4).
+ */
+export function uninsuredDeposits(catalog: Catalog, book: DepositBook): number {
+  const S = catalog.depositSegments.length;
+  let uninsured = 0;
+  for (let cell = 0; cell < book.segmentBalance.length; cell++) uninsured += Math.round((book.segmentBalance[cell] as number) * (catalog.uninsuredShare[cell % S] as number));
+  return uninsured;
 }

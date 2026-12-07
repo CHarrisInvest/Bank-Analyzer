@@ -200,6 +200,11 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    - A new decision area is added in `packages/config/src/player.ts` (the list and the modes
      schema), every style of `player/defaults.json`, `AREA_NAMES` and the Delegation screen's
      pages. It raises `SAVE_VERSION` (§8.6).
+   - A deposit product names the kinds of depositor it is for (`customers/segments.json`), and
+     a segment's money comes only to the products for it: a bank that offers a segment nothing
+     of a kind of account gets none of that money. `applyDepositFlows` takes flows by product,
+     or by product and segment. A patch is refused whole if one line of it is: a test that sets
+     a rate on every deposit product must leave out those the bank does not offer.
    - No bank's name is written in config, made up or not: the data build's check for real
      names reads the shipped data only, so a name in config is never checked. A bank is named
      from the shipped data, or by a label and a number ("Nearby bank 4").

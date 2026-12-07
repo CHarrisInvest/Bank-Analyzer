@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "sweep_brokerage",
+  "name": "Brokerage sweep deposits",
+  "description": "Cash of a brokerage’s customers placed with the bank by its sweep program.",
+  "callReport": {
+    "rcELine": "RC-E M.1.b"
+  },
+  "ledger": {
+    "balance": "2195",
+    "interestExpense": "5185"
+  },
+  "type": "mmda",
+  "source": "sweep",
+  "segments": [
+    "wholesale"
+  ],
+  "offered": {
+    "through": "business",
+    "business": "brokerage",
+    "name": "Brokerage"
+  }
+}

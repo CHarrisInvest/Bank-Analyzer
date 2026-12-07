@@ -161,7 +161,8 @@ export function decideDepositRates(catalog: Catalog, mode: ControlMode, settings
   const cap = catalog.config.player.maxDepositRate;
   return catalog.deposits.map((p, i) => {
     if (p.type === 'nib') return 0;
-    if (mode === 'manual' || settings.takenOver.deposits[i]) return settings.depositRates[i] as number;
+    // A product the bank does not offer is carried at the market's rate, which is where it starts if the bank adds it.
+    if ((mode === 'manual' || settings.takenOver.deposits[i]) && settings.depositOffered[i]) return settings.depositRates[i] as number;
     return Math.min(cap, Math.max(0, surveyedDepositRate(catalog, rates, i, survey) + offset + premium));
   });
 }

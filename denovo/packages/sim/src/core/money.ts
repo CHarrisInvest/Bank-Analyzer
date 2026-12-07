@@ -84,3 +84,56 @@ export function allocate(total: Cents, weights: readonly number[]): Cents[] {
   }
   return parts.map((p) => cents(sign * p));
 }
+
+/**
+ * Shares `amount` whole cents among `count` cells in proportion to `weights[from]` onward, in
+ * whole cents that add up to `amount` (largest remainder; ties go to the earlier cell), and adds
+ * each cell's part, times `sign`, to `out[at]` onward. With `capped`, the weights are balances
+ * and no cell gives up more than it holds. Returns what could not be placed: all of it where
+ * every weight is zero, and what is over the balances where they are a cap.
+ */
+export function apportion(amount: number, weights: ArrayLike<number>, from: number, count: number, out: { [index: number]: number }, at: number, sign: 1 | -1 = 1, capped = false): number {
+  if (!(amount > 0)) return 0;
+  let total = 0;
+  for (let i = 0; i < count; i++) total += weights[from + i] as number;
+  if (!(total > 0)) return amount;
+  if (capped && amount >= total) {
+    for (let i = 0; i < count; i++) out[at + i] = (out[at + i] as number) + sign * (weights[from + i] as number);
+    return amount - total;
+  }
+  const parts = new Array<number>(count);
+  const fractions = new Array<number>(count);
+  let placed = 0;
+  for (let i = 0; i < count; i++) {
+    const weight = weights[from + i] as number;
+    const exact = amount * (weight / total);
+    const whole = Math.min(Math.floor(exact), capped ? weight : amount, amount - placed);
+    parts[i] = whole;
+    fractions[i] = weight > 0 ? exact - whole : -1;
+    placed += whole;
+  }
+  for (let left = amount - placed; left > 0; left--) {
+    let best = -1;
+    for (let i = 0; i < count; i++) {
+      if ((fractions[i] as number) < 0 || (capped && (parts[i] as number) >= (weights[from + i] as number))) continue;
+      if (best < 0 || (fractions[i] as number) > (fractions[best] as number)) best = i;
+    }
+    if (best < 0) {
+      // Every cell has had its cent: go round again.
+      let any = false;
+      for (let i = 0; i < count; i++) {
+        if ((weights[from + i] as number) > 0 && !(capped && (parts[i] as number) >= (weights[from + i] as number))) {
+          fractions[i] = 0;
+          any = true;
+        }
+      }
+      if (!any) return left;
+      left++;
+      continue;
+    }
+    parts[best] = (parts[best] as number) + 1;
+    fractions[best] = -1;
+  }
+  for (let i = 0; i < count; i++) out[at + i] = (out[at + i] as number) + sign * (parts[i] as number);
+  return 0;
+}

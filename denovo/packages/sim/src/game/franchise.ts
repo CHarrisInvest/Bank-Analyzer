@@ -27,8 +27,6 @@ export interface FranchiseModel {
   readonly typeOf: readonly number[];
   /** Segment × kind: the share of the segment's balances held in products of the kind. */
   readonly segmentKinds: Float64Array;
-  /** Kind × segment: the share of a kind's balances that belongs to each segment; a kind no segment uses belongs to none. */
-  readonly kindSegments: Float64Array;
   /** By loan product: the loan market it lends in, or -1. */
   readonly marketOf: readonly number[];
   /** By loan market: yearly turnover, for placing the bank's loans by county. */
@@ -40,26 +38,18 @@ export interface FranchiseModel {
 export function buildFranchiseModel(catalog: Catalog, markets: MarketModel): FranchiseModel {
   const { segments, dynamics } = markets;
   const S = segments.length;
+  // The bank's deposits are kept by the markets' segments, which come first among the catalog's and in the same order.
+  if (S !== catalog.marketSegments || segments.some((id, s) => catalog.depositSegments[s]?.id !== id)) throw new RangeError(`the market data's deposit segments (${segments.join(', ')}) are not those of customers/segments.json`);
   const types = [...new Set(catalog.deposits.map((product) => product.type as string))];
   const K = types.length;
   const segmentKinds = new Float64Array(S * K);
   segments.forEach((id, s) => types.forEach((type, k) => (segmentKinds[s * K + k] = dynamics.deposits.segments[id]?.lines[type] ?? 0)));
-  // A kind's balances belong to the segments that use it, by how much of it each holds across the nation.
-  const national = new Float64Array(S);
-  for (let c = 0; c < markets.counties; c++) for (let s = 0; s < S; s++) national[s] = (national[s] as number) + (markets.startSegments[c * S + s] as number);
-  const kindSegments = new Float64Array(K * S);
-  for (let k = 0; k < K; k++) {
-    let total = 0;
-    for (let s = 0; s < S; s++) total += (segmentKinds[s * K + k] as number) * (national[s] as number);
-    for (let s = 0; s < S; s++) kindSegments[k * S + s] = total > 0 ? ((segmentKinds[s * K + k] as number) * (national[s] as number)) / total : 0;
-  }
   return {
     segments,
     loanMarkets: markets.loanMarkets.length,
     types,
     typeOf: catalog.deposits.map((product) => types.indexOf(product.type)),
     segmentKinds,
-    kindSegments,
     // A product added to the catalog since the market data was built names its market itself. Loans a partner sends (07 §14) are not made in the bank's counties: they are of no county's market.
     marketOf: catalog.loans.map((product) => (product.offered.through === 'program' ? -1 : markets.loanMarkets.findIndex((market) => market.products.includes(product.id) || market.id === product.market))),
     turnover: markets.loanMarkets.map((market) => market.turnover),
@@ -70,46 +60,53 @@ export function buildFranchiseModel(catalog: Catalog, markets: MarketModel): Fra
   };
 }
 
-/** Within-kind weights of the deposit products on offer: the configured mix, tilted for certificates by how each term's rate stands against the market's for the term. */
-function productWeights(catalog: Catalog, franchise: FranchiseModel, book: DepositBook, rates: MarketRates, survey: Readonly<Record<string, number>>, offered: readonly boolean[] | undefined, out: Float64Array): void {
+/** How strongly each deposit product on offer draws the money of its kind: the configured mix, tilted for certificates by how each term's rate stands against the market's for the term. Nothing for a product not on offer. */
+function productWeights(catalog: Catalog, book: DepositBook, rates: MarketRates, survey: Readonly<Record<string, number>>, offered: readonly boolean[] | undefined, out: Float64Array): void {
   const d = catalog.config.standin.deposits;
-  const totals = new Float64Array(franchise.types.length);
   catalog.deposits.forEach((product, i) => {
     out[i] = 0;
     if (offered && !offered[i]) return;
-    let weight = d.mix[product.id] as number;
+    let weight = d.mix[product.id] ?? 0;
     if (product.type === 'time') {
       const gap = ((book.rate[i] as number) - surveyedDepositRate(catalog, rates, i, survey)) / d.rateDispersion;
       weight *= exp(d.priceSensitivity * Math.max(-d.maxRateGapDispersions, Math.min(d.maxRateGapDispersions, gap)));
     }
     out[i] = weight;
-    totals[franchise.typeOf[i] as number] = (totals[franchise.typeOf[i] as number] as number) + weight;
-  });
-  catalog.deposits.forEach((_, i) => {
-    const total = totals[franchise.typeOf[i] as number] as number;
-    out[i] = total > 0 ? (out[i] as number) / total : 0;
   });
 }
 
-/** What the bank offers each segment: the rates on the kinds of product the segment's customers hold. A kind it does not offer counts as paying nothing. */
+/**
+ * What the bank offers each segment: the rates on the kinds of product the segment's customers
+ * hold, on the products of each kind that are for them. A kind it offers them nothing of counts
+ * as paying nothing.
+ */
 export function franchiseSegmentRates(catalog: Catalog, franchise: FranchiseModel, guest: Guest, book: DepositBook, rates: MarketRates, offered: readonly boolean[] | undefined, out: Float64Array): Float64Array {
   const K = franchise.types.length;
   const S = franchise.segments.length;
+  const all = catalog.depositSegments.length;
   const weights = new Float64Array(catalog.deposits.length);
-  productWeights(catalog, franchise, book, rates, guest.survey, offered, weights);
+  productWeights(catalog, book, rates, guest.survey, offered, weights);
   const held = new Float64Array(K);
   const weighted = new Float64Array(K);
+  const drawn = new Float64Array(K);
   const plain = new Float64Array(K);
-  catalog.deposits.forEach((product, i) => {
-    if ((offered && !offered[i]) || product.type === 'nib') return;
-    const k = franchise.typeOf[i] as number;
-    held[k] = (held[k] as number) + (book.balance[i] as number);
-    weighted[k] = (weighted[k] as number) + (book.balance[i] as number) * (book.rate[i] as number);
-    plain[k] = (plain[k] as number) + (weights[i] as number) * (book.rate[i] as number);
-  });
   for (let s = 0; s < S; s++) {
+    held.fill(0);
+    weighted.fill(0);
+    drawn.fill(0);
+    plain.fill(0);
+    catalog.deposits.forEach((product, i) => {
+      if ((offered && !offered[i]) || product.type === 'nib' || !catalog.depositServes[i * all + s]) return;
+      const k = franchise.typeOf[i] as number;
+      const balance = book.segmentBalance[i * all + s] as number;
+      held[k] = (held[k] as number) + balance;
+      weighted[k] = (weighted[k] as number) + balance * (book.rate[i] as number);
+      drawn[k] = (drawn[k] as number) + (weights[i] as number);
+      plain[k] = (plain[k] as number) + (weights[i] as number) * (book.rate[i] as number);
+    });
     let rate = 0;
-    for (let k = 0; k < K; k++) rate += (franchise.segmentKinds[s * K + k] as number) * ((held[k] as number) > 0 ? (weighted[k] as number) / (held[k] as number) : (plain[k] as number));
+    // What the segment's own balances are paid; where it holds none of a kind yet, what the products for it offer.
+    for (let k = 0; k < K; k++) rate += (franchise.segmentKinds[s * K + k] as number) * ((held[k] as number) > 0 ? (weighted[k] as number) / (held[k] as number) : (drawn[k] as number) > 0 ? (plain[k] as number) / (drawn[k] as number) : 0);
     out[s] = rate;
   }
   return out;
@@ -131,15 +128,17 @@ export function franchisePostures(catalog: Catalog, franchise: FranchiseModel, d
 }
 
 /**
- * The month's deposit flows from what the markets cleared: new money by product from what the
- * bank gained in each segment, withdrawals from the share of each segment's balances that
- * left. Certificates are not withdrawn before they come due; what share renews follows the
- * term's own benchmark, as before the markets were cleared.
+ * The month's deposit flows from what the markets cleared: each segment's new money goes to the
+ * kinds of account its customers hold, and within a kind to the products on offer that are for
+ * them; a kind the bank offers them nothing of brings none of it. Each segment's withdrawals are
+ * the share of its balances that left. Certificates are not withdrawn before they come due; what
+ * share renews follows the term's own benchmark, as before the markets were cleared.
  */
 export function franchiseDepositPlan(catalog: Catalog, franchise: FranchiseModel, guest: Guest, book: DepositBook, rates: MarketRates, plan: DepositPlan, offered: readonly boolean[] | undefined): void {
   const d = catalog.config.standin.deposits;
   const K = franchise.types.length;
   const S = franchise.segments.length;
+  const all = catalog.depositSegments.length;
   const gained = new Float64Array(S);
   const leaving = new Float64Array(S);
   guest.counties.forEach((_, k) => {
@@ -156,22 +155,27 @@ export function franchiseDepositPlan(catalog: Catalog, franchise: FranchiseModel
     leaving[s] = held > 0 ? Math.min(1, lost / held) : 0;
   }
   const weights = new Float64Array(catalog.deposits.length);
-  productWeights(catalog, franchise, book, rates, guest.survey, offered, weights);
+  productWeights(catalog, book, rates, guest.survey, offered, weights);
+  // Segment × kind: what the products on offer for the segment draw together.
+  const drawn = new Float64Array(S * K);
+  catalog.deposits.forEach((_, i) => {
+    const k = franchise.typeOf[i] as number;
+    for (let s = 0; s < S; s++) if (catalog.depositServes[i * all + s]) drawn[s * K + k] = (drawn[s * K + k] as number) + (weights[i] as number);
+  });
+  plan.inflow.fill(0);
+  plan.outflow.fill(0);
   catalog.deposits.forEach((product, i) => {
     const k = franchise.typeOf[i] as number;
-    let arriving = 0;
-    let share = 0;
+    const time = product.type === 'time';
     for (let s = 0; s < S; s++) {
-      arriving += (gained[s] as number) * (franchise.segmentKinds[s * K + k] as number);
-      share += (franchise.kindSegments[k * S + s] as number) * (leaving[s] as number);
+      const among = drawn[s * K + k] as number;
+      if (catalog.depositServes[i * all + s] && among > 0) plan.inflow[i * all + s] = roundHalfAway((((gained[s] as number) * (franchise.segmentKinds[s * K + k] as number) * (weights[i] as number)) / among) * CENTS);
+      if (!time) plan.outflow[i * all + s] = roundHalfAway((book.segmentBalance[i * all + s] as number) * (leaving[s] as number));
     }
-    plan.inflow[i] = roundHalfAway(arriving * (weights[i] as number) * CENTS);
-    if (product.type === 'time') {
+    if (time) {
       const gap = ((book.rate[i] as number) - surveyedDepositRate(catalog, rates, i, guest.survey)) / d.rateDispersion;
-      plan.outflow[i] = 0;
-      plan.renewalShare[i] = Math.min(1, d.behavior.time.rollover * exp(d.behavior.time.rateSensitivity * Math.max(-d.maxRateGapDispersions, Math.min(d.maxRateGapDispersions, gap))));
+      plan.renewalShare[i] = offered && !offered[i] ? 0 : Math.min(1, d.behavior.time.rollover * exp(d.behavior.time.rateSensitivity * Math.max(-d.maxRateGapDispersions, Math.min(d.maxRateGapDispersions, gap))));
     } else {
-      plan.outflow[i] = roundHalfAway((book.balance[i] as number) * share);
       plan.renewalShare[i] = 0;
     }
   });
@@ -241,7 +245,7 @@ export function franchiseLoanPlan(catalog: Catalog, franchise: FranchiseModel, g
 
 /**
  * Month end: the bank's place in each county's markets is read back from its books. Each
- * segment's deposits are the balances of the kinds of product its customers hold; they are put
+ * segment's deposits are what its customers hold in the bank's books; they are put
  * in the counties where the month's flows left them. Loans likewise, by loan market. Where the
  * markets are being cleared, each county's total takes the difference from what the clearing
  * counted on.
@@ -255,7 +259,7 @@ export function reconcileFranchise(catalog: Catalog, franchise: FranchiseModel, 
 
   for (let s = 0; s < S; s++) {
     let target = 0;
-    catalog.deposits.forEach((_, i) => (target += ((deposits.balance[i] as number) / CENTS) * (franchise.kindSegments[(franchise.typeOf[i] as number) * S + s] as number)));
+    catalog.deposits.forEach((_, i) => (target += (deposits.segmentBalance[i * catalog.depositSegments.length + s] as number) / CENTS));
     let provisional = 0;
     for (let k = 0; k < counties; k++) provisional += Math.max(0, (guest.deposits[k * S + s] as number) - (guest.depositLost[k * S + s] as number) + (guest.depositGained[k * S + s] as number));
     for (let k = 0; k < counties; k++) {

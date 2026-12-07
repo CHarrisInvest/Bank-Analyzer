@@ -316,11 +316,12 @@ describe('a game priced by policy', () => {
     const staffed = <T extends Record<string, number>>(perOffice: T) => Object.fromEntries(Object.keys(perOffice).map((family) => [family, 1e9])) as T;
     const engine = createEngine({ ...config, funnel: { ...funnelConfig, capacity: { ...funnelConfig.capacity, branch: staffed(funnelConfig.capacity.branch), lpo: staffed(funnelConfig.capacity.lpo) } } }, { checkInvariants: true });
     const game = engine.newGame(setup({ style: 'handsOn', countyDeposits: 12_000_000_000 }));
-    engine.submitDecisions(game, {
+    const priced = engine.submitDecisions(game, {
       loanPricingLevel: Object.fromEntries(catalog.loans.filter((_, i) => game.settings.loanOffered[i]).map((p) => [p.id, 1])),
       loanStandardsLevel: Object.fromEntries(catalog.loans.filter((_, i) => game.settings.loanOffered[i]).map((p) => [p.id, 1])),
-      depositRates: Object.fromEntries(catalog.deposits.filter((p) => p.type !== 'nib').map((p) => [p.id, 0])),
+      depositRates: Object.fromEntries(catalog.deposits.filter((p, i) => p.type !== 'nib' && game.settings.depositOffered[i]).map((p) => [p.id, 0])),
     });
+    expect(priced.ok).toBe(true);
     const kinds = new Set<string>();
     let turnedAway = 0;
     for (let i = 0; i < 36; i++) {

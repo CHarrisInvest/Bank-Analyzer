@@ -5,7 +5,7 @@
  * Nothing here is random, so it is the same in stochastic and expectation mode.
  */
 import { exp, log } from '../core/dmath';
-import { roundHalfAway } from '../core/money';
+import { apportion, roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
 import type { Catalog } from './catalog';
 import type { DepositBook } from './deposit-book';
@@ -32,7 +32,7 @@ export function marketDepositRate(catalog: Catalog, rates: MarketRates, product:
   const p = catalog.deposits[product];
   if (!p) throw new RangeError(`no deposit product ${product}`);
   if (p.type === 'nib') return 0;
-  const rule = catalog.config.standin.deposits.marketRates[p.type as 'ib_transaction' | 'savings' | 'mmda' | 'time'];
+  const rule = catalog.config.standin.deposits.marketRates[p.type];
   if (!rule) throw new RangeError(`markets/standin.json has no market rate for deposit type ${p.type}`);
   const base = rule.benchmark === 'treasuryAtTerm' ? treasuryYield(rates, p.termMonths ?? 1) : benchmarkRate(rates, rule.benchmark);
   return base * rule.multiple;
@@ -56,16 +56,16 @@ export function surveyedDepositRate(catalog: Catalog, rates: MarketRates, produc
   let average = 0;
   catalog.deposits.forEach((other, i) => {
     if (other.type !== 'time') return;
-    weight += mix[other.id] as number;
-    average += (mix[other.id] as number) * marketDepositRate(catalog, rates, i);
+    weight += mix[other.id] ?? 0;
+    average += (mix[other.id] ?? 0) * marketDepositRate(catalog, rates, i);
   });
   return Math.max(0, local + marketDepositRate(catalog, rates, product) - (weight > 0 ? average / weight : 0));
 }
 
 export interface DepositPlan {
-  /** New money by product, cents. */
+  /** New money by product × segment of `catalog.depositSegments`, cents. */
   readonly inflow: Float64Array;
-  /** Withdrawals from accounts without a term, by product, cents. */
+  /** Withdrawals from accounts without a term, by product × segment, cents. */
   readonly outflow: Float64Array;
   /** Share of maturing certificates that renew, by product. */
   readonly renewalShare: Float64Array;
@@ -73,26 +73,34 @@ export interface DepositPlan {
 
 export function createDepositPlan(catalog: Catalog): DepositPlan {
   const n = catalog.deposits.length;
-  return { inflow: new Float64Array(n), outflow: new Float64Array(n), renewalShare: new Float64Array(n) };
+  const cells = n * catalog.depositSegments.length;
+  return { inflow: new Float64Array(cells), outflow: new Float64Array(cells), renewalShare: new Float64Array(n) };
 }
 
-/** The month's deposit flows given the rates in `book.rate`. Products the bank does not offer take in nothing. */
+/**
+ * The month's deposit flows given the rates in `book.rate`. Products the bank does not offer take
+ * in nothing. With no market to say whose the money is, a product's new money belongs to the
+ * segments it is for and what leaves comes from each by what it holds.
+ */
 export function planDeposits(catalog: Catalog, book: DepositBook, rates: MarketRates, market: HomeMarket, plan: DepositPlan, offered?: readonly boolean[]): void {
   const d = catalog.config.standin.deposits;
+  const S = catalog.depositSegments.length;
   const flow = market.countyDeposits * CENTS_PER_DOLLAR * d.contestableShareMonthly * d.matureShare * rampFactor(market.monthsOpen, d.rampMonths);
+  plan.inflow.fill(0);
+  plan.outflow.fill(0);
   catalog.deposits.forEach((p, i) => {
     // The bank's rate against the market's, in units of how far apart banks' rates usually are.
     const gap = p.type === 'nib' ? 0 : ((book.rate[i] as number) - marketDepositRate(catalog, rates, i)) / d.rateDispersion;
     const bounded = Math.max(-d.maxRateGapDispersions, Math.min(d.maxRateGapDispersions, gap));
-    plan.inflow[i] = offered && !offered[i] ? 0 : roundHalfAway(flow * (d.mix[p.id] as number) * exp(d.priceSensitivity * bounded));
+    const arriving = offered && !offered[i] ? 0 : roundHalfAway(flow * (d.mix[p.id] ?? 0) * exp(d.priceSensitivity * bounded));
+    apportion(arriving, catalog.depositSplit, i * S, S, plan.inflow, i * S);
     if (p.type === 'time') {
-      plan.outflow[i] = 0;
-      plan.renewalShare[i] = Math.min(1, d.behavior.time.rollover * exp(d.behavior.time.rateSensitivity * bounded));
+      plan.renewalShare[i] = offered && !offered[i] ? 0 : Math.min(1, d.behavior.time.rollover * exp(d.behavior.time.rateSensitivity * bounded));
     } else {
-      const behavior = d.behavior[p.type as 'nib' | 'ib_transaction' | 'savings' | 'mmda'];
+      const behavior = d.behavior[p.type];
       // Paying below market speeds attrition; paying above it does not slow attrition below the base rate.
       const attrition = Math.min(1, behavior.attritionMonthly * exp(behavior.rateSensitivity * Math.max(0, -bounded)));
-      plan.outflow[i] = roundHalfAway((book.balance[i] as number) * attrition);
+      apportion(roundHalfAway((book.balance[i] as number) * attrition), book.segmentBalance, i * S, S, plan.outflow, i * S, 1, true);
       plan.renewalShare[i] = 0;
     }
   });

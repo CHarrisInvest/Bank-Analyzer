@@ -2,8 +2,20 @@
   "schemaVersion": 1,
   "id": "savings",
   "name": "Savings",
-  "callReport": { "rcELine": "RC-E M.2.a.(2)" },
-  "ledger": { "balance": "2130", "interestExpense": "5120" },
+  "description": "Savings accounts of households.",
+  "callReport": {
+    "rcELine": "RC-E M.2.a.(2)"
+  },
+  "ledger": {
+    "balance": "2130",
+    "interestExpense": "5120"
+  },
   "type": "savings",
-  "segments": ["consumer", "smallBusiness"]
+  "source": "customers",
+  "segments": [
+    "consumerSavings"
+  ],
+  "offered": {
+    "through": "deposits"
+  }
 }

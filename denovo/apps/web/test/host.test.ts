@@ -306,7 +306,9 @@ describe('engine host', () => {
     host.newGame(request({ style: 'handsOn' }));
     const before = host.decisions();
     expect(before.loans.filter((p) => p.offered).map((p) => p.id)).toEqual(['auto_direct', 'res_1st_fixed30', 'heloc', 'personal_installment']);
-    expect(before.deposits.find((p) => p.id === 'dda_business')?.offered).toBe(false);
+    // A household lender takes business checking too; it opens with no retirement certificates.
+    expect(before.deposits.find((p) => p.id === 'dda_business')?.offered).toBe(true);
+    expect(before.deposits.find((p) => p.id === 'ira_cd')?.offered).toBe(false);
     const auto = before.loans.find((p) => p.id === 'auto_direct');
     expect(auto?.quotedRateByLevel).toHaveLength(before.pricingLevels.length);
     expect(auto?.quotedRateByLevel[(auto?.pricingLevel ?? 1) - 1]).toBe(auto?.quotedRate);

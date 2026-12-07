@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "deposits": [
+    {
+      "id": "consumerTransaction",
+      "name": "Household checking",
+      "market": true,
+      "averageBalance": 9000,
+      "balanceSigma": 1.63
+    },
+    {
+      "id": "consumerSavings",
+      "name": "Household savings",
+      "market": true,
+      "averageBalance": 15000,
+      "balanceSigma": 1.6
+    },
+    {
+      "id": "consumerTime",
+      "name": "Household certificates",
+      "market": true,
+      "averageBalance": 60000,
+      "balanceSigma": 1.27
+    },
+    {
+      "id": "smallBusiness",
+      "name": "Small businesses",
+      "market": true,
+      "averageBalance": 45000,
+      "balanceSigma": 1.8
+    },
+    {
+      "id": "commercial",
+      "name": "Larger businesses",
+      "market": true,
+      "averageBalance": 1200000,
+      "balanceSigma": 0.95
+    },
+    {
+      "id": "publicFunds",
+      "name": "Local governments",
+      "market": true,
+      "averageBalance": 5000000,
+      "balanceSigma": 1
+    },
+    {
+      "id": "highBalanceWealth",
+      "name": "Wealthy households",
+      "market": true,
+      "averageBalance": 180000,
+      "balanceSigma": 1.17
+    },
+    {
+      "id": "wholesale",
+      "name": "Brokers, rate boards and other banks",
+      "market": false,
+      "averageBalance": 100000,
+      "balanceSigma": 0
+    }
+  ],
+  "source": "Appendix B §4: the average balance of each kind of depositor and the share of its balances that is insured (household checking 95%, savings 92%, certificates 85%, small businesses 70%, larger businesses 20%, wealthy households 65%; local governments hold $5 million on average and are secured by collateral, not by insurance). Accounts are spread lognormally around the average; the spread of each segment is the one that leaves appendix B’s share over the insurance limit. Money raised through brokers and rate boards comes in pieces under the limit."
+}

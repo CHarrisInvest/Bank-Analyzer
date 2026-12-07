@@ -5170,3 +5170,86 @@ recommended (`OWNER_DECISIONS.md` 5.P1 to 5.P7):
    is decided on capital alone until Phase 6.
 6. Securities are kept by class, kind of holding and month due; mortgage-backed pools by coupon.
 7. The other banks hold no hedges, and their securities are marked by repricing bucket.
+
+### 2026-12-07 — Phase 5 stage 1: the deposit catalog and the book by segment (`08_deposits_funding_liquidity.md` §1, §2, §4; `06_entities_accounting_reporting.md` §2; appendix A §2, appendix B §4)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 8 of 8 steps. Nothing in the data pipeline changed. Saves are
+version 26. No screen was added (`CLAUDE.md` §8.11); two existing ones show the change (below).
+
+**What was built.**
+
+- **The catalog.** Every deposit product of `08` §1 has its file: thirteen were added to the
+  twelve there were. Each says what kind of account it is (`type`), where its money comes from
+  (`source`), which kinds of depositor it is for (`segments`) and how a bank comes to offer it
+  (`offered`: from Deposits, by raising the money in Treasury, or with a business line). Three
+  can be added from Deposits now: retirement savings, retirement certificates and business
+  interest checking. Fourteen accounts were added to the chart for what the Call Report keeps
+  apart: public funds, other banks' balances, brokered, listing-service, reciprocal and
+  brokerage-sweep deposits, repurchase agreements, and the interest on each.
+- **The kinds of depositor** (`customers/segments.json`): the seven segments of the county
+  markets, in the market data's order, and one of no county for money raised through brokers,
+  rate boards and other banks. Each has its average balance and how widely its accounts are
+  spread around it.
+- **The book by segment.** The bank's deposits are kept by product and kind of depositor. In
+  the county markets a segment's new money goes to the kinds of account its customers hold and,
+  within a kind, only to the products on offer that are for them; a kind the bank offers them
+  nothing of brings none of it. What leaves is the share of each segment's own balances that
+  the market cleared away. The markets count the bank's deposits in a segment at what its books
+  say that kind of depositor holds, where they were a fixed national share of each kind of
+  account. Interest credited and certificates coming due are shared among a product's
+  depositors by what each holds. An invariant ties every product's balance to its depositors',
+  to the cent, every month.
+- **Insured and uninsured.** A segment's accounts are lognormal around its average; the share of
+  its money over the $250,000 limit (`regulation/capital.json`) follows, and comes to appendix
+  B's insured shares (95%, 92%, 85%, 70%, 20% and 65%; local governments 5%). The bank's
+  uninsured deposits are its segments' balances at those shares.
+- **Adding and dropping a product**: a new setting (`depositOffered`), the player's own in every
+  mode, with its lines in the change list. A product not on offer is carried at the market's
+  rate, which is where it starts when added.
+- **Read model and tools**: `engine.deposits` (segments, accounts, uninsured, each product's
+  depositors); `pnpm sim:run --deposits`, `--offer` and `--drop`.
+
+**Deviations and what was left out.**
+
+- Appendix A lists brokered, reciprocal, sweep and public among a deposit's types. Here `type`
+  is the kind of account alone and `source` says where the money comes from, so that a brokered
+  certificate is still a certificate with a term and a ladder.
+- `08` §4 has the balance distributions fitted to the Call Report's own estimates. They are
+  fitted to appendix B's insured shares; each other bank's reported figure is stage 3's.
+- The ladder of certificates is not kept by depositor: a certificate coming due is taken from
+  each kind in proportion.
+- Money market accounts and certificates still take local governments' money, with no
+  collateral, until stage 4 builds public funds. The products raised in Treasury and those of a
+  business line are defined and cannot be offered yet (stage 4; Phase 9).
+- Business interest checking can be added and brings nothing yet: the markets have businesses
+  hold checking that pays nothing. Stage 2, which moves money between kinds of account as rates
+  move, gives it its place.
+- Behaviour is unchanged: attrition, renewal and price response are the figures there were.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 5.1.1 to 5.1.7). Both business
+models open with household and business checking: once a segment's money comes only to the
+products for it, a household lender with no business checking ends ten years with $160 million
+of deposits where it had $184 million, and a commercial lender with no household checking fails
+in its ninth year. Kind of account and source are two fields. A product is added from the
+coming month with no lead time and no cost, and one dropped is stopped at once. One segment
+stands for all wholesale money. The report lines of the new accounts are written from general
+knowledge. The figures stand as written: the terms of the three new certificates, and the three
+new products' shares of their kinds (`products/deposits/`, `markets/standin.json`). No figure
+was changed for the commercial lender on the default seed, which now fails two months before
+the end of its tenth year (it ended at 1.9% leverage, its costs still the Phase 1 stand-ins).
+
+**Measured.** Six games on the supplied data: a household and a commercial lender on the
+default seed at the commit before, as the stage first left them, and with both kinds of checking.
+
+| | Before (`a284834`) | After |
+|---|---|---|
+| `pnpm verify` | 8 of 8; 1,047 unit tests, 26 browser tests | 8 of 8; 1,058 and 26 |
+| Three games of a bank in no county market, 120 months | | every month's summary, the ledger and deposits by product the same to the cent |
+| Pinned games | | re-pinned once: the state gained the balances by segment and thirteen products |
+| Household lender after ten years: deposits, equity, leverage | $183.8M, $12.4M, 6.4% | $180.1M, $11.2M, 5.9% |
+| Commercial lender after ten years | $150.4M, $2.9M, 1.9% | fails in April 2036 (month 118) with $147.0M of deposits and $2.0M of equity |
+| Uninsured share of deposits at the end; accounts | not measured | household lender 18.2%, 11,353; commercial lender 25.7%, 5,509 |
+| Household lender's depositors at the end | | household checking 39%, small businesses 25%, household savings 19%, certificates 9%, larger businesses 5%, wealthy households 2%, local governments 1% |
+| The chain's ten-year game: a month, a forecast, a preview, the save | 159 ms, 72 ms, 74 ms, 24.4 MB | 153 ms, 68 ms, 83 ms, 24.4 MB |
+| Its last hash | `45598fd92ca3db6f` | `521947ae5ba7c977` |

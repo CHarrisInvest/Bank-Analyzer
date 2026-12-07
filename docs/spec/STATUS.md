@@ -4,10 +4,12 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**As of 2026-12-07, Phase 4 is complete, the cleanup stage is merged (pull request #364) and
-Phase 5 has its plan**, which the owner approved in full the same day (the log, "Phase 5 plan"
-and "Owner's decisions on the Phase 5 plan"; `OWNER_DECISIONS.md` 5.P1 to 5.P7). Stage 1 of
-Phase 5 is next.
+**As of 2026-12-07, Phase 5 has its plan, approved in full by the owner, and its first stage
+is done** (the log, "Phase 5 plan", "Owner's decisions on the Phase 5 plan" and "Phase 5 stage
+1"). Stage 1 was checked in a cloud session with `pnpm verify`, 8 of 8 steps; whether the
+checks on GitHub passed for its commit is in the line under the table of stages. The work is
+on `claude/busy-mccarthy-0nbtrm`, in a pull request into `de-novo` that waits to be merged.
+Stage 2 is next, in a fresh session, when the owner says so.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -59,8 +61,8 @@ pipeline.
 
 | Stage | What | Commit |
 |---|---|---|
-| 1 | The deposit catalog and the book by segment; insured and uninsured | next |
-| 2 | Pricing and behaviour: tiers, specials, money that came for the rate, attrition, the shift between kinds of account, betas | |
+| 1 | The deposit catalog and the book by segment; insured and uninsured | this commit (pull request into `de-novo`) |
+| 2 | Pricing and behaviour: tiers, specials, money that came for the rate, attrition, the shift between kinds of account, betas | next |
 | 3 | The other banks' deposits, and the beta backtest | |
 | 4 | Wholesale deposits, fees and interchange | |
 | 5 | Wholesale funding and the contingency plan | |
@@ -71,6 +73,22 @@ pipeline.
 | 10 | Policy and Delegated modes | |
 | 11 | Screens | |
 | 12 | Acceptance | |
+
+The checks on GitHub for stage 1's commit are read after the push, and the commit that follows it records them.
+
+Stage 1 as last verified (cloud session on Linux, the committed data): 1,058 unit tests; the
+pinned games re-pinned once; a ten-year game holds every invariant at 153 ms a month, with a
+forecast in 68 ms, a preview in 83 ms and a save of 24.4 MB; 26 browser tests, screenshots not
+compared. Saves are version 26. Data version `2026-06-30-ba8e91da0b`, unchanged.
+
+**What stage 2 starts from.** The bank's deposits are kept by product and by kind of depositor
+(`bank/deposit-book.ts`, `segmentBalance`; the kinds are `customers/segments.json`), and a
+segment's money comes only to the products that are for it (`game/franchise.ts`). Attrition,
+renewal and the response to price are still the figures of Phases 1 and 3
+(`markets/standin.json`, `markets/dynamics.json`): stage 2 replaces them. Business interest
+checking is defined and brings nothing until money moves between kinds of account. On the
+default seed a commercial lender now fails two months before the end of its tenth year; its
+costs are still stand-ins (Phase 7).
 
 No change to the data pipeline is planned, so every stage can be finished from a cloud session.
 Where a setting, a step of the month, a config file and a decision screen are added is in
@@ -101,19 +119,22 @@ Where a setting, a step of the month, a config file and a decision screen are ad
 
 ## Waiting on the owner
 
-No decision. The Phase 5 plan's seven were answered on 2026-12-07. The cleanup stage took seven decisions as it recommended (`OWNER_DECISIONS.md`
+No decision. The Phase 5 plan's seven were answered on 2026-12-07. Stage 1 of Phase 5 took seven
+decisions as it recommended (`OWNER_DECISIONS.md` 5.1.1 to 5.1.7), which are the owner's to read
+and to overturn; the first changes what a new bank opens with. The cleanup stage took seven decisions as it recommended (`OWNER_DECISIONS.md`
 C.1 to C.7), none of which changes a game, and stage 11 its eight (4.11.1 to 4.11.8; the log
 has the figures behind each): they are the owner's to read and to overturn. The owner approved every decision of stages 6 to 9 on 2026-12-06 and of stage 10 on
 2026-12-07. All decisions made so far, with the other course for each and where it lives, are
 kept in `OWNER_DECISIONS.md` so that any of them can be reconsidered.
 
-Two checks are the owner's to make when convenient, and hold nothing up. Whether eight
+Three checks are the owner's to make when convenient, and hold nothing up. Whether eight
 states are marked with the foreclosure process lenders mostly use in
 `denovo/packages/config/data/regulation/states.json` (`OWNER_DECISIONS.md` 4.8.6): HI, OK, NM
 and SD are marked judicial; DC, MA, MD and NE non-judicial. And the SBA's figures in
 `denovo/packages/config/data/credit/programs.json` under `guarantees` (4.9.3): the
 upfront fee by size of loan, the yearly fee and the most a loan may charge over prime. A
-correction changes that file alone.
+correction changes that file alone. And the Call Report lines and codes of the fourteen
+accounts stage 1 of Phase 5 added to `denovo/packages/config/data/accounting/coa.json` (5.1.7).
 
 A stage takes its decisions as it recommends and records them in `OWNER_DECISIONS.md` in its
 own commit (`CLAUDE.md` §8.8). Only what must have the owner's own answer is listed here: a
@@ -144,7 +165,11 @@ reasons, or because a step could not run, is listed here until it is done.
   alerts, which Home shows when one is raised. The cleanup stage rebuilt the decision screens
   on shared pieces and changed how none of them looks (this machine's screenshots before and
   after are the same); when the screenshots are regenerated, a decision screen that differs
-  from what its stage describes is a fault of the cleanup stage.
+  from what its stage describes is a fault of the cleanup stage. Stage 1 of Phase 5 changed
+  what two screens show: the business model step of a new game lists both kinds of checking
+  for either bank (`new-4-business-model`), and a household lender's Deposits screen has a row
+  for business checking (`deposits`). Home, the statements and the walkthroughs carry other
+  figures wherever the game is played in the county markets.
 
 ## Starting a session
 

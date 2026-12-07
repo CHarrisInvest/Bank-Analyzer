@@ -57,4 +57,37 @@ describe('money', () => {
     expect(money.allocate(money.cents(10), [0, 3, 1])).toEqual([0, 8, 2]);
     expect(() => money.allocate(money.cents(10), [0, 0])).toThrow(RangeError);
   });
+
+  it('apportions whole cents in place, in proportion, and never takes more than a balance', () => {
+    const out = [0, 0, 0, 10];
+    expect(money.apportion(100, [1, 1, 1], 0, 3, out, 0)).toBe(0);
+    expect(out).toEqual([34, 33, 33, 10]);
+    // From the second cell on, taken off, with the balances as the cap.
+    const held = [0, 5, 0, 3, 2];
+    expect(money.apportion(9, held, 1, 4, held, 1, -1, true)).toBe(0);
+    expect(held).toEqual([0, 1, 0, 0, 0]);
+    // Nothing to share it among, and more than there is.
+    expect(money.apportion(7, [0, 0], 0, 2, [0, 0], 0)).toBe(7);
+    const all = [4, 6];
+    expect(money.apportion(15, all, 0, 2, all, 0, -1, true)).toBe(5);
+    expect(all).toEqual([0, 0]);
+    expect(money.apportion(0, [1], 0, 1, [0], 0)).toBe(0);
+    fc.assert(
+      fc.property(fc.array(fc.integer({ min: 0, max: 1e13 }), { minLength: 1, maxLength: 9 }), fc.double({ min: 0, max: 1, noNaN: true }), fc.boolean(), (balances, share, capped) => {
+        const total = balances.reduce((a, b) => a + b, 0);
+        const amount = Math.floor(total * share);
+        const parts = balances.map(() => 0);
+        const left = money.apportion(amount, balances, 0, balances.length, parts, 0, 1, capped);
+        expect(left).toBe(total > 0 ? 0 : amount);
+        if (total === 0) return;
+        expect(parts.reduce((a, b) => a + b, 0)).toBe(amount);
+        parts.forEach((part, i) => {
+          expect(Number.isSafeInteger(part) && part >= 0).toBe(true);
+          expect(Math.abs(part - amount * ((balances[i] as number) / total))).toBeLessThanOrEqual(1.01);
+          if (capped) expect(part).toBeLessThanOrEqual(balances[i] as number);
+          if (balances[i] === 0) expect(part).toBe(0);
+        });
+      }),
+    );
+  });
 });

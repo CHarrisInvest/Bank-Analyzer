@@ -2,8 +2,19 @@
   "schemaVersion": 1,
   "id": "dda_consumer",
   "name": "Consumer checking",
-  "callReport": { "rcELine": "RC-E 7" },
-  "ledger": { "balance": "2110" },
+  "description": "Checking accounts that pay no interest, held by households for their pay and their bills.",
+  "callReport": {
+    "rcELine": "RC-E 7"
+  },
+  "ledger": {
+    "balance": "2110"
+  },
   "type": "nib",
-  "segments": ["consumer"]
+  "source": "customers",
+  "segments": [
+    "consumerTransaction"
+  ],
+  "offered": {
+    "through": "deposits"
+  }
 }

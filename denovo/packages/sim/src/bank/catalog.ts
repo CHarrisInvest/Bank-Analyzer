@@ -94,6 +94,22 @@ export interface Catalog {
   /** What the policies of lending and credit turn on (26 §2), resolved to positions in the catalog. */
   readonly policy: PolicyTables;
   readonly deposits: readonly DepositProduct[];
+  /**
+   * The kinds of depositor the bank's deposits are kept by (08 §2, §4): the segments of the county
+   * markets first, in the market data's order, then those of no county. `marketSegments` is how
+   * many of them are the markets'. `uninsuredShare` is the share of each segment's money that is
+   * over the insurance limit.
+   */
+  readonly depositSegments: BankConfig['segments']['deposits'];
+  readonly marketSegments: number;
+  readonly uninsuredShare: Float64Array;
+  /** Product × segment: 1 where the product is for the segment's customers. */
+  readonly depositServes: Uint8Array;
+  /** Product × segment: of a balance whose owners are not known, the share taken to be each segment's (a bank given a share of its county's deposits with no market to say whose they are). */
+  readonly depositSplit: Float64Array;
+  /** Per deposit product: true where a bank may add it from Deposits; and the products a new bank can open with, whatever its business model. */
+  readonly depositOfferable: readonly boolean[];
+  readonly depositOpening: readonly boolean[];
   /** Deposit product positions of time deposits, in ladder order; and each product's ladder position (-1 if not a time deposit). */
   readonly timeDeposits: readonly number[];
   readonly ladderOf: readonly number[];
@@ -142,7 +158,7 @@ export function buildCatalog(config: BankConfig): Catalog {
   for (const p of config.depositProducts) {
     need(`deposit product ${p.id}`, p.ledger.balance);
     if (p.ledger.interestExpense) need(`deposit product ${p.id}`, p.ledger.interestExpense);
-    if (config.standin.deposits.mix[p.id] === undefined) throw new RangeError(`markets/standin.json has no deposit mix for ${p.id}`);
+    if (p.offered.through === 'deposits' && config.standin.deposits.mix[p.id] === undefined) throw new RangeError(`markets/standin.json has no deposit mix for ${p.id}`);
     if (!(p.type in config.standin.deposits.behavior)) throw new RangeError(`markets/standin.json has no behavior for deposit type ${p.type}`);
   }
   for (const line of config.opex.lines) need(`expense line ${line.id}`, line.account);
@@ -207,6 +223,46 @@ export function buildCatalog(config: BankConfig): Catalog {
     for (const id of deposits) if (!config.depositProducts.some((x) => x.id === id)) throw new RangeError(`player/new-game.json: ${model} names unknown deposit product "${id}"`);
     return { loans: config.loanProducts.map((x) => loans.includes(x.id)), deposits: config.depositProducts.map((x) => deposits.includes(x.id)) };
   };
+  // Deposit segments: the markets' own first, as the county markets name them, and every product for at least one of them.
+  const depositSegments = config.segments.deposits;
+  const S = depositSegments.length;
+  const marketSegments = depositSegments.filter((segment) => segment.market).length;
+  const marketIds = Object.keys(config.marketDynamics.deposits.segments);
+  if (marketIds.length !== marketSegments || marketIds.some((id, s) => depositSegments[s]?.id !== id)) throw new RangeError(`customers/segments.json: the segments of the county markets must be those of markets/dynamics.json, in its order (${marketIds.join(', ')})`);
+  const depositServes = new Uint8Array(config.depositProducts.length * S);
+  config.depositProducts.forEach((p, i) => {
+    for (const id of p.segments) {
+      const s = depositSegments.findIndex((segment) => segment.id === id);
+      if (s < 0) throw new RangeError(`deposit product ${p.id}: customers/segments.json has no segment "${id}"`);
+      depositServes[i * S + s] = 1;
+    }
+  });
+  // The share of a segment's money over the insurance limit: accounts are lognormal around their average, and so is the money in them.
+  const limit = config.capital.depositInsurance.insuredLimit;
+  const uninsuredShare = Float64Array.from(depositSegments, ({ averageBalance: mean, balanceSigma: sigma }) => {
+    if (sigma === 0) return mean > limit ? 1 - limit / mean : 0;
+    const d = (log(mean / limit) + (sigma * sigma) / 2) / sigma;
+    return Math.min(1, Math.max(0, normalCdf(d) - (limit / mean) * normalCdf(d - sigma)));
+  });
+  // Whose a product's balances are when no market says: each segment it is for, by how much of the product's kind of account the segment's customers hold.
+  const depositSplit = new Float64Array(config.depositProducts.length * S);
+  config.depositProducts.forEach((p, i) => {
+    let total = 0;
+    for (let s = 0; s < S; s++) {
+      if (!depositServes[i * S + s]) continue;
+      const lines = config.marketDynamics.deposits.segments[depositSegments[s]?.id ?? '']?.lines;
+      depositSplit[i * S + s] = lines ? (lines[p.type] ?? 0) : 1;
+      total += depositSplit[i * S + s] as number;
+    }
+    // A product for segments that hold none of its kind is shared evenly among them.
+    for (let s = 0; s < S; s++) depositSplit[i * S + s] = total > 0 ? (depositSplit[i * S + s] as number) / total : (depositServes[i * S + s] as number) / p.segments.length;
+  });
+  const depositOpening = config.depositProducts.map((p) => Object.values(config.newGame.businessModels).some((model) => model.deposits.includes(p.id)));
+  config.depositProducts.forEach((p, i) => {
+    if (depositOpening[i] && p.offered.through !== 'deposits') throw new RangeError(`player/new-game.json: a bank cannot open with ${p.id}, which is not offered from Deposits`);
+  });
+  const openingMix = config.depositProducts.reduce((sum, p, i) => sum + (depositOpening[i] ? (config.standin.deposits.mix[p.id] ?? 0) : 0), 0);
+  if (depositOpening.some(Boolean) && Math.abs(openingMix - 1) > 1e-9) throw new RangeError(`markets/standin.json: the deposit mix of the products a new bank can open with adds to ${openingMix}, not 1`);
   const macroModel = buildMacroModel(config.macro, config.outlook);
   const families: readonly LoanFamily[] = LOAN_FAMILIES;
   const longest = Math.max(...families.map((family) => config.funnel.closingMonths[family]));
@@ -375,6 +431,13 @@ export function buildCatalog(config: BankConfig): Catalog {
     participationProduct,
     policy,
     deposits: config.depositProducts,
+    depositSegments,
+    marketSegments,
+    uninsuredShare,
+    depositServes,
+    depositSplit,
+    depositOfferable: config.depositProducts.map((p) => p.offered.through === 'deposits'),
+    depositOpening,
     timeDeposits,
     ladderOf,
     securities: config.securities.classes,

@@ -154,7 +154,7 @@ export {
   type LoanBook,
   type LoanQuotes,
 } from './bank/loan-book';
-export { accrueDepositInterest, applyDepositFlows, beginDepositMonth, createDepositBook, type DepositBook } from './bank/deposit-book';
+export { accrueDepositInterest, applyDepositFlows, beginDepositMonth, createDepositBook, uninsuredDeposits, type DepositBook } from './bank/deposit-book';
 export {
   accrueSecuritiesInterest,
   beginSecuritiesMonth,
@@ -439,6 +439,7 @@ export {
 } from './bank/sales';
 export { participatedOut, recordPurchase, type Purchase } from './bank/material';
 export { saleMarketOf } from './game/sales';
+export { depositsView, type DepositProductHoldings, type DepositSegmentView, type DepositsView } from './game/deposit-views';
 export { loanSalesView, type LoanSalesView, type MortgageSaleView, type NoteSaleView, type PoolSaleView } from './game/sales-views';
 export {
   APPROVAL,

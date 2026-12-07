@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "ira_cd",
+  "name": "Retirement certificates of deposit",
+  "description": "Certificates of deposit held in individual retirement accounts.",
+  "callReport": {
+    "rcELine": "RC-E M.2.b and M.2.c"
+  },
+  "ledger": {
+    "balance": "2150",
+    "interestExpense": "5140"
+  },
+  "type": "time",
+  "source": "customers",
+  "termMonths": 36,
+  "earlyWithdrawalPenaltyMonths": 6,
+  "segments": [
+    "consumerTime"
+  ],
+  "offered": {
+    "through": "deposits"
+  }
+}

@@ -209,6 +209,15 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
     if (ladder >= 0 && balance !== (deposits.ladderBalance[ladder] as number)) {
       failures.push(`${bank.name}: ${p.id} balance ${balance} differs from its certificates ${deposits.ladderBalance[ladder]} (cents)`);
     }
+    // A product's balance is its depositors', kind by kind, and only of the kinds it is for.
+    const S = catalog.depositSegments.length;
+    let held = 0;
+    for (let s = 0; s < S; s++) {
+      const part = deposits.segmentBalance[i * S + s] as number;
+      if (part < 0 || !Number.isSafeInteger(part) || (part > 0 && !catalog.depositServes[i * S + s])) failures.push(`${bank.name}: ${catalog.depositSegments[s]?.id} holds ${part} cents of ${p.id}`);
+      held += part;
+    }
+    if (held !== balance) failures.push(`${bank.name}: ${p.id} balance ${balance} differs from its depositors' ${held} (cents)`);
   });
   for (const [account, balance] of depositAccounts) tie('deposits', balance, account, -1);
   tie('interest payable', total(deposits.accrued), catalog.roles.accruedInterestPayable, -1);

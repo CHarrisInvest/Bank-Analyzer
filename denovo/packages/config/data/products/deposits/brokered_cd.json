@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "brokered_cd",
+  "name": "Brokered certificates of deposit",
+  "description": "Certificates sold to investors across the country through brokers, at the market’s rate and a placement fee.",
+  "callReport": {
+    "rcELine": "RC-E M.1.b"
+  },
+  "ledger": {
+    "balance": "2180",
+    "interestExpense": "5170"
+  },
+  "type": "time",
+  "source": "brokered",
+  "termMonths": 12,
+  "earlyWithdrawalPenaltyMonths": 0,
+  "segments": [
+    "wholesale"
+  ],
+  "offered": {
+    "through": "funding"
+  }
+}

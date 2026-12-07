@@ -367,6 +367,32 @@ describe('a game with the bank in its home county’s markets', () => {
     expect(() => engine.newGame({ ...setup, homeCounty: 9 })).toThrow(/one of the 3 counties/);
   });
 
+  it('brings each kind of depositor only to the products that are for it, and counts in the market what its books hold', () => {
+    const { catalog } = engine;
+    const all = catalog.depositSegments.length;
+    const product = (id: string) => catalog.deposits.findIndex((entry) => entry.id === id);
+    const held = (game: GameState, segment: number) => catalog.deposits.reduce((sum, _, i) => sum + (game.bank.deposits.segmentBalance[i * all + segment] as number), 0);
+    const both = played(12);
+    const without = played(12, (game) => expect(engine.submitDecisions(game, { depositOffered: { dda_business: false } }).ok).toBe(true));
+    // With no business checking, businesses bring only what they keep in money market accounts.
+    expect(without.bank.deposits.balance[product('dda_business')]).toBe(0);
+    expect(both.bank.deposits.balance[product('dda_business')]).toBeGreaterThan(0);
+    expect(held(without, segment('smallBusiness'))).toBeLessThan(held(both, segment('smallBusiness')));
+    expect(held(without, segment('smallBusiness'))).toBeGreaterThan(0);
+    expect(deposits(without)).toBeLessThan(deposits(both));
+    // Households' checking is in household products alone.
+    expect(both.bank.deposits.segmentBalance[product('dda_business') * all + segment('consumerTransaction')]).toBe(0);
+    expect(both.bank.deposits.segmentBalance[product('dda_consumer') * all + segment('consumerTransaction')]).toBeGreaterThan(0);
+    // The markets hold the bank's deposits in each segment at what its books say its customers of that kind hold.
+    for (const game of [both, without]) {
+      for (let s = 0; s < S; s++) {
+        const counted = (game.franchise?.counties ?? []).reduce((sum, _, k) => sum + ((game.franchise?.deposits[k * S + s] as number) ?? 0), 0);
+        expect(counted).toBeCloseTo(held(game, s) / 100, 4);
+      }
+      expect(held(game, all - 1)).toBe(0);
+    }
+  });
+
   it('wins its deposits and its loans from the county’s markets, month after month, with everything tying', () => {
     const game = played(24);
     expect(deposits(game)).toBeGreaterThan($(1_000_000));

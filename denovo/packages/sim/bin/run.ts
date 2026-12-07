@@ -24,7 +24,10 @@
  * level: none, standard, thorough), --credit (a line each year on loans that are late, on modified
  * terms or in foreclosure, property held and what was charged off, and their averages at the
  * end), --budgets (times a forecast and a preview of a change on the game as it ends, and stops
- * with an error if either, the pace of a month or the size of its save is over its budget).
+ * with an error if either, the pace of a month or the size of its save is over its budget),
+ * --deposits (a line each year on whose the bank's deposits are and what of them is uninsured, and
+ * its deposits by product at the end), --offer and --drop (deposit products to add, and to stop
+ * offering, from the first month, by id, comma-separated).
  *
  * Reads the economy's starting point and the other banks from the shipped data assets; nothing
  * is fetched.
@@ -71,7 +74,9 @@ const USAGE = [
   'at the end of what the policies and department heads changed, by area and reason), --credit (a',
   'line each year on late and modified loans, property held and charge-offs, and their averages',
   'at the end), --budgets (times a forecast and a preview on the game as it ends; an error if',
-  'either, a month or the save is over its budget in game.json).',
+  'either, a month or the save is over its budget in game.json), --deposits (a line each year on',
+  'whose the deposits are and what is uninsured, and deposits by product at the end), --offer and',
+  '--drop (deposit products to add and to stop offering, by id, comma-separated).',
 ].join('\n');
 
 const { values: args } = parseArgs({
@@ -106,6 +111,9 @@ const { values: args } = parseArgs({
     funnel: { type: 'boolean', default: false },
     credit: { type: 'boolean', default: false },
     budgets: { type: 'boolean', default: false },
+    deposits: { type: 'boolean', default: false },
+    offer: { type: 'string' },
+    drop: { type: 'string' },
     help: { type: 'boolean', default: false },
   },
 });
@@ -248,6 +256,11 @@ if (args.patch !== undefined) {
   }
   const result = engine.submitDecisions(state, patch as Parameters<typeof engine.submitDecisions>[1]);
   if (!result.ok) refused('the patch was', result);
+}
+if (args.offer !== undefined || args.drop !== undefined) {
+  const ids = (list: string | undefined) => (list ?? '').split(',').map((id) => id.trim()).filter((id) => id !== '');
+  const result = engine.submitDecisions(state, { depositOffered: Object.fromEntries([...ids(args.offer).map((id) => [id, true] as const), ...ids(args.drop).map((id) => [id, false] as const)]) });
+  if (!result.ok) refused('the deposit products were', result);
 }
 if (args.sell !== undefined) {
   const share = atLeast('sell', args.sell, 0);
@@ -404,6 +417,12 @@ while (ran < months && state.status === 'active') {
       const m = (dollars: number) => `${(dollars / 1e6).toFixed(2)}M`;
       console.log(`${''.padEnd(16)}the funnel: applied ${m(total((p) => add(p.applications)))}, approved ${m(total((p) => add(p.approved)))}, taken ${m(total((p) => add(p.booked)))}, closed ${m(total((p) => p.closed))}, waiting ${m(total((p) => p.waiting))}, left ${m(total((p) => p.waitedOut))}; lenders in use: ${use || 'none'}`);
     }
+    // With --deposits: whose the bank's deposits are at the year's end, and what of them is over the insurance limit.
+    if (args.deposits) {
+      const view = engine.deposits(state);
+      const held = view.segments.filter((segment) => segment.balance > 0).map((segment) => `${segment.id} ${(segment.share * 100).toFixed(0)}%`).join(', ');
+      console.log(`${''.padEnd(16)}deposits: ${held || 'none'}; uninsured ${((view.uninsuredShare ?? 0) * 100).toFixed(1)}%, ${view.accounts} accounts`);
+    }
     // With --credit: the year's month ends, as shares of the loans the bank had.
     if (args.credit) {
       console.log(`${''.padEnd(16)}credit: ${creditLine(tallies.year)}`);
@@ -448,6 +467,12 @@ console.log(`Workouts: ${thousands(workouts.inForeclosure)} of loans in foreclos
   console.log(`Programs: ${programs.approvals.filter((approval) => approval.standing === 'held').map((approval) => approval.label).join(', ') || 'no approval'}; guarantors paid ${thousands(dealt.guaranteeFees)}; ${programs.programs.length} partner programs, $${(dealt.partnerLent / 1e6).toFixed(1)}M lent through them for ${thousands(dealt.partnerFees)} in fees (${thousands(programs.totals.feesNotExpensed)} not yet expensed).`);
   for (const program of programs.programs) console.log(`  ${program.name.padEnd(34)}${program.productName.padEnd(30)} lent $${(program.lent / 1e6).toFixed(1)}M; early defaults reported ${program.history.toFixed(2)}, seen ${program.seen === null ? 'none yet' : program.seen.toFixed(2)}`);
   console.log(`Participations: $${(dealt.bought / 1e6).toFixed(1)}M bought (${thousands(dealt.declined)} walked away from, ${thousands(dealt.diligence)} spent looking), $${(parts.bought.total / 1e6).toFixed(1)}M held; other banks hold ${thousands(parts.sold.othersHold)} of loans the bank services, for ${thousands(dealt.servicing)} in fees.`);
+}
+if (args.deposits) {
+  const view = engine.deposits(state);
+  console.log(`Deposits: $${(view.total / 1e6).toFixed(1)}M in ${view.accounts} accounts, $${(view.uninsured / 1e6).toFixed(1)}M of it uninsured (${((view.uninsuredShare ?? 0) * 100).toFixed(1)}%); ${((view.largeAccountShare ?? 0) * 100).toFixed(1)}% held by the two kinds of depositor with the largest accounts.`);
+  for (const segment of view.segments) if (segment.balance > 0) console.log(`  ${segment.name.padEnd(38)}$${(segment.balance / 1e6).toFixed(1).padStart(7)}M ${(segment.share * 100).toFixed(1).padStart(5)}%  ${String(segment.accounts).padStart(6)} accounts  uninsured ${(segment.uninsuredShare * 100).toFixed(0)}%`);
+  for (const product of view.products) if (product.balance > 0 || product.offered) console.log(`  ${product.id.padEnd(38)}$${(product.balance / 1e6).toFixed(1).padStart(7)}M${product.offered ? '' : '  (no longer offered)'}`);
 }
 if (args.credit) {
   console.log(`Credit over the game: ${creditLine(tallies.game)}.`);

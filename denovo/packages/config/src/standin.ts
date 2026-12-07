@@ -37,8 +37,12 @@ export const standinConfigSchema = versioned(1, {
     rateDispersion: z.number().positive(),
     /** Rate gaps beyond this many dispersions have no further effect. */
     maxRateGapDispersions: z.number().positive(),
-    /** Share of the county's deposits held in each deposit product, by product id; adds to 1. */
-    mix: z.record(z.string(), share).refine((mix) => Math.abs(Object.values(mix).reduce((a, b) => a + b, 0) - 1) < 1e-9, 'deposit mix must add to 1'),
+    /**
+     * Share of the county's deposits held in each deposit product a bank's customers hold, by
+     * product id. The products a new bank can open with add to 1; within a kind of account, the
+     * figures are also how a segment's money is shared among the products for it.
+     */
+    mix: z.record(z.string(), share),
     marketRates: z.strictObject({ ib_transaction: marketRate, savings: marketRate, mmda: marketRate, time: marketRate }),
     behavior: z.strictObject({
       nib: nonMaturityBehavior,
