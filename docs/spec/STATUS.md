@@ -7,7 +7,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 **As of 2026-12-07, Phase 5 has its plan, approved in full by the owner, and its first two
 stages are done** (the log, "Phase 5 plan", "Phase 5 stage 1" and "Phase 5 stage 2"). Stage 2
 was checked in a cloud session with `pnpm verify`, 8 of 8 steps; the checks on GitHub
-passed for its commit (`17db3bd3`). The work is on
+passed for its commit (`17db3bdd`). The work is on
 `claude/busy-mccarthy-0nbtrm`, in pull request #365 into `de-novo`, which waits to be merged.
 Stage 3 is next, in a fresh session, when the owner says so.
 
@@ -61,8 +61,8 @@ pipeline.
 
 | Stage | What | Commit |
 |---|---|---|
-| 1 | The deposit catalog and the book by segment; insured and uninsured | `403d173e` (pull request #365) |
-| 2 | Pricing and behaviour: tiers, specials, money that came for the rate, attrition, the shift between kinds of account, betas | `17db3bd3` (pull request #365) |
+| 1 | The deposit catalog and the book by segment; insured and uninsured | `403d173d` (pull request #365) |
+| 2 | Pricing and behaviour: tiers, specials, money that came for the rate, attrition, the shift between kinds of account, betas | `17db3bdd` (pull request #365) |
 | 3 | The other banks' deposits, and the beta backtest | next |
 | 4 | Wholesale deposits, fees and interchange | |
 | 5 | Wholesale funding and the contingency plan | |
@@ -74,7 +74,7 @@ pipeline.
 | 11 | Screens | |
 | 12 | Acceptance | |
 
-The checks on GitHub passed for stage 1's commit (`403d173e`). They passed for stage 2's commit (`17db3bd3`) too, on the pull request: "De Novo checks" and "Checks".
+The checks on GitHub passed for stage 1's commit (`403d173d`). They passed for stage 2's commit (`17db3bdd`) too, on the pull request: "De Novo checks" and "Checks".
 
 Stage 2 as last verified (cloud session on Linux, the committed data): 1,076 unit tests; the
 pinned games re-pinned once; a ten-year game holds every invariant at 153 ms a month, with a
