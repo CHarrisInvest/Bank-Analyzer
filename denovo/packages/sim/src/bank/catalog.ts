@@ -3,7 +3,7 @@
  * the bank's books are. Derived from config, never stored in a save.
  */
 import { LOAN_FAMILIES } from '@denovo/config';
-import type { BusinessModel, CapitalConfig, CoaConfig, CreditConfig, FunnelConfig, MaterialConfig, StatesConfig, WorkoutsConfig, SalesConfig, ProgramsConfig, PoliciesConfig, PrepaymentConfig, PrepaymentResponse, LoanFamily, NewGameConfig, CohortsConfig, GameConfig, IndustryConfig, LiquidityConfig, MarketDynamicsConfig, MarketStructureConfig, OfficesConfig, MacroModelConfig, OutlookConfig, OpexConfig, RegionalModelConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
+import type { BankConfig, BusinessModel, CoaConfig, SalesConfig, PrepaymentResponse, LoanFamily, DepositProduct, LoanProduct, SecuritiesConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { log, normalCdf } from '../core/dmath';
 import { MONTHS_PER_QUARTER } from '../core/time';
@@ -12,48 +12,7 @@ import { smmFromCpr } from '../kernels/loan-kernels';
 import { buildCreditModel, vintageAges, type CreditModel } from '../credit/model';
 import { buildMacroModel, type MacroModel } from '../macro/state';
 
-export interface BankConfig {
-  readonly coa: CoaConfig;
-  readonly cohorts: CohortsConfig;
-  readonly loanProducts: readonly LoanProduct[];
-  readonly depositProducts: readonly DepositProduct[];
-  readonly securities: SecuritiesConfig;
-  readonly tiers: TiersConfig;
-  /** What defaults answer to and what a default loses. */
-  readonly credit: CreditConfig;
-  /** How applications become loans, and the terms a bank can vary. */
-  readonly funnel: FunnelConfig;
-  readonly prepayment: PrepaymentConfig;
-  readonly material: MaterialConfig;
-  /** Foreclosure, property taken and modifications; and what differs from state to state. */
-  readonly workouts: WorkoutsConfig;
-  readonly states: StatesConfig;
-  /** Selling loans; and lending under guarantees, through partners and by buying parts of other banks' loans. */
-  readonly sales: SalesConfig;
-  readonly programs: ProgramsConfig;
-  /** What the player's policies and the department heads steer by in lending and credit. */
-  readonly policies: PoliciesConfig;
-  readonly standin: StandinConfig;
-  readonly opex: OpexConfig;
-  readonly tax: TaxConfig;
-  readonly capital: CapitalConfig;
-  readonly liquidity: LiquidityConfig;
-  readonly player: PlayerDefaults;
-  readonly game: GameConfig;
-  readonly newGame: NewGameConfig;
-  readonly macro: MacroModelConfig;
-  readonly outlook: OutlookConfig;
-  /** The regional economy and disaster odds; used when the engine is given regional data. */
-  readonly regional: RegionalModelConfig;
-  /** How AI banks' books are carried; used when the engine is given the banks' starting data. */
-  readonly industry: IndustryConfig;
-  /** How the county markets are laid out; used when the engine is given the market data. */
-  readonly markets: MarketStructureConfig;
-  /** How deposits move among a county's holders each month. */
-  readonly marketDynamics: MarketDynamicsConfig;
-  /** What opening an office takes and costs. */
-  readonly offices: OfficesConfig;
-}
+export type { BankConfig };
 
 export type SecurityDesignation = 'afs' | 'htm';
 

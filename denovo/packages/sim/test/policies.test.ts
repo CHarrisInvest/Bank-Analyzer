@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, tiersConfig, CONTROL_MODES, DECISION_AREAS } from '@denovo/config';
+import { bankConfig, industryConfig, workoutsConfig, policiesConfig, tiersConfig, CONTROL_MODES, DECISION_AREAS } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -20,9 +20,6 @@ import {
   MORTGAGE_TRIGGER,
   mortgageTrigger,
   NO_AUTOMATION,
-  packSave,
-  readSaveHeader,
-  SAVE_VERSION,
   squeezedLimit,
   standardsCalls,
   standardsLevel,
@@ -33,7 +30,6 @@ import {
   stepSqueeze,
   stepStandards,
   workoutCosts,
-  type BankConfig,
   type ChangeEntry,
   type GameState,
   type NewGameSetup,
@@ -42,7 +38,7 @@ import {
 } from '../src/index';
 import { fixtureAssets } from './macro-fixture';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config = bankConfig;
 const $ = money.fromDollars;
 const engine = createEngine(config, { checkInvariants: true, assets: fixtureAssets() });
 const { catalog } = engine;
@@ -568,7 +564,7 @@ describe('a game run by policies and department heads', () => {
     expect(game.settings.materialPolicy).toEqual({ watchAt: 0, secureAt: -1, exitAt: T });
   });
 
-  it('saves its policies and what they carry, and gives a version 24 game the areas in the player’s own hands', () => {
+  it('saves its policies and what they carry', () => {
     const game = played(9, { lendingPolicy: { appetite: 'conservative', returnFloor: 0.2 }, mortgagePolicy: { holdCap: 0.1 }, modes: { allowance: 'policy' }, allowancePolicy: { rule: 'cautious' } });
     const opened = engine.load(engine.save(game));
     expect(opened.settings).toEqual(game.settings);
@@ -576,33 +572,6 @@ describe('a game run by policies and department heads', () => {
     engine.advance(game, { target: { months: 6 }, stopOn: [] });
     engine.advance(opened, { target: { months: 6 }, stopOn: [] });
     expect(engine.hash(opened)).toBe(engine.hash(game));
-
-    // A game of the version before had none of this: its areas stay by hand, its policies are the ones a bank opens with.
-    expect(SAVE_VERSION).toBe(25);
-    const old = played(5, undefined, { style: 'handsOn' });
-    const { stateHash: _hash, ...header } = readSaveHeader(engine.save(old));
-    void _hash;
-    const without = <V extends object>(value: V, ...keys: string[]) => Object.fromEntries(Object.entries(value).filter(([name]) => !keys.includes(name)));
-    const before = ['creditAdministration', 'materialLoans', 'mortgageSales', 'allowance'];
-    const policies = ['lendingPolicy', 'workoutPolicy', 'materialPolicy', 'mortgagePolicy', 'allowancePolicy'];
-    const stripped = {
-      ...old,
-      settings: { ...without(old.settings, ...policies), modes: without(old.settings.modes, ...before) },
-      decisions: old.decisions ? { ...without(old.decisions, 'ruledLoanActions'), modes: without(old.decisions.modes, ...before) } : null,
-      automation: without(old.automation, 'standards', 'tierSqueeze', 'floorMoves', 'mortgageTrigger', 'allowanceOverlay', 'standardsHeld'),
-    };
-    const migrated = engine.load(packSave({ ...header, saveVersion: 24 }, stripped));
-    expect(engine.hash(migrated)).toBe(engine.hash(old));
-    expect(migrated.settings.modes).toEqual(playerDefaults.styles.handsOn);
-    // A game that was priced by policy keeps that, and keeps the new areas by hand until the player hands them over.
-    const balanced = played(5);
-    const { stateHash: _other, ...head } = readSaveHeader(engine.save(balanced));
-    void _other;
-    const older = engine.load(packSave({ ...head, saveVersion: 24 }, { ...balanced, settings: { ...without(balanced.settings, ...policies), modes: without(balanced.settings.modes, ...before) } }));
-    expect(older.settings.modes).toEqual({ ...playerDefaults.styles.balanced, creditAdministration: 'manual', materialLoans: 'manual', mortgageSales: 'manual', allowance: 'manual' });
-    expect(older.settings.lendingPolicy).toEqual({ appetite: catalog.policy.appetite, returnFloor: lending.returnFloor.house });
-    engine.advance(older, { target: { months: 3 }, stopOn: [] });
-    expect(older.status).toBe('active');
   });
 });
 

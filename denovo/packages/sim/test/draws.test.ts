@@ -1,11 +1,11 @@
-import { capitalConfig, coaConfig, cohortsConfig, creditConfig, depositProducts, funnelConfig, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { bankConfig, creditConfig, loanProducts, standinConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
-import { blendUse, buildCatalog, createEngine, createLoanBook, drawCommitments, exposureAt, exposureMultiple, money, packSave, readSaveHeader, undrawnByProduct, undrawnShare, undrawnShareAt, type BankConfig, type NewGameSetup } from '../src/index';
+import { blendUse, buildCatalog, createEngine, createLoanBook, drawCommitments, exposureAt, exposureMultiple, money, undrawnByProduct, undrawnShare, undrawnShareAt, type NewGameSetup } from '../src/index';
 import { createLoanFlows, LATE, LATE_SLOTS } from '../src/kernels/loan-grid';
 import { beginMonth, originate, rollVintages } from '../src/kernels/loan-kernels';
 import { fixtureAssets } from './macro-fixture';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config = bankConfig;
 const catalog = buildCatalog(config);
 const model = catalog.credit;
 const $ = money.fromDollars;
@@ -153,26 +153,6 @@ describe('commitments in a game', () => {
     expect(Array.from(used).filter((share) => share > 0).every((share) => share > 0.3 && share < 0.7)).toBe(true);
   });
 
-  it('opens a version 19 save, whose lines were not kept apart from what was drawn of them', () => {
-    const state = engine.newGame(setup);
-    engine.advance(state, { target: { months: 7 }, stopOn: [] });
-    const { stateHash: _hash, ...rest } = readSaveHeader(engine.save(state));
-    const { drawn: _a, ...loans } = state.bank.loans;
-    const { used: _b, ...grid } = loans.grid;
-    void [_hash, _a, _b];
-    const loaded = engine.load(packSave({ ...rest, saveVersion: 19 }, { ...state, bank: { ...state.bank, loans: { ...loans, grid } } }));
-    const used = loaded.bank.loans.grid.used as Float64Array;
-    const perProduct = T * loaded.bank.loans.grid.buckets;
-    // Every cohort of a line is taken as drawn to its product's ordinary share; nothing else has anything to come.
-    loaded.bank.loans.grid.balance.forEach((balance, cell) => {
-      const p = Math.floor(cell / perProduct);
-      expect(used[cell]).toBe(balance !== 0 ? (model.use[p] as number) : 0);
-    });
-    expect(Object.keys(loaded.bank.loans)).toEqual(Object.keys(state.bank.loans));
-    expect(Object.keys(loaded.bank.loans.grid)).toEqual(Object.keys(state.bank.loans.grid));
-    engine.advance(loaded, { target: { months: 6 }, stopOn: [] });
-    expect(loaded.status).toBe('active');
-  });
 });
 
 describe('commitments in the config', () => {

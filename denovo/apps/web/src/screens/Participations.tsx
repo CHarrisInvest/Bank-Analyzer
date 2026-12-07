@@ -1,9 +1,9 @@
 import type { DecisionPatch, LoanAction, ParticipationOfferView, ParticipationsView, SellablePartView } from '@denovo/sim';
 import { Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatPercent } from '@denovo/ui';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
-import { useGame } from '../state/game';
-import { useImpact } from '../state/use-impact';
+import { SetAll } from '../components/SetAll';
+import { useDecision, useDraft, useTopics } from '../state/use-decision';
 import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
 
@@ -19,9 +19,6 @@ const BUY_SHARES = [0, 0.25, 0.5, 1] as const;
 const share = (value: number, decimals = 0) => formatPercent(value, { kind: 'ratio', decimals });
 const months = (value: number) => (value === 1 ? '1 month' : `${String(value)} months`);
 
-/** In a list that sets every row at once: leave each as it is. */
-const KEEP = 'keep';
-
 interface Draft {
   /** By loan: the share of what the bank holds that it is to sell; 0 for none. */
   readonly sell: Readonly<Record<number, number>>;
@@ -31,9 +28,8 @@ interface Draft {
 const EMPTY: Draft = { sell: {}, buy: {} };
 
 function Editor({ view }: { readonly view: ParticipationsView }) {
-  const submit = useGame((s) => s.submit);
-  const [draft, setDraft] = useState<Draft>(EMPTY);
-  const [topic, setTopic] = useState<keyof typeof TOPICS>('participations');
+  const [draft, setDraft, reset] = useDraft(EMPTY);
+  const [guide, setTopic] = useTopics(TOPICS, 'participations');
   const { sold, bought, diligence } = view;
   const levelOf = (id: string) => diligence.levels.find((level) => level.id === id);
   const sellOf = (loan: SellablePartView) => draft.sell[loan.id] ?? loan.queued;
@@ -55,22 +51,12 @@ function Editor({ view }: { readonly view: ParticipationsView }) {
     // The helpers read only the draft and the view.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, view]);
-  const impact = useImpact(patch);
+  const decision = useDecision(patch, reset);
   const looking = view.offers.reduce((total, offer) => total + (buyOf(offer).part > 0 ? (levelOf(buyOf(offer).diligence)?.cost ?? 0) : 0), 0);
   const buying = view.offers.reduce((total, offer) => total + offer.most * buyOf(offer).part, 0);
 
   return (
-    <DecisionPage
-      topic={topic}
-      topicLabel={TOPICS[topic]}
-      impact={impact}
-      dirty={patch !== null}
-      applyLabel="Set participations"
-      onApply={() => {
-        if (patch) void submit(patch).then((result) => (result.ok ? setDraft(EMPTY) : undefined));
-      }}
-      onReset={() => setDraft(EMPTY)}
-    >
+    <DecisionPage {...guide} {...decision} applyLabel="Set participations">
       <Panel title="Parts of the bank’s loans held by other banks">
         <div className={table.stack}>
           <Figures>
@@ -93,7 +79,12 @@ function Editor({ view }: { readonly view: ParticipationsView }) {
         actions={
           sold.sellable.length > 1 ? (
             <div className={table.bulk} onFocus={() => setTopic('participationSales')}>
-              <Select aria-label="Set the part sold of every loan" value={KEEP} onValueChange={(value) => (value === KEEP ? undefined : setDraft((d) => ({ ...d, sell: Object.fromEntries(sold.sellable.map((loan) => [loan.id, Number(value)])) })))} options={[{ value: KEEP, label: 'Set all loans' }, ...[0, ...sold.shares].map((value) => ({ value: String(value), label: value === 0 ? 'Keep it all' : `Sell ${share(value)}` }))]} />
+              <SetAll
+                label="Set the part sold of every loan"
+                placeholder="Set all loans"
+                options={[0, ...sold.shares].map((value) => ({ value: String(value), label: value === 0 ? 'Keep it all' : `Sell ${share(value)}` }))}
+                onSet={(value) => setDraft((d) => ({ ...d, sell: Object.fromEntries(sold.sellable.map((loan) => [loan.id, Number(value)])) }))}
+              />
             </div>
           ) : undefined
         }
@@ -191,11 +182,11 @@ function Editor({ view }: { readonly view: ParticipationsView }) {
         actions={
           view.offers.length > 1 ? (
             <div className={table.bulk} onFocus={() => setTopic('participationPurchases')}>
-              <Select
-                aria-label="Set how hard the bank looks at every loan it buys part of"
-                value={KEEP}
-                onValueChange={(value) => (value === KEEP ? undefined : setDraft((d) => ({ ...d, buy: Object.fromEntries(view.offers.map((offer) => [offer.id, { part: (d.buy[offer.id] ?? queuedBuy(offer)).part, diligence: value }])) })))}
-                options={[{ value: KEEP, label: 'Look at every loan' }, ...diligence.levels.map((level) => ({ value: level.id, label: level.label }))]}
+              <SetAll
+                label="Set how hard the bank looks at every loan it buys part of"
+                placeholder="Look at every loan"
+                options={diligence.levels.map((level) => ({ value: level.id, label: level.label }))}
+                onSet={(value) => setDraft((d) => ({ ...d, buy: Object.fromEntries(view.offers.map((offer) => [offer.id, { part: (d.buy[offer.id] ?? queuedBuy(offer)).part, diligence: value }])) }))}
               />
             </div>
           ) : undefined

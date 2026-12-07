@@ -1,0 +1,132 @@
+/**
+ * What the steps of a month share. `EngineParts` is fixed for the engine's life: the catalog and
+ * the models built from the starting data. `MonthWork` belongs to one runner (the game's, or a
+ * forecast's) and holds the working values of the month in progress: rebuilt every month, never
+ * part of the state. Each area's steps are in a file of their own beside this one; `index.ts`
+ * lays them out by phase.
+ */
+import type { BankConfig, Catalog } from '../../bank/catalog';
+import { NO_CYCLE, type CycleEffects } from '../../bank/cycle';
+import { createDepositPlan, createLoanPlan, type DepositPlan, type LoanPlan } from '../../bank/demand';
+import type { FundingResult } from '../../bank/funding';
+import { createClosings, type BankLoanParams, type Closings } from '../../bank/loan-book';
+import type { PhaseId, PhaseStep } from '../../core/tick';
+import type { Calendar } from '../../core/time';
+import { createBookConditions, createDrivers, type BookConditions, type Drivers } from '../../credit/conditions';
+import type { LossRates } from '../../credit/losses';
+import type { IndustryModel } from '../../industry/model';
+import type { FundingNeed, IndustryMonth } from '../../industry/month';
+import type { MacroPath } from '../../macro/path';
+import type { DepositClearing, LoanClearing } from '../../markets/clearing';
+import type { LoanDemand } from '../../markets/loan-demand';
+import type { MarketModel } from '../../markets/model';
+import type { RegionalModel } from '../../regional/model';
+import { createConditionsWork, type ConditionsWork } from '../credit';
+import type { PlayerDecisions } from '../decisions';
+import type { FranchiseModel } from '../franchise';
+import { createPartnerLending, type PartnerLending } from '../programs';
+import type { GameState } from '../state';
+
+/** The steps one area adds to the month, by phase. */
+export type MonthSteps = Partial<Record<PhaseId, PhaseStep<GameState, BankConfig>[]>>;
+
+export interface EngineParts {
+  readonly config: BankConfig;
+  readonly catalog: Catalog;
+  readonly calendar: Calendar;
+  /** The regional economy's fixed parts; null when the engine was given no regional data. */
+  readonly regional: RegionalModel | null;
+  /** The other banks' fixed parts, and their month; null when the engine was given no starting data for them. */
+  readonly industry: IndustryModel | null;
+  readonly industryMonth: IndustryMonth | null;
+  /** The county markets' fixed layout, and how they clear; null when the engine was given no market data, or no banks to put in them. */
+  readonly markets: MarketModel | null;
+  readonly depositClearing: DepositClearing | null;
+  readonly loanClearing: LoanClearing | null;
+  readonly fundingNeed: FundingNeed;
+  /** The player's bank in the county markets. */
+  readonly franchise: FranchiseModel | null;
+  /** How lenders foreclose in each county's state. */
+  readonly processes: Uint8Array | null;
+}
+
+export interface MonthWork {
+  readonly loanPlan: LoanPlan;
+  readonly depositPlan: DepositPlan;
+  params: BankLoanParams | null;
+  funding: FundingResult | null;
+  cycle: CycleEffects;
+  /** The credit model's month: what the bank's loans meet, and what each cohort is expected to lose. */
+  readonly conditionsWork: ConditionsWork;
+  lossRates: LossRates | null;
+  /** Bank × deposit line: how the month's clearing moved each line; null in a month without clearing. */
+  depositFactors: Float64Array | null;
+  /** Bank × book: what the month's clearing has each bank lend; null in a month without clearing. */
+  loanOriginations: Float64Array | null;
+  readonly segmentRates: Float64Array;
+  /** When set, the economy follows this path instead of being simulated. */
+  driven: MacroPath | null;
+  /** The month's approvals as they close, after the pipeline. */
+  readonly closing: Closings;
+  /** What the bank's partners send this month. */
+  readonly partnerWork: PartnerLending;
+  /** Each cohort's prepayment this month. */
+  speeds: Float64Array;
+  /** The other banks' credit: the nation's conditions as their model reads them, the area each bank's head office is in, and its draws. */
+  readonly bankConditions: BookConditions | null;
+  readonly bankDrivers: Drivers | null;
+  readonly bankArea: Int32Array | null;
+  readonly bankAreaFactor: Float64Array | null;
+  readonly marketIds: readonly string[];
+  loanDemand: LoanDemand | null;
+}
+
+export function createMonthWork(parts: EngineParts): MonthWork {
+  const { catalog, industry, regional, markets, franchise } = parts;
+  return {
+    loanPlan: createLoanPlan(catalog),
+    depositPlan: createDepositPlan(catalog),
+    params: null,
+    funding: null,
+    cycle: NO_CYCLE,
+    conditionsWork: createConditionsWork(catalog),
+    lossRates: null,
+    depositFactors: null,
+    loanOriginations: null,
+    segmentRates: new Float64Array(franchise ? franchise.segments.length : 0),
+    driven: null,
+    closing: createClosings(catalog),
+    partnerWork: createPartnerLending(catalog),
+    speeds: new Float64Array(0),
+    bankConditions: industry ? createBookConditions(industry.credit) : null,
+    bankDrivers: industry ? createDrivers(industry.credit) : null,
+    bankArea: industry && regional ? Int32Array.from(industry.banks, (bank) => regional.areaOf[bank.hqCounty] ?? -1) : null,
+    bankAreaFactor: industry ? new Float64Array(industry.count) : null,
+    marketIds: markets ? markets.loanMarkets.map((market) => market.id) : [],
+    loanDemand: null,
+  };
+}
+
+/** The decisions the month runs on: locked in its first phase. */
+export function decisionsOf(state: GameState): PlayerDecisions {
+  if (!state.decisions) throw new Error('decisions are locked before any other phase');
+  return state.decisions;
+}
+
+/** The survey's own generator each month: its draws do not shift the economy's. */
+export const SURVEY = 1;
+/** Entities of the credit stream: the factors the nation's lenders share, and the areas' own. */
+export const CREDIT_NATION = 0;
+export const CREDIT_AREAS = 1;
+/** The same stream's draws for the loans kept one by one: the loans made, what the month does to each, and what comes of asking a borrower for more. */
+export const MATERIAL_LOANS = 2;
+export const MATERIAL_MONTH = 3;
+export const MATERIAL_ACTIONS = 4;
+/** The sales of the properties held one by one. */
+export const PROPERTY_SALES = 5;
+/** Partners' offers, parts of loans on offer, and what looking into a loan finds; then one generator for each program's month, and one for what the bank sees of it. */
+export const PARTNER_OFFERS = 6;
+export const PARTICIPATION_OFFERS = 7;
+export const PARTICIPATION_BUYS = 8;
+export const PARTNER_MONTH = 10_000;
+export const PARTNER_RECORD = 20_000_000;

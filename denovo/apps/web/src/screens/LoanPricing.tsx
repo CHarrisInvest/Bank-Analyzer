@@ -1,13 +1,15 @@
 import { loanProducts, type ControlMode } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, LendingProductView, LendingView, LoanTermView } from '@denovo/sim';
-import { Checkbox, Field, Figure, Figures, Panel, Select, TextField, cx, formatMoney, formatPercent } from '@denovo/ui';
+import { Checkbox, Field, Figure, Figures, Panel, Select, cx, formatMoney, formatPercent } from '@denovo/ui';
 import { useMemo, useState } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
 import { FundingBandFields, fundingSentence, readBand } from '../components/FundingBand';
 import { ModeControl } from '../components/ModeControl';
+import { NumberField, asPercent, readPercent } from '../components/NumberField';
+import { PolicyPanel, RuleStatus } from '../components/PolicyPanel';
+import { SetAll } from '../components/SetAll';
 import { LOAN_FAMILY_NAMES } from '../labels';
-import { useGame } from '../state/game';
-import { useImpact } from '../state/use-impact';
+import { useDecision, useDraft, useTopic, useWhoDecides, type ModePatch } from '../state/use-decision';
 import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
 
@@ -18,10 +20,6 @@ const MODE_NOTES: Record<ControlMode, string> = {
   delegated:
     'The chief lending officer starts from market pricing and ordinary standards, on the standard terms. Pricing moves with the bank’s funding and is held to the bank’s floor on return; standards are tightened when lenders tighten or loans fall behind; the weakest credit tiers are given up while more loans are approved than the lenders can close.',
 };
-
-/** What a field of percent holds, as a share; null where it is not a number. */
-const percent = (text: string): number | null => (text.trim() !== '' && Number.isFinite(Number(text)) ? Number(text) / 100 : null);
-const asPercent = (value: number) => String(Math.round(value * 1000) / 10);
 
 interface Draft {
   readonly mode: ControlMode | null;
@@ -41,7 +39,6 @@ interface Draft {
 }
 
 const EMPTY: Draft = { mode: null, pricing: {}, standards: {}, bandLow: null, bandHigh: null, down: null, up: null, appetite: null, floor: null, byHand: {}, terms: {} };
-const KEEP = 'keep';
 const KIND = new Map(loanProducts.map((p) => [p.id, p.credit.tiers]));
 const ratio = (value: number) => formatPercent(value, { kind: 'ratio', decimals: 0 });
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
@@ -171,12 +168,11 @@ function ProductDetail({ view, product, chosen, locked, onTerm, onFocus }: { rea
 }
 
 function Editor({ view, lending }: { readonly view: DecisionsView; readonly lending: LendingView | null }) {
-  const submit = useGame((s) => s.submit);
-  const [draft, setDraft] = useState<Draft>(EMPTY);
-  const [topic, setTopic] = useState<{ id: string; label: string }>({ id: 'loanPricingLevel', label: 'Loan pricing' });
+  const [draft, setDraft, reset] = useDraft(EMPTY);
+  const [guide, setTopic] = useTopic('loanPricingLevel', 'Loan pricing');
   const [chosen, setChosen] = useState<string | null>(null);
-  const saved = view.modes.loanPricing;
-  const mode = draft.mode ?? saved;
+  const who = useWhoDecides('loanPricing', view.modes, draft.mode);
+  const { mode, saved } = who;
   const products = view.loans.filter((p) => p.offered);
   const pricingOptions = view.pricingLevels.map((l) => ({ value: String(l.level), label: l.name }));
   const standardsOptions = view.standardsLevels.map((l) => ({ value: String(l.level), label: l.name }));
@@ -191,10 +187,10 @@ function Editor({ view, lending }: { readonly view: DecisionsView; readonly lend
   const appetiteId = draft.appetite ?? lendingPolicy.appetite;
   const appetite = lendingPolicy.appetites.find((entry) => entry.id === (mode === 'policy' ? appetiteId : lendingPolicy.house.appetite));
   const floorText = draft.floor ?? asPercent(lendingPolicy.returnFloor);
-  const floor = percent(floorText);
+  const floor = readPercent(floorText);
   const floorError = mode === 'policy' && (floor === null || floor < 0 || floor > lendingPolicy.highestReturnFloor + 1e-9) ? `Enter a return from 0% to ${asPercent(lendingPolicy.highestReturnFloor)}%. 0% asks no floor.` : undefined;
   // Setting the area's mode hands every loan type back to it, so loan types are taken over only once the mode is in force.
-  const canTakeOver = mode !== 'manual' && mode === saved;
+  const canTakeOver = mode !== 'manual' && who.inForce;
   const byHand = (p: DecisionsView['loans'][number]): boolean => mode === 'manual' || (canTakeOver && (draft.byHand[p.id] ?? p.takenOver));
   // The level the player sets is the one in force by hand, and where a policy starts from; a department head starts from the market.
   const setsLevel = (p: DecisionsView['loans'][number]): boolean => mode === 'policy' || byHand(p);
@@ -229,8 +225,7 @@ function Editor({ view, lending }: { readonly view: DecisionsView; readonly lend
     const pricing = Object.fromEntries(products.filter((p) => setsLevel(p) && draft.pricing[p.id] !== undefined && draft.pricing[p.id] !== ownPricing(p)).map((p) => [p.id, draft.pricing[p.id] as number]));
     const standards = Object.fromEntries(products.filter((p) => draft.standards[p.id] !== undefined && draft.standards[p.id] !== ownStandards(p)).map((p) => [p.id, draft.standards[p.id] as number]));
     const moves = { ...(down !== view.funding.loanPricingMoves.down ? { down } : {}), ...(up !== view.funding.loanPricingMoves.up ? { up } : {}) };
-    const next: { modes?: { loanPricing: ControlMode }; lendingPolicy?: { appetite?: string; returnFloor?: number }; loanPricingLevel?: Record<string, number>; loanStandardsLevel?: Record<string, number>; fundingBand?: { low?: number; high?: number }; loanPricingMoves?: { down?: number; up?: number }; takeOver?: { loans: Record<string, boolean> }; loanTerms?: Record<string, Record<string, string>> } = {};
-    if (mode !== saved) next.modes = { loanPricing: mode };
+    const next: ModePatch & { lendingPolicy?: { appetite?: string; returnFloor?: number }; loanPricingLevel?: Record<string, number>; loanStandardsLevel?: Record<string, number>; fundingBand?: { low?: number; high?: number }; loanPricingMoves?: { down?: number; up?: number }; takeOver?: { loans: Record<string, boolean> }; loanTerms?: Record<string, Record<string, string>> } = { ...who.patch };
     if (Object.keys(pricing).length > 0) next.loanPricingLevel = pricing;
     if (Object.keys(standards).length > 0) next.loanStandardsLevel = standards;
     if (mode === 'policy' && band.patch) next.fundingBand = band.patch;
@@ -246,71 +241,63 @@ function Editor({ view, lending }: { readonly view: DecisionsView; readonly lend
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, mode, products, saved, JSON.stringify(band.patch), JSON.stringify(taken), JSON.stringify(terms), down, up, appetiteId, floor]);
   const problem = bandError ?? floorError;
-  const impact = useImpact(problem ? null : patch);
+  const decision = useDecision(patch, reset, { problem });
   const setAll = (key: 'pricing' | 'standards', level: number) => setDraft((d) => ({ ...d, [key]: Object.fromEntries(products.map((p) => [p.id, level])) }));
   const steering = mode === 'policy' ? view.funding.band : view.funding.house.band;
-  const posture = mode === saved ? view.funding.loanPosture : 0;
+  const posture = who.inForce ? view.funding.loanPosture : 0;
   /** The level the coming month prices at, as far as this screen can tell before the draft is applied. */
   const pricedAt = (p: DecisionsView['loans'][number]): number => {
     if (byHand(p)) return draft.pricing[p.id] ?? ownPricing(p);
     // In the mode in force the view has the coming month's level; a new starting level moves it by as much.
-    if (mode === saved) return Math.min(view.pricingLevels.length, Math.max(1, p.decidedLevel + (mode === 'policy' ? (draft.pricing[p.id] ?? p.pricingLevel) - p.pricingLevel : 0)));
+    if (who.inForce) return Math.min(view.pricingLevels.length, Math.max(1, p.decidedLevel + (mode === 'policy' ? (draft.pricing[p.id] ?? p.pricingLevel) - p.pricingLevel : 0)));
     return mode === 'policy' ? (draft.pricing[p.id] ?? p.pricingLevel) : p.decidedLevel;
   };
 
   return (
-    <DecisionPage
-      topic={topic.id}
-      topicLabel={topic.label}
-      impact={impact}
-      dirty={patch !== null || problem !== undefined}
-      problem={problem ?? null}
-      applyLabel="Set pricing and standards"
-      onApply={() => {
-        if (patch) void submit(patch).then((result) => (result.ok ? setDraft(EMPTY) : undefined));
-      }}
-      onReset={() => setDraft(EMPTY)}
-    >
-      <ModeControl area="loan pricing" value={mode} notes={MODE_NOTES} onChange={(next) => setDraft((d) => ({ ...d, mode: next, byHand: {} }))} onFocus={() => setTopic({ id: 'mode', label: 'Who decides loan pricing' })} />
+    <DecisionPage {...guide} {...decision} applyLabel="Set pricing and standards">
+      <ModeControl area="loan pricing" value={mode} notes={MODE_NOTES} onChange={(next) => setDraft((d) => ({ ...d, mode: next, byHand: {} }))} onFocus={() => setTopic('mode', 'Who decides loan pricing')} />
 
-      {mode === 'policy' ? (
-        <Panel title="Your policy">
-          <div className={table.stack}>
-            <FundingBandFields
-              lowText={band.lowText}
-              highText={band.highText}
-              error={bandError}
-              onChange={(end, text) => setDraft((d) => (end === 'low' ? { ...d, bandLow: text } : { ...d, bandHigh: text }))}
-              onFocus={() => setTopic({ id: 'fundingBand', label: 'Share of funding lent' })}
-            />
-            <div className={table.fields} onFocus={() => setTopic({ id: 'loanPricingMoves', label: 'Room to move pricing' })}>
-              <Field label="May price cheaper by" hint="Levels below the one you set, when the bank has funding to spare.">
-                {(control) => <Select {...control} className={cx(table.select)} value={String(down)} onValueChange={(v) => setDraft((d) => ({ ...d, down: Number(v) }))} options={moveOptions} />}
-              </Field>
-              <Field label="May price dearer by" hint="Levels above the one you set, when loans outgrow the band or a loan returns less than your floor.">
-                {(control) => <Select {...control} className={cx(table.select)} value={String(up)} onValueChange={(v) => setDraft((d) => ({ ...d, up: Number(v) }))} options={moveOptions} />}
+      <PolicyPanel who={who}>
+        <div className={table.stack}>
+          <FundingBandFields
+            lowText={band.lowText}
+            highText={band.highText}
+            error={bandError}
+            onChange={(end, text) => setDraft((d) => (end === 'low' ? { ...d, bandLow: text } : { ...d, bandHigh: text }))}
+            onFocus={() => setTopic('fundingBand', 'Share of funding lent')}
+          />
+          <div className={table.fields} onFocus={() => setTopic('loanPricingMoves', 'Room to move pricing')}>
+            <Field label="May price cheaper by" hint="Levels below the one you set, when the bank has funding to spare.">
+              {(control) => <Select {...control} className={cx(table.select)} value={String(down)} onValueChange={(v) => setDraft((d) => ({ ...d, down: Number(v) }))} options={moveOptions} />}
+            </Field>
+            <Field label="May price dearer by" hint="Levels above the one you set, when loans outgrow the band or a loan returns less than your floor.">
+              {(control) => <Select {...control} className={cx(table.select)} value={String(up)} onValueChange={(v) => setDraft((d) => ({ ...d, up: Number(v) }))} options={moveOptions} />}
+            </Field>
+          </div>
+          <div className={table.fields}>
+            <div onFocus={() => setTopic('riskAppetite', 'Risk appetite')}>
+              <Field label="Risk appetite" hint={appetite?.what ?? ''}>
+                {(control) => <Select {...control} className={cx(table.select)} value={appetiteId} onValueChange={(v) => setDraft((d) => ({ ...d, appetite: v }))} options={lendingPolicy.appetites.map((entry) => ({ value: entry.id, label: entry.label }))} />}
               </Field>
             </div>
-            <div className={table.fields}>
-              <div onFocus={() => setTopic({ id: 'riskAppetite', label: 'Risk appetite' })}>
-                <Field label="Risk appetite" hint={appetite?.what ?? ''}>
-                  {(control) => <Select {...control} className={cx(table.select)} value={appetiteId} onValueChange={(v) => setDraft((d) => ({ ...d, appetite: v }))} options={lendingPolicy.appetites.map((entry) => ({ value: entry.id, label: entry.label }))} />}
-                </Field>
-              </div>
-              <div onFocus={() => setTopic({ id: 'returnFloor', label: 'Floor on a new loan’s return' })}>
-                <Field label="Floor on return" hint="The least a new loan must earn a year on the capital held against it, before tax. Each quarter a loan type that earns less is priced a level dearer. 0% asks no floor." error={floorError}>
-                  {(control) => <TextField {...control} numeric suffix="%" inputMode="decimal" value={floorText} onChange={(e) => setDraft((d) => ({ ...d, floor: e.target.value }))} />}
-                </Field>
-              </div>
+            <div onFocus={() => setTopic('returnFloor', 'Floor on a new loan’s return')}>
+              <NumberField
+                label="Floor on return"
+                hint="The least a new loan must earn a year on the capital held against it, before tax. Each quarter a loan type that earns less is priced a level dearer. 0% asks no floor."
+                error={floorError}
+                suffix="%"
+                value={floorText}
+                onChange={(floor) => setDraft((d) => ({ ...d, floor }))}
+              />
             </div>
           </div>
-        </Panel>
-      ) : null}
+        </div>
+      </PolicyPanel>
       {mode !== 'manual' ? (
-        <p className={table.muted}>
+        <RuleStatus>
           {fundingSentence(view, steering)} {Math.abs(posture) < 0.005 ? 'Pricing is where it starts from.' : posture > 0 ? 'For that, the coming month prices loans dearer than where it starts from.' : 'For that, the coming month prices loans cheaper than where it starts from.'}
           {mode === 'delegated' ? ` The chief lending officer has a ${(appetite?.label ?? '').toLowerCase()} risk appetite and asks ${formatPercent(lendingPolicy.house.returnFloor, { kind: 'ratio', decimals: 0 })} a year on the capital behind a new loan.` : ''}
-        </p>
+        </RuleStatus>
       ) : null}
 
       <Panel
@@ -320,20 +307,10 @@ function Editor({ view, lending }: { readonly view: DecisionsView; readonly lend
           products.length > 1 ? (
             <div className={table.bulk}>
               {mode !== 'delegated' ? (
-                <Select
-                  aria-label="Set pricing for every loan type"
-                  value={KEEP}
-                  onValueChange={(v) => (v === KEEP ? undefined : setAll('pricing', Number(v)))}
-                  options={[{ value: KEEP, label: mode === 'policy' ? 'Set all starting levels' : 'Set all pricing' }, ...pricingOptions]}
-                />
+                <SetAll label="Set pricing for every loan type" placeholder={mode === 'policy' ? 'Set all starting levels' : 'Set all pricing'} options={pricingOptions} onSet={(v) => setAll('pricing', Number(v))} />
               ) : null}
               {mode !== 'delegated' ? (
-                <Select
-                  aria-label="Set standards for every loan type"
-                  value={KEEP}
-                  onValueChange={(v) => (v === KEEP ? undefined : setAll('standards', Number(v)))}
-                  options={[{ value: KEEP, label: mode === 'policy' ? 'Set all starting standards' : 'Set all standards' }, ...standardsOptions]}
-                />
+                <SetAll label="Set standards for every loan type" placeholder={mode === 'policy' ? 'Set all starting standards' : 'Set all standards'} options={standardsOptions} onSet={(v) => setAll('standards', Number(v))} />
               ) : null}
             </div>
           ) : undefined
@@ -373,7 +350,7 @@ function Editor({ view, lending }: { readonly view: DecisionsView; readonly lend
                       {p.name}
                     </th>
                     <td className={table.num}>{formatPercent(p.marketRate)}</td>
-                    <td onFocus={() => setTopic({ id: 'loanPricingLevel', label: `${p.name}: pricing` })}>
+                    <td onFocus={() => setTopic('loanPricingLevel', `${p.name}: pricing`)}>
                       <div className={mode === 'manual' ? undefined : table.stacked}>
                         {setsLevel(p) ? (
                           <Select className={cx(table.select)} aria-label={`${p.name} pricing`} value={String(pricing)} onValueChange={(v) => setDraft((d) => ({ ...d, pricing: { ...d.pricing, [p.id]: Number(v) } }))} options={pricingOptions} />
@@ -385,7 +362,7 @@ function Editor({ view, lending }: { readonly view: DecisionsView; readonly lend
                       </div>
                     </td>
                     <td className={table.num}>{formatPercent(p.quotedRateByLevel[at - 1] ?? p.quotedRate)}</td>
-                    <td onFocus={() => setTopic({ id: 'loanStandardsLevel', label: `${p.name}: credit standards` })}>
+                    <td onFocus={() => setTopic('loanStandardsLevel', `${p.name}: credit standards`)}>
                       <div className={mode === 'manual' ? undefined : table.stacked}>
                         {setsLevel(p) ? (
                           <Select
@@ -399,7 +376,7 @@ function Editor({ view, lending }: { readonly view: DecisionsView; readonly lend
                           levelOfStandards(p.decidedStandards)
                         )}
                         {/* Where lenders' tightening or the bank's late loans have tightened the level in force. */}
-                        {mode !== 'manual' && !byHand(p) && mode === saved ? (
+                        {mode !== 'manual' && !byHand(p) && who.inForce ? (
                           <span className={table.under}>{mode === 'delegated' ? 'Set by the chief lending officer' : p.decidedStandards !== standards ? `Tightened to ${levelOfStandards(Math.min(view.standardsLevels.length, p.decidedStandards + (standards - p.standardsLevel)))}` : 'In force as set'}</span>
                         ) : null}
                       </div>
@@ -407,7 +384,7 @@ function Editor({ view, lending }: { readonly view: DecisionsView; readonly lend
                     <td className={table.num}>{returns ? formatPercent(returns.lifetimeLoss) : ''}</td>
                     <td className={table.num}>{returns ? formatPercent(returns.returnOnCapital, { kind: 'ratio', signed: true }) : ''}</td>
                     {canTakeOver ? (
-                      <td onFocus={() => setTopic({ id: 'takeOver', label: `${p.name}: priced by hand` })}>
+                      <td onFocus={() => setTopic('takeOver', `${p.name}: priced by hand`)}>
                         <Checkbox checked={draft.byHand[p.id] ?? p.takenOver} onCheckedChange={(checked) => setDraft((d) => ({ ...d, byHand: { ...d.byHand, [p.id]: checked } }))} label={<span className="sr-only">{`Price ${p.name} by hand`}</span>} />
                       </td>
                     ) : null}
@@ -418,7 +395,7 @@ function Editor({ view, lending }: { readonly view: DecisionsView; readonly lend
           </table>
         </div>
       </Panel>
-      {mode !== 'manual' && mode !== saved ? <p className={table.muted}>Once this mode is in force you can price single loan types by hand from here.</p> : null}
+      {mode !== 'manual' && !who.inForce ? <p className={table.muted}>Once this mode is in force you can price single loan types by hand from here.</p> : null}
       <p className={table.muted}>
         Market rate and your quote are for a borrower of middling credit. Stronger borrowers are quoted less and weaker ones more. Lifetime loss is what a loan made today is expected to lose of what is lent, and return on capital what it earns a year after losses and
         costs on the capital held against it, both on the settings in force.
@@ -440,7 +417,7 @@ function Editor({ view, lending }: { readonly view: DecisionsView; readonly lend
             locked={mode === 'delegated' && !byHand(detailOf)}
             chosen={Object.fromEntries(detail.terms.map((term) => [term.id, draft.terms[detail.id]?.[term.id] ?? termBase(detail.id, term)]))}
             onTerm={(term, option) => setDraft((d) => ({ ...d, terms: { ...d.terms, [detail.id]: { ...d.terms[detail.id], [term]: option } } }))}
-            onFocus={(term) => setTopic({ id: 'loanTerms', label: `${detail.name}: ${term.label.toLowerCase()}` })}
+            onFocus={(term) => setTopic('loanTerms', `${detail.name}: ${term.label.toLowerCase()}`)}
           />
         </>
       ) : null}

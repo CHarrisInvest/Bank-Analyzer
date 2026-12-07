@@ -1,9 +1,9 @@
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, liquidityConfig, loanProducts, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, newGameConfig, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, tiersConfig } from '@denovo/config';
+import { bankConfig, macroModelConfig, standinConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
-import { createEngine, cycleEffects, marketDepositRate, marketRatesFromMacro, marketRatesOf, money, NO_CYCLE, packSave, readSaveHeader, type BankConfig, type GameState, type NewGameSetup } from '../src/index';
+import { createEngine, cycleEffects, marketDepositRate, marketRatesFromMacro, marketRatesOf, money, NO_CYCLE, readSaveHeader, type GameState, type NewGameSetup } from '../src/index';
 import { fixtureAssets } from './macro-fixture';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config = bankConfig;
 const $ = money.fromDollars;
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'ECON-1', bankName: 'Tidewater Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), ...over });
 const engine = createEngine(config, { checkInvariants: true, assets: fixtureAssets() });
@@ -143,31 +143,6 @@ describe('saving a game with an economy', () => {
     engine.advance(state, { target: { months: 18 }, stopOn: [] });
     engine.advance(loaded, { target: { months: 18 }, stopOn: [] });
     expect(engine.hash(loaded)).toBe(engine.hash(state));
-  });
-
-  it('gives a version 2 save an economy that starts when it is opened', () => {
-    const old = frozen.newGame(setup({ rates: frozenRates }));
-    frozen.advance(old, { target: { months: 5 }, stopOn: [] });
-    const { stateHash: _hash, ...header } = readSaveHeader(frozen.save(old));
-    void _hash;
-    const { macro: _macro, setup: founding, ...rest } = structuredClone(old);
-    void _macro;
-    const { volatility: _volatility, ...foundingV2 } = founding;
-    void _volatility;
-    const { macro: _names, ...catalogV2 } = header.catalog;
-    void _names;
-    const bytes = packSave({ ...header, saveVersion: 2, catalog: catalogV2 }, { ...rest, setup: foundingV2 });
-
-    const opened = engine.load(bytes);
-    expect(opened.setup.volatility).toBe('historical');
-    expect(opened.macro?.historyFirstMonth).toBe(-60);
-    expect(opened.meta.monthIndex).toBe(5);
-    // Its rates were the starting data's all along, so the economy takes over without a jump.
-    expect(opened.rates.fedFunds).toBe(opened.macro?.values[catalog.macro.layout.at.fedFundsEffective]);
-    engine.advance(opened, { target: { months: 12 }, stopOn: [] });
-    expect(opened.rates).toEqual(marketRatesOf(catalog.macro, opened.macro as NonNullable<GameState['macro']>));
-    // Without starting data the rates stay frozen, as the game was played.
-    expect(frozen.load(bytes).macro).toBeNull();
   });
 
   it('refuses a save whose economy has a different set of series', () => {

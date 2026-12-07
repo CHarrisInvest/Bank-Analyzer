@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, creditConfig, depositProducts, funnelConfig, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig, type IndustryConfig } from '@denovo/config';
+import { bankConfig, cohortsConfig, creditConfig, industryConfig, loanProducts, macroModelConfig, tiersConfig, type IndustryConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
   approvedMix,
@@ -15,16 +15,12 @@ import {
   marketRatesFromMacro,
   money,
   NO_CYCLE,
-  packSave,
   parseSeed,
-  readSaveHeader,
   RESULT_AT,
   RESULT_LINES,
   RESULT_MONTHS,
   CREDIT_SERIES as SERIES,
   standardsAt,
-  type BankConfig,
-  type GameState,
   type IndustryCreditEnv,
   type IndustryModel,
   type IndustryState,
@@ -293,7 +289,7 @@ describe('the banks’ credit model', () => {
 });
 
 describe('the banks’ credit in a game', () => {
-  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+  const config = bankConfig;
   const engine = createEngine(config, { checkInvariants: true, assets: { ...fixtureAssets(), industry: industryFixture() } });
   const $ = money.fromDollars;
   const setup: NewGameSetup = { seed: 'BANKS-1', bankName: 'Cedar Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), style: 'handsOn' };
@@ -319,21 +315,4 @@ describe('the banks’ credit in a game', () => {
     expect(engine.hash(loaded)).toBe(engine.hash(a));
   });
 
-  it('opens a version 20 save, whose banks lost at a rate of their own scaled by the cycle', () => {
-    const state = engine.newGame(setup);
-    engine.advance(state, { target: { months: 5 }, stopOn: [] });
-    const { stateHash: _hash, ...rest } = readSaveHeader(engine.save(state));
-    const { tierMix: _a, late: _b, record: _c, peerRecord: _d, risk: _e, standards: _f, appetite: _g, startCycle: _h, startStress: _i, referenceLoss: _j, bookChargeOffs: _k, creditMonths: _l, ...banks } = state.industry as IndustryState;
-    void [_hash, _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l];
-    const loaded = engine.load(packSave({ ...rest, saveVersion: 20 }, { ...state, industry: banks } as unknown as GameState));
-    const held = loaded.industry as IndustryState;
-    expect(Object.keys(held)).toEqual(Object.keys(state.industry as IndustryState));
-    // Its banks start on the credit model the first month played from here.
-    expect(held.creditMonths).toBe(0);
-    expect(sum(held.late)).toBe(0);
-    engine.advance(loaded, { target: { months: 6 }, stopOn: [] });
-    expect(loaded.status).toBe('active');
-    expect((loaded.industry as IndustryState).creditMonths).toBe(6);
-    expect(sum((loaded.industry as IndustryState).late)).toBeGreaterThan(0);
-  });
 });

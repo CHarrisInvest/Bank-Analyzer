@@ -166,7 +166,9 @@ The UI never reads raw engine state. It calls typed selectors that return compac
 - Event log older than 24 months is paged into a separate IndexedDB store keyed by game ID.
 - Export/import `.denovo` files for moving between devices (until accounts exist).
 - Migrations: `packages/data-schema/migrations/*` transform old save versions forward; a save
-  newer than the app refuses to load with a clear message.
+  newer than the app refuses to load with a clear message. (Until the beta there are none, and
+  an older save is refused as well: `24_design_decisions_and_realism_notes.md`, "How the work
+  is run: seven changes", item 5.)
 
 ## 8. Performance budget (mid-range laptop, Chrome)
 

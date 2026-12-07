@@ -1,12 +1,13 @@
 import { playerDefaults, securitiesConfig, type ControlMode } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, SecurityOrder } from '@denovo/sim';
-import { Button, Field, Panel, SegmentedControl, Select, TextField, cx, formatMoney, formatPercent } from '@denovo/ui';
+import { Button, Field, Panel, SegmentedControl, Select, cx, formatMoney, formatPercent } from '@denovo/ui';
 import { useMemo, useState } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
 import { ModeControl } from '../components/ModeControl';
+import { NumberField, readPercent } from '../components/NumberField';
+import { PolicyPanel } from '../components/PolicyPanel';
 import { nameOf } from '../names';
-import { useGame } from '../state/game';
-import { useImpact } from '../state/use-impact';
+import { useDecision, useDraft, useTopic, useWhoDecides, type ModePatch } from '../state/use-decision';
 import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
 
@@ -44,19 +45,19 @@ const EMPTY: Draft = { mode: null, classId: null, maturity: null, designation: n
 const whole = (text: string): number | null => (/^\d+$/.test(text.trim()) ? Number(text.trim()) : null);
 
 function Editor({ view }: { readonly view: DecisionsView }) {
-  const submit = useGame((s) => s.submit);
-  const [draft, setDraft] = useState<Draft>(EMPTY);
-  const [topic, setTopic] = useState<{ id: string; label: string }>({ id: 'targetCashShareOfAssets', label: 'Investing spare cash' });
+  const [draft, setDraft, reset] = useDraft(EMPTY);
+  const [guide, setTopic] = useTopic('targetCashShareOfAssets', 'Investing spare cash');
   const [ticket, setTicket] = useState({ classId: view.securityClasses[0]?.id ?? '', maturity: '12', designation: 'afs' as Designation, amount: '' });
   const policy = view.securitiesPolicy;
-  const mode = draft.mode ?? view.modes.securities;
+  const who = useWhoDecides('securities', view.modes, draft.mode);
+  const { mode } = who;
   const classId = draft.classId ?? policy.classId;
   const securityClass = view.securityClasses.find((c) => c.id === classId);
   const maturityText = draft.maturity ?? String(policy.maturityMonths);
   const maturity = whole(maturityText);
   const designation = draft.designation ?? policy.designation;
   const targetText = draft.target ?? (policy.targetCashShareOfAssets * 100).toFixed(1);
-  const target = targetText.trim() !== '' && Number.isFinite(Number(targetText)) ? Number(targetText) / 100 : null;
+  const target = readPercent(targetText);
   const orders = draft.orders ?? view.orders;
   const classOptions = view.securityClasses.map((c) => ({ value: c.id, label: c.name }));
   const range = (c: typeof securityClass) => (c ? `${c.minMaturityMonths} to ${c.maxMaturityMonths} months` : '');
@@ -74,8 +75,7 @@ function Editor({ view }: { readonly view: DecisionsView }) {
   const ticketAmountError = ticket.amount.trim() === '' ? undefined : ticketAmount === null || ticketAmount <= 0 ? 'Enter an amount in millions of dollars.' : ticketAmount + queued > view.cash ? `Only ${formatMoney(view.cash - queued)} of cash is free.` : undefined;
 
   const patch = useMemo<DecisionPatch | null>(() => {
-    const next: { modes?: { securities: ControlMode }; securitiesPolicy?: Record<string, unknown>; orders?: SecurityOrder[] } = {};
-    if (mode !== view.modes.securities) next.modes = { securities: mode };
+    const next: ModePatch & { securitiesPolicy?: Record<string, unknown>; orders?: SecurityOrder[] } = { ...who.patch };
     if (mode === 'policy') {
       const p: Record<string, unknown> = {};
       if (classId !== policy.classId) p.classId = classId;
@@ -90,8 +90,8 @@ function Editor({ view }: { readonly view: DecisionsView }) {
       next.orders = draft.orders.map((o) => ({ kind: 'buy', classIndex: securitiesConfig.classes.findIndex((c) => c.id === o.classId), designation: o.designation, maturityMonths: o.maturityMonths, amount: Math.round(o.amount * 100) }));
     }
     return Object.keys(next).length > 0 ? (next as DecisionPatch) : null;
-  }, [mode, classId, maturity, designation, target, draft.orders, view.modes.securities, policy]);
-  const impact = useImpact(problem ? null : patch);
+  }, [mode, classId, maturity, designation, target, draft.orders, who.patch, policy]);
+  const decision = useDecision(patch, reset, { problem });
 
   const addOrder = () => {
     if (!ticketClass || ticketMaturity === null || ticketAmount === null || ticketMaturityError || ticketAmountError) return;
@@ -100,56 +100,35 @@ function Editor({ view }: { readonly view: DecisionsView }) {
   };
 
   return (
-    <DecisionPage
-      topic={topic.id}
-      topicLabel={topic.label}
-      impact={impact}
-      dirty={patch !== null || problem !== null}
-      problem={problem}
-      applyLabel={draft.orders && draft.orders.length > 0 ? 'Place orders and set policy' : 'Set investment policy'}
-      onApply={() => {
-        if (patch) void submit(patch).then((result) => (result.ok ? setDraft(EMPTY) : undefined));
-      }}
-      onReset={() => setDraft(EMPTY)}
-    >
-      <ModeControl area="investments" value={mode} notes={MODE_NOTES} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic({ id: 'mode', label: 'Who decides investments' })} />
+    <DecisionPage {...guide} {...decision} applyLabel={draft.orders && draft.orders.length > 0 ? 'Place orders and set policy' : 'Set investment policy'}>
+      <ModeControl area="investments" value={mode} notes={MODE_NOTES} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode', 'Who decides investments')} />
 
-      {mode === 'policy' ? (
-        <Panel title="Investment rule">
-          <div className={table.fields}>
-            <div onFocus={() => setTopic({ id: 'targetCashShareOfAssets', label: 'Cash kept' })}>
-              <Field label="Cash kept, share of total assets" hint="Cash above this is invested each month." error={targetError}>
-                {(control) => <TextField {...control} numeric suffix="%" inputMode="decimal" value={targetText} onChange={(e) => setDraft((d) => ({ ...d, target: e.target.value }))} />}
-              </Field>
-            </div>
-            <div onFocus={() => setTopic({ id: 'securityClass', label: 'Security bought' })}>
-              <Field label="Security bought">{(control) => <Select {...control} value={classId} onValueChange={(v) => setDraft((d) => ({ ...d, classId: v }))} options={classOptions} />}</Field>
-            </div>
-            <div onFocus={() => setTopic({ id: 'maturityMonths', label: 'Maturity' })}>
-              <Field label="Maturity" hint={securityClass ? `${securityClass.name}: ${range(securityClass)}.` : undefined} error={maturityError}>
-                {(control) => <TextField {...control} numeric suffix="months" inputMode="numeric" value={maturityText} onChange={(e) => setDraft((d) => ({ ...d, maturity: e.target.value }))} />}
-              </Field>
-            </div>
-            <div onFocus={() => setTopic({ id: 'designation', label: 'Designation' })}>
-              <span className={table.fieldLabel}>Designation</span>
-              <SegmentedControl label="Designation of securities bought" value={designation} onValueChange={(v) => setDraft((d) => ({ ...d, designation: v }))} options={DESIGNATIONS} />
-            </div>
+      <PolicyPanel who={who} title="Investment rule">
+        <div className={table.fields}>
+          <div onFocus={() => setTopic('targetCashShareOfAssets', 'Cash kept')}>
+            <NumberField label="Cash kept, share of total assets" hint="Cash above this is invested each month." error={targetError} suffix="%" value={targetText} onChange={(target) => setDraft((d) => ({ ...d, target }))} />
           </div>
-        </Panel>
-      ) : null}
+          <div onFocus={() => setTopic('securityClass', 'Security bought')}>
+            <Field label="Security bought">{(control) => <Select {...control} value={classId} onValueChange={(v) => setDraft((d) => ({ ...d, classId: v }))} options={classOptions} />}</Field>
+          </div>
+          <div onFocus={() => setTopic('maturityMonths', 'Maturity')}>
+            <NumberField label="Maturity" hint={securityClass ? `${securityClass.name}: ${range(securityClass)}.` : undefined} error={maturityError} suffix="months" inputMode="numeric" value={maturityText} onChange={(maturity) => setDraft((d) => ({ ...d, maturity }))} />
+          </div>
+          <div onFocus={() => setTopic('designation', 'Designation')}>
+            <span className={table.fieldLabel}>Designation</span>
+            <SegmentedControl label="Designation of securities bought" value={designation} onValueChange={(v) => setDraft((d) => ({ ...d, designation: v }))} options={DESIGNATIONS} />
+          </div>
+        </div>
+      </PolicyPanel>
 
       <Panel title="Buy securities">
-        <div className={table.stack} onFocus={() => setTopic({ id: 'securityOrder', label: 'Buying securities' })}>
+        <div className={table.stack} onFocus={() => setTopic('securityOrder', 'Buying securities')}>
           <p className={table.muted}>A purchase is made once, when the month is played. Cash on hand is {formatMoney(view.cash)}.</p>
           <div className={table.orderForm}>
             <Field label="Security">{(control) => <Select {...control} className={cx(table.fill)} value={ticket.classId} onValueChange={(v) => setTicket((t) => ({ ...t, classId: v }))} options={classOptions} />}</Field>
-            <Field label="Maturity" error={ticketMaturityError}>
-              {(control) => <TextField {...control} numeric suffix="months" inputMode="numeric" value={ticket.maturity} onChange={(e) => setTicket((t) => ({ ...t, maturity: e.target.value }))} />}
-            </Field>
+            <NumberField label="Maturity" error={ticketMaturityError} suffix="months" inputMode="numeric" value={ticket.maturity} onChange={(maturity) => setTicket((t) => ({ ...t, maturity }))} />
             <Field label="Designation">{(control) => <Select {...control} className={cx(table.fill)} value={ticket.designation} onValueChange={(v) => setTicket((t) => ({ ...t, designation: v }))} options={DESIGNATIONS} />}</Field>
-            <Field label="Amount" error={ticketAmountError}>
-              {(control) => <TextField {...control} numeric prefix="$" suffix="M" inputMode="decimal" value={ticket.amount} onChange={(e) => setTicket((t) => ({ ...t, amount: e.target.value }))} />}
-            </Field>
+            <NumberField label="Amount" error={ticketAmountError} prefix="$" suffix="M" value={ticket.amount} onChange={(amount) => setTicket((t) => ({ ...t, amount }))} />
             <Button onClick={addOrder} disabled={ticketAmount === null || Boolean(ticketMaturityError) || Boolean(ticketAmountError)}>
               Add to orders
             </Button>

@@ -1,8 +1,7 @@
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, liquidityConfig, loanProducts, macroModelConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, tiersConfig, type IndustryConfig } from '@denovo/config';
+import { bankConfig, cohortsConfig, industryConfig, loanProducts, macroModelConfig, creditConfig, tiersConfig, type IndustryConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
   bankAssets,
-  type BankConfig,
   bankFigures,
   benchmarkRate,
   bookIndex,
@@ -631,7 +630,7 @@ describe('a month of the banks', () => {
 });
 
 describe('a game with other banks', () => {
-  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+  const config = bankConfig;
   const $ = money.fromDollars;
   const setup: NewGameSetup = { seed: 'INDUSTRY-1', bankName: 'Sycamore Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000) };
   const engine = createEngine(config, { checkInvariants: true, assets: { ...fixtureAssets(), industry: industryFixture() } });
@@ -706,7 +705,7 @@ describe('a game with other banks', () => {
     expect(industryStateProblem(engine.industry as IndustryModel, { ...(game.industry as IndustryState), allowance: new Float64Array(3) })).toMatch(/different set of banks/);
   });
 
-  it('follows prime less at a community bank than at a larger one, and restates a version 14 save', () => {
+  it('follows prime less at a community bank than at a larger one', () => {
     const ci = model.books[bookAt('ci')] as IndustryModel['books'][number];
     // Alder is a community bank, Birch National is not.
     expect([model.banks[0]?.flags.communityBank, model.banks[1]?.flags.communityBank]).toEqual([true, false]);
@@ -726,50 +725,6 @@ describe('a game with other banks', () => {
     expect((cells(s, 0, 'ci', 'coupon')[0]?.[1] as number) - (before[0] as number)).toBeCloseTo(0.01 * ci.communityFloatingShare, 6);
     expect((cells(s, 1, 'ci', 'coupon')[0]?.[2] as number) - (before[1] as number)).toBeCloseTo(0.01 * ci.floatingShare, 6);
 
-    // A game saved before books were carried as a floating and a fixed part: a fixed loan had no spread, and a bank no margin of its own.
-    const game = engine.newGame(setup);
-    engine.advance(game, { target: { months: 4 }, stopOn: [] });
-    const { stateHash: _hash, ...header } = readSaveHeader(engine.save(game));
-    void _hash;
-    const old = structuredClone(game);
-    const held = old.industry as NonNullable<typeof old.industry>;
-    const live = engine.industry as IndustryModel;
-    const perBook = held.loans.tiers * held.loans.buckets;
-    held.bookSpread.fill(0);
-    live.books.forEach((book, p) => {
-      if (book.floatingBenchmark !== null) return;
-      for (let b = 0; b < live.count; b++) held.loans.spread.fill(0, (b * B + p) * perBook, (b * B + p + 1) * perBook);
-    });
-    const restated = engine.load(packSave({ ...header, saveVersion: 14 }, old));
-    // Every loan pays what it paid, and stands against its book's index from here on.
-    expect(Array.from(restated.industry?.loans.coupon ?? [])).toEqual(Array.from(game.industry?.loans.coupon ?? []));
-    // (A cell holding no loans keeps whatever rate it last had: nothing is carried against it.)
-    (restated.industry?.loans.spread ?? []).forEach((spread, i) => (game.industry?.loans.balance[i] === 0 ? undefined : expect(spread).toBeCloseTo(game.industry?.loans.spread[i] as number, 6)));
-    // A bank's margin on a book is what its newest loans pay over the index and the benchmark as they stand.
-    const newest = (0 * B + bookAt('mortgage')) * perBook;
-    expect(restated.industry?.bookSpread[bookAt('mortgage')]).toBeCloseTo((game.industry?.loans.coupon[newest] as number) - game.rates.mortgage30y, 6);
-    engine.advance(restated, { target: { months: 3 }, stopOn: [] });
-    // A save of that version whose banks were laid out afresh on the way already stands the new way, and is left as it is.
-    expect(engine.hash(engine.load(packSave({ ...header, saveVersion: 14 }, game)))).toBe(engine.hash(game));
-  });
-
-  it('gives a version 4 save the banks as their filings showed them, in the month it is opened', () => {
-    const game = alone.newGame(setup);
-    alone.advance(game, { target: { months: 5 }, stopOn: [] });
-    const { industry: _none, ...tree } = game;
-    void _none;
-    const { stateHash: _hash, ...rest } = readSaveHeader(alone.save(game));
-    void _hash;
-    const old = packSave({ ...rest, saveVersion: 4 }, tree);
-    const opened = engine.load(old);
-    expect(opened.meta.monthIndex).toBe(5);
-    expect(opened.industry?.sheet).toHaveLength(4 * L);
-    const start = (0 * B + bookAt('ci')) * (engine.industry?.cohortTiers ?? 1) * K;
-    // Floating coupons stand against the rates of the month the save is opened in, not the start's.
-    expect((opened.industry?.loans.coupon[start] as number) - (opened.industry?.loans.spread[start] as number)).toBeCloseTo(opened.rates.prime * ciShare(0), 6);
-    engine.advanceMonth(opened);
-    // Where there is no data for the banks the same save opens without them.
-    expect(alone.load(old).industry).toBeNull();
   });
 });
 

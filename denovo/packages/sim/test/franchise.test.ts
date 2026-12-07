@@ -1,5 +1,5 @@
-import { officesConfig as officeSettings } from '@denovo/config';
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, tiersConfig } from '@denovo/config';
+import { bankConfig, officesConfig as officeSettings } from '@denovo/config';
+import { cohortsConfig, industryConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, creditConfig, tiersConfig } from '@denovo/config';
 import { DEPOSIT_SEGMENTS, LOAN_MARKETS } from '@denovo/data-schema';
 import { describe, expect, it } from 'vitest';
 import {
@@ -35,7 +35,6 @@ import {
   NO_CYCLE,
   officeQuote,
   officeWeight,
-  packSave,
   projectGuest,
   readSaveHeader,
   SAVE_VERSION,
@@ -311,7 +310,7 @@ describe('clearing with a newcomer in the county', () => {
 
 describe('products of one loan market', () => {
   it('share what is asked of the bank there by how many borrowers want each, whichever of them it offers', () => {
-    const catalog = buildCatalog({ coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: dynamics, offices: officesConfig });
+    const catalog = buildCatalog({ ...bankConfig, marketDynamics: dynamics });
     // The mortgage market as the supplied data lists it: four products.
     const mortgages = ['res_1st_fixed30', 'res_1st_fixed15', 'res_1st_arm', 'res_jumbo'];
     const franchise = buildFranchiseModel(catalog, { ...model, loanMarkets: model.loanMarkets.map((entry) => (entry.id === 'mortgage' ? { ...entry, products: mortgages } : entry)) });
@@ -339,7 +338,7 @@ describe('products of one loan market', () => {
 });
 
 describe('a game with the bank in its home county’s markets', () => {
-  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: dynamics, offices: officesConfig };
+  const config: BankConfig = { ...bankConfig, marketDynamics: dynamics };
   const $ = money.fromDollars;
   const setup: NewGameSetup = { seed: 'FRANCHISE-1', bankName: 'Sycamore Bank', homeState: 'CA', countyName: 'Larch', homeCounty: LARCH, countyDeposits: 316_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000) };
   const assets = { ...fixtureAssets(), industry: industryFixture(), markets: marketsFixture() };
@@ -414,7 +413,7 @@ describe('a game with the bank in its home county’s markets', () => {
     expect((forecast.months[0]?.loans ?? 0) / (real?.loans ?? 1)).toBeLessThan(1.1);
   });
 
-  it('saves and opens exactly, and gives a version 9 game its place in the county it was founded in', () => {
+  it('saves and opens exactly', () => {
     const game = played(5);
     const bytes = engine.save(game);
     expect(readSaveHeader(bytes).saveVersion).toBe(SAVE_VERSION);
@@ -423,29 +422,6 @@ describe('a game with the bank in its home county’s markets', () => {
     engine.advanceMonth(game);
     engine.advanceMonth(opened);
     expect(engine.hash(opened)).toBe(engine.hash(game));
-
-    // A game founded in Larch before the bank was in the markets: it had a share of the county's business by rule.
-    const { homeCounty: _home, ...before } = setup;
-    void _home;
-    const old = engine.newGame(before);
-    engine.advance(old, { target: { months: 5 }, stopOn: [] });
-    const { franchise: _none, setup: founded, ...tree } = old;
-    void _none;
-    const { homeCounty: _gone, ...record } = founded;
-    void _gone;
-    const { stateHash: _hash, ...header } = readSaveHeader(engine.save(old));
-    void _hash;
-    const migrated = engine.load(packSave({ ...header, saveVersion: 9 }, { ...tree, setup: record }));
-    expect(migrated.setup.homeCounty).toBe(LARCH);
-    expect(migrated.franchise).toMatchObject({ counties: [LARCH], branches: [1] });
-    // What it already held is placed in Larch.
-    expect(sum(migrated.franchise?.deposits ?? []) * 100).toBeCloseTo(deposits(old), -2);
-    engine.advance(migrated, { target: { months: 3 }, stopOn: [] });
-    // A county the data cannot find leaves the bank as it was.
-    const lost = engine.load(packSave({ ...header, saveVersion: 9 }, { ...tree, setup: { ...record, countyName: 'Atlantis' } }));
-    expect(lost.franchise).toBeNull();
-    expect(lost.setup.homeCounty).toBeNull();
-    engine.advanceMonth(lost);
   });
 
   const FIR = 0;
@@ -597,7 +573,7 @@ describe('a game with the bank in its home county’s markets', () => {
     expect((after.months[17]?.deposits ?? 0) / deposits(game)).toBeLessThan(1.25);
   });
 
-  it('saves offices under way, and gives a version 11 game none', () => {
+  it('saves offices under way', () => {
     const game = played(3, (made) => engine.submitDecisions(made, { offices: [{ county: FIR, kind: 'branch' }] }));
     engine.submitDecisions(game, { offices: [{ county: MAPLE, kind: 'lpo' }] });
     const opened = engine.load(engine.save(game));
@@ -607,24 +583,6 @@ describe('a game with the bank in its home county’s markets', () => {
     engine.advance(opened, { target: { months: 6 }, stopOn: [] });
     expect(engine.hash(opened)).toBe(engine.hash(game));
     expect(opened.franchise).toMatchObject({ branches: [1, 1, 0], loanOffices: [0, 0, 1] });
-
-    // A save from before offices could be opened: the same game, with no list of them anywhere.
-    // Run by hand, since a save that old does not say where automated pricing stood.
-    const old = engine.newGame({ ...setup, style: 'handsOn' });
-    engine.advance(old, { target: { months: 4 }, stopOn: [] });
-    const { stateHash: _hash, ...header } = readSaveHeader(engine.save(old));
-    void _hash;
-    const without = <T extends object>(value: T, ...keys: string[]) => Object.fromEntries(Object.entries(value).filter(([name]) => !keys.includes(name)));
-    const tree = { ...without(old, 'automation'), settings: without(old.settings, 'offices', 'fundingBand', 'loanPricingMoves', 'takenOver'), decisions: without(old.decisions as object, 'offices'), franchise: without(old.franchise as object, 'opening') };
-    const migrated = engine.load(packSave({ ...header, saveVersion: 11 }, tree));
-    expect(engine.hash(migrated)).toBe(engine.hash(old));
-    // A save from before the deposit markets kept what customers expect of each bank: it kept where each bank's rate stood against the nation's.
-    const { habitRate, ...places } = old.markets as NonNullable<typeof old.markets>;
-    const standing = engine.load(packSave({ ...header, saveVersion: 14 }, { ...old, markets: { ...places, rateStanding: new Float32Array(habitRate.length) }, industry: { ...old.industry, loans: { ...old.industry?.loans, spread: new Float32Array(old.industry?.loans.spread.length ?? 0) } } }));
-    expect(Object.keys(standing.markets ?? {})).toEqual(Object.keys(old.markets ?? {}));
-    // What customers expect of a bank is what it offers, less the little it has added or taken off for its funding (half a point at most).
-    (standing.markets?.habitRate ?? []).forEach((rate, i) => expect(Math.abs(rate - (old.markets?.perceivedRate[i] as number))).toBeLessThan(0.0051));
-    engine.advance(standing, { target: { months: 2 }, stopOn: [] });
     // A save that names an office in a county the bank has not entered is not opened.
     const broken = structuredClone(game);
     broken.franchise?.opening.push({ county: 9, kind: 'branch', started: 0, opens: 9 });

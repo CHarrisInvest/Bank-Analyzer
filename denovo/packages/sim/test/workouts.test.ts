@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, creditConfig, depositProducts, funnelConfig, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, prepaymentConfig, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { bankConfig, coaConfig, workoutsConfig, statesConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
   absorption,
@@ -34,17 +34,14 @@ import {
   money,
   openPeriod,
   originateLoans,
-  packSave,
   parseSeed,
   post,
   propertyCarried,
   propertyWrittenDown,
   provideForLoans,
-  readSaveHeader,
   requiredAllowance,
   runOffLoans,
   workoutProblem,
-  type BankConfig,
   type ForeclosurePace,
   type GameState,
   type LossRates,
@@ -57,7 +54,7 @@ import {
 import { derivedRng } from '../src/core/rng';
 import { fixtureAssets } from './macro-fixture';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config = bankConfig;
 const catalog = buildCatalog(config);
 const $ = money.fromDollars;
 const P = catalog.loans.length;
@@ -839,39 +836,4 @@ describe('workouts in a game', () => {
     expect(engine.hash(loaded)).toBe(engine.hash(state));
   });
 
-  it('opens a version 22 save, where a written-down loan’s collateral was sold on a schedule', () => {
-    // A game as version 22 kept it: no modified loans, no workouts, no settings for them, and one term fewer on the term sheet.
-    const state = played(72);
-    const { stateHash: _hash, ...rest } = readSaveHeader(engine.save(state));
-    const { workouts: _a, ...loans } = state.bank.loans;
-    const { modified: _b, ...grid } = state.bank.loans.grid;
-    const { workouts: _c, propertyActions: _d, ...settings } = state.settings;
-    const { workouts: _e, propertyActions: _f, ...decisions } = state.decisions as NonNullable<GameState['decisions']>;
-    void [_hash, _a, _b, _c, _d, _e, _f];
-    // The property the game holds is taken off its books, as a version 22 game held none.
-    const held = propertyCarried(state.bank.loans.workouts);
-    const ledger = structuredClone(state.bank.ledger);
-    if (held > 0) post(catalog.chart, ledger, { period: openPeriod(ledger), phase: 'credit', source: 'test.noProperty', lines: [credit(coaConfig.roles.otherRealEstateOwned, money.cents(held)), debit(catalog.roles.cash, money.cents(held))] });
-    const terms = catalog.terms.length;
-    expect(catalog.terms[terms - 1]?.id).toBe('appraisal');
-    const sheet = (list: readonly number[]) => list.filter((_, i) => i % terms !== terms - 1);
-    const old = engine.load(packSave({ ...rest, saveVersion: 22 }, { ...state, bank: { ...state.bank, ledger, loans: { ...loans, grid } }, settings: { ...settings, loanTerms: sheet(settings.loanTerms) }, decisions: { ...decisions, loanTerms: sheet(decisions.loanTerms) } } as unknown as GameState));
-    // Its loans are appraised where the regulators require it, as loans were before the term was there to choose.
-    expect(old.settings.loanTerms).toEqual(state.settings.loanTerms);
-    expect(old.decisions?.loanTerms).toEqual(state.decisions?.loanTerms);
-    expect(Object.keys(old.bank.loans)).toEqual(Object.keys(state.bank.loans));
-    expect(Object.keys(old.bank.loans.grid)).toEqual(Object.keys(state.bank.loans.grid));
-    expect(Object.keys(old.settings)).toEqual(Object.keys(state.settings));
-    expect(old.settings.workouts).toEqual(defaultWorkoutSettings(catalog));
-    expect(old.settings.propertyActions).toEqual([]);
-    expect(sum(old.bank.loans.grid.modified as Float64Array)).toBe(0);
-    // What stood written down and waiting for its collateral to be sold is now in foreclosure, reckoned at what it is carried at.
-    const waiting = inForeclosure(catalog, old.bank.loans.grid, new Float64Array(P));
-    expect(sum(waiting)).toBeGreaterThan(0);
-    expect(Array.from(old.bank.loans.workouts.foreclosing)).toEqual(Array.from(waiting));
-    expect(propertyCarried(old.bank.loans.workouts)).toBe(0);
-    engine.advance(old, { target: { months: 12 }, stopOn: [] });
-    expect(old.status).toBe('active');
-    expect(propertyCarried(old.bank.loans.workouts)).toBeGreaterThan(0);
-  });
 });

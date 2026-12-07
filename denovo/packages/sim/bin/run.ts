@@ -30,23 +30,12 @@
  * is fetched.
  */
 import {
-  capitalConfig,
-  coaConfig,
-  cohortsConfig,
-  depositProducts,
+  bankConfig,
   gameConfig, newGameConfig,
-  liquidityConfig,
-  macroModelConfig,
-  outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig,
-  loanProducts,
+  outlookConfig,
   BUSINESS_MODELS,
   MANAGEMENT_STYLES,
-  officesConfig, opexConfig,
-  playerDefaults,
-  securitiesConfig,
-  standinConfig,
-  taxConfig,
-  creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, tiersConfig,
+  playerDefaults, workoutsConfig, programsConfig, policiesConfig,
   ECONOMIC_VOLATILITIES,
   type EconomicVolatility,
   type BusinessModel,
@@ -181,21 +170,7 @@ function startingData(): EngineAssets {
 
 const assets = startingData();
 const engine = createEngine(
-  {
-    coa: coaConfig,
-    cohorts: cohortsConfig,
-    loanProducts,
-    depositProducts,
-    securities: securitiesConfig,
-    tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig,
-    standin: standinConfig,
-    opex: opexConfig,
-    tax: taxConfig,
-    capital: capitalConfig,
-    liquidity: liquidityConfig,
-    player: playerDefaults,
-    game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig,
-  },
+  bankConfig,
   { checkInvariants: !args['no-check'], assets },
 );
 

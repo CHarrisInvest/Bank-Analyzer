@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, creditConfig, depositProducts, funnelConfig, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, prepaymentConfig, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { bankConfig, coaConfig, materialConfig, workoutsConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
   actOnLoans,
@@ -16,11 +16,8 @@ import {
   materialProblem,
   materialThreshold,
   money,
-  packSave,
   parseSeed,
   PAYING,
-  readSaveHeader,
-  type BankConfig,
   type GameState,
   type MaterialLoan,
   type NewGameSetup,
@@ -28,7 +25,7 @@ import {
 import { derivedRng } from '../src/core/rng';
 import { fixtureAssets } from './macro-fixture';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config = bankConfig;
 const catalog = buildCatalog(config);
 const $ = money.fromDollars;
 const T = catalog.tiers;
@@ -400,7 +397,7 @@ describe('loans kept one by one in a game', () => {
     expect(engine.forecast(game, { months: 12 }).months).toEqual(forecast.months);
   });
 
-  it('saves the loans with the game, and opens a version 21 save, which kept none', () => {
+  it('saves the loans with the game', () => {
     const state = played(30);
     const loaded = engine.load(engine.save(state));
     expect(records(loaded)).toEqual(records(state));
@@ -408,20 +405,5 @@ describe('loans kept one by one in a game', () => {
     engine.advanceMonth(loaded);
     engine.advanceMonth(state);
     expect(engine.hash(loaded)).toBe(engine.hash(state));
-
-    const { stateHash: _hash, ...rest } = readSaveHeader(engine.save(state));
-    const { material: _a, ...loans } = state.bank.loans;
-    const { material: _b, loanActions: _c, ...settings_ } = state.settings;
-    const { material: _d, loanActions: _e, ...decisions } = state.decisions as NonNullable<GameState['decisions']>;
-    void [_hash, _a, _b, _c, _d, _e];
-    const old = engine.load(packSave({ ...rest, saveVersion: 21 }, { ...state, bank: { ...state.bank, loans }, settings: settings_, decisions } as unknown as GameState));
-    expect(records(old)).toEqual([]);
-    expect(old.settings.material).toEqual(defaultMaterialSettings(catalog));
-    expect(Object.keys(old.bank.loans)).toEqual(Object.keys(state.bank.loans));
-    expect(Object.keys(old.settings)).toEqual(Object.keys(state.settings));
-    // Every loan it holds is a loan of its cohort; the loans it makes from here are kept one by one.
-    engine.advance(old, { target: { months: 12 }, stopOn: [] });
-    expect(old.status).toBe('active');
-    expect(records(old).length).toBeGreaterThan(0);
   });
 });
