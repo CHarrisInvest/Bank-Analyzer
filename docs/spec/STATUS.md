@@ -5,10 +5,9 @@ The one page a new session reads to pick the work up. It is updated in every sta
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
 **As of 2026-12-07, Phase 4 is complete and the cleanup stage before Phase 5 is done** (the
-log, "The cleanup stage before Phase 5"): no new feature, and no game changed. It is on the
-branch `claude/optimistic-cray-vd6rt2`, in a pull request into `de-novo` that waits to be
-merged; the stage passes when the checks on GitHub pass for it (`CLAUDE.md` §8.4). Nothing
-else waits on the owner.
+log, "The cleanup stage before Phase 5"): no new feature, and no game changed. The checks on GitHub
+passed for its commit (`f7bec79f`). It is in pull request #364 into `de-novo`, which waits to
+be merged. Nothing else waits on the owner.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -41,7 +40,7 @@ Phase 4 follows the plan in the log, "Phase 4 plan" (2026-12-06), as the owner a
 | 9 | Sales, guarantees, programs and participations | `2dc86bb3` (pull request #361) |
 | 10 | Policy and Delegated modes for lending and credit | `4d9d6c8a` (pull request #361) |
 | 11 | Acceptance | `0de26893` (pull request #363) |
-| Cleanup | One config for tests, settings declared by area, the month loop by area, shared pieces for decision screens, the migrations removed | The commit that adds this row (its pull request into `de-novo`) |
+| Cleanup | One config for tests, settings declared by area, the month loop by area, shared pieces for decision screens, the migrations removed | `f7bec79f` (pull request #364) |
 
 The cleanup stage as last verified (cloud session on Linux, the committed data, `pnpm verify`,
 8 of 8 steps): 1,047 unit tests; the pinned games unchanged; the backtest meets its rule; a
@@ -61,8 +60,8 @@ Phases 3 and 4 did; the plan names its screens stage (`CLAUDE.md` §8.11).
 ### Phase 5's plan, for the session that starts it
 
 - **Before it starts.** The session is on `de-novo`, and the design log ends with "The cleanup
-  stage before Phase 5". If the cleanup stage's pull request has not been merged, say so and
-  stop.
+  stage before Phase 5". If the cleanup stage's pull request (#364) has not been merged, say so
+  and stop.
 - **What to read.** `23_roadmap.md` (Phase 5), `08_deposits_funding_liquidity.md`,
   `09_securities_alm_irr.md`, and what earlier phases left for it (below). Where a setting, a
   step of the month, a config file and a decision screen are added is in `CLAUDE.md` §8.7.
