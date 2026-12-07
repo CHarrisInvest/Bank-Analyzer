@@ -38,6 +38,7 @@ import {
 } from './borrowing';
 import type { Catalog, SecurityDesignation } from './catalog';
 import { sellCertificates } from './deposit-book';
+import { bulletRule, plannedPurchases, type InvestRule } from './investing';
 import type { MarketRates } from './market-rates';
 import { totalAssets } from './measures';
 import { collateralPosition, type CollateralPosition, type SecuredBorrowing } from './pledging';
@@ -46,7 +47,7 @@ import { brokeredAllowed, certificateDepth, certificateRate } from './wholesale'
 
 const CENTS = 100;
 
-/** The rule spare cash is invested in securities by. */
+/** One class bought at one maturity: the simplest rule spare cash is invested by. */
 export interface AutoInvest {
   readonly classIndex: number;
   readonly designation: SecurityDesignation;
@@ -71,7 +72,7 @@ export interface FundingPlan {
   /** Where cash above `targetCash` goes; `autoInvest` is the securities rule, null where the bank invests none by rule. */
   readonly spareCash: SpareCashUse;
   readonly targetCash: number;
-  readonly autoInvest: AutoInvest | null;
+  readonly autoInvest: InvestRule | null;
 }
 
 /** The waterfall a bank opens with. */
@@ -82,7 +83,7 @@ export function houseWaterfall(catalog: Catalog): WaterfallStep[] {
 /** A plan with the house's waterfall: cash kept at `minimumCash`, and spare cash invested by `autoInvest` above `targetCash`, or left where it is. */
 export function houseFundingPlan(catalog: Catalog, minimumCash: number, autoInvest: (AutoInvest & { readonly targetCash: number }) | null = null): FundingPlan {
   const { waterfall } = catalog.config.liquidity;
-  return { minimumCash, steps: houseWaterfall(catalog), advanceMonths: waterfall.advanceMonths, brokeredMonths: waterfall.brokeredMonths, spareCash: autoInvest ? 'securities' : 'reserves', targetCash: autoInvest?.targetCash ?? minimumCash, autoInvest };
+  return { minimumCash, steps: houseWaterfall(catalog), advanceMonths: waterfall.advanceMonths, brokeredMonths: waterfall.brokeredMonths, spareCash: autoInvest ? 'securities' : 'reserves', targetCash: autoInvest?.targetCash ?? minimumCash, autoInvest: autoInvest ? bulletRule(catalog, autoInvest.classIndex, autoInvest.maturityMonths, autoInvest.designation) : null };
 }
 
 export interface FundingResult {
@@ -381,7 +382,7 @@ export function fundBank(catalog: Catalog, bank: PlayerBank, period: number, rat
     buySecurities(catalog, bank.securities, ledger, period, rates, { classIndex: catalog.billClass, designation: 'afs', maturityMonths: catalog.config.liquidity.spareCash.bills.months, amount: spare });
   } else if (spare > 0 && plan.spareCash === 'securities' && plan.autoInvest) {
     invested = spare;
-    buySecurities(catalog, bank.securities, ledger, period, rates, { ...plan.autoInvest, amount: spare });
+    for (const purchase of plannedPurchases(catalog, bank.securities, rates, plan.autoInvest, spare, period)) buySecurities(catalog, bank.securities, ledger, period, rates, purchase);
   }
   // The month's interest on advances for a term, and the Home Loan Bank's stock at what the bank now owes it requires.
   payAdvanceInterest(catalog, bank, period);

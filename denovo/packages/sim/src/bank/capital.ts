@@ -58,12 +58,28 @@ export interface CapitalPosition {
   readonly wellCapitalized: boolean;
   /** True when the bank is inside its de novo period with a leverage ratio below the condition of its deposit insurance. */
   readonly deNovoLeverageShortfall: boolean;
+  /**
+   * Capital all in (09 §3): with the marks on securities that regulatory capital leaves out. What
+   * the securities held to maturity would fetch over what they are carried at (below zero for a
+   * loss), cents, and the tax rate it is taken after; common equity tier 1 with accumulated other
+   * comprehensive income and that gain or loss after tax, over the same risk-weighted assets; and
+   * tangible equity with it, over assets marked the same way.
+   */
+  readonly heldToMaturityGain: number;
+  readonly taxRate: number;
+  readonly cet1AllIn: number;
+  readonly cet1AllInRatio: number;
+  readonly tangibleEquityAllIn: number;
+  readonly tangibleEquityAllInRatio: number;
 }
 
 export interface CapitalInputs {
   /** 1, 2 or 3: how many months of the quarter have closed, this one included. */
   readonly monthsIntoQuarter: number;
   readonly monthsOpen: number;
+  /** What the securities held to maturity would fetch over what they are carried at, cents, and the tax rate a gain or loss on them would meet: nothing where left out. */
+  readonly heldToMaturityGain?: number;
+  readonly taxRate?: number;
 }
 
 const ratio = (numerator: number, denominator: number) => (denominator > 0 ? numerator / denominator : 0);
@@ -125,7 +141,7 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
   // when accumulated OCI is left out of capital.
   const tax = bank.tax;
   const allowance = -leaf(catalog.roles.allowance);
-  const unrealized = rules.aociOptOut ? bank.securities.unrealized : 0;
+  const unrealized = rules.aociOptOut ? bank.securities.unrealized + bank.securities.frozenTotal : 0;
   const ociDta = rules.aociOptOut ? tax.dtaUnrealizedLosses : 0;
   const other = totalAssets(catalog, closing) + allowance - unrealized - ociDta - deductedDta - timingDtaKept - listed;
   items.push({ id: 'otherAssets', exposure: other, weight: rules.riskWeights.otherAssets });
@@ -179,6 +195,13 @@ export function capitalFrom(
   const riskBased = riskWeightedAssets > 0 ? { cet1: cet1Ratio, tier1: tier1Ratio, total: totalRatio } : { cet1: Infinity, tier1: Infinity, total: Infinity };
   const category = pcaCategory(catalog, { ...riskBased, leverage: leverageRatio, tangible: tangibleEquityRatio });
 
+  // All in: the marks regulatory capital leaves out, after tax.
+  const heldToMaturityGain = inputs.heldToMaturityGain ?? 0;
+  const taxRate = inputs.taxRate ?? 0;
+  const afterTax = Math.round(heldToMaturityGain * (1 - taxRate)) + 0;
+  const cet1AllIn = cet1 + (accumulatedOci - accumulatedOciIncluded) + afterTax;
+  const tangibleEquityAllIn = tangibleEquity + afterTax;
+
   let cblr: CblrStatus = 'notElected';
   if (inputs.cblrElected) {
     const small = total < rules.cblr.maxTotalAssets * 100;
@@ -216,6 +239,12 @@ export function capitalFrom(
     cblr,
     wellCapitalized: cblr === 'qualifying' || cblr === 'grace' || category === 'wellCapitalized',
     deNovoLeverageShortfall: inputs.monthsOpen < rules.deNovo.months && leverageRatio < rules.deNovo.minLeverage,
+    heldToMaturityGain,
+    taxRate,
+    cet1AllIn,
+    cet1AllInRatio: ratio(cet1AllIn, riskWeightedAssets),
+    tangibleEquityAllIn,
+    tangibleEquityAllInRatio: ratio(tangibleEquityAllIn, total + afterTax),
   };
 }
 
@@ -251,7 +280,7 @@ export function measureCapital(catalog: Catalog, bank: PlayerBank, period: numbe
   }
   bank.capital = position;
   const optOut = catalog.config.capital.aociOptOut;
-  bank.capitalBasis = { dta: netDta(bank), allowance: allowanceOf(bank), excludedFromAssets: optOut ? bank.securities.unrealized + bank.tax.dtaUnrealizedLosses : 0 };
+  bank.capitalBasis = { dta: netDta(bank), allowance: allowanceOf(bank), excludedFromAssets: optOut ? bank.securities.unrealized + bank.securities.frozenTotal + bank.tax.dtaUnrealizedLosses : 0 };
   return position;
 }
 

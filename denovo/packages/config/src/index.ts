@@ -15,6 +15,8 @@ export {
   loanProductSchema,
   securitiesConfig,
   securitiesConfigSchema,
+  SECURITY_SECTORS,
+  SECURITY_TAX,
   SEGMENTS,
   type BenchmarkId,
   type DepositProduct,
@@ -23,6 +25,8 @@ export {
   type LoanFamily,
   type LoanProduct,
   type SecuritiesConfig,
+  type SecuritySector,
+  type SecurityTax,
 } from './products';
 export { funnelConfig, funnelConfigSchema, type FunnelConfig, type LoanTerm } from './funnel';
 export { prepaymentConfig, prepaymentConfigSchema, type PrepaymentConfig, type PrepaymentResponse } from './prepayment';
@@ -35,6 +39,7 @@ export { feesConfig, feesConfigSchema, type FeesConfig } from './fees';
 export { wholesaleDepositsConfig, wholesaleDepositsSchema, type WholesaleDepositsConfig } from './wholesale-deposits';
 export { borrowingConfig, borrowingConfigSchema, LOAN_LENDERS, SECURED_LENDERS, type BorrowingConfig, type LoanLender, type SecuredLender } from './borrowing';
 export { FUNDING_STEPS, LIQUIDITY_FLOORS, LIQUIDITY_LIMITS, liquidityConfig, liquidityConfigSchema, SPARE_CASH_USES, type FundingStep, type LiquidityConfig, type LiquidityLimit, type SpareCashUse } from './liquidity';
+export { INVEST_METHODS, investmentConfig, investmentConfigSchema, type InvestMethod, type InvestmentConfig } from './investment';
 export { programsConfig, programsConfigSchema, type ProgramsConfig } from './programs';
 export { policiesConfig, policiesConfigSchema, type PoliciesConfig } from './policies';
 export { creditCalibrationConfig, creditCalibrationConfigSchema, type CreditCalibrationConfig } from './credit-calibration';

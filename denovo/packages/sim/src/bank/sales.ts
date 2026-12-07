@@ -110,8 +110,13 @@ const clamp = (value: number, low: number, high: number) => Math.min(high, Math.
  */
 export function saleMarket(catalog: Catalog, rateFall: number, spread: number): SaleMarket {
   const { margin } = catalog.config.sales.mortgage;
+  return { margin: clamp(margin.ordinary * exp(margin.perRateFall * rateFall), margin.lowest, margin.highest), stress: creditStress(catalog, spread) };
+}
+
+/** How stressed credit markets are where the corporate bond spread stands `spread` over its usual level: 1 at rest, up to the highest. */
+export function creditStress(catalog: Catalog, spread: number): number {
   const { spreadSensitivity, highestStress } = catalog.config.sales.market;
-  return { margin: clamp(margin.ordinary * exp(margin.perRateFall * rateFall), margin.lowest, margin.highest), stress: clamp(1 + spreadSensitivity * Math.max(0, spread), 1, highestStress) };
+  return clamp(1 + spreadSensitivity * Math.max(0, spread), 1, highestStress);
 }
 
 /** Rates that have not moved and credit markets at rest. */

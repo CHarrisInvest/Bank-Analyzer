@@ -18,7 +18,7 @@ import type { Catalog } from './catalog';
 import type { DepositBook } from './deposit-book';
 import type { LoanBook } from './loan-book';
 import type { MarketRates } from './market-rates';
-import { classMarketValue } from './securities-book';
+import { classMarketValues } from './securities-book';
 
 const HOME_LOAN_BANK = SECURED_LENDERS.indexOf('homeLoanBank');
 const DISCOUNT_WINDOW = SECURED_LENDERS.indexOf('discountWindow');
@@ -104,9 +104,12 @@ export function collateralPosition(catalog: Catalog, bank: PlayerBank, rates: Ma
   let availableForSale = 0;
   let heldToMaturity = 0;
   const weighted = SECURED_LENDERS.map(() => 0);
+  const forSale = new Float64Array(catalog.securities.length);
+  const toMaturity = new Float64Array(catalog.securities.length);
+  classMarketValues(catalog, bank.securities, rates, forSale, toMaturity);
   catalog.securities.forEach((_, classIndex) => {
-    const afs = classMarketValue(catalog, bank.securities, rates, classIndex, 'afs');
-    const htm = classMarketValue(catalog, bank.securities, rates, classIndex, 'htm');
+    const afs = forSale[classIndex] as number;
+    const htm = toMaturity[classIndex] as number;
     availableForSale += afs;
     heldToMaturity += htm;
     for (let l = 0; l < weighted.length; l++) weighted[l] = (weighted[l] as number) + (afs + htm) * ((catalog.securityLendable[l] as Float64Array)[classIndex] as number);

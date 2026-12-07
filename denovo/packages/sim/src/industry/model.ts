@@ -144,6 +144,12 @@ export interface IndustryModel {
   readonly shiftPace: { readonly adjustmentMonths: number; readonly reverseSpeed: number };
   readonly depositFacts: { readonly uninsured: Float64Array; readonly brokered: Float64Array; readonly reciprocal: Float64Array; readonly listing: Float64Array; readonly publicFunds: Float64Array; readonly averageAccount: Float64Array };
   /**
+   * By bank, as its filings had them (09 §3): what its debt securities were worth over (below zero:
+   * under) their cost, dollars, held within half their cost; and the share of them held to
+   * maturity, whose marks are in no account.
+   */
+  readonly securitiesFacts: { readonly unrealizedGain: Float64Array; readonly heldToMaturityShare: Float64Array };
+  /**
    * What each bank's filings show it earning and spending, carried forward as rates, by bank: a
    * bank without a full year of filings takes the median of its peer group.
    */
@@ -329,6 +335,14 @@ export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, s
     if (established1(b) && balance > 0) ownYield[b] = Math.min(config.rates.maxSecuritiesYield, Math.max(0, (securitiesIncome[b] as number) / balance));
   }
   // A bank too new to show a year of income, or with no securities, takes the median bank's yield.
+  // What the filings say of the securities' marks: a figure out of all proportion to the securities themselves is held to half their cost.
+  const reportedGain = column(config.parameters.securitiesFacts.unrealizedGain);
+  const reportedHeld = column(config.parameters.securitiesFacts.heldToMaturity);
+  const debtHeld = (b: number): number => debtColumns.reduce((sum, values) => sum + (values[b] as number), 0);
+  const securitiesFacts = {
+    unrealizedGain: Float64Array.from(reportedGain, (gain, b) => Math.min(debtHeld(b) / 2, Math.max(-debtHeld(b) / 2, gain))),
+    heldToMaturityShare: Float64Array.from(reportedHeld, (held, b) => (debtHeld(b) > 0 ? Math.min(1, Math.max(0, held / debtHeld(b))) : 0)),
+  };
   const typicalYield = median(Array.from(ownYield).filter(Number.isFinite));
   const securitiesYield = ownYield.map((value) => (Number.isFinite(value) ? value : typicalYield));
 
@@ -455,6 +469,7 @@ export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, s
     betaRising,
     betaFalling,
     depositFacts,
+    securitiesFacts,
     shifts: (mixShift?.shifts ?? []).map((shift) => ({
       from: config.lines.deposits.flatMap((entry, d) => ((shift.from as readonly string[]).includes(entry.type) ? [d] : [])),
       to: Object.entries(shift.to).map(([kind, share]) => ({ lines: config.lines.deposits.flatMap((entry, d) => (entry.type === kind ? [d] : [])), share })),

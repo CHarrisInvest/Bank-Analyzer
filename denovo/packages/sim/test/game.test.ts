@@ -70,7 +70,7 @@ describe('submitting decisions', () => {
       depositRates: { savings: 0.03, mmda: 0.4, dda_consumer: 0.01, nope: 0.01 },
       loanStandardsLevel: { ci_term: 6, auto_direct: 2.5 },
       securitiesPolicy: { classId: 'ust_bill', maturityMonths: 36 },
-      orders: [{ kind: 'buy', classIndex: 1, designation: 'afs', maturityMonths: 6, amount: $(1_000_000) }, { kind: 'sell', classIndex: 9, share: 0.5 }, { kind: 'sell', classIndex: 1, share: 1.5 }],
+      orders: [{ kind: 'buy', classIndex: 1, designation: 'afs', maturityMonths: 6, amount: $(1_000_000) }, { kind: 'sell', classIndex: 99, share: 0.5 }, { kind: 'sell', classIndex: 1, share: 1.5 }],
     });
     expect(bad.ok).toBe(false);
     expect(bad.issues.map((i) => `${i.control}:${i.code}`)).toEqual([

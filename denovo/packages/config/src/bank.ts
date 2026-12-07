@@ -13,6 +13,7 @@ import { capitalConfig, opexConfig, taxConfig, type CapitalConfig, type OpexConf
 import { funnelConfig, type FunnelConfig } from './funnel';
 import { gameConfig, type GameConfig } from './game';
 import { industryConfig, type IndustryConfig } from './industry';
+import { investmentConfig, type InvestmentConfig } from './investment';
 import { macroModelConfig, type MacroModelConfig } from './macro';
 import { marketDynamicsConfig, type MarketDynamicsConfig } from './market-dynamics';
 import { marketStructureConfig, type MarketStructureConfig } from './markets';
@@ -39,6 +40,8 @@ export interface BankConfig {
   readonly loanProducts: readonly LoanProduct[];
   readonly depositProducts: readonly DepositProduct[];
   readonly securities: SecuritiesConfig;
+  /** Holding to maturity, how duration is measured, and the investment policy a board sets. */
+  readonly investment: InvestmentConfig;
   /** The kinds of depositor: how large their accounts are, and so how much of their money is insured. */
   readonly segments: SegmentsConfig;
   /** How depositors behave, and what pricing can do beyond one rate for each product. */
@@ -93,6 +96,7 @@ export const bankConfig: BankConfig = {
   loanProducts,
   depositProducts,
   securities: securitiesConfig,
+  investment: investmentConfig,
   segments: segmentsConfig,
   depositBehavior: depositBehaviorConfig,
   fees: feesConfig,

@@ -5596,3 +5596,93 @@ mild beside a run, which stage 9 builds. What the default household lender earns
 notes is most of what keeps it whole (its costs are still the Phase 1 stand-ins). And the
 window costs no more than other banks' lines: only its place in the order makes it a last
 resort until examiners notice its use (Phase 6).
+
+### 2026-12-07 — Phase 5 stage 6: securities in depth, and capital all in (`09_securities_alm_irr.md` §1-§3, §7; `10_capital_and_regulation.md` §2-§3; `17_tax.md` §2; appendix B §5)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 9 of 9 steps. Nothing in the data pipeline changed: the seeds
+already carried each bank's unrealized gain and its securities held to maturity. Saves are
+version 31. No screen was added (`CLAUDE.md` §8.11); the app gained the words for three alerts
+and the new lines of the change list and the ledger.
+
+**What was built.** The figures are in `products/securities.json`, `treasury/investment.json`
+and `tax/rates.json`.
+
+- **Thirteen classes** in six sectors, each with its yield, risk weight, tax treatment and a
+  haircut at every lender. A pass-through is priced off the mortgage rate; every other spread
+  widens with credit markets by a share of the multiple loan sales already use.
+- **Pools** (pass-throughs, tranches, auto loans) pay level payments and prepay each month as
+  rates stand against their coupons, as the bank's own mortgages do; their price has the
+  negative convexity that follows.
+- **Held to maturity**: a transfer in at fair value, the gain or loss frozen in equity and
+  amortized with no effect on income; a sale or transfer out, but for a holding within three
+  months of its maturity, moves all of it to available for sale and closes it for two years.
+- **Investing by rule** (`bank/investing.ts`): a mix of classes, at one maturity, down a ladder
+  whose emptiest rungs are filled first, or at the maturity that brings the portfolio to a
+  duration. Trades: a ladder, and a sale or a transfer of chosen holdings.
+- **The investment policy**: the classes allowed, the longest duration and the most in each
+  sector, with an alert in the month the portfolio goes outside one.
+- **Municipal bonds' tax**: their interest comes off federal taxable income, less the carry
+  that may not be deducted (a fifth for bank-qualified bonds, all for the rest).
+- **Capital all in**, measured each month beside regulatory capital and checked with it: common
+  equity tier 1 and tangible equity with the marks the rules leave out, after tax; an alert
+  when the losses pass a quarter of common equity tier 1.
+- **The other banks' marks**: each bank's securities start at the gain or loss it reported,
+  pulled toward nothing as they come due and moved by yields, bucket by bucket.
+- **Settings, alerts, read models, tools**: checks and lines in the change list for all of the
+  above; three alerts; `engine.securities()` for Treasury > Securities and the trade ticket;
+  `pnpm sim:run --securities`, `--invest`, `--method`, `--maturity`, `--step`, `--duration`,
+  `--held`, `--trades`.
+
+**Deviations and what was left out.**
+
+- Four classes of `09` §1 are not built: other banks' subordinated debt (Phase 8), Reserve Bank
+  stock (Phase 6), balances at other banks (Phase 9); Home Loan Bank stock is stage 5's.
+- No security defaults or is downgraded, so the policy's minimum of credit quality is its list
+  of classes, and no allowance is kept on securities held to maturity.
+- A pool is bought as a new issue only, and priced at one pace for the rest of its life, not
+  over many rate paths. Callable agency debt is not built; agency multifamily and card-backed
+  securities are bullets. Everything is still bought at par.
+- The policy refuses and binds nothing, and the rule takes one designation: stage 10. The
+  waterfall never sells what is held to maturity: whether a run forces it is stage 9's.
+- The exemption is from federal tax alone; municipal loans' interest is not yet exempted.
+- Capital all in leaves risk-weighted assets as they are, and nothing reacts to it yet. The
+  other banks' marks are beside their balance sheets, which stay at cost.
+- The breakeven of a restructuring (`09` §7) is a sum on the read model's figures: stage 11.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 5.6.1 to 5.6.14). The house's
+rule is what it was, so a new bank's game is what it was. The policy flags and does not bind.
+Only the player's own order taints. The owner's tax table is left as it is, though its federal
+rate "already reflects tax-exempt income". The other banks' marks stay out of their equity, so
+both backtests are untouched. Six accounts were added (1315, 4222, 4224, 4226, 7520, 9515),
+their report lines from general knowledge. Every figure stands as written.
+
+**Measured.** Five games on the supplied data, default seed, ten years, beside the commit
+before. Four test games (the two pinned, one by hand that holds a debenture to maturity, a
+commercial lender) are the commit before's to the cent through 120 months, alerts included.
+
+| | Stage 5 (`78bc341`) | Stage 6 |
+|---|---|---|
+| `pnpm verify` | 9 of 9; 1,150 unit tests, 26 browser tests | 9 of 9; 1,191 and 26; both backtests as they were |
+| Household lender after ten years, on the house's rule (notes at 36 months): deposits, equity, leverage | $174.0M, $14.2M, 7.6% | the same at every year end, with the same 27 alerts; $83.8M of securities, duration 1.7 years, marked $0.3M under cost |
+| A ladder of notes to 60 months (40%), 30-year pass-throughs (40%), bank-qualified municipal bonds (20%) | | $172.5M, $18.3M, 9.5%; pools repaid $4.1M on schedule and $26.4M ahead of it; $2.66M of interest exempt from federal tax; duration 2.6 to 4.2 years, convexity below zero throughout; inside the policy |
+| Everything in 30-year pass-throughs, held to maturity | | $165.9M, $25.9M, 13.0%; $58.6M prepaid; $1.8M of loss in no account in 2029 (common equity tier 1 56.9% by the rules, 53.4% all in); outside the policy on mortgage securities from the start and on duration twice; loans turned away in 4 months |
+| Notes at whatever maturity brings the portfolio to five years | | $172.7M, $17.0M, 8.3%; duration 3.8 to 4.8 years (a note comes no longer than ten); told six times that duration had passed the policy's five |
+| Ten-year notes held to maturity; a fifth of them sold in the sixth year | | $167.1M, $17.7M, 8.7%; $53.4M became available for sale, held to maturity closed until August 2033 and was used again after |
+| The other banks' securities | at cost, no mark | $5.74T at cost, marked $293B under it (5.1%) at the start, as reported; $359B (6.5%) at the end of 2028 with the ten-year yield at 4.7%; 36 banks with equity under 4% of assets all in at the start, 43 then |
+| The chain's ten-year game: a month, a forecast, a preview, the save | 215 to 228 ms, 91 to 106 ms, 101 to 123 ms, 24.4 MB (three runs, turn about with stage 6's) | 215 to 223 ms, 97 to 106 ms, 108 to 120 ms, 24.5 MB (the chain's last three runs); with the ladder and pools above, 121 to 129 ms a forecast |
+| Its last hash | `d6c78bdf0f1e68bc` | `69abcd502200b36c` |
+
+The chain was run four times. The first failed twice over: a new property test found a pool's
+price losing precision at a yield of almost nothing (a fault in the price: fixed, and now held
+to a tolerance a hundred times tighter), and the test that times a forecast read 213 ms beside
+the calibrations, where alone it reads 60 to 90 ms at both commits. A forecast of a bank with
+many pools was then found over its budget (162 ms of 150): what a holding is worth is now kept
+between askings at the same rates, and a forecast, which reads no alert, no longer measures
+the investment policy or the limits on liquidity. The last two runs, on the final code, passed.
+
+Three things to look at when the phase is tuned. On this seed rates fall and long securities
+paid: the bank that held only 30-year pass-throughs ended with nearly twice the house's equity,
+having turned loans away in four months for want of securities to sell. The owner's tax table
+already allows for tax-exempt income, which a bank now also earns for itself. And the other
+banks start 5% under water on their securities: what depositors make of that is stage 9's.

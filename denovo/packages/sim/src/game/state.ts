@@ -88,7 +88,7 @@ export interface FoundingRecord {
   volatility: EconomicVolatility;
 }
 
-export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanDowngraded', 'largeLoanLeft', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'approvalGranted', 'approvalRefused', 'partnerOffers', 'partnerRecordWorse', 'participationDeclined', 'brokeredRefused', 'depositsUnsecured', 'depositRatesCapped', 'advanceRefused', 'fedFundsLinesCut', 'discountWindowUsed', 'collateralShort', 'liquidityLimitBreached', 'notWellCapitalized', 'deNovoLeverageShortfall', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure'] as const;
+export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanDowngraded', 'largeLoanLeft', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'approvalGranted', 'approvalRefused', 'partnerOffers', 'partnerRecordWorse', 'participationDeclined', 'brokeredRefused', 'depositsUnsecured', 'depositRatesCapped', 'advanceRefused', 'fedFundsLinesCut', 'discountWindowUsed', 'collateralShort', 'liquidityLimitBreached', 'heldToMaturityTainted', 'investmentPolicyBreached', 'unrealizedLossesLarge', 'notWellCapitalized', 'deNovoLeverageShortfall', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure'] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 /** Something the month produced that the player should see. Wording is the UI's, keyed by kind. */
@@ -102,6 +102,8 @@ export interface Alert {
   readonly ratio?: number;
   /** For `liquidityLimitBreached`: the limit the bank now stands outside, with the measure in `ratio` (days, for the survival horizon). */
   readonly limit?: LiquidityLimit;
+  /** For `investmentPolicyBreached`: the limit of the investment policy the portfolio now stands outside ("duration", "sector.mortgage", "class.corp_ig"), with the measure in `ratio` (years, for the duration; otherwise a share of the portfolio). */
+  readonly policy?: string;
 }
 
 /** One line of the month change list: a control that moved, a mode that changed, or an action taken. */

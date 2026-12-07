@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import defaultsRaw from '../data/player/defaults.json' with { type: 'json' };
+import { INVEST_METHODS } from './investment';
 import { parseConfig, versioned } from './parse';
 
 const share = z.number().min(0).max(1);
@@ -16,7 +17,7 @@ const mode = z.enum(CONTROL_MODES);
 const modes = z.strictObject({ depositPricing: mode, loanPricing: mode, securities: mode, funding: mode, creditAdministration: mode, materialLoans: mode, mortgageSales: mode, allowance: mode });
 
 /** Starting settings for a new game, and what a department head does with a delegated area. */
-export const playerDefaultsSchema = versioned(1, {
+export const playerDefaultsSchema = versioned(2, {
   /** Management style presets: the control mode of every area. */
   styles: z.strictObject({ handsOn: modes, balanced: modes, chair: modes }),
   defaultStyle: z.enum(MANAGEMENT_STYLES),
@@ -30,11 +31,18 @@ export const playerDefaultsSchema = versioned(1, {
   fundingBand: z.strictObject({ low: z.number().min(0).max(2), high: z.number().min(0).max(2) }).refine((band) => band.low < band.high, 'the band needs its low end below its high end'),
   /** How many pricing levels automated loan pricing may move below and above the level it starts from. */
   loanPricingMoves: z.strictObject({ down: z.number().int().min(0).max(4), up: z.number().int().min(0).max(4) }),
-  /** Cash above this share of assets is invested in the named security. */
+  /**
+   * Cash above this share of assets is invested in the named security: all of it at
+   * `maturityMonths` (bullet), along a ladder with a rung every `ladderStepMonths` up to
+   * `maturityMonths`, or at whatever maturity brings the portfolio's duration to `durationYears`.
+   */
   securitiesPolicy: z.strictObject({
     targetCashShareOfAssets: share,
     classId: z.string().min(1),
+    method: z.enum(INVEST_METHODS),
     maturityMonths: z.number().int().min(1).max(360),
+    ladderStepMonths: z.number().int().min(1).max(120),
+    durationYears: z.number().min(0).max(30),
     designation: z.enum(['afs', 'htm']),
   }),
   /** The operating minimum: cash is kept at or above this share of deposits. */

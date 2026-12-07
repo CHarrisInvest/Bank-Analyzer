@@ -224,13 +224,16 @@ describe('golden hashes, with an economy', () => {
   // Re-pinned 2026-12-07 with wholesale funding and the contingency plan (docs/spec/24, Phase 5 stage 5): the state changed and the
   // results did not. Other banks' lines are now cut in stressed markets, and this bank never needed more than was left of its own:
   // every month's summary and the ledger are the commit before's to the cent through 120 months.
+  // Re-pinned 2026-12-07 with securities in depth and capital all in (docs/spec/24, Phase 5 stage 6): the state changed and the
+  // results did not. The other banks now carry a mark on their securities beside their balance sheets, and the market rates the
+  // credit spread; every month's summary, alerts and the ledger are the commit before's to the cent through 120 months.
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"bdc307cbbeda81f4"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"7647151a4f338fdc"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"9f62928a1d89b400"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"478d66ee76df4b37"`);
   });
 });

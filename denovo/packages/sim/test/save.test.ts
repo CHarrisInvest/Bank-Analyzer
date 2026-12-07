@@ -297,17 +297,23 @@ describe('journal retention', () => {
 // window, federal funds sold), the settings of funding (membership, the waterfall, advances asked for, what spare cash does, the
 // limits) and five accounts. This game, one run by hand, one as a commercial lender opens and the game of economy-game.test.ts were
 // set beside the commit before: every month's summary, the ledger and deposits by product the same to the cent through 120 months.
+// Re-pinned 2026-12-07 with securities in depth and capital all in (docs/spec/24, Phase 5 stage 6): the state changed and the results
+// did not. The state gained the securities book's records (what was bought of each pool, what is frozen of securities moved to held
+// to maturity, when held to maturity opens again, the month's figures), the investing rule's mix and method, the investment policy,
+// capital all in, the credit spread among the market rates and six accounts. This game, one run by hand that buys an agency debenture
+// to hold to maturity, one as a commercial lender opens and the game of economy-game.test.ts were set beside the commit before: every
+// month's summary, alerts, the ledger and deposits by product the same to the cent through 120 months.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"5b2f33029cf50b8e"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"c6418c4b3ace3117"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"70c4852fd3ec7a39"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"ce59a0fa355930b6"`);
   });
 });
 

@@ -7,11 +7,17 @@ describe('wholesale borrowing', () => {
   it('names classes of security and loan products that exist, and lends less than a dollar against a dollar', () => {
     for (const [lender, table] of Object.entries(borrowingConfig.collateral.securities)) {
       for (const id of Object.keys(table.byClass)) expect(classes, `${lender} takes ${id}`).toContain(id);
+      // Every class has its own haircut at every lender: none is left to the standard figure.
+      for (const id of classes) expect(Object.keys(table.byClass), `${lender} has no haircut for ${id}`).toContain(id);
       for (const haircut of [table.standard, ...Object.values(table.byClass)]) {
         expect(haircut).toBeGreaterThan(0);
-        expect(haircut).toBeLessThan(0.5);
+        // A lender that does not take a class lends nothing against it; otherwise the haircut is a small part of its worth.
+        if (haircut !== 1) expect(haircut).toBeLessThan(0.5);
       }
     }
+    // The Home Loan Bank takes no corporate or asset-backed securities; the Federal Reserve takes every class.
+    expect(borrowingConfig.collateral.securities.homeLoanBank.byClass.corp_ig).toBe(1);
+    expect(Object.values(borrowingConfig.collateral.securities.discountWindow.byClass).every((haircut) => haircut < 0.5)).toBe(true);
     const products = loanProducts.map((p) => p.id);
     for (const id of Object.keys(borrowingConfig.collateral.loans.byProduct)) expect(products).toContain(id);
     for (const pledge of [...Object.values(borrowingConfig.collateral.loans.byFamily), ...Object.values(borrowingConfig.collateral.loans.byProduct)]) {

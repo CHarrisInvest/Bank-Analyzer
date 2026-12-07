@@ -17,7 +17,7 @@ import { createLoanBook, type LoanBook } from './loan-book';
 import { materialProblem } from './material';
 import { propertyCarried, workoutProblem } from './workouts';
 import { heldForSale } from './sales';
-import { createSecuritiesBook, securitiesCost, type SecuritiesBook } from './securities-book';
+import { createSecuritiesBook, securitiesCost, securitiesProblems, type SecuritiesBook } from './securities-book';
 import { checkCapital, type CapitalBasis, type CapitalPosition } from './capital';
 import { createTaxState, openTaxYear, type TaxState } from './tax';
 
@@ -241,6 +241,8 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
   tie('available-for-sale securities', cost.afs, accounts.availableForSale, 1);
   tie('held-to-maturity securities', cost.htm, accounts.heldToMaturity, 1);
   tie('unrealized gain on securities', securities.unrealized, accounts.unrealized, 1);
+  tie('what is frozen of securities moved to held to maturity', securities.frozenTotal, accounts.transferred, 1);
+  for (const problem of securitiesProblems(catalog, securities)) failures.push(`${bank.name}: ${problem}`);
   tie('interest receivable', total(loans.accrued) + total(loans.sales.accrued) + securities.accrued, catalog.roles.accruedInterestReceivable, 1);
 
   // Nothing that cannot be negative is (CLAUDE.md §5.6): every holding and certificate on the

@@ -62,6 +62,7 @@
     { "code": "1210", "name": "Federal funds sold", "callReport": { "line": "RC 3.a", "mdrm": ["RCONB987"] }, "y9c": { "line": "HC 3.a" } },
     { "code": "13", "name": "Securities" },
     { "code": "1310", "name": "Held-to-maturity securities, amortized cost", "callReport": { "line": "RC 2.a", "detail": "RC-B", "mdrm": ["RCONJJ34"] }, "y9c": { "line": "HC 2.a" } },
+    { "code": "1315", "name": "Held-to-maturity securities, unrealized gain or loss when transferred", "callReport": { "line": "RC 2.a", "detail": "RC-B", "mdrm": ["RCONJJ34"] }, "y9c": { "line": "HC 2.a" } },
     { "code": "1320", "name": "Available-for-sale securities, amortized cost", "callReport": { "line": "RC 2.b", "detail": "RC-B", "mdrm": ["RCON1773"] }, "y9c": { "line": "HC 2.b" } },
     { "code": "1325", "name": "Available-for-sale securities, unrealized gain or loss", "callReport": { "line": "RC 2.b", "detail": "RC-B", "mdrm": ["RCON1773"] }, "y9c": { "line": "HC 2.b" } },
     { "code": "1810", "name": "Loans held for sale", "callReport": { "line": "RC 4.a", "mdrm": ["RCON5369"] }, "y9c": { "line": "HC 4.a" } },
@@ -175,6 +176,9 @@
     { "code": "42", "name": "Interest on investments" },
     { "code": "4210", "name": "Balances at the Federal Reserve", "callReport": { "line": "RI 1.c", "mdrm": ["RIAD4115"] }, "y9c": { "line": "HI 1.c" } },
     { "code": "4220", "name": "Treasury and agency securities", "callReport": { "line": "RI 1.d.(1)", "mdrm": ["RIADB488"] }, "y9c": { "line": "HI 1.d.(1)" } },
+    { "code": "4222", "name": "Mortgage-backed securities", "callReport": { "line": "RI 1.d.(2)", "mdrm": ["RIADB489"] }, "y9c": { "line": "HI 1.d.(2)" } },
+    { "code": "4224", "name": "Securities of states and municipalities, exempt from federal tax", "callReport": { "line": "RI 1.d.(3)", "detail": "RI Memo 4", "mdrm": ["RIAD4060"] }, "y9c": { "line": "HI 1.d.(3)" } },
+    { "code": "4226", "name": "Other debt securities", "callReport": { "line": "RI 1.d.(3)", "mdrm": ["RIAD4060"] }, "y9c": { "line": "HI 1.d.(3)" } },
     { "code": "4230", "name": "Federal funds sold", "callReport": { "line": "RI 1.f", "mdrm": ["RIAD4020"] }, "y9c": { "line": "HI 1.f" } },
     { "code": "4240", "name": "Dividends on Federal Home Loan Bank stock", "callReport": { "line": "RI 1.g" }, "y9c": { "line": "HI 1.g" } },
 
@@ -212,6 +216,7 @@
 
     { "code": "75", "name": "Securities gains and losses", "class": "securitiesGains" },
     { "code": "7510", "name": "Realized gains and losses on available-for-sale securities", "callReport": { "line": "RI 6.b", "mdrm": ["RIAD3196"] }, "y9c": { "line": "HI 6.b" } },
+    { "code": "7520", "name": "Realized gains and losses on held-to-maturity securities", "callReport": { "line": "RI 6.a", "mdrm": ["RIAD3521"] }, "y9c": { "line": "HI 6.a" } },
 
     { "code": "8", "name": "Noninterest expense", "class": "noninterestExpense" },
     { "code": "8110", "name": "Salaries and employee benefits", "callReport": { "line": "RI 7.a", "mdrm": ["RIAD4135"] }, "y9c": { "line": "HI 7.a" } },
@@ -234,6 +239,7 @@
 
     { "code": "95", "name": "Other comprehensive income", "class": "oci" },
     { "code": "9510", "name": "Change in unrealized gains and losses on available-for-sale securities", "callReport": { "line": "RI-A 10", "mdrm": ["RIADB511"] }, "y9c": { "line": "HI-A 12" } },
+    { "code": "9515", "name": "Unrealized gains and losses on securities transferred to held to maturity, as they are amortized", "callReport": { "line": "RI-A 10", "mdrm": ["RIADB511"] }, "y9c": { "line": "HI-A 12" } },
     { "code": "9520", "name": "Income tax on other comprehensive income", "callReport": { "line": "RI-A 10", "mdrm": ["RIADB511"] }, "y9c": { "line": "HI-A 12" } }
   ]
 }

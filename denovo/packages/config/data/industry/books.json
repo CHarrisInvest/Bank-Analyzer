@@ -147,6 +147,10 @@
       "listing": "depListing",
       "publicFunds": "depPublic",
       "accounts": "depAccounts"
+    },
+    "securitiesFacts": {
+      "unrealizedGain": "secUnrealizedGain",
+      "heldToMaturity": "secHeldToMaturity"
     }
   },
   "books": {

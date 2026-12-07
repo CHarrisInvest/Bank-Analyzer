@@ -64,6 +64,8 @@ export const industryConfigSchema = versioned(1, {
     betas: z.record(z.string(), z.strictObject({ rising: column, falling: column })),
     /** What the filings say of each bank's deposits beyond their lines (08 §4, §6): what is over the insurance limit, what came through brokers, a reciprocal network or a listing service, what states and municipalities hold, and the number of accounts. */
     depositFacts: z.strictObject({ uninsured: column, brokered: column, reciprocal: column, listing: column, publicFunds: column, accounts: column }),
+    /** What the filings say of each bank's debt securities beyond their lines (09 §3): what they are worth over or under their cost, both kinds together, and how much of them is held to maturity. */
+    securitiesFacts: z.strictObject({ unrealizedGain: column, heldToMaturity: column }),
   }),
   books: z.record(
     z.string().regex(/^[a-z][A-Za-z0-9]*$/),

@@ -59,7 +59,17 @@
         "byClass": {
           "ust_bill": 0.03,
           "ust_note": 0.04,
-          "agency_debt": 0.05
+          "agency_debt": 0.05,
+          "agency_mbs_30": 0.05,
+          "agency_mbs_15": 0.04,
+          "agency_cmo": 0.07,
+          "agency_cmbs": 0.08,
+          "muni_go_bq": 0.1,
+          "muni_go": 0.1,
+          "muni_revenue": 0.15,
+          "corp_ig": 1,
+          "abs_auto": 1,
+          "abs_card": 1
         }
       },
       "discountWindow": {
@@ -67,7 +77,17 @@
         "byClass": {
           "ust_bill": 0.01,
           "ust_note": 0.03,
-          "agency_debt": 0.04
+          "agency_debt": 0.04,
+          "agency_mbs_30": 0.05,
+          "agency_mbs_15": 0.04,
+          "agency_cmo": 0.07,
+          "agency_cmbs": 0.06,
+          "muni_go_bq": 0.05,
+          "muni_go": 0.05,
+          "muni_revenue": 0.07,
+          "corp_ig": 0.08,
+          "abs_auto": 0.06,
+          "abs_card": 0.06
         }
       },
       "repurchase": {
@@ -75,7 +95,17 @@
         "byClass": {
           "ust_bill": 0.02,
           "ust_note": 0.02,
-          "agency_debt": 0.03
+          "agency_debt": 0.03,
+          "agency_mbs_30": 0.04,
+          "agency_mbs_15": 0.03,
+          "agency_cmo": 0.06,
+          "agency_cmbs": 0.07,
+          "muni_go_bq": 0.15,
+          "muni_go": 0.15,
+          "muni_revenue": 0.2,
+          "corp_ig": 0.1,
+          "abs_auto": 0.1,
+          "abs_card": 0.1
         }
       }
     },
@@ -97,5 +127,5 @@
       }
     }
   },
-  "source": "08 §6; 09 §2 (pledging); 04 §3 (the primary credit rate is the top of the target range, ten basis points over the rate on reserves). Federal funds lines: a tenth of assets at ten basis points over the federal funds rate, as Phase 1 had them; that a line is halved at an adequately capitalized bank and withdrawn below that, and that half of it is withdrawn when credit markets are at their most stressed, are judgment figures. Federal funds sold earn five basis points under the federal funds rate and carry the 20% risk weight of a claim on a bank. The Federal Home Loan Bank: activity stock of 4.5% of advances is 08 §6's (4 to 4.5%); membership stock of 0.10% of assets, between $10,000 and $10 million, is in the range the twelve banks set and a judgment figure, as are a dividend two points over the federal funds rate, paid each quarter, advances at 20 basis points over federal funds overnight and 35 over the Treasury yield for a term, and a limit on advances of 35% of the member’s assets. Its stock carries a 20% risk weight (12 CFR 324.32). A bank must be adequately capitalized to join, to take or renew an advance and to borrow at the window (primary credit is for banks in sound condition; secondary credit is not built); until Phase 6 that is judged on capital alone. Repurchase agreements are priced ten basis points over SOFR. Collateral: the haircuts on securities and the lendable share of each kind of loan are judgment figures inside the ranges the Federal Reserve’s collateral margins table and the Home Loan Banks’ collateral guides publish; a kind of loan is pledged to one lender, loans on real estate to the Home Loan Bank and the rest to the Federal Reserve, as banks mostly do. Loans 90 days late or in liquidation are no collateral."
+  "source": "08 §6; 09 §2 (pledging); 04 §3 (the primary credit rate is the top of the target range, ten basis points over the rate on reserves). Federal funds lines: a tenth of assets at ten basis points over the federal funds rate, as Phase 1 had them; that a line is halved at an adequately capitalized bank and withdrawn below that, and that half of it is withdrawn when credit markets are at their most stressed, are judgment figures. Federal funds sold earn five basis points under the federal funds rate and carry the 20% risk weight of a claim on a bank. The Federal Home Loan Bank: activity stock of 4.5% of advances is 08 §6's (4 to 4.5%); membership stock of 0.10% of assets, between $10,000 and $10 million, is in the range the twelve banks set and a judgment figure, as are a dividend two points over the federal funds rate, paid each quarter, advances at 20 basis points over federal funds overnight and 35 over the Treasury yield for a term, and a limit on advances of 35% of the member’s assets. Its stock carries a 20% risk weight (12 CFR 324.32). A bank must be adequately capitalized to join, to take or renew an advance and to borrow at the window (primary credit is for banks in sound condition; secondary credit is not built); until Phase 6 that is judged on capital alone. Repurchase agreements are priced ten basis points over SOFR. Collateral: the haircuts on securities and the lendable share of each kind of loan are judgment figures inside the ranges the Federal Reserve’s collateral margins table and the Home Loan Banks’ collateral guides publish; a kind of loan is pledged to one lender, loans on real estate to the Home Loan Bank and the rest to the Federal Reserve, as banks mostly do. Loans 90 days late or in liquidation are no collateral. The classes of 09 §1 added with the securities portfolio take haircuts in the same ranges; the Home Loan Bank lends nothing against corporate or asset-backed securities."
 }

@@ -1,6 +1,6 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
-import type { CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, EconomicVolatility, FundingStep, LiquidityLimit, LoanFamily, ManagementStyle, SpareCashUse } from '@denovo/config';
-import { feesConfig, funnelConfig, materialConfig, programsConfig, tiersConfig, workoutsConfig } from '@denovo/config';
+import type { CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, EconomicVolatility, FundingStep, InvestMethod, LiquidityLimit, LoanFamily, ManagementStyle, SecuritySector, SpareCashUse } from '@denovo/config';
+import { feesConfig, funnelConfig, investmentConfig, materialConfig, programsConfig, securitiesConfig, tiersConfig, workoutsConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, MonthRef, StopCondition } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
 import type { LoadFailure } from './engine/api';
@@ -186,6 +186,12 @@ export function alertText(alert: Alert): string {
       return `What the bank has borrowed is ${money(alert.amount)} more than its collateral secures.`;
     case 'liquidityLimitBreached':
       return limitText(alert);
+    case 'heldToMaturityTainted':
+      return `The bank sold or moved securities out of held to maturity. All ${money(alert.amount)} it held there is now available for sale and marked to market, and it may hold nothing to maturity for ${investmentConfig.heldToMaturity.taintMonths} months.`;
+    case 'investmentPolicyBreached':
+      return policyText(alert);
+    case 'unrealizedLossesLarge':
+      return `Unrealized losses on securities come to ${money(alert.amount)} after tax, ${formatPercent(alert.ratio ?? 0, { kind: 'ratio', decimals: 0 })} of the bank’s common equity tier 1 capital. Regulatory capital leaves them out; depositors and investors do not.`;
     case 'propertyConcentration':
       return `Commercial real estate lending is ${(alert.ratio ?? 0).toFixed(1)} times the supervisors’ guidance for the bank’s capital. Its property loans answer more sharply to the economy while it is.`;
     case 'nonperformingLoans':
@@ -218,6 +224,28 @@ function limitText(alert: Alert): string {
   return LIMIT_SENTENCES[limit](limit === 'survivalDays' ? String(Math.round(alert.ratio ?? 0)) : formatPercent(alert.ratio ?? 0, { kind: 'ratio', decimals: 0 }));
 }
 
+/** The sectors an investment policy limits, as a sentence names them. */
+export const SECURITY_SECTOR_NAMES: Record<SecuritySector, string> = {
+  treasury: 'Treasury securities',
+  agency: 'Agency debentures',
+  mortgage: 'Mortgage securities',
+  municipal: 'Municipal bonds',
+  corporate: 'Corporate bonds',
+  assetBacked: 'Asset-backed securities',
+};
+
+/** How a rule that invests spare cash chooses maturities. */
+export const INVEST_METHOD_NAMES: Record<InvestMethod, string> = { bullet: 'One maturity', ladder: 'A ladder of maturities', duration: 'A duration for the portfolio' };
+
+const securityName = (id: string): string => securitiesConfig.classes.find((c) => c.id === id)?.name ?? id;
+
+function policyText(alert: Alert): string {
+  const [kind = '', id = ''] = (alert.policy ?? '').split('.');
+  if (kind === 'duration') return `The securities portfolio’s duration is ${(alert.ratio ?? 0).toFixed(1)} years, longer than the investment policy allows.`;
+  if (kind === 'sector') return `${SECURITY_SECTOR_NAMES[id as SecuritySector] ?? id} are ${formatPercent(alert.ratio ?? 0, { kind: 'ratio', decimals: 0 })} of the securities portfolio, over the share the investment policy allows.`;
+  return `The bank holds ${securityName(id).toLowerCase()}, which its investment policy does not allow.`;
+}
+
 export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   redAlert: 'Stopped for a serious alert.',
   anyAlert: 'Stopped for an alert.',
@@ -248,6 +276,9 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   discountWindowUsed: 'Stopped because the bank borrowed at the discount window.',
   collateralShort: 'Stopped because the bank has borrowed more than its collateral secures.',
   liquidityLimitBreached: 'Stopped because the bank went outside a limit the board set on liquidity.',
+  heldToMaturityTainted: 'Stopped because the bank gave up holding securities to maturity.',
+  investmentPolicyBreached: 'Stopped because the securities portfolio went outside the investment policy.',
+  unrealizedLossesLarge: 'Stopped because unrealized losses on securities grew large beside the bank’s capital.',
   propertyConcentration: 'Stopped because commercial real estate lending is past the supervisors’ guidance.',
   nonperformingLoans: 'Stopped because many loans are 90 days late or no longer accruing.',
   notWellCapitalized: 'Stopped because the bank is no longer well capitalized.',
@@ -272,7 +303,12 @@ const SETTING_NAMES: Record<string, string> = {
   'autoInvest.targetCashShareOfAssets': 'Target cash share of assets',
   'autoInvest.class': 'Security bought',
   'autoInvest.maturityMonths': 'Maturity of securities bought',
+  'autoInvest.method': 'How maturities are chosen',
+  'autoInvest.ladderStepMonths': 'Months between the ladder’s rungs',
+  'autoInvest.durationYears': 'Duration the portfolio is brought toward',
   'autoInvest.designation': 'Designation of securities bought',
+  'securities.reclassified': 'Held to maturity given up: all of it made available for sale',
+  'investmentLimit.duration': 'Investment policy: longest duration of the portfolio',
   minimumCashShareOfDeposits: 'Minimum cash share of deposits',
   cblrElected: 'Community bank leverage ratio election',
   'material.program': 'Loan review program',
@@ -457,6 +493,9 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'waterfall' && rest[0] === 'use') what = `Funding waterfall: ${FUNDING_STEP_NAMES[rest[1] as FundingStep] ?? rest[1] ?? ''}`;
   else if (head === 'securities' && rest[0] === 'bought') what = `Bought ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'securities' && rest[0] === 'sold') what = `Sold ${nameOf(rest.slice(1).join('.'))}`;
+  else if (head === 'securities' && rest[0] === 'transferred') what = `Moved ${nameOf(rest.slice(1).join('.'))} to held to maturity`;
+  else if (head === 'investmentLimit' && rest[0] === 'sector') what = `Investment policy: most of the portfolio in ${(SECURITY_SECTOR_NAMES[rest[1] as SecuritySector] ?? rest[1] ?? '').toLowerCase()}`;
+  else if (head === 'investmentLimit' && rest[0] === 'class') what = `Investment policy: ${nameOf(rest.slice(1).join('.'))} may be held`;
   else what = SETTING_NAMES[change.control] ?? change.control;
 
   const show = (value: number | string | boolean): string => {
@@ -485,6 +524,10 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
         // The waterfall's order names its steps, first to last; what spare cash does is one of four things.
         if (head === 'waterfall') return String(value).split(', ').map((step) => FUNDING_STEP_NAMES[step as FundingStep] ?? step).join('; ');
         if (head === 'spareCash') return SPARE_CASH_NAMES[String(value) as SpareCashUse] ?? String(value);
+        // What a rule buys: one class, or several with their shares; how it chooses maturities; and durations, in years.
+        if (change.control === 'autoInvest.class') return String(value).split(', ').map((part) => { const [id = '', share] = part.split(' '); return share === undefined ? nameOf(id) : `${nameOf(id)} ${share}`; }).join('; ');
+        if (change.control === 'autoInvest.method') return INVEST_METHOD_NAMES[String(value) as InvestMethod] ?? String(value);
+        if (change.control === 'autoInvest.durationYears' || change.control === 'investmentLimit.duration') return `${String(value)} years`;
         return head === 'office' || head === 'loan' || head === 'property' || head === 'workouts' || head === 'partner' || head === 'partners' || head === 'participation' ? String(value) : (TEXT_VALUES[String(value)] ?? nameOf(String(value)));
     }
   };

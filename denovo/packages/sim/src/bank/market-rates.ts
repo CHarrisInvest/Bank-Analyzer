@@ -14,6 +14,8 @@ export interface MarketRates {
   /** Treasury par curve: maturities in months, ascending, and their yields. */
   readonly curveMonths: readonly number[];
   readonly curveYields: readonly number[];
+  /** What investment-grade corporate bonds yield over Treasuries; left out where the rates say nothing of credit markets, which are then taken to be at rest. */
+  readonly creditSpread?: number;
 }
 
 /** Builds market rates from macro series values, by the column names of `macro/history.json`. */
@@ -31,6 +33,7 @@ export function marketRatesFromMacro(values: Readonly<Record<string, number>>): 
     mortgage30y: need('mortgage30y'),
     curveMonths: [3, 6, 12, 24, 60, 120, 360],
     curveYields: [need('treasury3m'), need('treasury6m'), need('treasury1y'), need('treasury2y'), need('treasury5y'), need('treasury10y'), need('treasury30y')],
+    ...(values.bbbSpread !== undefined && Number.isFinite(values.bbbSpread) ? { creditSpread: values.bbbSpread } : {}),
   };
 }
 

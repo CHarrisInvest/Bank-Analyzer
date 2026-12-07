@@ -15,6 +15,7 @@ import { benchmarkRate } from '../bank/market-rates';
 import { netAssets, totalAssets } from '../bank/measures';
 import { monthIndex } from '../core/ids';
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR, type Calendar } from '../core/time';
+import { leadClass } from '../bank/investing';
 import type { AllowanceSettings, SecuritiesPolicy } from './decisions';
 import { costOfAdding } from './products';
 import { APPROVAL } from './programs';
@@ -469,7 +470,8 @@ export interface DecisionsView {
   readonly loans: readonly LoanProductView[];
   readonly pricingLevels: readonly { readonly level: number; readonly name: string }[];
   readonly standardsLevels: readonly { readonly level: number; readonly name: string }[];
-  readonly securitiesPolicy: Omit<SecuritiesPolicy, 'classIndex'> & { readonly classId: string; readonly className: string };
+  /** The rule spare cash is invested by. `classId` is the class it buys most of; `mix` every class it buys, with its share. */
+  readonly securitiesPolicy: Omit<SecuritiesPolicy, 'mix'> & { readonly classId: string; readonly className: string; readonly mix: readonly { readonly classId: string; readonly share: number }[] };
   readonly securityClasses: readonly { readonly id: string; readonly name: string; readonly minMaturityMonths: number; readonly maxMaturityMonths: number }[];
   /** Purchases queued for the coming month, dollars. */
   readonly orders: readonly { readonly classId: string; readonly className: string; readonly designation: 'afs' | 'htm'; readonly maturityMonths: number; readonly amount: number }[];
@@ -542,7 +544,7 @@ export function decisionsView(catalog: Catalog, state: GameState, signals?: Poli
   const { settings, bank, rates } = state;
   const { tiers, standin } = catalog.config;
   const middle = Math.floor(catalog.tiers / 2);
-  const securities = catalog.securities[settings.securitiesPolicy.classIndex];
+  const securities = catalog.securities[leadClass(settings.securitiesPolicy)];
   // What the coming month will pay: the player's own rates in Manual, today's market with the offset otherwise.
   const survey = state.franchise?.survey ?? null;
   // Automated pricing as the coming month will set it: one more month's move from where it stands.
@@ -630,14 +632,18 @@ export function decisionsView(catalog: Catalog, state: GameState, signals?: Poli
     standardsLevels: tiers.standards.map((l) => ({ level: l.level, name: l.name })),
     securitiesPolicy: {
       targetCashShareOfAssets: settings.securitiesPolicy.targetCashShareOfAssets,
+      method: settings.securitiesPolicy.method,
       maturityMonths: settings.securitiesPolicy.maturityMonths,
+      ladderStepMonths: settings.securitiesPolicy.ladderStepMonths,
+      durationYears: settings.securitiesPolicy.durationYears,
       designation: settings.securitiesPolicy.designation,
       classId: securities?.id ?? '',
       className: securities?.name ?? '',
+      mix: settings.securitiesPolicy.mix.flatMap((share, c) => (share > 0 ? [{ classId: catalog.securities[c]?.id ?? '', share }] : [])),
     },
     securityClasses: catalog.securities.map((c) => ({ id: c.id, name: c.name, minMaturityMonths: c.minMaturityMonths, maxMaturityMonths: c.maxMaturityMonths })),
     orders: settings.orders.flatMap((o) => {
-      const c = catalog.securities[o.classIndex];
+      const c = o.kind === 'buy' ? catalog.securities[o.classIndex] : undefined;
       return o.kind === 'buy' && c ? [{ classId: c.id, className: c.name, designation: o.designation, maturityMonths: o.maturityMonths, amount: dollars(o.amount) }] : [];
     }),
     cash: dollars(cashBalance(catalog, bank)),
