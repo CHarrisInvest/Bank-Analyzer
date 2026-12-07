@@ -313,15 +313,24 @@ export function offerPartners(catalog: Catalog, programs: ProgramsState, develop
   return count;
 }
 
-/** A quarter's end: what the bank has seen of each program's early defaults, nearer the truth the more loans it has made. */
-export function observePrograms(catalog: Catalog, programs: ProgramsState, rngOf: (program: number) => Rng): void {
+/**
+ * A quarter's end: what the bank has seen of each program's early defaults, nearer the truth
+ * the more loans it has made. Returns how many programs' loans are now seen to default so far
+ * over the record their partners gave that the player is told, where they were not last quarter.
+ */
+export function observePrograms(catalog: Catalog, programs: ProgramsState, rngOf: (program: number) => Rng): number {
   const config = catalog.config.programs.partners;
+  let worse = 0;
   for (const program of programs.partners.programs) {
     const type = config.types[program.type];
     if (!type || !(program.lent > 0)) continue;
     const loans = Math.max(1, program.lent / (type.averageLoan * CENTS));
+    const told = program.history * config.recordAlert;
+    const was = program.seen;
     program.seen = stepped(exp(program.risk + (config.observationSd / Math.sqrt(loans)) * rngOf(program.id).normal()), config.stated.history);
+    if (program.seen > told && !(was > told)) worse += 1;
   }
+  return worse;
 }
 
 /** The month's loans from partners, by product × tier row, as `advancePipeline` leaves a month's closings; and each program's part of them. */

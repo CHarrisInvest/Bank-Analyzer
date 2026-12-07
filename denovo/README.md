@@ -8,16 +8,19 @@ self-contained pnpm workspace and shares nothing with the BankSift site at the r
 pnpm install
 pnpm check        # lint, typecheck, unit tests
 pnpm verify       # everything a stage is checked with, in one run with one summary: check, the backtest, the start
-                  # checks, the severe recession, the credit calibration, a ten-year game, the web build and the browser tests (--data rebuilds the data first; --quick
-                  # runs check and the browser tests only)
+                  # checks, the severe recession, the credit calibration, a ten-year game held to its budgets (a month, a
+                  # forecast, a preview of a change, the save), the web build and the browser tests (--data rebuilds
+                  # the data first; --quick runs check and the browser tests only)
 pnpm sim:bench    # scale benchmark: 4,300 synthetic banks through a month
 pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel for a line each year on the
                   # month's applications, approvals and loans, --program and --dispose for the
                   # modification program and how property taken is sold, --sell for the share of
                   # mortgages made to be sold, --apply for government lending approvals, --partners
                   # for lending partners, --buy for parts of other banks' loans, --patch for any
-                  # change to the settings before the first month (JSON, e.g. a policy or a mode)
-                  # and --digest for a count of what policies and department heads did (see --help)
+                  # change to the settings before the first month (JSON, e.g. a policy or a mode),
+                  # --digest for a count of what policies and department heads did, --credit for a line
+                  # each year on late and modified loans, property held and charge-offs, and --budgets to
+                  # time a forecast and a preview and hold the game to the budgets of game.json (see --help)
 pnpm sim:calibrate # the economy over many seeds against its calibration bands (needs pnpm data:build first)
                   # --layer industry, agents (the backtest), stress (a severe recession forced on every bank)
                   # or credit (the credit model against the Federal

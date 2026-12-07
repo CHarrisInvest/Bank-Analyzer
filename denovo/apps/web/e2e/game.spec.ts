@@ -663,3 +663,58 @@ test('sets policies for lending and credit, hands the rest to department heads, 
   await expect(page.getByText(/That is over what the rule holds: every new one is being made to be sold/)).toBeVisible();
   await expect(page.getByText('The rule is selling them all')).toBeVisible();
 });
+
+test('works every Lending tab by keyboard: each control can be reached, has a name, and is explained', async ({ page }) => {
+  test.setTimeout(180_000);
+  await prepare(page);
+  await foundBank(page);
+  for (let i = 0; i < 3; i++) await playMonth(page);
+  // The section from the rail, then each of its tabs, by keyboard alone.
+  await rail(page, 'Lending').focus();
+  await page.keyboard.press('Enter');
+  // The screens that only show the bank (its pipeline, its portfolio) have nothing to apply; every other decides something, and has its guidance beside it.
+  const shows = ['Pipeline', 'Portfolio and vintages'];
+  const tabs = ['Products', 'Pricing and standards', 'Tier allocation', 'Pipeline', 'Portfolio and vintages', 'Credit quality', 'Material loans', 'Workouts and OREO', 'Loan sales', 'Programs', 'Participations'];
+  const guide = page.getByRole('complementary', { name: 'Guidance' });
+  for (const tab of tabs) {
+    await page.getByRole('navigation', { name: 'Lending pages' }).getByRole('link', { name: tab, exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveTitle(`${tab}, Lending – Quarry Lane Bank – De Novo`);
+    const decides = !shows.includes(tab);
+    if (decides) {
+      await expect(guide).toBeVisible();
+    } else {
+      await expect(page.getByRole('main').locator('input, [role="combobox"]').first()).toBeVisible();
+      await expect(guide).toHaveCount(0);
+      await expect(page.getByRole('main').getByRole('button', { name: 'Discard changes' })).toHaveCount(0);
+    }
+    // Everything on the screen that can be worked: it has a name, and the keyboard can get to it (by Tab, or by the arrow keys within its group).
+    const controls = await page.getByRole('main').evaluate((main) => {
+      const found = [...main.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [role="button"], [role="radio"], [role="combobox"], [role="checkbox"], [role="switch"], [role="slider"], [role="spinbutton"], [role="tab"]')];
+      return found
+        .filter((el) => {
+          const box = el.getBoundingClientRect();
+          return box.width > 0 && box.height > 0 && !(el as HTMLButtonElement).disabled && el.getAttribute('aria-disabled') !== 'true' && el.getAttribute('aria-hidden') !== 'true' && (el as HTMLInputElement).type !== 'hidden';
+        })
+        .map((el, at) => {
+          el.setAttribute('data-walk', String(at));
+          const labelled = (el.getAttribute('aria-labelledby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
+          const name = (el.getAttribute('aria-label') ?? '') || labelled || ((el as HTMLInputElement).labels?.[0]?.textContent ?? '') || (el.textContent ?? '') || el.title;
+          const group = el.closest('[role="radiogroup"], [role="tablist"], [role="toolbar"]');
+          // A table's filter shows and hides rows: it sets nothing of the bank's.
+          const setting = el.matches('input:not([type="search"]), select, textarea, [role="radio"], [role="combobox"], [role="checkbox"], [role="switch"], [role="slider"], [role="spinbutton"]');
+          return { at, tag: `${el.tagName.toLowerCase()}${el.getAttribute('role') ? `[${el.getAttribute('role') ?? ''}]` : ''}`, name: name.trim().slice(0, 80), reachable: el.tabIndex >= 0 || Boolean(group?.querySelector('[tabindex="0"]')), setting };
+        });
+    });
+    expect(controls.filter((control) => control.name === '').map((control) => `${tab}: ${control.tag} has no name`)).toEqual([]);
+    expect(controls.filter((control) => !control.reachable).map((control) => `${tab}: ${control.name} cannot be reached by keyboard`)).toEqual([]);
+    // On a screen that decides, every setting says what it is and what it affects once it has the focus (19 §6).
+    const unexplained: string[] = [];
+    for (const control of decides ? controls.filter((entry) => entry.setting) : []) {
+      await page.locator(`[data-walk="${control.at}"]`).focus();
+      const explained = (await guide.getByRole('heading', { level: 2 }).count()) === 1 && (await guide.locator('p').first().textContent())?.trim() !== '' && (await guide.getByRole('heading', { name: 'What it affects' }).count()) === 1;
+      if (!explained) unexplained.push(`${tab}: ${control.name}`);
+    }
+    expect(unexplained).toEqual([]);
+  }
+});

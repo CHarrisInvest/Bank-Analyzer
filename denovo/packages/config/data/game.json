@@ -1,5 +1,14 @@
 {
   "schemaVersion": 1,
   "startDate": "2026-07-01",
-  "dataAsOf": "2026-06-30"
+  "dataAsOf": "2026-06-30",
+  "budgets": {
+    "monthMs": 1500,
+    "forecastMonths": 24,
+    "forecastMs": 150,
+    "previewMonths": 12,
+    "previewMs": 300,
+    "saveBytes": 40000000,
+    "source": "01_architecture.md §6 and §8; 23_roadmap.md Phases 2 and 3: a month of the full industry within 1.5 seconds, a 24-month forecast within 150 ms, a preview of a change (two 12-month forecasts) within 300 ms, and a save of ten years of play within 40 MB. `pnpm sim:run --budgets` measures a game against them."
+  }
 }

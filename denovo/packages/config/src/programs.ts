@@ -56,6 +56,8 @@ export const programsConfigSchema = versioned(1, {
       flattery: z.number().min(0).max(2),
       /** What the bank sees of a program's early defaults is off by this, in the logit, over the square root of the number of loans it has made. */
       observationSd: z.number().min(0).max(20),
+      /** The player is told when a program's early defaults are seen to stand at this multiple of the record its partner gave, or more. */
+      recordAlert: z.number().min(1).max(10),
       /** What an offer's figures are rounded to: its monthly volume in dollars, its rate and fee, the shares of its borrowers by tier, and its record. */
       stated: z.strictObject({ volume: positive, rate: positive, mix: positive, history: positive }),
       /**
