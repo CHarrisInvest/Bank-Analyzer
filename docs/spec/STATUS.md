@@ -89,7 +89,7 @@ And for stage 6's commit (`de23282c`), on pull request #368: "De Novo checks" an
 
 And for stage 7's commit (`e4a3195b`), on pull request #369: "De Novo checks" and "Checks".
 
-And for stage 8's (`9d603bd1`), on pull request #370: "De Novo checks" and "Checks". They failed for its first commit (`0f2a9390`) on a test's time limit and no figure (the log, "Phase 5 stage 8"), and again on the merge into `de-novo` (`a7d9176`) in another test, which the commit after it mends.
+And for stage 8's (`9d603bd1`), on pull request #370: "De Novo checks" and "Checks". They failed for its first commit (`0f2a9390`) on a test's time limit and no figure (the log, "Phase 5 stage 8"), and again on the merge into `de-novo` (`a7d9176`) in another test, which pull request #371 mends: the checks passed for its commit (`d02d8c92`).
 
 Stage 8 as last verified (cloud session on Linux, the committed data): 1,268 unit tests; the
 pinned games re-pinned once, for the state alone; both backtests pass as they did; a ten-year
