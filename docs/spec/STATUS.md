@@ -6,9 +6,9 @@ The one page a new session reads to pick the work up. It is updated in every sta
 
 **As of 2026-12-07, Phase 5 has its plan, approved in full by the owner, and its first seven
 stages are done** (the log, "Phase 5 plan" and "Phase 5 stage 1" to "Phase 5 stage 7"). Stage 7
-was checked in a cloud session with `pnpm verify`, 9 of 9 steps. Stages 1 to 6 are merged
-(pull requests #365 to #368). Stage 7 is on `claude/pensive-babbage-4pzd8a`, in a pull request
-into `de-novo` that waits to be merged. Stage 8 is next, in a fresh session, when the owner says so.
+was checked in a cloud session with `pnpm verify`, 9 of 9 steps; the checks on GitHub passed
+for its commit (`e4a3195b`). Stages 1 to 6 are merged (pull requests #365 to #368). Stage 7 is on
+`claude/pensive-babbage-4pzd8a`, in pull request #369 into `de-novo`, which waits to be merged. Stage 8 is next, in a fresh session, when the owner says so.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -66,7 +66,7 @@ pipeline.
 | 4 | Wholesale deposits, fees and interchange | `24f60b26` (pull request #366) |
 | 5 | Wholesale funding and the contingency plan | `78bc3416` (pull request #367) |
 | 6 | Securities in depth, and all-in capital | `de23282c` (pull request #368) |
-| 7 | Interest-rate risk; the loan terms Phase 4 left | this stage's commit (see below) |
+| 7 | Interest-rate risk; the loan terms Phase 4 left | `e4a3195b` (pull request #369) |
 | 8 | Hedges | next |
 | 9 | Runs and contagion | |
 | 10 | Policy and Delegated modes | |
@@ -82,6 +82,8 @@ And for stage 4's commit (`24f60b26`), on pull request #366.
 And for stage 5's commit (`78bc3416`), on pull request #367: "De Novo checks" and "Checks".
 
 And for stage 6's commit (`de23282c`), on pull request #368: "De Novo checks" and "Checks".
+
+And for stage 7's commit (`e4a3195b`), on pull request #369: "De Novo checks" and "Checks".
 
 Stage 7 as last verified (cloud session on Linux, the committed data): 1,240 unit tests; the
 pinned games re-pinned once, for the state alone; both backtests pass as they did; a ten-year
