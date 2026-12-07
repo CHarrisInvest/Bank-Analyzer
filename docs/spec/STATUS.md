@@ -4,14 +4,13 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**As of 2026-12-07, stages 9 and 10 are done and wait to be merged**: both were built in a
-cloud session that can push only to its own branch, `claude/elegant-cannon-b64x6t`, and are in
-one pull request from that branch into `de-novo`, #361 (opened as "De Novo Phase 4 stage 9";
-it now carries stage 9, the owner's decisions on it, and stage 10, which the owner asked for
-before the pull request was merged). **Merge it before stage 11 starts**; no other session
-branch is begun while it waits (`CLAUDE.md` §9.6). The owner has answered the decisions of
-both stages; the commits that record the answers are in the same pull request and change
-only `docs/spec/`.
+**As of 2026-12-07, stages 1 to 10 of Phase 4 are done and merged into `de-novo`** (pull
+request #361, merge `e67c8aed`; the checks on GitHub passed). Nothing waits on the owner.
+
+**How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
+is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
+recommends; short records; figures set once; no save migrations before the beta; screens in
+one pass for each phase.
 
 ## Done
 
@@ -50,15 +49,17 @@ stage changed nothing in the data pipeline.
 
 ## Next
 
-**Phase 4 stage 11: acceptance against `23_roadmap.md` Phase 4.** Begin it when the owner
-says so, not before, and once pull request #361 is merged. After Phase 4, each later phase
-starts with a plan entry in the log and the owner's decisions on it, as Phases 3 and 4 did.
+**Phase 4 stage 11: acceptance against `23_roadmap.md` Phase 4**, in a fresh session, when
+the owner says so. **Then a cleanup stage** with no new feature, before Phase 5 (the owner,
+2026-12-07, `OWNER_DECISIONS.md` W10; its scope is in the log, "How the work is run: seven
+changes", item 6). After that, each later phase starts with a plan entry in the log and the
+owner's decisions on it, as Phases 3 and 4 did; a plan names its screens stage.
 
 ### Stage 11, for the session that starts it
 
-- **Before it starts.** The session is on `de-novo` with stages 9 and 10 and the owner's
-  decisions on both merged (the design log ends with "Owner's decisions on Phase 4 stage
-  10"). Nothing waits on the owner.
+- **Before it starts.** The session is on `de-novo` (the design log ends with "How the work
+  is run: seven changes to make stages cheaper"). Nothing waits on the owner. Acceptance is
+  where Phase 4's judgment figures are tuned (`CLAUDE.md` §8.3).
 - **Scope, by the plan** (the log, "Phase 4 plan", item 11 and "How the roadmap's criteria
   will be judged"): the acceptance record for Phase 4, with events and log entries for what
   the phase produces, and an automated check of forecast and preview latency. The criteria:
@@ -109,8 +110,10 @@ and SD are marked judicial; DC, MA, MD and NE non-judicial. And the SBA's figure
 upfront fee by size of loan, the yearly fee and the most a loan may charge over prime. A
 correction changes that file alone.
 
-When a stage ends with decisions for the owner, list them here until they are answered; then
-move them to `OWNER_DECISIONS.md` and the design log (`CLAUDE.md` §8.8).
+A stage takes its decisions as it recommends and records them in `OWNER_DECISIONS.md` in its
+own commit (`CLAUDE.md` §8.8). Only what must have the owner's own answer is listed here: a
+phase plan's decisions, what `CLAUDE.md` §2.9 names, and a choice a stage could not recommend
+on.
 
 ## Owed on the owner's machine
 
@@ -119,8 +122,6 @@ data (the raw files are not committed) and cannot regenerate the committed scree
 are taken with Edge on Windows (`CLAUDE.md` §9). Whatever a session leaves undone for those
 reasons, or because a step could not run, is listed here until it is done.
 
-- **Merge pull request #361** from `claude/elegant-cannon-b64x6t` into `de-novo`: stages 9
-  and 10 and the owner's decisions on both.
 - **Regenerate screenshots** (stages 8, 9 and 10): delete the files in
   `denovo/apps/web/e2e/snapshots/` and run `pnpm --filter @denovo/web e2e:update`, then look
   at the new images. New, both themes: `lending-workouts` (stage 8); `lending-sales`,
