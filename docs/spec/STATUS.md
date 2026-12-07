@@ -5,9 +5,9 @@ The one page a new session reads to pick the work up. It is updated in every sta
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
 **As of 2026-12-07, Phase 4 is complete**: stage 11, its acceptance, found every criterion of
-the roadmap met (the log, "Phase 4 stage 11: acceptance"). It is on the branch
-`claude/gallant-hypatia-ruvwr6`, in a pull request into `de-novo` that waits to be merged; the
-stage passes when the checks on GitHub pass for it (`CLAUDE.md` §8.4). Nothing waits on the owner.
+the roadmap met (the log, "Phase 4 stage 11: acceptance"). The checks on GitHub
+passed for its commit (`0de26893`). It is in pull request #363 into `de-novo`, which waits to
+be merged. Nothing else waits on the owner.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -39,7 +39,7 @@ Phase 4 follows the plan in the log, "Phase 4 plan" (2026-12-06), as the owner a
 | 8 | Foreclosure, other real estate owned and workouts | `1d5d4f93` (pull request #359) |
 | 9 | Sales, guarantees, programs and participations | `2dc86bb3` (pull request #361) |
 | 10 | Policy and Delegated modes for lending and credit | `4d9d6c8a` (pull request #361) |
-| 11 | Acceptance | The commit that adds this row (its pull request into `de-novo`) |
+| 11 | Acceptance | `0de26893` (pull request #363) |
 
 Stage 11 as last verified (cloud session on Linux, the committed data, `pnpm verify`, 8 of 8
 steps): 1,063 unit tests; the backtest meets its rule; a severe recession costs 2.93% of
@@ -60,7 +60,7 @@ owner's decisions on it, as Phases 3 and 4 did; the plan names its screens stage
 ### The cleanup stage, for the session that starts it
 
 - **Before it starts.** The session is on `de-novo`, and the design log ends with "Phase 4
-  stage 11: acceptance". If stage 11's pull request has not been merged, say so and stop.
+  stage 11: acceptance". If stage 11's pull request (#363) has not been merged, say so and stop.
 - **Scope** (the log, "How the work is run: seven changes", item 6): one shared config for
   tests (a new config file is named in 21 test files today); one place to declare a setting
   (its default, its patch and check, its copy, its line in the change list: about eight places
