@@ -44,8 +44,9 @@ export interface DepositBook {
   promoMonths: Float64Array;
   /** The term new certificates of the special are opened for, months; 0 while the bank offers none. */
   specialTerm: number;
-  /** By shift of `depositBehavior.mixShift`: the share of balances that has moved so far for where the policy rate stands. */
+  /** By shift of `depositBehavior.mixShift`: the share of balances that has moved so far for where the policy rate stands; and the policy rate the shifts are measured from, which is the one the bank opened at. */
   shifted: Float64Array;
+  shiftReference: number;
   /**
    * What the bank's betas are measured from (08 §3.3): the policy rate and the rate paid on each
    * product, and on interest-bearing deposits together, at the policy rate's last turning point
@@ -102,6 +103,7 @@ export function createDepositBook(catalog: Catalog): DepositBook {
     promoMonths: perProduct(),
     specialTerm: 0,
     shifted: new Float64Array(catalog.config.depositBehavior.mixShift.shifts.length),
+    shiftReference: 0,
     record: { direction: 0, turnMonth: -1, turnPolicyRate: 0, turnCost: perProduct(), turnCostAll: 0, farMonth: -1, farPolicyRate: 0, farCost: perProduct(), farCostAll: 0 },
     ladder: createLadderGrid(1, months.length > 0 ? months : [1], true),
     accrued: perProduct(),

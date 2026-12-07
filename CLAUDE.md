@@ -209,6 +209,10 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      how the markets' depositors behave: play the pinned game of `save.test.ts` at the commit
      before and after and compare every month's summary and the ledger. With no pricing device
      set and no money come for the rate, the deposit book's new arithmetic adds exact zeros.
+   - The filings' beta on a kind of deposit is of the rate paid, lags and all. A change to how
+     fast the other banks' rates follow the policy rate is checked against two replays, both in
+     the chain: the beta backtest (`--layer deposits`, 2022 to 2025) and the backtest of Phase
+     3 (`--layer agents`, 2024 to 2026).
    - No bank's name is written in config, made up or not: the data build's check for real
      names reads the shipped data only, so a name in config is never checked. A bank is named
      from the shipped data, or by a label and a number ("Nearby bank 4").

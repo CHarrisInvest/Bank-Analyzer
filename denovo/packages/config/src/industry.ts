@@ -62,6 +62,8 @@ export const industryConfigSchema = versioned(1, {
     noninterestIncomeShare: column,
     /** How far each kind of deposit line follows the policy rate when it rises and when it falls. Lines of a kind not listed do not move. */
     betas: z.record(z.string(), z.strictObject({ rising: column, falling: column })),
+    /** What the filings say of each bank's deposits beyond their lines (08 §4, §6): what is over the insurance limit, what came through brokers, a reciprocal network or a listing service, what states and municipalities hold, and the number of accounts. */
+    depositFacts: z.strictObject({ uninsured: column, brokered: column, reciprocal: column, listing: column, publicFunds: column, accounts: column }),
   }),
   books: z.record(
     z.string().regex(/^[a-z][A-Za-z0-9]*$/),
@@ -117,6 +119,12 @@ export const industryConfigSchema = versioned(1, {
       passThroughPerMonth: rate,
       /** Share of time deposits that come due each month and take the rate then offered. */
       timeRollPerMonth: rate,
+      /**
+       * What a bank offers on new time deposits moves this multiple of the beta its filings show:
+       * that beta is of the rate paid, which trails the rate offered as deposits come due. Fitted,
+       * with the share that comes due, to the beta backtest (`industry/deposit-backtest.json`).
+       */
+      timeOfferedBeta: z.number().min(0.5).max(3),
     }),
     growth: z.strictObject({
       /** Yearly growth a bank's own pace of lending and deposit gathering drifts toward. */

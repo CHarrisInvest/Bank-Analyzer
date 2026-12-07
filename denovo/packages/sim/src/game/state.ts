@@ -17,7 +17,7 @@ import { marketRatesOf, pastRatesOf } from '../macro/rates';
 import type { IndustryAssets, IndustryModel } from '../industry/model';
 import { createIndustryState, type IndustryState } from '../industry/state';
 import { createMacroState, type MacroState } from '../macro/state';
-import { surveyDepositRates } from '../markets/clearing';
+import { surveyDepositRange, surveyDepositRates } from '../markets/clearing';
 import { createGuest, type Guest } from '../markets/guest';
 import type { MarketAssets, MarketModel } from '../markets/model';
 import { createMarketState, type MarketState } from '../markets/state';
@@ -242,13 +242,18 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
   if (!Number.isInteger(charterNumber) || charterNumber < 0) throw new RangeError(`the charter number must be a whole number, got ${charterNumber}`);
   const bank = createPlayerBank(catalog, setup.bankName);
   capitalize(catalog, bank, { commonStock: setup.commonStock, surplus: setup.surplus, preOpeningCosts: setup.preOpeningCosts });
+  // Its depositors' holdings are as the markets were measured, at the policy rate the game starts with: money moves between kinds of account as rates move from there.
+  bank.deposits.shiftReference = rates.fedFunds;
   const banks = industry ? createIndustryState(industry, rates, macro ? pastRatesOf(catalog.macro, macro) : undefined) : null;
   const homeCounty = setup.homeCounty ?? null;
   if (homeCounty !== null && markets && (!Number.isInteger(homeCounty) || homeCounty < 0 || homeCounty >= markets.counties)) throw new RangeError(`the home county must be one of the ${markets.counties} counties, got ${homeCounty}`);
   const held = banks && industry && markets ? createMarketState(markets, industry, banks) : null;
   // A bank in the county markets opens knowing what the banks of its home county pay.
   const franchise = banks && industry && markets && held && homeCounty !== null ? createGuest(homeCounty, markets.segments.length, markets.loanMarkets.length) : null;
-  if (franchise && markets && industry && held && banks) franchise.survey = surveyDepositRates(markets, industry, held, banks, franchise.counties);
+  if (franchise && markets && industry && held && banks) {
+    franchise.survey = surveyDepositRates(markets, industry, held, banks, franchise.counties);
+    franchise.surveyRange = surveyDepositRange(markets, industry, held, banks, franchise.counties);
+  }
   const startingRates = catalog.deposits.map((_, i) => surveyedDepositRate(catalog, rates, i, franchise?.survey));
   return {
     meta: { seed: setup.seed, monthIndex: monthIndex(0), rng: initialStreamStates(parseSeed(setup.seed)) },

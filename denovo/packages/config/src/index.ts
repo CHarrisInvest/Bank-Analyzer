@@ -86,4 +86,4 @@ export { industryConfig, industryConfigSchema, type IndustryConfig } from './ind
 export { marketStructureConfig, marketStructureSchema, type MarketStructureConfig } from './markets';
 export { marketDynamicsConfig, marketDynamicsSchema, type MarketDynamicsConfig } from './market-dynamics';
 export { OFFICE_KINDS, officesConfig, officesConfigSchema, type OfficeKind, type OfficesConfig } from './network';
-export { backtestConfig, backtestConfigSchema, type BacktestConfig, type BacktestFigure } from './backtest';
+export { backtestConfig, backtestConfigSchema, depositBacktestConfig, depositBacktestConfigSchema, type BacktestConfig, type BacktestFigure, type DepositBacktestConfig } from './backtest';

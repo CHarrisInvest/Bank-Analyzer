@@ -119,6 +119,9 @@ export function industryFixture(options: FixtureOptions = {}): IndustryAssets {
   // How far the yields and deposit costs of the latest quarters stand from the year's: nothing, unless a bank says otherwise.
   for (const group of YIELD_GROUPS) add(`yieldDrift${cap(group)}`, 'f32', 'rate');
   for (const [, column] of DEPOSIT_DRIFT) add(column, 'f32', 'rate');
+  // What the filings say of deposits beyond their lines: nothing, unless a bank says otherwise.
+  for (const name of ['depUninsured', 'depBrokered', 'depReciprocal', 'depListing', 'depPublic']) add(name, 'f64', 'dollars');
+  add('depAccounts', 'f64', 'count');
 
   // Retained earnings take whatever makes each bank's balance sheet tie.
   const valueOf = (bank: FixtureBank, name: string): number => {

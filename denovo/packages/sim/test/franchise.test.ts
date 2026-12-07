@@ -39,6 +39,7 @@ import {
   readSaveHeader,
   SAVE_VERSION,
   scoutCounty,
+  surveyDepositRange,
   surveyDepositRates,
   type BankConfig,
   type GameState,
@@ -278,6 +279,29 @@ describe('clearing with a newcomer in the county', () => {
     expect(surveyDepositRates(model, industry, held, banks, [0, LARCH]).savings).not.toBeCloseTo(both.savings as number, 6);
   });
 
+  it('gives the survey’s middle and its ends with one vote a bank, whatever each holds', () => {
+    const { banks, held } = fresh();
+    const range = surveyDepositRange(model, industry, held, banks, [LARCH]);
+    // Larch has two banks: Alder pays 2% on savings and Cedar 2.1%, and each counts once.
+    expect(Object.keys(range).sort()).toEqual(expect.arrayContaining(['ib_transaction', 'mmda', 'savings', 'time']));
+    expect(range.nib).toBeUndefined();
+    expect(range.savings?.p10).toBeCloseTo(0.02, 6);
+    expect(range.savings?.median).toBeCloseTo(0.02, 6);
+    expect(range.savings?.p90).toBeCloseTo(0.021, 6);
+    expect(range.time?.p10).toBeCloseTo(0.021, 6);
+    expect(range.time?.p90).toBeCloseTo(0.035, 6);
+    for (const kind of Object.values(range)) {
+      expect(kind.p10).toBeLessThanOrEqual(kind.median);
+      expect(kind.median).toBeLessThanOrEqual(kind.p90);
+    }
+    // The survey's own figure leans to the bank that holds the most; the range does not.
+    expect(surveyDepositRates(model, industry, held, banks, [LARCH]).time).toBeGreaterThan(0.03);
+    expect(range.time?.median).toBeCloseTo(0.021, 6);
+    expect(surveyDepositRange(model, industry, held, banks, [])).toEqual({});
+    // Across counties each counts by the weight given, and a county left at nothing is left out.
+    expect(surveyDepositRange(model, industry, held, banks, [0, LARCH], [0, 2])).toEqual(range);
+  });
+
   it('has borrowers ask the newcomer for loans in the markets it lends in, fewer when it prices up', () => {
     const lendingAt = (postures: (number | null)[]) => {
       const made = fresh();
@@ -391,6 +415,20 @@ describe('a game with the bank in its home county’s markets', () => {
       }
       expect(held(game, all - 1)).toBe(0);
     }
+  });
+
+  it('keeps the survey’s range with the game, and shows it with the bank’s deposits', () => {
+    const game = engine.newGame(setup);
+    const opening = structuredClone(game.franchise?.surveyRange);
+    expect(opening?.savings?.median).toBeGreaterThan(0);
+    expect(engine.deposits(game).survey).toEqual(opening);
+    engine.advance(game, { target: { months: 2 }, stopOn: [] });
+    expect(Object.keys(game.franchise?.surveyRange ?? {}).sort()).toEqual(Object.keys(opening ?? {}).sort());
+    const opened = engine.load(engine.save(game));
+    expect(opened.franchise?.surveyRange).toEqual(game.franchise?.surveyRange);
+    // The other banks' deposits over the insurance limit come with the game too.
+    expect(opened.industry?.uninsured).toEqual(game.industry?.uninsured);
+    expect(opened.industry?.depositReference).toBe(game.industry?.depositReference);
   });
 
   it('wins its deposits and its loans from the county’s markets, month after month, with everything tying', () => {

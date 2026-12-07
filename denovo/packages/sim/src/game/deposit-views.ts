@@ -98,13 +98,15 @@ export interface DepositsView {
   readonly noninterestShare: number | null;
   readonly forRateShare: number | null;
   readonly betas: DepositBetaView;
+  /** What the banks of the bank's counties offer on each kind of account (08 §3.2): the middle of the survey and its ends; empty for a bank in no county market. */
+  readonly survey: Readonly<Record<string, { readonly p10: number; readonly median: number; readonly p90: number }>>;
   /** The pricing in force beyond the rates. */
   readonly terms: Readonly<DepositTerms> | null;
   readonly segments: readonly DepositSegmentView[];
   readonly products: readonly DepositProductHoldings[];
 }
 
-export function depositsView(catalog: Catalog, state: Pick<GameState, 'bank' | 'settings' | 'decisions' | 'rates'>): DepositsView {
+export function depositsView(catalog: Catalog, state: Pick<GameState, 'bank' | 'settings' | 'decisions' | 'rates' | 'franchise'>): DepositsView {
   const book: DepositBook = state.bank.deposits;
   const S = catalog.depositSegments.length;
   const held = new Float64Array(S);
@@ -176,6 +178,7 @@ export function depositsView(catalog: Catalog, state: Pick<GameState, 'bank' | '
       projectedRising: bearing > 0 ? rising / bearing : 0,
       projectedFalling: bearing > 0 ? falling / bearing : 0,
     },
+    survey: state.franchise?.surveyRange ?? {},
     terms: state.decisions?.depositTerms ?? null,
     segments,
     products: catalog.deposits.map((p, i): DepositProductHoldings => {

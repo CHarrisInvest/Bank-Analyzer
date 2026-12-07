@@ -1,7 +1,8 @@
-import { bankConfig, cohortsConfig, industryConfig, loanProducts, macroModelConfig, creditConfig, tiersConfig, type IndustryConfig } from '@denovo/config';
+import { bankConfig, cohortsConfig, depositBehaviorConfig, industryConfig, loanProducts, macroModelConfig, creditConfig, tiersConfig, type IndustryConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
   bankAssets,
+  bankDeposits,
   bankFigures,
   benchmarkRate,
   bookIndex,
@@ -12,6 +13,7 @@ import {
   createEngine,
   createIndustryMonth,
   createIndustryState,
+  industryDeposits,
   industryFailures,
   type IndustryModel,
   industryResults,
@@ -41,6 +43,7 @@ import { FIXTURE_BANKS, industryFixture } from './industry-fixture';
 import { fixtureAssets } from './macro-fixture';
 
 const M = 1e6;
+const { mixShift } = depositBehaviorConfig;
 const WIDTHS = cohortsConfig.aiSeasoningBucketMonths;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 /** With a set of cohorts for each credit tier, which the tests below lay out; a game keeps one set a book (see the last tests of the month). */
@@ -325,12 +328,15 @@ describe('a month of the banks', () => {
     expect(moved('depInterestChecking')).toBeCloseTo(0.1 * 0.01, 6);
     expect(moved('depSavings')).toBeCloseTo(0.2 * 0.01, 6);
     expect(moved('depMoneyMarket')).toBeCloseTo(0.2 * 0.01, 6);
-    expect(moved('depTimeSmall')).toBeCloseTo(0.5 * 0.01, 6);
+    // What is offered on time deposits moves further than the beta of the filings, which is of the rate paid.
+    const offered = behavior.deposits.timeOfferedBeta;
+    expect(offered).toBeGreaterThan(1);
+    expect(moved('depTimeSmall')).toBeCloseTo(0.5 * offered * 0.01, 6);
     expect(s.policyRate).toBe(up.fedFunds);
     expect(s.borrowingRate[0]).toBeCloseTo((model.rates.borrowings[0] as number) + behavior.borrowings.passThrough * 0.01, 6);
     // Back down again: the falling betas are smaller, so the rates stay above where they began.
     month.decide(s, rates);
-    expect(moved('depTimeSmall')).toBeCloseTo((0.5 - 0.4) * 0.01, 6);
+    expect(moved('depTimeSmall')).toBeCloseTo((0.5 - 0.4) * offered * 0.01, 6);
     expect(moved('depInterestChecking')).toBeCloseTo((0.1 - 0.05) * 0.01, 6);
   });
 
@@ -478,9 +484,66 @@ describe('a month of the banks', () => {
     const flows = month.resolve(s, quiet);
     expect(line(s, 0, 'depSavings')).toBeCloseTo(80 * M * (1 + pace / 12), 3);
     expect(flows.depositFactor[0]).toBeCloseTo(1 + pace / 12, 12);
-    // Half the way in a month for an account without a term; an eighth for time deposits, as they come due.
+    // Half the way in a month for an account without a term; for time deposits, the share that comes due.
     expect((s.depositRate[savings] as number) - (paid[0] as number)).toBeCloseTo(behavior.deposits.passThroughPerMonth * 0.2 * 0.01, 6);
-    expect((s.depositRate[time] as number) - (paid[1] as number)).toBeCloseTo(behavior.deposits.timeRollPerMonth * 0.5 * 0.01, 6);
+    expect((s.depositRate[time] as number) - (paid[1] as number)).toBeCloseTo(behavior.deposits.timeRollPerMonth * 0.5 * behavior.deposits.timeOfferedBeta * 0.01, 6);
+  });
+
+  it('moves a bank’s deposits between its lines as rates move, with its deposits as they were, and back at half the pace', () => {
+    const shifting = buildIndustryModel(industryConfig, tiersConfig, WIDTHS, industryFixture(), industryCreditParts({ credit: creditConfig, loanProducts, macro: macroModelConfig }), false, mixShift);
+    const s = createIndustryState(shifting, rates);
+    const month = createIndustryMonth(shifting);
+    const deposits = (bank: number) => shifting.sheet.deposits.reduce((total, entry) => total + (s.sheet[bank * L + entry.line] as number), 0);
+    expect(s.depositReference).toBe(rates.fedFunds);
+    expect(shifting.shifts.map((shift) => shift.from.map((d) => shifting.sheet.deposits[d]?.type))).toEqual(mixShift.shifts.map((shift) => shift.from));
+    // At the rate the lines were measured at, nothing moves: every line grows at the bank's pace.
+    const share = (column: string) => line(s, 0, column) / deposits(0);
+    const before = { checking: share('depNoninterest'), time: share('depTimeSmall') + share('depTimeLarge'), all: deposits(0) };
+    month.decide(s, rates);
+    let grown = month.resolve(s, quiet).depositFactor[0] as number;
+    expect(share('depNoninterest')).toBeCloseTo(before.checking, 12);
+    expect(Array.from(s.depositShifted)).toEqual([0, 0]);
+    // A point higher: a month's part of appendix B's share of checking goes to the lines that pay, and of savings to money market accounts and time deposits.
+    month.decide(s, up);
+    grown *= month.resolve(s, { ...quiet, rates: up }).depositFactor[0] as number;
+    const step = (mixShift.shifts[0]?.perPoint ?? 0) / mixShift.adjustmentMonths;
+    expect(s.depositShifted[0]).toBeCloseTo(step, 12);
+    expect(share('depNoninterest')).toBeCloseTo(before.checking * (1 - step), 12);
+    expect(share('depTimeSmall') + share('depTimeLarge')).toBeGreaterThan(before.time);
+    // No money has left the bank or come to it by the move.
+    expect(deposits(0)).toBeCloseTo(before.all * grown, 3);
+    expect(industryFailures(shifting, s)).toEqual([]);
+    // Back at the reference: the money starts back at half the pace.
+    const gone = s.depositShifted[0] as number;
+    month.decide(s, rates);
+    grown *= month.resolve(s, quiet).depositFactor[0] as number;
+    expect(s.depositShifted[0]).toBeCloseTo(gone - (gone * mixShift.reverseSpeed) / mixShift.adjustmentMonths, 12);
+    expect(share('depNoninterest')).toBeGreaterThan(before.checking * (1 - step));
+    expect(share('depNoninterest')).toBeLessThan(before.checking);
+    expect(deposits(0)).toBeCloseTo(before.all * grown, 3);
+    expect(industryFailures(shifting, s)).toEqual([]);
+  });
+
+  it('carries what each bank’s filing says of its deposits, and moves its uninsured deposits with the rest', () => {
+    const told = industryFixture({ banks: FIXTURE_BANKS.map((bank, b) => (b === 0 ? { ...bank, values: { ...bank.values, depUninsured: 130 * M, depBrokered: 65 * M, depPublic: 32.5 * M, depAccounts: 13_000 } } : bank)) });
+    const withFacts = build(told);
+    // Alder Bank's domestic deposits are $650 million: a fifth uninsured, a tenth brokered, a twentieth public, $50,000 an account.
+    expect(withFacts.depositFacts.uninsured[0]).toBeCloseTo(0.2, 12);
+    expect(withFacts.depositFacts.brokered[0]).toBeCloseTo(0.1, 12);
+    expect(withFacts.depositFacts.publicFunds[0]).toBeCloseTo(0.05, 12);
+    expect(withFacts.depositFacts.averageAccount[0]).toBeCloseTo(50_000, 6);
+    expect(withFacts.depositFacts.uninsured[1]).toBe(0);
+    const s = createIndustryState(withFacts, rates);
+    expect(s.uninsured[0]).toBeCloseTo(130 * M, 3);
+    expect(bankDeposits(withFacts, s, 0)).toMatchObject({ domestic: 650 * M, noninterest: 150 * M, uninsuredShare: 0.2, brokered: 65 * M, publicFunds: 32.5 * M, averageAccount: 50_000 });
+    // The second bank has deposits abroad, which are no part of the shares.
+    expect(bankDeposits(withFacts, s, 1).total - bankDeposits(withFacts, s, 1).domestic).toBeCloseTo(300 * M, 3);
+    const month = createIndustryMonth(withFacts);
+    month.decide(s, rates);
+    const flows = month.resolve(s, quiet);
+    expect(s.uninsured[0]).toBeCloseTo(130 * M * (flows.depositFactor[0] as number), 3);
+    expect(bankDeposits(withFacts, s, 0).uninsuredShare).toBeCloseTo(0.2, 9);
+    expect(industryDeposits(withFacts, s).uninsured).toBeCloseTo(s.uninsured[0] as number, 3);
   });
 
   it('earns and pays a month of interest, and carries the rest of the income statement as a share of assets', () => {

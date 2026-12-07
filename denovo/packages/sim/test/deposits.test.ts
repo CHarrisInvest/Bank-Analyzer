@@ -47,11 +47,14 @@ const product = (id: string) => catalog.deposits.findIndex((p) => p.id === id);
 const segment = (id: string) => catalog.depositSegments.findIndex((entry) => entry.id === id);
 const kind = (id: string) => catalog.depositKinds.indexOf(id as (typeof catalog.depositKinds)[number]);
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
+/** The policy rate the test banks open at: their depositors' holdings are as measured there. */
+const REFERENCE = 0.0363;
 const cells = () => new Float64Array(P * S);
 const perProduct = () => new Float64Array(P);
 
 function newBank(): PlayerBank {
   const bank = createPlayerBank(catalog, 'Test Bank');
+  bank.deposits.shiftReference = REFERENCE;
   capitalize(catalog, bank, { commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000) });
   return bank;
 }
@@ -371,11 +374,11 @@ describe('money moving between kinds of account as rates move', () => {
     const { deposits } = bank;
     const plan = createDepositPlan(catalog);
     // At the reference rate nothing moves.
-    planMixShift(catalog, deposits, behavior.mixShift.referenceRate, offered, plan);
+    planMixShift(catalog, deposits, REFERENCE, offered, plan);
     expect(Array.from(plan.shiftSteps)).toEqual([0, 0]);
     expect(Array.from(plan.shiftOut).every((amount) => amount === 0)).toBe(true);
     // Two points over it: appendix B's share of checking for each point, over a year.
-    planMixShift(catalog, deposits, behavior.mixShift.referenceRate + 0.02, offered, plan);
+    planMixShift(catalog, deposits, REFERENCE + 0.02, offered, plan);
     const step = ((checking?.perPoint ?? 0) * 2) / behavior.mixShift.adjustmentMonths;
     expect(plan.shiftSteps[0]).toBeCloseTo(step, 12);
     expect(plan.shiftSteps[1]).toBeCloseTo(((savers?.perPoint ?? 0) * 2) / behavior.mixShift.adjustmentMonths, 12);
@@ -392,7 +395,7 @@ describe('money moving between kinds of account as rates move', () => {
     shiftDeposits(catalog, deposits, bank.ledger, 1, plan.shiftOut, plan.shiftInto, plan.shiftSteps);
     expect(checkBank(catalog, bank)).toEqual([]);
     // The rate falls back to the reference: what moved starts back, at half the pace, from accounts without a term.
-    planMixShift(catalog, deposits, behavior.mixShift.referenceRate, offered, plan);
+    planMixShift(catalog, deposits, REFERENCE, offered, plan);
     expect(plan.shiftSteps[0]).toBeCloseTo((-step * behavior.mixShift.reverseSpeed) / behavior.mixShift.adjustmentMonths, 12);
     expect(plan.shiftInto[from]).toBeGreaterThan(0);
     expect(catalog.timeDeposits.every((i) => Array.from(plan.shiftOut.subarray(i * S, (i + 1) * S)).every((amount) => amount === 0))).toBe(true);
@@ -404,7 +407,7 @@ describe('money moving between kinds of account as rates move', () => {
     const bank = funded([['dda_business', 'commercial', 1_000_000]]);
     const plan = createDepositPlan(catalog);
     const only = Float64Array.from(catalog.deposits, (p) => (p.id === 'dda_business' ? 1 : 0));
-    planMixShift(catalog, bank.deposits, behavior.mixShift.referenceRate + 0.01, only, plan);
+    planMixShift(catalog, bank.deposits, REFERENCE + 0.01, only, plan);
     const cell = product('dda_business') * S + segment('commercial');
     expect(plan.shiftOut[cell]).toBe(0);
     expect(plan.outflow[cell]).toBe(Math.round(($(1_000_000) * (checking?.perPoint ?? 0)) / behavior.mixShift.adjustmentMonths));

@@ -4,12 +4,12 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**As of 2026-12-07, Phase 5 has its plan, approved in full by the owner, and its first two
-stages are done** (the log, "Phase 5 plan", "Phase 5 stage 1" and "Phase 5 stage 2"). Stage 2
-was checked in a cloud session with `pnpm verify`, 8 of 8 steps; the checks on GitHub
-passed for its commit (`17db3bdd`). The work is on
+**As of 2026-12-07, Phase 5 has its plan, approved in full by the owner, and its first three
+stages are done** (the log, "Phase 5 plan" and "Phase 5 stage 1" to "Phase 5 stage 3"). Stage 3
+was checked in a cloud session with `pnpm verify`, 9 of 9 steps; whether the checks on GitHub
+passed for its commit is in the line under the table of stages. The work is on
 `claude/busy-mccarthy-0nbtrm`, in pull request #365 into `de-novo`, which waits to be merged.
-Stage 3 is next, in a fresh session, when the owner says so.
+Stage 4 is next, in a fresh session, when the owner says so.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -63,8 +63,8 @@ pipeline.
 |---|---|---|
 | 1 | The deposit catalog and the book by segment; insured and uninsured | `403d173d` (pull request #365) |
 | 2 | Pricing and behaviour: tiers, specials, money that came for the rate, attrition, the shift between kinds of account, betas | `17db3bdd` (pull request #365) |
-| 3 | The other banks' deposits, and the beta backtest | next |
-| 4 | Wholesale deposits, fees and interchange | |
+| 3 | The other banks' deposits, and the beta backtest | this commit (pull request #365) |
+| 4 | Wholesale deposits, fees and interchange | next |
 | 5 | Wholesale funding and the contingency plan | |
 | 6 | Securities in depth, and all-in capital | |
 | 7 | Interest-rate risk; the loan terms Phase 4 left | |
@@ -76,22 +76,24 @@ pipeline.
 
 The checks on GitHub passed for stage 1's commit (`403d173d`). They passed for stage 2's commit (`17db3bdd`) too, on the pull request: "De Novo checks" and "Checks".
 
-Stage 2 as last verified (cloud session on Linux, the committed data): 1,076 unit tests; the
-pinned games re-pinned once; a ten-year game holds every invariant at 153 ms a month, with a
-forecast in 76 ms, a preview in 87 ms and a save of 24.4 MB; 26 browser tests, screenshots not
-compared. Saves are version 27. Data version `2026-06-30-ba8e91da0b`, unchanged.
+Those for stage 3's commit are read after the push, and the commit that follows it records them.
 
-**What stage 3 starts from.** The player's bank has the whole of `08` §2 to §4: deposits by
-product and kind of depositor (`bank/deposit-book.ts`), money that came for the rate, money
-moving between kinds of account and to money market funds (`bank/deposit-behavior.ts`),
-certificates broken early, pricing beyond one rate (`bank/deposit-pricing.ts`) and betas
-measured from the policy rate's turning points. The other banks have none of it: each line of
-theirs still follows the policy rate by the betas of its filings (`industry/month.ts`), with
-no segments, no uninsured share and no shift between lines. Stage 3 gives them those from the
-seeds, adds the rate survey's 10th and 90th percentiles, and builds the beta backtest
-(`OWNER_DECISIONS.md` 5.P3). Two things measured at stage 2 for it to bear in mind: a young
-bank's realized beta is mostly its changing mix, and a bank paying a point over its market
-gathers $700 million in five years and fails for capital.
+Stage 3 as last verified (cloud session on Linux, the committed data): 1,080 unit tests; the
+pinned games re-pinned once; the beta backtest passes its ten checks; a ten-year game holds
+every invariant at 195 ms a month on that machine (the commit before ran no faster there),
+with a forecast in 105 ms, a preview in 85 ms and a save of 24.4 MB; 26 browser tests,
+screenshots not compared. Saves are version 28. Data version `2026-06-30-ba8e91da0b`, unchanged.
+
+**What stage 4 starts from.** The catalog defines public funds, brokered and listing-service
+certificates and reciprocal deposits, raised in Treasury (`offered.through: 'funding'`), and
+none can be offered yet; their accounts are in the chart; a `wholesale` kind of depositor
+stands for money of no county. Money market accounts and certificates still take local
+governments' money unsecured (`OWNER_DECISIONS.md` 5.1.6: stage 4 moves it to public funds
+with their collateral). Each other bank carries its brokered, reciprocal, listing-service and
+public shares as filed (`industry/model.ts`, `depositFacts`). There are no fees and no
+interchange: the seeds have each bank's service charges over deposits (`serviceChargeRate`).
+Eligibility is decided on capital alone (5.P5). The chain has nine steps: a change to how the
+other banks pay on deposits must keep the beta backtest and the backtest of Phase 3 passing.
 
 No change to the data pipeline is planned, so every stage can be finished from a cloud session.
 Where a setting, a step of the month, a config file and a decision screen are added is in
@@ -123,8 +125,9 @@ Where a setting, a step of the month, a config file and a decision screen are ad
 ## Waiting on the owner
 
 No decision. The Phase 5 plan's seven were answered on 2026-12-07. Stage 1 of Phase 5 took seven
-decisions as it recommended (`OWNER_DECISIONS.md` 5.1.1 to 5.1.7) and stage 2 eight (5.2.1 to
-5.2.8), which are the owner's to read and to overturn; 5.1.1 changes what a new bank opens with. The cleanup stage took seven decisions as it recommended (`OWNER_DECISIONS.md`
+decisions as it recommended (`OWNER_DECISIONS.md` 5.1.1 to 5.1.7) stage 2 eight (5.2.1 to
+5.2.8) and stage 3 six (5.3.1 to 5.3.6), which are the owner's to read and to overturn; 5.1.1
+changes what a new bank opens with, and 5.3.1 and 5.3.2 refit three figures to the beta backtest. The cleanup stage took seven decisions as it recommended (`OWNER_DECISIONS.md`
 C.1 to C.7), none of which changes a game, and stage 11 its eight (4.11.1 to 4.11.8; the log
 has the figures behind each): they are the owner's to read and to overturn. The owner approved every decision of stages 6 to 9 on 2026-12-06 and of stage 10 on
 2026-12-07. All decisions made so far, with the other course for each and where it lives, are

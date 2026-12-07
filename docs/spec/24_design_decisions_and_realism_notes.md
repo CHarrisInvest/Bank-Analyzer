@@ -5337,3 +5337,89 @@ Two things to look at when the phase is tuned. The betas a young bank realizes a
 changing mix: the household lender's ran from −0.64 to 0.76 from one turning point to the
 next. And the devices together left the bank larger and no poorer, where a point over the
 market sank it: whether tiers and exception pricing are too cheap is acceptance's to judge.
+
+### 2026-12-07 — Phase 5 stage 3: the other banks' deposits, and the beta backtest (`08_deposits_funding_liquidity.md` §3.2-§3.4, §4; `14_ai_banks_and_competition.md` §4.1; `22_calibration_and_validation.md` §1, §3; `OWNER_DECISIONS.md` 5.P3)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 9 of 9 steps (the beta backtest is the new one). Nothing in
+the data pipeline changed. Saves are version 28. No screen was added or changed. Done in the
+session that did stages 1 and 2, at the owner's word.
+
+**What was built.**
+
+- **The beta backtest**, `pnpm sim:calibrate --layer deposits --markets`, a step of the chain.
+  The banks as the game starts with them are played through the rates as they went from
+  January 2022 to December 2025 (the shipped history), the rest of the economy held where the
+  game starts. Each bank's beta is measured as the pipeline measured its filings': what it
+  pays on a group of lines, 2022Q1 to 2023Q4 and 2024Q3 to 2025Q4, over the move in the policy
+  rate. A bank of the player's is opened in a county's markets, prices every deposit at its
+  market's rate by the game's own policy, and is held to the same record. Its rule and bands
+  are `industry/deposit-backtest.json`.
+- **The other banks' deposits move between their lines as rates move**, by the shifts the
+  player's own depositors follow, with each bank's deposits left as they were. The shift is
+  measured from the policy rate at the banks' data date, where a game starts, for the player
+  and the other banks alike (stage 2 had it as a figure in config).
+- **What each bank's filing says of its deposits**: the share over the insurance limit, which
+  the game then carries as a balance that moves with the bank's deposits, and the shares
+  through brokers, a reciprocal network and listing services and held by states and
+  municipalities, with the average account. Read models: `bankDeposits`, `industryDeposits`.
+- **The rate survey's 10th, 50th and 90th percentiles** for the bank's counties (`08` §3.2),
+  one vote a bank, kept with the game and given by `engine.deposits`.
+
+**What the backtest found, and what was changed for it.** As first run, four of its checks
+missed. Three figures were refitted (the exception of `CLAUDE.md` §8.3 for a figure that fails
+a check), and it passes.
+
+- **Certificates were lagged twice.** The filings' beta on time deposits is of the rate paid,
+  which already trails as certificates come due; the engine moved the rate offered by that
+  beta and then lagged the rate paid again. What a bank offers on time deposits now moves 1.1
+  times its filing's beta, and a quarter of its time deposits come due each month, where an
+  eighth did (`industry/books.json`, `behavior.deposits`). The backtest of Phase 3 still
+  passes, with the middle bank's margin 9 basis points over its report where it was 5.
+- **Checking moved too slowly**: a sixth of the way each month, where stage 2 had a twelfth
+  (`customers/deposit-behavior.json`, `mixShift.adjustmentMonths`).
+
+**Deviations and what was left out.**
+
+- The replay starts the banks of June 2026 at the rates of December 2021: a bank's rates start
+  at their 2026 levels, and only how they move is measured. `22` §1 names the FDIC's national
+  rates as a target; no supplied file has them.
+- The other banks' lines shift at one pace for every bank. They have no money that came for
+  the rate, no tiers and no specials: their pricing is their filings' betas.
+- A bank's uninsured deposits move with its deposits, not with whose they become; the shares
+  through brokers and the rest stay as filed. Stage 9, where a run takes uninsured money
+  first, changes the first.
+- The policy still prices off the survey's balance-weighted figure, not its middle bank: in
+  the replay the follower's interest checking came to be paid 0.60 of the policy rate's rise,
+  against 0.11 at the middle bank, because the largest banks of its county pay close to the
+  market there. Pricing by the survey's percentile is stage 10's.
+- The national digital rate board of `08` §3.2 is not built (stage 11, with the Rate survey).
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 5.3.1 to 5.3.6). The three
+refitted figures. The reference for the shift is where a game starts. The follower is judged
+on all its interest-bearing deposits at the mix it ends each window with, since a new bank's
+deposits change in kind as it grows; its kinds of account are shown and not held. The survey's
+range counts each bank once. Uninsured deposits move with a bank's deposits until stage 9.
+
+**Measured.**
+
+| The beta backtest | As first run | As committed | The filings' middle bank |
+|---|---|---|---|
+| Interest-bearing deposits, rates rising; falling | 0.33; 0.12 | 0.39; 0.21 | 0.36; 0.20 (within 0.05) |
+| Interest checking | 0.11; 0.02 | 0.11; 0.02 | 0.11; 0.02 (within 0.10) |
+| Savings and money market | 0.22; 0.05 | 0.22; 0.05 | 0.21; 0.06 |
+| Certificates | 0.45; 0.13 | 0.59; 0.33 | 0.56; 0.40 |
+| Checking's share of deposits lost for each point of rise | 3.0% | 3.8% (21.3% of deposits to 17.1%) | band 3% to 6% |
+| The bank pricing at its market, all interest-bearing | 0.42; 0.25 | 0.44; 0.26 | 0.36; 0.20 (within 0.10) |
+
+| | Stage 2 (`17db3bd`) | Stage 3 |
+|---|---|---|
+| `pnpm verify` | 8 of 8; 1,076 unit tests, 26 browser tests | 9 of 9; 1,080 and 26 |
+| Three games of a bank in no county market, 120 months | | the same to the cent; pinned games re-pinned once for the new state |
+| Backtest of Phase 3: the middle bank's margin; net interest income of all banks | 5 bps over; 1.0% over | 9 bps over (15 allowed); 2.1% over (5% allowed) |
+| Household lender after ten years: deposits, equity, leverage | $176.3M, $10.3M, 5.6% | $175.6M, $10.3M, 5.6% |
+| Commercial lender | fails March 2036 | fails April 2036 |
+| The other banks at the start | | 21.3% of deposits in checking that pays nothing, 45.7% uninsured |
+| A month of the ten-year game, each commit run alone twice on this machine (slower than at stage 2 by a fifth) | 178 and 210 ms | 199 and 205 ms; 195 in the chain |
+| A forecast; a preview; the save | 78 and 110 ms; 99 and 95 ms; 24.4 MB | 74 and 95 ms (105 in the chain); 83 and 95 ms; 24.4 MB |
+| The chain's ten-year game: its last hash | `a832c8bd4e9a97c0` | `498dfd31379bf19e` |

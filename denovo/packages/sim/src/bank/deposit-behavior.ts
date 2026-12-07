@@ -62,7 +62,7 @@ export function planMixShift(catalog: Catalog, book: DepositBook, policyRate: nu
   const left = (i: number, s: number) => Math.max(0, (book.segmentBalance[i * S + s] as number) - (plan.outflow[i * S + s] as number) - (plan.shiftOut[i * S + s] as number));
   const share = new Array<number>(P);
   mixShift.shifts.forEach((shift, j) => {
-    const target = (shift.perPoint * (policyRate - mixShift.referenceRate)) / POINT;
+    const target = (shift.perPoint * (policyRate - book.shiftReference)) / POINT;
     const gap = target - (book.shifted[j] as number);
     const step = (gap > 0 ? gap : gap * mixShift.reverseSpeed) / mixShift.adjustmentMonths;
     plan.shiftSteps[j] = step;

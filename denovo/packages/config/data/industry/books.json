@@ -139,34 +139,301 @@
         "rising": "betaRising",
         "falling": "betaFalling"
       }
+    },
+    "depositFacts": {
+      "uninsured": "depUninsured",
+      "brokered": "depBrokered",
+      "reciprocal": "depReciprocal",
+      "listing": "depListing",
+      "publicFunds": "depPublic",
+      "accounts": "depAccounts"
     }
   },
   "books": {
-    "mortgage": { "product": "res_1st_fixed30", "tiers": "consumer", "termMonths": 360, "fixed": { "benchmark": "mortgage30y" } },
-    "homeEquity": { "product": "heloc", "tiers": "consumer", "termMonths": 240, "floating": { "benchmark": "prime", "share": 0.85, "communityShare": 0.7 }, "fixed": { "benchmark": "ust5y" } },
-    "auto": { "product": "auto_indirect", "tiers": "consumer", "termMonths": 66, "fixed": { "benchmark": "ust3y" } },
-    "card": { "product": "credit_card_consumer", "tiers": "consumer", "termMonths": 36, "floating": { "benchmark": "prime", "share": 0.5 } },
-    "personal": { "product": "personal_installment", "tiers": "consumer", "termMonths": 48, "fixed": { "benchmark": "ust3y" } },
-    "ci": { "product": "ci_term", "tiers": "commercial", "termMonths": 60, "floating": { "benchmark": "prime", "share": 0.5, "communityShare": 0.3 }, "fixed": { "benchmark": "ust5y" } },
-    "creOwnerOccupied": { "product": "cre_owner_occ", "tiers": "commercial", "termMonths": 240, "floating": { "benchmark": "sofr", "share": 0.35, "communityShare": 0 }, "fixed": { "benchmark": "ust5y", "resetMonths": 60, "resetShare": 1 } },
-    "creOffice": { "product": "cre_nonowner_office", "tiers": "commercial", "termMonths": 300, "floating": { "benchmark": "sofr", "share": 0.35, "communityShare": 0 }, "fixed": { "benchmark": "ust5y", "resetMonths": 60, "resetShare": 1 } },
-    "creRetail": { "product": "cre_nonowner_retail", "tiers": "commercial", "termMonths": 300, "floating": { "benchmark": "sofr", "share": 0.35, "communityShare": 0 }, "fixed": { "benchmark": "ust5y", "resetMonths": 60, "resetShare": 1 } },
-    "creIndustrial": { "product": "cre_nonowner_industrial", "tiers": "commercial", "termMonths": 300, "floating": { "benchmark": "sofr", "share": 0.35, "communityShare": 0 }, "fixed": { "benchmark": "ust5y", "resetMonths": 60, "resetShare": 1 } },
-    "creHotel": { "product": "cre_nonowner_hotel", "tiers": "commercial", "termMonths": 300, "floating": { "benchmark": "sofr", "share": 0.35, "communityShare": 0 }, "fixed": { "benchmark": "ust5y", "resetMonths": 60, "resetShare": 1 } },
-    "creOther": { "product": "cre_nonowner_other", "tiers": "commercial", "termMonths": 300, "floating": { "benchmark": "sofr", "share": 0.35, "communityShare": 0 }, "fixed": { "benchmark": "ust5y", "resetMonths": 60, "resetShare": 1 } },
-    "multifamily": { "product": "multifamily", "tiers": "commercial", "termMonths": 300, "floating": { "benchmark": "sofr", "share": 0.35, "communityShare": 0 }, "fixed": { "benchmark": "ust5y", "resetMonths": 60, "resetShare": 1 } },
-    "construction1to4": { "product": "construction_1to4", "tiers": "commercial", "termMonths": 12, "floating": { "benchmark": "prime", "share": 0.8, "communityShare": 0.5 }, "fixed": { "benchmark": "ust2y" } },
-    "landDevelopment": { "product": "land_development", "tiers": "commercial", "termMonths": 24, "floating": { "benchmark": "prime", "share": 0.8, "communityShare": 0.5 }, "fixed": { "benchmark": "ust2y" } },
-    "farmland": { "product": "farmland", "tiers": "commercial", "termMonths": 240, "fixed": { "benchmark": "ust5y", "resetMonths": 60, "resetShare": 1 } },
-    "agProduction": { "product": "ag_production", "tiers": "commercial", "termMonths": 12, "floating": { "benchmark": "prime", "share": 0.5, "communityShare": 0.1 } },
-    "leases": { "product": "equipment_lease", "tiers": "commercial", "termMonths": 48, "fixed": { "benchmark": "ust3y" } },
-    "municipal": { "product": "municipal_loans", "tiers": "commercial", "termMonths": 120, "fixed": { "benchmark": "ust10y" } },
-    "mortgageWarehouse": { "product": "ndfi_warehouse", "tiers": "commercial", "termMonths": 3, "floating": { "benchmark": "sofr", "share": 1 } },
-    "fundFinance": { "product": "ndfi_fund_finance", "tiers": "commercial", "termMonths": 24, "floating": { "benchmark": "sofr", "share": 0.9 } },
-    "otherNonbankFinancial": { "product": "ndfi_fund_finance", "tiers": "commercial", "termMonths": 36, "floating": { "benchmark": "sofr", "share": 0.8 } },
-    "securitiesBased": { "product": "securities_based", "tiers": "commercial", "termMonths": 36, "floating": { "benchmark": "sofr", "share": 0.9 } },
-    "otherLoans": { "product": "loans_to_depositories", "tiers": "commercial", "termMonths": 60, "floating": { "benchmark": "prime", "share": 0.5, "communityShare": 0.1 }, "fixed": { "benchmark": "ust5y" } },
-    "foreignOffice": { "product": "ci_term", "tiers": "commercial", "termMonths": 60, "floating": { "benchmark": "sofr", "share": 0.7 } }
+    "mortgage": {
+      "product": "res_1st_fixed30",
+      "tiers": "consumer",
+      "termMonths": 360,
+      "fixed": {
+        "benchmark": "mortgage30y"
+      }
+    },
+    "homeEquity": {
+      "product": "heloc",
+      "tiers": "consumer",
+      "termMonths": 240,
+      "floating": {
+        "benchmark": "prime",
+        "share": 0.85,
+        "communityShare": 0.7
+      },
+      "fixed": {
+        "benchmark": "ust5y"
+      }
+    },
+    "auto": {
+      "product": "auto_indirect",
+      "tiers": "consumer",
+      "termMonths": 66,
+      "fixed": {
+        "benchmark": "ust3y"
+      }
+    },
+    "card": {
+      "product": "credit_card_consumer",
+      "tiers": "consumer",
+      "termMonths": 36,
+      "floating": {
+        "benchmark": "prime",
+        "share": 0.5
+      }
+    },
+    "personal": {
+      "product": "personal_installment",
+      "tiers": "consumer",
+      "termMonths": 48,
+      "fixed": {
+        "benchmark": "ust3y"
+      }
+    },
+    "ci": {
+      "product": "ci_term",
+      "tiers": "commercial",
+      "termMonths": 60,
+      "floating": {
+        "benchmark": "prime",
+        "share": 0.5,
+        "communityShare": 0.3
+      },
+      "fixed": {
+        "benchmark": "ust5y"
+      }
+    },
+    "creOwnerOccupied": {
+      "product": "cre_owner_occ",
+      "tiers": "commercial",
+      "termMonths": 240,
+      "floating": {
+        "benchmark": "sofr",
+        "share": 0.35,
+        "communityShare": 0
+      },
+      "fixed": {
+        "benchmark": "ust5y",
+        "resetMonths": 60,
+        "resetShare": 1
+      }
+    },
+    "creOffice": {
+      "product": "cre_nonowner_office",
+      "tiers": "commercial",
+      "termMonths": 300,
+      "floating": {
+        "benchmark": "sofr",
+        "share": 0.35,
+        "communityShare": 0
+      },
+      "fixed": {
+        "benchmark": "ust5y",
+        "resetMonths": 60,
+        "resetShare": 1
+      }
+    },
+    "creRetail": {
+      "product": "cre_nonowner_retail",
+      "tiers": "commercial",
+      "termMonths": 300,
+      "floating": {
+        "benchmark": "sofr",
+        "share": 0.35,
+        "communityShare": 0
+      },
+      "fixed": {
+        "benchmark": "ust5y",
+        "resetMonths": 60,
+        "resetShare": 1
+      }
+    },
+    "creIndustrial": {
+      "product": "cre_nonowner_industrial",
+      "tiers": "commercial",
+      "termMonths": 300,
+      "floating": {
+        "benchmark": "sofr",
+        "share": 0.35,
+        "communityShare": 0
+      },
+      "fixed": {
+        "benchmark": "ust5y",
+        "resetMonths": 60,
+        "resetShare": 1
+      }
+    },
+    "creHotel": {
+      "product": "cre_nonowner_hotel",
+      "tiers": "commercial",
+      "termMonths": 300,
+      "floating": {
+        "benchmark": "sofr",
+        "share": 0.35,
+        "communityShare": 0
+      },
+      "fixed": {
+        "benchmark": "ust5y",
+        "resetMonths": 60,
+        "resetShare": 1
+      }
+    },
+    "creOther": {
+      "product": "cre_nonowner_other",
+      "tiers": "commercial",
+      "termMonths": 300,
+      "floating": {
+        "benchmark": "sofr",
+        "share": 0.35,
+        "communityShare": 0
+      },
+      "fixed": {
+        "benchmark": "ust5y",
+        "resetMonths": 60,
+        "resetShare": 1
+      }
+    },
+    "multifamily": {
+      "product": "multifamily",
+      "tiers": "commercial",
+      "termMonths": 300,
+      "floating": {
+        "benchmark": "sofr",
+        "share": 0.35,
+        "communityShare": 0
+      },
+      "fixed": {
+        "benchmark": "ust5y",
+        "resetMonths": 60,
+        "resetShare": 1
+      }
+    },
+    "construction1to4": {
+      "product": "construction_1to4",
+      "tiers": "commercial",
+      "termMonths": 12,
+      "floating": {
+        "benchmark": "prime",
+        "share": 0.8,
+        "communityShare": 0.5
+      },
+      "fixed": {
+        "benchmark": "ust2y"
+      }
+    },
+    "landDevelopment": {
+      "product": "land_development",
+      "tiers": "commercial",
+      "termMonths": 24,
+      "floating": {
+        "benchmark": "prime",
+        "share": 0.8,
+        "communityShare": 0.5
+      },
+      "fixed": {
+        "benchmark": "ust2y"
+      }
+    },
+    "farmland": {
+      "product": "farmland",
+      "tiers": "commercial",
+      "termMonths": 240,
+      "fixed": {
+        "benchmark": "ust5y",
+        "resetMonths": 60,
+        "resetShare": 1
+      }
+    },
+    "agProduction": {
+      "product": "ag_production",
+      "tiers": "commercial",
+      "termMonths": 12,
+      "floating": {
+        "benchmark": "prime",
+        "share": 0.5,
+        "communityShare": 0.1
+      }
+    },
+    "leases": {
+      "product": "equipment_lease",
+      "tiers": "commercial",
+      "termMonths": 48,
+      "fixed": {
+        "benchmark": "ust3y"
+      }
+    },
+    "municipal": {
+      "product": "municipal_loans",
+      "tiers": "commercial",
+      "termMonths": 120,
+      "fixed": {
+        "benchmark": "ust10y"
+      }
+    },
+    "mortgageWarehouse": {
+      "product": "ndfi_warehouse",
+      "tiers": "commercial",
+      "termMonths": 3,
+      "floating": {
+        "benchmark": "sofr",
+        "share": 1
+      }
+    },
+    "fundFinance": {
+      "product": "ndfi_fund_finance",
+      "tiers": "commercial",
+      "termMonths": 24,
+      "floating": {
+        "benchmark": "sofr",
+        "share": 0.9
+      }
+    },
+    "otherNonbankFinancial": {
+      "product": "ndfi_fund_finance",
+      "tiers": "commercial",
+      "termMonths": 36,
+      "floating": {
+        "benchmark": "sofr",
+        "share": 0.8
+      }
+    },
+    "securitiesBased": {
+      "product": "securities_based",
+      "tiers": "commercial",
+      "termMonths": 36,
+      "floating": {
+        "benchmark": "sofr",
+        "share": 0.9
+      }
+    },
+    "otherLoans": {
+      "product": "loans_to_depositories",
+      "tiers": "commercial",
+      "termMonths": 60,
+      "floating": {
+        "benchmark": "prime",
+        "share": 0.5,
+        "communityShare": 0.1
+      },
+      "fixed": {
+        "benchmark": "ust5y"
+      }
+    },
+    "foreignOffice": {
+      "product": "ci_term",
+      "tiers": "commercial",
+      "termMonths": 60,
+      "floating": {
+        "benchmark": "sofr",
+        "share": 0.7
+      }
+    }
   },
   "minRemainingTermMonths": 6,
   "openBucketExtraMonths": 24,
@@ -182,7 +449,8 @@
   "behavior": {
     "deposits": {
       "passThroughPerMonth": 0.5,
-      "timeRollPerMonth": 0.125
+      "timeRollPerMonth": 0.25,
+      "timeOfferedBeta": 1.1
     },
     "growth": {
       "longRun": 0.04,
@@ -195,7 +463,18 @@
       "allowanceAdjustmentPerMonth": 0.25,
       "allowanceShare": 0.25,
       "mostDefaultsPerMonth": 0.2,
-      "record": { "lowest": 0.02, "highest": 8, "fadePerYear": { "above": 0.35, "below": 0.1 }, "standing": { "lowest": 0.5, "highest": 2 } },
+      "record": {
+        "lowest": 0.02,
+        "highest": 8,
+        "fadePerYear": {
+          "above": 0.35,
+          "below": 0.1
+        },
+        "standing": {
+          "lowest": 0.5,
+          "highest": 2
+        }
+      },
       "lumpy": {
         "exactAboveDefaults": 20,
         "averageLoan": {
@@ -226,7 +505,12 @@
           "foreignOffice": 5000000
         }
       },
-      "standards": { "perTightening": 1, "perChargeOffPoint": 1, "mostMove": 1.5, "adjustmentPerMonth": 0.15 },
+      "standards": {
+        "perTightening": 1,
+        "perChargeOffPoint": 1,
+        "mostMove": 1.5,
+        "adjustmentPerMonth": 0.15
+      },
       "source": "A book loses by the credit model for the product named in its entry. In the economy the banks started in, that is the model's figure times the bank's own record: what it reported losing on the book against what the model expects of such a book, held within the limits. What the economy adds after that is the model's own, times the bank's standing against the banks of its size (its record over theirs, within record.standing): a record earned in good years says little of what a recession will cost. It drifts toward the record of the banks of its size on the same book, taken together: by fadePerYear.above of the distance a year where it loses more than they do (14 §4.5: four to eight quarters), and by fadePerYear.below where it loses less, which a careful lender can go on doing. The allowance looks through to allowanceShare of a rise in what the model expects a book to lose: a quarter, set against the backtest (the stand-in looked through to half of its own cruder measure). A book with few loans loses in lumps: the size of an ordinary loan of each book is a judgment. Standards tighten by perTightening levels for a net share of 1 of banks tightening, and by perChargeOffPoint for each point the bank's charge-offs over loans stand above where they started (14 §4.1). Judgment figures."
     },
     "securities": {

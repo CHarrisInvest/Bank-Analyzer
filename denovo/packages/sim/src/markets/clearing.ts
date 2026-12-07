@@ -167,6 +167,78 @@ export function surveyDepositRates(model: MarketModel, industry: IndustryModel, 
   return Object.fromEntries(kinds.map((kind, k) => [kind, counted > 0 ? (survey[k] as number) / counted : 0]));
 }
 
+/** Where the middle of a county survey lies and how far its ends are (08 §3.2): the rates a tenth, half and nine tenths of the providers offer no more than. */
+export interface RateRange {
+  readonly p10: number;
+  readonly median: number;
+  readonly p90: number;
+}
+
+/**
+ * The spread of what the banks with offices in the given counties offer on each kind of deposit,
+ * keyed by kind of deposit line, as a rate survey has it: every bank in a county counts once,
+ * whatever it holds there, and the counties by `weights`, as in `surveyDepositRates`. A kind
+ * nobody there offers has no entry.
+ */
+export function surveyDepositRange(model: MarketModel, industry: IndustryModel, state: MarketState, banks: IndustryState, counties: readonly number[], weights?: readonly number[]): Record<string, RateRange> {
+  const S = model.segments.length;
+  const D = industry.sheet.deposits.length;
+  const L = industry.sheet.count;
+  const kinds = [...new Set(industry.sheet.deposits.map((line) => line.type as string))].filter((kind) => kind !== 'nib');
+  const quotes = new Map<string, { rate: number; weight: number }[]>(kinds.map((kind) => [kind, []]));
+  counties.forEach((county, at) => {
+    const found: { bank: number; held: number }[] = [];
+    let total = 0;
+    for (let h = model.countyStart[county] as number; h < (model.countyStart[county + 1] as number); h++) {
+      if (model.holderKind[h] !== BANK) continue;
+      let held = 0;
+      for (let s = 0; s < S; s++) held += state.deposits[h * S + s] as number;
+      if (!(held > 0)) continue;
+      found.push({ bank: model.holderOwner[h] as number, held });
+      total += held;
+    }
+    if (!(total > 0)) return;
+    const weight = weights ? (weights[at] as number) : total;
+    for (const { bank: b } of found) {
+      const premium = banks.depositPremium[b] as number;
+      for (const kind of kinds) {
+        // Lines of one kind count by the bank's balances in them, as in the survey's own figure.
+        let balance = 0;
+        let paid = 0;
+        let plain = 0;
+        let lines = 0;
+        industry.sheet.deposits.forEach((line, d) => {
+          if (line.type !== kind) return;
+          const offered = Math.max(0, (banks.depositOffered[b * D + d] as number) + premium);
+          const own = Math.max(0, banks.sheet[b * L + line.line] as number);
+          balance += own;
+          paid += own * offered;
+          plain += offered;
+          lines += 1;
+        });
+        // A survey asks each provider once: a bank counts as one, however much it holds there.
+        if (lines > 0) quotes.get(kind)?.push({ rate: balance > 0 ? paid / balance : plain / lines, weight: weight / found.length });
+      }
+    }
+  });
+  const range: Record<string, RateRange> = {};
+  for (const kind of kinds) {
+    const list = (quotes.get(kind) ?? []).filter((quote) => quote.weight > 0).sort((a, b) => a.rate - b.rate);
+    const all = list.reduce((sum, quote) => sum + quote.weight, 0);
+    if (!(all > 0)) continue;
+    const at = (share: number): number => {
+      let seen = 0;
+      for (const quote of list) {
+        seen += quote.weight;
+        if (seen >= share * all) return quote.rate;
+      }
+      return list[list.length - 1]?.rate ?? 0;
+    };
+    range[kind] = { p10: at(0.1), median: at(0.5), p90: at(0.9) };
+  }
+  return range;
+}
+
 /** The player's bank in a month's deposit clearing: where it stands, and what it offers each segment now. */
 /**
  * What a newcomer would face in a county the markets have not yet cleared with it in: every
@@ -465,6 +537,7 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
       for (const county of guest.counties) visitorAt[county] = -1;
       // The rates it prices against are those of the counties it gathers deposits in.
       guest.survey = surveyDepositRates(model, industry, state, banks, guest.counties, guest.branches);
+      guest.surveyRange = surveyDepositRange(model, industry, state, banks, guest.counties, guest.branches);
     }
 
     // ---- Within each channel, the banks behind it compete for one another's share the same way ----

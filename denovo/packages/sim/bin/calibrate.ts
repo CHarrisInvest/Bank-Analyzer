@@ -15,6 +15,9 @@
  *   pnpm sim:calibrate --layer stress      (every bank through the forecast's severely adverse
  *                                           scenario: each kind of loan's worst quarter against
  *                                           appendix B; --markets clears the county markets)
+ *   pnpm sim:calibrate --layer deposits --markets   (the beta backtest: the banks played through the
+ *                                           rates of January 2022 to December 2025, against the
+ *                                           betas of their filings)
  *   pnpm sim:calibrate --layer credit      (the credit model through the economy as it went since
  *                                           1985 and through the severe scenario, against the
  *                                           Federal Reserve's charge-off rates and appendix B;
@@ -27,6 +30,7 @@
 import { calibrationConfig, cohortsConfig, creditConfig, loanProducts, ECONOMIC_VOLATILITIES, industryConfig, macroModelConfig, outlookConfig, tiersConfig, type EconomicVolatility } from '@denovo/config';
 import { bankSeedsMetaSchema, banksFileSchema, creditUnionsFileSchema, currentDataSchema, decodeColumns, depositModelsFileSchema, depositTamMetaSchema, geoIndexSchema, geoStatesSchema, loanFeeTamMetaSchema, loanFootprintMetaSchema, macroHistoryMetaSchema, macroInitialStateSchema, type MacroInitialState } from '@denovo/data-schema';
 import { runBacktest } from './backtest';
+import { runDepositBacktest } from './deposit-backtest';
 import { runCreditCalibration } from './credit-calibration';
 import { runIndustryStress } from './industry-stress';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -53,7 +57,7 @@ function fail(message: string): never {
   console.error(`sim:calibrate: ${message}`);
   process.exit(1);
 }
-if (args.layer !== 'macro' && args.layer !== 'industry' && args.layer !== 'agents' && args.layer !== 'credit' && args.layer !== 'stress') fail(`--layer must be macro, industry, agents, credit or stress, got "${args.layer}"`);
+if (args.layer !== 'macro' && args.layer !== 'industry' && args.layer !== 'agents' && args.layer !== 'credit' && args.layer !== 'stress' && args.layer !== 'deposits') fail(`--layer must be macro, industry, agents, credit, stress or deposits, got "${args.layer}"`);
 if (!(ECONOMIC_VOLATILITIES as readonly string[]).includes(args.setting)) fail(`--setting must be one of ${ECONOMIC_VOLATILITIES.join(', ')}`);
 const setting = args.setting as EconomicVolatility;
 
@@ -155,6 +159,10 @@ if (args.layer === 'credit') {
 }
 if (args.layer === 'stress') {
   const passed = runIndustryStress({ dataRoot: root, dataVersion: current.dataVersion, ...(args.markets ? { markets: marketAssets() } : {}) }, fail);
+  process.exit(passed ? 0 : 1);
+}
+if (args.layer === 'deposits') {
+  const passed = runDepositBacktest({ dataRoot: root, dataVersion: current.dataVersion, ...(args.markets ? { markets: marketAssets() } : {}) }, fail);
   process.exit(passed ? 0 : 1);
 }
 if (args.layer === 'agents') {

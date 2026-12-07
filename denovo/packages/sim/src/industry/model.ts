@@ -3,7 +3,7 @@
  * showed it at the start, read from `institutions/seeds.*` and joined to the engine's config.
  * Built once per engine; never part of a save. What changes during play is in `state.ts`.
  */
-import type { BenchmarkId, CreditConfig, IndustryConfig, LoanProduct, MacroModelConfig, TiersConfig } from '@denovo/config';
+import type { BenchmarkId, CreditConfig, DepositBehaviorConfig, IndustryConfig, LoanProduct, MacroModelConfig, TiersConfig } from '@denovo/config';
 import type { BankSeedsMeta, BanksFile, ColumnArray, ColumnTable } from '@denovo/data-schema';
 import { buildCreditModel, seasoningAges, type CreditModel } from '../credit/model';
 
@@ -129,6 +129,21 @@ export interface IndustryModel {
   readonly betaRising: Float64Array;
   readonly betaFalling: Float64Array;
   /**
+   * What each bank's filings say of its deposits beyond their lines, by bank: as shares of its
+   * domestic deposits, what is over the insurance limit and what came through brokers, a
+   * reciprocal network or a listing service or is held by states and municipalities; and the
+   * average balance of one of its accounts, dollars (0 where the filing has no count).
+   */
+  /**
+   * Money moving between a bank's deposit lines as rates move (08 §3.4), as the player's own
+   * does: for each shift, the lines it leaves, the lines of each kind it goes to with the kind's
+   * share, and the share of balances that moves for each point of the policy rate. Empty where
+   * the model was built without the setting.
+   */
+  readonly shifts: readonly { readonly from: readonly number[]; readonly to: readonly { readonly lines: readonly number[]; readonly share: number }[]; readonly perPoint: number }[];
+  readonly shiftPace: { readonly adjustmentMonths: number; readonly reverseSpeed: number };
+  readonly depositFacts: { readonly uninsured: Float64Array; readonly brokered: Float64Array; readonly reciprocal: Float64Array; readonly listing: Float64Array; readonly publicFunds: Float64Array; readonly averageAccount: Float64Array };
+  /**
    * What each bank's filings show it earning and spending, carried forward as rates, by bank: a
    * bank without a full year of filings takes the median of its peer group.
    */
@@ -183,7 +198,7 @@ function approvalAt(tiers: TiersConfig, level: number): number[] {
   return a.map((rate, t) => rate + ((b[t] ?? rate) - rate) * weight);
 }
 
-export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, seasoningWidths: readonly number[], assets: IndustryAssets, creditParts: IndustryCreditParts, mergeTiers = true): IndustryModel {
+export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, seasoningWidths: readonly number[], assets: IndustryAssets, creditParts: IndustryCreditParts, mergeTiers = true, mixShift?: DepositBehaviorConfig['mixShift']): IndustryModel {
   const { meta, table } = assets.seeds;
   const n = meta.count;
   if (table.count !== n) throw new RangeError(`institutions/seeds.bin has ${table.count} banks, described as ${n}`);
@@ -345,11 +360,35 @@ export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, s
     if (!betas) return;
     const rising = column(betas.rising);
     const falling = column(betas.falling);
+    // The filings' beta on time deposits is of the rate paid; what is offered on new ones moves further.
+    const offered = entry.type === 'time' ? config.behavior.deposits.timeOfferedBeta : 1;
     for (let b = 0; b < n; b++) {
-      betaRising[b * D + d] = rising[b] as number;
-      betaFalling[b * D + d] = falling[b] as number;
+      betaRising[b * D + d] = (rising[b] as number) * offered;
+      betaFalling[b * D + d] = (falling[b] as number) * offered;
     }
   });
+
+  // ---- What the filings say of deposits beyond their lines, as shares of each bank's domestic deposits ----
+  const domestic = new Float64Array(n);
+  config.lines.deposits.forEach((entry) => {
+    if (entry.type === 'foreign') return;
+    const held = column(entry.line);
+    for (let b = 0; b < n; b++) domestic[b] = (domestic[b] as number) + Math.max(0, held[b] as number);
+  });
+  const shareOf = (name: string) => {
+    const reported = column(name);
+    return Float64Array.from(domestic, (held, b) => (held > 0 ? Math.min(1, Math.max(0, (reported[b] as number) / held)) : 0));
+  };
+  const facts = config.parameters.depositFacts;
+  const accounts = column(facts.accounts);
+  const depositFacts = {
+    uninsured: shareOf(facts.uninsured),
+    brokered: shareOf(facts.brokered),
+    reciprocal: shareOf(facts.reciprocal),
+    listing: shareOf(facts.listing),
+    publicFunds: shareOf(facts.publicFunds),
+    averageAccount: Float64Array.from(domestic, (held, b) => ((accounts[b] as number) > 0 ? held / (accounts[b] as number) : 0)),
+  };
 
   // ---- What a bank earns and spends beyond loans, securities and deposits, as rates it carries forward ----
   const peerGroup = column(meta.peerGroupColumn);
@@ -415,6 +454,13 @@ export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, s
     depositRate,
     betaRising,
     betaFalling,
+    depositFacts,
+    shifts: (mixShift?.shifts ?? []).map((shift) => ({
+      from: config.lines.deposits.flatMap((entry, d) => ((shift.from as readonly string[]).includes(entry.type) ? [d] : [])),
+      to: Object.entries(shift.to).map(([kind, share]) => ({ lines: config.lines.deposits.flatMap((entry, d) => (entry.type === kind ? [d] : [])), share })),
+      perPoint: shift.perPoint,
+    })),
+    shiftPace: { adjustmentMonths: mixShift?.adjustmentMonths ?? 1, reverseSpeed: mixShift?.reverseSpeed ?? 1 },
     rates,
     cashShare,
     loansToDeposits,

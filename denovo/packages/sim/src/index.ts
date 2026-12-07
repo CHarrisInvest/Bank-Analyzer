@@ -384,11 +384,11 @@ export { buildIndustryModel, industryCreditParts, TIER_SETS, type BookModel, typ
 export { approvedMix, createIndustryCredit, standardsAt, type IndustryCredit, type IndustryCreditEnv, type Tightening } from './industry/credit';
 export { createIndustryState, industryFailures, bookIndex, bookReference, floatingShareOf, industryStateProblem, RESULT_AT, RESULT_LINES, RESULT_MONTHS, TIE_TOLERANCE, type IndustryState, type PastRates, type ResultLine } from './industry/state';
 export { createIndustryMonth, type FundingNeed, type IndustryFlows, type IndustryMonth, type IndustryMonthEnv, type LoanRunoff } from './industry/month';
-export { bankAssets, bankFigures, competitorsTable, industryResults, industryStartChecks, industryTotals, PEER_FIGURES, peerGroup, peerGroupOf, type BankFigures, type IndustryResults, type IndustryTotals, type PeerFigure, type PeerGroup, type StartCheck } from './industry/selectors';
+export { bankAssets, bankDeposits, bankFigures, competitorsTable, industryDeposits, industryResults, industryStartChecks, industryTotals, type BankDeposits, PEER_FIGURES, peerGroup, peerGroupOf, type BankFigures, type IndustryResults, type IndustryTotals, type PeerFigure, type PeerGroup, type StartCheck } from './industry/selectors';
 export { BANK, buildMarketModel, CHANNEL, countyNamed, CREDIT_UNION, HOLDER_KINDS, type HolderKind, type LoanMarketModel, type MarketAssets, type MarketModel } from './markets/model';
 export { addCounty, countyBranchHeld, countyLocalLoans, createGuest, DEPOSIT_MARKET, DM, guestDepositGain, guestDepositPull, guestLending, guestLoanPull, type GuestTerms, LMK, LOAN_MARKET, officeWeight, projectGuest, type Guest, type GuestPull } from './markets/guest';
 export { buildFranchiseModel, franchiseDepositPlan, franchiseLoanPlan, franchisePostures, franchiseSegmentRates, productWeights, reconcileFranchise, type FranchiseModel } from './game/franchise';
-export { countyOfficeWeights, scoutCounty, surveyDepositRates, type DepositVisitor, type LoanVisitor } from './markets/clearing';
+export { countyOfficeWeights, scoutCounty, surveyDepositRange, surveyDepositRates, type RateRange, type DepositVisitor, type LoanVisitor } from './markets/clearing';
 export { advanceOffices, branchesAllowed, countyLabel, networkView, officeCosts, officeLimits, officeQuote, type NetworkCounty, type NetworkView, type OfficeQuote } from './game/network';
 export { createDepositClearing, createLoanClearing, nationalSegmentRates, segmentLineWeights, segmentRates, type DepositClearing, type LoanClearing } from './markets/clearing';
 export { bankMarketDeposits, createMarketState, followBanks, marketFailures, marketStateProblem, MARKET_TOLERANCE, type MarketState } from './markets/state';

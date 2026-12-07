@@ -184,6 +184,9 @@ describe('saving a game with an economy', () => {
 // The state gained the money that came for the rate, balances on a rate for new money, what betas are measured from, the pricing
 // beyond the rates and one product (the certificate special). The same three games of a bank in no county market were set beside the
 // commit before: every month's summary, the ledger and the deposits by product are what they were to the cent through 120 months.
+// Re-pinned 2026-12-07 with the other banks' deposits (docs/spec/24, Phase 5 stage 3): the state changed and the results did not. A
+// bank's deposit book now carries the policy rate its shifts between accounts are measured from. The same three games of a bank in no
+// county market were set beside the commit before: the same to the cent through 120 months.
 describe('golden hashes, with an economy', () => {
   // Pinned 2026-12-05 with the national model (docs/spec/24, Phase 2). These move with any change to
   // the economy or the bank; the hashes in save.test.ts cover the bank alone, with rates frozen.
@@ -219,9 +222,9 @@ describe('golden hashes, with an economy', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"c1ec2300afddec51"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"3552c47e3a263b0e"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"15c07e3805922f41"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"bd9611540037c653"`);
   });
 });

@@ -33,10 +33,12 @@ export const depositBehaviorSchema = versioned(1, {
     betaRising: z.number().min(0).max(1.5),
     betaFalling: z.number().min(0).max(1.5),
   }),
-  /** Money moving between kinds of account at the same bank as rates move (§3.4, "mix shift"). */
+  /**
+   * Money moving between kinds of account at the same bank as rates move (§3.4, "mix shift"),
+   * measured from the policy rate at which the banks' holdings were measured: the rate a game
+   * starts at.
+   */
   mixShift: z.strictObject({
-    /** The policy rate at which the segments hold what `markets/dynamics.json` says they hold. */
-    referenceRate: z.number().min(0).max(0.2),
     /** Months over which balances catch up with where the policy rate puts them. */
     adjustmentMonths: z.number().int().min(1).max(60),
     /** How fast money moves back when rates fall, against how fast it moved out. */

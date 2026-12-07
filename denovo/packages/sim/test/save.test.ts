@@ -281,17 +281,20 @@ describe('journal retention', () => {
 // The state gained the money that came for the rate, balances on a rate for new money, what betas are measured from, the pricing
 // beyond the rates and one product (the certificate special). The same three games of a bank in no county market were set beside the
 // commit before: every month's summary, the ledger and the deposits by product are what they were to the cent through 120 months.
+// Re-pinned 2026-12-07 with the other banks' deposits (docs/spec/24, Phase 5 stage 3): the state changed and the results did not. A
+// bank's deposit book now carries the policy rate its shifts between accounts are measured from. The same three games of a bank in no
+// county market were set beside the commit before: the same to the cent through 120 months.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"bd3b77ac768df6c6"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"6e0d5179edf8adf1"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"432f024b63db44f7"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"82e527995d90a242"`);
   });
 });
 
