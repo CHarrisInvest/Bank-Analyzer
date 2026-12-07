@@ -9,8 +9,9 @@ cloud session that can push only to its own branch, `claude/elegant-cannon-b64x6
 one pull request from that branch into `de-novo`, #361 (opened as "De Novo Phase 4 stage 9";
 it now carries stage 9, the owner's decisions on it, and stage 10, which the owner asked for
 before the pull request was merged). **Merge it before stage 11 starts**; no other session
-branch is begun while it waits (`CLAUDE.md` §9.6). Stage 10's seven decisions wait on the
-owner (below).
+branch is begun while it waits (`CLAUDE.md` §9.6). The owner has answered the decisions of
+both stages; the commits that record the answers are in the same pull request and change
+only `docs/spec/`.
 
 ## Done
 
@@ -36,15 +37,15 @@ Phase 4 follows the plan in the log, "Phase 4 plan" (2026-12-06), as the owner a
 | 7 | Material loans: the large loans kept one by one | `46c685c8` |
 | 8 | Foreclosure, other real estate owned and workouts | `1d5d4f93` (pull request #359) |
 | 9 | Sales, guarantees, programs and participations | `2dc86bb3` (pull request #361) |
-| 10 | Policy and Delegated modes for lending and credit | the commit this page is in (pull request #361) |
+| 10 | Policy and Delegated modes for lending and credit | `4d9d6c8a` (pull request #361) |
 
 Stage 10 as last verified (cloud session on Linux, the committed data, `pnpm verify`, 8 of 8
 steps): 1,059 unit tests; the backtest meets its rule; a severe recession costs 2.93% of
 loans a year at the worst; every credit product in its band; a ten-year game holds every
 invariant at 184 ms a month on that machine (the commit before it ran at the same pace
 there; the owner's machine measured 118 ms at stage 7); 25 browser tests, with screenshots
-not compared (see what is owed). Whether the checks on GitHub passed for the commit is in the
-pull request. Saves are version 25. Data version `2026-06-30-ba8e91da0b`, unchanged: the
+not compared (see what is owed). The checks on GitHub passed for the commit. Saves are
+version 25. Data version `2026-06-30-ba8e91da0b`, unchanged: the
 stage changed nothing in the data pipeline.
 
 ## Next
@@ -55,10 +56,9 @@ starts with a plan entry in the log and the owner's decisions on it, as Phases 3
 
 ### Stage 11, for the session that starts it
 
-- **Before it starts.** The session is on `de-novo` with stages 9 and 10 merged (the design
-  log ends with the stage 10 entry, or with the owner's decisions on it). If the owner has
-  answered stage 10's decisions and they are not yet recorded, record them first
-  (`CLAUDE.md` §8.8).
+- **Before it starts.** The session is on `de-novo` with stages 9 and 10 and the owner's
+  decisions on both merged (the design log ends with "Owner's decisions on Phase 4 stage
+  10"). Nothing waits on the owner.
 - **Scope, by the plan** (the log, "Phase 4 plan", item 11 and "How the roadmap's criteria
   will be judged"): the acceptance record for Phase 4, with events and log entries for what
   the phase produces, and an automated check of forecast and preview latency. The criteria:
@@ -74,8 +74,9 @@ starts with a plan entry in the log and the owner's decisions on it, as Phases 3
     with banks of the record; review the judgment figures of `credit/sales.json` and
     `credit/programs.json`; consider giving every loan product only its own share of its
     market.
-  - Stage 10: compare loans on modified terms with the record now that programs cost staff
-    time and keep some borrowers behind; review the house figures of `player/policies.json`;
+  - Stage 10 (`OWNER_DECISIONS.md` 4.10.4, 4.10.5): compare loans on modified terms with the
+    record now that programs cost staff time and keep some borrowers behind; review the house
+    figures of `player/policies.json`;
     and the delegation checks of `26` §11 as far as Phase 4 can judge them (a bank left to
     its department heads survives ten years across seeds; switching modes never changes a
     setting without an entry in the change list).
@@ -88,36 +89,17 @@ starts with a plan entry in the log and the owner's decisions on it, as Phases 3
     limit on how long property may be held (4.8.4); concentration caps as a lending policy.
     Phase 7: what making a mortgage costs in staff, and the commission on one sold (4.9.2).
     Phase 9: servicing kept, sales of guaranteed parts, securitization, desks; **the other
-    banks selling and buying loans** (4.9.7); a rule for buying parts of loans, if the owner
-    takes that course (stage 10, decision 1). Phase 11: standing orders, advisors'
-    suggestions and the delegation scorecard (`26` §3, §5, §7).
+    banks selling and buying loans** (4.9.7); a rule for buying parts of loans (4.10.1).
+    Phase 11: standing orders, advisors' suggestions and the delegation scorecard (`26` §3,
+    §5, §7).
 
 ## Waiting on the owner
 
-**Stage 10's seven decisions**, each with the figures behind it and a recommendation in the
-log's stage 10 entry ("For the owner"):
-
-1. Partners, approvals, sales out of the portfolio and buying parts of loans stay the
-   player's own in every mode, where the stage 9 entry had said modes for partners' spending
-   and for buying would come. *Recommended:* keep; give buying a rule with the business lines
-   of Phase 9.
-2. What the Balanced style hands over: credit administration, the loans kept one by one and
-   the allowance to department heads; mortgage sales and loan pricing to policies.
-   *Recommended:* accept.
-3. Every policy starts from the department head's figures. *Recommended:* keep.
-4. What each modification program costs in staff time and in borrowers who stay behind for
-   it (the answer to 4.8.1): the cheaper programs now come out level with having none, the
-   generous ones behind. *Recommended:* accept until acceptance.
-5. The house figures of `player/policies.json`: a floor on return of 6%, a mortgage cap of
-   40% of assets, the moderate appetite, the balanced stance, the model's figure for the
-   allowance, the rule for single loans. *Recommended:* accept until acceptance.
-6. Tier allocation is part of loan pricing and standards, not an area of its own.
-   *Recommended:* keep.
-7. An older game keeps the four new areas by hand. *Recommended:* keep.
-
-The owner approved every decision of stages 6, 7, 8 and 9 as recommended on 2026-12-06, and
-asked that the other banks later sell and buy loans too (`OWNER_DECISIONS.md` 4.9.7). All decisions made so far, with the other course for each and where it lives, are
-kept in `OWNER_DECISIONS.md` so that any of them can be reconsidered.
+No decision. The owner approved every decision of stages 6 to 9 as recommended on
+2026-12-06 and of stage 10 on 2026-12-07, and asked that the other banks later sell and buy
+loans too (`OWNER_DECISIONS.md` 4.9.7). All decisions made so far, with the other course for
+each and where it lives, are kept in `OWNER_DECISIONS.md` so that any of them can be
+reconsidered.
 
 Two checks are the owner's to make when convenient, and hold nothing up. Whether eight
 states are marked with the foreclosure process lenders mostly use in
@@ -138,7 +120,7 @@ are taken with Edge on Windows (`CLAUDE.md` §9). Whatever a session leaves undo
 reasons, or because a step could not run, is listed here until it is done.
 
 - **Merge pull request #361** from `claude/elegant-cannon-b64x6t` into `de-novo`: stages 9
-  and 10 and the owner's decisions on stage 9.
+  and 10 and the owner's decisions on both.
 - **Regenerate screenshots** (stages 8, 9 and 10): delete the files in
   `denovo/apps/web/e2e/snapshots/` and run `pnpm --filter @denovo/web e2e:update`, then look
   at the new images. New, both themes: `lending-workouts` (stage 8); `lending-sales`,

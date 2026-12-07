@@ -4800,3 +4800,34 @@ County, CA; equity at June 2036, $ millions; one setting changed in each row).
   `denovo/packages/sim/src/{agents/{assemble,lending-policy,credit-policy}.ts,game/{policy,decisions,loop,state,views,lending-views,workouts}.ts,bank/{catalog,workouts}.ts,credit/{delinquency,workout}.ts,save/save.ts,index.ts}`, `denovo/packages/sim/bin/run.ts`,
   `denovo/apps/web/src/{screens/{LoanPricing,TierAllocation,Workouts,MaterialLoans,LoanSales,CreditQuality,Participations,Delegation}.tsx,labels.ts,engine/host.ts}`, `denovo/apps/web/e2e/{game.spec,visual.spec}.ts`,
   tests beside each (`policies.test.ts` in the engine and in the config); `denovo/README.md`; `CLAUDE.md`. Screenshots not regenerated (owed).
+
+### 2026-12-07 — Owner's decisions on Phase 4 stage 10
+
+**The owner approved all seven decisions of stage 10 as recommended** ("Have the decisions
+handled as recommended"). The entry above has the figures behind each. The checks on GitHub
+passed for stage 10's commit (`4d9d6c8a`, pull request #361).
+
+1. **Partners, approvals, sales out of the portfolio and buying parts of other banks' loans
+   stay the player's own in every mode** (`26` §4). The stage 9 entry's line that modes for
+   spending on partners and for buying would come with stage 10 is withdrawn. Buying is to be
+   given a rule of its own when syndications become a business line in Phase 9, where `26` §2
+   has modes for each business; the plan of that phase puts how to the owner.
+2. **The Balanced style** hands credit administration, the loans kept one by one and the
+   allowance to department heads, and runs loan pricing and mortgage sales by policy.
+3. **Every policy starts from the department head's figures**, so the two behave alike until
+   the player changes the policy.
+4. **What a modification program costs** stands as written: staff time of 1% to 2% of what
+   is modified, and 2% to 10% a month of the borrowers one payment late who stay behind to be
+   offered it. This answers decision 4.8.1. Acceptance (stage 11) compares loans on modified
+   terms with the record.
+5. **The house figures** stand until acceptance: a floor on return of 6% reviewed each
+   quarter, a mortgage cap of 40% of assets, the moderate appetite, the balanced stance, the
+   model's figure for the allowance, and the rule for single loans (watch and ask for
+   collateral from special mention, do not renew from substandard).
+6. **Tier allocation is part of loan pricing and standards**, not an area of its own, a
+   deviation from `26` §2.
+7. **An older game keeps the four new areas by hand** when it is opened.
+
+Each has a row in `OWNER_DECISIONS.md`. Nothing in the code changed with this entry.
+
+- **Files:** `docs/spec/{STATUS,OWNER_DECISIONS}.md`.
