@@ -64,6 +64,7 @@ import escrow from '../data/products/deposits/escrow.json' with { type: 'json' }
 import sweepBrokerage from '../data/products/deposits/sweep_brokerage.json' with { type: 'json' };
 import baasProgram from '../data/products/deposits/baas_program.json' with { type: 'json' };
 import correspondentDueTo from '../data/products/deposits/correspondent_due_to.json' with { type: 'json' };
+import cdSpecial from '../data/products/deposits/cd_special.json' with { type: 'json' };
 import securitiesRaw from '../data/products/securities.json' with { type: 'json' };
 import { parseConfig, versioned } from './parse';
 
@@ -247,6 +248,18 @@ export const depositProductSchema = versioned(1, {
   termMonths: z.number().int().min(1).max(120).optional(),
   earlyWithdrawalPenaltyMonths: z.number().int().min(0).optional(),
   /**
+   * Balance tiers the bank may pay different rates on (08 §3.1): each from its least balance,
+   * dollars, to the next tier's; the first from nothing. An account is paid its tier's rate on
+   * all it holds.
+   */
+  tiers: z
+    .array(z.strictObject({ minBalance: z.number().min(0) }))
+    .min(2)
+    .refine((tiers) => tiers[0]?.minBalance === 0 && tiers.every((tier, t) => t === 0 || tier.minBalance > (tiers[t - 1]?.minBalance ?? 0)), 'tiers start at nothing and rise')
+    .optional(),
+  /** True for the certificate whose term the bank chooses when it offers it (a special): `termMonths` is then the longest it can run. */
+  special: z.literal(true).optional(),
+  /**
    * The deposit segments (`customers/segments.json`) whose customers hold the product: a segment's
    * money comes only to the products that are for it.
    */
@@ -264,6 +277,8 @@ export const depositProductSchema = versioned(1, {
 }).superRefine((p, ctx) => {
   if ((p.type === 'time') !== (p.termMonths !== undefined)) ctx.addIssue({ code: 'custom', path: ['termMonths'], message: 'time deposits, and only time deposits, have a term' });
   if ((p.type === 'nib') === (p.ledger.interestExpense !== undefined)) ctx.addIssue({ code: 'custom', path: ['ledger', 'interestExpense'], message: 'every product except noninterest-bearing ones needs an interest expense account' });
+  if (p.tiers && (p.type === 'time' || p.type === 'nib')) ctx.addIssue({ code: 'custom', path: ['tiers'], message: 'balance tiers are for interest-bearing accounts without a term' });
+  if (p.special && p.type !== 'time') ctx.addIssue({ code: 'custom', path: ['special'], message: 'a special is a certificate' });
   if (new Set(p.segments).size !== p.segments.length) ctx.addIssue({ code: 'custom', path: ['segments'], message: 'a segment is named once' });
 });
 export type DepositProduct = z.infer<typeof depositProductSchema>;
@@ -380,5 +395,6 @@ export const depositProducts: DepositProduct[] = loadAll('products/deposits', de
   sweepBrokerage,
   baasProgram,
   correspondentDueTo,
+  cdSpecial,
 ]);
 export const securitiesConfig: SecuritiesConfig = parseConfig('products/securities.json', securitiesConfigSchema, securitiesRaw);

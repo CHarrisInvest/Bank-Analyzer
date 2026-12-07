@@ -34,7 +34,7 @@ import { regionalStateProblem } from '../regional/state';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`: a save of an older version is refused. */
-export const SAVE_VERSION = 26;
+export const SAVE_VERSION = 27;
 const CONTAINER_VERSION = 2;
 const MAGIC = [0x44, 0x4e, 0x53, 0x56]; // "DNSV"
 const PREFIX = MAGIC.length + 1 + 4;
@@ -224,7 +224,7 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
     const guest = state.franchise;
     const k = Array.isArray(guest.counties) ? guest.counties.length : -1;
     const whole = k > 0 && guest.counties.every((county, i) => Number.isInteger(county) && county >= 0 && county < markets.counties && (i === 0 || county > (guest.counties[i - 1] as number)));
-    const sized = whole && [guest.branches, guest.loanOffices].every((list) => Array.isArray(list) && list.length === k) && [guest.deposits, guest.depositLost, guest.depositGained].every((list) => Array.isArray(list) && list.length === k * S) && [guest.loans, guest.lending].every((list) => Array.isArray(list) && list.length === k * M) && Array.isArray(guest.perceivedRate) && guest.perceivedRate.length === S && typeof guest.survey === 'object' && guest.survey !== null && [guest.depositMarket, guest.loanMarket].every(Array.isArray);
+    const sized = whole && [guest.branches, guest.loanOffices].every((list) => Array.isArray(list) && list.length === k) && [guest.deposits, guest.depositLost, guest.depositGained, guest.depositLostRate, guest.depositGainedRate].every((list) => Array.isArray(list) && list.length === k * S) && [guest.loans, guest.lending].every((list) => Array.isArray(list) && list.length === k * M) && Array.isArray(guest.perceivedRate) && guest.perceivedRate.length === S && typeof guest.survey === 'object' && guest.survey !== null && [guest.depositMarket, guest.loanMarket].every(Array.isArray);
     if (!sized) return { code: 'incompatible', message: 'this save was made with a different set of markets' };
     const kinds: readonly string[] = OFFICE_KINDS;
     const planned = (office: { county?: unknown; kind?: unknown }) => Number.isInteger(office?.county) && (office.county as number) >= 0 && (office.county as number) < markets.counties && kinds.includes(office.kind as string);

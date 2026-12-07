@@ -15,7 +15,11 @@
   "termMonths": 36,
   "earlyWithdrawalPenaltyMonths": 12,
   "segments": [
+    "consumerTransaction",
+    "consumerSavings",
     "consumerTime",
+    "smallBusiness",
+    "commercial",
     "publicFunds",
     "highBalanceWealth"
   ],

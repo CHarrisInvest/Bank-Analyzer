@@ -27,14 +27,14 @@ export function rampFactor(monthsOpen: number, rampMonths: number): number {
   return Math.min(1, (monthsOpen + 1) / rampMonths);
 }
 
-/** The median rate other banks pay on a deposit product. */
-export function marketDepositRate(catalog: Catalog, rates: MarketRates, product: number): number {
+/** The median rate other banks pay on a deposit product; for a certificate, at its own term or at `termMonths`. */
+export function marketDepositRate(catalog: Catalog, rates: MarketRates, product: number, termMonths?: number): number {
   const p = catalog.deposits[product];
   if (!p) throw new RangeError(`no deposit product ${product}`);
   if (p.type === 'nib') return 0;
   const rule = catalog.config.standin.deposits.marketRates[p.type];
   if (!rule) throw new RangeError(`markets/standin.json has no market rate for deposit type ${p.type}`);
-  const base = rule.benchmark === 'treasuryAtTerm' ? treasuryYield(rates, p.termMonths ?? 1) : benchmarkRate(rates, rule.benchmark);
+  const base = rule.benchmark === 'treasuryAtTerm' ? treasuryYield(rates, termMonths ?? p.termMonths ?? 1) : benchmarkRate(rates, rule.benchmark);
   return base * rule.multiple;
 }
 
@@ -44,37 +44,47 @@ export function marketDepositRate(catalog: Catalog, rates: MarketRates, product:
  * survey has one figure for all certificates, so a term takes it with the difference the
  * stand-in's curve puts between that term and the terms taken together.
  */
-export function surveyedDepositRate(catalog: Catalog, rates: MarketRates, product: number, survey: Readonly<Record<string, number>> | null | undefined): number {
+export function surveyedDepositRate(catalog: Catalog, rates: MarketRates, product: number, survey: Readonly<Record<string, number>> | null | undefined, termMonths?: number): number {
   const p = catalog.deposits[product];
   if (!p) throw new RangeError(`no deposit product ${product}`);
   const local = survey ? survey[p.type] : undefined;
   if (p.type === 'nib') return 0;
-  if (local === undefined) return marketDepositRate(catalog, rates, product);
+  if (local === undefined) return marketDepositRate(catalog, rates, product, termMonths);
   if (p.type !== 'time') return local;
   const { mix } = catalog.config.standin.deposits;
   let weight = 0;
   let average = 0;
   catalog.deposits.forEach((other, i) => {
-    if (other.type !== 'time') return;
+    // The terms taken together are the standing ones: a special is of no fixed term.
+    if (other.type !== 'time' || other.special) return;
     weight += mix[other.id] ?? 0;
     average += (mix[other.id] ?? 0) * marketDepositRate(catalog, rates, i);
   });
-  return Math.max(0, local + marketDepositRate(catalog, rates, product) - (weight > 0 ? average / weight : 0));
+  return Math.max(0, local + marketDepositRate(catalog, rates, product, termMonths) - (weight > 0 ? average / weight : 0));
 }
 
 export interface DepositPlan {
-  /** New money by product × segment of `catalog.depositSegments`, cents. */
+  /** New money by product × segment of `catalog.depositSegments`, cents; and the part of it that comes for the rate. */
   readonly inflow: Float64Array;
-  /** Withdrawals from accounts without a term, by product × segment, cents. */
+  readonly inflowRate: Float64Array;
+  /** Withdrawals from accounts without a term, by product × segment, cents; and the part taken from money that came for the rate. */
   readonly outflow: Float64Array;
-  /** Share of maturing certificates that renew, by product. */
+  readonly outflowRate: Float64Array;
+  /** Share of maturing certificates that renew, by product; and of those bought for their rate. */
   readonly renewalShare: Float64Array;
+  readonly rateRenewalShare: Float64Array;
+  /** By product: the rate a holder of a certificate could have today; nothing where none is broken early. */
+  readonly breakRate: Float64Array;
+  /** Money its owners move between the bank's kinds of account, product × segment, cents; and how far each shift goes this month. */
+  readonly shiftOut: Float64Array;
+  readonly shiftInto: Float64Array;
+  readonly shiftSteps: Float64Array;
 }
 
 export function createDepositPlan(catalog: Catalog): DepositPlan {
   const n = catalog.deposits.length;
-  const cells = n * catalog.depositSegments.length;
-  return { inflow: new Float64Array(cells), outflow: new Float64Array(cells), renewalShare: new Float64Array(n) };
+  const cells = () => new Float64Array(n * catalog.depositSegments.length);
+  return { inflow: cells(), inflowRate: cells(), outflow: cells(), outflowRate: cells(), renewalShare: new Float64Array(n), rateRenewalShare: new Float64Array(n), breakRate: new Float64Array(n), shiftOut: cells(), shiftInto: cells(), shiftSteps: new Float64Array(catalog.config.depositBehavior.mixShift.shifts.length) };
 }
 
 /**
@@ -86,8 +96,7 @@ export function planDeposits(catalog: Catalog, book: DepositBook, rates: MarketR
   const d = catalog.config.standin.deposits;
   const S = catalog.depositSegments.length;
   const flow = market.countyDeposits * CENTS_PER_DOLLAR * d.contestableShareMonthly * d.matureShare * rampFactor(market.monthsOpen, d.rampMonths);
-  plan.inflow.fill(0);
-  plan.outflow.fill(0);
+  for (const part of [plan.inflow, plan.inflowRate, plan.outflow, plan.outflowRate, plan.breakRate, plan.shiftOut, plan.shiftInto, plan.shiftSteps]) part.fill(0);
   catalog.deposits.forEach((p, i) => {
     // The bank's rate against the market's, in units of how far apart banks' rates usually are.
     const gap = p.type === 'nib' ? 0 : ((book.rate[i] as number) - marketDepositRate(catalog, rates, i)) / d.rateDispersion;
@@ -96,12 +105,14 @@ export function planDeposits(catalog: Catalog, book: DepositBook, rates: MarketR
     apportion(arriving, catalog.depositSplit, i * S, S, plan.inflow, i * S);
     if (p.type === 'time') {
       plan.renewalShare[i] = offered && !offered[i] ? 0 : Math.min(1, d.behavior.time.rollover * exp(d.behavior.time.rateSensitivity * bounded));
+      plan.rateRenewalShare[i] = plan.renewalShare[i] as number;
     } else {
       const behavior = d.behavior[p.type];
       // Paying below market speeds attrition; paying above it does not slow attrition below the base rate.
       const attrition = Math.min(1, behavior.attritionMonthly * exp(behavior.rateSensitivity * Math.max(0, -bounded)));
       apportion(roundHalfAway((book.balance[i] as number) * attrition), book.segmentBalance, i * S, S, plan.outflow, i * S, 1, true);
       plan.renewalShare[i] = 0;
+      plan.rateRenewalShare[i] = 0;
     }
   });
 }

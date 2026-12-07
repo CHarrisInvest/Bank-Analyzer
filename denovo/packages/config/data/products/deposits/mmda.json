@@ -12,8 +12,21 @@
   },
   "type": "mmda",
   "source": "customers",
+  "tiers": [
+    {
+      "minBalance": 0
+    },
+    {
+      "minBalance": 25000
+    },
+    {
+      "minBalance": 100000
+    }
+  ],
   "segments": [
+    "consumerTransaction",
     "consumerSavings",
+    "consumerTime",
     "smallBusiness",
     "commercial",
     "publicFunds",

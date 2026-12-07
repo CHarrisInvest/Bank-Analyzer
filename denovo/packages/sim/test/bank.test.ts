@@ -142,7 +142,7 @@ describe('catalog and market rates', () => {
     // A ten-year balloon falls due as its vintage leaves the forty quarters the bank keeps; a home equity line draws for all forty.
     expect(catalog.loanRules.balloonQuarter[catalog.loans.findIndex((p) => p.id === 'multifamily')]).toBe(40);
     expect(catalog.loanInterestOnlyQuarters[catalog.loans.findIndex((p) => p.id === 'heloc')]).toBe(40);
-    expect(catalog.timeDeposits.map((i) => catalog.deposits[i]?.termMonths)).toEqual([3, 6, 12, 18, 24, 36, 60, 36, 12, 12]);
+    expect(catalog.timeDeposits.map((i) => catalog.deposits[i]?.termMonths)).toEqual([3, 6, 12, 18, 24, 36, 60, 36, 12, 12, 60]);
     // Deposit segments: the markets' seven and one of no county; the share of each kind's money over the insurance limit is appendix B's.
     expect(catalog.depositSegments.map((segment) => segment.id)).toEqual(['consumerTransaction', 'consumerSavings', 'consumerTime', 'smallBusiness', 'commercial', 'publicFunds', 'highBalanceWealth', 'wholesale']);
     expect(catalog.marketSegments).toBe(7);

@@ -19,7 +19,7 @@ import { exp } from '../core/dmath';
 import { MONTHS_PER_YEAR } from '../core/time';
 import type { IndustryModel } from '../industry/model';
 import type { IndustryState } from '../industry/state';
-import { addCounty, DEPOSIT_MARKET, DM, guestDepositPull, guestLoanPull, LMK, LOAN_MARKET, officeWeight, type Guest, type GuestPull } from './guest';
+import { addCounty, DEPOSIT_MARKET, DM, guestDepositPull, guestLoanPull, LMK, LOAN_MARKET, officeWeight, type Guest, type GuestPull, type GuestTerms } from './guest';
 import type { LoanDemand } from './loan-demand';
 import { BANK, CHANNEL, CREDIT_UNION, type MarketModel } from './model';
 import type { MarketState } from './state';
@@ -235,6 +235,8 @@ export function scoutCounty(dynamics: MarketDynamicsConfig, model: MarketModel, 
 export interface DepositVisitor {
   readonly guest: Guest;
   readonly rates: ArrayLike<number>;
+  /** By segment: what its pricing and customers add beyond one rate; all relationship money on one rate when left out. */
+  readonly terms?: readonly GuestTerms[];
 }
 
 export interface DepositClearing {
@@ -428,7 +430,7 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
           faced[at + DM.dispersion] = dispersion;
           faced[at + DM.growth] = growth;
           ownBalance = guest.deposits[k * S + s] as number;
-          own = guestDepositPull(dynamics, segments[s] as string, faced, at, ownBalance, guest.perceivedRate[s] as number, guest.branches[k] as number, countyHeld);
+          own = guestDepositPull(dynamics, segments[s] as string, faced, at, ownBalance, guest.perceivedRate[s] as number, guest.branches[k] as number, countyHeld, visitor?.terms?.[s]);
           moving += own.lost;
           pulls += own.pull;
           staying += ownBalance - own.lost;
@@ -444,6 +446,9 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
           const gained = pulls > 0 ? (inMotion * own.pull) / pulls : 0;
           guest.depositLost[k * S + s] = ownBalance - kept;
           guest.depositGained[k * S + s] = gained;
+          // A county that shrinks takes from the money that came for the rate as from the rest.
+          guest.depositLostRate[k * S + s] = own.lostRate + (visitor?.terms?.[s]?.rateShare ?? 0) * (ownBalance - kept - own.lost);
+          guest.depositGainedRate[k * S + s] = gained * own.drawn;
           sum = kept + gained;
         }
         for (let i = 0; i < count; i++) {

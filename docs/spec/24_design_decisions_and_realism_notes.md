@@ -5253,3 +5253,87 @@ default seed at the commit before, as the stage first left them, and with both k
 | Household lender's depositors at the end | | household checking 39%, small businesses 25%, household savings 19%, certificates 9%, larger businesses 5%, wealthy households 2%, local governments 1% |
 | The chain's ten-year game: a month, a forecast, a preview, the save | 159 ms, 72 ms, 74 ms, 24.4 MB | 153 ms, 68 ms, 83 ms, 24.4 MB |
 | Its last hash | `45598fd92ca3db6f` | `521947ae5ba7c977` |
+
+### 2026-12-07 — Phase 5 stage 2: deposit pricing and behaviour (`08_deposits_funding_liquidity.md` §2, §3; appendix A §2, appendix B §4; `26_automation_and_delegation.md` §1)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 8 of 8 steps. Nothing in the data pipeline changed. Saves are
+version 27. No screen was added or changed. Done in the session that did stage 1, at the
+owner's word.
+
+**What was built.** The figures are in `customers/deposit-behavior.json`, with the betas in
+`customers/segments.json` and money that came for the rate in `markets/dynamics.json`.
+
+- **Money that came for the rate.** Within each kind of depositor a balance came with the
+  relationship or for the rate (`08` §2's rate shopper). What a bank draws by paying over its
+  market, beyond what the market's rate would have brought, comes for the rate, as does every
+  dollar of a special. Such money leaves at its own, faster pace, much faster once the bank
+  pays under the market; half as much of it renews a certificate; it is projected to be
+  repriced almost point for point; and a fifth of it a year settles into a relationship.
+- **Money moving between kinds of account.** For each point the policy rate stands over where
+  it was when the segments' holdings were measured, a share of checking that pays nothing
+  moves, over a year, to the bank's accounts that pay, and of savings to money market accounts
+  and certificates; it comes back at half the pace when rates fall. Each kind of depositor
+  moves its own money to the products that are for it, and takes it out of the bank where
+  there is none. New money is split the same way.
+- **Money market funds** pull on savings and money market accounts once a fund pays 150 basis
+  points more than the account does.
+- **Certificates broken early**: a holder who could have enough more today to be worth the
+  penalty breaks; the bank keeps the penalty against its interest expense, and part is opened
+  again at today's rate.
+- **Pricing beyond one rate** (`08` §3.1), a new setting with its checks and its lines in the
+  change list: rates by balance tier on money market accounts, each kind of depositor paid the
+  tiers its balances fall in; a rate for new money alone; a certificate special at a term and
+  rate of the bank's choosing; a rate added for relationship customers, which slows their
+  leaving; and exception pricing, by which bankers match the market for part of the customers
+  who would leave. What each costs is in the rate paid on a product as a whole.
+- **Betas** (`08` §3.3): what the bank pays on each product and on interest-bearing deposits
+  together, measured from the policy rate's last turning point; and the beta its customers and
+  pricing point to for the next rise and the next fall.
+- **Read model and tools**: `engine.deposits` gained all of the above for each product and
+  segment; `pnpm sim:run --deposits` prints a second line each year and the rates paid.
+
+**Deviations and what was left out.**
+
+- A rate for new money comes off a share of such balances each month, not off each dollar
+  when its own months are up; a special is not renewed as one.
+- The relationship rate is paid on the relationship money in savings and money market
+  accounts, in place of `08` §3.1's "tied to checking or loans", and not on certificates:
+  customers are not counted until Phase 7.
+- Of `08` §3.4's terms, satisfaction and convenience are Phase 7's; seasons and income are in
+  the counties' growth only.
+- The simple view's posture by family of accounts (`08` §3.1) is left to the policy of stage
+  10, which steers by the market's percentile; the survey's 10th and 90th percentiles to
+  stage 3. The marginal cost of funds is given as the cost of a quarter point on today's
+  balances; what the quarter point brings is the preview's to say, on the screen (stage 11).
+- The county-market game no longer reads the stand-in's behaviours, only its shares of
+  products within a kind of account. The other banks have none of this until stage 3.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 5.2.1 to 5.2.8; W12 records the
+owner's word on screenshots). How money comes to be "for the rate". The shift between accounts
+is by the level of the policy rate against June 2026's. Certificates and money market accounts
+are for every kind of depositor, and savings for households' checking money, so that shifted
+money has somewhere to go. A department head keeps to one rate for each product; rules for the
+devices come with stage 10. A beta's turning point is half a point back from the furthest the
+policy rate went. One test changed its claim: the bank priced by policy has more deposits than
+the one run by hand two years in, no longer at the end. Every figure stands as written.
+
+**Measured.** Five games on the supplied data, default seed, ten years, beside stage 1's two.
+
+| | Stage 1 (`403d173`) | Stage 2 |
+|---|---|---|
+| `pnpm verify` | 8 of 8; 1,058 unit tests, 26 browser tests | 8 of 8; 1,076 and 26 |
+| Three games of a bank in no county market, 120 months | | the same to the cent; pinned games re-pinned once for the new state |
+| Household lender: deposits, equity, leverage | $180.1M, $11.2M, 5.9% | $176.3M, $10.3M, 5.6% |
+| Commercial lender | fails April 2036 | fails March 2036 |
+| Household lender, over the game | | checking that pays nothing 29% to 43% of deposits as the policy rate went from 4.1% to 0.6%; $10.0M moved between its accounts; $0.6M of certificates broken for $13K of penalties; under 1% of deposits came for the rate |
+| The same bank paying a point over its market | | $699M of deposits after five and a half years (the bank at its market: $107M), 42% of them come for the rate, 27% uninsured, projected beta 0.70 against 0.39; fails for capital in August 2032 |
+| With tiers (25 bp under, 50 bp over), a relationship rate of 25 bp and exception pricing | | $201.0M, $11.1M, 5.3%; 24% uninsured against 18% |
+| With a seven-month special at 5% and savings promoted by a point for six months | | $204.0M, $7.2M, 3.4% |
+| The chain's ten-year game: a month, a forecast, a preview, the save | 153 ms, 68 ms, 83 ms, 24.4 MB | 153 ms, 76 ms, 87 ms, 24.4 MB |
+| Its last hash | `521947ae5ba7c977` | `a832c8bd4e9a97c0` |
+
+Two things to look at when the phase is tuned. The betas a young bank realizes are mostly its
+changing mix: the household lender's ran from −0.64 to 0.76 from one turning point to the
+next. And the devices together left the bank larger and no poorer, where a point over the
+market sank it: whether tiers and exception pricing are too cheap is acceptance's to judge.

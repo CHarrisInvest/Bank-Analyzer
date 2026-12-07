@@ -29,6 +29,7 @@ export { prepaymentConfig, prepaymentConfigSchema, type PrepaymentConfig, type P
 export { materialConfig, materialConfigSchema, type MaterialConfig } from './material';
 export { FORECLOSURE_PROCESSES, statesConfig, statesConfigSchema, workoutsConfig, workoutsConfigSchema, type ForeclosureProcess, type StatesConfig, type WorkoutsConfig } from './workouts';
 export { salesConfig, salesConfigSchema, type SalesConfig } from './sales';
+export { depositBehaviorConfig, depositBehaviorSchema, type DepositBehaviorConfig } from './deposit-behavior';
 export { segmentsConfig, segmentsConfigSchema, type SegmentsConfig } from './segments';
 export { programsConfig, programsConfigSchema, type ProgramsConfig } from './programs';
 export { policiesConfig, policiesConfigSchema, type PoliciesConfig } from './policies';

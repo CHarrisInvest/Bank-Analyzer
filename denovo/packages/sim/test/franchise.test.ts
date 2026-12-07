@@ -103,7 +103,7 @@ describe('a newcomer to a county', () => {
     const setting = dynamics.deposits.segments.consumerSavings;
     // One branch against three branches' worth: a quarter of what the county's branches hold.
     const none = guestDepositPull(dynamics, 'consumerSavings', faced, 0, 0, 0.02, 1, 300 * M);
-    expect(none).toEqual({ lost: 0, pull: 75 * M });
+    expect(none).toEqual({ lost: 0, lostRate: 0, pull: 75 * M, drawn: 0 });
     expect(guestDepositPull(dynamics, 'consumerSavings', faced, 0, 0, 0.02, 0, 300 * M).pull).toBe(0);
     // One office carries only so much: where the county's branches hold ten times as much across all segments, its standing in this one is held to the ceiling's share.
     const { depositsPerBranch, loansPerOffice } = dynamics.entrant.maxStanding;

@@ -7,7 +7,7 @@ import { incomeStatement } from '../../accounting/selectors';
 import { closePeriod, trimJournal } from '../../accounting/ledger';
 import { beginBankMonth, cashBalance, ledgerBalance } from '../../bank/bank';
 import { measureCapital } from '../../bank/capital';
-import { accrueDepositInterest, applyDepositFlows, beginDepositMonth } from '../../bank/deposit-book';
+import { accrueDepositInterest, applyDepositFlows, beginDepositMonth, recordDepositCosts, shiftDeposits } from '../../bank/deposit-book';
 import { accrueLoanInterest, beginLoanMonth, closeLoanQuarter, settleLoanFees, type BankLoanParams } from '../../bank/loan-book';
 import { accrueHeldForSale, markHeldForSale } from '../../bank/sales';
 import { saleMarketOf } from '../sales';
@@ -64,9 +64,12 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         beginBankMonth(catalog, bank);
         // A balloon refinanced with the bank takes the rate the bank quotes this month.
         beginLoanMonth(catalog, bank.loans, bank.ledger, ctx.month, quarterStart(ctx.month), work.params as BankLoanParams, loanPlan);
-        beginDepositMonth(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.renewalShare);
+        beginDepositMonth(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.renewalShare, { rateRenewalShare: depositPlan.rateRenewalShare, breakRate: depositPlan.breakRate, breakStays: depositPlan.renewalShare });
         beginSecuritiesMonth(catalog, bank.securities, bank.ledger, ctx.month);
-        applyDepositFlows(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.inflow, depositPlan.outflow);
+        const terms = decisionsOf(state).depositTerms;
+        applyDepositFlows(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.inflow, depositPlan.outflow, { rateIn: depositPlan.inflowRate, rateOut: depositPlan.outflowRate, promoAdd: terms.promoAdd, promoMonths: terms.promoMonths });
+        // What its owners move between the bank's own kinds of account as rates move.
+        shiftDeposits(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.shiftOut, depositPlan.shiftInto, depositPlan.shiftSteps);
       },
     ],
     accrual: [
@@ -79,6 +82,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         settleLoanFees(catalog, bank.loans, bank.ledger, ctx.month);
         if (calendar.isQuarterEnd(ctx.month)) closeLoanQuarter(bank.loans);
         accrueDepositInterest(catalog, bank.deposits, bank.ledger, ctx.month);
+        recordDepositCosts(catalog, bank.deposits, state.rates.fedFunds, ctx.month);
         // Securities interest is accrued in the funding step, once its trades are done.
       },
     ],

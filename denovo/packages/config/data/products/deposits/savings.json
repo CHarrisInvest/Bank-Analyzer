@@ -13,6 +13,7 @@
   "type": "savings",
   "source": "customers",
   "segments": [
+    "consumerTransaction",
     "consumerSavings"
   ],
   "offered": {

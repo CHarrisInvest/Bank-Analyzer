@@ -2,7 +2,7 @@
  * The product catalog as the engine uses it: config resolved once into arrays indexed the way
  * the bank's books are. Derived from config, never stored in a save.
  */
-import { LOAN_FAMILIES } from '@denovo/config';
+import { DEPOSIT_TYPES, LOAN_FAMILIES } from '@denovo/config';
 import type { BankConfig, BusinessModel, CoaConfig, SalesConfig, PrepaymentResponse, LoanFamily, DepositProduct, LoanProduct, SecuritiesConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { log, normalCdf } from '../core/dmath';
@@ -107,6 +107,23 @@ export interface Catalog {
   readonly depositServes: Uint8Array;
   /** Product × segment: of a balance whose owners are not known, the share taken to be each segment's (a bank given a share of its county's deposits with no market to say whose they are). */
   readonly depositSplit: Float64Array;
+  /** The kinds of account, in order, and each deposit product's. */
+  readonly depositKinds: readonly DepositProduct['type'][];
+  readonly depositKindOf: Int32Array;
+  /** Segment × kind of account: the share of a segment's balances its customers keep in each kind when the policy rate is where it was when they were measured; nothing for a segment of no county. */
+  readonly segmentLines: Float64Array;
+  /**
+   * Balance tiers (08 §3.1). Per deposit product: how many tiers it has (0 for a product with one
+   * rate), and where its tiers start in `depositTierShare`: by segment and tier, the share of the
+   * segment's money that is in accounts of the tier's size.
+   */
+  readonly depositTiers: Int32Array;
+  readonly depositTierAt: Int32Array;
+  readonly depositTierShare: Float64Array;
+  /** The certificate whose term the bank chooses (a special), by product position; -1 where the catalog has none. */
+  readonly depositSpecial: number;
+  /** By segment: the share of a gap below the market that bankers close under exception pricing. */
+  readonly exceptionMatched: Float64Array;
   /** Per deposit product: true where a bank may add it from Deposits; and the products a new bank can open with, whatever its business model. */
   readonly depositOfferable: readonly boolean[];
   readonly depositOpening: readonly boolean[];
@@ -256,6 +273,39 @@ export function buildCatalog(config: BankConfig): Catalog {
     }
     // A product for segments that hold none of its kind is shared evenly among them.
     for (let s = 0; s < S; s++) depositSplit[i * S + s] = total > 0 ? (depositSplit[i * S + s] as number) / total : (depositServes[i * S + s] as number) / p.segments.length;
+  });
+  // Balance tiers: the share of each segment's money in accounts of each tier's size. A lognormal's dollars up to a size are a normal's, one spread further on.
+  const depositTiers = Int32Array.from(config.depositProducts, (p) => p.tiers?.length ?? 0);
+  const depositTierAt = new Int32Array(config.depositProducts.length);
+  let tierCells = 0;
+  config.depositProducts.forEach((p, i) => {
+    depositTierAt[i] = tierCells;
+    tierCells += (p.tiers?.length ?? 0) * S;
+  });
+  const depositTierShare = new Float64Array(tierCells);
+  const moneyUpTo = (segment: (typeof depositSegments)[number], size: number): number => (size <= 0 ? 0 : segment.balanceSigma === 0 ? (size > segment.averageBalance ? 1 : 0) : normalCdf((log(size / segment.averageBalance) - (segment.balanceSigma * segment.balanceSigma) / 2) / segment.balanceSigma));
+  config.depositProducts.forEach((p, i) => {
+    const tiers = p.tiers;
+    if (!tiers) return;
+    depositSegments.forEach((segment, s) => {
+      tiers.forEach((tier, t) => {
+        const next = tiers[t + 1];
+        depositTierShare[(depositTierAt[i] as number) + s * tiers.length + t] = (next ? moneyUpTo(segment, next.minBalance) : 1) - moneyUpTo(segment, tier.minBalance);
+      });
+    });
+  });
+  const behavior = config.depositBehavior;
+  const depositSpecial = config.depositProducts.findIndex((p) => p.special === true);
+  if (depositSpecial >= 0 && config.depositProducts[depositSpecial]?.id !== behavior.special.product) throw new RangeError(`customers/deposit-behavior.json: the special is ${behavior.special.product}, and the catalog's is ${config.depositProducts[depositSpecial]?.id}`);
+  if (config.depositProducts.filter((p) => p.special).length > 1) throw new RangeError('the catalog has more than one certificate special');
+  for (const id of Object.keys(behavior.exception.matched)) {
+    if (!depositSegments.some((segment) => segment.id === id)) throw new RangeError(`customers/deposit-behavior.json: exception pricing names the segment "${id}", which customers/segments.json does not have`);
+  }
+  const depositKinds = DEPOSIT_TYPES;
+  const segmentLines = new Float64Array(S * depositKinds.length);
+  depositSegments.forEach((segment, s) => {
+    const lines = config.marketDynamics.deposits.segments[segment.id]?.lines;
+    if (lines) depositKinds.forEach((kind, k) => (segmentLines[s * depositKinds.length + k] = lines[kind] ?? 0));
   });
   const depositOpening = config.depositProducts.map((p) => Object.values(config.newGame.businessModels).some((model) => model.deposits.includes(p.id)));
   config.depositProducts.forEach((p, i) => {
@@ -436,7 +486,16 @@ export function buildCatalog(config: BankConfig): Catalog {
     uninsuredShare,
     depositServes,
     depositSplit,
-    depositOfferable: config.depositProducts.map((p) => p.offered.through === 'deposits'),
+    depositKinds,
+    depositKindOf: Int32Array.from(config.depositProducts, (p) => depositKinds.indexOf(p.type)),
+    segmentLines,
+    depositTiers,
+    depositTierAt,
+    depositTierShare,
+    depositSpecial,
+    exceptionMatched: Float64Array.from(depositSegments, (segment) => behavior.exception.matched[segment.id] ?? 0),
+    // The special is offered by setting one, not by adding a product.
+    depositOfferable: config.depositProducts.map((p) => p.offered.through === 'deposits' && !p.special),
     depositOpening,
     timeDeposits,
     ladderOf,

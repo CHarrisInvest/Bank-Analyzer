@@ -218,6 +218,13 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
       held += part;
     }
     if (held !== balance) failures.push(`${bank.name}: ${p.id} balance ${balance} differs from its depositors' ${held} (cents)`);
+    // Money that came for the rate is part of what its kind of depositor holds; balances on a rate for new money are part of the product's.
+    for (let s = 0; s < S; s++) {
+      const forRate = deposits.rateBalance[i * S + s] as number;
+      if (forRate < 0 || !Number.isSafeInteger(forRate) || forRate > (deposits.segmentBalance[i * S + s] as number)) failures.push(`${bank.name}: ${forRate} cents of ${p.id} came for the rate, of the ${deposits.segmentBalance[i * S + s]} that ${catalog.depositSegments[s]?.id} holds`);
+    }
+    const promoted = deposits.promoBalance[i] as number;
+    if (promoted < 0 || !Number.isSafeInteger(promoted) || promoted > balance) failures.push(`${bank.name}: ${promoted} cents of ${p.id} are on a rate for new money, of ${balance}`);
   });
   for (const [account, balance] of depositAccounts) tie('deposits', balance, account, -1);
   tie('interest payable', total(deposits.accrued), catalog.roles.accruedInterestPayable, -1);

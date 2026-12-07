@@ -277,17 +277,21 @@ describe('journal retention', () => {
 // catalog gained thirteen deposit products and fourteen accounts, and the bank's deposits are kept by kind of depositor. Three games of a
 // bank in no county market (this one, one run by hand and one as a bank opens) were set beside the commit before: every month's summary,
 // the ledger and the deposits by product are what they were to the cent through 120 months.
+// Re-pinned 2026-12-07 with deposit pricing and behaviour (docs/spec/24, Phase 5 stage 2): the state changed and the results did not.
+// The state gained the money that came for the rate, balances on a rate for new money, what betas are measured from, the pricing
+// beyond the rates and one product (the certificate special). The same three games of a bank in no county market were set beside the
+// commit before: every month's summary, the ledger and the deposits by product are what they were to the cent through 120 months.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"79774ad39cb00eff"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"bd3b77ac768df6c6"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"3b1aed64f2b7fdff"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"432f024b63db44f7"`);
   });
 });
 

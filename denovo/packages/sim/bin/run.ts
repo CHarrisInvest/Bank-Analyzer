@@ -344,6 +344,8 @@ const started = performance.now();
 let aside = 0;
 let ran = 0;
 let alerts = 0;
+/** Over the game, dollars: certificates broken early, the penalties kept, and money moved between the bank's own kinds of account. */
+const moved = { broken: 0, penalties: 0, shifted: 0 };
 const alertsByKind = new Map<string, number>();
 let trailing: MonthSummary[] = [];
 while (ran < months && state.status === 'active') {
@@ -391,6 +393,11 @@ while (ran < months && state.status === 'active') {
   for (const change of turn.changes) if (change.control.startsWith('approval.')) console.log(`${engine.calendar.monthLabel(monthIndex(turn.month)).padEnd(16)}${change.control.replace('approval.', 'approval ').replace('.', ': ')}`);
   for (const change of turn.changes) if (change.control.startsWith('office.')) console.log(`${engine.calendar.monthLabel(monthIndex(turn.month)).padEnd(16)}${change.control.replace('office.', '').replace('.', ' a ').replace('lpo', 'loan production office')} in ${String(change.to)}`);
   ran += 1;
+  for (let i = 0; i < state.bank.deposits.balance.length; i++) {
+    moved.broken += (state.bank.deposits.brokenEarly[i] as number) / 100;
+    moved.penalties += (state.bank.deposits.penalties[i] as number) / 100;
+    moved.shifted += (state.bank.deposits.movedOut[i] as number) / 100;
+  }
   if (args.credit) {
     // Reading the month is not part of its pace.
     const reading = performance.now();
@@ -422,6 +429,8 @@ while (ran < months && state.status === 'active') {
       const view = engine.deposits(state);
       const held = view.segments.filter((segment) => segment.balance > 0).map((segment) => `${segment.id} ${(segment.share * 100).toFixed(0)}%`).join(', ');
       console.log(`${''.padEnd(16)}deposits: ${held || 'none'}; uninsured ${((view.uninsuredShare ?? 0) * 100).toFixed(1)}%, ${view.accounts} accounts`);
+      const b = view.betas;
+      console.log(`${''.padEnd(16)}          paid ${(b.costInterestBearing * 100).toFixed(2)}% on what bears interest; beta ${b.realized === null ? 'not yet measured' : b.realized.toFixed(2)} since ${b.sinceMonth < 0 ? 'opening' : engine.calendar.monthLabel(monthIndex(b.sinceMonth))} (policy rate ${b.policyMove >= 0 ? '+' : ''}${(b.policyMove * 100).toFixed(2)}); projected ${b.projectedRising.toFixed(2)} up, ${b.projectedFalling.toFixed(2)} down; ${((view.noninterestShare ?? 0) * 100).toFixed(0)}% in checking that pays nothing, ${((view.forRateShare ?? 0) * 100).toFixed(0)}% came for the rate`);
     }
     // With --credit: the year's month ends, as shares of the loans the bank had.
     if (args.credit) {
@@ -472,7 +481,8 @@ if (args.deposits) {
   const view = engine.deposits(state);
   console.log(`Deposits: $${(view.total / 1e6).toFixed(1)}M in ${view.accounts} accounts, $${(view.uninsured / 1e6).toFixed(1)}M of it uninsured (${((view.uninsuredShare ?? 0) * 100).toFixed(1)}%); ${((view.largeAccountShare ?? 0) * 100).toFixed(1)}% held by the two kinds of depositor with the largest accounts.`);
   for (const segment of view.segments) if (segment.balance > 0) console.log(`  ${segment.name.padEnd(38)}$${(segment.balance / 1e6).toFixed(1).padStart(7)}M ${(segment.share * 100).toFixed(1).padStart(5)}%  ${String(segment.accounts).padStart(6)} accounts  uninsured ${(segment.uninsuredShare * 100).toFixed(0)}%`);
-  for (const product of view.products) if (product.balance > 0 || product.offered) console.log(`  ${product.id.padEnd(38)}$${(product.balance / 1e6).toFixed(1).padStart(7)}M${product.offered ? '' : '  (no longer offered)'}`);
+  for (const product of view.products) if (product.balance > 0 || product.offered) console.log(`  ${product.id.padEnd(38)}$${(product.balance / 1e6).toFixed(1).padStart(7)}M${product.type === 'nib' ? '' : `  offers ${(product.rate * 100).toFixed(2)}%, pays ${(product.paid * 100).toFixed(2)}%`}${product.forRate > 0 ? `, $${(product.forRate / 1e6).toFixed(1)}M for the rate` : ''}${product.offered ? '' : '  (no longer offered)'}`);
+  console.log(`Over the game: $${(moved.broken / 1e6).toFixed(2)}M of certificates broken early for $${(moved.penalties / 1e3).toFixed(0)}K in penalties; $${(moved.shifted / 1e6).toFixed(2)}M moved between the bank's own kinds of account.`);
 }
 if (args.credit) {
   console.log(`Credit over the game: ${creditLine(tallies.game)}.`);

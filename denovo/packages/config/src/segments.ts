@@ -23,6 +23,13 @@ export const segmentsConfigSchema = versioned(1, {
          * segment's money that is over the insurance limit; 0 for accounts all of one size.
          */
         balanceSigma: z.number().min(0).max(4),
+        /**
+         * The share of a rise, and of a fall, in the policy rate that the segment's interest-bearing
+         * balances come to be paid when a bank prices as most do: what a bank's beta is projected
+         * from (08 §3.3).
+         */
+        betaRising: z.number().min(0).max(1.5),
+        betaFalling: z.number().min(0).max(1.5),
       }),
     )
     .min(1)

@@ -10,6 +10,7 @@
       "publicFunds": { "churnPerYear": 0.2, "attritionSensitivity": 3.0, "priceSensitivity": 2.5, "lines": { "mmda": 0.5, "time": 0.5 } },
       "highBalanceWealth": { "churnPerYear": 0.1, "attritionSensitivity": 1.2, "priceSensitivity": 1.2, "lines": { "mmda": 0.6, "time": 0.4 } }
     },
+    "rateMoney": { "churnPerYear": 0.3, "attritionSensitivity": 3 },
     "minDispersion": 0.0075,
     "maxGapDispersions": 3,
     "maxAttritionPerMonth": 0.2,
