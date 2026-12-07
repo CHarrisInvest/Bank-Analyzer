@@ -119,6 +119,20 @@ export const coaConfigSchema = versioned(1, {
     homeLoanBankInterestExpense: code,
     discountWindow: code,
     discountWindowInterestExpense: code,
+    /**
+     * Hedges (09 §6): cash posted with dealers and what it earns; hedges at fair value, those with
+     * a gain and those with a loss; what fair-value hedges add to or take off what the hedged
+     * loans are carried at; the interest hedges of assets and of funding receive and pay; and what
+     * cash-flow hedges gain and lose in other comprehensive income.
+     */
+    hedgeCollateral: code,
+    hedgeCollateralInterest: code,
+    hedgeGains: code,
+    hedgeLosses: code,
+    hedgeAdjustment: code,
+    hedgeAssetInterest: code,
+    hedgeFundingInterest: code,
+    hedgeOci: code,
   }),
   accounts: z.array(account).min(1),
 }).superRefine((coa, ctx) => {

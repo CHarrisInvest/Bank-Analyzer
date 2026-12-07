@@ -16,6 +16,9 @@ import { securitiesView, type SecuritiesView } from './securities-views';
 import { rateRiskView, withDynamicIncome, type RateRiskView } from './rate-risk-views';
 import { homeLoanBankOpen } from '../bank/borrowing';
 import { heldToMaturityOpen } from '../bank/securities-book';
+import { closeHedge, hedgingOpen, markHedges, openHedge } from '../bank/hedges';
+import { hedgesView, withHedgeOrders, type HedgesView } from './hedge-views';
+import type { HedgeOrder } from './decisions';
 import { fundingStandingOf } from './sales';
 import { brokeredAllowed } from '../bank/wholesale';
 import { participationsView, programsView, type ParticipationsView, type ProgramsView } from './programs-views';
@@ -164,8 +167,11 @@ export interface Engine {
   /**
    * Treasury > Interest-rate risk and the ALCO summary: the gap report, net interest income and the economic value of equity under each shock to rates, the board's limits, and what the bank assumes of its deposits without a term.
    * With `dynamic`, net interest income is also taken from a forecast on the consensus and on each scenario's economy: a forecast for each, so many times the work.
+   * With `orders`, everything is measured as it would stand had those hedges been struck or closed today (09 §6): what a hedge would do, before it is ordered.
    */
-  rateRisk(state: GameState, options?: { readonly dynamic?: boolean }): RateRiskView;
+  rateRisk(state: GameState, options?: { readonly dynamic?: boolean; readonly orders?: readonly HedgeOrder[] }): RateRiskView;
+  /** Treasury > Hedges: the swaps, caps and floors the bank holds and what each is worth, what a new one would cost, what there is to hedge, the cash its dealer holds, and the mortgages sold forward. */
+  hedges(state: GameState): HedgesView;
   /** Lending > Programs: approvals for guaranteed lending, and the partners who send loans. */
   programs(state: GameState): ProgramsView;
   /** Lending > Participations: parts of loans sold to other banks, and parts of theirs on offer and bought. */
@@ -346,6 +352,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         brokeredAllowed: brokeredAllowed(catalog, state.bank.capital),
         homeLoanBank: { member: state.bank.borrowings.member, open: homeLoanBankOpen(catalog, fundingStandingOf(catalog, state.bank, state.macro)) },
         heldToMaturityOpen: heldToMaturityOpen(state.bank.securities, state.meta.monthIndex),
+        hedges: { held: state.bank.hedges.held.map((hedge) => hedge.id), open: hedgingOpen(catalog, fundingStandingOf(catalog, state.bank, state.macro)) },
       });
       if (!result.ok) return result;
       startFromLastDecided(catalog, state.settings, settings, patch, state.decisions);
@@ -364,20 +371,36 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     funding: (state) => fundingView(catalog, state),
     securities: (state) => securitiesView(catalog, state),
     rateRisk(state, options) {
-      const view = rateRiskView(catalog, state);
+      const orders = options?.orders ?? [];
+      if (orders.length > 0) {
+        const checked = applyPatch(catalog, state.settings, { hedgeOrders: orders }, null, state.meta.monthIndex).result;
+        if (!checked.ok) throw new RangeError(`these are no hedge orders (${checked.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')})`);
+      }
+      const view = rateRiskView(catalog, orders.length > 0 ? withHedgeOrders(catalog, state, orders) : state);
       // A game whose rates are frozen has no economy to lay a move in rates over.
       if (!options?.dynamic || !state.macro) return view;
+      // The forecasts are of a copy of the game in which the orders are filled today, before rates move: a hedge struck after a move has nothing of it to gain or lose.
+      const planned = orders.length > 0 ? forecastState(state) : state;
+      if (orders.length > 0) {
+        const period = planned.meta.monthIndex;
+        for (const order of orders) {
+          if (order.kind === 'close') closeHedge(catalog, planned.bank, period, planned.rates, order.hedge);
+          else openHedge(catalog, planned.bank, period, planned.rates, order, Number.MAX_SAFE_INTEGER);
+        }
+        markHedges(catalog, planned.bank, period, planned.rates);
+      }
       const { horizonsMonths, scenarios, twist } = config.rateRisk;
       const longest = Math.max(...horizonsMonths);
       /** Net interest income over each span of a forecast, cents; null for a span the bank does not live through. */
       const spans = (projected: Forecast) => horizonsMonths.map((months) => (projected.months.length >= months ? projected.months.slice(0, months).reduce((sum, month) => sum + month.netInterestIncome, 0) : null));
-      const base = spans(forecast(state, { months: longest }));
+      const base = spans(forecast(planned, { months: longest }));
       return withDynamicIncome(
         view,
         base,
-        scenarios.map((scenario) => spans(forecast(state, { months: longest, scenario: { rates: { move: scenario, twist } } }))),
+        scenarios.map((scenario) => spans(forecast(planned, { months: longest, scenario: { rates: { move: scenario, twist } } }))),
       );
     },
+    hedges: (state) => hedgesView(catalog, state),
     programs: (state) => programsView(catalog, state),
     participations: (state) => participationsView(catalog, sellersFor(state.setup.homeState), state),
     advanceMonth: (state) => turn(runner, state),

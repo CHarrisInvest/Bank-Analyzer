@@ -73,6 +73,12 @@ export interface LoanSalesView {
   readonly notes: readonly NoteSaleView[];
   /** The market today: the margin on a 30-year mortgage at the market's rate, what it is in ordinary times and its bounds; what every discount is multiplied by (1 in ordinary credit markets); the commission on a mortgage sold; and what a buyer takes off loans in default. */
   readonly market: { readonly margin: number; readonly ordinaryMargin: number; readonly lowestMargin: number; readonly highestMargin: number; readonly stress: number; readonly commission: number; readonly noteDiscount: number };
+  /**
+   * Forward sales (07 §16): the share of the mortgages made for sale that is sold forward as they are made, and what that costs as a share of what is sold.
+   * Dollars: of the loans held for sale now, what is sold forward, and the price it will be delivered at as a share of what is owed (0 where none is).
+   * Last month: sold forward, delivered, and what the forward sales brought over what the market paid on the day, less their cost (below zero: under).
+   */
+  readonly forward: { readonly share: number; readonly cost: number; readonly sold: number; readonly price: number; readonly month: { readonly sold: number; readonly delivered: number; readonly gain: number } };
   /** Dollars. Held for sale now; and last month: made for sale, sold, gains and losses on every kind of sale, and commissions. */
   readonly totals: { readonly heldForSale: number; readonly made: number; readonly sold: number; readonly gain: number; readonly commission: number; readonly poolSold: number; readonly poolGain: number; readonly noteSold: number; readonly noteChargedOff: number };
 }
@@ -186,6 +192,13 @@ export function loanSalesView(catalog: Catalog, regional: RegionalModel | null, 
     pools,
     notes,
     market: { margin: market.margin, ordinaryMargin: config.mortgage.margin.ordinary, lowestMargin: config.mortgage.margin.lowest, highestMargin: config.mortgage.margin.highest, stress: market.stress, commission: config.mortgage.commission, noteDiscount: discount },
+    forward: (() => {
+      const { forward, forwardPrice, month } = state.bank.loans.sales;
+      const total = (values: ArrayLike<number>) => Array.from(values).reduce((sum, value) => sum + value, 0);
+      const sold = total(forward);
+      const worth = Array.from(forward).reduce((sum, value, p) => sum + value * (forwardPrice[p] as number), 0);
+      return { share: state.settings.mortgageForwardShare, cost: catalog.config.hedges.forwardSales.cost, sold: sold / CENTS, price: sold > 0 ? worth / sold : 0, month: { sold: total(month.forwardSold) / CENTS, delivered: total(month.forwardDelivered) / CENTS, gain: total(month.forwardGain) / CENTS } };
+    })(),
     totals: {
       heldForSale: dollars(heldForSale(sales)),
       made: dollars(sum(sales.month.made)),

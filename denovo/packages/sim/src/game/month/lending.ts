@@ -109,7 +109,7 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const overLimit = bank.loans.material.month.overLimit + purchases.overLimit;
         if (overLimit > 0) state.alerts.push({ kind: 'overLendingLimit', severity: 'amber', month: ctx.month, amount: overLimit });
         // The share of the month's mortgages that is made to be sold is held for sale, and the rest goes on the books (07 §11).
-        makeForSale(catalog, bank.loans.sales, bank.ledger, ctx.month, closing, chosen.loanSales.mortgageShare);
+        makeForSale(catalog, bank.loans.sales, bank.ledger, ctx.month, closing, chosen.loanSales.mortgageShare, { share: chosen.mortgageForwardShare, rates: state.rates, market });
         originateLoans(catalog, bank.loans, bank.ledger, ctx.month, closing.volume, closing.coupon, closing.spread, closing);
         payPartnerFees(catalog, bank.loans, bank.ledger, ctx.month, partnerFees);
       },

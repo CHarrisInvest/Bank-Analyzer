@@ -19,6 +19,7 @@ import { allowanceControls, type AllowanceControlSettings, type AllowanceDecisio
 import { corporateControls, type CorporateDecisions, type CorporatePatch, type CorporateSettings } from './corporate';
 import { depositControls, type DepositDecisions, type DepositPatch, type DepositSettings } from './deposits';
 import { fundingControls, type FundingDecisions, type FundingPatch, type FundingSettings } from './funding';
+import { hedgeControls, type HedgeDecisions, type HedgePatch, type HedgeSettings } from './hedges';
 import { lendingControls, type LendingDecisions, type LendingPatch, type LendingSettings } from './lending';
 import { materialControls, type MaterialLoanDecisions, type MaterialLoanPatch, type MaterialLoanSettings } from './material';
 import { modeControls, type ModeDecisions, type ModePatch, type ModeSettings } from './modes';
@@ -32,6 +33,7 @@ import { wholesaleControls, type WholesaleControlSettings, type WholesaleDecisio
 import { workoutControls, type WorkoutControlSettings, type WorkoutDecisions, type WorkoutPatch } from './workouts';
 
 export type { AllowancePolicy, AllowanceSettings } from './allowance';
+export type { HedgeOrder } from './hedges';
 export { defaultLoanTerms, defaultSecuritiesPolicy, type SecuritiesPolicy } from './house';
 export type { LendingPolicy } from './lending';
 export { defaultMaterialSettings } from './material';
@@ -43,21 +45,21 @@ export type { ControlSet, DigestContext, OfficeLimits, PatchStanding, Validation
 export type { WorkoutPolicy } from './workouts';
 
 /** What the player has set: saved with the game. */
-export interface PlayerSettings extends ModeSettings, DepositSettings, LendingSettings, SecuritiesSettings, FundingSettings, RateRiskSettings, WholesaleControlSettings, CorporateSettings, OfficeSettings, MaterialLoanSettings, WorkoutControlSettings, SaleSettings, ProgramSettings, AllowanceControlSettings {}
+export interface PlayerSettings extends ModeSettings, DepositSettings, LendingSettings, SecuritiesSettings, FundingSettings, RateRiskSettings, HedgeSettings, WholesaleControlSettings, CorporateSettings, OfficeSettings, MaterialLoanSettings, WorkoutControlSettings, SaleSettings, ProgramSettings, AllowanceControlSettings {}
 
 /** What a month was resolved with. */
-export interface PlayerDecisions extends ModeDecisions, DepositDecisions, LendingDecisions, SecuritiesDecisions, FundingDecisions, RateRiskDecisions, WholesaleDecisions, CorporateDecisions, OfficeDecisions, MaterialLoanDecisions, WorkoutDecisions, SaleDecisions, ProgramDecisions, AllowanceDecisions {
+export interface PlayerDecisions extends ModeDecisions, DepositDecisions, LendingDecisions, SecuritiesDecisions, FundingDecisions, RateRiskDecisions, HedgeDecisions, WholesaleDecisions, CorporateDecisions, OfficeDecisions, MaterialLoanDecisions, WorkoutDecisions, SaleDecisions, ProgramDecisions, AllowanceDecisions {
   readonly month: number;
 }
 
 /** A change to settings: only what is named changes. Products are named by id. */
-export interface DecisionPatch extends ModePatch, DepositPatch, LendingPatch, SecuritiesPatch, FundingPatch, RateRiskPatch, WholesalePatch, CorporatePatch, OfficePatch, MaterialLoanPatch, WorkoutPatch, SalePatch, ProgramPatch, AllowancePatch {}
+export interface DecisionPatch extends ModePatch, DepositPatch, LendingPatch, SecuritiesPatch, FundingPatch, RateRiskPatch, HedgePatch, WholesalePatch, CorporatePatch, OfficePatch, MaterialLoanPatch, WorkoutPatch, SalePatch, ProgramPatch, AllowancePatch {}
 
 /** A set whatever its own settings are. */
 type AnySet = Omit<ControlSet<object, object>, 'queued'> & { readonly queued?: readonly (keyof PlayerSettings)[] };
 
 /** Every set of controls. Who decides comes first: the sets after it read the modes a patch has just set. */
-const SETS: readonly AnySet[] = [modeControls, depositControls, lendingControls, securitiesControls, fundingControls, rateRiskControls, wholesaleControls, corporateControls, officeControls, materialControls, workoutControls, saleControls, programControls, allowanceControls];
+const SETS: readonly AnySet[] = [modeControls, depositControls, lendingControls, securitiesControls, fundingControls, rateRiskControls, hedgeControls, wholesaleControls, corporateControls, officeControls, materialControls, workoutControls, saleControls, programControls, allowanceControls];
 
 /**
  * The order version 25 of a save lays the settings and a month's decisions out in. The state's

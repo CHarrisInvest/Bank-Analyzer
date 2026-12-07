@@ -85,6 +85,8 @@ export interface MonthWork {
   readonly bankAreaFactor: Float64Array | null;
   readonly marketIds: readonly string[];
   loanDemand: LoanDemand | null;
+  /** By hedged item: what there was to hedge as the month opened, cents; null in a month with no hedge to strike. */
+  hedgeable: number[] | null;
 }
 
 export function createMonthWork(parts: EngineParts): MonthWork {
@@ -113,6 +115,7 @@ export function createMonthWork(parts: EngineParts): MonthWork {
     bankAreaFactor: industry ? new Float64Array(industry.count) : null,
     marketIds: markets ? markets.loanMarkets.map((market) => market.id) : [],
     loanDemand: null,
+    hedgeable: null,
   };
 }
 

@@ -55,6 +55,12 @@
  * the board's limits and what is assumed of deposits without a term). The limits, the
  * assumptions and the term sheet (repayment, rateType, rateFloor, prepaymentPenalty) are set with
  * --patch: '{"loanTerms":{"ci_term":{"rateType":"floating"}},"rateRiskLimits":{"netInterestIncome":{"200":0.2}}}'.
+ * --hedge (hedges to strike and to close, comma-separated: instrument:dollars:months, with :strike
+ * for a cap or a floor not struck at the swap rate, and @month for the month it is ordered in,
+ * counted from the first played; close:number@month closes one: payFixedSwap:5000000:60@24,
+ * cap:3000000:36:0.045@24,close:1@60), --forward (the share of the mortgages made for sale that is
+ * sold forward, 0 to 1) and --hedges (a line each year on the hedges held, what they are worth and
+ * what they paid; the book, what there is to hedge and the mortgages sold forward at the end).
  *
  * Reads the economy's starting point and the other banks from the shipped data assets; nothing
  * is fetched.
@@ -68,10 +74,12 @@ import {
   playerDefaults, workoutsConfig, programsConfig, policiesConfig,
   ECONOMIC_VOLATILITIES,
   FUNDING_STEPS,
+  HEDGE_INSTRUMENTS,
   INVEST_METHODS,
   SPARE_CASH_USES,
   type EconomicVolatility,
   type FundingStep,
+  type HedgeInstrument,
   type SpareCashUse,
   type BusinessModel,
   type ManagementStyle,
@@ -81,7 +89,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { createEngine, industryDeposits, industryResults, industrySecurities, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, type EngineAssets, type GameState, type MonthSummary, type OfficeOrder, type SecurityOrder } from '../src/index';
+import { createEngine, industryDeposits, industryResults, industrySecurities, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, type EngineAssets, type GameState, type HedgeOrder, type MonthSummary, type OfficeOrder, type SecurityOrder } from '../src/index';
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
@@ -126,7 +134,10 @@ const USAGE = [
   'with "at", the month it is placed in, and "class", a class id), --rate-risk (a line each year on',
   'what a move in rates would do to net interest income and the economic value of equity; the gap',
   'report, every scenario with the forecast\u2019s own figures, the limits and the assumptions about',
-  'deposits at the end).',
+  'deposits at the end), --hedge (hedges to strike and close: instrument:dollars:months[:strike][@month]',
+  `with instrument one of ${HEDGE_INSTRUMENTS.join(', ')}, and close:number@month), --forward (the`,
+  'share of the mortgages made for sale that is sold forward) and --hedges (a line each year on the',
+  'hedges held; the book and what there is to hedge at the end).',
 ].join('\n');
 
 const { values: args } = parseArgs({
@@ -176,6 +187,9 @@ const { values: args } = parseArgs({
     spare: { type: 'string' },
     securities: { type: 'boolean', default: false },
     'rate-risk': { type: 'boolean', default: false },
+    hedges: { type: 'boolean', default: false },
+    hedge: { type: 'string' },
+    forward: { type: 'string' },
     invest: { type: 'string' },
     method: { type: 'string' },
     maturity: { type: 'string' },
@@ -408,6 +422,22 @@ const trades: { readonly after: number; readonly order: SecurityOrder }[] = (() 
     return { after: typeof at === 'number' ? at : 0, order: { ...order, ...(classIndex !== undefined ? { classIndex } : {}) } as unknown as SecurityOrder };
   });
 })();
+// Hedges, each ordered in its month.
+const hedging: { readonly after: number; readonly order: HedgeOrder }[] = (args.hedge ?? '')
+  .split(',')
+  .filter((entry) => entry.trim() !== '')
+  .map((entry) => {
+    const [rest = '', at] = entry.trim().split('@');
+    const after = at !== undefined ? atLeast('hedge', at, 0) : 0;
+    const [what = '', amount, term, struck] = rest.split(':');
+    if (what === 'close') return { after, order: { kind: 'close' as const, hedge: atLeast('hedge', amount ?? '', 1) } };
+    if (!(HEDGE_INSTRUMENTS as readonly string[]).includes(what)) return fail(`--hedge names "${what}"; the hedges are ${HEDGE_INSTRUMENTS.join(', ')}, and close`);
+    return { after, order: { kind: 'open' as const, instrument: what as HedgeInstrument, notional: Math.round(atLeast('hedge', amount ?? '', 1) * 100), termMonths: atLeast('hedge', term ?? '', 1), ...(struck !== undefined ? { strike: atLeast('hedge', struck, 0) } : {}) } };
+  });
+if (args.forward !== undefined) {
+  const result = engine.submitDecisions(state, { mortgageForwardShare: atLeast('forward', args.forward, 0) });
+  if (!result.ok) refused('the forward sales were', result);
+}
 if (args.sell !== undefined) {
   const share = atLeast('sell', args.sell, 0);
   if (share > 1) fail('--sell is a share, from 0 to 1');
@@ -430,6 +460,8 @@ const digest = new Map<string, number>();
 const funded = { fedFunds: 0, advances: 0, repurchase: 0, discountWindow: 0, lent: 0, dividends: 0, monthsFedFunds: 0, monthsAdvances: 0, monthsRepurchase: 0, monthsWindow: 0, certificates: 0 };
 /** With --securities: what the portfolio's pools repaid, the interest exempt from federal tax, the gains realized and what moved into and out of held to maturity, over the run, dollars. */
 const held = { scheduled: 0, prepaid: 0, exempt: 0, realized: 0, transferred: 0, reclassified: 0 };
+/** With --hedges: what the hedges settled, cost in premiums and brought when closed, the interest on the cash posted for them, and what forward sales of mortgages delivered and came to, over the run and over the year so far, dollars. */
+const hedged = { game: { interest: 0, premiums: 0, released: 0, collateral: 0, closed: 0, delivered: 0, forwardGain: 0 }, year: { interest: 0, premiums: 0, released: 0, collateral: 0, closed: 0, delivered: 0, forwardGain: 0 } };
 const dealt = { made: 0, sold: 0, gain: 0, commission: 0, partnerLent: 0, partnerFees: 0, guaranteeFees: 0, bought: 0, declined: 0, diligence: 0, servicing: 0 };
 const millions = (cents: number) => (cents / 1e8).toFixed(1).padStart(10);
 const percent = (ratio: number) => `${(ratio * 100).toFixed(1)}%`.padStart(10);
@@ -526,6 +558,13 @@ while (ran < months && state.status === 'active') {
       if (!result.ok) console.log(`Month ${ran}: the trades were refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')}).`);
     }
   }
+  {
+    const placed = hedging.filter((entry) => entry.after === ran).map((entry) => entry.order);
+    if (placed.length > 0) {
+      const result = engine.submitDecisions(state, { hedgeOrders: placed });
+      if (!result.ok) console.log(`Month ${ran}: the hedges were refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')}).`);
+    }
+  }
   if (advance && advance.after === ran) {
     const result = engine.submitDecisions(state, { advanceOrders: [advance.order] });
     if (!result.ok) console.log(`Month ${ran}: the advance was refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')}).`);
@@ -583,6 +622,17 @@ while (ran < months && state.status === 'active') {
     held.realized += month.realized / 100;
     held.transferred += month.transferred / 100;
     held.reclassified += month.reclassified / 100;
+  }
+  for (const tally of [hedged.game, hedged.year]) {
+    const month = state.bank.hedges.month;
+    const sales = state.bank.loans.sales.month;
+    tally.interest += (month.assetInterest + month.fundingInterest) / 100;
+    tally.premiums += month.premiumExpensed / 100;
+    tally.released += month.released / 100;
+    tally.collateral += month.collateralInterest / 100;
+    tally.closed += month.closeProceeds / 100;
+    tally.delivered += sales.forwardDelivered.reduce((sum, amount) => sum + amount, 0) / 100;
+    tally.forwardGain += sales.forwardGain.reduce((sum, amount) => sum + amount, 0) / 100;
   }
   for (const tally of [fees.game, fees.year]) {
     tally.charges += state.bank.fees.serviceCharges.reduce((sum, amount) => sum + amount, 0) / 100;
@@ -651,6 +701,16 @@ while (ran < months && state.status === 'active') {
       const year = view.buckets.findIndex((bucket) => bucket.toMonths === 12);
       const outside = view.limits.filter((limit) => limit.outside).map((limit) => limit.id);
       console.log(`${''.padEnd(16)}rate risk: a year's net interest income $${(((view.base.income[0] ?? 0)) / 1e6).toFixed(2)}M with rates unmoved; ${income('down200')} / ${income('down100')} / ${income('up100')} / ${income('up200')} at -200 / -100 / +100 / +200; economic value $${(view.base.value / 1e6).toFixed(1)}M, ${value('down200')} / ${value('up200')} at -200 / +200; gap to a year ${share(view.gap.cumulativeShare[year])} of assets (${share(view.gapByContract.cumulativeShare[year])} by contract); ${view.judged ? (outside.length > 0 ? `OUTSIDE ${outside.join(', ')}` : 'inside every limit') : 'limits not judged yet'}`);
+    }
+    // With --hedges: the hedges held at the year's end, what they are worth, and what they did to the year's income.
+    if (args.hedges) {
+      const view = engine.hedges(state);
+      const m = (dollars: number) => `$${(dollars / 1e6).toFixed(1)}M`;
+      const k = (dollars: number) => `${dollars < 0 ? '-' : ''}$${(Math.abs(dollars) / 1e3).toFixed(0)}K`;
+      const by = view.instruments.filter((entry) => entry.held > 0).map((entry) => `${entry.id} ${m(entry.held)}`).join(', ');
+      const y = hedged.year;
+      console.log(`${''.padEnd(16)}hedges: ${by || 'none'}${view.hedges.length > 0 ? `; worth ${k(view.totals.value)} (${k(view.totals.adjustment)} set against loans, ${k(view.totals.otherComprehensiveIncome)} in equity), ${k(view.totals.collateral)} posted` : ''}; in the year: settled ${k(y.interest)}, premiums ${k(-y.premiums)}, from hedges closed ${k(y.released)}, interest on what is posted ${k(y.collateral)}${y.delivered > 0 ? `; ${m(y.delivered)} of mortgages delivered into forward sales, ${k(y.forwardGain)} against the day's price` : ''}`);
+      hedged.year = { interest: 0, premiums: 0, released: 0, collateral: 0, closed: 0, delivered: 0, forwardGain: 0 };
     }
     // With --securities: the portfolio at the year's end, its marks and the bank's capital with them.
     if (args.securities) {
@@ -738,7 +798,7 @@ if (args.securities) {
   console.log(`  New issues today: ${view.classes.map((c) => `${c.id} ${((c.quotes.at(-1)?.yield ?? 0) * 100).toFixed(2)}% at ${c.quotes.at(-1)?.maturityMonths ?? 0}m`).join(', ')}.`);
   console.log(`Investment policy: ${view.policy.limits.map((limit) => (limit.id === 'duration' ? `duration ${limit.value.toFixed(2)} years (at most ${limit.limit})` : `${limit.id.replace('sector.', '')} ${(limit.value * 100).toFixed(0)}% (at most ${(limit.limit * 100).toFixed(0)}%)`) + (limit.breached ? ' OUTSIDE' : '')).join('; ')}.`);
   console.log(`Over the game: pools repaid ${m(held.scheduled)} on schedule and ${m(held.prepaid)} ahead of it; ${k(held.exempt)} of interest exempt from federal tax; ${k(held.realized)} of gains less losses realized; ${m(held.transferred)} moved to held to maturity and ${m(held.reclassified)} out of it.`);
-  if (view.allIn) console.log(`Marks before tax: ${m(view.allIn.availableForSaleGain)} on securities for sale, ${m(view.allIn.frozenGain)} frozen on those moved to held to maturity, ${m(view.allIn.heldToMaturityGain)} unrecorded on those held to maturity: ${(view.allIn.lossShareOfCapital * 100).toFixed(1)}% of common equity tier 1 after tax.`);
+  if (view.allIn) console.log(`Marks before tax: ${m(view.allIn.availableForSaleGain)} on securities for sale, ${m(view.allIn.frozenGain)} frozen on those moved to held to maturity, ${m(view.allIn.heldToMaturityGain)} unrecorded on those held to maturity${view.allIn.hedgeGain !== 0 ? `, ${m(view.allIn.hedgeGain)} on cash-flow hedges` : ''}: ${(view.allIn.lossShareOfCapital * 100).toFixed(1)}% of common equity tier 1 after tax.`);
 }
 if (args['rate-risk']) {
   // The forecast's own figures too, where the bank is still open: a forecast on the consensus and on each scenario's economy.
@@ -763,6 +823,21 @@ if (args['rate-risk']) {
   const a = view.assumptions;
   console.log(`Deposits without a term: ${a.segments.filter((segment) => segment.balance > 0).map((segment) => `${segment.id} $${m(segment.balance)}M for ${segment.lifeYears.toFixed(1)} years, beta ${segment.betaRising.toFixed(2)}/${segment.betaFalling.toFixed(2)}`).join('; ') || 'none'}; $${m(a.rateMoney.balance)}M came for the rate.`);
   console.log(`  Assumed beta ${a.assumedBeta.toFixed(2)}, realized ${a.realizedBeta === null ? 'not yet measured' : a.realizedBeta.toFixed(2)}${a.betaOff ? ' (OFF)' : ''}; assumed to leave ${(a.assumedDecay * 100).toFixed(1)}% a year, ${a.realizedDecay === null ? 'not yet measured' : `${(a.realizedDecay * 100).toFixed(1)}% did`}${a.decayOff ? ' (OFF)' : ''}.`);
+}
+if (args.hedges) {
+  const view = engine.hedges(state);
+  const m = (dollars: number) => `$${(dollars / 1e6).toFixed(1)}M`;
+  const k = (dollars: number) => `${dollars < 0 ? '-' : ''}$${(Math.abs(dollars) / 1e3).toFixed(0)}K`;
+  const pct = (rate: number) => `${(rate * 100).toFixed(2)}%`;
+  console.log(`Hedges: ${view.hedges.length} held, ${m(view.totals.notional)} of notional, worth ${k(view.totals.value)}; ${k(view.totals.collateral)} posted with the dealer at ${pct(view.totals.collateralRate)}; the index (${view.index.id}) at ${pct(view.index.rate)}; a dealer ${view.open ? `takes ${(view.dealerSpread * 1e4).toFixed(0)} bp a year` : 'will write the bank nothing new on its capital'}.`);
+  for (const hedge of view.hedges) console.log(`  ${String(hedge.id).padStart(3)} ${hedge.instrument.padEnd(18)}${m(hedge.notional).padStart(8)} at ${pct(hedge.rate)}, ${hedge.monthsLeft} of ${hedge.termMonths} months left (to ${engine.calendar.monthLabel(monthIndex(hedge.endsMonth))}); worth ${k(hedge.value)}, ${k(hedge.closeValue)} if closed; paid ${k(hedge.settled)} last month${hedge.premium > 0 ? `; premium ${k(hedge.premium)}, ${k(hedge.premiumLeft)} not yet expensed` : ''}`);
+  for (const entry of view.deferred) console.log(`      closed early (${entry.instrument}): ${k(entry.amount)} still to come into income over ${entry.monthsLeft} months`);
+  console.log(`  What there is to hedge: ${view.items.map((item) => `${item.id} ${m(item.amount)} at ${pct(item.rate)}, ${m(item.hedged)} hedged${item.beyond ? ' (BEYOND IT)' : ''}`).join('; ')}.`);
+  console.log(`  A dealer would write today: ${view.instruments.map((entry) => `${entry.id} ${entry.quotes.filter((quote) => quote.termMonths === 36 || quote.termMonths === 60).map((quote) => `${quote.termMonths}m ${pct(quote.rate)}${quote.premiumShare > 0 ? ` for ${pct(quote.premiumShare)}` : ''}`).join(', ')}`).join('; ')}.`);
+  const g = hedged.game;
+  console.log(`  Over the game: settled ${k(g.interest)}, premiums expensed ${k(g.premiums)}, ${k(g.closed)} brought by hedges closed early (${k(g.released)} of it in income so far), ${k(g.collateral)} of interest on what was posted.`);
+  const forward = engine.loanSales(state).forward;
+  console.log(`  Mortgages: ${(forward.share * 100).toFixed(0)}% of those made for sale are sold forward, at a cost of ${(forward.cost * 1e4).toFixed(1)} bp; ${m(g.delivered)} delivered over the game, ${k(g.forwardGain)} against the prices of the days they were sold; ${k(forward.sold)} sold forward now${forward.sold > 0 ? ` at ${(forward.price * 100).toFixed(2)}` : ''}.`);
 }
 if (args.credit) {
   console.log(`Credit over the game: ${creditLine(tallies.game)}.`);

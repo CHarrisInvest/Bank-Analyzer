@@ -685,6 +685,7 @@ describe('switching who decides, mid-game (26 §11)', () => {
       out.set(`depositAssumption.betaRising.${segment.id}`, decided.depositAssumptions.betaRising[s] as number);
       out.set(`depositAssumption.betaFalling.${segment.id}`, decided.depositAssumptions.betaFalling[s] as number);
     });
+    out.set('loanSales.forwardShare', decided.mortgageForwardShare);
     out.set('cblrElected', decided.cblrElected);
     out.set('material.program', decided.material.program);
     out.set('material.houseLimitShare', decided.material.houseLimitShare);
@@ -718,10 +719,10 @@ describe('switching who decides, mid-game (26 §11)', () => {
   it('names every setting the comparison is made on', () => {
     // The check below is only as good as its list: every setting of a month's decisions is in it, or is an order for the one month.
     const game = engine.load(consumer);
-    const orders = ['month', 'orders', 'depositOrders', 'advanceOrders', 'loanActions', 'ruledLoanActions', 'propertyActions', 'poolSales', 'applications', 'partnerActions', 'participationOrders', 'offices'];
+    const orders = ['month', 'orders', 'depositOrders', 'advanceOrders', 'hedgeOrders', 'loanActions', 'ruledLoanActions', 'propertyActions', 'poolSales', 'applications', 'partnerActions', 'participationOrders', 'offices'];
     // What is offered has its own lines; that rates were held to the cap on a bank short of capital is told by an alert.
     const added = ['loanOffered', 'depositOffered', 'loanOpens', 'depositRatesCapped'];
-    const compared = ['modes', 'depositRates', 'depositTerms', 'feeLevels', 'wholesale', 'loanPricingLevel', 'loanStandardsLevel', 'loanTerms', 'loanTierLimits', 'workouts', 'loanSales', 'autoInvest', 'cashTargetShareOfAssets', 'minimumCashShareOfDeposits', 'homeLoanBank', 'waterfall', 'fundingTerms', 'spareCash', 'liquidityLimits', 'investmentLimits', 'rateRiskLimits', 'depositAssumptions', 'cblrElected', 'material', 'partners', 'allowance'];
+    const compared = ['modes', 'depositRates', 'depositTerms', 'feeLevels', 'wholesale', 'loanPricingLevel', 'loanStandardsLevel', 'loanTerms', 'loanTierLimits', 'workouts', 'loanSales', 'mortgageForwardShare', 'autoInvest', 'cashTargetShareOfAssets', 'minimumCashShareOfDeposits', 'homeLoanBank', 'waterfall', 'fundingTerms', 'spareCash', 'liquidityLimits', 'investmentLimits', 'rateRiskLimits', 'depositAssumptions', 'cblrElected', 'material', 'partners', 'allowance'];
     expect(Object.keys(game.decisions ?? {}).sort()).toEqual([...orders, ...added, ...compared].sort());
   });
 

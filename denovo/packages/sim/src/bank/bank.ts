@@ -21,6 +21,7 @@ import { createSecuritiesBook, securitiesCost, securitiesProblems, type Securiti
 import { checkCapital, type CapitalBasis, type CapitalPosition } from './capital';
 import { createTaxState, openTaxYear, type TaxState } from './tax';
 import { createRateRiskBook, type RateRiskBook } from './rate-risk';
+import { createHedgeBook, hedgeProblems, hedgeTotals, type HedgeBook } from './hedges';
 
 export interface PlayerBank {
   name: string;
@@ -47,10 +48,12 @@ export interface PlayerBank {
   capitalBasis: CapitalBasis | null;
   /** Where the bank stood against the board's limits on interest-rate risk, and how fast its deposits without a term have been leaving. */
   rateRisk: RateRiskBook;
+  /** The swaps, caps and floors the bank holds against its own interest-rate risk, and the cash posted for them. */
+  hedges: HedgeBook;
 }
 
 export function createPlayerBank(catalog: Catalog, name: string): PlayerBank {
-  return { name, ledger: createLedger(catalog.chart), loans: createLoanBook(catalog), deposits: createDepositBook(catalog), fees: createFeeState(catalog), securities: createSecuritiesBook(catalog), cashBegin: 0, tax: createTaxState(), assessmentAccrued: 0, borrowed: 0, borrowings: createBorrowingBook(catalog), cblrElected: false, cblrGraceQuartersUsed: 0, capital: null, capitalBasis: null, rateRisk: createRateRiskBook(catalog) };
+  return { name, ledger: createLedger(catalog.chart), loans: createLoanBook(catalog), deposits: createDepositBook(catalog), fees: createFeeState(catalog), securities: createSecuritiesBook(catalog), cashBegin: 0, tax: createTaxState(), assessmentAccrued: 0, borrowed: 0, borrowings: createBorrowingBook(catalog), cblrElected: false, cblrGraceQuartersUsed: 0, capital: null, capitalBasis: null, rateRisk: createRateRiskBook(catalog), hedges: createHedgeBook() };
 }
 
 /** The ledger balance of an account in the sign statements show for its side: debit-positive as stored. */
@@ -196,6 +199,8 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
     }
     if (down > cost || cost > par) failures.push(`${bank.name}: ${p.id} loans held for sale owe ${par} cents, cost ${cost} and are written down by ${down}`);
     if (par > 0 && !catalog.loanSale[product]) failures.push(`${bank.name}: ${p.id} loans are held for sale, and the product is not one made for sale`);
+    const forward = sales.forward[product] as number;
+    if (forward < 0 || !Number.isSafeInteger(forward) || forward > par) failures.push(`${bank.name}: ${forward} cents of ${p.id} loans are sold forward, of ${par} held for sale`);
     const paid = sales.deferredCosts[product] as number;
     if (paid < 0 || !Number.isSafeInteger(paid)) failures.push(`${bank.name}: fees paid to partners on ${p.id} are ${paid} cents`);
   });
@@ -280,6 +285,13 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
   tie('borrowings at the discount window', borrowings.discountWindow, catalog.roles.discountWindow, -1);
   tie('stock in the Home Loan Bank', borrowings.membershipStock + borrowings.activityStock, catalog.roles.homeLoanBankStock, 1);
   tie('federal funds sold', borrowings.fedFundsSold, catalog.roles.fedFundsSold, 1);
+  // Hedges: each at what it is worth, the cash posted for them, and what fair-value hedges have set against the loans they hedge.
+  const hedged = hedgeTotals(bank.hedges);
+  for (const problem of hedgeProblems(catalog, bank.hedges)) failures.push(`${bank.name}: ${problem}`);
+  tie('hedges with a gain', hedged.gains, catalog.roles.hedgeGains, 1);
+  tie('hedges with a loss', hedged.losses, catalog.roles.hedgeLosses, -1);
+  tie('what fair-value hedges set against the hedged loans', hedged.adjustment, catalog.roles.hedgeAdjustment, 1);
+  tie('cash posted for hedges', bank.hedges.collateral, catalog.roles.hedgeCollateral, 1);
   tie('income taxes payable', tax.payable, catalog.roles.taxesPayable, -1);
   tie('deferred tax assets', tax.dtaLossCarryforward + tax.dtaTimingDifferences + tax.dtaUnrealizedLosses, catalog.roles.deferredTaxAsset, 1);
   tie('valuation allowance on deferred tax assets', tax.valuationAllowance, catalog.roles.deferredTaxValuationAllowance, -1);

@@ -61,6 +61,8 @@ export interface PatchStanding {
   readonly homeLoanBank: { readonly member: boolean; readonly open: boolean };
   /** False while the bank may put nothing into held to maturity: it sold or moved securities out of it. */
   readonly heldToMaturityOpen: boolean;
+  /** Hedges: the numbers of those the bank holds, and whether a dealer will, on its capital, write it a new one. */
+  readonly hedges: { readonly held: readonly number[]; readonly open: boolean };
 }
 
 /** What a bank is opened with. Without a business model every product in the catalog is offered (headless runs and tests). */

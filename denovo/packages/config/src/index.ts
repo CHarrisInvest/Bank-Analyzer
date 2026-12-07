@@ -40,6 +40,7 @@ export { wholesaleDepositsConfig, wholesaleDepositsSchema, type WholesaleDeposit
 export { borrowingConfig, borrowingConfigSchema, LOAN_LENDERS, SECURED_LENDERS, type BorrowingConfig, type LoanLender, type SecuredLender } from './borrowing';
 export { FUNDING_STEPS, LIQUIDITY_FLOORS, LIQUIDITY_LIMITS, liquidityConfig, liquidityConfigSchema, SPARE_CASH_USES, type FundingStep, type LiquidityConfig, type LiquidityLimit, type SpareCashUse } from './liquidity';
 export { INVEST_METHODS, investmentConfig, investmentConfigSchema, type InvestMethod, type InvestmentConfig } from './investment';
+export { HEDGE_INSTRUMENTS, HEDGED_ITEMS, hedgesConfig, hedgesConfigSchema, type HedgedItem, type HedgeInstrument, type HedgesConfig } from './hedges';
 export { RATE_RISK_MEASURES, rateRiskConfig, rateRiskConfigSchema, type RateRiskConfig, type RateRiskMeasure, type RateScenario } from './rate-risk';
 export { programsConfig, programsConfigSchema, type ProgramsConfig } from './programs';
 export { policiesConfig, policiesConfigSchema, type PoliciesConfig } from './policies';

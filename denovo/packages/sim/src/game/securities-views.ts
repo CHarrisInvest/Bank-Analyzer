@@ -8,6 +8,7 @@
 import { SECURITY_SECTORS, type SecuritySector, type SecurityTax } from '@denovo/config';
 import { securityLadder, type Catalog, type SecurityDesignation } from '../bank/catalog';
 import { investmentBreaches, investmentLimitIds, investmentMeasure, portfolioMeasures, quotedYield } from '../bank/investing';
+import { hedgeOci } from '../bank/hedges';
 import { totalAssets } from '../bank/measures';
 import { collateralPosition } from '../bank/pledging';
 import { cprOf } from '../bank/prepayment';
@@ -115,7 +116,8 @@ export interface SecuritiesView {
   readonly policy: { readonly limits: readonly InvestmentLimitView[]; readonly breaches: readonly string[] };
   /**
    * Capital all in (09 §3), as last measured: regulatory common equity tier 1 beside what it is
-   * with the marks on securities it leaves out, after tax; null before the first month end.
+   * with the marks it leaves out, on securities and on cash-flow hedges, after tax; null before the
+   * first month end.
    */
   readonly allIn: {
     readonly cet1: number;
@@ -128,6 +130,8 @@ export interface SecuritiesView {
     readonly availableForSaleGain: number;
     readonly frozenGain: number;
     readonly heldToMaturityGain: number;
+    /** What cash-flow hedges hold in accumulated other comprehensive income, before tax (09 §3, §6). */
+    readonly hedgeGain: number;
     /** What the marks take off regulatory capital, as a share of it: above zero for a loss. */
     readonly lossShareOfCapital: number;
   } | null;
@@ -269,6 +273,7 @@ export function securitiesView(catalog: Catalog, state: Pick<GameState, 'bank' |
           availableForSaleGain: book.unrealized / CENTS,
           frozenGain: book.frozenTotal / CENTS,
           heldToMaturityGain: capital.heldToMaturityGain / CENTS,
+          hedgeGain: hedgeOci(state.bank.hedges) / CENTS,
           lossShareOfCapital: capital.cet1 > 0 ? (capital.cet1 - capital.cet1AllIn) / capital.cet1 : 0,
         }
       : null,

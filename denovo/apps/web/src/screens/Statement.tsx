@@ -83,7 +83,14 @@ const SOURCE_NAMES: Record<string, string> = {
   'securities.heldToMaturityTainted': 'Held-to-maturity securities made available for sale',
   'tax.current': 'Income tax for the period',
   'tax.deferred': 'Deferred income tax',
-  'tax.onOci': 'Tax on unrealized securities gains and losses',
+  'tax.onOci': 'Tax on unrealized gains and losses on securities and hedges',
+  'hedges.settled': 'Hedges: the month’s interest, and premiums taken to income',
+  'hedges.marked': 'Hedges marked to fair value',
+  'hedges.premiumPaid': 'Premium paid for a cap or a floor',
+  'hedges.closed': 'Hedge closed before its end',
+  'hedges.collateralPosted': 'Cash posted with the dealer for hedges',
+  'hedges.collateralReturned': 'Cash returned by the dealer',
+  'hedges.collateralInterest': 'Interest on cash posted for hedges',
   'tax.paid': 'Income tax paid',
 };
 

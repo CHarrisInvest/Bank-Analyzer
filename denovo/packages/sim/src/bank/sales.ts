@@ -7,7 +7,9 @@
  * pays is what is owed plus a margin that widens when rates have fallen and thins when they
  * have risen, and more or less as the loans' rate stands above or below the market's on the day
  * of the sale: a loan priced a month or two before it is sold takes the move in rates between.
- * While they are held the loans are carried at the lower of cost and what they would bring.
+ * While they are held the loans are carried at the lower of cost and what they would bring. A
+ * share of them can be sold forward on the day they are made (07 §11, §16): that share is then
+ * delivered at the price of that day, whatever rates have done since, for a cost.
  *
  * Sales from the portfolio. A share of a product's paying loans is sold as a pool for the
  * present value of its loans at the market's yield for their credit, less what a buyer takes
@@ -36,6 +38,10 @@ export interface SalesMonth {
   readonly commission: Float64Array;
   /** Loans held for sale written down to what they would bring (above zero), or back up. */
   readonly marked: Float64Array;
+  /** Mortgages sold forward as they were made; those delivered into forward sales; and what the forward sales brought over what the market paid on the day, less their cost (below zero: under). */
+  readonly forwardSold: Float64Array;
+  readonly forwardDelivered: Float64Array;
+  readonly forwardGain: Float64Array;
   /** Paying loans sold from the portfolio and what they brought; loans in default sold and what they brought. */
   readonly poolSold: Float64Array;
   readonly poolProceeds: Float64Array;
@@ -61,6 +67,9 @@ export interface SalesBook {
   tierAdd: Float64Array;
   /** Interest they have earned, to be collected when they are sold. */
   accrued: Float64Array;
+  /** What of them is sold forward (what is owed on it), and the price it is sold at, as a share of what is owed. */
+  forward: Float64Array;
+  forwardPrice: Float64Array;
   /** Fees paid to partners for loans of each product and not yet expensed. */
   deferredCosts: Float64Array;
   month: SalesMonth;
@@ -75,8 +84,10 @@ export function createSalesBook(products: number): SalesBook {
     coupon: each(),
     tierAdd: each(),
     accrued: each(),
+    forward: each(),
+    forwardPrice: each(),
     deferredCosts: each(),
-    month: { made: each(), sold: each(), gain: each(), commission: each(), marked: each(), poolSold: each(), poolProceeds: each(), noteSold: each(), noteProceeds: each(), partnerLent: each(), partnerFees: each(), bought: each(), guaranteeFees: each(), servicingFees: each() },
+    month: { made: each(), sold: each(), gain: each(), commission: each(), marked: each(), forwardSold: each(), forwardDelivered: each(), forwardGain: each(), poolSold: each(), poolProceeds: each(), noteSold: each(), noteProceeds: each(), partnerLent: each(), partnerFees: each(), bought: each(), guaranteeFees: each(), servicingFees: each() },
   };
 }
 
@@ -159,7 +170,15 @@ export function sellHeldForSale(catalog: Catalog, book: SalesBook, ledger: Ledge
   for (let p = 0; p < book.par.length; p++) {
     const par = book.par[p] as number;
     if (!(par > 0)) continue;
-    const brought = roundHalfAway(par * mortgagePrice(catalog, p, book.coupon[p] as number, book.tierAdd[p] as number, rates, market));
+    // What was sold forward is delivered at its price, less what the forward sale cost; the rest brings the month's price.
+    const price = mortgagePrice(catalog, p, book.coupon[p] as number, book.tierAdd[p] as number, rates, market);
+    const forward = Math.min(par, book.forward[p] as number);
+    const forwardCost = roundHalfAway(forward * catalog.config.hedges.forwardSales.cost);
+    const brought = roundHalfAway(forward * (book.forwardPrice[p] as number) + (par - forward) * price) - forwardCost;
+    if (forward > 0) {
+      book.month.forwardDelivered[p] = forward;
+      book.month.forwardGain[p] = brought - roundHalfAway(par * price);
+    }
     const carrying = (book.cost[p] as number) - (book.writtenDown[p] as number);
     const commission = roundHalfAway(par * catalog.config.sales.mortgage.commission);
     book.month.sold[p] = par;
@@ -175,6 +194,8 @@ export function sellHeldForSale(catalog: Catalog, book: SalesBook, ledger: Ledge
     book.coupon[p] = 0;
     book.tierAdd[p] = 0;
     book.accrued[p] = 0;
+    book.forward[p] = 0;
+    book.forwardPrice[p] = 0;
   }
   if (carried === 0 && proceeds === 0) return;
   const lines: PostingLine[] = [debit(roles.cash, cents(proceeds + interest)), credit(roles.loansHeldForSale, cents(carried))];
@@ -190,9 +211,10 @@ export function sellHeldForSale(catalog: Catalog, book: SalesBook, ledger: Ledge
  * Takes the share of the month's closings that is made for sale out of `closing.volume` and
  * holds it for sale. `shares` is by product, 0 to 1; only the tiers buyers take are sold. The
  * loans are carried at what they cost: what was lent, less the fee taken on them, which so
- * comes into the gain when they are sold.
+ * comes into the gain when they are sold. With `forward`, that share of what is made is sold
+ * forward at the day's price for loans of their rate.
  */
-export function makeForSale(catalog: Catalog, book: SalesBook, ledger: Ledger, period: number, closing: Closed, shares: ArrayLike<number>): void {
+export function makeForSale(catalog: Catalog, book: SalesBook, ledger: Ledger, period: number, closing: Closed, shares: ArrayLike<number>, forward?: { readonly share: number; readonly rates: MarketRates; readonly market: SaleMarket }): void {
   const { chart, roles, tiers } = catalog;
   let cost = 0;
   catalog.loans.forEach((product, p) => {
@@ -218,6 +240,15 @@ export function makeForSale(catalog: Catalog, book: SalesBook, ledger: Ledger, p
     book.coupon[p] = ((book.coupon[p] as number) * held + rate) / (held + made);
     book.tierAdd[p] = ((book.tierAdd[p] as number) * held + add) / (held + made);
     book.par[p] = held + made;
+    const ahead = forward ? Math.min(1, Math.max(0, forward.share)) : 0;
+    const sold = ahead >= 1 ? made : Math.floor(made * ahead);
+    if (forward && sold > 0) {
+      const before = book.forward[p] as number;
+      const price = mortgagePrice(catalog, p, rate / made, add / made, forward.rates, forward.market);
+      book.forwardPrice[p] = ((book.forwardPrice[p] as number) * before + price * sold) / (before + sold);
+      book.forward[p] = before + sold;
+      book.month.forwardSold[p] = sold;
+    }
     const paid = made - roundHalfAway(made * product.fees.upfront);
     book.cost[p] = (book.cost[p] as number) + paid;
     book.month.made[p] = made;
@@ -245,7 +276,9 @@ export function markHeldForSale(catalog: Catalog, book: SalesBook, ledger: Ledge
   let change = 0;
   for (let p = 0; p < book.par.length; p++) {
     const par = book.par[p] as number;
-    const fair = par > 0 ? roundHalfAway(par * mortgagePrice(catalog, p, book.coupon[p] as number, book.tierAdd[p] as number, rates, market)) : 0;
+    // What is sold forward will bring its price, whatever the market's is today.
+    const forward = Math.min(par, book.forward[p] as number);
+    const fair = par > 0 ? roundHalfAway(forward * (book.forwardPrice[p] as number) + (par - forward) * mortgagePrice(catalog, p, book.coupon[p] as number, book.tierAdd[p] as number, rates, market)) : 0;
     const short = Math.max(0, (book.cost[p] as number) - fair);
     const moved = short - (book.writtenDown[p] as number);
     if (moved === 0) continue;

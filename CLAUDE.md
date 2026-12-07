@@ -283,6 +283,24 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    - In a forecast the banks of the bank's counties follow the policy rate by the betas of
      `customers/segments.json` (`followPolicyRate`). A change to how the other banks follow it
      in the game belongs there too, or forecasts and games part ways.
+   - A hedge is a record of `bank.hedges` (`bank/hedges.ts`), and what it is worth comes from
+     that file alone (`hedgeWorth`): the month's mark and the economic value of equity must be
+     one figure. A new instrument is named in `HEDGE_INSTRUMENTS` (`config/src/hedges.ts`) with
+     its terms in `treasury/hedges.json`, its accounting and what it is set against in
+     `HEDGE_ACCOUNTING` and `HEDGE_ITEM`, its worth and settlement in `hedgeWorth` and
+     `hedgeSettlement`, and its positions in `addHedges` (`bank/rate-positions.ts`).
+   - A hedge's notional is no balance of the bank's: the rows `hedges.*` of `RATE_LINES` are
+     left out of whatever adds the rows up to the balance sheet (`lineIsHedge`).
+   - What there is to hedge is read from the books as the month opens (`MonthWork.hedgeable`):
+     in the middle of a month the bank holds cash it is about to lend or invest.
+   - Whatever is marked through other comprehensive income is taxed there (`bank/tax.ts`,
+     `tax.onOci`): a new kind of mark joins that sum, or accumulated other comprehensive income
+     is no longer after tax.
+   - A stage that adds accounts moves every account's place in the ledger: a game is set beside
+     the commit before by account code, not by position, and by the figures `pnpm sim:run`
+     prints, never by its hash.
+   - Two banks that differ by a hedge differ in cash too (a premium paid, collateral posted,
+     months of settlements): a test that compares their income allows for it.
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the

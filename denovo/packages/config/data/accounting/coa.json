@@ -51,7 +51,15 @@
     "homeLoanBankAdvances": "2220",
     "homeLoanBankInterestExpense": "5220",
     "discountWindow": "2225",
-    "discountWindowInterestExpense": "5225"
+    "discountWindowInterestExpense": "5225",
+    "hedgeCollateral": "1640",
+    "hedgeCollateralInterest": "4250",
+    "hedgeGains": "1642",
+    "hedgeLosses": "2360",
+    "hedgeAdjustment": "1487",
+    "hedgeAssetInterest": "4160",
+    "hedgeFundingInterest": "5230",
+    "hedgeOci": "9517"
   },
   "accounts": [
     { "code": "1", "name": "Assets", "class": "asset" },
@@ -115,6 +123,7 @@
     { "code": "1475", "name": "Loans to other banks", "callReport": { "line": "RC 4.b", "detail": "RC-C 2" }, "y9c": { "line": "HC 4.b", "detail": "HC-C 2" } },
     { "code": "1480", "name": "Loan fees not yet earned", "callReport": { "line": "RC 4.b", "detail": "RC-C 11" }, "y9c": { "line": "HC 4.b", "detail": "HC-C 11" } },
     { "code": "1485", "name": "Fees paid to lending partners, not yet expensed", "callReport": { "line": "RC 4.b", "detail": "RC-C 11" }, "y9c": { "line": "HC 4.b", "detail": "HC-C 11" } },
+    { "code": "1487", "name": "Fair-value hedges: adjustment to what the hedged loans are carried at", "callReport": { "line": "RC 4.b", "detail": "RC-C 11" }, "y9c": { "line": "HC 4.b", "detail": "HC-C 11" } },
     { "code": "1490", "name": "Allowance for credit losses on loans", "callReport": { "line": "RC 4.c", "detail": "RI-B Part II", "mdrm": ["RCON3123"] }, "y9c": { "line": "HC 4.c" } },
     { "code": "15", "name": "Premises and equipment, net" },
     { "code": "1510", "name": "Premises and equipment, cost", "callReport": { "line": "RC 6", "mdrm": ["RCON2145"] }, "y9c": { "line": "HC 6" } },
@@ -125,6 +134,8 @@
     { "code": "1620", "name": "Deferred tax assets", "callReport": { "line": "RC 11", "detail": "RC-F 2" }, "y9c": { "line": "HC 11", "detail": "HC-F 2" } },
     { "code": "1625", "name": "Valuation allowance on deferred tax assets", "callReport": { "line": "RC 11", "detail": "RC-F 2" }, "y9c": { "line": "HC 11", "detail": "HC-F 2" } },
     { "code": "1630", "name": "Federal Reserve and Federal Home Loan Bank stock", "callReport": { "line": "RC 11", "detail": "RC-F 4" }, "y9c": { "line": "HC 11", "detail": "HC-F 4" } },
+    { "code": "1640", "name": "Cash posted with dealers as collateral for hedges", "callReport": { "line": "RC 11", "detail": "RC-F 6" }, "y9c": { "line": "HC 11", "detail": "HC-F 6" } },
+    { "code": "1642", "name": "Hedges with a gain, at fair value", "callReport": { "line": "RC 11", "detail": "RC-F 6.c" }, "y9c": { "line": "HC 11", "detail": "HC-F 6" } },
     { "code": "1690", "name": "Prepaid expenses and other assets", "callReport": { "line": "RC 11", "detail": "RC-F 6" }, "y9c": { "line": "HC 11", "detail": "HC-F 6" } },
 
     { "code": "2", "name": "Liabilities", "class": "liability" },
@@ -154,6 +165,7 @@
     { "code": "2340", "name": "Deferred tax liabilities", "callReport": { "line": "RC 20", "detail": "RC-G 2" }, "y9c": { "line": "HC 20", "detail": "HC-G 2" } },
     { "code": "2345", "name": "Allowance for credit losses on unfunded commitments", "callReport": { "line": "RC 20", "detail": "RC-G 3" }, "y9c": { "line": "HC 20", "detail": "HC-G 3" } },
     { "code": "2350", "name": "Dividends payable", "callReport": { "line": "RC 20", "detail": "RC-G 4" }, "y9c": { "line": "HC 20", "detail": "HC-G 4" } },
+    { "code": "2360", "name": "Hedges with a loss, at fair value", "callReport": { "line": "RC 20", "detail": "RC-G 4.d" }, "y9c": { "line": "HC 20", "detail": "HC-G 4" } },
 
     { "code": "3", "name": "Equity", "class": "equity" },
     { "code": "31", "name": "Paid-in capital" },
@@ -173,6 +185,7 @@
     { "code": "4135", "name": "Credit cards", "callReport": { "line": "RI 1.a.(3)(a)" }, "y9c": { "line": "HI 1.a.(1)(c)" } },
     { "code": "4140", "name": "All other loans", "callReport": { "line": "RI 1.a.(6)" }, "y9c": { "line": "HI 1.a.(1)(d)" } },
     { "code": "4150", "name": "Lease financing", "callReport": { "line": "RI 1.b" }, "y9c": { "line": "HI 1.b" } },
+    { "code": "4160", "name": "Hedges of loans and other assets: interest received less paid", "callReport": { "line": "RI 1.a.(6)" }, "y9c": { "line": "HI 1.a.(1)(d)" } },
     { "code": "42", "name": "Interest on investments" },
     { "code": "4210", "name": "Balances at the Federal Reserve", "callReport": { "line": "RI 1.c", "mdrm": ["RIAD4115"] }, "y9c": { "line": "HI 1.c" } },
     { "code": "4220", "name": "Treasury and agency securities", "callReport": { "line": "RI 1.d.(1)", "mdrm": ["RIADB488"] }, "y9c": { "line": "HI 1.d.(1)" } },
@@ -181,6 +194,7 @@
     { "code": "4226", "name": "Other debt securities", "callReport": { "line": "RI 1.d.(3)", "mdrm": ["RIAD4060"] }, "y9c": { "line": "HI 1.d.(3)" } },
     { "code": "4230", "name": "Federal funds sold", "callReport": { "line": "RI 1.f", "mdrm": ["RIAD4020"] }, "y9c": { "line": "HI 1.f" } },
     { "code": "4240", "name": "Dividends on Federal Home Loan Bank stock", "callReport": { "line": "RI 1.g" }, "y9c": { "line": "HI 1.g" } },
+    { "code": "4250", "name": "Interest on cash posted as collateral for hedges", "callReport": { "line": "RI 1.g" }, "y9c": { "line": "HI 1.g" } },
 
     { "code": "5", "name": "Interest expense", "class": "interestExpense" },
     { "code": "51", "name": "Interest on deposits" },
@@ -201,6 +215,7 @@
     { "code": "5217", "name": "Securities sold under agreements to repurchase: dealers and other banks", "callReport": { "line": "RI 2.b", "mdrm": ["RIAD4180"] }, "y9c": { "line": "HI 2.b" } },
     { "code": "5220", "name": "Federal Home Loan Bank advances", "callReport": { "line": "RI 2.c", "mdrm": ["RIAD4185"] }, "y9c": { "line": "HI 2.c" } },
     { "code": "5225", "name": "Borrowings from the Federal Reserve", "callReport": { "line": "RI 2.c" }, "y9c": { "line": "HI 2.c" } },
+    { "code": "5230", "name": "Hedges of funding: interest paid less received", "callReport": { "line": "RI 2.c" }, "y9c": { "line": "HI 2.c" } },
 
     { "code": "6", "name": "Provision for credit losses", "class": "provision" },
     { "code": "6110", "name": "Provision for credit losses on loans", "callReport": { "line": "RI 4", "mdrm": ["RIADJJ33"] }, "y9c": { "line": "HI 4" } },
@@ -240,6 +255,7 @@
     { "code": "95", "name": "Other comprehensive income", "class": "oci" },
     { "code": "9510", "name": "Change in unrealized gains and losses on available-for-sale securities", "callReport": { "line": "RI-A 10", "mdrm": ["RIADB511"] }, "y9c": { "line": "HI-A 12" } },
     { "code": "9515", "name": "Unrealized gains and losses on securities transferred to held to maturity, as they are amortized", "callReport": { "line": "RI-A 10", "mdrm": ["RIADB511"] }, "y9c": { "line": "HI-A 12" } },
+    { "code": "9517", "name": "Cash-flow hedges: change in fair value, less what was taken to income", "callReport": { "line": "RI-A 10" }, "y9c": { "line": "HI-A 12" } },
     { "code": "9520", "name": "Income tax on other comprehensive income", "callReport": { "line": "RI-A 10", "mdrm": ["RIADB511"] }, "y9c": { "line": "HI-A 12" } }
   ]
 }

@@ -8,6 +8,7 @@ import { cents, roundHalfAway } from '../core/money';
 import type { PlayerBank } from './bank';
 import type { Catalog } from './catalog';
 import { classTotal, pretaxIncome, totalAssets } from './measures';
+import { hedgeOci } from './hedges';
 import { exemptHoldings } from './securities-book';
 import { propertyWrittenDown } from './workouts';
 
@@ -198,8 +199,8 @@ export function accrueIncomeTax(catalog: Catalog, bank: PlayerBank, period: numb
   });
 
   // Deferred tax on unrealized securities gains and losses, through OCI.
-  // What is frozen of securities moved to held to maturity is in equity too, and taxed with the rest.
-  const unrealized = bank.securities.unrealized + bank.securities.frozenTotal;
+  // What is frozen of securities moved to held to maturity is in equity too, and taxed with the rest; so is what cash-flow hedges have gained and lost there.
+  const unrealized = bank.securities.unrealized + bank.securities.frozenTotal + hedgeOci(bank.hedges);
   const dtaLosses = unrealized < 0 ? roundHalfAway(-unrealized * rate) : 0;
   const dtlGains = unrealized > 0 ? roundHalfAway(unrealized * rate) : 0;
   const lossChange = dtaLosses - tax.dtaUnrealizedLosses;
