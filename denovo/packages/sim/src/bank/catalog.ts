@@ -127,6 +127,33 @@ export interface Catalog {
   /** Per deposit product: true where a bank may add it from Deposits; and the products a new bank can open with, whatever its business model. */
   readonly depositOfferable: readonly boolean[];
   readonly depositOpening: readonly boolean[];
+  /**
+   * Fees and debit cards (08 §5). `feeFamilyOf`: by segment, the family of accounts its checking
+   * accounts belong to, or -1. `cardsPerAccount`: by segment, active debit cards for each checking
+   * account. `depositChecking`: by product, 1 for a checking account of the bank's own customers.
+   * `feeHouseLevel`: the level a bank opens with.
+   */
+  readonly feeFamilyOf: Int32Array;
+  readonly cardsPerAccount: Float64Array;
+  readonly depositChecking: Uint8Array;
+  readonly feeHouseLevel: number;
+  /**
+   * Deposits raised in Treasury (08 §6). `depositFunding`: by product, true where its money is
+   * raised there and not by a branch. `depositCollateral`: by product, the worth of securities
+   * that must be pledged for each dollar held; 0 for a product that needs none. `certificates`:
+   * the certificates sold through brokers and rate boards, each with its product's position and
+   * its terms. `publicFunds` and `reciprocal`: the positions of those two products, -1 where the
+   * catalog has none. `wholesaleSegment`: the kind of depositor that stands for investors of no
+   * county.
+   */
+  readonly depositFunding: readonly boolean[];
+  readonly depositCollateral: Float64Array;
+  readonly certificates: readonly { readonly product: number; readonly terms: BankConfig['wholesale']['certificates'][number] }[];
+  readonly publicFunds: number;
+  readonly reciprocal: number;
+  readonly wholesaleSegment: number;
+  /** By product: 1 for an account of the bank's own customers of a kind whose balances over the insurance limit are placed through the reciprocal network. */
+  readonly reciprocalFrom: Uint8Array;
   /** Deposit product positions of time deposits, in ladder order; and each product's ladder position (-1 if not a time deposit). */
   readonly timeDeposits: readonly number[];
   readonly ladderOf: readonly number[];
@@ -304,8 +331,48 @@ export function buildCatalog(config: BankConfig): Catalog {
   const depositKinds = DEPOSIT_TYPES;
   const segmentLines = new Float64Array(S * depositKinds.length);
   depositSegments.forEach((segment, s) => {
-    const lines = config.marketDynamics.deposits.segments[segment.id]?.lines;
+    // Where the bank's own customers of a kind keep their money, which for some differs from how the county markets have their holdings.
+    const lines = segment.lines ?? config.marketDynamics.deposits.segments[segment.id]?.lines;
     if (lines) depositKinds.forEach((kind, k) => (segmentLines[s * depositKinds.length + k] = lines[kind] ?? 0));
+  });
+  // Fees and debit cards: each family's kinds of depositor, and the cards their checking accounts carry.
+  const { fees, wholesale } = config;
+  const segmentAt = (id: string, what: string): number => {
+    const s = depositSegments.findIndex((segment) => segment.id === id);
+    if (s < 0) throw new RangeError(`${what}: customers/segments.json has no segment "${id}"`);
+    return s;
+  };
+  const feeFamilyOf = new Int32Array(S).fill(-1);
+  fees.families.forEach((family, f) => family.segments.forEach((id) => (feeFamilyOf[segmentAt(id, `customers/fees.json, ${family.id}`)] = f)));
+  const cardsPerAccount = new Float64Array(S);
+  for (const [id, cards] of Object.entries(fees.interchange.activeCardsPerAccount)) cardsPerAccount[segmentAt(id, 'customers/fees.json, interchange')] = cards;
+  for (const code of [config.coa.roles.serviceCharges, config.coa.roles.interchangeIncome, config.coa.roles.cardCosts, config.coa.roles.depositNetworkFees]) need('fees on deposits', code);
+  // Deposits raised in Treasury: each names a product of the catalog that is raised there.
+  const fundingProduct = (id: string, what: string): number => {
+    const at = config.depositProducts.findIndex((p) => p.id === id);
+    // A catalog may hold fewer products than the file names (a test's): what names a product it lacks is left out.
+    if (at >= 0 && config.depositProducts[at]?.offered.through !== 'funding') throw new RangeError(`funding/wholesale-deposits.json: ${id} (${what}) is not a product raised in Treasury`);
+    return at;
+  };
+  const certificates = wholesale.certificates.flatMap((terms) => {
+    const product = fundingProduct(terms.product, 'a certificate');
+    const p = config.depositProducts[product];
+    if (!p) return [];
+    if (p.type !== 'time' || terms.standardMonths > (p.termMonths ?? 0)) throw new RangeError(`funding/wholesale-deposits.json: ${terms.product} must be a certificate whose longest term is no shorter than the ${terms.standardMonths} months it starts from`);
+    return [{ product, terms }];
+  });
+  const publicFunds = fundingProduct(wholesale.publicFunds.product, 'public funds');
+  const reciprocal = fundingProduct(wholesale.reciprocal.product, 'reciprocal deposits');
+  if (publicFunds >= 0 && (ladderOf[publicFunds] as number) >= 0) throw new RangeError('funding/wholesale-deposits.json: public funds are an account without a term');
+  if (reciprocal >= 0 && (ladderOf[reciprocal] as number) >= 0) throw new RangeError('funding/wholesale-deposits.json: reciprocal deposits are an account without a term');
+  const wholesaleSegment = depositSegments.findIndex((segment) => !segment.market);
+  for (const { product } of certificates) {
+    if (wholesaleSegment < 0 || !depositServes[product * S + wholesaleSegment]) throw new RangeError(`deposit product ${config.depositProducts[product]?.id}: a certificate raised in Treasury is for the segment of no county`);
+  }
+  const reciprocalFrom = new Uint8Array(config.depositProducts.length);
+  config.depositProducts.forEach((p, i) => {
+    if (p.source === 'customers' && wholesale.reciprocal.kinds.includes(p.type)) reciprocalFrom[i] = 1;
+    if (p.collateralRequired !== undefined && p.type === 'time') throw new RangeError(`deposit product ${p.id}: only an account without a term is secured by collateral`);
   });
   const depositOpening = config.depositProducts.map((p) => Object.values(config.newGame.businessModels).some((model) => model.deposits.includes(p.id)));
   config.depositProducts.forEach((p, i) => {
@@ -497,6 +564,17 @@ export function buildCatalog(config: BankConfig): Catalog {
     // The special is offered by setting one, not by adding a product.
     depositOfferable: config.depositProducts.map((p) => p.offered.through === 'deposits' && !p.special),
     depositOpening,
+    feeFamilyOf,
+    cardsPerAccount,
+    depositChecking: Uint8Array.from(config.depositProducts, (p) => (p.source === 'customers' && fees.checkingKinds.includes(p.type) ? 1 : 0)),
+    feeHouseLevel: fees.levels.findIndex((level) => level.id === fees.houseLevel),
+    depositFunding: config.depositProducts.map((p) => p.offered.through === 'funding'),
+    depositCollateral: Float64Array.from(config.depositProducts, (p) => p.collateralRequired ?? 0),
+    certificates,
+    publicFunds,
+    reciprocal,
+    wholesaleSegment,
+    reciprocalFrom,
     timeDeposits,
     ladderOf,
     securities: config.securities.classes,

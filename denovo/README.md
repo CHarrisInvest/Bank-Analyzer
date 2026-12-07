@@ -21,9 +21,13 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel fo
                   # --digest for a count of what policies and department heads did, --credit for a line
                   # each year on late and modified loans, property held and charge-offs, --budgets to
                   # time a forecast and a preview and hold the game to the budgets of game.json, --deposits
-                  # for two lines each year on whose the deposits are, what is uninsured, what they are
-                  # paid and the bank's beta (deposit pricing beyond the rates goes in --patch), and --offer and
-                  # --drop to add and stop deposit products (see --help)
+                  # for lines each year on whose the deposits are, what is uninsured, what they are
+                  # paid, the bank's beta, fees and interchange and what is raised in Treasury (deposit
+                  # pricing beyond the rates goes in --patch), --offer and --drop to add and stop deposit
+                  # products, --fees for the fee level of every family of accounts, --brokered and --listing
+                  # to sell certificates through brokers and a rate board (dollars, or dollars:months),
+                  # --bid=-0.005 to bid for public funds at that much against the federal funds rate, and
+                  # --reciprocal to place large balances through a reciprocal network (see --help)
 pnpm sim:calibrate # the economy over many seeds against its calibration bands (needs pnpm data:build first)
                   # --layer industry, agents (the backtest), stress (a severe recession forced on every bank)
                   # credit (the credit model against the Federal

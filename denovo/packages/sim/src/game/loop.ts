@@ -10,6 +10,8 @@ import { buildCatalog, type BankConfig, type Catalog } from '../bank/catalog';
 import { approvalsAllowed, leadBanks, type LeadBanks } from './programs';
 import { loanSalesView, type LoanSalesView } from './sales-views';
 import { depositsView, type DepositsView } from './deposit-views';
+import { wholesaleView, type WholesaleView } from './wholesale-views';
+import { brokeredAllowed } from '../bank/wholesale';
 import { participationsView, programsView, type ParticipationsView, type ProgramsView } from './programs-views';
 import { creditQualityView, vintagesView, type CreditQualityView, type VintagesView } from './credit-views';
 import { lendingView, type LendingView } from './lending-views';
@@ -145,8 +147,10 @@ export interface Engine {
   policySignals(state: GameState): PolicySignals;
   /** Lending > Loan sales: mortgages made for sale, and sales out of the portfolio. */
   loanSales(state: GameState): LoanSalesView;
-  /** Deposits > Composition and segments: whose the bank's deposits are, and what of them is uninsured. */
+  /** Deposits > Composition and segments, and Fees: whose the bank's deposits are, what of them is uninsured, and what its accounts and cards earn. */
   deposits(state: GameState): DepositsView;
+  /** Treasury > Funding, the deposits raised there: brokered and listing-service certificates, public funds and their collateral, reciprocal deposits. */
+  wholesale(state: GameState): WholesaleView;
   /** Lending > Programs: approvals for guaranteed lending, and the partners who send loans. */
   programs(state: GameState): ProgramsView;
   /** Lending > Participations: parts of loans sold to other banks, and parts of theirs on offer and bought. */
@@ -323,6 +327,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         partnerPrograms: partners.programs.map((program) => program.id),
         partnerRoom: config.programs.partners.mostPrograms - partners.programs.length,
         participations: new Map(participations.offers.filter((offer) => offer.expires >= state.meta.monthIndex).map((offer) => [offer.id, offer.amount])),
+        wellCapitalized: state.bank.capital ? state.bank.capital.wellCapitalized : true,
+        brokeredAllowed: brokeredAllowed(catalog, state.bank.capital),
       });
       if (!result.ok) return result;
       startFromLastDecided(catalog, state.settings, settings, patch, state.decisions);
@@ -337,6 +343,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     workouts: (state) => workoutsView(catalog, calendar, markets, processes, franchise, state),
     loanSales: (state) => loanSalesView(catalog, regional, franchise, state),
     deposits: (state) => depositsView(catalog, state),
+    wholesale: (state) => wholesaleView(catalog, state),
     programs: (state) => programsView(catalog, state),
     participations: (state) => participationsView(catalog, sellersFor(state.setup.homeState), state),
     advanceMonth: (state) => turn(runner, state),

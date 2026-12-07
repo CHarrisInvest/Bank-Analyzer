@@ -34,7 +34,8 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // What the policies of lending and credit read: the bank as last month left it.
         const signals = policySignals(catalog, calendar, regional, franchise, state, ctx.month);
         state.automation = stepAutomation(catalog, state.settings, before, ratio, signals);
-        const next = assembleDecisions(catalog, state.settings, state.rates, ctx.month, state.franchise?.survey ?? null, state.automation, signals.material);
+        // What the bank may pay on deposits turns on its capital as last measured: a bank not yet measured has just been capitalized.
+        const next = assembleDecisions(catalog, state.settings, state.rates, ctx.month, state.franchise?.survey ?? null, state.automation, signals.material, state.bank.capital ? state.bank.capital.wellCapitalized : true);
         state.changes = diffDecisions(catalog, state.decisions, next, {
           signals,
           appetite: appetiteOf(catalog, state.settings.modes.loanPricing, state.settings),
@@ -59,6 +60,7 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           else if (state.decisions?.loanOffered[i] === true && next.loanOffered[i] !== true) note('stopped', false, 'flag');
         });
         state.alerts = [];
+        if (next.depositRatesCapped) state.alerts.push({ kind: 'depositRatesCapped', severity: 'amber', month: ctx.month });
         state.decisions = next;
         // Settings follow what was decided, and what was queued for the month is emptied.
         settleSettings(state.settings, next);

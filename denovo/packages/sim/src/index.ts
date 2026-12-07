@@ -154,7 +154,10 @@ export {
   type LoanBook,
   type LoanQuotes,
 } from './bank/loan-book';
-export { accrueDepositInterest, applyDepositFlows, beginDepositMonth, costOfInterestBearing, createDepositBook, paidRate, rateMoney, recordDepositCosts, shiftDeposits, uninsuredDeposits, type CertificateTerms, type DepositBook, type FlowTerms } from './bank/deposit-book';
+export { accrueDepositInterest, applyDepositFlows, beginDepositMonth, costOfInterestBearing, createDepositBook, paidRate, rateMoney, recordDepositCosts, segmentUninsured, shiftDeposits, uninsuredDeposits, type CertificateTerms, type DepositBook, type FlowTerms } from './bank/deposit-book';
+export { cardEconomy, checkingAccounts, collectFees, costPerPurchase, createFeeState, feePerAccountPerYear, interchangePerPurchase, stepInterchangeCoverage, type CardEconomy, type FeeState } from './bank/fees';
+export { collateralPosition, collateralRequired, type CollateralPosition } from './bank/pledging';
+export { brokeredAllowed, brokeredPosition, certificateDepth, certificateRate, defaultWholesaleSettings, depositRateCap, planWholesale, publicFundsBid, type BrokeredPosition, type DepositOrder, type WholesaleOutcome, type WholesaleSettings, type WholesaleStanding } from './bank/wholesale';
 export { plainDepositTerms, priceDeposits, segmentTerms, tierAdd, type DepositTerms, type SegmentTerms } from './bank/deposit-pricing';
 export { planMixShift, planMoneyFunds, shiftedLines } from './bank/deposit-behavior';
 export {
@@ -441,7 +444,8 @@ export {
 } from './bank/sales';
 export { participatedOut, recordPurchase, type Purchase } from './bank/material';
 export { saleMarketOf } from './game/sales';
-export { depositsView, type DepositBetaView, type DepositProductHoldings, type DepositSegmentView, type DepositsView } from './game/deposit-views';
+export { depositsView, type DepositBetaView, type DepositFeesView, type DepositProductHoldings, type DepositSegmentView, type DepositsView } from './game/deposit-views';
+export { wholesaleView, type WholesaleCertificateView, type WholesaleView } from './game/wholesale-views';
 export { loanSalesView, type LoanSalesView, type MortgageSaleView, type NoteSaleView, type PoolSaleView } from './game/sales-views';
 export {
   APPROVAL,

@@ -11,6 +11,7 @@ import { ladderTotals } from '../kernels/ladder-grid';
 import { LATE_SLOTS } from '../kernels/loan-grid';
 import type { Catalog } from './catalog';
 import { createDepositBook, type DepositBook } from './deposit-book';
+import { createFeeState, type FeeState } from './fees';
 import { createLoanBook, type LoanBook } from './loan-book';
 import { materialProblem } from './material';
 import { propertyCarried, workoutProblem } from './workouts';
@@ -24,6 +25,8 @@ export interface PlayerBank {
   ledger: Ledger;
   loans: LoanBook;
   deposits: DepositBook;
+  /** Fees on deposit accounts and debit cards: where the cap on interchange stands, and the month's figures. */
+  fees: FeeState;
   securities: SecuritiesBook;
   /** Cash at the start of the month, cents: half of the average balance that earns interest. */
   cashBegin: number;
@@ -41,7 +44,7 @@ export interface PlayerBank {
 }
 
 export function createPlayerBank(catalog: Catalog, name: string): PlayerBank {
-  return { name, ledger: createLedger(catalog.chart), loans: createLoanBook(catalog), deposits: createDepositBook(catalog), securities: createSecuritiesBook(catalog), cashBegin: 0, tax: createTaxState(), assessmentAccrued: 0, borrowed: 0, cblrElected: false, cblrGraceQuartersUsed: 0, capital: null, capitalBasis: null };
+  return { name, ledger: createLedger(catalog.chart), loans: createLoanBook(catalog), deposits: createDepositBook(catalog), fees: createFeeState(catalog), securities: createSecuritiesBook(catalog), cashBegin: 0, tax: createTaxState(), assessmentAccrued: 0, borrowed: 0, cblrElected: false, cblrGraceQuartersUsed: 0, capital: null, capitalBasis: null };
 }
 
 /** The ledger balance of an account in the sign statements show for its side: debit-positive as stored. */
@@ -255,6 +258,7 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
   whole('interest receivable on securities', [securities.accrued]);
   whole('overnight borrowing', [bank.borrowed]);
   whole('accrued deposit insurance', [bank.assessmentAccrued]);
+  whole('a month’s fees on deposits', [...bank.fees.serviceCharges, bank.fees.interchange, bank.fees.cardCosts, bank.fees.networkFees]);
 
   // Deposit insurance and taxes.
   const { tax } = bank;

@@ -5423,3 +5423,90 @@ range counts each bank once. Uninsured deposits move with a bank's deposits unti
 | A month of the ten-year game, each commit run alone twice on this machine (slower than at stage 2 by a fifth) | 178 and 210 ms | 199 and 205 ms; 195 in the chain |
 | A forecast; a preview; the save | 78 and 110 ms; 99 and 95 ms; 24.4 MB | 74 and 95 ms (105 in the chain); 83 and 95 ms; 24.4 MB |
 | The chain's ten-year game: its last hash | `a832c8bd4e9a97c0` | `498dfd31379bf19e` |
+
+### 2026-12-07 — Phase 5 stage 4: wholesale deposits, fees and interchange (`08_deposits_funding_liquidity.md` §4-§6; `09_securities_alm_irr.md` §2; `10_capital_and_regulation.md` §4.1, §9; appendix B §6)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 9 of 9 steps. Nothing in the data pipeline changed. Saves are
+version 29. No screen was added (`CLAUDE.md` §8.11); the app gained the words for three alerts
+and the new lines of the change list.
+
+**What was built.** The figures are in `customers/fees.json` and `funding/wholesale-deposits.json`.
+
+- **Service charges.** A fee level (none to high) for households' and for businesses' checking,
+  on the accounts their relationship customers' checking balances come to at the average
+  balance of their kind. A level earns on each account and, in the county markets' clearing,
+  multiplies how fast those customers leave and how hard the bank pulls on new ones. Medium,
+  which a bank opens with, does neither.
+- **Debit card interchange** on the cards those accounts carry, less network fees, processing
+  and fraud; purchases move with the output gap and the ticket with consumer prices. Regulation
+  II's cap covers a bank from the July after a year end with assets of $10 billion.
+- **Brokered and listing-service certificates**: sold to order at a term of 3 to 60 months, at
+  the Treasury yield plus the market's spread, as far as the market takes a bank's paper in a
+  month, and again as they come due where the bank says so.
+- **Public funds**: local governments' money now comes only to the public funds product, which
+  the bank offers by bidding, at a spread to the federal funds rate, and must secure with
+  securities worth 105% of the balance. What it cannot secure is turned away, and what it no
+  longer can leaves. Pledged securities are not sold, by an order or by the funding step, and
+  do not count toward what the bank can lend against.
+- **Reciprocal deposits**: at a bank in a network, half of what larger businesses and wealthy
+  households hold over the insurance limit in money market accounts moves, a third of the way
+  each month, into reciprocal accounts, which are insured; the network is paid a fee.
+- **The gates by capital**: brokered certificates are sold and renewed only by a well-capitalized
+  bank, and the network takes only one; reciprocal deposits over the lesser of $5 billion and
+  20% of liabilities, or all of them at a bank that is not well capitalized, count as brokered;
+  and a bank that is not well capitalized is held to the national rate cap on every deposit.
+- **Settings, alerts, read models, tools**: fee levels and what is raised in Treasury, with
+  their checks and lines in the change list; three alerts; `engine.deposits().fees` and
+  `engine.wholesale()`; `pnpm sim:run --fees`, `--brokered`, `--listing`, `--bid`, `--reciprocal`.
+
+**Deviations and what was left out.**
+
+- No pledge is kept bond by bond: what must stay pledged is reckoned from the secured deposits,
+  with held-to-maturity securities counted first. Stage 5 adds the other pledges and haircuts.
+- A public funds bid is not an award for a year (`05` §3, "annual RFP cycles"): the segment
+  moves in the counties' monthly clearing like the others, quickly and by rate.
+- The placement fee of a brokered certificate is carried in its rate, as a bank defers it and
+  brings it into interest expense. The waiver that lets an adequately capitalized bank take
+  brokered deposits waits for the applications of Phase 6: until then such a bank takes none.
+- A fee level costs customers in the county markets only. Its charges are one figure an
+  account; the earnings credit on business accounts is Phase 9's, satisfaction Phase 7's.
+- A reciprocal network does nothing for customers yet: what it is for arrives with runs (stage
+  9). The other banks are untouched: their fees are in their filings' noninterest income.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 5.4.1 to 5.4.10). A bank opens
+bidding for no public funds, so the local governments' money that 5.1.6 left it is gone: 1.5%
+of the household lender's deposits and 6% to 7% of the commercial lender's. The bid is a
+spread to the federal funds rate; its starting figure and the rate local governments are taken
+to be paid in a game with no county markets were set from what the default game's county paid
+(the first values, 50 basis points under and 0.85 of the policy rate, put the starting bid 83
+basis points over that market). Collateral at 105% of the balance, reckoned and not tagged.
+Brokered deposits for well-capitalized banks only, and the rate cap now. Certificates at a
+term of the bank's choosing; 12 months is where a bank starts (5.1.7 had it as the term). What
+is raised in Treasury is the player's own in every mode until stage 10. Two accounts were added
+to the chart (8375, 8380), their report lines from general knowledge. Every figure stands as
+written.
+
+**Measured.** Six games on the supplied data, default seed, ten years, beside two at the commit
+before. With fees and cards switched off in the config, three games of a bank in no county
+market come out as at the commit before, to the cent, through 120 months.
+
+| | Stage 3 (`876a258`) | Stage 4 |
+|---|---|---|
+| `pnpm verify` | 9 of 9; 1,080 unit tests, 26 browser tests | 9 of 9; 1,119 and 26. Both backtests as they were (the other banks are untouched); the bank that prices at its market 0.43 rising and 0.26 falling, where it was 0.44 and 0.26 |
+| Household lender after ten years: deposits, equity, leverage | $175.6M, $10.3M, 5.6% | $174.0M, $14.2M, 7.6% |
+| Its fees over the ten years | none | $1.05M of service charges (0.12% of deposits in 2035; the middle bank under $1 billion reported 0.10%), $4.65M of interchange less $1.81M of card costs |
+| Commercial lender | fails April 2036 | fails October 2035, with $135.1M of deposits where it had $143.8M; $0.49M of service charges, $1.85M of interchange less $0.72M |
+| Household lender, fees high; fees none | | $149.2M, $12.1M, 7.6% with $2.27M of service charges; $191.0M, $15.2M, 7.4% with none and $5.28M of interchange |
+| Bidding for public funds at 50 basis points under federal funds (83 over its market at the start), in a network | | $2.8M of public funds in the first year, $95.9M in 2033, $0.2M at the end, the policy rate having fallen to 0.63% and the bid under the market; securities sold for cash in 12 months; $19.1M of equity, 10.8% leverage; $1.8M placed through the network, larger businesses' uninsured share 59% where it was 80% |
+| $10M of 24-month brokered certificates and $1M from a rate board asked for, and sold again as they come due | | the market took $5M and $1M; brokered 42.8% of deposits in the first year and 2.8% at the end; $176.0M, $13.6M, 7.3% |
+| The chain's ten-year game: a month, a forecast, a preview, the save | 195 ms, 105 ms, 85 ms, 24.4 MB | 173 ms (the commit before, alone on this machine: 172 ms), 77 ms, 86 ms, 24.4 MB |
+| Its last hash | `498dfd31379bf19e` | `a2e2e6c4f0ca8d57` |
+
+Three things to look at when the phase is tuned. Interchange comes to about 0.55% of the
+household lender's deposits a year before costs, on appendix B's figures, which is high beside
+what small banks report; two fifths of its deposits are households' checking money. Charging
+nothing came out $1.0M of equity ahead of the house's level over ten years, and charging the
+most $2.1M behind: whether a fee level costs too many customers is acceptance's to judge. And a
+bid a point over the market drew most of a county's public funds, since the other banks do not
+answer it.

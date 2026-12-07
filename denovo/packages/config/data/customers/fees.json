@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "levels": [
+    { "id": "none", "name": "None" },
+    { "id": "low", "name": "Low" },
+    { "id": "medium", "name": "Medium" },
+    { "id": "high", "name": "High" }
+  ],
+  "houseLevel": "medium",
+  "checkingKinds": ["nib", "ib_transaction"],
+  "families": [
+    {
+      "id": "household",
+      "name": "Household checking",
+      "description": "Overdraft and monthly charges on households’ checking accounts.",
+      "segments": ["consumerTransaction"],
+      "levels": [
+        { "monthlyFee": 0, "overdraftFee": 0, "overdraftsPerYear": 0, "attrition": 0.9, "appeal": 1.1 },
+        { "monthlyFee": 0, "overdraftFee": 15, "overdraftsPerYear": 0.6, "attrition": 0.95, "appeal": 1.05 },
+        { "monthlyFee": 0, "overdraftFee": 25, "overdraftsPerYear": 1, "attrition": 1, "appeal": 1 },
+        { "monthlyFee": 0, "overdraftFee": 35, "overdraftsPerYear": 2, "attrition": 1.2, "appeal": 0.85 }
+      ]
+    },
+    {
+      "id": "business",
+      "name": "Business checking",
+      "description": "Account analysis and monthly charges on businesses’ checking accounts.",
+      "segments": ["smallBusiness", "commercial"],
+      "levels": [
+        { "monthlyFee": 0, "overdraftFee": 0, "overdraftsPerYear": 0, "attrition": 0.9, "appeal": 1.1 },
+        { "monthlyFee": 2, "overdraftFee": 0, "overdraftsPerYear": 0, "attrition": 0.95, "appeal": 1.05 },
+        { "monthlyFee": 5, "overdraftFee": 0, "overdraftsPerYear": 0, "attrition": 1, "appeal": 1 },
+        { "monthlyFee": 10, "overdraftFee": 0, "overdraftsPerYear": 0, "attrition": 1.2, "appeal": 0.85 }
+      ]
+    }
+  ],
+  "interchange": {
+    "activeCardsPerAccount": { "consumerTransaction": 0.75, "smallBusiness": 0.5 },
+    "purchasesPerCardPerMonth": 24,
+    "purchasesRange": { "lowest": 20, "highest": 30 },
+    "purchasesPerOutputGap": 2,
+    "averageTicket": 47,
+    "exemptFee": 0.52,
+    "covered": { "base": 0.21, "shareOfTicket": 0.0005, "fraudAdjustment": 0.01, "fromAssets": 10000000000, "fromMonthOfYear": 7 },
+    "costPerPurchase": 0.17,
+    "fraudLossShare": 0.0007
+  },
+  "source": "08 §5 and appendix B §6. Overdraft fees by level ($0, $15, $25, $35) and two charged overdrafts a year for each checking account at the high level are appendix B’s; the charged overdrafts at the lower levels (0.6 and 1) are judgment figures, set so that a household lender’s service charges come to about 0.06%, 0.14% and 0.35% of its deposits, beside the 0.05%, 0.10% and 0.29% that the banks under $1 billion at the 25th, 50th and 90th percentiles reported in the year to June 2026. Household accounts carry no monthly charge, as most community banks waive it; businesses’ monthly charges net of their earnings credit ($2, $5 and $10 an account) are judgment figures. What a fee level does to customers is a judgment figure: the pace at which relationship customers leave is multiplied by `attrition`, and the bank’s pull on money in motion by `appeal`; the medium level changes neither. Debit cards: 0.75 active cards for each household checking account, 24 purchases a month on each, a $47 average purchase, $0.52 a purchase for an issuer under $10 billion and $0.21 plus 0.05% plus $0.01 for one over it, $0.13 of network fees and $0.04 of processing a purchase, and fraud losses of 7 basis points of what is bought, are appendix B’s; half a card for each small business’s account, and purchases that move between 20 and 30 a month with the output gap, are judgment figures. The cap on interchange is Regulation II’s as in force on July 1, 2026 (10 §15): it applies from July 1 of the year after a December 31 on which the bank’s assets were $10 billion or more."
+}

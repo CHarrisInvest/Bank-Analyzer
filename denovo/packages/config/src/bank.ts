@@ -7,6 +7,7 @@ import { coaConfig, type CoaConfig } from './coa';
 import { cohortsConfig, type CohortsConfig } from './cohorts';
 import { creditConfig, tiersConfig, type CreditConfig, type TiersConfig } from './credit';
 import { depositBehaviorConfig, type DepositBehaviorConfig } from './deposit-behavior';
+import { feesConfig, type FeesConfig } from './fees';
 import { capitalConfig, opexConfig, taxConfig, type CapitalConfig, type OpexConfig, type TaxConfig } from './finance';
 import { funnelConfig, type FunnelConfig } from './funnel';
 import { gameConfig, type GameConfig } from './game';
@@ -27,6 +28,7 @@ import { regionalModelConfig, type RegionalModelConfig } from './regional';
 import { salesConfig, type SalesConfig } from './sales';
 import { segmentsConfig, type SegmentsConfig } from './segments';
 import { standinConfig, type StandinConfig } from './standin';
+import { wholesaleDepositsConfig, type WholesaleDepositsConfig } from './wholesale-deposits';
 import { statesConfig, workoutsConfig, type StatesConfig, type WorkoutsConfig } from './workouts';
 
 export interface BankConfig {
@@ -39,6 +41,10 @@ export interface BankConfig {
   readonly segments: SegmentsConfig;
   /** How depositors behave, and what pricing can do beyond one rate for each product. */
   readonly depositBehavior: DepositBehaviorConfig;
+  /** Fees on deposit accounts and what debit cards earn. */
+  readonly fees: FeesConfig;
+  /** Deposits raised in Treasury: brokered and listing-service certificates, public funds and reciprocal deposits. */
+  readonly wholesale: WholesaleDepositsConfig;
   readonly tiers: TiersConfig;
   /** What defaults answer to and what a default loses. */
   readonly credit: CreditConfig;
@@ -85,6 +91,8 @@ export const bankConfig: BankConfig = {
   securities: securitiesConfig,
   segments: segmentsConfig,
   depositBehavior: depositBehaviorConfig,
+  fees: feesConfig,
+  wholesale: wholesaleDepositsConfig,
   tiers: tiersConfig,
   credit: creditConfig,
   funnel: funnelConfig,

@@ -620,8 +620,8 @@ describe('switching who decides, mid-game (26 §11)', () => {
     const out = new Map<string, number | string | boolean>();
     const K = catalog.terms.length;
     for (const area of DECISION_AREAS) out.set(`mode.${area}`, decided.modes[area]);
-    // The rate of a product the bank does not offer is carried at the market's and is nobody's setting.
-    catalog.deposits.forEach((p, i) => (decided.depositOffered[i] ? out.set(`depositRate.${p.id}`, decided.depositRates[i] as number) : out));
+    // The rate of a product the bank does not offer is carried at the market's and is nobody's setting; nor is the market's rate on what is raised in Treasury.
+    catalog.deposits.forEach((p, i) => (decided.depositOffered[i] && !catalog.depositFunding[i] ? out.set(`depositRate.${p.id}`, decided.depositRates[i] as number) : out));
     catalog.loans.forEach((p, i) => {
       out.set(`loanPricingLevel.${p.id}`, decided.loanPricingLevel[i] as number);
       out.set(`loanStandardsLevel.${p.id}`, decided.loanStandardsLevel[i] as number);
@@ -645,6 +645,15 @@ describe('switching who decides, mid-game (26 §11)', () => {
     }
     out.set('relationshipRate', terms.relationshipBonus);
     out.set('exceptionPricing', terms.exceptionPricing);
+    // Fees on accounts, and what is raised in Treasury.
+    catalog.config.fees.families.forEach((family, f) => out.set(`feeLevel.${family.id}`, decided.feeLevels[f] as number));
+    for (const [id, setting] of Object.entries(decided.wholesale.certificates)) {
+      out.set(`certificates.renew.${id}`, setting.renew);
+      out.set(`certificates.termMonths.${id}`, setting.termMonths);
+    }
+    out.set('publicFunds.bid', decided.wholesale.publicFunds.bid);
+    if (decided.wholesale.publicFunds.bid) out.set('publicFunds.spread', decided.wholesale.publicFunds.spread);
+    out.set('reciprocal', decided.wholesale.reciprocal);
     out.set('autoInvest', decided.autoInvest !== null);
     if (decided.autoInvest) {
       out.set('autoInvest.targetCashShareOfAssets', decided.autoInvest.targetCashShareOfAssets);
@@ -686,9 +695,10 @@ describe('switching who decides, mid-game (26 §11)', () => {
   it('names every setting the comparison is made on', () => {
     // The check below is only as good as its list: every setting of a month's decisions is in it, or is an order for the one month.
     const game = engine.load(consumer);
-    const orders = ['month', 'orders', 'loanActions', 'ruledLoanActions', 'propertyActions', 'poolSales', 'applications', 'partnerActions', 'participationOrders', 'offices'];
-    const added = ['loanOffered', 'depositOffered', 'loanOpens'];
-    const compared = ['modes', 'depositRates', 'depositTerms', 'loanPricingLevel', 'loanStandardsLevel', 'loanTerms', 'loanTierLimits', 'workouts', 'loanSales', 'autoInvest', 'minimumCashShareOfDeposits', 'cblrElected', 'material', 'partners', 'allowance'];
+    const orders = ['month', 'orders', 'depositOrders', 'loanActions', 'ruledLoanActions', 'propertyActions', 'poolSales', 'applications', 'partnerActions', 'participationOrders', 'offices'];
+    // What is offered has its own lines; that rates were held to the cap on a bank short of capital is told by an alert.
+    const added = ['loanOffered', 'depositOffered', 'loanOpens', 'depositRatesCapped'];
+    const compared = ['modes', 'depositRates', 'depositTerms', 'feeLevels', 'wholesale', 'loanPricingLevel', 'loanStandardsLevel', 'loanTerms', 'loanTierLimits', 'workouts', 'loanSales', 'autoInvest', 'minimumCashShareOfDeposits', 'cblrElected', 'material', 'partners', 'allowance'];
     expect(Object.keys(game.decisions ?? {}).sort()).toEqual([...orders, ...added, ...compared].sort());
   });
 

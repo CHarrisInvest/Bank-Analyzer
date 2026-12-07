@@ -145,6 +145,22 @@ export function unrealizedGain(catalog: Catalog, book: SecuritiesBook, rates: Ma
   return gain;
 }
 
+/** What the holdings of one class and designation would fetch at today's yields, cents. */
+export function classMarketValue(catalog: Catalog, book: SecuritiesBook, rates: MarketRates, classIndex: number, designation: SecurityDesignation): number {
+  let value = 0;
+  eachHolding(book, securityLadder(classIndex, designation), (_cell, par, coupon, monthsLeft) => {
+    value += roundHalfAway(par * bulletPrice(coupon, securityYield(catalog, rates, classIndex, monthsLeft), monthsLeft));
+  });
+  return value;
+}
+
+/** What every holding of one designation would fetch at today's yields, cents. */
+export function marketValue(catalog: Catalog, book: SecuritiesBook, rates: MarketRates, designation: SecurityDesignation): number {
+  let value = 0;
+  catalog.securities.forEach((_, classIndex) => (value += classMarketValue(catalog, book, rates, classIndex, designation)));
+  return value;
+}
+
 /**
  * Sells `share` of every available-for-sale holding of a class at fair value. The difference
  * from cost is a realized gain or loss. Returns the cash received, cents.

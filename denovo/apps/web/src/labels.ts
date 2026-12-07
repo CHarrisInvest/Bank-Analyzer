@@ -1,6 +1,6 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
 import type { CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, EconomicVolatility, LoanFamily, ManagementStyle } from '@denovo/config';
-import { funnelConfig, materialConfig, programsConfig, tiersConfig, workoutsConfig } from '@denovo/config';
+import { feesConfig, funnelConfig, materialConfig, programsConfig, tiersConfig, workoutsConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, MonthRef, StopCondition } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
 import type { LoadFailure } from './engine/api';
@@ -170,6 +170,12 @@ export function alertText(alert: Alert): string {
       return (alert.ratio ?? 1) > 1 ? `The loans ${String(alert.ratio)} partners send are defaulting early well over the records those partners gave. Their programs are under Programs.` : 'The loans a partner sends are defaulting early well over the record it gave. Its program is under Programs.';
     case 'participationDeclined':
       return `The bank looked into parts of other banks’ loans it meant to buy and walked away from ${money(alert.amount)} of them.`;
+    case 'brokeredRefused':
+      return `Brokered certificates of ${money(alert.amount)} were not sold: a bank must be well capitalized to sell or renew them. What came due was paid out.`;
+    case 'depositsUnsecured':
+      return `Local governments withdrew ${money(alert.amount)}: the bank no longer had the securities to pledge for it.`;
+    case 'depositRatesCapped':
+      return 'The bank is not well capitalized, so what it pays on deposits was held to the national rate cap.';
     case 'propertyConcentration':
       return `Commercial real estate lending is ${(alert.ratio ?? 0).toFixed(1)} times the supervisors’ guidance for the bank’s capital. Its property loans answer more sharply to the economy while it is.`;
     case 'nonperformingLoans':
@@ -209,6 +215,9 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   partnerOffers: 'Stopped because a partner offered to send the bank loans.',
   partnerRecordWorse: 'Stopped because a partner’s loans are defaulting well over the record it gave.',
   participationDeclined: 'Stopped because the bank walked away from a loan it had meant to buy part of.',
+  brokeredRefused: 'Stopped because the bank could not sell brokered certificates: it is not well capitalized.',
+  depositsUnsecured: 'Stopped because public funds left for want of securities to pledge.',
+  depositRatesCapped: 'Stopped because the bank’s deposit rates were held to the national rate cap.',
   propertyConcentration: 'Stopped because commercial real estate lending is past the supervisors’ guidance.',
   nonperformingLoans: 'Stopped because many loans are 90 days late or no longer accruing.',
   notWellCapitalized: 'Stopped because the bank is no longer well capitalized.',
@@ -218,7 +227,13 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   capitalFailure: 'The bank was closed.',
 };
 
+const FEE_FAMILY_NAMES = new Map(feesConfig.families.map((family) => [family.id, family.name]));
+const FEE_LEVEL_NAMES = new Map(feesConfig.levels.map((level) => [level.id, level.name.toLowerCase()]));
+
 const SETTING_NAMES: Record<string, string> = {
+  'publicFunds.bid': 'Bidding for local governments’ deposits',
+  'publicFunds.spread': 'Bid for public funds, against the federal funds rate',
+  reciprocal: 'Placing large balances through a reciprocal network',
   'office.started.branch': 'Branch started',
   'office.started.lpo': 'Loan production office started',
   'office.opened.branch': 'Branch opened',
@@ -350,6 +365,9 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'depositSpecial') what = rest[0] === 'rate' ? 'Certificate special: rate' : rest[0] === 'termMonths' ? 'Certificate special: term' : 'Certificate special';
   else if (head === 'relationshipRate') what = 'Rate added for relationship customers';
   else if (head === 'exceptionPricing') what = 'Bankers match the market for customers who would leave';
+  else if (head === 'feeLevel') what = `${FEE_FAMILY_NAMES.get(id) ?? id}: fee level`;
+  else if (head === 'certificates') what = rest[0] === 'renew' ? `${nameOf(rest.slice(1).join('.'))}: sold again as they come due` : `${nameOf(rest.slice(1).join('.'))}: term of those sold`;
+  else if (head === 'deposits' && rest[0] === 'sold') what = `Sold ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'loanPricingLevel') what = `${nameOf(id)} pricing`;
   else if (head === 'loanStandardsLevel') what = `${nameOf(id)} standards`;
   else if (head === 'loanTerm') what = `${nameOf(rest[0] ?? '')}: ${(LOAN_TERM_NAMES.get(rest[1] ?? '') ?? rest[1] ?? '').toLowerCase()}`;
@@ -387,6 +405,7 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
         // An office's change names its county, and a loan's its borrower: each is shown as it is.
         // A workout setting carries the name of the program or the way of selling.
         // A partner's and a selling bank's borrower are named as they are, and so is the level of spending on finding partners.
+        if (head === 'feeLevel') return FEE_LEVEL_NAMES.get(String(value)) ?? String(value);
         return head === 'office' || head === 'loan' || head === 'property' || head === 'workouts' || head === 'partner' || head === 'partners' || head === 'participation' ? String(value) : (TEXT_VALUES[String(value)] ?? nameOf(String(value)));
     }
   };

@@ -120,6 +120,8 @@ export interface GuestTerms {
   readonly matched: number;
   /** Added to its rate for new money alone, decimal. */
   readonly newMoney: number;
+  /** What multiplies its pull on the money in motion (what it charges on its accounts draws or turns away customers). */
+  readonly appeal: number;
 }
 
 /** How much of a standing in a county an office network can carry: all of it, or the share that its ceiling allows. */
@@ -167,7 +169,7 @@ export function guestDepositPull(dynamics: MarketDynamicsConfig, segment: string
   const floor = share * (market[at + DM.branchHeld] as number) * carried(share * countyHeld, dynamics.entrant.maxStanding.depositsPerBranch * own);
   // New money answers to what new money is offered.
   const offered = terms && terms.newMoney !== 0 ? clamp((rate + terms.newMoney - local) / dispersion, -d.maxGapDispersions, d.maxGapDispersions) : z;
-  return { lost, lostRate, pull: Math.max(balance, floor) * exp(setting.priceSensitivity * offered), drawn: offered > 0 ? 1 - exp(-setting.priceSensitivity * offered) : 0 };
+  return { lost, lostRate, pull: Math.max(balance, floor) * (terms ? terms.appeal : 1) * exp(setting.priceSensitivity * offered), drawn: offered > 0 ? 1 - exp(-setting.priceSensitivity * offered) : 0 };
 }
 
 /** The money in motion in a county and segment once the bank's own leaving balances are in it, and the bank's share of it. */

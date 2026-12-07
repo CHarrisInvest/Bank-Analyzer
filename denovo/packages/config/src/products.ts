@@ -260,6 +260,12 @@ export const depositProductSchema = versioned(1, {
   /** True for the certificate whose term the bank chooses when it offers it (a special): `termMonths` is then the longest it can run. */
   special: z.literal(true).optional(),
   /**
+   * For deposits that must be secured (public funds): the worth of securities the bank must keep
+   * pledged, as a multiple of the balance. A certificate raised in Treasury is sold for a term of
+   * the bank's choosing, and its `termMonths` is the longest one can run.
+   */
+  collateralRequired: z.number().min(1).max(2).optional(),
+  /**
    * The deposit segments (`customers/segments.json`) whose customers hold the product: a segment's
    * money comes only to the products that are for it.
    */

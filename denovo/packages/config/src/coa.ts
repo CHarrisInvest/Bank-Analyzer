@@ -77,6 +77,11 @@ export const coaConfigSchema = versioned(1, {
     deferredLoanCosts: code,
     loanServicingFees: code,
     loanGuaranteeFees: code,
+    /** Service charges on deposit accounts and what debit cards earn (08 §5); what the cards cost in network fees, processing and fraud; and what a reciprocal network charges. */
+    serviceCharges: code,
+    interchangeIncome: code,
+    cardCosts: code,
+    depositNetworkFees: code,
     loanSaleCommissions: code,
     loanReview: code,
     /** Property taken in foreclosure (07 §8.3): what it is carried at, what its sales and write-downs gain and lose, the rent of what is let, and what foreclosing and holding cost. */

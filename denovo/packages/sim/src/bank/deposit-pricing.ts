@@ -81,15 +81,18 @@ export interface SegmentTerms {
   attrition: number;
   matched: number;
   newMoney: number;
+  appeal: number;
 }
 
 /**
  * For each segment of the county markets: the share of the bank's balances that came for the
  * rate, how a relationship rate slows the leaving of the rest, the share of a gap its bankers
  * close, and what new money is offered over the rate. `weights` is how strongly each product on
- * offer draws the money of its kind (nothing for one not on offer).
+ * offer draws the money of its kind (nothing for one not on offer). `feeLevels` is the fee level
+ * of each family of accounts: what a bank charges its customers of a kind slows or hastens their
+ * leaving and draws or turns away new ones (08 §5); the house's level where left out.
  */
-export function segmentTerms(catalog: Catalog, book: DepositBook, terms: DepositTerms, weights: ArrayLike<number>, out: SegmentTerms[]): SegmentTerms[] {
+export function segmentTerms(catalog: Catalog, book: DepositBook, terms: DepositTerms, weights: ArrayLike<number>, out: SegmentTerms[], feeLevels?: ArrayLike<number>): SegmentTerms[] {
   const S = catalog.depositSegments.length;
   const K = catalog.depositKinds.length;
   const { relationship } = catalog.config.depositBehavior;
@@ -114,12 +117,15 @@ export function segmentTerms(catalog: Catalog, book: DepositBook, terms: Deposit
       promoted[k] = (promoted[k] as number) + weight * (terms.promoAdd[i] as number);
     });
     for (let k = 0; k < K; k++) if ((drawn[k] as number) > 0) newMoney += (catalog.segmentLines[s * K + k] as number) * ((promoted[k] as number) / (drawn[k] as number));
-    const entry = (out[s] ??= { rateShare: 0, attrition: 1, matched: 0, newMoney: 0 });
+    const entry = (out[s] ??= { rateShare: 0, attrition: 1, matched: 0, newMoney: 0, appeal: 1 });
+    const family = catalog.feeFamilyOf[s] as number;
+    const fees = family >= 0 ? catalog.config.fees.families[family]?.levels[feeLevels ? (feeLevels[family] as number) : catalog.feeHouseLevel] : undefined;
     entry.rateShare = held > 0 ? Math.min(1, forRate / held) : 0;
     // The rate is paid on part of what the segment's relationship customers hold: its pull on them is in that proportion.
-    entry.attrition = terms.relationshipBonus > 0 && held > 0 ? exp(-relationship.attritionPerDispersion * (terms.relationshipBonus / dispersion) * (eligible / held)) : 1;
+    entry.attrition = (terms.relationshipBonus > 0 && held > 0 ? exp(-relationship.attritionPerDispersion * (terms.relationshipBonus / dispersion) * (eligible / held)) : 1) * (fees ? fees.attrition : 1);
     entry.matched = terms.exceptionPricing ? (catalog.exceptionMatched[s] as number) : 0;
     entry.newMoney = newMoney;
+    entry.appeal = fees ? fees.appeal : 1;
   }
   return out;
 }

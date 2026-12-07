@@ -7,7 +7,9 @@ import { incomeStatement } from '../../accounting/selectors';
 import { closePeriod, trimJournal } from '../../accounting/ledger';
 import { beginBankMonth, cashBalance, ledgerBalance } from '../../bank/bank';
 import { measureCapital } from '../../bank/capital';
+import { shiftedLines } from '../../bank/deposit-behavior';
 import { accrueDepositInterest, applyDepositFlows, beginDepositMonth, recordDepositCosts, shiftDeposits } from '../../bank/deposit-book';
+import { cardEconomy, collectFees, stepInterchangeCoverage } from '../../bank/fees';
 import { accrueLoanInterest, beginLoanMonth, closeLoanQuarter, settleLoanFees, type BankLoanParams } from '../../bank/loan-book';
 import { accrueHeldForSale, markHeldForSale } from '../../bank/sales';
 import { saleMarketOf } from '../sales';
@@ -62,6 +64,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       (state, ctx) => {
         const { bank } = state;
         beginBankMonth(catalog, bank);
+        stepInterchangeCoverage(catalog, bank.fees, calendar.monthOfYear(ctx.month));
         // A balloon refinanced with the bank takes the rate the bank quotes this month.
         beginLoanMonth(catalog, bank.loans, bank.ledger, ctx.month, quarterStart(ctx.month), work.params as BankLoanParams, loanPlan);
         beginDepositMonth(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.renewalShare, { rateRenewalShare: depositPlan.rateRenewalShare, breakRate: depositPlan.breakRate, breakStays: depositPlan.renewalShare });
@@ -70,6 +73,13 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         applyDepositFlows(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.inflow, depositPlan.outflow, { rateIn: depositPlan.inflowRate, rateOut: depositPlan.outflowRate, promoAdd: terms.promoAdd, promoMonths: terms.promoMonths });
         // What its owners move between the bank's own kinds of account as rates move.
         shiftDeposits(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.shiftOut, depositPlan.shiftInto, depositPlan.shiftSteps);
+      },
+    ],
+    feesAndCustomers: [
+      // Service charges and what debit cards earn and cost, on the accounts the month's balances come to (08 §5).
+      (state, ctx) => {
+        const { bank } = state;
+        collectFees(catalog, bank.fees, bank.deposits, bank.ledger, ctx.month, decisionsOf(state).feeLevels, shiftedLines(catalog, bank.deposits, work.depositLines), cardEconomy(catalog, bank.fees, state.macro?.values ?? null));
       },
     ],
     accrual: [
@@ -106,6 +116,8 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     postingAndCapital: [
       (state, ctx) => {
         closePeriod(chart, state.bank.ledger);
+        // The cap on debit interchange turns on the bank's assets each December 31.
+        if (calendar.isYearEnd(ctx.month)) state.bank.fees.yearEndAssets = totalAssets(catalog, state.bank.ledger.balances);
         measureCapital(catalog, state.bank, ctx.month, { monthsIntoQuarter: ((calendar.monthOfYear(ctx.month) - 1) % MONTHS_PER_QUARTER) + 1, monthsOpen: ctx.month });
       },
     ],

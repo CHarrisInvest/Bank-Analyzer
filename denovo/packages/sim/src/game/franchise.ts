@@ -45,7 +45,9 @@ export function buildFranchiseModel(catalog: Catalog, markets: MarketModel): Fra
   const types = [...new Set(catalog.deposits.map((product) => product.type as string))];
   const K = types.length;
   const segmentKinds = new Float64Array(S * K);
-  segments.forEach((id, s) => types.forEach((type, k) => (segmentKinds[s * K + k] = dynamics.deposits.segments[id]?.lines[type] ?? 0)));
+  // Where each segment's money is kept at the bank, which for some differs from how the markets have its holdings (`catalog.segmentLines`).
+  if (segments.some((id) => !dynamics.deposits.segments[id])) throw new RangeError('markets/dynamics.json has no entry for a deposit segment of the market data');
+  segments.forEach((_, s) => types.forEach((type, k) => (segmentKinds[s * K + k] = catalog.segmentLines[s * catalog.depositKinds.length + catalog.depositKinds.indexOf(type as (typeof catalog.depositKinds)[number])] ?? 0)));
   return {
     segments,
     loanMarkets: markets.loanMarkets.length,

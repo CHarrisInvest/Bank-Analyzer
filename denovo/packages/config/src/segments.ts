@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import raw from '../data/customers/segments.json' with { type: 'json' };
 import { parseConfig, versioned } from './parse';
+import { DEPOSIT_TYPES } from './products';
 
 /**
  * The kinds of depositor a bank's deposits are kept by (08_deposits_funding_liquidity.md §2, §4;
@@ -30,6 +31,16 @@ export const segmentsConfigSchema = versioned(1, {
          */
         betaRising: z.number().min(0).max(1.5),
         betaFalling: z.number().min(0).max(1.5),
+        /**
+         * The kinds of account the segment's money is kept in at the player's bank, shares adding
+         * to 1, where that differs from how the county markets have its holdings
+         * (`markets/dynamics.json`): a local government's money at a bank is all in its public
+         * funds accounts.
+         */
+        lines: z
+          .partialRecord(z.enum(DEPOSIT_TYPES), z.number().min(0).max(1))
+          .refine((lines) => Math.abs(Object.values(lines).reduce((a, b) => a + b, 0) - 1) < 1e-9, 'the shares must add to 1')
+          .optional(),
       }),
     )
     .min(1)
