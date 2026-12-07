@@ -120,7 +120,7 @@ export interface ChangeEntry {
   readonly effect?: ChangeEffect;
 }
 
-export const CHANGE_REASONS = ['followedMarket', 'fundingShort', 'fundingAmple', 'fundingInBand', 'cashBelowMinimum', 'cashToSpare', 'cashAboveTarget'] as const;
+export const CHANGE_REASONS = ['followedMarket', 'fundingShort', 'fundingAmple', 'fundingInBand', 'cashBelowMinimum', 'cashToSpare', 'cashAboveTarget', 'tookCharge', 'lendersTightening', 'loansFallingBehind', 'creditEased', 'returnBelowFloor', 'returnAboveFloor', 'pipelineFull', 'pipelineCleared', 'mortgagesOverCap', 'mortgagesUnderCap', 'loanGrade'] as const;
 
 /** The reason for an automated change, with the figures it turned on. */
 export interface ChangeReason {
@@ -129,6 +129,9 @@ export interface ChangeReason {
   readonly ratio?: number;
   readonly low?: number;
   readonly high?: number;
+  /** The figure a rule turned on, and what it was measured against: a share of loans late and its usual share, a return and its floor, mortgages held and their cap. */
+  readonly value?: number;
+  readonly limit?: number;
 }
 
 /**

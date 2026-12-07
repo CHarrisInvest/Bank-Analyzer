@@ -19,7 +19,7 @@ import {
   securitiesConfig,
   standinConfig,
   taxConfig,
-  creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, tiersConfig,
+  creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, tiersConfig,
 } from '@denovo/config';
 import {
   branchesAllowed,
@@ -84,7 +84,7 @@ export function buildEngine(options: HostOptions & { readonly assets?: EngineAss
       loanProducts,
       depositProducts,
       securities: securitiesConfig,
-      tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig,
+      tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig,
       standin: standinConfig,
       opex: opexConfig,
       tax: taxConfig,
@@ -225,7 +225,7 @@ export function createHost(options: HostOptions): EngineApi {
     home: () => homeView(catalog, calendar, game()),
     statement: (kind, grouping, count) => statementView(catalog, calendar, game(), kind, grouping, count),
     postings: (code, from, to) => postingsView(catalog, calendar, game(), code, from, to),
-    decisions: () => decisionsView(catalog, game()),
+    decisions: () => decisionsView(catalog, game(), engine.policySignals(game())),
     creditQuality: () => engine.creditQuality(game()),
     vintages: () => engine.vintages(game()),
     lending: () => engine.lending(game()),

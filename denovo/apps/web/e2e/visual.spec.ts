@@ -104,7 +104,10 @@ for (const theme of THEMES) {
     await visit(page, 'Lending', 'Credit quality');
     await expect(page.getByRole('heading', { name: 'What is moving losses' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'By loan type' })).toBeVisible();
-    await page.getByRole('textbox', { name: 'Management overlay' }).fill('10');
+    // The allowance handed to a rule of the player's own, chosen and not yet applied.
+    await page.getByRole('radiogroup', { name: 'Who decides the allowance' }).getByRole('radio', { name: 'Policy' }).click();
+    await page.getByRole('combobox', { name: 'Rule' }).click();
+    await page.getByRole('option', { name: 'Cautious' }).click();
     await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
     await expect(page.getByText('Calculating')).toHaveCount(0);
     await shot(page, 'lending-credit-quality', setup);
@@ -206,8 +209,9 @@ for (const theme of THEMES) {
     await page.getByRole('button', { name: 'Discard changes' }).click();
     await visit(page, 'Lending', 'Workouts and OREO');
     await expect(page.getByRole('heading', { name: 'The programs' })).toBeVisible();
-    await page.getByRole('combobox', { name: 'Set the modification program for every loan type' }).click();
-    await page.getByRole('option', { name: 'Rate reduction' }).click();
+    await page.getByRole('radiogroup', { name: 'Who decides credit administration' }).getByRole('radio', { name: 'Policy' }).click();
+    await page.getByRole('combobox', { name: 'Workout stance' }).click();
+    await page.getByRole('option', { name: 'Patient' }).click();
     await expect(page.getByText(/Not yet in force/)).toBeVisible();
     await expect(page.getByText('Calculating')).toHaveCount(0);
     await shot(page, 'lending-workouts', setup);

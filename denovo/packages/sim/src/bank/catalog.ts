@@ -3,7 +3,7 @@
  * the bank's books are. Derived from config, never stored in a save.
  */
 import { LOAN_FAMILIES } from '@denovo/config';
-import type { BusinessModel, CapitalConfig, CoaConfig, CreditConfig, FunnelConfig, MaterialConfig, StatesConfig, WorkoutsConfig, SalesConfig, ProgramsConfig, PrepaymentConfig, PrepaymentResponse, LoanFamily, NewGameConfig, CohortsConfig, GameConfig, IndustryConfig, LiquidityConfig, MarketDynamicsConfig, MarketStructureConfig, OfficesConfig, MacroModelConfig, OutlookConfig, OpexConfig, RegionalModelConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
+import type { BusinessModel, CapitalConfig, CoaConfig, CreditConfig, FunnelConfig, MaterialConfig, StatesConfig, WorkoutsConfig, SalesConfig, ProgramsConfig, PoliciesConfig, PrepaymentConfig, PrepaymentResponse, LoanFamily, NewGameConfig, CohortsConfig, GameConfig, IndustryConfig, LiquidityConfig, MarketDynamicsConfig, MarketStructureConfig, OfficesConfig, MacroModelConfig, OutlookConfig, OpexConfig, RegionalModelConfig, PlayerDefaults, TaxConfig, DepositProduct, LoanProduct, SecuritiesConfig, StandinConfig, TiersConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { log, normalCdf } from '../core/dmath';
 import { MONTHS_PER_QUARTER } from '../core/time';
@@ -31,6 +31,8 @@ export interface BankConfig {
   /** Selling loans; and lending under guarantees, through partners and by buying parts of other banks' loans. */
   readonly sales: SalesConfig;
   readonly programs: ProgramsConfig;
+  /** What the player's policies and the department heads steer by in lending and credit. */
+  readonly policies: PoliciesConfig;
   readonly standin: StandinConfig;
   readonly opex: OpexConfig;
   readonly tax: TaxConfig;
@@ -54,6 +56,27 @@ export interface BankConfig {
 }
 
 export type SecurityDesignation = 'afs' | 'htm';
+
+/** From what grade a loan kept one by one is watched, asked for more collateral, and not renewed: positions among the grades (the tiers, then the criticized grades); -1 for never. */
+export interface MaterialRule {
+  readonly watchAt: number;
+  readonly secureAt: number;
+  readonly exitAt: number;
+}
+
+/** The policies of lending and credit, resolved against the catalog. */
+export interface PolicyTables {
+  /** Positions of the risk appetite, the workout stance and the allowance rule a department head has, which a policy starts with. */
+  readonly appetite: number;
+  readonly stance: number;
+  /** By stance, then loan product: the position of the modification program it offers, and of the way it disposes of property. */
+  readonly stancePrograms: readonly (readonly number[])[];
+  readonly stanceDisposition: readonly (readonly number[])[];
+  /** How many grades a loan's file can carry: the tiers and the criticized grades. */
+  readonly grades: number;
+  readonly material: { readonly house: { readonly program: number; readonly houseLimitShare: number; readonly participate: boolean }; readonly houseRule: MaterialRule };
+  readonly allowanceRule: number;
+}
 
 export interface Catalog {
   readonly config: BankConfig;
@@ -109,6 +132,8 @@ export interface Catalog {
   /** The loan product of each kind of partner (07 §14) and of each kind of participation bought (§15), by position in the config's lists; -1 where the catalog has no such product. */
   readonly partnerProduct: readonly number[];
   readonly participationProduct: readonly number[];
+  /** What the policies of lending and credit turn on (26 §2), resolved to positions in the catalog. */
+  readonly policy: PolicyTables;
   readonly deposits: readonly DepositProduct[];
   /** Deposit product positions of time deposits, in ladder order; and each product's ladder position (-1 if not a time deposit). */
   readonly timeDeposits: readonly number[];
@@ -264,6 +289,7 @@ export function buildCatalog(config: BankConfig): Catalog {
   for (const line of [programs.approval.line, programs.partners.line]) {
     if (!config.opex.lines.some((entry) => entry.id === line)) throw new RangeError(`credit/programs.json: "${line}" is not an expense line`);
   }
+  if (!config.opex.lines.some((entry) => entry.id === config.workouts.programCostLine)) throw new RangeError(`credit/workouts.json: "${config.workouts.programCostLine}" is not an expense line`);
   // Guarantees: what the agency charges, and the most a loan may charge, over the sizes the product's loans come in.
   const loanGuaranteeFee = new Float64Array(config.loanProducts.length);
   const loanGuaranteeUpfront = new Float64Array(config.loanProducts.length);
@@ -294,14 +320,54 @@ export function buildCatalog(config: BankConfig): Catalog {
     if (p >= 0 && config.loanProducts[p]?.offered.through !== 'purchase') throw new RangeError(`credit/programs.json: ${kind.product} is not a product whose loans are bought`);
     return p;
   });
+  // Policies (26 §2): each stance's program and way of selling for every product, and the rules a department head follows.
+  const { policies } = config;
+  const noProgram = Math.max(0, config.workouts.programs.findIndex((entry) => entry.id === config.workouts.defaultProgram));
+  const usualWay = Math.max(0, config.workouts.dispositions.findIndex((entry) => entry.id === config.workouts.defaultDisposition));
+  const programApplies = config.workouts.programs.map((program) => config.loanProducts.map((p) => program.families === undefined || program.families.includes(p.family)));
+  const dispositionApplies = config.workouts.dispositions.map((entry) => loanProperty.map((property) => property !== null && (!entry.lease || property.rentPerYear > 0)));
+  const named = <T extends { readonly id: string }>(list: readonly T[], id: string, what: string): number => {
+    const at = list.findIndex((entry) => entry.id === id);
+    if (at < 0) throw new RangeError(`player/policies.json: there is no ${what} "${id}"`);
+    return at;
+  };
+  for (const appetite of policies.lending.appetites) {
+    if (appetite.tierLimits.length !== tierCount) throw new RangeError(`player/policies.json: the ${appetite.id} appetite limits ${appetite.tierLimits.length} credit tiers, and there are ${tierCount}`);
+  }
+  const grades = tierCount + config.material.rating.criticized.length;
+  /** A grade counted from the first criticized one, as a position among all grades; -1 for never. */
+  const gradeFrom = (from: number | null): number => {
+    if (from === null) return -1;
+    if (from >= config.material.rating.criticized.length || tierCount + from < 0) throw new RangeError(`player/policies.json: there is no grade ${from} from the first criticized one`);
+    return tierCount + from;
+  };
+  const ruleOf = (rule: { readonly watchFrom: number | null; readonly secureFrom: number | null; readonly exitFrom: number | null }) => ({ watchAt: gradeFrom(rule.watchFrom), secureAt: gradeFrom(rule.secureFrom), exitAt: gradeFrom(rule.exitFrom) });
+  const policy: PolicyTables = {
+    appetite: named(policies.lending.appetites, policies.lending.houseAppetite, 'appetite'),
+    stance: named(policies.creditAdministration.stances, policies.creditAdministration.houseStance, 'stance'),
+    stancePrograms: policies.creditAdministration.stances.map((stance) => {
+      const wanted = stance.programs.map((id) => named(config.workouts.programs, id, 'modification program'));
+      return config.loanProducts.map((_, p) => wanted.find((k) => programApplies[k]?.[p]) ?? noProgram);
+    }),
+    stanceDisposition: policies.creditAdministration.stances.map((stance) => {
+      const wanted = named(config.workouts.dispositions, stance.disposition, 'way of disposing of property');
+      return config.loanProducts.map((_, p) => (dispositionApplies[wanted]?.[p] ? wanted : usualWay));
+    }),
+    grades,
+    material: {
+      house: { program: named(config.material.review.programs, policies.materialLoans.house.program, 'review program'), houseLimitShare: policies.materialLoans.house.houseLimitShare, participate: policies.materialLoans.house.participate },
+      houseRule: ruleOf(policies.materialLoans.house),
+    },
+    allowanceRule: named(policies.allowance.rules, policies.allowance.houseRule, 'allowance rule'),
+  };
   return {
     config,
     chart,
     roles: config.coa.roles,
     loanProperty,
-    programApplies: config.workouts.programs.map((program) => config.loanProducts.map((p) => program.families === undefined || program.families.includes(p.family))),
+    programApplies,
     // A property is let only where its kind brings rent.
-    dispositionApplies: config.workouts.dispositions.map((entry) => loanProperty.map((property) => property !== null && (!entry.lease || property.rentPerYear > 0))),
+    dispositionApplies,
     families,
     loanFamily: Int32Array.from(config.loanProducts, (p) => families.indexOf(p.family)),
     loanClosingMonths: Int32Array.from(config.loanProducts, (p) => config.funnel.closingMonths[p.family]),
@@ -348,6 +414,7 @@ export function buildCatalog(config: BankConfig): Catalog {
     loanSpreadCap,
     partnerProduct,
     participationProduct,
+    policy,
     deposits: config.depositProducts,
     timeDeposits,
     ladderOf,

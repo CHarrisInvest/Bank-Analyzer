@@ -481,3 +481,26 @@ export {
 } from './game/programs-views';
 export { defaultLoanSaleSettings, type LoanSaleSettings, type PatchStanding } from './game/decisions';
 export { normalCdf } from './core/dmath';
+export {
+  allowanceRuleOf,
+  appetiteOf,
+  decideAllowance,
+  decideLoanActions,
+  decideLoanStandards,
+  decideLoanTerms,
+  decideMaterial,
+  decideMortgageShare,
+  decideTierLimits,
+  decideWorkouts,
+  mortgageRuleOf,
+  returnFloorOf,
+  type PolicySignals,
+} from './agents/assemble';
+export { allowanceOverlay, materialRuleActions, MORTGAGE_TRIGGER, mortgageTrigger, type MortgageRule, type RuledLoan } from './agents/credit-policy';
+export { squeezedLimit, standardsCalls, standardsLevel, standardsWanted, stepFloorMoves, stepHeld, stepSqueeze, stepStandards, type StandardsSignal } from './agents/lending-policy';
+export { lateShares, policySignals, saleableMortgageShare, waitingMonths } from './game/policy';
+export { defaultPolicies, type AllowancePolicy, type LendingPolicy, type MortgagePolicy, type WorkoutPolicy } from './game/decisions';
+export { newLoanReturns } from './game/lending-views';
+export { workoutCosts } from './bank/workouts';
+export type { MaterialRule, PolicyTables } from './bank/catalog';
+export type { PoliciesView, PolicyChoice } from './game/views';

@@ -12,7 +12,7 @@
  * `regroupBytes`), which makes a save with every bank in it about a tenth smaller. The state
  * hash is taken over the body before regrouping, so it does not depend on the container.
  */
-import { OFFICE_KINDS } from '@denovo/config';
+import { DECISION_AREAS, OFFICE_KINDS } from '@denovo/config';
 import { NO_AUTOMATION } from '../agents/assemble';
 import { SAVE_FORMAT, saveHeaderSchema, type SaveHeader } from '@denovo/data-schema';
 import { unzlibSync, zlibSync } from 'fflate';
@@ -33,7 +33,7 @@ import { createMaterialBook, type LoanAction, type MaterialSettings } from '../b
 import { createWorkoutBook, defaultWorkoutSettings, inForeclosure, type PropertyAction, type WorkoutSettings } from '../bank/workouts';
 import { createSalesBook } from '../bank/sales';
 import { createProgramsState, defaultPartnerSettings, programsProblem, type PartnerSettings } from '../game/programs';
-import { defaultLoanSaleSettings, type LoanSaleSettings } from '../game/decisions';
+import { defaultLoanSaleSettings, defaultPolicies, type LoanSaleSettings } from '../game/decisions';
 import { creditStateProblem, type CreditState } from '../credit/conditions';
 import { createGuest, type Guest } from '../markets/guest';
 import { countyNamed, type MarketModel } from '../markets/model';
@@ -43,7 +43,7 @@ import { createRegionalState, regionalStateProblem } from '../regional/state';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
-export const SAVE_VERSION = 24;
+export const SAVE_VERSION = 25;
 const CONTAINER_VERSION = 2;
 /** The first container version, whose arrays were compressed as they lay. Still opened. */
 const PLAIN_CONTAINER = 1;
@@ -520,6 +520,28 @@ export const MIGRATIONS: Migrations = {
     };
     const { programs, ...rest } = tree as Record<string, unknown> & { programs?: GameState['programs'] };
     return { ...rest, bank: { ...bank, loans: { ...loans, material, sales: sales ?? createSalesBook(products) } }, settings: last(settings), decisions: decisions ? last(decisions) : null, programs: programs ?? createProgramsState(catalog) };
+  },
+  // Version 25 lets a policy or a department head run credit administration, the loans kept one by one, mortgage sales and the
+  // allowance, and gives loan pricing a risk appetite and a floor on return (26 §2). An older game keeps these in the player's
+  // own hands, as they were, until the player hands them over; its policies are the ones a bank opens with.
+  24: (tree, { catalog }) => {
+    const settings = tree.settings as GameState['settings'];
+    const decisions = (tree.decisions ?? null) as GameState['decisions'];
+    const automation = (tree.automation ?? NO_AUTOMATION) as GameState['automation'];
+    const modesOf = (modes: GameState['settings']['modes']) => {
+      const all = { ...modes } as Record<string, unknown>;
+      for (const area of DECISION_AREAS) all[area] = (modes as Partial<typeof modes>)[area] ?? 'manual';
+      return all as typeof modes;
+    };
+    const policies = defaultPolicies(catalog);
+    const { lendingPolicy, workoutPolicy, materialPolicy, mortgagePolicy, allowancePolicy, ...held } = settings as typeof settings & Partial<typeof policies>;
+    const { standards, tierSqueeze, floorMoves, mortgageTrigger, allowanceOverlay, standardsHeld, ...carried } = automation as typeof automation & Partial<typeof automation>;
+    return {
+      ...tree,
+      settings: { ...held, modes: modesOf(settings.modes), lendingPolicy: lendingPolicy ?? policies.lendingPolicy, workoutPolicy: workoutPolicy ?? policies.workoutPolicy, materialPolicy: materialPolicy ?? policies.materialPolicy, mortgagePolicy: mortgagePolicy ?? policies.mortgagePolicy, allowancePolicy: allowancePolicy ?? policies.allowancePolicy },
+      decisions: decisions ? (({ ruledLoanActions, ...rest }: typeof decisions & { ruledLoanActions?: number }) => ({ ...rest, modes: modesOf(decisions.modes), ruledLoanActions: ruledLoanActions ?? 0 }))(decisions) : null,
+      automation: { ...carried, standards: standards ?? [], tierSqueeze: tierSqueeze ?? [], floorMoves: floorMoves ?? [], mortgageTrigger: mortgageTrigger ?? 0, allowanceOverlay: allowanceOverlay ?? 0, standardsHeld: standardsHeld ?? [] },
+    };
   },
 };
 

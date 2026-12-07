@@ -73,12 +73,18 @@ export const workoutsConfigSchema = versioned(1, {
         forgiven: share,
         recovered: share,
         health: z.number().min(-5).max(5),
+        /** What working a loan out costs in staff time: a share of what is put on modified terms, spent the month it is. */
+        cost: z.number().min(0).max(0.2),
+        /** Each month, the share of borrowers a payment behind who stay behind to be offered the program, where they would have caught up without it. */
+        induced: z.number().min(0).max(0.5),
         families: z.array(z.enum(LOAN_FAMILIES)).min(1).optional(),
       }),
     )
     .min(1)
     .refine((list) => new Set(list.map((entry) => entry.id)).size === list.length, 'two programs share an id'),
   defaultProgram: id,
+  /** The expense line the staff time of working loans out is paid on. */
+  programCostLine: id,
   /** The program a single loan is restructured on where the player names none. */
   singleLoanProgram: id,
   /** Months a modified loan must pay before it is a loan like any other again. */

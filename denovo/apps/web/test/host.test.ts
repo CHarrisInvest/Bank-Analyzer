@@ -216,6 +216,36 @@ describe('engine host', () => {
     if (watched) expect(watched.watch).toBe(true);
   });
 
+  it('shows the policies of lending and credit, previews a change to one, and says what they did', () => {
+    const host = createHost({ checkInvariants: true });
+    host.newGame(request());
+    // A bank opens with each policy at the department head's figures, and the areas as its style has them.
+    const opening = host.decisions();
+    expect(opening.modes).toMatchObject({ loanPricing: 'policy', creditAdministration: 'delegated', materialLoans: 'delegated', mortgageSales: 'policy', allowance: 'delegated' });
+    expect(opening.policies.lending).toMatchObject({ appetite: 'moderate', house: { appetite: 'moderate' } });
+    expect(opening.policies.lending.returnFloor).toBe(opening.policies.lending.house.returnFloor);
+    expect(opening.policies.creditAdministration.stances.map((stance) => stance.id)).toEqual(['patient', 'balanced', 'aggressive']);
+    expect(opening.policies.materialLoans.grades.length).toBeGreaterThan(5);
+    // The department head's stance is in force for the coming month, whatever the player's own settings say.
+    const balanced = opening.policies.creditAdministration.stances.find((stance) => stance.id === 'balanced');
+    expect(opening.policies.creditAdministration.inForce.program).toEqual(balanced?.program);
+    // A rule that holds no mortgage sells every new one: the preview shows fewer loans, and the month does it.
+    const preview = forecasting(host).previewImpact({ mortgagePolicy: { holdCap: 0 } });
+    expect(preview?.loans).toBeLessThan(0);
+    expect(host.submitDecisions({ mortgagePolicy: { holdCap: 0 }, lendingPolicy: { appetite: 'conservative' }, modes: { allowance: 'policy' }, allowancePolicy: { rule: 'cautious' } }).result.ok).toBe(true);
+    expect(host.submitDecisions({ lendingPolicy: { appetite: 'bold' } }).result.issues).toEqual([{ control: 'lendingPolicy.appetite', code: 'unknown' }]);
+    host.advance({ target: { months: 4 }, stopOn: [] });
+    const later = host.decisions();
+    expect(later.policies.mortgageSales).toMatchObject({ holdCap: 0, selling: 'overCap', inForce: { res_1st_fixed30: 1 } });
+    expect(later.policies.mortgageSales.held).toBeGreaterThan(0);
+    expect(later.policies.allowance).toMatchObject({ rule: 'cautious', inForce: { adverseWeight: 0.25, severelyAdverseWeight: 0.05 } });
+    // A conservative bank takes none of the weakest tier, though the player's own limit is still all of it.
+    const home = later.loans.find((loan) => loan.id === 'res_1st_fixed30');
+    expect(home?.tierLimitsInForce.at(-1)).toBe(0);
+    expect(host.lending().products.find((product) => product.id === 'res_1st_fixed30')?.tierLimits.at(-1)).toBe(1);
+    expect(host.loanSales().totals.sold).toBeGreaterThan(0);
+  });
+
   it('shows loan sales, programs and participations, and takes what is decided about them', () => {
     const host = createHost({ checkInvariants: true });
     expect(() => host.loanSales()).toThrow(/no game is open/);

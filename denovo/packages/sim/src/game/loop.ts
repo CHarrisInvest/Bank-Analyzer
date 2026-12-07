@@ -3,7 +3,12 @@
  * the bank's books. Phases with nothing to do yet (macro, regulatory calendar, fee businesses,
  * corporate, M&A, strategic agents, events) have no steps.
  */
-import { assembleDecisions, bandOf, fundingRatio, stepAutomation, type Automation } from '../agents/assemble';
+import type { DecisionArea } from '@denovo/config';
+import { workoutCosts } from '../bank/workouts';
+import { appetiteOf, assembleDecisions, bandOf, fundingRatio, mortgageRuleOf, returnFloorOf, stepAutomation, type Automation, type PolicySignals } from '../agents/assemble';
+import { MORTGAGE_TRIGGER } from '../agents/credit-policy';
+import { standardsCalls } from '../agents/lending-policy';
+import { policySignals } from './policy';
 import type { Band } from '../agents/funding-rule';
 import { incomeStatement } from '../accounting/selectors';
 import { closePeriod, trimJournal } from '../accounting/ledger';
@@ -188,6 +193,8 @@ export interface Engine {
   materialLoans(state: GameState): MaterialLoansView;
   /** Lending > Workouts and OREO: loans in foreclosure and on modified terms, the property the bank holds, and how each is worked out. */
   workouts(state: GameState): WorkoutsView;
+  /** What the policies of lending and credit would read if the coming month were decided now (26 §10). */
+  policySignals(state: GameState): PolicySignals;
   /** Lending > Loan sales: mortgages made for sale, and sales out of the portfolio. */
   loanSales(state: GameState): LoanSalesView;
   /** Lending > Programs: approvals for guaranteed lending, and the partners who send loans. */
@@ -209,6 +216,12 @@ export interface DigestContext {
   /** New lending is multiplied by e to minus this for each dispersion the bank prices dearer. */
   readonly loanPriceSensitivity: number;
   readonly takenOver: { readonly deposits: readonly boolean[]; readonly loans: readonly boolean[] };
+  /** What the policies of lending and credit read this month, and the figures they were measured against: absent where they were not read. */
+  readonly signals?: PolicySignals;
+  readonly appetite?: Parameters<typeof standardsCalls>[0];
+  readonly returnFloor?: number;
+  readonly mortgageCap?: number;
+  readonly mortgageBand?: Band;
 }
 
 /** What changed between two months' decisions. With `context`, automated pricing changes carry their reason and estimated effect. */
@@ -220,6 +233,14 @@ export function diffDecisions(catalog: Catalog, previous: PlayerDecisions | null
     const ratio = context?.ratio ?? null;
     const code = ratio === null ? 'fundingInBand' : ratio > band.high ? 'fundingShort' : ratio < band.low ? 'fundingAmple' : 'fundingInBand';
     return { code, ...(ratio === null ? {} : { ratio }), low: band.low, high: band.high };
+  };
+  /** True where the area was handed to a policy or a department head, or between them, this month. */
+  const tookCharge = (area: DecisionArea): boolean => modes[area] !== 'manual' && previous.modes[area] !== modes[area];
+  /** A change of the area's that is the policy's or the department head's only in the month it took charge; otherwise the player's own. */
+  const handed = (area: DecisionArea, control: string, from: number | boolean | string, to: number | boolean | string, unit: ChangeEntry['unit']) => {
+    if (from === to) return;
+    const charge = tookCharge(area);
+    changes.push({ month, area, mode: charge ? modes[area] : 'manual', kind: 'setting', control, from, to, unit, ...(charge ? { reason: { code: 'tookCharge' as const } } : {}) });
   };
   for (const area of Object.keys(modes).sort() as (keyof typeof modes)[]) {
     if (previous.modes[area] !== modes[area]) changes.push({ month, area, mode: modes[area], kind: 'mode', control: `mode.${area}`, from: previous.modes[area], to: modes[area], unit: 'text' });
@@ -246,29 +267,54 @@ export function diffDecisions(catalog: Catalog, previous: PlayerDecisions | null
     const to = next.loanPricingLevel[i] as number;
     const control = `loanPricingLevel.${p.id}`;
     // A level the bank's funding moved is the policy's or the department head's doing; any other change is the player's own.
-    const automated = context && modes.loanPricing !== 'manual' && !context.takenOver.loans[i] && context.after.loanPosture !== context.before.loanPosture;
+    const floored = context !== undefined && (context.after.floorMoves[i] ?? 0) !== (context.before.floorMoves[i] ?? 0);
+    const automated = context && modes.loanPricing !== 'manual' && !context.takenOver.loans[i] && (context.after.loanPosture !== context.before.loanPosture || floored);
     if (from !== to && context && automated) {
       const levels = catalog.config.tiers.pricingLevels;
       const dearer = (levels[to - 1]?.dispersions ?? 0) - (levels[from - 1]?.dispersions ?? 0);
-      changes.push({ month, area: 'loanPricing', mode: modes.loanPricing, kind: 'setting', control, from, to, unit: 'level', reason: funding(context.loanBand), effect: { kind: 'newLendingShare', amount: exp(-context.loanPriceSensitivity * dearer) - 1 } });
+      // The floor on return moved it, or the bank's funding did.
+      const reason: ChangeReason = floored ? { code: to > from ? 'returnBelowFloor' : 'returnAboveFloor', ...(typeof context.signals?.returns[i] === 'number' ? { value: context.signals.returns[i] as number } : {}), limit: context.returnFloor ?? 0 } : funding(context.loanBand);
+      changes.push({ month, area: 'loanPricing', mode: modes.loanPricing, kind: 'setting', control, from, to, unit: 'level', reason, effect: { kind: 'newLendingShare', amount: exp(-context.loanPriceSensitivity * dearer) - 1 } });
     } else if (from !== to) {
       changes.push({ month, area: 'loanPricing', mode: 'manual', kind: 'setting', control, from, to, unit: 'level' });
     }
-    // Credit standards are the player's own in every mode.
+    // Credit standards: tightened or eased by the policy or the department head where what the kind of loan carries moved; any other change is the player's own.
+    const family = catalog.loanFamily[i] as number;
+    const lending = modes.loanPricing !== 'manual' && context !== undefined && !context.takenOver.loans[i];
+    const charge = lending && tookCharge('loanPricing');
     const standards = [previous.loanStandardsLevel[i] as number, next.loanStandardsLevel[i] as number] as const;
-    if (standards[0] !== standards[1]) changes.push({ month, area: 'loanPricing', mode: 'manual', kind: 'setting', control: `loanStandardsLevel.${p.id}`, from: standards[0], to: standards[1], unit: 'level' });
-    // So are the term sheet and the tier limits.
+    if (standards[0] !== standards[1]) {
+      const carried = context ? [context.before.standardsHeld[family] ?? 0, context.after.standardsHeld[family] ?? 0] : [0, 0];
+      if (lending && context && (carried[0] !== carried[1] || charge)) {
+        const table = catalog.config.tiers.standards;
+        const mix = catalog.config.tiers[p.credit.tiers].applicantMix;
+        const approves = (level: number) => mix.reduce((sum, share, t) => sum + share * (table[level - 1]?.approval[t] ?? 0), 0);
+        const signals = context.signals;
+        const reference = catalog.config.policies.lending.delinquencyReference[p.family];
+        const calls = signals && context.appetite ? standardsCalls(context.appetite, { tightening: signals.tightening[family] ?? 0, delinquency: signals.delinquency[family] ?? 0, reference }) : null;
+        const reason: ChangeReason = carried[0] === carried[1] || !calls || !signals ? { code: 'tookCharge' } : standards[1] < standards[0] ? { code: 'creditEased', value: signals.delinquency[family] ?? 0, limit: reference } : calls.own >= calls.lenders ? { code: 'loansFallingBehind', value: signals.delinquency[family] ?? 0, limit: reference } : { code: 'lendersTightening', value: signals.tightening[family] ?? 0 };
+        const before = approves(standards[0]);
+        changes.push({ month, area: 'loanPricing', mode: modes.loanPricing, kind: 'setting', control: `loanStandardsLevel.${p.id}`, from: standards[0], to: standards[1], unit: 'level', reason, ...(before > 0 ? { effect: { kind: 'newLendingShare' as const, amount: approves(standards[1]) / before - 1 } } : {}) });
+      } else changes.push({ month, area: 'loanPricing', mode: 'manual', kind: 'setting', control: `loanStandardsLevel.${p.id}`, from: standards[0], to: standards[1], unit: 'level' });
+    }
+    // The term sheet is the player's own, except where a department head has taken the area and lends on the standard terms.
     catalog.terms.forEach((term, k) => {
       const at = i * catalog.terms.length + k;
       const options = catalog.config.funnel.terms[k]?.options ?? [];
       const was = previous.loanTerms[at] as number;
       const now = next.loanTerms[at] as number;
-      if (was !== now) changes.push({ month, area: 'loanPricing', mode: 'manual', kind: 'setting', control: `loanTerm.${p.id}.${term.id}`, from: options[was]?.label ?? '', to: options[now]?.label ?? '', unit: 'text' });
+      if (was !== now) changes.push({ month, area: 'loanPricing', mode: charge ? modes.loanPricing : 'manual', kind: 'setting', control: `loanTerm.${p.id}.${term.id}`, from: options[was]?.label ?? '', to: options[now]?.label ?? '', unit: 'text', ...(charge ? { reason: { code: 'tookCharge' as const } } : {}) });
     });
+    // Tier limits: a department head gives the weaker tiers up while the pipeline is full; any other change is the player's own.
+    const squeezed = context ? [context.before.tierSqueeze[family] ?? 0, context.after.tierSqueeze[family] ?? 0] : [0, 0];
     for (let t = 0; t < catalog.tiers; t++) {
       const was = previous.loanTierLimits[i * catalog.tiers + t] as number;
       const now = next.loanTierLimits[i * catalog.tiers + t] as number;
-      if (was !== now) changes.push({ month, area: 'loanPricing', mode: 'manual', kind: 'setting', control: `loanTierLimit.${p.id}.${catalog.config.tiers.labels[t]}`, from: was, to: now, unit: 'share' });
+      if (was === now) continue;
+      const control = `loanTierLimit.${p.id}.${catalog.config.tiers.labels[t]}`;
+      const moved = lending && squeezed[0] !== squeezed[1];
+      if (moved || charge) changes.push({ month, area: 'loanPricing', mode: modes.loanPricing, kind: 'setting', control, from: was, to: now, unit: 'share', reason: moved ? { code: now < was ? 'pipelineFull' : 'pipelineCleared', value: context?.signals?.waitingMonths[family] ?? 0, limit: catalog.config.policies.lending.capacity.waitingMonths } : { code: 'tookCharge' } });
+      else changes.push({ month, area: 'loanPricing', mode: 'manual', kind: 'setting', control, from: was, to: now, unit: 'share' });
     }
   });
   const was = previous.autoInvest;
@@ -282,22 +328,40 @@ export function diffDecisions(catalog: Catalog, previous: PlayerDecisions | null
   }
   setting('funding', 'minimumCashShareOfDeposits', previous.minimumCashShareOfDeposits, next.minimumCashShareOfDeposits, 'share');
   setting('corporate', 'cblrElected', previous.cblrElected, next.cblrElected, 'flag');
-  setting('loanPricing', 'material.program', catalog.config.material.review.programs[previous.material.program]?.label ?? '', catalog.config.material.review.programs[next.material.program]?.label ?? '', 'text');
-  setting('loanPricing', 'material.houseLimitShare', previous.material.houseLimitShare, next.material.houseLimitShare, 'share');
-  setting('loanPricing', 'material.participate', previous.material.participate, next.material.participate, 'flag');
+  // The review program and the bank's own limit are the player's except when a department head has the loans kept one by one.
+  handed('materialLoans', 'material.program', catalog.config.material.review.programs[previous.material.program]?.label ?? '', catalog.config.material.review.programs[next.material.program]?.label ?? '', 'text');
+  handed('materialLoans', 'material.houseLimitShare', previous.material.houseLimitShare, next.material.houseLimitShare, 'share');
+  handed('materialLoans', 'material.participate', previous.material.participate, next.material.participate, 'flag');
+  // Workouts follow the stance: a change of stance is the player's own, taking charge the policy's or the department head's.
   const { programs, dispositions } = catalog.config.workouts;
   catalog.loans.forEach((p, i) => {
-    setting('loanPricing', `workouts.program.${p.id}`, programs[previous.workouts.program[i] as number]?.label ?? '', programs[next.workouts.program[i] as number]?.label ?? '', 'text');
-    setting('loanPricing', `workouts.disposition.${p.id}`, dispositions[previous.workouts.disposition[i] as number]?.label ?? '', dispositions[next.workouts.disposition[i] as number]?.label ?? '', 'text');
+    handed('creditAdministration', `workouts.program.${p.id}`, programs[previous.workouts.program[i] as number]?.label ?? '', programs[next.workouts.program[i] as number]?.label ?? '', 'text');
+    handed('creditAdministration', `workouts.disposition.${p.id}`, dispositions[previous.workouts.disposition[i] as number]?.label ?? '', dispositions[next.workouts.disposition[i] as number]?.label ?? '', 'text');
   });
+  // Mortgages made to be sold: the rule's doing where what it turns on changed.
+  const trigger = context ? [context.before.mortgageTrigger, context.after.mortgageTrigger] : [0, 0];
   catalog.loans.forEach((p, i) => {
-    if (catalog.loanSale[i]) setting('loanPricing', `loanSales.mortgageShare.${p.id}`, previous.loanSales.mortgageShare[i] as number, next.loanSales.mortgageShare[i] as number, 'share');
+    if (!catalog.loanSale[i]) return;
+    const was = previous.loanSales.mortgageShare[i] as number;
+    const now = next.loanSales.mortgageShare[i] as number;
+    if (was === now) return;
+    const control = `loanSales.mortgageShare.${p.id}`;
+    if (context && modes.mortgageSales !== 'manual' && trigger[0] !== trigger[1]) {
+      const held = context.signals?.mortgagesHeld ?? 0;
+      const reason: ChangeReason = trigger[1] === MORTGAGE_TRIGGER.fundingShort ? funding(context.mortgageBand ?? context.loanBand) : { code: trigger[1] === MORTGAGE_TRIGGER.overCap ? 'mortgagesOverCap' : 'mortgagesUnderCap', value: held, limit: context.mortgageCap ?? 1 };
+      changes.push({ month, area: 'mortgageSales', mode: modes.mortgageSales, kind: 'setting', control, from: was, to: now, unit: 'share', reason });
+    } else handed('mortgageSales', control, was, now, 'share');
   });
   const levels = catalog.config.programs.partners.development;
   setting('loanPricing', 'partners.development', levels[previous.partners.development]?.label ?? '', levels[next.partners.development]?.label ?? '', 'text');
-  setting('corporate', 'allowance.overlay', previous.allowance.overlay, next.allowance.overlay, 'share');
-  setting('corporate', 'allowance.adverseWeight', previous.allowance.adverseWeight, next.allowance.adverseWeight, 'share');
-  setting('corporate', 'allowance.severelyAdverseWeight', previous.allowance.severelyAdverseWeight, next.allowance.severelyAdverseWeight, 'share');
+  // The allowance: what its rule adds moves with the bank's late loans; any other change is the player's own, or the rule's in the month it took charge.
+  const overlaid = context !== undefined && modes.allowance !== 'manual' && context.before.allowanceOverlay !== context.after.allowanceOverlay;
+  if (overlaid && previous.allowance.overlay !== next.allowance.overlay) {
+    const reference = catalog.config.policies.allowance.delinquencyReference;
+    changes.push({ month, area: 'allowance', mode: modes.allowance, kind: 'setting', control: 'allowance.overlay', from: previous.allowance.overlay, to: next.allowance.overlay, unit: 'share', reason: { code: next.allowance.overlay > previous.allowance.overlay ? 'loansFallingBehind' : 'creditEased', value: context.signals?.delinquencyAll ?? 0, limit: reference } });
+  } else handed('allowance', 'allowance.overlay', previous.allowance.overlay, next.allowance.overlay, 'share');
+  handed('allowance', 'allowance.adverseWeight', previous.allowance.adverseWeight, next.allowance.adverseWeight, 'share');
+  handed('allowance', 'allowance.severelyAdverseWeight', previous.allowance.severelyAdverseWeight, next.allowance.severelyAdverseWeight, 'share');
   return changes;
 }
 
@@ -438,9 +502,16 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           });
           const ratio = fundingRatio(catalog, state.bank);
           const before = state.automation;
-          state.automation = stepAutomation(catalog, state.settings, before, ratio);
-          const next = assembleDecisions(catalog, state.settings, state.rates, ctx.month, state.franchise?.survey ?? null, state.automation);
+          // What the policies of lending and credit read: the bank as last month left it.
+          const signals = policySignals(catalog, calendar, regional, franchise, state, ctx.month);
+          state.automation = stepAutomation(catalog, state.settings, before, ratio, signals);
+          const next = assembleDecisions(catalog, state.settings, state.rates, ctx.month, state.franchise?.survey ?? null, state.automation, signals.material);
           state.changes = diffDecisions(catalog, state.decisions, next, {
+            signals,
+            appetite: appetiteOf(catalog, state.settings.modes.loanPricing, state.settings),
+            returnFloor: returnFloorOf(catalog, state.settings.modes.loanPricing, state.settings),
+            mortgageCap: mortgageRuleOf(catalog, state.settings.modes.mortgageSales, state.settings).holdCap,
+            mortgageBand: bandOf(catalog, state.settings.modes.mortgageSales, state.settings),
             ratio,
             before,
             after: state.automation,
@@ -578,10 +649,12 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           // The loans kept one by one: the reviews due, and what the player decided about this loan or that.
           const drawn = ctx.mode === 'stochastic' && !driven;
           const chosen = decisionsOf(state);
-          for (const entry of chosen.loanActions) {
+          chosen.loanActions.forEach((entry, at) => {
             const loan = bank.loans.material.loans.find((held) => held.id === entry.loan);
-            if (loan) state.changes.push({ month: ctx.month, area: 'loanPricing', mode: 'manual', kind: 'action', control: `loan.${entry.action}`, to: loan.borrower, unit: 'text' });
-          }
+            // The last of them are the rule's: the grade on the loan's file called for them.
+            const ruled = at >= chosen.loanActions.length - (chosen.ruledLoanActions ?? 0);
+            if (loan) state.changes.push({ month: ctx.month, area: 'materialLoans', mode: ruled ? chosen.modes.materialLoans : 'manual', kind: 'action', control: `loan.${entry.action}`, to: loan.borrower, unit: 'text', ...(ruled ? { reason: { code: 'loanGrade' as const, value: loan.rating } } : {}) });
+          });
           actOnMaterialLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material, chosen.loanActions, drawn ? ctx.rngFor('credit', MATERIAL_ACTIONS) : null, market);
           // A run that draws nothing (a forecast, or an economy made to follow a path) has no loan fall behind on its own: from here every loan is a loan of its cohort like any other.
           if (!drawn) bank.loans.material.loans = [];
@@ -712,7 +785,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           const { workouts } = state.bank.loans;
           for (const entry of chosen.propertyActions) {
             const property = workouts.properties.find((held) => held.id === entry.property);
-            if (property) state.changes.push({ month: ctx.month, area: 'loanPricing', mode: 'manual', kind: 'action', control: `property.${entry.disposition === -1 ? 'asProduct' : (config.workouts.dispositions[entry.disposition]?.id ?? '')}`, to: property.name, unit: 'text' });
+            if (property) state.changes.push({ month: ctx.month, area: 'creditAdministration', mode: 'manual', kind: 'action', control: `property.${entry.disposition === -1 ? 'asProduct' : (config.workouts.dispositions[entry.disposition]?.id ?? '')}`, to: property.name, unit: 'text' });
           }
           holdPropertyTaken(catalog, state.bank.loans, state.bank.ledger, ctx.month, conditions, chosen.workouts, chosen.propertyActions, drawn ? ctx.rngFor('credit', PROPERTY_SALES) : null);
           chargeOffLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, lossRates, drawn ? ctx.rngFor('credit', MATERIAL_MONTH) : null, { settings: chosen.workouts, pace: playerPace(catalog, processes, franchise, state) });
@@ -754,7 +827,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       ],
       opex: [
         (state, ctx) => {
-          payOperatingExpenses(catalog, state.bank, ctx.month, addCosts(addCosts(markets ? officeCosts(catalog, markets, state, ctx.month) : undefined, loanPlatformCosts(catalog, state)), programCosts(catalog, state.programs, decisionsOf(state).partners.development, ctx.month)));
+          payOperatingExpenses(catalog, state.bank, ctx.month, addCosts(addCosts(markets ? officeCosts(catalog, markets, state, ctx.month) : undefined, loanPlatformCosts(catalog, state)), addCosts(programCosts(catalog, state.programs, decisionsOf(state).partners.development, ctx.month), workoutCosts(catalog, state.bank.loans.workouts, decisionsOf(state).workouts))));
           accrueDepositInsurance(catalog, state.bank, ctx.month, ctx.month, quarterStart(ctx.month));
           // Paid here, ahead of funding, so the funding step finds the cash for it.
           if (quarterStart(ctx.month)) payIncomeTax(catalog, state.bank, ctx.month);
@@ -983,11 +1056,37 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           const wasOwn = state.settings.takenOver.loans[i] === true;
           const nowOwn = settings.modes.loanPricing === 'manual' || settings.takenOver.loans[i] === true;
           if (!wasOwn && nowOwn && patch.loanPricingLevel?.[product.id] === undefined) settings.loanPricingLevel[i] = decided[i] as number;
+          // So do its credit standards, its term sheet and its tier limits.
+          const last = state.decisions;
+          if (!last || wasOwn || !nowOwn) return;
+          if (patch.loanStandardsLevel?.[product.id] === undefined) settings.loanStandardsLevel[i] = last.loanStandardsLevel[i] as number;
+          const K = catalog.terms.length;
+          catalog.terms.forEach((term, k) => {
+            if (patch.loanTerms?.[product.id]?.[term.id] === undefined) settings.loanTerms[i * K + k] = last.loanTerms[i * K + k] as number;
+          });
+          if (patch.loanTierLimits?.[product.id] === undefined) for (let t = 0; t < catalog.tiers; t++) settings.loanTierLimits[i * catalog.tiers + t] = last.loanTierLimits[i * catalog.tiers + t] as number;
         });
       }
+      // The other areas of lending and credit start from what was last decided for them in the same way (26 §1: no reset).
+      const last = state.decisions;
+      const taken = (area: DecisionArea) => last !== null && state.settings.modes[area] !== 'manual' && settings.modes[area] === 'manual';
+      if (last && taken('creditAdministration')) {
+        catalog.loans.forEach((product, i) => {
+          if (patch.workouts?.program?.[product.id] === undefined) settings.workouts.program[i] = last.workouts.program[i] as number;
+          if (patch.workouts?.disposition?.[product.id] === undefined) settings.workouts.disposition[i] = last.workouts.disposition[i] as number;
+        });
+      }
+      if (last && taken('materialLoans')) settings.material = { program: patch.material?.program === undefined ? last.material.program : settings.material.program, houseLimitShare: patch.material?.houseLimitShare === undefined ? last.material.houseLimitShare : settings.material.houseLimitShare, participate: patch.material?.participate === undefined ? last.material.participate : settings.material.participate };
+      if (last && taken('mortgageSales')) {
+        catalog.loans.forEach((product, i) => {
+          if (patch.loanSales?.mortgageShare?.[product.id] === undefined) settings.loanSales.mortgageShare[i] = last.loanSales.mortgageShare[i] as number;
+        });
+      }
+      if (last && taken('allowance')) settings.allowance = { overlay: patch.allowance?.overlay === undefined ? last.allowance.overlay : settings.allowance.overlay, adverseWeight: patch.allowance?.adverseWeight === undefined ? last.allowance.adverseWeight : settings.allowance.adverseWeight, severelyAdverseWeight: patch.allowance?.severelyAdverseWeight === undefined ? last.allowance.severelyAdverseWeight : settings.allowance.severelyAdverseWeight };
       state.settings = settings;
       return result;
     },
+    policySignals: (state) => policySignals(catalog, calendar, regional, franchise, state, state.meta.monthIndex),
     creditQuality: (state) => creditQualityView(catalog, regional, franchise, state),
     vintages: (state) => vintagesView(catalog, calendar, state),
     lending: (state) => lendingView(catalog, calendar, regional, franchise, state),

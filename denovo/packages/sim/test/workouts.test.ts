@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, creditConfig, depositProducts, funnelConfig, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, prepaymentConfig, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, creditConfig, depositProducts, funnelConfig, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, prepaymentConfig, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
   absorption,
@@ -57,7 +57,7 @@ import {
 import { derivedRng } from '../src/core/rng';
 import { fixtureAssets } from './macro-fixture';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
 const catalog = buildCatalog(config);
 const $ = money.fromDollars;
 const P = catalog.loans.length;
@@ -146,6 +146,14 @@ function holdMonth(bank: PlayerBank, month: number, settings: WorkoutSettings, g
   beginLoanMonth(catalog, bank.loans, bank.ledger, month, false, params);
   holdProperty(catalog, bank.loans.grid, bank.loans.workouts, bank.ledger, month, growth === null ? null : new Float64Array(P).fill(growth), settings, actions, draws);
 }
+
+/** These tests set workouts, the loans kept one by one and the allowance by hand: the game's style would hand them to department heads. */
+const ownWith =
+  (engine: ReturnType<typeof createEngine>) =>
+  <T extends GameState>(game: T): T => {
+    engine.submitDecisions(game, { modes: { creditAdministration: 'manual', materialLoans: 'manual', allowance: 'manual' } });
+    return game;
+  };
 
 describe('what the config says', () => {
   it('takes real property on first liens, and nothing on a junior lien, a car or a business', () => {
@@ -717,9 +725,10 @@ describe('a large loan on real property', () => {
 
 describe('workouts in a game', () => {
   const engine = createEngine(config, { checkInvariants: true, assets: fixtureAssets() });
+  const own = ownWith(engine);
   const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'WORKOUT-1', bankName: 'Cedar Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), ...over });
   const played = (months: number, over: Partial<NewGameSetup> = {}, patch?: Parameters<typeof engine.submitDecisions>[1]) => {
-    const game = engine.newGame(setup(over));
+    const game = own(engine.newGame(setup(over)));
     if (patch) expect(engine.submitDecisions(game, patch).issues).toEqual([]);
     engine.advance(game, { target: { months }, stopOn: [] });
     return game;

@@ -34,11 +34,13 @@ export interface ModificationTerms {
   /** Taken off the rate, and months added to the term. */
   readonly rateCut: Float64Array;
   readonly extendMonths: Float64Array;
+  /** The share of loans a payment behind that stay behind this month to be offered the program, where they would have caught up without it. */
+  readonly induced: Float64Array;
 }
 
 export function createModificationTerms(products: number): ModificationTerms {
   const each = () => new Float64Array(products);
-  return { takeUp: each(), forgiven: each(), recovered: each(), rateCut: each(), extendMonths: each() };
+  return { takeUp: each(), forgiven: each(), recovered: each(), rateCut: each(), extendMonths: each(), induced: each() };
 }
 
 export interface Workout {

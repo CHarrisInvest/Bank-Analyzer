@@ -28,7 +28,7 @@ import {
   opexConfig,
   outlookConfig,
   playerDefaults,
-  prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig,
+  prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig,
   regionalModelConfig,
   securitiesConfig,
   standinConfig,
@@ -69,7 +69,7 @@ export function runIndustryStress(options: StressOptions, fail: (message: string
   const banks = banksFileSchema.parse(json('institutions/banks.json'));
   const seeds = bankSeedsMetaSchema.parse(json('institutions/seeds.json'));
   const initial = macroInitialStateSchema.parse(json('macro/initial-state.json'));
-  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
   const industry = { banks, seeds: { meta: seeds, table: decodeColumns(bytes(`institutions/${seeds.file}`)) } };
   const engine = createEngine(config, { checkInvariants: true, assets: { macro: initial, industry, ...(options.markets ? { markets: options.markets } : {}) } });
   const model = engine.industry;

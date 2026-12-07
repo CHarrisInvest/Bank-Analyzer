@@ -27,6 +27,7 @@ export { materialConfig, materialConfigSchema, type MaterialConfig } from './mat
 export { FORECLOSURE_PROCESSES, statesConfig, statesConfigSchema, workoutsConfig, workoutsConfigSchema, type ForeclosureProcess, type StatesConfig, type WorkoutsConfig } from './workouts';
 export { salesConfig, salesConfigSchema, type SalesConfig } from './sales';
 export { programsConfig, programsConfigSchema, type ProgramsConfig } from './programs';
+export { policiesConfig, policiesConfigSchema, type PoliciesConfig } from './policies';
 export { creditCalibrationConfig, creditCalibrationConfigSchema, type CreditCalibrationConfig } from './credit-calibration';
 export { COLLATERAL_INDEXES, CREDIT_DRIVERS, LINE_KINDS, creditConfig, creditConfigSchema, tiersConfig, tiersConfigSchema, type CollateralIndex, type CreditConfig, type CreditDriver, type LineKind, type TiersConfig } from './credit';
 export { standinConfig, standinConfigSchema, type StandinConfig } from './standin';

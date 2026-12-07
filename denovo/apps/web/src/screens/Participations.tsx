@@ -19,6 +19,9 @@ const BUY_SHARES = [0, 0.25, 0.5, 1] as const;
 const share = (value: number, decimals = 0) => formatPercent(value, { kind: 'ratio', decimals });
 const months = (value: number) => (value === 1 ? '1 month' : `${String(value)} months`);
 
+/** In a list that sets every row at once: leave each as it is. */
+const KEEP = 'keep';
+
 interface Draft {
   /** By loan: the share of what the bank holds that it is to sell; 0 for none. */
   readonly sell: Readonly<Record<number, number>>;
@@ -84,7 +87,17 @@ function Editor({ view }: { readonly view: ParticipationsView }) {
         </div>
       </Panel>
 
-      <Panel title="Sell part of a loan" flush>
+      <Panel
+        title="Sell part of a loan"
+        flush
+        actions={
+          sold.sellable.length > 1 ? (
+            <div className={table.bulk} onFocus={() => setTopic('participationSales')}>
+              <Select aria-label="Set the part sold of every loan" value={KEEP} onValueChange={(value) => (value === KEEP ? undefined : setDraft((d) => ({ ...d, sell: Object.fromEntries(sold.sellable.map((loan) => [loan.id, Number(value)])) })))} options={[{ value: KEEP, label: 'Set all loans' }, ...[0, ...sold.shares].map((value) => ({ value: String(value), label: value === 0 ? 'Keep it all' : `Sell ${share(value)}` }))]} />
+            </div>
+          ) : undefined
+        }
+      >
         {sold.sellable.length === 0 ? (
           <p className={table.note}>The bank has no loan kept one by one that is paying. Its larger business, farm and property loans appear here once they are made.</p>
         ) : (
@@ -172,7 +185,22 @@ function Editor({ view }: { readonly view: ParticipationsView }) {
         <p className={table.note}>Only a loan that is paying can be sold in part. To sell a loan whole, or one that is behind, use Material loans.</p>
       </Panel>
 
-      <Panel title="Parts of other banks’ loans on offer" flush>
+      <Panel
+        title="Parts of other banks’ loans on offer"
+        flush
+        actions={
+          view.offers.length > 1 ? (
+            <div className={table.bulk} onFocus={() => setTopic('participationPurchases')}>
+              <Select
+                aria-label="Set how hard the bank looks at every loan it buys part of"
+                value={KEEP}
+                onValueChange={(value) => (value === KEEP ? undefined : setDraft((d) => ({ ...d, buy: Object.fromEntries(view.offers.map((offer) => [offer.id, { part: (d.buy[offer.id] ?? queuedBuy(offer)).part, diligence: value }])) })))}
+                options={[{ value: KEEP, label: 'Look at every loan' }, ...diligence.levels.map((level) => ({ value: level.id, label: level.label }))]}
+              />
+            </div>
+          ) : undefined
+        }
+      >
         {view.offers.length === 0 ? (
           <p className={table.note}>No bank is offering part of a loan at present. Offers arrive most months and stand for a month or two.</p>
         ) : (

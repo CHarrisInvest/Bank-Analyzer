@@ -4547,3 +4547,256 @@ pull request #361).
 Each has a row in `OWNER_DECISIONS.md`. Nothing in the code changed with this entry.
 
 - **Files:** `docs/spec/{STATUS,OWNER_DECISIONS}.md`.
+
+### 2026-12-07 — Phase 4 stage 10: Policy and Delegated modes for lending and credit (`26_automation_and_delegation.md` §1-§2, §5, §10; `07_lending_and_credit.md` §3, §8.4, §9-§11; `14_ai_banks_and_competition.md` §4.1)
+
+Done in a cloud session (`CLAUDE.md` §9): every check of the stage ran there on the committed
+data; the committed screenshots could not be regenerated and are owed. Nothing in the data
+pipeline changed. Stage 9's pull request (#361) had not been merged when the owner asked for
+this stage, so the stage is on the same branch and in the same pull request.
+
+**Four new decision areas** (`player/defaults.json`, `player/policies.json`): credit
+administration, material loans, mortgage sales and the allowance, each run by hand, by a policy
+of the player's or by a department head, beside the four there were. Loan pricing now covers
+credit standards, the term sheet and the tier limits as well as pricing. Every policy starts
+from the department head's figures (as the funding band has since Phase 3), so a policy the
+player has not touched and a department head do the same thing.
+
+| Management style | Policy | Delegated | By hand |
+|---|---|---|---|
+| Hands-on | | | every area |
+| Balanced (what a bank opens with) | deposit pricing, loan pricing, securities, funding, mortgage sales | credit administration, material loans, the allowance | |
+| Chair | | every area | |
+
+**Loan pricing and standards** (`agents/lending-policy.ts`, `agents/assemble.ts`).
+
+- **Standards tighten as loans fall behind.** The rule is the one the other banks follow (`14`
+  §4.1; `industry/credit.ts`): so many levels for lenders' net tightening, so many for the
+  bank's own record, up to a limit, 15% of the way each month. Where the other banks measure
+  their charge-offs against where they started, the player's bank measures its loans 30 days
+  late or more against a usual share for the kind of loan (2% home loans, 3% consumer, 1.5%
+  business, 1% commercial property, 1.5% farm, 2% other). Standards start from the level the
+  player set (the ordinary level for a department head) and are never eased past it.
+- **A risk appetite** says how far: conservative (1.5 levels for full tightening by lenders,
+  1 for each point of late loans over the usual, 2 levels at most), moderate (1, 0.5 and 1.5:
+  the other banks' figures for lenders' tightening and for the most) and growth (0.5, 0.25 and
+  1). A conservative bank also takes half of the fourth credit tier and none of the fifth.
+- **Standards are in force by whole levels**, and a level is added only once what is called
+  for is 0.15 of a level past its halfway point, and taken back once it is as far short of it,
+  so that a figure near the halfway point does not move them every month.
+- **A floor on what a new loan returns** a year on the capital held against it, before tax (the
+  figure the Pricing screen has shown since stage 5). Each quarter a loan type that returns
+  less is priced a level dearer, within the room pricing has, and comes back a level once a
+  loan priced a level cheaper would still meet the floor. A department head asks 6%.
+- **Tier limits.** In Policy the bank books no more of a tier than the player's limit and no
+  more than the risk appetite takes. A department head takes what the house appetite does and,
+  while more loans of a kind are approved than its offices close in a month, gives up the
+  weakest tiers first, a quarter of the way each month, and never the strongest two (`26` §2:
+  "fills best tiers first up to capacity").
+- **The term sheet** is the player's own in Policy. A department head lends on the standard
+  terms.
+- **A loan type taken over** (the existing control) is the player's own for its pricing, its
+  standards, its terms and its tier limits alike.
+
+**Credit administration** (`agents/assemble.ts` `decideWorkouts`). A workout stance stands for
+a program for each loan type and a way of selling property: patient (the most generous program
+the kind of loan has: a rate reduction; property listed at market), balanced (a longer term;
+listed at market: what a department head does), aggressive (no program; property priced to
+sell). A policy may also name one way of selling for every loan type it can be used for. A way
+set for a single property is the player's own in every mode.
+
+**What a modification program costs** (the owner's decision 4.8.1; `credit/workouts.json`,
+`credit/delinquency.ts`, `bank/workouts.ts`). Stage 8 found every program ahead of having none.
+Each program now has two costs.
+
+| Program | Staff time, of what is modified | Stay behind to get it, a month |
+|---|---|---|
+| Payment deferral | 1% | 2% |
+| Term extension | 1.5% | 3% |
+| Rate reduction | 1.5% | 6% |
+| Principal forgiveness | 2% | 10% |
+| A/B note | 2% | 4% |
+
+- **Staff time** is spent the month a loan is put on modified terms, on the salaries line.
+- **Borrowers who stay behind.** Each month that share of the borrowers one payment late, who
+  would mostly have caught up, stays late to be offered the program: they are 60 days late the
+  next month, where some take the program, some catch up and some go on to default.
+
+**The loans kept one by one** (`agents/credit-policy.ts`). A rule names the grade from which a
+loan is put on watch, asked for more collateral, and marked not to be renewed, each done once,
+in the month after a review gives the grade. A department head watches and asks for collateral
+from special mention and does not renew from substandard, reviews every loan once a year and
+keeps the legal limit. A part of another bank's loan can only be watched. What the player
+queues for a loan is done as the player says in every mode.
+
+**Mortgage sales.** A rule: every new mortgage that could be sold is made to be sold while
+those the bank holds are more than a share of its assets (40% for a department head), and,
+where the rule says so, while loans have outgrown the bank's funding band. Otherwise a policy
+makes the share the player set to be sold, and a department head holds what the bank makes.
+
+**The allowance.** A rule, applied each quarter: the model's figure (the consensus forecast,
+nothing added: what a department head does), or cautious (a quarter of the weight on the
+adverse scenario and a twentieth on the severely adverse one, and 5% more allowance for each
+point that loans 30 days late or more stand over 2% of loans, up to 25%).
+
+**What stays the player's own in every mode.** Opening offices (as before); sales out of the
+portfolio and of loans in default; applications for approvals; taking on, changing and ending
+a partner's program, and what is spent finding partners; buying parts of other banks' loans.
+`26` §4 has a department head recommend commitments of this kind and never make them, and `26`
+§2 has no area for them. The stage 9 entry said modes for spending on partners and for buying
+would come here: they have not, for that reason. For the owner, below.
+
+**How it runs** (`26` §10).
+
+- **Signals** (`game/policy.ts`): before a month's decisions are made the bank is read as the
+  last month left it: late loans by kind of loan, lenders' tightening, approved loans waiting
+  against what the offices close, what a new loan returns, saleable mortgages against assets,
+  and the grades on the files of the loans kept one by one.
+- **What is carried** from month to month joins the automation record of Phase 3: the levels
+  standards are tightened by (as called for, and as held), how far tiers have been given up,
+  the levels pricing is held up by the floor, why mortgages are being sold, and what the
+  allowance's rule adds. An area run by hand carries nothing.
+- **Forecasts and previews** run the same rules, so a preview of a policy shows what it would
+  do.
+- **Switching an area to Manual starts from what is in force** (`26` §1: no reset): the
+  settings take the values last decided, on the screen before the change is applied and in the
+  engine when it is.
+
+**The change list and the digest** (`26` §5). Every change a policy or a department head makes
+carries who made it and why, with the figure it turned on: lenders tightening; loans falling
+behind (the share late against the usual share); credit easing; a return under the floor, or
+back over it; a full pipeline, or one that has cleared; mortgages over the cap, or back under
+it; the grade on a loan's file; and "took charge" for what changes in the month an area is
+handed over. A tightening of standards carries its estimated effect on new lending. A change
+that follows from the player changing a policy (a new stance, a new appetite) is the
+player's own. The four areas that were filed under loan pricing or corporate have their own
+names in the list.
+
+**Screens** (`19` §3, §6). Each of Pricing and standards, Workouts and OREO, Material loans,
+Loan sales and Credit quality has the control for who decides, a sentence on what each mode
+does there, the policy's controls with guidance and the twelve-month preview, and what is in
+force where the player does not set it. Tier allocation shows the limits in force and who sets
+them. Delegation lists the eight areas. **Set-all controls** were added to the tables that
+lacked one: mortgages made to be sold, sales from the portfolio, sales of loans in default,
+properties held one by one, parts of loans sold, and how hard to look at every loan on offer.
+`pnpm sim:run` takes `--patch` (a change to the settings before the first month, as JSON) and
+`--digest` (a count of what policies and department heads changed, by area and reason).
+
+**Deviations and what is left out, each for a reason.**
+- **Tier allocation is not an area of its own** (`26` §2 lists it): tier limits belong with
+  the standards they qualify, and one control for who decides lending is easier to read than
+  two. For the owner.
+- **The allowance is one area**, holding both the scenario weights (`26` §2, "CECL forecast")
+  and the rule for qualitative factors, which `26` §2 puts under credit administration.
+- **Concentration caps, a target yield, servicing kept or released and a hedge ratio** (`26`
+  §2) are not policies yet: concentration has no cost before Phase 6, servicing is always
+  released (stage 9) and hedges are Phase 5.
+- **"Take over" for one item** exists for a loan type and for nothing else in the new areas:
+  a single loan type's workout program or mortgage share cannot be taken from a rule.
+- **An estimated effect** is given for pricing and standards changes only.
+- **The return a level cheaper** is the return in force less the rate between the two levels:
+  who applies at the lower rate is left out of it.
+- **Standing orders, advisors' suggestions and the quarterly scorecard** (`26` §3, §5, §7)
+  are Phase 11, by the roadmap.
+- **The other banks are unchanged.** Their standards already follow the rule; nothing else of
+  this stage applies to their books.
+- **The partner offers and programs tables have no set-all control**: each row is a
+  commitment to one partner.
+- **An older game keeps the four new areas by hand**, whatever its style: nothing is handed
+  over without the player doing it.
+
+**Saves are version 25.** An older game gains the modes of the four areas (by hand), the
+policies a bank opens with, and an empty record of what they carry. Both pinned games are
+re-pinned: results changed. A game run entirely by hand was checked against the commit before:
+its ledger is what it was to the cent through 60 months.
+
+**Judgment figures, for the owner to review** (`player/policies.json`; `credit/workouts.json`
+for the programs' costs): the three appetites; the usual share of late loans for each kind of
+loan; the hysteresis of 0.15 of a level; the house floor on return of 6% and its quarterly
+review; how a department head answers a full pipeline; which program and way of selling each
+stance means; the grades of the house rule for single loans; the mortgage cap of 40%; the
+cautious allowance rule; each program's staff time and the share who stay behind for it.
+
+**Measured** (this session's machine, Linux; `pnpm verify`, 8 of 8 steps). 1,059 unit tests;
+the backtest meets its rule; a severe recession costs 2.93% of loans a year at the worst, as
+before; every credit product in its band; a ten-year game holds every invariant at 184 ms a
+month in the chain, against 196 ms in stage 9's. With pricing reviewed against the floor
+every month the stage cost 10 to 15 ms a month (207 and 216 ms run alone, against 195 and
+200 ms for the commit before on the same machine); reviewed each quarter it costs no time
+that shows. A 24-month forecast of a three-year-old bank takes 76 ms, 65 ms with no floor to
+review; 25 browser tests.
+
+**On the supplied data** (`pnpm sim:run --months 120 --digest`, seed DE-NOVO, San Benito
+County, CA; equity at June 2036, $ millions; one setting changed in each row).
+
+| Game | Equity | What happened |
+|---|---|---|
+| The commit before this stage | 12.4 | |
+| What a bank opens with (Balanced) | 12.4 | Standards tightened 12 times and eased 5; pricing moved 7 times each way for the floor; $2.0M of mortgages sold, over the cap in 3 spells |
+| Chair | 12.4 | The same figures: a department head does what an untouched policy does |
+| Hands-on, nothing ever changed | failed December 2033 | As on the commit before, in the same month |
+| Workouts by hand: no program | 12.4 | |
+| Payment deferral | 12.5 | $1.2M on modified terms |
+| Term extension | 12.4 | $1.3M |
+| Rate reduction | 11.9 | $1.8M |
+| Principal forgiveness | 10.2 | $2.1M |
+| Stance: patient | 11.9 | |
+| Stance: aggressive | 12.3 | $165K of property held, against $502K |
+| Appetite: conservative | 11.1 | Loans $81.7M, against $91.6M |
+| Appetite: growth | 12.2 | Loans $97.7M |
+| No floor on return | 12.7 | |
+| Floor of 10% | 11.9 | Loans $86.6M |
+| No mortgage rule | 12.5 | |
+| Mortgage cap of 25% | 9.2 | $27.2M sold |
+| Allowance by the cautious rule | 11.2 | |
+
+- **A bank left to its policies ends where it did before the stage**: $12.4 million here, and
+  over five seeds (DE-NOVO, OAK-7, ELM-3, ASH-9, FIR-5) $19.9 million on average against
+  $20.3 million, lower in three and level in two.
+- **The programs now trade off.** Deferral and a longer term come out level with having none
+  ($12.5 and $12.4 million against $12.4 million); a rate reduction costs $0.5 million and
+  forgiveness $2.2 million over ten years. At stage 8 every program was $0.9 to $1.5 million
+  ahead.
+- **Every guardrail costs this bank something, and none much at the house figures.** The
+  floor of 6% costs $0.3 million, the mortgage cap of 40% $0.1 million. A bank with deposits
+  to spare loses by selling mortgages (stage 9) and by pricing loans away; what the rules buy,
+  less rate risk and a hurdle on thin loans, has no price in the game before Phase 5.
+- **A cautious allowance** leaves equity $1.2 million lower: more is held against the same
+  loans, and what they lose is the same.
+- **A commercial lender** (`--model commercial`) is a bank near failing whatever is done: it
+  ends at $2.9 million of equity (1.9% leverage) on what a bank opens with, against $3.9
+  million on the commit before; with its large loans by hand it fails in January 2036; with a
+  rule that watches from the weakest passing grade it fails in June 2036. Its standards were
+  tightened 56 times and eased 39 (a small book's late loans come in lumps), and the
+  department head watched 34 loans, asked 18 for collateral and marked 22 not to be renewed.
+  The differences between these games are no larger than a different draw makes.
+
+**For the owner, with a recommendation each.**
+1. **Partners, approvals, sales out of the portfolio and buying parts of loans stay the
+   player's own in every mode**, where the stage 9 entry said modes for spending on partners
+   and for buying would come with this stage. *Recommended:* keep them the player's own (`26`
+   §4), and give buying a rule of its own when syndications become a business line in Phase 9,
+   where `26` §2 has modes for each business. The other course is a rule for buying now (so
+   much a month, from a grade, with a level of looking).
+2. **What the Balanced style hands over**: credit administration, the loans kept one by one
+   and the allowance to department heads; mortgage sales and loan pricing to policies.
+   *Recommended:* accept; `26` §1 has operations delegated and pricing and treasury by policy.
+3. **Every policy starts from the department head's figures**, so the two behave alike until
+   the player changes the policy. *Recommended:* keep; it is what the funding band has done
+   since Phase 3.
+4. **What the programs cost** (the table above), which answers decision 4.8.1. *Recommended:*
+   accept until acceptance (stage 11) compares modified loans with the record.
+5. **The house figures**: the floor of 6%, the mortgage cap of 40%, the moderate appetite,
+   the balanced stance, the model's figure for the allowance, and the rule for single loans.
+   *Recommended:* accept until acceptance; each is a line of `player/policies.json`.
+6. **Tier allocation is part of loan pricing and standards, not an area of its own.**
+   *Recommended:* keep.
+7. **An older game keeps the new areas by hand.** *Recommended:* keep; the other course hands
+   them over by the game's style when it is opened, with an entry in its change list.
+
+**What is left.** Acceptance (stage 11).
+
+- **Files:** `denovo/packages/config/{data/{player/{policies,defaults}.json,credit/workouts.json,ui/guidance.json},src/{policies,player,workouts,index}.ts}`,
+  `denovo/packages/sim/src/{agents/{assemble,lending-policy,credit-policy}.ts,game/{policy,decisions,loop,state,views,lending-views,workouts}.ts,bank/{catalog,workouts}.ts,credit/{delinquency,workout}.ts,save/save.ts,index.ts}`, `denovo/packages/sim/bin/run.ts`,
+  `denovo/apps/web/src/{screens/{LoanPricing,TierAllocation,Workouts,MaterialLoans,LoanSales,CreditQuality,Participations,Delegation}.tsx,labels.ts,engine/host.ts}`, `denovo/apps/web/e2e/{game.spec,visual.spec}.ts`,
+  tests beside each (`policies.test.ts` in the engine and in the config); `denovo/README.md`; `CLAUDE.md`. Screenshots not regenerated (owed).

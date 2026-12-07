@@ -1,6 +1,6 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
 import type { CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, EconomicVolatility, LoanFamily, ManagementStyle } from '@denovo/config';
-import { funnelConfig, programsConfig, workoutsConfig } from '@denovo/config';
+import { funnelConfig, materialConfig, programsConfig, tiersConfig, workoutsConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, MonthRef, StopCondition } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
 import type { LoadFailure } from './engine/api';
@@ -15,8 +15,18 @@ export const AREA_NAMES: Record<DecisionArea | 'corporate', string> = {
   loanPricing: 'Loan pricing',
   securities: 'Securities',
   funding: 'Funding',
+  creditAdministration: 'Credit administration',
+  materialLoans: 'Material loans',
+  mortgageSales: 'Mortgage sales',
+  allowance: 'Allowance for credit losses',
   corporate: 'Corporate',
 };
+
+/** The grades a large loan's file can carry, strongest first: the credit tiers, then the criticized grades. */
+export const LOAN_GRADE_NAMES: readonly string[] = [...tiersConfig.commercial.names.map((name, tier) => `${tiersConfig.labels[tier] ?? ''} ${name}`.trim()), ...materialConfig.rating.criticized];
+/** A grade as it reads inside a sentence: "T5 (higher risk)", "special mention"; "never" for a grade below zero. */
+export const loanGradePhrase = (grade: number): string =>
+  grade < 0 ? 'never' : grade < tiersConfig.labels.length ? `${tiersConfig.labels[grade] ?? ''} (${(tiersConfig.commercial.names[grade] ?? '').toLowerCase()})` : (materialConfig.rating.criticized[grade - tiersConfig.labels.length] ?? '').toLowerCase();
 
 /** Kinds of lending a bank's loan products fall into. */
 export const LOAN_FAMILY_NAMES: Record<LoanFamily, string> = {
@@ -70,7 +80,7 @@ export const STYLE_NAMES: Record<ManagementStyle, string> = { handsOn: 'Hands-on
 
 export const STYLE_NOTES: Record<ManagementStyle, string> = {
   handsOn: 'You make every decision yourself each month.',
-  balanced: 'Deposit rates, loan pricing, investments and funding follow rules you set. You decide credit standards, offices and anything strategic.',
+  balanced: 'Deposit rates, loan pricing and standards, investments, funding and mortgage sales follow rules you set. Department heads handle workouts, the review of large loans and the allowance. You decide offices and anything strategic.',
   chair: 'Department heads run day-to-day decisions. You set direction and step in when you choose.',
 };
 
@@ -260,6 +270,7 @@ export interface ChangeLine {
 }
 
 const share = (value: number) => formatPercent(value, { kind: 'ratio', decimals: 0 });
+const late = (value: number | undefined) => formatPercent(value ?? 0, { kind: 'ratio', decimals: 1 });
 
 /** Why an automated change was made, in a sentence. */
 function reasonText(change: ChangeEntry): string | null {
@@ -282,6 +293,28 @@ function reasonText(change: ChangeEntry): string | null {
       return 'Cash was above what the bank needs.';
     case 'cashAboveTarget':
       return 'Cash was above its target share of assets.';
+    case 'tookCharge':
+      return change.mode === 'delegated' ? 'The department head took the area over and set it as the house does.' : 'Your policy took the area over.';
+    case 'lendersTightening':
+      return `Lenders everywhere are tightening: a net ${share(reason.value ?? 0)} of them.`;
+    case 'loansFallingBehind':
+      return `${late(reason.value)} of these loans are 30 days late or more, against a usual ${late(reason.limit)}.`;
+    case 'creditEased':
+      return `${late(reason.value)} of these loans are 30 days late or more, back toward the usual ${late(reason.limit)}.`;
+    case 'returnBelowFloor':
+      return reason.value === undefined ? `A new loan returned less than the floor of ${share(reason.limit ?? 0)} a year on its capital.` : `A new loan returned ${formatPercent(reason.value, { kind: 'ratio', decimals: 1 })} a year on its capital, under the floor of ${share(reason.limit ?? 0)}.`;
+    case 'returnAboveFloor':
+      return `A loan priced a level cheaper would still meet the floor of ${share(reason.limit ?? 0)} a year on its capital.`;
+    case 'pipelineFull':
+      return `Approved loans were waiting ${(reason.value ?? 0).toFixed(1)} months of what the bank’s lenders close: the weaker credit tiers are given up first.`;
+    case 'pipelineCleared':
+      return 'The bank’s lenders have caught up with the loans approved: the weaker credit tiers are taken again.';
+    case 'mortgagesOverCap':
+      return `Mortgages that could have been sold are ${share(reason.value ?? 0)} of assets, over the ${share(reason.limit ?? 0)} the rule holds.`;
+    case 'mortgagesUnderCap':
+      return `Mortgages that could have been sold are ${share(reason.value ?? 0)} of assets, within the ${share(reason.limit ?? 0)} the rule holds.`;
+    case 'loanGrade':
+      return reason.value === undefined ? 'The grade on its file is one the rule acts on.' : `Its file carries the grade ${loanGradePhrase(reason.value)}, which the rule acts on.`;
   }
 }
 
@@ -345,7 +378,9 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   };
   const why = [reasonText(change), effectText(change)].filter((part) => part !== null).join(' ');
   const automated = change.mode !== 'manual' && change.kind === 'setting';
-  const takeOver = automated && head === 'depositRate' ? ({ kind: 'deposits', id } as const) : automated && head === 'loanPricingLevel' ? ({ kind: 'loans', id } as const) : null;
+  // A loan type taken over is the player's own for its pricing, its standards, its terms and its tier limits alike.
+  const loanTaken = head === 'loanPricingLevel' || head === 'loanStandardsLevel' ? id : head === 'loanTerm' || head === 'loanTierLimit' ? (rest[0] ?? '') : null;
+  const takeOver = automated && head === 'depositRate' ? ({ kind: 'deposits', id } as const) : automated && loanTaken ? ({ kind: 'loans', id: loanTaken } as const) : null;
   return { what, from: change.from === undefined ? null : show(change.from), to: show(change.to), why: why === '' ? null : why, takeOver };
 }
 

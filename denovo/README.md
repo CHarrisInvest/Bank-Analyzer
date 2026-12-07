@@ -15,7 +15,9 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel fo
                   # month's applications, approvals and loans, --program and --dispose for the
                   # modification program and how property taken is sold, --sell for the share of
                   # mortgages made to be sold, --apply for government lending approvals, --partners
-                  # for lending partners and --buy for parts of other banks' loans (see --help)
+                  # for lending partners, --buy for parts of other banks' loans, --patch for any
+                  # change to the settings before the first month (JSON, e.g. a policy or a mode)
+                  # and --digest for a count of what policies and department heads did (see --help)
 pnpm sim:calibrate # the economy over many seeds against its calibration bands (needs pnpm data:build first)
                   # --layer industry, agents (the backtest), stress (a severe recession forced on every bank)
                   # or credit (the credit model against the Federal

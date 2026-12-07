@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "styles": {
-    "handsOn": { "depositPricing": "manual", "loanPricing": "manual", "securities": "manual", "funding": "manual" },
-    "balanced": { "depositPricing": "policy", "loanPricing": "policy", "securities": "policy", "funding": "policy" },
-    "chair": { "depositPricing": "delegated", "loanPricing": "delegated", "securities": "delegated", "funding": "delegated" }
+    "handsOn": { "depositPricing": "manual", "loanPricing": "manual", "securities": "manual", "funding": "manual", "creditAdministration": "manual", "materialLoans": "manual", "mortgageSales": "manual", "allowance": "manual" },
+    "balanced": { "depositPricing": "policy", "loanPricing": "policy", "securities": "policy", "funding": "policy", "creditAdministration": "delegated", "materialLoans": "delegated", "mortgageSales": "policy", "allowance": "delegated" },
+    "chair": { "depositPricing": "delegated", "loanPricing": "delegated", "securities": "delegated", "funding": "delegated", "creditAdministration": "delegated", "materialLoans": "delegated", "mortgageSales": "delegated", "allowance": "delegated" }
   },
   "defaultStyle": "balanced",
   "depositOffsetVsMarket": 0,

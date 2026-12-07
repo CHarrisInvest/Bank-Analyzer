@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, creditConfig, depositProducts, funnelConfig, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, prepaymentConfig, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, creditConfig, depositProducts, funnelConfig, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, prepaymentConfig, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
   actOnLoans,
@@ -28,7 +28,7 @@ import {
 import { derivedRng } from '../src/core/rng';
 import { fixtureAssets } from './macro-fixture';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
 const catalog = buildCatalog(config);
 const $ = money.fromDollars;
 const T = catalog.tiers;
@@ -37,6 +37,14 @@ const sum = (values: ArrayLike<number>) => Array.from(values).reduce((a, b) => a
 const rngOf = (seed: string, entity = 0) => derivedRng(parseSeed(seed), 'credit', entity, 0);
 const settings = defaultMaterialSettings(catalog);
 const CAPITAL = $(30_000_000);
+
+/** These tests set workouts, the loans kept one by one and the allowance by hand: the game's style would hand them to department heads. */
+const ownWith =
+  (engine: ReturnType<typeof createEngine>) =>
+  <T extends GameState>(game: T): T => {
+    engine.submitDecisions(game, { modes: { creditAdministration: 'manual', materialLoans: 'manual', allowance: 'manual' } });
+    return game;
+  };
 
 describe('which loans are kept one by one', () => {
   it('keeps a loan of half a percent of capital, or $1 million if that is lower', () => {
@@ -275,9 +283,10 @@ describe('what the bank does about a loan', () => {
 
 describe('loans kept one by one in a game', () => {
   const engine = createEngine(config, { checkInvariants: true, assets: fixtureAssets() });
+  const own = ownWith(engine);
   const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'LARGE-1', bankName: 'Cedar Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), ...over });
   const played = (months: number, over: Partial<NewGameSetup> = {}) => {
-    const game = engine.newGame(setup(over));
+    const game = own(engine.newGame(setup(over)));
     engine.advance(game, { target: { months }, stopOn: [] });
     return game;
   };
@@ -301,7 +310,7 @@ describe('loans kept one by one in a game', () => {
 
   it('charges off a large loan as one loan, and tells the player', () => {
     // Ten years of a business lender: some of its loans go bad, each as a whole.
-    const game = engine.newGame(setup({ seed: 'LARGE-3' }));
+    const game = own(engine.newGame(setup({ seed: 'LARGE-3' })));
     const kinds = new Set<string>();
     let charged = 0;
     let stages = new Set<number>();

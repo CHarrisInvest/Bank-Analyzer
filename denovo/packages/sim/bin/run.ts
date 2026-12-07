@@ -43,7 +43,7 @@ import {
   securitiesConfig,
   standinConfig,
   taxConfig,
-  creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, tiersConfig,
+  creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, tiersConfig,
   ECONOMIC_VOLATILITIES,
   type EconomicVolatility,
   type BusinessModel,
@@ -70,9 +70,13 @@ const USAGE = [
   'each year on what the other banks earned), --open (offices to',
   'open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:home@24), --program (the',
   'modification program for every loan type it is for, by id), --dispose (how property taken is',
-  'disposed of, by id), --sell (share of saleable mortgages made to be sold, 0 to 1), --apply',
+  'disposed of, by id; either takes credit administration by hand), --sell (share of saleable',
+  'mortgages made to be sold, 0 to 1, by hand), --apply',
   '(approvals to apply for, by id, comma-separated), --partners (none, modest, active: every',
-  'offer is accepted), --buy (buy every part of a loan offered: none, standard, thorough).',
+  'offer is accepted), --buy (buy every part of a loan offered: none, standard, thorough),',
+  '--patch (a change to the settings before the first month, as JSON, e.g.',
+  '\'{"modes":{"loanPricing":"delegated"},"lendingPolicy":{"returnFloor":0.1}}\'), --digest (a count',
+  'at the end of what the policies and department heads changed, by area and reason).',
 ].join('\n');
 
 const { values: args } = parseArgs({
@@ -91,6 +95,8 @@ const { values: args } = parseArgs({
     program: { type: 'string' },
     dispose: { type: 'string' },
     sell: { type: 'string' },
+    patch: { type: 'string' },
+    digest: { type: 'boolean', default: false },
     apply: { type: 'string' },
     partners: { type: 'string' },
     buy: { type: 'string' },
@@ -173,7 +179,7 @@ const engine = createEngine(
     loanProducts,
     depositProducts,
     securities: securitiesConfig,
-    tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig,
+    tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig,
     standin: standinConfig,
     opex: opexConfig,
     tax: taxConfig,
@@ -244,15 +250,27 @@ if (args.program !== undefined || args.dispose !== undefined) {
   if (args.program !== undefined && k < 0) fail(`--program must be one of ${programs.map((program) => program.id).join(', ')}`);
   if (args.dispose !== undefined && d < 0) fail(`--dispose must be one of ${dispositions.map((way) => way.id).join(', ')}`);
   const chosen = (applies: readonly (readonly boolean[])[], at: number, id: string | undefined) => Object.fromEntries(engine.catalog.loans.flatMap((product, p) => (id !== undefined && applies[at]?.[p] ? [[product.id, id]] : [])));
-  const result = engine.submitDecisions(state, { workouts: { program: chosen(engine.catalog.programApplies, k, args.program), disposition: chosen(engine.catalog.dispositionApplies, d, args.dispose) } });
+  // A program or a way of selling named here is set by hand: the bank's style would leave both to a department head.
+  const result = engine.submitDecisions(state, { modes: { creditAdministration: 'manual' }, workouts: { program: chosen(engine.catalog.programApplies, k, args.program), disposition: chosen(engine.catalog.dispositionApplies, d, args.dispose) } });
   if (!result.ok) fail(`the workouts were refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')})`);
 }
 // Loans made for sale, approvals and the search for partners, as the options ask.
 const refused = (what: string, result: { readonly issues: readonly { readonly control: string; readonly code: string }[] }) => fail(`${what} refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')})`);
+if (args.patch !== undefined) {
+  let patch: unknown;
+  try {
+    patch = JSON.parse(args.patch);
+  } catch {
+    fail('--patch is not JSON');
+  }
+  const result = engine.submitDecisions(state, patch as Parameters<typeof engine.submitDecisions>[1]);
+  if (!result.ok) refused('the patch was', result);
+}
 if (args.sell !== undefined) {
   const share = atLeast('sell', args.sell, 0);
   if (share > 1) fail('--sell is a share, from 0 to 1');
-  const result = engine.submitDecisions(state, { loanSales: { mortgageShare: Object.fromEntries(engine.catalog.loans.flatMap((product, p) => (engine.catalog.loanSale[p] ? [[product.id, share]] : []))) } });
+  // The share is set by hand: the bank's style would sell by a rule.
+  const result = engine.submitDecisions(state, { modes: { mortgageSales: 'manual' }, loanSales: { mortgageShare: Object.fromEntries(engine.catalog.loans.flatMap((product, p) => (engine.catalog.loanSale[p] ? [[product.id, share]] : []))) } });
   if (!result.ok) refused('the sales were', result);
 }
 if (args.apply !== undefined) {
@@ -265,6 +283,7 @@ if (args.partners !== undefined) {
 }
 if (args.buy !== undefined && !programsConfig.participations.diligence.some((level) => level.id === args.buy)) fail(`--buy must be one of ${programsConfig.participations.diligence.map((level) => level.id).join(', ')}`);
 /** What the options above came to over the run, dollars. */
+const digest = new Map<string, number>();
 const dealt = { made: 0, sold: 0, gain: 0, commission: 0, partnerLent: 0, partnerFees: 0, guaranteeFees: 0, bought: 0, declined: 0, diligence: 0, servicing: 0 };
 const millions = (cents: number) => (cents / 1e8).toFixed(1).padStart(10);
 const percent = (ratio: number) => `${(ratio * 100).toFixed(1)}%`.padStart(10);
@@ -312,6 +331,12 @@ while (ran < months && state.status === 'active') {
     if (!result.ok) console.log(`Month ${ran}: refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')}).`);
   }
   const turn = engine.advanceMonth(state);
+  for (const change of turn.changes) {
+    if (change.mode === 'manual') continue;
+    // One line for each area, who decided, the kind of control and why.
+    const key = `${change.area} (${change.mode}): ${change.control.split('.').slice(0, change.kind === 'mode' ? 1 : change.control.startsWith('loan.') ? 2 : 1).join('.')}${change.reason ? `, ${change.reason.code}` : ''}`;
+    digest.set(key, (digest.get(key) ?? 0) + 1);
+  }
   {
     const sales = engine.loanSales(state).totals;
     const partners = engine.programs(state).totals;
@@ -386,6 +411,10 @@ console.log(`Workouts: ${thousands(workouts.inForeclosure)} of loans in foreclos
   console.log(`Programs: ${programs.approvals.filter((approval) => approval.standing === 'held').map((approval) => approval.label).join(', ') || 'no approval'}; guarantors paid ${thousands(dealt.guaranteeFees)}; ${programs.programs.length} partner programs, $${(dealt.partnerLent / 1e6).toFixed(1)}M lent through them for ${thousands(dealt.partnerFees)} in fees (${thousands(programs.totals.feesNotExpensed)} not yet expensed).`);
   for (const program of programs.programs) console.log(`  ${program.name.padEnd(34)}${program.productName.padEnd(30)} lent $${(program.lent / 1e6).toFixed(1)}M; early defaults reported ${program.history.toFixed(2)}, seen ${program.seen === null ? 'none yet' : program.seen.toFixed(2)}`);
   console.log(`Participations: $${(dealt.bought / 1e6).toFixed(1)}M bought (${thousands(dealt.declined)} walked away from, ${thousands(dealt.diligence)} spent looking), $${(parts.bought.total / 1e6).toFixed(1)}M held; other banks hold ${thousands(parts.sold.othersHold)} of loans the bank services, for ${thousands(dealt.servicing)} in fees.`);
+}
+if (args.digest) {
+  console.log('Done by policies and department heads, by area, control and reason (times):');
+  for (const [key, count] of [...digest.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) console.log(`  ${key}: ${count}`);
 }
 console.log(`State hash ${engine.hash(state)}`);
 if (args.save) {

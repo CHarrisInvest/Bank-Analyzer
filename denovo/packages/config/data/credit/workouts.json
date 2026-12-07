@@ -25,14 +25,15 @@
   "absorption": { "sensitivity": 4, "lowest": 0.4, "highest": 1.6 },
   "smallestLot": 25000,
   "programs": [
-    { "id": "none", "label": "No program", "what": "Loans that fall behind are collected on their terms.", "takeUp": 0, "redefault": 0, "rateCut": 0, "extendMonths": 0, "forgiven": 0, "recovered": 0, "health": 0 },
-    { "id": "forbearance", "label": "Payment deferral", "what": "Missed payments are put to the end of the loan and the borrower starts paying again.", "takeUp": 0.35, "redefault": 0.5, "rateCut": 0, "extendMonths": 0, "forgiven": 0, "recovered": 0, "health": 0.9 },
-    { "id": "extension", "label": "Term extension", "what": "The loan is spread over more years, so each payment is smaller.", "takeUp": 0.3, "redefault": 0.4, "rateCut": 0, "extendMonths": 60, "forgiven": 0, "recovered": 0, "health": 0.6 },
-    { "id": "rateReduction", "label": "Rate reduction", "what": "The rate is cut for the rest of the loan's life.", "takeUp": 0.35, "redefault": 0.32, "rateCut": 0.02, "extendMonths": 0, "forgiven": 0, "recovered": 0, "health": 0.4 },
-    { "id": "forgiveness", "label": "Principal forgiveness", "what": "Part of what is owed is written off, so the borrower owes what they can pay.", "takeUp": 0.4, "redefault": 0.22, "rateCut": 0, "extendMonths": 0, "forgiven": 0.15, "recovered": 0, "health": 0.1 },
-    { "id": "abNote", "label": "A/B note", "what": "The loan is split in two: one note the property's income can carry, which goes on paying, and a second that is charged off and collected if the property recovers.", "takeUp": 0.4, "redefault": 0.25, "rateCut": 0, "extendMonths": 0, "forgiven": 0.25, "recovered": 0.3, "health": 0.2, "families": ["cre"] }
+    { "id": "none", "label": "No program", "what": "Loans that fall behind are collected on their terms.", "takeUp": 0, "redefault": 0, "rateCut": 0, "extendMonths": 0, "forgiven": 0, "recovered": 0, "health": 0, "cost": 0, "induced": 0 },
+    { "id": "forbearance", "label": "Payment deferral", "what": "Missed payments are put to the end of the loan and the borrower starts paying again.", "takeUp": 0.35, "redefault": 0.5, "rateCut": 0, "extendMonths": 0, "forgiven": 0, "recovered": 0, "health": 0.9, "cost": 0.01, "induced": 0.02 },
+    { "id": "extension", "label": "Term extension", "what": "The loan is spread over more years, so each payment is smaller.", "takeUp": 0.3, "redefault": 0.4, "rateCut": 0, "extendMonths": 60, "forgiven": 0, "recovered": 0, "health": 0.6, "cost": 0.015, "induced": 0.03 },
+    { "id": "rateReduction", "label": "Rate reduction", "what": "The rate is cut for the rest of the loan's life.", "takeUp": 0.35, "redefault": 0.32, "rateCut": 0.02, "extendMonths": 0, "forgiven": 0, "recovered": 0, "health": 0.4, "cost": 0.015, "induced": 0.06 },
+    { "id": "forgiveness", "label": "Principal forgiveness", "what": "Part of what is owed is written off, so the borrower owes what they can pay.", "takeUp": 0.4, "redefault": 0.22, "rateCut": 0, "extendMonths": 0, "forgiven": 0.15, "recovered": 0, "health": 0.1, "cost": 0.02, "induced": 0.1 },
+    { "id": "abNote", "label": "A/B note", "what": "The loan is split in two: one note the property's income can carry, which goes on paying, and a second that is charged off and collected if the property recovers.", "takeUp": 0.4, "redefault": 0.25, "rateCut": 0, "extendMonths": 0, "forgiven": 0.25, "recovered": 0.3, "health": 0.2, "cost": 0.02, "induced": 0.04, "families": ["cre"] }
   ],
   "defaultProgram": "none",
+  "programCostLine": "salaries",
   "singleLoanProgram": "extension",
   "seasoningMonths": 24
 }

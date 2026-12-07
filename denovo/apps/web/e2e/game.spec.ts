@@ -343,8 +343,21 @@ test('sets a modification program and how property taken is sold, and lists both
   await expect(property.getByRole('rowheader', { name: /30-year fixed/ })).toBeVisible();
   await expect(property.getByRole('rowheader', { name: /Auto/ })).toHaveCount(0);
 
+  // The bank opens with its chief credit officer running workouts: each loan type shows the program in force, with nothing to set.
+  const who = page.getByRole('radiogroup', { name: 'Who decides credit administration' });
+  await expect(who.getByRole('radio', { name: 'Delegated' })).toBeChecked();
+  await expect(page.getByText(/The chief credit officer takes a balanced stance/)).toBeVisible();
+  await expect(page.getByRole('combobox', { name: /30-year fixed.*: modification program/ })).toHaveCount(0);
+  // Taken into the player's own hands, by keyboard: the programs in force are where they start from.
+  await who.getByRole('radio', { name: 'Delegated' }).focus();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await expect(who.getByRole('radio', { name: 'Manual' })).toBeChecked();
+  await expect(page.getByRole('complementary', { name: 'Guidance' }).getByRole('heading', { name: 'Who runs credit administration' })).toBeVisible();
+
   // A program for home loans, by keyboard; then one for every loan type at once.
   const program = page.getByRole('combobox', { name: /30-year fixed.*: modification program/ });
+  await expect(program).toContainText('Term extension');
   await program.focus();
   await expect(page.getByRole('complementary', { name: 'Guidance' }).getByRole('heading', { name: 'Modification program' })).toBeVisible();
   await program.press('Enter');
@@ -352,8 +365,8 @@ test('sets a modification program and how property taken is sold, and lists both
   await expect(page.getByText(/Not yet in force/)).toBeVisible();
   await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
   await page.getByRole('combobox', { name: 'Set the modification program for every loan type' }).click();
-  await page.getByRole('option', { name: 'Term extension' }).click();
-  await expect(program).toContainText('Term extension');
+  await page.getByRole('option', { name: 'Payment deferral' }).click();
+  await expect(program).toContainText('Payment deferral');
   await program.click();
   await page.getByRole('option', { name: 'Rate reduction' }).click();
   // An A/B note is for commercial property: a home loan is not offered it.
@@ -376,7 +389,8 @@ test('sets a modification program and how property taken is sold, and lists both
   await page.getByRole('button', { name: /^Changes/ }).click();
   const changes = page.getByRole('dialog', { name: 'Changes in August 2026' });
   await expect(changes.getByRole('row', { name: /30-year fixed.*: modification program/ })).toContainText('Rate reduction');
-  await expect(changes.getByRole('row', { name: /Auto loans \(direct\): modification program/ })).toContainText('Term extension');
+  await expect(changes.getByRole('row', { name: /Auto loans \(direct\): modification program/ })).toContainText('Payment deferral');
+  await expect(changes.getByRole('row', { name: /Credit administration mode/ })).toContainText('Manual');
   await expect(changes.getByRole('row', { name: /30-year fixed.*: property taken is/ })).toContainText('Price to sell');
 });
 
@@ -555,4 +569,97 @@ test('makes mortgages to be sold, applies for an approval, takes on a partner an
   const changes = page.getByRole('dialog', { name: 'Changes in October 2026' });
   await expect(changes.getByRole('row', { name: /Took on the partner/ })).toBeVisible();
   await expect(changes.getByRole('row', { name: /(Bought part of|Looked into and walked away from) the loan to/ })).toBeVisible();
+});
+
+test('sets policies for lending and credit, hands the rest to department heads, and reads what they did', async ({ page }) => {
+  test.setTimeout(120_000);
+  await prepare(page);
+  await foundBank(page);
+  await playMonth(page);
+  const guidance = page.getByRole('complementary', { name: 'Guidance' });
+  await rail(page, 'Lending').click();
+
+  // Pricing and standards run by policy from the start: a risk appetite and a floor on return, each with its guidance and a preview.
+  await page.getByRole('link', { name: 'Pricing and standards', exact: true }).click();
+  await expect(page.getByRole('radiogroup', { name: 'Who decides loan pricing' }).getByRole('radio', { name: 'Policy' })).toBeChecked();
+  const appetite = page.getByRole('combobox', { name: 'Risk appetite' });
+  await expect(appetite).toContainText('Moderate');
+  await appetite.focus();
+  await expect(guidance.getByRole('heading', { name: 'Risk appetite' })).toBeVisible();
+  await appetite.press('Enter');
+  await page.getByRole('option', { name: 'Conservative' }).click();
+  const floor = page.getByRole('textbox', { name: 'Floor on return' });
+  await floor.focus();
+  await expect(guidance.getByRole('heading', { name: 'Floor on a new loan’s return' })).toBeVisible();
+  await floor.fill('80');
+  await expect(page.getByText(/Enter a return from 0% to 50%/).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Set pricing and standards' })).toBeDisabled();
+  await floor.fill('40');
+  await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
+  await page.getByRole('button', { name: 'Set pricing and standards' }).click();
+  await expect(page.getByText('No changes to apply.')).toBeVisible();
+  await expect(appetite).toContainText('Conservative');
+
+  // Tier allocation: a conservative bank takes less of the weaker tiers than the limits set here, and says so.
+  await page.getByRole('link', { name: 'Tier allocation', exact: true }).click();
+  await expect(page.getByText(/no more than a conservative risk appetite takes/)).toBeVisible();
+  await expect(page.getByText('In force: 0%').first()).toBeVisible();
+
+  // Mortgage sales by a rule: hold none, so every new mortgage is made to be sold.
+  await page.getByRole('link', { name: 'Loan sales', exact: true }).click();
+  await expect(page.getByRole('radiogroup', { name: 'Who decides mortgage sales' }).getByRole('radio', { name: 'Policy' })).toBeChecked();
+  const cap = page.getByRole('textbox', { name: 'Hold no more than' });
+  await cap.focus();
+  await expect(guidance.getByRole('heading', { name: 'Rule for selling mortgages' })).toBeVisible();
+  await cap.fill('0');
+  await page.getByRole('button', { name: 'Set loan sales' }).click();
+  await expect(page.getByText('No changes to apply.')).toBeVisible();
+
+  // Credit administration from the department head to a policy of the player's own.
+  await page.getByRole('link', { name: 'Workouts and OREO', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Who decides credit administration' }).getByRole('radio', { name: 'Policy' }).click();
+  const stance = page.getByRole('combobox', { name: 'Workout stance' });
+  await stance.focus();
+  await expect(guidance.getByRole('heading', { name: 'Workout stance' })).toBeVisible();
+  await stance.press('Enter');
+  await page.getByRole('option', { name: 'Aggressive' }).click();
+  const mods = page.getByRole('region', { name: 'Modifications, by loan type' });
+  await expect(mods.getByRole('row', { name: /30-year fixed/ })).toContainText('No program');
+  await page.getByRole('button', { name: 'Set workouts' }).click();
+  await expect(page.getByText('No changes to apply.')).toBeVisible();
+
+  // The loans kept one by one by a rule, and the allowance by the cautious rule.
+  await page.getByRole('link', { name: 'Material loans', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Who decides the loans kept one by one' }).getByRole('radio', { name: 'Policy' }).click();
+  const secure = page.getByRole('combobox', { name: 'Ask for more collateral from' });
+  await secure.focus();
+  await expect(guidance.getByRole('heading', { name: 'What is done about a loan by its grade' })).toBeVisible();
+  await secure.press('Enter');
+  await page.getByRole('option', { name: 'Never' }).click();
+  await page.getByRole('button', { name: 'Set loan actions' }).click();
+  await expect(page.getByText('No changes to apply.')).toBeVisible();
+  await page.getByRole('link', { name: 'Credit quality', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Who decides the allowance' }).getByRole('radio', { name: 'Policy' }).click();
+  await page.getByRole('combobox', { name: 'Rule' }).click();
+  await page.getByRole('option', { name: 'Cautious' }).click();
+  await page.getByRole('button', { name: 'Set the allowance' }).click();
+  await expect(page.getByText('No changes to apply.')).toBeVisible();
+  await expect(page.getByText('Weight of the adverse scenario').first()).toBeVisible();
+
+  // A quarter on, the change list says what the policies did and why: pricing is reviewed against the floor in October.
+  await playMonth(page);
+  await playMonth(page);
+  await playMonth(page);
+  await page.getByRole('button', { name: /^Changes/ }).click();
+  const changes = page.getByRole('dialog', { name: 'Changes in October 2026' });
+  await expect(changes.getByText(/under the floor of 40%/).first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await rail(page, 'Delegation').click();
+  const areas = page.getByRole('region', { name: 'Who decides each area' });
+  for (const area of ['Credit administration', 'Material loans', 'Mortgage sales', 'Allowance for credit losses']) await expect(areas.getByRole('row', { name: new RegExp(`^${area}`) }).getByRole('radio', { name: 'Policy' })).toBeChecked();
+  await rail(page, 'Lending').click();
+  await page.getByRole('link', { name: 'Loan sales', exact: true }).click();
+  await expect(page.getByText(/That is over what the rule holds: every new one is being made to be sold/)).toBeVisible();
+  await expect(page.getByText('The rule is selling them all')).toBeVisible();
 });

@@ -8,13 +8,14 @@ import { balanceSheet, incomeStatement, postingsOf, type StatementLine } from '.
 import { cashBalance } from '../bank/bank';
 import type { CblrStatus } from '../bank/capital';
 import type { Catalog } from '../bank/catalog';
-import { bandOf, decideDepositRates, decideLoanPricing, fundingRatio, stepAutomation } from '../agents/assemble';
+import { allowanceRuleOf, bandOf, decideAllowance, decideDepositRates, decideLoanPricing, decideLoanStandards, decideMaterial, decideMortgageShare, decideTierLimits, decideWorkouts, fundingRatio, stepAutomation, type PolicySignals } from '../agents/assemble';
+import { MORTGAGE_TRIGGER } from '../agents/credit-policy';
 import { surveyedDepositRate } from '../bank/demand';
 import { benchmarkRate } from '../bank/market-rates';
 import { netAssets, totalAssets } from '../bank/measures';
 import { monthIndex } from '../core/ids';
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR, type Calendar } from '../core/time';
-import type { SecuritiesPolicy } from './decisions';
+import type { AllowanceSettings, SecuritiesPolicy } from './decisions';
 import { costOfAdding } from './products';
 import { APPROVAL } from './programs';
 import { FAN_FIGURES, type Fan, type FanFigure, type Forecast } from './loop';
@@ -425,6 +426,10 @@ export interface LoanProductView {
   /** True for a product the player prices by hand while the rest of loan pricing is automated. */
   readonly takenOver: boolean;
   readonly standardsLevel: number;
+  /** The standards level the coming month lends at: the level set, tightened where a policy or a department head has tightened it. */
+  readonly decidedStandards: number;
+  /** By credit tier, strongest first: the most of its approvable applications the coming month books. */
+  readonly tierLimitsInForce: readonly number[];
   /** The rate a middle-tier borrower is quoted at the level the coming month will price at. */
   readonly quotedRate: number;
   /** The same quote at each pricing level, lowest level first. */
@@ -472,10 +477,68 @@ export interface DecisionsView {
   readonly cash: number;
   readonly minimumCashShareOfDeposits: number;
   readonly cblrElected: boolean;
+  /** The policies of lending and credit (26 §2): the player's, the department head's, and what is in force for the coming month. */
+  readonly policies: PoliciesView;
 }
 
-/** The player's controls as they stand for the coming month. */
-export function decisionsView(catalog: Catalog, state: GameState): DecisionsView {
+/** A choice a policy offers, with what it means. */
+export interface PolicyChoice {
+  readonly id: string;
+  readonly label: string;
+  readonly what: string;
+}
+
+export interface PoliciesView {
+  readonly lending: {
+    /** The risk appetite by id, and the least a new loan must return a year on its capital (0: no floor). */
+    readonly appetite: string;
+    readonly appetites: readonly PolicyChoice[];
+    readonly returnFloor: number;
+    readonly highestReturnFloor: number;
+    readonly house: { readonly appetite: string; readonly returnFloor: number };
+  };
+  readonly creditAdministration: {
+    readonly stance: string;
+    /** Each stance, with the modification program and the way of disposing of property it means for each loan product, by id. */
+    readonly stances: readonly (PolicyChoice & { readonly program: Readonly<Record<string, string>>; readonly disposition: Readonly<Record<string, string>> })[];
+    /** One way of disposing of property for every loan type it can be used for, by id; null where each loan type takes the stance's. */
+    readonly disposition: string | null;
+    readonly dispositions: readonly { readonly id: string; readonly label: string }[];
+    readonly house: { readonly stance: string };
+    /** By loan product id: the program and the way of disposing of property in force for the coming month, by id. */
+    readonly inForce: { readonly program: Readonly<Record<string, string>>; readonly disposition: Readonly<Record<string, string>> };
+  };
+  readonly materialLoans: {
+    /** The grade from which each thing is done to a loan: a position among `grades`, or -1 for never. */
+    readonly rule: { readonly watchAt: number; readonly secureAt: number; readonly exitAt: number };
+    readonly grades: readonly { readonly grade: number; readonly label: string }[];
+    readonly house: { readonly rule: { readonly watchAt: number; readonly secureAt: number; readonly exitAt: number }; readonly program: string; readonly houseLimitShare: number; readonly participate: boolean };
+    /** The review program (by id), the bank's own limit and whether what is over it is sold, in force for the coming month. */
+    readonly inForce: { readonly program: string; readonly houseLimitShare: number; readonly participate: boolean };
+  };
+  readonly mortgageSales: {
+    readonly holdCap: number;
+    readonly sellWhenFundingShort: boolean;
+    readonly house: { readonly holdCap: number; readonly sellWhenFundingShort: boolean };
+    /** Saleable mortgages held as a share of assets, and why new ones are all being made to be sold, if they are. */
+    readonly held: number;
+    readonly selling: 'none' | 'overCap' | 'fundingShort';
+    /** By loan product id: the share made to be sold in the coming month. */
+    readonly inForce: Readonly<Record<string, number>>;
+  };
+  readonly allowance: {
+    readonly rule: string;
+    readonly rules: readonly (PolicyChoice & { readonly adverseWeight: number; readonly severelyAdverseWeight: number; readonly mostOverlay: number })[];
+    readonly house: { readonly rule: string };
+    /** Months between one application of the rule and the next. */
+    readonly everyMonths: number;
+    /** The overlay and scenario weights in force for the coming month. */
+    readonly inForce: AllowanceSettings;
+  };
+}
+
+/** The player's controls as they stand for the coming month. With `signals`, the policies of lending and credit are stepped as the month will step them; without, they stand where last month left them. */
+export function decisionsView(catalog: Catalog, state: GameState, signals?: PolicySignals): DecisionsView {
   const { settings, bank, rates } = state;
   const { tiers, standin } = catalog.config;
   const middle = Math.floor(catalog.tiers / 2);
@@ -484,9 +547,17 @@ export function decisionsView(catalog: Catalog, state: GameState): DecisionsView
   const survey = state.franchise?.survey ?? null;
   // Automated pricing as the coming month will set it: one more month's move from where it stands.
   const ratio = fundingRatio(catalog, bank);
-  const automation = stepAutomation(catalog, settings, state.automation, ratio);
+  const automation = stepAutomation(catalog, settings, state.automation, ratio, signals);
   const depositRates = decideDepositRates(catalog, settings.modes.depositPricing, settings, rates, survey, automation.depositPremium);
-  const loanLevels = decideLoanPricing(catalog, settings.modes.loanPricing, settings, automation.loanPosture);
+  const loanLevels = decideLoanPricing(catalog, settings.modes.loanPricing, settings, automation.loanPosture, automation.floorMoves);
+  const standardsLevels = decideLoanStandards(catalog, settings.modes.loanPricing, settings, automation.standardsHeld);
+  const tierLimits = decideTierLimits(catalog, settings.modes.loanPricing, settings, automation.tierSqueeze);
+  const workouts = decideWorkouts(catalog, settings.modes.creditAdministration, settings);
+  const material = decideMaterial(catalog, settings.modes.materialLoans, settings);
+  const mortgageShare = decideMortgageShare(catalog, settings.modes.mortgageSales, settings, automation.mortgageTrigger);
+  const { policies } = catalog.config;
+  const choice = (entry: { readonly id: string; readonly label: string; readonly what: string }): PolicyChoice => ({ id: entry.id, label: entry.label, what: entry.what });
+  const gradeLabels = [...catalog.config.tiers.labels, ...catalog.config.material.rating.criticized];
   const player = catalog.config.player;
   return {
     modes: { ...settings.modes },
@@ -547,6 +618,8 @@ export function decisionsView(catalog: Catalog, state: GameState): DecisionsView
         decidedLevel: loanLevels[i] as number,
         takenOver: settings.takenOver.loans[i] === true,
         standardsLevel: settings.loanStandardsLevel[i] as number,
+        decidedStandards: standardsLevels[i] as number,
+        tierLimitsInForce: Array.from({ length: catalog.tiers }, (_, t) => tierLimits[i * catalog.tiers + t] as number),
         quotedRate: quote(level?.dispersions ?? 0),
         quotedRateByLevel: tiers.pricingLevels.map((l) => quote(l.dispersions)),
         marketRate: market,
@@ -570,6 +643,51 @@ export function decisionsView(catalog: Catalog, state: GameState): DecisionsView
     cash: dollars(cashBalance(catalog, bank)),
     minimumCashShareOfDeposits: settings.minimumCashShareOfDeposits,
     cblrElected: settings.cblrElected,
+    policies: {
+      lending: {
+        appetite: policies.lending.appetites[settings.lendingPolicy.appetite]?.id ?? '',
+        appetites: policies.lending.appetites.map(choice),
+        returnFloor: settings.lendingPolicy.returnFloor,
+        highestReturnFloor: policies.lending.returnFloor.highest,
+        house: { appetite: policies.lending.houseAppetite, returnFloor: policies.lending.returnFloor.house },
+      },
+      creditAdministration: {
+        stance: policies.creditAdministration.stances[settings.workoutPolicy.stance]?.id ?? '',
+        stances: policies.creditAdministration.stances.map((entry, at) => ({
+          ...choice(entry),
+          program: Object.fromEntries(catalog.loans.map((p, i) => [p.id, catalog.config.workouts.programs[catalog.policy.stancePrograms[at]?.[i] ?? -1]?.id ?? ''])),
+          disposition: Object.fromEntries(catalog.loans.map((p, i) => [p.id, catalog.config.workouts.dispositions[catalog.policy.stanceDisposition[at]?.[i] ?? -1]?.id ?? ''])),
+        })),
+        disposition: catalog.config.workouts.dispositions[settings.workoutPolicy.disposition]?.id ?? null,
+        dispositions: catalog.config.workouts.dispositions.map((entry) => ({ id: entry.id, label: entry.label })),
+        house: { stance: policies.creditAdministration.houseStance },
+        inForce: {
+          program: Object.fromEntries(catalog.loans.map((p, i) => [p.id, catalog.config.workouts.programs[workouts.program[i] as number]?.id ?? ''])),
+          disposition: Object.fromEntries(catalog.loans.map((p, i) => [p.id, catalog.config.workouts.dispositions[workouts.disposition[i] as number]?.id ?? ''])),
+        },
+      },
+      materialLoans: {
+        rule: { ...settings.materialPolicy },
+        grades: gradeLabels.map((label, grade) => ({ grade, label })),
+        house: { rule: { ...catalog.policy.material.houseRule }, program: policies.materialLoans.house.program, houseLimitShare: policies.materialLoans.house.houseLimitShare, participate: policies.materialLoans.house.participate },
+        inForce: { program: catalog.config.material.review.programs[material.program]?.id ?? '', houseLimitShare: material.houseLimitShare, participate: material.participate },
+      },
+      mortgageSales: {
+        holdCap: settings.mortgagePolicy.holdCap,
+        sellWhenFundingShort: settings.mortgagePolicy.sellWhenFundingShort,
+        house: { ...policies.mortgageSales.house },
+        held: signals?.mortgagesHeld ?? 0,
+        selling: automation.mortgageTrigger === MORTGAGE_TRIGGER.overCap ? 'overCap' : automation.mortgageTrigger === MORTGAGE_TRIGGER.fundingShort ? 'fundingShort' : 'none',
+        inForce: Object.fromEntries(catalog.loans.flatMap((p, i) => (catalog.loanSale[i] ? [[p.id, mortgageShare[i] as number]] : []))),
+      },
+      allowance: {
+        rule: policies.allowance.rules[settings.allowancePolicy.rule]?.id ?? '',
+        rules: policies.allowance.rules.map((entry) => ({ ...choice(entry), adverseWeight: entry.adverseWeight, severelyAdverseWeight: entry.severelyAdverseWeight, mostOverlay: entry.mostOverlay })),
+        house: { rule: allowanceRuleOf(catalog, 'delegated', settings).id },
+        everyMonths: policies.allowance.everyMonths,
+        inForce: decideAllowance(catalog, settings.modes.allowance, settings, automation.allowanceOverlay),
+      },
+    },
   };
 }
 

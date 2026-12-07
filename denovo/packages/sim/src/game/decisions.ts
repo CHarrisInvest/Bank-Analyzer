@@ -4,7 +4,7 @@
  * resolved a month with, after policy and delegated areas had their say.
  */
 import { CONTROL_MODES, DECISION_AREAS, MANAGEMENT_STYLES, OFFICE_KINDS, type BusinessModel, type ControlMode, type DecisionArea, type ManagementStyle, type OfficeKind } from '@denovo/config';
-import type { Catalog, SecurityDesignation } from '../bank/catalog';
+import type { Catalog, MaterialRule, SecurityDesignation } from '../bank/catalog';
 import { LOAN_ACTIONS, type LoanAction, type MaterialSettings } from '../bank/material';
 import { defaultWorkoutSettings, type PropertyAction, type WorkoutSettings } from '../bank/workouts';
 import type { PoolSale } from '../bank/loan-book';
@@ -92,6 +92,35 @@ export interface PlayerSettings {
   partnerActions: PartnerAction[];
   /** Parts of other banks' loans to buy in the coming month (07 §15); cleared when it resolves. */
   participationOrders: ParticipationOrder[];
+  /** Policy mode, loan pricing and standards (26 §2): the position of the risk appetite, and the least a new loan must return a year on the capital held against it (0: no floor). */
+  lendingPolicy: LendingPolicy;
+  /** Policy mode, credit administration: the position of the workout stance, and of one way of disposing of property for every loan type (-1: as the stance has it). */
+  workoutPolicy: WorkoutPolicy;
+  /** Policy mode, the loans kept one by one: the grades from which a loan is watched, asked for more collateral, and not renewed. */
+  materialPolicy: MaterialRule;
+  /** Policy mode, mortgage sales: the rule by which saleable mortgages are all made to be sold. */
+  mortgagePolicy: MortgagePolicy;
+  /** Policy mode, the allowance: the position of the rule it is reckoned by. */
+  allowancePolicy: AllowancePolicy;
+}
+
+export interface LendingPolicy {
+  appetite: number;
+  returnFloor: number;
+}
+
+export interface WorkoutPolicy {
+  stance: number;
+  disposition: number;
+}
+
+export interface MortgagePolicy {
+  holdCap: number;
+  sellWhenFundingShort: boolean;
+}
+
+export interface AllowancePolicy {
+  rule: number;
 }
 
 /** By loan product: the share of the month's new mortgages of the product that is made for sale, 0 to 1. */
@@ -138,6 +167,8 @@ export interface PlayerDecisions {
   readonly partners: PartnerSettings;
   readonly partnerActions: readonly PartnerAction[];
   readonly participationOrders: readonly ParticipationOrder[];
+  /** How many of `loanActions`, counted from the end, a rule added to what the player queued. */
+  readonly ruledLoanActions: number;
 }
 
 /** A change to settings: only what is named changes. Products are named by id. */
@@ -186,6 +217,16 @@ export interface DecisionPatch {
   readonly partnerActions?: readonly ({ readonly kind: 'accept'; readonly offer: number; readonly tiers?: number; readonly cap?: number } | { readonly kind: 'set'; readonly program: number; readonly tiers: number; readonly cap: number } | { readonly kind: 'end'; readonly program: number })[];
   /** Replaces the parts of other banks' loans to buy in the coming month: the offer's number, how much of it (cents), and how hard to look first, by the level's id (the usual level when left out). */
   readonly participationOrders?: readonly { readonly offer: number; readonly amount: number; readonly diligence?: string }[];
+  /** The policy for loan pricing and standards: the risk appetite by id, and the floor on a new loan's return. */
+  readonly lendingPolicy?: { readonly appetite?: string; readonly returnFloor?: number };
+  /** The policy for credit administration: the workout stance by id, and one way of disposing of property by id (null: as the stance has it). */
+  readonly workoutPolicy?: { readonly stance?: string; readonly disposition?: string | null };
+  /** The rule for the loans kept one by one: the grade (its position among the tiers and then the criticized grades) from which each thing is done, or null for never. */
+  readonly materialPolicy?: { readonly watchAt?: number | null; readonly secureAt?: number | null; readonly exitAt?: number | null };
+  /** The rule for selling mortgages. */
+  readonly mortgagePolicy?: { readonly holdCap?: number; readonly sellWhenFundingShort?: boolean };
+  /** The rule the allowance is reckoned by, by id. */
+  readonly allowancePolicy?: { readonly rule?: string };
 }
 
 /** What a patch is checked against beyond the settings: where the bank's approvals, partners and offers stand. Without it, nothing that depends on them can be changed. */
@@ -252,6 +293,19 @@ export function defaultSettings(catalog: Catalog, startingDepositRates: readonly
     partners: defaultPartnerSettings(catalog),
     partnerActions: [],
     participationOrders: [],
+    ...defaultPolicies(catalog),
+  };
+}
+
+/** The policies of lending and credit as a bank opens with them: each starts from what a department head would do. */
+export function defaultPolicies(catalog: Catalog): Pick<PlayerSettings, 'lendingPolicy' | 'workoutPolicy' | 'materialPolicy' | 'mortgagePolicy' | 'allowancePolicy'> {
+  const { policies } = catalog.config;
+  return {
+    lendingPolicy: { appetite: catalog.policy.appetite, returnFloor: policies.lending.returnFloor.house },
+    workoutPolicy: { stance: catalog.policy.stance, disposition: -1 },
+    materialPolicy: { ...catalog.policy.material.houseRule },
+    mortgagePolicy: { ...policies.mortgageSales.house },
+    allowancePolicy: { rule: catalog.policy.allowanceRule },
   };
 }
 
@@ -311,6 +365,11 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
     partners: { ...settings.partners },
     partnerActions: [...settings.partnerActions],
     participationOrders: [...settings.participationOrders],
+    lendingPolicy: { ...settings.lendingPolicy },
+    workoutPolicy: { ...settings.workoutPolicy },
+    materialPolicy: { ...settings.materialPolicy },
+    mortgagePolicy: { ...settings.mortgagePolicy },
+    allowancePolicy: { ...settings.allowancePolicy },
   };
   /** Setting an area's mode hands every product of the area back to it. */
   const handBack = (area: string) => {
@@ -558,6 +617,44 @@ export function applyPatch(catalog: Catalog, settings: PlayerSettings, patch: De
       else if (diligence < 0) issues.push({ control: `${control}.diligence`, code: 'unknown' });
       else if (whole(`${control}.amount`, entry.amount, 1, offered)) next.participationOrders.push({ offer: entry.offer, amount: entry.amount, diligence });
     });
+  }
+  if (patch.lendingPolicy) {
+    const { appetites, returnFloor } = catalog.config.policies.lending;
+    if (patch.lendingPolicy.appetite !== undefined) {
+      const at = appetites.findIndex((entry) => entry.id === patch.lendingPolicy?.appetite);
+      if (at < 0) issues.push({ control: 'lendingPolicy.appetite', code: 'unknown' });
+      else next.lendingPolicy.appetite = at;
+    }
+    if (patch.lendingPolicy.returnFloor !== undefined && inRange('lendingPolicy.returnFloor', patch.lendingPolicy.returnFloor, 0, returnFloor.highest)) next.lendingPolicy.returnFloor = patch.lendingPolicy.returnFloor;
+  }
+  if (patch.workoutPolicy) {
+    if (patch.workoutPolicy.stance !== undefined) {
+      const at = catalog.config.policies.creditAdministration.stances.findIndex((entry) => entry.id === patch.workoutPolicy?.stance);
+      if (at < 0) issues.push({ control: 'workoutPolicy.stance', code: 'unknown' });
+      else next.workoutPolicy.stance = at;
+    }
+    if (patch.workoutPolicy.disposition !== undefined) {
+      const at = patch.workoutPolicy.disposition === null ? -1 : catalog.config.workouts.dispositions.findIndex((entry) => entry.id === patch.workoutPolicy?.disposition);
+      if (patch.workoutPolicy.disposition !== null && at < 0) issues.push({ control: 'workoutPolicy.disposition', code: 'unknown' });
+      else next.workoutPolicy.disposition = at;
+    }
+  }
+  if (patch.materialPolicy) {
+    for (const key of ['watchAt', 'secureAt', 'exitAt'] as const) {
+      const grade = patch.materialPolicy[key];
+      if (grade === undefined) continue;
+      if (grade === null) next.materialPolicy = { ...next.materialPolicy, [key]: -1 };
+      else if (whole(`materialPolicy.${key}`, grade, 0, catalog.policy.grades - 1)) next.materialPolicy = { ...next.materialPolicy, [key]: grade };
+    }
+  }
+  if (patch.mortgagePolicy) {
+    if (patch.mortgagePolicy.holdCap !== undefined && inRange('mortgagePolicy.holdCap', patch.mortgagePolicy.holdCap, 0, 1)) next.mortgagePolicy.holdCap = patch.mortgagePolicy.holdCap;
+    if (patch.mortgagePolicy.sellWhenFundingShort !== undefined) next.mortgagePolicy.sellWhenFundingShort = patch.mortgagePolicy.sellWhenFundingShort === true;
+  }
+  if (patch.allowancePolicy?.rule !== undefined) {
+    const at = catalog.config.policies.allowance.rules.findIndex((entry) => entry.id === patch.allowancePolicy?.rule);
+    if (at < 0) issues.push({ control: 'allowancePolicy.rule', code: 'unknown' });
+    else next.allowancePolicy = { rule: at };
   }
   if (patch.allowance) {
     const limits = catalog.config.player.allowance;
