@@ -6,10 +6,9 @@ The one page a new session reads to pick the work up. It is updated in every sta
 
 **As of 2026-12-07, Phase 5 has its plan, approved in full by the owner, and its first five
 stages are done** (the log, "Phase 5 plan" and "Phase 5 stage 1" to "Phase 5 stage 5"). Stage 5
-was checked in a cloud session with `pnpm verify`, 9 of 9 steps; whether the checks on GitHub
-passed for its commit is in the line under the table of stages. Stages 1 to 4 are merged
-(pull requests #365 and #366). Stage 5 is on `claude/adoring-pascal-v08atd`, in a pull request
-into `de-novo`, which waits to be merged. Stage 6 is next, in a fresh session, when the owner
+was checked in a cloud session with `pnpm verify`, 9 of 9 steps; the checks on GitHub passed
+for its commit (`78bc3416`). Stages 1 to 4 are merged (pull requests #365 and #366). Stage 5 is
+on `claude/adoring-pascal-v08atd`, in pull request #367 into `de-novo`, which waits to be merged. Stage 6 is next, in a fresh session, when the owner
 says so.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
@@ -66,7 +65,7 @@ pipeline.
 | 2 | Pricing and behaviour: tiers, specials, money that came for the rate, attrition, the shift between kinds of account, betas | `17db3bdd` (pull request #365) |
 | 3 | The other banks' deposits, and the beta backtest | `876a258a` (pull request #365) |
 | 4 | Wholesale deposits, fees and interchange | `24f60b26` (pull request #366) |
-| 5 | Wholesale funding and the contingency plan | this commit |
+| 5 | Wholesale funding and the contingency plan | `78bc3416` (pull request #367) |
 | 6 | Securities in depth, and all-in capital | next |
 | 7 | Interest-rate risk; the loan terms Phase 4 left | |
 | 8 | Hedges | |
@@ -81,7 +80,7 @@ And for stage 3's commit (`876a258a`).
 
 And for stage 4's commit (`24f60b26`), on pull request #366.
 
-Those for stage 5's commit are read after the push, and the commit that follows it records them.
+And for stage 5's commit (`78bc3416`), on pull request #367: "De Novo checks" and "Checks".
 
 Stage 5 as last verified (cloud session on Linux, the committed data): 1,150 unit tests; the
 pinned games re-pinned once, for the state alone; both backtests pass as they did; a ten-year
