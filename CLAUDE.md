@@ -200,6 +200,19 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    - A new decision area is added in `packages/config/src/player.ts` (the list and the modes
      schema), every style of `player/defaults.json`, `AREA_NAMES` and the Delegation screen's
      pages. It raises `SAVE_VERSION` (§8.6).
+   - A deposit product names the kinds of depositor it is for (`customers/segments.json`), and
+     a segment's money comes only to the products for it: a bank that offers a segment nothing
+     of a kind of account gets none of that money. `applyDepositFlows` takes flows by product,
+     or by product and segment. A patch is refused whole if one line of it is: a test that sets
+     a rate on every deposit product must leave out those the bank does not offer.
+   - A game in no county market must come out the same to the cent when a stage changes only
+     how the markets' depositors behave: play the pinned game of `save.test.ts` at the commit
+     before and after and compare every month's summary and the ledger. With no pricing device
+     set and no money come for the rate, the deposit book's new arithmetic adds exact zeros.
+   - The filings' beta on a kind of deposit is of the rate paid, lags and all. A change to how
+     fast the other banks' rates follow the policy rate is checked against two replays, both in
+     the chain: the beta backtest (`--layer deposits`, 2022 to 2025) and the backtest of Phase
+     3 (`--layer agents`, 2024 to 2026).
    - No bank's name is written in config, made up or not: the data build's check for real
      names reads the shipped data only, so a name in config is never checked. A bank is named
      from the shipped data, or by a label and a number ("Nearby bank 4").
@@ -255,8 +268,9 @@ else: none of the owner's machine's notes, and none of the raw data.
    rest of the stage, say plainly what is left, and list it under "Owed on the owner's
    machine" in `docs/spec/STATUS.md`. Never edit the built data by hand.
 4. **Screenshots.** The committed ones were taken with Edge on Windows and are compared only
-   there, so a cloud session cannot regenerate them. After a change to a screen, list
-   "regenerate screenshots" as owed in `docs/spec/STATUS.md`. To look at a screen in the
+   there, so a cloud session cannot regenerate them. After a change to a screen, note it under
+   "regenerate screenshots" in `docs/spec/STATUS.md`; the owner regenerates them once for a
+   phase, after its screens stage, and not while its engine stages run (the owner, 2026-12-07). To look at a screen in the
    cloud, which a change to a screen still requires, write this machine's own screenshots to a
    folder outside the repository and read them:
    `DENOVO_LOOK=/tmp/denovo-look pnpm --filter @denovo/web exec playwright test visual --update-snapshots`

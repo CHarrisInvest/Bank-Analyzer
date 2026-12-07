@@ -39,6 +39,7 @@ import {
   readSaveHeader,
   SAVE_VERSION,
   scoutCounty,
+  surveyDepositRange,
   surveyDepositRates,
   type BankConfig,
   type GameState,
@@ -103,7 +104,7 @@ describe('a newcomer to a county', () => {
     const setting = dynamics.deposits.segments.consumerSavings;
     // One branch against three branches' worth: a quarter of what the county's branches hold.
     const none = guestDepositPull(dynamics, 'consumerSavings', faced, 0, 0, 0.02, 1, 300 * M);
-    expect(none).toEqual({ lost: 0, pull: 75 * M });
+    expect(none).toEqual({ lost: 0, lostRate: 0, pull: 75 * M, drawn: 0 });
     expect(guestDepositPull(dynamics, 'consumerSavings', faced, 0, 0, 0.02, 0, 300 * M).pull).toBe(0);
     // One office carries only so much: where the county's branches hold ten times as much across all segments, its standing in this one is held to the ceiling's share.
     const { depositsPerBranch, loansPerOffice } = dynamics.entrant.maxStanding;
@@ -278,6 +279,29 @@ describe('clearing with a newcomer in the county', () => {
     expect(surveyDepositRates(model, industry, held, banks, [0, LARCH]).savings).not.toBeCloseTo(both.savings as number, 6);
   });
 
+  it('gives the survey’s middle and its ends with one vote a bank, whatever each holds', () => {
+    const { banks, held } = fresh();
+    const range = surveyDepositRange(model, industry, held, banks, [LARCH]);
+    // Larch has two banks: Alder pays 2% on savings and Cedar 2.1%, and each counts once.
+    expect(Object.keys(range).sort()).toEqual(expect.arrayContaining(['ib_transaction', 'mmda', 'savings', 'time']));
+    expect(range.nib).toBeUndefined();
+    expect(range.savings?.p10).toBeCloseTo(0.02, 6);
+    expect(range.savings?.median).toBeCloseTo(0.02, 6);
+    expect(range.savings?.p90).toBeCloseTo(0.021, 6);
+    expect(range.time?.p10).toBeCloseTo(0.021, 6);
+    expect(range.time?.p90).toBeCloseTo(0.035, 6);
+    for (const kind of Object.values(range)) {
+      expect(kind.p10).toBeLessThanOrEqual(kind.median);
+      expect(kind.median).toBeLessThanOrEqual(kind.p90);
+    }
+    // The survey's own figure leans to the bank that holds the most; the range does not.
+    expect(surveyDepositRates(model, industry, held, banks, [LARCH]).time).toBeGreaterThan(0.03);
+    expect(range.time?.median).toBeCloseTo(0.021, 6);
+    expect(surveyDepositRange(model, industry, held, banks, [])).toEqual({});
+    // Across counties each counts by the weight given, and a county left at nothing is left out.
+    expect(surveyDepositRange(model, industry, held, banks, [0, LARCH], [0, 2])).toEqual(range);
+  });
+
   it('has borrowers ask the newcomer for loans in the markets it lends in, fewer when it prices up', () => {
     const lendingAt = (postures: (number | null)[]) => {
       const made = fresh();
@@ -365,6 +389,46 @@ describe('a game with the bank in its home county’s markets', () => {
     expect(engine.newGame(elsewhere).franchise).toBeNull();
     expect(createEngine(config, { checkInvariants: true, assets: fixtureAssets() }).newGame(setup).franchise).toBeNull();
     expect(() => engine.newGame({ ...setup, homeCounty: 9 })).toThrow(/one of the 3 counties/);
+  });
+
+  it('brings each kind of depositor only to the products that are for it, and counts in the market what its books hold', () => {
+    const { catalog } = engine;
+    const all = catalog.depositSegments.length;
+    const product = (id: string) => catalog.deposits.findIndex((entry) => entry.id === id);
+    const held = (game: GameState, segment: number) => catalog.deposits.reduce((sum, _, i) => sum + (game.bank.deposits.segmentBalance[i * all + segment] as number), 0);
+    const both = played(12);
+    const without = played(12, (game) => expect(engine.submitDecisions(game, { depositOffered: { dda_business: false } }).ok).toBe(true));
+    // With no business checking, businesses bring only what they keep in money market accounts.
+    expect(without.bank.deposits.balance[product('dda_business')]).toBe(0);
+    expect(both.bank.deposits.balance[product('dda_business')]).toBeGreaterThan(0);
+    expect(held(without, segment('smallBusiness'))).toBeLessThan(held(both, segment('smallBusiness')));
+    expect(held(without, segment('smallBusiness'))).toBeGreaterThan(0);
+    expect(deposits(without)).toBeLessThan(deposits(both));
+    // Households' checking is in household products alone.
+    expect(both.bank.deposits.segmentBalance[product('dda_business') * all + segment('consumerTransaction')]).toBe(0);
+    expect(both.bank.deposits.segmentBalance[product('dda_consumer') * all + segment('consumerTransaction')]).toBeGreaterThan(0);
+    // The markets hold the bank's deposits in each segment at what its books say its customers of that kind hold.
+    for (const game of [both, without]) {
+      for (let s = 0; s < S; s++) {
+        const counted = (game.franchise?.counties ?? []).reduce((sum, _, k) => sum + ((game.franchise?.deposits[k * S + s] as number) ?? 0), 0);
+        expect(counted).toBeCloseTo(held(game, s) / 100, 4);
+      }
+      expect(held(game, all - 1)).toBe(0);
+    }
+  });
+
+  it('keeps the survey’s range with the game, and shows it with the bank’s deposits', () => {
+    const game = engine.newGame(setup);
+    const opening = structuredClone(game.franchise?.surveyRange);
+    expect(opening?.savings?.median).toBeGreaterThan(0);
+    expect(engine.deposits(game).survey).toEqual(opening);
+    engine.advance(game, { target: { months: 2 }, stopOn: [] });
+    expect(Object.keys(game.franchise?.surveyRange ?? {}).sort()).toEqual(Object.keys(opening ?? {}).sort());
+    const opened = engine.load(engine.save(game));
+    expect(opened.franchise?.surveyRange).toEqual(game.franchise?.surveyRange);
+    // The other banks' deposits over the insurance limit come with the game too.
+    expect(opened.industry?.uninsured).toEqual(game.industry?.uninsured);
+    expect(opened.industry?.depositReference).toBe(game.industry?.depositReference);
   });
 
   it('wins its deposits and its loans from the county’s markets, month after month, with everything tying', () => {

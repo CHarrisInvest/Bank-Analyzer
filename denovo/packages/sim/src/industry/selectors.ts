@@ -48,6 +48,65 @@ export function industryTotals(model: IndustryModel, state: IndustryState): Indu
   };
 }
 
+/** One bank's deposits as its filings and the game have them. Dollars. */
+export interface BankDeposits {
+  readonly total: number;
+  /** In offices in the United States: what the shares below are of. */
+  readonly domestic: number;
+  /** In lines that pay nothing. */
+  readonly noninterest: number;
+  /** Over the insurance limit, and its share of domestic deposits. */
+  readonly uninsured: number;
+  readonly uninsuredShare: number;
+  /** As its filings had them, at the share of domestic deposits they were: through brokers, a reciprocal network and listing services, and held by states and municipalities. */
+  readonly brokered: number;
+  readonly reciprocal: number;
+  readonly listing: number;
+  readonly publicFunds: number;
+  /** The average balance of one of its accounts at the start; 0 where its filing gave no count. */
+  readonly averageAccount: number;
+}
+
+export function bankDeposits(model: IndustryModel, state: IndustryState, bank: number): BankDeposits {
+  const { sheet, depositFacts: facts } = model;
+  const at = bank * sheet.count;
+  let total = 0;
+  let domestic = 0;
+  let noninterest = 0;
+  for (const entry of sheet.deposits) {
+    const held = Math.max(0, state.sheet[at + entry.line] as number);
+    total += held;
+    if (entry.type !== 'foreign') domestic += held;
+    if (entry.type === 'nib') noninterest += held;
+  }
+  const uninsured = Math.min(domestic, state.uninsured[bank] as number);
+  return {
+    total,
+    domestic,
+    noninterest,
+    uninsured,
+    uninsuredShare: domestic > 0 ? uninsured / domestic : 0,
+    brokered: domestic * (facts.brokered[bank] as number),
+    reciprocal: domestic * (facts.reciprocal[bank] as number),
+    listing: domestic * (facts.listing[bank] as number),
+    publicFunds: domestic * (facts.publicFunds[bank] as number),
+    averageAccount: facts.averageAccount[bank] as number,
+  };
+}
+
+/** Every bank's deposits together: domestic, in lines that pay nothing, and over the insurance limit. Dollars. */
+export function industryDeposits(model: IndustryModel, state: IndustryState): { readonly domestic: number; readonly noninterest: number; readonly uninsured: number; readonly brokered: number } {
+  const sum = { domestic: 0, noninterest: 0, uninsured: 0, brokered: 0 };
+  for (let b = 0; b < model.count; b++) {
+    const own = bankDeposits(model, state, b);
+    sum.domestic += own.domestic;
+    sum.noninterest += own.noninterest;
+    sum.uninsured += own.uninsured;
+    sum.brokered += own.brokered;
+  }
+  return sum;
+}
+
 export interface StartCheck {
   readonly id: keyof IndustryModel['config']['startChecks'];
   readonly value: number;

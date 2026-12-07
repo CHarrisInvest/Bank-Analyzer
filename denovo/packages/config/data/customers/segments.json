@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "deposits": [
+    {
+      "id": "consumerTransaction",
+      "name": "Household checking",
+      "market": true,
+      "averageBalance": 9000,
+      "balanceSigma": 1.63,
+      "betaRising": 0.15,
+      "betaFalling": 0.1
+    },
+    {
+      "id": "consumerSavings",
+      "name": "Household savings",
+      "market": true,
+      "averageBalance": 15000,
+      "balanceSigma": 1.6,
+      "betaRising": 0.35,
+      "betaFalling": 0.25
+    },
+    {
+      "id": "consumerTime",
+      "name": "Household certificates",
+      "market": true,
+      "averageBalance": 60000,
+      "balanceSigma": 1.27,
+      "betaRising": 0.55,
+      "betaFalling": 0.4
+    },
+    {
+      "id": "smallBusiness",
+      "name": "Small businesses",
+      "market": true,
+      "averageBalance": 45000,
+      "balanceSigma": 1.8,
+      "betaRising": 0.25,
+      "betaFalling": 0.2
+    },
+    {
+      "id": "commercial",
+      "name": "Larger businesses",
+      "market": true,
+      "averageBalance": 1200000,
+      "balanceSigma": 0.95,
+      "betaRising": 0.6,
+      "betaFalling": 0.5
+    },
+    {
+      "id": "publicFunds",
+      "name": "Local governments",
+      "market": true,
+      "averageBalance": 5000000,
+      "balanceSigma": 1,
+      "betaRising": 0.85,
+      "betaFalling": 0.85
+    },
+    {
+      "id": "highBalanceWealth",
+      "name": "Wealthy households",
+      "market": true,
+      "averageBalance": 180000,
+      "balanceSigma": 1.17,
+      "betaRising": 0.55,
+      "betaFalling": 0.45
+    },
+    {
+      "id": "wholesale",
+      "name": "Brokers, rate boards and other banks",
+      "market": false,
+      "averageBalance": 100000,
+      "balanceSigma": 0,
+      "betaRising": 1,
+      "betaFalling": 1
+    }
+  ],
+  "source": "Appendix B §4: the average balance of each kind of depositor and the share of its balances that is insured (household checking 95%, savings 92%, certificates 85%, small businesses 70%, larger businesses 20%, wealthy households 65%; local governments hold $5 million on average and are secured by collateral, not by insurance). Accounts are spread lognormally around the average; the spread of each segment is the one that leaves appendix B’s share over the insurance limit. Money raised through brokers and rate boards comes in pieces under the limit. The betas are appendix B §4’s: how much of a move in the policy rate each kind of depositor comes to be paid, on its interest-bearing balances; for holders of certificates, the middle bank’s beta on time deposits in the increases of 2022 to 2023 and the cuts of 2024 to 2025, as the banks’ filings have it."
+}

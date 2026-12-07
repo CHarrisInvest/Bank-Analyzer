@@ -345,6 +345,11 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   let what: string;
   if (change.kind === 'mode') what = `${AREA_NAMES[id as DecisionArea] ?? id} mode`;
   else if (head === 'depositRate') what = `${nameOf(id)} rate`;
+  else if (head === 'depositTier') what = `${nameOf(rest[0] ?? '')}: balance tier ${Number(rest[1] ?? 0) + 1} against the account’s rate`;
+  else if (head === 'depositPromotion') what = rest[1] === 'months' ? `${nameOf(rest[0] ?? '')}: months new money keeps its rate` : `${nameOf(rest[0] ?? '')}: added for new money`;
+  else if (head === 'depositSpecial') what = rest[0] === 'rate' ? 'Certificate special: rate' : rest[0] === 'termMonths' ? 'Certificate special: term' : 'Certificate special';
+  else if (head === 'relationshipRate') what = 'Rate added for relationship customers';
+  else if (head === 'exceptionPricing') what = 'Bankers match the market for customers who would leave';
   else if (head === 'loanPricingLevel') what = `${nameOf(id)} pricing`;
   else if (head === 'loanStandardsLevel') what = `${nameOf(id)} standards`;
   else if (head === 'loanTerm') what = `${nameOf(rest[0] ?? '')}: ${(LOAN_TERM_NAMES.get(rest[1] ?? '') ?? rest[1] ?? '').toLowerCase()}`;

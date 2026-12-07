@@ -21,6 +21,8 @@ import { bookIndex, bookReference, RESULT_AT, RESULT_LINES, RESULT_MONTHS, type 
 
 const DAY_COUNT_BASIS = 365;
 const MONTHS_PER_QUARTER = 3;
+/** A percentage point, as a rate. */
+const POINT = 0.01;
 
 export interface IndustryMonthEnv {
   /** The month's market rates. */
@@ -149,6 +151,7 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
   const depositFactor = new Float64Array(n);
   const loanFactor = new Float64Array(n * B);
   const purchaseYield = new Float64Array(Q);
+  const shiftStep = new Float64Array(model.shifts.length);
   /** By bank: the month's provision, exact (the results kept for display are single precision). */
   const provisionOf = new Float64Array(n);
   const repaid = new Float64Array(n * B);
@@ -324,6 +327,13 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
     for (let q = 0; q < Q; q++) purchaseYield[q] = Math.max(0, treasuryYield(rates, behavior.securities.reinvestAtMonths[q] as number) + behavior.securities.spread);
     const pass = behavior.deposits.passThroughPerMonth;
     const roll = behavior.deposits.timeRollPerMonth;
+    // Money moving between kinds of deposit line as rates move: how far each shift goes this month, at every bank alike.
+    model.shifts.forEach((shift, j) => {
+      const target = (shift.perPoint * (rates.fedFunds - state.depositReference)) / POINT;
+      const gap = target - (state.depositShifted[j] as number);
+      shiftStep[j] = (gap > 0 ? gap : gap * model.shiftPace.reverseSpeed) / model.shiftPace.adjustmentMonths;
+      state.depositShifted[j] = (state.depositShifted[j] as number) + (shiftStep[j] as number);
+    });
     for (let b = 0; b < n; b++) {
       const at = b * L;
       const cashAt = at + sheet.cash;
@@ -378,6 +388,41 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
         interestExpense += ((before * rateBefore + after * (state.depositRate[b * D + d] as number)) / 2) * year;
       }
       depositFactor[b] = depositsBefore > 0 ? depositsAfter / depositsBefore : 1;
+      // What is over the insurance limit moves with the bank's deposits.
+      state.uninsured[b] = (state.uninsured[b] as number) * (depositFactor[b] as number);
+      // Its depositors move money between its lines as rates have moved: no cash moves, and the bank's deposits are what they were.
+      for (let j = 0; j < model.shifts.length; j++) {
+        const step = shiftStep[j] as number;
+        if (step === 0) continue;
+        const shift = model.shifts[j] as (typeof model.shifts)[number];
+        const lineAt = (d: number) => at + (sheet.deposits[d]?.line ?? 0);
+        if (step > 0) {
+          let moving = 0;
+          for (const d of shift.from) {
+            const out = Math.max(0, state.sheet[lineAt(d)] as number) * Math.min(1, step);
+            // Never below nothing by what rounding leaves.
+            state.sheet[lineAt(d)] = Math.max(0, (state.sheet[lineAt(d)] as number) - out);
+            moving += out;
+          }
+          if (!(moving > 0)) continue;
+          // To each kind by its share; among the lines of a kind, by what each holds.
+          for (const kind of shift.to) {
+            let held = 0;
+            for (const d of kind.lines) held += Math.max(0, state.sheet[lineAt(d)] as number);
+            for (const d of kind.lines) state.sheet[lineAt(d)] = (state.sheet[lineAt(d)] as number) + moving * kind.share * (held > 0 ? Math.max(0, state.sheet[lineAt(d)] as number) / held : 1 / kind.lines.length);
+          }
+        } else {
+          // The way back: out of the lines without a term the money went to, into those it left.
+          let base = 0;
+          for (const d of shift.from) base += Math.max(0, state.sheet[lineAt(d)] as number);
+          let sources = 0;
+          for (const kind of shift.to) for (const d of kind.lines) if (!isTime[d]) sources += Math.max(0, state.sheet[lineAt(d)] as number);
+          const back = Math.min(sources, base * Math.min(1, -step));
+          if (!(back > 0)) continue;
+          for (const kind of shift.to) for (const d of kind.lines) if (!isTime[d]) state.sheet[lineAt(d)] = Math.max(0, (state.sheet[lineAt(d)] as number) - back * (Math.max(0, state.sheet[lineAt(d)] as number) / sources));
+          for (const d of shift.from) state.sheet[lineAt(d)] = (state.sheet[lineAt(d)] as number) + back * (base > 0 ? Math.max(0, state.sheet[lineAt(d)] as number) / base : 1 / shift.from.length);
+        }
+      }
 
       // Interest on securities, cash and the other earning assets; interest on borrowed money.
       let earnedAfter = 0;

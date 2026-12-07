@@ -9,6 +9,7 @@ import { cashBalance, checkBank } from '../bank/bank';
 import { buildCatalog, type BankConfig, type Catalog } from '../bank/catalog';
 import { approvalsAllowed, leadBanks, type LeadBanks } from './programs';
 import { loanSalesView, type LoanSalesView } from './sales-views';
+import { depositsView, type DepositsView } from './deposit-views';
 import { participationsView, programsView, type ParticipationsView, type ProgramsView } from './programs-views';
 import { creditQualityView, vintagesView, type CreditQualityView, type VintagesView } from './credit-views';
 import { lendingView, type LendingView } from './lending-views';
@@ -144,6 +145,8 @@ export interface Engine {
   policySignals(state: GameState): PolicySignals;
   /** Lending > Loan sales: mortgages made for sale, and sales out of the portfolio. */
   loanSales(state: GameState): LoanSalesView;
+  /** Deposits > Composition and segments: whose the bank's deposits are, and what of them is uninsured. */
+  deposits(state: GameState): DepositsView;
   /** Lending > Programs: approvals for guaranteed lending, and the partners who send loans. */
   programs(state: GameState): ProgramsView;
   /** Lending > Participations: parts of loans sold to other banks, and parts of theirs on offer and bought. */
@@ -154,7 +157,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const catalog = buildCatalog(config);
   const calendar = createCalendar(config.game.startDate);
   const regional = options.assets?.regional ? buildRegionalModel(config.regional, options.assets.regional, catalog.macro) : null;
-  const industry = options.assets?.industry ? buildIndustryModel(config.industry, config.tiers, config.cohorts.aiSeasoningBucketMonths, options.assets.industry, industryCreditParts(config), config.cohorts.aiTiersMerged) : null;
+  const industry = options.assets?.industry ? buildIndustryModel(config.industry, config.tiers, config.cohorts.aiSeasoningBucketMonths, options.assets.industry, industryCreditParts(config), config.cohorts.aiTiersMerged, config.depositBehavior.mixShift) : null;
   const markets = industry && options.assets?.markets ? buildMarketModel(config.markets, config.marketDynamics, industry, options.assets.markets) : null;
   const industryMonth = industry ? createIndustryMonth(industry) : null;
   const depositClearing = industry && markets ? createDepositClearing(config.marketDynamics, markets, industry) : null;
@@ -333,6 +336,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     materialLoans: (state) => materialLoansView(catalog, calendar, markets, state, sellersFor(state.setup.homeState)),
     workouts: (state) => workoutsView(catalog, calendar, markets, processes, franchise, state),
     loanSales: (state) => loanSalesView(catalog, regional, franchise, state),
+    deposits: (state) => depositsView(catalog, state),
     programs: (state) => programsView(catalog, state),
     participations: (state) => participationsView(catalog, sellersFor(state.setup.homeState), state),
     advanceMonth: (state) => turn(runner, state),

@@ -44,6 +44,12 @@ export const marketDynamicsSchema = versioned(1, {
         lines: z.record(id, share).refine((weights) => Math.abs(Object.values(weights).reduce((a, b) => a + b, 0) - 1) < 1e-9, 'line weights must add to 1'),
       }),
     ),
+    /**
+     * Balances that came to a bank for its rate, whatever kind of depositor holds them (appendix B
+     * §4, the rate shopper): the share that looks for a home in a year when no rate stands out,
+     * and how much faster they leave a bank paying below the market.
+     */
+    rateMoney: z.strictObject({ churnPerYear: share, attritionSensitivity: z.number().min(0).max(10) }),
     /** The least a county's spread of rates is taken to be, so that a market where everyone pays alike does not turn on a basis point. */
     minDispersion: z.number().positive().max(0.05),
     /** A rate counts as no further from the market than this many dispersions. */

@@ -620,7 +620,8 @@ describe('switching who decides, mid-game (26 §11)', () => {
     const out = new Map<string, number | string | boolean>();
     const K = catalog.terms.length;
     for (const area of DECISION_AREAS) out.set(`mode.${area}`, decided.modes[area]);
-    catalog.deposits.forEach((p, i) => out.set(`depositRate.${p.id}`, decided.depositRates[i] as number));
+    // The rate of a product the bank does not offer is carried at the market's and is nobody's setting.
+    catalog.deposits.forEach((p, i) => (decided.depositOffered[i] ? out.set(`depositRate.${p.id}`, decided.depositRates[i] as number) : out));
     catalog.loans.forEach((p, i) => {
       out.set(`loanPricingLevel.${p.id}`, decided.loanPricingLevel[i] as number);
       out.set(`loanStandardsLevel.${p.id}`, decided.loanStandardsLevel[i] as number);
@@ -630,6 +631,20 @@ describe('switching who decides, mid-game (26 §11)', () => {
       out.set(`workouts.disposition.${p.id}`, decided.workouts.disposition[i] as number);
       if (catalog.loanSale[i]) out.set(`loanSales.mortgageShare.${p.id}`, decided.loanSales.mortgageShare[i] as number);
     });
+    // Deposit pricing beyond the rates: tiers, rates for new money, the special, a relationship rate, exception pricing.
+    const terms = decided.depositTerms;
+    catalog.deposits.forEach((p, i) => {
+      (terms.tierSpreads[i] ?? []).forEach((spread, t) => out.set(`depositTier.${p.id}.${t}`, spread));
+      out.set(`depositPromotion.${p.id}`, terms.promoAdd[i] as number);
+      if ((terms.promoAdd[i] as number) > 0) out.set(`depositPromotion.${p.id}.months`, terms.promoMonths[i] as number);
+    });
+    out.set('depositSpecial', terms.special !== null);
+    if (terms.special) {
+      out.set('depositSpecial.rate', terms.special.rate);
+      out.set('depositSpecial.termMonths', terms.special.termMonths);
+    }
+    out.set('relationshipRate', terms.relationshipBonus);
+    out.set('exceptionPricing', terms.exceptionPricing);
     out.set('autoInvest', decided.autoInvest !== null);
     if (decided.autoInvest) {
       out.set('autoInvest.targetCashShareOfAssets', decided.autoInvest.targetCashShareOfAssets);
@@ -661,7 +676,8 @@ describe('switching who decides, mid-game (26 §11)', () => {
     return missing;
   };
   // Two banks a few years in, so that there are late loans, a pipeline and mortgages for the rules to turn on: one that lends to households and one that keeps large loans one by one.
-  const consumer = engine.save(played(30, undefined, { seed: 'SWITCH-1', businessModel: 'consumer' }));
+  // The household lender prices its deposits with every device there is, so that handing the area to a department head has something to put back.
+  const consumer = engine.save(played(30, { depositTerms: { tierSpreads: { mmda: [-0.002, 0, 0.003] }, promotions: { savings: { add: 0.005, months: 6 } }, special: { termMonths: 7, rate: 0.045 }, relationshipBonus: 0.001, exceptionPricing: true } }, { seed: 'SWITCH-1', businessModel: 'consumer' }));
   const commercial = engine.save(played(30, undefined, { seed: 'SWITCH-2', businessModel: 'commercial' }));
   const banks = { consumer, commercial };
   const anyBank = fc.constantFrom('consumer' as const, 'commercial' as const);
@@ -672,7 +688,7 @@ describe('switching who decides, mid-game (26 §11)', () => {
     const game = engine.load(consumer);
     const orders = ['month', 'orders', 'loanActions', 'ruledLoanActions', 'propertyActions', 'poolSales', 'applications', 'partnerActions', 'participationOrders', 'offices'];
     const added = ['loanOffered', 'depositOffered', 'loanOpens'];
-    const compared = ['modes', 'depositRates', 'loanPricingLevel', 'loanStandardsLevel', 'loanTerms', 'loanTierLimits', 'workouts', 'loanSales', 'autoInvest', 'minimumCashShareOfDeposits', 'cblrElected', 'material', 'partners', 'allowance'];
+    const compared = ['modes', 'depositRates', 'depositTerms', 'loanPricingLevel', 'loanStandardsLevel', 'loanTerms', 'loanTierLimits', 'workouts', 'loanSales', 'autoInvest', 'minimumCashShareOfDeposits', 'cblrElected', 'material', 'partners', 'allowance'];
     expect(Object.keys(game.decisions ?? {}).sort()).toEqual([...orders, ...added, ...compared].sort());
   });
 

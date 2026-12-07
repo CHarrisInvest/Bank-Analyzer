@@ -32,6 +32,16 @@ export interface IndustryState {
   depositRate: Float32Array;
   /** Bank × deposit line: the rate the bank offers on new money, which the rate it pays moves toward. */
   depositOffered: Float32Array;
+  /** By bank: its deposits over the insurance limit, dollars (08 §4): they move with its domestic deposits. */
+  uninsured: Float64Array;
+  /**
+   * Money moving between a bank's kinds of deposit line as rates move (08 §3.4): by shift of
+   * `depositBehavior.mixShift`, the share of balances that has moved so far, at every bank alike;
+   * and the policy rate the shifts are measured from, which is the one the banks' lines were
+   * measured at.
+   */
+  depositShifted: Float64Array;
+  depositReference: number;
   /** By bank: what the bank adds to, or takes off, every rate it offers because of its need for funding. */
   depositPremium: Float32Array;
   /** By bank: how far the bank has moved its loan pricing from where it started, in dispersions of loan rates; above zero is dearer. */
@@ -183,6 +193,9 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates, pa
     securitiesYield: new Float32Array(n * model.securitiesBuckets.length),
     depositRate: Float32Array.from(model.depositRate),
     depositOffered: Float32Array.from(model.depositRate),
+    uninsured: new Float64Array(n),
+    depositShifted: new Float64Array(model.shifts.length),
+    depositReference: rates.fedFunds,
     depositPremium: new Float32Array(n),
     loanPosture: new Float32Array(n),
     bookSpread: new Float32Array(n * B),
@@ -224,6 +237,12 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates, pa
     const values = model.column(name);
     for (let b = 0; b < n; b++) state.sheet[b * L + line] = values[b] as number;
   });
+  // What is over the insurance limit: the share of its domestic deposits each bank reported.
+  for (let b = 0; b < n; b++) {
+    let domestic = 0;
+    for (const entry of sheet.deposits) if (entry.type !== 'foreign') domestic += Math.max(0, state.sheet[b * L + entry.line] as number);
+    state.uninsured[b] = domestic * (model.depositFacts.uninsured[b] as number);
+  }
 
   // ---- Loans: each book spread over the tiers its bank lends to and the ages its history shows ----
   const { balance, coupon, spread, remTerm } = state.loans;
@@ -368,6 +387,8 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
     [state.securitiesYield, n * R],
     [state.depositRate, n * sheet.deposits.length],
     [state.depositOffered, n * sheet.deposits.length],
+    [state.uninsured, n],
+    [state.depositShifted, model.shifts.length],
     [state.depositPremium, n],
     [state.loanPosture, n],
     [state.bookSpread, n * books.length],
@@ -396,6 +417,7 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
   ];
   if (lengths.some(([list, length]) => !list || list.length !== length)) return 'this save was made with a different set of banks or loan books';
   if (!Number.isFinite(state.startStress) || !Number.isInteger(state.creditMonths) || state.creditMonths < 0) return 'the banks of the save are not valid';
+  if (!Number.isFinite(state.depositReference)) return 'the banks of the save are not valid';
   if (!Number.isFinite(state.policyRate) || !Number.isInteger(state.resultsAt) || state.resultsAt < 0 || state.resultsAt >= RESULT_MONTHS) return 'the banks of the save are not valid';
   return null;
 }

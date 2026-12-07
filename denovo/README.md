@@ -8,7 +8,7 @@ self-contained pnpm workspace and shares nothing with the BankSift site at the r
 pnpm install
 pnpm check        # lint, typecheck, unit tests
 pnpm verify       # everything a stage is checked with, in one run with one summary: check, the backtest, the start
-                  # checks, the severe recession, the credit calibration, a ten-year game held to its budgets (a month, a
+                  # checks, the severe recession, the credit calibration, the deposit betas, a ten-year game held to its budgets (a month, a
                   # forecast, a preview of a change, the save), the web build and the browser tests (--data rebuilds
                   # the data first; --quick runs check and the browser tests only)
 pnpm sim:bench    # scale benchmark: 4,300 synthetic banks through a month
@@ -19,12 +19,16 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel fo
                   # for lending partners, --buy for parts of other banks' loans, --patch for any
                   # change to the settings before the first month (JSON, e.g. a policy or a mode),
                   # --digest for a count of what policies and department heads did, --credit for a line
-                  # each year on late and modified loans, property held and charge-offs, and --budgets to
-                  # time a forecast and a preview and hold the game to the budgets of game.json (see --help)
+                  # each year on late and modified loans, property held and charge-offs, --budgets to
+                  # time a forecast and a preview and hold the game to the budgets of game.json, --deposits
+                  # for two lines each year on whose the deposits are, what is uninsured, what they are
+                  # paid and the bank's beta (deposit pricing beyond the rates goes in --patch), and --offer and
+                  # --drop to add and stop deposit products (see --help)
 pnpm sim:calibrate # the economy over many seeds against its calibration bands (needs pnpm data:build first)
                   # --layer industry, agents (the backtest), stress (a severe recession forced on every bank)
-                  # or credit (the credit model against the Federal
-                  # Reserve's charge-off rates and appendix B) for the other layers
+                  # credit (the credit model against the Federal
+                  # Reserve's charge-off rates and appendix B) or deposits (the banks through the rates of 2022
+                  # to 2025, against the betas of their filings) for the other layers
 pnpm web          # the game at http://localhost:5173/game/de-novo/ (needs pnpm data:build first)
 pnpm web:build    # production build of the game to apps/web/dist
 pnpm e2e          # browser tests and screenshots of every screen (see below)

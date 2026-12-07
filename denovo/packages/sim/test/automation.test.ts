@@ -316,11 +316,12 @@ describe('a game priced by policy', () => {
     const staffed = <T extends Record<string, number>>(perOffice: T) => Object.fromEntries(Object.keys(perOffice).map((family) => [family, 1e9])) as T;
     const engine = createEngine({ ...config, funnel: { ...funnelConfig, capacity: { ...funnelConfig.capacity, branch: staffed(funnelConfig.capacity.branch), lpo: staffed(funnelConfig.capacity.lpo) } } }, { checkInvariants: true });
     const game = engine.newGame(setup({ style: 'handsOn', countyDeposits: 12_000_000_000 }));
-    engine.submitDecisions(game, {
+    const priced = engine.submitDecisions(game, {
       loanPricingLevel: Object.fromEntries(catalog.loans.filter((_, i) => game.settings.loanOffered[i]).map((p) => [p.id, 1])),
       loanStandardsLevel: Object.fromEntries(catalog.loans.filter((_, i) => game.settings.loanOffered[i]).map((p) => [p.id, 1])),
-      depositRates: Object.fromEntries(catalog.deposits.filter((p) => p.type !== 'nib').map((p) => [p.id, 0])),
+      depositRates: Object.fromEntries(catalog.deposits.filter((p, i) => p.type !== 'nib' && game.settings.depositOffered[i]).map((p) => [p.id, 0])),
     });
+    expect(priced.ok).toBe(true);
     const kinds = new Set<string>();
     let turnedAway = 0;
     for (let i = 0; i < 36; i++) {
@@ -402,11 +403,12 @@ describe('a bank in the county markets, priced by policy', () => {
     expect([...handAlerts]).toEqual(expect.arrayContaining(['borrowedFunds', 'loansTurnedAway']));
     expect(byHand.summaries.every((summary) => summary.cash >= 0)).toBe(true);
     const ratio = (game: GameState) => fundingRatio(among.catalog, game.bank) as number;
-    // The policy prices loans up and pays up for deposits instead: it turns away far fewer borrowers it has approved, and ends with more deposits and loans near its band.
+    // The policy prices loans up and pays up for deposits instead: it turns away far fewer borrowers it has approved, gathers more deposits while it is short of them and ends with loans near its band.
     expect(policyTurnedAway).toBeLessThan(handTurnedAway / 2);
     expect(ratio(byHand)).toBeGreaterThan(ratio(byPolicy));
     expect(ratio(byPolicy)).toBeLessThan(house.high + 0.15);
-    expect(byPolicy.summaries.at(-1)?.deposits ?? 0).toBeGreaterThan(byHand.summaries.at(-1)?.deposits ?? 0);
+    // Two years in, that is; in the third the market's rates fall below the ones the bank run by hand never changed, and money comes to it for its rate.
+    expect(byPolicy.summaries.at(-13)?.deposits ?? 0).toBeGreaterThan((byHand.summaries.at(-13)?.deposits ?? 0) * 1.2);
     expect(byPolicy.automation.depositPremium).toBeGreaterThan(0);
     expect(Math.max(...(byPolicy.decisions?.loanPricingLevel ?? []))).toBeGreaterThan(3);
     // A department head with the house band does as the policy does at its defaults.

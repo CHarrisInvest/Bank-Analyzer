@@ -6,6 +6,7 @@
 import { coaConfig, type CoaConfig } from './coa';
 import { cohortsConfig, type CohortsConfig } from './cohorts';
 import { creditConfig, tiersConfig, type CreditConfig, type TiersConfig } from './credit';
+import { depositBehaviorConfig, type DepositBehaviorConfig } from './deposit-behavior';
 import { capitalConfig, opexConfig, taxConfig, type CapitalConfig, type OpexConfig, type TaxConfig } from './finance';
 import { funnelConfig, type FunnelConfig } from './funnel';
 import { gameConfig, type GameConfig } from './game';
@@ -24,6 +25,7 @@ import { depositProducts, loanProducts, securitiesConfig, type DepositProduct, t
 import { programsConfig, type ProgramsConfig } from './programs';
 import { regionalModelConfig, type RegionalModelConfig } from './regional';
 import { salesConfig, type SalesConfig } from './sales';
+import { segmentsConfig, type SegmentsConfig } from './segments';
 import { standinConfig, type StandinConfig } from './standin';
 import { statesConfig, workoutsConfig, type StatesConfig, type WorkoutsConfig } from './workouts';
 
@@ -33,6 +35,10 @@ export interface BankConfig {
   readonly loanProducts: readonly LoanProduct[];
   readonly depositProducts: readonly DepositProduct[];
   readonly securities: SecuritiesConfig;
+  /** The kinds of depositor: how large their accounts are, and so how much of their money is insured. */
+  readonly segments: SegmentsConfig;
+  /** How depositors behave, and what pricing can do beyond one rate for each product. */
+  readonly depositBehavior: DepositBehaviorConfig;
   readonly tiers: TiersConfig;
   /** What defaults answer to and what a default loses. */
   readonly credit: CreditConfig;
@@ -77,6 +83,8 @@ export const bankConfig: BankConfig = {
   loanProducts,
   depositProducts,
   securities: securitiesConfig,
+  segments: segmentsConfig,
+  depositBehavior: depositBehaviorConfig,
   tiers: tiersConfig,
   credit: creditConfig,
   funnel: funnelConfig,

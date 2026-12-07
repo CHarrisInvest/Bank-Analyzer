@@ -176,6 +176,17 @@ describe('saving a game with an economy', () => {
 // written-down loan on real property waits for its foreclosure, by the state's process, instead of being sold on a fixed schedule; the
 // property is then held as other real estate owned, costs money and is sold in the way chosen. The state also gained the loans on modified
 // terms, the workouts book, the program and the way of selling by product, the actions queued on single properties and the appraisal term.
+// Re-pinned 2026-12-07 with the deposit book by segment (docs/spec/24, Phase 5 stage 1): the state changed and the results did not. The
+// catalog gained thirteen deposit products and fourteen accounts, and the bank's deposits are kept by kind of depositor. Three games of a
+// bank in no county market (this one, one run by hand and one as a bank opens) were set beside the commit before: every month's summary,
+// the ledger and the deposits by product are what they were to the cent through 120 months.
+// Re-pinned 2026-12-07 with deposit pricing and behaviour (docs/spec/24, Phase 5 stage 2): the state changed and the results did not.
+// The state gained the money that came for the rate, balances on a rate for new money, what betas are measured from, the pricing
+// beyond the rates and one product (the certificate special). The same three games of a bank in no county market were set beside the
+// commit before: every month's summary, the ledger and the deposits by product are what they were to the cent through 120 months.
+// Re-pinned 2026-12-07 with the other banks' deposits (docs/spec/24, Phase 5 stage 3): the state changed and the results did not. A
+// bank's deposit book now carries the policy rate its shifts between accounts are measured from. The same three games of a bank in no
+// county market were set beside the commit before: the same to the cent through 120 months.
 describe('golden hashes, with an economy', () => {
   // Pinned 2026-12-05 with the national model (docs/spec/24, Phase 2). These move with any change to
   // the economy or the bank; the hashes in save.test.ts cover the bank alone, with rates frozen.
@@ -211,9 +222,9 @@ describe('golden hashes, with an economy', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"00e8456584c527c4"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"3552c47e3a263b0e"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"2497a05f60e5b5fc"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"bd9611540037c653"`);
   });
 });

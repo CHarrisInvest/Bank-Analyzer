@@ -8,6 +8,7 @@
 import type { BankConfig, Catalog } from '../../bank/catalog';
 import { NO_CYCLE, type CycleEffects } from '../../bank/cycle';
 import { createDepositPlan, createLoanPlan, type DepositPlan, type LoanPlan } from '../../bank/demand';
+import type { SegmentTerms } from '../../bank/deposit-pricing';
 import type { FundingResult } from '../../bank/funding';
 import { createClosings, type BankLoanParams, type Closings } from '../../bank/loan-book';
 import type { PhaseId, PhaseStep } from '../../core/tick';
@@ -64,6 +65,9 @@ export interface MonthWork {
   /** Bank × book: what the month's clearing has each bank lend; null in a month without clearing. */
   loanOriginations: Float64Array | null;
   readonly segmentRates: Float64Array;
+  /** Segment × kind of account: where each segment's new money goes this month, as rates have moved it; and what the bank's pricing and customers add to each segment in the clearing. */
+  readonly depositLines: Float64Array;
+  readonly segmentTerms: SegmentTerms[];
   /** When set, the economy follows this path instead of being simulated. */
   driven: MacroPath | null;
   /** The month's approvals as they close, after the pipeline. */
@@ -94,6 +98,8 @@ export function createMonthWork(parts: EngineParts): MonthWork {
     depositFactors: null,
     loanOriginations: null,
     segmentRates: new Float64Array(franchise ? franchise.segments.length : 0),
+    depositLines: Float64Array.from(catalog.segmentLines),
+    segmentTerms: [],
     driven: null,
     closing: createClosings(catalog),
     partnerWork: createPartnerLending(catalog),

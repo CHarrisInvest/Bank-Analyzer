@@ -2,10 +2,28 @@
   "schemaVersion": 1,
   "id": "cd_24m",
   "name": "24-month certificates of deposit",
-  "callReport": { "rcELine": "RC-E M.2.b and M.2.c" },
-  "ledger": { "balance": "2150", "interestExpense": "5140" },
+  "description": "Money left with the bank for 24 months at a rate fixed on the day it is opened.",
+  "callReport": {
+    "rcELine": "RC-E M.2.b and M.2.c"
+  },
+  "ledger": {
+    "balance": "2150",
+    "interestExpense": "5140"
+  },
   "type": "time",
+  "source": "customers",
   "termMonths": 24,
   "earlyWithdrawalPenaltyMonths": 6,
-  "segments": ["consumer", "smallBusiness"]
+  "segments": [
+    "consumerTransaction",
+    "consumerSavings",
+    "consumerTime",
+    "smallBusiness",
+    "commercial",
+    "publicFunds",
+    "highBalanceWealth"
+  ],
+  "offered": {
+    "through": "deposits"
+  }
 }

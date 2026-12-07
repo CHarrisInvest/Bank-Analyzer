@@ -6,6 +6,7 @@ export { cohortsConfig, cohortsConfigSchema, type CohortsConfig } from './cohort
 export { ACCOUNT_CLASSES, coaConfig, coaConfigSchema, parentCode, type AccountClass, type CoaAccount, type CoaConfig } from './coa';
 export {
   BENCHMARKS,
+  DEPOSIT_SOURCES,
   DEPOSIT_TYPES,
   depositProducts,
   depositProductSchema,
@@ -17,6 +18,7 @@ export {
   SEGMENTS,
   type BenchmarkId,
   type DepositProduct,
+  type DepositSource,
   type DepositType,
   type LoanFamily,
   type LoanProduct,
@@ -27,6 +29,8 @@ export { prepaymentConfig, prepaymentConfigSchema, type PrepaymentConfig, type P
 export { materialConfig, materialConfigSchema, type MaterialConfig } from './material';
 export { FORECLOSURE_PROCESSES, statesConfig, statesConfigSchema, workoutsConfig, workoutsConfigSchema, type ForeclosureProcess, type StatesConfig, type WorkoutsConfig } from './workouts';
 export { salesConfig, salesConfigSchema, type SalesConfig } from './sales';
+export { depositBehaviorConfig, depositBehaviorSchema, type DepositBehaviorConfig } from './deposit-behavior';
+export { segmentsConfig, segmentsConfigSchema, type SegmentsConfig } from './segments';
 export { programsConfig, programsConfigSchema, type ProgramsConfig } from './programs';
 export { policiesConfig, policiesConfigSchema, type PoliciesConfig } from './policies';
 export { creditCalibrationConfig, creditCalibrationConfigSchema, type CreditCalibrationConfig } from './credit-calibration';
@@ -82,4 +86,4 @@ export { industryConfig, industryConfigSchema, type IndustryConfig } from './ind
 export { marketStructureConfig, marketStructureSchema, type MarketStructureConfig } from './markets';
 export { marketDynamicsConfig, marketDynamicsSchema, type MarketDynamicsConfig } from './market-dynamics';
 export { OFFICE_KINDS, officesConfig, officesConfigSchema, type OfficeKind, type OfficesConfig } from './network';
-export { backtestConfig, backtestConfigSchema, type BacktestConfig, type BacktestFigure } from './backtest';
+export { backtestConfig, backtestConfigSchema, depositBacktestConfig, depositBacktestConfigSchema, type BacktestConfig, type BacktestFigure, type DepositBacktestConfig } from './backtest';

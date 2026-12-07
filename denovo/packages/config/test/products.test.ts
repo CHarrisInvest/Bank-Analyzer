@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loanProducts, loanProductSchema } from '../src/index';
+import { depositProducts, depositProductSchema, loanProducts, loanProductSchema, segmentsConfig, segmentsConfigSchema } from '../src/index';
 
 const base = loanProducts.find((p) => p.id === 'ci_term') as (typeof loanProducts)[number];
 const problems = (product: unknown): string[] => {
@@ -33,5 +33,38 @@ describe('loan product files', () => {
     // A loan that is neither amortizes over its term.
     expect(problems({ ...base, term: { months: 60, amortMonths: 240, balloon: false } })).toEqual(['term.amortMonths']);
     expect(problems({ ...base, term: { months: 60, amortMonths: 60, ioMonths: 72, balloon: false } })).toEqual(['term.ioMonths']);
+  });
+});
+
+describe('deposit products and the kinds of depositor', () => {
+  const ids = segmentsConfig.deposits.map((segment) => segment.id);
+
+  it('defines every product of 08 §1, each for kinds of depositor that exist', () => {
+    expect(depositProducts.map((p) => p.id)).toEqual(expect.arrayContaining(['dda_consumer', 'checking_interest', 'savings', 'mmda', 'cd_3m', 'cd_60m', 'ira_cd', 'ira_savings', 'hsa', 'dda_business', 'business_interest_checking', 'commercial_sweep', 'public_funds', 'escrow', 'brokered_cd', 'reciprocal', 'listing_service_cd', 'sweep_brokerage', 'baas_program', 'correspondent_due_to']));
+    for (const p of depositProducts) for (const id of p.segments) expect(ids, `${p.id} is for ${id}`).toContain(id);
+    // What is raised through brokers and rate boards is no county's money; what customers hold is.
+    for (const p of depositProducts) {
+      const wholesale = p.segments.includes('wholesale');
+      if (p.source === 'customers') expect(wholesale, p.id).toBe(false);
+      if (p.source === 'brokered' || p.source === 'listing') expect(p.segments, p.id).toEqual(['wholesale']);
+      if (p.offered.through === 'deposits') expect(p.source, p.id).toBe('customers');
+    }
+  });
+
+  it('refuses a product that names a segment twice, or a term on an account without one', () => {
+    const savings = depositProducts.find((p) => p.id === 'savings');
+    expect(depositProductSchema.safeParse({ ...savings, segments: ['consumerSavings', 'consumerSavings'] }).success).toBe(false);
+    expect(depositProductSchema.safeParse({ ...savings, termMonths: 12 }).success).toBe(false);
+    expect(depositProductSchema.safeParse({ ...savings, type: 'brokered' }).success).toBe(false);
+    expect(depositProductSchema.safeParse({ ...savings, offered: { through: 'business' } }).success).toBe(false);
+    expect(depositProductSchema.safeParse(savings).success).toBe(true);
+  });
+
+  it('lists the segments of the county markets first, each with an average balance', () => {
+    expect(ids.slice(0, 7)).toEqual(['consumerTransaction', 'consumerSavings', 'consumerTime', 'smallBusiness', 'commercial', 'publicFunds', 'highBalanceWealth']);
+    expect(segmentsConfig.deposits.filter((segment) => !segment.market).map((segment) => segment.id)).toEqual(['wholesale']);
+    const [first, second, ...rest] = segmentsConfig.deposits;
+    expect(segmentsConfigSchema.safeParse({ ...segmentsConfig, deposits: [{ ...first, market: false }, second, ...rest] }).success).toBe(false);
+    expect(segmentsConfigSchema.safeParse({ ...segmentsConfig, deposits: [first, first, ...rest] }).success).toBe(false);
   });
 });

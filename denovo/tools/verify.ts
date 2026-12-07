@@ -2,7 +2,8 @@
  * Everything a stage is checked with before it is pushed, in one run with one summary:
  *
  *   pnpm verify            lint, typecheck and unit tests; the backtest of the other banks, the
- *                          start checks, the credit model's calibration and a ten-year game on
+ *                          start checks, the credit model's calibration, the banks' deposit
+ *                          betas against their filings and a ten-year game on
  *                          the data already built, held to the budgets of game.json (a month, a
  *                          forecast, a preview, the save); the web build and the browser tests
  *   pnpm verify --data     first rebuilds the data and the backtest's inputs (after a change to
@@ -83,6 +84,14 @@ const steps = {
   }),
   stress: step('stress', 'Severe recession, every bank', 'pnpm sim:calibrate --layer stress --markets', (out) => (/PASS: every kind of loan/.test(out) ? `${last(out, /All loans: the worst quarter's net charge-offs were ([\d.]+%)/g)?.[1] ?? ''} of loans a year at the worst` : (last(out, /(\d+ kinds of loan are outside the band)/g)?.[1] ?? ''))),
   credit: step('credit', 'Credit model against the record', 'pnpm sim:calibrate --layer credit', (out) => (/PASS: every product/.test(out) ? 'every product and kind of loan in its band' : (last(out, /(\d+ figures are outside their band)/g)?.[1] ?? ''))),
+  deposits: step('deposits', 'Deposit betas against the record', 'pnpm sim:calibrate --layer deposits --markets', (out) => {
+    // The first such line is the middle bank's; the bank that prices at its market's middle has one too.
+    const beta = (label: string) => [...out.matchAll(new RegExp(`Interest-bearing deposits, rates ${label}\\s+([\\d.]+)\\s+([\\d.]+)`, 'g'))][0];
+    const rising = beta('rising');
+    const falling = beta('falling');
+    const told = rising && falling ? `middle bank ${rising[1]} rising (filings ${rising[2]}), ${falling[1]} falling (${falling[2]})` : '';
+    return /PASS: every beta/.test(out) ? told : (last(out, /(\d+ of the checks miss)/g)?.[1] ?? told);
+  }),
   run: step('run', 'Ten-year game, invariants, budgets', 'pnpm sim:run --months 120 --industry --budgets', (out) => {
     const pace = last(out, /([\d.]+) ms a month/g)?.[1];
     const failed = /The bank failed/.test(out) ? '; the bank failed' : '';
@@ -114,7 +123,7 @@ async function main(): Promise<void> {
   const results: StepResult[] = [];
   if (flags.has('--data')) results.push(...(await inOrder([steps.build, steps.backtestData])));
   if (results.every((result) => result.ok)) {
-    const calibrations = flags.has('--quick') ? [] : [steps.backtest, steps.industry, steps.stress, steps.credit];
+    const calibrations = flags.has('--quick') ? [] : [steps.backtest, steps.industry, steps.stress, steps.credit, steps.deposits];
     const [checked, calibrated] = await Promise.all([inOrder([steps.check]), inOrder(calibrations)]);
     results.push(...checked, ...calibrated);
     // Alone, and whatever came before: the ten-year game is timed, the browser tests time what they see, and a failed unit test says nothing about either.

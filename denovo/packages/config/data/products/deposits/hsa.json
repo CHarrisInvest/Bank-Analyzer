@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "hsa",
+  "name": "Health savings accounts",
+  "description": "Savings for medical costs, opened through employers.",
+  "callReport": {
+    "rcELine": "RC-E M.2.a.(2)"
+  },
+  "ledger": {
+    "balance": "2130",
+    "interestExpense": "5120"
+  },
+  "type": "savings",
+  "source": "customers",
+  "segments": [
+    "consumerSavings"
+  ],
+  "offered": {
+    "through": "business",
+    "business": "hsa_custodian",
+    "name": "Health savings custody"
+  }
+}

@@ -3,7 +3,9 @@
  * among their banks, and the other banks' own month.
  */
 import { cycleEffects } from '../../bank/cycle';
-import { planDeposits, planLoans } from '../../bank/demand';
+import { planDeposits, planLoans, surveyedDepositRate } from '../../bank/demand';
+import { shiftedLines } from '../../bank/deposit-behavior';
+import { priceDeposits, segmentTerms } from '../../bank/deposit-pricing';
 import { createLoanDemand, loanDemand } from '../../markets/loan-demand';
 import { demandInputs } from '../credit';
 import { loanParams } from '../../bank/loan-book';
@@ -11,8 +13,9 @@ import { macroSource, nationalConditions, nationalDrivers } from '../../credit/c
 import type { IndustryCreditEnv } from '../../industry/credit';
 import { type PlayerDecisions } from '../decisions';
 import { type Rng } from '../../core/rng';
-import { projectGuest } from '../../markets/guest';
-import { franchiseCapacity, franchiseDepositPlan, franchiseLoanPlan, franchisePostures, franchiseSegmentRates } from '../franchise';
+import { projectGuest, type Guest } from '../../markets/guest';
+import type { FranchiseModel } from '../franchise';
+import { franchiseCapacity, franchiseDepositPlan, franchiseLoanPlan, franchisePostures, franchiseSegmentRates, productWeights } from '../franchise';
 import { GROWTH_AT } from '../../regional/state';
 import { type GameState } from '../state';
 import { decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
@@ -30,6 +33,14 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     const drawn = ctx.mode === 'stochastic' && !work.driven;
     return { conditions, source, historyMonths: state.macro.historyRows - 1, ...(area && bankArea ? { areaFactor: bankAreaFactor } : {}), ...(drawn ? { rng: (bank: number) => ctx.rngFor('agents', bank) } : {}) };
   }
+  /** What the bank offers each segment this month: its rates as each is paid them, and what its pricing and customers add. */
+  function guestOffer(state: GameState, guest: Guest, model: FranchiseModel) {
+    const decisions = decisionsOf(state);
+    const book = state.bank.deposits;
+    const lines = shiftedLines(catalog, book, work.depositLines);
+    const weights = productWeights(catalog, book, state.rates, guest.survey, decisions.depositOffered, new Float64Array(catalog.deposits.length));
+    return { rates: franchiseSegmentRates(catalog, model, guest, book, state.rates, decisions.depositOffered, segmentRates, decisions.depositTerms, lines), terms: segmentTerms(catalog, book, decisions.depositTerms, weights, work.segmentTerms) };
+  }
   const lendingOf = (decisions: PlayerDecisions) => ({ pricingLevel: decisions.loanPricingLevel, standardsLevel: decisions.loanStandardsLevel, offered: decisions.loanOffered, terms: decisions.loanTerms, tierLimits: decisions.loanTierLimits });
   return {
     marketSizing: [
@@ -38,6 +49,10 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         work.cycle = cycleEffects(catalog, state.macro);
         const market = { countyDeposits: state.setup.countyDeposits, monthsOpen: ctx.month, loanDemandMultiple: work.cycle.demandMultiple };
         for (let i = 0; i < decisions.depositRates.length; i++) state.bank.deposits.rate[i] = decisions.depositRates[i] as number;
+        // What the month's pricing adds to the rates over each product's balances: tiers, a relationship rate, rates for new money, rates matched.
+        const book = state.bank.deposits;
+        book.specialTerm = decisions.depositTerms.special?.termMonths ?? 0;
+        priceDeposits(catalog, book, decisions.depositTerms, (product) => surveyedDepositRate(catalog, state.rates, product, state.franchise?.survey));
         work.params = loanParams(catalog, state.rates);
         // A bank in the county markets has its month's business from them, once they clear; one that is not is given a share of its home county's.
         if (state.franchise && franchise) return;
@@ -50,7 +65,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       (state) => {
         if (!state.industry || !state.markets || !markets || !depositClearing) return;
         const counties = state.regional && regional && regional.count === markets.counties ? state.regional.growth.subarray(GROWTH_AT.deposits * regional.count, (GROWTH_AT.deposits + 1) * regional.count) : null;
-        const visitor = state.franchise && franchise ? { guest: state.franchise, rates: franchiseSegmentRates(catalog, franchise, state.franchise, state.bank.deposits, state.rates, decisionsOf(state).depositOffered, segmentRates) } : undefined;
+        const visitor = state.franchise && franchise ? { guest: state.franchise, ...guestOffer(state, state.franchise, franchise) } : undefined;
         work.depositFactors = depositClearing.clear(state.markets, state.industry, counties, visitor);
       },
       // Loans: what each county's lenders were repaid this month, with the county's growth, is lent again and split among them.
@@ -73,9 +88,10 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const lending = lendingOf(decisions);
         // With no other banks to clear against (a projection), each county is taken as it last cleared.
         if (!state.markets) {
-          projectGuest(config.marketDynamics, franchise.segments, franchise.loanMarkets, state.franchise, franchiseSegmentRates(catalog, franchise, state.franchise, state.bank.deposits, state.rates, decisions.depositOffered, segmentRates), franchisePostures(catalog, franchise, lending), franchiseCapacity(catalog, franchise, state.franchise, franchisePostures(catalog, franchise, lending)));
+          const offer = guestOffer(state, state.franchise, franchise);
+          projectGuest(config.marketDynamics, franchise.segments, franchise.loanMarkets, state.franchise, offer.rates, franchisePostures(catalog, franchise, lending), franchiseCapacity(catalog, franchise, state.franchise, franchisePostures(catalog, franchise, lending)), offer.terms);
         }
-        franchiseDepositPlan(catalog, franchise, state.franchise, state.bank.deposits, state.rates, depositPlan, decisions.depositOffered);
+        franchiseDepositPlan(catalog, franchise, state.franchise, state.bank.deposits, state.rates, depositPlan, decisions.depositOffered, decisions.depositTerms, shiftedLines(catalog, state.bank.deposits, work.depositLines));
         franchiseLoanPlan(catalog, franchise, state.franchise, state.rates, lending, loanPlan, state.macro?.values ?? null);
       },
     ],

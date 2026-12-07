@@ -12,6 +12,7 @@ import {
   impactBetween,
   delegationDigest,
   marketDepositRate,
+  uninsuredDeposits,
   marketRatesFromMacro,
   money,
   monthChangeList,
@@ -140,7 +141,7 @@ describe('a month', () => {
     const digest = delegationDigest(state);
     expect(digest.find((c) => c.control === 'mode.depositPricing')).toMatchObject({ kind: 'mode', from: 'manual', to: 'policy', mode: 'policy' });
     expect(digest.find((c) => c.control === 'depositRate.savings')).toMatchObject({ from: 0.035, mode: 'policy', unit: 'rate', reason: { code: 'followedMarket' }, effect: { kind: 'annualInterestCost' } });
-    expect(digest.filter((c) => c.control.startsWith('depositRate.')).length).toBe(catalog.deposits.filter((p) => p.type !== 'nib').length);
+    expect(digest.filter((c) => c.control.startsWith('depositRate.')).length).toBe(catalog.deposits.filter((p, i) => p.type !== 'nib' && state.settings.depositOffered[i]).length);
 
     // Back to Manual: the policy's rates are the starting point, so nothing moves.
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' } });
@@ -411,9 +412,15 @@ describe('business model', () => {
     // 21_new_game_and_onboarding.md §4: auto, personal, a portfolio mortgage and a home equity line; and business lines and term loans with commercial real estate.
     expect(offered(loanIds, consumer.settings.loanOffered)).toEqual(['auto_direct', 'res_1st_fixed30', 'heloc', 'personal_installment']);
     expect(offered(loanIds, commercial.settings.loanOffered)).toEqual(['ci_term', 'cre_owner_occ', 'cre_nonowner_office', 'cre_nonowner_retail', 'cre_nonowner_industrial', 'cre_nonowner_other', 'ci_line']);
-    expect(offered(depositIds, consumer.settings.depositOffered)).not.toContain('dda_business');
-    expect(offered(depositIds, commercial.settings.depositOffered)).toEqual(expect.arrayContaining(['dda_business', 'mmda', 'cd_12m']));
+    // Either takes the checking of households and of businesses: a branch turns away neither.
+    expect(offered(depositIds, consumer.settings.depositOffered)).toEqual(expect.arrayContaining(['dda_consumer', 'dda_business', 'checking_interest', 'savings']));
+    expect(offered(depositIds, commercial.settings.depositOffered)).toEqual(expect.arrayContaining(['dda_consumer', 'dda_business', 'mmda', 'cd_12m']));
     expect(offered(depositIds, commercial.settings.depositOffered)).not.toContain('savings');
+    // Without a business model: the deposit products a new bank can open with, and none that is raised in Treasury or opens with a business line.
+    expect(engine.newGame(setup()).settings.depositOffered).toEqual(catalog.depositOpening);
+    expect(offered(depositIds, catalog.depositOpening)).toHaveLength(12);
+    expect(offered(depositIds, catalog.depositOfferable)).toEqual(expect.arrayContaining(['business_interest_checking', 'ira_savings', 'ira_cd']));
+    for (const id of ['brokered_cd', 'public_funds', 'reciprocal', 'hsa', 'escrow']) expect(catalog.depositOfferable[depositIds.indexOf(id)]).toBe(false);
     // Without a business model: every product a bank may add from Lending, and none that waits for a business line, a partner or an approval.
     expect(engine.newGame(setup()).settings.loanOffered).toEqual(catalog.loanOfferable);
     expect(offered(loanIds, catalog.loanOfferable)).toHaveLength(23);
@@ -567,5 +574,80 @@ describe('the projected effect of a change', () => {
     expect(impactBetween(base, lends).driver).toBe('netInterestIncome');
     const reserves = base.map((m) => ({ ...m, netIncome: m.netIncome - 700_00, provision: m.provision + 800_00 }));
     expect(impactBetween(base, reserves).driver).toBe('provision');
+  });
+});
+
+describe('adding and dropping deposit products', () => {
+  const at = depositIndex;
+  it('adds a product from the coming month at the market’s rate, and refuses one that is not added from Deposits', () => {
+    const state = engine.newGame(setup({ businessModel: 'consumer', style: 'handsOn' }));
+    expect(state.settings.depositOffered[at('ira_cd')]).toBe(false);
+    for (const id of ['brokered_cd', 'public_funds', 'hsa']) expect(engine.submitDecisions(state, { depositOffered: { [id]: true } })).toMatchObject({ ok: false, issues: [{ control: `depositOffered.${id}`, code: 'notAllowed' }] });
+    expect(engine.submitDecisions(state, { depositOffered: { nothing: true } })).toMatchObject({ ok: false, issues: [{ code: 'unknown' }] });
+    // A rate cannot be set on a product the bank does not offer, and can in the patch that adds it.
+    expect(engine.submitDecisions(state, { depositRates: { ira_cd: 0.04 } }).ok).toBe(false);
+    engine.advanceMonth(state);
+    // Not offered, its rate is the market's and no line of the change list.
+    expect(state.decisions?.depositRates[at('ira_cd')]).toBeCloseTo(marketDepositRate(catalog, rates, at('ira_cd')), 12);
+    expect(engine.submitDecisions(state, { depositOffered: { ira_cd: true, ira_savings: true }, depositRates: { ira_savings: 0.011 } }).ok).toBe(true);
+    const turn = engine.advanceMonth(state);
+    expect(turn.changes.filter((entry) => entry.control.startsWith('product.'))).toEqual([
+      { month: 1, area: 'depositPricing', mode: 'manual', kind: 'action', control: 'product.opened.ira_savings', to: true, unit: 'flag' },
+      { month: 1, area: 'depositPricing', mode: 'manual', kind: 'action', control: 'product.opened.ira_cd', to: true, unit: 'flag' },
+    ]);
+    expect(state.bank.deposits.balance[at('ira_cd')]).toBeGreaterThan(0);
+    expect(state.bank.deposits.balance[at('ira_savings')]).toBeGreaterThan(0);
+    expect(state.bank.deposits.rate[at('ira_savings')]).toBe(0.011);
+    expect(state.bank.deposits.rate[at('ira_cd')]).toBeCloseTo(marketDepositRate(catalog, rates, at('ira_cd')), 12);
+  });
+
+  it('stops a product at once: no new money, and its certificates are paid out as they come due', () => {
+    const state = engine.newGame(setup({ businessModel: 'consumer', style: 'handsOn' }));
+    engine.advance(state, { target: { months: 2 }, stopOn: [] });
+    const cd = at('cd_3m');
+    const savings = at('savings');
+    const held = state.bank.deposits.balance[cd] as number;
+    expect(held).toBeGreaterThan(0);
+    expect(engine.submitDecisions(state, { depositOffered: { cd_3m: false, savings: false } }).ok).toBe(true);
+    const turn = engine.advanceMonth(state);
+    expect(turn.changes.map((entry) => entry.control)).toEqual(expect.arrayContaining(['product.stopped.savings', 'product.stopped.cd_3m']));
+    expect(state.bank.deposits.inflow[cd]).toBe(0);
+    expect(state.bank.deposits.inflow[savings]).toBe(0);
+    // Savings accounts stay until their owners leave; the certificates are gone once the last of them has come due.
+    expect(state.bank.deposits.balance[savings]).toBeGreaterThan(0);
+    engine.advance(state, { target: { months: 3 }, stopOn: [] });
+    expect(state.bank.deposits.balance[cd]).toBe(0);
+    expect(state.bank.deposits.renewed[cd]).toBe(0);
+  });
+});
+
+describe('whose the deposits are', () => {
+  const at = depositIndex;
+  it('keeps every product’s balance by kind of depositor, and reads the uninsured share from it', () => {
+    const state = engine.newGame(setup({ businessModel: 'consumer' }));
+    engine.advance(state, { target: { months: 18 }, stopOn: [] });
+    const view = engine.deposits(state);
+    const S = catalog.depositSegments.length;
+    expect(view.segments.map((segment) => segment.id)).toEqual(catalog.depositSegments.map((segment) => segment.id));
+    expect(view.total * 100).toBeCloseTo(state.summaries.at(-1)?.deposits ?? 0, 6);
+    expect(view.segments.reduce((sum, segment) => sum + segment.share, 0)).toBeCloseTo(1, 12);
+    expect(view.insured + view.uninsured).toBeCloseTo(view.total, 6);
+    expect(view.uninsured * 100).toBe(uninsuredDeposits(catalog, state.bank.deposits));
+    for (const product of view.products) {
+      expect(product.bySegment).toHaveLength(S);
+      expect(product.bySegment.reduce((sum, part) => sum + part, 0)).toBeCloseTo(product.balance, 6);
+      // Nothing is held by a kind of depositor the product is not for.
+      const i = at(product.id);
+      product.bySegment.forEach((part, s) => (catalog.depositServes[i * S + s] ? undefined : expect(part).toBe(0)));
+    }
+    // Household checking is held by households, business checking by businesses.
+    const held = (id: string, segment: string) => view.products.find((product) => product.id === id)?.bySegment[catalog.depositSegments.findIndex((entry) => entry.id === segment)] ?? 0;
+    expect(held('dda_consumer', 'consumerTransaction')).toBeGreaterThan(0);
+    expect(held('dda_consumer', 'smallBusiness')).toBe(0);
+    expect(held('dda_business', 'smallBusiness') + held('dda_business', 'commercial')).toBeGreaterThan(0);
+    // The bank's uninsured share lies between its least and its most insured kinds of depositor.
+    expect(view.uninsuredShare).toBeGreaterThan(0.05);
+    expect(view.uninsuredShare).toBeLessThan(0.8);
+    expect(view.accounts).toBeGreaterThan(0);
   });
 });

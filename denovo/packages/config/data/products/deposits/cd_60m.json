@@ -2,10 +2,28 @@
   "schemaVersion": 1,
   "id": "cd_60m",
   "name": "60-month certificates of deposit",
-  "callReport": { "rcELine": "RC-E M.2.b and M.2.c" },
-  "ledger": { "balance": "2150", "interestExpense": "5140" },
+  "description": "Money left with the bank for 60 months at a rate fixed on the day it is opened.",
+  "callReport": {
+    "rcELine": "RC-E M.2.b and M.2.c"
+  },
+  "ledger": {
+    "balance": "2150",
+    "interestExpense": "5140"
+  },
   "type": "time",
+  "source": "customers",
   "termMonths": 60,
   "earlyWithdrawalPenaltyMonths": 12,
-  "segments": ["consumer", "smallBusiness"]
+  "segments": [
+    "consumerTransaction",
+    "consumerSavings",
+    "consumerTime",
+    "smallBusiness",
+    "commercial",
+    "publicFunds",
+    "highBalanceWealth"
+  ],
+  "offered": {
+    "through": "deposits"
+  }
 }

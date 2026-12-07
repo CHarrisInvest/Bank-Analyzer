@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "public_funds",
+  "name": "Public funds",
+  "description": "Deposits of states, counties, cities and school districts, won by bid and secured by securities the bank pledges.",
+  "callReport": {
+    "rcELine": "RC-E 3"
+  },
+  "ledger": {
+    "balance": "2170",
+    "interestExpense": "5160"
+  },
+  "type": "mmda",
+  "source": "publicFunds",
+  "segments": [
+    "publicFunds"
+  ],
+  "offered": {
+    "through": "funding"
+  }
+}

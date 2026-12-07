@@ -98,6 +98,8 @@ export const capitalConfigSchema = versioned(1, {
     /** Annual rate on the assessment base (average assets less average tangible equity). */
     newlyInsuredRate_bps: z.number().min(0).max(100),
     establishedRate_bps: z.number().min(0).max(100),
+    /** The standard maximum deposit insurance amount for a depositor at a bank, dollars (08_deposits_funding_liquidity.md §4). */
+    insuredLimit: z.number().positive(),
   }),
 });
 export type CapitalConfig = z.infer<typeof capitalConfigSchema>;

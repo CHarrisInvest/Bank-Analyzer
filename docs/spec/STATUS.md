@@ -4,10 +4,12 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**As of 2026-12-07, Phase 4 is complete and the cleanup stage before Phase 5 is done** (the
-log, "The cleanup stage before Phase 5"): no new feature, and no game changed. The checks on GitHub
-passed for its commit (`f7bec79f`). It is in pull request #364 into `de-novo`, which waits to
-be merged. Nothing else waits on the owner.
+**As of 2026-12-07, Phase 5 has its plan, approved in full by the owner, and its first three
+stages are done** (the log, "Phase 5 plan" and "Phase 5 stage 1" to "Phase 5 stage 3"). Stage 3
+was checked in a cloud session with `pnpm verify`, 9 of 9 steps; the checks on GitHub
+passed for its commit (`876a258a`). The work is on
+`claude/busy-mccarthy-0nbtrm`, in pull request #365 into `de-novo`, which waits to be merged.
+Stage 4 is next, in a fresh session, when the owner says so.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -53,25 +55,55 @@ pipeline.
 
 ## Next
 
-**Phase 5** (deposits, liquidity, asset and liability management), in a fresh session, when
-the owner says so. It starts with a plan entry in the log and the owner's decisions on it, as
-Phases 3 and 4 did; the plan names its screens stage (`CLAUDE.md` §8.11).
+**Phase 5** (deposits, liquidity, asset and liability management) follows the plan in the log,
+"Phase 5 plan" (2026-12-07). Engine stages add no screen; stage 11 builds them all
+(`CLAUDE.md` §8.11). Each stage is done in a fresh session, when the owner says so.
 
-### Phase 5's plan, for the session that starts it
+| Stage | What | Commit |
+|---|---|---|
+| 1 | The deposit catalog and the book by segment; insured and uninsured | `403d173d` (pull request #365) |
+| 2 | Pricing and behaviour: tiers, specials, money that came for the rate, attrition, the shift between kinds of account, betas | `17db3bdd` (pull request #365) |
+| 3 | The other banks' deposits, and the beta backtest | `876a258a` (pull request #365) |
+| 4 | Wholesale deposits, fees and interchange | next |
+| 5 | Wholesale funding and the contingency plan | |
+| 6 | Securities in depth, and all-in capital | |
+| 7 | Interest-rate risk; the loan terms Phase 4 left | |
+| 8 | Hedges | |
+| 9 | Runs and contagion | |
+| 10 | Policy and Delegated modes | |
+| 11 | Screens | |
+| 12 | Acceptance | |
 
-- **Before it starts.** The session is on `de-novo`, and the design log ends with "The cleanup
-  stage before Phase 5". If the cleanup stage's pull request (#364) has not been merged, say so
-  and stop.
-- **What to read.** `23_roadmap.md` (Phase 5), `08_deposits_funding_liquidity.md`,
-  `09_securities_alm_irr.md`, and what earlier phases left for it (below). Where a setting, a
-  step of the month, a config file and a decision screen are added is in `CLAUDE.md` §8.7.
-- **What it ends with.** The plan entry and the decisions it puts to the owner, listed under
-  "Waiting on the owner" below. No code before the owner has answered (`CLAUDE.md` §8.2).
+The checks on GitHub passed for stage 1's commit (`403d173d`). They passed for stage 2's commit (`17db3bdd`) too, on the pull request: "De Novo checks" and "Checks".
+
+And for stage 3's commit (`876a258a`).
+
+Stage 3 as last verified (cloud session on Linux, the committed data): 1,080 unit tests; the
+pinned games re-pinned once; the beta backtest passes its ten checks; a ten-year game holds
+every invariant at 195 ms a month on that machine (the commit before ran no faster there),
+with a forecast in 105 ms, a preview in 85 ms and a save of 24.4 MB; 26 browser tests,
+screenshots not compared. Saves are version 28. Data version `2026-06-30-ba8e91da0b`, unchanged.
+
+**What stage 4 starts from.** The catalog defines public funds, brokered and listing-service
+certificates and reciprocal deposits, raised in Treasury (`offered.through: 'funding'`), and
+none can be offered yet; their accounts are in the chart; a `wholesale` kind of depositor
+stands for money of no county. Money market accounts and certificates still take local
+governments' money unsecured (`OWNER_DECISIONS.md` 5.1.6: stage 4 moves it to public funds
+with their collateral). Each other bank carries its brokered, reciprocal, listing-service and
+public shares as filed (`industry/model.ts`, `depositFacts`). There are no fees and no
+interchange: the seeds have each bank's service charges over deposits (`serviceChargeRate`).
+Eligibility is decided on capital alone (5.P5). The chain has nine steps: a change to how the
+other banks pay on deposits must keep the beta backtest and the backtest of Phase 3 passing.
+
+No change to the data pipeline is planned, so every stage can be finished from a cloud session.
+Where a setting, a step of the month, a config file and a decision screen are added is in
+`CLAUDE.md` §8.7.
 
 ### Left for later phases
 
-- Phase 5: hedging the mortgages held for sale; what the mortgage rule and the floor on
-  return buy in rate risk.
+- Phase 5, by stage: the loan terms left by Phase 4 (term, amortization, rate type, floors,
+  the prepayment penalty: 4.5.3) at stage 7; hedging the mortgages held for sale at stage 8;
+  what the mortgage rule and the floor on return buy in rate risk at stage 10.
 - Phase 6: capital rules and examiners on third-party lending, concentrations and approvals,
   an approval lost, and what bounds lending through partners (`OWNER_DECISIONS.md` 4.9.1,
   4.9.6, 4.11.4); the limit on how long property may be held (4.8.4); concentration caps as a
@@ -92,19 +124,23 @@ Phases 3 and 4 did; the plan names its screens stage (`CLAUDE.md` §8.11).
 
 ## Waiting on the owner
 
-No decision. The cleanup stage took seven decisions as it recommended (`OWNER_DECISIONS.md`
+No decision. The Phase 5 plan's seven were answered on 2026-12-07. Stage 1 of Phase 5 took seven
+decisions as it recommended (`OWNER_DECISIONS.md` 5.1.1 to 5.1.7) stage 2 eight (5.2.1 to
+5.2.8) and stage 3 six (5.3.1 to 5.3.6), which are the owner's to read and to overturn; 5.1.1
+changes what a new bank opens with, and 5.3.1 and 5.3.2 refit three figures to the beta backtest. The cleanup stage took seven decisions as it recommended (`OWNER_DECISIONS.md`
 C.1 to C.7), none of which changes a game, and stage 11 its eight (4.11.1 to 4.11.8; the log
 has the figures behind each): they are the owner's to read and to overturn. The owner approved every decision of stages 6 to 9 on 2026-12-06 and of stage 10 on
 2026-12-07. All decisions made so far, with the other course for each and where it lives, are
 kept in `OWNER_DECISIONS.md` so that any of them can be reconsidered.
 
-Two checks are the owner's to make when convenient, and hold nothing up. Whether eight
+Three checks are the owner's to make when convenient, and hold nothing up. Whether eight
 states are marked with the foreclosure process lenders mostly use in
 `denovo/packages/config/data/regulation/states.json` (`OWNER_DECISIONS.md` 4.8.6): HI, OK, NM
 and SD are marked judicial; DC, MA, MD and NE non-judicial. And the SBA's figures in
 `denovo/packages/config/data/credit/programs.json` under `guarantees` (4.9.3): the
 upfront fee by size of loan, the yearly fee and the most a loan may charge over prime. A
-correction changes that file alone.
+correction changes that file alone. And the Call Report lines and codes of the fourteen
+accounts stage 1 of Phase 5 added to `denovo/packages/config/data/accounting/coa.json` (5.1.7).
 
 A stage takes its decisions as it recommends and records them in `OWNER_DECISIONS.md` in its
 own commit (`CLAUDE.md` §8.8). Only what must have the owner's own answer is listed here: a
@@ -118,24 +154,17 @@ data (the raw files are not committed) and cannot regenerate the committed scree
 are taken with Edge on Windows (`CLAUDE.md` §9). Whatever a session leaves undone for those
 reasons, or because a step could not run, is listed here until it is done.
 
-- **Regenerate screenshots** (stages 8, 9 and 10): delete the files in
-  `denovo/apps/web/e2e/snapshots/` and run `pnpm --filter @denovo/web e2e:update`, then look
-  at the new images. New, both themes: `lending-workouts` (stage 8); `lending-sales`,
-  `lending-programs`, `lending-programs-offers`, `lending-participations`,
-  `lending-participations-offers` (stage 9). Changed: Products (what an approval or a
-  purchase stands in the way of), Material loans (the program a restructuring uses; the
-  bank's share and selling part of a loan), Credit quality (its text), the balance sheet and
-  income statement if they show the new lines, and every screen under Lending, whose row of
-  tabs gained "Workouts and OREO", "Loan sales", "Programs" and "Participations". Stage 10
-  changed Pricing and standards (the risk appetite and the floor on return), Tier allocation,
-  Credit quality, Material loans, Workouts and OREO and Loan sales (each has the control for
-  who decides, and a policy), Participations (two set-all controls) and Delegation (eight
-  areas). The walkthroughs behind `lending-credit-quality` and `lending-workouts` now show a
-  policy being chosen. Stage 11 changed no screen: it added the sentences of three
-  alerts, which Home shows when one is raised. The cleanup stage rebuilt the decision screens
-  on shared pieces and changed how none of them looks (this machine's screenshots before and
-  after are the same); when the screenshots are regenerated, a decision screen that differs
-  from what its stage describes is a fault of the cleanup stage.
+- **Regenerate screenshots, at Phase 5's screens stage (stage 11) and not before** (the owner,
+  2026-12-07; `OWNER_DECISIONS.md` W12). The reference images in
+  `denovo/apps/web/e2e/snapshots/` were taken with Edge on Windows and are compared only there,
+  so a cloud session cannot retake them. When stage 11 is done: delete the files there, run
+  `pnpm --filter @denovo/web e2e:update` and look at the new images. What has changed since
+  they were last taken: every screen under Lending (Phase 4 stages 8 to 10: five new screens,
+  the row of tabs, the controls for who decides; the log entries of those stages say what each
+  shows), three alerts' sentences on Home (stage 11), the business model step of a new game and
+  a household lender's Deposits screen (Phase 5 stage 1), and the figures of any screen whose
+  game is played in the county markets (Phase 5 stages 1 and 2). The cleanup stage changed how
+  no screen looks: a decision screen that differs from what its stage describes is its fault.
 
 ## Starting a session
 

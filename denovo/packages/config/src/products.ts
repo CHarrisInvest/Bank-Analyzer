@@ -51,6 +51,20 @@ import ddaBusiness from '../data/products/deposits/dda_business.json' with { typ
 import ddaConsumer from '../data/products/deposits/dda_consumer.json' with { type: 'json' };
 import mmda from '../data/products/deposits/mmda.json' with { type: 'json' };
 import savings from '../data/products/deposits/savings.json' with { type: 'json' };
+import businessInterestChecking from '../data/products/deposits/business_interest_checking.json' with { type: 'json' };
+import iraSavings from '../data/products/deposits/ira_savings.json' with { type: 'json' };
+import iraCd from '../data/products/deposits/ira_cd.json' with { type: 'json' };
+import publicFunds from '../data/products/deposits/public_funds.json' with { type: 'json' };
+import brokeredCd from '../data/products/deposits/brokered_cd.json' with { type: 'json' };
+import listingServiceCd from '../data/products/deposits/listing_service_cd.json' with { type: 'json' };
+import reciprocal from '../data/products/deposits/reciprocal.json' with { type: 'json' };
+import hsa from '../data/products/deposits/hsa.json' with { type: 'json' };
+import commercialSweep from '../data/products/deposits/commercial_sweep.json' with { type: 'json' };
+import escrow from '../data/products/deposits/escrow.json' with { type: 'json' };
+import sweepBrokerage from '../data/products/deposits/sweep_brokerage.json' with { type: 'json' };
+import baasProgram from '../data/products/deposits/baas_program.json' with { type: 'json' };
+import correspondentDueTo from '../data/products/deposits/correspondent_due_to.json' with { type: 'json' };
+import cdSpecial from '../data/products/deposits/cd_special.json' with { type: 'json' };
 import securitiesRaw from '../data/products/securities.json' with { type: 'json' };
 import { parseConfig, versioned } from './parse';
 
@@ -204,23 +218,68 @@ export const loanProductSchema = versioned(1, {
 });
 export type LoanProduct = z.infer<typeof loanProductSchema>;
 
-export const DEPOSIT_TYPES = ['nib', 'ib_transaction', 'savings', 'mmda', 'time', 'brokered', 'reciprocal', 'sweep', 'public'] as const;
+/** The kinds of account a deposit is kept in: what the Call Report and the county markets tell apart. */
+export const DEPOSIT_TYPES = ['nib', 'ib_transaction', 'savings', 'mmda', 'time'] as const;
 export type DepositType = (typeof DEPOSIT_TYPES)[number];
+/**
+ * Where a product's money comes from (08_deposits_funding_liquidity.md §1): the bank's own
+ * customers, governments that ask for collateral, brokers, rate boards, a reciprocal network, a
+ * brokerage's sweep, a partner's program, mortgage escrow, or other banks.
+ */
+export const DEPOSIT_SOURCES = ['customers', 'publicFunds', 'brokered', 'listing', 'reciprocal', 'sweep', 'program', 'escrow', 'correspondent'] as const;
+export type DepositSource = (typeof DEPOSIT_SOURCES)[number];
 
-/** A deposit product (appendix A §2; 08_deposits_funding_liquidity.md §1). */
+/**
+ * A deposit product (appendix A §2; 08_deposits_funding_liquidity.md §1). Appendix A puts
+ * brokered, reciprocal, sweep and public among the types; here `type` is the kind of account
+ * alone and `source` says where the money comes from, so that a brokered certificate is still a
+ * certificate.
+ */
 export const depositProductSchema = versioned(1, {
   id: productId,
   name: z.string().min(1),
+  /** One sentence for the player: what the product is and who holds it. */
+  description: z.string().min(1),
   callReport: z.strictObject({ rcELine: z.string().min(1) }),
   /** Ledger accounts; a product that pays no interest has no interest expense account. */
   ledger: z.strictObject({ balance: accountCode, interestExpense: accountCode.optional() }),
   type: z.enum(DEPOSIT_TYPES),
+  source: z.enum(DEPOSIT_SOURCES),
   termMonths: z.number().int().min(1).max(120).optional(),
   earlyWithdrawalPenaltyMonths: z.number().int().min(0).optional(),
-  segments: z.array(z.enum(SEGMENTS)).min(1),
+  /**
+   * Balance tiers the bank may pay different rates on (08 §3.1): each from its least balance,
+   * dollars, to the next tier's; the first from nothing. An account is paid its tier's rate on
+   * all it holds.
+   */
+  tiers: z
+    .array(z.strictObject({ minBalance: z.number().min(0) }))
+    .min(2)
+    .refine((tiers) => tiers[0]?.minBalance === 0 && tiers.every((tier, t) => t === 0 || tier.minBalance > (tiers[t - 1]?.minBalance ?? 0)), 'tiers start at nothing and rise')
+    .optional(),
+  /** True for the certificate whose term the bank chooses when it offers it (a special): `termMonths` is then the longest it can run. */
+  special: z.literal(true).optional(),
+  /**
+   * The deposit segments (`customers/segments.json`) whose customers hold the product: a segment's
+   * money comes only to the products that are for it.
+   */
+  segments: z.array(z.string().regex(/^[a-z][A-Za-z0-9]*$/)).min(1),
+  /**
+   * How a bank comes to offer the product: by deciding to, in Deposits; by raising the money
+   * itself, in Treasury (brokers, rate boards, a reciprocal network, governments' bids); or with a
+   * business line it has opened (12_business_lines.md), named to the player by `name`.
+   */
+  offered: z.discriminatedUnion('through', [
+    z.strictObject({ through: z.literal('deposits') }),
+    z.strictObject({ through: z.literal('funding') }),
+    z.strictObject({ through: z.literal('business'), business: productId, name: z.string().min(1) }),
+  ]),
 }).superRefine((p, ctx) => {
   if ((p.type === 'time') !== (p.termMonths !== undefined)) ctx.addIssue({ code: 'custom', path: ['termMonths'], message: 'time deposits, and only time deposits, have a term' });
   if ((p.type === 'nib') === (p.ledger.interestExpense !== undefined)) ctx.addIssue({ code: 'custom', path: ['ledger', 'interestExpense'], message: 'every product except noninterest-bearing ones needs an interest expense account' });
+  if (p.tiers && (p.type === 'time' || p.type === 'nib')) ctx.addIssue({ code: 'custom', path: ['tiers'], message: 'balance tiers are for interest-bearing accounts without a term' });
+  if (p.special && p.type !== 'time') ctx.addIssue({ code: 'custom', path: ['special'], message: 'a special is a certificate' });
+  if (new Set(p.segments).size !== p.segments.length) ctx.addIssue({ code: 'custom', path: ['segments'], message: 'a segment is named once' });
 });
 export type DepositProduct = z.infer<typeof depositProductSchema>;
 
@@ -323,5 +382,19 @@ export const depositProducts: DepositProduct[] = loadAll('products/deposits', de
   cd24,
   cd36,
   cd60,
+  businessInterestChecking,
+  iraSavings,
+  iraCd,
+  publicFunds,
+  brokeredCd,
+  listingServiceCd,
+  reciprocal,
+  hsa,
+  commercialSweep,
+  escrow,
+  sweepBrokerage,
+  baasProgram,
+  correspondentDueTo,
+  cdSpecial,
 ]);
 export const securitiesConfig: SecuritiesConfig = parseConfig('products/securities.json', securitiesConfigSchema, securitiesRaw);

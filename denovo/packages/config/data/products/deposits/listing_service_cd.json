@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "listing_service_cd",
+  "name": "Listing-service certificates of deposit",
+  "description": "Certificates sold to the investors who read a rate board, who take the best rate on offer.",
+  "callReport": {
+    "rcELine": "RC-E M.1.f"
+  },
+  "ledger": {
+    "balance": "2185",
+    "interestExpense": "5175"
+  },
+  "type": "time",
+  "source": "listing",
+  "termMonths": 12,
+  "earlyWithdrawalPenaltyMonths": 6,
+  "segments": [
+    "wholesale"
+  ],
+  "offered": {
+    "through": "funding"
+  }
+}

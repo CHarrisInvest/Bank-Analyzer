@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "certificates": {
+    "rollover": 0.8,
+    "rateSensitivity": 1,
+    "rateMoneyRollover": 0.5,
+    "priceSensitivity": 1,
+    "rateDispersion": 0.0075,
+    "maxGapDispersions": 3
+  },
+  "rateMoney": {
+    "settlesPerYear": 0.2,
+    "betaRising": 0.9,
+    "betaFalling": 0.85
+  },
+  "mixShift": {
+    "adjustmentMonths": 6,
+    "reverseSpeed": 0.5,
+    "mostShifted": 0.9,
+    "shifts": [
+      {
+        "id": "checkingToInterest",
+        "from": [
+          "nib"
+        ],
+        "to": {
+          "ib_transaction": 0.3,
+          "savings": 0.1,
+          "mmda": 0.35,
+          "time": 0.25
+        },
+        "perPoint": 0.045
+      },
+      {
+        "id": "savingsToCertificates",
+        "from": [
+          "ib_transaction",
+          "savings"
+        ],
+        "to": {
+          "mmda": 0.4,
+          "time": 0.6
+        },
+        "perPoint": 0.03
+      }
+    ]
+  },
+  "moneyFunds": {
+    "benchmark": "ust3m",
+    "fee": 0.003,
+    "threshold": 0.015,
+    "outflowPerPointPerMonth": 0.01,
+    "mostPerMonth": 0.05,
+    "kinds": [
+      "savings",
+      "mmda"
+    ]
+  },
+  "earlyWithdrawal": {
+    "perPointOfGainPerMonth": 5,
+    "mostPerMonth": 0.1
+  },
+  "tiers": {
+    "mostSpread": 0.03
+  },
+  "promotion": {
+    "mostAdd": 0.03,
+    "mostMonths": 24
+  },
+  "special": {
+    "product": "cd_special",
+    "shortestMonths": 4
+  },
+  "relationship": {
+    "mostBonus": 0.01,
+    "attritionPerDispersion": 0.3,
+    "kinds": [
+      "savings",
+      "mmda"
+    ]
+  },
+  "exception": {
+    "matched": {
+      "smallBusiness": 0.15,
+      "commercial": 0.5,
+      "highBalanceWealth": 0.3
+    }
+  },
+  "beta": {
+    "leastMove": 0.0025,
+    "turnMove": 0.005
+  },
+  "source": "08 §3 and appendix B §4. Certificates: the renewal figures are those the bank has run on since Phase 1; that half of the certificates bought for their rate renew is a judgment figure. Money that came for the rate settles into a relationship at a fifth a year (judgment) and is repriced as appendix B’s rate shopper. The shift between kinds of account: appendix B has 3% to 6% of checking that pays nothing move to interest-bearing accounts and certificates in the year after the policy rate rises a point, reversing partly when it falls; the reference is the policy rate at the date the banks’ holdings were measured, which is where a game starts. A sixth of the way is gone each month, so that nine tenths is done within the year: at a twelfth, the beta backtest had checking lose 3.0% of its share for each point of the increases of 2022 to 2023, at the edge of appendix B’s band. Where the money goes, the second shift, and the half speed of the way back are judgment figures. Money market funds: appendix B has them pull on savings and money market accounts once a fund yields 150 basis points more; the fund’s yield as the three-month Treasury less 30 basis points, and 1% of balances a month for each point beyond, are judgment figures. Early withdrawal, the limits on tier spreads and promotions, what a relationship rate does to attrition and the share of a gap that bankers match by segment are judgment figures. A beta is measured from the policy rate’s last turning point, which is where it stood before it came back half a point: a judgment figure, so that a single quarter-point step the other way does not start the count again."
+}

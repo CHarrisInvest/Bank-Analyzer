@@ -39,7 +39,7 @@ export interface BacktestOptions {
   readonly detail: boolean;
 }
 
-interface MacroMonths {
+export interface MacroMonths {
   start: string;
   months: number;
   series: Record<string, (number | null)[]>;
@@ -58,7 +58,7 @@ const monthNumber = (label: string): number => Number(label.slice(0, 4)) * 12 + 
 const monthLabel = (month: number): string => `${Math.floor(month / 12)}-${String((month % 12) + 1).padStart(2, '0')}`;
 
 /** Where the economy stood in each month replayed, in the form the engine's starting data takes: the month's values, and the months behind it. */
-function monthStates(initial: MacroInitialState, path: MacroMonths): MacroInitialState[] {
+export function monthStates(initial: MacroInitialState, path: MacroMonths): MacroInitialState[] {
   const first = monthNumber(path.start);
   const window = initial.recent.months;
   const names = Object.keys(path.series);
