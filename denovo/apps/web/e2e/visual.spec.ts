@@ -104,7 +104,10 @@ for (const theme of THEMES) {
     await visit(page, 'Lending', 'Credit quality');
     await expect(page.getByRole('heading', { name: 'What is moving losses' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'By loan type' })).toBeVisible();
-    await page.getByRole('textbox', { name: 'Management overlay' }).fill('10');
+    // The allowance handed to a rule of the player's own, chosen and not yet applied.
+    await page.getByRole('radiogroup', { name: 'Who decides the allowance' }).getByRole('radio', { name: 'Policy' }).click();
+    await page.getByRole('combobox', { name: 'Rule' }).click();
+    await page.getByRole('option', { name: 'Cautious' }).click();
     await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
     await expect(page.getByText('Calculating')).toHaveCount(0);
     await shot(page, 'lending-credit-quality', setup);
@@ -206,11 +209,54 @@ for (const theme of THEMES) {
     await page.getByRole('button', { name: 'Discard changes' }).click();
     await visit(page, 'Lending', 'Workouts and OREO');
     await expect(page.getByRole('heading', { name: 'The programs' })).toBeVisible();
-    await page.getByRole('combobox', { name: 'Set the modification program for every loan type' }).click();
-    await page.getByRole('option', { name: 'Rate reduction' }).click();
+    await page.getByRole('radiogroup', { name: 'Who decides credit administration' }).getByRole('radio', { name: 'Policy' }).click();
+    await page.getByRole('combobox', { name: 'Workout stance' }).click();
+    await page.getByRole('option', { name: 'Patient' }).click();
     await expect(page.getByText(/Not yet in force/)).toBeVisible();
     await expect(page.getByText('Calculating')).toHaveCount(0);
     await shot(page, 'lending-workouts', setup);
+  });
+
+  test(`loan sales, programs and participations, ${theme}`, async ({ page }) => {
+    const setup = { theme, density: 'comfortable' } as const;
+    await prepare(page, setup);
+    await foundBank(page);
+    // Partners are looked for from the first month, so that the quarter's end brings their offers.
+    await visit(page, 'Lending', 'Programs');
+    await page.getByRole('combobox', { name: 'Finding partners' }).click();
+    await page.getByRole('option', { name: 'Active' }).click();
+    await page.getByRole('checkbox', { name: 'Apply to be SBA 7(a) lender' }).check();
+    await page.getByRole('button', { name: 'Set programs' }).click();
+    await expect(page.getByText('No changes to apply.')).toBeVisible();
+    for (let i = 0; i < 4; i++) await playMonth(page);
+    // Loan sales, with every 30-year mortgage to be made for sale and not yet applied.
+    await visit(page, 'Lending', 'Loan sales');
+    await page.getByRole('combobox', { name: /30-year fixed.*: share made to be sold/ }).click();
+    await page.getByRole('option', { name: 'Make them all to be sold' }).click();
+    await expect(page.getByText(/Not yet in force/)).toBeVisible();
+    await expect(page.getByText('Calculating')).toHaveCount(0);
+    await shot(page, 'lending-sales', setup);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    // Programs, with an approval applied for; then the first partner's offer ticked.
+    await visit(page, 'Lending', 'Programs');
+    await expect(page.getByRole('heading', { name: 'What each guarantee gives' })).toBeVisible();
+    await shot(page, 'lending-programs', setup);
+    await page.getByRole('region', { name: 'Offers' }).getByRole('checkbox', { name: /^Take on / }).first().check();
+    await expect(page.getByText(/Not yet in force/)).toBeVisible();
+    await expect(page.getByText('Calculating')).toHaveCount(0);
+    await page.getByRole('heading', { name: 'Offers' }).scrollIntoViewIfNeeded();
+    await shot(page, 'lending-programs-offers', setup);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    // Participations; then the first part of a loan on offer to be bought.
+    await visit(page, 'Lending', 'Participations');
+    await expect(page.getByRole('heading', { name: 'Sell part of a loan' })).toBeVisible();
+    await shot(page, 'lending-participations', setup);
+    await page.getByRole('combobox', { name: /: how much to buy$/ }).first().click();
+    await page.getByRole('option', { name: /^Buy \$/ }).last().click();
+    await expect(page.getByText(/Not yet in force/)).toBeVisible();
+    await expect(page.getByText('Calculating')).toHaveCount(0);
+    await page.getByRole('heading', { name: 'Parts of other banks’ loans on offer' }).scrollIntoViewIfNeeded();
+    await shot(page, 'lending-participations-offers', setup);
   });
 
   test(`the network, with the county markets, ${theme}`, async ({ page }) => {

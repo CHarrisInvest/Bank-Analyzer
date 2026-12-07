@@ -139,7 +139,7 @@ export interface PropertyView {
 export interface WorkoutsView {
   readonly products: readonly WorkoutProductView[];
   readonly properties: readonly PropertyView[];
-  readonly programs: readonly { readonly id: string; readonly label: string; readonly what: string; readonly takeUp: number; readonly redefault: number; readonly rateCut: number; readonly extendMonths: number; readonly forgiven: number; readonly recovered: number }[];
+  readonly programs: readonly { readonly id: string; readonly label: string; readonly what: string; readonly takeUp: number; readonly redefault: number; readonly rateCut: number; readonly extendMonths: number; readonly cost: number; readonly induced: number; readonly forgiven: number; readonly recovered: number }[];
   readonly dispositions: readonly { readonly id: string; readonly label: string; readonly what: string; readonly months: number; readonly discount: number; readonly lease: boolean }[];
   /** How lenders foreclose in the bank's home state, the months each process takes, and what a year of a foreclosure costs as a share of the loan. */
   readonly foreclosure: { readonly homeState: string; readonly homeProcess: ForeclosureProcess; readonly months: { readonly judicial: number; readonly nonJudicial: number }; readonly costPerYear: number; readonly seasoningMonths: number };
@@ -273,7 +273,7 @@ export function workoutsView(catalog: Catalog, calendar: Calendar, markets: Mark
   return {
     products: rows,
     properties,
-    programs: config.programs.map(({ id, label, what, takeUp, redefault, rateCut, extendMonths, forgiven, recovered }) => ({ id, label, what, takeUp, redefault, rateCut, extendMonths, forgiven, recovered })),
+    programs: config.programs.map(({ id, label, what, takeUp, redefault, rateCut, extendMonths, forgiven, recovered, cost, induced }) => ({ id, label, what, takeUp, redefault, rateCut, extendMonths, forgiven, recovered, cost, induced })),
     dispositions: config.dispositions.map((entry) => ({ ...entry })),
     foreclosure: { homeState: state.setup.homeState, homeProcess: process, months: { ...months }, costPerYear: config.foreclosure.costPerYear, seasoningMonths: config.seasoningMonths },
     totals: {

@@ -155,6 +155,19 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      `activity` holds income and expense accounts only; read a balance-sheet account from
      `closing`.
    - Vitest shows nothing a passing test prints: write what a probe measures to a file.
+   - A bank opens in the Balanced style, which hands credit administration, the loans kept
+     one by one and the allowance to department heads and runs loan pricing and mortgage
+     sales by policy. A test, or a `pnpm sim:run`, that sets one of their controls by hand
+     must first take the area by hand (`modes: { creditAdministration: 'manual' }`), or the
+     setting is kept and not used. `--program`, `--dispose` and `--sell` do so themselves.
+   - The `hidden` attribute does not hide an element whose class sets `display`: render it
+     conditionally.
+   - A new decision area is added in `packages/config/src/player.ts` (the list and the modes
+     schema), every style of `player/defaults.json`, `AREA_NAMES` and the Delegation screen's
+     pages, and a save migration that gives older games a mode for it.
+   - No bank's name is written in config, made up or not: the data build's check for real
+     names reads the shipped data only, so a name in config is never checked. A bank is named
+     from the shipped data, or by a label and a number ("Nearby bank 4").
 8. **The owner's decisions are kept for reconsidering** (the owner, 2026-12-06). When the
    owner answers a decision, record the answer in the design log and add a row to
    `docs/spec/OWNER_DECISIONS.md` in the same commit: what was decided, what the other course

@@ -1,5 +1,5 @@
 import { officesConfig as officeSettings } from '@denovo/config';
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, tiersConfig } from '@denovo/config';
 import { DEPOSIT_SEGMENTS, LOAN_MARKETS } from '@denovo/data-schema';
 import { describe, expect, it } from 'vitest';
 import {
@@ -311,7 +311,7 @@ describe('clearing with a newcomer in the county', () => {
 
 describe('products of one loan market', () => {
   it('share what is asked of the bank there by how many borrowers want each, whichever of them it offers', () => {
-    const catalog = buildCatalog({ coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: dynamics, offices: officesConfig });
+    const catalog = buildCatalog({ coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: dynamics, offices: officesConfig });
     // The mortgage market as the supplied data lists it: four products.
     const mortgages = ['res_1st_fixed30', 'res_1st_fixed15', 'res_1st_arm', 'res_jumbo'];
     const franchise = buildFranchiseModel(catalog, { ...model, loanMarkets: model.loanMarkets.map((entry) => (entry.id === 'mortgage' ? { ...entry, products: mortgages } : entry)) });
@@ -324,10 +324,12 @@ describe('products of one loan market', () => {
       franchiseLoanPlan(catalog, franchise, guest, rates, { pricingLevel: catalog.loans.map(() => 3), standardsLevel: catalog.loans.map(() => 3), offered: catalog.loans.map((p) => offered.includes(p.id)) }, plan);
       return (id: string) => sum(plan.volume.subarray(at(id) * catalog.tiers, (at(id) + 1) * catalog.tiers));
     };
-    // The shares of the four add to one, so a bank that offers them all lends each its share of the million.
-    expect(sum(mortgages.map(share))).toBeCloseTo(1, 12);
-    const all = lent(mortgages);
-    for (const id of mortgages) expect(all(id) / 100).toBeCloseTo(1_000_000 * share(id), -2);
+    // With FHA and VA mortgages, which name the market themselves, the shares add to one: a bank that offers all five lends each its share of the million.
+    const every = [...mortgages, 'res_fha_va'];
+    expect(franchise.marketOf[at('res_fha_va')]).toBe(franchise.marketOf[at('res_1st_fixed30')]);
+    expect(sum(every.map(share))).toBeCloseTo(1, 12);
+    const all = lent(every);
+    for (const id of every) expect(all(id) / 100).toBeCloseTo(1_000_000 * share(id), -2);
     // A bank with only the 30-year mortgage makes the whole million in it; one with two of them splits it by their shares.
     expect(lent(['res_1st_fixed30'])('res_1st_fixed30') / 100).toBeCloseTo(1_000_000, -2);
     const two = lent(['res_1st_fixed30', 'res_jumbo']);
@@ -337,7 +339,7 @@ describe('products of one loan market', () => {
 });
 
 describe('a game with the bank in its home county’s markets', () => {
-  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: dynamics, offices: officesConfig };
+  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: dynamics, offices: officesConfig };
   const $ = money.fromDollars;
   const setup: NewGameSetup = { seed: 'FRANCHISE-1', bankName: 'Sycamore Bank', homeState: 'CA', countyName: 'Larch', homeCounty: LARCH, countyDeposits: 316_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000) };
   const assets = { ...fixtureAssets(), industry: industryFixture(), markets: marketsFixture() };

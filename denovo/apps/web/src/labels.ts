@@ -1,6 +1,6 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
 import type { CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, EconomicVolatility, LoanFamily, ManagementStyle } from '@denovo/config';
-import { funnelConfig, workoutsConfig } from '@denovo/config';
+import { funnelConfig, materialConfig, programsConfig, tiersConfig, workoutsConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, MonthRef, StopCondition } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
 import type { LoadFailure } from './engine/api';
@@ -15,8 +15,18 @@ export const AREA_NAMES: Record<DecisionArea | 'corporate', string> = {
   loanPricing: 'Loan pricing',
   securities: 'Securities',
   funding: 'Funding',
+  creditAdministration: 'Credit administration',
+  materialLoans: 'Material loans',
+  mortgageSales: 'Mortgage sales',
+  allowance: 'Allowance for credit losses',
   corporate: 'Corporate',
 };
+
+/** The grades a large loan's file can carry, strongest first: the credit tiers, then the criticized grades. */
+export const LOAN_GRADE_NAMES: readonly string[] = [...tiersConfig.commercial.names.map((name, tier) => `${tiersConfig.labels[tier] ?? ''} ${name}`.trim()), ...materialConfig.rating.criticized];
+/** A grade as it reads inside a sentence: "T5 (higher risk)", "special mention"; "never" for a grade below zero. */
+export const loanGradePhrase = (grade: number): string =>
+  grade < 0 ? 'never' : grade < tiersConfig.labels.length ? `${tiersConfig.labels[grade] ?? ''} (${(tiersConfig.commercial.names[grade] ?? '').toLowerCase()})` : (materialConfig.rating.criticized[grade - tiersConfig.labels.length] ?? '').toLowerCase();
 
 /** Kinds of lending a bank's loan products fall into. */
 export const LOAN_FAMILY_NAMES: Record<LoanFamily, string> = {
@@ -70,7 +80,7 @@ export const STYLE_NAMES: Record<ManagementStyle, string> = { handsOn: 'Hands-on
 
 export const STYLE_NOTES: Record<ManagementStyle, string> = {
   handsOn: 'You make every decision yourself each month.',
-  balanced: 'Deposit rates, loan pricing, investments and funding follow rules you set. You decide credit standards, offices and anything strategic.',
+  balanced: 'Deposit rates, loan pricing and standards, investments, funding and mortgage sales follow rules you set. Department heads handle workouts, the review of large loans and the allowance. You decide offices and anything strategic.',
   chair: 'Department heads run day-to-day decisions. You set direction and step in when you choose.',
 };
 
@@ -146,6 +156,14 @@ export function alertText(alert: Alert): string {
       return `A foreclosure was completed on a loan kept one by one: the bank now holds its property, booked at ${money(alert.amount)}.`;
     case 'propertySold':
       return `Property taken on a loan kept one by one was sold for ${money(alert.amount)}.`;
+    case 'approvalGranted':
+      return (alert.ratio ?? 1) > 1 ? `${String(alert.ratio)} approvals to lend under a government guarantee were given. The loans they cover can now be added under Products.` : 'An approval to lend under a government guarantee was given. The loans it covers can now be added under Products.';
+    case 'approvalRefused':
+      return 'An application to lend under a government guarantee was refused: the bank was short of capital when it was decided.';
+    case 'partnerOffers':
+      return (alert.ratio ?? 1) > 1 ? `${String(alert.ratio)} partners have offered to send the bank loans. Their offers are under Programs.` : 'A partner has offered to send the bank loans. Its offer is under Programs.';
+    case 'participationDeclined':
+      return `The bank looked into parts of other banks’ loans it meant to buy and walked away from ${money(alert.amount)} of them.`;
     case 'propertyConcentration':
       return `Commercial real estate lending is ${(alert.ratio ?? 0).toFixed(1)} times the supervisors’ guidance for the bank’s capital. Its property loans answer more sharply to the economy while it is.`;
     case 'nonperformingLoans':
@@ -178,6 +196,10 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   largeLoanChargedOff: 'Stopped because a large loan was charged off.',
   propertyTaken: 'Stopped because the bank took the property of a large loan in foreclosure.',
   propertySold: 'Stopped because a property the bank held was sold.',
+  approvalGranted: 'Stopped because an approval to lend under a government guarantee was given.',
+  approvalRefused: 'Stopped because an application to lend under a government guarantee was refused.',
+  partnerOffers: 'Stopped because a partner offered to send the bank loans.',
+  participationDeclined: 'Stopped because the bank walked away from a loan it had meant to buy part of.',
   propertyConcentration: 'Stopped because commercial real estate lending is past the supervisors’ guidance.',
   nonperformingLoans: 'Stopped because many loans are 90 days late or no longer accruing.',
   notWellCapitalized: 'Stopped because the bank is no longer well capitalized.',
@@ -210,6 +232,13 @@ const SETTING_NAMES: Record<string, string> = {
   'loan.sell': 'Sold the loan to',
   'loan.exitAtMaturity': 'Will not renew the loan to',
   'loan.renewAtMaturity': 'Will renew the loan to',
+  'loan.participate': 'Sold part to other banks of the loan to',
+  'partners.development': 'Spending on finding partners',
+  'partner.accepted': 'Took on the partner',
+  'partner.changed': 'Changed what the bank takes from',
+  'partner.ended': 'Ended the program with',
+  'participation.bought': 'Bought part of the loan to',
+  'participation.declined': 'Looked into and walked away from the loan to',
   'allowance.overlay': 'Management overlay on the allowance',
   'allowance.adverseWeight': 'Weight of the adverse scenario in the allowance',
   'allowance.severelyAdverseWeight': 'Weight of the severely adverse scenario in the allowance',
@@ -223,6 +252,9 @@ const TEXT_VALUES: Record<string, string> = { afs: 'Available for sale', htm: 'H
 
 /** The ways a property is disposed of by id, as Lending > Workouts and OREO names them. */
 const PROPERTY_WAYS = new Map(workoutsConfig.dispositions.map((way) => [way.id, way.label]));
+
+/** The approvals for guaranteed lending by id, as Lending > Programs names them. */
+const APPROVAL_NAMES = new Map(programsConfig.approvals.map((approval) => [approval.id, approval.label]));
 
 /** The terms of the term sheet by id, as Lending > Pricing and standards names them. */
 const LOAN_TERM_NAMES = new Map(funnelConfig.terms.map((term) => [term.id, term.label]));
@@ -238,6 +270,7 @@ export interface ChangeLine {
 }
 
 const share = (value: number) => formatPercent(value, { kind: 'ratio', decimals: 0 });
+const late = (value: number | undefined) => formatPercent(value ?? 0, { kind: 'ratio', decimals: 1 });
 
 /** Why an automated change was made, in a sentence. */
 function reasonText(change: ChangeEntry): string | null {
@@ -260,6 +293,28 @@ function reasonText(change: ChangeEntry): string | null {
       return 'Cash was above what the bank needs.';
     case 'cashAboveTarget':
       return 'Cash was above its target share of assets.';
+    case 'tookCharge':
+      return change.mode === 'delegated' ? 'The department head took the area over and set it as the house does.' : 'Your policy took the area over.';
+    case 'lendersTightening':
+      return `Lenders everywhere are tightening: a net ${share(reason.value ?? 0)} of them.`;
+    case 'loansFallingBehind':
+      return `${late(reason.value)} of these loans are 30 days late or more, against a usual ${late(reason.limit)}.`;
+    case 'creditEased':
+      return `${late(reason.value)} of these loans are 30 days late or more, back toward the usual ${late(reason.limit)}.`;
+    case 'returnBelowFloor':
+      return reason.value === undefined ? `A new loan returned less than the floor of ${share(reason.limit ?? 0)} a year on its capital.` : `A new loan returned ${formatPercent(reason.value, { kind: 'ratio', decimals: 1 })} a year on its capital, under the floor of ${share(reason.limit ?? 0)}.`;
+    case 'returnAboveFloor':
+      return `A loan priced a level cheaper would still meet the floor of ${share(reason.limit ?? 0)} a year on its capital.`;
+    case 'pipelineFull':
+      return `Approved loans were waiting ${(reason.value ?? 0).toFixed(1)} months of what the bank’s lenders close: the weaker credit tiers are given up first.`;
+    case 'pipelineCleared':
+      return 'The bank’s lenders have caught up with the loans approved: the weaker credit tiers are taken again.';
+    case 'mortgagesOverCap':
+      return `Mortgages that could have been sold are ${share(reason.value ?? 0)} of assets, over the ${share(reason.limit ?? 0)} the rule holds.`;
+    case 'mortgagesUnderCap':
+      return `Mortgages that could have been sold are ${share(reason.value ?? 0)} of assets, within the ${share(reason.limit ?? 0)} the rule holds.`;
+    case 'loanGrade':
+      return reason.value === undefined ? 'The grade on its file is one the rule acts on.' : `Its file carries the grade ${loanGradePhrase(reason.value)}, which the rule acts on.`;
   }
 }
 
@@ -287,6 +342,9 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'loanTierLimit') what = `${nameOf(rest[0] ?? '')}: most of tier ${rest[1] ?? ''} booked`;
   else if (head === 'workouts' && rest[0] === 'program') what = `${nameOf(rest.slice(1).join('.'))}: modification program`;
   else if (head === 'workouts' && rest[0] === 'disposition') what = `${nameOf(rest.slice(1).join('.'))}: property taken is`;
+  else if (head === 'loanSales') what = `${nameOf(rest.slice(1).join('.'))}: share made to be sold`;
+  else if (head === 'sale') what = rest[0] === 'defaulted' ? `Sold ${nameOf(rest.slice(1).join('.'))} in default` : `Sold ${nameOf(rest.slice(1).join('.'))} from the portfolio`;
+  else if (head === 'approval') what = `${rest[0] === 'applied' ? 'Applied to be' : rest[0] === 'granted' ? 'Approved as' : 'Refused as'} ${APPROVAL_NAMES.get(rest.slice(1).join('.')) ?? rest.slice(1).join('.')}`;
   else if (head === 'property') what = `${PROPERTY_WAYS.get(id) ?? 'As its kind of property is sold'}: the property taken from`;
   else if (head === 'product' && rest[0] === 'started') what = `Began adding ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'product' && rest[0] === 'opened') what = `Now offering ${nameOf(rest.slice(1).join('.'))}`;
@@ -305,21 +363,24 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
         return formatMoney(value as number);
       case 'months':
         // A product being added says when it will be offered.
-        return head === 'product' ? `Offered in ${String(value)} months` : `${String(value)} months`;
+        return head === 'product' ? `Offered in ${String(value)} months` : head === 'approval' ? `Decided in ${String(value)} months` : `${String(value)} months`;
       case 'level':
         return levelName(head, value as number);
       case 'flag':
-        return head === 'product' ? (value ? 'Offered' : 'Not offered') : value ? 'On' : 'Off';
+        return head === 'product' ? (value ? 'Offered' : 'Not offered') : head === 'approval' ? (value ? 'Approved' : 'Refused') : value ? 'On' : 'Off';
       case 'text':
         // An office's change names its county, which is shown as it is.
         // An office's change names its county, and a loan's its borrower: each is shown as it is.
         // A workout setting carries the name of the program or the way of selling.
-        return head === 'office' || head === 'loan' || head === 'property' || head === 'workouts' ? String(value) : (TEXT_VALUES[String(value)] ?? nameOf(String(value)));
+        // A partner's and a selling bank's borrower are named as they are, and so is the level of spending on finding partners.
+        return head === 'office' || head === 'loan' || head === 'property' || head === 'workouts' || head === 'partner' || head === 'partners' || head === 'participation' ? String(value) : (TEXT_VALUES[String(value)] ?? nameOf(String(value)));
     }
   };
   const why = [reasonText(change), effectText(change)].filter((part) => part !== null).join(' ');
   const automated = change.mode !== 'manual' && change.kind === 'setting';
-  const takeOver = automated && head === 'depositRate' ? ({ kind: 'deposits', id } as const) : automated && head === 'loanPricingLevel' ? ({ kind: 'loans', id } as const) : null;
+  // A loan type taken over is the player's own for its pricing, its standards, its terms and its tier limits alike.
+  const loanTaken = head === 'loanPricingLevel' || head === 'loanStandardsLevel' ? id : head === 'loanTerm' || head === 'loanTierLimit' ? (rest[0] ?? '') : null;
+  const takeOver = automated && head === 'depositRate' ? ({ kind: 'deposits', id } as const) : automated && loanTaken ? ({ kind: 'loans', id: loanTaken } as const) : null;
   return { what, from: change.from === undefined ? null : show(change.from), to: show(change.to), why: why === '' ? null : why, takeOver };
 }
 

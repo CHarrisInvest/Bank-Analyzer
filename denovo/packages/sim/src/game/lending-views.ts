@@ -7,7 +7,7 @@
  */
 import type { LoanFamily } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
-import { createLoanPlan, planLoans, termEffects } from '../bank/demand';
+import { createLoanPlan, planLoans, termEffects, type LendingDecisions } from '../bank/demand';
 import { requiredAllowance } from '../bank/loan-book';
 import { treasuryYield, type MarketRates } from '../bank/market-rates';
 import { pow } from '../core/dmath';
@@ -30,8 +30,9 @@ export interface LoanTermView {
   readonly id: string;
   readonly label: string;
   readonly what: string;
-  /** The option in force for the coming month. */
+  /** The option the player has chosen, and the standard one, which a department head lends on. */
   readonly chosen: string;
+  readonly standard: string;
   readonly options: readonly { readonly id: string; readonly label: string; readonly demand: number; readonly approval: number; readonly pd: number; readonly lgd: number }[];
 }
 
@@ -115,19 +116,21 @@ function fundingRate(catalog: Catalog, rates: MarketRates, product: number, life
   return treasuryYield(rates, months);
 }
 
-export function lendingView(catalog: Catalog, calendar: Calendar, regional: RegionalModel | null, franchise: FranchiseModel | null, state: GameState): LendingView {
+/**
+ * What a loan of every product made today is expected to earn and lose, in the economy as it
+ * stands: on the pricing in force (last month's decisions) and the player's standards, terms
+ * and tier limits, or on `lending` where it is given. Null for a product the bank does not offer.
+ */
+export function newLoanReturns(catalog: Catalog, calendar: Calendar, regional: RegionalModel | null, franchise: FranchiseModel | null, state: GameState, lending?: LendingDecisions): (LoanReturnView | null)[] {
   const { settings, bank } = state;
   const book = bank.loans;
-  const { tiers, funnel } = catalog.config;
+  const { funnel } = catalog.config;
   const T = catalog.tiers;
-  const slots = catalog.pipelineSlots;
-  const due = catalog.pipelineDue;
-
   // A loan of every product made today on the bank's terms, in the economy as it stands, and what it is expected to lose over its life.
-  const lending = { pricingLevel: (state.decisions ?? settings).loanPricingLevel, standardsLevel: settings.loanStandardsLevel, offered: settings.loanOffered, terms: settings.loanTerms, tierLimits: settings.loanTierLimits };
+  const terms = lending ?? { pricingLevel: (state.decisions ?? settings).loanPricingLevel, standardsLevel: settings.loanStandardsLevel, offered: settings.loanOffered, terms: settings.loanTerms, tierLimits: settings.loanTierLimits };
   const plan = createLoanPlan(catalog);
   const economy = state.macro?.values ?? null;
-  planLoans(catalog, state.rates, { countyDeposits: 0, monthsOpen: 0 }, lending, plan, catalog.loans.map(() => SAMPLE), economy);
+  planLoans(catalog, state.rates, { countyDeposits: 0, monthsOpen: 0 }, terms, plan, catalog.loans.map(() => SAMPLE), economy);
   const grid = createLoanGrid({ banks: 1, products: catalog.loans.length, tiers: T, scheme: { kind: 'vintage', quarters: catalog.config.cohorts.playerVintageQuarters }, quantized: false });
   originate(grid, plan.volume, plan.coupon, plan.spread, catalog.loanTermMonths, createLoanFlows(grid), plan);
   const work = createConditionsWork(catalog);
@@ -139,6 +142,36 @@ export function lendingView(catalog: Catalog, calendar: Calendar, regional: Regi
   const lifetime = new Float64Array(catalog.loans.length);
   const undrawn = new Float64Array(catalog.loans.length);
   requiredAllowance(catalog, { ...book, grid }, lifetime, undrawn, rates, { ...basis, overlay: 0 });
+  return catalog.loans.map((p, i) => {
+    let lent = 0;
+    let paid = 0;
+    for (let t = 0; t < T; t++) {
+      lent += plan.volume[i * T + t] as number;
+      paid += (plan.volume[i * T + t] as number) * (plan.coupon[i * T + t] as number);
+    }
+    if (terms.offered?.[i] !== true || !(lent > 0)) return null;
+    const rate = paid / lent;
+    const lifeYears = averageLife(rate, p.term.amortMonths, catalog.loanInterestOnlyQuarters[i] as number, catalog.loanRules.balloonQuarter[i] as number, catalog.loanSmm[i] as number);
+    const lifetimeLoss = ((lifetime[i] as number) + (undrawn[i] as number)) / lent;
+    const loss = lifeYears > 0 ? lifetimeLoss / lifeYears : 0;
+    const fee = lifeYears > 0 ? p.fees.upfront / lifeYears : 0;
+    const funding = fundingRate(catalog, state.rates, i, lifeYears);
+    const servicing = funnel.returns.servicingCost[p.family];
+    const margin = rate + fee - loss - funding - servicing;
+    const capital = (catalog.loanRiskWeight[i] as number) * funnel.returns.capitalShareOfRiskWeightedAssets;
+    return { rate, fee, lifeYears, lifetimeLoss, loss, funding, servicing, margin, capital, returnOnCapital: capital > 0 ? margin / capital : 0 };
+  });
+}
+
+export function lendingView(catalog: Catalog, calendar: Calendar, regional: RegionalModel | null, franchise: FranchiseModel | null, state: GameState): LendingView {
+  const { settings, bank } = state;
+  const book = bank.loans;
+  const { tiers, funnel } = catalog.config;
+  const T = catalog.tiers;
+  const slots = catalog.pipelineSlots;
+  const due = catalog.pipelineDue;
+  const economy = state.macro?.values ?? null;
+  const returnsOf = newLoanReturns(catalog, calendar, regional, franchise, state);
 
   const waitingByFamily = new Float64Array(catalog.families.length);
   const closedByFamily = new Float64Array(catalog.families.length);
@@ -166,25 +199,7 @@ export function lendingView(catalog: Catalog, calendar: Calendar, regional: Regi
     const approving = Math.max(0, 1 - funnel.tightening.effect * tightening) * effects.approval;
     const approvalRates = Array.from({ length: T }, (_, t) => Math.min(1, (standards?.approval[t] ?? 0) * approving));
 
-    let returns: LoanReturnView | null = null;
-    let lent = 0;
-    let paid = 0;
-    for (let t = 0; t < T; t++) {
-      lent += plan.volume[i * T + t] as number;
-      paid += (plan.volume[i * T + t] as number) * (plan.coupon[i * T + t] as number);
-    }
-    if (offered && lent > 0) {
-      const rate = paid / lent;
-      const lifeYears = averageLife(rate, p.term.amortMonths, catalog.loanInterestOnlyQuarters[i] as number, catalog.loanRules.balloonQuarter[i] as number, catalog.loanSmm[i] as number);
-      const lifetimeLoss = ((lifetime[i] as number) + (undrawn[i] as number)) / lent;
-      const loss = lifeYears > 0 ? lifetimeLoss / lifeYears : 0;
-      const fee = lifeYears > 0 ? p.fees.upfront / lifeYears : 0;
-      const funding = fundingRate(catalog, state.rates, i, lifeYears);
-      const servicing = funnel.returns.servicingCost[p.family];
-      const margin = rate + fee - loss - funding - servicing;
-      const capital = (catalog.loanRiskWeight[i] as number) * funnel.returns.capitalShareOfRiskWeightedAssets;
-      returns = { rate, fee, lifeYears, lifetimeLoss, loss, funding, servicing, margin, capital, returnOnCapital: capital > 0 ? margin / capital : 0 };
-    }
+    const returns = returnsOf[i] ?? null;
     return {
       id: p.id,
       name: p.name,
@@ -193,7 +208,7 @@ export function lendingView(catalog: Catalog, calendar: Calendar, regional: Regi
       terms: catalog.terms.flatMap((term, k) => {
         const spec = funnel.terms[k];
         if (!term.applies[i] || !spec) return [];
-        return [{ id: spec.id, label: spec.label, what: spec.what, chosen: spec.options[settings.loanTerms[i * catalog.terms.length + k] as number]?.id ?? spec.default, options: spec.options.map((option) => ({ ...option })) }];
+        return [{ id: spec.id, label: spec.label, what: spec.what, chosen: spec.options[settings.loanTerms[i * catalog.terms.length + k] as number]?.id ?? spec.default, standard: spec.default, options: spec.options.map((option) => ({ ...option })) }];
       }),
       tierLimits: Array.from({ length: T }, (_, t) => settings.loanTierLimits[i * T + t] as number),
       approvalRates,

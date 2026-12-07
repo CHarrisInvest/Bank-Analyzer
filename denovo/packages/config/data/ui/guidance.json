@@ -266,6 +266,121 @@
         "Cost"
       ],
       "risks": "A loan production office lends without bringing the deposits to fund its loans: the bank’s other offices, or its borrowing, have to."
-    }
+    },
+    "loanSales": {
+      "what": "Selling loans instead of holding them: mortgages made to be sold the month after they close, and loans sold out of the portfolio.",
+      "affects": [
+        "Gains and losses on sales of loans",
+        "Loans",
+        "Cash",
+        "Capital ratios"
+      ],
+      "risks": "A loan sold earns nothing more. What a buyer pays moves with rates and with credit markets, and is lowest when the bank most needs to sell."
+    },
+    "mortgageSales": {
+      "what": "The share of this product’s new mortgages that the bank makes to be sold. They are held for a month and sold to the agencies or an aggregator, with the servicing.",
+      "affects": [
+        "Gains on sales of loans",
+        "Mortgages on the books",
+        "Interest income",
+        "Salaries (commissions)"
+      ],
+      "risks": "A mortgage is priced a month or two before it is sold. If rates rise in between it sells for less than was lent, and the bank has no hedge against that yet. Buyers do not take the weakest credit tier of ordinary mortgages: those loans stay with the bank."
+    },
+    "poolSales": {
+      "what": "Sells a share of this product’s paying loans as a pool when the month is played, at what the market then pays for loans of their rate and credit.",
+      "affects": [
+        "Loans",
+        "Cash",
+        "Gains and losses on sales of loans",
+        "Allowance for credit losses"
+      ],
+      "risks": "Loans made at rates below today’s sell at a loss, and in a downturn buyers take off more than the losses the bank itself expects. Loans kept one by one are sold from Material loans."
+    },
+    "noteSales": {
+      "what": "Sells this product’s loans in default when the month is played: those 90 days late, and those written down and waiting for their collateral.",
+      "affects": [
+        "Nonperforming loans",
+        "Charge-offs",
+        "Cash",
+        "Foreclosure costs"
+      ],
+      "risks": "A buyer pays well under what the loans should bring if the bank worked them out itself, and the difference is charged off at once."
+    },
+    "programs": {
+      "what": "Lending under a government guarantee, which needs an approval, and lending through partners who find the borrowers.",
+      "affects": [
+        "Loans",
+        "Risk-weighted assets",
+        "Charge-offs",
+        "Noninterest expense"
+      ],
+      "risks": "An approval costs money before it brings a loan. A partner’s loans come faster than the bank’s own and are worth only as much as the partner."
+    },
+    "approvals": {
+      "what": "Applies to a government agency to lend under its guarantee. An approval takes months, is decided on the bank’s capital, and once given lets the bank add the loans it covers under Products.",
+      "affects": [
+        "Loan products the bank may add",
+        "Legal, audit and consulting fees",
+        "Risk-weighted assets",
+        "Loss on a default"
+      ],
+      "risks": "The fee is paid whether or not the approval is given, and a bank that is short of capital on the day is refused. A guaranteed loan is for the borrowers who want one: it brings its own share of a market’s lending and no more."
+    },
+    "partnerDevelopment": {
+      "what": "What the bank spends each quarter finding partners who would send it loans. More spent brings more offers.",
+      "affects": [
+        "Offers from partners each quarter",
+        "Legal, audit and consulting fees"
+      ],
+      "risks": "The spending brings offers, not loans: each offer still has to be judged on a record the partner wrote itself."
+    },
+    "partnerPrograms": {
+      "what": "A partner finds borrowers and the bank makes the loans, at the partner’s rate, for a fee paid on each loan. You choose which credit tiers the bank takes and the most it takes in a month.",
+      "affects": [
+        "Loans and loan mix",
+        "Loan yield (the partner’s fee is written off against it)",
+        "Charge-offs",
+        "Cash and funding"
+      ],
+      "risks": "The bank’s own lenders never meet these borrowers. A partner’s record of early defaults is its own account, and only the loans it sends show what it is worth: watch what the bank has seen against what the partner reported. Loans already made stay on the books when a program ends."
+    },
+    "participations": {
+      "what": "Parts of loans shared with other banks: parts of the bank’s own large loans that it sells and goes on servicing, and parts of other banks’ loans that it buys.",
+      "affects": [
+        "Loans",
+        "Room under the lending limit",
+        "Fee income",
+        "Charge-offs"
+      ],
+      "risks": "A bank selling part of a loan keeps the loans it likes best. What is offered is, on average, worse than its file says."
+    },
+    "participationSales": {
+      "what": "Sells a share of what the bank holds of this loan to other banks when the month is played. The bank goes on servicing the whole loan and is paid a fee on the part the others hold.",
+      "affects": [
+        "Loans",
+        "Room under the lending limit",
+        "Fees for servicing loans",
+        "Gains and losses on sales of loans"
+      ],
+      "risks": "Buyers look at the loan themselves and pay less for one that is weaker than its file says. Only a loan that is paying can be sold in part."
+    },
+    "participationPurchases": {
+      "what": "Buys part of another bank’s loan when the month is played. First the bank looks into the loan, as hard as you choose: a look costs money and sometimes finds a loan the seller would rather not keep, and then the bank walks away.",
+      "affects": [
+        "Loans",
+        "Interest income",
+        "Charge-offs",
+        "Legal, audit and consulting fees"
+      ],
+      "risks": "The selling bank manages the loan: the bank can sell its part and nothing else. A purchase counts against the limit on one borrower. Each purchase from the same bank makes what it offers next a little more trustworthy."
+    },
+    "riskAppetite": {"what": "How readily the bank tightens credit standards when lenders everywhere tighten or its own loans fall behind, and how much it takes of the weaker credit tiers.", "affects": ["Credit standards in force", "Loan originations", "Charge-offs", "Tier limits in force"], "risks": "A conservative bank lends less in a downturn and loses less on what it lends then. A growth bank keeps lending when others pull back, and carries the loans made at the worst of times."},
+    "returnFloor": {"what": "The least a new loan must earn a year on the capital held against it, after expected losses, the cost of the money and servicing. Pricing is reviewed against it each quarter: a loan type that earns less is priced a level dearer, within the room pricing has, and comes back a level once it would still meet the floor.", "affects": ["Loan pricing in force", "Loan originations", "Loan yield"], "risks": "A high floor prices the bank out of the loans that earn least, which are often the safest. The return is the model’s expectation: a loan that looks rich because losses are low today can turn out poor."},
+    "workoutStance": {"what": "How the bank treats borrowers who fall behind and the property it takes: which modification program each kind of loan is offered, and how property taken is sold.", "affects": ["Loans on modified terms", "Charge-offs", "Other real estate owned", "Salaries (workout staff)"], "risks": "A patient bank charges off less and keeps more loans paying, at the cost of staff time, and some borrowers who could have paid stay behind to be offered easier terms. An aggressive bank takes its losses at once."},
+    "workoutDisposition": {"what": "One way of disposing of property taken, used for every kind of loan it can be used for, in place of the way the stance has.", "affects": ["Other real estate owned", "Gains and losses on property", "Holding costs"], "risks": "A faster sale takes a larger discount. Property listed at market is held, and paid for, for about a year."},
+    "materialRule": {"what": "The grades from which the bank puts a large loan on the watch list, asks its borrower for more collateral, and marks it not to be renewed. The grade is the one its last review gave it.", "affects": ["Watch list", "Loan review costs", "Loss on a default", "Loans renewed"], "risks": "A watched loan is reviewed every quarter, which costs money. Asked for more collateral, some borrowers who can pay take the loan to another lender. A loan not renewed is repaid at maturity or lost to the bank."},
+    "mortgageRule": {"what": "When every new mortgage that could be sold is made to be sold: while those the bank holds are more than this share of its assets, and (if chosen) while its loans have outgrown its funding.", "affects": ["Mortgages on the books", "Gains on sales of loans", "Interest income", "Share of funding lent"], "risks": "Mortgages held at a fixed rate for thirty years lose value when rates rise. Sold, they earn a gain once and no interest after, and what is sold in a month of rising rates sells for less."},
+    "allowanceRule": {"what": "How the allowance is reckoned without your setting it each month: on the model’s figure alone, or cautiously, with weight on the adverse scenarios and more added while the bank’s loans are falling behind. Applied each quarter.", "affects": ["Allowance for credit losses", "Provision for credit losses", "Net income", "Capital"], "risks": "A cautious allowance takes losses earlier than the model does, which lowers income now and leaves less to take later. It changes when the losses are booked, not what they are."}
   }
 }

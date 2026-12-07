@@ -1,7 +1,9 @@
-import type { DecisionPatch, PropertyView, WorkoutProductView, WorkoutsView } from '@denovo/sim';
-import { Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatMonthShort, formatPercent } from '@denovo/ui';
+import type { ControlMode } from '@denovo/config';
+import type { DecisionPatch, DecisionsView, PropertyView, WorkoutProductView, WorkoutsView } from '@denovo/sim';
+import { Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatMonthShort, formatPercent } from '@denovo/ui';
 import { useMemo, useState } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
+import { ModeControl } from '../components/ModeControl';
 import { useGame } from '../state/game';
 import { useImpact } from '../state/use-impact';
 import { useView } from '../state/use-view';
@@ -11,7 +13,12 @@ const TOPICS = {
   workouts: 'Workouts and property held',
   modificationProgram: 'Modification program',
   propertyDisposition: 'How property taken is sold',
+  workoutStance: 'Workout stance',
+  workoutDisposition: 'One way of selling property',
+  mode: 'Who runs credit administration',
 } as const;
+/** In the policy: property is sold as the stance has it. */
+const AS_STANCE = 'stance';
 /** In a list that sets every row at once: leave each as it is. */
 const KEEP = 'keep';
 /** For one property: sold as property taken on its loan type is. */
@@ -23,28 +30,53 @@ const months = (value: number) => `${String(Math.round(value))} months`;
 const gainText = (value: number) => (Math.abs(value) < 0.5 ? formatMoney(0) : `${formatMoney(Math.abs(value))} ${value > 0 ? 'gain' : 'loss'}`);
 
 interface Draft {
+  readonly mode: ControlMode | null;
+  /** The policy: the stance, and one way of selling property (or AS_STANCE). */
+  readonly stance: string | null;
+  readonly way: string | null;
   /** By loan type id: the program and the way of selling chosen here and not yet applied. */
   readonly program: Readonly<Record<string, string>>;
   readonly disposition: Readonly<Record<string, string>>;
   /** By property: the way chosen here, or FOLLOW. */
   readonly properties: Readonly<Record<number, string>>;
 }
-const EMPTY: Draft = { program: {}, disposition: {}, properties: {} };
+const EMPTY: Draft = { mode: null, stance: null, way: null, program: {}, disposition: {}, properties: {} };
 
 /** What a property is set to once the month is played, as the game has it: what is queued for it, or what it has. */
 const standing = (property: PropertyView) => (property.queued !== undefined ? property.queued : property.disposition) ?? FOLLOW;
 
-function Editor({ view }: { readonly view: WorkoutsView }) {
+function Editor({ view, decisions }: { readonly view: WorkoutsView; readonly decisions: DecisionsView }) {
   const submit = useGame((s) => s.submit);
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [topic, setTopic] = useState<keyof typeof TOPICS>('workouts');
   const { totals, foreclosure } = view;
+  const policy = decisions.policies.creditAdministration;
+  const saved = decisions.modes.creditAdministration;
+  const mode = draft.mode ?? saved;
+  const stanceId = draft.stance ?? policy.stance;
+  const preferred = draft.way ?? policy.disposition ?? AS_STANCE;
+  // The stance in force: the player's in Policy, the house's when Delegated.
+  const stance = policy.stances.find((entry) => entry.id === (mode === 'policy' ? stanceId : policy.house.stance));
+  const houseStance = policy.stances.find((entry) => entry.id === policy.house.stance);
+  const modeNotes: Record<ControlMode, string> = {
+    manual: 'You choose the program for each loan type and how the property taken on it is sold.',
+    policy: 'Each loan type is given the program your workout stance means for it, and property taken is sold the stance’s way or the one way you name.',
+    delegated: `The chief credit officer takes a ${(houseStance?.label ?? '').toLowerCase()} stance. ${houseStance?.what ?? ''}`,
+  };
   const programName = useMemo(() => new Map(view.programs.map((program) => [program.id, program])), [view.programs]);
   const wayName = useMemo(() => new Map(view.dispositions.map((way) => [way.id, way])), [view.dispositions]);
   const lent = view.products;
   const secured = view.products.filter((product): product is WorkoutProductView & { property: NonNullable<WorkoutProductView['property']> } => product.property !== null);
-  const programOf = (product: WorkoutProductView) => draft.program[product.id] ?? product.program;
-  const wayOf = (product: WorkoutProductView) => draft.disposition[product.id] ?? product.property?.disposition ?? '';
+  // Taken back into the player's own hands, each loan type starts from what is in force (26 §1: no reset).
+  const ownProgram = (product: WorkoutProductView) => (saved === 'manual' ? product.program : (policy.inForce.program[product.id] ?? product.program));
+  const ownWay = (product: WorkoutProductView) => (saved === 'manual' ? (product.property?.disposition ?? '') : (policy.inForce.disposition[product.id] ?? product.property?.disposition ?? ''));
+  // By hand each loan type has what the player chose; otherwise what the stance means for it.
+  const programOf = (product: WorkoutProductView) => (mode === 'manual' ? (draft.program[product.id] ?? ownProgram(product)) : (stance?.program[product.id] ?? product.program));
+  const wayOf = (product: WorkoutProductView) => {
+    if (mode === 'manual') return draft.disposition[product.id] ?? ownWay(product);
+    if (mode === 'policy' && preferred !== AS_STANCE && product.property?.dispositions.includes(preferred)) return preferred;
+    return stance?.disposition[product.id] ?? product.property?.disposition ?? '';
+  };
   const propertyWay = (property: PropertyView) => draft.properties[property.id] ?? standing(property);
 
   const patch = useMemo<DecisionPatch | null>(() => {
@@ -52,15 +84,21 @@ function Editor({ view }: { readonly view: WorkoutsView }) {
     const disposition: Record<string, string> = {};
     for (const product of view.products) {
       const chosen = draft.program[product.id];
-      if (chosen !== undefined && chosen !== product.program) program[product.id] = chosen;
+      if (chosen !== undefined && chosen !== ownProgram(product)) program[product.id] = chosen;
       const way = draft.disposition[product.id];
-      if (way !== undefined && product.property && way !== product.property.disposition) disposition[product.id] = way;
+      if (way !== undefined && product.property && way !== ownWay(product)) disposition[product.id] = way;
     }
     const workouts: { program?: typeof program; disposition?: typeof disposition } = {};
     if (Object.keys(program).length > 0) workouts.program = program;
     if (Object.keys(disposition).length > 0) workouts.disposition = disposition;
-    const next: { workouts?: typeof workouts; propertyActions?: { property: number; disposition: string | null }[] } = {};
-    if (Object.keys(workouts).length > 0) next.workouts = workouts;
+    const next: { modes?: { creditAdministration: ControlMode }; workoutPolicy?: { stance?: string; disposition?: string | null }; workouts?: typeof workouts; propertyActions?: { property: number; disposition: string | null }[] } = {};
+    if (mode !== saved) next.modes = { creditAdministration: mode };
+    if (mode === 'policy') {
+      const changed = { ...(stanceId !== policy.stance ? { stance: stanceId } : {}), ...(preferred !== (policy.disposition ?? AS_STANCE) ? { disposition: preferred === AS_STANCE ? null : preferred } : {}) };
+      if (Object.keys(changed).length > 0) next.workoutPolicy = changed;
+    }
+    // Each loan type's program and way are set by hand only.
+    if (mode === 'manual' && Object.keys(workouts).length > 0) next.workouts = workouts;
     // The queue is sent whole: every property whose way is to change when the month is played.
     const changed = view.properties.some((property) => (draft.properties[property.id] ?? standing(property)) !== standing(property));
     if (changed) {
@@ -70,7 +108,9 @@ function Editor({ view }: { readonly view: WorkoutsView }) {
       });
     }
     return Object.keys(next).length > 0 ? next : null;
-  }, [draft, view.products, view.properties]);
+    // `ownProgram` and `ownWay` read the saved mode and the policy's view, which are listed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft, mode, saved, stanceId, preferred, policy, view.products, view.properties]);
   const impact = useImpact(patch);
 
   const setEvery = (kind: 'program' | 'disposition', id: string) =>
@@ -113,11 +153,37 @@ function Editor({ view }: { readonly view: WorkoutsView }) {
         </div>
       </Panel>
 
+      <ModeControl area="credit administration" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
+      {mode === 'policy' ? (
+        <Panel title="Your policy">
+          <div className={table.fields}>
+            <div onFocus={() => setTopic('workoutStance')}>
+              <Field label="Workout stance" hint={stance?.what ?? ''}>
+                {(control) => <Select {...control} className={cx(table.select)} value={stanceId} onValueChange={(id) => setDraft((d) => ({ ...d, stance: id }))} options={policy.stances.map((entry) => ({ value: entry.id, label: entry.label }))} />}
+              </Field>
+            </div>
+            <div onFocus={() => setTopic('workoutDisposition')}>
+              <Field label="Property taken is" hint="One way for every loan type it can be used for, or each as the stance has it. A way set for a single property below stays as you set it.">
+                {(control) => (
+                  <Select
+                    {...control}
+                    className={cx(table.select)}
+                    value={preferred}
+                    onValueChange={(id) => setDraft((d) => ({ ...d, way: id }))}
+                    options={[{ value: AS_STANCE, label: 'Sold as the stance has it' }, ...policy.dispositions.map((way) => ({ value: way.id, label: way.label }))]}
+                  />
+                )}
+              </Field>
+            </div>
+          </div>
+        </Panel>
+      ) : null}
+
       <Panel
         title="Modifications, by loan type"
         flush
         actions={
-          lent.length > 1 ? (
+          lent.length > 1 && mode === 'manual' ? (
             <div className={table.bulk} onFocus={() => setTopic('modificationProgram')}>
               <Select
                 aria-label="Set the modification program for every loan type"
@@ -170,13 +236,17 @@ function Editor({ view }: { readonly view: WorkoutsView }) {
                       <td className={table.num}>{formatMoney(product.seriouslyLate)}</td>
                       <td>
                         <div className={table.stacked}>
-                          <Select
-                            className={cx(table.select)}
-                            aria-label={`${product.name}: modification program`}
-                            value={programOf(product)}
-                            onValueChange={(id) => setDraft((d) => ({ ...d, program: { ...d.program, [product.id]: id } }))}
-                            options={product.programs.map((id) => ({ value: id, label: programName.get(id)?.label ?? id }))}
-                          />
+                          {mode === 'manual' ? (
+                            <Select
+                              className={cx(table.select)}
+                              aria-label={`${product.name}: modification program`}
+                              value={programOf(product)}
+                              onValueChange={(id) => setDraft((d) => ({ ...d, program: { ...d.program, [product.id]: id } }))}
+                              options={product.programs.map((id) => ({ value: id, label: programName.get(id)?.label ?? id }))}
+                            />
+                          ) : (
+                            <span>{program?.label ?? ''}</span>
+                          )}
                           <span className={table.under}>{program && program.takeUp > 0 ? `${share(program.takeUp)} take it each month; ${share(program.redefault)} fail again` : 'No loan is modified'}</span>
                         </div>
                       </td>
@@ -213,6 +283,12 @@ function Editor({ view }: { readonly view: WorkoutsView }) {
                 <th scope="col" className={table.num}>
                   Fail again
                 </th>
+                <th scope="col" className={table.num}>
+                  Staff time
+                </th>
+                <th scope="col" className={table.num}>
+                  Stay behind for it
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -230,18 +306,24 @@ function Editor({ view }: { readonly view: WorkoutsView }) {
                     <td className={table.num}>{share(program.takeUp)}</td>
                     <td className={table.num}>{program.forgiven > 0 ? share(program.forgiven) : ''}</td>
                     <td className={table.num}>{share(program.redefault)}</td>
+                    <td className={table.num}>{share(program.cost, 1)}</td>
+                    <td className={table.num}>{share(program.induced)}</td>
                   </tr>
                 ))}
             </tbody>
           </table>
         </div>
+        <p className={table.note}>
+          Staff time is what working a loan out costs, as a share of what is put on the new terms. A program also keeps some borrowers behind who would have caught up: each month that share of the borrowers one payment late stays late to be offered it. The easier the
+          terms, the more of them.
+        </p>
       </Panel>
 
       <Panel
         title="Foreclosure and property held, by loan type"
         flush
         actions={
-          secured.length > 1 ? (
+          secured.length > 1 && mode === 'manual' ? (
             <div className={table.bulk} onFocus={() => setTopic('propertyDisposition')}>
               <Select
                 aria-label="Set how property is sold for every loan type"
@@ -301,13 +383,17 @@ function Editor({ view }: { readonly view: WorkoutsView }) {
                       <td className={table.num}>{formatMoney(property.worth)}</td>
                       <td>
                         <div className={table.stacked}>
-                          <Select
-                            className={cx(table.select)}
-                            aria-label={`${product.name}: how property taken is sold`}
-                            value={wayOf(product)}
-                            onValueChange={(id) => setDraft((d) => ({ ...d, disposition: { ...d.disposition, [product.id]: id } }))}
-                            options={property.dispositions.map((id) => ({ value: id, label: wayName.get(id)?.label ?? id }))}
-                          />
+                          {mode === 'manual' ? (
+                            <Select
+                              className={cx(table.select)}
+                              aria-label={`${product.name}: how property taken is sold`}
+                              value={wayOf(product)}
+                              onValueChange={(id) => setDraft((d) => ({ ...d, disposition: { ...d.disposition, [product.id]: id } }))}
+                              options={property.dispositions.map((id) => ({ value: id, label: wayName.get(id)?.label ?? id }))}
+                            />
+                          ) : (
+                            <span>{way?.label ?? ''}</span>
+                          )}
                           <span className={table.under}>
                             {!way
                               ? ''
@@ -334,7 +420,22 @@ function Editor({ view }: { readonly view: WorkoutsView }) {
         </p>
       </Panel>
 
-      <Panel title="Properties held one by one" flush>
+      <Panel
+        title="Properties held one by one"
+        flush
+        actions={
+          view.properties.length > 1 ? (
+            <div className={table.bulk} onFocus={() => setTopic('propertyDisposition')}>
+              <Select
+                aria-label="Set how every property held one by one is sold"
+                value={KEEP}
+                onValueChange={(id) => (id === KEEP ? undefined : setDraft((d) => ({ ...d, properties: Object.fromEntries(view.properties.map((property) => [property.id, id === FOLLOW || property.dispositions.includes(id) ? id : (d.properties[property.id] ?? standing(property))])) })))}
+                options={[{ value: KEEP, label: 'Set all properties' }, { value: FOLLOW, label: 'As its loan type' }, ...view.dispositions.map((way) => ({ value: way.id, label: way.label }))]}
+              />
+            </div>
+          ) : undefined
+        }
+      >
         {view.properties.length === 0 ? (
           <p className={table.note}>The bank holds no property taken on a loan kept one by one. When a foreclosure on such a loan is done, its property is listed here and can be sold on its own terms.</p>
         ) : (
@@ -390,7 +491,7 @@ function Editor({ view }: { readonly view: WorkoutsView }) {
         )}
       </Panel>
       <p className={table.muted}>
-        Loans that are late and have not yet defaulted are on Credit quality; a large loan can be restructured on a program of its own on Material loans. Workouts stay where you set them in every control mode.
+        Loans that are late and have not yet defaulted are on Credit quality; a large loan can be restructured on a program of its own on Material loans. A way set for a single property stays as you set it in every control mode.
       </p>
     </DecisionPage>
   );
@@ -398,5 +499,6 @@ function Editor({ view }: { readonly view: WorkoutsView }) {
 
 export function WorkoutsScreen() {
   const view = useView((engine) => engine.workouts(), []);
-  return view ? <Editor view={view} /> : null;
+  const decisions = useView((engine) => engine.decisions(), []);
+  return view && decisions ? <Editor view={view} decisions={decisions} /> : null;
 }

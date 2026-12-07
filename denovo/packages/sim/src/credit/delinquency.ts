@@ -83,6 +83,7 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
     const completes = forecloses ? (workout.completes[p] as number) : 0;
     const worth = forecloses ? Math.min(1, Math.max(0, workout.worth[p] as number)) : 1;
     const takeUp = workout && modified ? (workout.terms.takeUp[p] as number) : 0;
+    const induced = takeUp > 0 && workout ? (workout.terms.induced[p] as number) : 0;
     const failAgain = workout ? (workout.failAgain[p] as number) : 0;
     let chargedOff = 0;
     let recoverable = 0;
@@ -225,8 +226,11 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
           // 30 days late for a missed payment: some catch up.
           const missed = (late[slot + LATE.missed] as number) - ownAt(LATE.missed);
           if (missed > 0) {
-            const back = whole(missed * lateCure);
-            late[slot + LATE.missed] = (late[slot + LATE.missed] as number) - back;
+            // Where a program is on offer, some who would have caught up stay behind to be offered it (07 §8.4): they are 60 days late now.
+            const stays = induced > 0 ? whole(missed * induced) : 0;
+            if (stays > 0) late[slot + LATE.days60] = (late[slot + LATE.days60] as number) + stays;
+            const back = whole((missed - stays) * lateCure);
+            late[slot + LATE.missed] = (late[slot + LATE.missed] as number) - back - stays;
             cured += back;
             curedInterest += back * monthly;
           }

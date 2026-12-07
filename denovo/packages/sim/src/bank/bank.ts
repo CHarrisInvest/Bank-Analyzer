@@ -14,6 +14,7 @@ import { createDepositBook, type DepositBook } from './deposit-book';
 import { createLoanBook, type LoanBook } from './loan-book';
 import { materialProblem } from './material';
 import { propertyCarried, workoutProblem } from './workouts';
+import { heldForSale } from './sales';
 import { createSecuritiesBook, securitiesCost, type SecuritiesBook } from './securities-book';
 import { checkCapital, type CapitalBasis, type CapitalPosition } from './capital';
 import { createTaxState, openTaxYear, type TaxState } from './tax';
@@ -173,6 +174,22 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
     if ((loans.deferredFees[product] as number) < 0) failures.push(`${bank.name}: fees not yet earned on ${p.id} are negative (${loans.deferredFees[product]} cents)`);
   });
   tie('loan fees not yet earned', total(loans.deferredFees), catalog.roles.deferredLoanFees, -1);
+  // Loans held for sale are carried at no more than they cost, and only where the product is one made for sale; fees paid to partners are carried until they are expensed.
+  const { sales } = loans;
+  tie('loans held for sale', heldForSale(sales), catalog.roles.loansHeldForSale, 1);
+  tie('fees paid to partners and not yet expensed', total(sales.deferredCosts), catalog.roles.deferredLoanCosts, 1);
+  catalog.loans.forEach((p, product) => {
+    const par = sales.par[product] as number;
+    const cost = sales.cost[product] as number;
+    const down = sales.writtenDown[product] as number;
+    for (const [what, value] of [['owed on', par], ['paid for', cost], ['written off', down], ['accrued on', sales.accrued[product] as number]] as const) {
+      if (value < 0 || !Number.isSafeInteger(value)) failures.push(`${bank.name}: ${value} cents is ${what} ${p.id} loans held for sale`);
+    }
+    if (down > cost || cost > par) failures.push(`${bank.name}: ${p.id} loans held for sale owe ${par} cents, cost ${cost} and are written down by ${down}`);
+    if (par > 0 && !catalog.loanSale[product]) failures.push(`${bank.name}: ${p.id} loans are held for sale, and the product is not one made for sale`);
+    const paid = sales.deferredCosts[product] as number;
+    if (paid < 0 || !Number.isSafeInteger(paid)) failures.push(`${bank.name}: fees paid to partners on ${p.id} are ${paid} cents`);
+  });
   // Each loan kept one by one is a part of its cohort.
   const apart = materialProblem(catalog, grid, loans.material);
   if (apart) failures.push(`${bank.name}: ${apart}`);
@@ -202,7 +219,7 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
   tie('available-for-sale securities', cost.afs, accounts.availableForSale, 1);
   tie('held-to-maturity securities', cost.htm, accounts.heldToMaturity, 1);
   tie('unrealized gain on securities', securities.unrealized, accounts.unrealized, 1);
-  tie('interest receivable', total(loans.accrued) + securities.accrued, catalog.roles.accruedInterestReceivable, 1);
+  tie('interest receivable', total(loans.accrued) + total(loans.sales.accrued) + securities.accrued, catalog.roles.accruedInterestReceivable, 1);
 
   // Nothing that cannot be negative is (CLAUDE.md §5.6): every holding and certificate on the
   // ladders, interest earned and owed, and what is borrowed and accrued.

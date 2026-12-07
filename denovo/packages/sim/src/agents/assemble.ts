@@ -7,9 +7,13 @@
  * what the bank's markets pay, plus the player's offset in Policy, plus a premium that rises
  * when loans outgrow the bank's funding and falls when funding is to spare. Loan pricing starts
  * from the level the player chose (the house level when Delegated) and is moved dearer or
- * cheaper by the same need, within a set number of levels. Credit standards are held where the
- * player left them in every mode. A product the player has taken over keeps the player's own
- * setting while the rest of its area is automated.
+ * cheaper by the same need, within a set number of levels, and no cheaper than a floor on what
+ * a new loan returns. Credit standards start from the same level and tighten with lenders
+ * everywhere and with the bank's own late loans (`lending-policy.ts`). A product the player has
+ * taken over keeps the player's own settings while the rest of its area is automated.
+ *
+ * Credit administration, the loans kept one by one, mortgage sales and the allowance each
+ * follow a rule (`credit-policy.ts`): the player's in Policy, the house's when Delegated.
  */
 import type { ControlMode } from '@denovo/config';
 import type { PlayerBank } from '../bank/bank';
@@ -17,8 +21,12 @@ import type { Catalog } from '../bank/catalog';
 import { surveyedDepositRate } from '../bank/demand';
 import type { MarketRates } from '../bank/market-rates';
 import { grossLoans, netAssets, totalDeposits } from '../bank/measures';
-import { defaultSecuritiesPolicy, type PlayerDecisions, type PlayerSettings, type SecuritiesPolicy } from '../game/decisions';
+import type { LoanAction, MaterialSettings } from '../bank/material';
+import type { WorkoutSettings } from '../bank/workouts';
+import { defaultLoanTerms, defaultSecuritiesPolicy, type AllowanceSettings, type PlayerDecisions, type PlayerSettings, type SecuritiesPolicy } from '../game/decisions';
+import { allowanceOverlay, materialRuleActions, MORTGAGE_TRIGGER, mortgageTrigger, type RuledLoan } from './credit-policy';
 import { bandGap, moveToward, postureWanted, premiumWanted, type Band } from './funding-rule';
+import { squeezedLimit, standardsLevel, stepFloorMoves, stepHeld, stepSqueeze, stepStandards } from './lending-policy';
 
 /** Where the bank's automated pricing stands: carried from month to month, since it moves part of the way each month. */
 export interface Automation {
@@ -26,9 +34,46 @@ export interface Automation {
   depositPremium: number;
   /** Dispersions of loan rates the bank prices above (below zero: under) the level it started from. */
   loanPosture: number;
+  /** By kind of loan: levels its credit standards are tightened from where they were set, before rounding to whole levels. */
+  standards: number[];
+  /** By kind of loan: how far a department head has given up the weaker credit tiers for want of capacity, 0 to 1. */
+  tierSqueeze: number[];
+  /** By loan product: pricing levels dearer than funding calls for, to meet the floor on return. */
+  floorMoves: number[];
+  /** Why saleable mortgages are being made to be sold (`MORTGAGE_TRIGGER`). */
+  mortgageTrigger: number;
+  /** What the allowance's rule adds to the model's figure, as last reckoned. */
+  allowanceOverlay: number;
+  /** By kind of loan: the whole levels its credit standards are tightened by, which is `standards` in force. */
+  standardsHeld: number[];
 }
 
-export const NO_AUTOMATION: Readonly<Automation> = { depositPremium: 0, loanPosture: 0 };
+export const NO_AUTOMATION: Readonly<Automation> = { depositPremium: 0, loanPosture: 0, standards: [], tierSqueeze: [], floorMoves: [], mortgageTrigger: 0, allowanceOverlay: 0, standardsHeld: [] };
+
+/**
+ * What the policies of lending and credit turn on: figures of the bank as last month left it
+ * (26 §10: the information the player would have had).
+ */
+export interface PolicySignals {
+  /** The month being decided, counted from the game's first. */
+  readonly month: number;
+  /** By kind of loan: the share of the bank's loans that are 30 days late or more; and of all its loans. */
+  readonly delinquency: readonly number[];
+  readonly delinquencyAll: number;
+  /** By kind of loan: lenders' net tightening. */
+  readonly tightening: readonly number[];
+  /** By kind of loan: approved loans waiting past their month, in months of what the bank's offices close. */
+  readonly waitingMonths: readonly number[];
+  /** True in a month in which pricing is reviewed against the floor on return: the returns below were reckoned. */
+  readonly returnsReckoned: boolean;
+  /** By loan product: what a loan made at the pricing level in force returns a year on the capital held against it, and what one made a level cheaper would; null where none is reckoned. */
+  readonly returns: readonly (number | null)[];
+  readonly returnsOneCheaper: readonly (number | null)[];
+  /** The mortgages the bank holds that it could have sold, as a share of its assets. */
+  readonly mortgagesHeld: number;
+  /** The loans kept one by one. */
+  readonly material: readonly RuledLoan[];
+}
 
 /**
  * Loans as a share of deposits and capital: what the pricing policies steer by. Capital counts
@@ -45,13 +90,66 @@ export function bandOf(catalog: Catalog, mode: ControlMode, settings: PlayerSett
   return mode === 'policy' ? settings.fundingBand : catalog.config.player.fundingBand;
 }
 
-/** A month's move of the bank's automated pricing, given where its funding stands. An area run by hand has none. */
-export function stepAutomation(catalog: Catalog, settings: PlayerSettings, automation: Readonly<Automation>, ratio: number | null): Automation {
+/** The risk appetite an area lends by: the player's in Policy, the house's when Delegated. */
+export function appetiteOf(catalog: Catalog, mode: ControlMode, settings: PlayerSettings) {
+  const { appetites } = catalog.config.policies.lending;
+  return (appetites[mode === 'policy' ? settings.lendingPolicy.appetite : catalog.policy.appetite] ?? appetites[catalog.policy.appetite]) as (typeof appetites)[number];
+}
+
+/** The floor on what a new loan returns: the player's in Policy, the house's when Delegated, none by hand. */
+export function returnFloorOf(catalog: Catalog, mode: ControlMode, settings: PlayerSettings): number {
+  return mode === 'manual' ? 0 : mode === 'policy' ? settings.lendingPolicy.returnFloor : catalog.config.policies.lending.returnFloor.house;
+}
+
+/** The rule mortgages are sold by: the player's in Policy, the house's when Delegated. */
+export function mortgageRuleOf(catalog: Catalog, mode: ControlMode, settings: PlayerSettings) {
+  return mode === 'policy' ? settings.mortgagePolicy : catalog.config.policies.mortgageSales.house;
+}
+
+/** The rule the allowance is reckoned by: the player's in Policy, the house's when Delegated. */
+export function allowanceRuleOf(catalog: Catalog, mode: ControlMode, settings: PlayerSettings) {
+  const { rules } = catalog.config.policies.allowance;
+  return (rules[mode === 'policy' ? settings.allowancePolicy.rule : catalog.policy.allowanceRule] ?? rules[catalog.policy.allowanceRule]) as (typeof rules)[number];
+}
+
+/**
+ * A month's move of what the bank's policies and department heads carry from month to month,
+ * given where its funding stands and, with `signals`, how its loans are doing. An area run by
+ * hand carries nothing. Without `signals` what turns on them stays where it was.
+ */
+export function stepAutomation(catalog: Catalog, settings: PlayerSettings, automation: Readonly<Automation>, ratio: number | null, signals?: PolicySignals): Automation {
   const { deposits: need, loans: lending } = { deposits: catalog.config.marketDynamics.deposits.fundingNeed, loans: catalog.config.marketDynamics.loans.fundingNeed };
-  const { depositPricing, loanPricing } = settings.modes;
+  const { depositPricing, loanPricing, mortgageSales, allowance } = settings.modes;
+  const policy = catalog.config.policies;
+  const appetite = appetiteOf(catalog, loanPricing, settings);
+  const floor = returnFloorOf(catalog, loanPricing, settings);
+  const mostUp = (loanPricing === 'policy' ? settings.loanPricingMoves : catalog.config.player.loanPricingMoves).up;
+  const rule = allowanceRuleOf(catalog, allowance, settings);
+  // An area run by hand carries nothing, so its part of this record is empty.
+  const standards = (loanPricing === 'manual' ? [] : catalog.families).map((family, f) => {
+    const at = automation.standards[f] ?? 0;
+    return signals ? stepStandards(appetite, at, { tightening: signals.tightening[f] ?? 0, delinquency: signals.delinquency[f] ?? 0, reference: policy.lending.delinquencyReference[family] }, policy.lending.adjustmentPerMonth) : at;
+  });
   return {
     depositPremium: depositPricing === 'manual' ? 0 : moveToward(automation.depositPremium, premiumWanted(need, bandGap(ratio, bandOf(catalog, depositPricing, settings))), need.adjustmentPerMonth),
     loanPosture: loanPricing === 'manual' ? 0 : moveToward(automation.loanPosture, postureWanted(lending, bandGap(ratio, bandOf(catalog, loanPricing, settings))), lending.adjustmentPerMonth),
+    standards,
+    // Only a department head gives up tiers for want of capacity: a policy's limits are the player's.
+    tierSqueeze: (loanPricing === 'delegated' ? catalog.families : []).map((_, f) => {
+      const at = automation.tierSqueeze[f] ?? 0;
+      return signals ? stepSqueeze(policy.lending.capacity, at, signals.waitingMonths[f] ?? 0) : at;
+    }),
+    floorMoves: (loanPricing === 'manual' ? [] : catalog.loans).map((_, i) => {
+      const at = automation.floorMoves[i] ?? 0;
+      if (settings.takenOver.loans[i]) return 0;
+      // Between reviews pricing stays where the last one put it; with the floor taken away it has nothing to hold up.
+      if (!(floor > 0)) return 0;
+      return signals?.returnsReckoned ? stepFloorMoves(at, floor, signals.returns[i] ?? null, signals.returnsOneCheaper[i] ?? null, mostUp) : at;
+    }),
+    mortgageTrigger: mortgageSales === 'manual' ? MORTGAGE_TRIGGER.none : signals ? mortgageTrigger(mortgageRuleOf(catalog, mortgageSales, settings), signals.mortgagesHeld, ratio, bandOf(catalog, mortgageSales, settings)) : automation.mortgageTrigger,
+    // The allowance's rule is applied every so many months (26 §2: each quarter).
+    allowanceOverlay: allowance === 'manual' ? 0 : signals && signals.month % policy.allowance.everyMonths === 0 ? allowanceOverlay(policy.allowance, rule, signals.delinquencyAll) : automation.allowanceOverlay,
+    standardsHeld: standards.map((carried, f) => stepHeld(automation.standardsHeld[f] ?? 0, carried, policy.lending.hysteresis)),
   };
 }
 
@@ -71,7 +169,7 @@ export function decideDepositRates(catalog: Catalog, mode: ControlMode, settings
  * (the player's level in Policy, the house level when Delegated) moved by `posture`
  * dispersions, no more levels down or up than the area allows.
  */
-export function decideLoanPricing(catalog: Catalog, mode: ControlMode, settings: PlayerSettings, posture = 0): number[] {
+export function decideLoanPricing(catalog: Catalog, mode: ControlMode, settings: PlayerSettings, posture = 0, floorMoves: readonly number[] = []): number[] {
   const { pricingLevels, defaultPricingLevel } = catalog.config.tiers;
   const moves = mode === 'policy' ? settings.loanPricingMoves : catalog.config.player.loanPricingMoves;
   return catalog.loans.map((_, i) => {
@@ -89,8 +187,91 @@ export function decideLoanPricing(catalog: Catalog, mode: ControlMode, settings:
         distance = away;
       }
     }
-    return best;
+    // The floor on return prices a product dearer than funding calls for, no further than the area may move.
+    return Math.min(pricingLevels.length, base + moves.up, best + (floorMoves[i] ?? 0));
   });
+}
+
+/**
+ * Credit standards for the month, by product: the level the bank started from (the player's in
+ * Policy, the house level when Delegated), tightened by the whole levels the kind of loan holds.
+ */
+export function decideLoanStandards(catalog: Catalog, mode: ControlMode, settings: PlayerSettings, held: readonly number[] = []): number[] {
+  const { standards, defaultStandardsLevel } = catalog.config.tiers;
+  return catalog.loans.map((_, i) => {
+    const own = settings.loanStandardsLevel[i] as number;
+    if (mode === 'manual' || settings.takenOver.loans[i]) return own;
+    return standardsLevel(mode === 'policy' ? own : defaultStandardsLevel, held[catalog.loanFamily[i] as number] ?? 0, standards.length);
+  });
+}
+
+/** The term sheet for the month: the player's own, except that a department head lends on the standard terms. */
+export function decideLoanTerms(catalog: Catalog, mode: ControlMode, settings: PlayerSettings): number[] {
+  if (mode !== 'delegated') return [...settings.loanTerms];
+  const house = defaultLoanTerms(catalog, catalog.loans.length);
+  const K = catalog.terms.length;
+  return house.map((option, at) => (settings.takenOver.loans[Math.floor(at / K)] ? (settings.loanTerms[at] as number) : option));
+}
+
+/**
+ * The most of each credit tier's approvable applications the bank books, by product × tier: the
+ * player's own by hand; in Policy no more than the player's risk appetite takes either; when
+ * Delegated the house appetite's, with the weaker tiers given up while the pipeline is full.
+ */
+export function decideTierLimits(catalog: Catalog, mode: ControlMode, settings: PlayerSettings, squeeze: readonly number[] = []): number[] {
+  const T = catalog.tiers;
+  if (mode === 'manual') return [...settings.loanTierLimits];
+  const appetite = appetiteOf(catalog, mode, settings);
+  const { capacity } = catalog.config.policies.lending;
+  return settings.loanTierLimits.map((own, at) => {
+    const i = Math.floor(at / T);
+    const t = at % T;
+    if (settings.takenOver.loans[i]) return own;
+    const ceiling = appetite.tierLimits[t] ?? 1;
+    if (mode === 'policy') return Math.min(own, ceiling);
+    return Math.min(ceiling, squeezedLimit(capacity, squeeze[catalog.loanFamily[i] as number] ?? 0, t, T));
+  });
+}
+
+/** Each product's modification program and way of disposing of property: the player's own by hand, otherwise what the workout stance means for it. */
+export function decideWorkouts(catalog: Catalog, mode: ControlMode, settings: PlayerSettings): WorkoutSettings {
+  if (mode === 'manual') return { program: [...settings.workouts.program], disposition: [...settings.workouts.disposition] };
+  const stance = mode === 'policy' ? settings.workoutPolicy.stance : catalog.policy.stance;
+  const programs = catalog.policy.stancePrograms[stance] ?? [];
+  const ways = catalog.policy.stanceDisposition[stance] ?? [];
+  // A policy may name one way of disposing of property for every loan type it can be used for.
+  const preferred = mode === 'policy' ? settings.workoutPolicy.disposition : -1;
+  return {
+    program: settings.workouts.program.map((own, i) => programs[i] ?? own),
+    disposition: settings.workouts.disposition.map((own, i) => (preferred >= 0 && catalog.dispositionApplies[preferred]?.[i] ? preferred : (ways[i] ?? own))),
+  };
+}
+
+/** The review program and the bank's own limit on a loan: the player's except when Delegated. */
+export function decideMaterial(catalog: Catalog, mode: ControlMode, settings: PlayerSettings): MaterialSettings {
+  return mode === 'delegated' ? { ...catalog.policy.material.house } : { ...settings.material };
+}
+
+/** What a rule adds to the actions the player queued on single loans: nothing by hand. */
+export function decideLoanActions(catalog: Catalog, mode: ControlMode, settings: PlayerSettings, loans: readonly RuledLoan[] = []): LoanAction[] {
+  if (mode === 'manual') return [];
+  return materialRuleActions(mode === 'policy' ? settings.materialPolicy : catalog.policy.material.houseRule, loans, settings.loanActions);
+}
+
+/** The share of each saleable mortgage product's new loans made to be sold: the player's own, or all of them while the rule's trigger holds (a department head otherwise holds what it makes). */
+export function decideMortgageShare(catalog: Catalog, mode: ControlMode, settings: PlayerSettings, trigger = 0): number[] {
+  return settings.loanSales.mortgageShare.map((own, i) => {
+    if (mode === 'manual' || !catalog.loanSale[i]) return own;
+    if (trigger !== MORTGAGE_TRIGGER.none) return 1;
+    return mode === 'policy' ? own : 0;
+  });
+}
+
+/** The allowance's overlay and scenario weights: the player's own by hand, otherwise the rule's weights and what it last added. */
+export function decideAllowance(catalog: Catalog, mode: ControlMode, settings: PlayerSettings, overlay = 0): AllowanceSettings {
+  if (mode === 'manual') return { ...settings.allowance };
+  const rule = allowanceRuleOf(catalog, mode, settings);
+  return { overlay, adverseWeight: rule.adverseWeight, severelyAdverseWeight: rule.severelyAdverseWeight };
 }
 
 /** What to do with spare cash: nothing in Manual, the player's rule in Policy, the house rule when Delegated. */
@@ -99,14 +280,15 @@ export function decideAutoInvest(catalog: Catalog, mode: ControlMode, settings: 
   return mode === 'policy' ? { ...settings.securitiesPolicy } : defaultSecuritiesPolicy(catalog);
 }
 
-export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, rates: MarketRates, month: number, survey: Readonly<Record<string, number>> | null = null, automation: Readonly<Automation> = NO_AUTOMATION): PlayerDecisions {
+export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, rates: MarketRates, month: number, survey: Readonly<Record<string, number>> | null = null, automation: Readonly<Automation> = NO_AUTOMATION, loans: readonly RuledLoan[] = []): PlayerDecisions {
   const { modes } = settings;
+  const ruled = decideLoanActions(catalog, modes.materialLoans, settings, loans);
   return {
     month,
     modes: { ...modes },
     depositRates: decideDepositRates(catalog, modes.depositPricing, settings, rates, survey, automation.depositPremium),
-    loanPricingLevel: decideLoanPricing(catalog, modes.loanPricing, settings, automation.loanPosture),
-    loanStandardsLevel: [...settings.loanStandardsLevel],
+    loanPricingLevel: decideLoanPricing(catalog, modes.loanPricing, settings, automation.loanPosture, automation.floorMoves),
+    loanStandardsLevel: decideLoanStandards(catalog, modes.loanPricing, settings, automation.standardsHeld),
     orders: settings.orders.map((o) => ({ ...o })),
     autoInvest: decideAutoInvest(catalog, modes.securities, settings),
     minimumCashShareOfDeposits: modes.funding === 'delegated' ? catalog.config.player.minimumCashShareOfDeposits : settings.minimumCashShareOfDeposits,
@@ -116,16 +298,22 @@ export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, ra
     loanOpens: [...settings.loanOpens],
     // Opening an office is the player's own decision in every mode.
     offices: settings.offices.map((order) => ({ ...order })),
-    // The allowance's overlay and forecast are management's own in every mode.
-    allowance: { ...settings.allowance },
-    // So are the term sheet and the tier limits, as credit standards are.
-    loanTerms: [...settings.loanTerms],
-    loanTierLimits: [...settings.loanTierLimits],
-    // The loans kept one by one are management's own in every mode.
-    material: { ...settings.material },
-    loanActions: [...settings.loanActions],
-    // Workouts are management's own in every mode until credit administration can be handed over (26 §2).
-    workouts: { program: [...settings.workouts.program], disposition: [...settings.workouts.disposition] },
+    allowance: decideAllowance(catalog, modes.allowance, settings, automation.allowanceOverlay),
+    loanTerms: decideLoanTerms(catalog, modes.loanPricing, settings),
+    loanTierLimits: decideTierLimits(catalog, modes.loanPricing, settings, automation.tierSqueeze),
+    material: decideMaterial(catalog, modes.materialLoans, settings),
+    // What the player queued on single loans, then what the rule adds.
+    loanActions: [...settings.loanActions, ...ruled],
+    workouts: decideWorkouts(catalog, modes.creditAdministration, settings),
+    // A way set for one property is the player's own in every mode.
     propertyActions: [...settings.propertyActions],
+    loanSales: { mortgageShare: decideMortgageShare(catalog, modes.mortgageSales, settings, automation.mortgageTrigger) },
+    // Sales out of the portfolio, approvals, partners and buying parts of loans are the player's own in every mode (26 §4: commitments a department head may recommend and never make).
+    poolSales: settings.poolSales.map((sale) => ({ ...sale })),
+    applications: [...settings.applications],
+    partners: { ...settings.partners },
+    partnerActions: settings.partnerActions.map((action) => ({ ...action })),
+    participationOrders: settings.participationOrders.map((order) => ({ ...order })),
+    ruledLoanActions: ruled.length,
   };
 }

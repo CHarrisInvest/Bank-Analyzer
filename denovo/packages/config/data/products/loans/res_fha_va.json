@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "res_fha_va",
+  "name": "FHA and VA mortgages",
+  "description": "Thirty-year mortgages for buyers with small down payments, insured by the Federal Housing Administration or guaranteed by the Department of Veterans Affairs.",
+  "family": "residential",
+  "callReport": { "rcLine": "RC-C 1.c.(2)(a)", "y9cLine": "HC-C 1.c.(2)(a)" },
+  "ledger": { "balance": "1416", "interestIncome": "4110" },
+  "rate": { "type": "fixed", "benchmark": "mortgage30y", "spread": -0.0015 },
+  "term": { "months": 360, "amortMonths": 360, "balloon": false },
+  "fees": { "upfront": 0.0075 },
+  "collateral": "residential1to4",
+  "riskWeight": 0.5,
+  "guarantee": { "share": 0.75, "riskWeight": 0.2 },
+  "prepayment": { "model": "constantCpr", "cpr": 0.08, "response": "mortgage" },
+  "credit": { "tiers": "consumer", "ttcNco": 0.0008, "severeNco": 0.004, "lgd": 0.06, "pdModel": "residential", "lgdModel": "none", "delinquencyModel": "mortgage", "cycle": { "offset": 0.478, "scale": 1.072 } },
+  "segment": "consumer",
+  "offered": { "through": "lending" },
+  "gates": [{ "kind": "approval", "value": "fhaVaLender", "message": "The bank must be approved to make FHA and VA loans." }],
+  "marketShare": 0.15,
+  "market": "mortgage"
+}

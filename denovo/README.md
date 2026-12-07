@@ -13,7 +13,11 @@ pnpm verify       # everything a stage is checked with, in one run with one summ
 pnpm sim:bench    # scale benchmark: 4,300 synthetic banks through a month
 pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel for a line each year on the
                   # month's applications, approvals and loans, --program and --dispose for the
-                  # modification program and how property taken is sold (see --help)
+                  # modification program and how property taken is sold, --sell for the share of
+                  # mortgages made to be sold, --apply for government lending approvals, --partners
+                  # for lending partners, --buy for parts of other banks' loans, --patch for any
+                  # change to the settings before the first month (JSON, e.g. a policy or a mode)
+                  # and --digest for a count of what policies and department heads did (see --help)
 pnpm sim:calibrate # the economy over many seeds against its calibration bands (needs pnpm data:build first)
                   # --layer industry, agents (the backtest), stress (a severe recession forced on every bank)
                   # or credit (the credit model against the Federal

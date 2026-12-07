@@ -22,6 +22,7 @@ import { MONTHS_PER_YEAR } from '../core/time';
 import { createModificationTerms, createWorkoutFlows, failAgainRate, type Workout, type WorkoutFlows } from '../credit/workout';
 import { LATE, LATE_SLOTS, lateIn, type LoanGrid } from '../kernels/loan-grid';
 import type { Catalog } from './catalog';
+import type { AddedCosts } from './opex';
 
 const CENTS = 100;
 
@@ -190,8 +191,24 @@ export function workoutOf(catalog: Catalog, book: WorkoutBook, settings: Workout
     terms.recovered[p] = program.recovered;
     terms.rateCut[p] = program.rateCut;
     terms.extendMonths[p] = program.extendMonths;
+    terms.induced[p] = program.induced;
   }
   return { forecloses, completes: Float64Array.from(pace.completes), worth, terms, failAgain, seasoned: 1 / config.seasoningMonths, done: book.done };
+}
+
+/**
+ * What the month's modifications cost in staff time (07 §8.4): each program's share of what was
+ * put on its terms, forgiven principal included, on the expense line the config names. Dollars.
+ */
+export function workoutCosts(catalog: Catalog, book: WorkoutBook, settings: WorkoutSettings): AddedCosts | undefined {
+  const config = catalog.config.workouts;
+  let cost = 0;
+  for (let p = 0; p < book.done.modified.length; p++) {
+    const worked = (book.done.modified[p] as number) + (book.done.forgiven[p] as number);
+    const program = config.programs[settings.program[p] as number];
+    if (worked > 0 && program) cost += worked * program.cost;
+  }
+  return cost > 0 ? { annual: {}, oneTime: { [config.programCostLine]: cost / CENTS } } : undefined;
 }
 
 /** A loan kept one by one whose foreclosure was completed: what it was carried at, and what its property was booked at. */

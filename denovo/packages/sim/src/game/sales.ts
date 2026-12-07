@@ -1,0 +1,18 @@
+/**
+ * The market the bank sells loans into, as the game reads it from the economy
+ * (07_lending_and_credit.md §11): how far the mortgage rate has moved over a year, and how wide
+ * credit spreads stand.
+ */
+import type { Catalog } from '../bank/catalog';
+import { ordinarySaleMarket, saleMarket, type SaleMarket } from '../bank/sales';
+import { MONTHS_PER_YEAR } from '../core/time';
+import { past, type MacroState } from '../macro/state';
+
+/** The month's market for loans; rates that have not moved and spreads at rest in a game whose economy is frozen. */
+export function saleMarketOf(catalog: Catalog, macro: MacroState | null): SaleMarket {
+  if (!macro) return ordinarySaleMarket(catalog);
+  const { layout } = catalog.macro;
+  const fall = past(layout, macro, layout.at.mortgage30y, MONTHS_PER_YEAR) - (macro.values[layout.at.mortgage30y] as number);
+  const spread = (macro.values[layout.at.bbbSpread] as number) - catalog.config.marketDynamics.loans.nonbank.normalSpread;
+  return saleMarket(catalog, fall, spread);
+}

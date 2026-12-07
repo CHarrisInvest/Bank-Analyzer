@@ -12,7 +12,7 @@
  * `regroupBytes`), which makes a save with every bank in it about a tenth smaller. The state
  * hash is taken over the body before regrouping, so it does not depend on the container.
  */
-import { OFFICE_KINDS } from '@denovo/config';
+import { DECISION_AREAS, OFFICE_KINDS } from '@denovo/config';
 import { NO_AUTOMATION } from '../agents/assemble';
 import { SAVE_FORMAT, saveHeaderSchema, type SaveHeader } from '@denovo/data-schema';
 import { unzlibSync, zlibSync } from 'fflate';
@@ -31,6 +31,9 @@ import { createLoanGrid, LATE_SLOTS } from '../kernels/loan-grid';
 import { defaultAllowanceSettings, defaultLoanTerms, defaultMaterialSettings } from '../game/decisions';
 import { createMaterialBook, type LoanAction, type MaterialSettings } from '../bank/material';
 import { createWorkoutBook, defaultWorkoutSettings, inForeclosure, type PropertyAction, type WorkoutSettings } from '../bank/workouts';
+import { createSalesBook } from '../bank/sales';
+import { createProgramsState, defaultPartnerSettings, programsProblem, type PartnerSettings } from '../game/programs';
+import { defaultLoanSaleSettings, defaultPolicies, type LoanSaleSettings } from '../game/decisions';
 import { creditStateProblem, type CreditState } from '../credit/conditions';
 import { createGuest, type Guest } from '../markets/guest';
 import { countyNamed, type MarketModel } from '../markets/model';
@@ -40,7 +43,7 @@ import { createRegionalState, regionalStateProblem } from '../regional/state';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`, and add a migration from the version before. */
-export const SAVE_VERSION = 23;
+export const SAVE_VERSION = 25;
 const CONTAINER_VERSION = 2;
 /** The first container version, whose arrays were compressed as they lay. Still opened. */
 const PLAIN_CONTAINER = 1;
@@ -495,6 +498,51 @@ export const MIGRATIONS: Migrations = {
     };
     return { ...tree, bank: { ...bank, loans: { ...loans, grid, workouts: book } }, settings: last(settings), decisions: decisions ? last(decisions) : null };
   },
+  // Version 24 sells loans, lends under guarantees and through partners, and buys parts of other banks' loans (07 §11, §13-§15).
+  // An older game holds nothing for sale, has paid no partner, has applied for no approval and has been offered nothing. Each
+  // loan it keeps one by one is the bank's own, with what it sold of it at closing as the part other banks hold.
+  23: (tree, { catalog }) => {
+    const bank = tree.bank as GameState['bank'];
+    const settings = tree.settings as GameState['settings'];
+    const decisions = (tree.decisions ?? null) as GameState['decisions'];
+    const { sales, ...loans } = bank.loans;
+    const products = loans.allowance.length;
+    const material = {
+      ...loans.material,
+      loans: loans.material.loans.map((loan) => {
+        const { share, lead, ...rest } = loan;
+        return { ...rest, share: share ?? (loan.lent + loan.participated > 0 ? loan.lent / (loan.lent + loan.participated) : 1), lead: lead ?? '' };
+      }),
+    };
+    const last = <T extends { loanSales?: LoanSaleSettings; poolSales?: unknown; applications?: unknown; partners?: PartnerSettings; partnerActions?: unknown; participationOrders?: unknown }>(value: T): T => {
+      const { loanSales, poolSales, applications, partners, partnerActions, participationOrders, ...rest } = value;
+      return { ...rest, loanSales: loanSales ?? defaultLoanSaleSettings(catalog, products), poolSales: poolSales ?? [], applications: applications ?? [], partners: partners ?? defaultPartnerSettings(catalog), partnerActions: partnerActions ?? [], participationOrders: participationOrders ?? [] } as unknown as T;
+    };
+    const { programs, ...rest } = tree as Record<string, unknown> & { programs?: GameState['programs'] };
+    return { ...rest, bank: { ...bank, loans: { ...loans, material, sales: sales ?? createSalesBook(products) } }, settings: last(settings), decisions: decisions ? last(decisions) : null, programs: programs ?? createProgramsState(catalog) };
+  },
+  // Version 25 lets a policy or a department head run credit administration, the loans kept one by one, mortgage sales and the
+  // allowance, and gives loan pricing a risk appetite and a floor on return (26 §2). An older game keeps these in the player's
+  // own hands, as they were, until the player hands them over; its policies are the ones a bank opens with.
+  24: (tree, { catalog }) => {
+    const settings = tree.settings as GameState['settings'];
+    const decisions = (tree.decisions ?? null) as GameState['decisions'];
+    const automation = (tree.automation ?? NO_AUTOMATION) as GameState['automation'];
+    const modesOf = (modes: GameState['settings']['modes']) => {
+      const all = { ...modes } as Record<string, unknown>;
+      for (const area of DECISION_AREAS) all[area] = (modes as Partial<typeof modes>)[area] ?? 'manual';
+      return all as typeof modes;
+    };
+    const policies = defaultPolicies(catalog);
+    const { lendingPolicy, workoutPolicy, materialPolicy, mortgagePolicy, allowancePolicy, ...held } = settings as typeof settings & Partial<typeof policies>;
+    const { standards, tierSqueeze, floorMoves, mortgageTrigger, allowanceOverlay, standardsHeld, ...carried } = automation as typeof automation & Partial<typeof automation>;
+    return {
+      ...tree,
+      settings: { ...held, modes: modesOf(settings.modes), lendingPolicy: lendingPolicy ?? policies.lendingPolicy, workoutPolicy: workoutPolicy ?? policies.workoutPolicy, materialPolicy: materialPolicy ?? policies.materialPolicy, mortgagePolicy: mortgagePolicy ?? policies.mortgagePolicy, allowancePolicy: allowancePolicy ?? policies.allowancePolicy },
+      decisions: decisions ? (({ ruledLoanActions, ...rest }: typeof decisions & { ruledLoanActions?: number }) => ({ ...rest, modes: modesOf(decisions.modes), ruledLoanActions: ruledLoanActions ?? 0 }))(decisions) : null,
+      automation: { ...carried, standards: standards ?? [], tierSqueeze: tierSqueeze ?? [], floorMoves: floorMoves ?? [], mortgageTrigger: mortgageTrigger ?? 0, allowanceOverlay: allowanceOverlay ?? 0, standardsHeld: standardsHeld ?? [] },
+    };
+  },
 };
 
 /** A copy of `value` with `key` added after `after`: keys in the order a game of today writes them, so a migrated game hashes like one played natively. */
@@ -553,7 +601,7 @@ function fitCatalog(tree: Record<string, unknown>, saved: SaveHeader['catalog'],
   const grown = <T>(list: readonly T[], with_: T): T[] => [...list, ...new Array<T>(Math.max(0, n - list.length)).fill(with_)];
   const { tiers } = catalog.config;
   const standard = defaultWorkoutSettings(catalog, n);
-  const lists = <T extends { loanPricingLevel: readonly number[]; loanStandardsLevel: readonly number[]; loanOffered: readonly boolean[]; loanOpens: readonly number[]; loanTerms: readonly number[]; loanTierLimits: readonly number[]; workouts: WorkoutSettings }>(value: T): T => ({
+  const lists = <T extends { loanPricingLevel: readonly number[]; loanStandardsLevel: readonly number[]; loanOffered: readonly boolean[]; loanOpens: readonly number[]; loanTerms: readonly number[]; loanTierLimits: readonly number[]; workouts: WorkoutSettings; loanSales: LoanSaleSettings }>(value: T): T => ({
     ...value,
     loanPricingLevel: grown(value.loanPricingLevel, tiers.defaultPricingLevel),
     loanStandardsLevel: grown(value.loanStandardsLevel, tiers.defaultStandardsLevel),
@@ -564,6 +612,8 @@ function fitCatalog(tree: Record<string, unknown>, saved: SaveHeader['catalog'],
     loanTierLimits: [...value.loanTierLimits, ...new Array<number>(Math.max(0, n * catalog.tiers - value.loanTierLimits.length)).fill(1)],
     // A new product is on no program, and what is taken on its loans is disposed of in the ordinary way.
     workouts: { program: [...value.workouts.program, ...standard.program.slice(value.workouts.program.length)], disposition: [...value.workouts.disposition, ...standard.disposition.slice(value.workouts.disposition.length)] },
+    // None of a new product's loans is made for sale.
+    loanSales: { mortgageShare: grown(value.loanSales.mortgageShare, 0) },
   });
   const settings = lists(state.settings);
   return {
@@ -717,6 +767,10 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
     if (wrong) return { code: 'incompatible', message: wrong };
   }
   if (!state.credit || !Array.isArray(state.credit.factor) || !Array.isArray(state.credit.local)) return { code: 'corrupt', message: 'the save does not hold the credit factors' };
+  if (!state.programs || typeof state.programs !== 'object') return { code: 'corrupt', message: 'the save does not hold the bank’s approvals and partners' };
+  const programsWrong = programsProblem(catalog, state.programs);
+  if (programsWrong) return { code: 'incompatible', message: `this save was made with different programs: ${programsWrong}` };
+  if (!Array.isArray(state.settings.loanSales?.mortgageShare) || state.settings.loanSales.mortgageShare.length !== catalog.loans.length) return { code: 'corrupt', message: 'the save does not say which loans the bank makes for sale' };
   const creditWrong = creditStateProblem(catalog.credit, state.credit, state.regional && regional ? regional.areaCount : null);
   if (creditWrong) return { code: 'incompatible', message: `this save was made with a different credit model: ${creditWrong}` };
   if (state.industry) {

@@ -4176,3 +4176,658 @@ figures behind each). Stage 8's pull request, #359, was merged into `de-novo` th
 Each has a row in `OWNER_DECISIONS.md`. Nothing in the code changed with this entry.
 
 - **Files:** `docs/spec/{STATUS,OWNER_DECISIONS}.md`.
+
+### 2026-12-06 — Phase 4 stage 9: sales, guarantees, programs and participations (`07_lending_and_credit.md` §11, §13-§15; `06_entities_accounting_reporting.md` §2; `19_ui_ux_spec.md` §3)
+
+Done in a cloud session (`CLAUDE.md` §9): every check of the stage ran there on the committed
+data; the committed screenshots could not be regenerated and are owed. Nothing in the data
+pipeline changed.
+
+**Mortgages made to be sold** (`bank/sales.ts`, `credit/sales.json`; `07` §11). For 30-year and
+15-year fixed mortgages and for FHA and VA mortgages the player sets the share of each month's
+loans that is made to be sold, 0 to 1 (a bank opens with 0: it holds what it makes).
+
+- **Held for sale, then sold.** That share of the month's closings does not join the loans. It
+  is held in a new asset account (1810, loans held for sale) at what it cost, which is what was
+  lent less the fee taken, and is sold the month after, whole, with servicing released. Only
+  the credit tiers the agencies take are sold (the four strongest of five; all five for FHA
+  and VA); the rest of the month's loans stay on the books.
+- **The price.** A buyer pays what is owed plus a margin, and more or less as the loans' rate
+  stands over or under the market's on the day of the sale. The margin is 1.00% in ordinary
+  times and runs from 0.50% to 2.50% (appendix B §5): it widens when the mortgage rate has
+  fallen over the past year and thins when it has risen (`12` §4.3), by a factor of
+  e^(60 x the fall). A 15-year loan earns three quarters of the margin and an FHA or VA loan
+  one and a half times. A point of rate is worth 5 points of price on a 30-year loan and 3.5
+  on a 15-year one. The price is held between 90% and 105% of what is owed.
+- **The gain.** What the price is over what the loans were carried at is the gain on sale
+  (account 7120), so the fee taken at closing comes into it; a commission of 1% of what is
+  sold is paid to the loan officers (8110). The loans earn half a month's interest in the
+  month they are made, collected at the sale.
+- **Rate risk while they are held.** At each month end the loans are carried at the lower of
+  cost and what they would bring that day; a write-down goes to the gain-on-sale account and
+  comes back if the price recovers. Nothing hedges the pipeline yet (Phase 5), so a month in
+  which rates rise costs the bank on what it holds.
+- **Capital and checks.** Loans held for sale take their product's risk weight. An invariant
+  ties the book to account 1810 and its interest to the interest receivable every month.
+
+**Sales from the portfolio** (`bank/loan-book.ts` `sellFromPortfolio`; `07` §11).
+
+- **Pools of paying loans.** For any loan type the player can order a share of the paying
+  loans sold. Every cohort gives up that share. A cohort's price is 1, plus the years a buyer
+  expects the loans to be owed times the difference between their rate and the market's rate
+  today for the product and tier, less a discount for liquidity (1% for mortgages, 1.5% for
+  consumer loans, 2% for business and property loans, 2.5% for farm loans), less one and a
+  half times the losses the credit model now expects of the cohort beyond the ordinary for
+  loans of its kind and age. Between 50% and 105% of what is owed. The allowance held for the
+  loans sold is released by the month's provision; the difference between the price and what
+  the loans were carried at (with fees not yet earned and partner fees not yet expensed) is a
+  gain or loss on sale. Loans kept one by one and loans on modified terms are not sold this
+  way.
+- **Loans in default (note sales, left by stage 8).** A share of a loan type's loans 90 days
+  late and of its written-down loans, those in foreclosure included, is sold for 30% less
+  than a default should leave of the first and the collateral should bring for the second.
+  The rest of what was owed is charged off against the allowance.
+- **When credit markets are strained every discount grows**: each is multiplied by 1 plus 40
+  times what the corporate bond spread stands over its usual level, up to 3 times. The sale of
+  a single loan (stage 7) now moves with the same figure.
+- An order is carried out once, in the month after it is given, and is in that month's change
+  list.
+
+**Parts of loans sold to other banks** (`bank/material.ts`; `07` §11). A loan kept one by one
+that is paying can have a quarter, a half, three quarters or nine tenths of what the bank
+holds of it sold to other banks. The buyers pay what stage 7's sale of a whole loan pays for a
+loan of its grade as they see it. The bank goes on servicing the whole loan and is paid 0.25%
+a year of what the others hold (a new income account, 7160). Each record now holds the bank's
+share of the whole loan. **The part of a loan that other banks took when it was made, because
+it was over the bank's own limit (stage 7), now earns the same fee**: this is the one change
+to a game in which nothing of this stage is used.
+
+**Lending under a government guarantee** (`game/programs.ts`, `credit/programs.json`; `07`
+§13).
+
+- **Four approvals**, each applied for on the Programs screen: SBA 7(a) lender (six months,
+  $35,000 to apply, $24,000 a year to keep), FHA and VA lender (four months, $20,000,
+  $18,000), USDA guaranteed lender and FSA guaranteed lender (three months, $10,000, $6,000
+  each). **An approval is decided on capital alone** (the owner's decision 4.P7): granted
+  where the bank is adequately capitalized or better on the day it is decided, refused
+  otherwise, with an alert either way; a bank below that cannot apply. An approval once held
+  is kept.
+- **Four guaranteed loan types.** SBA 7(a) was in the catalog and waited for its approval.
+  Three are new: FHA and VA mortgages, USDA Business and Industry loans, FSA guaranteed farm
+  loans. Each can be added to what the bank offers only once its approval is held. The
+  guarantee is in the product, as stage 2 built it: the loss on a default is that of the part
+  not guaranteed, and the guaranteed part takes a 20% risk weight (the blended weights are
+  40% for SBA 7(a), 27.5% for FHA and VA, 36% for USDA and 28% for FSA).
+- **Fees.** The bank pays the guarantor each year on the guaranteed part of what is owed:
+  0.55% for SBA and USDA loans (0.41% and 0.44% of the whole loan), nothing for FSA and FHA
+  (a new expense account, 8370). The
+  fee paid when a loan is made is the borrower's, paid to the agency: the screen shows it and
+  it moves no money of the bank's.
+- **The most an SBA loan may charge over prime**, by size of loan, caps the spread the bank
+  can set: the cap for the product is the average over its loans by dollars, sizes being
+  spread as the material-loan config spreads them (3.85% over prime as the figures stand,
+  against the 2.75% the product charges at its middle pricing level).
+- **A guaranteed product takes only its own part of a market.** Each loan type has the share
+  of its market's demand that is for it. A bank that offers only some of a market's products
+  has until now been given the whole market's demand through them. For the guaranteed types
+  that would let a bank offering only SBA loans meet all demand for business credit, so they
+  take their own share and no more (15% of mortgages, 7.84% and 2% of business loans, 6% of
+  farm real estate). Existing shares were scaled to make room; a bank that offers none of the
+  guaranteed types is given what it was given before.
+
+**Partners who send loans** (`game/programs.ts`; `07` §14). Indirect auto loans and private
+student loans, which waited for this stage, come only this way; personal loans also do.
+
+- **Finding partners** costs $15,000 a quarter (modest) or $45,000 (active) and brings on
+  average three quarters of an offer or two offers at each quarter's end. A bank opens
+  spending nothing.
+- **An offer** names the partner's kind (a dealer network, a student lender, an online
+  marketplace, home improvement contractors), what it expects to send a month, the share of
+  its borrowers in each credit tier, its loans' rate against the bank's own for the same
+  borrower, the fee it is paid on each loan (1% to 2% for dealers, appendix B §2; up to 4%
+  for a marketplace), its record of early defaults as it reports it, how far its figures can
+  be trusted, and whether the bank must take all it sends. It stands for three months.
+- **What an offer does not say.** Each partner has a true risk, which adds to the logit of its
+  loans' default probability and is never shown. Its reported record is that risk blurred by
+  the quality of its data (good, fair or poor) and leaning the partner's own way by half the
+  blur. Once the bank has loans
+  from it, the screen shows what the bank has seen itself: the truth with noise that shrinks
+  as loans are made. A bad partner so shows in its record, late.
+- **A program** takes a quarter and a one-time cost to set up and has a yearly cost. The
+  player chooses the weakest credit tier taken and, unless the partner requires all it sends,
+  the most taken a month; either can be changed, and a program ended, in any month. Its
+  volume moves with the demand for loans and by a draw each month. Its loans join the month's
+  closings at the partner's rate and risk and take none of the bank's lenders' time.
+- **The fee** is paid when the loans are made, carried as an asset against them (account
+  1485) and written off against the loans' interest over their lives, at the pace fees
+  received are earned, and at once for loans that are paid off, charged off or sold.
+
+**Parts of other banks' loans bought** (`game/programs.ts`; `07` §15). Two new loan types hold
+them: business loan participations and commercial real estate participations.
+
+- **Offers** arrive every month, 1.5 on average, of three kinds: a share of a large company's
+  loan arranged by one of the 30 largest banks, the excess of a nearby bank's business loan
+  (one of the 40 largest of the bank's home state), and part of a loan on income property.
+  Each names the selling bank, the borrower, the grade on the seller's file, the rate, the
+  amount on offer and the share of the whole loan it is. It stands for two months.
+- **Adverse selection.** 12% of what a bank the buyer has never dealt with offers is a loan it
+  would rather not keep, 1.5 worse on the logit than its file says. Each purchase from a bank
+  cuts that share by 15% of what it began at, down to a quarter of it.
+- **Looking first.** For each purchase the player chooses how hard to look: not at all,
+  standard ($6,000, finds half the bad ones) or thorough ($18,000, finds 85%). A bad loan
+  found is walked away from, with an alert; the cost is spent either way.
+- **What is bought** joins its loan type at the offer's rate. The cohort carries the risk of
+  the bad loans not found. A part large enough is kept one by one on Material loans, with the
+  selling bank's name and the bank's share: it can be reviewed, watched and sold, and nothing
+  else, the selling bank being the one that deals with the borrower. A purchase is held to
+  the bank's own limit on one borrower and to the cash it has.
+
+**Screens** (`19` §3), each with guidance for the screen and for every control, and the
+twelve-month preview.
+
+- **Lending > Loan sales.** What is held for sale and was sold last month; today's margin; the
+  share made to be sold by mortgage type with what a sale would bring today; pools of paying
+  loans by loan type with today's price and what a sale would gain or lose; loans in default
+  by loan type with what they would bring.
+- **Lending > Programs.** The approvals with what each costs, how long it takes and where it
+  stands; what each guarantee gives; spending on finding partners; the offers; the programs
+  running, with what each has sent and its record as the bank has seen it; the kinds of
+  partner.
+- **Lending > Participations.** What other banks hold of the bank's loans and the fees; the
+  loans a part of which can be sold; the parts of other banks' loans on offer, with how hard
+  to look at each; what the bank holds of them.
+- Products shows where an approval or a purchase stands in the way of a loan type; Material
+  loans shows the bank's share and the selling bank, and sells part of a loan. Four alerts
+  (an approval granted, one refused, partners' offers, a loan walked away from), each a reason
+  auto-advance can stop for. `pnpm sim:run` takes `--sell`, `--apply`, `--partners` and
+  `--buy` and prints a line each on loan sales, programs and participations.
+
+**Deviations and what is left out, each for a reason.**
+- **Servicing is always released**, and there is no servicing asset; the guaranteed parts of
+  SBA loans are not sold; no securitization; no desks with staff. All Phase 9, by the owner's
+  decision 3 on the plan. Preferred Lender status, SBA 504 loans and Ginnie Mae issuance are
+  left with them.
+- **One buyer of mortgages, not named**, at one price: the agencies' cash window, swaps for
+  securities and aggregators are not told apart, and guarantee fees are inside the margin.
+- **Nothing hedges the loans held for sale** (`07` §16 is Phase 5). The gain on sale has no
+  hedge cost in it and carries the month's move in rates.
+- **The commission of 1% stands in for what making a mortgage to sell costs.** Loan officers
+  and processing staff by volume come with staffing in Phase 7.
+- **Any share ordered sells in the month.** Buyers are not other banks of the game: their
+  books do not change when the player sells or buys, and no bank or investor can refuse. The
+  price carries the market's state instead.
+- **The other banks neither sell nor buy.** Their mortgages sold and their participations are
+  in the figures their books start from, and stay there.
+- **Loans made to be sold do not count toward the bank's standing in its county markets**,
+  which is reckoned from loans held.
+- **A partner's loans are in the same cohorts as the bank's own** of the product. Personal
+  loans from a marketplace so share cohorts, and the county markets' count of the bank's
+  loans, with those the bank's branches make.
+- **The upfront guarantee fee moves no money of the bank's.** It is the borrower's; where a
+  bank pays it and passes it on, the two cancel.
+- **The SBA's cap is one figure for the product**, an average by dollars, not a cap on each
+  loan: loans below the size kept one by one have no size of their own (stage 7).
+- **The guaranteed products were given their own shares of their markets by judgment** and a
+  `market` field in the product, not by the data pipeline: the seeds and the built data are
+  unchanged, and nothing is owed on the owner's machine for it.
+- **A forecast buys every part of a loan ordered** and draws nothing: it shows a purchase
+  going through that the month may walk away from.
+- **A selling bank is kept by its place** among the banks that sell (the third largest of the
+  home state) and named from the game's banks when shown, so that what is offered does not
+  turn on which banks a game holds. In a game with no other banks it is called "Nearby bank
+  4".
+- **Policy and Delegated modes** for the share made to be sold, spending on partners and
+  buying are stage 10; until then they are the player's own in every mode.
+- **Partner programs, participations and guaranteed lending are bounded only by offers, cash
+  and the bank's own limit on one borrower.** Capital rules do not yet hold a bank back
+  (Phase 6), so the games below that take everything offered grow far past what a regulator
+  would allow. For the owner, below.
+
+**Written from general knowledge, to be checked** (the owner's decision 4.P6: no file supplies
+them). All in `credit/programs.json` under `guarantees`, and in the four products.
+- SBA 7(a): the upfront fee on the guaranteed part (2% to $150,000, 3% to $700,000, 3.5%
+  above); the yearly fee of 0.55% (`07` §13); the most a loan may charge over prime (6.5% to
+  $50,000, 6% to $250,000, 4.5% to $350,000, 3% above).
+- USDA Business and Industry: 3% upfront, 0.55% a year, 80% guaranteed. FSA: 1.5% upfront,
+  90% guaranteed. FHA: 1.75% upfront; FHA and VA together are given 75% covered, between
+  FHA's insurance of nearly the whole loan and the VA's guarantee of about a quarter.
+- The Call Report codes of the new accounts (loans held for sale, RC 4.a, RCON5369;
+  servicing fees, RI 5.f, RIADB492; guarantee fees among other expenses, RI 7.d) and the
+  Schedule RC-C lines of the five new loan types.
+
+**Saves are version 24.** An older game gains the five loan types, the book of loans held for
+sale, the approvals (none held), no partners and no offers, and the settings (nothing made to
+be sold, nothing spent on partners). Its loans kept one by one are given the bank's share of
+each, from what was lent and what other banks took. Both pinned games are re-pinned: results
+changed a little, by the servicing fee on parts of loans over the bank's limit (the first in
+month 34 of the first game, $53; to month 33 its ledger is what it was to the cent).
+
+**Judgment figures, for the owner to review.**
+- `credit/sales.json`: how far a fall in rates widens the margin; each product's margin
+  against the 30-year loan's and its points of price for a point of rate; the liquidity
+  discounts; a buyer's caution on expected losses (1.5); the 30% off loans in default; how
+  far a wide bond spread multiplies discounts; the servicing fee of 0.25% and the shares of a
+  loan that can be sold.
+- `credit/programs.json`: what each approval costs and how long it takes; the cost of finding
+  partners and the offers it brings; each kind of partner's volume, rate, fee, mix of
+  borrowers, risk and running costs; how flattering a partner's own record is and how fast
+  the bank's own view sharpens; how many parts of loans are offered, their sizes and grades;
+  the share of bad ones (12%), how bad (1.5), and what a relationship takes off; what looking
+  costs and finds.
+- The five new loan types (`products/loans/`): the guaranteed share, loss rates and share of
+  its market of each of the three guaranteed types, and the rates, terms and loss rates of
+  the two types of participation. Their cycle figures are fitted by the credit calibration,
+  as every product's are.
+
+**Measured** (this session's machine, Linux; `pnpm verify`, 8 of 8 steps). 1,026 unit tests;
+the backtest meets its rule; a severe recession costs 2.93% of loans a year at the worst, as
+before; every credit product is in its band, the five new ones included (their cycle figures
+are fitted, as every product's are); a ten-year game holds every invariant at 196 ms a month in
+one run of the chain and 248 ms in the last, the machine's pace having moved between them
+(run alone twice each on the same machine, the commit before gave 193 and 203 ms and this
+one 191 and 197: the stage costs no time that shows); 24 browser tests.
+
+**On the supplied data** (`pnpm sim:run --months 120`, seed DE-NOVO, San Benito County, CA,
+the decisions a bank opens with unless said; all figures at June 2036, $ millions).
+
+| Game | Assets | Loans | Equity | Leverage | What it did |
+|---|---|---|---|---|---|
+| What a bank opens with | 204.5 | 98.4 | 12.4 | 6.1% | Nothing of this stage; the same figures as the commit before |
+| Half its mortgages made to be sold | 168.1 | 73.7 | 8.3 | 5.0% | $49.8M sold for a gain of $685K; $498K of commissions |
+| All its mortgages made to be sold | 140.2 | 47.7 | 4.0 | 2.9% | $99.2M sold for a gain of $1,364K; $992K of commissions |
+| All four approvals applied for in the first month | 200.1 | 94.0 | 11.0 | 5.5% | Granted October 2026 to January 2027; $119K paid to guarantors |
+| Modest search for partners, every offer accepted | 413.2 | 225.4 | 20.7 | 4.7% | 12 programs; $579M lent through them for $9.9M in fees |
+| Active search, every offer accepted | 445.4 | 224.5 | 22.4 | 4.9% | 12 programs; $803M lent for $16.7M in fees |
+| Every part of a loan offered bought, no look | 367.9 | 194.8 | 14.7 | 4.0% | $354M bought |
+| The same, standard look | 353.1 | 183.6 | 12.9 | 3.7% | $339M bought, $24.4M walked away from, $1.1M spent looking |
+| The same, thorough look | 342.6 | 175.3 | 14.1 | 4.1% | $310M bought, $39.8M walked away from, $3.3M spent looking |
+
+- **Selling its mortgages costs this bank**: $4.1 million of equity over ten years for half of
+  them, $8.4 million for all. A sale gains 1.37% of what is sold and costs 1% in commissions,
+  and the bank gives up the loans' interest while its costs stay. It has the deposits to hold
+  what it makes, so selling answers no need of its own. Selling is for a bank short of
+  funding or capital, or one that will not carry thirty-year loans at a fixed rate. For the
+  owner, below.
+- **The approvals cost this bank $1.4 million of equity.** It ends with $10.8 million of
+  guaranteed loans ($7.2M FHA and VA, $2.6M SBA, $0.9M USDA) and $4.4 million less in loans
+  in all: the guaranteed loans took the place of others (30-year mortgages $44.1M against
+  $54.2M) and did not add to them. The likely reason is that its offices' lenders and its
+  funding were already fully used; the approvals cost $54,000 a year to keep.
+- **A commercial lender** (`--model commercial`) ends at $3.9 million of equity and 2.5%
+  leverage; with the SBA and USDA approvals it fails for want of capital in April 2036, two
+  months before the end. Both are banks in trouble, and the approvals' cost tips the second.
+  Other banks hold $20.3 million of that bank's loans, the parts over its own limit, and paid
+  it $98,000 over the ten years for servicing them: the one way this stage changes a game
+  that uses none of it.
+- **Partners double the bank and nearly double its equity.** Taking every offer fills the
+  twelve programs allowed; the bank lends $579 to $803 million through them in ten years,
+  raises the deposits to fund them, and ends at 4.7% to 4.9% leverage, under the 5% a
+  well-capitalized bank needs. For the owner, below.
+- **Buying every part of a loan offered** adds $97 to $118 million of loans held and takes
+  leverage to about 4%. Over five seeds (DE-NOVO, OAK-7, ELM-3, ASH-9, FIR-5) equity at ten
+  years averages $20.3 million buying nothing, $25.0 million buying without a look, $27.3
+  million with a standard look and $25.9 million with a thorough one. A standard look beats
+  none in three seeds of five, and the thorough look ends behind the standard one in three.
+  A commercial lender that buys everything with a standard look fails in April 2034.
+
+**For the owner, with a recommendation each.**
+1. **Partners and purchases are bounded only by what is offered, the bank's cash, twelve
+   programs and its limit on one borrower.** A bank that takes everything doubles in ten
+   years and ends richer and thinly capitalized. Capital rules, examiners' view of
+   third-party lending and concentration limits are Phase 6. *Recommended:* leave the figures
+   until Phase 6 gives those rules their force, and have acceptance (stage 11) compare the
+   size of these books with banks of the record. The other course is to cut now what is
+   offered (`offersPerMonth`, each kind's volume, `mostPrograms`), by judgment alone.
+2. **Selling mortgages loses money for a bank with deposits to spare.** The figures are
+   appendix B's: a gain of 1% and a commission of 1%. *Recommended:* accept; it is the right
+   answer for this bank, and a bank short of funding or afraid of rates sells for those
+   reasons. Take the commission up again with staffing (Phase 7), when making a mortgage has
+   a cost whether it is sold or held. The other course is to lower the commission now.
+3. **The SBA's fees and caps, and the other guarantors' fees, are from general knowledge**
+   (decision 4.P6). *Recommended:* the owner checks the SBA's upfront fee by size and the most
+   a loan may charge over prime, listed above; the rest stand. A correction changes
+   `credit/programs.json` alone.
+4. **The part of a loan over the bank's limit now earns a servicing fee**, which changes
+   every game with large loans a little. *Recommended:* keep; it is what `07` §11 gives a bank
+   that sells part of a loan.
+5. **A guaranteed loan type takes only its own share of its market**, where a bank offering
+   only some of a market's other products is still given the whole market's demand through
+   them. *Recommended:* keep the difference for now, and at acceptance consider giving every
+   product its own share, which would change every game.
+6. **An approval once held is never lost**, whatever becomes of the bank's capital.
+   *Recommended:* leave it to examinations in Phase 6.
+7. **The other banks neither sell loans nor buy them**, and are not the buyers of what the
+   player sells. *Recommended:* leave it; their books are one stand-in product each, and what
+   they sold and bought is in the figures they start from.
+8. **The judgment figures** of `credit/sales.json` and `credit/programs.json` and the five new
+   loan types, listed above. *Recommended:* accept them until acceptance (stage 11).
+
+**What is left.** Policy and Delegated modes (stage 10); acceptance (stage 11).
+
+- **Files:** `denovo/packages/config/{data/{credit/{sales,programs}.json,products/loans/{res_fha_va,usda_bi,fsa_farm,participation_purchased_ci,participation_purchased_cre}.json,products/loans/*.json (market shares),accounting/coa.json,ui/guidance.json},src/{sales,programs,products,coa,index}.ts}`,
+  `denovo/packages/sim/src/{bank/{sales,loan-book,material,catalog,bank,capital,demand}.ts,game/{programs,programs-views,sales,sales-views,decisions,loop,state,franchise,views,material-views}.ts,agents/assemble.ts,core/dmath.ts,save/save.ts,index.ts}`, `denovo/packages/sim/bin/run.ts`,
+  `denovo/apps/web/src/{screens/{LoanSales,Programs,Participations,LoanProducts,MaterialLoans}.tsx,screens/decision-table.module.css,router.tsx,sections.ts,labels.ts,engine/{api,host}.ts}`, `denovo/apps/web/e2e/{game.spec,visual.spec,tour}.ts`,
+  tests beside each (`sales.test.ts` and `programs.test.ts` in the engine, `programs.test.ts` in the config); `denovo/README.md`. Screenshots not regenerated (owed).
+
+### 2026-12-06 — Owner's decisions on Phase 4 stage 9
+
+**The owner approved all eight decisions of stage 9 as recommended** ("Handle decisions as
+you recommend"), and added one direction on the seventh: **the other banks should later sell
+and buy loans too, where it fits them; it need not be part of this stage.** The entry above
+has the figures behind each. The checks on GitHub passed for stage 9's commit (`2dc86bb3`,
+pull request #361).
+
+1. **Partners and purchases stay bounded only by what is offered**, the bank's cash, twelve
+   programs and its limit on one borrower. The figures are not cut now. Phase 6 gives capital
+   rules, examiners' view of third-party lending and concentration limits their force;
+   acceptance (stage 11) compares the size of these books with banks of the record.
+2. **Selling mortgages may lose money for a bank with deposits to spare**: the gain of 1% and
+   the commission of 1% stand, as appendix B has them. The commission is taken up again with
+   staffing (Phase 7), when making a mortgage has a cost whether it is sold or held.
+3. **The SBA's fees and caps and the other guarantors' fees stand as written from general
+   knowledge.** The owner is to check the SBA's upfront fee by size of loan, its yearly fee
+   and the most a loan may charge over prime; a correction is a change to
+   `credit/programs.json` alone.
+4. **The part of a loan over the bank's limit earns the servicing fee.**
+5. **A guaranteed loan type takes only its own share of its market**, and the other products
+   keep the rule they had. Giving every product its own share is to be considered at
+   acceptance (stage 11).
+6. **An approval once held is not lost.** Losing one is left to examinations, in the Phase 6
+   plan.
+7. **The other banks neither sell loans nor buy them in this stage**, and are not the buyers
+   of what the player sells. **They are to do both later, where it fits them**: selling the
+   mortgages they make, selling and buying parts of loans, and standing on the other side of
+   the player's sales and purchases, as far as their books can carry it. It is to be planned
+   with the business lines that deal in loans (mortgage banking, the SBA desk and
+   syndications: Phase 9), or sooner if an earlier phase's plan finds the place for it; the
+   plan of that phase puts how to the owner.
+8. **The judgment figures** of `credit/sales.json`, `credit/programs.json` and the five new
+   loan types stand as written until acceptance (stage 11).
+
+Each has a row in `OWNER_DECISIONS.md`. Nothing in the code changed with this entry.
+
+- **Files:** `docs/spec/{STATUS,OWNER_DECISIONS}.md`.
+
+### 2026-12-07 — Phase 4 stage 10: Policy and Delegated modes for lending and credit (`26_automation_and_delegation.md` §1-§2, §5, §10; `07_lending_and_credit.md` §3, §8.4, §9-§11; `14_ai_banks_and_competition.md` §4.1)
+
+Done in a cloud session (`CLAUDE.md` §9): every check of the stage ran there on the committed
+data; the committed screenshots could not be regenerated and are owed. Nothing in the data
+pipeline changed. Stage 9's pull request (#361) had not been merged when the owner asked for
+this stage, so the stage is on the same branch and in the same pull request.
+
+**Four new decision areas** (`player/defaults.json`, `player/policies.json`): credit
+administration, material loans, mortgage sales and the allowance, each run by hand, by a policy
+of the player's or by a department head, beside the four there were. Loan pricing now covers
+credit standards, the term sheet and the tier limits as well as pricing. Every policy starts
+from the department head's figures (as the funding band has since Phase 3), so a policy the
+player has not touched and a department head do the same thing.
+
+| Management style | Policy | Delegated | By hand |
+|---|---|---|---|
+| Hands-on | | | every area |
+| Balanced (what a bank opens with) | deposit pricing, loan pricing, securities, funding, mortgage sales | credit administration, material loans, the allowance | |
+| Chair | | every area | |
+
+**Loan pricing and standards** (`agents/lending-policy.ts`, `agents/assemble.ts`).
+
+- **Standards tighten as loans fall behind.** The rule is the one the other banks follow (`14`
+  §4.1; `industry/credit.ts`): so many levels for lenders' net tightening, so many for the
+  bank's own record, up to a limit, 15% of the way each month. Where the other banks measure
+  their charge-offs against where they started, the player's bank measures its loans 30 days
+  late or more against a usual share for the kind of loan (2% home loans, 3% consumer, 1.5%
+  business, 1% commercial property, 1.5% farm, 2% other). Standards start from the level the
+  player set (the ordinary level for a department head) and are never eased past it.
+- **A risk appetite** says how far: conservative (1.5 levels for full tightening by lenders,
+  1 for each point of late loans over the usual, 2 levels at most), moderate (1, 0.5 and 1.5:
+  the other banks' figures for lenders' tightening and for the most) and growth (0.5, 0.25 and
+  1). A conservative bank also takes half of the fourth credit tier and none of the fifth.
+- **Standards are in force by whole levels**, and a level is added only once what is called
+  for is 0.15 of a level past its halfway point, and taken back once it is as far short of it,
+  so that a figure near the halfway point does not move them every month.
+- **A floor on what a new loan returns** a year on the capital held against it, before tax (the
+  figure the Pricing screen has shown since stage 5). Each quarter a loan type that returns
+  less is priced a level dearer, within the room pricing has, and comes back a level once a
+  loan priced a level cheaper would still meet the floor. A department head asks 6%.
+- **Tier limits.** In Policy the bank books no more of a tier than the player's limit and no
+  more than the risk appetite takes. A department head takes what the house appetite does and,
+  while more loans of a kind are approved than its offices close in a month, gives up the
+  weakest tiers first, a quarter of the way each month, and never the strongest two (`26` §2:
+  "fills best tiers first up to capacity").
+- **The term sheet** is the player's own in Policy. A department head lends on the standard
+  terms.
+- **A loan type taken over** (the existing control) is the player's own for its pricing, its
+  standards, its terms and its tier limits alike.
+
+**Credit administration** (`agents/assemble.ts` `decideWorkouts`). A workout stance stands for
+a program for each loan type and a way of selling property: patient (the most generous program
+the kind of loan has: a rate reduction; property listed at market), balanced (a longer term;
+listed at market: what a department head does), aggressive (no program; property priced to
+sell). A policy may also name one way of selling for every loan type it can be used for. A way
+set for a single property is the player's own in every mode.
+
+**What a modification program costs** (the owner's decision 4.8.1; `credit/workouts.json`,
+`credit/delinquency.ts`, `bank/workouts.ts`). Stage 8 found every program ahead of having none.
+Each program now has two costs.
+
+| Program | Staff time, of what is modified | Stay behind to get it, a month |
+|---|---|---|
+| Payment deferral | 1% | 2% |
+| Term extension | 1.5% | 3% |
+| Rate reduction | 1.5% | 6% |
+| Principal forgiveness | 2% | 10% |
+| A/B note | 2% | 4% |
+
+- **Staff time** is spent the month a loan is put on modified terms, on the salaries line.
+- **Borrowers who stay behind.** Each month that share of the borrowers one payment late, who
+  would mostly have caught up, stays late to be offered the program: they are 60 days late the
+  next month, where some take the program, some catch up and some go on to default.
+
+**The loans kept one by one** (`agents/credit-policy.ts`). A rule names the grade from which a
+loan is put on watch, asked for more collateral, and marked not to be renewed, each done once,
+in the month after a review gives the grade. A department head watches and asks for collateral
+from special mention and does not renew from substandard, reviews every loan once a year and
+keeps the legal limit. A part of another bank's loan can only be watched. What the player
+queues for a loan is done as the player says in every mode.
+
+**Mortgage sales.** A rule: every new mortgage that could be sold is made to be sold while
+those the bank holds are more than a share of its assets (40% for a department head), and,
+where the rule says so, while loans have outgrown the bank's funding band. Otherwise a policy
+makes the share the player set to be sold, and a department head holds what the bank makes.
+
+**The allowance.** A rule, applied each quarter: the model's figure (the consensus forecast,
+nothing added: what a department head does), or cautious (a quarter of the weight on the
+adverse scenario and a twentieth on the severely adverse one, and 5% more allowance for each
+point that loans 30 days late or more stand over 2% of loans, up to 25%).
+
+**What stays the player's own in every mode.** Opening offices (as before); sales out of the
+portfolio and of loans in default; applications for approvals; taking on, changing and ending
+a partner's program, and what is spent finding partners; buying parts of other banks' loans.
+`26` §4 has a department head recommend commitments of this kind and never make them, and `26`
+§2 has no area for them. The stage 9 entry said modes for spending on partners and for buying
+would come here: they have not, for that reason. For the owner, below.
+
+**How it runs** (`26` §10).
+
+- **Signals** (`game/policy.ts`): before a month's decisions are made the bank is read as the
+  last month left it: late loans by kind of loan, lenders' tightening, approved loans waiting
+  against what the offices close, what a new loan returns, saleable mortgages against assets,
+  and the grades on the files of the loans kept one by one.
+- **What is carried** from month to month joins the automation record of Phase 3: the levels
+  standards are tightened by (as called for, and as held), how far tiers have been given up,
+  the levels pricing is held up by the floor, why mortgages are being sold, and what the
+  allowance's rule adds. An area run by hand carries nothing.
+- **Forecasts and previews** run the same rules, so a preview of a policy shows what it would
+  do.
+- **Switching an area to Manual starts from what is in force** (`26` §1: no reset): the
+  settings take the values last decided, on the screen before the change is applied and in the
+  engine when it is.
+
+**The change list and the digest** (`26` §5). Every change a policy or a department head makes
+carries who made it and why, with the figure it turned on: lenders tightening; loans falling
+behind (the share late against the usual share); credit easing; a return under the floor, or
+back over it; a full pipeline, or one that has cleared; mortgages over the cap, or back under
+it; the grade on a loan's file; and "took charge" for what changes in the month an area is
+handed over. A tightening of standards carries its estimated effect on new lending. A change
+that follows from the player changing a policy (a new stance, a new appetite) is the
+player's own. The four areas that were filed under loan pricing or corporate have their own
+names in the list.
+
+**Screens** (`19` §3, §6). Each of Pricing and standards, Workouts and OREO, Material loans,
+Loan sales and Credit quality has the control for who decides, a sentence on what each mode
+does there, the policy's controls with guidance and the twelve-month preview, and what is in
+force where the player does not set it. Tier allocation shows the limits in force and who sets
+them. Delegation lists the eight areas. **Set-all controls** were added to the tables that
+lacked one: mortgages made to be sold, sales from the portfolio, sales of loans in default,
+properties held one by one, parts of loans sold, and how hard to look at every loan on offer.
+`pnpm sim:run` takes `--patch` (a change to the settings before the first month, as JSON) and
+`--digest` (a count of what policies and department heads changed, by area and reason).
+
+**Deviations and what is left out, each for a reason.**
+- **Tier allocation is not an area of its own** (`26` §2 lists it): tier limits belong with
+  the standards they qualify, and one control for who decides lending is easier to read than
+  two. For the owner.
+- **The allowance is one area**, holding both the scenario weights (`26` §2, "CECL forecast")
+  and the rule for qualitative factors, which `26` §2 puts under credit administration.
+- **Concentration caps, a target yield, servicing kept or released and a hedge ratio** (`26`
+  §2) are not policies yet: concentration has no cost before Phase 6, servicing is always
+  released (stage 9) and hedges are Phase 5.
+- **"Take over" for one item** exists for a loan type and for nothing else in the new areas:
+  a single loan type's workout program or mortgage share cannot be taken from a rule.
+- **An estimated effect** is given for pricing and standards changes only.
+- **The return a level cheaper** is the return in force less the rate between the two levels:
+  who applies at the lower rate is left out of it.
+- **Standing orders, advisors' suggestions and the quarterly scorecard** (`26` §3, §5, §7)
+  are Phase 11, by the roadmap.
+- **The other banks are unchanged.** Their standards already follow the rule; nothing else of
+  this stage applies to their books.
+- **The partner offers and programs tables have no set-all control**: each row is a
+  commitment to one partner.
+- **An older game keeps the four new areas by hand**, whatever its style: nothing is handed
+  over without the player doing it.
+
+**Saves are version 25.** An older game gains the modes of the four areas (by hand), the
+policies a bank opens with, and an empty record of what they carry. Both pinned games are
+re-pinned: results changed. A game run entirely by hand was checked against the commit before:
+its ledger is what it was to the cent through 60 months.
+
+**Judgment figures, for the owner to review** (`player/policies.json`; `credit/workouts.json`
+for the programs' costs): the three appetites; the usual share of late loans for each kind of
+loan; the hysteresis of 0.15 of a level; the house floor on return of 6% and its quarterly
+review; how a department head answers a full pipeline; which program and way of selling each
+stance means; the grades of the house rule for single loans; the mortgage cap of 40%; the
+cautious allowance rule; each program's staff time and the share who stay behind for it.
+
+**Measured** (this session's machine, Linux; `pnpm verify`, 8 of 8 steps). 1,059 unit tests;
+the backtest meets its rule; a severe recession costs 2.93% of loans a year at the worst, as
+before; every credit product in its band; a ten-year game holds every invariant at 184 ms a
+month in the chain, against 196 ms in stage 9's. With pricing reviewed against the floor
+every month the stage cost 10 to 15 ms a month (207 and 216 ms run alone, against 195 and
+200 ms for the commit before on the same machine); reviewed each quarter it costs no time
+that shows. A 24-month forecast of a three-year-old bank takes 76 ms, 65 ms with no floor to
+review; 25 browser tests.
+
+**On the supplied data** (`pnpm sim:run --months 120 --digest`, seed DE-NOVO, San Benito
+County, CA; equity at June 2036, $ millions; one setting changed in each row).
+
+| Game | Equity | What happened |
+|---|---|---|
+| The commit before this stage | 12.4 | |
+| What a bank opens with (Balanced) | 12.4 | Standards tightened 12 times and eased 5; pricing moved 7 times each way for the floor; $2.0M of mortgages sold, over the cap in 3 spells |
+| Chair | 12.4 | The same figures: a department head does what an untouched policy does |
+| Hands-on, nothing ever changed | failed December 2033 | As on the commit before, in the same month |
+| Workouts by hand: no program | 12.4 | |
+| Payment deferral | 12.5 | $1.2M on modified terms |
+| Term extension | 12.4 | $1.3M |
+| Rate reduction | 11.9 | $1.8M |
+| Principal forgiveness | 10.2 | $2.1M |
+| Stance: patient | 11.9 | |
+| Stance: aggressive | 12.3 | $165K of property held, against $502K |
+| Appetite: conservative | 11.1 | Loans $81.7M, against $91.6M |
+| Appetite: growth | 12.2 | Loans $97.7M |
+| No floor on return | 12.7 | |
+| Floor of 10% | 11.9 | Loans $86.6M |
+| No mortgage rule | 12.5 | |
+| Mortgage cap of 25% | 9.2 | $27.2M sold |
+| Allowance by the cautious rule | 11.2 | |
+
+- **A bank left to its policies ends where it did before the stage**: $12.4 million here, and
+  over five seeds (DE-NOVO, OAK-7, ELM-3, ASH-9, FIR-5) $19.9 million on average against
+  $20.3 million, lower in three and level in two.
+- **The programs now trade off.** Deferral and a longer term come out level with having none
+  ($12.5 and $12.4 million against $12.4 million); a rate reduction costs $0.5 million and
+  forgiveness $2.2 million over ten years. At stage 8 every program was $0.9 to $1.5 million
+  ahead.
+- **Every guardrail costs this bank something, and none much at the house figures.** The
+  floor of 6% costs $0.3 million, the mortgage cap of 40% $0.1 million. A bank with deposits
+  to spare loses by selling mortgages (stage 9) and by pricing loans away; what the rules buy,
+  less rate risk and a hurdle on thin loans, has no price in the game before Phase 5.
+- **A cautious allowance** leaves equity $1.2 million lower: more is held against the same
+  loans, and what they lose is the same.
+- **A commercial lender** (`--model commercial`) is a bank near failing whatever is done: it
+  ends at $2.9 million of equity (1.9% leverage) on what a bank opens with, against $3.9
+  million on the commit before; with its large loans by hand it fails in January 2036; with a
+  rule that watches from the weakest passing grade it fails in June 2036. Its standards were
+  tightened 56 times and eased 39 (a small book's late loans come in lumps), and the
+  department head watched 34 loans, asked 18 for collateral and marked 22 not to be renewed.
+  The differences between these games are no larger than a different draw makes.
+
+**For the owner, with a recommendation each.**
+1. **Partners, approvals, sales out of the portfolio and buying parts of loans stay the
+   player's own in every mode**, where the stage 9 entry said modes for spending on partners
+   and for buying would come with this stage. *Recommended:* keep them the player's own (`26`
+   §4), and give buying a rule of its own when syndications become a business line in Phase 9,
+   where `26` §2 has modes for each business. The other course is a rule for buying now (so
+   much a month, from a grade, with a level of looking).
+2. **What the Balanced style hands over**: credit administration, the loans kept one by one
+   and the allowance to department heads; mortgage sales and loan pricing to policies.
+   *Recommended:* accept; `26` §1 has operations delegated and pricing and treasury by policy.
+3. **Every policy starts from the department head's figures**, so the two behave alike until
+   the player changes the policy. *Recommended:* keep; it is what the funding band has done
+   since Phase 3.
+4. **What the programs cost** (the table above), which answers decision 4.8.1. *Recommended:*
+   accept until acceptance (stage 11) compares modified loans with the record.
+5. **The house figures**: the floor of 6%, the mortgage cap of 40%, the moderate appetite,
+   the balanced stance, the model's figure for the allowance, and the rule for single loans.
+   *Recommended:* accept until acceptance; each is a line of `player/policies.json`.
+6. **Tier allocation is part of loan pricing and standards, not an area of its own.**
+   *Recommended:* keep.
+7. **An older game keeps the new areas by hand.** *Recommended:* keep; the other course hands
+   them over by the game's style when it is opened, with an entry in its change list.
+
+**What is left.** Acceptance (stage 11).
+
+- **Files:** `denovo/packages/config/{data/{player/{policies,defaults}.json,credit/workouts.json,ui/guidance.json},src/{policies,player,workouts,index}.ts}`,
+  `denovo/packages/sim/src/{agents/{assemble,lending-policy,credit-policy}.ts,game/{policy,decisions,loop,state,views,lending-views,workouts}.ts,bank/{catalog,workouts}.ts,credit/{delinquency,workout}.ts,save/save.ts,index.ts}`, `denovo/packages/sim/bin/run.ts`,
+  `denovo/apps/web/src/{screens/{LoanPricing,TierAllocation,Workouts,MaterialLoans,LoanSales,CreditQuality,Participations,Delegation}.tsx,labels.ts,engine/host.ts}`, `denovo/apps/web/e2e/{game.spec,visual.spec}.ts`,
+  tests beside each (`policies.test.ts` in the engine and in the config); `denovo/README.md`; `CLAUDE.md`. Screenshots not regenerated (owed).
+
+### 2026-12-07 — Owner's decisions on Phase 4 stage 10
+
+**The owner approved all seven decisions of stage 10 as recommended** ("Have the decisions
+handled as recommended"). The entry above has the figures behind each. The checks on GitHub
+passed for stage 10's commit (`4d9d6c8a`, pull request #361).
+
+1. **Partners, approvals, sales out of the portfolio and buying parts of other banks' loans
+   stay the player's own in every mode** (`26` §4). The stage 9 entry's line that modes for
+   spending on partners and for buying would come with stage 10 is withdrawn. Buying is to be
+   given a rule of its own when syndications become a business line in Phase 9, where `26` §2
+   has modes for each business; the plan of that phase puts how to the owner.
+2. **The Balanced style** hands credit administration, the loans kept one by one and the
+   allowance to department heads, and runs loan pricing and mortgage sales by policy.
+3. **Every policy starts from the department head's figures**, so the two behave alike until
+   the player changes the policy.
+4. **What a modification program costs** stands as written: staff time of 1% to 2% of what
+   is modified, and 2% to 10% a month of the borrowers one payment late who stay behind to be
+   offered it. This answers decision 4.8.1. Acceptance (stage 11) compares loans on modified
+   terms with the record.
+5. **The house figures** stand until acceptance: a floor on return of 6% reviewed each
+   quarter, a mortgage cap of 40% of assets, the moderate appetite, the balanced stance, the
+   model's figure for the allowance, and the rule for single loans (watch and ask for
+   collateral from special mention, do not renew from substandard).
+6. **Tier allocation is part of loan pricing and standards**, not an area of its own, a
+   deviation from `26` §2.
+7. **An older game keeps the four new areas by hand** when it is opened.
+
+Each has a row in `OWNER_DECISIONS.md`. Nothing in the code changed with this entry.
+
+- **Files:** `docs/spec/{STATUS,OWNER_DECISIONS}.md`.

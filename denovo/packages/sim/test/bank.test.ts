@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, gameConfig, newGameConfig, liquidityConfig, playerDefaults, officesConfig, opexConfig, taxConfig, depositProducts, loanProducts, securitiesConfig, standinConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, tiersConfig } from '@denovo/config';
+import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, gameConfig, newGameConfig, liquidityConfig, playerDefaults, officesConfig, opexConfig, taxConfig, depositProducts, loanProducts, securitiesConfig, standinConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, workoutsConfig, statesConfig, salesConfig, programsConfig, policiesConfig, tiersConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -54,7 +54,7 @@ import {
   type PlayerBank,
 } from '../src/index';
 
-const bankConfig: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const bankConfig: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, workouts: workoutsConfig, states: statesConfig, sales: salesConfig, programs: programsConfig, policies: policiesConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
 const catalog = buildCatalog(bankConfig);
 const $ = money.fromDollars;
 
@@ -132,9 +132,9 @@ describe('catalog and market rates', () => {
   it('resolves the shipped products', () => {
     // The three products of Phase 1 keep their places; the rest of the catalog follows them (07_lending_and_credit.md §1).
     expect(catalog.loans.slice(0, 3).map((p) => p.id)).toEqual(['auto_direct', 'ci_term', 'res_1st_fixed30']);
-    expect(catalog.loans).toHaveLength(34);
+    expect(catalog.loans).toHaveLength(39);
     // Every product lends from an account of its own and has its sentence for the player.
-    expect(new Set(catalog.loans.map((p) => p.ledger.balance)).size).toBe(34);
+    expect(new Set(catalog.loans.map((p) => p.ledger.balance)).size).toBe(39);
     expect(catalog.loans.every((p) => p.description.endsWith('.'))).toBe(true);
     // A guarantee lowers the weight of the share it covers: three quarters of an SBA loan at 20%.
     expect(catalog.loanRiskWeight[catalog.loans.findIndex((p) => p.id === 'sba_7a')]).toBeCloseTo(0.75 * 0.2 + 0.25, 12);

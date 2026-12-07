@@ -60,7 +60,8 @@ export function buildFranchiseModel(catalog: Catalog, markets: MarketModel): Fra
     typeOf: catalog.deposits.map((product) => types.indexOf(product.type)),
     segmentKinds,
     kindSegments,
-    marketOf: catalog.loans.map((product) => markets.loanMarkets.findIndex((market) => market.products.includes(product.id))),
+    // A product added to the catalog since the market data was built names its market itself. Loans a partner sends (07 §14) are not made in the bank's counties: they are of no county's market.
+    marketOf: catalog.loans.map((product) => (product.offered.through === 'program' ? -1 : markets.loanMarkets.findIndex((market) => market.products.includes(product.id) || market.id === product.market))),
     turnover: markets.loanMarkets.map((market) => market.turnover),
     familyOf: markets.loanMarkets.map((market) => {
       const product = catalog.loans.findIndex((p) => market.products.includes(p.id));
@@ -210,11 +211,17 @@ export function franchiseLoanPlan(catalog: Catalog, franchise: FranchiseModel, g
     for (let m = 0; m < M; m++) asked[m] = (asked[m] as number) + (guest.lending[k * M + m] as number);
   });
   // Products of one loan market share what was asked of the bank there, by how many of the market's borrowers want each.
+  // A loan under a government guarantee (07 §13) is for the borrowers who want one and no others: it takes its own share
+  // of the market and does not stand in for the market's other loans, which share the rest.
   const wanted = (i: number) => catalog.loans[i]?.marketShare ?? 1;
+  const guaranteed = (i: number) => catalog.loans[i]?.guarantee !== undefined;
   const sharing = new Array<number>(M).fill(0);
+  const apart = new Array<number>(M).fill(0);
   catalog.loans.forEach((_, i) => {
     const market = franchise.marketOf[i] as number;
-    if (market >= 0 && !(decisions.offered && !decisions.offered[i])) sharing[market] = (sharing[market] as number) + wanted(i);
+    if (market < 0 || (decisions.offered && !decisions.offered[i])) return;
+    if (guaranteed(i)) apart[market] = (apart[market] as number) + wanted(i);
+    else sharing[market] = (sharing[market] as number) + wanted(i);
   });
   // The markets clear loans
   // made, and a lender of ordinary standards makes a known share of the loans it is asked for: the
@@ -224,9 +231,10 @@ export function franchiseLoanPlan(catalog: Catalog, franchise: FranchiseModel, g
   const ordinary = tiers.standards[tiers.defaultStandardsLevel - 1];
   const applications = catalog.loans.map((product, i) => {
     const market = franchise.marketOf[i] as number;
-    if (market < 0 || !((sharing[market] as number) > 0) || !ordinary || (decisions.offered && !decisions.offered[i])) return 0;
+    if (market < 0 || !ordinary || (decisions.offered && !decisions.offered[i])) return 0;
+    const share = guaranteed(i) ? Math.min(1, wanted(i)) : (sharing[market] as number) > 0 ? (Math.max(0, 1 - (apart[market] as number)) * wanted(i)) / (sharing[market] as number) : 0;
     const made = tiers[product.credit.tiers].applicantMix.reduce((sum, mix, t) => sum + mix * (ordinary.approval[t] as number), 0) * funnel.pullThrough;
-    return made > 0 ? ((asked[market] as number) * CENTS * wanted(i)) / (sharing[market] as number) / made : 0;
+    return made > 0 ? ((asked[market] as number) * CENTS * share) / made : 0;
   });
   planLoans(catalog, rates, { countyDeposits: 0, monthsOpen: 0 }, decisions, plan, applications, economy);
 }

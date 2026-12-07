@@ -58,9 +58,11 @@ function standing(product: Product, adding: boolean, stopping: boolean): string 
     case 'business':
       return `Opens with the ${product.waitsFor ?? ''} business`;
     case 'program':
-      return `Comes through ${product.waitsFor ?? 'a partner'}`;
+      return `Comes through ${product.waitsFor ?? 'a partner'}, under Programs`;
     case 'approval':
-      return product.waitsFor ?? 'Needs an approval';
+      return product.approval?.standing === 'applied' ? `${product.approval.label}: applied for, decided in ${span(product.approval.decidedInMonths ?? 0)}` : `${product.waitsFor ?? 'Needs an approval.'} Apply under Programs.`;
+    case 'purchase':
+      return `Bought on ${product.waitsFor ?? 'the participations market'}, under Participations`;
   }
 }
 
@@ -132,9 +134,10 @@ function Editor({ view }: { readonly view: DecisionsView }) {
   const impact = useImpact(patch);
 
   const families = [...new Set(view.loans.map((p) => p.family))];
+  // Loans a partner sends and parts of loans bought are on the books without the bank offering them: they are listed with what it holds.
   const yours = view.loans.filter(isActive);
   const open = view.loans.filter((p) => p.status === 'available');
-  const later = view.loans.filter((p) => p.status === 'business' || p.status === 'program' || p.status === 'approval');
+  const later = view.loans.filter((p) => p.status === 'business' || p.status === 'program' || p.status === 'approval' || p.status === 'purchase');
   // What the additions in the draft would add to a year's costs: once for each family the bank does not lend in yet.
   const adding = view.loans.filter((p) => changed[p.id] === true);
   const newFamilies = new Map(adding.filter((p) => p.toAdd.annualCost > 0).map((p) => [p.family, p.toAdd.annualCost]));

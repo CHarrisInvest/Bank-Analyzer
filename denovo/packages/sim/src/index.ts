@@ -413,3 +413,94 @@ export {
   type SurveyRow,
   type SurveySeries,
 } from './macro/views';
+export { payDiligence, payPartnerFees, sellFromPortfolio, settleLoanFees, type PoolSale } from './bank/loan-book';
+export {
+  accrueHeldForSale,
+  beginSalesMonth,
+  createSalesBook,
+  heldForSale,
+  lifeYears,
+  makeForSale,
+  markHeldForSale,
+  mortgagePrice,
+  noteDiscount,
+  ordinarySaleMarket,
+  poolPrice,
+  saleMarket,
+  sellHeldForSale,
+  type SaleMarket,
+  type SalesBook,
+  type SalesMonth,
+} from './bank/sales';
+export { participatedOut, recordPurchase, type Purchase } from './bank/material';
+export { saleMarketOf } from './game/sales';
+export { loanSalesView, type LoanSalesView, type MortgageSaleView, type NoteSaleView, type PoolSaleView } from './game/sales-views';
+export {
+  APPROVAL,
+  approvalsAllowed,
+  buyParticipations,
+  createPartnerLending,
+  createProgramsState,
+  defaultPartnerSettings,
+  leadBanks,
+  leadName,
+  loanAddable,
+  observePrograms,
+  offerParticipations,
+  offerPartners,
+  partnerLending,
+  programCosts,
+  programsProblem,
+  purchaseRisk,
+  relationshipWith,
+  stepApprovals,
+  stepPartnerActions,
+  type LeadBanks,
+  type ParticipationOffer,
+  type ParticipationOrder,
+  type PartnerAction,
+  type PartnerLending,
+  type PartnerOffer,
+  type PartnerProgram,
+  type PartnerSettings,
+  type ProgramsState,
+  type PurchaseResults,
+} from './game/programs';
+export {
+  participationsView,
+  programsView,
+  type ApprovalView,
+  type GuaranteedProductView,
+  type ParticipationOfferView,
+  type ParticipationsView,
+  type PartnerOfferView,
+  type PartnerProgramView,
+  type ProgramsView,
+  type SellablePartView,
+  type SoldPartView,
+} from './game/programs-views';
+export { defaultLoanSaleSettings, type LoanSaleSettings, type PatchStanding } from './game/decisions';
+export { normalCdf } from './core/dmath';
+export {
+  allowanceRuleOf,
+  appetiteOf,
+  decideAllowance,
+  decideLoanActions,
+  decideLoanStandards,
+  decideLoanTerms,
+  decideMaterial,
+  decideMortgageShare,
+  decideTierLimits,
+  decideWorkouts,
+  mortgageRuleOf,
+  returnFloorOf,
+  type PolicySignals,
+} from './agents/assemble';
+export { allowanceOverlay, materialRuleActions, MORTGAGE_TRIGGER, mortgageTrigger, type MortgageRule, type RuledLoan } from './agents/credit-policy';
+export { squeezedLimit, standardsCalls, standardsLevel, standardsWanted, stepFloorMoves, stepHeld, stepSqueeze, stepStandards, type StandardsSignal } from './agents/lending-policy';
+export { lateShares, policySignals, saleableMortgageShare, waitingMonths } from './game/policy';
+export { defaultPolicies, type AllowancePolicy, type LendingPolicy, type MortgagePolicy, type WorkoutPolicy } from './game/decisions';
+export { newLoanReturns } from './game/lending-views';
+export { workoutCosts } from './bank/workouts';
+export type { MaterialRule, PolicyTables } from './bank/catalog';
+export type { PoliciesView, PolicyChoice } from './game/views';

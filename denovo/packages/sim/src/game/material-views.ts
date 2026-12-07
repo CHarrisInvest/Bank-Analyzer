@@ -6,6 +6,7 @@
 import type { LoanFamily } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { cellOf, lendingLimits, materialThreshold, PAYING, type LoanActionKind, type MaterialLoan } from '../bank/material';
+import { leadName, type LeadBanks } from './programs';
 import { netAssets } from '../bank/measures';
 import { monthIndex } from '../core/ids';
 import { MONTHS_PER_QUARTER, type Calendar } from '../core/time';
@@ -61,6 +62,12 @@ export interface MaterialLoanView {
   /** The modification programs it can be restructured on, by id, and the one asked for with a restructuring that is queued (null: the standard one). */
   readonly restructureOn: readonly string[];
   readonly queuedProgram: string | null;
+  /** The bank's share of the whole loan: less than 1 where other banks hold part of it, which the bank services for them, or where the bank bought a part of another bank's loan. */
+  readonly share: number;
+  /** For a part of another bank's loan: the bank that made the loan and services it. Null for a loan the bank made. */
+  readonly lead: string | null;
+  /** The share of what the bank holds that is queued to be sold to other banks in the coming month; null where none is. */
+  readonly queuedShare: number | null;
 }
 
 export interface MaterialLoansView {
@@ -92,13 +99,15 @@ const STAGE_OF: Record<number, LoanStage> = { [PAYING]: 'paying', [LATE.missed]:
 /** What may be done about a loan as it stands. */
 function actionsFor(loan: MaterialLoan): LoanActionKind[] {
   const out: LoanActionKind[] = ['review', loan.watch ? 'unwatch' : 'watch'];
+  // A part of another bank's loan is that bank's to manage: the buyer can only sell it.
+  if (loan.lead !== '') return loan.stage !== LATE.liquidation ? [...out, 'sell'] : out;
   if (!loan.secured && loan.stage !== LATE.liquidation) out.push('secure');
   if (loan.stage !== PAYING && loan.stage !== LATE.liquidation) out.push('restructure');
   if (loan.stage !== LATE.liquidation) out.push('sell');
   return out;
 }
 
-export function materialLoansView(catalog: Catalog, calendar: Calendar, markets: MarketModel | null, state: GameState): MaterialLoansView {
+export function materialLoansView(catalog: Catalog, calendar: Calendar, markets: MarketModel | null, state: GameState, leads?: LeadBanks): MaterialLoansView {
   const config = catalog.config.material;
   const { workouts } = catalog.config;
   const book = state.bank.loans.material;
@@ -127,7 +136,7 @@ export function materialLoansView(catalog: Catalog, calendar: Calendar, markets:
     const queued = state.settings.loanActions.filter((entry) => entry.loan === loan.id).map((entry) => entry.action);
     const actions = actionsFor(loan);
     // A loan that comes due can be let go then, or kept.
-    if (at > 0 && loan.stage === PAYING) actions.push(loan.exit ? 'renewAtMaturity' : 'exitAtMaturity');
+    if (at > 0 && loan.stage === PAYING && loan.lead === '') actions.push(loan.exit ? 'renewAtMaturity' : 'exitAtMaturity');
     return {
       id: loan.id,
       borrower: loan.borrower,
@@ -159,6 +168,9 @@ export function materialLoansView(catalog: Catalog, calendar: Calendar, markets:
       inForeclosure: loan.stage === LATE.liquidation && Boolean(catalog.loanProperty[loan.product]),
       restructureOn: actions.includes('restructure') ? workouts.programs.flatMap((program, k) => (program.takeUp > 0 && catalog.programApplies[k]?.[loan.product] ? [program.id] : [])) : [],
       queuedProgram: state.settings.loanActions.findLast((entry) => entry.loan === loan.id && entry.action === 'restructure')?.program ?? null,
+      share: loan.share,
+      lead: loan.lead === '' ? null : leads ? leadName(leads, loan.lead) : loan.lead,
+      queuedShare: state.settings.loanActions.findLast((entry) => entry.loan === loan.id && entry.action === 'participate')?.share ?? null,
     };
   });
   let allLoans = 0;

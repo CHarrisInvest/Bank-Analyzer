@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "lending": {
+    "appetites": [
+      {
+        "id": "conservative",
+        "label": "Conservative",
+        "what": "Tightens credit standards early and far when lenders tighten or the bank's own loans fall behind, takes half of what the fourth credit tier would bring and none of the fifth.",
+        "perTightening": 1.5,
+        "perDelinquencyPoint": 1,
+        "mostTighter": 2,
+        "tierLimits": [1, 1, 1, 0.5, 0]
+      },
+      {
+        "id": "moderate",
+        "label": "Moderate",
+        "what": "Tightens credit standards as most banks do when lenders tighten or the bank's own loans fall behind, and takes every credit tier its standards approve.",
+        "perTightening": 1,
+        "perDelinquencyPoint": 0.5,
+        "mostTighter": 1.5,
+        "tierLimits": [1, 1, 1, 1, 1]
+      },
+      {
+        "id": "growth",
+        "label": "Growth",
+        "what": "Holds credit standards longer when lenders tighten or the bank's own loans fall behind, and takes every credit tier its standards approve.",
+        "perTightening": 0.5,
+        "perDelinquencyPoint": 0.25,
+        "mostTighter": 1,
+        "tierLimits": [1, 1, 1, 1, 1]
+      }
+    ],
+    "houseAppetite": "moderate",
+    "adjustmentPerMonth": 0.15,
+    "hysteresis": 0.15,
+    "delinquencyReference": { "residential": 0.02, "consumer": 0.03, "commercial": 0.015, "cre": 0.01, "ag": 0.015, "specialty": 0.02 },
+    "returnFloor": { "house": 0.06, "highest": 0.5, "everyMonths": 3 },
+    "capacity": { "waitingMonths": 1, "adjustmentPerMonth": 0.25, "tiersKept": 2, "step": 0.25 },
+    "source": "26 §2: a floor on the return of new loans, a risk appetite, the most taken of each credit tier; the department head holds standards, tightens when delinquencies rise and fills the best tiers first up to capacity. 14 §4.1: standards follow the industry's tightening and the bank's own losses, moving part of the way each month; the figures of the moderate appetite are those the other banks' rule uses (industry/books.json), with the bank's loans 30 days late or more against a usual share for each kind of loan in place of their charge-offs. The other appetites, the usual shares of late loans, the house floor on return and how a department head answers to a full pipeline are judgment figures."
+  },
+  "creditAdministration": {
+    "stances": [
+      { "id": "patient", "label": "Patient", "what": "Offers borrowers in trouble the most generous program their kind of loan has, and lists property taken at its market price.", "programs": ["rateReduction", "extension", "forbearance"], "disposition": "list" },
+      { "id": "balanced", "label": "Balanced", "what": "Offers borrowers in trouble a longer term or deferred payments, and lists property taken at its market price.", "programs": ["extension", "forbearance"], "disposition": "list" },
+      { "id": "aggressive", "label": "Aggressive", "what": "Offers no program: a loan that falls behind is collected or charged off, and property taken is priced to sell.", "programs": ["none"], "disposition": "priceToSell" }
+    ],
+    "houseStance": "balanced",
+    "source": "26 §2: a workout stance (patient, balanced, aggressive) and a preference for disposing of property taken. Which program and which way of selling each stance means are judgment figures: the first program of the list that is for loans of the product's kind is offered."
+  },
+  "materialLoans": {
+    "house": { "program": "annual", "houseLimitShare": 1, "participate": true, "watchFrom": 0, "secureFrom": 0, "exitFrom": 1 },
+    "source": "26 §2: a review cadence and actions taken by rating (watch, require collateral, exit at maturity). The grades are counted from the first criticized grade (-1: the weakest grade that passes; 0: special mention; 1: substandard; 2: doubtful; null: never). A file carries the grade its last review gave it, so a rule that waits for a criticized grade acts only on loans a review has caught. A department head watches a loan and asks for more collateral from special mention, and will not renew from substandard: judgment figures. Watching from a passing grade is open to a policy; it buys a review every quarter of every such loan, which a small bank with many of them pays dearly for."
+  },
+  "mortgageSales": {
+    "house": { "holdCap": 0.4, "sellWhenFundingShort": true },
+    "source": "26 §2: rules for selling or holding by product. The rule here: the mortgages a bank could sell are all made to be sold while those it holds are more than a share of its assets, or (where it says so) while its loans have outgrown its funding. That a department head holds no more than 40% of assets in such mortgages is a judgment figure."
+  },
+  "allowance": {
+    "rules": [
+      { "id": "model", "label": "The model's figure", "what": "The allowance is what the model reckons on the consensus forecast, with nothing added.", "adverseWeight": 0, "severelyAdverseWeight": 0, "overlayPerDelinquencyPoint": 0, "mostOverlay": 0 },
+      { "id": "cautious", "label": "Cautious", "what": "A quarter of the weight goes to the adverse scenario and a twentieth to the severely adverse one, and the allowance is raised further while the bank's loans are falling behind.", "adverseWeight": 0.25, "severelyAdverseWeight": 0.05, "overlayPerDelinquencyPoint": 0.05, "mostOverlay": 0.25 }
+    ],
+    "houseRule": "model",
+    "delinquencyReference": 0.02,
+    "everyMonths": 3,
+    "overlayStep": 0.01,
+    "source": "26 §2: the scenario source and weights, applied each quarter, and a rule for qualitative factors (the model's figure, or cautious). What the cautious rule weighs and adds are judgment figures: for each point that loans 30 days late or more stand over two percent of loans, a twentieth more allowance, up to a quarter."
+  }
+}
