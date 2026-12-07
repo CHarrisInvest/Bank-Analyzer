@@ -6,9 +6,9 @@ The one page a new session reads to pick the work up. It is updated in every sta
 
 **As of 2026-12-07, Phase 5 has its plan, approved in full by the owner, and its first eight
 stages are done** (the log, "Phase 5 plan" and "Phase 5 stage 1" to "Phase 5 stage 8"). Stage 8
-was checked in a cloud session with `pnpm verify`, 9 of 9 steps. Stages 1 to 7 are merged (pull
-requests #365 to #369). Stage 8 is on `claude/ecstatic-albattani-ytm6x5`, in a pull request into
-`de-novo` that waits to be merged. Stage 9 is next, in a fresh session, when the owner says so.
+was checked in a cloud session with `pnpm verify`, 9 of 9 steps; the checks on GitHub passed for
+its commit (`9d603bd1`). Stages 1 to 7 are merged (pull requests #365 to #369). Stage 8 is on
+`claude/ecstatic-albattani-ytm6x5`, in pull request #370 into `de-novo`, which waits to be merged. Stage 9 is next, in a fresh session, when the owner says so.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -67,7 +67,7 @@ pipeline.
 | 5 | Wholesale funding and the contingency plan | `78bc3416` (pull request #367) |
 | 6 | Securities in depth, and all-in capital | `de23282c` (pull request #368) |
 | 7 | Interest-rate risk; the loan terms Phase 4 left | `e4a3195b` (pull request #369) |
-| 8 | Hedges | this commit (its pull request into `de-novo`) |
+| 8 | Hedges | `0f2a9390`, `9d603bd1` (pull request #370) |
 | 9 | Runs and contagion | next |
 | 10 | Policy and Delegated modes | |
 | 11 | Screens | |
@@ -84,6 +84,8 @@ And for stage 5's commit (`78bc3416`), on pull request #367: "De Novo checks" an
 And for stage 6's commit (`de23282c`), on pull request #368: "De Novo checks" and "Checks".
 
 And for stage 7's commit (`e4a3195b`), on pull request #369: "De Novo checks" and "Checks".
+
+And for stage 8's (`9d603bd1`), on pull request #370: "De Novo checks" and "Checks". They failed for its first commit (`0f2a9390`) on a test's time limit and no figure (the log, "Phase 5 stage 8").
 
 Stage 8 as last verified (cloud session on Linux, the committed data): 1,268 unit tests; the
 pinned games re-pinned once, for the state alone; both backtests pass as they did; a ten-year
