@@ -77,7 +77,11 @@ screens left reachable in a build, no visual tells of generated UI (see `19_ui_u
 8. Consolidation: HC consolidated = Σ subsidiaries − eliminations (intercompany nets to zero).
 9. Determinism: replay test of 24 months from a fixed seed matches a golden hash.
 
-## 6. Definition of done (per feature)
+## 6. Definition of done (per feature, by the end of its phase)
+
+A feature is done when its phase is. An engine stage carries the first bullet, the read-model
+selectors and the feature's lines in `pnpm sim:run`; the screens, guidance, control modes on
+screen and browser tests are built in the phase's screens stage (§8.11).
 
 - Engine logic + config + zod schema + unit tests (and property tests where formulas apply).
 - Read-model selectors + UI screen built to `19_ui_ux_spec.md`, keyboard accessible.
@@ -87,7 +91,7 @@ screens left reachable in a build, no visual tells of generated UI (see `19_ui_u
   Delegated modes, appears in the delegation digest and month change list, and supports bulk
   edit where it is a table (`26_automation_and_delegation.md`).
 - Event/log entries wired where the feature produces notable outcomes.
-- Save/load round-trip includes the new state (migration added if schema changed).
+- Save/load round-trip includes the new state (no migration before the beta: §8.6).
 - Performance budget respected (`01_architecture.md` §8).
 
 ## 7. Build order
@@ -107,14 +111,20 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    the repo root alone.
 2. **A stage at a time, on the owner's word.** A phase begins with a plan entry in the design
    log (scope, order of work, decisions for the owner) and proceeds once the owner has
-   answered. Each stage begins when the owner says so. End a stage with a report of what was
-   built, what was measured, and the decisions it leaves for the owner, each with a
-   recommendation; record the owner's answers in the log when they come.
+   answered. Each stage begins when the owner says so. End a stage with a short report of what
+   was built, what was measured, and the decisions it made (§8.8).
 3. **Checking a stage** (the owner asked on 2026-12-06 for stages to move faster without
    dropping checks). While iterating, run only the tests a change touches
    (`pnpm exec vitest run <files>`) and typecheck one package. At the end run the whole chain
    once, `pnpm verify` from `denovo/`, then commit and push once. Never skip a check, an
-   invariant, a migration or a test to save time.
+   invariant or a test to save time.
+   **Figures are set once** (the owner, 2026-12-07). A judgment figure is written at a
+   reasonable first value, marked as one, and left: it is tuned at the phase's acceptance
+   stage or in Phase 12, not in the stage that adds it. The exceptions are a figure that
+   breaks an invariant, fails a check or sinks the bank a new game opens with. So a stage has
+   one chain run and one re-pin. On the supplied data a stage plays at most six games: what a
+   bank opens with, to set beside the commit before, and up to five that show what the stage
+   adds.
 4. **A stage passes when the checks on GitHub pass for its commit**, not when the local run
    does (they run on Linux; a result that differs between machines has failed before). After
    the push, read the "De Novo checks" run for the commit: `gh run list --commit <sha>` where
@@ -122,15 +132,24 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    `https://api.github.com/repos/CHarrisInvest/Bank-Analyzer/actions/runs?head_sha=<40-character sha>`,
    which needs no sign-in.
 5. **Every stage's commit carries** its entry in
-   `docs/spec/24_design_decisions_and_realism_notes.md` §7 (what was built, deviations and what
-   was left out with the reason and where it lands, judgment figures for the owner, results on
-   the supplied data) and an updated `docs/spec/STATUS.md`. Update `denovo/README.md` when a
-   command changes.
+   `docs/spec/24_design_decisions_and_realism_notes.md` §7 and an updated
+   `docs/spec/STATUS.md`. Update `denovo/README.md` when a command changes.
+   **Records are short** (the owner, 2026-12-07). A stage's entry is about 80 lines at most:
+   what was built, in a line or two each; deviations and what was left out, with the reason
+   and where it lands; the decisions taken (§8.8); what was measured, in one table. It names
+   the config file that holds the judgment figures and does not list them, has no list of
+   files (the commit has it), and does not retell the spec. `STATUS.md` says where the build
+   stands, what is next and what is owed, and points to the log for the rest. A pull request's
+   description is a few lines.
 6. **Pinned results.** `packages/sim/test/save.test.ts` and `economy-game.test.ts` pin a
    game's hash. Re-pin (`pnpm exec vitest run <file> -u`) only for a deliberate change, with a
-   dated comment saying why. A new state field is appended last, in creators and in save
-   migrations, since key order is part of the hash; every change to saved state raises
-   `SAVE_VERSION` and adds a migration with a test that opens the older version.
+   dated comment saying why.
+   **No save migrations before the beta** (the owner, 2026-12-07: no player has a saved
+   game). A change to saved state raises `SAVE_VERSION` and nothing else: a save of an older
+   version is refused with a message that it was made by an earlier build. No migration is
+   written and no test opens an older version. The migrations there are, and their tests, go
+   in the first stage that changes saved state or in the cleanup stage, whichever comes
+   first. Migrations return with the beta.
 7. **Found the hard way.**
    - Simulation code uses `core/dmath.ts` for exp, log and powers: `Math.pow`, `**` and
      `Math.exp/log` differ in the last bit between machines, and lint forbids them in
@@ -164,16 +183,19 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      conditionally.
    - A new decision area is added in `packages/config/src/player.ts` (the list and the modes
      schema), every style of `player/defaults.json`, `AREA_NAMES` and the Delegation screen's
-     pages, and a save migration that gives older games a mode for it.
+     pages. It raises `SAVE_VERSION` (§8.6).
    - No bank's name is written in config, made up or not: the data build's check for real
      names reads the shipped data only, so a name in config is never checked. A bank is named
      from the shipped data, or by a label and a number ("Nearby bank 4").
-8. **The owner's decisions are kept for reconsidering** (the owner, 2026-12-06). When the
-   owner answers a decision, record the answer in the design log and add a row to
-   `docs/spec/OWNER_DECISIONS.md` in the same commit: what was decided, what the other course
-   was, and where the decision lives in the code or config. A decision that is reconsidered
-   keeps its row, marked with the date and what replaced it. Decisions not yet answered stay
-   listed in `docs/spec/STATUS.md`.
+8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
+   2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
+   recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the
+   stage's own commit: what was decided, what the other course was, where the decision lives
+   in the code or config, and that it was taken by default. The owner reads the report and
+   overturns what they disagree with; a decision that is reconsidered keeps its row, marked
+   with the date and what replaced it. Three things still wait for the owner's own answer:
+   anything §2.9 lists, the decisions of a phase's plan (§8.2), and a choice the stage cannot
+   recommend on. Those are listed in `docs/spec/STATUS.md` until answered.
 9. **The built data is committed** (the owner, 2026-12-06): the shipped game data in
    `denovo/apps/web/public/data/`, the backtest's inputs in `data/processed/backtest/` and
    the macro series in `data/processed/macro/`. Raw data is never committed, and
@@ -182,6 +204,16 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    machine with the raw data: run `pnpm verify --data` there and commit the rebuilt data in
    the same commit as the change (the build removes the older version's folder; commit that
    removal too).
+
+10. **A fresh session for each stage** (the owner, 2026-12-07). A stage is done in a session
+    of its own, started on `de-novo`; a session that has finished a stage does not begin the
+    next. A long session re-reads all it has done at every step, and `STATUS.md` hands over
+    everything the next one needs.
+11. **Screens in one pass for each phase** (the owner, 2026-12-07). The stages that build a
+    phase's engine add no screen: each ends with its config, engine, tests, selectors and its
+    lines in `pnpm sim:run`. One screens stage, before the phase's acceptance, builds every
+    screen the phase adds, with guidance, previews, the controls for who decides, set-all
+    controls and browser tests, and looks at each. A phase's plan names that stage.
 
 ## 9. Sessions away from the owner's machine (claude.ai/code and the mobile app)
 

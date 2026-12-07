@@ -4831,3 +4831,33 @@ passed for stage 10's commit (`4d9d6c8a`, pull request #361).
 Each has a row in `OWNER_DECISIONS.md`. Nothing in the code changed with this entry.
 
 - **Files:** `docs/spec/{STATUS,OWNER_DECISIONS}.md`.
+
+### 2026-12-07 — How the work is run: seven changes to make stages cheaper
+
+The owner asked how the remaining stages could cost fewer tokens and less time, and chose
+seven of the options put to them. The checks stay as they are: the chain takes four minutes
+and has caught real faults. The cost was around them. Pull request #361 (stages 9 and 10) was
+merged into `de-novo` the same day.
+
+1. **A fresh session for each stage** (`CLAUDE.md` §8.10).
+2. **A stage's decisions are taken as it recommends**, recorded in the stage's own commit and
+   open to the owner to overturn (§8.8). What §2.9 lists, a phase plan's decisions and a
+   choice with no recommendation still wait for the owner.
+3. **Short records**: a stage's entry of about 80 lines, no file lists (§8.5).
+4. **Figures are set once** and tuned at acceptance; one chain run, one re-pin, at most six
+   games on the supplied data (§8.3).
+5. **No save migrations before the beta** (§8.6). A deviation from `01_architecture.md`,
+   which has saves migrated forward: no player has a saved game yet, so an older save is
+   refused. Migrations return with the beta.
+6. **A cleanup stage before Phase 5**, after Phase 4's acceptance, with no new feature. Today
+   a new setting is written in about eight places and a new config file in 21 test files.
+   Scope: one shared config for tests; one place to declare a setting (its default, its patch
+   and check, its copy, its line in the change list); the month loop and the decisions module
+   split by area; shared pieces for decision screens (who decides, the policy's panel, the
+   draft); the migrations and their tests removed. It passes when the pinned games are
+   unchanged.
+7. **Screens in one pass for each phase** (§6, §8.11): engine stages add no screen. A feature
+   is done by the end of its phase, which changes `CLAUDE.md` §6.
+
+Each has a row in `OWNER_DECISIONS.md` (W5 to W11). Nothing in the code changed with this
+entry.
