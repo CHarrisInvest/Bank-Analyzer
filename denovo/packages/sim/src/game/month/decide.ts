@@ -36,7 +36,8 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         state.automation = stepAutomation(catalog, state.settings, before, ratio, signals);
         // What the bank may pay on deposits turns on its capital as last measured: a bank not yet measured has just been capitalized.
         const next = assembleDecisions(catalog, state.settings, state.rates, ctx.month, state.franchise?.survey ?? null, state.automation, signals.material, state.bank.capital ? state.bank.capital.wellCapitalized : true);
-        state.changes = diffDecisions(catalog, state.decisions, next, {
+        // A forecast reads no change list, and so draws none up.
+        state.changes = ctx.mode !== 'stochastic' ? [] : diffDecisions(catalog, state.decisions, next, {
           signals,
           appetite: appetiteOf(catalog, state.settings.modes.loanPricing, state.settings),
           returnFloor: returnFloorOf(catalog, state.settings.modes.loanPricing, state.settings),

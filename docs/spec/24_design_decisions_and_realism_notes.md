@@ -5852,11 +5852,13 @@ tests of many forecasts have, and every unit test was run again (1,268). The mer
 `de-novo` (`a7d9176`) then failed the same way in another test, stage 7's of the forecast's
 figures, at 5.15 seconds: the same code had passed on the pull request. Every test may now take
 20 seconds (`vitest.config.ts`; 5.8.14). The pull request for that (#371) then failed in the
-unit test that times a forecast: 153.8 ms against 150 on GitHub's machine, which runs at half
-this one's pace. Turn about with the commit before stage 8, a forecast takes 64 to 67 ms at
-best at both: the stage cost it nothing, and the margin there was already nil. The test now
-reads the middle of five runs on a warmed engine, as the chain's budget step does; the budget
-is what it was (5.8.15). The chain was run again after each.
+unit test that holds a forecast to 150 ms: 153.8 ms on GitHub's machine, which that day ran at
+under half this one's pace. Turn about with the commit before stage 8, a forecast took 64 to 67
+ms at best at both: the stage cost it nothing, and there had been no margin there to lose.
+Reading the clock another way did not help (158 ms) and was undone. The forecast was made
+faster instead (5.8.15): it copies none of the ledger's past postings, draws up no change list,
+and reckons a new loan's schedule once a quarter, not twice. 62 to 69 ms became 48 to 57, with
+three test games and their forecasts the same to the cent. The chain was run again after each.
 
 Three things to look at when the phase is tuned. On this seed rates fall for ten years, so
 every hedge against a rise lost money, and the commercial lender that paid fixed failed four

@@ -304,7 +304,9 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     return copy;
   }
   function along(state: GameState, economy: MacroPath | null, months: number): Forecast {
-    const copy = forecastState(state);
+    // The copy is played and thrown away: it takes none of the ledger's past postings, which are most of what there is to copy and which no month reads. Its own postings are numbered on from them.
+    const { ledger } = state.bank;
+    const copy = forecastState({ ...state, bank: { ...state.bank, ledger: { ...ledger, journal: [], journalOffset: ledger.journalOffset + ledger.journal.length } } });
     const projected: MonthSummary[] = [];
     projector.drive(economy);
     try {

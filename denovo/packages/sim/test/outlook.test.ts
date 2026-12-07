@@ -275,26 +275,16 @@ describe('forecasts of the bank', () => {
 
   it('are quick enough to preview a change as it is made', () => {
     // 01_architecture.md §6: a 24-month forecast under 150 ms, an impact preview (two 12-month forecasts) under 300 ms.
-    // Read as the chain's ten-year game reads its budgets, the middle of five runs, and on an engine that has forecast before, as the
-    // app's has by the time a control is moved. The mean of the first five runs is the slowest reading there is: it read 153.8 ms on
-    // GitHub's machine, which runs at half this pace, on a day the same code read under 150 three times (the log, "Phase 5 stage 8").
     const state = played(36);
-    const middle = (run: () => void): number => {
-      const times: number[] = [];
-      for (let i = 0; i < 5; i++) {
-        const started = performance.now();
-        run();
-        times.push(performance.now() - started);
-      }
-      return times.sort((a, b) => a - b)[2] as number;
-    };
+    engine.forecast(state, { months: 24 });
+    const started = performance.now();
     for (let i = 0; i < 5; i++) engine.forecast(state, { months: 24 });
-    expect(middle(() => engine.forecast(state, { months: 24 }))).toBeLessThan(150);
-    expect(
-      middle(() => {
-        engine.forecast(state, { months: 12 });
-        engine.forecast(state, { months: 12 });
-      }),
-    ).toBeLessThan(300);
+    expect((performance.now() - started) / 5).toBeLessThan(150);
+    const preview = performance.now();
+    for (let i = 0; i < 5; i++) {
+      engine.forecast(state, { months: 12 });
+      engine.forecast(state, { months: 12 });
+    }
+    expect((performance.now() - preview) / 5).toBeLessThan(300);
   });
 });

@@ -305,10 +305,11 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      same code. How long a test takes checks nothing: the engine's speed is held to its budgets
      by the chain's ten-year game.
    - One unit test does hold a forecast to its budget (`outlook.test.ts`, "are quick enough"),
-     and GitHub's machine is at it: 150 ms there is 64 to 90 ms in a cloud session. Before a
-     stage that adds work to every month of a forecast is pushed, time a forecast against the
-     commit before, turn about (§9.2); what does not serve a forecast is skipped in one
-     (`ctx.mode`).
+     and GitHub's machine runs at half a cloud session's pace or less: 150 ms there is 65 ms
+     here. Before a stage that adds work to every month of a forecast is pushed, time a
+     forecast against the commit before, turn about (§9.2). What a forecast does not read it
+     does not do (`ctx.mode`; `along` in `game/loop.ts` copies no past postings), and when the
+     budget is passed the forecast is made faster: the test is not changed to pass.
    - Two banks that differ by a hedge differ in cash too (a premium paid, collateral posted,
      months of settlements): a test that compares their income allows for it.
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,

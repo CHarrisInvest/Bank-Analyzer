@@ -9,11 +9,10 @@ stages are done** (the log, "Phase 5 plan" and "Phase 5 stage 1" to "Phase 5 sta
 was checked in a cloud session with `pnpm verify`, 9 of 9 steps; the checks on GitHub passed for
 its commit (`9d603bd1`). Stages 1 to 8 are merged (pull requests #365 to #370). The checks then
 failed on the merge of #370 into `de-novo` (`a7d9176`), on a test's time limit and no figure: the
-fix (every test may take 20 seconds, and the test that times a forecast reads it as the chain
-does) is on `claude/ecstatic-albattani-ytm6x5`, in pull request #371 into `de-novo`, which waits
-to be merged. **A forecast is at its budget on GitHub's machine** (150 ms; 64 to 90 ms where a
-stage is checked): the next thing that slows it will fail the checks there, and the answer is
-to speed the forecast up (`OWNER_DECISIONS.md` 5.8.15). Stage 9 is next, in a fresh session, when the owner says so.
+fix is on `claude/ecstatic-albattani-ytm6x5`, in pull request #371 into `de-novo`, which waits to
+be merged: every test may take 20 seconds, and a forecast is about a fifth faster (it had no
+margin under its 150 ms on GitHub's machine, which runs at half the pace of the one a stage is
+checked on; `OWNER_DECISIONS.md` 5.8.14, 5.8.15).
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
