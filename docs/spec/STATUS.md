@@ -4,10 +4,10 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**As of 2026-12-07, Phase 4 is complete and the cleanup stage before Phase 5 is done** (the
-log, "The cleanup stage before Phase 5"): no new feature, and no game changed. The checks on GitHub
-passed for its commit (`f7bec79f`). It is in pull request #364 into `de-novo`, which waits to
-be merged. Nothing else waits on the owner.
+**As of 2026-12-07, Phase 4 is complete, the cleanup stage is merged (pull request #364) and
+Phase 5 has its plan**, which the owner approved in full the same day (the log, "Phase 5 plan"
+and "Owner's decisions on the Phase 5 plan"; `OWNER_DECISIONS.md` 5.P1 to 5.P7). Stage 1 of
+Phase 5 is next.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -53,25 +53,34 @@ pipeline.
 
 ## Next
 
-**Phase 5** (deposits, liquidity, asset and liability management), in a fresh session, when
-the owner says so. It starts with a plan entry in the log and the owner's decisions on it, as
-Phases 3 and 4 did; the plan names its screens stage (`CLAUDE.md` §8.11).
+**Phase 5** (deposits, liquidity, asset and liability management) follows the plan in the log,
+"Phase 5 plan" (2026-12-07). Engine stages add no screen; stage 11 builds them all
+(`CLAUDE.md` §8.11). Each stage is done in a fresh session, when the owner says so.
 
-### Phase 5's plan, for the session that starts it
+| Stage | What | Commit |
+|---|---|---|
+| 1 | The deposit catalog and the book by segment; insured and uninsured | next |
+| 2 | Pricing and behaviour: tiers, specials, money that came for the rate, attrition, the shift between kinds of account, betas | |
+| 3 | The other banks' deposits, and the beta backtest | |
+| 4 | Wholesale deposits, fees and interchange | |
+| 5 | Wholesale funding and the contingency plan | |
+| 6 | Securities in depth, and all-in capital | |
+| 7 | Interest-rate risk; the loan terms Phase 4 left | |
+| 8 | Hedges | |
+| 9 | Runs and contagion | |
+| 10 | Policy and Delegated modes | |
+| 11 | Screens | |
+| 12 | Acceptance | |
 
-- **Before it starts.** The session is on `de-novo`, and the design log ends with "The cleanup
-  stage before Phase 5". If the cleanup stage's pull request (#364) has not been merged, say so
-  and stop.
-- **What to read.** `23_roadmap.md` (Phase 5), `08_deposits_funding_liquidity.md`,
-  `09_securities_alm_irr.md`, and what earlier phases left for it (below). Where a setting, a
-  step of the month, a config file and a decision screen are added is in `CLAUDE.md` §8.7.
-- **What it ends with.** The plan entry and the decisions it puts to the owner, listed under
-  "Waiting on the owner" below. No code before the owner has answered (`CLAUDE.md` §8.2).
+No change to the data pipeline is planned, so every stage can be finished from a cloud session.
+Where a setting, a step of the month, a config file and a decision screen are added is in
+`CLAUDE.md` §8.7.
 
 ### Left for later phases
 
-- Phase 5: hedging the mortgages held for sale; what the mortgage rule and the floor on
-  return buy in rate risk.
+- Phase 5, by stage: the loan terms left by Phase 4 (term, amortization, rate type, floors,
+  the prepayment penalty: 4.5.3) at stage 7; hedging the mortgages held for sale at stage 8;
+  what the mortgage rule and the floor on return buy in rate risk at stage 10.
 - Phase 6: capital rules and examiners on third-party lending, concentrations and approvals,
   an approval lost, and what bounds lending through partners (`OWNER_DECISIONS.md` 4.9.1,
   4.9.6, 4.11.4); the limit on how long property may be held (4.8.4); concentration caps as a
@@ -92,7 +101,7 @@ Phases 3 and 4 did; the plan names its screens stage (`CLAUDE.md` §8.11).
 
 ## Waiting on the owner
 
-No decision. The cleanup stage took seven decisions as it recommended (`OWNER_DECISIONS.md`
+No decision. The Phase 5 plan's seven were answered on 2026-12-07. The cleanup stage took seven decisions as it recommended (`OWNER_DECISIONS.md`
 C.1 to C.7), none of which changes a game, and stage 11 its eight (4.11.1 to 4.11.8; the log
 has the figures behind each): they are the owner's to read and to overturn. The owner approved every decision of stages 6 to 9 on 2026-12-06 and of stage 10 on
 2026-12-07. All decisions made so far, with the other course for each and where it lives, are

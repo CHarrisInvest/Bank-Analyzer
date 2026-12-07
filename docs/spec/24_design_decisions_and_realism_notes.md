@@ -5020,3 +5020,153 @@ split by area, not by phase. Decision screens share hooks, not one owning compon
 
 **For the next stage.** Where a setting, a step of the month, a config file and a decision
 screen are added is in `CLAUDE.md` §8.7. Phase 5 starts with its plan.
+
+### 2026-12-07 — Phase 5 plan: scope, order of work and decisions for the owner (`23_roadmap.md` Phase 5, `08_deposits_funding_liquidity.md`, `09_securities_alm_irr.md`)
+
+**Where it starts.** On `de-novo` at `2e9b7e19`, with pull request #364 (the cleanup stage)
+merged. `pnpm verify` was run before planning (cloud session, Linux, data version
+`2026-06-30-ba8e91da0b`): 8 of 8 steps, 1,047 unit tests and 26 browser tests, the ten-year game
+at 159 ms a month. Every criterion of Phase 4 still holds.
+
+**What is there already.** Twelve deposit products with one rate each; the county markets cleared
+by seven customer segments, and the bank's deposits handed back to them by fixed national
+shares; behaviours that are still the Phase 1 stand-in's (attrition by kind of account, a
+renewal share for certificates); three classes of security, bullets bought at par on a ladder;
+overnight borrowing and sales of securities as the only sources of cash; no fees, no insured
+and uninsured, no pledging, no measure of rate risk, no hedge, no run. The other banks follow
+the policy rate by the betas of their own filings, hold securities at cost in six repricing
+buckets and borrow whatever they are short. The seeds already carry what the phase needs of
+them: brokered, reciprocal, listing-service, public and uninsured deposits, the number of
+accounts, advances from the Federal Home Loan Banks and those due within a year, securities
+held to maturity, pledged, and their unrealized gain, and each bank's betas in the increases of
+2022 to 2023 and the cuts of 2024 to 2025.
+
+**How Phase 5 is scoped.** Each choice keeps a later phase's work in that phase.
+
+- **Segments: the data's seven, and how the money was won.** `08` §2 names eight segments by
+  behaviour; the counties are fitted to seven by what customers hold, and refitting them needs
+  the raw data. The seven stay. The bank's own deposits are kept by product and segment, and
+  within a segment by how they came: with the relationship (offices, service, a loan), or for
+  the rate (a rate above the market's, a special, a listing). Money that came for the rate
+  leaves for it, is repriced nearly one for one and is the first to go in a run: that is `08`
+  §2's primary customer against its rate shopper.
+- **The whole catalog is defined; the bank can offer what needs no business line.** Every
+  product of `08` §1 gets its file. Added to what a bank can offer: interest-bearing business
+  checking, retirement certificates and savings, public funds, brokered and listing-service
+  certificates, and reciprocal deposits. Health savings accounts, commercial sweeps, escrow,
+  brokerage sweeps, partners' programs and correspondent balances open with their business
+  lines in Phase 9.
+- **Fees are a level; customers are counted in Phase 7.** Service charges come from a fee level
+  for each family of accounts (none to high), which earns on balances and costs customers.
+  Interchange is paid on the checking accounts the balances imply (appendix B's average
+  balances), with the cap for a bank over $10 billion. Fee schedules, features and satisfaction
+  are Phase 7's.
+- **Insured and uninsured from a distribution, not a list.** Each segment's accounts are spread
+  lognormally around its average balance; the uninsured share follows. No depositor is kept one
+  by one: concentration is the share of deposits in the segments with the largest accounts.
+- **Eligibility on capital alone until Phase 6**, as branch applications and loan programs are:
+  membership of a Federal Home Loan Bank, the discount window's "sound bank", the reciprocal
+  networks' "well rated". Brokered deposits follow the capital category, as the rule itself has it.
+- **Securities by class, kind of holding and month due, not by purchase.** A "lot" on screen is
+  one such cell with its average coupon. Mortgage-backed securities are pools by coupon that
+  prepay as the bank's own mortgages do. A deviation from `09` §2's "specific lots", to stay in
+  the save budget.
+- **Hedges for the bank's own book.** Swaps both ways, caps, floors, and forward sales against
+  the mortgages held for sale (left by Phase 4). Swaps sold to customers are a Phase 9 business.
+- **The other banks: the same deposits, lighter treasuries.** Their lines gain the segments and
+  the uninsured share, a mix that shifts with rates, and the run score. Their securities stay in
+  repricing buckets, marked to the curve from the unrealized gain they reported; they hold no
+  hedges. Failure and resolution are Phase 6's: until then a bank that a run leaves without
+  liquidity is counted and kept open on emergency borrowing (decision 4).
+- **Liquidity coverage and stable funding ratios** are shown as estimates only, as `08` §7.1 has
+  them for a bank under $100 billion.
+
+**Order of work.** Engine stages add no screen (`CLAUDE.md` §8.11): each ends with its config,
+engine, tests, selectors and lines in `pnpm sim:run`.
+
+1. **The deposit catalog and the book by segment.** The product files and accounts; deposits
+   kept by product and segment, so that who the bank's customers are is the game's own result;
+   insured and uninsured.
+2. **Pricing and behaviour.** Rates by balance tier, specials, new money only, relationship
+   rates, exception pricing; money that came for the rate; attrition and drift (`08` §3.4);
+   the shift between checking, savings and certificates as rates move, and the pull of money
+   market funds; early withdrawal; realized and projected beta and the marginal cost of funds.
+   Replaces the stand-in's behaviours.
+3. **The other banks' deposits, and the beta backtest** (`pnpm sim:calibrate --layer deposits`).
+4. **Wholesale deposits, fees and interchange.** Brokered, listing-service, reciprocal and
+   public funds with their collateral; the gates by capital category; service charges; interchange.
+5. **Wholesale funding and the contingency plan.** Federal Home Loan Bank stock, advances by
+   tenor and collateral with haircuts; the discount window; repo; federal funds lines that
+   shrink in stress; pledging; the measures and limits of `08` §7; the ordered waterfall; what
+   spare cash does.
+6. **Securities in depth, and all-in capital.** The classes of `09` §1 with spreads that move;
+   prepaying pools; municipal bonds' tax; held-to-maturity tainting and transfers; the
+   investment policy; ladders and a duration target; all-in capital; the other banks' marks.
+7. **Interest-rate risk.** Repricing attributes of every asset and liability; the gap report;
+   assumptions for deposits without a term; net interest income and economic value under the
+   shocks of `09` §5, and their limits; the loan terms Phase 4 left (term, amortization, rate
+   type, floors, prepayment penalty: `OWNER_DECISIONS.md` 4.5.3).
+8. **Hedges.**
+9. **Runs and contagion.** The run score for every bank, run events and what leaves, contagion
+   among banks alike, the emergency facility; the other banks' waterfall; the stress test.
+10. **Policy and Delegated modes** for what the phase adds (`26` §2): deposit pricing, liquidity
+    and funding, securities, interest-rate risk (a new area), the hedge on mortgages for sale.
+11. **Screens**, in one pass. Deposits: Products and rates, Rate survey, Composition and
+    segments, Betas, Uninsured and concentration, Fees. Treasury: Securities, Trade ticket,
+    Interest-rate risk, Hedges, Funding, Contingency plan, ALCO summary. Bank: Liquidity.
+12. **Acceptance**, with alerts for what the phase produces.
+
+**How the roadmap's criteria will be judged.** *Beta backtest within tolerance:* decision 3.
+*Runs reproduce a 2023-style failure:* a bank built to the pattern (most deposits uninsured and
+of one kind, long securities, a year of sharply rising rates) is run on and exhausts its
+waterfall, in the game's own engine, and an ordinary community bank in the same economy is
+not; forced on every bank, the runs fall on the banks highest in uninsured deposits and
+unrealized losses. *Reports tie to forecasts:* the base case of the net interest income
+simulation is the forecast engine's own figure for 12 and 24 months, and a shock's is the
+forecast on an economy with that shock, within 2%. *Treasury screens complete:* the tabs above,
+with guidance and previews, by keyboard, in both themes. Budgets as they are (`game.json`).
+
+**Data.** No change to the data pipeline is planned, so every stage can be finished from a
+cloud session. `22` §1 names the FDIC's national deposit rates as a target; no supplied file
+has them, and the backtest uses the betas of the banks' own filings instead.
+
+**Decisions for the owner.** Each with what is recommended.
+
+1. **Segments**: the data's seven, with the bank's own deposits split by how they were won
+   (recommended), or the counties refitted to the eight of `08` §2 on the owner's machine.
+2. **The line with Phases 7 and 9** as scoped above: fees as a level and interchange on implied
+   accounts now, schedules and satisfaction in Phase 7; six kinds of deposit and customer swaps
+   with their business lines in Phase 9; no list of large depositors.
+3. **The beta backtest.** The banks as seeded are played through the policy rate as it went
+   from January 2022 to December 2025. It passes when the middle bank's beta on interest-bearing
+   deposits is within 0.05 of the middle bank's in the filings, in the increases and in the
+   cuts; each of the three kinds of account within 0.10; and checking that pays nothing loses
+   3% to 6% of its balances for each point the policy rate rises (appendix B §4). A bank that
+   prices at its market's median must come out within 0.10 of the middle bank.
+4. **A bank other than the player's that runs out of liquidity before Phase 6**: counted,
+   reported and kept open on emergency borrowing at a penalty rate (recommended), or closed now
+   with its deposits paid off, ahead of the resolution Phase 6 builds.
+5. **Eligibility on capital alone until Phase 6** for the Federal Home Loan Bank, the discount
+   window and the reciprocal networks (the rule approved for branches and loan programs).
+6. **Securities by class, kind of holding and month due**, mortgage-backed pools by coupon
+   (recommended), or a record of each purchase.
+7. **The other banks hold no hedges**, and their securities are marked by repricing bucket.
+
+### 2026-12-07 — Owner's decisions on the Phase 5 plan
+
+The owner answered all seven decisions of the plan above in the session that wrote it, each as
+recommended (`OWNER_DECISIONS.md` 5.P1 to 5.P7):
+
+1. The data's seven deposit segments stay; the bank's own deposits are split by how they were won.
+2. The line with Phases 7 and 9 as scoped: fees as a level and interchange on implied accounts
+   now; six kinds of deposit and customer swaps with their business lines; no list of large
+   depositors.
+3. The beta backtest's bands: 0.05 on interest-bearing deposits, 0.10 for each kind of account
+   and for a bank pricing at its market's median, 3% to 6% out of checking that pays nothing for
+   each point the policy rate rises.
+4. A bank other than the player's that runs out of liquidity is counted and kept open on
+   emergency borrowing until Phase 6 builds resolution.
+5. Eligibility for the Federal Home Loan Bank, the discount window and the reciprocal networks
+   is decided on capital alone until Phase 6.
+6. Securities are kept by class, kind of holding and month due; mortgage-backed pools by coupon.
+7. The other banks hold no hedges, and their securities are marked by repricing bucket.
