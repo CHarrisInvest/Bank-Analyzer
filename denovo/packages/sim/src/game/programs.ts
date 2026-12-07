@@ -13,6 +13,7 @@
  */
 import { PCA_CATEGORIES, type PcaCategory } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
+import { joinAsProduct, type Closings } from '../bank/loan-book';
 import { borrowerName, gradeOf, lendingLimits, PAYING, recordPurchase, type MaterialBook, type MaterialSettings } from '../bank/material';
 import type { AddedCosts } from '../bank/opex';
 import { benchmarkRate, type MarketRates } from '../bank/market-rates';
@@ -495,13 +496,7 @@ export interface PurchaseResults {
 }
 
 /** The month's new loans by product × tier row, into which what is bought goes. */
-interface Closing {
-  readonly volume: Float64Array;
-  readonly coupon: Float64Array;
-  readonly spread: Float64Array;
-  readonly risk: Float64Array;
-  readonly severity: Float64Array;
-}
+type Closing = Closings;
 
 /**
  * Buys the parts of loans ordered for the month (07 §15), into `closing`. Before each the bank
@@ -558,6 +553,7 @@ export function buyParticipations(
     const row = offer.product * T + offer.tier;
     const total = (closing.volume[row] as number) + amount;
     const w = amount / total;
+    joinAsProduct(catalog, closing, row, amount);
     const index = benchmarkRate(rates, product.rate.benchmark);
     closing.coupon[row] = (closing.coupon[row] as number) + (Math.max(product.rate.floor ?? 0, index + offer.spread) - (closing.coupon[row] as number)) * w;
     closing.spread[row] = (closing.spread[row] as number) + (offer.spread - (closing.spread[row] as number)) * w;

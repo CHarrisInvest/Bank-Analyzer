@@ -8,6 +8,8 @@ import type { SecurityDesignation } from '../../bank/catalog';
 import { investmentBreaches, investmentLimitIds, investmentMeasure, ladderPurchases, ladderRungs, portfolioMeasures } from '../../bank/investing';
 import { accrueSecuritiesInterest, buySecurities, heldToMaturityOpen, lotsMarketValue, markSecurities, securitiesCost, sellSecurities, taintHeldToMaturity, taintsHeldToMaturity, transferToHeldToMaturity } from '../../bank/securities-book';
 import { brokeredAllowed, planWholesale } from '../../bank/wholesale';
+import { ratePositions } from '../../bank/rate-positions';
+import { ASSUMPTIONS, checkAssumptions, rateLimitIds, rateRiskStanding } from '../../bank/rate-risk';
 import { roundHalfAway } from '../../core/money';
 import { productWeights } from '../franchise';
 import { fundingStandingOf } from '../sales';
@@ -22,6 +24,7 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
   };
   const weights = new Float64Array(catalog.deposits.length);
   const limitIds = investmentLimitIds(catalog);
+  const rateLimits = rateLimitIds(catalog);
   return {
     clearing: [
       // What is raised in Treasury joins the month's deposit plan once the bank's own customers' flows are in it (08 §6).
@@ -172,6 +175,24 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const large = capital.cet1 > 0 && loss > capital.cet1 * catalog.config.investment.unrealizedLossAlertShareOfCapital;
         if (large && !book.lossesFlagged) state.alerts.push({ kind: 'unrealizedLossesLarge', severity: 'amber', month: ctx.month, amount: loss, ratio: loss / capital.cet1 });
         book.lossesFlagged = large ? 1 : 0;
+      },
+      // Interest-rate risk (09 §5): the player is told in the month the bank goes outside one of the board's limits, and when what it assumes of its deposits without a term is no longer what they do (09 §4).
+      (state, ctx) => {
+        if (ctx.mode !== 'stochastic') return;
+        const { bank } = state;
+        const decisions = decisionsOf(state);
+        const positions = ratePositions(catalog, bank, state.rates, ctx.month + 1, decisions.depositAssumptions, decisions.autoInvest?.maturityMonths ?? catalog.config.player.securitiesPolicy.maturityMonths);
+        const standing = rateRiskStanding(catalog, bank, positions, state.rates, decisions.rateRiskLimits);
+        standing.outside.forEach((outside, at) => {
+          if (outside && !bank.rateRisk.breached[at]) state.alerts.push({ kind: 'rateRiskLimitBreached', severity: 'amber', month: ctx.month, policy: rateLimits[at] ?? '', ratio: standing.change[at] ?? 0 });
+          bank.rateRisk.breached[at] = outside ? 1 : 0;
+        });
+        const check = checkAssumptions(catalog, bank, positions, state.rates.fedFunds);
+        check.off.forEach((off, at) => {
+          const kind = ASSUMPTIONS[at] as (typeof ASSUMPTIONS)[number];
+          if (off && !bank.rateRisk.flagged[at]) state.alerts.push({ kind: 'rateAssumptionOff', severity: 'amber', month: ctx.month, policy: kind, ratio: (kind === 'beta' ? check.realizedBeta : check.realizedDecay) ?? 0, assumed: kind === 'beta' ? check.assumedBeta : check.assumedDecay });
+          bank.rateRisk.flagged[at] = off ? 1 : 0;
+        });
       },
     ],
   };

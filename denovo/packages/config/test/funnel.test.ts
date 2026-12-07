@@ -30,6 +30,6 @@ describe('funnel config', () => {
   });
 
   it('has the guidance its screens show', () => {
-    for (const topic of ['loanTerms', 'loanTierLimits']) expect(guidanceConfig.controls[topic], topic).toBeDefined();
+    for (const topic of ['loanTerms', 'loanStructure', 'loanTierLimits']) expect(guidanceConfig.controls[topic], topic).toBeDefined();
   });
 });

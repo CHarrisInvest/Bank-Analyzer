@@ -31,7 +31,7 @@ function smmOf(cpr: number): number {
  * what is still owed over what its schedule alone would have left; `turnover` the multiple the
  * housing market and the season put on the ordinary pace.
  */
-export function cohortCpr(response: PrepaymentResponse, highest: number, base: number, gap: number, ageMonths: number, left: number, turnover: number): number {
+export function cohortCpr(response: PrepaymentResponse, highest: number, base: number, gap: number, ageMonths: number, left: number, turnover: number, held = 1): number {
   const ramp = response.ramp ? Math.min(1, response.ramp.start + ((1 - response.ramp.start) * ageMonths) / response.ramp.months) : 1;
   const ordinary = base * ramp * turnover;
   const atRest = refinancing(response, 0);
@@ -40,7 +40,19 @@ export function cohortCpr(response: PrepaymentResponse, highest: number, base: n
   if (gap <= 0) return Math.min(highest, ordinary * (response.lockIn + ((1 - response.lockIn) * now) / atRest));
   const burnout = left >= 1 ? 1 : pow(Math.max(0, left), response.burnout);
   const penalty = response.penalty ? Math.min(1, response.penalty.start + ((1 - response.penalty.start) * ageMonths) / response.penalty.months) : 1;
-  return Math.min(highest, ordinary + ((response.refinance.mostCpr * (now - atRest)) / (1 - atRest)) * ramp * burnout * penalty);
+  // `held`: what a penalty the bank wrote into the cohort's own loans leaves of refinancing.
+  return Math.min(highest, ordinary + ((response.refinance.mostCpr * (now - atRest)) / (1 - atRest)) * ramp * burnout * penalty * held);
+}
+
+/**
+ * What a prepayment penalty the bank wrote into a cohort's loans (07 §3.3) leaves of their
+ * refinancing: `carried` is how much of the penalty they carry, from none to all; it lets
+ * through the config's share in a loan's first month and everything once its years are up.
+ */
+export function refinancingHeld(penalty: { readonly years: number; readonly refinancingKept: number }, carried: number, ageMonths: number): number {
+  if (!(carried > 0)) return 1;
+  const through = Math.min(1, penalty.refinancingKept + ((1 - penalty.refinancingKept) * ageMonths) / (penalty.years * MONTHS_PER_YEAR));
+  return 1 - carried * (1 - through);
 }
 
 /** What the housing market and the time of year do to a kind of loan's ordinary pace. `monthOfYear` runs from 1. */
@@ -57,7 +69,21 @@ export function turnoverMultiple(response: PrepaymentResponse, housePriceGrowth:
  * its own. `economy` is the national economy's values, or null for one at rest.
  */
 export function prepaySpeeds(catalog: Catalog, grid: LoanGrid, rates: MarketRates, economy: ArrayLike<number> | null, monthOfYear: number, out: Float64Array): Float64Array {
-  const { tiers, buckets, balance, coupon, remTerm, made } = grid;
+  return speeds(catalog, grid, rates, economy, monthOfYear, out);
+}
+
+/**
+ * The pace each cohort would keep to if rates stood where `rates` has them for the rest of its
+ * life, as a share a month: `prepaySpeeds` without the season and the housing market, which pass.
+ * What a balance is worth, and when it comes back, is reckoned on it (09 §4, §5).
+ */
+export function lastingSpeeds(catalog: Catalog, grid: LoanGrid, rates: MarketRates, out: Float64Array): Float64Array {
+  return speeds(catalog, grid, rates, null, 0, out);
+}
+
+/** `monthOfYear` 0: no season. */
+function speeds(catalog: Catalog, grid: LoanGrid, rates: MarketRates, economy: ArrayLike<number> | null, monthOfYear: number, out: Float64Array): Float64Array {
+  const { tiers, buckets, balance, coupon, remTerm, made, amort, penalty } = grid;
   const { prepayment } = catalog.config;
   const housing = economy ? (economy[catalog.macro.layout.at.housePriceGrowth12m] as number) : null;
   const tierSets = catalog.config.tiers;
@@ -71,7 +97,7 @@ export function prepaySpeeds(catalog: Catalog, grid: LoanGrid, rates: MarketRate
       return;
     }
     const base = cprOf(smm);
-    const turnover = turnoverMultiple(response, housing, monthOfYear);
+    const turnover = monthOfYear > 0 ? turnoverMultiple(response, housing, monthOfYear) : 1;
     const benchmark = benchmarkRate(rates, p.rate.benchmark);
     const rateAdd = tierSets[p.credit.tiers].rateAdd;
     for (let t = 0; t < tiers; t++) {
@@ -84,9 +110,10 @@ export function prepaySpeeds(catalog: Catalog, grid: LoanGrid, rates: MarketRate
           continue;
         }
         const lent = made ? (made[cell] as number) : 0;
-        const scheduled = lent > 0 ? lent * balanceLeft(coupon[cell] as number, remTerm[cell] as number, p.term.amortMonths) : 0;
+        const scheduled = lent > 0 ? lent * balanceLeft(coupon[cell] as number, remTerm[cell] as number, amort ? (amort[cell] as number) : p.term.amortMonths) : 0;
         const left = scheduled > 0 ? held / scheduled : 1;
-        out[cell] = smmOf(cohortCpr(response, prepayment.highestCpr, base, (coupon[cell] as number) - market, k * MONTHS_PER_QUARTER + 1, left, turnover));
+        const age = k * MONTHS_PER_QUARTER + 1;
+        out[cell] = smmOf(cohortCpr(response, prepayment.highestCpr, base, (coupon[cell] as number) - market, age, left, turnover, penalty ? refinancingHeld(prepayment.penalty, penalty[cell] as number, age) : 1));
       }
     }
   });

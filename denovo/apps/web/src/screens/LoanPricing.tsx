@@ -42,6 +42,11 @@ const EMPTY: Draft = { mode: null, pricing: {}, standards: {}, bandLow: null, ba
 const KIND = new Map(loanProducts.map((p) => [p.id, p.credit.tiers]));
 const ratio = (value: number) => formatPercent(value, { kind: 'ratio', decimals: 0 });
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
+/** A difference between two rates in points: 0.01 as "1 point". */
+const points = (value: number) => `${Number((value * 100).toFixed(2))} ${Math.abs(value - 0.01) < 1e-9 ? 'point' : 'points'}`;
+
+/** True for an option that changes the loan itself: its schedule, its rate type, a floor or a penalty. */
+const changesLoan = (option: LoanTermView['options'][number]) => (option.termScale ?? 1) !== 1 || (option.floatingShare ?? 0) > 0 || option.floorUnderStart !== undefined || (option.penalty ?? 0) > 0;
 
 /** What an option of a term does, in a sentence: the mapping of the term to borrowers, approvals and losses. */
 function optionEffect(option: LoanTermView['options'][number]): string {
@@ -52,9 +57,18 @@ function optionEffect(option: LoanTermView['options'][number]): string {
     option.pd !== 1 ? `default ${by(option.pd)} ${option.pd > 1 ? 'likelier' : 'less likely'}` : null,
     option.lgd !== 1 ? `${by(option.lgd)} ${option.lgd > 1 ? 'more' : 'less'} lost on a default` : null,
   ].filter((part) => part !== null);
-  if (parts.length === 0) return 'The ordinary term, which other lenders’ losses are reckoned on.';
+  // What the choice does to the loan itself, which is what interest-rate risk turns on.
+  const scale = option.termScale ?? 1;
+  const floating = option.floatingShare ?? 0;
+  const written = [
+    scale !== 1 ? `Payments are worked out over ${by(scale)} ${scale > 1 ? 'more' : 'fewer'} months, so the money ${scale > 1 ? 'stays lent, and its rate fixed, for longer' : 'comes back, to be lent again at the rates of the day, sooner'}.` : null,
+    floating > 0 ? `${floating >= 1 ? 'Every loan is' : `${ratio(floating)} of what is lent is`} at a rate that follows the overnight market month by month: it starts below the fixed rate while short rates are below long ones, and earns more as rates rise and less as they fall.` : null,
+    option.floorUnderStart !== undefined ? `The rate never falls ${option.floorUnderStart > 0 ? `more than ${points(option.floorUnderStart)} below` : 'below'} the rate the loan is approved at, which keeps its income up when rates fall.` : null,
+    (option.penalty ?? 0) > 0 ? 'Borrowers who repay early pay for it, so fewer refinance when rates fall, and those who do leave a fee.' : null,
+  ].filter((part) => part !== null);
+  if (parts.length === 0 && written.length === 0) return 'The ordinary term, which other lenders’ losses are reckoned on.';
   const text = parts.join(', ');
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}, against the ordinary term.`;
+  return [...written, text === '' ? null : `${text.charAt(0).toUpperCase()}${text.slice(1)}, against the ordinary term.`].filter((part) => part !== null).join(' ');
 }
 
 /** The term sheet, last month's funnel by tier, and what a new loan is expected to return, for one loan type. */
@@ -417,7 +431,7 @@ function Editor({ view, lending }: { readonly view: DecisionsView; readonly lend
             locked={mode === 'delegated' && !byHand(detailOf)}
             chosen={Object.fromEntries(detail.terms.map((term) => [term.id, draft.terms[detail.id]?.[term.id] ?? termBase(detail.id, term)]))}
             onTerm={(term, option) => setDraft((d) => ({ ...d, terms: { ...d.terms, [detail.id]: { ...d.terms[detail.id], [term]: option } } }))}
-            onFocus={(term) => setTopic('loanTerms', `${detail.name}: ${term.label.toLowerCase()}`)}
+            onFocus={(term) => setTopic(term.options.some(changesLoan) ? 'loanStructure' : 'loanTerms', `${detail.name}: ${term.label.toLowerCase()}`)}
           />
         </>
       ) : null}

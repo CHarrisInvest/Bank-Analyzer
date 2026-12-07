@@ -264,6 +264,25 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    - A property test runs on a new seed every time: one that fails once in a few thousand runs
      fails the chain some day. Give the edges (a rate of nothing, two terms that cancel) a test
      of their own, and fix the arithmetic, not the tolerance.
+   - How a loan is written (the months its payments are worked out over, a floor, the share at
+     a floating rate, a prepayment penalty) is kept by cohort and travels by product × tier row
+     from the plan through the pipeline to the closing (`LoanPlan`, `Pipeline`, `Closings`,
+     `OriginationTerms`). Whatever joins loans to a month's closings, or blends two cohorts,
+     carries the four (`joinAsProduct`; `blendInto`, `rollVintages` and `matureBalloons` in the
+     kernels). An option of a term that changes the loan itself says so in `credit/funnel.json`
+     and is read through `termEffects`.
+   - Interest-rate risk is measured on positions (`bank/rate-positions.ts`): anything new that
+     earns or pays interest (a hedge, a new kind of borrowing) is a position there, or the gap
+     report, the simulation of income and economic value all miss it. Time counts in months from
+     the month's end, and `monthsToQuarter` says when cohorts next move a quarter on.
+   - `engine.rateRisk(state, { dynamic: true })` runs a forecast for every scenario: it is for a
+     screen or a tool that asks, never for a step of the month. The month judges the board's
+     limits on the balance sheet held as it is (`rateRiskStanding`), and only in the game itself.
+   - A cohort's rate and floor are kept to seven digits: a test of what a move in rates does to
+     a loan compares to the dollar, not to the cent.
+   - In a forecast the banks of the bank's counties follow the policy rate by the betas of
+     `customers/segments.json` (`followPolicyRate`). A change to how the other banks follow it
+     in the game belongs there too, or forecasts and games part ways.
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the

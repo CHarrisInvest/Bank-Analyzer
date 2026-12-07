@@ -6,7 +6,7 @@
 import { lendingCapacity } from '../../bank/funding';
 import { formLoans } from '../../bank/material';
 import { prepaySpeeds } from '../../bank/prepayment';
-import { actOnMaterialLoans, advancePipeline, originateLoans, payDiligence, payPartnerFees, runOffLoans, type BankLoanParams } from '../../bank/loan-book';
+import { actOnMaterialLoans, advancePipeline, joinAsProduct, originateLoans, payDiligence, payPartnerFees, runOffLoans, type BankLoanParams } from '../../bank/loan-book';
 import { makeForSale, sellHeldForSale } from '../../bank/sales';
 import { fundingStandingOf, saleMarketOf } from '../sales';
 import { buyParticipations, observePrograms, offerParticipations, offerPartners, partnerLending, type PurchaseResults } from '../programs';
@@ -56,6 +56,7 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           if (!(more > 0)) continue;
           const total = (closing.volume[row] as number) + more;
           const w = more / total;
+          joinAsProduct(catalog, closing, row, more);
           closing.coupon[row] = (closing.coupon[row] as number) + ((sent.coupon[row] as number) - (closing.coupon[row] as number)) * w;
           closing.spread[row] = (closing.spread[row] as number) + ((sent.spread[row] as number) - (closing.spread[row] as number)) * w;
           closing.risk[row] = (closing.risk[row] as number) + ((sent.risk[row] as number) - (closing.risk[row] as number)) * w;

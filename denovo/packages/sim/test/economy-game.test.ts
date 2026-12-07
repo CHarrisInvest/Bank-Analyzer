@@ -227,13 +227,17 @@ describe('golden hashes, with an economy', () => {
   // Re-pinned 2026-12-07 with securities in depth and capital all in (docs/spec/24, Phase 5 stage 6): the state changed and the
   // results did not. The other banks now carry a mark on their securities beside their balance sheets, and the market rates the
   // credit spread; every month's summary, alerts and the ledger are the commit before's to the cent through 120 months.
+  // Re-pinned 2026-12-07 with interest-rate risk and the loan terms Phase 4 left (docs/spec/24, Phase 5 stage 7): the state changed and
+  // the results did not, but for the alerts the stage adds (a limit on interest-rate risk passed, an assumption about deposits no longer
+  // what they do). With those two kinds of alert left out, every month's summary, alerts and the ledger are the commit before's to the
+  // cent through 120 months (the comment in save.test.ts).
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"7647151a4f338fdc"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"eb2b0bab17062628"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"478d66ee76df4b37"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"b95085f9b40bda2e"`);
   });
 });

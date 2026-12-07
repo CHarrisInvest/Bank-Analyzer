@@ -13,6 +13,7 @@ import { depositsView, type DepositsView } from './deposit-views';
 import { wholesaleView, type WholesaleView } from './wholesale-views';
 import { fundingView, type FundingView } from './funding-views';
 import { securitiesView, type SecuritiesView } from './securities-views';
+import { rateRiskView, withDynamicIncome, type RateRiskView } from './rate-risk-views';
 import { homeLoanBankOpen } from '../bank/borrowing';
 import { heldToMaturityOpen } from '../bank/securities-book';
 import { fundingStandingOf } from './sales';
@@ -160,6 +161,11 @@ export interface Engine {
   funding(state: GameState): FundingView;
   /** Treasury > Securities and the trade ticket: the holdings lot by lot and class by class, what a new issue yields, the investment policy, and capital all in. */
   securities(state: GameState): SecuritiesView;
+  /**
+   * Treasury > Interest-rate risk and the ALCO summary: the gap report, net interest income and the economic value of equity under each shock to rates, the board's limits, and what the bank assumes of its deposits without a term.
+   * With `dynamic`, net interest income is also taken from a forecast on the consensus and on each scenario's economy: a forecast for each, so many times the work.
+   */
+  rateRisk(state: GameState, options?: { readonly dynamic?: boolean }): RateRiskView;
   /** Lending > Programs: approvals for guaranteed lending, and the partners who send loans. */
   programs(state: GameState): ProgramsView;
   /** Lending > Participations: parts of loans sold to other banks, and parts of theirs on offer and bought. */
@@ -357,6 +363,21 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     wholesale: (state) => wholesaleView(catalog, state),
     funding: (state) => fundingView(catalog, state),
     securities: (state) => securitiesView(catalog, state),
+    rateRisk(state, options) {
+      const view = rateRiskView(catalog, state);
+      // A game whose rates are frozen has no economy to lay a move in rates over.
+      if (!options?.dynamic || !state.macro) return view;
+      const { horizonsMonths, scenarios, twist } = config.rateRisk;
+      const longest = Math.max(...horizonsMonths);
+      /** Net interest income over each span of a forecast, cents; null for a span the bank does not live through. */
+      const spans = (projected: Forecast) => horizonsMonths.map((months) => (projected.months.length >= months ? projected.months.slice(0, months).reduce((sum, month) => sum + month.netInterestIncome, 0) : null));
+      const base = spans(forecast(state, { months: longest }));
+      return withDynamicIncome(
+        view,
+        base,
+        scenarios.map((scenario) => spans(forecast(state, { months: longest, scenario: { rates: { move: scenario, twist } } }))),
+      );
+    },
     programs: (state) => programsView(catalog, state),
     participations: (state) => participationsView(catalog, sellersFor(state.setup.homeState), state),
     advanceMonth: (state) => turn(runner, state),

@@ -1,0 +1,341 @@
+/**
+ * Every balance of the bank that earns or pays interest, as interest-rate risk sees it
+ * (09_securities_alm_irr.md §4): what it pays now, how what is owed on its present terms runs
+ * down, when it is priced again and at what. A loan cohort, a holding of securities, a rung of
+ * certificates, an advance and a kind of depositor's money in a product are each one position (a
+ * cohort lent partly at a floating rate is two). The gap report, the simulation of net interest
+ * income and the economic value of equity (`rate-risk.ts`) are all reckoned on these.
+ *
+ * Time runs in months from the end of the month just played: a balance repaid or priced again at
+ * the start of the coming month is so at month 0, which is at once.
+ */
+import { BENCHMARKS, DEPOSIT_TYPES, LOAN_FAMILIES, type BenchmarkId } from '@denovo/config';
+import { leafOf } from '../accounting/coa';
+import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR } from '../core/time';
+import { lateIn } from '../kernels/loan-grid';
+import { balanceLeft } from '../credit/model';
+import type { PlayerBank } from './bank';
+import { advanceRate, dividendRate, discountWindowRate, fedFundsRate, fedFundsSoldRate, overnightAdvanceRate, repurchaseRate } from './borrowing';
+import type { Catalog } from './catalog';
+import { paidRate } from './deposit-book';
+import { benchmarkRate, treasuryYield, type MarketRates } from './market-rates';
+import { lastingSpeeds } from './prepayment';
+import { poolSmm, securityYield } from './securities-book';
+
+/**
+ * The rows of the gap report: what the bank holds and owes that earns or pays interest. Loans are
+ * by kind of loan, deposits by kind of account.
+ */
+export const RATE_LINES = ['cash', 'fedFundsSold', 'securities', 'loansHeldForSale', ...LOAN_FAMILIES.map((family) => `loans.${family}` as const), 'homeLoanBankStock', ...DEPOSIT_TYPES.map((type) => `deposits.${type}` as const), 'borrowedOvernight', 'advances'] as const;
+export type RateLine = (typeof RATE_LINES)[number];
+const LINE = Object.fromEntries(RATE_LINES.map((id, i) => [id, i])) as Readonly<Record<RateLine, number>>;
+/** The first line that is something the bank owes. */
+const FIRST_LIABILITY = LINE['deposits.nib'];
+
+export function lineIsAsset(line: number): boolean {
+  return line < FIRST_LIABILITY;
+}
+
+/**
+ * A market rate a position is priced off, as a number: 1 and up, the Treasury curve at so many
+ * months; 0 and below, a named short rate or the mortgage rate.
+ */
+const NAMED = ['fedFunds', 'iorb', 'sofr', 'prime', 'mortgage30y'] as const;
+const CURVE_MONTHS: Partial<Record<BenchmarkId, number>> = { ust3m: 3, ust6m: 6, ust1y: 12, ust2y: 24, ust3y: 36, ust5y: 60, ust7y: 84, ust10y: 120, ust30y: 360 };
+
+export function benchmarkKey(benchmark: BenchmarkId): number {
+  const months = CURVE_MONTHS[benchmark];
+  if (months !== undefined) return months;
+  const at = (NAMED as readonly string[]).indexOf(benchmark);
+  if (at < 0 || !BENCHMARKS.includes(benchmark)) throw new RangeError(`no market rate "${benchmark}"`);
+  return -at;
+}
+
+/** The Treasury curve at a term, as a key: at least a month. */
+export function curveKey(months: number): number {
+  return Math.max(1, Math.round(months));
+}
+
+/** The market rate a key stands for, at given rates. */
+export function keyRate(rates: MarketRates, key: number): number {
+  if (key >= 1) return treasuryYield(rates, key);
+  switch (key) {
+    case 0:
+      return rates.fedFunds;
+    case -1:
+      return rates.iorb;
+    case -2:
+      return rates.sofr;
+    case -3:
+      return rates.prime;
+    default:
+      return rates.mortgage30y;
+  }
+}
+
+/** How far along the curve a key lies, months: nothing for a short rate, ten years for the mortgage rate, which follows the long end. */
+export function keyTenor(key: number): number {
+  return key >= 1 ? key : key === -4 ? 10 * MONTHS_PER_YEAR : 0;
+}
+
+export interface Position {
+  /** Its row of the gap report (`RATE_LINES`). */
+  readonly line: number;
+  /** Cents. */
+  readonly amount: number;
+  /** What it earns or pays now, a year. */
+  readonly rate: number;
+  /** How what is owed on its present terms runs down (`kernels/cash-flows.ts`): `payments` level payments after `quiet` months of interest only, `smm` of what is left repaid ahead of schedule each month, and what is left `until` months from now repaid or priced again then. */
+  readonly payments: number;
+  readonly quiet: number;
+  readonly smm: number;
+  readonly until: number;
+  /** True where its rate is set again every month: a floating rate, money at call, a deposit without a term. */
+  readonly floats: boolean;
+  /**
+   * What it is priced at when it is priced again: `reset` at today's rates, moved by `passUp` (or
+   * `passDown`) of any move in the market rate `key` stands for, and never below `floor`.
+   */
+  readonly reset: number;
+  readonly key: number;
+  readonly passUp: number;
+  readonly passDown: number;
+  readonly floor: number;
+  /** The yield the market asks of it today, which moves with the market rate `discountKey` stands for: what its payments are worth is reckoned at it. Read only where `valued`. */
+  readonly discount: number;
+  readonly discountKey: number;
+  /** False where it is carried at what it is owed whatever rates do (cash, money at call), or is valued apart (securities). */
+  readonly valued: boolean;
+  /** The loan cohort whose prepayment answers to rates, as a cell of the bank's loan grid; -1 for any other position. */
+  readonly cell: number;
+  /** True for a deposit without a term: what the bank assumes of it, not a contract, says when it reprices and how long it stays. */
+  readonly assumed: boolean;
+}
+
+/** What the bank assumes of deposits without a term (09 §4), by kind of depositor: how long the average dollar stays, years, and what share of a rise and of a fall in the policy rate it comes to be paid. */
+export interface DepositAssumptions {
+  lifeYears: number[];
+  betaRising: number[];
+  betaFalling: number[];
+}
+
+/** What a bank opens assuming: each kind of depositor's ordinary turnover, held to the longest life the house assumes, and the betas of `customers/segments.json`. */
+export function houseDepositAssumptions(catalog: Catalog): DepositAssumptions {
+  const { lifeYears } = catalog.config.rateRisk.nonMaturity;
+  const churn = catalog.config.marketDynamics.deposits.segments;
+  return {
+    lifeYears: catalog.depositSegments.map((segment) => {
+      const perYear = churn[segment.id]?.churnPerYear;
+      return perYear !== undefined && perYear > 0 ? Math.max(lifeYears.lowest, Math.min(lifeYears.houseMost, 1 / perYear)) : lifeYears.other;
+    }),
+    betaRising: catalog.depositSegments.map((segment) => segment.betaRising),
+    betaFalling: catalog.depositSegments.map((segment) => segment.betaFalling),
+  };
+}
+
+/** Money that came for the rate, whoever holds it: how long it is taken to stay, years, and its betas. The deposit model's own figures; not the bank's to assume. */
+export function rateMoneyAssumptions(catalog: Catalog): { readonly lifeYears: number; readonly betaRising: number; readonly betaFalling: number } {
+  const { lifeYears } = catalog.config.rateRisk.nonMaturity;
+  const perYear = catalog.config.marketDynamics.deposits.rateMoney.churnPerYear;
+  const { betaRising, betaFalling } = catalog.config.depositBehavior.rateMoney;
+  return { lifeYears: perYear > 0 ? Math.max(lifeYears.lowest, Math.min(lifeYears.houseMost, 1 / perYear)) : lifeYears.other, betaRising, betaFalling };
+}
+
+/** Months from now, counted from the end of the month before `nextMonth`, until loan cohorts next move a quarter on: 1 where the coming month begins a quarter. */
+export function monthsToQuarter(nextMonth: number): number {
+  return ((MONTHS_PER_QUARTER - (nextMonth % MONTHS_PER_QUARTER)) % MONTHS_PER_QUARTER) + 1;
+}
+
+const NONE = Number.POSITIVE_INFINITY;
+
+/**
+ * The bank's positions as its books stand. `nextMonth` is the month about to be played, which
+ * says how far off the next quarter is; `reinvestMonths` the maturity the bank buys securities
+ * at, which is what a bond that comes due is taken to be replaced by.
+ */
+export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketRates, nextMonth: number, assumptions: DepositAssumptions, reinvestMonths: number): Position[] {
+  const positions: Position[] = [];
+  const add = (position: Position) => {
+    if (position.amount > 0) positions.push(position);
+  };
+  /** Money at call: priced again at once, at a market rate, and worth what is owed. */
+  const atCall = (line: number, amount: number, rate: number, key: number) => add({ line, amount, rate, payments: NONE, quiet: 0, smm: 0, until: 0, floats: true, reset: rate, key, passUp: 1, passDown: 1, floor: 0, discount: rate, discountKey: key, valued: false, cell: -1, assumed: false });
+
+  // Cash at the Federal Reserve, federal funds sold, and the Home Loan Bank's stock, whose dividend follows the market.
+  const { borrowing } = catalog.config;
+  atCall(LINE.cash, Math.max(0, bank.ledger.balances[leafOf(catalog.chart, catalog.roles.cash)] as number), rates.iorb, benchmarkKey('iorb'));
+  atCall(LINE.fedFundsSold, bank.borrowings.fedFundsSold, fedFundsSoldRate(catalog, rates), benchmarkKey('fedFunds'));
+  atCall(LINE.homeLoanBankStock, bank.borrowings.membershipStock + bank.borrowings.activityStock, dividendRate(catalog, rates), benchmarkKey(borrowing.homeLoanBank.dividend.benchmark));
+
+  addSecurities(catalog, bank, rates, reinvestMonths, add);
+  addLoans(catalog, bank, rates, nextMonth, add);
+  addDeposits(catalog, bank, rates, assumptions, add);
+
+  // What is borrowed overnight, and advances for a term.
+  atCall(LINE.borrowedOvernight, bank.borrowed, fedFundsRate(catalog, rates), benchmarkKey('fedFunds'));
+  atCall(LINE.borrowedOvernight, bank.borrowings.overnightAdvances, overnightAdvanceRate(catalog, rates), benchmarkKey(borrowing.homeLoanBank.overnight.benchmark));
+  atCall(LINE.borrowedOvernight, bank.borrowings.repurchase, repurchaseRate(catalog, rates), benchmarkKey(borrowing.repurchase.rate.benchmark));
+  atCall(LINE.borrowedOvernight, bank.borrowings.discountWindow, discountWindowRate(catalog, rates), benchmarkKey(borrowing.discountWindow.rate.benchmark));
+  const { advances } = bank.borrowings;
+  const again = catalog.config.liquidity.waterfall.advanceMonths;
+  for (let k = 0, length = advances.months[0] as number; k < length; k++) {
+    const owed = advances.balance[k] as number;
+    if (owed === 0) continue;
+    // An advance that comes due is taken again for the term the bank's waterfall takes.
+    add({ line: LINE.advances, amount: owed, rate: advances.rate[k] as number, payments: NONE, quiet: 0, smm: 0, until: k, floats: false, reset: advanceRate(catalog, rates, again), key: curveKey(again), passUp: 1, passDown: 1, floor: 0, discount: advanceRate(catalog, rates, Math.max(1, k)), discountKey: curveKey(k), valued: true, cell: -1, assumed: false });
+  }
+  return positions;
+}
+
+function addSecurities(catalog: Catalog, bank: PlayerBank, rates: MarketRates, reinvestMonths: number, add: (position: Position) => void): void {
+  const book = bank.securities;
+  const { offsets, months, balance, rate } = book.ladder;
+  for (let l = 0; l < months.length; l++) {
+    const classIndex = l >> 1;
+    const c = catalog.securities[classIndex];
+    if (!c) continue;
+    const pool = catalog.securityPool[classIndex];
+    // What comes back is put into a new issue of the class: a pool at its full term, a bond at the maturity the bank buys.
+    const term = pool ? c.maxMaturityMonths : Math.min(c.maxMaturityMonths, Math.max(c.minMaturityMonths, reinvestMonths));
+    const reset = securityYield(catalog, rates, classIndex, term);
+    const key = c.yield.benchmark ? benchmarkKey(c.yield.benchmark) : curveKey(term);
+    const pass = c.yield.ofBenchmark ?? 1;
+    const start = offsets[l] as number;
+    for (let k = 0, length = months[l] as number; k < length; k++) {
+      const par = balance[start + k] as number;
+      if (par === 0) continue;
+      const coupon = rate[start + k] as number;
+      if (!pool) {
+        add({ line: LINE.securities, amount: par, rate: coupon, payments: NONE, quiet: 0, smm: 0, until: k, floats: false, reset, key, passUp: pass, passDown: pass, floor: 0, discount: 0, discountKey: 0, valued: false, cell: -1, assumed: false });
+        continue;
+      }
+      // A pool: its payments, and the pace it would keep to with rates where they are.
+      const payments = k + 1;
+      const made = book.made[start + k] as number;
+      const scheduled = made > 0 ? made * balanceLeft(coupon, payments, c.maxMaturityMonths) : 0;
+      const smm = poolSmm(catalog, classIndex, coupon, securityYield(catalog, rates, classIndex, payments), payments, scheduled > 0 ? par / scheduled : 1, 1, true);
+      add({ line: LINE.securities, amount: par, rate: coupon, payments, quiet: 0, smm, until: NONE, floats: false, reset, key, passUp: pass, passDown: pass, floor: 0, discount: 0, discountKey: 0, valued: false, cell: -1, assumed: false });
+    }
+  }
+}
+
+function addLoans(catalog: Catalog, bank: PlayerBank, rates: MarketRates, nextMonth: number, add: (position: Position) => void): void {
+  const { grid, sales } = bank.loans;
+  const { tiers, buckets, balance, coupon, spread, remTerm, late, floor: floors, floating } = grid;
+  const last = buckets - 1;
+  const toQuarter = monthsToQuarter(nextMonth);
+  const rules = catalog.loanRules;
+  const speeds = lastingSpeeds(catalog, grid, rates, new Float64Array(grid.cells));
+  const floatKey = benchmarkKey(catalog.loanFloatingIndex);
+  let cell = 0;
+  catalog.loans.forEach((p, product) => {
+    const line = LINE[`loans.${p.family}`];
+    const key = benchmarkKey(p.rate.benchmark);
+    const index = benchmarkRate(rates, p.rate.benchmark);
+    const floats = p.rate.type === 'floating';
+    const productFloor = p.rate.floor ?? 0;
+    const adds = catalog.config.tiers[p.credit.tiers].rateAdd;
+    const interestOnly = catalog.loanInterestOnlyQuarters[product] as number;
+    const balloon = rules.balloonQuarter[product] as number;
+    const first = rules.firstResetQuarter[product] as number;
+    const every = Math.max(1, rules.resetEveryQuarters[product] as number);
+    const adjusts = p.rate.adjusts;
+    const responds = catalog.loanPrepayResponse[product] !== null;
+    // Loans held for sale are sold in the coming month, and what the bank then makes to sell is made at the market's rate.
+    const held = (sales.cost[product] as number) - (sales.writtenDown[product] as number);
+    if (held > 0) add({ line: LINE.loansHeldForSale, amount: held, rate: sales.coupon[product] as number, payments: NONE, quiet: 0, smm: 0, until: 0, floats: true, reset: sales.coupon[product] as number, key, passUp: 1, passDown: 1, floor: productFloor, discount: 0, discountKey: 0, valued: false, cell: -1, assumed: false });
+    for (let t = 0; t < tiers; t++) {
+      const market = Math.max(productFloor, index + p.rate.spread + (adds[t] as number));
+      for (let k = 0; k < buckets; k++, cell++) {
+        const owed = balance[cell] as number;
+        if (owed === 0) continue;
+        // A loan that is behind earns nothing and is priced by its workout, not by rates.
+        const paying = owed - (late ? lateIn(late, cell) : 0);
+        if (!(paying > 0)) continue;
+        /** Months from now at which the cohort has moved on to quarter `q` of its life. */
+        const ahead = (q: number) => toQuarter + MONTHS_PER_QUARTER * (q - k - 1) - 1;
+        const quiet = k < interestOnly ? ahead(interestOnly) : 0;
+        // What is left comes due at the balloon: at the next quarter for a loan that was behind when its own came.
+        const matures = balloon > 0 ? ahead(Math.max(balloon, k + 1)) : NONE;
+        const own = Math.max(productFloor, floors ? (floors[cell] as number) : 0);
+        const rate = coupon[cell] as number;
+        const payments = remTerm[cell] as number;
+        const smm = speeds[cell] as number;
+        if (floats) {
+          // A floating rate is set again at the start of every month; what its floor and its spread are worth is reckoned to its maturity.
+          add({ line, amount: paying, rate, payments, quiet, smm, until: matures, floats: true, reset: index + (spread[cell] as number), key, passUp: 1, passDown: 1, floor: own, discount: index + p.rate.spread + (adds[t] as number), discountKey: key, valued: true, cell: -1, assumed: false });
+          continue;
+        }
+        // A rate fixed for some years of a longer loan is set again when they are up; the loans older than the vintages kept come up for theirs in turn.
+        let resets = NONE;
+        let resetTo = index + (spread[cell] as number);
+        let resetKey = key;
+        if (first > 0) {
+          const due = k < first ? first : first + Math.ceil((k + 1 - first) / every) * every;
+          resets = k === last ? ahead(k + 1) + Math.round((MONTHS_PER_QUARTER * (every - 1)) / 2) : ahead(due);
+          if (adjusts) {
+            resetTo = benchmarkRate(rates, adjusts.benchmark) + adjusts.margin + (adds[t] as number);
+            resetKey = benchmarkKey(adjusts.benchmark);
+          }
+        }
+        const until = Math.min(matures, resets);
+        const share = floating ? Math.min(1, Math.max(0, floating[cell] as number)) : 0;
+        if (share < 1) add({ line, amount: paying * (1 - share), rate, payments, quiet, smm, until, floats: false, reset: resetTo, key: resetKey, passUp: 1, passDown: 1, floor: productFloor, discount: market, discountKey: key, valued: true, cell: responds ? cell : -1, assumed: false });
+        // The share lent at a floating rate follows its own index from the rate it stands at.
+        if (share > 0) add({ line, amount: paying * share, rate, payments, quiet, smm, until: matures, floats: true, reset: rate, key: floatKey, passUp: 1, passDown: 1, floor: 0, discount: rate, discountKey: floatKey, valued: true, cell: -1, assumed: false });
+      }
+    }
+  });
+}
+
+function addDeposits(catalog: Catalog, bank: PlayerBank, rates: MarketRates, assumptions: DepositAssumptions, add: (position: Position) => void): void {
+  const book = bank.deposits;
+  const S = catalog.depositSegments.length;
+  const { longestMonths } = catalog.config.rateRisk.nonMaturity;
+  const shopper = rateMoneyAssumptions(catalog);
+  const policyKey = benchmarkKey('fedFunds');
+  catalog.deposits.forEach((p, i) => {
+    const line = LINE[`deposits.${p.type}`];
+    const ladder = catalog.ladderOf[i] as number;
+    const balanceOf = book.balance[i] as number;
+    if (balanceOf === 0) return;
+    if (ladder >= 0) {
+      // Certificates: each rung is repaid when due, and what renews takes the rate the bank then offers, which follows the market by its holders' betas.
+      let held = 0;
+      let rising = 0;
+      let falling = 0;
+      for (let s = 0; s < S; s++) {
+        const part = book.segmentBalance[i * S + s] as number;
+        const forRate = Math.min(part, book.rateBalance[i * S + s] as number);
+        held += part;
+        rising += (part - forRate) * (assumptions.betaRising[s] as number) + forRate * shopper.betaRising;
+        falling += (part - forRate) * (assumptions.betaFalling[s] as number) + forRate * shopper.betaFalling;
+      }
+      const offered = book.rate[i] as number;
+      const term = p.termMonths ?? 1;
+      const start = book.ladder.offsets[ladder] as number;
+      for (let k = 0, length = book.ladder.months[ladder] as number; k < length; k++) {
+        const owed = book.ladder.balance[start + k] as number;
+        if (owed === 0) continue;
+        const own = book.ladder.rate[start + k] as number;
+        add({ line, amount: owed, rate: own, payments: NONE, quiet: 0, smm: 0, until: k, floats: false, reset: offered > 0 ? offered : own, key: curveKey(term), passUp: held > 0 ? rising / held : 1, passDown: held > 0 ? falling / held : 1, floor: 0, discount: treasuryYield(rates, Math.max(1, k)), discountKey: curveKey(k), valued: true, cell: -1, assumed: false });
+      }
+      return;
+    }
+    // A deposit without a term: paid what the bank chooses, which follows the policy rate by a beta, and staying as long as its kind of depositor does.
+    const paid = paidRate(catalog, book, i);
+    const bearing = p.type !== 'nib';
+    const part = (amount: number, lifeYears: number, betaRising: number, betaFalling: number) => {
+      const lifeMonths = Math.max(1, lifeYears * MONTHS_PER_YEAR);
+      const tenor = curveKey(Math.min(longestMonths, lifeMonths));
+      add({ line, amount, rate: paid, payments: NONE, quiet: 0, smm: Math.min(1, 1 / lifeMonths), until: longestMonths, floats: true, reset: paid, key: policyKey, passUp: bearing ? betaRising : 0, passDown: bearing ? betaFalling : 0, floor: 0, discount: treasuryYield(rates, tenor), discountKey: tenor, valued: true, cell: -1, assumed: true });
+    };
+    for (let s = 0; s < S; s++) {
+      const held = book.segmentBalance[i * S + s] as number;
+      if (held === 0) continue;
+      const forRate = Math.min(held, book.rateBalance[i * S + s] as number);
+      part(held - forRate, assumptions.lifeYears[s] as number, assumptions.betaRising[s] as number, assumptions.betaFalling[s] as number);
+      part(forRate, Math.min(shopper.lifeYears, assumptions.lifeYears[s] as number), shopper.betaRising, shopper.betaFalling);
+    }
+  });
+}

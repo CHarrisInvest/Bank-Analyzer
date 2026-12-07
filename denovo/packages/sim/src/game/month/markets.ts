@@ -15,7 +15,7 @@ import { type PlayerDecisions } from '../decisions';
 import { type Rng } from '../../core/rng';
 import { projectGuest, type Guest } from '../../markets/guest';
 import type { FranchiseModel } from '../franchise';
-import { franchiseCapacity, franchiseDepositPlan, franchiseLoanPlan, franchisePostures, franchiseSegmentRates, productWeights } from '../franchise';
+import { followPolicyRate, franchiseCapacity, franchiseDepositPlan, franchiseLoanPlan, franchisePostures, franchiseSegmentRates, productWeights } from '../franchise';
 import { GROWTH_AT } from '../../regional/state';
 import { type GameState } from '../state';
 import { decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
@@ -88,6 +88,8 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const lending = lendingOf(decisions);
         // With no other banks to clear against (a projection), each county is taken as it last cleared.
         if (!state.markets) {
+          // And the banks of its counties are taken to follow the policy rate as they do.
+          followPolicyRate(catalog, franchise, state.franchise, work.policyMove);
           const offer = guestOffer(state, state.franchise, franchise);
           projectGuest(config.marketDynamics, franchise.segments, franchise.loanMarkets, state.franchise, offer.rates, franchisePostures(catalog, franchise, lending), franchiseCapacity(catalog, franchise, state.franchise, franchisePostures(catalog, franchise, lending)), offer.terms);
         }

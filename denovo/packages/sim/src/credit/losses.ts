@@ -82,7 +82,7 @@ export function growCollateral(model: CreditModel, grid: LoanGrid, bank: number,
 
 /** The month's default probability and loss on a default of each of one bank's cohorts. */
 export function lossRates(model: CreditModel, grid: LoanGrid, bank: number, conditions: BookConditions, out: LossRates): void {
-  const { products, tiers, buckets, balance, coupon, remTerm, value, risk, severity, used } = grid;
+  const { products, tiers, buckets, balance, coupon, remTerm, value, risk, severity, used, amort } = grid;
   if (products !== model.products || tiers !== model.tiers || buckets !== model.buckets) throw new RangeError('the loan grid is not the shape the credit model was built for');
   let cell = bank * products * tiers * buckets;
   let at = 0;
@@ -114,7 +114,7 @@ export function lossRates(model: CreditModel, grid: LoanGrid, bank: number, cond
         // What the cohort's collateral adds to its defaults: its cover against the ordinary for loans of its age.
         let short = 0;
         if (followed) {
-          const left = balanceLeft(coupon[cell] as number, remTerm[cell] as number, amortMonths);
+          const left = balanceLeft(coupon[cell] as number, remTerm[cell] as number, amort ? (amort[cell] as number) : amortMonths);
           const worth = value ? (value[cell] as number) : 1;
           lost = left > 0 ? lossGivenCover(recovery, elasticity, floor, worth / left) : floor;
           if (shortfall > 0 && value && left > 0 && worth > 0) short = shortfall * Math.max(-limit, Math.min(limit, log(((model.ordinaryCover[p * buckets + k] as number) * left) / worth)));

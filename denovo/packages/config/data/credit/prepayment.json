@@ -1,6 +1,12 @@
 {
   "schemaVersion": 1,
   "highestCpr": 0.8,
+  "penalty": {
+    "years": 5,
+    "firstYear": 0.05,
+    "refinancingKept": 0.3,
+    "source": "07 §3.3: the prepayment penalty of the term sheet. Five points of what is repaid early in a loan's first year, four in its second and so on to one in its fifth is the common step-down of a commercial loan. That refinancing answers to rates three tenths as much in the first month of such a loan, and fully after its fifth year, is a judgment figure."
+  },
   "responses": {
     "mortgage": {
       "ramp": { "months": 30, "start": 0.2 },

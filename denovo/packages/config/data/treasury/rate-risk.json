@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "buckets": [
+    { "id": "overnight", "label": "Overnight", "toMonths": 0 },
+    { "id": "to3m", "label": "Up to 3 months", "toMonths": 3 },
+    { "id": "to6m", "label": "3 to 6 months", "toMonths": 6 },
+    { "id": "to12m", "label": "6 to 12 months", "toMonths": 12 },
+    { "id": "to2y", "label": "1 to 2 years", "toMonths": 24 },
+    { "id": "to3y", "label": "2 to 3 years", "toMonths": 36 },
+    { "id": "to5y", "label": "3 to 5 years", "toMonths": 60 },
+    { "id": "to10y", "label": "5 to 10 years", "toMonths": 120 },
+    { "id": "to15y", "label": "10 to 15 years", "toMonths": 180 },
+    { "id": "over15y", "label": "Over 15 years", "toMonths": null }
+  ],
+  "horizonsMonths": [12, 24],
+  "scenarios": [
+    { "id": "down400", "label": "Down 400", "kind": "parallel", "shift": -0.04 },
+    { "id": "down300", "label": "Down 300", "kind": "parallel", "shift": -0.03 },
+    { "id": "down200", "label": "Down 200", "kind": "parallel", "shift": -0.02 },
+    { "id": "down100", "label": "Down 100", "kind": "parallel", "shift": -0.01 },
+    { "id": "up100", "label": "Up 100", "kind": "parallel", "shift": 0.01 },
+    { "id": "up200", "label": "Up 200", "kind": "parallel", "shift": 0.02 },
+    { "id": "up300", "label": "Up 300", "kind": "parallel", "shift": 0.03 },
+    { "id": "up400", "label": "Up 400", "kind": "parallel", "shift": 0.04 },
+    { "id": "rampDown200", "label": "Down 200 over a year", "kind": "ramp", "shift": -0.02, "months": 12 },
+    { "id": "rampDown100", "label": "Down 100 over a year", "kind": "ramp", "shift": -0.01, "months": 12 },
+    { "id": "rampUp100", "label": "Up 100 over a year", "kind": "ramp", "shift": 0.01, "months": 12 },
+    { "id": "rampUp200", "label": "Up 200 over a year", "kind": "ramp", "shift": 0.02, "months": 12 },
+    { "id": "steepener", "label": "Steepener", "kind": "twist", "short": -0.01, "long": 0.01 },
+    { "id": "flattener", "label": "Flattener", "kind": "twist", "short": 0.01, "long": -0.01 }
+  ],
+  "twist": { "shortMonths": 3, "longMonths": 120 },
+  "limits": {
+    "shocks": [0.01, 0.02, 0.03],
+    "horizonMonths": 12,
+    "netInterestIncome": [
+      { "house": 0.1, "lowest": 0.01, "highest": 1 },
+      { "house": 0.15, "lowest": 0.01, "highest": 1 },
+      { "house": 0.2, "lowest": 0.01, "highest": 1 }
+    ],
+    "economicValue": [
+      { "house": 0.15, "lowest": 0.01, "highest": 1 },
+      { "house": 0.25, "lowest": 0.01, "highest": 1 },
+      { "house": 0.35, "lowest": 0.01, "highest": 1 }
+    ]
+  },
+  "indicator": "up100",
+  "nonMaturity": {
+    "lifeYears": { "houseMost": 7, "lowest": 0.25, "highest": 15, "other": 1 },
+    "longestMonths": 180,
+    "divergence": { "beta": 0.15, "policyMove": 0.01, "decay": 0.5, "afterMonths": 12 }
+  },
+  "source": "09 §4, §5. The buckets, the shocks (parallel moves of one to four points, moves of one and two points spread over twelve months, and a steepener and a flattener) and the board's limits are 09's own: net interest income over twelve months may fall by no more than 10%, 15% and 20% for a move of one, two and three points either way, and the economic value of equity by no more than 15%, 25% and 35%. Judgment figures: a twist moves rates of three months and under by a point one way and those of ten years and over by a point the other, with a straight line between; a bank opens taking a deposit without a term to stay as long as its kind of depositor's ordinary turnover has it (markets/dynamics.json), and no longer than seven years on average, the longest a new bank with no record of its own is usually let assume; what is left of such a deposit after fifteen years is taken to leave then; an assumed beta is called out once the policy rate has moved a point since it last turned and what the bank's deposits have come to be paid of the move differs from the assumption by 0.15, and an assumed life once the pace its deposits leave at is half as fast again, or two thirds as fast, as the life has it, a year into the game."
+}

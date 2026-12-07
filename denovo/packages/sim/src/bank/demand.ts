@@ -147,27 +147,55 @@ export interface LoanPlan {
    */
   readonly risk: Float64Array;
   readonly severity: Float64Array;
+  /**
+   * How the loans are written, by row (07 §3.3): the months their payments are worked out over,
+   * the lowest a floating rate may fall (0: no floor of the loan's own), the share lent at a
+   * floating rate on a product that comes at a fixed one, and how much of a prepayment penalty
+   * they carry.
+   */
+  readonly amort: Float64Array;
+  readonly floor: Float64Array;
+  readonly floating: Float64Array;
+  readonly penalty: Float64Array;
 }
 
 export function createLoanPlan(catalog: Catalog): LoanPlan {
   const rows = catalog.loans.length * catalog.tiers;
-  return { volume: new Float64Array(rows), applications: new Float64Array(rows), approved: new Float64Array(rows), coupon: new Float64Array(rows), spread: new Float64Array(rows), risk: new Float64Array(rows), severity: new Float64Array(rows).fill(1) };
+  const amort = new Float64Array(rows);
+  for (let row = 0; row < rows; row++) amort[row] = catalog.loanTermMonths[(row / catalog.tiers) | 0] as number;
+  return { volume: new Float64Array(rows), applications: new Float64Array(rows), approved: new Float64Array(rows), coupon: new Float64Array(rows), spread: new Float64Array(rows), risk: new Float64Array(rows), severity: new Float64Array(rows).fill(1), amort, floor: new Float64Array(rows), floating: new Float64Array(rows), penalty: new Float64Array(rows) };
 }
 
-/** What a product's term sheet multiplies, against every term at its default. */
+/** What a product's term sheet multiplies, against every term at its default; and what it does to the loan itself. */
 export interface TermEffects {
   demand: number;
   approval: number;
   pd: number;
   lgd: number;
+  /** The months payments are worked out over, as a multiple of the product's. */
+  termScale: number;
+  /** A floor this far under the rate a floating loan is approved at; null for none. */
+  floorUnderStart: number | null;
+  /** The share lent at a floating rate, on a product that comes at a fixed one. */
+  floatingShare: number;
+  /** How much of a prepayment penalty the loans carry, from none to all. */
+  penalty: number;
+}
+
+export function noTermEffects(): TermEffects {
+  return { demand: 1, approval: 1, pd: 1, lgd: 1, termScale: 1, floorUnderStart: null, floatingShare: 0, penalty: 0 };
 }
 
 /** The effects of the options chosen for one product; nothing where `terms` is left out. */
-export function termEffects(catalog: Catalog, product: number, terms: ArrayLike<number> | undefined, out: TermEffects = { demand: 1, approval: 1, pd: 1, lgd: 1 }): TermEffects {
+export function termEffects(catalog: Catalog, product: number, terms: ArrayLike<number> | undefined, out: TermEffects = noTermEffects()): TermEffects {
   out.demand = 1;
   out.approval = 1;
   out.pd = 1;
   out.lgd = 1;
+  out.termScale = 1;
+  out.floorUnderStart = null;
+  out.floatingShare = 0;
+  out.penalty = 0;
   if (!terms) return out;
   const count = catalog.terms.length;
   catalog.terms.forEach((term, k) => {
@@ -178,6 +206,10 @@ export function termEffects(catalog: Catalog, product: number, terms: ArrayLike<
     out.approval *= option.approval;
     out.pd *= option.pd;
     out.lgd *= option.lgd;
+    if (option.termScale !== undefined) out.termScale *= option.termScale;
+    if (option.floorUnderStart !== undefined) out.floorUnderStart = out.floorUnderStart === null ? option.floorUnderStart : Math.min(out.floorUnderStart, option.floorUnderStart);
+    if (option.floatingShare !== undefined) out.floatingShare = Math.max(out.floatingShare, option.floatingShare);
+    if (option.penalty !== undefined) out.penalty = Math.max(out.penalty, option.penalty);
   });
   return out;
 }
@@ -215,7 +247,8 @@ export function planLoans(catalog: Catalog, rates: MarketRates, market: HomeMark
   const ramp = rampFactor(market.monthsOpen, l.rampMonths);
   const shift = economy ? Math.max(0, economy[catalog.macro.layout.at.applicantShift] as number) : 0;
   const mix: number[] = [];
-  const effects: TermEffects = { demand: 1, approval: 1, pd: 1, lgd: 1 };
+  const effects = noTermEffects();
+  const floatingIndex = benchmarkRate(rates, catalog.loanFloatingIndex);
   catalog.loans.forEach((p, product) => {
     const pricing = tiers.pricingLevels[(decisions.pricingLevel[product] as number) - 1];
     const standards = tiers.standards[(decisions.standardsLevel[product] as number) - 1];
@@ -244,10 +277,16 @@ export function planLoans(catalog: Catalog, rates: MarketRates, market: HomeMark
       plan.applications[row] = roundHalfAway(applied);
       plan.approved[row] = roundHalfAway(approved);
       plan.volume[row] = roundHalfAway(approved * funnel.pullThrough);
-      plan.coupon[row] = Math.max(p.rate.floor ?? 0, base + spread);
+      // The share lent at a floating rate starts as far under the fixed rate as its index is under the product's benchmark.
+      const quoted = Math.max(p.rate.floor ?? 0, base + spread);
+      plan.coupon[row] = effects.floatingShare > 0 ? Math.max(p.rate.floor ?? 0, quoted - effects.floatingShare * (base - floatingIndex)) : quoted;
       plan.spread[row] = spread;
       plan.risk[row] = risk;
       plan.severity[row] = standards.lgdMultiplier * effects.lgd;
+      plan.amort[row] = effects.termScale === 1 ? p.term.amortMonths : Math.max(1, Math.round(p.term.amortMonths * effects.termScale));
+      plan.floor[row] = effects.floorUnderStart === null ? 0 : Math.max(0, quoted - effects.floorUnderStart);
+      plan.floating[row] = effects.floatingShare;
+      plan.penalty[row] = effects.penalty;
     }
   });
 }

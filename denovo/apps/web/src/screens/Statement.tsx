@@ -65,6 +65,7 @@ const SOURCE_NAMES: Record<string, string> = {
   'loans.interestCollected': 'Loan interest collected',
   'loans.originated': 'Loans made',
   'loans.principalRepaid': 'Loan principal repaid',
+  'loans.prepaymentPenalties': 'Prepayment penalties collected',
   'loans.provision': 'Provision for credit losses',
   'opening.capitalRaised': 'Capital raised from investors',
   'opening.preOpeningCosts': 'Costs before opening',

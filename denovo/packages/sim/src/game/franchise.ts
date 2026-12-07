@@ -14,7 +14,7 @@ import type { MarketRates } from '../bank/market-rates';
 import { exp } from '../core/dmath';
 import { roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
-import type { Guest } from '../markets/guest';
+import { DEPOSIT_MARKET, DM, type Guest } from '../markets/guest';
 import type { MarketModel } from '../markets/model';
 import type { MarketState } from '../markets/state';
 
@@ -341,4 +341,31 @@ export function reconcileFranchise(catalog: Catalog, franchise: FranchiseModel, 
       guest.loans[k * M + m] = provisional > 0 ? (placed * target) / provisional : lenders > 0 ? (target * ((guest.branches[k] as number) + (guest.loanOffices[k] as number))) / lenders : k === 0 ? target : 0;
     }
   }
+}
+
+/**
+ * A month of a projection, which carries no other banks: the banks of the bank's counties are
+ * taken to follow the policy rate, which moved by `move` this month, as each kind of depositor
+ * comes to be paid of it (`customers/segments.json`). What they were last surveyed offering, and
+ * what each kind of depositor finds on offer in each county, move so; no rate below nothing.
+ */
+export function followPolicyRate(catalog: Catalog, franchise: FranchiseModel, guest: Guest, move: number): void {
+  if (move === 0) return;
+  const beta = move > 0 ? catalog.depositKindBeta.rising : catalog.depositKindBeta.falling;
+  catalog.depositKinds.forEach((kind, k) => {
+    const by = (beta[k] as number) * move;
+    const surveyed = guest.survey[kind];
+    if (surveyed !== undefined) guest.survey[kind] = Math.max(0, surveyed + by);
+    const range = guest.surveyRange[kind];
+    if (range) guest.surveyRange[kind] = { p10: Math.max(0, range.p10 + by), median: Math.max(0, range.median + by), p90: Math.max(0, range.p90 + by) };
+  });
+  const S = franchise.segments.length;
+  guest.counties.forEach((_, county) => {
+    for (let s = 0; s < S; s++) {
+      const segment = catalog.depositSegments[s];
+      if (!segment) continue;
+      const at = (county * S + s) * DEPOSIT_MARKET.length + DM.localRate;
+      guest.depositMarket[at] = Math.max(0, (guest.depositMarket[at] as number) + (move > 0 ? segment.betaRising : segment.betaFalling) * move);
+    }
+  });
 }

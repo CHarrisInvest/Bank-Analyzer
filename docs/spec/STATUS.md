@@ -4,12 +4,11 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**As of 2026-12-07, Phase 5 has its plan, approved in full by the owner, and its first six
-stages are done** (the log, "Phase 5 plan" and "Phase 5 stage 1" to "Phase 5 stage 6"). Stage 6
+**As of 2026-12-07, Phase 5 has its plan, approved in full by the owner, and its first seven
+stages are done** (the log, "Phase 5 plan" and "Phase 5 stage 1" to "Phase 5 stage 7"). Stage 7
 was checked in a cloud session with `pnpm verify`, 9 of 9 steps; the checks on GitHub passed
-for its commit (`de23282c`). Stages 1 to 5 are merged (pull requests #365 to #367). Stage 6 is
-on `claude/intelligent-shannon-2eykvr`, in pull request #368 into `de-novo`, which waits to be
-merged. Stage 7 is next, in a fresh session, when the owner says so.
+for its commit (`e4a3195b`). Stages 1 to 6 are merged (pull requests #365 to #368). Stage 7 is on
+`claude/pensive-babbage-4pzd8a`, in pull request #369 into `de-novo`, which waits to be merged. Stage 8 is next, in a fresh session, when the owner says so.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -67,8 +66,8 @@ pipeline.
 | 4 | Wholesale deposits, fees and interchange | `24f60b26` (pull request #366) |
 | 5 | Wholesale funding and the contingency plan | `78bc3416` (pull request #367) |
 | 6 | Securities in depth, and all-in capital | `de23282c` (pull request #368) |
-| 7 | Interest-rate risk; the loan terms Phase 4 left | next |
-| 8 | Hedges | |
+| 7 | Interest-rate risk; the loan terms Phase 4 left | `e4a3195b` (pull request #369) |
+| 8 | Hedges | next |
 | 9 | Runs and contagion | |
 | 10 | Policy and Delegated modes | |
 | 11 | Screens | |
@@ -84,31 +83,37 @@ And for stage 5's commit (`78bc3416`), on pull request #367: "De Novo checks" an
 
 And for stage 6's commit (`de23282c`), on pull request #368: "De Novo checks" and "Checks".
 
-Stage 6 as last verified (cloud session on Linux, the committed data): 1,191 unit tests; the
-pinned games re-pinned once, for the state alone; both backtests pass as they did; a ten-year
-game holds every invariant at 215 to 223 ms a month on that machine (the commit before, run turn
-about with it: 215 to 228 ms), with a forecast in 97 to 106 ms, a preview in 108 to 120 ms and
-a save of 24.5 MB; 26 browser tests, screenshots not compared. A forecast of a bank holding 145
-lots, most of them pools, read 121 to 129 ms against its budget of 150: the thinnest margin
-there is, on a machine whose readings scatter widely (the log has the figures). Saves are
-version 31. Data version `2026-06-30-ba8e91da0b`, unchanged.
+And for stage 7's commit (`e4a3195b`), on pull request #369: "De Novo checks" and "Checks".
 
-**What stage 7 starts from.** The securities book (`bank/securities-book.ts`) keeps every
-holding by class, designation and month due: thirteen classes (`products/securities.json`), of
-which four are pools that pay down and prepay with rates. `holdingPrice` values any holding at
-any set of rates, `shiftRates` moves every rate at once, and `portfolioMeasures`
-(`bank/investing.ts`) gives the portfolio's duration and convexity that way: the gap report and
-the shocks of `09` §5 can read securities through them, and `engine.securities()` gives the
-principal due month by month. Spare cash is invested by a rule (a mix of classes; one maturity,
-a ladder or a duration target), and the board's investment policy flags what is outside it and
-binds nothing. Capital all in is on the capital position (`bank/capital.ts`, `cet1AllIn`,
-`tangibleEquityAllIn`); cash-flow hedges' part of it is stage 8's to add. The market rates
-carry the corporate bond spread (`MarketRates.creditSpread`), and a class's spread widens with
-it. The other banks carry a mark on their securities beside their balance sheets
-(`IndustryState.securitiesGain`; `bankSecurities` gives a bank's equity all in), which stage 9's
-run score reads. A bank's borrowing, waterfall, collateral and limits on liquidity are as stage
-5 left them (the log, "Phase 5 stage 5"). What the phase adds is the player's own in every mode
-until stage 10, but for the rule that invests spare cash. The chain has nine steps.
+Stage 7 as last verified (cloud session on Linux, the committed data): 1,240 unit tests; the
+pinned games re-pinned once, for the state alone; both backtests pass as they did; a ten-year
+game holds every invariant at 217 ms a month on that machine (the commit before, the same hour:
+214 to 215 ms), with a forecast in 100 ms, a preview in 101 ms and a save of 24.5 MB; 26 browser
+tests, screenshots not compared. A forecast warmed and run turn about with the commit before's
+shows no difference (85 to 94 ms at best at both); the month's check of the limits on
+interest-rate risk adds 1 to 2 ms. The forecast's margin under its budget of 150 ms is as thin
+as stage 6 left it, on a machine whose readings scatter widely. Saves are version 32. Data
+version `2026-06-30-ba8e91da0b`, unchanged.
+
+**What stage 8 starts from.** Interest-rate risk is measured on positions
+(`bank/rate-positions.ts`): every loan cohort, holding, rung of certificates, advance and kind
+of depositor's money in a product, with what it pays, how it runs down, when it is priced again
+and at what. On them `bank/rate-risk.ts` reckons the gap report, net interest income with the
+balance sheet held as it is (`staticIncome`) and the economic value of equity
+(`economicValue`), under the fourteen shocks of `treasury/rate-risk.json` (`shockedRates`).
+`engine.rateRisk(state, { dynamic: true })` adds net interest income as the forecast has it: a
+forecast on the consensus with each move laid over it (`macro/scenarios.ts`, `RateShock`). A
+hedge is a position like any other once stage 8 builds it: a swap is a fixed leg and a floating
+leg, a cap or a floor a floating position with a floor or a ceiling on what it pays; the board's
+limits (`rateRiskStanding`) and the read model then show what it does with no more work. The
+limits and what is assumed of deposits without a term are settings of
+`game/decisions/rate-risk.ts`, the player's own in every mode and listed under funding until
+stage 10 gives interest-rate risk its area. Loans can now be written four more ways (the term
+sheet's repayment period, rate type, rate floor and prepayment penalty: `credit/funnel.json`),
+each kept by cohort (`kernels/loan-grid.ts`: `amort`, `floor`, `floating`, `penalty`). Capital
+all in still lacks cash-flow hedges' part (`bank/capital.ts`), and the mortgages held for sale
+are unhedged (`bank/sales.ts`): both are stage 8's. The securities book, the waterfall and
+collateral are as stages 5 and 6 left them. The chain has nine steps.
 
 No change to the data pipeline is planned, so every stage can be finished from a cloud session.
 Where a setting, a step of the month, a config file and a decision screen are added is in
@@ -116,7 +121,14 @@ Where a setting, a step of the month, a config file and a decision screen are ad
 
 ### Left for later phases
 
-- Phase 5, by stage: whether a run forces the sale of what is held to maturity, and what
+- Phase 5, by stage: hedges as positions of interest-rate risk, and their part of capital all
+  in, at stage 8; a policy and a department head for interest-rate risk (limits that bind, plain
+  swaps added and removed to stay inside them: `26` §2), at stage 10; the Interest-rate risk
+  screen and the ALCO summary, with guidance and previews for the limits and the assumptions,
+  at stage 11; at acceptance, whether the house's limits or its investing rule should change
+  (the bank a game opens with goes outside a limit twelve times in ten years), how the beta a
+  bank's deposits have realized is measured while it is also bidding for funding, and what a
+  longer repayment period costs in losses (`OWNER_DECISIONS.md` 5.7.14); whether a run forces the sale of what is held to maturity, and what
   depositors make of a bank's capital all in, at stage 9; a policy and a department head for
   securities that hold to the investment policy (target size, the split between the two
   designations), at stage 10; the breakeven of a restructuring on the Securities screen, at
@@ -125,18 +137,18 @@ Where a setting, a step of the month, a config file and a decision screen are ad
   (`OWNER_DECISIONS.md` 5.6.9, 5.6.14); the other banks' waterfall, and whether the stress scenario and the limits
   on liquidity are set where a run bites, at stage 9; a policy and a department head for
   funding (the order of the waterfall, its terms, limits that bind it, joining the Home Loan
-  Bank), at stage 10; the loan terms left by Phase 4 (term, amortization, rate type, floors,
-  the prepayment penalty: 4.5.3) at stage 7; hedging the mortgages held for sale at stage 8;
+  Bank), at stage 10; hedging the mortgages held for sale at stage 8;
   what a reciprocal network is for, at stage 9 (runs); rules for the public funds bid, the
   certificates and the network, and what the mortgage rule and the floor on return buy in rate
   risk, at stage 10; at acceptance, whether interchange (0.55% of a household lender's deposits
   a year) and what a fee level costs in customers are right (`OWNER_DECISIONS.md` 5.4.7, 5.4.8).
-- Phase 6: Reserve Bank stock, with the charter (5.6.1); examiners on the investment policy and on capital all in; the waiver that lets an adequately capitalized bank take brokered deposits, and
+- Phase 6: examiners on the limits on interest-rate risk and on what a bank assumes of its
+  deposits (5.7.4, 5.7.6); Reserve Bank stock, with the charter (5.6.1); examiners on the investment policy and on capital all in; the waiver that lets an adequately capitalized bank take brokered deposits, and
   brokered deposits in the insurance assessment (5.4.4); capital rules and examiners on third-party lending, concentrations and approvals,
   an approval lost, and what bounds lending through partners (`OWNER_DECISIONS.md` 4.9.1,
   4.9.6, 4.11.4); the limit on how long property may be held (4.8.4); concentration caps as a
   lending policy.
-- Phase 7: fee schedules, account features and satisfaction (fees are a level until then); what making a mortgage costs in staff, and the commission on one sold (4.9.2);
+- Phase 7: a loan term that requires a deposit relationship (`07` §3.3; 5.7.13); fee schedules, account features and satisfaction (fees are a level until then); what making a mortgage costs in staff, and the commission on one sold (4.9.2);
   whether each loan product takes only its own share of its market (4.11.3). Operating costs
   are still the Phase 1 stand-ins: on the default seed a household lender loses money every
   year and a commercial lender ends ten years at 1.9% leverage.
@@ -145,7 +157,8 @@ Where a setting, a step of the month, a config file and a decision screen are ad
   banks selling and buying loans** (4.9.7); a rule for buying parts of loans (4.10.1).
 - Phase 11: standing orders, advisors' suggestions and the delegation scorecard (`26` §3,
   §5, §7).
-- Phase 12: a delinquency target for small banks (loans 30 to 89 days late run four to five
+- Phase 12: a balloon's date and the years a rate is fixed, by cohort, and a rate type for
+  household loans (5.7.9); a delinquency target for small banks (loans 30 to 89 days late run four to five
   times a community bank's, 4.11.2); modified loans set beside the record, which needs them in
   the seeds (4.11.5); the two delegation checks of `26` §11 that need real costs and a
   scripted expert (4.11.8); two wide tables that scroll sideways at 1,280 pixels (Pricing and
@@ -156,7 +169,12 @@ Where a setting, a step of the month, a config file and a decision screen are ad
 No decision. The Phase 5 plan's seven were answered on 2026-12-07. Stage 1 of Phase 5 took seven
 decisions as it recommended (`OWNER_DECISIONS.md` 5.1.1 to 5.1.7) stage 2 eight (5.2.1 to
 5.2.8), stage 3 six (5.3.1 to 5.3.6), stage 4 ten (5.4.1 to 5.4.10), stage 5 twelve (5.5.1 to
-5.5.12) and stage 6 fourteen (5.6.1 to 5.6.14), which are the owner's to read and to overturn;
+5.5.12), stage 6 fourteen (5.6.1 to 5.6.14) and stage 7 fourteen (5.7.1 to 5.7.14), which are
+the owner's to read and to overturn; 5.7.4 has the board's limits on interest-rate risk judged
+each month on the balance sheet held as it is, and tell without binding; 5.7.8 has the banks of
+a forecast follow the policy rate, which changes forecasts and no game; 5.7.9 makes one lever
+of a loan's term and its amortization and leaves a balloon's date its product's; 5.7.13 leaves
+the loan term that requires a deposit relationship to Phase 7;
 5.6.4 has no security default or lose its rating, 5.6.9 leaves the owner's tax table as it is
 though municipal interest is now exempted for the bank that earns it, and 5.6.11 keeps the other
 banks' marks out of their equity; 5.5.1 opens a bank outside the Federal
@@ -208,7 +226,12 @@ reasons, or because a step could not run, is listed here until it is done.
   advances and stock, the bank's own repurchase agreements, borrowings from the Federal Reserve)
   and changed no figure of a game that never borrows there. Phase 5 stage 6 changed no screen
   and no figure of a game: the Securities screen's list of classes is longer, and the statements
-  have lines for the new accounts once a bank uses them. The cleanup stage changed how
+  have lines for the new accounts once a bank uses them. Phase 5 stage 7 changed one screen:
+  the term sheet on Lending > Pricing and standards lists up to four more terms for a loan type
+  (the repayment period, the rate type, a rate floor, a prepayment penalty), each with what it
+  does to the loan, and the guidance beside them; no figure of a game changed, but a game has
+  alerts it had not (a limit on interest-rate risk passed, an assumption about deposits off),
+  which Home lists. The cleanup stage changed how
   no screen looks: a decision screen that differs from what its stage describes is its fault.
 
 ## Starting a session

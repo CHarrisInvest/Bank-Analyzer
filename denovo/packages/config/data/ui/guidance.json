@@ -108,6 +108,16 @@
       ],
       "risks": "Easier terms bring more borrowers and approve more of them. Loans made on them default more, or lose more on a default, for as long as they are on the books. A change applies to loans approved from the coming month; loans already made keep their terms."
     },
+    "loanStructure": {
+      "what": "How a loan is written beyond its rate: the months its payments are worked out over, how much of it is lent at a floating rate, the lowest a floating rate may fall, and what a borrower pays for repaying early.",
+      "affects": [
+        "Loan applications",
+        "Net interest income",
+        "Interest-rate risk",
+        "Charge-offs"
+      ],
+      "risks": "A long loan at a fixed rate goes on earning yesterday's rate when rates rise, and a floating rate with no floor earns less when they fall. What protects the bank costs it borrowers. A change applies to loans approved from the coming month; loans already made keep their terms."
+    },
     "loanTierLimits": {
       "what": "The most of each credit tier's approvable applications the bank will book, from all of them to none.",
       "affects": [

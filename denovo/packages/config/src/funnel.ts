@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import raw from '../data/credit/funnel.json' with { type: 'json' };
 import { parseConfig, versioned } from './parse';
-import { LOAN_FAMILIES } from './products';
+import { BENCHMARKS, LOAN_FAMILIES } from './products';
 
 const TIERS = 5;
 const share = z.number().min(0).max(1);
@@ -20,7 +20,18 @@ const termOption = z.strictObject({
   /** The odds that a loan made on the term defaults, and what a default loses. */
   pd: multiple,
   lgd: multiple,
+  /**
+   * What the choice does to the loan itself, where it does anything (07 §3.3; 09 §4): the months
+   * its payments are worked out over, as a multiple of the product's; a floor on a floating rate,
+   * this far under the rate the loan is approved at; the share of what is lent that is lent at a
+   * floating rate; and how much of a prepayment penalty (`credit/prepayment.json`) it carries, from none to all.
+   */
+  termScale: z.number().min(0.25).max(3).optional(),
+  floorUnderStart: z.number().min(0).max(0.1).optional(),
+  floatingShare: share.optional(),
+  penalty: share.optional(),
 });
+const unchanged = (option: z.infer<typeof termOption>) => option.demand === 1 && option.approval === 1 && option.pd === 1 && option.lgd === 1 && (option.termScale ?? 1) === 1 && option.floorUnderStart === undefined && (option.floatingShare ?? 0) === 0 && (option.penalty ?? 0) === 0;
 
 /** A term of the term sheet (07_lending_and_credit.md §3.3): a setting the player chooses for a product, and what each choice does. */
 const term = z
@@ -29,15 +40,31 @@ const term = z
     label: z.string().min(1),
     /** One sentence on what the term is. */
     what: z.string().min(1),
-    /** The products it is a term of: every product when empty; `secured` for those whose collateral's value is followed, `realProperty` for those on land and buildings, `tiers` for consumer or commercial credit. */
-    appliesTo: z.strictObject({ secured: z.boolean().optional(), realProperty: z.boolean().optional(), tiers: z.enum(['consumer', 'commercial']).optional() }),
+    /**
+     * The products it is a term of: every product when empty; `secured` for those whose
+     * collateral's value is followed, `realProperty` for those on land and buildings, `tiers` for
+     * consumer or commercial credit, `families` for kinds of loan, `rateTypes` for how the
+     * product's rate is set, `amortizing` for loans repaid by level payments from the start (no
+     * line, no draws, no interest-only years), `prepays` for those whose prepayment answers to
+     * rates, and `own` for products the bank itself lends (not a partner's, nor bought).
+     */
+    appliesTo: z.strictObject({
+      secured: z.boolean().optional(),
+      realProperty: z.boolean().optional(),
+      tiers: z.enum(['consumer', 'commercial']).optional(),
+      families: z.array(z.enum(LOAN_FAMILIES)).min(1).optional(),
+      rateTypes: z.array(z.enum(['fixed', 'floating', 'hybrid', 'reset'])).min(1).optional(),
+      amortizing: z.boolean().optional(),
+      prepays: z.boolean().optional(),
+      own: z.boolean().optional(),
+    }),
     default: id,
     options: z.array(termOption).min(2),
   })
   .refine((t) => t.options.some((option) => option.id === t.default), 'the default must be one of the options')
   .refine((t) => {
     const standard = t.options.find((option) => option.id === t.default);
-    return standard !== undefined && standard.demand === 1 && standard.approval === 1 && standard.pd === 1 && standard.lgd === 1;
+    return standard !== undefined && unchanged(standard);
   }, 'the default option must change nothing');
 
 /**
@@ -64,6 +91,10 @@ export const funnelConfigSchema = versioned(1, {
   /** Dollars of loans one office closes in a month, by kind of office and of loan. */
   capacity: z.strictObject({ branch: perFamily(z.number().min(0)), lpo: perFamily(z.number().min(0)), source: z.string().min(1) }),
   terms: z.array(term).refine((terms) => new Set(terms.map((t) => t.id)).size === terms.length, 'term ids must be unique'),
+  /** The index the floating part of a loan follows, where a term has a product that comes at a fixed rate lent at a floating one: it starts as far under the fixed rate as the index is under the product's benchmark, and moves with the index month by month. */
+  floatingIndex: z.enum(BENCHMARKS),
+  /** Where the figures of the terms come from. */
+  termsSource: z.string().min(1),
   /** What the expected return beside each product is reckoned with. */
   returns: z.strictObject({ capitalShareOfRiskWeightedAssets: z.number().positive().max(1), servicingCost: perFamily(z.number().min(0).max(0.1)), source: z.string().min(1) }),
 });

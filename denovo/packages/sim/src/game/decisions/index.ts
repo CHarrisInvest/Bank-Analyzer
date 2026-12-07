@@ -24,6 +24,7 @@ import { materialControls, type MaterialLoanDecisions, type MaterialLoanPatch, t
 import { modeControls, type ModeDecisions, type ModePatch, type ModeSettings } from './modes';
 import { officeControls, type OfficeDecisions, type OfficePatch, type OfficeSettings } from './offices';
 import { programControls, type ProgramDecisions, type ProgramPatch, type ProgramSettings } from './programs';
+import { rateRiskControls, type RateRiskDecisions, type RateRiskPatch, type RateRiskSettings } from './rate-risk';
 import { saleControls, type SaleDecisions, type SalePatch, type SaleSettings } from './sales';
 import { securitiesControls, type SecuritiesDecisions, type SecuritiesPatch, type SecuritiesSettings } from './securities';
 import type { ChangeContext, ControlSet, DigestContext, OfficeLimits, PatchStanding, ValidationIssue, ValidationResult } from './types';
@@ -42,21 +43,21 @@ export type { ControlSet, DigestContext, OfficeLimits, PatchStanding, Validation
 export type { WorkoutPolicy } from './workouts';
 
 /** What the player has set: saved with the game. */
-export interface PlayerSettings extends ModeSettings, DepositSettings, LendingSettings, SecuritiesSettings, FundingSettings, WholesaleControlSettings, CorporateSettings, OfficeSettings, MaterialLoanSettings, WorkoutControlSettings, SaleSettings, ProgramSettings, AllowanceControlSettings {}
+export interface PlayerSettings extends ModeSettings, DepositSettings, LendingSettings, SecuritiesSettings, FundingSettings, RateRiskSettings, WholesaleControlSettings, CorporateSettings, OfficeSettings, MaterialLoanSettings, WorkoutControlSettings, SaleSettings, ProgramSettings, AllowanceControlSettings {}
 
 /** What a month was resolved with. */
-export interface PlayerDecisions extends ModeDecisions, DepositDecisions, LendingDecisions, SecuritiesDecisions, FundingDecisions, WholesaleDecisions, CorporateDecisions, OfficeDecisions, MaterialLoanDecisions, WorkoutDecisions, SaleDecisions, ProgramDecisions, AllowanceDecisions {
+export interface PlayerDecisions extends ModeDecisions, DepositDecisions, LendingDecisions, SecuritiesDecisions, FundingDecisions, RateRiskDecisions, WholesaleDecisions, CorporateDecisions, OfficeDecisions, MaterialLoanDecisions, WorkoutDecisions, SaleDecisions, ProgramDecisions, AllowanceDecisions {
   readonly month: number;
 }
 
 /** A change to settings: only what is named changes. Products are named by id. */
-export interface DecisionPatch extends ModePatch, DepositPatch, LendingPatch, SecuritiesPatch, FundingPatch, WholesalePatch, CorporatePatch, OfficePatch, MaterialLoanPatch, WorkoutPatch, SalePatch, ProgramPatch, AllowancePatch {}
+export interface DecisionPatch extends ModePatch, DepositPatch, LendingPatch, SecuritiesPatch, FundingPatch, RateRiskPatch, WholesalePatch, CorporatePatch, OfficePatch, MaterialLoanPatch, WorkoutPatch, SalePatch, ProgramPatch, AllowancePatch {}
 
 /** A set whatever its own settings are. */
 type AnySet = Omit<ControlSet<object, object>, 'queued'> & { readonly queued?: readonly (keyof PlayerSettings)[] };
 
 /** Every set of controls. Who decides comes first: the sets after it read the modes a patch has just set. */
-const SETS: readonly AnySet[] = [modeControls, depositControls, lendingControls, securitiesControls, fundingControls, wholesaleControls, corporateControls, officeControls, materialControls, workoutControls, saleControls, programControls, allowanceControls];
+const SETS: readonly AnySet[] = [modeControls, depositControls, lendingControls, securitiesControls, fundingControls, rateRiskControls, wholesaleControls, corporateControls, officeControls, materialControls, workoutControls, saleControls, programControls, allowanceControls];
 
 /**
  * The order version 25 of a save lays the settings and a month's decisions out in. The state's

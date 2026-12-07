@@ -13,7 +13,9 @@ export function economySteps(parts: EngineParts, work: MonthWork): MonthSteps {
     macro: [
       (state, ctx) => {
         // A frozen economy has nothing to advance: its rates stay as the game was given them.
+        work.policyMove = 0;
         if (!state.macro) return;
+        const policyBefore = state.rates.fedFunds;
         if (work.driven) {
           followPath(catalog.macro, state.macro, work.driven, ctx.month);
         } else {
@@ -23,6 +25,7 @@ export function economySteps(parts: EngineParts, work: MonthWork): MonthSteps {
           if (ctx.mode === 'stochastic') updateOutlook(catalog.macro, state.macro, { month: ctx.month, monthOfYear, year: calendar.year(ctx.month), rng: ctx.rngFor('macro', SURVEY) });
         }
         state.rates = marketRatesOf(catalog.macro, state.macro);
+        work.policyMove = state.rates.fedFunds - policyBefore;
         // The counties follow the nation's month. A projection carries no counties (see `along`).
         if (state.regional && regional) stepRegional(regional, catalog.macro, state.regional, state.macro, ctx.mode === 'stochastic' ? ctx.rng('regional') : null);
         // What lenders share beyond the economy's drivers of default; in a projection it only fades.

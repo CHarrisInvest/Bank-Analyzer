@@ -1,6 +1,6 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
 import type { CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, EconomicVolatility, FundingStep, InvestMethod, LiquidityLimit, LoanFamily, ManagementStyle, SecuritySector, SpareCashUse } from '@denovo/config';
-import { feesConfig, funnelConfig, investmentConfig, materialConfig, programsConfig, securitiesConfig, tiersConfig, workoutsConfig } from '@denovo/config';
+import { feesConfig, funnelConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, securitiesConfig, segmentsConfig, tiersConfig, workoutsConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, MonthRef, StopCondition } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
 import type { LoadFailure } from './engine/api';
@@ -192,6 +192,12 @@ export function alertText(alert: Alert): string {
       return policyText(alert);
     case 'unrealizedLossesLarge':
       return `Unrealized losses on securities come to ${money(alert.amount)} after tax, ${formatPercent(alert.ratio ?? 0, { kind: 'ratio', decimals: 0 })} of the bank’s common equity tier 1 capital. Regulatory capital leaves them out; depositors and investors do not.`;
+    case 'rateRiskLimitBreached':
+      return rateLimitText(alert);
+    case 'rateAssumptionOff':
+      return alert.policy === 'beta'
+        ? `Since the policy rate last turned the bank’s deposits have been repriced by ${(alert.ratio ?? 0).toFixed(2)} of its move, where the bank assumes ${(alert.assumed ?? 0).toFixed(2)}. Its measures of interest-rate risk rest on that assumption.`
+        : `Over the last year ${formatPercent(alert.ratio ?? 0, { kind: 'ratio', decimals: 0 })} of the bank’s deposits without a term were withdrawn, where the lives it assumes have ${formatPercent(alert.assumed ?? 0, { kind: 'ratio', decimals: 0 })} leaving in a year. Its measures of interest-rate risk rest on that assumption.`;
     case 'propertyConcentration':
       return `Commercial real estate lending is ${(alert.ratio ?? 0).toFixed(1)} times the supervisors’ guidance for the bank’s capital. Its property loans answer more sharply to the economy while it is.`;
     case 'nonperformingLoans':
@@ -207,6 +213,16 @@ export function alertText(alert: Alert): string {
     case 'capitalFailure':
       return 'The bank stayed critically undercapitalized and was closed.';
   }
+}
+
+/** A limit on interest-rate risk the bank has gone outside: "netInterestIncome.200" is net interest income, for a move of two points. */
+function rateLimitText(alert: Alert): string {
+  const [measure = '', points = '0'] = (alert.policy ?? '').split('.');
+  const move = (Number(points) / 100).toFixed(Number(points) % 100 === 0 ? 0 : 2);
+  const fall = formatPercent(Math.abs(alert.ratio ?? 0), { kind: 'ratio', decimals: 0 });
+  return measure === 'economicValue'
+    ? `A move of ${move} points in interest rates would take ${fall} off the economic value of the bank’s equity, more than the limit the board set.`
+    : `A move of ${move} points in interest rates would take ${fall} off the bank’s net interest income over the next ${rateRiskConfig.limits.horizonMonths} months, more than the limit the board set.`;
 }
 
 /** The board's limits on liquidity, as a sentence says each. */
@@ -279,6 +295,8 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   heldToMaturityTainted: 'Stopped because the bank gave up holding securities to maturity.',
   investmentPolicyBreached: 'Stopped because the securities portfolio went outside the investment policy.',
   unrealizedLossesLarge: 'Stopped because unrealized losses on securities grew large beside the bank’s capital.',
+  rateRiskLimitBreached: 'Stopped because the bank went outside a limit the board set on interest-rate risk.',
+  rateAssumptionOff: 'Stopped because the bank’s deposits are not behaving as its measures of interest-rate risk assume.',
   propertyConcentration: 'Stopped because commercial real estate lending is past the supervisors’ guidance.',
   nonperformingLoans: 'Stopped because many loans are 90 days late or no longer accruing.',
   notWellCapitalized: 'Stopped because the bank is no longer well capitalized.',
@@ -288,6 +306,7 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   capitalFailure: 'The bank was closed.',
 };
 
+const DEPOSITOR_NAMES = new Map(segmentsConfig.deposits.map((segment) => [segment.id, segment.name]));
 const FEE_FAMILY_NAMES = new Map(feesConfig.families.map((family) => [family.id, family.name]));
 const FEE_LEVEL_NAMES = new Map(feesConfig.levels.map((level) => [level.id, level.name.toLowerCase()]));
 
@@ -496,6 +515,8 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'securities' && rest[0] === 'transferred') what = `Moved ${nameOf(rest.slice(1).join('.'))} to held to maturity`;
   else if (head === 'investmentLimit' && rest[0] === 'sector') what = `Investment policy: most of the portfolio in ${(SECURITY_SECTOR_NAMES[rest[1] as SecuritySector] ?? rest[1] ?? '').toLowerCase()}`;
   else if (head === 'investmentLimit' && rest[0] === 'class') what = `Investment policy: ${nameOf(rest.slice(1).join('.'))} may be held`;
+  else if (head === 'rateRiskLimit') what = `Limit: most a move of ${(Number(rest[1] ?? 0) / 100).toFixed(0)} points in rates may take off ${rest[0] === 'economicValue' ? 'the economic value of equity' : 'net interest income'}`;
+  else if (head === 'depositAssumption') what = `${DEPOSITOR_NAMES.get(rest.slice(1).join('.')) ?? rest.slice(1).join('.')}: ${rest[0] === 'lifeYears' ? 'how long deposits without a term are taken to stay' : rest[0] === 'betaRising' ? 'share of a rise in the policy rate their deposits are taken to be paid' : 'share of a fall in the policy rate their deposits are taken to be paid'}`;
   else what = SETTING_NAMES[change.control] ?? change.control;
 
   const show = (value: number | string | boolean): string => {
@@ -527,7 +548,7 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
         // What a rule buys: one class, or several with their shares; how it chooses maturities; and durations, in years.
         if (change.control === 'autoInvest.class') return String(value).split(', ').map((part) => { const [id = '', share] = part.split(' '); return share === undefined ? nameOf(id) : `${nameOf(id)} ${share}`; }).join('; ');
         if (change.control === 'autoInvest.method') return INVEST_METHOD_NAMES[String(value) as InvestMethod] ?? String(value);
-        if (change.control === 'autoInvest.durationYears' || change.control === 'investmentLimit.duration') return `${String(value)} years`;
+        if (change.control === 'autoInvest.durationYears' || change.control === 'investmentLimit.duration' || head === 'depositAssumption') return `${String(value)} years`;
         return head === 'office' || head === 'loan' || head === 'property' || head === 'workouts' || head === 'partner' || head === 'partners' || head === 'participation' ? String(value) : (TEXT_VALUES[String(value)] ?? nameOf(String(value)));
     }
   };
