@@ -4,12 +4,11 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**As of 2026-12-08, Phase 5 is complete**: its acceptance (stage 12) met the roadmap's four
-criteria, the owner's fifth (a profit by month 36) and every budget (the log, "Phase 5 stage 12"),
-and stage 13, which the owner added on acceptance's recommendation, tied the other banks' deposit
-rates to the level of the policy rate (the log, "Phase 5 stage 13"). Both were checked in a cloud
-session with `pnpm verify`, and wait in one pull request (#376) to be merged into `de-novo`.
-**Next is the Phase 6 plan.**
+**As of 2026-12-08, Phase 6 has begun.** Phase 5 is complete (its acceptance and the stage 13 the
+owner added are in the log, "Phase 5 stage 12" and "Phase 5 stage 13"; pull request #376 merged).
+The Phase 6 plan is in the log ("Phase 6 plan", 2026-12-08), and the owner answered its seven
+decisions as recommended (`OWNER_DECISIONS.md` 6.P1 to 6.P7). **Next is Phase 6 stage 1: capital
+in full.**
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -57,14 +56,17 @@ Saves are version 37. Data version `2026-06-30-ba8e91da0b`, unchanged.
 
 ## Next
 
-**The Phase 6 plan** (regulation: `23_roadmap.md`), which begins with a plan entry in the log and
-the owner's answers to its decisions (`CLAUDE.md` §8.2), in a fresh session once the owner says so.
-Phase 5's pull request (#376, stages 12 and 13) is to be merged into `de-novo` first. Where a
-setting, a step of the month, a config file and a decision screen are added is in `CLAUDE.md` §8.7.
+**Phase 6 stage 1, capital in full**, then the stages of the plan in order (the log, "Phase 6
+plan": 1 capital in full; 2 CAMELS and examinations; 3 compliance programs, concentrations and
+findings; 4 enforcement, prompt corrective action and the de novo period; 5 CRA; 6 applications
+and charters; 7 assessments, the fund, thresholds and step costs; 8 failure and resolution; 9
+Policy and Delegated modes; 10 screens; 11 acceptance). Each stage in a fresh session once the
+owner says so (`CLAUDE.md` §8.10). Where a setting, a step of the month, a config file and a
+decision screen are added is in `CLAUDE.md` §8.7.
 
 ### Left for later phases
 
-- Phase 6: closing the banks that run out of liquidity or capital, which are now run on again and again and kept open on emergency borrowing, and the guarantee of a failing bank's deposits (5.9.10, 5.9.11); risk-weighted assets for what a hedge might come to be worth, with the rest of what is off the balance sheet (5.8.8); a hedge that has outgrown what it hedges taken out of hedge accounting (5.8.5); examiners on the limits on interest-rate risk and on what a bank assumes of its
+- Phase 6 (each has its stage in the plan): closing the banks that run out of liquidity or capital, which are now run on again and again and kept open on emergency borrowing, and the guarantee of a failing bank's deposits (5.9.10, 5.9.11); risk-weighted assets for what a hedge might come to be worth, with the rest of what is off the balance sheet (5.8.8); a hedge that has outgrown what it hedges taken out of hedge accounting (5.8.5); examiners on the limits on interest-rate risk and on what a bank assumes of its
   deposits (5.7.4, 5.7.6); Reserve Bank stock, with the charter (5.6.1); examiners on the investment policy and on capital all in; the waiver that lets an adequately capitalized bank take brokered deposits, and
   brokered deposits in the insurance assessment (5.4.4); capital rules and examiners on third-party lending, concentrations and approvals,
   an approval lost, and what bounds lending through partners (`OWNER_DECISIONS.md` 4.9.1,
@@ -98,7 +100,8 @@ setting, a step of the month, a config file and a decision screen are added is i
 
 ## Waiting on the owner
 
-No decision. The owner approved acceptance's recommendation of a stage 13 (5.12.6) on 2026-12-08.
+No decision. The owner answered the Phase 6 plan's seven decisions on 2026-12-08, each as
+recommended (`OWNER_DECISIONS.md` 6.P1 to 6.P7). The owner approved acceptance's recommendation of a stage 13 (5.12.6) on 2026-12-08.
 Stage 13 took four decisions as it recommended (`OWNER_DECISIONS.md` 5.13.1 to 5.13.4), which are
 the owner's to read and to overturn: 5.13.2 sets how fast a cut's lag unwinds (4% a month, the
 fastest the beta backtest leaves room for), and 5.13.4 leaves what a rate over the market draws to
