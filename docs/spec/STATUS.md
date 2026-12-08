@@ -44,11 +44,12 @@ Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 s
 | 9 | Runs and contagion | `3d63e5f4` (pull request #372) |
 | 10 | Policy and Delegated modes | `08dbde8b` (pull request #373) |
 | 11 | Screens | `4028bd0c` (pull request #374) |
-| 12 | Acceptance: costs fitted to banks of like size, the owner's check of a profit by month 36 in the chain, four alerts | this stage's pull request, waiting to be merged |
+| 12 | Acceptance: costs fitted to banks of like size, the owner's check of a profit by month 36 in the chain, four alerts | `6dc48583` (pull request #376, waiting to be merged) |
 
 The checks on GitHub passed for the commits of stages 1 to 11, each on its pull request ("De Novo
 checks" and "Checks"); stage 8's first commit failed on a test's time limit, mended by #371.
-Stage 12's are to be read once its pull request runs them.
+They passed for stage 12's commit (`6dc48583`) too, on pull request #376: "De Novo checks" and
+"Checks".
 
 Stage 12 as last verified (cloud session on Linux, the committed data, `pnpm verify`, 10 of 10
 steps): 1,341 unit tests; both backtests, the severe recession and the stress test of runs pass;
