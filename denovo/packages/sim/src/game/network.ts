@@ -13,6 +13,7 @@ import { MONTHS_PER_YEAR } from '../core/time';
 import { addCounty, type Guest } from '../markets/guest';
 import type { MarketModel } from '../markets/model';
 import type { OfficeLimits, OfficeOrder } from './decisions';
+import { restrictionsOf } from './enforcement';
 import type { ChangeEntry, GameState } from './state';
 
 /** "Larch County, CA", or the county's name alone where the game was given no states. */
@@ -46,7 +47,7 @@ export function lendingCapacityOf(catalog: Catalog, guest: Guest | null): Float6
 
 export function officeLimits(catalog: Catalog, markets: MarketModel | null, state: GameState): OfficeLimits | null {
   if (!markets || !state.franchise) return null;
-  return { counties: markets.counties, underWay: state.franchise.opening.length, branchesAllowed: branchesAllowed(catalog, state) };
+  return { counties: markets.counties, underWay: state.franchise.opening.length, branchesAllowed: branchesAllowed(catalog, state), restricted: restrictionsOf(catalog, state, state.meta.monthIndex).activitiesBarredBy !== null };
 }
 
 /** The states the bank has an office in. */

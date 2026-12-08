@@ -53,7 +53,9 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel fo
                   # the other banks by capital category and the problem banks, its compliance programs and the
                   # examiners' findings, with risk-weighted assets by group, what an exam today would score, every
                   # finding, the programs, the guidance on commercial real estate, partners, property past the
-                  # limit, the allowance and capital all in at the end (see --help; what is spent on the programs
+                  # limit, the allowance and capital all in at the end, and the enforcement action in force, what
+                  # holds the bank's growth and bars new activities, the de novo plan beside the bank's figures
+                  # and the other banks under public actions (see --help; what is spent on the programs
                   # goes in --patch: '{"compliancePrograms":{"bsaAml":0.7}}')
 pnpm sim:calibrate # the economy over many seeds against its calibration bands (needs pnpm data:build first)
                   # --layer industry, agents (the backtest), stress (a severe recession forced on every bank)

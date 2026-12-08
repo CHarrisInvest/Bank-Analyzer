@@ -75,7 +75,9 @@
  * its compliance programs and the examiners' findings; at the end, risk-weighted assets by group, on
  * and off the balance sheet, what an exam today would measure and score, every finding, the
  * programs, the guidance on commercial real estate, partners against what is overseen, property
- * past the limit, the allowance and capital all in). Capital targets are set with --patch:
+ * past the limit, the allowance and capital all in; the enforcement action in force and its history,
+ * what holds the bank's growth and bars new activities, the de novo business plan quarter by quarter
+ * beside the bank's figures, and the other banks under public actions). Capital targets are set with --patch:
  * '{"capitalTargets":{"leverage":0.1}}'; what is spent on the programs too: '{"compliancePrograms":{"bsaAml":0.7}}'.
  *
  * Reads the economy's starting point and the other banks from the shipped data assets; nothing
@@ -167,7 +169,9 @@ const USAGE = [
   'and ratings, the other banks by capital category and the problem banks, its compliance programs and',
   'the examiners\u2019 findings; risk-weighted assets by group, what an exam today would score, every finding,',
   'the programs, the guidance on commercial real estate, partners, property past the limit, the',
-  'allowance and capital all in at the end).',
+  'allowance and capital all in at the end; the enforcement action in force, what holds the bank\u2019s',
+  'growth and bars new activities, the de novo plan beside the bank\u2019s figures, and the other',
+  'banks under public actions).',
 ].join('\n');
 
 const { values: args } = parseArgs({
@@ -810,6 +814,16 @@ while (ran < months && state.status === 'active') {
       const programs = engine.compliance(state);
       const standing = exams.findings.standing.map((finding) => `${finding.kind}${finding.status === 'pastDue' ? ' PAST DUE' : finding.status === 'found' ? ' (to be reported)' : ''}`);
       console.log(`${''.padEnd(16)}compliance: ${programs.programs.map((entry) => `${entry.id} ${entry.level.toFixed(2)} (stands ${entry.strength.toFixed(2)}, odds ${(entry.findingOdds * 100).toFixed(0)}%)`).join(', ')}; $${(programs.totals.cost / 1e3).toFixed(0)}K a year against $${(programs.totals.need / 1e3).toFixed(0)}K called for; findings ${standing.length > 0 ? standing.join(', ') : 'none open'}, ${exams.findings.met.length} met${programs.penalties.length > 0 ? `; penalties $${(programs.penalties.reduce((total, entry) => total + entry.amount, 0) / 1e3).toFixed(0)}K` : ''}`);
+      const enforced = engine.enforcement(state);
+      const r = enforced.restrictions;
+      const holds = [r.growthCap !== null ? `assets held to $${(r.growthCap / 1e6).toFixed(1)}M (${r.growthBy})` : '', r.wholesaleCap !== null ? `wholesale funding for a term to ${(r.wholesaleCap * 100).toFixed(0)}% of assets (plan)` : '', r.activitiesBarredBy ? `new activities barred (${r.activitiesBarredBy})` : '', r.prevailingRates ? 'deposits at the prevailing rate' : '', r.capitalDirective ? 'a capital directive' : ''].filter((part) => part !== '');
+      const publicActions = enforced.industry ? `; other banks: ${enforced.industry.byAction.informal} informal, ${enforced.industry.byAction.formal} formal agreements, ${enforced.industry.byAction.consent} consent orders` : '';
+      console.log(`${''.padEnd(16)}enforcement: ${enforced.action}${enforced.since !== null ? ` since ${label(enforced.since)}` : ''}${enforced.problemBank ? ', ON THE PROBLEM BANK LIST' : ''}; ${holds.length > 0 ? holds.join(', ') : 'nothing held'}${enforced.penalties.length > 0 ? `; penalties with orders $${(enforced.penalties.reduce((total, entry) => total + entry.amount, 0) / 1e3).toFixed(0)}K` : ''}${publicActions}`);
+      const plan = engine.businessPlan(state);
+      const reported = plan.quarters.filter((quarter) => quarter.actual !== null);
+      const lastQuarter = reported[reported.length - 1];
+      // The plan's line while the year held a quarter end of the de novo period.
+      if (plan.approved && lastQuarter?.departure && lastQuarter.endsAt > state.meta.monthIndex - 13) console.log(`${''.padEnd(16)}plan: assets $${((lastQuarter.actual?.assets ?? 0) / 1e6).toFixed(1)}M against $${(lastQuarter.planned.assets / 1e6).toFixed(1)}M planned (${lastQuarter.departure.assets >= 0 ? '+' : ''}${(lastQuarter.departure.assets * 100).toFixed(0)}%), wholesale ${((lastQuarter.actual?.wholesale ?? 0) * 100).toFixed(1)}% against ${(lastQuarter.planned.wholesale * 100).toFixed(1)}%${lastQuarter.outside ? ' OUTSIDE the band' : ''}; ${plan.monthsLeft > 0 ? `${plan.monthsLeft} months of the de novo period left` : 'the de novo period is over'}`);
       console.log(`${''.padEnd(16)}capital: CET1 ${ratioOf('cet1')}, tier 1 ${ratioOf('tier1')}, total ${ratioOf('total')}, leverage ${ratioOf('leverage')} (${view.category}); risk-weighted $${(view.riskWeighted.total / 1e6).toFixed(1)}M (${((view.riskWeighted.total / Math.max(1, view.riskWeighted.totalAssets)) * 100).toFixed(0)}% of assets, $${(view.riskWeighted.offBalance / 1e6).toFixed(1)}M off the balance sheet); buffer ${view.buffer.value === null ? 'not held' : `${pct(view.buffer.value)}, payout up to ${(view.buffer.maxPayoutShare * 100).toFixed(0)}%`}; leverage framework ${view.cblr.status}${view.cblr.graceQuartersInWindow > 0 ? ` (${view.cblr.graceQuartersInWindow} quarters of grace in ${view.cblr.windowQuarters})` : ''}; ${view.targets.missed.length > 0 ? `UNDER its targets for ${view.targets.missed.join(', ')}` : `room for $${(view.targets.assetsRoom / 1e6).toFixed(1)}M more assets at its targets`}${others ? `; other banks: ${others}` : ''}`);
     }
     // With --hedges: the hedges held at the year's end, what they are worth, and what they did to the year's income.
@@ -990,6 +1004,11 @@ if (args.regulation) {
   console.log(`  Compliance programs: ${programs.programs.map((entry) => `${entry.id} at ${entry.level.toFixed(2)}, standing ${entry.strength.toFixed(2)}, ${k(entry.cost)} a year (${k(entry.need)} called for, ${k(entry.fromPartners)} of it for partners)`).join('; ')}. Penalties: ${programs.penalties.map((entry) => `${entry.program} ${k(entry.amount)} in ${label(entry.month)}`).join(', ') || 'none'}.`);
   const c = programs.concentration;
   console.log(`  Concentration: construction ${c.construction.toFixed(2)} and commercial real estate ${c.commercialRealEstate.toFixed(2)} times total capital (guidance ${c.lines.construction} and ${c.lines.commercialRealEstate}, with growth of ${(c.lines.growth * 100).toFixed(0)}% over ${c.lines.growthQuarters} quarters; grown ${c.growth === null ? 'from nothing' : `${(c.growth * 100).toFixed(0)}%`}): ${c.past ? `PAST the guidance, heightened risk management ${k(c.stepUpCost)} a year` : 'within the guidance'}. Partners: ${programs.partners.programs} programs, ${m(programs.partners.lentYear)} sent in the last year against ${m(programs.partners.overseen)} overseen. Property past the limit ${m(programs.property.pastLimit)}, the oldest held ${programs.property.longestMonths} months of ${programs.property.limitMonths}. Allowance overlay ${(programs.allowance.overlay * 100).toFixed(0)}%${programs.allowance.buildRequired ? ' (a build required)' : ''}; capital all in ${programs.capitalAllIn.ratio === null ? 'n/a' : `${(programs.capitalAllIn.ratio * 100).toFixed(2)}%`} against ${(programs.capitalAllIn.line * 100).toFixed(0)}%.`);
+  const enforced = engine.enforcement(state);
+  console.log(`  Enforcement: ${enforced.history.map((entry) => `${entry.action} ${label(entry.month)} (${entry.reason})`).join(', ') || 'no action over the game'}${enforced.orderCapital ? `; the consent order requires leverage ${(enforced.orderCapital.leverage * 100).toFixed(0)}% and total capital ${(enforced.orderCapital.total * 100).toFixed(0)}%, ${enforced.orderCapital.met ? 'met' : 'NOT met'}` : ''}${enforced.restrictions.restorationSince !== null ? `; a capital restoration plan called for since ${label(enforced.restrictions.restorationSince)}` : ''}.`);
+  if (enforced.industry) console.log(`  The other banks under public actions: ${enforced.industry.public.length}, with $${(enforced.industry.public.reduce((total, entry) => total + entry.assets, 0) / 1e9).toFixed(1)}B of assets; the largest ${enforced.industry.public.slice(0, 3).map((entry) => `${entry.name} (${entry.action}, $${(entry.assets / 1e9).toFixed(1)}B)`).join(', ') || 'none'}.`);
+  const plan = engine.businessPlan(state);
+  if (plan.approved) console.log(`  De novo plan, quarter by quarter (assets actual/planned, wholesale share): ${plan.quarters.map((quarter) => `${label(quarter.endsAt)} ${quarter.actual ? `${m(quarter.actual.assets)}/${m(quarter.planned.assets)} ${(quarter.actual.wholesale * 100).toFixed(0)}%${quarter.outside ? ' OUTSIDE' : ''}` : m(quarter.planned.assets)}`).join(', ')}; kinds of lending covered: ${plan.loanProducts.length} products${plan.partners ? ', partners' : ''}.`);
   console.log(`  Leverage framework ${view.cblr.elected ? 'elected' : 'not elected'} (${view.cblr.status}): assets ${view.cblr.tests.assets.pass ? 'under' : 'over'} the limit, unused commitments ${(view.cblr.tests.offBalance.value * 100).toFixed(1)}% of assets (no more than ${(view.cblr.tests.offBalance.limit * 100).toFixed(0)}%), leverage ${(view.cblr.tests.leverage.value * 100).toFixed(2)}% (over ${(view.cblr.tests.leverage.limit * 100).toFixed(0)}%, grace over ${(view.cblr.tests.leverage.grace * 100).toFixed(0)}%). Targets: ${view.targets.byTarget.map((entry) => `${entry.id} ${(entry.ratio * 100).toFixed(2)}% against ${(entry.target * 100).toFixed(2)}% (room ${m(entry.room)})`).join(', ')}.`);
 }
 if (args.credit) {

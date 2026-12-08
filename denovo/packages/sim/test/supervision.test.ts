@@ -49,6 +49,7 @@ const SOUND: ExamFigures = {
   marksToCapital: 0.05,
   findings: 0,
   compliance: 1.2,
+  planDeviation: null,
   deNovo: false,
   emergency: false,
   assumptionsOff: false,

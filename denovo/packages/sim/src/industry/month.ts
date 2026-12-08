@@ -8,6 +8,7 @@
  * This is the continuation the market, credit, funding and cost models replace part by part
  * (23_roadmap.md, Phases 3 to 7): banks do not yet compete for one another's customers.
  */
+import { ENFORCEMENT_ACTIONS } from '@denovo/config';
 import type { CycleEffects } from '../bank/cycle';
 import { treasuryYield, type MarketRates } from '../bank/market-rates';
 import { bulletPrice } from '../bank/securities-book';
@@ -190,11 +191,15 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
   /** True between a month's `runOff` and its `resolve`. */
   let ranOff = false;
   const credit = createIndustryCredit(model);
+  /** What a bank under an enforcement action does to turn around (14 §4.5); none where the month was built without the enforcement config. */
+  const turnaround = funding?.enforcement ? { from: ENFORCEMENT_ACTIONS.indexOf(funding.enforcement.otherBanks.turnaroundFrom), standardsTighter: funding.enforcement.otherBanks.standardsTighter, growthAtMost: funding.enforcement.otherBanks.growthAtMost } : null;
+  const turned = (state: IndustryState, b: number): boolean => turnaround !== null && (state.enforcement[b] as number) >= turnaround.from;
   const newMix = new Float64Array(model.tiers);
   const startLevel = model.column(config.parameters.standardsLevel);
 
   function decide(state: IndustryState, rates: MarketRates, fundingNeed?: FundingNeed, tightening: Tightening | null = null): void {
-    credit.decide(state, tightening);
+    // A bank under an enforcement action turns around (14 §4.5): its standards tighter, its growth held, and no dividends.
+    credit.decide(state, tightening, turnaround ? (b) => (turned(state, b) ? turnaround.standardsTighter : 0) : null);
     if (fundingNeed) {
       const { deposits: need, loans: lending } = fundingNeed;
       for (let b = 0; b < n; b++) {
@@ -234,6 +239,10 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
     for (let b = 0; b < n; b++) {
       state.loanGrowth[b] = (state.loanGrowth[b] as number) + (behavior.growth.longRun - (state.loanGrowth[b] as number)) * fade;
       state.depositGrowth[b] = (state.depositGrowth[b] as number) + (behavior.growth.longRun - (state.depositGrowth[b] as number)) * fade;
+      if (turnaround && turned(state, b)) {
+        state.loanGrowth[b] = Math.min(state.loanGrowth[b] as number, turnaround.growthAtMost);
+        state.depositGrowth[b] = Math.min(state.depositGrowth[b] as number, turnaround.growthAtMost);
+      }
     }
   }
 
@@ -276,7 +285,8 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
     const results = state.results;
     const slot = state.resultsAt;
     // What each bank's conservation buffer lets it pay out this quarter, on its capital as the month opened. With no funding parts there is no capital to read, and no limit.
-    if (env.quarterEnd) for (let b = 0; b < n; b++) payoutCap[b] = runs ? runs.capital.measure(state, b).maxPayoutShare : 1;
+    // A bank turning around pays none.
+    if (env.quarterEnd) for (let b = 0; b < n; b++) payoutCap[b] = turnaround && turned(state, b) ? 0 : runs ? runs.capital.measure(state, b).maxPayoutShare : 1;
 
     // ---- Loans: new loans replace what was repaid and charged off, as the markets cleared or at the bank's own pace ----
     const allowanceShare = behavior.credit.allowanceAdjustmentPerMonth;

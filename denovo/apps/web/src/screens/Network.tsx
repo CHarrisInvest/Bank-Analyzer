@@ -37,6 +37,7 @@ function problemText(issues: ValidationResult['issues']): string | null {
   const issue = issues[0];
   if (!issue) return null;
   if (issue.code === 'undercapitalized') return 'A branch needs the regulator’s approval, and the bank is too short of capital to get it. A loan production office needs none.';
+  if (issue.code === 'restricted') return 'While the bank is undercapitalized or under a formal agreement or consent order, it may open no office without the regulator’s approval.';
   if (issue.control === 'offices' && issue.code === 'outOfRange') return `The bank can have ${officesConfig.maxUnderWay} offices under way at once. Take some off the list.`;
   return 'One of the offices on the list cannot be opened. Take it off the list and add it again.';
 }

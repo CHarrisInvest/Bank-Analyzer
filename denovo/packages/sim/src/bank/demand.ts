@@ -89,6 +89,24 @@ export function createDepositPlan(catalog: Catalog): DepositPlan {
 }
 
 /**
+ * Holds the new money of a month's plan to `room`, cents, each cell in proportion: what a bank
+ * whose growth is held takes. Returns what it takes.
+ */
+export function holdInflow(plan: DepositPlan, room: number): number {
+  let arriving = 0;
+  for (let cell = 0; cell < plan.inflow.length; cell++) arriving += plan.inflow[cell] as number;
+  if (!(arriving > room)) return arriving;
+  const share = Math.max(0, room) / arriving;
+  let taken = 0;
+  for (let cell = 0; cell < plan.inflow.length; cell++) {
+    plan.inflow[cell] = Math.floor((plan.inflow[cell] as number) * share);
+    plan.inflowRate[cell] = Math.min(plan.inflowRate[cell] as number, plan.inflow[cell] as number);
+    taken += plan.inflow[cell] as number;
+  }
+  return taken;
+}
+
+/**
  * The month's deposit flows given the rates in `book.rate`. Products the bank does not offer take
  * in nothing. With no market to say whose the money is, a product's new money belongs to the
  * segments it is for and what leaves comes from each by what it holds.

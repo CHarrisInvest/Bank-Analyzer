@@ -298,10 +298,12 @@ export {
 } from './bank/capital';
 export { capitalView, type CapitalView, type RatioView, type RiskGroup, type RiskItemView } from './game/capital-views';
 export { capitalCounts, createIndustryCapital, type BankCapital, type IndustryCapital } from './industry/capital';
-export { createIndustrySupervision, type IndustrySupervision } from './industry/supervision';
+export { createIndustrySupervision, industryEnforcement, type IndustrySupervision } from './industry/supervision';
 export { createSupervisionState, examCosts, examinerOf, playerExamFigures, playerExamScores, playerRatings, recordBreaches, stepPlayerExams, supervisionStateProblem, supervisionView, type ExamMonth, type SupervisionState, type SupervisionView } from './game/supervision';
 export { complianceCosts, complianceDrivers, complianceLevels, complianceStateProblem, createComplianceState, findingOdds, guidanceStanding, partnerOversight, partnerYear, payPenalties, penaltyAmount, programCost, programNeeds, propertyLoansHeld, propertyPastLimit, recordCompliance, type ComplianceState, type GuidanceStanding, type Penalty, type ProgramNeed } from './game/compliance';
 export { assessPenalties, bookFindings, checkFindings, conditionHolds, examFindings, examinedOverlay, FINDING, findingsScore, isProgramFinding, openFindings, recordFound, remediatedThisMonth, type Finding, type FindingsMonth } from './game/findings';
+export { actionAfterReport, actionForComposite, actionTerms, actOnPastDue, actOnReport, createEnforcementState, ENFORCEMENT_REASONS, enforcementStateProblem, enforcementView, holdBinds, monthHold, noHold, recordQuarterAssets, recordRestoration, restrictionsOf, underCapitalDirective, type EnforcementEvent, type EnforcementMove, type EnforcementReason, type EnforcementState, type EnforcementView, type GrowthHolder, type MonthHold, type Restrictions } from './game/enforcement';
+export { actualAt, buildPlan, businessPlanView, departureAt, inPlanPeriod, outsideBand, PLAN_FIGURES, planCoverage, planDeviation, plannedAt, planLimits, planProblem, planQuarters, recordPlanQuarter, wholesaleShare, type BusinessPlan, type BusinessPlanView, type PlanFigure } from './game/plan';
 export { complianceView, findingsView, findingView, type ComplianceProgramView, type ComplianceView, type FindingsView, type FindingView } from './game/compliance-views';
 export { bandScore, examCycle, judgeExam, RATING_SLOTS, ratingsFrom, scoreExam, storeRatings, type ExamFigures, type ExamScores, type Ratings } from './bank/camels';
 export { fundBank, fundingRoom, houseFundingPlan, houseWaterfall, lendingCapacity, lendingSources, type AutoInvest, type FundingPlan, type FundingResult, type StepRoom, type WaterfallStep } from './bank/funding';

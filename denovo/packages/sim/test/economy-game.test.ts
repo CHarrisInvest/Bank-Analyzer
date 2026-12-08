@@ -245,13 +245,16 @@ describe('golden hashes, with an economy', () => {
   // (the comment in save.test.ts).
   // Re-pinned 2026-12-08 with compliance programs and findings (docs/spec/24, Phase 6 stage 3): results changed, for examiners' findings
   // come of its exams (the comment in save.test.ts).
+  // Re-pinned 2026-12-08 with enforcement and the de novo plan (docs/spec/24, Phase 6 stage 4): results changed. The same to the cent
+  // through its 73rd month, whose report rates it 4: a formal agreement then holds its growth and it is a problem bank (the comment
+  // in save.test.ts).
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"61f839909bb1ca3d"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"2c2e9d89a6b35932"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"bb0c89ba3968f143"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"a5db13e0382a0d02"`);
   });
 });

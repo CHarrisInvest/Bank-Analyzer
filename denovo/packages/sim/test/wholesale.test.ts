@@ -366,6 +366,8 @@ describe('a game with money raised in Treasury', () => {
   type Patch = Parameters<typeof engine.submitDecisions>[1];
   const played = (months: number, patch?: Patch) => {
     const game = engine.newGame(setup);
+    // Outside the de novo plan, whose band on wholesale funding would hold what is sold here (2026-12-08: Phase 6 stage 4; the band is tested in enforcement.test.ts).
+    game.plan = null;
     if (patch) expect(engine.submitDecisions(game, patch).issues).toEqual([]);
     engine.advance(game, { target: { months }, stopOn: [] });
     return game;
@@ -434,6 +436,8 @@ describe('a game with money raised in Treasury', () => {
 
   it('sells certificates through brokers and a rate board, for the term set, and again as they come due where told to', () => {
     const game = engine.newGame(setup);
+    // Outside the de novo plan, whose band on wholesale funding would hold what is sold here (2026-12-08: Phase 6 stage 4).
+    game.plan = null;
     expect(refused(game, { depositOrders: [{ product: 'cd_12m', amount: $(1_000_000) }] })).toEqual(['depositOrders.0: unknown']);
     expect(refused(game, { depositOrders: [{ product: 'brokered_cd', amount: 0.5 }] })).toEqual(['depositOrders.0.amount: notWholeNumber']);
     expect(refused(game, { wholesale: { certificates: { brokered_cd: { termMonths: 2 } } } })).toEqual(['wholesale.certificates.brokered_cd.termMonths: outOfRange']);

@@ -3,7 +3,7 @@
  * among their banks, and the other banks' own month.
  */
 import { cycleEffects } from '../../bank/cycle';
-import { planDeposits, planLoans, surveyedDepositRate } from '../../bank/demand';
+import { holdInflow, planDeposits, planLoans, surveyedDepositRate } from '../../bank/demand';
 import { shiftedLines } from '../../bank/deposit-behavior';
 import { priceDeposits, segmentTerms } from '../../bank/deposit-pricing';
 import { createLoanDemand, loanDemand } from '../../markets/loan-demand';
@@ -19,6 +19,8 @@ import { followPolicyRate, franchiseCapacity, franchiseDepositPlan, franchiseLoa
 import { GROWTH_AT } from '../../regional/state';
 import { type GameState } from '../state';
 import { decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
+
+const CENTS = 100;
 
 export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
   const { config, catalog, calendar, regional, industry, industryMonth, markets, depositClearing, loanClearing, franchise } = parts;
@@ -57,6 +59,12 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // A bank in the county markets has its month's business from them, once they clear; one that is not is given a share of its home county's.
         if (state.franchise && franchise) return;
         planDeposits(catalog, state.bank.deposits, state.rates, market, depositPlan, decisions.depositOffered);
+        // A bank whose growth is held takes no more new money than its room leaves, and borrows no more than is left of it.
+        const { hold } = work;
+        if (hold.room !== null) {
+          const taken = holdInflow(depositPlan, hold.room);
+          hold.borrowRoom = Math.min(hold.borrowRoom, Math.max(0, hold.room - taken));
+        }
         planLoans(catalog, state.rates, market, lendingOf(decisions), loanPlan, undefined, state.macro?.values ?? null);
       },
     ],
@@ -65,7 +73,8 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       (state) => {
         if (!state.industry || !state.markets || !markets || !depositClearing) return;
         const counties = state.regional && regional && regional.count === markets.counties ? state.regional.growth.subarray(GROWTH_AT.deposits * regional.count, (GROWTH_AT.deposits + 1) * regional.count) : null;
-        const visitor = state.franchise && franchise ? { guest: state.franchise, ...guestOffer(state, state.franchise, franchise) } : undefined;
+        // A bank whose growth is held takes no more new money than its room leaves (the regulatory calendar set the month's hold).
+        const visitor = state.franchise && franchise ? { guest: state.franchise, ...guestOffer(state, state.franchise, franchise), ...(work.hold.room !== null ? { room: Math.max(0, work.hold.room) / CENTS } : {}) } : undefined;
         // Banks being run on lose the month's share of their deposits in every county before the rest is cleared (08 §8).
         const banks = state.industry;
         const running = industryMonth?.runs;
@@ -95,9 +104,16 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           // And the banks of its counties are taken to follow the policy rate as they do.
           followPolicyRate(catalog, franchise, state.franchise, work.policyMove);
           const offer = guestOffer(state, state.franchise, franchise);
-          projectGuest(config.marketDynamics, franchise.segments, franchise.loanMarkets, state.franchise, offer.rates, franchisePostures(catalog, franchise, lending), franchiseCapacity(catalog, franchise, state.franchise, franchisePostures(catalog, franchise, lending)), offer.terms);
+          projectGuest(config.marketDynamics, franchise.segments, franchise.loanMarkets, state.franchise, offer.rates, franchisePostures(catalog, franchise, lending), franchiseCapacity(catalog, franchise, state.franchise, franchisePostures(catalog, franchise, lending)), offer.terms, work.hold.room !== null ? Math.max(0, work.hold.room) / CENTS : Number.POSITIVE_INFINITY);
         }
         franchiseDepositPlan(catalog, franchise, state.franchise, state.bank.deposits, state.rates, depositPlan, decisions.depositOffered, decisions.depositTerms, shiftedLines(catalog, state.bank.deposits, work.depositLines));
+        // What is left of the room once the new money is taken is what the bank may borrow and raise.
+        const { hold } = work;
+        if (hold.room !== null) {
+          let taken = 0;
+          for (let cell = 0; cell < depositPlan.inflow.length; cell++) taken += depositPlan.inflow[cell] as number;
+          hold.borrowRoom = Math.min(hold.borrowRoom, Math.max(0, hold.room - taken));
+        }
         franchiseLoanPlan(catalog, franchise, state.franchise, state.rates, lending, loanPlan, state.macro?.values ?? null);
       },
     ],

@@ -227,9 +227,12 @@ export function guestLending(market: ArrayLike<number>, at: number, stock: numbe
  * taken as last cleared, grown by its own growth. `rates` is what the bank offers each segment
  * and `postures` its pricing by loan market (null for a market it does not lend in);
  * `capacity` what its lenders can close in a month by county × loan market, dollars; `terms`
- * what its pricing and customers add, by segment.
+ * what its pricing and customers add, by segment; `room` the most new money it takes, dollars,
+ * where its growth is held.
  */
-export function projectGuest(dynamics: MarketDynamicsConfig, segments: readonly string[], loanMarkets: number, guest: Guest, rates: ArrayLike<number>, postures: readonly (number | null)[], capacity?: ArrayLike<number>, terms?: readonly GuestTerms[]): void {
+export function projectGuest(dynamics: MarketDynamicsConfig, segments: readonly string[], loanMarkets: number, guest: Guest, rates: ArrayLike<number>, postures: readonly (number | null)[], capacity?: ArrayLike<number>, terms?: readonly GuestTerms[], room = Number.POSITIVE_INFINITY): void {
+  // What it may still take of the month's new money, dollars, where its growth is held.
+  let left = room;
   const S = segments.length;
   for (let s = 0; s < S; s++) guest.perceivedRate[s] = (guest.perceivedRate[s] as number) + ((rates[s] as number) - (guest.perceivedRate[s] as number)) * dynamics.deposits.partialAdjustment;
   guest.counties.forEach((_, k) => {
@@ -240,7 +243,11 @@ export function projectGuest(dynamics: MarketDynamicsConfig, segments: readonly 
       const own = guestDepositPull(dynamics, segments[s] as string, guest.depositMarket, at, balance, guest.perceivedRate[s] as number, guest.branches[k] as number, countyHeld, terms?.[s]);
       guest.depositLost[k * S + s] = own.lost;
       guest.depositLostRate[k * S + s] = own.lostRate;
-      guest.depositGained[k * S + s] = guestDepositGain(guest.depositMarket, at, balance, own);
+      const drawn = guestDepositGain(guest.depositMarket, at, balance, own);
+      // A bank whose growth is held takes no more than its room.
+      const gained = drawn > left ? Math.max(0, left) : drawn;
+      left -= gained;
+      guest.depositGained[k * S + s] = gained;
       guest.depositGainedRate[k * S + s] = (guest.depositGained[k * S + s] as number) * own.drawn;
       // The other holders carry on: their balances, and what moves among them, grow with the county.
       const grown = 1 + (guest.depositMarket[at + DM.growth] as number);

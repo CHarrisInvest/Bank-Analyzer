@@ -1,12 +1,17 @@
 /**
  * The regulatory calendar (03_time_and_turn_loop.md §2, phase 2; 10_capital_and_regulation.md
- * §6.2-§6.3, §12): the player's first-day letters, exams and reports with their findings and
- * penalties, and the other banks' exams. At the month's end, whether the bank stood outside a
- * limit the board set, where its compliance programs stand, and what has come of its findings.
+ * §4.1, §5, §6.2-§6.3, §12): the player's first-day letters, exams and reports with their findings,
+ * penalties and the enforcement action a report calls for, and the other banks' exams; then what
+ * holds the bank's growth this month (prompt corrective action, an action, its business plan). At
+ * the month's end, whether the bank stood outside a limit the board set, the quarter's average
+ * assets and its plan's quarter, whether it fell to undercapitalized, where its compliance programs
+ * stand, and what has come of its findings, a finding past due raising the action in force.
  */
-import { CAMELS_COMPONENTS, COMPLIANCE_PROGRAMS, type ComplianceProgram } from '@denovo/config';
+import { CAMELS_COMPONENTS, COMPLIANCE_PROGRAMS, ENFORCEMENT_ACTIONS, type ComplianceProgram } from '@denovo/config';
 import { complianceLevels, propertyPastLimit, recordCompliance } from '../compliance';
+import { actOnPastDue, actOnReport, holdBinds, monthHold, recordQuarterAssets, recordRestoration, restrictionsOf, type EnforcementMove } from '../enforcement';
 import { assessPenalties, checkFindings } from '../findings';
+import { recordPlanQuarter } from '../plan';
 import { recordBreaches, stepPlayerExams } from '../supervision';
 import type { Alert, GameState } from '../state';
 import type { EngineParts, MonthSteps, MonthWork } from './parts';
@@ -25,9 +30,17 @@ function penaltyAlerts(state: GameState, month: number, programs: readonly Compl
   }
 }
 
+/** An action issued, raised, lowered or lifted: told to the player, with the consent order's penalty. */
+function moveAlerts(state: GameState, month: number, move: EnforcementMove | null, composite?: number): void {
+  if (!move) return;
+  const to = ENFORCEMENT_ACTIONS.indexOf(move.to);
+  const from = ENFORCEMENT_ACTIONS.indexOf(move.from);
+  state.alerts.push({ kind: to > from ? 'enforcementAction' : 'enforcementLifted', severity: to > from ? 'red' : 'amber', month, policy: move.to, assumed: from, ...(composite !== undefined ? { ratio: composite } : {}) });
+  if (move.penalty > 0) state.alerts.push({ kind: 'civilMoneyPenalty', severity: 'red', month, policy: 'consentOrder', amount: move.penalty });
+}
+
 export function regulationSteps(parts: EngineParts, work: MonthWork): MonthSteps {
   const { catalog, supervision, calendar } = parts;
-  void work;
   return {
     regulatoryCalendar: [
       (state, ctx) => {
@@ -44,24 +57,52 @@ export function regulationSteps(parts: EngineParts, work: MonthWork): MonthSteps
             if (month.opened.length > 0) state.alerts.push({ kind: 'examFindings', severity: 'amber', month: ctx.month, ratio: month.opened.length, policy: month.opened.join(',') });
             // A program weak enough when the report comes may be penalized.
             penaltyAlerts(state, ctx.month, assessPenalties(catalog, state, ctx.rngFor('regulation', PLAYER_PENALTIES)));
+            // The action the report calls for, and the problem bank list (10 §6.3).
+            const acted = actOnReport(catalog, state, ctx.month, rated);
+            moveAlerts(state, ctx.month, acted.move, rated.composite);
+            if (acted.listed) state.alerts.push({ kind: 'problemBankListed', severity: 'red', month: ctx.month, ratio: rated.composite });
+            if (acted.delisted) state.alerts.push({ kind: 'problemBankDelisted', severity: 'amber', month: ctx.month, ratio: rated.composite });
           }
         }
         // The other banks: rated from their filings as the game opens, then each examined in its month.
         if (state.industry && supervision) supervision.step(state.industry, ctx.month, drawn ? (bank) => ctx.rngFor('regulation', BANK_EXAMINERS + bank) : null);
+        // What holds the bank's growth this month: its capital category, the action in force and its business plan, against the new money it drew last month.
+        const limits = restrictionsOf(catalog, state, ctx.month);
+        let expected = 0;
+        catalog.deposits.forEach((p, i) => {
+          if (p.source === 'customers') expected += state.bank.deposits.inflow[i] as number;
+        });
+        monthHold(catalog, state, limits, expected, work.hold);
+        if (drawn) {
+          // Told the first month the hold binds; not again while something goes on holding the bank's growth, whether or not it binds that month.
+          const binds = work.hold.by !== null && holdBinds(work.hold);
+          if (binds && !state.enforcement.held) state.alerts.push({ kind: 'growthHeld', severity: 'amber', month: ctx.month, policy: work.hold.by as string, ...(limits.growthCap !== null ? { amount: limits.growthCap } : {}) });
+          state.enforcement.held = binds || (state.enforcement.held === 1 && work.hold.by !== null) ? 1 : 0;
+        }
       },
     ],
     reports: [
       (state, ctx) => {
         recordBreaches(state);
+        // Prompt corrective action: the quarter's average assets, which the next quarter's growth is held to; a fall to undercapitalized calls for a capital restoration plan.
+        const quarterEnd = calendar.isQuarterEnd(ctx.month);
+        if (quarterEnd) recordQuarterAssets(state);
+        const restoring = recordRestoration(catalog, state, ctx.month);
+        // The de novo plan: each quarter end of the period, the bank's figures beside the plan's.
+        const departed = quarterEnd ? recordPlanQuarter(catalog, state) : null;
         // Findings come of exams in the game alone: a forecast holds them as they stand, and keeps only what it reads.
         const examined = ctx.mode === 'stochastic';
         recordCompliance(catalog, state, complianceLevels(state), ctx.month, calendar.isQuarterEnd(ctx.month), examined);
         if (!examined) return;
         const alert = (a: Omit<Alert, 'month'>) => state.alerts.push({ ...a, month: ctx.month });
+        if (restoring) alert({ kind: 'capitalRestoration', severity: 'red', ratio: state.bank.capital?.leverageRatio ?? 0 });
+        if (departed) alert({ kind: 'planDeparture', severity: 'amber', ratio: departed.assets, assumed: departed.wholesale });
         const result = checkFindings(catalog, state, ctx.month, ctx.rngFor('regulation', PLAYER_PAST_DUE));
         if (result.met.length > 0) alert({ kind: 'findingsMet', severity: 'amber', ratio: result.met.length, policy: result.met.join(',') });
         if (result.pastDue.length > 0) alert({ kind: 'findingsPastDue', severity: 'red', ratio: result.pastDue.length, policy: result.pastDue.join(',') });
         penaltyAlerts(state, ctx.month, result.penalized);
+        // A finding left past its deadline raises the action in force (10 §6.3).
+        moveAlerts(state, ctx.month, actOnPastDue(catalog, state, ctx.month, result.pastDue));
         // Property held past the limit (12 U.S.C. 29): told once, when it first is.
         const past = propertyPastLimit(catalog, state, ctx.month);
         if (past.amount > 0 && !state.compliance.propertyFlagged) alert({ kind: 'propertyPastLimit', severity: 'amber', amount: past.amount, ratio: past.longest });

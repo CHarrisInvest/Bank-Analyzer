@@ -56,15 +56,18 @@ export function publicFundsBid(catalog: Catalog, rates: MarketRates, spread: num
 /**
  * The most a bank that is not well capitalized may pay on a product (12 CFR 337.7): a margin over
  * the higher of the national rate and, for a certificate, a multiple of the Treasury yield for
- * its term; for an account without a term, the federal funds rate.
+ * its term; for an account without a term, the federal funds rate. A significantly
+ * undercapitalized bank (`prevailing`) may pay no more than the market's rate.
  */
-export function depositRateCap(catalog: Catalog, rates: MarketRates, product: number, termMonths?: number): number {
+export function depositRateCap(catalog: Catalog, rates: MarketRates, product: number, termMonths?: number, prevailing = false): number {
   const p = catalog.deposits[product];
   if (!p) throw new RangeError(`no deposit product ${product}`);
   if (p.type === 'nib') return 0;
   const rule = catalog.config.wholesale.rateCap;
   const term = termMonths ?? p.termMonths ?? 1;
   const other = p.type === 'time' ? rule.treasuryMultiple * treasuryYield(rates, term) : rates.fedFunds;
+  // A significantly undercapitalized bank may pay no more than the prevailing rate (12 U.S.C. 1831o(f)(2)(C)): the market's, with no margin.
+  if (prevailing) return marketDepositRate(catalog, rates, product, p.type === 'time' ? term : undefined);
   return Math.max(marketDepositRate(catalog, rates, product, p.type === 'time' ? term : undefined), other) + rule.over;
 }
 
@@ -115,6 +118,8 @@ export interface WholesaleStanding {
   /** What its securities are worth as collateral, and its total assets, cents. */
   readonly collateralValue: number;
   readonly totalAssets: number;
+  /** The most certificates it may sell this month, cents, where its growth is held (enforcement, prompt corrective action, its business plan); no limit where left out. */
+  readonly room?: number;
 }
 
 /** What came of the month's plan. Cents. */
@@ -143,6 +148,7 @@ export function planWholesale(catalog: Catalog, bank: PlayerBank, settings: Whol
   const P = catalog.deposits.length;
   const book = bank.deposits;
   const outcome: WholesaleOutcome = { sold: catalog.certificates.map(() => 0), refused: 0, unsecured: 0, turnedAway: 0 };
+  let room = standing.room ?? Number.POSITIVE_INFINITY;
 
   catalog.certificates.forEach(({ product, terms }, c) => {
     const p = catalog.deposits[product];
@@ -155,7 +161,8 @@ export function planWholesale(catalog: Catalog, bank: PlayerBank, settings: Whol
     plan.breakRate[product] = terms.holdersMayWithdraw ? (book.rate[product] as number) : 0;
     let asked = 0;
     for (const order of orders) if (order.product === terms.product) asked += order.amount;
-    const sold = allowed ? Math.min(asked, certificateDepth(catalog, c, standing.totalAssets)) : 0;
+    const sold = allowed ? Math.min(asked, certificateDepth(catalog, c, standing.totalAssets), Math.floor(room)) : 0;
+    room -= sold;
     for (let s = 0; s < S; s++) {
       plan.inflow[product * S + s] = s === catalog.wholesaleSegment ? sold : 0;
       plan.inflowRate[product * S + s] = 0;

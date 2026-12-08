@@ -82,14 +82,14 @@ function fundingProducts(catalog: Catalog, rates: MarketRates, wholesale: Wholes
 }
 
 /** Holds the month's pricing to what a bank that is not well capitalized may pay; true where anything was cut. */
-function capRates(catalog: Catalog, rates: MarketRates, depositRates: number[], terms: DepositTerms): boolean {
+function capRates(catalog: Catalog, rates: MarketRates, depositRates: number[], terms: DepositTerms, prevailing = false): boolean {
   let cut = false;
   let leastRoom = Number.POSITIVE_INFINITY;
   const { relationship } = catalog.config.depositBehavior;
   catalog.deposits.forEach((p, i) => {
     if (p.type === 'nib') return;
     const special = i === catalog.depositSpecial ? terms.special : null;
-    const cap = depositRateCap(catalog, rates, i, special?.termMonths);
+    const cap = depositRateCap(catalog, rates, i, special?.termMonths, prevailing);
     if ((depositRates[i] as number) > cap) {
       depositRates[i] = cap;
       cut = true;
@@ -222,7 +222,7 @@ export const depositControls: ControlSet<DepositSettings, DepositDecisions> = {
       }
     }
   },
-  decide: ({ catalog, settings, rates, survey, automation, wellCapitalized, surveyRange, funding, ratio }) => {
+  decide: ({ catalog, settings, rates, survey, automation, wellCapitalized, prevailingRates, surveyRange, funding, ratio }) => {
     // A department head keeps to one rate for each product and the house's fees; a policy keeps the pricing the player set beside it.
     const mode = settings.modes.depositPricing;
     const delegated = mode === 'delegated';
@@ -247,7 +247,8 @@ export const depositControls: ControlSet<DepositSettings, DepositDecisions> = {
       depositOffered[catalog.depositSpecial] = terms.special !== null;
       if (terms.special) depositRates[catalog.depositSpecial] = terms.special.rate;
     }
-    const depositRatesCapped = !wellCapitalized && capRates(catalog, rates, depositRates, terms);
+    // A bank not well capitalized is held to the national rate cap; one significantly undercapitalized to the market's rate itself.
+    const depositRatesCapped = !wellCapitalized && capRates(catalog, rates, depositRates, terms, prevailingRates);
     return { depositRates, depositOffered, depositTerms: terms, feeLevels: delegated ? settings.feeLevels.map(() => catalog.feeHouseLevel) : [...settings.feeLevels], depositRatesCapped };
   },
   changes({ catalog, previous, next, digest, changes, funding, setting }) {

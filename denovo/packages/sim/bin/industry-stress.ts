@@ -95,13 +95,25 @@ export function runIndustryStress(options: StressOptions, fail: (message: string
   const work = new Float64Array(B);
   let worstGap = 0;
   const problemsByYear: number[] = [];
+  /** Banks under a formal agreement or a consent order, made public, which turn around (14 §4.5). */
+  const publicByYear: number[] = [];
+  const underPublic = () => {
+    const actions = engine.enforcement(game).industry?.byAction;
+    return actions ? actions.formal + actions.consent : 0;
+  };
   const started = performance.now();
   for (let month = 0; month < quarters * QUARTER; month++) {
     if (game.status !== 'active') return fail(`the player's bank, which lends nothing, was closed in month ${game.failure?.month} (${game.failure?.reason}); the scenario cannot be played to its end`);
     engine.playAlong(game, path, 1);
     // The problem banks as examiners rate them through the scenario: the first month rates every bank from its filings.
-    if (month === 0) problemsByYear.push(engine.supervision(game).industry?.problemBanks ?? 0);
-    if (month % MONTHS_PER_YEAR === MONTHS_PER_YEAR - 1) problemsByYear.push(engine.supervision(game).industry?.problemBanks ?? 0);
+    if (month === 0) {
+      problemsByYear.push(engine.supervision(game).industry?.problemBanks ?? 0);
+      publicByYear.push(underPublic());
+    }
+    if (month % MONTHS_PER_YEAR === MONTHS_PER_YEAR - 1) {
+      problemsByYear.push(engine.supervision(game).industry?.problemBanks ?? 0);
+      publicByYear.push(underPublic());
+    }
     const q = Math.floor(month / QUARTER);
     owedBy(work);
     for (let p = 0; p < B; p++) {
@@ -167,6 +179,7 @@ export function runIndustryStress(options: StressOptions, fail: (message: string
   const categories = (counts: ReturnType<typeof capitalCounts>) => PCA_CATEGORIES.map((category, i) => `${counts.byCategory[i]} ${category}`).join(', ');
   console.log(`By capital category at the start: ${categories(categoriesAtStart)}. At the end: ${categories(capitalCounts(model, regulatory, state))}.`);
   console.log(`Problem banks as examiners rate them (composite 4 or 5): ${problemsByYear[0] ?? 0} as the scenario opens, then at the end of each year ${problemsByYear.slice(1).join(', ')}.`);
+  console.log(`Banks under a formal agreement or a consent order, turning around: ${publicByYear[0] ?? 0} as the scenario opens, then at the end of each year ${publicByYear.slice(1).join(', ')}.`);
   if (untied.length > 0) console.log(`\nBanks that do not tie at the end:\n  ${untied.join('\n  ')}`);
   const passed = missed === 0 && untied.length === 0;
   console.log(passed ? '\nPASS: every kind of loan held to the band is inside it, and every bank ties.' : `\n${missed} kinds of loan are outside the band${untied.length > 0 ? ', and banks do not tie' : ''}.`);

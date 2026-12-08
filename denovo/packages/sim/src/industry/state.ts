@@ -124,6 +124,13 @@ export interface IndustryState {
    */
   camels: Uint8Array;
   nextExam: Int32Array;
+  /**
+   * Enforcement (10 §6.3): by bank, the action in force (`ENFORCEMENT_ACTIONS`), set as each exam's
+   * report calls for it, and the month it was issued or last moved in (-1 with none). Formal
+   * agreements and consent orders are public; a bank under one turns around (14 §4.5).
+   */
+  enforcement: Uint8Array;
+  enforcementSince: Int32Array;
 }
 
 /** Puts what rounding left over on the largest of `count` cells from `start`, so that they add up to `total`. */
@@ -268,6 +275,8 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates, pa
     emergency: new Float64Array(n),
     camels: new Uint8Array(n * RATING_SLOTS),
     nextExam: new Int32Array(n).fill(-1),
+    enforcement: new Uint8Array(n),
+    enforcementSince: new Int32Array(n).fill(-1),
   };
   // Each book starts lent to the tiers its bank's standards approve.
   books.forEach((book, p) => {
@@ -478,6 +487,8 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
     [state.emergency, n],
     [state.camels, n * RATING_SLOTS],
     [state.nextExam, n],
+    [state.enforcement, n],
+    [state.enforcementSince, n],
   ];
   if (lengths.some(([list, length]) => !list || list.length !== length)) return 'this save was made with a different set of banks or loan books';
   if (!Number.isFinite(state.startStress) || !Number.isInteger(state.creditMonths) || state.creditMonths < 0) return 'the banks of the save are not valid';

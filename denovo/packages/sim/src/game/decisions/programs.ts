@@ -49,6 +49,7 @@ export const programControls: ControlSet<ProgramSettings, ProgramDecisions> = {
         // One that is held or applied for already has nothing to apply for.
         else if (!standing || standing.approvals[at] !== APPROVAL.none) issues.push({ control, code: 'notAllowed' });
         else if (!standing.approvalsAllowed) issues.push({ control, code: 'undercapitalized' });
+        else if (standing.activities?.barred) issues.push({ control, code: 'restricted' });
         else if (!next.applications.includes(at)) next.applications.push(at);
       }
     }
@@ -67,6 +68,9 @@ export const programControls: ControlSet<ProgramSettings, ProgramDecisions> = {
         if (entry.kind !== 'accept' && entry.kind !== 'set' && entry.kind !== 'end') issues.push({ control, code: 'unknown' });
         else if (!standing || !(entry.kind === 'accept' ? standing.partnerOffers.includes(entry.offer) : standing.partnerPrograms.includes(entry.program))) issues.push({ control, code: 'unknown' });
         else if (!whole(`${control}.tiers`, tiers, 1, catalog.tiers) || !whole(`${control}.cap`, cap, 0, Number.MAX_SAFE_INTEGER)) return;
+        // A partner's program is a new line of business: barred while an action or the bank's capital bars new activities, and beyond the de novo plan where it does not cover one.
+        else if (entry.kind === 'accept' && standing.activities?.barred) issues.push({ control, code: 'restricted' });
+        else if (entry.kind === 'accept' && standing.activities?.plan && !standing.activities.plan.partners) issues.push({ control, code: 'notInPlan' });
         else if (entry.kind === 'accept' && ++accepted > standing.partnerRoom) issues.push({ control, code: 'outOfRange', min: 0, max: Math.max(0, standing.partnerRoom) });
         else next.partnerActions.push(entry.kind === 'accept' ? { kind: 'accept', offer: entry.offer, tiers, cap } : entry.kind === 'set' ? { kind: 'set', program: entry.program, tiers, cap } : { kind: 'end', program: entry.program });
       });

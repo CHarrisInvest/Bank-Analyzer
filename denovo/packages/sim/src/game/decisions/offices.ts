@@ -37,6 +37,7 @@ export const officeControls: ControlSet<OfficeSettings, OfficeDecisions> = {
       if (!offices) return;
       if (!(OFFICE_KINDS as readonly string[]).includes(order.kind)) issues.push({ control: `offices.${i}.kind`, code: 'unknown' });
       else if (order.kind === 'branch' && !offices.branchesAllowed) issues.push({ control: `offices.${i}`, code: 'undercapitalized' });
+      else if (offices.restricted) issues.push({ control: `offices.${i}`, code: 'restricted' });
       else if (whole(`offices.${i}.county`, order.county, 0, offices.counties - 1)) next.offices.push({ county: order.county, kind: order.kind });
     });
   },

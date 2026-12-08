@@ -453,7 +453,7 @@ describe('business model', () => {
     for (const id of ['credit_card_consumer', 'auto_indirect', 'sba_7a']) expect(engine.submitDecisions(state, { loanOffered: { [id]: true } })).toMatchObject({ ok: false, issues: [{ control: `loanOffered.${id}`, code: 'notAllowed' }] });
     expect(engine.submitDecisions(state, { loanOffered: { nothing: true } }).issues[0]).toMatchObject({ control: 'loanOffered.nothing', code: 'unknown' });
 
-    // It adds business term loans and 15-year mortgages.
+    // It adds business term loans and 15-year mortgages: before it opens, they join its de novo plan (Phase 6 stage 4).
     expect(engine.submitDecisions(state, { loanOffered: { ci_term: true, res_1st_fixed15: true } }).ok).toBe(true);
     expect([state.settings.loanOffered[at('ci_term')], state.settings.loanOpens[at('ci_term')]]).toEqual([false, lead]);
     expect(view('ci_term')).toMatchObject({ status: 'opening', opensInMonths: lead });

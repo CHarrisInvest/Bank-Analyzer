@@ -11,7 +11,7 @@
  * raise, at the haircuts the player's lenders apply. What a bank borrows beyond it is emergency
  * borrowing: the bank has run out of liquidity, and is kept open until resolution is built.
  */
-import { PCA_CATEGORIES, type BorrowingConfig, type CapitalConfig, type LoanProduct, type RunsConfig } from '@denovo/config';
+import { PCA_CATEGORIES, type BorrowingConfig, type CapitalConfig, type EnforcementConfig, type LoanProduct, type RunsConfig } from '@denovo/config';
 import { createIndustryCapital, type IndustryCapital } from './capital';
 import { runScore, stepRun, type RunTraits } from '../bank/runs';
 import type { Rng } from '../core/rng';
@@ -24,6 +24,8 @@ export interface IndustryFundingParts {
   readonly borrowing: BorrowingConfig;
   readonly capital: CapitalConfig;
   readonly loans: readonly LoanProduct[];
+  /** The enforcement ladder: a bank under an action turns around (14 §4.5). None turns around where left out. */
+  readonly enforcement?: EnforcementConfig;
 }
 
 /** What a month of runs came to among the other banks. Dollars. */

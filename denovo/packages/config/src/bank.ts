@@ -9,6 +9,7 @@ import { complianceConfig, type ComplianceConfig } from './compliance';
 import { cohortsConfig, type CohortsConfig } from './cohorts';
 import { creditConfig, tiersConfig, type CreditConfig, type TiersConfig } from './credit';
 import { depositBehaviorConfig, type DepositBehaviorConfig } from './deposit-behavior';
+import { enforcementConfig, type EnforcementConfig } from './enforcement';
 import { examsConfig, type ExamsConfig } from './exams';
 import { feesConfig, type FeesConfig } from './fees';
 import { capitalConfig, opexConfig, taxConfig, type CapitalConfig, type OpexConfig, type TaxConfig } from './finance';
@@ -82,6 +83,8 @@ export interface BankConfig {
   readonly exams: ExamsConfig;
   /** Compliance programs, examiners' findings and civil money penalties. */
   readonly compliance: ComplianceConfig;
+  /** The enforcement ladder, prompt corrective action's statutory limits and the de novo business plan. */
+  readonly enforcement: EnforcementConfig;
   /** Wholesale borrowing and its collateral; then the contingency funding waterfall, what spare cash does and the limits on liquidity. */
   readonly borrowing: BorrowingConfig;
   readonly liquidity: LiquidityConfig;
@@ -134,6 +137,7 @@ export const bankConfig: BankConfig = {
   capital: capitalConfig,
   exams: examsConfig,
   compliance: complianceConfig,
+  enforcement: enforcementConfig,
   borrowing: borrowingConfig,
   liquidity: liquidityConfig,
   runs: runsConfig,

@@ -349,17 +349,21 @@ describe('journal retention', () => {
 // come of every exam, and one on a compliance program costs its remediation; the state gained the programs, the findings, civil
 // money penalties, two accounts and the hedges' share accounted for as hedges. The default game of `pnpm sim:run` was set beside the
 // commit before by account code: the same to the cent until the report of its first exam.
+// Re-pinned 2026-12-08 with enforcement and the de novo plan (docs/spec/24, Phase 6 stage 4): results changed. The projection of
+// the bank as it opens, its deposits priced over the market, is its approved business plan; it outgrows the plan's band in its 17th
+// month and is held to it through its third year (the same to the cent until then); the state gained the plan, the enforcement
+// record, the capital directive in its capital and the other banks' actions.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"1d5c33c59918e38f"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"c265d0481a6434e4"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"cfaeeeb1926f56bc"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"5fa11ed9194fb8cc"`);
   });
 });
 
