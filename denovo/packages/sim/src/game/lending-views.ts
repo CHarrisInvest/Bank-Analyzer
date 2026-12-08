@@ -98,13 +98,15 @@ function averageLife(coupon: number, amortMonths: number, interestOnlyQuarters: 
   const stay = pow(1 - smm, MONTHS_PER_QUARTER);
   let share = 1;
   let years = 0;
+  // What is left of the schedule at the start of a quarter is what was left at the end of the one before: reckoned once, not twice.
+  let before = balanceLeft(coupon, amortMonths, amortMonths);
   for (let q = 0; q < 160 && share > 1e-6; q++) {
     if (balloonQuarter > 0 && q >= balloonQuarter) break;
     years += share / 4;
     const paying = Math.max(0, q - interestOnlyQuarters) * MONTHS_PER_QUARTER;
-    const before = balanceLeft(coupon, amortMonths - paying, amortMonths);
     const after = q >= interestOnlyQuarters ? balanceLeft(coupon, amortMonths - paying - MONTHS_PER_QUARTER, amortMonths) : before;
     share *= (before > 0 ? after / before : 0) * stay;
+    before = after;
   }
   return years;
 }

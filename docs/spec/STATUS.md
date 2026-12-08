@@ -7,8 +7,12 @@ The one page a new session reads to pick the work up. It is updated in every sta
 **As of 2026-12-07, Phase 5 has its plan, approved in full by the owner, and its first eight
 stages are done** (the log, "Phase 5 plan" and "Phase 5 stage 1" to "Phase 5 stage 8"). Stage 8
 was checked in a cloud session with `pnpm verify`, 9 of 9 steps; the checks on GitHub passed for
-its commit (`9d603bd1`). Stages 1 to 7 are merged (pull requests #365 to #369). Stage 8 is on
-`claude/ecstatic-albattani-ytm6x5`, in pull request #370 into `de-novo`, which waits to be merged. Stage 9 is next, in a fresh session, when the owner says so.
+its commit (`9d603bd1`). Stages 1 to 8 are merged (pull requests #365 to #370). The checks then
+failed on the merge of #370 into `de-novo` (`a7d9176`), on a test's time limit and no figure: the
+fix is on `claude/ecstatic-albattani-ytm6x5`, in pull request #371 into `de-novo`, which waits to
+be merged: every test may take 20 seconds, and a forecast is about a fifth faster (it had no
+margin under its 150 ms on GitHub's machine, which runs at half the pace of the one a stage is
+checked on; `OWNER_DECISIONS.md` 5.8.14, 5.8.15).
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -85,7 +89,7 @@ And for stage 6's commit (`de23282c`), on pull request #368: "De Novo checks" an
 
 And for stage 7's commit (`e4a3195b`), on pull request #369: "De Novo checks" and "Checks".
 
-And for stage 8's (`9d603bd1`), on pull request #370: "De Novo checks" and "Checks". They failed for its first commit (`0f2a9390`) on a test's time limit and no figure (the log, "Phase 5 stage 8").
+And for stage 8's (`9d603bd1`), on pull request #370: "De Novo checks" and "Checks". They failed for its first commit (`0f2a9390`) on a test's time limit and no figure (the log, "Phase 5 stage 8"), and again on the merge into `de-novo` (`a7d9176`) in another test, which pull request #371 mends: the checks passed for its commit (`d02d8c92`).
 
 Stage 8 as last verified (cloud session on Linux, the committed data): 1,268 unit tests; the
 pinned games re-pinned once, for the state alone; both backtests pass as they did; a ten-year
