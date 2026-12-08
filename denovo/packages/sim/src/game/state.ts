@@ -27,6 +27,7 @@ import { NO_AUTOMATION, type Automation } from '../agents/assemble';
 import { defaultSettings, type PlayerDecisions, type PlayerSettings } from './decisions';
 import { createProgramsState, type ProgramsState } from './programs';
 import { createRunsState, type RunsState } from './runs';
+import { createSupervisionState, type SupervisionState } from './supervision';
 
 /** The data a game starts from, built by the data pipeline and loaded by the host. */
 export interface EngineAssets {
@@ -89,7 +90,7 @@ export interface FoundingRecord {
   volatility: EconomicVolatility;
 }
 
-export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanDowngraded', 'largeLoanLeft', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'approvalGranted', 'approvalRefused', 'partnerOffers', 'partnerRecordWorse', 'participationDeclined', 'brokeredRefused', 'depositsUnsecured', 'depositRatesCapped', 'depositsForRate', 'moneyFundsDrawing', 'interchangeCapped', 'advanceRefused', 'fedFundsLinesCut', 'discountWindowUsed', 'collateralShort', 'liquidityLimitBreached', 'heldToMaturityTainted', 'investmentPolicyBreached', 'unrealizedLossesLarge', 'rateRiskLimitBreached', 'rateAssumptionOff', 'hedgeRefused', 'hedgesBeyondHedged', 'runRiskElevated', 'depositRun', 'depositRunEnded', 'banksRunOn', 'emergencyFacilityOpened', 'netInterestNegative', 'notWellCapitalized', 'deNovoLeverageShortfall', 'capitalBelowTarget', 'cblrGrace', 'cblrLeft', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure'] as const;
+export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanDowngraded', 'largeLoanLeft', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'approvalGranted', 'approvalRefused', 'partnerOffers', 'partnerRecordWorse', 'participationDeclined', 'brokeredRefused', 'depositsUnsecured', 'depositRatesCapped', 'depositsForRate', 'moneyFundsDrawing', 'interchangeCapped', 'advanceRefused', 'fedFundsLinesCut', 'discountWindowUsed', 'collateralShort', 'liquidityLimitBreached', 'heldToMaturityTainted', 'investmentPolicyBreached', 'unrealizedLossesLarge', 'rateRiskLimitBreached', 'rateAssumptionOff', 'hedgeRefused', 'hedgesBeyondHedged', 'runRiskElevated', 'depositRun', 'depositRunEnded', 'banksRunOn', 'emergencyFacilityOpened', 'netInterestNegative', 'notWellCapitalized', 'deNovoLeverageShortfall', 'capitalBelowTarget', 'cblrGrace', 'cblrLeft', 'examScheduled', 'examReport', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure'] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 /** Something the month produced that the player should see. Wording is the UI's, keyed by kind. */
@@ -188,6 +189,8 @@ export interface MonthSummary {
   /** The risk-based ratios beside the leverage ratio, decimal: nothing where nothing is at risk. */
   readonly cet1Ratio: number;
   readonly totalRatio: number;
+  /** Loans charged off in the month less what was recovered on loans charged off before. */
+  readonly netChargeOffs: number;
 }
 
 export interface GameState {
@@ -225,6 +228,8 @@ export interface GameState {
   programs: ProgramsState;
   /** Deposit runs (08 §8): the alarm among depositors everywhere, the emergency facility, and where the bank stands with its own depositors. */
   runs: RunsState;
+  /** Examinations (10 §6): the bank's ratings, its exam cycle and the reports so far. */
+  supervision: SupervisionState;
 }
 
 /**
@@ -317,5 +322,6 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     automation: { ...NO_AUTOMATION },
     programs: createProgramsState(catalog),
     runs: createRunsState(),
+    supervision: createSupervisionState(catalog),
   };
 }

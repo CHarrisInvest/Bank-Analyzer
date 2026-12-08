@@ -249,6 +249,13 @@ export function alertText(alert: Alert): string {
       const missed = (alert.policy ?? '').split(',').filter((id) => id !== '').map((id) => CAPITAL_TARGET_NAMES[id] ?? id);
       return `Capital has fallen below the bank’s own target for its ${missed.join(' and ')}, now ${ratio(alert.ratio)}. The regulators’ lines are lower; the targets are what the bank grows against.`;
     }
+    case 'examScheduled':
+      return `The bank’s examiners have sent their first-day letter: a full-scope examination begins next month. It will cost about ${money(alert.amount)} in fees and the time of the bank’s people, and the report follows two months after.`;
+    case 'examReport': {
+      const digits = (alert.policy ?? '').split('');
+      const names = ['capital', 'asset quality', 'management', 'earnings', 'liquidity', 'sensitivity to market risk'];
+      return `The examiners’ report is in: a composite rating of ${String(alert.ratio ?? 0)} (1 is the strongest, 5 the weakest). By component: ${names.map((name, i) => `${name} ${digits[i] ?? '?'}`).join(', ')}.${(alert.ratio ?? 0) >= 3 ? ' A rating of 3 or worse draws the supervisors’ closer attention.' : ''}`;
+    }
     case 'cblrGrace':
       return `The bank no longer meets the community bank leverage ratio’s tests, its leverage ratio at ${ratio(alert.ratio)}. It keeps the framework, and is still deemed well capitalized, for up to four quarters of grace if its leverage stays over 7%.`;
     case 'cblrLeft':
@@ -385,6 +392,8 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   notWellCapitalized: 'Stopped because the bank is no longer well capitalized.',
   deNovoLeverageShortfall: 'Stopped because the leverage ratio fell below the new-bank requirement.',
   capitalBelowTarget: 'Stopped because capital fell below one of the bank’s own targets.',
+  examScheduled: 'Stopped because the examiners sent their first-day letter.',
+  examReport: 'Stopped because the examiners’ report came in.',
   cblrGrace: 'Stopped because the community bank leverage ratio’s grace period began.',
   cblrLeft: 'Stopped because the community bank leverage ratio no longer holds the bank.',
   criticallyUndercapitalized: 'Stopped because the bank is critically undercapitalized.',

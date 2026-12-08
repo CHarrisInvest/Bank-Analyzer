@@ -96,3 +96,4 @@ export { marketStructureConfig, marketStructureSchema, type MarketStructureConfi
 export { marketDynamicsConfig, marketDynamicsSchema, type MarketDynamicsConfig } from './market-dynamics';
 export { OFFICE_KINDS, officesConfig, officesConfigSchema, type OfficeKind, type OfficesConfig } from './network';
 export { backtestConfig, backtestConfigSchema, depositBacktestConfig, depositBacktestConfigSchema, type BacktestConfig, type BacktestFigure, type DepositBacktestConfig } from './backtest';
+export { CAMELS_COMPONENTS, EXAM_METRICS, examsConfig, examsConfigSchema, type CamelsComponent, type ExamMetric, type ExamsConfig } from './exams';

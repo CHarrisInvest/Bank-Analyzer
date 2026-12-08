@@ -19,6 +19,8 @@ import { heldToMaturityOpen } from '../bank/securities-book';
 import { closeHedge, hedgingOpen, markHedges, openHedge } from '../bank/hedges';
 import { hedgesView, withHedgeOrders, type HedgesView } from './hedge-views';
 import { capitalView, type CapitalView } from './capital-views';
+import { supervisionView, type SupervisionView } from './supervision';
+import { createIndustrySupervision } from '../industry/supervision';
 import { runsView, type RunsView } from './run-views';
 import type { HedgeOrder } from './decisions';
 import { fundingStandingOf } from './sales';
@@ -182,6 +184,8 @@ export interface Engine {
   programs(state: GameState): ProgramsView;
   /** Lending > Participations: parts of loans sold to other banks, and parts of theirs on offer and bought. */
   participations(state: GameState): ParticipationsView;
+  /** Risk > Exams and findings: the bank's ratings, its exam cycle and reports, what an exam today would make of it, and the problem banks. */
+  supervision(state: GameState): SupervisionView;
   /** Risk > Regulatory status: the bank's capital, risk-weighted assets on and off the balance sheet, each ratio beside its lines, the buffer, the leverage framework, the de novo condition and the bank's own targets; and how the other banks stand. */
   capital(state: GameState): CapitalView;
 }
@@ -200,7 +204,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   /** How lenders foreclose in each county's state. */
   const processes = countyProcesses(catalog, markets);
   /** The banks that sell parts of their loans, by the home state of the bank they are offered to. */
-  const parts: EngineParts = { config, catalog, calendar, regional, industry, industryMonth, markets, depositClearing, loanClearing, fundingNeed, franchise, processes };
+  const supervision = industry && industryMonth?.runs ? createIndustrySupervision(industry, industryMonth.runs.capital, config.exams, config.credit.concentration, config.loanProducts) : null;
+  const parts: EngineParts = { config, catalog, calendar, regional, industry, industryMonth, markets, depositClearing, loanClearing, fundingNeed, franchise, processes, supervision };
   const sellers = new Map<string, LeadBanks>();
   const sellersFor = (homeState: string): LeadBanks => {
     let found = sellers.get(homeState);
@@ -421,6 +426,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     },
     hedges: (state) => hedgesView(catalog, state),
     runs: (state) => runsView(catalog, industry, state),
+    supervision: (state) => supervisionView(catalog, industry && supervision ? { model: industry, supervision } : null, state),
     capital: (state) => capitalView(catalog, industry && industryMonth?.runs ? { model: industry, capital: industryMonth.runs.capital } : null, state),
     programs: (state) => programsView(catalog, state),
     participations: (state) => participationsView(catalog, sellersFor(state.setup.homeState), state),

@@ -71,8 +71,9 @@
  * from the first played, in which depositors everywhere are made as alarmed as they can be), and
  * --regulation (a line each year on the bank's capital: its four ratios and category, the
  * conservation buffer, the community bank leverage ratio and the bank's own targets; and the other
- * banks by capital category; at the end, risk-weighted assets by group, on and off the balance
- * sheet). Capital targets are set with --patch: '{"capitalTargets":{"leverage":0.1}}'.
+ * banks by capital category, the bank's last exam and its ratings, the next, and the problem banks;
+ * at the end, risk-weighted assets by group, on and off the balance sheet, and what an exam today
+ * would measure and score). Capital targets are set with --patch: '{"capitalTargets":{"leverage":0.1}}'.
  *
  * Reads the economy's starting point and the other banks from the shipped data assets; nothing
  * is fetched.
@@ -82,6 +83,8 @@ import {
   gameConfig, newGameConfig,
   outlookConfig,
   BUSINESS_MODELS,
+  CAMELS_COMPONENTS,
+  EXAM_METRICS,
   MANAGEMENT_STYLES,
   playerDefaults, workoutsConfig, programsConfig, policiesConfig,
   ECONOMIC_VOLATILITIES,
@@ -157,8 +160,9 @@ const USAGE = [
   'by term at the end), --rise (month:points: from that month every rate rises by so many points',
   'over a year, 0.04 for four, along the forecast of that month, for two years) and --alarm (the',
   'month in which depositors everywhere are made as alarmed as they can be), --regulation (a line',
-  'each year on the bank\u2019s capital, its buffer, the leverage framework and its own targets, and the',
-  'other banks by capital category; risk-weighted assets by group at the end).',
+  'each year on the bank\u2019s capital, its buffer, the leverage framework and its own targets, its exams',
+  'and ratings, the other banks by capital category and the problem banks; risk-weighted assets by',
+  'group and what an exam today would score at the end).',
 ].join('\n');
 
 const { values: args } = parseArgs({
@@ -792,6 +796,12 @@ while (ran < months && state.status === 'active') {
       const pct = (value: number | null) => (value === null ? 'n/a' : `${(value * 100).toFixed(2)}%`);
       const ratioOf = (id: string) => pct(view.ratios.find((entry) => entry.id === id)?.value ?? null);
       const others = view.industry ? view.industry.byCategory.map((entry) => `${entry.banks} ${entry.category}`).join(', ') + `; ${view.industry.payoutLimited} held in what they pay out` : null;
+      const exams = engine.supervision(state);
+      const label = (month: number) => engine.calendar.monthLabel(monthIndex(month));
+      const rated = exams.ratings ? `composite ${exams.ratings.composite} (${CAMELS_COMPONENTS.map((id) => exams.ratings?.[id]).join('')}) from the exam of ${label(exams.ratedAt ?? 0)}` : 'not yet rated';
+      const today = exams.today ? `, today scoring ${exams.today.scores.composite.toFixed(2)}` : '';
+      const next = exams.reportDue !== null ? `the report of the exam of ${label(exams.lastExam ?? 0)} due ${label(exams.reportDue)}` : `next exam ${label(exams.nextExam ?? 0)} (${exams.examiner})`;
+      console.log(`${''.padEnd(16)}exams: ${rated}${today}; ${next}${exams.industry ? `; ${exams.industry.problemBanks} problem banks with $${(exams.industry.problemAssets / 1e9).toFixed(1)}B of assets` : ''}`);
       console.log(`${''.padEnd(16)}capital: CET1 ${ratioOf('cet1')}, tier 1 ${ratioOf('tier1')}, total ${ratioOf('total')}, leverage ${ratioOf('leverage')} (${view.category}); risk-weighted $${(view.riskWeighted.total / 1e6).toFixed(1)}M (${((view.riskWeighted.total / Math.max(1, view.riskWeighted.totalAssets)) * 100).toFixed(0)}% of assets, $${(view.riskWeighted.offBalance / 1e6).toFixed(1)}M off the balance sheet); buffer ${view.buffer.value === null ? 'not held' : `${pct(view.buffer.value)}, payout up to ${(view.buffer.maxPayoutShare * 100).toFixed(0)}%`}; leverage framework ${view.cblr.status}${view.cblr.graceQuartersInWindow > 0 ? ` (${view.cblr.graceQuartersInWindow} quarters of grace in ${view.cblr.windowQuarters})` : ''}; ${view.targets.missed.length > 0 ? `UNDER its targets for ${view.targets.missed.join(', ')}` : `room for $${(view.targets.assetsRoom / 1e6).toFixed(1)}M more assets at its targets`}${others ? `; other banks: ${others}` : ''}`);
     }
     // With --hedges: the hedges held at the year's end, what they are worth, and what they did to the year's income.
@@ -958,6 +968,12 @@ if (args.regulation) {
   }
   console.log(`Capital at the end: CET1 ${m(view.components.cet1)}, tier 2 ${m(view.components.tier2)}, total ${m(view.components.totalCapital)}; risk-weighted assets ${m(view.riskWeighted.total)}: ${m(view.riskWeighted.onBalance)} on the balance sheet, ${m(view.riskWeighted.offBalance)} off it.`);
   console.log(`  By group (exposure, weighted): ${[...groups.entries()].map(([group, entry]) => `${group} ${m(entry.exposure)} ${m(entry.weighted)}`).join('; ')}.`);
+  const exams = engine.supervision(state);
+  if (exams.today) {
+    const { figures, scores } = exams.today;
+    console.log(`  An exam today would measure: ${EXAM_METRICS.filter((id) => figures[id] !== null).map((id) => `${id} ${(figures[id] as number).toFixed(3)} (${scores.metrics[id]?.toFixed(1)})`).join(', ')}; components ${CAMELS_COMPONENTS.map((id) => `${id} ${scores.components[id].toFixed(2)}`).join(', ')}; composite ${scores.composite.toFixed(2)}.`);
+  }
+  console.log(`  Reports: ${exams.history.map((entry) => `${engine.calendar.monthLabel(monthIndex(entry.month))} ${entry.ratings.composite}`).join(', ') || 'none'}.`);
   console.log(`  Leverage framework ${view.cblr.elected ? 'elected' : 'not elected'} (${view.cblr.status}): assets ${view.cblr.tests.assets.pass ? 'under' : 'over'} the limit, unused commitments ${(view.cblr.tests.offBalance.value * 100).toFixed(1)}% of assets (no more than ${(view.cblr.tests.offBalance.limit * 100).toFixed(0)}%), leverage ${(view.cblr.tests.leverage.value * 100).toFixed(2)}% (over ${(view.cblr.tests.leverage.limit * 100).toFixed(0)}%, grace over ${(view.cblr.tests.leverage.grace * 100).toFixed(0)}%). Targets: ${view.targets.byTarget.map((entry) => `${entry.id} ${(entry.ratio * 100).toFixed(2)}% against ${(entry.target * 100).toFixed(2)}% (room ${m(entry.room)})`).join(', ')}.`);
 }
 if (args.credit) {

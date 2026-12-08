@@ -6553,3 +6553,76 @@ about; the same bank electing the framework; a commercial lender; the other bank
 
 What stage 8 will meet: in a game whose economy has two recessions, 69 other banks are critically
 undercapitalized by its tenth year, and 52 at the end of the severe recession.
+
+### 2026-12-08 — Phase 6 stage 2: CAMELS and examinations (`10_capital_and_regulation.md` §5, §6.1-§6.2; `22_calibration_and_validation.md` §2; `03_time_and_turn_loop.md` §2)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 10 of 10 steps. Nothing in the data pipeline changed. Saves are
+version 39. No screen was added; Home has the words for two more alerts.
+
+**What was built.**
+
+- **The rating model** (`bank/camels.ts`), one scale for every bank: fifteen metrics, each scored
+  1 to 5 against four lines; a component between the mean of its metrics and the worst of them;
+  management half on its own metrics and half on how every other component stands; the
+  composite by the FDIC scorecard's weights, never more than half a point better than the worst
+  of capital, asset quality and management. Capital is scored no better than its category of
+  prompt corrective action allows; liquidity no better than a 4.5 while the bank borrows in an
+  emergency; a de novo keeping its capital has its losses judged against its plan (earnings no
+  worse than 3). Examiners lean on the last ratings, more when a bank has improved than when it
+  has weakened, and move each component by a draw from a new regulation stream of the seed.
+- **The player's exams** (`game/supervision.ts`, the regulatory calendar's phase): the first in
+  the bank's twelfth month, then every year through the de novo period and every eighteen months
+  for a small, sound, well-capitalized bank; the first-day letter a month before, the exam's fees
+  in its month ($25,000 and 0.004% of assets), the report two months after, alerts for both; the
+  examiner by charter, a state bank's alternating with its state.
+- **The other banks' exams** (`industry/supervision.ts`): rated from their filings as the game
+  opens, their next exams spread over the coming cycle, then each examined in its month. Their
+  ratings are hidden; the number of problem banks (composite 4 or 5) and their assets are public.
+- **Read model and tools**: `engine.supervision` (ratings, the exam cycle, what an exam today
+  would measure and score, reports, the problem banks); each month's net charge-offs in its
+  summary; `pnpm sim:run --regulation` gains the exams; `--layer industry` checks the problem
+  banks at the start (47 within 15, part of the chain); `--layer stress` prints them by year.
+
+**Deviations and what was left out.**
+
+- `10` §6.1 has asset quality and management rule the composite where weak; capital does too
+  here (6.2.1): without it a bank two months from closing for capital was rated a 3.
+- Charge-offs are judged against what the bank's own loans lose through the cycle, relative to
+  what every bank together lost against the same over the year (6.2.2), the spec's "vs peer":
+  judged on their rate alone, profitable card lenders were problem banks; against the cycle
+  alone, 35% of banks were problem banks in the severe recession.
+- Targeted exams (IT, BSA/AML, consumer compliance, trust) are part of the full scope; CRA keeps
+  its own cycle (stage 5). Findings, compliance staffing, policy compliance and remediation
+  (stage 3), and the de novo plan's adherence (stage 4) are not measured yet. The other banks'
+  management is judged on efficiency and growth, their sensitivity on their securities' marks:
+  they keep no limits and no measures of rate risk. An insured branch of a foreign bank is not rated.
+- A forecast holds the schedule and pays for an exam, and finds the last ratings (6.2.7).
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 6.2.1 to 6.2.8): the composite's
+rule; charge-offs against peers; the floors and caps; asymmetric memory; the bands fitted to the
+filings' spread; the cycle, letter, report and cost; exams in forecasts; the other banks' exams.
+Judgment figures are in `regulation/exams.json`.
+
+**Measured.** The chain's ten-year game (seed DE-NOVO) beside the commit before (`ec1f26c`), turn
+about; a commercial lender; the bank left to price by hand; the other banks as filed and in the
+severe recession.
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 10 of 10, 1,363 unit tests (stage 1) | 10 of 10 on the second run, 1,379 unit tests (the first missed the forecast's speed test beside the calibrations, 179 ms against 150) |
+| The other banks as filed, by composite 1 to 5; problem banks | | 426, 3,240, 523, 47, 3; 50 with $73B of assets (the FDIC's 47) |
+| Severe recession: problem banks as it opens, then at each year's end | | 50; 57, 118, 366, 488 (11.5% of banks; 2011's 884 were 11.5%) |
+| The ten-year game: its reports; quarter to June 2029 | ; $0.55M | 1, 1, 2, 2, 2, 2, 3 (June 2027 to June 2035); $0.54M (the exams' fees) |
+| A commercial lender's reports | | 2, 2, 3, 2, 2, 3, 3, 3 |
+| The bank priced by hand, which fails in August 2034 | | 1, 2, 3, 3, 3, 3, 3, 4 (the last of June 2034) |
+| Problem banks in the ten-year game: first year, 2033, tenth year | | 60 ($490B), 145 ($972B), 179 ($1.96T) |
+| The ten-year game: a month, a forecast, a preview, the save | 205 and 209 ms, 107 and 122 ms, 100 and 117 ms, 24.5 MB | 223 and 221 ms, 112 and 117 ms, 122 and 112 ms, 24.5 MB |
+| A forecast by itself, the median of five rounds of ten | 70 and 60 ms | 71 and 56 ms |
+| Its last hash | `083dd90a77d26a44` | `e506d508c6d10115` |
+
+What acceptance will meet: over the ten-year game the other banks' deposits grow 63% ($20.8T to
+$33.9T) and their equity 31% ($2.67T to $3.50T), so their leverage thins and exams rate more
+large banks as problems (a bank of $634 billion at 4.2% leverage among them). The ratings follow
+the capital; the capital is the other banks' growth without regard to it, which stage 4's
+turnaround and stage 8's closures act on, and Phase 8's capital management may need to.

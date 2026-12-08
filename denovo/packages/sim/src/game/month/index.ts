@@ -11,12 +11,14 @@ import { economySteps } from './economy';
 import { lendingSteps } from './lending';
 import { marketSteps } from './markets';
 import type { EngineParts, MonthSteps, MonthWork } from './parts';
+import { regulationSteps } from './regulation';
 import { runSteps } from './runs';
 import { treasurySteps } from './treasury';
 
 // Treasury opens its books before the month's loans are made: an advance repaid or taken changes what the bank can lend.
 // Runs come after treasury in the phase the month's deposits are planned in: a run takes its share of them once everything else that moves them is in the plan; and after the bank's own area where the month is reported, when its summary is written.
-const AREAS = [decideSteps, economySteps, marketSteps, bankSteps, treasurySteps, runSteps, lendingSteps, creditSteps];
+// The regulatory calendar comes last: it reads the books as the last month left them, and changes nothing another area reads this month.
+const AREAS = [decideSteps, economySteps, marketSteps, bankSteps, treasurySteps, runSteps, lendingSteps, creditSteps, regulationSteps];
 
 export function monthSteps(parts: EngineParts, work: MonthWork): MonthSteps {
   const steps: MonthSteps = {};

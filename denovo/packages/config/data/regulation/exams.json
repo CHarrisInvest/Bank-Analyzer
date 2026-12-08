@@ -1,0 +1,242 @@
+{
+  "schemaVersion": 1,
+  "source": "10_capital_and_regulation.md §5, §6.1-§6.2. The cycle and the composite's weights are the spec's (the weights are those the FDIC's scorecard gives the components); capital, asset quality and management rule the composite where weak. Charge-offs are a bank's over what its own mix of loans loses through the cycle, against the same for every bank together over the same year (the spec's 'vs peer'). Every band, the judgment's noise and memory, the floors, the de novo cap on earnings and the cost of an exam are judgment figures, set once: the bands were set to the spread of the June 2026 filings so that the banks as filed give the 47 problem banks of 22 §2 (50 with $73 billion of assets), and the forced severe recession then peaks at 488 problem banks, 11.5% of banks, as 2011's 884 were.",
+  "cycle": {
+    "standardMonths": 12,
+    "extendedMonths": 18,
+    "extendedBelowAssets": 3000000000,
+    "extendedAtMostComposite": 2,
+    "firstExamMonth": 11,
+    "deNovoMonths": 36,
+    "letterMonthsBefore": 1,
+    "reportMonthsAfter": 2
+  },
+  "cost": {
+    "fixed": 25000,
+    "perAssets": 4e-05,
+    "line": "professional"
+  },
+  "judgment": {
+    "memoryBetter": 0.4,
+    "memoryWorse": 0.15,
+    "noise": 0.3,
+    "worstWeight": 0.6
+  },
+  "composite": {
+    "weights": {
+      "capital": 0.25,
+      "assetQuality": 0.2,
+      "management": 0.25,
+      "earnings": 0.1,
+      "liquidity": 0.1,
+      "sensitivity": 0.1
+    },
+    "dominantGap": 0.5,
+    "dominant": [
+      "capital",
+      "assetQuality",
+      "management"
+    ]
+  },
+  "management": {
+    "ownWeight": 0.5
+  },
+  "deNovoEarningsCap": 3,
+  "emergencyFloor": 4.5,
+  "capitalFloors": {
+    "adequatelyCapitalized": 2.5,
+    "undercapitalized": 4,
+    "significantlyUndercapitalized": 4.5,
+    "criticallyUndercapitalized": 5
+  },
+  "assumptionsOffAdd": 0.5,
+  "problemFromComposite": 4,
+  "problemBanksAtStart": {
+    "target": 47,
+    "tolerance": 15,
+    "source": "22_calibration_and_validation.md §2: the FDIC's problem banks as of the second quarter of 2026."
+  },
+  "metrics": {
+    "leverage": {
+      "component": "capital",
+      "weight": 1,
+      "better": "higher",
+      "bands": [
+        0.12,
+        0.085,
+        0.065,
+        0.05
+      ]
+    },
+    "totalRatio": {
+      "component": "capital",
+      "weight": 1,
+      "better": "higher",
+      "bands": [
+        0.2,
+        0.13,
+        0.11,
+        0.09
+      ]
+    },
+    "tangibleEquityAllIn": {
+      "component": "capital",
+      "weight": 0.5,
+      "better": "higher",
+      "bands": [
+        0.11,
+        0.075,
+        0.055,
+        0.035
+      ]
+    },
+    "classified": {
+      "component": "assetQuality",
+      "weight": 1,
+      "better": "lower",
+      "bands": [
+        0.01,
+        0.1,
+        0.25,
+        0.45
+      ]
+    },
+    "chargeOffs": {
+      "component": "assetQuality",
+      "weight": 0.5,
+      "better": "lower",
+      "bands": [
+        0.75,
+        1.5,
+        2.5,
+        4.0
+      ]
+    },
+    "concentration": {
+      "component": "assetQuality",
+      "weight": 0.5,
+      "better": "lower",
+      "bands": [
+        0.5,
+        1.0,
+        1.5,
+        2.5
+      ]
+    },
+    "breaches": {
+      "component": "management",
+      "weight": 1,
+      "better": "lower",
+      "bands": [
+        0.5,
+        2.5,
+        5.5,
+        9.5
+      ]
+    },
+    "growth": {
+      "component": "management",
+      "weight": 0.5,
+      "better": "lower",
+      "bands": [
+        0.25,
+        0.4,
+        0.6,
+        1
+      ]
+    },
+    "efficiency": {
+      "component": "management",
+      "weight": 0.5,
+      "better": "lower",
+      "bands": [
+        0.55,
+        0.75,
+        0.9,
+        1.1
+      ]
+    },
+    "returnOnAssets": {
+      "component": "earnings",
+      "weight": 1,
+      "better": "higher",
+      "bands": [
+        0.014,
+        0.008,
+        0.003,
+        -0.005
+      ]
+    },
+    "liquidAssets": {
+      "component": "liquidity",
+      "weight": 1,
+      "better": "higher",
+      "bands": [
+        0.3,
+        0.15,
+        0.1,
+        0.06
+      ]
+    },
+    "wholesale": {
+      "component": "liquidity",
+      "weight": 0.5,
+      "better": "lower",
+      "bands": [
+        0.05,
+        0.2,
+        0.35,
+        0.5
+      ]
+    },
+    "uninsured": {
+      "component": "liquidity",
+      "weight": 0.5,
+      "better": "lower",
+      "bands": [
+        0.25,
+        0.45,
+        0.6,
+        0.75
+      ]
+    },
+    "rateRiskUse": {
+      "component": "sensitivity",
+      "weight": 1,
+      "better": "lower",
+      "bands": [
+        0.5,
+        0.8,
+        1,
+        1.5
+      ]
+    },
+    "marksToCapital": {
+      "component": "sensitivity",
+      "weight": 1,
+      "better": "lower",
+      "bands": [
+        0.05,
+        0.2,
+        0.35,
+        0.5
+      ]
+    }
+  },
+  "otherBanks": {
+    "commercialRealEstateBooks": [
+      "creOffice",
+      "creRetail",
+      "creIndustrial",
+      "creHotel",
+      "creOther",
+      "multifamily",
+      "construction1to4",
+      "landDevelopment"
+    ],
+    "constructionBooks": [
+      "construction1to4",
+      "landDevelopment"
+    ]
+  }
+}

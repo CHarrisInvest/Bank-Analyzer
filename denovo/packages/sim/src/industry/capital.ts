@@ -34,6 +34,12 @@ export interface BankCapital {
   readonly leverageRatio: number;
   /** Tier 1 over total assets: what the critically undercapitalized line is drawn on. */
   readonly tangibleEquityRatio: number;
+  /** Tier 1 with the marks on securities that it leaves out, after tax (capital all in, 09 §3), dollars; and over assets marked the same way. */
+  readonly tier1AllIn: number;
+  readonly tangibleEquityAllInRatio: number;
+  /** Loans 90 days past due or not accruing, and the allowance, dollars. */
+  readonly pastDue: number;
+  readonly allowance: number;
   readonly category: PcaCategory;
   /** True where the bank elected the community bank leverage ratio and its leverage keeps it there. */
   readonly framework: boolean;
@@ -157,7 +163,7 @@ export function createIndustryCapital(model: IndustryModel, rules: CapitalConfig
     for (let line = 0, at = bank * L; line < L; line++, at++) assets += (sheet.assetSign[line] as number) * (state.sheet[at] as number);
     const measuredOn = assetsGiven ?? assets;
     if (model.filed[bank] !== 1) {
-      return { reported: false, cet1: 0, tier1: 0, totalCapital: 0, riskWeightedAssets: 0, totalAssets: assets, leverageAssets: measuredOn, cet1Ratio: 0, tier1Ratio: 0, totalRatio: 0, leverageRatio: 0, tangibleEquityRatio: 0, category: 'wellCapitalized', framework: false, buffer: null, maxPayoutShare: 1 };
+      return { reported: false, cet1: 0, tier1: 0, totalCapital: 0, riskWeightedAssets: 0, totalAssets: assets, leverageAssets: measuredOn, cet1Ratio: 0, tier1Ratio: 0, totalRatio: 0, leverageRatio: 0, tangibleEquityRatio: 0, tier1AllIn: 0, tangibleEquityAllInRatio: 0, pastDue: 0, allowance: 0, category: 'wellCapitalized', framework: false, buffer: null, maxPayoutShare: 1 };
     }
     const retained = (state.sheet[bank * L + sheet.retainedEarnings] as number) - (retainedAtStart[bank] as number);
     const marks = ociIncluded[bank] ? (afsShare[bank] as number) * ((state.securitiesGain[bank] as number) - (gainAtStart[bank] as number)) * taxed : 0;
@@ -176,7 +182,12 @@ export function createIndustryCapital(model: IndustryModel, rules: CapitalConfig
     const riskBased = categoryOf({ cet1: cet1Ratio, tier1: tier1Ratio, total: totalRatio, leverage: leverageRatio, tangible: tangibleEquityRatio });
     const category = framework && riskBased !== 'criticallyUndercapitalized' ? 'wellCapitalized' : riskBased;
     const buffer = framework || !(riskWeightedAssets > 0) ? null : conservationBuffer(rules, { cet1: cet1Ratio, tier1: tier1Ratio, total: totalRatio });
-    return { reported: true, cet1, tier1, totalCapital, riskWeightedAssets, totalAssets: assets, leverageAssets, cet1Ratio, tier1Ratio, totalRatio, leverageRatio, tangibleEquityRatio, category, framework, buffer, maxPayoutShare: maxPayoutShare(rules, buffer) };
+    // All in: the marks capital leaves out, after tax. A bank whose capital counts the marks on securities for sale leaves out only those held to maturity.
+    const left = (ociIncluded[bank] ? 1 - (afsShare[bank] as number) : 1) * (state.securitiesGain[bank] as number) * taxed;
+    const tier1AllIn = tier1 + left;
+    let pastDue = 0;
+    for (let p = 0; p < B; p++) pastDue += lateOf(state, bank, p);
+    return { reported: true, cet1, tier1, totalCapital, riskWeightedAssets, totalAssets: assets, leverageAssets, cet1Ratio, tier1Ratio, totalRatio, leverageRatio, tangibleEquityRatio, tier1AllIn, tangibleEquityAllInRatio: ratio(tier1AllIn, measuredOn + left), pastDue, allowance, category, framework, buffer, maxPayoutShare: maxPayoutShare(rules, buffer) };
   }
 
   return {

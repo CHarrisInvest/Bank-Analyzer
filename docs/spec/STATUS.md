@@ -4,10 +4,11 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**As of 2026-12-08, Phase 6 stage 1 (capital in full) is done**, its checks passed on GitHub, and it
-waits in pull request #377 to be merged into `de-novo` (the log, "Phase 6 stage 1: capital in full"). The Phase 6 plan is in the log
-("Phase 6 plan", 2026-12-08), and the owner answered its seven decisions as recommended
-(`OWNER_DECISIONS.md` 6.P1 to 6.P7). **Next is Phase 6 stage 2: CAMELS and examinations.**
+**As of 2026-12-08, Phase 6 stages 1 (capital in full) and 2 (CAMELS and examinations) are done**
+and wait in pull request #377 to be merged into `de-novo` (the log, "Phase 6 stage 1" and "Phase 6
+stage 2"). The Phase 6 plan is in the log ("Phase 6 plan", 2026-12-08), and the owner answered its
+seven decisions as recommended (`OWNER_DECISIONS.md` 6.P1 to 6.P7). **Next is Phase 6 stage 3:
+compliance programs, concentrations and findings.**
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -55,25 +56,30 @@ Phase 6 follows the plan in the log, "Phase 6 plan" (2026-12-08), as the owner a
 | Stage | What | Commit |
 |---|---|---|
 | 1 | Capital in full: risk-weighted assets past due and off the balance sheet, the conservation buffer, the community bank leverage ratio in full, the bank's own capital targets, the other banks' capital on all four ratios and their dividends held to the buffer | `f1094ad6` (pull request #377, waiting to be merged) |
+| 2 | CAMELS and examinations: one rating model for every bank, the player's exam cycle, letter, cost and report, the other banks' ratings from their filings (50 problem banks) and their exams | this stage's commit (pull request #377, waiting to be merged) |
 
 The checks on GitHub passed for stage 1's commit (`f1094ad6`) on pull request #377: "De Novo checks" and "Checks".
 
-Stage 1 as last verified (cloud session on Linux, the committed data, `pnpm verify`, 10 of 10 steps): 1,363 unit tests; both backtests, the severe recession, the credit model and the stress test of runs pass, the beta backtest's middle bank at 0.39 rising and 0.24 falling (filings 0.36 and 0.20); the default game earns $0.55M in the quarter to June 2029; a ten-year game holds every invariant at 195 ms a month on that machine, with a forecast in 100 ms, a preview in 100 ms and a save of 24.5 MB; 32 browser tests, screenshots not compared.
-Saves are version 38. Data version `2026-06-30-ba8e91da0b`, unchanged.
+Stage 2 as last verified (cloud session on Linux, the committed data, `pnpm verify`, 10 of 10 steps on its second run; the first missed the forecast's speed test, 179 ms beside the calibrations, where a forecast by itself is as fast as at the commit before): 1,379 unit tests; both backtests, the severe recession, the credit model, the stress test of runs and the 47 problem banks at the start pass; the default game earns $0.54M in the quarter to June 2029; a ten-year game holds every invariant at 206 ms a month on that machine, with a forecast in 83 ms, a preview in 122 ms and a save of 24.5 MB; 32 browser tests, screenshots not compared.
+Saves are version 39. Data version `2026-06-30-ba8e91da0b`, unchanged.
 
 ## Next
 
-**Phase 6 stage 2, CAMELS and examinations** (the log, "Phase 6 plan": every bank rated from its own
-figures with examiners' judgment and memory, the cycle, the letter before, the cost of the month,
-the report after; the other banks' ratings at the start, fitted to 47 problem banks within 15), then
-the stages of the plan in order: 3 compliance programs, concentrations and findings; 4 enforcement,
-prompt corrective action and the de novo period; 5 CRA; 6 applications and charters; 7
-assessments, the fund, thresholds and step costs; 8 failure and resolution; 9 Policy and Delegated
-modes; 10 screens; 11 acceptance. Each stage in a fresh session once the owner says so (`CLAUDE.md`
-§8.10). Where a setting, a step of the month, a config file and a decision screen are added is in
-`CLAUDE.md` §8.7. The other banks' capital is `industry/capital.ts` (`createIndustryCapital`,
-reached through `industryMonth.runs.capital`); the player's is `bank/capital.ts`, its read model
-`engine.capital`, and `pnpm sim:run --regulation` prints both: later stages extend it.
+**Phase 6 stage 3, compliance programs, concentrations and findings** (the log, "Phase 6 plan": the
+five programs and their cost, a new decision area (6.P4); the findings, each a condition and a
+deadline: the board's limits passed, deposit assumptions off, the investment policy, capital all
+in, concentrations, property held past the limit, lending through partners beyond what third-party
+risk oversees, the allowance; civil money penalties; a hedge that has outgrown what it hedges taken
+out of hedge accounting), then the stages of the plan in order: 4 enforcement, prompt corrective
+action and the de novo period; 5 CRA; 6 applications and charters; 7 assessments, the fund,
+thresholds and step costs; 8 failure and resolution; 9 Policy and Delegated modes; 10 screens; 11
+acceptance. Each stage in a fresh session once the owner says so (`CLAUDE.md` §8.10). Where a
+setting, a step of the month, a config file and a decision screen are added is in `CLAUDE.md` §8.7.
+The other banks' capital is `industry/capital.ts` and their exams `industry/supervision.ts`
+(`parts.supervision`); the player's capital `bank/capital.ts` and exams `game/supervision.ts`,
+read as `engine.capital` and `engine.supervision`; the ratings are reckoned in `bank/camels.ts`.
+`pnpm sim:run --regulation` prints them: later stages extend it. Stage 3's findings and compliance
+feed the management component: management's own metrics are in `EXAM_METRICS`.
 
 ### Left for later phases
 
@@ -111,7 +117,13 @@ reached through `industryMonth.runs.capital`); the player's is `bank/capital.ts`
 
 ## Waiting on the owner
 
-No decision. Phase 6 stage 1 took eight decisions as it recommended (`OWNER_DECISIONS.md` 6.1.1
+No decision. Phase 6 stage 2 took eight decisions as it recommended (`OWNER_DECISIONS.md` 6.2.1 to
+6.2.8), which are the owner's to read and to overturn: 6.2.1 has capital rule the composite beside
+asset quality and management; 6.2.2 judges charge-offs against peers in the same economy; 6.2.5
+fits the bands to give the problem banks of June 2026 (50); 6.2.6 sets the cycle and an exam's cost.
+The stage found, for acceptance, that the other banks' balance sheets outgrow their capital over a
+game, so that exams rate more large banks as problems by its tenth year (the log, "Phase 6 stage
+2"). Phase 6 stage 1 took eight decisions as it recommended (`OWNER_DECISIONS.md` 6.1.1
 to 6.1.8), which are the owner's to read and to overturn: 6.1.1 leaves the stress capital buffer and
 the surcharge of the largest banks to Phase 8's holding companies; 6.1.5 has a bank on the community
 bank leverage ratio save $20,000 a year of reporting; 6.1.6 opens every bank with targets of 9%
@@ -194,7 +206,9 @@ reasons, or because a step could not run, is listed here until it is done.
   2026-12-07; `OWNER_DECISIONS.md` W12). The reference images in
   `denovo/apps/web/e2e/snapshots/` were taken with Edge on Windows and are compared only there,
   so a cloud session cannot retake them. Delete the files there, run
-  `pnpm --filter @denovo/web e2e:update` and look at the new images. Phase 6 stage 1 changed no
+  `pnpm --filter @denovo/web e2e:update` and look at the new images. Phase 6 stage 2 changed no
+  screen; the default game pays for its exams from its twelfth month, and Home has the words for
+  two more alerts (the examiners' first-day letter, their report). Phase 6 stage 1 changed no
   screen and no figure of the default game: Home has the words for three more alerts (capital
   under the bank's own target, the leverage framework's grace begun, the framework left), and a
   game in the county markets differs a little in the other banks' figures. Stage 13 changed no screen,

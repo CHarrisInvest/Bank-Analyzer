@@ -338,17 +338,20 @@ describe('journal retention', () => {
 // leverage ratio and, qualifying, no longer pays for the risk-based schedule of its reports ($20,000 a year off professional fees);
 // the state gained the framework's quarters of grace, the flag of the targets' alert, the bank's own capital targets, the risk-based
 // ratios of each month's summary, and the buffer and what is off the balance sheet in its capital.
+// Re-pinned 2026-12-08 with CAMELS and examinations (docs/spec/24, Phase 6 stage 2): results changed. The bank is examined from its
+// twelfth month and pays for each exam in its month (fees on the professional line); the state gained the exam record, each month's
+// net charge-offs in its summary, the other banks' ratings and exam months, and the regulation stream of the seed.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"aad7f459d1b76ffe"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"47266f6034e85109"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"b7ad7eea6d460db7"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"c0d412a3d86e1ea5"`);
   });
 });
 

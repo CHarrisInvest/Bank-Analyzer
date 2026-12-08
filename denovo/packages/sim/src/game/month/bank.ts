@@ -26,6 +26,7 @@ import { accrueIncomeTax, payIncomeTax, taxRate } from '../../bank/tax';
 import type { MonthIndex } from '../../core/ids';
 import { MONTHS_PER_QUARTER } from '../../core/time';
 import { officeCosts } from '../network';
+import { examCosts } from '../supervision';
 import { reconcileFranchise } from '../franchise';
 import { type Alert, type GameState, type MonthSummary } from '../state';
 import { decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
@@ -62,6 +63,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       wellCapitalized: capital.wellCapitalized,
       cet1Ratio: capital.cet1Ratio,
       totalRatio: capital.totalRatio,
+      netChargeOffs: bank.loans.chargedOff.reduce((total, value) => total + value, 0) - bank.loans.recovered.reduce((total, value) => total + value, 0),
     };
   }
 
@@ -164,7 +166,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     opex: [
       (state, ctx) => {
-        payOperatingExpenses(catalog, state.bank, ctx.month, addCosts(addCosts(addCosts(markets ? officeCosts(catalog, markets, state, ctx.month) : undefined, loanPlatformCosts(catalog, state)), addCosts(programCosts(catalog, state.programs, decisionsOf(state).partners.development, ctx.month), workoutCosts(catalog, state.bank.loans.workouts, decisionsOf(state).workouts))), frameworkSaving(state)));
+        payOperatingExpenses(catalog, state.bank, ctx.month, addCosts(addCosts(addCosts(markets ? officeCosts(catalog, markets, state, ctx.month) : undefined, loanPlatformCosts(catalog, state)), addCosts(programCosts(catalog, state.programs, decisionsOf(state).partners.development, ctx.month), workoutCosts(catalog, state.bank.loans.workouts, decisionsOf(state).workouts))), addCosts(frameworkSaving(state), examCosts(catalog, state, ctx.month))));
         accrueDepositInsurance(catalog, state.bank, ctx.month, ctx.month, quarterStart(ctx.month));
         // Paid here, ahead of funding, so the funding step finds the cash for it.
         if (quarterStart(ctx.month)) payIncomeTax(catalog, state.bank, ctx.month);

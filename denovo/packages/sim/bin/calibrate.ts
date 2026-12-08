@@ -32,7 +32,7 @@
  * Reads the starting data from the shipped data assets; nothing is fetched. Exits with an error
  * when a band is missed under the Historical setting, which the bands are for.
  */
-import { calibrationConfig, capitalConfig, cohortsConfig, creditConfig, loanProducts, PCA_CATEGORIES, ECONOMIC_VOLATILITIES, industryConfig, macroModelConfig, outlookConfig, tiersConfig, type EconomicVolatility } from '@denovo/config';
+import { calibrationConfig, capitalConfig, cohortsConfig, creditConfig, examsConfig, loanProducts, PCA_CATEGORIES, ECONOMIC_VOLATILITIES, industryConfig, macroModelConfig, outlookConfig, tiersConfig, type EconomicVolatility } from '@denovo/config';
 import { bankSeedsMetaSchema, banksFileSchema, creditUnionsFileSchema, currentDataSchema, decodeColumns, depositModelsFileSchema, depositTamMetaSchema, geoIndexSchema, geoStatesSchema, loanFeeTamMetaSchema, loanFootprintMetaSchema, macroHistoryMetaSchema, macroInitialStateSchema, type MacroInitialState } from '@denovo/data-schema';
 import { runBacktest } from './backtest';
 import { runDepositBacktest } from './deposit-backtest';
@@ -43,7 +43,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { againstBands, buildIndustryModel, capitalCounts, createIndustryCapital, industryCreditParts, buildMacroModel, createIndustryMonth, createIndustryState, createMacroState, industryFailures, industryResults, industryStartChecks, industryTotals, macroMeasures, marketRatesOf, measureMacro, pastRatesOf, measureRecession, NO_CYCLE, type CalibrationRow, type EngineAssets } from '../src/index';
+import { againstBands, buildIndustryModel, capitalCounts, createIndustryCapital, createIndustrySupervision, industryCreditParts, buildMacroModel, createIndustryMonth, createIndustryState, createMacroState, industryFailures, industryResults, industryStartChecks, industryTotals, macroMeasures, marketRatesOf, measureMacro, pastRatesOf, measureRecession, NO_CYCLE, type CalibrationRow, type EngineAssets } from '../src/index';
 
 const { values: args } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== '--'),
@@ -116,6 +116,15 @@ function industryLayer(): never {
   const regulatory = createIndustryCapital(model, capitalConfig);
   const counts = capitalCounts(model, regulatory, state);
   console.log(`Capital as filed: ${PCA_CATEGORIES.map((category, i) => `${counts.byCategory[i]} ${category}`).join(', ')}; ${counts.payoutLimited} held by the conservation buffer in what they may pay out.`);
+  // Their ratings as the game opens, from their filings (10 §6.1; 22 §2: the problem banks).
+  const supervision = createIndustrySupervision(model, regulatory, examsConfig, creditConfig.concentration, loanProducts);
+  supervision.step(state, 0, null);
+  const byComposite = [1, 2, 3, 4, 5].map((rating) => Array.from({ length: model.count }, (_, b) => supervision.ratings(state, b)?.composite).filter((composite) => composite === rating).length);
+  const problems = supervision.problemBanks(state);
+  const { target: problemTarget, tolerance: problemTolerance } = examsConfig.problemBanksAtStart;
+  const problemsPass = Math.abs(problems.banks - problemTarget) <= problemTolerance;
+  console.log(`Ratings as filed, by composite 1 to 5: ${byComposite.join(', ')}.`);
+  console.log(`${problemsPass ? 'ok  ' : 'MISS'}  ${'Problem banks (composite 4 or 5)'.padEnd(42)} ${String(problems.banks).padStart(8)}   published ${problemTarget}, within ${problemTolerance}; $${(problems.assets / 1e9).toFixed(1)}B of assets`);
 
   // The first quarter of play (July to September), nothing in the economy moving.
   const month = createIndustryMonth(model);
@@ -142,7 +151,7 @@ function industryLayer(): never {
   console.log(`      ${'Net charge-offs over loans, a year'.padEnd(42)} ${(quarter.chargeOffRate * 100).toFixed(2).padStart(7)}%`);
   if (untied.length > 0) console.log(`Banks that do not tie after the quarter:\n  ${untied.join('\n  ')}`);
   console.log(missed === 0 ? '\nPASS: the first simulated quarter is within tolerance of the published figures.' : `\n${missed} of ${simulated.length} simulated figures are outside their tolerance.`);
-  process.exit(failures.length > 0 || untied.length > 0 || missed > 0 ? 1 : 0);
+  process.exit(failures.length > 0 || untied.length > 0 || missed > 0 || !problemsPass ? 1 : 0);
 }
 if (args.layer === 'industry') industryLayer();
 

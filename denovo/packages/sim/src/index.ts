@@ -298,6 +298,9 @@ export {
 } from './bank/capital';
 export { capitalView, type CapitalView, type RatioView, type RiskGroup, type RiskItemView } from './game/capital-views';
 export { capitalCounts, createIndustryCapital, type BankCapital, type IndustryCapital } from './industry/capital';
+export { createIndustrySupervision, type IndustrySupervision } from './industry/supervision';
+export { createSupervisionState, examCosts, examinerOf, playerExamFigures, playerExamScores, playerRatings, recordBreaches, stepPlayerExams, supervisionStateProblem, supervisionView, type ExamMonth, type SupervisionState, type SupervisionView } from './game/supervision';
+export { bandScore, examCycle, judgeExam, RATING_SLOTS, ratingsFrom, scoreExam, storeRatings, type ExamFigures, type ExamScores, type Ratings } from './bank/camels';
 export { fundBank, fundingRoom, houseFundingPlan, houseWaterfall, lendingCapacity, lendingSources, type AutoInvest, type FundingPlan, type FundingResult, type StepRoom, type WaterfallStep } from './bank/funding';
 export { bandOf, decideAutoInvest, decideDepositRates, decideLoanPricing, fundingRatio, NO_AUTOMATION, stepAutomation, type Automation } from './agents/assemble';
 export { bandGap, moveToward, postureWanted, premiumWanted, type Band, type DepositNeed, type LendingNeed } from './agents/funding-rule';
