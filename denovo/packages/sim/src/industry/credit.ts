@@ -50,8 +50,8 @@ export interface IndustryCredit {
    * the first month it is called on a state.
    */
   step(state: IndustryState, env: IndustryCreditEnv, repaid: Float64Array, chargedOff: Float64Array): void;
-  /** Before the month: each bank's standards answer to lenders' tightening and to its own losses. */
-  decide(state: IndustryState, tightening: Tightening | null): void;
+  /** Before the month: each bank's standards answer to lenders' tightening and to its own losses, and `tighterBy(bank)` levels more where a bank is turning around. */
+  decide(state: IndustryState, tightening: Tightening | null, tighterBy?: ((bank: number) => number) | null): void;
   /** By book: what the credit model expects the industry's book to lose in a year as things stand, over what it expected at the start. Valid after `step`. */
   readonly outlook: Float64Array;
 }
@@ -423,7 +423,7 @@ export function createIndustryCredit(model: IndustryModel): IndustryCredit {
     state.creditMonths += 1;
   }
 
-  function decide(state: IndustryState, tightening: Tightening | null): void {
+  function decide(state: IndustryState, tightening: Tightening | null, tighterBy: ((bank: number) => number) | null = null): void {
     const { standards } = settings;
     const levels = model.tierSets.standards.length;
     const index = [tightening?.consumer ?? 0, tightening?.commercialRealEstate ?? 0, tightening?.business ?? 0];
@@ -436,7 +436,7 @@ export function createIndustryCredit(model: IndustryModel): IndustryCredit {
       const rate = loans > 0 ? lost / loans : 0;
       const tone = (kindShare[b * 3] as number) * (index[0] as number) + (kindShare[b * 3 + 1] as number) * (index[1] as number) + (kindShare[b * 3 + 2] as number) * (index[2] as number);
       const moved = clamp(standards.perTightening * tone + standards.perChargeOffPoint * (rate - (startRate[b] as number)) * 100, -standards.mostMove, standards.mostMove);
-      const target = clamp((startLevel[b] as number) + moved, 1, levels);
+      const target = clamp((startLevel[b] as number) + moved + (tighterBy ? tighterBy(b) : 0), 1, levels);
       const level = (state.standards[b] as number) + (target - (state.standards[b] as number)) * standards.adjustmentPerMonth;
       state.standards[b] = level;
       // It lends as much less, or more, as its standards now approve against what they approved at the start.

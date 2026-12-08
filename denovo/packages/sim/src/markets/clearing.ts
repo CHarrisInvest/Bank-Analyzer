@@ -373,6 +373,8 @@ export interface DepositVisitor {
   readonly rates: ArrayLike<number>;
   /** By segment: what its pricing and customers add beyond one rate; all relationship money on one rate when left out. */
   readonly terms?: readonly GuestTerms[];
+  /** The most new money it takes this month, dollars, where its growth is held (enforcement, prompt corrective action, its business plan): what it does not take goes to the county's other holders, by their pull. No limit when left out. */
+  readonly room?: number;
 }
 
 /** What the clearing needs to take a month of the banks' runs out of the markets (08 §8). */
@@ -556,6 +558,8 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
 
   function clear(state: MarketState, banks: IndustryState, countyGrowth: ArrayLike<number> | null, visitor?: DepositVisitor, runs?: DepositRuns): Float64Array {
     const guest = visitor?.guest;
+    /** What the visitor may still take of the month's new money, dollars, where its growth is held. */
+    let roomLeft = visitor?.room ?? Number.POSITIVE_INFINITY;
     if (visitor && guest) {
       guest.counties.forEach((county, k) => (visitorAt[county] = k));
       for (let s = 0; s < S; s++) guest.perceivedRate[s] = (guest.perceivedRate[s] as number) + ((visitor.rates[s] as number) - (guest.perceivedRate[s] as number)) * d.partialAdjustment;
@@ -689,9 +693,16 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
         const inMotion = Math.max(0, moving + total * growth);
         const shrink = inMotion > 0 || !(staying > 0) ? 1 : grown / staying;
         let sum = 0;
+        // What a visitor whose growth is held refuses of what its pull draws, which the county's other holders take by theirs.
+        let refused = 0;
+        let otherPulls = 0;
         if (guest && own) {
           const kept = (ownBalance - own.lost) * shrink;
-          const gained = pulls > 0 ? (inMotion * own.pull) / pulls : 0;
+          const drawn = pulls > 0 ? (inMotion * own.pull) / pulls : 0;
+          otherPulls = pulls - own.pull;
+          const gained = drawn > roomLeft && otherPulls > 0 ? Math.max(0, roomLeft) : drawn;
+          refused = drawn - gained;
+          roomLeft -= gained;
           guest.depositLost[k * S + s] = ownBalance - kept;
           guest.depositGained[k * S + s] = gained;
           // A county that shrinks takes from the money that came for the rate as from the rest.
@@ -701,7 +712,8 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
         }
         for (let i = 0; i < count; i++) {
           const h = from + i;
-          const balance = ((state.deposits[h * S + s] as number) - (leaving[i] as number)) * shrink + (pulls > 0 ? (inMotion * (pull[i] as number)) / pulls : 0);
+          let balance = ((state.deposits[h * S + s] as number) - (leaving[i] as number)) * shrink + (pulls > 0 ? (inMotion * (pull[i] as number)) / pulls : 0);
+          if (refused > 0) balance += (refused * (pull[i] as number)) / otherPulls;
           state.deposits[h * S + s] = balance;
           sum += balance;
         }

@@ -14,6 +14,7 @@ import { makeForSale, sellHeldForSale } from '../../bank/sales';
 import { fundingStandingOf, saleMarketOf } from '../sales';
 import { buyParticipations, observePrograms, offerParticipations, offerPartners, partnerLending, type PurchaseResults } from '../programs';
 import { netAssets, totalDeposits } from '../../bank/measures';
+import { cashBalance } from '../../bank/bank';
 import { roundHalfAway } from '../../core/money';
 import { lendingCapacityOf } from '../network';
 import { MATERIAL_ACTIONS, MATERIAL_LOANS, PARTICIPATION_BUYS, PARTICIPATION_OFFERS, PARTNER_MONTH, PARTNER_OFFERS, PARTNER_RECORD, decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
@@ -58,6 +59,12 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           capacity = within.capacity;
           heldBy = within.held;
         } else capacity = lendingCapacity(catalog, bank, state.rates, minimumCash, standing, chosen.waterfall);
+        // Where the bank's growth is held (enforcement, prompt corrective action, its business plan), it lends out of its own cash and no further than the month's hold leaves: what it would raise by selling securities counts against the room too, for the waterfall may borrow it first.
+        if (Number.isFinite(work.hold.borrowRoom)) {
+          const sources = lendingSources(catalog, bank, state.rates, minimumCash, standing, chosen.waterfall);
+          const own = cashBalance(catalog, bank) - minimumCash;
+          capacity = Math.min(capacity, Math.max(0, Math.floor(own + Math.min(Math.max(0, sources.cash - own) + sources.borrowed, work.hold.borrowRoom))));
+        }
         const room = Math.max(0, capacity - bills);
         // The month's approvals join the pipeline, and what is due closes, as far as the bank's offices can close it.
         advancePipeline(catalog, bank.loans, loanPlan, lendingCapacityOf(catalog, state.franchise), work.params as BankLoanParams, closing);

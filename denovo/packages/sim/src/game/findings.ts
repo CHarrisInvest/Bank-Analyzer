@@ -11,8 +11,8 @@
  * remediation takes); one still unmet at its deadline is past due.
  *
  * Findings are soft (the owner's decision 6.P2): they weigh on management's rating, a program's
- * cost remediation and can bring a civil money penalty, and stage 4 escalates what is left past
- * due. The one thing a finding does on its own is the allowance's: examiners require a build
+ * cost remediation and can bring a civil money penalty, and one left past due raises the
+ * enforcement action in force (`game/enforcement.ts`). The one thing a finding does on its own is the allowance's: examiners require a build
  * (07 §9), and the allowance is reckoned on no less than the model calls for while it stands.
  *
  * Findings come of exams in the game alone: a forecast holds them as they stand.

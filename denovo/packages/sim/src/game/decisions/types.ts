@@ -25,7 +25,8 @@ export interface ValidationIssue {
   /** The control at fault, e.g. "depositRates.savings". */
   readonly control: string;
   /** A stable code the UI turns into a message. */
-  readonly code: 'unknown' | 'outOfRange' | 'notWholeNumber' | 'notAllowed' | 'undercapitalized';
+  /** `restricted`: barred by an enforcement action or the bank's capital category (10 §4.1, §6.3); `notInPlan`: inside the de novo period, beyond what the business plan covers, which needs the regulator's non-objection (10 §5). */
+  readonly code: 'unknown' | 'outOfRange' | 'notWholeNumber' | 'notAllowed' | 'undercapitalized' | 'restricted' | 'notInPlan';
   readonly min?: number;
   readonly max?: number;
 }
@@ -42,6 +43,8 @@ export interface OfficeLimits {
   readonly underWay: number;
   /** False while the bank is too short of capital for a branch application to be approved. */
   readonly branchesAllowed: boolean;
+  /** True while an enforcement action or the bank's capital category bars new offices of any kind. */
+  readonly restricted?: boolean;
 }
 
 /** What a patch is checked against beyond the settings: where the bank's approvals, partners and offers stand. Without it, nothing that depends on them can be changed. */
@@ -66,6 +69,13 @@ export interface PatchStanding {
   readonly heldToMaturityOpen: boolean;
   /** Hedges: the numbers of those the bank holds, and whether a dealer will, on its capital, write it a new one. */
   readonly hedges: { readonly held: readonly number[]; readonly open: boolean };
+  /**
+   * New lines of business (a kind of lending the bank does not lend in, a partner's program) and
+   * approvals: `barred` while an enforcement action or the bank's capital category bars them;
+   * `plan`, inside the de novo period, what its business plan covers (by loan product, whether the
+   * plan lends in its kind of lending). Nothing is barred where left out.
+   */
+  readonly activities?: { readonly barred: boolean; readonly plan: { readonly loans: readonly boolean[]; readonly partners: boolean } | null };
 }
 
 /** What a bank is opened with. Without a business model every product in the catalog is offered (headless runs and tests). */
@@ -108,6 +118,8 @@ export interface DecideContext {
   readonly loans: readonly RuledLoan[];
   /** False where the bank, on its capital as last measured, is not well capitalized: what it may pay on deposits is then capped. */
   readonly wellCapitalized: boolean;
+  /** True where it is significantly undercapitalized or worse: it may then pay no more than the market's rate (10 §4.1). */
+  readonly prevailingRates: boolean;
   /** How far apart the banks of the bank's counties were on each kind of deposit; null where the bank is in no county market. */
   readonly surveyRange: Readonly<Record<string, SurveyRange>> | null;
   /** Where the bank's liquidity stood against the board's limits, and where it stood against those on interest-rate risk; null where they were not read. */
@@ -123,6 +135,7 @@ export interface DecideInputs {
   readonly automation?: Readonly<Automation>;
   readonly loans?: readonly RuledLoan[];
   readonly wellCapitalized?: boolean;
+  readonly prevailingRates?: boolean;
   readonly surveyRange?: Readonly<Record<string, SurveyRange>> | null;
   readonly funding?: FundingSignals | null;
   readonly rateRisk?: RateRiskSignals | null;

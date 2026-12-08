@@ -425,6 +425,22 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    - A generator made twice in a month for the same entity of a stream draws the same numbers: a new
      use of the regulation stream takes an entity of its own (the player's examiners 0, each other
      bank 1 + its number, the player's penalties `1 << 30` and the one after).
+   - A new game is approved a business plan, its projection of 36 months (`game/plan.ts`), projected
+     again as each setting changes before the first month (a patch then costs a projection), and its
+     gates hold in the de novo period: a test that outgrows its plan by pricing, adds a kind of
+     lending or a partner after opening, or sells wholesale funding in its first years meets them. A
+     test of something else sets `state.plan = null` after `newGame`, saying so; the gates' own tests
+     are in `enforcement.test.ts`.
+   - What holds the bank's growth is set by the regulatory calendar each month (`MonthWork.hold`,
+     `game/enforcement.ts`): anything new that raises money or lends with it spends `hold.borrowRoom`
+     (and `hold.termRoom` for wholesale funding for a term), and new deposit money is held to
+     `hold.room` (the clearing's `DepositVisitor.room`, `projectGuest`'s `room`, `holdInflow`), what
+     it refuses going to the county's other holders so that the markets still tie.
+   - A bank under a consent order is at best adequately capitalized (`CapitalInputs.directive`):
+     brokered deposits close and its rates are capped, whatever its ratios.
+   - The other banks turn around under an action only where their month is built with the
+     enforcement config (`IndustryFundingParts.enforcement`); their action is set as each exam's
+     report calls for it (`createIndustrySupervision(..., enforcement)`).
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the

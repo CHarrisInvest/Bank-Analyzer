@@ -38,6 +38,8 @@ export interface CapitalPosition {
   readonly cblrGraceHistory: number;
   /** Unused commitments to lend, cents: what the framework's test of what is off the balance sheet reads. */
   readonly offBalanceSheet: number;
+  /** Under an order to keep a set level of capital (a consent order's capital directive): at best adequately capitalized, whatever its ratios (10 §4.1). */
+  readonly directive: boolean;
   /** Components, cents. */
   readonly commonStockAndSurplus: number;
   readonly retainedEarnings: number;
@@ -100,6 +102,8 @@ export interface CapitalInputs {
   /** What the securities held to maturity would fetch over what they are carried at, cents, and the tax rate a gain or loss on them would meet: nothing where left out. */
   readonly heldToMaturityGain?: number;
   readonly taxRate?: number;
+  /** Under an order to keep a set level of capital: at best adequately capitalized. None where left out. */
+  readonly directive?: boolean;
 }
 
 const ratio = (numerator: number, denominator: number) => (denominator > 0 ? numerator / denominator : 0);
@@ -169,6 +173,9 @@ export function hedgeAddOns(capital: CapitalConfig, hedges: HedgeBook): number {
   for (const hedge of hedges.held) total += Math.round(hedge.notional * derivativeAddOn(capital, hedge.left));
   return total;
 }
+
+/** A bank under a capital directive is not well capitalized (12 CFR 324.403(b)(1)(v)). */
+const atBest = (category: PcaCategory, directive: boolean): PcaCategory => (directive && category === 'wellCapitalized' ? 'adequatelyCapitalized' : category);
 
 function pcaCategory(catalog: Catalog, r: { cet1: number; tier1: number; total: number; leverage: number; tangible: number }): PcaCategory {
   const rules = catalog.config.capital;
@@ -350,6 +357,7 @@ export function capitalFrom(
     cblrGraceQuartersUsed: inputs.cblrGraceQuartersUsed,
     cblrGraceHistory: inputs.cblrGraceHistory,
     offBalanceSheet,
+    directive: inputs.directive === true,
     commonStockAndSurplus,
     retainedEarnings,
     accumulatedOci,
@@ -370,10 +378,10 @@ export function capitalFrom(
     totalRatio,
     leverageRatio,
     tangibleEquityRatio,
-    // A bank on the framework is deemed well capitalized, whatever its risk-based ratios.
-    category: framework && category !== 'criticallyUndercapitalized' ? 'wellCapitalized' : category,
+    // A bank on the framework is deemed well capitalized, whatever its risk-based ratios; one under a capital directive is at best adequately capitalized.
+    category: atBest(framework && category !== 'criticallyUndercapitalized' ? 'wellCapitalized' : category, inputs.directive === true),
     cblr,
-    wellCapitalized: framework || category === 'wellCapitalized',
+    wellCapitalized: (framework || category === 'wellCapitalized') && inputs.directive !== true,
     buffer,
     maxPayoutShare: maxPayoutShare(rules, buffer),
     deNovoLeverageShortfall: inputs.monthsOpen < rules.deNovo.months && leverageRatio < rules.deNovo.minLeverage,

@@ -27,6 +27,7 @@ import type { MonthIndex } from '../../core/ids';
 import { MONTHS_PER_QUARTER } from '../../core/time';
 import { officeCosts } from '../network';
 import { examCosts } from '../supervision';
+import { underCapitalDirective } from '../enforcement';
 import { complianceCosts, guidanceStanding, payPenalties } from '../compliance';
 import { remediatedThisMonth } from '../findings';
 import { reconcileFranchise } from '../franchise';
@@ -193,7 +194,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // The cap on debit interchange turns on the bank's assets each December 31.
         if (calendar.isYearEnd(ctx.month)) state.bank.fees.yearEndAssets = totalAssets(catalog, state.bank.ledger.balances);
         const before = state.bank.capital;
-        measureCapital(catalog, state.bank, ctx.month, { monthsIntoQuarter: ((calendar.monthOfYear(ctx.month) - 1) % MONTHS_PER_QUARTER) + 1, monthsOpen: ctx.month, heldToMaturityGain: heldToMaturityGain(catalog, state.bank.securities, state.rates), taxRate: state.bank.tax.rate });
+        measureCapital(catalog, state.bank, ctx.month, { monthsIntoQuarter: ((calendar.monthOfYear(ctx.month) - 1) % MONTHS_PER_QUARTER) + 1, monthsOpen: ctx.month, heldToMaturityGain: heldToMaturityGain(catalog, state.bank.securities, state.rates), taxRate: state.bank.tax.rate, directive: underCapitalDirective(catalog, state) });
         // A forecast reads no alert.
         if (ctx.mode === 'stochastic') capitalChecks(state, ctx.month, before);
       },

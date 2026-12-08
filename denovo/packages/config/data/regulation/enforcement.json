@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "source": "10_capital_and_regulation.md §4.1, §5, §6.3; 14_ai_banks_and_competition.md §4.5; OWNER_DECISIONS.md 6.P2. The ladder is the spec's: a composite of 3 brings a board resolution or memorandum of understanding, 4 a formal agreement, 5 a consent order; findings left past their deadline raise the action a step, and a Bank Secrecy Act finding left past due brings a consent order at once. The statutory limits are those of 12 U.S.C. 1831o as in force on July 1, 2026: an undercapitalized bank may not let its average total assets grow past the quarter before's, nor branch, nor enter a new line of business without approval; a significantly undercapitalized one is held to the prevailing rates on deposits. A bank under a written agreement or order to keep a set level of capital is at best adequately capitalized (12 CFR 324.403(b)(1)(v)). The de novo plan's band of 25% on assets is the spec's (10 §5); the band of 10 points of assets on wholesale funding for a term (certificates through brokers and rate boards, term advances; not overnight borrowing, which is liquidity) stands for its 'material changes in funding mix', a judgment figure. The growth a formal agreement allows (5% a year), a consent order's capital levels (9% leverage, 12% total, the spec's example) and its penalty, how many steps a report may lift an action, and the other banks' turnaround (standards a level tighter, no growth, no dividends, from a formal agreement on) are judgment figures, set once.",
+  "ladder": {
+    "byComposite": ["none", "none", "informal", "formal", "consent"],
+    "pastDueAtLeast": "informal",
+    "pastDueConsent": ["bsaAml"],
+    "liftSteps": 1
+  },
+  "actions": {
+    "informal": { "growthPerYear": null, "activitiesBarred": false, "public": false, "capitalDirective": false },
+    "formal": { "growthPerYear": 0.05, "activitiesBarred": true, "public": true, "capitalDirective": false },
+    "consent": { "growthPerYear": 0, "activitiesBarred": true, "public": true, "capitalDirective": true }
+  },
+  "consentOrder": {
+    "capital": { "leverage": 0.09, "total": 0.12 },
+    "penalty": { "fixed": 100000, "perAssets": 0.0005 }
+  },
+  "pca": {
+    "restrictedFrom": "undercapitalized",
+    "growthPerYear": 0,
+    "prevailingRatesFrom": "significantlyUndercapitalized"
+  },
+  "deNovoPlan": {
+    "assetBand": 0.25,
+    "fundingBand": 0.1
+  },
+  "otherBanks": {
+    "turnaroundFrom": "formal",
+    "standardsTighter": 1,
+    "growthAtMost": 0
+  },
+  "historyKept": 20
+}

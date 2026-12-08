@@ -26,6 +26,7 @@ import { bankConcentration } from './credit';
 import { findingsView, type FindingsView } from './compliance-views';
 import { bookFindings, examFindings, findingsScore, openFindings, recordFound, type Finding } from './findings';
 import { decisionsOf } from './month/parts';
+import { planDeviation } from './plan';
 import { fundingStandingOf } from './sales';
 import type { GameState } from './state';
 
@@ -136,6 +137,7 @@ export function playerExamFigures(catalog: Catalog, state: GameState, month: num
     marksToCapital: capital.cet1 > 0 ? Math.max(0, capital.cet1 - capital.cet1AllIn) / capital.cet1 : 0,
     findings: findingsScore(catalog, state, found),
     compliance: state.compliance.strength.reduce((weakest, value) => Math.min(weakest, value), Infinity),
+    planDeviation: planDeviation(catalog, state, month),
     deNovo,
     emergency: bank.borrowings.discountWindow > 0 || state.runs.player.months > 0,
     assumptionsOff: bank.rateRisk.flagged.some((flag) => flag !== 0),

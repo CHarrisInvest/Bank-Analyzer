@@ -97,4 +97,5 @@ export { marketDynamicsConfig, marketDynamicsSchema, type MarketDynamicsConfig }
 export { OFFICE_KINDS, officesConfig, officesConfigSchema, type OfficeKind, type OfficesConfig } from './network';
 export { backtestConfig, backtestConfigSchema, depositBacktestConfig, depositBacktestConfigSchema, type BacktestConfig, type BacktestFigure, type DepositBacktestConfig } from './backtest';
 export { CAMELS_COMPONENTS, EXAM_METRICS, examsConfig, examsConfigSchema, type CamelsComponent, type ExamMetric, type ExamsConfig } from './exams';
+export { ENFORCEMENT_ACTIONS, enforcementConfig, enforcementConfigSchema, type EnforcementAction, type EnforcementConfig } from './enforcement';
 export { COMPLIANCE_DRIVERS, COMPLIANCE_PROGRAMS, complianceConfig, complianceConfigSchema, FINDING_KINDS, type ComplianceConfig, type ComplianceDriver, type ComplianceProgram, type FindingKind } from './compliance';

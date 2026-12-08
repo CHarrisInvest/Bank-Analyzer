@@ -133,7 +133,7 @@ describe('who decides the treasury', () => {
     expect(refused(frozen, game, patch)).toEqual([]);
     frozen.advance(game, { target: { months: 3 }, stopOn: [] });
     const reopened = frozen.load(frozen.save(game));
-    expect(SAVE_VERSION).toBe(40);
+    expect(SAVE_VERSION).toBe(41);
     expect(frozen.hash(reopened)).toBe(frozen.hash(game));
     expect(reopened.settings.depositPolicy).toEqual(game.settings.depositPolicy);
     expect(reopened.settings).toMatchObject({ fundingPolicy: { joinHomeLoanBank: false, useNetwork: policiesConfig.funding.house.useNetwork, bidForPublicFunds: true }, rateRiskPolicy: { hedgeBand: { low: 0.1, high: 0.5 }, swapMonths: 60 }, securitiesPolicy: { targetShareOfAssets: 0.3, heldToMaturityShare: 0.25 } });
@@ -389,6 +389,8 @@ describe('the funding rule', () => {
   it('raises money and turns borrowers away to keep the liquid assets the board asks for, where a bank run by hand only hears of it', () => {
     // Two years in, the board asks for far more liquid assets than the bank has.
     const start = played(frozen, { ...founded, rates }, 24);
+    // A game of the funding rule, which its de novo plan's band on wholesale funding would hold (2026-12-08: Phase 6 stage 4; the band is tested in enforcement.test.ts).
+    start.plan = null;
     const ask: DecisionPatch = { liquidityLimits: { liquidity: 0.6 } };
     const byPolicy = frozen.load(frozen.save(start));
     const byHand = frozen.load(frozen.save(start));

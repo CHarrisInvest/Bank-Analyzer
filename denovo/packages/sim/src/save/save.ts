@@ -34,10 +34,12 @@ import type { RegionalModel } from '../regional/model';
 import { regionalStateProblem } from '../regional/state';
 import { supervisionStateProblem } from '../game/supervision';
 import { complianceStateProblem } from '../game/compliance';
+import { enforcementStateProblem } from '../game/enforcement';
+import { planProblem } from '../game/plan';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`: a save of an older version is refused. */
-export const SAVE_VERSION = 40;
+export const SAVE_VERSION = 41;
 const CONTAINER_VERSION = 2;
 const MAGIC = [0x44, 0x4e, 0x53, 0x56]; // "DNSV"
 const PREFIX = MAGIC.length + 1 + 4;
@@ -211,6 +213,10 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
   if (supervisionWrong) return { code: 'corrupt', message: supervisionWrong };
   const complianceWrong = complianceStateProblem(catalog, state.compliance);
   if (complianceWrong) return { code: 'incompatible', message: complianceWrong };
+  const enforcementWrong = enforcementStateProblem(state.enforcement);
+  if (enforcementWrong) return { code: 'corrupt', message: enforcementWrong };
+  const planWrong = planProblem(catalog, state.plan);
+  if (planWrong) return { code: 'incompatible', message: planWrong };
   if (state.industry) {
     if (!industry) return { code: 'incompatible', message: 'this save has other banks in it, and the game was started here without their data' };
     const wrong = industryStateProblem(industry, state.industry);

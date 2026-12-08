@@ -263,6 +263,16 @@ export function payPenalties(catalog: Catalog, state: GameState, period: number)
     compliance.penaltyPaid += amount;
     compliance.penaltyDue[program] = 0;
   });
+  // The penalty that came with a consent order.
+  const ordered = state.enforcement.penaltyDue;
+  if (ordered > 0) {
+    post(catalog.chart, state.bank.ledger, { period, phase: 'opex', source: 'enforcement.penalty', lines: [debit(catalog.roles.civilMoneyPenalties, cents(ordered)), credit(catalog.roles.cash, cents(ordered))] });
+    state.enforcement.penalties.push({ month: period, amount: ordered });
+    const kept = catalog.config.enforcement.historyKept;
+    if (state.enforcement.penalties.length > kept) state.enforcement.penalties.splice(0, state.enforcement.penalties.length - kept);
+    compliance.penaltyPaid += ordered;
+    state.enforcement.penaltyDue = 0;
+  }
   const kept = catalog.config.compliance.historyKept;
   if (compliance.penalties.length > kept) compliance.penalties.splice(0, compliance.penalties.length - kept);
 }

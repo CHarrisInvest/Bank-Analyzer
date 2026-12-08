@@ -10,7 +10,7 @@
  * from what the marks on its securities take of its capital: the other banks keep no measures of
  * interest-rate risk.
  */
-import { CAMELS_COMPONENTS, type CamelsComponent, type CreditConfig, type ExamsConfig, type LoanProduct } from '@denovo/config';
+import { CAMELS_COMPONENTS, ENFORCEMENT_ACTIONS, type CamelsComponent, type CreditConfig, type EnforcementAction, type EnforcementConfig, type ExamsConfig, type LoanProduct } from '@denovo/config';
 import { examCycle, judgeExam, ratingsFrom, RATING_SLOTS, scoreExam, storeRatings, type ExamFigures, type Ratings } from '../bank/camels';
 import type { Rng } from '../core/rng';
 import { MONTHS_PER_YEAR } from '../core/time';
@@ -49,7 +49,7 @@ function monthsBetween(from: string, to: string): number {
   return (y2 - y1) * MONTHS_PER_YEAR + (m2 - m1);
 }
 
-export function createIndustrySupervision(model: IndustryModel, capital: IndustryCapital, exams: ExamsConfig, guidance: CreditConfig['concentration'], loanProducts: readonly LoanProduct[]): IndustrySupervision {
+export function createIndustrySupervision(model: IndustryModel, capital: IndustryCapital, exams: ExamsConfig, guidance: CreditConfig['concentration'], loanProducts: readonly LoanProduct[], enforcement?: EnforcementConfig): IndustrySupervision {
   const { count: n, sheet, books } = model;
   const L = sheet.count;
   const R = RESULT_LINES.length;
@@ -125,6 +125,8 @@ export function createIndustrySupervision(model: IndustryModel, capital: Industr
       // The other banks keep no compliance programs and are given no findings: management is judged on the rest.
       findings: null,
       compliance: null,
+      // Nor do they keep a business plan the player's regulator approved.
+      planDeviation: null,
       growth: deNovo || !(yearAgo > 0) ? null : assets / yearAgo - 1,
       efficiency: deNovo || !(revenue > 0) ? null : year(state, bank, RESULT_AT.noninterestExpense) / revenue,
       returnOnAssets: ratio(year(state, bank, RESULT_AT.netIncome), averageAssets > 0 ? averageAssets : assets),
@@ -162,6 +164,17 @@ export function createIndustrySupervision(model: IndustryModel, capital: Industr
       const draws = draw ? (Object.fromEntries(CAMELS_COMPONENTS.map((id) => [id, draw.normal()])) as Record<CamelsComponent, number>) : null;
       const rated = judgeExam(exams, scoreExam(exams, seen), scheduled === month ? before : null, draws);
       storeRatings(rated, state.camels, b * RATING_SLOTS);
+      // The action the report calls for: raised to it at once, lifted toward it a step a report (10 §6.3). Rated from its filings as the game opens, a bank stands under what its rating calls for.
+      if (enforcement) {
+        const table = enforcement.ladder.byComposite;
+        const called = ENFORCEMENT_ACTIONS.indexOf(table[Math.min(table.length, Math.max(1, rated.composite)) - 1] as EnforcementAction);
+        const current = state.enforcement[b] as number;
+        const next = scheduled !== month || called >= current ? called : Math.max(called, current - enforcement.ladder.liftSteps);
+        if (next !== current) {
+          state.enforcement[b] = next;
+          state.enforcementSince[b] = month;
+        }
+      }
       const cycle = cycleOf(state, b, rated, month);
       if (scheduled === month) {
         state.nextExam[b] = month + cycle;
@@ -189,4 +202,26 @@ export function createIndustrySupervision(model: IndustryModel, capital: Industr
   }
 
   return { peerLosses, figures, ratings, step, problemBanks };
+}
+
+/**
+ * The other banks under enforcement (10 §6.3): how many stand under each action, and the actions
+ * made public (formal agreements and consent orders, as the config marks them) with each bank's
+ * name and assets, dollars, the largest first.
+ */
+export function industryEnforcement(model: IndustryModel, state: IndustryState, config: EnforcementConfig): { readonly byAction: Readonly<Record<EnforcementAction, number>>; readonly public: readonly { readonly bank: number; readonly name: string; readonly action: EnforcementAction; readonly since: number; readonly assets: number }[] } {
+  const { count: n, sheet } = model;
+  const L = sheet.count;
+  const byAction = Object.fromEntries(ENFORCEMENT_ACTIONS.map((id) => [id, 0])) as Record<EnforcementAction, number>;
+  const listed: { bank: number; name: string; action: EnforcementAction; since: number; assets: number }[] = [];
+  for (let b = 0; b < n; b++) {
+    const action = ENFORCEMENT_ACTIONS[state.enforcement[b] as number] as EnforcementAction;
+    byAction[action] += 1;
+    if (action === 'none' || !config.actions[action].public) continue;
+    let assets = 0;
+    for (let line = 0; line < L; line++) assets += (sheet.assetSign[line] as number) * (state.sheet[b * L + line] as number);
+    listed.push({ bank: b, name: model.banks[b]?.name ?? '', action, since: state.enforcementSince[b] as number, assets });
+  }
+  listed.sort((a, b) => b.assets - a.assets || a.bank - b.bank);
+  return { byAction, public: listed };
 }

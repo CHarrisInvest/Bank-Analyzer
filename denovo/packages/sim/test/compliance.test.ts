@@ -192,22 +192,29 @@ describe('examiners’ findings', () => {
     while (state.meta.monthIndex < deadline) strict.advanceMonth(state);
     const turn = strict.advanceMonth(state);
     expect(turn.alerts.some((alert) => alert.kind === 'findingsPastDue' && alert.policy === 'bsaAml')).toBe(true);
-    const penalty = turn.alerts.find((alert) => alert.kind === 'civilMoneyPenalty');
+    const penalty = turn.alerts.find((alert) => alert.kind === 'civilMoneyPenalty' && alert.policy === 'bsaAml');
     const assets = (state.summaries[state.summaries.length - 1]?.totalAssets ?? 0) / 100;
     expect(penalty?.amount).toBe(Math.round((config.programs.bsaAml.penalty.fixed + config.programs.bsaAml.penalty.perAssets * assets) * 100));
+    // A Bank Secrecy Act finding left past due brings a consent order too, with a penalty of its own (Phase 6 stage 4).
+    const ordered = turn.alerts.find((alert) => alert.kind === 'civilMoneyPenalty' && alert.policy === 'consentOrder');
+    expect(state.enforcement.action).toBe(3);
+    const both = (penalty?.amount ?? 0) + (ordered?.amount ?? 0);
+    expect(ordered?.amount).toBeGreaterThan(0);
     // Paid the next month, as an expense of its own; the twin that is not penalized pays nothing, and their taxable incomes are the same.
     const twin = strict.load(strict.save(state));
     twin.compliance.penaltyDue.fill(0);
+    twin.enforcement.penaltyDue = 0;
     strict.advanceMonth(state);
     strict.advanceMonth(twin);
     // The month's activity, now that it is closed into retained earnings.
     const paidIn = (s: GameState) => s.bank.ledger.periods[s.bank.ledger.periods.length - 1]?.activity[leafOf(catalog.chart, catalog.roles.civilMoneyPenalties)] ?? 0;
-    expect(paidIn(state)).toBe(penalty?.amount);
+    expect(paidIn(state)).toBe(both);
     expect(paidIn(twin)).toBe(0);
-    expect(state.compliance.penaltyPaid).toBe(penalty?.amount);
+    expect(state.compliance.penaltyPaid).toBe(both);
     expect(state.compliance.penalties).toEqual([{ month: deadline + 1, program: at('bsaAml'), amount: penalty?.amount }]);
-    expect(Math.abs(state.bank.tax.taxableIncome - twin.bank.tax.taxableIncome)).toBeLessThan((penalty?.amount ?? 0) * 0.01);
-    expect(state.summaries[state.summaries.length - 1]?.pretaxIncome).toBeLessThan((twin.summaries[twin.summaries.length - 1]?.pretaxIncome ?? 0) - (penalty?.amount ?? 0) * 0.99);
+    expect(state.enforcement.penalties).toEqual([{ month: deadline + 1, amount: ordered?.amount }]);
+    expect(Math.abs(state.bank.tax.taxableIncome - twin.bank.tax.taxableIncome)).toBeLessThan(both * 0.01);
+    expect(state.summaries[state.summaries.length - 1]?.pretaxIncome).toBeLessThan((twin.summaries[twin.summaries.length - 1]?.pretaxIncome ?? 0) - both * 0.99);
   });
 
   it('weigh in management: each new one, more for one found before and still open, more again past its deadline', () => {

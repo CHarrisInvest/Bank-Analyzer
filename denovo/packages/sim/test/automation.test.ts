@@ -176,6 +176,8 @@ describe('automated pricing', () => {
 describe('a game priced by policy', () => {
   const played = (months: number, change?: (game: GameState) => void, over: Partial<NewGameSetup> = {}) => {
     const game = engine.newGame(setup(over));
+    // Games of pricing alone, which their de novo plan's band on growth would hold (2026-12-08: Phase 6 stage 4; the band has its tests in enforcement.test.ts).
+    game.plan = null;
     // These are games of the funding rule alone: the policy asks no floor on what a loan returns and sells no mortgage for want of funding (both have their own tests, in policies.test.ts).
     engine.submitDecisions(game, { lendingPolicy: { returnFloor: 0 }, mortgagePolicy: { sellWhenFundingShort: false } });
     change?.(game);
@@ -382,6 +384,8 @@ describe('a bank in the county markets, priced by policy', () => {
   const founded: NewGameSetup = { seed: 'POLICY-2', bankName: 'Sycamore Bank', homeState: 'CA', countyName: 'Larch', homeCounty: 1, countyDeposits: 316_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000) };
   const run = (style: 'handsOn' | 'balanced' | 'chair') => {
     const game = among.newGame({ ...founded, style });
+    // Games of pricing alone, which their de novo plan's band on growth would hold (2026-12-08: Phase 6 stage 4).
+    game.plan = null;
     // Three loan offices in large counties at once: far more borrowers than a new bank can fund.
     among.submitDecisions(game, { offices: [{ county: 0, kind: 'lpo' }, { county: 2, kind: 'lpo' }, { county: 2, kind: 'lpo' }] });
     const alerts = new Set<string>();

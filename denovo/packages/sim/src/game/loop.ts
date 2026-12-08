@@ -21,7 +21,7 @@ import { hedgesView, withHedgeOrders, type HedgesView } from './hedge-views';
 import { capitalView, type CapitalView } from './capital-views';
 import { supervisionView, type SupervisionView } from './supervision';
 import { complianceView, type ComplianceView } from './compliance-views';
-import { createIndustrySupervision } from '../industry/supervision';
+import { createIndustrySupervision, industryEnforcement } from '../industry/supervision';
 import { runsView, type RunsView } from './run-views';
 import type { HedgeOrder } from './decisions';
 import { fundingStandingOf } from './sales';
@@ -40,10 +40,12 @@ import { applyPatch, startFromLastDecided, type DecisionPatch, type ValidationRe
 import { type MacroPath } from '../macro/path';
 import { fanPath, scenarioPath, type Scenario } from '../macro/scenarios';
 import { parseSeed } from '../core/rng';
+import { monthIndex } from '../core/ids';
 import { buildIndustryModel, industryCreditParts, type IndustryModel } from '../industry/model';
 import { createIndustryMonth, depositAnchors } from '../industry/month';
 import { industryFailures } from '../industry/state';
 import { createDepositClearing, createLoanClearing, scoutCounty, surveyLags, surveysAhead } from '../markets/clearing';
+import { DEPOSIT_MARKET } from '../markets/guest';
 import { officeLimits } from './network';
 import { buildFranchiseModel, segmentLags } from './franchise';
 import { buildMarketModel, type MarketModel } from '../markets/model';
@@ -52,6 +54,8 @@ import { buildRegionalModel, type RegionalModel } from '../regional/model';
 import { GROWTH_AT } from '../regional/state';
 import { monthSteps } from './month';
 import { createMonthWork, type EngineParts } from './month/parts';
+import { buildPlan, businessPlanView, planCoverage, type BusinessPlanView } from './plan';
+import { enforcementView, restrictionsOf, type EnforcementView } from './enforcement';
 import { newGameState, type Alert, type ChangeEntry, type EngineAssets, type GameState, type MonthSummary, type NewGameSetup } from './state';
 
 export interface TurnResult extends MonthOutcome {
@@ -189,6 +193,10 @@ export interface Engine {
   supervision(state: GameState): SupervisionView;
   /** Risk > Compliance programs and Concentrations: each program's posture, standing, cost and odds of a finding; lending through partners against what third-party risk oversees; the guidance on commercial real estate; property held past the limit; the allowance and capital all in as examiners read them; civil money penalties. */
   compliance(state: GameState): ComplianceView;
+  /** Risk > Regulatory status and Exams and findings, and Industry: the enforcement action in force and its history, the problem bank list, what holds the bank's growth and bars new activities (prompt corrective action, an action, its business plan), and the other banks' actions made public. */
+  enforcement(state: GameState): EnforcementView;
+  /** New game > the business plan, and Home: the de novo business plan the regulator approved, quarter by quarter beside the bank's own figures, and what it holds the bank to. */
+  businessPlan(state: GameState): BusinessPlanView;
   /** Risk > Regulatory status: the bank's capital, risk-weighted assets on and off the balance sheet, each ratio beside its lines, the buffer, the leverage framework, the de novo condition and the bank's own targets; and how the other banks stand. */
   capital(state: GameState): CapitalView;
 }
@@ -199,7 +207,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const regional = options.assets?.regional ? buildRegionalModel(config.regional, options.assets.regional, catalog.macro) : null;
   const industry = options.assets?.industry ? buildIndustryModel(config.industry, config.tiers, config.cohorts.aiSeasoningBucketMonths, options.assets.industry, industryCreditParts(config), config.cohorts.aiTiersMerged, config.depositBehavior.mixShift) : null;
   const markets = industry && options.assets?.markets ? buildMarketModel(config.markets, config.marketDynamics, industry, options.assets.markets) : null;
-  const industryMonth = industry ? createIndustryMonth(industry, { runs: config.runs, borrowing: config.borrowing, capital: config.capital, loans: config.loanProducts }) : null;
+  const industryMonth = industry ? createIndustryMonth(industry, { runs: config.runs, borrowing: config.borrowing, capital: config.capital, loans: config.loanProducts, enforcement: config.enforcement }) : null;
   const depositClearing = industry && markets ? createDepositClearing(config.marketDynamics, markets, industry) : null;
   const loanClearing = industry && markets ? createLoanClearing(config.marketDynamics, markets, industry) : null;
   const fundingNeed = { deposits: config.marketDynamics.deposits.fundingNeed, loans: config.marketDynamics.loans.fundingNeed };
@@ -207,7 +215,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   /** How lenders foreclose in each county's state. */
   const processes = countyProcesses(catalog, markets);
   /** The banks that sell parts of their loans, by the home state of the bank they are offered to. */
-  const supervision = industry && industryMonth?.runs ? createIndustrySupervision(industry, industryMonth.runs.capital, config.exams, config.credit.concentration, config.loanProducts) : null;
+  const supervision = industry && industryMonth?.runs ? createIndustrySupervision(industry, industryMonth.runs.capital, config.exams, config.credit.concentration, config.loanProducts, config.enforcement) : null;
   const parts: EngineParts = { config, catalog, calendar, regional, industry, industryMonth, markets, depositClearing, loanClearing, fundingNeed, franchise, processes, supervision };
   const sellers = new Map<string, LeadBanks>();
   const sellersFor = (homeState: string): LeadBanks => {
@@ -325,17 +333,27 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         if (copy.franchise.counties.includes(order.county)) continue;
         scoutCounty(config.marketDynamics, markets, industry, state.markets, state.industry, copy.franchise, order.county, countyGrowth(state, order.county));
       }
+      // Before its first month the bank's own counties have not been cleared with it in either (a new game's projection, and its business plan): it faces them as a newcomer would.
+      const width = markets.segments.length * DEPOSIT_MARKET.length;
+      for (const county of [...copy.franchise.counties]) {
+        const k = copy.franchise.counties.indexOf(county);
+        if (copy.franchise.depositMarket.slice(k * width, (k + 1) * width).every((value) => value === 0)) scoutCounty(config.marketDynamics, markets, industry, state.markets, state.industry, copy.franchise, county, countyGrowth(state, county));
+      }
     }
     return copy;
   }
-  function along(state: GameState, economy: MacroPath | null, months: number): Forecast {
+  function along(state: GameState, economy: MacroPath | null, months: number, observe?: (copy: GameState, month: number) => void): Forecast {
     // The copy is played and thrown away: it takes none of the ledger's past postings, which are most of what there is to copy and which no month reads. Its own postings are numbered on from them.
     const { ledger } = state.bank;
     const copy = forecastState({ ...state, bank: { ...state.bank, ledger: { ...ledger, journal: [], journalOffset: ledger.journalOffset + ledger.journal.length } } });
     const projected: MonthSummary[] = [];
     projector.drive(economy);
     try {
-      for (let i = 0; i < months && copy.status === 'active'; i++) projected.push(turn(projector, copy).summary);
+      for (let i = 0; i < months && copy.status === 'active'; i++) {
+        const played = turn(projector, copy);
+        projected.push(played.summary);
+        observe?.(copy, played.month);
+      }
     } finally {
       projector.drive(null);
     }
@@ -351,6 +369,13 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   };
   /** A path's first `months`. */
   const firstMonths = (path: MacroPath, months: number): MacroPath => (months >= path.months ? path : { start: path.start, months, values: path.values.subarray(0, months * catalog.macro.layout.count), inRecession: path.inRecession.subarray(0, months) });
+  /** The business plan the regulator approves with the charter (10 §5): the projection on the consensus of the bank as it opens, quarter by quarter. */
+  function approvePlan(state: GameState) {
+    return buildPlan(catalog, state, (month) => calendar.isQuarterEnd(monthIndex(month)), (months, observe) => {
+      const economy = state.macro ? scenarioPath(catalog.macro, state.macro, startOf(state), pathMonths(state, months, 'consensus'), 'consensus') : null;
+      along(state, economy, months, observe);
+    });
+  }
   function forecast(state: GameState, request: ForecastRequest): Forecast {
     const months = checkedMonths(state, request.months);
     const scenario = request.scenario ?? 'consensus';
@@ -365,7 +390,11 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     regional,
     industry,
     markets,
-    newGame: (setup) => newGameState(catalog, setup, options.assets ?? null, regional, industry, markets),
+    newGame(setup) {
+      const state = newGameState(catalog, setup, options.assets ?? null, regional, industry, markets);
+      state.plan = approvePlan(state);
+      return state;
+    },
     submitDecisions(state, patch) {
       const { partners, participations, approvals } = state.programs;
       const { settings, result } = applyPatch(catalog, state.settings, patch, officeLimits(catalog, markets, state), state.meta.monthIndex, {
@@ -380,10 +409,13 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         homeLoanBank: { member: state.bank.borrowings.member, open: homeLoanBankOpen(catalog, fundingStandingOf(catalog, state)) },
         heldToMaturityOpen: heldToMaturityOpen(state.bank.securities, state.meta.monthIndex),
         hedges: { held: state.bank.hedges.held.map((hedge) => hedge.id), open: hedgingOpen(catalog, fundingStandingOf(catalog, state)) },
+        activities: { barred: restrictionsOf(catalog, state, state.meta.monthIndex).activitiesBarredBy !== null, plan: planCoverage(catalog, state) },
       });
       if (!result.ok) return result;
       startFromLastDecided(catalog, state.settings, settings, patch, state.decisions);
       state.settings = settings;
+      // What the bank decides before it opens is in the plan approved with its charter: projected again with it. A game with no plan keeps none.
+      if (state.plan && state.decisions === null) state.plan = approvePlan(state);
       return result;
     },
     policySignals: (state) => policySignals(catalog, calendar, regional, franchise, state, state.meta.monthIndex),
@@ -431,6 +463,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     runs: (state) => runsView(catalog, industry, state),
     supervision: (state) => supervisionView(catalog, industry && supervision ? { model: industry, supervision } : null, state),
     compliance: (state) => complianceView(catalog, state),
+    enforcement: (state) => enforcementView(catalog, state, industry && state.industry ? industryEnforcement(industry, state.industry, config.enforcement) : null),
+    businessPlan: (state) => businessPlanView(catalog, state),
     capital: (state) => capitalView(catalog, industry && industryMonth?.runs ? { model: industry, capital: industryMonth.runs.capital } : null, state),
     programs: (state) => programsView(catalog, state),
     participations: (state) => participationsView(catalog, sellersFor(state.setup.homeState), state),

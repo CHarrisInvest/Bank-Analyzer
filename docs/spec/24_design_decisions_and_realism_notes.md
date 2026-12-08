@@ -6709,3 +6709,78 @@ What acceptance will meet: a bank that skimps on every program comes out ahead, 
 its penalties, while nothing yet prices its ratings (stage 4's enforcement, stage 6's applications
 and stage 7's assessments will); and partners now cost each program a set amount apiece, which takes
 the bank that accepts every partner from thin capital to a problem bank.
+
+### 2026-12-08 — Phase 6 stage 4: enforcement, prompt corrective action and the de novo period (`10_capital_and_regulation.md` §4.1, §5, §6.3; `14_ai_banks_and_competition.md` §4.5; `21_new_game_and_onboarding.md` §7)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 10 of 10 steps. Nothing in the data pipeline changed. Saves are
+version 41. No screen was added; Home has the words for seven more alerts, and Branches and offices
+the words for an office refused under an action.
+
+**What was built.**
+
+- **The enforcement ladder** (`game/enforcement.ts`): a report calls for an action by its composite
+  (a memorandum of understanding at 3, a formal agreement at 4, a consent order at 5), raised to at
+  once; a finding that passes its deadline raises the action a step, a Bank Secrecy Act finding a
+  consent order; a report that calls for less lifts it a step, a consent order not while the bank is
+  short of the capital it requires. A consent order brings a civil money penalty and a capital
+  directive, under which the bank is at best adequately capitalized. A report rating the bank 4 or 5
+  puts it on the problem bank list.
+- **Each capital category's limits**: from undercapitalized down, assets held to the last quarter's
+  average and no new kind of lending, partner, approval or office; from significantly
+  undercapitalized down, deposits paid no more than the market's rate; a capital restoration plan
+  called for (an alert). A formal agreement holds growth to 5% a year, a consent order to none; both
+  bar new activities and are public.
+- **A growth hold** that is a hard gate (6.P2) on what the bank does to grow (`MonthWork.hold`): its
+  new deposit money is held to the room under its cap (the clearing hands what it refuses to its
+  counties' other holders, by their pull), and wholesale certificates, term advances and lending past
+  its own cash share what the deposits leave of the room.
+- **The de novo business plan** (`game/plan.ts`): the projection of the bank as it opens, on the
+  consensus, for its three years, kept by quarter (assets, loans, deposits, equity, net income,
+  wholesale funding for a term), projected again as each setting changes before the first month.
+  Each quarter end sets the bank's figures beside it. Assets more than 25% over it, wholesale
+  funding for a term more than 10 points of assets over its share, a kind of lending it does not lend
+  in and a partner it does not seek need the regulator's non-objection, a hard gate until stage 6
+  builds asking for it. Management is judged on how far the bank stands from it (`planDeviation`).
+- **The other banks under enforcement**: each exam's report sets its action by the same ladder; under
+  a formal agreement or a consent order a bank turns around (standards a level tighter, no growth,
+  no dividends). Their public actions are listed by name.
+- **A projection before the first month** faces the bank's own counties as a newcomer would: before,
+  it gained no deposits there, so a new game's projection was flat.
+- **Read model and tools**: `engine.enforcement`, `engine.businessPlan`; `pnpm sim:run --regulation`
+  prints the action, what holds the bank, the plan beside its figures and the public actions; the
+  severe recession prints the banks turning around by year.
+
+**Deviations and what was left out.**
+
+- The plan keeps totals, not loans and deposits by type (`21` §7). Offices, deposit products and
+  guarantors' approvals are no departure; overnight borrowing is liquidity, not funding mix (6.4.6).
+- No restoration plan is written or approved, and prompt corrective action's steps that need staff,
+  a board or a holding company (dismissals, recapitalization, affiliates, bonuses) wait for Phases 7
+  and 8. A memorandum holds nothing until stage 6's applications weigh it.
+- The other banks' turnaround does not sell branches or seek a buyer (Phase 10), and their actions
+  come from ratings alone: they have no findings.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 6.4.1 to 6.4.10). Judgment figures are
+in `regulation/enforcement.json`, and the plan metric's bands in `regulation/exams.json`.
+
+**Measured.** The chain's ten-year game (seed DE-NOVO) beside the commit before (`806ea35`), turn
+about; the same bank with every program at 60%, taking every partner, and paying 4.5% on money market
+accounts by hand; the two pinned games; the other banks in the severe recession.
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 10 of 10, 1,397 unit tests (stage 3) | 10 of 10, 1,420 unit tests, 32 browser tests; the beta backtest's middle bank 0.39 rising and 0.24 falling, as before; the chain's game 179 ms a month |
+| The ten-year game: reports; quarter to June 2029; equity after ten years | 1, 1, 2, 2, 2, 2, 3; $0.55M; $38.6M | the same; its plan within 8% of its assets each quarter; a memorandum from the report of 2035 |
+| Every program at 60% | equity $39.1M, assets $197.9M; 13 penalties | consent orders three times, formal agreements between; 18 penalties; assets $108.3M, equity $31.1M |
+| Every partner taken | equity $16.5M, leverage 3.4%; rated 4 from 2031 | a consent order from 2034, its capital not met, a restoration plan called for; equity $7.2M, leverage 5.2% |
+| Paying 4.5% on money market accounts | grows without check to $1.68B and fails in 2034 | held within 24% of its plan to 2029; a consent order from 2032; shrinks from $616M to $500M; 4.5% leverage at the end |
+| The pinned games | | the same to the cent until the frozen bank outgrows its plan (month 17) and the economy's bank is rated 4 (month 73) |
+| Severe recession: problem banks at each year's end; banks turning around | 57, 118, 366, 488 | 57, 116, 364, 463; the same numbers under formal agreements or consent orders |
+| Its end by category: adequately, under, significantly, critically | 128, 62, 31, 52 | 111, 43, 17, 52 |
+| The ten-year game: a month; a forecast by itself (median of five rounds of ten) | 167 and 175 ms; 80.0 and 76.7 ms | 174 and 172 ms; 77.5 and 80.5 ms |
+| Its last hash | `ec0e6339e40edb4d` | `443731f206358db8` |
+
+What stage 8 will meet: the banks that turn around in the severe recession end it better capitalized
+(43 undercapitalized at its end against 62), and a bank under a consent order that cannot meet its
+capital is held, not closed, until resolution is built.

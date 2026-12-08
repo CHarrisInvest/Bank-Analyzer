@@ -27,6 +27,7 @@ import { createConditionsWork, type ConditionsWork } from '../credit';
 import type { PlayerDecisions } from '../decisions';
 import type { FranchiseModel } from '../franchise';
 import { createPartnerLending, type PartnerLending } from '../programs';
+import { noHold, type MonthHold } from '../enforcement';
 import type { GameState } from '../state';
 
 /** The steps one area adds to the month, by phase. */
@@ -92,6 +93,8 @@ export interface MonthWork {
   loanDemand: LoanDemand | null;
   /** By hedged item: what there was to hedge as the month opened, cents; null in a month with no hedge to strike. */
   hedgeable: number[] | null;
+  /** How the month holds the bank's growth (enforcement, prompt corrective action, the de novo plan): set by the regulatory calendar, spent as the month raises and lends. */
+  readonly hold: MonthHold;
 }
 
 export function createMonthWork(parts: EngineParts): MonthWork {
@@ -122,6 +125,7 @@ export function createMonthWork(parts: EngineParts): MonthWork {
     marketIds: markets ? markets.loanMarkets.map((market) => market.id) : [],
     loanDemand: null,
     hedgeable: null,
+    hold: noHold(),
   };
 }
 

@@ -6,6 +6,7 @@
 import { decideLoanPricing, decideLoanStandards, decideLoanTerms, decideTierLimits } from '../../agents/assemble';
 import { standardsCalls } from '../../agents/lending-policy';
 import { exp } from '../../core/dmath';
+import type { Catalog } from '../../bank/catalog';
 import { loanAddable } from '../programs';
 import type { ChangeReason } from '../state';
 import { defaultLoanTerms } from './house';
@@ -57,6 +58,12 @@ export interface LendingPatch {
   readonly lendingPolicy?: { readonly appetite?: string; readonly returnFloor?: number };
 }
 
+/** True where the bank offers, or is adding, a product of the same kind of lending as product `i`. */
+function lendsIn(catalog: Catalog, settings: { readonly loanOffered: readonly boolean[]; readonly loanOpens: readonly number[] }, i: number): boolean {
+  const family = catalog.loans[i]?.family;
+  return catalog.loans.some((p, j) => p.family === family && (settings.loanOffered[j] === true || (settings.loanOpens[j] as number) >= 0));
+}
+
 export const lendingControls: ControlSet<LendingSettings, LendingDecisions> = {
   defaults: (catalog, { model }) => ({
     loanPricingLevel: catalog.loans.map(() => catalog.config.tiers.defaultPricingLevel),
@@ -95,6 +102,9 @@ export const lendingControls: ControlSet<LendingSettings, LendingDecisions> = {
         next.loanOpens[i] = -1;
         next.takenOver.loans[i] = false;
       } else if (!loanAddable(catalog, standing?.approvals, i)) issues.push({ control, code: 'notAllowed' });
+      // A kind of lending the bank does not lend in is a new line of business: barred while an action or the bank's capital bars new activities, and beyond the de novo plan where the plan does not lend in it. A product a guarantor's approval opens is that approval's.
+      else if (!settings.loanOffered[i] && (settings.loanOpens[i] as number) < 0 && standing?.activities?.barred && !lendsIn(catalog, settings, i)) issues.push({ control, code: 'restricted' });
+      else if (!settings.loanOffered[i] && (settings.loanOpens[i] as number) < 0 && catalog.loanOfferable[i] && standing?.activities?.plan && !standing.activities.plan.loans[i]) issues.push({ control, code: 'notInPlan' });
       else if (!next.loanOffered[i] && (next.loanOpens[i] as number) < 0) {
         const lead = catalog.config.player.loanProductLaunch.leadMonths;
         if (lead === 0) next.loanOffered[i] = true;

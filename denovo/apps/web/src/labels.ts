@@ -1,6 +1,6 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
 import type { CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, DepositType, EconomicVolatility, FundingStep, HedgedItem, HedgeInstrument, InvestMethod, LiquidityLimit, LoanFamily, ManagementStyle, PcaCategory, SecuritySector, SpareCashUse } from '@denovo/config';
-import { depositBehaviorConfig, feesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, tiersConfig, workoutsConfig } from '@denovo/config';
+import { depositBehaviorConfig, enforcementConfig, feesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, tiersConfig, workoutsConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, ChangeReason, MonthRef, RateLine, StopCondition } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
 import type { LoadFailure } from './engine/api';
@@ -290,7 +290,30 @@ export function alertText(alert: Alert): string {
       return `${kinds.length === 1 ? 'A finding has' : `${String(kinds.length)} findings have`} passed ${kinds.length === 1 ? 'its' : 'their'} deadline unmet: ${kinds.join('; ')}. The next exam judges management on them, and a weakness in a compliance program left unmended may bring a civil money penalty.`;
     }
     case 'civilMoneyPenalty':
+      if (alert.policy === 'consentOrder') return `The consent order comes with a civil money penalty of ${money(alert.amount)}, paid next month. A penalty is not deductible for tax.`;
       return `The bank is assessed a civil money penalty of ${money(alert.amount)} for weaknesses in its ${PROGRAM_NAMES[alert.policy ?? ''] ?? 'compliance'} program. A penalty is not deductible for tax.`;
+    case 'enforcementAction': {
+      const why = alert.ratio !== undefined ? ` after a report rating the bank ${String(alert.ratio)}` : ' after an examiners’ finding passed its deadline unmet';
+      return `The bank’s regulator has put it under ${ACTION_PHRASES[alert.policy ?? ''] ?? 'an enforcement action'}${why}. ${ACTION_TERMS[alert.policy ?? ''] ?? ''}`.trim();
+    }
+    case 'enforcementLifted':
+      return alert.policy === 'none' ? 'The regulator has lifted the enforcement action: the bank is under none.' : `The regulator has eased the enforcement action to ${ACTION_PHRASES[alert.policy ?? ''] ?? 'a lesser one'}. ${ACTION_TERMS[alert.policy ?? ''] ?? ''}`.trim();
+    case 'problemBankListed':
+      return `With a composite rating of ${String(alert.ratio ?? 0)}, the bank is on the FDIC’s list of problem banks. It is counted among them in what the FDIC publishes, and examined more closely.`;
+    case 'problemBankDelisted':
+      return `With a composite rating of ${String(alert.ratio ?? 0)}, the bank is off the list of problem banks.`;
+    case 'capitalRestoration':
+      return `The bank is undercapitalized, its leverage ratio at ${ratio(alert.ratio)}. The law calls for a capital restoration plan: until it is restored the bank may not grow its assets past the last quarter’s average, open an office, add a kind of lending or a partner, or take brokered deposits.`;
+    case 'growthHeld':
+      return alert.policy === 'planFunding'
+        ? 'The bank’s wholesale funding has passed what its de novo business plan allows. It may raise no more through brokers, rate boards or term advances without the regulator’s non-objection.'
+        : `The bank’s growth is held by ${GROWTH_HOLDER_PHRASES[alert.policy ?? ''] ?? 'its regulator'}${alert.amount !== undefined ? `: its assets may come to no more than ${money(alert.amount)}` : ''}. It takes in no more new money, and borrows no more to lend, than that leaves room for.`;
+    case 'planDeparture': {
+      const away = alert.ratio ?? 0;
+      const assets = Math.abs(away) > 0 ? `its assets stand ${formatPercent(Math.abs(away), { kind: 'ratio' })} ${away >= 0 ? 'over' : 'under'} the plan’s` : '';
+      const funding = (alert.assumed ?? 0) > 0 ? `its wholesale funding for a term is ${formatPercent(alert.assumed ?? 0, { kind: 'ratio' })} of assets over the plan’s` : '';
+      return `The bank has departed from the business plan approved with its charter: ${[assets, funding].filter((part) => part !== '').join(', and ')}. Examiners judge management on how far it stands from the plan in its first three years.`;
+    }
     case 'propertyPastLimit':
       return `Property taken in foreclosure of ${money(alert.amount)} has been held longer than the law allows, the oldest for ${String(alert.ratio ?? 0)} months. Examiners will want it sold.`;
     case 'hedgesUndesignated':
@@ -307,6 +330,19 @@ export function alertText(alert: Alert): string {
       return 'The bank stayed critically undercapitalized and was closed.';
   }
 }
+
+/** An enforcement action, as a sentence names it, and what it holds the bank to. */
+const ACTION_PHRASES: Record<string, string> = { informal: 'a memorandum of understanding', formal: 'a formal agreement', consent: 'a consent order' };
+const pct = (value: number) => formatPercent(value, { kind: 'ratio' });
+const growthTerm = (growth: number | null) => (growth === null ? '' : growth > 0 ? ` the bank’s assets may grow no more than ${pct(growth)} a year, and` : ' the bank may not grow, and');
+const ACTION_TERMS: Record<string, string> = {
+  informal: 'It is informal and not made public; the bank’s applications will be weighed against it.',
+  formal: `It is made public. Until it is lifted${growthTerm(enforcementConfig.actions.formal.growthPerYear)} it may add no kind of lending, partner, approval or office.`,
+  consent: `It is made public. Until it is lifted${growthTerm(enforcementConfig.actions.consent.growthPerYear)} it may add no kind of lending, partner, approval or office, and must hold leverage of ${pct(enforcementConfig.consentOrder.capital.leverage)} and total capital of ${pct(enforcementConfig.consentOrder.capital.total)}; while under it the bank is at best adequately capitalized.`,
+};
+
+/** What holds the bank's growth, as a sentence names it. */
+const GROWTH_HOLDER_PHRASES: Record<string, string> = { pca: 'prompt corrective action, while it is undercapitalized', formal: 'its formal agreement', consent: 'its consent order', plan: `its de novo business plan, which it may not outgrow by more than ${pct(enforcementConfig.deNovoPlan.assetBand)} without the regulator’s non-objection` };
 
 /** The bank's own capital targets, as a sentence names them. */
 const CAPITAL_TARGET_NAMES: Record<string, string> = { leverage: 'leverage ratio', cet1: 'common equity tier 1 ratio', total: 'total capital ratio' };
@@ -441,6 +477,13 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   hedgesUndesignated: 'Stopped because hedges outgrew what they hedge.',
   cblrGrace: 'Stopped because the community bank leverage ratio’s grace period began.',
   cblrLeft: 'Stopped because the community bank leverage ratio no longer holds the bank.',
+  enforcementAction: 'Stopped because the regulator put the bank under an enforcement action.',
+  enforcementLifted: 'Stopped because the regulator eased or lifted an enforcement action.',
+  problemBankListed: 'Stopped because the bank is on the list of problem banks.',
+  problemBankDelisted: 'Stopped because the bank is off the list of problem banks.',
+  capitalRestoration: 'Stopped because the bank is undercapitalized and must restore its capital.',
+  growthHeld: 'Stopped because the bank’s growth is held.',
+  planDeparture: 'Stopped because the bank departed from its de novo business plan.',
   criticallyUndercapitalized: 'Stopped because the bank is critically undercapitalized.',
   liquidityFailure: 'The bank was closed.',
   capitalFailure: 'The bank was closed.',

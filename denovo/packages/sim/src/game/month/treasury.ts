@@ -41,7 +41,11 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
         productWeights(catalog, bank.deposits, state.rates, state.franchise?.survey ?? {}, decisions.depositOffered, weights);
         // Securities already held by the bank's lenders secure no deposit.
         const lent = collateral.pledged.repurchase + collateral.pledged.advances + collateral.pledged.discountWindow;
-        const outcome = planWholesale(catalog, bank, decisions.wholesale, [...decisions.depositOrders, ...decisions.ruledDepositOrders], work.depositPlan, { brokeredAllowed: brokeredAllowed(catalog, bank.capital), wellCapitalized: bank.capital ? bank.capital.wellCapitalized : true, collateralValue: Math.max(0, collateral.availableForSale + collateral.heldToMaturity - lent), totalAssets: totalAssets(catalog, bank.ledger.balances) }, weights);
+        const outcome = planWholesale(catalog, bank, decisions.wholesale, [...decisions.depositOrders, ...decisions.ruledDepositOrders], work.depositPlan, { brokeredAllowed: brokeredAllowed(catalog, bank.capital), wellCapitalized: bank.capital ? bank.capital.wellCapitalized : true, collateralValue: Math.max(0, collateral.availableForSale + collateral.heldToMaturity - lent), totalAssets: totalAssets(catalog, bank.ledger.balances), room: Math.min(work.hold.borrowRoom, work.hold.termRoom) }, weights);
+        // What was sold is spent from what the month's hold leaves to raise and borrow.
+        const raised = outcome.sold.reduce((sum, amount) => sum + amount, 0);
+        work.hold.borrowRoom = Math.max(0, work.hold.borrowRoom - raised);
+        work.hold.termRoom = Math.max(0, work.hold.termRoom - raised);
         catalog.certificates.forEach(({ terms }, c) => {
           // What the rule asked for is its own doing, as far as it was sold; the rest is the player's order.
           const sold = outcome.sold[c] as number;
@@ -70,8 +74,11 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
         let refused = 0;
         for (const order of decisions.advanceOrders) {
           const most = book.member && open ? Math.min(Math.max(0, advanceLimit(catalog, bank) - advancesOwed(book)), collateralPosition(catalog, bank, state.rates).room.advances) : 0;
-          const amount = Math.min(order.amount, most);
+          // Where the bank's growth is held, no further than the month's hold leaves.
+          const amount = Math.min(order.amount, most, Math.floor(Math.min(work.hold.borrowRoom, work.hold.termRoom)));
           if (amount > 0) {
+            work.hold.borrowRoom -= amount;
+            work.hold.termRoom -= amount;
             takeAdvance(catalog, bank, ctx.month, state.rates, amount, order.termMonths);
             action(state, 'funding', 'funding.advanceTaken', amount, false);
           }
@@ -79,9 +86,11 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
         }
         // What the funding rule takes for a term, to bring liquid assets back to the least the board allows: as far as the lender and the bank's collateral go, and no alert where they fall short.
         if (decisions.ruledAdvance > 0 && book.member && open) {
-          const amount = Math.min(decisions.ruledAdvance, Math.max(0, advanceLimit(catalog, bank) - advancesOwed(book)), collateralPosition(catalog, bank, state.rates).room.advances);
+          const amount = Math.min(decisions.ruledAdvance, Math.max(0, advanceLimit(catalog, bank) - advancesOwed(book)), collateralPosition(catalog, bank, state.rates).room.advances, work.hold.borrowRoom, work.hold.termRoom);
           const whole = Math.floor(amount / lot) * lot;
           if (whole > 0) {
+            work.hold.borrowRoom -= whole;
+            work.hold.termRoom -= whole;
             takeAdvance(catalog, bank, ctx.month, state.rates, whole, decisions.fundingTerms.advanceMonths);
             action(state, 'funding', 'funding.advanceTaken', whole, true, decisions.ruledFundingReason);
           }
