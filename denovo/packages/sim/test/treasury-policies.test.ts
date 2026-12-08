@@ -236,6 +236,11 @@ describe('the posture a policy prices deposits at', () => {
     const market = view.market.savings;
     expect(market).toBeDefined();
     expect(market?.atPosture).toBe(market?.median);
+    // Each posture's rate is there for the screen to set beside the survey: its ends at the lowest and the highest tenth, the middle bank between.
+    expect(market?.byPosture.length).toBe(view.postures.length);
+    expect(market?.byPosture[0]).toBe(market?.p10);
+    expect(market?.byPosture[view.postures.findIndex((entry) => entry.id === 'middle')]).toBe(market?.median);
+    expect(market?.byPosture.at(-1)).toBe(market?.p90);
     const paid = (state: GameState) => state.decisions?.depositRates[savings] ?? 0;
     const before = paid(game);
     // The same month played at the top of the market: savings are paid what the highest tenth of the banks there pay, less what was paid at the middle.

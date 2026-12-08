@@ -4,6 +4,7 @@
  * (08_deposits_funding_liquidity.md §6, §7; 19_ui_ux_spec.md §3). Dollars.
  */
 import { LIQUIDITY_FLOORS, LIQUIDITY_LIMITS, type FundingStep, type LiquidityLimit, type PcaCategory, type SpareCashUse } from '@denovo/config';
+import { fundingTermsOf, waterfallOf } from '../agents/assemble';
 import { cashBalance } from '../bank/bank';
 import { advanceLimit, advanceRate, discountWindowOpen, discountWindowRate, dividendRate, fedFundsLine, fedFundsRate, fedFundsSoldRate, homeLoanBankOpen, membershipStockRequired, ORDINARY_STANDING, overnightAdvanceRate, repurchaseRate, termAdvances } from '../bank/borrowing';
 import type { Catalog } from '../bank/catalog';
@@ -135,11 +136,13 @@ export function fundingView(catalog: Catalog, state: Pick<GameState, 'bank' | 's
   const book = bank.borrowings;
   const { borrowing, liquidity } = catalog.config;
   const standing = fundingStandingOf(catalog, state);
-  const steps = settings.waterfall;
+  // The plan in force for the coming month: the player's own by hand and under a policy, the house's under a department head.
+  const mode = settings.modes.funding;
+  const steps = waterfallOf(catalog, mode, settings);
   const measures = liquidityMeasures(catalog, bank, rates, standing, steps);
   const position = collateralPosition(catalog, bank, rates);
   const assets = totalAssets(catalog, bank.ledger.balances);
-  const minimumCash = roundHalfAway(totalDeposits(catalog, bank.ledger.balances) * settings.minimumCashShareOfDeposits);
+  const minimumCash = roundHalfAway(totalDeposits(catalog, bank.ledger.balances) * (mode === 'delegated' ? catalog.config.player.minimumCashShareOfDeposits : settings.minimumCashShareOfDeposits));
   const term = termAdvances(book);
   const bankOpen = homeLoanBankOpen(catalog, standing);
   const windowOpen = discountWindowOpen(catalog, standing);
@@ -154,13 +157,13 @@ export function fundingView(catalog: Catalog, state: Pick<GameState, 'bank' | 's
       case 'homeLoanBankOvernight':
         return { ...base, owed: book.overnightAdvances / CENTS, rate: overnightAdvanceRate(catalog, rates), closed: !book.member ? 'notMember' : bankOpen ? null : 'capital' };
       case 'homeLoanBankTerm':
-        return { ...base, owed: term.owed / CENTS, rate: advanceRate(catalog, rates, settings.fundingTerms.advanceMonths), closed: !book.member ? 'notMember' : bankOpen ? null : 'capital' };
+        return { ...base, owed: term.owed / CENTS, rate: advanceRate(catalog, rates, fundingTermsOf(catalog, mode, settings).advanceMonths), closed: !book.member ? 'notMember' : bankOpen ? null : 'capital' };
       case 'repurchase':
         return { ...base, owed: book.repurchase / CENTS, rate: repurchaseRate(catalog, rates), closed: null };
       case 'sellSecurities':
         return { ...base, owed: 0, rate: null, closed: null };
       case 'brokered':
-        return { ...base, owed: certificate ? (bank.deposits.balance[certificate.product] as number) / CENTS : 0, rate: certificate ? certificateRate(catalog, rates, c, settings.fundingTerms.brokeredMonths) : null, closed: !certificate ? 'unavailable' : brokeredAllowed(catalog, bank.capital) ? null : 'capital' };
+        return { ...base, owed: certificate ? (bank.deposits.balance[certificate.product] as number) / CENTS : 0, rate: certificate ? certificateRate(catalog, rates, c, fundingTermsOf(catalog, mode, settings).brokeredMonths) : null, closed: !certificate ? 'unavailable' : brokeredAllowed(catalog, bank.capital) ? null : 'capital' };
       case 'discountWindow':
         return { ...base, owed: book.discountWindow / CENTS, rate: discountWindowRate(catalog, rates), closed: windowOpen ? null : 'capital' };
     }
@@ -180,7 +183,7 @@ export function fundingView(catalog: Catalog, state: Pick<GameState, 'bank' | 's
     lendingCapacity: lendingCapacity(catalog, bank, rates, minimumCash, standing, steps) / CENTS,
     borrowed: measures.borrowings / CENTS,
     waterfall,
-    terms: { ...settings.fundingTerms },
+    terms: { ...fundingTermsOf(catalog, mode, settings) },
     fedFunds: { owed: bank.borrowed / CENTS, rate: fedFundsRate(catalog, rates), line: fedFundsLine(catalog, bank, standing) / CENTS, ordinaryLine: fedFundsLine(catalog, bank, ORDINARY_STANDING) / CENTS, interestLastMonth: book.month.fedFundsInterest / CENTS },
     homeLoanBank: {
       member: book.member,

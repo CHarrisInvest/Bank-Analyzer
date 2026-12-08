@@ -4,11 +4,11 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**As of 2026-12-08, Phase 5 has its plan, approved in full by the owner, and its first ten
-stages are done** (the log, "Phase 5 plan" and "Phase 5 stage 1" to "Phase 5 stage 10"). Stage 10
-was checked in a cloud session with `pnpm verify`, 10 of 10 steps. Stages 1 to 9 are merged (pull
-requests #365 to #372); stage 10 is on `claude/busy-mayer-98w8h8`, in pull request #373 into
-`de-novo`, which waits to be merged; the checks on GitHub passed for its commit.
+**As of 2026-12-08, Phase 5 has its plan, approved in full by the owner, and its first eleven
+stages are done** (the log, "Phase 5 plan" and "Phase 5 stage 1" to "Phase 5 stage 11"). Stage 11
+was checked in a cloud session with `pnpm verify`, 10 of 10 steps. Stages 1 to 10 are merged (pull
+requests #365 to #373); stage 11 is on `claude/sweet-hamilton-xrn2sx`, in a pull request into
+`de-novo`, which waits to be merged.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -70,8 +70,8 @@ pipeline.
 | 8 | Hedges | `0f2a9390`, `9d603bd1` (pull request #370) |
 | 9 | Runs and contagion | `3d63e5f4` (pull request #372) |
 | 10 | Policy and Delegated modes | `08dbde8b` (pull request #373) |
-| 11 | Screens | next |
-| 12 | Acceptance | |
+| 11 | Screens | this commit (pull request into `de-novo`) |
+| 12 | Acceptance | next |
 
 The checks on GitHub passed for stage 1's commit (`403d173d`). They passed for stage 2's commit (`17db3bdd`) too, on the pull request: "De Novo checks" and "Checks".
 
@@ -91,27 +91,23 @@ And for stage 9's (`3d63e5f4`), on pull request #372: "De Novo checks" and "Chec
 
 And for stage 10's (`08dbde8b`), on pull request #373: "De Novo checks" and "Checks".
 
-Stage 10 as last verified (cloud session on Linux, the committed data): 1,333 unit tests; the
-pinned games re-pinned once, for results that changed (a bank in the Balanced style is now run
-by the treasury's rules; four games run by hand are the commit before's to the cent); both
-backtests, the severe recession and the stress test of runs pass; a ten-year game holds every
-invariant at 180 to 186 ms a month on that machine (186 to 199 at the commit before, turn about),
-with a forecast in 87 to 98 ms, a preview in 84 to 98 ms and a save of 24.5 MB; 26 browser tests, screenshots not compared. Saves are
-version 35. Data version `2026-06-30-ba8e91da0b`, unchanged.
+Stage 11 as last verified (cloud session on Linux, the committed data): 1,337 unit tests; both
+backtests, the severe recession and the stress test of runs pass as they did; a ten-year game
+holds every invariant at 216 to 235 ms a month on that machine (215 and 224 at the commit before,
+turn about), with a forecast in 104 to 134 ms, a preview in 101 to 160 ms and a save of 24.5 MB;
+32 browser tests, screenshots not compared. The stage
+changed no game: the pinned games and the chain's last hash are stage 10's. Saves are version 35.
+Data version `2026-06-30-ba8e91da0b`, unchanged.
 
-**What stage 11 starts from.** Nine decision areas, interest-rate risk the new one. Every policy
-of the treasury is in the settings with its checks (`depositPolicy`, `fundingPolicy`,
-`rateRiskPolicy`, and `securitiesPolicy` with the most of assets held and the share held to
-maturity), and `decisionsView().policies` has, for each, the player's figures, the house's, what
-is in force, and with `engine.policySignals(state)` what the rule reads and would do if the
-coming month were decided now (`funding.signals`, `funding.calls`, `rateRisk.call`,
-`depositPricing.market` with the survey's range and the rate each posture comes to). What a
-rule's swap would do to the measures is `engine.rateRisk(state, { orders })`, since a forecast
-reviews no interest-rate risk (5.10.9): the preview of that policy is the measures, not the
-forecast. The Delegation screen's row for interest-rate risk leads to Treasury > Funding until
-its own screen is built, and the Securities screen still offers the rule all or nothing held to
-maturity where the setting is a share. Every screen the phase adds is this stage's to build
-(the plan's list), with the controls for who decides in the five treasury areas.
+**What stage 12 starts from.** Every screen of the plan is built (the log, "Phase 5 stage 11"):
+six tabs under Deposits, seven under Treasury, Liquidity under Bank and Deposit runs under
+Industry, each with its guidance, its previews and who decides. Acceptance judges the roadmap's
+four criteria as the plan has them (the beta backtest, a 2023-style failure, reports that tie to
+forecasts, the treasury screens complete) and the owner's fifth, a profit by month 36 (5.P8), and
+adds the alerts the phase produces. "Reports tie to forecasts" can be read on a screen now:
+Treasury > Interest-rate risk shows net interest income with the balance sheet held beside the
+forecast's own for 12 and 24 months, on request (`host.rateRiskAhead`, in the forecast worker).
+The figures stages 1 to 11 set aside for the acceptance stage are listed below.
 
 No change to the data pipeline is planned, so every stage can be finished from a cloud session.
 Where a setting, a step of the month, a config file and a decision screen are added is in
@@ -127,16 +123,12 @@ Where a setting, a step of the month, a config file and a decision screen are ad
   If costs at the medians are not enough, stage 12 reports what else holds it back and asks.
   Stage 12 also looks at the bank left to price by hand, which fails in February 2034 with far
   more deposits than loans. The pinned games (`save.test.ts`, `economy-game.test.ts`) are re-pinned.
-- Phase 5, by stage. At stage 11 (screens): the Hedges screen (the book, quotes, what there is
-  to hedge, "hedge so much of the fixed-rate loans for so many years" with what it would do to
-  the measures: `engine.rateRisk(state, { orders })`), the forward share on Lending > Loan sales,
-  the Interest-rate risk screen and the ALCO summary, with guidance and previews for the limits,
-  the assumptions and the rule's band; the breakeven of a restructuring on the Securities
-  screen, with the rule's size and split; run risk on Bank > Liquidity and the banks being run on
-  in the Industry screens (`engine.runs()`), with guidance for the contingency plan on what a
-  run takes and what can be pledged in time; the postures on Deposits > Products and rates
-  beside the rate survey, and the funding rule on Treasury > Funding; guidance text for every
-  control of the four new policies (`ui/guidance.json` has none of them yet). At acceptance:
+- Phase 5, at acceptance (stage 12). From the screens stage: in the default county the survey's
+  figure by balances for interest checking stands above what the highest tenth of banks pay (it
+  counts money held with no office in the county), and the two are now side by side on Rate
+  survey; a new bank's limits on its mix of funding and on interest-rate risk are not judged for
+  its first years, so much of two screens reads "not judged yet"; and whether the rail should
+  show more than one mode beside Treasury (`OWNER_DECISIONS.md` 5.11.10). From the engine stages:
   whether certificates and advances should count as something a receive-fixed swap hedges
   (`OWNER_DECISIONS.md` 5.8.5), the volatility options are priced on and what a forward sale
   costs (5.8.13), whether the house's limits or its investing rule should change (the bank a game
@@ -170,12 +162,17 @@ Where a setting, a step of the month, a config file and a decision screen are ad
   household loans (5.7.9); a delinquency target for small banks (loans 30 to 89 days late run four to five
   times a community bank's, 4.11.2); modified loans set beside the record, which needs them in
   the seeds (4.11.5); the two delegation checks of `26` §11 that need real costs and a
-  scripted expert (4.11.8); two wide tables that scroll sideways at 1,280 pixels (Pricing and
-  standards, Workouts).
+  scripted expert (4.11.8); four wide tables that scroll sideways at 1,280 pixels (Pricing and
+  standards, Workouts, the deposit accounts under a policy, the repricing gap); a rate survey
+  county by county and the mix of depositors over time (5.11.5, 5.11.6); the peer range of
+  `19` §6 on every control.
 
 ## Waiting on the owner
 
-No decision. The Phase 5 plan's seven were answered on 2026-12-07. Stage 10 took thirteen
+No decision. The Phase 5 plan's seven were answered on 2026-12-07. Stage 11 took ten decisions
+as it recommended (`OWNER_DECISIONS.md` 5.11.1 to 5.11.10), all about what a screen shows and
+where a control sits, none of which changes a game: they are the owner's to read and to overturn.
+Stage 10 took thirteen
 decisions as it recommended (`OWNER_DECISIONS.md` 5.10.1 to 5.10.13), which are the owner's to
 read and to overturn: 5.10.2 has a new bank price its deposits at the middle bank of its market,
 which leaves it a quarter smaller with the same equity; 5.10.4 has a bank whose funding is not
@@ -234,11 +231,17 @@ data (the raw files are not committed) and cannot regenerate the committed scree
 are taken with Edge on Windows (`CLAUDE.md` §9). Whatever a session leaves undone for those
 reasons, or because a step could not run, is listed here until it is done.
 
-- **Regenerate screenshots, at Phase 5's screens stage (stage 11) and not before** (the owner,
+- **Regenerate screenshots: due now, Phase 5's screens stage (stage 11) being done** (the owner,
   2026-12-07; `OWNER_DECISIONS.md` W12). The reference images in
   `denovo/apps/web/e2e/snapshots/` were taken with Edge on Windows and are compared only there,
-  so a cloud session cannot retake them. When stage 11 is done: delete the files there, run
-  `pnpm --filter @denovo/web e2e:update` and look at the new images. What has changed since
+  so a cloud session cannot retake them. Delete the files there, run
+  `pnpm --filter @denovo/web e2e:update` and look at the new images. Stage 11 rebuilt three
+  screens (Deposits > Products and rates, Treasury > Securities and Funding), added a control to
+  Lending > Loan sales, changed two rows of Delegation, and added 23 new images in each theme
+  (the test "deposits, treasury and liquidity", and one more of the rate survey and of Industry >
+  Deposit runs in the test with the county markets); every screen's row of tabs under Deposits,
+  Treasury, Bank and Industry is longer. The log's entry for the stage says what each new screen
+  shows. What had changed before that, since
   they were last taken: every screen under Lending (Phase 4 stages 8 to 10: five new screens,
   the row of tabs, the controls for who decides; the log entries of those stages say what each
   shows), three alerts' sentences on Home (stage 11), the business model step of a new game and

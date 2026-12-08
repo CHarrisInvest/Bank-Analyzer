@@ -117,10 +117,13 @@ for (const theme of THEMES) {
     await expect(page.locator('.uplot canvas')).toHaveCount(1);
     await shot(page, 'lending-portfolio', setup);
     await visit(page, 'Deposits');
+    await expect(page.getByRole('heading', { name: 'Deposit accounts' })).toBeVisible();
     await shot(page, 'deposits', setup);
     await visit(page, 'Treasury');
+    await expect(page.getByRole('heading', { name: 'The securities portfolio' })).toBeVisible();
     await shot(page, 'securities', setup);
     await visit(page, 'Treasury', 'Funding');
+    await expect(page.getByRole('heading', { name: 'What the bank owes its lenders' })).toBeVisible();
     await shot(page, 'funding', setup);
     await visit(page, 'Delegation');
     await shot(page, 'delegation', setup);
@@ -259,6 +262,94 @@ for (const theme of THEMES) {
     await shot(page, 'lending-participations-offers', setup);
   });
 
+  test(`deposits, treasury and liquidity, ${theme}`, async ({ page }) => {
+    test.setTimeout(240_000);
+    const setup = { theme, density: 'comfortable' } as const;
+    await prepare(page, setup);
+    await foundBank(page);
+    for (let i = 0; i < 4; i++) await playMonth(page);
+    const previewed = async () => {
+      await expect(page.getByText(/Not yet in force/)).toBeVisible();
+      await expect(page.getByText('Calculating')).toHaveCount(0);
+    };
+    await visit(page, 'Bank', 'Liquidity');
+    await expect(page.getByRole('heading', { name: 'How depositors read the bank' })).toBeVisible();
+    await shot(page, 'bank-liquidity', setup);
+    await page.getByRole('heading', { name: 'How depositors read the bank' }).scrollIntoViewIfNeeded();
+    await shot(page, 'bank-liquidity-runs', setup);
+
+    // Deposits: the pricing beyond the rates, with a relationship rate typed and not yet applied; then the screens that show.
+    await visit(page, 'Deposits');
+    await page.getByRole('textbox', { name: 'Added for relationship customers' }).fill('15');
+    await previewed();
+    await page.getByRole('heading', { name: 'Pricing beyond the rates' }).scrollIntoViewIfNeeded();
+    await shot(page, 'deposits-pricing', setup);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await visit(page, 'Deposits', 'Rate survey');
+    await expect(page.getByRole('heading', { name: 'Account by account' })).toBeVisible();
+    await shot(page, 'deposits-survey', setup);
+    await visit(page, 'Deposits', 'Composition and segments');
+    await expect(page.getByRole('heading', { name: 'By account and depositor' })).toBeVisible();
+    await shot(page, 'deposits-composition', setup);
+    await visit(page, 'Deposits', 'Betas');
+    await expect(page.getByRole('heading', { name: 'What the deposits cost' })).toBeVisible();
+    await shot(page, 'deposits-betas', setup);
+    await visit(page, 'Deposits', 'Uninsured and concentration');
+    await expect(page.getByRole('heading', { name: 'Insured and uninsured' })).toBeVisible();
+    await shot(page, 'deposits-uninsured', setup);
+    await visit(page, 'Deposits', 'Fees');
+    await page.getByRole('combobox', { name: 'Household checking: fee level' }).click();
+    await page.getByRole('option', { name: 'High' }).click();
+    await previewed();
+    await shot(page, 'deposits-fees', setup);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+
+    // Treasury: the investment policy, a purchase on the ticket, the limits and the gap, a swap on order, what is raised in Treasury, the plan and the summary.
+    await visit(page, 'Treasury');
+    await page.getByRole('heading', { name: 'The investment policy' }).scrollIntoViewIfNeeded();
+    await shot(page, 'treasury-investment-policy', setup);
+    await page.getByRole('heading', { name: 'Selling and buying again' }).scrollIntoViewIfNeeded();
+    await shot(page, 'treasury-holdings', setup);
+    await visit(page, 'Treasury', 'Trade ticket');
+    await page.getByRole('textbox', { name: 'Amount' }).fill('2');
+    await page.getByRole('button', { name: 'Add to orders' }).click();
+    await previewed();
+    await shot(page, 'treasury-trade', setup);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await page.getByRole('radio', { name: 'Sell', exact: true }).click();
+    await expect(page.getByText(/At today’s prices the sale fetches/)).toBeVisible();
+    await shot(page, 'treasury-trade-sale', setup);
+    await visit(page, 'Treasury', 'Interest-rate risk');
+    await expect(page.getByRole('heading', { name: 'Repricing gap' })).toBeVisible();
+    await shot(page, 'treasury-rate-risk', setup);
+    await page.getByRole('heading', { name: 'What a move in rates would do' }).scrollIntoViewIfNeeded();
+    await shot(page, 'treasury-rate-risk-moves', setup);
+    await page.getByRole('heading', { name: 'Repricing gap' }).scrollIntoViewIfNeeded();
+    await shot(page, 'treasury-rate-risk-gap', setup);
+    await visit(page, 'Treasury', 'Hedges');
+    await page.getByRole('button', { name: 'Add the swap' }).click();
+    await expect(page.getByRole('heading', { name: 'What the orders would do to the limits' })).toBeVisible();
+    await previewed();
+    await shot(page, 'treasury-hedges', setup);
+    await page.getByRole('heading', { name: 'Order a hedge' }).scrollIntoViewIfNeeded();
+    await shot(page, 'treasury-hedges-ticket', setup);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await visit(page, 'Treasury', 'Funding');
+    await page.getByRole('heading', { name: 'Federal Home Loan Bank' }).scrollIntoViewIfNeeded();
+    await shot(page, 'treasury-funding-lenders', setup);
+    // The heading below the one wanted, so that the panel is clear of the bar at the foot of the screen.
+    await page.getByRole('heading', { name: 'Collateral' }).scrollIntoViewIfNeeded();
+    await shot(page, 'treasury-funding-deposits', setup);
+    await visit(page, 'Treasury', 'Contingency plan');
+    await page.getByRole('button', { name: 'Move sale of securities earlier' }).click();
+    await previewed();
+    await shot(page, 'treasury-contingency', setup);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await visit(page, 'Treasury', 'ALCO summary');
+    await expect(page.getByRole('heading', { name: 'The board’s limits' })).toBeVisible();
+    await shot(page, 'treasury-alco', setup);
+  });
+
   test(`the network, with the county markets, ${theme}`, async ({ page }) => {
     const setup = { theme, density: 'comfortable' } as const;
     // The data set with the other banks and the county markets in it.
@@ -277,7 +368,11 @@ for (const theme of THEMES) {
     await shot(page, 'network-plan', setup);
     // The same data shows what the banks of the county pay, where deposits are priced.
     await visit(page, 'Deposits');
+    await expect(page.getByRole('heading', { name: 'Deposit accounts' })).toBeVisible();
     await shot(page, 'deposits-with-markets', setup);
+    await visit(page, 'Deposits', 'Rate survey');
+    await expect(page.getByRole('columnheader', { name: 'Middle bank' })).toBeVisible();
+    await shot(page, 'deposits-survey-with-markets', setup);
     await visit(page, 'Markets');
     await expect(page.getByRole('img', { name: /^Map of counties/ }).locator('canvas')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Who holds the deposits' })).toBeVisible();
@@ -293,6 +388,9 @@ for (const theme of THEMES) {
     await visit(page, 'Industry', 'Peer group');
     await expect(page.getByRole('row', { name: /^Net interest margin/ })).toBeVisible();
     await shot(page, 'industry-peers', setup);
+    await visit(page, 'Industry', 'Deposit runs');
+    await expect(page.getByRole('heading', { name: 'Depositors everywhere' })).toBeVisible();
+    await shot(page, 'industry-runs', setup);
   });
 
   for (const density of DENSITIES) {
@@ -306,6 +404,7 @@ for (const theme of THEMES) {
       await visit(page, 'Bank');
       await shot(page, 'balance-sheet', setup);
       await visit(page, 'Deposits');
+      await expect(page.getByRole('heading', { name: 'Deposit accounts' })).toBeVisible();
       await shot(page, 'deposits', setup);
     });
   }

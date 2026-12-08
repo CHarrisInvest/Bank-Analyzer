@@ -506,7 +506,7 @@ export interface PoliciesView {
     readonly newMoneyMonths: number;
     readonly house: { readonly posture: string; readonly newMoneyOnly: boolean };
     /** By kind of account: what the survey of the bank's counties has (a tenth, half and nine tenths of the banks pay no more than; and the figure that counts every bank by its balances), and the rate the posture in force puts the kind at before the policy's offset and what funding adds. Empty where the bank is in no county market. */
-    readonly market: Readonly<Record<string, { readonly p10: number; readonly median: number; readonly p90: number; readonly surveyed: number; readonly atPosture: number }>>;
+    readonly market: Readonly<Record<string, { readonly p10: number; readonly median: number; readonly p90: number; readonly surveyed: number; readonly atPosture: number; /** The rate each of `postures` puts the kind at, in their order. */ readonly byPosture: readonly number[] }>>;
   };
   readonly funding: {
     /** What the rule may do: the player's, the house's, and what the coming month runs on (the house's under a department head). */
@@ -712,7 +712,7 @@ export function decisionsView(catalog: Catalog, state: GameState, signals?: Poli
         market: Object.fromEntries(catalog.depositKinds.flatMap((kind, k) => {
           const spread = range?.[kind];
           const surveyed = survey?.[kind];
-          return spread && surveyed !== undefined ? [[kind, { p10: spread.p10, median: spread.median, p90: spread.p90, surveyed, atPosture: rateAtPosition(spread, positions[k] as number) }]] : [];
+          return spread && surveyed !== undefined ? [[kind, { p10: spread.p10, median: spread.median, p90: spread.p90, surveyed, atPosture: rateAtPosition(spread, positions[k] as number), byPosture: policies.depositPricing.postures.map((entry) => rateAtPosition(spread, entry.position)) }]] : [];
         })),
       },
       funding: {

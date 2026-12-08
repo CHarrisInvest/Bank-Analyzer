@@ -30,6 +30,7 @@ export const SECTIONS: readonly Section[] = [
     tabs: [
       { to: '/play/bank/balance-sheet', label: 'Balance sheet' },
       { to: '/play/bank/income-statement', label: 'Income statement' },
+      { to: '/play/bank/liquidity', label: 'Liquidity' },
     ],
   },
   {
@@ -50,14 +51,31 @@ export const SECTIONS: readonly Section[] = [
       { to: '/play/lending/participations', label: 'Participations' },
     ],
   },
-  { id: 'deposits', label: 'Deposits', area: 'depositPricing', tabs: [{ to: '/play/deposits/rates', label: 'Products and rates' }] },
+  {
+    id: 'deposits',
+    label: 'Deposits',
+    area: 'depositPricing',
+    tabs: [
+      { to: '/play/deposits/rates', label: 'Products and rates' },
+      { to: '/play/deposits/survey', label: 'Rate survey' },
+      { to: '/play/deposits/composition', label: 'Composition and segments' },
+      { to: '/play/deposits/betas', label: 'Betas' },
+      { to: '/play/deposits/uninsured', label: 'Uninsured and concentration' },
+      { to: '/play/deposits/fees', label: 'Fees' },
+    ],
+  },
   {
     id: 'treasury',
     label: 'Treasury',
     area: 'securities',
     tabs: [
       { to: '/play/treasury/securities', label: 'Securities' },
+      { to: '/play/treasury/trade', label: 'Trade ticket' },
+      { to: '/play/treasury/rate-risk', label: 'Interest-rate risk' },
+      { to: '/play/treasury/hedges', label: 'Hedges' },
       { to: '/play/treasury/funding', label: 'Funding' },
+      { to: '/play/treasury/contingency', label: 'Contingency plan' },
+      { to: '/play/treasury/alco', label: 'ALCO summary' },
     ],
   },
   { id: 'network', label: 'Network', tabs: [{ to: '/play/network/offices', label: 'Branches and offices' }] },
@@ -79,6 +97,7 @@ export const SECTIONS: readonly Section[] = [
     tabs: [
       { to: '/play/industry/competitors', label: 'Competitors' },
       { to: '/play/industry/peers', label: 'Peer group' },
+      { to: '/play/industry/runs', label: 'Deposit runs' },
     ],
   },
   { id: 'plan', label: 'Plan', tabs: [{ to: '/play/plan/forecast', label: 'Forecast' }] },

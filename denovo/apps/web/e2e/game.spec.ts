@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { fixtureBankName } from '../test/fixture-data';
-import { foundBank, next, playMonth, prepare, rail } from './support';
+import { foundBank, next, playMonth, prepare, rail, walkSection } from './support';
 
 test('founds a bank, plays it, and finds the game again after a reload', async ({ page }) => {
   await prepare(page);
@@ -86,9 +86,9 @@ test('founds a bank, plays it, and finds the game again after a reload', async (
   await expect(page.getByText(/Not yet in force/)).toBeVisible();
   await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
   await rate.fill('abc');
-  await expect(page.getByRole('button', { name: 'Set deposit rates' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Set deposit pricing' })).toBeDisabled();
   await rate.fill('4.50');
-  await page.getByRole('button', { name: 'Set deposit rates' }).click();
+  await page.getByRole('button', { name: 'Set deposit pricing' }).click();
   await expect(page.getByText('No changes to apply.')).toBeVisible();
   await expect(rate).toHaveValue('4.50');
   await playMonth(page);
@@ -200,22 +200,22 @@ test('asks before playing over changes not applied, and recaps a run of several 
   await prepare(page);
   await foundBank(page);
   await rail(page, 'Deposits').click();
-  await expect(page).toHaveTitle('Deposits – Quarry Lane Bank – De Novo');
+  await expect(page).toHaveTitle('Products and rates, Deposits – Quarry Lane Bank – De Novo');
 
   // A draft that has not been applied holds Continue back.
   await page.getByLabel('Offset to the market').fill('25');
   // The band is set wide, so that the bank's funding adds nothing of its own to the rates.
   await page.getByLabel('Lend at least').fill('0');
   await page.getByLabel('Lend at most').fill('200');
-  await expect(page.getByText('Not yet in force. Select Set deposit rates to apply these changes to July 2026.')).toBeVisible();
+  await expect(page.getByText('Not yet in force. Select Set deposit pricing to apply these changes to July 2026.')).toBeVisible();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   const ask = page.getByRole('dialog', { name: 'Changes on this screen are not in force' });
-  await expect(ask).toContainText('Select Set deposit rates to put them in force.');
+  await expect(ask).toContainText('Select Set deposit pricing to put them in force.');
   // The keyboard shortcut does nothing behind a dialog.
   await page.keyboard.press('Control+Enter');
   await ask.getByRole('button', { name: 'Go back to the changes' }).click();
   await expect(page.getByRole('banner')).toContainText('July 2026');
-  await page.getByRole('button', { name: 'Set deposit rates' }).click();
+  await page.getByRole('button', { name: 'Set deposit pricing' }).click();
   await expect(page.getByText('No changes to apply.')).toBeVisible();
 
   // Several months at once end in a recap of the whole run.
@@ -230,7 +230,7 @@ test('asks before playing over changes not applied, and recaps a run of several 
   await expect(page.getByRole('banner')).toContainText('October 2026');
 
   // The applied offset was used: every priced account pays 25 bps over the market.
-  await expect(page.getByRole('row', { name: /^Savings/ })).toContainText('+25 bps');
+  await expect(page.getByRole('region', { name: 'Deposit accounts' }).getByRole('row', { name: /^Savings/ })).toContainText('+25 bps');
 });
 
 test('shows the economy as published, with what is driving it, by keyboard as well as pointer', async ({ page }) => {
@@ -669,52 +669,6 @@ test('works every Lending tab by keyboard: each control can be reached, has a na
   await prepare(page);
   await foundBank(page);
   for (let i = 0; i < 3; i++) await playMonth(page);
-  // The section from the rail, then each of its tabs, by keyboard alone.
-  await rail(page, 'Lending').focus();
-  await page.keyboard.press('Enter');
   // The screens that only show the bank (its pipeline, its portfolio) have nothing to apply; every other decides something, and has its guidance beside it.
-  const shows = ['Pipeline', 'Portfolio and vintages'];
-  const tabs = ['Products', 'Pricing and standards', 'Tier allocation', 'Pipeline', 'Portfolio and vintages', 'Credit quality', 'Material loans', 'Workouts and OREO', 'Loan sales', 'Programs', 'Participations'];
-  const guide = page.getByRole('complementary', { name: 'Guidance' });
-  for (const tab of tabs) {
-    await page.getByRole('navigation', { name: 'Lending pages' }).getByRole('link', { name: tab, exact: true }).focus();
-    await page.keyboard.press('Enter');
-    await expect(page).toHaveTitle(`${tab}, Lending – Quarry Lane Bank – De Novo`);
-    const decides = !shows.includes(tab);
-    if (decides) {
-      await expect(guide).toBeVisible();
-    } else {
-      await expect(page.getByRole('main').locator('input, [role="combobox"]').first()).toBeVisible();
-      await expect(guide).toHaveCount(0);
-      await expect(page.getByRole('main').getByRole('button', { name: 'Discard changes' })).toHaveCount(0);
-    }
-    // Everything on the screen that can be worked: it has a name, and the keyboard can get to it (by Tab, or by the arrow keys within its group).
-    const controls = await page.getByRole('main').evaluate((main) => {
-      const found = [...main.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [role="button"], [role="radio"], [role="combobox"], [role="checkbox"], [role="switch"], [role="slider"], [role="spinbutton"], [role="tab"]')];
-      return found
-        .filter((el) => {
-          const box = el.getBoundingClientRect();
-          return box.width > 0 && box.height > 0 && !(el as HTMLButtonElement).disabled && el.getAttribute('aria-disabled') !== 'true' && el.getAttribute('aria-hidden') !== 'true' && (el as HTMLInputElement).type !== 'hidden';
-        })
-        .map((el, at) => {
-          el.setAttribute('data-walk', String(at));
-          const labelled = (el.getAttribute('aria-labelledby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
-          const name = (el.getAttribute('aria-label') ?? '') || labelled || ((el as HTMLInputElement).labels?.[0]?.textContent ?? '') || (el.textContent ?? '') || el.title;
-          const group = el.closest('[role="radiogroup"], [role="tablist"], [role="toolbar"]');
-          // A table's filter shows and hides rows: it sets nothing of the bank's.
-          const setting = el.matches('input:not([type="search"]), select, textarea, [role="radio"], [role="combobox"], [role="checkbox"], [role="switch"], [role="slider"], [role="spinbutton"]');
-          return { at, tag: `${el.tagName.toLowerCase()}${el.getAttribute('role') ? `[${el.getAttribute('role') ?? ''}]` : ''}`, name: name.trim().slice(0, 80), reachable: el.tabIndex >= 0 || Boolean(group?.querySelector('[tabindex="0"]')), setting };
-        });
-    });
-    expect(controls.filter((control) => control.name === '').map((control) => `${tab}: ${control.tag} has no name`)).toEqual([]);
-    expect(controls.filter((control) => !control.reachable).map((control) => `${tab}: ${control.name} cannot be reached by keyboard`)).toEqual([]);
-    // On a screen that decides, every setting says what it is and what it affects once it has the focus (19 §6).
-    const unexplained: string[] = [];
-    for (const control of decides ? controls.filter((entry) => entry.setting) : []) {
-      await page.locator(`[data-walk="${control.at}"]`).focus();
-      const explained = (await guide.getByRole('heading', { level: 2 }).count()) === 1 && (await guide.locator('p').first().textContent())?.trim() !== '' && (await guide.getByRole('heading', { name: 'What it affects' }).count()) === 1;
-      if (!explained) unexplained.push(`${tab}: ${control.name}`);
-    }
-    expect(unexplained).toEqual([]);
-  }
+  await walkSection(page, 'Lending', ['Products', 'Pricing and standards', 'Tier allocation', 'Pipeline', 'Portfolio and vintages', 'Credit quality', 'Material loans', 'Workouts and OREO', 'Loan sales', 'Programs', 'Participations'], ['Pipeline', 'Portfolio and vintages']);
 });

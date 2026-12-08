@@ -95,4 +95,24 @@ describe('policies config', () => {
     expect(mortgageSales.house.forwardShare).toBeGreaterThanOrEqual(0);
     expect(mortgageSales.house.forwardShare).toBeLessThanOrEqual(1);
   });
+
+  it('has guidance for every control of the Deposits and Treasury screens and of Bank > Liquidity', () => {
+    const topics = [
+      // Deposits > Products and rates, and Fees.
+      ['depositRate', 'depositPosture', 'depositMaxRate', 'depositNewMoneyOnly', 'depositOffsetVsMarket', 'fundingBand', 'depositTiers', 'depositPromotion', 'depositSpecial', 'relationshipRate', 'exceptionPricing', 'depositOffered', 'takeOver', 'feeLevel'],
+      // Treasury > Securities and Trade ticket.
+      ['targetCashShareOfAssets', 'securityClass', 'investMethod', 'securitiesSize', 'heldToMaturityShare', 'investmentLimits', 'securityOrder', 'securityLadder', 'securitySale', 'heldToMaturityTransfer', 'heldToMaturityRelease'],
+      // Treasury > Funding and Contingency plan; Bank > Liquidity.
+      ['fundingRule', 'minimumCashShareOfDeposits', 'spareCash', 'homeLoanBank', 'advanceOrder', 'wholesaleCertificates', 'publicFunds', 'reciprocal', 'cblrElected', 'waterfall', 'fundingTerms', 'liquidityLimits'],
+      // Treasury > Interest-rate risk and Hedges; the forward share on Lending > Loan sales.
+      ['hedgeRule', 'rateRiskLimits', 'depositAssumptions', 'hedgeSimple', 'hedgeOrder', 'hedgeClose', 'mortgageForward'],
+    ].flat();
+    for (const topic of topics) {
+      const entry = guidanceConfig.controls[topic];
+      expect(entry, topic).toBeDefined();
+      // Each says what it is, what it affects, and what it risks (19 §6).
+      expect(entry?.what.endsWith('.'), topic).toBe(true);
+      expect(entry?.risks, topic).toBeDefined();
+    }
+  });
 });

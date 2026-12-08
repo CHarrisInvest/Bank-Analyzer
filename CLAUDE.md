@@ -360,6 +360,26 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    - A bank opens selling forward every mortgage it makes for sale
      (`policies.mortgageSales.house.forwardShare`): a test of sales at the day's price sets
      `mortgageForwardShare: 0`.
+   - A screen's read model says what is in force for the coming month; what the player has set
+     and a department head sets aside is beside it under its own name (`DepositsView.ownTerms`
+     beside `terms`; `fundingView` gives the house's waterfall when funding is delegated). A
+     screen that edits a setting reads the player's own, or what it shows does not change when
+     the change is applied.
+   - What a draft would do that the twelve-month projection does not show (a hedge's effect on
+     the board's limits, what a rule would order) is asked of the engine with
+     `state/use-ask.ts` and set in the guidance panel through `DecisionPage`'s `preview`.
+     `host.rateRule(patch)` reads the bank as a review would in any month.
+   - A cell's `onFocus` inside a row's `onFocus` loses to the row's, which runs after it: stop
+     the event in the cell where the cell has a guidance topic of its own.
+   - The third column of `Figures` does not wrap, so a sentence there squeezes the labels to a
+     few letters a line: a list with sentences takes `className={NOTED}` (`components/noted.ts`).
+   - A browser test or the tour waits for a heading of the screen before a screenshot, not for
+     a fixed time: a screen that asks the engine for three views is drawn later than one that
+     asks for one. Where one panel's title contains another's, a region is named with
+     `exact: true`.
+   - A new tab is added in `sections.ts` and `router.tsx`; a new guidance topic in
+     `ui/guidance.json` and the list of `policies.test.ts`; `walkSection` (`e2e/support.ts`)
+     walks a section's tabs by keyboard and fails where a control has no name or no guidance.
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the

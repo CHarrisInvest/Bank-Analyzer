@@ -1,7 +1,15 @@
 import { createHashHistory, createRootRoute, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router';
 import { ProblemDialog } from './components/ProblemDialog';
+import { AlcoScreen } from './screens/Alco';
+import { ContingencyScreen } from './screens/Contingency';
 import { DelegationScreen } from './screens/Delegation';
+import { DepositBetasScreen, DepositCompositionScreen, RateSurveyScreen, UninsuredScreen } from './screens/DepositViews';
+import { DepositFeesScreen } from './screens/DepositFees';
 import { DepositRatesScreen } from './screens/DepositRates';
+import { HedgesScreen } from './screens/Hedges';
+import { LiquidityScreen } from './screens/Liquidity';
+import { RateRiskScreen } from './screens/RateRisk';
+import { TradeTicketScreen } from './screens/TradeTicket';
 import { DisplayScreen } from './screens/Display';
 import { ConsensusScreen } from './screens/economy/Consensus';
 import { DisastersScreen } from './screens/economy/Disasters';
@@ -23,7 +31,7 @@ import { ParticipationsScreen } from './screens/Participations';
 import { PortfolioScreen } from './screens/Portfolio';
 import { LoanPricingScreen } from './screens/LoanPricing';
 import { LoanProductsScreen } from './screens/LoanProducts';
-import { CompetitorsScreen, PeersScreen } from './screens/Industry';
+import { BankRunsScreen, CompetitorsScreen, PeersScreen } from './screens/Industry';
 import { MarketsScreen } from './screens/Markets';
 import { MarketsMapScreen } from './screens/MarketsMap';
 import { NetworkScreen } from './screens/Network';
@@ -85,9 +93,20 @@ const routeTree = root.addChildren([
     under('lending/sales', LoanSalesScreen),
     under('lending/programs', ProgramsScreen),
     under('lending/participations', ParticipationsScreen),
+    under('bank/liquidity', LiquidityScreen),
     under('deposits/rates', DepositRatesScreen),
+    under('deposits/survey', RateSurveyScreen),
+    under('deposits/composition', DepositCompositionScreen),
+    under('deposits/betas', DepositBetasScreen),
+    under('deposits/uninsured', UninsuredScreen),
+    under('deposits/fees', DepositFeesScreen),
     under('treasury/securities', SecuritiesScreen),
+    under('treasury/trade', TradeTicketScreen),
+    under('treasury/rate-risk', RateRiskScreen),
+    under('treasury/hedges', HedgesScreen),
     under('treasury/funding', FundingScreen),
+    under('treasury/contingency', ContingencyScreen),
+    under('treasury/alco', AlcoScreen),
     under('economy/national', NationalScreen),
     under('economy/rates', RatesScreen),
     under('economy/consensus', ConsensusScreen),
@@ -99,6 +118,7 @@ const routeTree = root.addChildren([
     under('markets/list', MarketsScreen),
     under('industry/competitors', CompetitorsScreen),
     under('industry/peers', PeersScreen),
+    under('industry/runs', BankRunsScreen),
     under('plan/forecast', ForecastScreen),
     under('delegation', DelegationScreen),
     under('settings/saves', SavesScreen),

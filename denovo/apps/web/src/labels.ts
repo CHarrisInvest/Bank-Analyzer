@@ -1,7 +1,7 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
-import type { CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, EconomicVolatility, FundingStep, InvestMethod, LiquidityLimit, LoanFamily, ManagementStyle, SecuritySector, SpareCashUse } from '@denovo/config';
+import type { CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, DepositType, EconomicVolatility, FundingStep, HedgedItem, HedgeInstrument, InvestMethod, LiquidityLimit, LoanFamily, ManagementStyle, PcaCategory, SecuritySector, SpareCashUse } from '@denovo/config';
 import { feesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, tiersConfig, workoutsConfig } from '@denovo/config';
-import type { Alert, ChangeEntry, MonthRef, StopCondition } from '@denovo/sim';
+import type { Alert, ChangeEntry, ChangeReason, MonthRef, RateLine, StopCondition } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
 import type { LoadFailure } from './engine/api';
 
@@ -67,6 +67,16 @@ export const SEGMENT_NAMES: Record<string, string> = {
   publicFunds: 'Public bodies',
   highBalanceWealth: 'Wealthy households, large balances',
 };
+
+/** The kinds of deposit account, as a column or a sentence names them. */
+export const DEPOSIT_KIND_NAMES: Record<DepositType, string> = {
+  nib: 'Checking that pays no interest',
+  ib_transaction: 'Interest checking',
+  savings: 'Savings',
+  mmda: 'Money market accounts',
+  time: 'Certificates of deposit',
+};
+export const depositKindName = (kind: string): string => (DEPOSIT_KIND_NAMES as Record<string, string>)[kind] ?? kind;
 
 /** Deposits a bank gathers with no office in the county. */
 export const CHANNEL_NAMES: Record<string, string> = {
@@ -238,6 +248,25 @@ export function alertText(alert: Alert): string {
 
 /** What a hedge is set against, as a sentence names it. */
 const HEDGED_ITEM_NAMES: Record<string, string> = { fixedAssets: 'its loans at fixed rates and securities for sale', floatingAssets: 'what it holds at floating rates', funding: 'the funding whose cost follows the market' };
+
+/** What a hedge is set against, as Treasury > Hedges names each, with the hedges that are written against it. */
+export const HEDGED_ITEM_LABELS: Record<HedgedItem, { readonly name: string; readonly with: string }> = {
+  fixedAssets: { name: 'Loans at fixed rates and securities for sale', with: 'Hedged with a pay-fixed swap, against a rise in rates' },
+  floatingAssets: { name: 'What the bank holds at floating rates', with: 'Hedged with a receive-fixed swap or a floor, against a fall in rates' },
+  funding: { name: 'Funding whose cost follows the market', with: 'Hedged with a cap, against a rise in rates' },
+};
+
+/** The hedges a bank can strike, by name. */
+export const HEDGE_NAMES: Record<HedgeInstrument, string> = Object.fromEntries(Object.entries(hedgesConfig.instruments).map(([id, terms]) => [id, terms.name])) as Record<HedgeInstrument, string>;
+
+/** The capital categories of prompt corrective action, as a lender reads the bank. */
+export const CAPITAL_CATEGORY_NAMES: Record<PcaCategory, string> = {
+  wellCapitalized: 'Well capitalized',
+  adequatelyCapitalized: 'Adequately capitalized',
+  undercapitalized: 'Undercapitalized',
+  significantlyUndercapitalized: 'Significantly undercapitalized',
+  criticallyUndercapitalized: 'Critically undercapitalized',
+};
 
 /** A limit on interest-rate risk the bank has gone outside: "netInterestIncome.200" is net interest income, for a move of two points. */
 function rateLimitText(alert: Alert): string {
@@ -457,7 +486,7 @@ const share = (value: number) => formatPercent(value, { kind: 'ratio', decimals:
 const late = (value: number | undefined) => formatPercent(value ?? 0, { kind: 'ratio', decimals: 1 });
 
 /** Why an automated change was made, in a sentence. */
-function reasonText(change: ChangeEntry): string | null {
+function reasonText(change: Pick<ChangeEntry, 'mode' | 'reason'>): string | null {
   const reason = change.reason;
   if (!reason) return null;
   const loans = reason.ratio === undefined ? 'The bank has no funding to lend yet' : `Loans are ${share(reason.ratio)} of deposits and capital`;
@@ -517,6 +546,37 @@ function reasonText(change: ChangeEntry): string | null {
       return `${share(reason.value ?? 0)} of ${HEDGED_ITEM_NAMES[reason.item ?? ''] ?? 'what the bank holds at fixed rates'} was hedged, under the ${share(reason.limit ?? 0)} the rule keeps hedged.`;
   }
 }
+
+/** Why the rule for interest-rate risk would act, in a sentence: the reason a change list gives for the same call. */
+export function rateRuleReason(call: { readonly why: ChangeReason['code'] | null; readonly item: string | null; readonly value: number | null; readonly limit: number | null }): string | null {
+  if (!call.why) return null;
+  return reasonText({ mode: 'policy', reason: { code: call.why, ...(call.item === null ? {} : { item: call.item }), ...(call.value === null ? {} : { value: call.value }), ...(call.limit === null ? {} : { limit: call.limit }) } });
+}
+
+/** The rows of the repricing gap, as Treasury > Interest-rate risk names them. */
+export const RATE_LINE_NAMES: Record<RateLine, string> = {
+  cash: 'Cash at the Federal Reserve',
+  fedFundsSold: 'Lent to other banks overnight',
+  securities: 'Securities',
+  loansHeldForSale: 'Loans held for sale',
+  'loans.residential': LOAN_FAMILY_NAMES.residential,
+  'loans.consumer': LOAN_FAMILY_NAMES.consumer,
+  'loans.commercial': LOAN_FAMILY_NAMES.commercial,
+  'loans.cre': LOAN_FAMILY_NAMES.cre,
+  'loans.ag': LOAN_FAMILY_NAMES.ag,
+  'loans.specialty': LOAN_FAMILY_NAMES.specialty,
+  homeLoanBankStock: 'Home Loan Bank stock',
+  'hedges.receive': 'Swaps: the side the bank receives',
+  'hedges.options': 'Caps and floors',
+  'deposits.nib': DEPOSIT_KIND_NAMES.nib,
+  'deposits.ib_transaction': DEPOSIT_KIND_NAMES.ib_transaction,
+  'deposits.savings': DEPOSIT_KIND_NAMES.savings,
+  'deposits.mmda': DEPOSIT_KIND_NAMES.mmda,
+  'deposits.time': DEPOSIT_KIND_NAMES.time,
+  borrowedOvernight: 'Borrowed overnight',
+  advances: 'Advances for a term',
+  'hedges.pay': 'Swaps: the side the bank pays',
+};
 
 /** The move in rates a limit on interest-rate risk is set for, from the limit's name ("netInterestIncome.200.down"): "A fall of 2 points in rates". */
 function rateMoveText(item: string | undefined): string {

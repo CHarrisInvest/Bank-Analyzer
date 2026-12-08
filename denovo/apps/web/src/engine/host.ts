@@ -22,6 +22,7 @@ import {
   createEngine,
   networkView,
   officeQuote,
+  decideHedges,
   decisionsView,
   disasterTable,
   economyView,
@@ -31,6 +32,7 @@ import {
   homeView,
   impactBetween,
   money,
+  rateRiskSignals,
   ratesView,
   regionalTable,
   planYears,
@@ -42,6 +44,7 @@ import {
   type Engine,
   type EngineAssets,
   type GameState,
+  type HedgeOrder,
   type ImpactView,
   type OfficeOrder,
   type PlanYear,
@@ -206,6 +209,37 @@ export function createHost(options: HostOptions): EngineApi {
     loanSales: () => engine.loanSales(game()),
     programs: () => engine.programs(game()),
     participations: () => engine.participations(game()),
+    deposits: () => engine.deposits(game()),
+    wholesale: () => engine.wholesale(game()),
+    funding: () => engine.funding(game()),
+    securities: () => engine.securities(game()),
+    rateRisk: (orders) => engine.rateRisk(game(), orders && orders.length > 0 ? { orders } : undefined),
+    hedges: () => engine.hedges(game()),
+    runs: () => engine.runs(game()),
+    rateRule(patch) {
+      const current = game();
+      // The change is tried on a copy without the other banks, as a forecast is made from.
+      const probe = engine.forecastState(current);
+      if (patch && !engine.submitDecisions(probe, patch).ok) return null;
+      const mode = probe.settings.modes.rateRisk;
+      if (mode === 'manual') return null;
+      // The position is read as a review would read it, whether or not the coming month is one.
+      const signals = rateRiskSignals(catalog, probe, probe.meta.monthIndex);
+      const call = decideHedges(catalog, mode, probe.settings, signals);
+      const orders: HedgeOrder[] = [...call.close.map((hedge) => ({ kind: 'close' as const, hedge })), ...(call.open ? [{ kind: 'open' as const, ...call.open }] : [])];
+      const rule = mode === 'delegated' ? catalog.config.policies.rateRisk.house : probe.settings.rateRiskPolicy;
+      return {
+        rule: { hedgeBand: { ...rule.hedgeBand }, swapMonths: rule.swapMonths },
+        judged: signals.judged,
+        open: call.open ? { ...call.open, notional: call.open.notional / 100 } : null,
+        close: [...call.close],
+        why: orders.length > 0 ? call.why : null,
+        item: call.item ?? null,
+        value: call.value ?? null,
+        limit: call.limit ?? null,
+        after: orders.length > 0 ? engine.rateRisk(current, { orders }).limits : null,
+      };
+    },
     economy: () => economyOf((macro) => economyView(catalog.macro, calendar, macro, indicators)),
     rates: () => economyOf((macro) => ratesView(catalog.macro, calendar, macro)),
     consensus: () => economyOf((macro) => consensusView(catalog.macro, calendar, macro)),
@@ -384,5 +418,6 @@ export function createForecastHost(): ForecastApi {
       baseline ??= engine.project(current, IMPACT_MONTHS);
       return impactBetween(baseline, engine.project(copy, IMPACT_MONTHS));
     },
+    rateRiskAhead: () => engine.rateRisk(game(), { dynamic: true }),
   };
 }

@@ -76,6 +76,8 @@ await shot('home-opening');
 
 const visit = async (hash: string, name: string) => {
   await page.goto(`${base}#${hash}`);
+  // A screen is drawn once the engine has answered: its first panel is the sign of it. While a save of every bank is being written the engine answers late.
+  await page.getByRole('main').getByRole('heading', { level: 3 }).first().waitFor({ timeout: 20_000 }).catch(() => undefined);
   await page.waitForTimeout(300);
   await shot(name);
 };
@@ -111,6 +113,19 @@ await page.getByRole('radio', { name: 'Quarterly' }).check();
 await page.waitForTimeout(300);
 await shot('income-statement-quarterly');
 await visit('/play/deposits/rates', 'deposits');
+await visit('/play/deposits/survey', 'deposits-survey');
+await visit('/play/deposits/composition', 'deposits-composition');
+await visit('/play/deposits/betas', 'deposits-betas');
+await visit('/play/deposits/uninsured', 'deposits-uninsured');
+await visit('/play/deposits/fees', 'deposits-fees');
+await visit('/play/bank/liquidity', 'bank-liquidity');
+await visit('/play/treasury/securities', 'treasury-securities');
+await visit('/play/treasury/trade', 'treasury-trade');
+await visit('/play/treasury/rate-risk', 'treasury-rate-risk');
+await visit('/play/treasury/hedges', 'treasury-hedges');
+await visit('/play/treasury/funding', 'treasury-funding');
+await visit('/play/treasury/contingency', 'treasury-contingency');
+await visit('/play/treasury/alco', 'treasury-alco');
 await visit('/play/lending/pricing', 'lending-pricing');
 await visit('/play/lending/tiers', 'lending-tiers');
 await visit('/play/lending/pipeline', 'lending-pipeline');
@@ -146,6 +161,7 @@ await shot('markets-county-loans');
 await visit('/play/network/offices', 'network');
 await visit('/play/industry/competitors', 'industry-competitors');
 await visit('/play/industry/peers', 'industry-peers');
+await visit('/play/industry/runs', 'industry-runs');
 await chart('/play/plan/forecast', 'plan-forecast');
 await page.getByRole('button', { name: 'Show the range of outcomes' }).click();
 await page.getByText(/random economies\. The wash covers/).waitFor({ timeout: 60_000 });

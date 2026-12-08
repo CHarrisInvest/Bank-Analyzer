@@ -301,6 +301,76 @@ describe('engine host', () => {
     expect(host.decisions().loans.find((loan) => loan.id === 'res_fha_va')?.status).toBe('opening');
   });
 
+  it('shows the deposits, the treasury and the bank’s liquidity in dollars, and takes what is decided about them', () => {
+    const host = createHost({ checkInvariants: true });
+    host.newGame(request());
+    host.advance({ target: { months: 6 }, stopOn: [] });
+    const deposits = host.deposits();
+    expect(deposits.total).toBeGreaterThan(100_000);
+    expect(deposits.segments.reduce((sum, segment) => sum + segment.balance, 0)).toBeCloseTo(deposits.total, 2);
+    expect(deposits.ownTerms.relationshipBonus).toBe(0);
+    const funding = host.funding();
+    expect(funding.cash).toBeCloseTo(host.decisions().cash, 2);
+    expect(funding.waterfall).toHaveLength(7);
+    expect(host.wholesale().certificates.map((certificate) => certificate.id)).toEqual(['brokered_cd', 'listing_service_cd']);
+    const securities = host.securities();
+    expect(securities.totals.marketValue).toBeGreaterThan(1_000_000);
+    expect(securities.lots.reduce((sum, lot) => sum + lot.par, 0)).toBeCloseTo(securities.totals.par, 2);
+    expect(host.runs()).toMatchObject({ standing: 'calm', run: null, otherBanks: null });
+    // One patch across the screens: a fee level, a posture, a limit of the board's, membership with an advance, and a purchase. Money goes in as cents.
+    const patch = {
+      feeLevels: { household: 'high' },
+      depositPolicy: { posture: { savings: 'top' }, newMoneyOnly: true },
+      liquidityLimits: { liquidity: 0.2 },
+      homeLoanBank: true,
+      advanceOrders: [{ amount: 200_000_000, termMonths: 12 }],
+      orders: [{ kind: 'buy', classIndex: 1, designation: 'afs', maturityMonths: 24, amount: 50_000_000 }],
+    } as const;
+    expect(forecasting(host).previewImpact(patch)).not.toBeNull();
+    expect(host.submitDecisions(patch).result.ok).toBe(true);
+    expect(host.submitDecisions({ feeLevels: { household: 'ruinous' } }).result.issues).toEqual([{ control: 'feeLevels.household', code: 'unknown' }]);
+    host.advance({ target: { months: 1 }, stopOn: [] });
+    expect(host.funding().homeLoanBank).toMatchObject({ member: true, term: 2_000_000 });
+    expect(host.funding().limits.find((limit) => limit.id === 'liquidity')?.limit).toBe(0.2);
+    expect(host.deposits().fees.families.find((family) => family.id === 'household')).toMatchObject({ level: 'high', levelInForce: 'high' });
+    expect(host.decisions().policies.depositPricing).toMatchObject({ posture: { savings: 'top' }, newMoneyOnly: true });
+    expect(host.securities().lots.some((lot) => lot.monthsLeft === 23)).toBe(true);
+  });
+
+  it('measures interest-rate risk with hedges not yet ordered, says what the rule would do, and has the forecast’s figures from the worker', () => {
+    const host = createHost({ checkInvariants: true });
+    // A bank with less capital has more deposits than equity within the year, from when the board's limits are judged.
+    host.newGame(request({ capital: 15_000_000 }));
+    host.advance({ target: { months: 12 }, stopOn: [] });
+    const risk = host.rateRisk();
+    expect(risk.judged).toBe(true);
+    expect(risk.limits).toHaveLength(6);
+    expect(risk.base.dynamic).toBeNull();
+    // A pay-fixed swap gains when rates rise: with one on order, a rise of two points takes less off the economic value of equity.
+    const order = { kind: 'open', instrument: 'payFixedSwap', notional: 500_000_000, termMonths: 36 } as const;
+    const rise = (view: typeof risk) => view.limits.find((limit) => limit.id === 'economicValue.200')?.up ?? 0;
+    expect(rise(host.rateRisk([order]))).toBeGreaterThan(rise(risk));
+    // Nothing was ordered by asking, and an order no dealer would write is refused.
+    expect(host.hedges().orders).toEqual([]);
+    expect(() => host.rateRisk([{ ...order, termMonths: 5000 }])).toThrow(/no hedge orders/);
+    // The rule, by policy from the start, has nothing to do inside every limit; asked to keep half of what is held at fixed rates hedged, it would write the swap, and the limits are shown with it.
+    expect(host.rateRule()).toMatchObject({ judged: true, open: null, close: [], why: null, after: null });
+    const standing = host.rateRule({ rateRiskPolicy: { hedgeBand: { low: 0.5, high: 1 } } });
+    expect(standing).toMatchObject({ open: { instrument: 'payFixedSwap', termMonths: 36 }, why: 'hedgesUnderBand', item: 'fixedAssets', limit: 0.5 });
+    expect(standing?.open?.notional).toBeGreaterThanOrEqual(host.hedges().smallestNotional);
+    expect(standing?.after).toHaveLength(6);
+    expect(rise({ ...risk, limits: standing?.after ?? [] })).toBeGreaterThan(rise(risk));
+    // The game's own settings are as they were; by hand there is no rule, and a patch that would be refused has no answer.
+    expect(host.decisions().policies.rateRisk.rule.hedgeBand.low).toBe(0);
+    expect(host.rateRule({ modes: { rateRisk: 'manual' } })).toBeNull();
+    expect(host.rateRule({ rateRiskPolicy: { hedgeBand: { low: 0.9, high: 0.1 } } })).toBeNull();
+    // Net interest income as the forecast has the bank grow comes from the forecast worker: a figure for each scenario and each span.
+    const ahead = forecasting(host).rateRiskAhead();
+    expect(ahead.base.dynamic).toHaveLength(ahead.horizons.length);
+    expect(ahead.scenarios.every((scenario) => scenario.dynamic?.length === ahead.horizons.length)).toBe(true);
+    expect(ahead.base.dynamic?.[0]).toBeGreaterThan(0);
+  });
+
   it('takes decisions, and previews them without changing the game', () => {
     const host = createHost({ checkInvariants: true });
     host.newGame(request({ style: 'handsOn' }));
