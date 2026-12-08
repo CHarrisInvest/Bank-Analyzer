@@ -606,7 +606,9 @@ export type { RateShock } from './macro/scenarios';
 export { lastingSpeeds, refinancingHeld } from './bank/prepayment';
 export { joinAsProduct, penaltyRate } from './bank/loan-book';
 export { noTermEffects } from './bank/demand';
-export { followPolicyRate } from './game/franchise';
+export { followPolicyRate, segmentLags } from './game/franchise';
+export { depositAnchors } from './industry/month';
+export { surveyLags } from './markets/clearing';
 export {
   annuity,
   closeHedge,

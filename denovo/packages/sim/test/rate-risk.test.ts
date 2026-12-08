@@ -25,6 +25,9 @@ import {
   DEPOSIT_MARKET,
   economicValue,
   followPolicyRate,
+  depositAnchors,
+  segmentLags,
+  surveyLags,
   buildFranchiseModel,
   gapReport,
   geometric,
@@ -762,5 +765,43 @@ describe('a projection of a bank in the county markets', () => {
     };
     expect(Number.isFinite(paid(scenario('up300')))).toBe(true);
     expect(paid(scenario('up300'))).not.toBe(paid());
+  });
+
+  it('has a cut leave them a lag that unwinds a share a month, and starts a projection with what the game\'s banks have left to unwind', () => {
+    const assets = { ...fixtureAssets(), industry: industryFixture(), markets: marketsFixture() };
+    const engine = createEngine(bankConfig, { checkInvariants: true, assets });
+    const game = engine.newGame({ seed: 'RATES-4', bankName: 'Sycamore Bank', homeState: 'CA', countyName: 'Larch', homeCounty: 1, countyDeposits: 316_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000) });
+    engine.advance(game, { target: { months: 3 }, stopOn: [] });
+    if (!game.franchise || !engine.markets || !game.industry || !engine.industry) throw new Error('the game is not in the county markets');
+    // In the game the other banks unwind their own: the bank's record of a lag is empty.
+    expect(game.franchise.followLag).toEqual({ kinds: {}, segments: [] });
+    const model = buildFranchiseModel(engine.catalog, engine.markets);
+    const unwind = bankConfig.industry.behavior.deposits.lagUnwindPerMonth;
+    const time = engine.catalog.depositKinds.indexOf('time');
+    const { rising, falling } = engine.catalog.depositKindBeta;
+    const guest = structuredClone(game.franchise);
+    const start = guest.survey.time ?? 0;
+    followPolicyRate(engine.catalog, model, guest, -0.01);
+    const left = ((rising[time] as number) - (falling[time] as number)) * 0.01;
+    expect(left).toBeGreaterThan(0);
+    expect(guest.survey.time).toBeCloseTo(start - 0.01 * (falling[time] as number) - unwind * left, 12);
+    expect(guest.followLag.kinds.time?.survey).toBeCloseTo(left * (1 - unwind), 12);
+    expect(guest.followLag.segments).toHaveLength(model.segments.length);
+    // Left alone, it comes back to where a fall by the beta for a rise would have put it.
+    for (let i = 0; i < 600; i++) followPolicyRate(engine.catalog, model, guest, 0);
+    expect(guest.survey.time).toBeCloseTo(start - 0.01 * (rising[time] as number), 6);
+    // A projection starts with what the game's banks have still to unwind: here, a point over where the policy rate puts every one of them.
+    const lifted = structuredClone(game);
+    const banks = lifted.industry as NonNullable<GameState['industry']>;
+    const anchors = depositAnchors(engine.industry, banks, banks.policyRate);
+    for (let i = 0; i < anchors.length; i++) banks.depositOffered[i] = (anchors[i] as number) + ((engine.industry.betaRising[i] as number) > 0 ? 0.01 : 0);
+    const kinds = surveyLags(engine.markets, engine.industry, lifted.markets as NonNullable<GameState['markets']>, banks, lifted.franchise as NonNullable<GameState['franchise']>, anchors);
+    expect(kinds.time?.survey).toBeCloseTo(0.01, 4);
+    const copy = engine.forecastState(lifted).franchise as NonNullable<GameState['franchise']>;
+    expect(copy.followLag.kinds.time?.survey).toBeCloseTo(0.01, 4);
+    expect(copy.followLag.segments).toEqual(segmentLags(engine.catalog, model, kinds));
+    expect(Math.max(...copy.followLag.segments)).toBeGreaterThan(0);
+    // The game's own copy is left as it was.
+    expect(lifted.franchise?.followLag).toEqual({ kinds: {}, segments: [] });
   });
 });

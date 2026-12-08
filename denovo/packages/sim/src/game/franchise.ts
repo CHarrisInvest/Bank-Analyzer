@@ -347,25 +347,81 @@ export function reconcileFranchise(catalog: Catalog, franchise: FranchiseModel, 
  * A month of a projection, which carries no other banks: the banks of the bank's counties are
  * taken to follow the policy rate, which moved by `move` this month, as each kind of depositor
  * comes to be paid of it (`customers/segments.json`). What they were last surveyed offering, and
- * what each kind of depositor finds on offer in each county, move so; no rate below nothing.
+ * what each kind of depositor finds on offer in each county, move so; no rate below nothing. A
+ * cut moves them by the betas for a fall and leaves the rest of what a rise would have moved
+ * them to unwind, as the other banks' own rates do in the game: every month a share of what is
+ * left (`behavior.deposits.lagUnwindPerMonth`), with what the game's banks had still to unwind
+ * when the copy was made (`guest.followLag`).
  */
 export function followPolicyRate(catalog: Catalog, franchise: FranchiseModel, guest: Guest, move: number): void {
-  if (move === 0) return;
-  const beta = move > 0 ? catalog.depositKindBeta.rising : catalog.depositKindBeta.falling;
-  catalog.depositKinds.forEach((kind, k) => {
-    const by = (beta[k] as number) * move;
-    const surveyed = guest.survey[kind];
-    if (surveyed !== undefined) guest.survey[kind] = Math.max(0, surveyed + by);
-    const range = guest.surveyRange[kind];
-    if (range) guest.surveyRange[kind] = { p10: Math.max(0, range.p10 + by), median: Math.max(0, range.median + by), p90: Math.max(0, range.p90 + by) };
-  });
   const S = franchise.segments.length;
-  guest.counties.forEach((_, county) => {
+  const lag = guest.followLag;
+  while (lag.segments.length < S) lag.segments.push(0);
+  const { rising, falling } = catalog.depositKindBeta;
+  if (move !== 0) {
+    const beta = move > 0 ? rising : falling;
+    catalog.depositKinds.forEach((kind, k) => {
+      const by = (beta[k] as number) * move;
+      const surveyed = guest.survey[kind];
+      if (surveyed !== undefined) guest.survey[kind] = Math.max(0, surveyed + by);
+      const range = guest.surveyRange[kind];
+      if (range) guest.surveyRange[kind] = { p10: Math.max(0, range.p10 + by), median: Math.max(0, range.median + by), p90: Math.max(0, range.p90 + by) };
+      if (move < 0 && (surveyed !== undefined || range)) {
+        const left = ((rising[k] as number) - (falling[k] as number)) * -move;
+        const entry = (lag.kinds[kind] ??= { survey: 0, p10: 0, median: 0, p90: 0 });
+        entry.survey += left;
+        entry.p10 += left;
+        entry.median += left;
+        entry.p90 += left;
+      }
+    });
     for (let s = 0; s < S; s++) {
       const segment = catalog.depositSegments[s];
       if (!segment) continue;
-      const at = (county * S + s) * DEPOSIT_MARKET.length + DM.localRate;
-      guest.depositMarket[at] = Math.max(0, (guest.depositMarket[at] as number) + (move > 0 ? segment.betaRising : segment.betaFalling) * move);
+      guest.counties.forEach((_, county) => {
+        const at = (county * S + s) * DEPOSIT_MARKET.length + DM.localRate;
+        guest.depositMarket[at] = Math.max(0, (guest.depositMarket[at] as number) + (move > 0 ? segment.betaRising : segment.betaFalling) * move);
+      });
+      if (move < 0) lag.segments[s] = (lag.segments[s] as number) + (segment.betaRising - segment.betaFalling) * -move;
     }
+  }
+  // What is left to unwind comes off, a share a month: from the survey and its spread, and from what each kind of depositor finds on offer.
+  const unwind = catalog.config.industry.behavior.deposits.lagUnwindPerMonth;
+  if (!(unwind > 0)) return;
+  for (const kind of catalog.depositKinds) {
+    const entry = lag.kinds[kind];
+    if (!entry) continue;
+    const take = { survey: unwind * entry.survey, p10: unwind * entry.p10, median: unwind * entry.median, p90: unwind * entry.p90 };
+    const surveyed = guest.survey[kind];
+    if (surveyed !== undefined) guest.survey[kind] = Math.max(0, surveyed - take.survey);
+    const range = guest.surveyRange[kind];
+    if (range) guest.surveyRange[kind] = { p10: Math.max(0, range.p10 - take.p10), median: Math.max(0, range.median - take.median), p90: Math.max(0, range.p90 - take.p90) };
+    entry.survey -= take.survey;
+    entry.p10 -= take.p10;
+    entry.median -= take.median;
+    entry.p90 -= take.p90;
+  }
+  for (let s = 0; s < S; s++) {
+    const take = unwind * (lag.segments[s] as number);
+    if (take === 0) continue;
+    guest.counties.forEach((_, county) => {
+      const at = (county * S + s) * DEPOSIT_MARKET.length + DM.localRate;
+      guest.depositMarket[at] = Math.max(0, (guest.depositMarket[at] as number) - take);
+    });
+    lag.segments[s] = (lag.segments[s] as number) - take;
+  }
+}
+
+/**
+ * What each kind of depositor finds on offer has still to unwind, by segment of the county
+ * markets, from what the survey has by kind (`surveyLags`): each kind weighted as the segment's
+ * money is spread over the kinds of account (`marketDynamics.deposits.segments`).
+ */
+export function segmentLags(catalog: Catalog, franchise: FranchiseModel, kinds: Guest['followLag']['kinds']): number[] {
+  return franchise.segments.map((id) => {
+    const lines = catalog.config.marketDynamics.deposits.segments[id]?.lines ?? {};
+    let lagged = 0;
+    for (const kind of Object.keys(lines).sort()) lagged += (lines[kind] ?? 0) * (kinds[kind]?.survey ?? 0);
+    return lagged;
   });
 }

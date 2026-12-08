@@ -283,6 +283,12 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    - In a forecast the banks of the bank's counties follow the policy rate by the betas of
      `customers/segments.json` (`followPolicyRate`). A change to how the other banks follow it
      in the game belongs there too, or forecasts and games part ways.
+   - The other banks' rates offered are tied to the level of the policy rate (`depositAnchors`,
+     from the rate each started at and `state.depositReference`): a cut leaves a lag that
+     unwinds a share a month. A forecast starts with what they have left to unwind
+     (`surveyLags`, set in `forecastState` into `guest.followLag`, which is empty in the game) and
+     unwinds it in `followPolicyRate`. A change to the pace is checked against both backtests:
+     the beta backtest's falling beta on interest-bearing deposits has the least room.
    - A hedge is a record of `bank.hedges` (`bank/hedges.ts`), and what it is worth comes from
      that file alone (`hedgeWorth`): the month's mark and the economic value of equity must be
      one figure. A new instrument is named in `HEDGE_INSTRUMENTS` (`config/src/hedges.ts`) with

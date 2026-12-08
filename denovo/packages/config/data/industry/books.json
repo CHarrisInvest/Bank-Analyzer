@@ -454,7 +454,8 @@
     "deposits": {
       "passThroughPerMonth": 0.5,
       "timeRollPerMonth": 0.25,
-      "timeOfferedBeta": 1.1
+      "timeOfferedBeta": 1.1,
+      "lagUnwindPerMonth": 0.04
     },
     "growth": {
       "longRun": 0.04,

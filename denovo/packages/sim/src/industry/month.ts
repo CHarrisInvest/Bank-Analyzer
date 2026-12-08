@@ -96,6 +96,19 @@ export interface IndustryMonth {
  * collateral is emergency borrowing. Without it every bank borrows whatever it is short, as
  * before runs were built: the tools that replay the banks' own past are built so.
  */
+/**
+ * Where the level of the policy rate puts each bank's rate offered, bank × deposit line: the rate it
+ * started at plus its beta for a rise times how far the policy rate has moved since the start
+ * (`state.depositReference`), held between nothing and the most a bank offers. A cut leaves a rate
+ * above it for a while, which `behavior.deposits.lagUnwindPerMonth` closes.
+ */
+export function depositAnchors(model: IndustryModel, state: IndustryState, policyRate: number, out: Float32Array = new Float32Array(model.depositRate.length)): Float32Array {
+  const since = policyRate - state.depositReference;
+  const most = model.config.rates.maxDepositRate;
+  for (let i = 0; i < out.length; i++) out[i] = Math.min(most, Math.max(0, (model.depositRate[i] as number) + (model.betaRising[i] as number) * since));
+  return out;
+}
+
 export function createIndustryMonth(model: IndustryModel, funding?: IndustryFundingParts): IndustryMonth {
   const runs = funding ? createIndustryRuns(model, funding) : null;
   const emergencySpread = funding ? funding.runs.otherBanks.emergencySpread : 0;
@@ -168,6 +181,8 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
   const shiftStep = new Float64Array(model.shifts.length);
   /** By bank: the month's provision, exact (the results kept for display are single precision). */
   const provisionOf = new Float64Array(n);
+  /** By bank × deposit line: where the level of the policy rate puts its rate offered this month. */
+  const anchors = new Float32Array(n * D);
   const repaid = new Float64Array(n * B);
   const chargedOff = new Float64Array(n * B);
   /** True between a month's `runOff` and its `resolve`. */
@@ -204,6 +219,13 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
         state.otherAssetYield[b] = Math.max(0, (state.otherAssetYield[b] as number) + passed);
       }
       state.policyRate = rates.fedFunds;
+    }
+    // What a cut left undone unwinds: each rate offered moves toward where the level of the policy rate puts it, the rate it started at
+    // plus its beta for a rise times how far the policy rate has moved since, so that a rise and a fall back leave it where it was.
+    const unwind = behavior.deposits.lagUnwindPerMonth;
+    if (unwind > 0) {
+      depositAnchors(model, state, rates.fedFunds, anchors);
+      for (let i = 0; i < n * D; i++) state.depositOffered[i] = (state.depositOffered[i] as number) + unwind * ((anchors[i] as number) - (state.depositOffered[i] as number));
     }
     // A bank's own pace of growth fades toward the pace of the whole.
     const fade = behavior.growth.fadePerYear / MONTHS_PER_YEAR;

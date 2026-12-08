@@ -5,11 +5,11 @@ The one page a new session reads to pick the work up. It is updated in every sta
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
 **As of 2026-12-08, Phase 5 is complete**: its acceptance (stage 12) met the roadmap's four
-criteria, the owner's fifth (a profit by month 36) and every budget (the log, "Phase 5 stage 12").
-Stage 12 was checked in a cloud session with `pnpm verify`, 10 of 10 steps, and waits as a pull
-request into `de-novo`. **One recommendation waits for the owner's word** (below): a stage that
-anchors the other banks' deposit rates to the policy rate, which acceptance found drift up with
-each cycle.
+criteria, the owner's fifth (a profit by month 36) and every budget (the log, "Phase 5 stage 12"),
+and stage 13, which the owner added on acceptance's recommendation, tied the other banks' deposit
+rates to the level of the policy rate (the log, "Phase 5 stage 13"). Both were checked in a cloud
+session with `pnpm verify`, and wait in one pull request (#376) to be merged into `de-novo`.
+**Next is the Phase 6 plan.**
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -45,42 +45,25 @@ Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 s
 | 10 | Policy and Delegated modes | `08dbde8b` (pull request #373) |
 | 11 | Screens | `4028bd0c` (pull request #374) |
 | 12 | Acceptance: costs fitted to banks of like size, the owner's check of a profit by month 36 in the chain, four alerts | `6dc48583` (pull request #376, waiting to be merged) |
+| 13 | The other banks' deposit rates tied to the level of the policy rate; forecasts follow them so (added by the owner, 5.12.6) | this stage's commit, on pull request #376 |
 
 The checks on GitHub passed for the commits of stages 1 to 11, each on its pull request ("De Novo
 checks" and "Checks"); stage 8's first commit failed on a test's time limit, mended by #371.
 They passed for stage 12's commit (`6dc48583`) too, on pull request #376: "De Novo checks" and
-"Checks".
+"Checks". Stage 13's are to be read once the pull request runs them.
 
-Stage 12 as last verified (cloud session on Linux, the committed data, `pnpm verify`, 10 of 10
-steps): 1,341 unit tests; both backtests, the severe recession and the stress test of runs pass;
-the default game earns $0.55M in the quarter to June 2029; a ten-year game holds every invariant
-at 233 ms a month on that machine, with a forecast in 132 ms, a preview in 132 ms
-and a save of 24.5 MB; 32 browser tests, screenshots not compared. Saves are version 36. Data
-version `2026-06-30-ba8e91da0b`, unchanged.
+Stage 13 as last verified (cloud session on Linux, the committed data, `pnpm verify`, 10 of 10 steps): 1,343 unit tests; both backtests, the severe recession and the stress test of runs pass, the beta backtest's middle bank at 0.39 rising and 0.24 falling (filings 0.36 and 0.20); the default game earns $0.55M in the quarter to June 2029; a ten-year game holds every invariant at 230 ms a month on that machine, with a forecast in 107 ms, a preview in 139 ms and a save of 24.5 MB; 32 browser tests, screenshots not compared.
+Saves are version 37. Data version `2026-06-30-ba8e91da0b`, unchanged.
 
 ## Next
 
-**The owner's word on 5.12.6** (`OWNER_DECISIONS.md`; the log, "Phase 5 stage 12"). Acceptance
-found that the other banks' deposit rates drift up with each cycle of the policy rate: each moves
-by its filings' rising beta on the way up and its falling beta, lower, on the way down. By June
-2036 the middle bank pays 3.43% on small certificates with the policy rate at 1.63%. Recommended:
-**a Phase 5 stage 13, before Phase 6**, that anchors each bank's rates to the level of the policy
-rate (a long-run beta and a pace of adjustment for each bank, fitted so that both legs of the
-beta backtest still pass), moves the forecast's following of the market (`followPolicyRate`) with
-it, and then judges again the postures and what a rate over the market draws. The other course is
-to leave it to Phase 12's tuning. Either way the next stage is done in a fresh session.
-
-Then **Phase 6** (regulation), which begins with a plan entry in the log and the owner's answers
-to its decisions (`CLAUDE.md` §8.2). No change to the data pipeline is foreseen for stage 13.
-Where a setting, a step of the month, a config file and a decision screen are added is in
-`CLAUDE.md` §8.7.
+**The Phase 6 plan** (regulation: `23_roadmap.md`), which begins with a plan entry in the log and
+the owner's answers to its decisions (`CLAUDE.md` §8.2), in a fresh session once the owner says so.
+Phase 5's pull request (#376, stages 12 and 13) is to be merged into `de-novo` first. Where a
+setting, a step of the month, a config file and a decision screen are added is in `CLAUDE.md` §8.7.
 
 ### Left for later phases
 
-- The stage recommended in "Next" (5.12.6), or Phase 12's tuning if the owner prefers: the other
-  banks' deposit rates anchored to the policy rate, and with them how far apart the five postures
-  stand where a county's range is wide and what a rate over the market draws (a bank that never
-  moves its rates takes in most of its county's certificate money and fails, 5.12.5).
 - Phase 6: closing the banks that run out of liquidity or capital, which are now run on again and again and kept open on emergency borrowing, and the guarantee of a failing bank's deposits (5.9.10, 5.9.11); risk-weighted assets for what a hedge might come to be worth, with the rest of what is off the balance sheet (5.8.8); a hedge that has outgrown what it hedges taken out of hedge accounting (5.8.5); examiners on the limits on interest-rate risk and on what a bank assumes of its
   deposits (5.7.4, 5.7.6); Reserve Bank stock, with the charter (5.6.1); examiners on the investment policy and on capital all in; the waiver that lets an adequately capitalized bank take brokered deposits, and
   brokered deposits in the insurance assessment (5.4.4); capital rules and examiners on third-party lending, concentrations and approvals,
@@ -106,14 +89,20 @@ Where a setting, a step of the month, a config file and a decision screen are ad
   county by county and the mix of depositors over time (5.11.5, 5.11.6); the peer range of
   `19` §6 on every control; a new bank's return on assets by its fifth year (`22` §5: 0.6% to
   1.1%; the default bank earns 1.6%, its equity a quarter of its assets) with the scripted
-  strategies; and the figures Phase 5 set aside for its acceptance, which stand as written
-  (5.12.7; the log, "Phase 5 stage 12", names them).
+  strategies; the figures Phase 5 set aside for its acceptance, which stand as written
+  (5.12.7; the log, "Phase 5 stage 12", names them); and what a rate over the market draws
+  (5.13.4): a policy a step above the middle takes in six times the deposits it lends, and the
+  bank left to price by hand most of its county's certificate money. Recommended: hold what the
+  player's rates draw to what its offices can carry, as its standing is, and set the deposit
+  price sensitivities against evidence of how deposits move between banks; both backtests check it.
 
 ## Waiting on the owner
 
-**One recommendation: whether to add a Phase 5 stage 13 before Phase 6** that anchors the other
-banks' deposit rates to the policy rate (`OWNER_DECISIONS.md` 5.12.6; "Next" above). It is a stage
-the plan does not have, so it waits for the owner's word (`CLAUDE.md` §8.2).
+No decision. The owner approved acceptance's recommendation of a stage 13 (5.12.6) on 2026-12-08.
+Stage 13 took four decisions as it recommended (`OWNER_DECISIONS.md` 5.13.1 to 5.13.4), which are
+the owner's to read and to overturn: 5.13.2 sets how fast a cut's lag unwinds (4% a month, the
+fastest the beta backtest leaves room for), and 5.13.4 leaves what a rate over the market draws to
+Phase 12.
 
 Stage 12 took six decisions as it recommended (`OWNER_DECISIONS.md` 5.12.1 to 5.12.5 and 5.12.7),
 which are the owner's to read and to overturn: 5.12.1 fits operating costs to the seeds with a new
@@ -185,7 +174,9 @@ reasons, or because a step could not run, is listed here until it is done.
   2026-12-07; `OWNER_DECISIONS.md` W12). The reference images in
   `denovo/apps/web/e2e/snapshots/` were taken with Edge on Windows and are compared only there,
   so a cloud session cannot retake them. Delete the files there, run
-  `pnpm --filter @denovo/web e2e:update` and look at the new images. Stage 12 changed the figures
+  `pnpm --filter @denovo/web e2e:update` and look at the new images. Stage 13 changed no screen,
+  but the figures of every game in the county markets (the other banks' deposit rates, and the
+  surveys that show them). Stage 12 changed the figures
   of every game (operating costs were fitted to banks of like size, so a bank spends about a third
   of what it did), Home's alerts (four new kinds; money leaving for money market funds is told
   in the default game's second month) and the ALCO summary's list of alerts. Stage 11 rebuilt three
