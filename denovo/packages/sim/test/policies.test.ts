@@ -405,8 +405,17 @@ describe('a game run by policies and department heads', () => {
     expect(view.lending).toMatchObject({ appetite: lending.houseAppetite, returnFloor: lending.returnFloor.house, house: { appetite: lending.houseAppetite, returnFloor: lending.returnFloor.house } });
     expect(view.creditAdministration).toMatchObject({ stance: creditAdministration.houseStance, disposition: null });
     expect(view.materialLoans.rule).toEqual(view.materialLoans.house.rule);
-    expect(view.mortgageSales).toMatchObject({ ...mortgageSales.house, house: mortgageSales.house });
+    const { forwardShare, ...mortgageRule } = mortgageSales.house;
+    expect(view.mortgageSales).toMatchObject({ ...mortgageRule, house: mortgageRule, forwardShare, houseForwardShare: forwardShare, forwardShareInForce: forwardShare });
     expect(view.allowance).toMatchObject({ rule: allowance.houseRule, everyMonths: allowance.everyMonths });
+    // The treasury's policies too (Phase 5): the posture of every kind of account, the funding rule, the securities rule's size and split, and the band for the share hedged.
+    expect(new Set(Object.values(view.depositPricing.posture))).toEqual(new Set([policiesConfig.depositPricing.housePosture]));
+    expect(view.depositPricing).toMatchObject({ newMoneyOnly: policiesConfig.depositPricing.newMoney.house, house: { posture: policiesConfig.depositPricing.housePosture } });
+    expect(view.funding.rule).toEqual(policiesConfig.funding.house);
+    expect(view.funding.inForce.rule).toEqual(policiesConfig.funding.house);
+    expect(view.securities.house).toEqual({ targetShareOfAssets: game.settings.securitiesPolicy.targetShareOfAssets, heldToMaturityShare: game.settings.securitiesPolicy.heldToMaturityShare });
+    expect(view.rateRisk.rule).toEqual(policiesConfig.rateRisk.house);
+    expect(view.rateRisk.inForce).toEqual(policiesConfig.rateRisk.house);
     expect(Object.keys(game.settings.modes)).toEqual([...DECISION_AREAS]);
   });
 
@@ -663,7 +672,8 @@ describe('switching who decides, mid-game (26 §11)', () => {
       out.set('autoInvest.maturityMonths', decided.autoInvest.maturityMonths);
       if (decided.autoInvest.method === 'ladder') out.set('autoInvest.ladderStepMonths', decided.autoInvest.ladderStepMonths);
       if (decided.autoInvest.method === 'duration') out.set('autoInvest.durationYears', String(decided.autoInvest.durationYears));
-      out.set('autoInvest.designation', decided.autoInvest.designation);
+      out.set('autoInvest.targetShareOfAssets', decided.autoInvest.targetShareOfAssets);
+      out.set('autoInvest.heldToMaturityShare', decided.autoInvest.heldToMaturityShare);
     }
     else out.set('cashTargetShareOfAssets', decided.cashTargetShareOfAssets);
     out.set('minimumCashShareOfDeposits', decided.minimumCashShareOfDeposits);
@@ -719,9 +729,10 @@ describe('switching who decides, mid-game (26 §11)', () => {
   it('names every setting the comparison is made on', () => {
     // The check below is only as good as its list: every setting of a month's decisions is in it, or is an order for the one month.
     const game = engine.load(consumer);
-    const orders = ['month', 'orders', 'depositOrders', 'advanceOrders', 'hedgeOrders', 'loanActions', 'ruledLoanActions', 'propertyActions', 'poolSales', 'applications', 'partnerActions', 'participationOrders', 'offices'];
+    const orders = ['month', 'orders', 'depositOrders', 'advanceOrders', 'hedgeOrders', 'loanActions', 'ruledLoanActions', 'propertyActions', 'poolSales', 'applications', 'partnerActions', 'participationOrders', 'offices', 'ruledDepositOrders', 'ruledHedgeOrders', 'ruledAdvance'];
     // What is offered has its own lines; that rates were held to the cap on a bank short of capital is told by an alert.
-    const added = ['loanOffered', 'depositOffered', 'loanOpens', 'depositRatesCapped'];
+    // What a rule of the treasury's did for the one month is told by its actions, with the reason kept beside them; that lending is held to the limits follows from who runs funding.
+    const added = ['loanOffered', 'depositOffered', 'loanOpens', 'depositRatesCapped', 'ruledJoin', 'ruledFundingReason', 'ruledHedgeReason', 'limitsBind'];
     const compared = ['modes', 'depositRates', 'depositTerms', 'feeLevels', 'wholesale', 'loanPricingLevel', 'loanStandardsLevel', 'loanTerms', 'loanTierLimits', 'workouts', 'loanSales', 'mortgageForwardShare', 'autoInvest', 'cashTargetShareOfAssets', 'minimumCashShareOfDeposits', 'homeLoanBank', 'waterfall', 'fundingTerms', 'spareCash', 'liquidityLimits', 'investmentLimits', 'rateRiskLimits', 'depositAssumptions', 'cblrElected', 'material', 'partners', 'allowance'];
     expect(Object.keys(game.decisions ?? {}).sort()).toEqual([...orders, ...added, ...compared].sort());
   });

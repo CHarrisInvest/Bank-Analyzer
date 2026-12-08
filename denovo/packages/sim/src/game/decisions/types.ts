@@ -10,6 +10,9 @@
  */
 import type { BusinessModel, ControlMode, DecisionArea, ManagementStyle } from '@denovo/config';
 import type { Automation, PolicySignals } from '../../agents/assemble';
+import type { SurveyRange } from '../../agents/deposit-policy';
+import type { FundingCalls, FundingSignals } from '../../agents/funding-policy';
+import type { RateRiskSignals } from '../../agents/rate-risk-policy';
 import type { RuledLoan } from '../../agents/credit-policy';
 import type { Band } from '../../agents/funding-rule';
 import type { standardsCalls } from '../../agents/lending-policy';
@@ -105,6 +108,25 @@ export interface DecideContext {
   readonly loans: readonly RuledLoan[];
   /** False where the bank, on its capital as last measured, is not well capitalized: what it may pay on deposits is then capped. */
   readonly wellCapitalized: boolean;
+  /** How far apart the banks of the bank's counties were on each kind of deposit; null where the bank is in no county market. */
+  readonly surveyRange: Readonly<Record<string, SurveyRange>> | null;
+  /** Where the bank's liquidity stood against the board's limits, and where it stood against those on interest-rate risk; null where they were not read. */
+  readonly funding: FundingSignals | null;
+  readonly rateRisk: RateRiskSignals | null;
+  /** Loans as a share of deposits and capital; null before the bank has any funding. */
+  readonly ratio: number | null;
+}
+
+/** What a month's decisions are taken on beyond the settings and the market's rates. */
+export interface DecideInputs {
+  readonly survey?: Readonly<Record<string, number>> | null;
+  readonly automation?: Readonly<Automation>;
+  readonly loans?: readonly RuledLoan[];
+  readonly wellCapitalized?: boolean;
+  readonly surveyRange?: Readonly<Record<string, SurveyRange>> | null;
+  readonly funding?: FundingSignals | null;
+  readonly rateRisk?: RateRiskSignals | null;
+  readonly ratio?: number | null;
 }
 
 /** What a month's automated decisions turned on, for the reasons and estimated effects of the delegation digest. */
@@ -126,6 +148,11 @@ export interface DigestContext {
   readonly returnFloor?: number;
   readonly mortgageCap?: number;
   readonly mortgageBand?: Band;
+  /** What the funding rule called for this month, and the band its bid for public funds turns on: absent where funding is run by hand. */
+  readonly fundingCalls?: FundingCalls;
+  readonly fundingBand?: Band;
+  /** True where what the bank's need for funding adds to its deposit rates is paid on new money alone. */
+  readonly newMoneyOnly?: boolean;
 }
 
 type Value = number | boolean | string;
@@ -142,8 +169,8 @@ export interface ChangeContext {
   funding(band: Band): ChangeReason;
   /** True where the area was handed to a policy or a department head, or between them, this month. */
   tookCharge(area: DecisionArea): boolean;
-  /** A change made by whoever runs the area. */
-  setting(area: ChangeEntry['area'], control: string, from: Value, to: Value, unit: ChangeEntry['unit']): void;
+  /** A change made by whoever runs the area; `reason` where a rule made it. */
+  setting(area: ChangeEntry['area'], control: string, from: Value, to: Value, unit: ChangeEntry['unit'], reason?: ChangeReason): void;
   /** A change that is the policy's or the department head's only in the month it took charge; otherwise the player's own. */
   handed(area: DecisionArea, control: string, from: Value, to: Value, unit: ChangeEntry['unit']): void;
 }

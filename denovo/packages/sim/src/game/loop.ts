@@ -39,7 +39,7 @@ import { parseSeed } from '../core/rng';
 import { buildIndustryModel, industryCreditParts, type IndustryModel } from '../industry/model';
 import { createIndustryMonth } from '../industry/month';
 import { industryFailures } from '../industry/state';
-import { createDepositClearing, createLoanClearing, scoutCounty } from '../markets/clearing';
+import { createDepositClearing, createLoanClearing, scoutCounty, surveysAhead } from '../markets/clearing';
 import { officeLimits } from './network';
 import { buildFranchiseModel } from './franchise';
 import { buildMarketModel, type MarketModel } from '../markets/model';
@@ -302,6 +302,9 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     const copy = structuredClone({ ...state, regional: null, industry: null, markets: null, credit: { ...state.credit, area: null } });
     // A county the bank is about to enter has not been cleared with it in: what it would face there is taken from the markets as they stand.
     if (copy.franchise && markets && industry && state.markets && state.industry) {
+      // What the survey of its counties will be once each branch under way, or queued, has opened: taken before the queued counties are added.
+      const month = state.meta.monthIndex;
+      copy.franchise.surveyAhead = surveysAhead(markets, industry, state.markets, state.industry, copy.franchise, [...copy.franchise.opening, ...state.settings.offices.map((order) => ({ county: order.county, kind: order.kind, opens: month + config.offices.kinds[order.kind].leadMonths }))]);
       for (const order of state.settings.offices) {
         if (copy.franchise.counties.includes(order.county)) continue;
         scoutCounty(config.marketDynamics, markets, industry, state.markets, state.industry, copy.franchise, order.county, countyGrowth(state, order.county));

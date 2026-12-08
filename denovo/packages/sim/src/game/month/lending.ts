@@ -3,7 +3,10 @@
  * on, the month's loans are made as far as the bank has the money and the lenders, loans are
  * repaid, and partners and other banks make their offers.
  */
-import { lendingCapacity } from '../../bank/funding';
+import { lendingCapacity, lendingSources } from '../../bank/funding';
+import { fundingMix, lendingWithinLimits } from '../../bank/liquidity';
+import { collateralPosition } from '../../bank/pledging';
+import type { LiquidityLimit } from '@denovo/config';
 import { formLoans } from '../../bank/material';
 import { prepaySpeeds } from '../../bank/prepayment';
 import { actOnMaterialLoans, advancePipeline, joinAsProduct, originateLoans, payDiligence, payPartnerFees, runOffLoans, type BankLoanParams } from '../../bank/loan-book';
@@ -43,7 +46,19 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (!drawn) bank.loans.material.loans = [];
         // Something is kept back for the month's own bills, which come due after its loans are made.
         const bills = roundHalfAway((state.summaries.at(-1)?.noninterestExpense ?? 0) * config.liquidity.lendingReserveExpenseMonths);
-        const room = Math.max(0, lendingCapacity(catalog, bank, state.rates, roundHalfAway(totalDeposits(catalog, bank.ledger.balances) * decisionsOf(state).minimumCashShareOfDeposits), fundingStandingOf(catalog, state), decisionsOf(state).waterfall) - bills);
+        const minimumCash = roundHalfAway(totalDeposits(catalog, bank.ledger.balances) * chosen.minimumCashShareOfDeposits);
+        const standing = fundingStandingOf(catalog, state);
+        // While funding is not run by hand the bank lends no further than keeps it inside the board's limits on liquidity (26 §1; 08 §7.2).
+        let heldBy: LiquidityLimit | null = null;
+        let capacity: number;
+        if (chosen.limitsBind) {
+          const position = collateralPosition(catalog, bank, state.rates, undefined, standing.facility === true);
+          const sources = lendingSources(catalog, bank, state.rates, minimumCash, standing, chosen.waterfall, position);
+          const within = lendingWithinLimits(fundingMix(catalog, bank, state.rates, position), chosen.liquidityLimits, sources.cash, sources.borrowed);
+          capacity = within.capacity;
+          heldBy = within.held;
+        } else capacity = lendingCapacity(catalog, bank, state.rates, minimumCash, standing, chosen.waterfall);
+        const room = Math.max(0, capacity - bills);
         // The month's approvals join the pipeline, and what is due closes, as far as the bank's offices can close it.
         advancePipeline(catalog, bank.loans, loanPlan, lendingCapacityOf(catalog, state.franchise), work.params as BankLoanParams, closing);
         let waited = 0;
@@ -99,7 +114,7 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           if (purchases.declined > 0) state.alerts.push({ kind: 'participationDeclined', severity: 'amber', month: ctx.month, amount: purchases.declined });
           turnedAway += purchases.unfunded;
         }
-        if (turnedAway > 0) state.alerts.push({ kind: 'loansTurnedAway', severity: 'amber', month: ctx.month, amount: turnedAway });
+        if (turnedAway > 0) state.alerts.push({ kind: 'loansTurnedAway', severity: 'amber', month: ctx.month, amount: turnedAway, ...(heldBy ? { limit: heldBy } : {}) });
         // Commercial loans are made one at a time: the month's closings of each kind become whole loans, the largest of them kept one by one.
         if (drawn) {
           const guest = state.franchise;

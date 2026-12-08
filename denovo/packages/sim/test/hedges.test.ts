@@ -649,9 +649,9 @@ describe('hedges in a game', () => {
     expect(refused(game, { mortgageForwardShare: 1.5 })).toEqual(['mortgageForwardShare: outOfRange']);
     expect(refused(game, { hedgeOrders: [open, { ...open, instrument: 'cap', strike: 0.045, termMonths: 36 }] })).toEqual([]);
     expect(game.settings.hedgeOrders).toEqual([open, { kind: 'open', instrument: 'cap', notional: N, termMonths: 36, strike: 0.045 }]);
-    // Every instrument of the config has its terms, and a bank opens with no hedge and nothing sold forward.
+    // Every instrument of the config has its terms, and a bank opens with no hedge, selling forward the share of its mortgages for sale that a department head would (Phase 5 stage 10).
     expect(Object.keys(config.instruments)).toEqual([...HEDGE_INSTRUMENTS]);
-    expect(played(0).settings).toMatchObject({ hedgeOrders: [], mortgageForwardShare: 0 });
+    expect(played(0).settings).toMatchObject({ hedgeOrders: [], mortgageForwardShare: bankConfig.policies.mortgageSales.house.forwardShare });
   });
 
   it('fills the month’s orders as far as there is something to hedge, lists them, and shows the book', () => {
@@ -692,9 +692,9 @@ describe('hedges in a game', () => {
     frozen.advanceMonth(game);
     expect(game.settings.hedgeOrders).toEqual([]);
     expect(game.changes.filter((change) => change.control.startsWith('hedges.')).map((change) => [change.control, change.to, change.area, change.mode, change.kind])).toEqual([
-      ['hedges.opened.payFixedSwap', N, 'funding', 'manual', 'action'],
-      ['hedges.opened.cap', $(3_000_000), 'funding', 'manual', 'action'],
-      ['hedges.opened.receiveFixedSwap', room, 'funding', 'manual', 'action'],
+      ['hedges.opened.payFixedSwap', N, 'rateRisk', 'manual', 'action'],
+      ['hedges.opened.cap', $(3_000_000), 'rateRisk', 'manual', 'action'],
+      ['hedges.opened.receiveFixedSwap', room, 'rateRisk', 'manual', 'action'],
     ]);
     expect(game.alerts.filter((alert) => alert.kind === 'hedgeRefused')).toEqual([{ kind: 'hedgeRefused', severity: 'amber', month: 36, amount: $(100_000_000) - room + $(2_000_000) }]);
     const view = frozen.hedges(game);
@@ -757,8 +757,9 @@ describe('hedges in a game', () => {
 
   it('tells the player when the hedges set against a kind of balance come to more than it', () => {
     // A new bank holds its owners' money in cash, which it then lends and invests: a swap against the cash soon has nothing to hedge.
+    // Its interest-rate risk is run by hand: a rule would close a swap that has outgrown what it hedges (`treasury-policies.test.ts`).
     const game = played(0);
-    expect(frozen.submitDecisions(game, { hedgeOrders: [{ kind: 'open', instrument: 'receiveFixedSwap', notional: N, termMonths: 36 }] }).ok).toBe(true);
+    expect(frozen.submitDecisions(game, { modes: { rateRisk: 'manual' }, hedgeOrders: [{ kind: 'open', instrument: 'receiveFixedSwap', notional: N, termMonths: 36 }] }).ok).toBe(true);
     const told: number[] = [];
     for (let i = 0; i < 12; i++) {
       frozen.advanceMonth(game);
@@ -775,7 +776,7 @@ describe('hedges in a game', () => {
 
   it('sells mortgages forward by the share the player sets, and lists the change', () => {
     const game = played(0);
-    expect(frozen.submitDecisions(game, { modes: { mortgageSales: 'manual' }, loanSales: { mortgageShare: Object.fromEntries(catalog.loans.flatMap((product, p) => (catalog.loanSale[p] ? [[product.id, 1]] : []))) } }).ok).toBe(true);
+    expect(frozen.submitDecisions(game, { modes: { mortgageSales: 'manual' }, mortgageForwardShare: 0, loanSales: { mortgageShare: Object.fromEntries(catalog.loans.flatMap((product, p) => (catalog.loanSale[p] ? [[product.id, 1]] : []))) } }).ok).toBe(true);
     frozen.advance(game, { target: { months: 6 }, stopOn: [] });
     expect(frozen.loanSales(game).forward).toMatchObject({ share: 0, cost: config.forwardSales.cost, sold: 0, month: { sold: 0, delivered: 0, gain: 0 } });
     expect(frozen.submitDecisions(game, { mortgageForwardShare: 1 }).ok).toBe(true);

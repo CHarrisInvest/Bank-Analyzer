@@ -628,8 +628,8 @@ describe('a game with the bank in its home county’s markets', () => {
     expect(light.franchise?.counties).toEqual([FIR, LARCH]);
     const elsewhere = createEngine(config, { checkInvariants: true, assets: { ...fixtureAssets(), markets: marketsFixture(), industry: industryFixture() } });
     expect(elsewhere.forecast(elsewhere.load(engine.save(light)), { months: 36 }).months).toEqual(after.months);
-    // Nothing more until it opens; then the county's deposits come, as the markets stood when it was scouted.
-    expect(after.months[kinds.branch.leadMonths - 1]?.deposits).toBe(before.months[kinds.branch.leadMonths - 1]?.deposits);
+    // Nothing more until it opens, but for what the cost of building it does to the bank's pricing (its capital is a little less against its loans, so its rates answer a little less to funding to spare); then the county's deposits come, as the markets stood when it was scouted.
+    expect((after.months[kinds.branch.leadMonths - 1]?.deposits ?? 0) / (before.months[kinds.branch.leadMonths - 1]?.deposits ?? 1)).toBeCloseTo(1, 3);
     expect(after.months[35]?.deposits ?? 0).toBeGreaterThan(1.2 * (before.months[35]?.deposits ?? 0));
     // The forecast is close to what then happens.
     engine.advance(game, { target: { months: 18 }, stopOn: [] });

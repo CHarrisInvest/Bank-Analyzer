@@ -1,8 +1,11 @@
 /**
  * Money raised in Treasury (08 §6): certificates sold through brokers and rate boards, the bid for
- * local governments' deposits, and the reciprocal network. The player's own in every control
- * mode until funding has a policy for them.
+ * local governments' deposits, and the reciprocal network. The settings and the certificates
+ * ordered are the player's own in every control mode; while funding is not run by hand its rule
+ * adds to them what keeps the bank inside the board's limits (26 §2): certificates sold, the
+ * network, and the bid while loans have outgrown funding.
  */
+import { decideFunding, decideWholesale } from '../../agents/assemble';
 import { defaultWholesaleSettings, type DepositOrder, type WholesaleSettings } from '../../bank/wholesale';
 import type { ControlSet } from './types';
 
@@ -15,6 +18,8 @@ export interface WholesaleControlSettings {
 export interface WholesaleDecisions {
   readonly wholesale: Readonly<WholesaleSettings>;
   readonly depositOrders: readonly DepositOrder[];
+  /** Certificates the funding rule sells this month. */
+  readonly ruledDepositOrders: readonly DepositOrder[];
 }
 
 export interface WholesalePatch {
@@ -80,24 +85,42 @@ export const wholesaleControls: ControlSet<WholesaleControlSettings, WholesaleDe
       });
     }
   },
-  decide: ({ settings }) => ({ wholesale: structuredClone(settings.wholesale), depositOrders: settings.depositOrders.map((order) => ({ ...order })) }),
-  changes({ catalog, previous, next, changes }) {
+  decide: ({ catalog, settings, funding, ratio }) => {
+    const mode = settings.modes.funding;
+    const raised = decideWholesale(catalog, mode, settings, decideFunding(catalog, mode, settings, funding), ratio);
+    return { wholesale: raised.wholesale, depositOrders: settings.depositOrders.map((order) => ({ ...order })), ruledDepositOrders: raised.orders };
+  },
+  changes({ catalog, previous, next, digest, funding, setting, changes }) {
     const { month } = next;
     const was = previous.wholesale;
     const now = next.wholesale;
-    // Each is the player's own in every mode.
+    const calls = digest?.fundingCalls;
+    // Each is the player's own, but for what the funding rule called for this month.
     const own = (control: string, from: number | boolean, to: number | boolean, unit: 'rate' | 'months' | 'flag') => {
       if (from !== to) changes.push({ month, area: 'funding', mode: 'manual', kind: 'setting', control, from, to, unit });
     };
-    for (const { terms } of catalog.certificates) {
+    for (const { terms, product } of catalog.certificates) {
       const before = was.certificates[terms.product];
       const after = now.certificates[terms.product];
       if (!before || !after) continue;
       own(`certificates.renew.${terms.product}`, before.renew, after.renew, 'flag');
-      own(`certificates.termMonths.${terms.product}`, before.termMonths, after.termMonths, 'months');
+      // The term is the rule's doing in a month it sells certificates of its own, or has just done.
+      const ruled = catalog.certificates[catalog.brokeredCertificate]?.product === product && (previous.ruledDepositOrders.length > 0 || next.ruledDepositOrders.length > 0);
+      if (ruled) setting('funding', `certificates.termMonths.${terms.product}`, before.termMonths, after.termMonths, 'months', next.ruledFundingReason ?? undefined);
+      else own(`certificates.termMonths.${terms.product}`, before.termMonths, after.termMonths, 'months');
     }
-    own('publicFunds.bid', was.publicFunds.bid, now.publicFunds.bid, 'flag');
+    // The bid follows the band where the rule bids; the network is joined by the rule where it called for it.
+    const bids = digest?.fundingBand !== undefined && next.modes.funding !== 'manual';
+    if (bids) setting('funding', 'publicFunds.bid', was.publicFunds.bid, now.publicFunds.bid, 'flag', funding(digest.fundingBand as NonNullable<typeof digest.fundingBand>));
+    else own('publicFunds.bid', was.publicFunds.bid, now.publicFunds.bid, 'flag');
     if (was.publicFunds.bid && now.publicFunds.bid) own('publicFunds.spread', was.publicFunds.spread, now.publicFunds.spread, 'rate');
-    own('reciprocal', was.reciprocal, now.reciprocal, 'flag');
+    if (calls?.network) setting('funding', 'reciprocal', was.reciprocal, now.reciprocal, 'flag', next.ruledFundingReason ?? undefined);
+    else own('reciprocal', was.reciprocal, now.reciprocal, 'flag');
+  },
+  // What the rule began stays begun: the network, and the bid until the rule or the player stops it.
+  locked(settings, decided) {
+    if (decided.modes.funding === 'manual') return;
+    settings.wholesale.reciprocal = decided.wholesale.reciprocal;
+    settings.wholesale.publicFunds.bid = decided.wholesale.publicFunds.bid;
   },
 };

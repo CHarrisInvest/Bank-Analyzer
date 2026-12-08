@@ -235,13 +235,15 @@ describe('golden hashes, with an economy', () => {
   // alerts and the ledger are the commit before's to the cent through 120 months (the comment in save.test.ts).
   // Re-pinned 2026-12-08 with deposit runs (docs/spec/24, Phase 5 stage 9): the state changed and the results did not. Every month's
   // summary, alerts and the ledger are the commit before's to the cent through 120 months (the comment in save.test.ts).
+  // Re-pinned 2026-12-08 with Policy and Delegated modes for the treasury (docs/spec/24, Phase 5 stage 10): results changed, for this
+  // bank is in the Balanced style, whose funding and interest-rate risk are now run by rules (the comment in save.test.ts).
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"f8b6288138fe9e93"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"9e19d18d1097849a"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"f8201d772b56c609"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"7ef7409a3a23efbb"`);
   });
 });

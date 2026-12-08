@@ -1,14 +1,28 @@
 /**
  * Funding (08 §6, §7): the cash the bank keeps against its deposits, and the band its pricing
  * policies steer between; membership of the Federal Home Loan Bank and the advances taken from
- * it; the contingency funding waterfall; what spare cash does; and the limits on liquidity. But
- * for the operating minimum, each is the player's own in every control mode until funding has a
- * policy for them.
+ * it; the contingency funding waterfall; what spare cash does; the limits on liquidity; and what
+ * the funding rule may do to keep the bank inside them (26 §2). The limits are the board's, and
+ * an advance ordered is the player's own, in every control mode. A department head keeps the
+ * house's waterfall, terms and use of spare cash; and while funding is not run by hand the
+ * bank's lending is held to the limits and its rule acts on them.
  */
 import { FUNDING_STEPS, LIQUIDITY_LIMITS, SPARE_CASH_USES, type FundingStep, type LiquidityLimit, type SpareCashUse } from '@denovo/config';
+import { decideFunding, fundingTermsOf, spareCashOf, waterfallOf } from '../../agents/assemble';
+import type { FundingCalls, FundingRule, FundingSignals } from '../../agents/funding-policy';
 import { houseWaterfall, type WaterfallStep } from '../../bank/funding';
 import type { LiquidityLimits } from '../../bank/liquidity';
+import type { ChangeReason } from '../state';
 import type { ControlSet } from './types';
+
+/** Why the funding rule acted: the limit the bank stood outside with where it stood, or what it had borrowed overnight; null where it called for nothing. */
+export function fundingReason(why: FundingCalls['why'], signals: FundingSignals | null): ChangeReason | null {
+  if (!why || !signals) return null;
+  if (why === 'borrowed') return { code: 'borrowedOvernight', value: signals.borrowedOvernight };
+  if (why === 'survivalDays') return { code: 'outsideLiquidityLimit', item: why, value: signals.survivalDays, limit: signals.survivalLimit };
+  if (why === 'concentration') return { code: 'outsideLiquidityLimit', item: why, value: signals.concentration ?? 0, limit: signals.concentrationLimit };
+  return { code: 'outsideLiquidityLimit', item: 'liquidity', value: signals.liquidityRatio ?? 0, limit: signals.liquidityFloor };
+}
 
 /** An advance to take from the Home Loan Bank in the coming month: cents, and the months it runs. */
 export interface AdvanceOrder {
@@ -32,6 +46,8 @@ export interface FundingSettings {
   spareCash: SpareCashUse;
   /** The limits the board sets on liquidity (08 §7.2). */
   liquidityLimits: LiquidityLimits;
+  /** Policy mode: what the funding rule may do to keep the bank inside the limits. */
+  fundingPolicy: { joinHomeLoanBank: boolean; useNetwork: boolean; bidForPublicFunds: boolean };
 }
 
 export interface FundingDecisions {
@@ -42,6 +58,13 @@ export interface FundingDecisions {
   readonly advanceOrders: readonly AdvanceOrder[];
   readonly spareCash: SpareCashUse;
   readonly liquidityLimits: Readonly<LiquidityLimits>;
+  /** An advance for the waterfall's term that the funding rule takes this month, cents; and true where the bank's lending is held to the board's limits (funding is not run by hand). */
+  readonly ruledAdvance: number;
+  readonly limitsBind: boolean;
+  /** True where it is the funding rule that has the bank join the Home Loan Bank this month. */
+  readonly ruledJoin: boolean;
+  /** Why the funding rule acted this month: null where it called for nothing. */
+  readonly ruledFundingReason: ChangeReason | null;
 }
 
 export interface FundingPatch {
@@ -56,6 +79,8 @@ export interface FundingPatch {
   readonly spareCash?: SpareCashUse;
   /** Only the limits named change. */
   readonly liquidityLimits?: Partial<LiquidityLimits>;
+  /** Only what is named changes. */
+  readonly fundingPolicy?: Partial<FundingRule>;
 }
 
 const order = (steps: readonly WaterfallStep[]): string => steps.map((entry) => entry.step).join(', ');
@@ -72,6 +97,8 @@ export const fundingControls: ControlSet<FundingSettings, FundingDecisions> = {
       advanceOrders: [],
       spareCash: spareCash.house,
       liquidityLimits: Object.fromEntries(LIQUIDITY_LIMITS.map((limit) => [limit, limits[limit].house])) as LiquidityLimits,
+      // The rule starts from what a department head would do.
+      fundingPolicy: { ...catalog.config.policies.funding.house },
     };
   },
   queued: ['advanceOrders'],
@@ -134,30 +161,57 @@ export const fundingControls: ControlSet<FundingSettings, FundingDecisions> = {
       if (!range || typeof value !== 'number') issues.push({ control: `liquidityLimits.${limit}`, code: 'unknown' });
       else if (inRange(`liquidityLimits.${limit}`, value, range.lowest, range.highest)) next.liquidityLimits[limit as LiquidityLimit] = value;
     }
+    for (const [key, value] of Object.entries(patch.fundingPolicy ?? {})) {
+      if (!(key in next.fundingPolicy) || typeof value !== 'boolean') issues.push({ control: `fundingPolicy.${key}`, code: 'unknown' });
+      else next.fundingPolicy[key as keyof FundingRule] = value;
+    }
   },
-  // A department head keeps the house's minimum.
-  decide: ({ catalog, settings }) => ({
-    minimumCashShareOfDeposits: settings.modes.funding === 'delegated' ? catalog.config.player.minimumCashShareOfDeposits : settings.minimumCashShareOfDeposits,
-    homeLoanBank: settings.homeLoanBank,
-    waterfall: settings.waterfall.map((entry) => ({ ...entry })),
-    fundingTerms: { ...settings.fundingTerms },
-    advanceOrders: settings.advanceOrders.map((entry) => ({ ...entry })),
-    spareCash: settings.spareCash,
-    liquidityLimits: { ...settings.liquidityLimits },
-  }),
-  changes({ previous, next, setting, changes }) {
+  decide: ({ catalog, settings, funding }) => {
+    const mode = settings.modes.funding;
+    const calls = decideFunding(catalog, mode, settings, funding);
+    return {
+      // A department head keeps the house's minimum.
+      minimumCashShareOfDeposits: mode === 'delegated' ? catalog.config.player.minimumCashShareOfDeposits : settings.minimumCashShareOfDeposits,
+      homeLoanBank: settings.homeLoanBank || calls.join,
+      waterfall: waterfallOf(catalog, mode, settings),
+      fundingTerms: fundingTermsOf(catalog, mode, settings),
+      advanceOrders: settings.advanceOrders.map((entry) => ({ ...entry })),
+      spareCash: spareCashOf(catalog, mode, settings),
+      liquidityLimits: { ...settings.liquidityLimits },
+      ruledAdvance: calls.advance,
+      limitsBind: mode !== 'manual',
+      ruledJoin: calls.join && !settings.homeLoanBank,
+      ruledFundingReason: fundingReason(calls.why, funding),
+    };
+  },
+  changes({ previous, next, setting, handed, changes }) {
     setting('funding', 'minimumCashShareOfDeposits', previous.minimumCashShareOfDeposits, next.minimumCashShareOfDeposits, 'share');
     const { month } = next;
-    // The rest is the player's own in every mode.
+    // The board's limits are the player's own in every mode.
     const own = (control: string, from: number | boolean | string, to: number | boolean | string, unit: 'share' | 'months' | 'flag' | 'text' | 'days') => {
       if (from !== to) changes.push({ month, area: 'funding', mode: 'manual', kind: 'setting', control, from, to, unit });
     };
-    own('homeLoanBank', previous.homeLoanBank, next.homeLoanBank, 'flag');
-    own('waterfall.order', order(previous.waterfall), order(next.waterfall), 'text');
-    for (const step of FUNDING_STEPS as readonly FundingStep[]) own(`waterfall.use.${step}`, previous.waterfall.find((entry) => entry.step === step)?.use ?? false, next.waterfall.find((entry) => entry.step === step)?.use ?? false, 'flag');
-    own('waterfall.advanceMonths', previous.fundingTerms.advanceMonths, next.fundingTerms.advanceMonths, 'months');
-    own('waterfall.brokeredMonths', previous.fundingTerms.brokeredMonths, next.fundingTerms.brokeredMonths, 'months');
-    own('spareCash', previous.spareCash, next.spareCash, 'text');
+    // Joining is the rule's doing where it called for it; otherwise the player's.
+    if (next.ruledJoin) setting('funding', 'homeLoanBank', previous.homeLoanBank, next.homeLoanBank, 'flag', next.ruledFundingReason ?? undefined);
+    else own('homeLoanBank', previous.homeLoanBank, next.homeLoanBank, 'flag');
+    // The waterfall, its terms and what spare cash does are the house's under a department head, from the month it takes charge.
+    handed('funding', 'waterfall.order', order(previous.waterfall), order(next.waterfall), 'text');
+    for (const step of FUNDING_STEPS as readonly FundingStep[]) handed('funding', `waterfall.use.${step}`, previous.waterfall.find((entry) => entry.step === step)?.use ?? false, next.waterfall.find((entry) => entry.step === step)?.use ?? false, 'flag');
+    handed('funding', 'waterfall.advanceMonths', previous.fundingTerms.advanceMonths, next.fundingTerms.advanceMonths, 'months');
+    handed('funding', 'waterfall.brokeredMonths', previous.fundingTerms.brokeredMonths, next.fundingTerms.brokeredMonths, 'months');
+    handed('funding', 'spareCash', previous.spareCash, next.spareCash, 'text');
     for (const limit of LIQUIDITY_LIMITS) own(`liquidityLimit.${limit}`, previous.liquidityLimits[limit], next.liquidityLimits[limit], limit === 'survivalDays' ? 'days' : 'share');
+  },
+  // A bank that has decided to join stays a member: the setting follows.
+  locked(settings, decided) {
+    if (decided.homeLoanBank) settings.homeLoanBank = true;
+  },
+  // Taken back from a department head, the waterfall, its terms and what spare cash does start from the house's, which is what was last decided.
+  takeBack({ patch, before, settings, last, taken }) {
+    if (!taken('funding') || before.modes.funding !== 'delegated') return;
+    if (patch.waterfall === undefined) settings.waterfall = last.waterfall.map((entry) => ({ ...entry }));
+    if (patch.fundingTerms === undefined) settings.fundingTerms = { ...last.fundingTerms };
+    if (patch.spareCash === undefined) settings.spareCash = last.spareCash;
+    if (patch.minimumCashShareOfDeposits === undefined) settings.minimumCashShareOfDeposits = last.minimumCashShareOfDeposits;
   },
 };

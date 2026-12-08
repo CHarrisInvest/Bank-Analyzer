@@ -35,6 +35,8 @@ export interface PolicyTables {
   readonly grades: number;
   readonly material: { readonly house: { readonly program: number; readonly houseLimitShare: number; readonly participate: boolean }; readonly houseRule: MaterialRule };
   readonly allowanceRule: number;
+  /** The position of the deposit posture a department head prices at. */
+  readonly posture: number;
 }
 
 export interface Catalog {
@@ -570,7 +572,14 @@ export function buildCatalog(config: BankConfig): Catalog {
       houseRule: ruleOf(policies.materialLoans.house),
     },
     allowanceRule: named(policies.allowance.rules, policies.allowance.houseRule, 'allowance rule'),
+    posture: named(policies.depositPricing.postures, policies.depositPricing.housePosture, 'deposit posture'),
   };
+  // What the treasury's rules write must be something the bank could have set by hand.
+  if (policies.depositPricing.newMoney.months > config.depositBehavior.promotion.mostMonths) throw new RangeError('player/policies.json: new money keeps its rate longer than a promotion may run');
+  for (const swap of ['payFixedSwap', 'receiveFixedSwap'] as const) {
+    const terms = config.hedges.instruments[swap];
+    if (policies.rateRisk.house.swapMonths < terms.shortestMonths || policies.rateRisk.house.swapMonths > terms.longestMonths) throw new RangeError(`player/policies.json: the house writes swaps of ${policies.rateRisk.house.swapMonths} months, and a ${swap} runs ${terms.shortestMonths} to ${terms.longestMonths}`);
+  }
   return {
     config,
     chart,

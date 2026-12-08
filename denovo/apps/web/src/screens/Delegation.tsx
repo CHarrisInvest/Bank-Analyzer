@@ -17,13 +17,14 @@ const MODES = [
 ] as const;
 
 const AREA_PAGES: Record<DecisionArea, { href: string; covers: string }> = {
-  depositPricing: { href: '#/play/deposits/rates', covers: 'The rate paid on every deposit account.' },
+  depositPricing: { href: '#/play/deposits/rates', covers: 'The rate paid on every deposit account, against what the banks of its markets pay.' },
   loanPricing: { href: '#/play/lending/pricing', covers: 'Pricing against other lenders, credit standards, the term sheet and the most taken of each credit tier, by loan type.' },
-  securities: { href: '#/play/treasury/securities', covers: 'What spare cash is invested in.' },
-  funding: { href: '#/play/treasury/funding', covers: 'The least cash the bank keeps.' },
+  securities: { href: '#/play/treasury/securities', covers: 'What spare cash is invested in, inside the investment policy.' },
+  funding: { href: '#/play/treasury/funding', covers: 'The least cash the bank keeps, the order it turns to its lenders in, and what is done to stay inside the board’s limits on liquidity.' },
+  rateRisk: { href: '#/play/treasury/funding', covers: 'The swaps written and closed to stay inside the board’s limits on interest-rate risk.' },
   creditAdministration: { href: '#/play/lending/workouts', covers: 'The program offered to borrowers who fall behind, and how property taken is sold.' },
   materialLoans: { href: '#/play/lending/material-loans', covers: 'The review of the large loans kept one by one, and what is done about a loan by its grade.' },
-  mortgageSales: { href: '#/play/lending/sales', covers: 'How much of the mortgages the bank makes is made to be sold.' },
+  mortgageSales: { href: '#/play/lending/sales', covers: 'How much of the mortgages the bank makes is made to be sold, and how much of that is sold forward.' },
   allowance: { href: '#/play/lending/credit-quality', covers: 'The forecast the allowance for credit losses is reckoned on, and what is added to it.' },
 };
 

@@ -18,12 +18,12 @@ import { runoffCurve, worth } from '../kernels/cash-flows';
 import type { PlayerBank } from './bank';
 import type { Catalog } from './catalog';
 import { costOfInterestBearing, type DepositBook } from './deposit-book';
-import { HEDGE_ACCOUNTING, hedgesWorth } from './hedges';
+import { HEDGE_ACCOUNTING, hedgesWorth, hedgeWorth, quoteHedge } from './hedges';
 import { portfolioValue } from './investing';
 import type { MarketRates } from './market-rates';
 import { netAssets, totalDeposits } from './measures';
 import { lastingSpeeds } from './prepayment';
-import { keyRate, keyTenor, lineIsAsset, lineIsHedge, lineOffGap, RATE_LINES, type Position } from './rate-positions';
+import { hedgePositions, keyRate, keyTenor, lineIsAsset, lineIsHedge, lineOffGap, RATE_LINES, type Position } from './rate-positions';
 import { securitiesCost } from './securities-book';
 
 /** What the bank keeps of its interest-rate risk from month to month. */
@@ -303,6 +303,9 @@ export interface RateRiskStanding {
   /** By limit (`rateLimitIds`): the worse of what a rise and a fall of its size would do, as a share of the figure with rates unmoved (below zero: a fall); and whether that is outside the limit. */
   readonly change: readonly number[];
   readonly outside: readonly boolean[];
+  /** By limit: the figure after a rise, and after a fall, of its size, cents. */
+  readonly up: readonly number[];
+  readonly down: readonly number[];
 }
 
 /**
@@ -321,16 +324,51 @@ export function rateRiskStanding(catalog: Catalog, bank: PlayerBank, positions: 
   const funded = totalDeposits(catalog, balances) > netAssets(catalog, balances);
   const change: number[] = [];
   const outside: boolean[] = [];
+  const up: number[] = [];
+  const down: number[] = [];
   for (const measure of RATE_RISK_MEASURES) {
     const base = measure === 'netInterestIncome' ? income : value;
     config.shocks.forEach((shock, i) => {
       const at = (shift: number) => (measure === 'netInterestIncome' ? staticIncome(catalog, positions, work, rates, span, parallel(catalog, shift)) : economicValue(catalog, bank, positions, rates, parallel(catalog, shift)));
-      const worse = base > 0 ? Math.min(at(shock), at(-shock)) / base - 1 : 0;
+      const rise = at(shock);
+      const fall = at(-shock);
+      const worse = base > 0 ? Math.min(rise, fall) / base - 1 : 0;
       change.push(worse);
       outside.push(funded && base > 0 && worse < -(limits[measure][i] as number) - 1e-9);
+      up.push(rise);
+      down.push(fall);
     });
   }
-  return { income, value, judged: funded && income > 0 && value > 0, change, outside };
+  return { income, value, judged: funded && income > 0 && value > 0, change, outside, up, down };
+}
+
+/** A figure with rates unmoved, and after a rise and a fall of each size the limits are set for. */
+export interface ShockedFigures {
+  readonly base: number;
+  readonly up: number[];
+  readonly down: number[];
+}
+
+/**
+ * What a new swap of `termMonths`, struck today, would add to the two figures the board's limits
+ * are set on, for each cent of its notional: net interest income over the limits' span, and the
+ * economic value of equity. Both are in proportion to a swap's notional, so the swap that brings
+ * the bank inside a limit can be reckoned from these.
+ */
+export function swapEffects(catalog: Catalog, rates: MarketRates, assets: number, instrument: 'payFixedSwap' | 'receiveFixedSwap', termMonths: number): Record<RateRiskMeasure, ShockedFigures> {
+  const config = catalog.config.rateRisk.limits;
+  const span = config.horizonMonths;
+  // Any notional does: a swap's rate does not turn on it.
+  const notional = 100_000_000;
+  const quote = quoteHedge(catalog, rates, assets, instrument, notional, termMonths);
+  const positions = hedgePositions(catalog, { held: [{ id: 0, instrument, notional, rate: quote.rate, termMonths, left: termMonths, opened: 0, premium: 0, premiumLeft: 0, value: 0, settled: 0 }], deferred: [] }, rates, assets);
+  const work = incomeWork(positions, span);
+  const income = (shift: number | null) => staticIncome(catalog, positions, work, rates, span, shift === null ? null : parallel(catalog, shift)) / notional;
+  const value = (shift: number | null) => hedgeWorth(catalog, shift === null ? rates : shockedRates(catalog, rates, parallel(catalog, shift)), instrument, notional, quote.rate, termMonths) / notional;
+  return {
+    netInterestIncome: { base: income(null), up: config.shocks.map((shock) => income(shock)), down: config.shocks.map((shock) => income(-shock)) },
+    economicValue: { base: value(null), up: config.shocks.map((shock) => value(shock)), down: config.shocks.map((shock) => value(-shock)) },
+  };
 }
 
 /** What the bank assumes of its deposits without a term, taken together, set beside what they have done. */

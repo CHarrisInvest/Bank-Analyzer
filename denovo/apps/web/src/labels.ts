@@ -15,6 +15,7 @@ export const AREA_NAMES: Record<DecisionArea | 'corporate', string> = {
   loanPricing: 'Loan pricing',
   securities: 'Securities',
   funding: 'Funding',
+  rateRisk: 'Interest-rate risk',
   creditAdministration: 'Credit administration',
   materialLoans: 'Material loans',
   mortgageSales: 'Mortgage sales',
@@ -80,7 +81,7 @@ export const STYLE_NAMES: Record<ManagementStyle, string> = { handsOn: 'Hands-on
 
 export const STYLE_NOTES: Record<ManagementStyle, string> = {
   handsOn: 'You make every decision yourself each month.',
-  balanced: 'Deposit rates, loan pricing and standards, investments, funding and mortgage sales follow rules you set. Department heads handle workouts, the review of large loans and the allowance. You decide offices and anything strategic.',
+  balanced: 'Deposit rates, loan pricing and standards, investments, funding, hedging and mortgage sales follow rules you set. Department heads handle workouts, the review of large loans and the allowance. You decide offices and anything strategic.',
   chair: 'Department heads run day-to-day decisions. You set direction and step in when you choose.',
 };
 
@@ -143,7 +144,11 @@ export function alertText(alert: Alert): string {
     case 'cashBelowMinimum':
       return `Cash ended the month ${money(alert.amount)} below the operating minimum.`;
     case 'loansTurnedAway':
-      return `The bank turned away ${money(alert.amount)} of loans it had no money to fund.`;
+      return alert.limit === 'liquidity'
+        ? `The bank turned away ${money(alert.amount)} of loans: lending more would have taken its liquid assets under the least the board allows.`
+        : alert.limit === 'wholesale'
+          ? `The bank turned away ${money(alert.amount)} of loans: funding them would have taken its wholesale funding over the most the board allows.`
+          : `The bank turned away ${money(alert.amount)} of loans it had no money to fund.`;
     case 'lendersAtCapacity':
       return `Borrowers approved for ${money(alert.amount)} went to other lenders: the bank’s lenders could not close their loans in time.`;
     case 'overLendingLimit':
@@ -351,7 +356,8 @@ const SETTING_NAMES: Record<string, string> = {
   'autoInvest.method': 'How maturities are chosen',
   'autoInvest.ladderStepMonths': 'Months between the ladder’s rungs',
   'autoInvest.durationYears': 'Duration the portfolio is brought toward',
-  'autoInvest.designation': 'Designation of securities bought',
+  'autoInvest.targetShareOfAssets': 'Most of the bank’s assets held in securities',
+  'autoInvest.heldToMaturityShare': 'Share of the portfolio held to maturity',
   'securities.reclassified': 'Held to maturity given up: all of it made available for sale',
   'investmentLimit.duration': 'Investment policy: longest duration of the portfolio',
   minimumCashShareOfDeposits: 'Minimum cash share of deposits',
@@ -493,7 +499,34 @@ function reasonText(change: ChangeEntry): string | null {
       return `Mortgages that could have been sold are ${share(reason.value ?? 0)} of assets, within the ${share(reason.limit ?? 0)} the rule holds.`;
     case 'loanGrade':
       return reason.value === undefined ? 'The grade on its file is one the rule acts on.' : `Its file carries the grade ${loanGradePhrase(reason.value)}, which the rule acts on.`;
+    case 'outsideLiquidityLimit':
+      return reason.item === 'survivalDays'
+        ? `The bank would last ${String(Math.round(reason.value ?? 0))} days of its stress scenario, short of the ${String(Math.round(reason.limit ?? 0))} the board asks for.`
+        : reason.item === 'concentration'
+          ? `${share(reason.value ?? 0)} of deposits are with the depositors who hold the largest accounts, over the ${share(reason.limit ?? 0)} the board allows.`
+          : `Liquid assets are ${share(reason.value ?? 0)} of assets, under the ${share(reason.limit ?? 0)} the board asks for.`;
+    case 'borrowedOvernight':
+      return `The bank owed ${formatMoney(reason.value ?? 0)} overnight: a member of the Home Loan Bank has another lender to turn to.`;
+    case 'rateRiskOutside':
+      return `${rateMoveText(reason.item)} would take ${late(-(reason.value ?? 0))} off ${rateMeasureText(reason.item)}, more than the ${share(reason.limit ?? 0)} the board allows.`;
+    case 'hedgeWorksAgainst':
+      return `${rateMoveText(reason.item)} would take ${late(-(reason.value ?? 0))} off ${rateMeasureText(reason.item)}, more than the ${share(reason.limit ?? 0)} the board allows, and this swap adds to it.`;
+    case 'hedgesOverBand':
+      return `Hedges had come to ${share(reason.value ?? 0)} of ${HEDGED_ITEM_NAMES[reason.item ?? ''] ?? 'what they are set against'}, over the ${share(reason.limit ?? 0)} the rule hedges at most.`;
+    case 'hedgesUnderBand':
+      return `${share(reason.value ?? 0)} of ${HEDGED_ITEM_NAMES[reason.item ?? ''] ?? 'what the bank holds at fixed rates'} was hedged, under the ${share(reason.limit ?? 0)} the rule keeps hedged.`;
   }
+}
+
+/** The move in rates a limit on interest-rate risk is set for, from the limit's name ("netInterestIncome.200.down"): "A fall of 2 points in rates". */
+function rateMoveText(item: string | undefined): string {
+  const [, points = '0', way = 'down'] = (item ?? '').split('.');
+  const size = Number(points) / 100;
+  return `A ${way === 'up' ? 'rise' : 'fall'} of ${size.toFixed(0)} ${size === 1 ? 'point' : 'points'} in rates`;
+}
+
+function rateMeasureText(item: string | undefined): string {
+  return (item ?? '').startsWith('economicValue') ? 'the economic value of equity' : 'a year’s net interest income';
 }
 
 /** What an automated change is estimated to do, in a sentence. */

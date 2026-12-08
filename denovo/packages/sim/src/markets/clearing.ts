@@ -239,6 +239,47 @@ export function surveyDepositRange(model: MarketModel, industry: IndustryModel, 
   return range;
 }
 
+/**
+ * What the opening of each branch still to open will do to the rate survey of the bank's counties
+ * and to its spread, as the markets stand: for each, in the order they open, what the survey with
+ * that branch open stands over (or under) the survey without it, by kind of deposit. A projection,
+ * which carries no markets, moves its survey by these as the branches open: a bank that prices at
+ * a place in its market's range must know the range of a county it is about to enter. A loan
+ * office surveys no deposits.
+ */
+export function surveysAhead(model: MarketModel, industry: IndustryModel, state: MarketState, banks: IndustryState, guest: Guest, coming: readonly { readonly county: number; readonly kind: string; readonly opens: number }[]): Guest['surveyAhead'] {
+  const branches = coming.filter((office) => office.kind === 'branch').sort((a, b) => a.opens - b.opens);
+  if (branches.length === 0) return [];
+  const counties = [...guest.counties];
+  const weights = [...guest.branches];
+  let survey = surveyDepositRates(model, industry, state, banks, counties, weights);
+  let range = surveyDepositRange(model, industry, state, banks, counties, weights);
+  const ahead: Guest['surveyAhead'] = [];
+  for (const office of branches) {
+    let k = counties.indexOf(office.county);
+    if (k < 0) {
+      k = counties.length;
+      counties.push(office.county);
+      weights.push(0);
+    }
+    weights[k] = (weights[k] as number) + 1;
+    const next = surveyDepositRates(model, industry, state, banks, counties, weights);
+    const nextRange = surveyDepositRange(model, industry, state, banks, counties, weights);
+    const moved: Record<string, number> = {};
+    const spread: Record<string, RateRange> = {};
+    for (const kind of Object.keys(next)) {
+      moved[kind] = (next[kind] as number) - (survey[kind] ?? (next[kind] as number));
+      const was = range[kind];
+      const now = nextRange[kind];
+      if (was && now) spread[kind] = { p10: now.p10 - was.p10, median: now.median - was.median, p90: now.p90 - was.p90 };
+    }
+    ahead.push({ opens: office.opens, survey: moved, range: spread });
+    survey = next;
+    range = nextRange;
+  }
+  return ahead;
+}
+
 /** The player's bank in a month's deposit clearing: where it stands, and what it offers each segment now. */
 /**
  * What a newcomer would face in a county the markets have not yet cleared with it in: every

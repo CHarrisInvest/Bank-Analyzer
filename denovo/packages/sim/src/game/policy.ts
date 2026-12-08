@@ -4,16 +4,109 @@
  * is what the player would have had.
  */
 import type { PolicySignals } from '../agents/assemble';
-import { returnFloorOf } from '../agents/assemble';
+import { decideAutoInvest, rateRiskRuleOf, returnFloorOf, waterfallOf } from '../agents/assemble';
+import type { FundingSignals } from '../agents/funding-policy';
+import type { RateRiskSignals } from '../agents/rate-risk-policy';
+import { advanceLimit, advancesOwed, homeLoanBankOpen } from '../bank/borrowing';
 import type { Catalog } from '../bank/catalog';
+import { hedgeTotals, hedgingOpen, isSwap } from '../bank/hedges';
+import { limitMeasure, liquidityMeasures, survivalShortfall } from '../bank/liquidity';
 import { totalAssets } from '../bank/measures';
+import { collateralPosition } from '../bank/pledging';
+import { hedgedItems, ratePositions } from '../bank/rate-positions';
+import { rateRiskStanding, swapEffects } from '../bank/rate-risk';
+import { brokeredAllowed, certificateDepth } from '../bank/wholesale';
+import { RATE_RISK_MEASURES } from '@denovo/config';
 import type { Calendar } from '../core/time';
 import { lateIn } from '../kernels/loan-grid';
 import type { RegionalModel } from '../regional/model';
 import type { FranchiseModel } from './franchise';
 import { newLoanReturns } from './lending-views';
 import { lendingCapacityOf } from './network';
+import { fundingStandingOf } from './sales';
 import type { GameState } from './state';
+
+const CENTS = 100;
+const NOTHING = { base: 0, up: [], down: [] };
+const NO_SWAP_EFFECTS: RateRiskSignals['perCent'] = { payFixedSwap: { netInterestIncome: NOTHING, economicValue: NOTHING }, receiveFixedSwap: { netInterestIncome: NOTHING, economicValue: NOTHING } };
+
+/**
+ * Where the bank's liquidity stands against the board's limits, as the funding rule reads it
+ * (26 §2; 08 §7.2): the measures of `bank/liquidity.ts` on the waterfall the coming month will
+ * run, and what the bank could still raise for a term inside its limits on wholesale funding.
+ */
+export function fundingSignals(catalog: Catalog, state: GameState): FundingSignals {
+  const { bank, settings } = state;
+  const standing = fundingStandingOf(catalog, state);
+  const limits = settings.liquidityLimits;
+  const position = collateralPosition(catalog, bank, state.rates, undefined, standing.facility === true);
+  const measures = liquidityMeasures(catalog, bank, state.rates, standing, waterfallOf(catalog, settings.modes.funding, settings), true, position);
+  const book = bank.borrowings;
+  const lenderOpen = homeLoanBankOpen(catalog, standing);
+  const wellCapitalized = bank.capital ? bank.capital.wellCapitalized : true;
+  // What the limits on the mix of funding leave to be raised: nothing holds a bank whose deposits are no more than its equity.
+  const within = (limit: number, held: number, of: number) => (!measures.mixJudged ? Number.POSITIVE_INFINITY : limit < 1 ? Math.max(0, (limit * of - held) / (1 - limit)) : Number.POSITIVE_INFINITY);
+  const wholesaleRoom = within(limits.wholesale, measures.wholesaleFunding, measures.liabilities);
+  const c = catalog.brokeredCertificate;
+  const entry = catalog.certificates[c];
+  // The brokered certificates that come due in the coming month: the first rung of their ladder.
+  const ladder = entry ? (catalog.ladderOf[entry.product] as number) : -1;
+  const due = ladder >= 0 ? (bank.deposits.ladder.balance[bank.deposits.ladder.offsets[ladder] as number] as number) : 0;
+  const floor = limits.liquidity;
+  return {
+    liquidityRatio: measures.liquidityRatio,
+    liquidityFloor: floor,
+    liquidShort: Math.max(0, Math.ceil(floor * measures.totalAssets - measures.liquidAssets)),
+    liquidShortOnceDue: due > 0 ? Math.max(0, Math.ceil(floor * (measures.totalAssets - due) - (measures.liquidAssets - due))) : 0,
+    survivalDays: measures.survivalDays,
+    survivalLimit: limits.survivalDays,
+    survivalShort: survivalShortfall(measures, limits.survivalDays),
+    concentration: limitMeasure(measures, 'concentration'),
+    concentrationLimit: limits.concentration,
+    borrowedOvernight: bank.borrowed + book.overnightAdvances + book.repurchase + book.discountWindow,
+    member: book.member,
+    lenderOpen,
+    networkOpen: catalog.reciprocal >= 0 && wellCapitalized,
+    inNetwork: settings.wholesale.reciprocal,
+    advanceRoom: book.member && lenderOpen ? Math.max(0, Math.min(advanceLimit(catalog, bank) - advancesOwed(book), position.room.advances, wholesaleRoom)) : 0,
+    certificateRoom: entry && brokeredAllowed(catalog, bank.capital) ? Math.max(0, Math.min(certificateDepth(catalog, c, measures.totalAssets), wholesaleRoom, within(limits.brokered, measures.brokered, measures.deposits))) : 0,
+  };
+}
+
+/**
+ * Where the bank stands against the board's limits on interest-rate risk, as its rule reads it
+ * (26 §2; 09 §5): the two figures with rates unmoved and after each move the limits are set for,
+ * on the balance sheet held as it is; what a new swap either way would add to each; and what
+ * there is to hedge beside what is hedged.
+ */
+export function rateRiskSignals(catalog: Catalog, state: GameState, month: number): RateRiskSignals {
+  const { bank, settings } = state;
+  const { limits, shocks } = { limits: settings.rateRiskLimits, shocks: catalog.config.rateRisk.limits.shocks };
+  const reinvest = decideAutoInvest(catalog, settings.modes.securities, settings)?.maturityMonths ?? catalog.config.player.securitiesPolicy.maturityMonths;
+  const positions = ratePositions(catalog, bank, state.rates, month, settings.depositAssumptions, reinvest);
+  const standing = rateRiskStanding(catalog, bank, positions, state.rates, limits);
+  const assets = totalAssets(catalog, bank.ledger.balances);
+  const rule = rateRiskRuleOf(catalog, settings.modes.rateRisk, settings);
+  const term = rule.swapMonths;
+  const writes = standing.judged && (standing.outside.some(Boolean) || rule.hedgeBand.low > 0);
+  const S = shocks.length;
+  const figure = (m: number, base: number) => ({ base, up: standing.up.slice(m * S, (m + 1) * S), down: standing.down.slice(m * S, (m + 1) * S) });
+  const config = catalog.config.hedges;
+  return {
+    judged: standing.judged,
+    open: hedgingOpen(catalog, fundingStandingOf(catalog, state)),
+    figures: { netInterestIncome: figure(RATE_RISK_MEASURES.indexOf('netInterestIncome'), standing.income), economicValue: figure(RATE_RISK_MEASURES.indexOf('economicValue'), standing.value) },
+    limits: { netInterestIncome: [...limits.netInterestIncome], economicValue: [...limits.economicValue] },
+    shocksBp: shocks.map((shock) => Math.round(shock * 10_000)),
+    // What a swap would do is reckoned only where the rule could write one: outside a limit, or short of the standing hedge its band asks for.
+    perCent: writes ? { payFixedSwap: swapEffects(catalog, state.rates, assets, 'payFixedSwap', term), receiveFixedSwap: swapEffects(catalog, state.rates, assets, 'receiveFixedSwap', term) } : NO_SWAP_EFFECTS,
+    hedgeable: hedgedItems(catalog, bank, positions).amounts,
+    hedged: [...hedgeTotals(bank.hedges).notional],
+    swaps: bank.hedges.held.filter((hedge) => isSwap(hedge.instrument)).map((hedge) => ({ id: hedge.id, instrument: hedge.instrument, notional: hedge.notional, opened: hedge.opened })),
+    smallest: Math.round(config.smallestNotional * CENTS),
+    slots: config.mostHedges - bank.hedges.held.length,
+  };
+}
 
 /** By kind of loan, and for all loans: the share of what is owed that is 30 days late or more. */
 export function lateShares(catalog: Catalog, state: GameState): { readonly byFamily: number[]; readonly all: number } {
@@ -66,10 +159,12 @@ export function saleableMortgageShare(catalog: Catalog, state: GameState): numbe
 
 /**
  * The month's signals. What a new loan returns is reckoned only where loan pricing is not by
- * hand and has a floor to meet, in the months pricing is reviewed against it: it is the one
- * costly figure here.
+ * hand and has a floor to meet, in the months pricing is reviewed against it; the bank's
+ * interest-rate risk only where it is not run by hand, in the months it is reviewed, and never in
+ * a forecast (`reviews` false), which holds the bank's hedges as they stand: they are the costly
+ * figures here.
  */
-export function policySignals(catalog: Catalog, calendar: Calendar, regional: RegionalModel | null, franchise: FranchiseModel | null, state: GameState, month: number): PolicySignals {
+export function policySignals(catalog: Catalog, calendar: Calendar, regional: RegionalModel | null, franchise: FranchiseModel | null, state: GameState, month: number, reviews = true): PolicySignals {
   const { settings } = state;
   const late = lateShares(catalog, state);
   const economy = state.macro?.values ?? null;
@@ -97,5 +192,8 @@ export function policySignals(catalog: Catalog, calendar: Calendar, regional: Re
       return entry.returnOnCapital - ((here.dispersions - below.dispersions) * perLevel) / entry.capital;
     });
   }
-  return { month, delinquency: late.byFamily, delinquencyAll: late.all, tightening, waitingMonths: waitingMonths(catalog, state), returnsReckoned: reviewed, returns, returnsOneCheaper, mortgagesHeld: saleableMortgageShare(catalog, state), material: state.bank.loans.material.loans };
+  // The treasury's rules read the bank only where they run: liquidity each month, interest-rate risk in the months its position is reviewed. Without `reviews` (a forecast) the position is not reviewed: a review values the whole balance sheet fourteen times over.
+  const funding = settings.modes.funding === 'manual' ? null : fundingSignals(catalog, state);
+  const rateRisk = reviews && settings.modes.rateRisk !== 'manual' && state.decisions !== null && month % catalog.config.policies.rateRisk.everyMonths === 0 ? rateRiskSignals(catalog, state, month) : null;
+  return { month, delinquency: late.byFamily, delinquencyAll: late.all, tightening, waitingMonths: waitingMonths(catalog, state), returnsReckoned: reviewed, returns, returnsOneCheaper, mortgagesHeld: saleableMortgageShare(catalog, state), material: state.bank.loans.material.loans, funding, rateRisk };
 }

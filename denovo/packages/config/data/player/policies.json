@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "lending": {
     "appetites": [
       {
@@ -52,8 +52,8 @@
     "source": "26 §2: a review cadence and actions taken by rating (watch, require collateral, exit at maturity). The grades are counted from the first criticized grade (-1: the weakest grade that passes; 0: special mention; 1: substandard; 2: doubtful; null: never). A file carries the grade its last review gave it, so a rule that waits for a criticized grade acts only on loans a review has caught. A department head watches a loan and asks for more collateral from special mention, and will not renew from substandard: judgment figures. Watching from a passing grade is open to a policy; it buys a review every quarter of every such loan, which a small bank with many of them pays dearly for."
   },
   "mortgageSales": {
-    "house": { "holdCap": 0.4, "sellWhenFundingShort": true },
-    "source": "26 §2: rules for selling or holding by product. The rule here: the mortgages a bank could sell are all made to be sold while those it holds are more than a share of its assets, or (where it says so) while its loans have outgrown its funding. That a department head holds no more than 40% of assets in such mortgages is a judgment figure."
+    "house": { "holdCap": 0.4, "sellWhenFundingShort": true, "forwardShare": 1 },
+    "source": "26 §2: rules for selling or holding by product. The rule here: the mortgages a bank could sell are all made to be sold while those it holds are more than a share of its assets, or (where it says so) while its loans have outgrown its funding. That a department head holds no more than 40% of assets in such mortgages is a judgment figure. 26 §2 and 07 §16: the share of the mortgages made for sale that is sold forward on the day they are made (the pipeline hedge ratio). A department head sells all of them forward, as a bank that sells its mortgages on commitments does, and a bank opens doing so: a judgment figure."
   },
   "allowance": {
     "rules": [
@@ -65,5 +65,26 @@
     "everyMonths": 3,
     "overlayStep": 0.01,
     "source": "26 §2: the scenario source and weights, applied each quarter, and a rule for qualitative factors (the model's figure, or cautious). What the cautious rule weighs and adds are judgment figures: for each point that loans 30 days late or more stand over two percent of loans, a twentieth more allowance, up to a quarter."
+  },
+  "depositPricing": {
+    "postures": [
+      { "id": "bottom", "label": "Bottom of the market", "what": "Pays what the lowest tenth of the banks in the bank's counties pay: the cheapest deposits, and the fewest.", "position": 0 },
+      { "id": "below", "label": "Below the middle", "what": "Pays halfway between the lowest tenth of the banks in the bank's counties and the middle bank.", "position": 0.25 },
+      { "id": "middle", "label": "The middle of the market", "what": "Pays what the middle bank in the bank's counties pays.", "position": 0.5 },
+      { "id": "above", "label": "Above the middle", "what": "Pays halfway between the middle bank in the bank's counties and the highest tenth.", "position": 0.75 },
+      { "id": "top", "label": "Top of the market", "what": "Pays what the highest tenth of the banks in the bank's counties pay: the dearest deposits, and the most.", "position": 1 }
+    ],
+    "housePosture": "middle",
+    "newMoney": { "house": false, "months": 6 },
+    "source": "08 §3.1: a rate posture for each family of accounts, from the bottom of the market to its top, in five steps. 08 §3.2: the survey gives the rates a tenth, half and nine tenths of the providers in a county pay no more than; a posture is a place between them. 26 §2: the policy steers the cost of deposits against the market's percentile, with the most paid on each product, the band of loans to deposits and a preference for new money only; a department head tracks the percentile of its posture and answers to the need for funding. That a department head prices at the middle bank and pays for funding on every balance are judgment figures, as are the two steps between the survey's three and the six months new money keeps its rate."
+  },
+  "funding": {
+    "house": { "joinHomeLoanBank": true, "useNetwork": true, "bidForPublicFunds": false },
+    "source": "26 §2: a minimum liquidity ratio, the preferred order of funding, its terms and the most wholesale funding; the department head runs the contingency waterfall and invests spare cash by the rule. 08 §7.2: the limits are the board's. What a department head does to stay inside them is a judgment: it joins the Federal Home Loan Bank once the bank has had to borrow overnight or stands short of a limit, places large balances through a reciprocal network when the bank is short of its days of survival or over its limit on concentration, and does not bid for local governments' deposits, which take securities to secure."
+  },
+  "rateRisk": {
+    "house": { "hedgeBand": { "low": 0, "high": 1 }, "swapMonths": 36 },
+    "everyMonths": 3,
+    "source": "26 §2: limits on net interest income and the economic value of equity, and a band for the share hedged; the department head adds or removes plain swaps to stay inside the limits. 09 §5: the limits are the board's. Judgment figures: the position is reviewed each quarter, as an asset and liability committee meets; a department head writes swaps of three years, hedges as much of what there is to hedge as the limits call for and keeps no standing hedge."
   }
 }

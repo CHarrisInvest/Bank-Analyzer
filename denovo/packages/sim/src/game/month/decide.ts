@@ -1,5 +1,5 @@
 /** The month's first phase: the other banks decide, and the player's settings become the decisions the month runs on. */
-import { appetiteOf, bandOf, fundingRatio, mortgageRuleOf, returnFloorOf, stepAutomation } from '../../agents/assemble';
+import { appetiteOf, bandOf, decideFunding, fundingRatio, fundingRuleOf, mortgageRuleOf, newMoneyOnlyOf, returnFloorOf, stepAutomation } from '../../agents/assemble';
 import { policySignals } from '../policy';
 import { approvalsAllowed, stepApprovals, stepPartnerActions } from '../programs';
 import { assembleDecisions, diffDecisions, settleSettings } from '../decisions';
@@ -32,10 +32,13 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const ratio = fundingRatio(catalog, state.bank);
         const before = state.automation;
         // What the policies of lending and credit read: the bank as last month left it.
-        const signals = policySignals(catalog, calendar, regional, franchise, state, ctx.month);
+        // A forecast reviews no interest-rate risk: it holds the bank's hedges as they stand.
+        const signals = policySignals(catalog, calendar, regional, franchise, state, ctx.month, ctx.mode === 'stochastic');
         state.automation = stepAutomation(catalog, state.settings, before, ratio, signals);
         // What the bank may pay on deposits turns on its capital as last measured: a bank not yet measured has just been capitalized.
-        const next = assembleDecisions(catalog, state.settings, state.rates, ctx.month, state.franchise?.survey ?? null, state.automation, signals.material, state.bank.capital ? state.bank.capital.wellCapitalized : true);
+        const next = assembleDecisions(catalog, state.settings, state.rates, ctx.month, state.franchise?.survey ?? null, state.automation, signals.material, state.bank.capital ? state.bank.capital.wellCapitalized : true, { surveyRange: state.franchise?.surveyRange ?? null, funding: signals.funding ?? null, rateRisk: signals.rateRisk ?? null, ratio });
+        const fundingMode = state.settings.modes.funding;
+        const depositMode = state.settings.modes.depositPricing;
         // A forecast reads no change list, and so draws none up.
         state.changes = ctx.mode !== 'stochastic' ? [] : diffDecisions(catalog, state.decisions, next, {
           signals,
@@ -51,6 +54,9 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           depositBalances: state.bank.deposits.balance,
           loanPriceSensitivity: state.franchise ? config.marketDynamics.loans.priceSensitivity : config.standin.loans.priceSensitivity,
           takenOver: state.settings.takenOver,
+          ...(fundingMode !== 'manual' ? { fundingCalls: decideFunding(catalog, fundingMode, state.settings, signals.funding) } : {}),
+          ...(fundingMode !== 'manual' && fundingRuleOf(catalog, fundingMode, state.settings).bidForPublicFunds ? { fundingBand: bandOf(catalog, fundingMode, state.settings) } : {}),
+          newMoneyOnly: depositMode !== 'manual' && state.automation.depositPremium > 0 && newMoneyOnlyOf(catalog, depositMode, state.settings),
         });
         // Loan products added and dropped are the player's own doing in every mode: begun this month, opened this month, or stopped.
         const lead = config.player.loanProductLaunch.leadMonths;

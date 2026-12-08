@@ -12,11 +12,12 @@ const byFamily = <T extends z.ZodTypeAny>(value: T) => z.strictObject(Object.fro
 const fromGrade = z.number().int().min(-8).max(8).nullable();
 
 /**
- * What the player's policies and the department heads steer by in the areas of lending and
- * credit (26_automation_and_delegation.md §2). A department head uses the `house` figures; a
- * policy starts from them and is the player's to change.
+ * What the player's policies and the department heads steer by (26_automation_and_delegation.md
+ * §2): lending and credit, then deposit pricing, funding and interest-rate risk. A department
+ * head uses the `house` figures; a policy starts from them and is the player's to change. What
+ * the securities rule starts from is in `player/defaults.json`.
  */
-export const policiesConfigSchema = versioned(1, {
+export const policiesConfigSchema = versioned(2, {
   lending: z
     .strictObject({
       /** Risk appetites: how far and how fast credit standards tighten, and the most taken of each credit tier (strongest first). */
@@ -70,7 +71,8 @@ export const policiesConfigSchema = versioned(1, {
   }),
   mortgageSales: z.strictObject({
     /** Saleable mortgages held, as a share of assets, above which every new one is made to be sold; and whether they are also sold while loans have outgrown the bank's funding. */
-    house: z.strictObject({ holdCap: share, sellWhenFundingShort: z.boolean() }),
+    /** `forwardShare`: the share of the mortgages made for sale that is sold forward on the day they are made (07 §16). */
+    house: z.strictObject({ holdCap: share, sellWhenFundingShort: z.boolean(), forwardShare: share }),
     source: sentence,
   }),
   allowance: z
@@ -89,6 +91,44 @@ export const policiesConfigSchema = versioned(1, {
       source: sentence,
     })
     .refine((allowance) => allowance.rules.some((entry) => entry.id === allowance.houseRule), 'the house rule must be among the rules'),
+  depositPricing: z
+    .strictObject({
+      /**
+       * Postures (08 §3.1): where in its market's range of rates a kind of account is priced.
+       * `position` 0 is the rate a tenth of the banks there pay no more than, 0.5 the middle
+       * bank's, 1 the rate nine tenths of them pay no more than; between them, in proportion.
+       */
+      postures: z
+        .array(z.strictObject({ id, label: sentence, what: sentence, position: share }))
+        .min(2)
+        .refine(unique, 'two postures share an id')
+        .refine((list) => list.every((entry, at) => at === 0 || entry.position > (list[at - 1]?.position ?? 0)), 'the postures run from the lowest position to the highest'),
+      housePosture: id,
+      /** Paying for funding with a rate for new money alone, not on every balance: whether the house does, and the months new money keeps the rate. */
+      newMoney: z.strictObject({ house: z.boolean(), months: z.number().int().min(1).max(36) }),
+      source: sentence,
+    })
+    .refine((pricing) => pricing.postures.some((entry) => entry.id === pricing.housePosture), 'the house posture must be among the postures'),
+  funding: z.strictObject({
+    /**
+     * What a department head may do to keep the bank inside the board's limits on liquidity: join
+     * the Federal Home Loan Bank once the bank has had to borrow, place large balances through a
+     * reciprocal network, and bid for local governments' deposits while loans have outgrown funding.
+     */
+    house: z.strictObject({ joinHomeLoanBank: z.boolean(), useNetwork: z.boolean(), bidForPublicFunds: z.boolean() }),
+    source: sentence,
+  }),
+  rateRisk: z.strictObject({
+    /**
+     * The share of what there is to hedge that the rule keeps hedged: never more than `high` of
+     * anything, and of what the bank holds at fixed rates never less than `low`; and the term of
+     * the swaps it writes, months.
+     */
+    house: z.strictObject({ hedgeBand: z.strictObject({ low: share, high: share }).refine((band) => band.low <= band.high, 'the band needs its low end no higher than its high end'), swapMonths: z.number().int().min(1).max(360) }),
+    /** The bank's position is reviewed against the board's limits every this many months. */
+    everyMonths: z.number().int().min(1).max(12),
+    source: sentence,
+  }),
 });
 export type PoliciesConfig = z.infer<typeof policiesConfigSchema>;
 export const policiesConfig: PoliciesConfig = parseConfig('player/policies.json', policiesConfigSchema, raw);

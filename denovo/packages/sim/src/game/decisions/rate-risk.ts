@@ -1,7 +1,9 @@
 /**
  * Interest-rate risk (09 §4, §5): the limits the board sets on what a move in rates may cost the
  * bank's net interest income and the economic value of its equity, and what the bank assumes of
- * its deposits without a term. Both are the board's: the player's own in every control mode.
+ * its deposits without a term. Both are the board's: the player's own in every control mode. The
+ * rule that keeps the bank inside the limits (26 §2) works to a band for the share hedged and a
+ * term for its swaps: the player's in Policy, the house's when Delegated (`hedges.ts` has its orders).
  */
 import { RATE_RISK_MEASURES, type RateRiskMeasure } from '@denovo/config';
 import { houseDepositAssumptions, type DepositAssumptions } from '../../bank/rate-positions';
@@ -13,6 +15,8 @@ export interface RateRiskSettings {
   rateRiskLimits: RateRiskLimits;
   /** By kind of depositor (`catalog.depositSegments`): how long its money without a term is taken to stay, and what share of a move in the policy rate it is taken to be paid. */
   depositAssumptions: DepositAssumptions;
+  /** Policy mode: of what there is to hedge, the share the rule keeps hedged (never more than `high`; of what is held at fixed rates never less than `low`), and the term of the swaps it writes, months. */
+  rateRiskPolicy: { hedgeBand: { low: number; high: number }; swapMonths: number };
 }
 
 export interface RateRiskDecisions {
@@ -25,13 +29,19 @@ export interface RateRiskPatch {
   readonly rateRiskLimits?: Partial<Record<RateRiskMeasure, Readonly<Record<string, number>>>>;
   /** Only what is named changes: by kind of depositor's id. */
   readonly depositAssumptions?: { readonly lifeYears?: Readonly<Record<string, number>>; readonly betaRising?: Readonly<Record<string, number>>; readonly betaFalling?: Readonly<Record<string, number>> };
+  /** Only what is named changes. */
+  readonly rateRiskPolicy?: { readonly hedgeBand?: { readonly low?: number; readonly high?: number }; readonly swapMonths?: number };
 }
 
 const ASSUMED = ['lifeYears', 'betaRising', 'betaFalling'] as const;
 
 export const rateRiskControls: ControlSet<RateRiskSettings, RateRiskDecisions> = {
-  defaults: (catalog) => ({ rateRiskLimits: houseRateRiskLimits(catalog), depositAssumptions: houseDepositAssumptions(catalog) }),
-  patch({ catalog, patch, next, issues, inRange }) {
+  defaults: (catalog) => {
+    const { house } = catalog.config.policies.rateRisk;
+    // The rule starts from what a department head would do.
+    return { rateRiskLimits: houseRateRiskLimits(catalog), depositAssumptions: houseDepositAssumptions(catalog), rateRiskPolicy: { hedgeBand: { ...house.hedgeBand }, swapMonths: house.swapMonths } };
+  },
+  patch({ catalog, patch, next, issues, inRange, whole }) {
     const config = catalog.config.rateRisk;
     for (const [measure, byShock] of Object.entries(patch.rateRiskLimits ?? {})) {
       if (!(RATE_RISK_MEASURES as readonly string[]).includes(measure) || byShock === null || typeof byShock !== 'object') {
@@ -58,16 +68,30 @@ export const rateRiskControls: ControlSet<RateRiskSettings, RateRiskDecisions> =
         }
       }
     }
+    const rule = patch.rateRiskPolicy;
+    if (rule) {
+      if (rule.hedgeBand) {
+        const low = rule.hedgeBand.low ?? next.rateRiskPolicy.hedgeBand.low;
+        const high = rule.hedgeBand.high ?? next.rateRiskPolicy.hedgeBand.high;
+        if (inRange('rateRiskPolicy.hedgeBand.low', low, 0, 1) && inRange('rateRiskPolicy.hedgeBand.high', high, 0, 1)) {
+          if (low <= high) next.rateRiskPolicy.hedgeBand = { low, high };
+          else issues.push({ control: 'rateRiskPolicy.hedgeBand', code: 'outOfRange', min: low, max: high });
+        }
+      }
+      // A swap either way can be written for the term.
+      const { payFixedSwap, receiveFixedSwap } = catalog.config.hedges.instruments;
+      if (rule.swapMonths !== undefined && whole('rateRiskPolicy.swapMonths', rule.swapMonths, Math.max(payFixedSwap.shortestMonths, receiveFixedSwap.shortestMonths), Math.min(payFixedSwap.longestMonths, receiveFixedSwap.longestMonths))) next.rateRiskPolicy.swapMonths = rule.swapMonths;
+    }
   },
   decide: ({ settings }) => ({
     rateRiskLimits: { netInterestIncome: [...settings.rateRiskLimits.netInterestIncome], economicValue: [...settings.rateRiskLimits.economicValue] },
     depositAssumptions: { lifeYears: [...settings.depositAssumptions.lifeYears], betaRising: [...settings.depositAssumptions.betaRising], betaFalling: [...settings.depositAssumptions.betaFalling] },
   }),
   changes({ catalog, previous, next, changes }) {
-    // The board's, and so the player's own in every mode: listed under funding, where the bank's treasury is run.
+    // The board's, and so the player's own in every mode.
     const { month } = next;
     const own = (control: string, from: number, to: number, unit: 'share' | 'text') => {
-      if (from !== to) changes.push({ month, area: 'funding', mode: 'manual', kind: 'setting', control, from: unit === 'text' ? String(from) : from, to: unit === 'text' ? String(to) : to, unit });
+      if (from !== to) changes.push({ month, area: 'rateRisk', mode: 'manual', kind: 'setting', control, from: unit === 'text' ? String(from) : from, to: unit === 'text' ? String(to) : to, unit });
     };
     const { shocks } = catalog.config.rateRisk.limits;
     for (const measure of RATE_RISK_MEASURES) shocks.forEach((shock, i) => own(`rateRiskLimit.${measure}.${Math.round(shock * 10_000)}`, previous.rateRiskLimits[measure][i] as number, next.rateRiskLimits[measure][i] as number, 'share'));

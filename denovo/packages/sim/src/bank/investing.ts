@@ -9,7 +9,7 @@ import { SECURITY_SECTORS, type InvestMethod, type SecuritySector } from '@denov
 import { allocate, cents } from '../core/money';
 import { securityLadder, type Catalog, type SecurityDesignation } from './catalog';
 import type { MarketRates } from './market-rates';
-import { classMarketValues, heldToMaturityOpen, holdingPrice, securityYield, shiftRates, type SecuritiesBook, type SecurityPurchase } from './securities-book';
+import { classMarketValues, heldToMaturityOpen, holdingPrice, securitiesCost, securityYield, shiftRates, type SecuritiesBook, type SecurityPurchase } from './securities-book';
 
 /** The rule spare cash is invested by. */
 export interface InvestRule {
@@ -22,13 +22,14 @@ export interface InvestRule {
   readonly ladderStepMonths: number;
   /** The duration the portfolio is brought toward, years. */
   readonly durationYears: number;
-  readonly designation: SecurityDesignation;
+  /** The share of the portfolio, at cost, the rule holds to maturity: each purchase is split so as to bring the portfolio toward it. */
+  readonly heldToMaturityShare: number;
 }
 
 /** A rule that buys one class at one maturity. */
 export function bulletRule(catalog: Catalog, classIndex: number, maturityMonths: number, designation: SecurityDesignation): InvestRule {
   const house = catalog.config.player.securitiesPolicy;
-  return { mix: catalog.securities.map((_, c) => (c === classIndex ? 1 : 0)), method: 'bullet', maturityMonths, ladderStepMonths: house.ladderStepMonths, durationYears: house.durationYears, designation };
+  return { mix: catalog.securities.map((_, c) => (c === classIndex ? 1 : 0)), method: 'bullet', maturityMonths, ladderStepMonths: house.ladderStepMonths, durationYears: house.durationYears, heldToMaturityShare: designation === 'htm' ? 1 : 0 };
 }
 
 /** The class a rule buys most of: the first of them where several share the lead. */
@@ -163,38 +164,131 @@ export function maturityForDuration(catalog: Catalog, rates: MarketRates, classI
 }
 
 /**
- * What a rule buys with `amount`, cents, in `period`: its mix of classes, a pool as a new issue at
- * its full term, a bullet where the rule's method puts it. While the bank may hold nothing to
- * maturity, what the rule would hold to maturity is bought for sale.
+ * A rule's mix held to the investment policy (09 §2): nothing of a class the policy does not
+ * allow, and no more of a sector than keeps it within its share of the portfolio once `amount` is
+ * invested. What a class may not take goes to the rule's other classes in their proportions; what
+ * none of them may take is not invested. Returns the mix of what is invested, and how much that is.
  */
-export function plannedPurchases(catalog: Catalog, book: SecuritiesBook, rates: MarketRates, rule: InvestRule, amount: number, period: number): SecurityPurchase[] {
-  if (!(amount > 0)) return [];
-  const designation: SecurityDesignation = rule.designation === 'htm' && !heldToMaturityOpen(book, period) ? 'afs' : rule.designation;
-  const parts = allocate(cents(amount), rule.mix);
-  const purchases: SecurityPurchase[] = [];
-  // The maturity that brings the portfolio to its duration, where that is the method: what the pools bought add is allowed for.
-  let wanted = 0;
-  if (rule.method === 'duration') {
-    const now = portfolioMeasures(catalog, book, rates);
-    let pools = 0;
-    let poolYears = 0;
-    parts.forEach((part, c) => {
-      const term = catalog.securities[c]?.maxMaturityMonths ?? 0;
-      if (part > 0 && catalog.securityPool[c]) {
-        pools += part;
-        poolYears += part * newIssueDuration(catalog, rates, c, term);
-      }
-    });
-    const bullets = amount - pools;
-    wanted = bullets > 0 ? (rule.durationYears * (now.value + amount) - now.durationYears * now.value - poolYears) / bullets : 0;
+export function mixWithinPolicy(catalog: Catalog, book: SecuritiesBook, rates: MarketRates, mix: readonly number[], amount: number, limits: InvestmentLimits): { readonly mix: number[]; readonly amount: number } {
+  const C = catalog.securities.length;
+  const open = new Set<number>();
+  for (let c = 0; c < C; c++) if ((mix[c] ?? 0) > 0 && limits.allowed[c] === true) open.add(c);
+  const placed = new Array<number>(C).fill(0);
+  if (!(amount > 0) || open.size === 0) return { mix: placed, amount: 0 };
+  const afs = new Float64Array(C);
+  const htm = new Float64Array(C);
+  classMarketValues(catalog, book, rates, afs, htm);
+  // What each sector may still take: its share of the portfolio as it will stand, less what it holds.
+  const room = SECURITY_SECTORS.map(() => 0);
+  let value = 0;
+  for (let c = 0; c < C; c++) {
+    const held = (afs[c] as number) + (htm[c] as number);
+    value += held;
+    room[catalog.securitySector[c] as number] = (room[catalog.securitySector[c] as number] as number) - held;
   }
-  parts.forEach((part, classIndex) => {
-    const c = catalog.securities[classIndex];
-    if (!c || !(part > 0)) return;
-    if (catalog.securityPool[classIndex]) purchases.push({ classIndex, designation, maturityMonths: c.maxMaturityMonths, amount: part });
-    else if (rule.method === 'ladder') purchases.push(...ladderPurchases(catalog, book, classIndex, designation, ladderRungs(catalog, classIndex, rule.ladderStepMonths, rule.maturityMonths), part));
-    else if (rule.method === 'duration') purchases.push({ classIndex, designation, maturityMonths: maturityForDuration(catalog, rates, classIndex, wanted), amount: part });
-    else purchases.push({ classIndex, designation, maturityMonths: within(rule.maturityMonths, c.minMaturityMonths, c.maxMaturityMonths), amount: part });
+  SECURITY_SECTORS.forEach((sector, s) => (room[s] = Math.max(0, (room[s] as number) + limits.sectors[sector] * (value + amount))));
+  let left = amount;
+  while (left > 0 && open.size > 0) {
+    let weight = 0;
+    const wanted = SECURITY_SECTORS.map(() => 0);
+    for (const c of open) {
+      weight += mix[c] as number;
+      wanted[catalog.securitySector[c] as number] = (wanted[catalog.securitySector[c] as number] as number) + (mix[c] as number);
+    }
+    // A sector asked for more than it may take is filled to what it may, and the rest is shared among the others.
+    let capped = false;
+    const before = left;
+    SECURITY_SECTORS.forEach((_, s) => {
+      const share = wanted[s] as number;
+      if (!(share > 0) || (before * share) / weight <= (room[s] as number) + 1e-6) return;
+      for (const c of [...open]) {
+        if (catalog.securitySector[c] !== s) continue;
+        placed[c] = (placed[c] as number) + ((room[s] as number) * (mix[c] as number)) / share;
+        open.delete(c);
+      }
+      left -= room[s] as number;
+      room[s] = 0;
+      capped = true;
+    });
+    if (capped) continue;
+    for (const c of open) {
+      const part = (left * (mix[c] as number)) / weight;
+      placed[c] = (placed[c] as number) + part;
+      room[catalog.securitySector[c] as number] = (room[catalog.securitySector[c] as number] as number) - part;
+    }
+    left = 0;
+  }
+  const invested = Math.floor(amount - Math.max(0, left));
+  let total = 0;
+  for (const part of placed) total += part;
+  return { mix: total > 0 ? placed.map((part) => part / total) : placed, amount: total > 0 ? invested : 0 };
+}
+
+/**
+ * What a rule buys with `amount`, cents, in `period`: its mix of classes, a pool as a new issue at
+ * its full term, a bullet where the rule's method puts it. Each purchase is split between held to
+ * maturity and for sale so as to bring the portfolio toward the share the rule holds to maturity;
+ * while the bank may hold nothing to maturity, all of it is bought for sale. With `limits`, the
+ * rule is held to the investment policy: its mix (`mixWithinPolicy`), and where what it would buy
+ * would take the portfolio past the policy's duration, its bullets are bought at the maturity
+ * that keeps it there.
+ */
+export function plannedPurchases(catalog: Catalog, book: SecuritiesBook, rates: MarketRates, rule: InvestRule, amount: number, period: number, limits: InvestmentLimits | null = null): SecurityPurchase[] {
+  if (!(amount > 0)) return [];
+  const held = limits ? mixWithinPolicy(catalog, book, rates, rule.mix, amount, limits) : { mix: rule.mix, amount };
+  const invested = held.amount;
+  if (!(invested > 0)) return [];
+  const parts = allocate(cents(invested), held.mix);
+  type Bought = { classIndex: number; maturityMonths: number; amount: number };
+  const plan = (method: InvestMethod, durationYears: number): Bought[] => {
+    const bought: Bought[] = [];
+    // The maturity that brings the portfolio to its duration, where that is the method: what the pools bought add is allowed for.
+    let wanted = 0;
+    if (method === 'duration') {
+      const now = portfolioMeasures(catalog, book, rates);
+      let pools = 0;
+      let poolYears = 0;
+      parts.forEach((part, c) => {
+        const term = catalog.securities[c]?.maxMaturityMonths ?? 0;
+        if (part > 0 && catalog.securityPool[c]) {
+          pools += part;
+          poolYears += part * newIssueDuration(catalog, rates, c, term);
+        }
+      });
+      const bullets = invested - pools;
+      wanted = bullets > 0 ? (durationYears * (now.value + invested) - now.durationYears * now.value - poolYears) / bullets : 0;
+    }
+    parts.forEach((part, classIndex) => {
+      const c = catalog.securities[classIndex];
+      if (!c || !(part > 0)) return;
+      if (catalog.securityPool[classIndex]) bought.push({ classIndex, maturityMonths: c.maxMaturityMonths, amount: part });
+      else if (method === 'ladder') for (const rung of ladderPurchases(catalog, book, classIndex, 'afs', ladderRungs(catalog, classIndex, rule.ladderStepMonths, rule.maturityMonths), part)) bought.push({ classIndex, maturityMonths: rung.maturityMonths, amount: rung.amount });
+      else if (method === 'duration') bought.push({ classIndex, maturityMonths: maturityForDuration(catalog, rates, classIndex, wanted), amount: part });
+      else bought.push({ classIndex, maturityMonths: within(rule.maturityMonths, c.minMaturityMonths, c.maxMaturityMonths), amount: part });
+    });
+    return bought;
+  };
+  let bought = plan(rule.method, limits ? Math.min(rule.durationYears, limits.durationYears) : rule.durationYears);
+  if (limits && rule.method !== 'duration') {
+    // The portfolio is measured only where what is bought is itself longer than the policy allows: nothing shorter can take a portfolio past it.
+    let years = 0;
+    for (const entry of bought) years += entry.amount * newIssueDuration(catalog, rates, entry.classIndex, entry.maturityMonths);
+    if (years > limits.durationYears * invested) {
+      const now = portfolioMeasures(catalog, book, rates);
+      if (now.durationYears * now.value + years > limits.durationYears * (now.value + invested)) bought = plan('duration', limits.durationYears);
+    }
+  }
+  // The same share of every purchase is held to maturity: what brings the portfolio, at cost, to the rule's share.
+  const cost = securitiesCost(catalog, book);
+  const toMaturity = rule.heldToMaturityShare > 0 && heldToMaturityOpen(book, period) ? Math.min(invested, Math.max(0, Math.round(rule.heldToMaturityShare * (cost.afs + cost.htm + invested)) - cost.htm)) : 0;
+  const purchases: SecurityPurchase[] = [];
+  let kept = 0;
+  bought.forEach((entry, at) => {
+    const last = at === bought.length - 1;
+    const part = toMaturity >= invested ? entry.amount : last ? Math.min(entry.amount, toMaturity - kept) : Math.min(entry.amount, Math.floor((entry.amount * toMaturity) / invested));
+    kept += part;
+    if (part > 0) purchases.push({ classIndex: entry.classIndex, designation: 'htm', maturityMonths: entry.maturityMonths, amount: part });
+    if (entry.amount > part) purchases.push({ classIndex: entry.classIndex, designation: 'afs', maturityMonths: entry.maturityMonths, amount: entry.amount - part });
   });
   return purchases;
 }

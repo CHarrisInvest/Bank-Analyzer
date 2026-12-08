@@ -186,7 +186,7 @@ export {
   type BorrowingBook,
   type FundingStanding,
 } from './bank/borrowing';
-export { dealerCall, limitMeasure, limitsBreached, liquidityMeasures, type LiquidityLimits, type LiquidityMeasures } from './bank/liquidity';
+export { dealerCall, fundingMix, lendingWithinLimits, limitMeasure, limitsBreached, liquidityMeasures, survivalShortfall, type FundingMix, type LiquidityLimits, type LiquidityMeasures } from './bank/liquidity';
 export { planRun, playerRunTraits, QUIET_TRAITS, runChance, runnableBySegment, runnableDeposits, runRate, runScore, stepRun, worstSeverity, type RunStep, type RunTraits } from './bank/runs';
 export { brokeredAllowed, brokeredPosition, certificateDepth, certificateRate, defaultWholesaleSettings, depositRateCap, planWholesale, publicFundsBid, type BrokeredPosition, type DepositOrder, type WholesaleOutcome, type WholesaleSettings, type WholesaleStanding } from './bank/wholesale';
 export { plainDepositTerms, priceDeposits, segmentTerms, tierAdd, type DepositTerms, type SegmentTerms } from './bank/deposit-pricing';
@@ -234,6 +234,7 @@ export {
   ladderRungs,
   leadClass,
   maturityForDuration,
+  mixWithinPolicy,
   newIssueDuration,
   plannedPurchases,
   portfolioMeasures,
@@ -284,7 +285,7 @@ export {
   type CblrStatus,
   type RiskWeightedItem,
 } from './bank/capital';
-export { fundBank, fundingRoom, houseFundingPlan, houseWaterfall, lendingCapacity, type AutoInvest, type FundingPlan, type FundingResult, type StepRoom, type WaterfallStep } from './bank/funding';
+export { fundBank, fundingRoom, houseFundingPlan, houseWaterfall, lendingCapacity, lendingSources, type AutoInvest, type FundingPlan, type FundingResult, type StepRoom, type WaterfallStep } from './bank/funding';
 export { bandOf, decideAutoInvest, decideDepositRates, decideLoanPricing, fundingRatio, NO_AUTOMATION, stepAutomation, type Automation } from './agents/assemble';
 export { bandGap, moveToward, postureWanted, premiumWanted, type Band, type DepositNeed, type LendingNeed } from './agents/funding-rule';
 export {
@@ -585,15 +586,21 @@ export {
 } from './agents/assemble';
 export { allowanceOverlay, materialRuleActions, MORTGAGE_TRIGGER, mortgageTrigger, type MortgageRule, type RuledLoan } from './agents/credit-policy';
 export { squeezedLimit, standardsCalls, standardsLevel, standardsWanted, stepFloorMoves, stepHeld, stepSqueeze, stepStandards, type StandardsSignal } from './agents/lending-policy';
-export { lateShares, policySignals, saleableMortgageShare, waitingMonths } from './game/policy';
+export { fundingSignals, lateShares, policySignals, rateRiskSignals, saleableMortgageShare, waitingMonths } from './game/policy';
+export { decideForwardShare, decideFunding, decideHedges, decideWholesale, depositPositionsOf, fundingRuleOf, fundingTermsOf, newMoneyOnlyOf, rateRiskRuleOf, spareCashOf, takesNewMoneyRate, waterfallOf } from './agents/assemble';
+export { postureShift, rateAtPosition, type SurveyRange } from './agents/deposit-policy';
+export { fundingCalls, NO_FUNDING_CALLS, publicFundsBidding, type FundingCalls, type FundingRule, type FundingSignals } from './agents/funding-policy';
+export { hedgeCall, NO_HEDGE_CALL, type HedgeCall, type HeldSwap, type RateRiskRule, type RateRiskSignals, type Shocked } from './agents/rate-risk-policy';
+export { fundingReason } from './game/decisions/funding';
+export type { DepositPolicy } from './game/decisions/deposits';
 export type { AllowancePolicy, LendingPolicy, MortgagePolicy, WorkoutPolicy } from './game/decisions';
 export { newLoanReturns } from './game/lending-views';
 export { workoutCosts } from './bank/workouts';
 export type { MaterialRule, PolicyTables } from './bank/catalog';
 export type { PoliciesView, PolicyChoice } from './game/views';
 export { geometric, runoffCurve, worth } from './kernels/cash-flows';
-export { benchmarkKey, curveKey, hedgedItems, houseDepositAssumptions, keyRate, lineIsAsset, lineIsHedge, lineOffGap, monthsToQuarter, rateMoneyAssumptions, ratePositions, RATE_LINES, type DepositAssumptions, type Position, type RateLine } from './bank/rate-positions';
-export { ASSUMPTIONS, checkAssumptions, createRateRiskBook, economicValue, gapReport, houseRateRiskLimits, incomeWork, rateLimitIds, rateRiskStanding, recordDepositDecay, repricingWithin, shockedRates, staticIncome, type AssumptionCheck, type GapReport, type RateRiskBook, type RateRiskLimits, type RateRiskStanding } from './bank/rate-risk';
+export { benchmarkKey, curveKey, hedgedItems, hedgePositions, houseDepositAssumptions, keyRate, lineIsAsset, lineIsHedge, lineOffGap, monthsToQuarter, rateMoneyAssumptions, ratePositions, RATE_LINES, type DepositAssumptions, type Position, type RateLine } from './bank/rate-positions';
+export { ASSUMPTIONS, checkAssumptions, createRateRiskBook, economicValue, gapReport, houseRateRiskLimits, incomeWork, rateLimitIds, rateRiskStanding, recordDepositDecay, repricingWithin, shockedRates, staticIncome, swapEffects, type ShockedFigures, type AssumptionCheck, type GapReport, type RateRiskBook, type RateRiskLimits, type RateRiskStanding } from './bank/rate-risk';
 export { gamePositions, rateRiskView, withDynamicIncome, type DepositAssumptionView, type GapView, type RateLimitView, type RateLineView, type RateRiskView, type RateScenarioView, type ShockedFigure } from './game/rate-risk-views';
 export type { RateShock } from './macro/scenarios';
 export { lastingSpeeds, refinancingHeld } from './bank/prepayment';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DECISION_AREAS, guidanceConfig, loanProducts, materialConfig, opexConfig, playerDefaults, policiesConfig, policiesConfigSchema, tiersConfig, workoutsConfig, LOAN_FAMILIES } from '../src/index';
+import { DECISION_AREAS, depositBehaviorConfig, guidanceConfig, hedgesConfig, loanProducts, materialConfig, opexConfig, playerDefaults, policiesConfig, policiesConfigSchema, tiersConfig, workoutsConfig, LOAN_FAMILIES } from '../src/index';
 
 describe('policies config', () => {
   const { lending, creditAdministration, materialLoans, mortgageSales, allowance } = policiesConfig;
@@ -69,5 +69,30 @@ describe('policies config', () => {
     for (const rule of allowance.rules) expect(rule.adverseWeight + rule.severelyAdverseWeight, rule.id).toBeLessThanOrEqual(1);
     expect(policiesConfigSchema.safeParse({ ...policiesConfig, allowance: { ...allowance, rules: [{ ...allowance.rules[0], adverseWeight: 0.8, severelyAdverseWeight: 0.4 }] } }).success).toBe(false);
     for (const topic of ['riskAppetite', 'returnFloor', 'workoutStance', 'workoutDisposition', 'materialRule', 'mortgageRule', 'allowanceRule', 'mode'] as const) expect(guidanceConfig.controls[topic], topic).toBeDefined();
+  });
+
+  it('has postures from the bottom of the market to its top, with the middle bank between, and a department head at one of them', () => {
+    const { depositPricing } = policiesConfig;
+    expect(depositPricing.postures.map((entry) => entry.position)).toEqual([0, 0.25, 0.5, 0.75, 1]);
+    expect(depositPricing.postures.find((entry) => entry.id === depositPricing.housePosture)?.position).toBe(0.5);
+    for (const posture of depositPricing.postures) expect(posture.what.endsWith('.'), posture.id).toBe(true);
+    // New money keeps its rate no longer than a promotion may run.
+    expect(depositPricing.newMoney.months).toBeLessThanOrEqual(depositBehaviorConfig.promotion.mostMonths);
+    expect(policiesConfigSchema.safeParse({ ...policiesConfig, depositPricing: { ...depositPricing, housePosture: 'lavish' } }).success).toBe(false);
+    expect(policiesConfigSchema.safeParse({ ...policiesConfig, depositPricing: { ...depositPricing, postures: [...depositPricing.postures].reverse() } }).success).toBe(false);
+  });
+
+  it('has a funding rule, a band for the share hedged and a term its swaps can be written for', () => {
+    const { funding, rateRisk, mortgageSales } = policiesConfig;
+    expect(Object.keys(funding.house).sort()).toEqual(['bidForPublicFunds', 'joinHomeLoanBank', 'useNetwork']);
+    expect(rateRisk.house.hedgeBand.low).toBeLessThanOrEqual(rateRisk.house.hedgeBand.high);
+    for (const swap of ['payFixedSwap', 'receiveFixedSwap'] as const) {
+      expect(rateRisk.house.swapMonths).toBeGreaterThanOrEqual(hedgesConfig.instruments[swap].shortestMonths);
+      expect(rateRisk.house.swapMonths).toBeLessThanOrEqual(hedgesConfig.instruments[swap].longestMonths);
+    }
+    expect(policiesConfigSchema.safeParse({ ...policiesConfig, rateRisk: { ...rateRisk, house: { ...rateRisk.house, hedgeBand: { low: 0.8, high: 0.2 } } } }).success).toBe(false);
+    // The share of mortgages sold forward is the mortgage rule's.
+    expect(mortgageSales.house.forwardShare).toBeGreaterThanOrEqual(0);
+    expect(mortgageSales.house.forwardShare).toBeLessThanOrEqual(1);
   });
 });

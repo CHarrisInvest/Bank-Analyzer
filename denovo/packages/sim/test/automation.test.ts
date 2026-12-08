@@ -407,9 +407,12 @@ describe('a bank in the county markets, priced by policy', () => {
     expect(policyTurnedAway).toBeLessThan(handTurnedAway / 2);
     expect(ratio(byHand)).toBeGreaterThan(ratio(byPolicy));
     expect(ratio(byPolicy)).toBeLessThan(house.high + 0.15);
-    // Two years in, that is; in the third the market's rates fall below the ones the bank run by hand never changed, and money comes to it for its rate.
-    expect(byPolicy.summaries.at(-13)?.deposits ?? 0).toBeGreaterThan((byHand.summaries.at(-13)?.deposits ?? 0) * 1.2);
+    // It pays up from where its posture puts it, the middle bank of its counties (Phase 5 stage 10), which in these three counties pays well under what most of the money there is paid: so it is not the larger of the two in deposits, as it was while a policy priced off the rate the money is paid.
     expect(byPolicy.automation.depositPremium).toBeGreaterThan(0);
+    const range = byPolicy.franchise?.surveyRange.time;
+    expect(range?.median ?? 1).toBeLessThan((byPolicy.franchise?.survey.time ?? 0) - 0.005);
+    const certificate = among.catalog.deposits.findIndex((p) => p.id === 'cd_12m');
+    expect(byPolicy.decisions?.depositRates[certificate] ?? 1).toBeLessThan(byHand.decisions?.depositRates[certificate] ?? 0);
     expect(Math.max(...(byPolicy.decisions?.loanPricingLevel ?? []))).toBeGreaterThan(3);
     // A department head with the house band does as the policy does at its defaults.
     // Only a department head keeps a record of the credit tiers it gives up for want of capacity, and it has given up none.

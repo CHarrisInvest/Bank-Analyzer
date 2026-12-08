@@ -101,7 +101,7 @@ describe('the investment policy and the rules of holding to maturity (09 §2)', 
   it('opens a bank investing as it always has: Treasury notes at one maturity', () => {
     const house = playerDefaults.securitiesPolicy;
     expect(INVEST_METHODS).toContain(house.method);
-    expect(house).toMatchObject({ classId: 'ust_note', method: 'bullet', maturityMonths: 36, designation: 'afs' });
+    expect(house).toMatchObject({ classId: 'ust_note', method: 'bullet', maturityMonths: 36, targetShareOfAssets: 1, heldToMaturityShare: 0 });
   });
 
   it('disallows a fifth of the carry of a bank-qualified municipal bond and all of any other’s (17 §2)', () => {

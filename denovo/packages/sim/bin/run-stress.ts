@@ -215,11 +215,13 @@ function playBank(engine: Engine, fail: (message: string) => never, rising: (gam
     const offered = engine.submitDecisions(game, { depositOffered: Object.fromEntries(catalog.deposits.filter((product) => product.source === 'customers').map((product) => [product.id, kept.has(product.id)])) });
     const paid = (kind: string) => (game.franchise?.survey[kind] ?? 0.015) + PATTERN_PREMIUM;
     const result = engine.submitDecisions(game, {
-      modes: { securities: 'policy', depositPricing: 'manual' },
+      // Its treasury is run by hand, with no rule holding it to a limit, and its board lets the portfolio be all mortgage securities at any duration: that is the pattern.
+      modes: { securities: 'policy', depositPricing: 'manual', funding: 'manual', rateRisk: 'manual' },
+      investmentLimits: { durationYears: bankConfig.investment.limits.durationYears.highest, sectors: { mortgage: 1 } },
       depositRates: { mmda: paid('mmda'), business_interest_checking: paid('ib_transaction') },
       loanOffered: Object.fromEntries(catalog.loans.map((product) => [product.id, false])),
       // Fully invested: no more cash than its operating minimum.
-      securitiesPolicy: { mix: { agency_mbs_30: 1 }, method: 'bullet', maturityMonths: 360, designation: 'htm', targetCashShareOfAssets: bankConfig.player.minimumCashShareOfDeposits },
+      securitiesPolicy: { mix: { agency_mbs_30: 1 }, method: 'bullet', maturityMonths: 360, heldToMaturityShare: 1, targetCashShareOfAssets: bankConfig.player.minimumCashShareOfDeposits },
       ...(homeCounty >= 0 ? { offices: [{ county: homeCounty, kind: 'branch' as const }, { county: homeCounty, kind: 'branch' as const }] } : {}),
     });
     for (const outcome of [offered, result]) if (!outcome.ok) return fail(`the bank built to the pattern could not be set up: ${outcome.issues.map((issue) => `${issue.control} ${issue.code}`).join(', ')}`);

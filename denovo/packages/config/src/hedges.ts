@@ -22,7 +22,7 @@ const instrument = z
   .refine((entry) => entry.shortestMonths <= entry.longestMonths, 'the shortest term is no longer than the longest');
 
 /** Hedging (09_securities_alm_irr.md §6; 07_lending_and_credit.md §11, §16). */
-export const hedgesConfigSchema = versioned(1, {
+export const hedgesConfigSchema = versioned(2, {
   /** The market rate the floating side of every hedge follows. */
   index: z.enum(BENCHMARKS),
   instruments: z.strictObject(Object.fromEntries(HEDGE_INSTRUMENTS.map((id) => [id, instrument])) as Record<HedgeInstrument, typeof instrument>),
@@ -53,8 +53,8 @@ export const hedgesConfigSchema = versioned(1, {
   margin: z.strictObject({ initialShareOfNotional: share, rate: z.strictObject({ benchmark: z.enum(BENCHMARKS), spread: z.number().min(-0.05).max(0.05) }) }),
   /** The risk weight of what a dealer owes the bank on its hedges and of the cash posted with it. */
   riskWeight: z.number().min(0).max(1.5),
-  /** Mortgages held for sale sold forward (07 §11): what that costs, as a share of what is sold, and the share a bank opens selling forward. */
-  forwardSales: z.strictObject({ cost: share, house: share }),
+  /** Mortgages held for sale sold forward (07 §11): what that costs, as a share of what is sold. The share a bank sells forward is its mortgage rule's (`player/policies.json`). */
+  forwardSales: z.strictObject({ cost: share }),
   source: z.string().min(1),
 });
 export type HedgesConfig = z.infer<typeof hedgesConfigSchema>;
