@@ -60,7 +60,7 @@ Phase 6 follows the plan in the log, "Phase 6 plan" (2026-12-08), as the owner a
 
 The checks on GitHub passed for stage 1's commit (`f1094ad6`) on pull request #377: "De Novo checks" and "Checks".
 
-Stage 2 as last verified (cloud session on Linux, the committed data, `pnpm verify`, 10 of 10 steps on its second run; the first missed the forecast's speed test, 179 ms beside the calibrations, where a forecast by itself is as fast as at the commit before): 1,379 unit tests; both backtests, the severe recession, the credit model, the stress test of runs and the 47 problem banks at the start pass; the default game earns $0.54M in the quarter to June 2029; a ten-year game holds every invariant at 206 ms a month on that machine, with a forecast in 83 ms, a preview in 122 ms and a save of 24.5 MB; 32 browser tests, screenshots not compared.
+Stage 2 as last verified (cloud session on Linux, the committed data, `pnpm verify`, 10 of 10 steps, after the forecast was made faster: the checks on GitHub had failed the stage's first commit, `3fdace2`, on the forecast's speed test): 1,379 unit tests; both backtests, the severe recession, the credit model, the stress test of runs and the 47 problem banks at the start pass; the default game earns $0.54M in the quarter to June 2029; a ten-year game holds every invariant at 238 ms a month on that machine, with a forecast in 113 ms, a preview in 130 ms and a save of 24.5 MB; 32 browser tests, screenshots not compared.
 Saves are version 39. Data version `2026-06-30-ba8e91da0b`, unchanged.
 
 ## Next

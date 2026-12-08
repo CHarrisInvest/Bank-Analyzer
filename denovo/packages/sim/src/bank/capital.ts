@@ -179,14 +179,15 @@ function pcaCategory(catalog: Catalog, r: { cet1: number; tier1: number; total: 
   return (rules.pca[rules.pca.length - 1] as (typeof rules.pca)[number]).category;
 }
 
-/** By loan product, cents: what is 90 days past due or no longer accruing, from the loans' stages of lateness. */
-export function pastDueByProduct(catalog: Catalog, bank: PlayerBank): Float64Array {
+/** By loan product, cents: what is 90 days past due or no longer accruing, from the loans' stages of lateness. `held`, where given, is what the bank holds of each: a product it holds none of is passed over. */
+export function pastDueByProduct(catalog: Catalog, bank: PlayerBank, held?: ArrayLike<number>): Float64Array {
   const out = new Float64Array(catalog.loans.length);
   const { grid } = bank.loans;
   const { late } = grid;
   if (!late) return out;
   const perProduct = grid.tiers * grid.buckets;
   for (let i = 0; i < catalog.loans.length; i++) {
+    if (held && (held[i] as number) === 0) continue;
     let behind = 0;
     for (let cell = i * perProduct, end = cell + perProduct; cell < end; cell++) behind += (late[cell * LATE_SLOTS + LATE.days90] as number) + (late[cell * LATE_SLOTS + LATE.liquidation] as number);
     out[i] = behind;
@@ -194,9 +195,8 @@ export function pastDueByProduct(catalog: Catalog, bank: PlayerBank): Float64Arr
   return out;
 }
 
-/** Unused commitments to lend, cents: every product's, whatever it counts as on the balance sheet. */
-export function unusedCommitments(catalog: Catalog, bank: PlayerBank): number {
-  const undrawn = undrawnByProduct(bank.loans.grid, 0, new Float64Array(catalog.loans.length));
+/** Unused commitments to lend, cents: every product's, whatever it counts as on the balance sheet. `undrawn`, where given, is what may still be drawn of each product. */
+export function unusedCommitments(catalog: Catalog, bank: PlayerBank, undrawn: ArrayLike<number> = undrawnByProduct(bank.loans.grid, 0, new Float64Array(catalog.loans.length))): number {
   let total = 0;
   for (let i = 0; i < undrawn.length; i++) total += undrawn[i] as number;
   return Math.round(total);
@@ -206,7 +206,7 @@ export function unusedCommitments(catalog: Catalog, bank: PlayerBank): number {
  * The exposures behind risk-weighted assets, from the bank's books as they stand. Take them
  * right after the month closes, before the books move again.
  */
-export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDta: number, timingDtaKept: number): RiskWeightedItem[] {
+export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDta: number, timingDtaKept: number, undrawn: ArrayLike<number> = undrawnByProduct(bank.loans.grid, 0, new Float64Array(catalog.loans.length))): RiskWeightedItem[] {
   const rules = catalog.config.capital;
   const closing = bank.ledger.balances;
   const leaf = (code: string) => closing[catalog.chart.leafByCode.get(code) as number] as number;
@@ -216,7 +216,7 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
   let listed = cash;
   const loans = new Float64Array(catalog.loans.length);
   loanBalances(bank.loans, loans);
-  const pastDue = pastDueByProduct(catalog, bank);
+  const pastDue = pastDueByProduct(catalog, bank, loans);
   catalog.loans.forEach((p, i) => {
     // A loan is carried net of the fees taken on it and not yet earned, and with what was paid a partner for it and not yet expensed.
     const carried = (loans[i] as number) - (bank.loans.deferredFees[i] as number) + (bank.loans.sales.deferredCosts[i] as number);
@@ -255,7 +255,6 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
   listed += dealer;
   items.push({ id: 'deferredTaxAssets', exposure: timingDtaKept, weight: rules.riskWeights.deferredTaxAssets });
   // Off the balance sheet: what borrowers may still draw, at what it counts as on it, and what the hedges might come to be worth.
-  const undrawn = undrawnByProduct(bank.loans.grid, 0, new Float64Array(catalog.loans.length));
   catalog.loans.forEach((p, i) => {
     const equivalent = Math.round((undrawn[i] as number) * (catalog.loanCommitmentConversion[i] as number));
     if (equivalent > 0) items.push({ id: `commitment:${p.id}`, exposure: equivalent, weight: catalog.loanRiskWeight[i] as number, offBalance: true });
@@ -409,14 +408,16 @@ function allowanceOf(bank: PlayerBank): number {
 
 /** Measures capital for the month just closed and stores it on the bank. Call right after the close. */
 export function measureCapital(catalog: Catalog, bank: PlayerBank, period: number, inputs: CapitalInputs): CapitalPosition {
+  // What borrowers may still draw, reckoned once: the framework's test reads it, and what is off the balance sheet.
+  const undrawn = undrawnByProduct(bank.loans.grid, 0, new Float64Array(catalog.loans.length));
   const position = capitalFrom(
     catalog,
     bank,
     period,
-    { ...inputs, offBalanceSheet: inputs.offBalanceSheet ?? unusedCommitments(catalog, bank), cblrElected: bank.cblrElected, cblrGraceQuartersUsed: bank.cblrGraceQuartersUsed, cblrGraceHistory: bank.cblrGraceHistory },
+    { ...inputs, offBalanceSheet: inputs.offBalanceSheet ?? unusedCommitments(catalog, bank, undrawn), cblrElected: bank.cblrElected, cblrGraceQuartersUsed: bank.cblrGraceQuartersUsed, cblrGraceHistory: bank.cblrGraceHistory },
     netDta(bank),
     allowanceOf(bank),
-    (deducted, kept) => riskWeightedItems(catalog, bank, deducted, kept),
+    (deducted, kept) => riskWeightedItems(catalog, bank, deducted, kept, undrawn),
   );
   // A quarter spent in the grace range counts against the grace period and the window; a quarter back above the line ends the run of them.
   if (inputs.monthsIntoQuarter === MONTHS_PER_QUARTER) {

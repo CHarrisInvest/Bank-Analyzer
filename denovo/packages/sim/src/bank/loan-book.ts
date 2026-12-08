@@ -19,7 +19,7 @@ import { addLifetimeLosses, createAllowanceForecast, createAllowanceWork, ordina
 import { collectRecoveries, createDelinquencyFlows, scheduleRecoveries, stepDelinquency } from '../credit/delinquency';
 import { drawCommitments } from '../credit/draws';
 import type { Rng } from '../core/rng';
-import { actOnLoans, createActionResults, createMaterialBook, loansApart, matureMaterial, moveWithCohorts, participatedOut, payingByCell, stepMaterial, type LoanAction, type MaterialBook, type MaterialSettings } from './material';
+import { actOnLoans, createActionResults, createMaterialBook, loansApart, matureMaterial, moveWithCohorts, participatedOut, payingAt, payingCellsRead, stepMaterial, type LoanAction, type MaterialBook, type MaterialSettings } from './material';
 import { beginSalesMonth, createSalesBook, noteDiscount, poolPrice, type SaleMarket, type SalesBook } from './sales';
 import { createLossRates, growCollateral, lossRates, type LossRates } from '../credit/losses';
 import { beginWorkoutMonth, createWorkoutBook, defaultWorkoutSettings, holdProperty, inForeclosure, ordinaryPace, postForeclosures, settleWorkouts, workoutOf, type ForeclosurePace, type PropertyAction, type TakenLoan, type WorkoutBook, type WorkoutSettings } from './workouts';
@@ -283,7 +283,7 @@ export function beginLoanMonth(catalog: Catalog, book: LoanBook, ledger: Ledger,
 
 /**
  * Loans on modified terms are repaid with their cohort, in the same proportion: `before` and
- * `after` are `payingByCell` on either side of the month's payments. Draws do not add to them.
+ * `after` are the paying part of each cohort (`payingAt`) on either side of the month's payments. Draws do not add to them.
  */
 function repayModified(grid: LoanGrid, before: ArrayLike<number>, after: ArrayLike<number>): void {
   const { modified } = grid;
@@ -295,14 +295,6 @@ function repayModified(grid: LoanGrid, before: ArrayLike<number>, after: ArrayLi
     const now = after[cell] as number;
     if (now < was) modified[cell] = was > 0 ? Math.max(0, Math.min(now, Math.floor((eased * now) / was))) : 0;
   }
-}
-
-/** True where any loan of the book is on modified terms. */
-function anyModified(grid: LoanGrid): boolean {
-  const { modified } = grid;
-  if (!modified) return false;
-  for (let cell = 0; cell < modified.length; cell++) if ((modified[cell] as number) !== 0) return true;
-  return false;
 }
 
 /** Adds `volume` to one slot of a pipeline at the rate and terms `from` has at position `source`, weighing each by volume. */
@@ -456,10 +448,11 @@ export function originateLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
  * lent in cash; a line paid down comes back in cash.
  */
 export function drawOnCommitments(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, stress: number): void {
-  const before = book.material.loans.length > 0 || anyModified(book.grid) ? payingByCell(book.grid, new Float64Array(book.grid.cells)) : null;
+  const read = payingCellsRead(book.grid, book.material);
+  const before = read.length > 0 ? payingAt(book.grid, read, new Float64Array(book.grid.cells)) : null;
   drawCommitments(catalog.credit, book.grid, 0, stress, book.drawn);
   if (before) {
-    const after = payingByCell(book.grid, new Float64Array(book.grid.cells));
+    const after = payingAt(book.grid, read, new Float64Array(book.grid.cells));
     moveWithCohorts(book.grid, book.material, period, before, after);
     repayModified(book.grid, before, after);
   }
@@ -533,11 +526,12 @@ export function payDiligence(catalog: Catalog, ledger: Ledger, period: number, a
 /** Scheduled payments and prepayments on everything but this month's new loans. `speeds` is the share of each cohort that prepays this month (see `prepaySpeeds`); each product's own pace without it. */
 export function runOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, params: BankLoanParams, speeds?: ArrayLike<number>): void {
   // A loan kept one by one is repaid with its cohort, in the same proportion.
-  const before = book.material.loans.length > 0 || anyModified(book.grid) ? payingByCell(book.grid, new Float64Array(book.grid.cells)) : null;
+  const read = payingCellsRead(book.grid, book.material);
+  const before = read.length > 0 ? payingAt(book.grid, read, new Float64Array(book.grid.cells)) : null;
   const charge = penaltyCharge(catalog, book.grid);
   runoff(book.grid, params, book.flows, speeds, charge ? { rate: charge, out: book.penaltyFees } : undefined);
   if (before) {
-    const after = payingByCell(book.grid, new Float64Array(book.grid.cells));
+    const after = payingAt(book.grid, read, new Float64Array(book.grid.cells));
     moveWithCohorts(book.grid, book.material, period, before, after);
     repayModified(book.grid, before, after);
   }

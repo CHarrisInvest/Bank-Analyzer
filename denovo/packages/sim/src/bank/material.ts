@@ -170,6 +170,29 @@ export function payingByCell(grid: LoanGrid, out: Float64Array): Float64Array {
   return out;
 }
 
+/**
+ * The cells whose paying part `moveWithCohorts` and the repayment of loans on modified terms read:
+ * those of the loans kept one by one, and those holding loans on modified terms. Reckoning only
+ * these is what keeps a month's payments quick (`payingAt`).
+ */
+export function payingCellsRead(grid: LoanGrid, book: MaterialBook): number[] {
+  const cells = new Set<number>();
+  for (const loan of book.loans) cells.add(cellOf(grid, book, loan));
+  const { modified } = grid;
+  if (modified) for (let cell = 0; cell < modified.length; cell++) if ((modified[cell] as number) !== 0) cells.add(cell);
+  return [...cells].sort((a, b) => a - b);
+}
+
+/** `payingByCell` at the cells given alone; the rest of `out` is left as it was. */
+export function payingAt(grid: LoanGrid, cells: readonly number[], out: Float64Array): Float64Array {
+  const { buckets, balance, fresh, late } = grid;
+  for (const cell of cells) {
+    const k = cell % buckets;
+    out[cell] = (balance[cell] as number) - (late ? lateIn(late, cell) : 0) - (k === 0 ? (fresh[(cell - k) / buckets] as number) : 0);
+  }
+  return out;
+}
+
 /** Paying loans take the same share of their cohort's payments, or draws, as the rest of it: `before` and `after` are `payingByCell` on either side. */
 export function moveWithCohorts(grid: LoanGrid, book: MaterialBook, month: number, before: ArrayLike<number>, after: ArrayLike<number>): void {
   for (const loan of book.loans) {

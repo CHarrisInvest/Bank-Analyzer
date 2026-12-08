@@ -6599,6 +6599,14 @@ version 39. No screen was added; Home has the words for two more alerts.
   they keep no limits and no measures of rate risk. An insured branch of a foreign bank is not rated.
 - A forecast holds the schedule and pays for an exam, and finds the last ratings (6.2.7).
 
+**The forecast made faster.** The checks on GitHub failed for the stage's first commit
+(`3fdace2`) on the forecast's speed test, 170 ms against 150, where stage 1's had passed: this
+stage adds 0.2% to a forecast, and GitHub's pace varies. Two changes that leave every game the
+same to the bit take about 5% off every month of a forecast: what of each cohort pays is reckoned
+only at the cells that read it, those of the loans kept one by one and on modified terms
+(`payingAt`; 4.2 ms of a forecast became 1.2 ms here), and capital reckons unused commitments
+once a month and passes over products the bank holds none of (1.5 ms became 1.0 ms).
+
 **Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 6.2.1 to 6.2.8): the composite's
 rule; charge-offs against peers; the floors and caps; asymmetric memory; the bands fitted to the
 filings' spread; the cycle, letter, report and cost; exams in forecasts; the other banks' exams.
