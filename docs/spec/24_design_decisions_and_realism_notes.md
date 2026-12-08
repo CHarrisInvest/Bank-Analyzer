@@ -6298,3 +6298,339 @@ commit; both backtests.
 What is left: a cut's lag still takes a year and a half to halve, so after the cuts of 2033 the
 top tenth of certificates stands 2.4 points over the middle; and paying over such a market still
 draws money far faster than a bank can lend it (5.13.4).
+
+### 2026-12-08 — Phase 6 plan: scope, order of work and decisions for the owner (`23_roadmap.md` Phase 6, `10_capital_and_regulation.md`)
+
+**Where it starts.** On `de-novo` at `1280596`, with pull request #376 (Phase 5 stages 12 and 13)
+merged; its tree is stage 13's, whose checks passed on GitHub. Saves are version 37, data version
+`2026-06-30-ba8e91da0b`.
+
+**What is there already.** The player's capital: the four ratios on a short list of risk weights
+(cash, loans by product, securities by class, the Home Loan Bank's stock, what a dealer owes on
+hedges, deferred tax), the categories of prompt corrective action, the community bank leverage
+ratio with a grace counted in consecutive quarters, the de novo condition of 8% leverage as an
+alert, and closure when critically undercapitalized three months running, out of tangible equity
+or short of cash. Deposit insurance is two flat rates (9 basis points for five years, then 5). The
+charter is chosen and changes nothing. Approvals (branches, the three loan programs, the Home Loan
+Bank, the discount window, the reciprocal networks) are decided on capital alone and never lost,
+and brokered deposits follow the capital category. The other banks are judged on their leverage
+alone, and one that runs out of liquidity is kept open on emergency borrowing (48 of them at the
+end of the default game's tenth year); none fails. There is no examination, rating, finding,
+enforcement, CRA, compliance spending, step cost, odds on an application or resolution. The seeds
+carry what the phase needs: each bank's common equity tier 1, tier 1, total capital and
+risk-weighted assets (none for a bank on the community bank leverage ratio) and its election, its
+charter, regulator, the date it was established and its trust powers; the counties carry median
+household income.
+
+**How Phase 6 is scoped.** Each choice keeps a later phase's work in that phase.
+
+- **Every bank is rated and examined.** CAMELS for each bank from its own figures, with examiners'
+  judgment and memory, on its own cycle. The player sees its own; the other banks' are hidden and
+  show through what follows from them. They start from their filings, fitted to the 47 problem
+  banks of `22` §2 (decision 1).
+- **Regulation acts through levers the game already has.** A finding is a condition with a
+  deadline; enforcement is a set of limits on what the engine lets a bank do (grow, open offices,
+  add products, take brokered money, pay over the national rate cap, borrow, and pay dividends
+  where there are any), and its penalties are expenses. Which limits are hard gates is decision 2
+  (`CLAUDE.md` §2.9).
+- **Compliance is a spending posture** for each of five programs (BSA/AML, consumer compliance,
+  IT and cyber, third-party risk, privacy), costed by the bank's size and complexity, until Phase 7
+  staffs them, as lending capacity is a figure for each office until then. Spending under what the
+  bank's complexity calls for raises the odds of findings and penalties (decision 4).
+- **Failure and resolution for every bank.** The other banks close on the player's rules. The FDIC
+  markets a failing bank to the other banks and takes the least costly resolution: a purchase and
+  assumption by a bank in or beside its markets, whose offices and loans then join the buyer's, or
+  a payoff, whose insured depositors take their money to their counties' other banks. The
+  machinery of one bank taking over another is built here for Phase 10 to reuse; the player sees
+  the closures and bids for none until Phase 10 (decision 3). The player's closure rules stand; a
+  post-mortem (`10` §10) is built with resolution, the legacy summary in Phase 11.
+- **The fund.** The Deposit Insurance Fund is kept: assessments in, losses out, its reserve ratio
+  choosing the schedule as the rules frozen on July 1, 2026 have it; the systemic risk exception
+  (every deposit of failing banks guaranteed in a panic) with a special assessment after it (5.9.10).
+- **CRA on county figures**: a county's share of lending in low- and moderate-income areas is read
+  from its median household income against its area's (decision 6).
+- **What other phases keep** (decision 5). Dividends and capital raises are Phase 8's: the
+  conservation buffer, the de novo period's non-objection and enforcement's limits on
+  distributions apply to the other banks' dividends now and to the player's once Phase 8 builds
+  them, and a player's bank short of capital still has only earnings and shrinking to restore it.
+  The board, holding company capital, subordinated debt in tier 2, ratings and reputation are
+  Phase 8's; the FDIC's invitation to the player, merger approvals with their concentration
+  screens and deposit caps, Phase 10's; staff and operational losses, Phase 7's; the inbox, Phase
+  11's (until then a regulator's letter is an alert and a line on the Risk screens). The Volcker
+  rule and Regulation O have nothing to act on yet.
+- **What was decided on capital alone is decided again** (3.2, 4.P7, 4.9.6, 5.P5, 5.4.4):
+  approvals weigh the rating, CRA and enforcement beside capital, and can be lost.
+
+**Order of work.** Engine stages add no screen (`CLAUDE.md` §8.11): each ends with its config,
+engine, tests, selectors and lines in `pnpm sim:run`.
+
+1. **Capital in full** (`10` §2-§4). Risk weights for loans 90 days past due or on nonaccrual, for
+   high-volatility construction lending and for what is off the balance sheet (unfunded
+   commitments by term, a hedge's potential future exposure: 5.8.8); the conservation buffer and
+   the most it lets a bank pay out; the stress capital buffer and the surcharge of the largest
+   banks; the community bank leverage ratio's tests and its eight quarters of grace in any five
+   years; the bank's own capital targets. The other banks' capital on all four ratios, from their
+   filings' risk density as their mix moves, and their dividends held to the buffer.
+2. **CAMELS and examinations** (`10` §6.1-§6.2). The rating model for every bank; the cycle (twelve
+   or eighteen months, a de novo's first within a year), the letter before, the cost of the exam
+   month, the report after; the other banks' ratings at the start.
+3. **Compliance programs, concentrations and findings** (`10` §12). The five programs and their
+   cost; the findings, each a condition and a deadline: the board's limits on liquidity and
+   interest-rate risk passed (5.7.4), deposit assumptions off (5.7.6), the investment policy,
+   capital all in, concentrations against the guidance on commercial real estate, property held
+   past the limit (4.8.4), lending through partners beyond what third-party risk oversees (4.9.1,
+   4.11.4), the allowance; civil money penalties; a hedge that has outgrown what it hedges taken
+   out of hedge accounting (5.8.5).
+4. **Enforcement, prompt corrective action and the de novo period** (`10` §4.1, §5, §6.3). The
+   ladder from a finding to a consent order and the problem bank list, and the statutory limits
+   of each capital category; the approved three-year business plan, kept by quarter from the new
+   game's projection, and the non-objection a departure from it needs; the other banks under
+   enforcement turn around (`14` §4.5): no dividends, tighter credit, less growth.
+5. **CRA** (`10` §13). Assessment areas, lending in low- and moderate-income areas, community
+   development, branches; ratings by test and size, on their own cycle; the other banks' ratings
+   at the start.
+6. **Applications and charters** (`10` §1, §7, §11). One engine for every application, with its
+   time, cost and odds from capital, rating, CRA and enforcement: branches; the loan programs, and
+   an approval lost (4.9.6); the Home Loan Bank, and the discount window's primary and secondary
+   credit (5.P5); the reciprocal networks; the brokered deposit waiver (5.4.4); a departure from
+   the de novo plan; a charter conversion; a state bank's notice to a host state. The charter's
+   fees, examiners and Reserve Bank stock (5.6.1).
+7. **Assessments, the fund, thresholds and step costs** (`10` §8-§9). The established small bank's
+   scorecard, the newly insured bank's risk categories, the large bank's scorecard, brokered
+   deposits in them (5.4.4); every bank's assessment; the fund and its reserve ratio; the
+   thresholds of `10` §9 with their one-time and yearly costs, and the other banks slowing as they
+   near one.
+8. **Failure and resolution** (`10` §10, `14` §5). The other banks closed for capital or liquidity
+   (5.P4, 5.9.11); a failing bank marketed; the least-cost test and the four kinds of resolution;
+   one bank taking over another's books and markets; the fund's losses; the systemic risk
+   exception and its special assessment (5.9.10); the player's post-mortem as a read model; a
+   failures layer of `pnpm sim:calibrate` (decision 7).
+9. **Policy and Delegated modes**: compliance, a new area; capital targets in the policies that
+   grow the bank; concentration caps as a lending policy; responses to regulators always ask
+   (`26` §4).
+10. **Screens**, in one pass. Risk: Regulatory status, Exams and findings, Limits and risk
+    appetite, Concentrations, CRA, Compliance programs, Applications. Industry: Failures, and the
+    enforcement actions made public. New game: the charters compared, and the business plan. The
+    post-mortem. Home: how the bank stands against its plan.
+11. **Acceptance.**
+
+**How the roadmap's criteria will be judged.** *Calculations against hand examples:* every rule of
+stages 1, 4, 6 and 7 has a unit test on a balance sheet worked by hand (risk-weighted assets, the
+buffer's payout, the leverage framework's grace, each category's limits, the assessment scorecard
+on the FDIC's published example). *Exam outcomes respond plausibly:* a sound bank and banks each
+weak in one component are examined; each comes out worse in that component and in its composite,
+by more the weaker it is; and the other banks' ratings at the start give 47 problem banks within 15
+(`22` §2). *Failures at calibrated rates:* decision 7. *Risk screens complete:* the tabs above
+with guidance and previews, by keyboard, in both themes. Budgets as they are (`game.json`).
+
+**Data.** No change to the data pipeline is planned, so every stage can be finished from a cloud
+session. The FDIC's list of failed banks (`REQUIRED_DATA_FILES.md` #14) was optional and is not
+used: the failure targets are `14` §5's.
+
+**Decisions for the owner.** Each with what is recommended.
+
+1. **CAMELS for every bank**, the other banks' hidden and read from what follows from them, started
+   from their filings and fitted to 47 problem banks (recommended); or ratings for the player
+   alone, the other banks judged on capital alone.
+2. **Hard gates and soft ones** (`CLAUDE.md` §2.9). Hard, where the law makes them so: each capital
+   category's limits (an undercapitalized bank does not grow its average assets, opens no office
+   and adds no product or business without approval; brokered deposits as now), the
+   non-objection a departure from the de novo plan needs, the terms of a formal agreement or
+   consent order, and closure. Soft: examiners' findings and their deadlines, the guidance on
+   concentrations, and the odds of an application (recommended). Or more of them hard: a finding
+   past its deadline freezing growth, the guidance on concentrations a cap.
+3. **How a failed bank leaves**: bought by another bank where one bids for less than a payoff
+   costs, its offices and loans joining the buyer's, the machinery Phase 10 reuses (recommended);
+   or every failure paid off until Phase 10.
+4. **Compliance as a spending posture** for five programs, costed by size and complexity, until
+   Phase 7 staffs them, in a new decision area run by hand, by policy or by a department head
+   (recommended); or no compliance spending until Phase 7, findings from the other components
+   alone.
+5. **The line with Phases 7, 8, 10 and 11** as scoped above: dividends and capital raises stay in
+   Phase 8, the buffer and enforcement holding the other banks' dividends now (recommended); or a
+   player's dividend and capital raise brought into Phase 6.
+6. **CRA on county figures** (recommended), or data by census tract supplied, which needs a change
+   to the data pipeline on the owner's machine.
+7. **The failure check.** The chain's severe recession closes 2% to 4% of banks in its worst year
+   (85 to 170; `14` §5 has more than 100, and the 157 of 2010 were 2% of the banks then), the
+   closed banks standing above the industry in commercial real estate, uninsured deposits and
+   duration. As the engine stands, the scenario leaves 62 banks with equity under 2% of assets
+   after four years (7 at the start, on equity that counts the marks on their securities), before
+   any is closed for want of liquidity. A new layer plays the game's economy with no player: years without a recession
+   average 6 failures or fewer, and a recession that is not severe has tens in its worst year;
+   3 seeds × 10 years in the chain, 30 × 20 at acceptance (`22` §4) (recommended). Or other bands.
+
+### 2026-12-08 — Owner's decisions on the Phase 6 plan
+
+The owner answered all seven decisions of the plan above in the session that wrote it, each as
+recommended (`OWNER_DECISIONS.md` 6.P1 to 6.P7):
+
+1. Every bank is rated and examined; the other banks' ratings are hidden, start from their
+   filings and are fitted to 47 problem banks.
+2. Hard gates are those the law makes so: each capital category's limits, the non-objection a
+   departure from the de novo plan needs, the terms of a formal agreement or consent order, and
+   closure. Findings, the guidance on concentrations and the odds of an application are soft.
+3. A failed bank is bought by another bank where one bids for less than a payoff costs, its offices
+   and loans joining the buyer's; otherwise it is paid off. The player bids from Phase 10.
+4. Compliance is a spending posture for five programs, costed by size and complexity, in a new
+   decision area, until Phase 7 staffs it.
+5. The line with Phases 7, 8, 10 and 11 as scoped: dividends and capital raises stay in Phase 8.
+6. CRA is measured on county figures.
+7. The failure check's bands as proposed: 2% to 4% of banks closed in the severe recession's worst
+   year; years without a recession averaging 6 failures or fewer, a recession that is not severe
+   tens; 3 seeds × 10 years in the chain, 30 × 20 at acceptance.
+
+### 2026-12-08 — Phase 6 stage 1: capital in full (`10_capital_and_regulation.md` §2-§5; `14_ai_banks_and_competition.md` §4.5; `OWNER_DECISIONS.md` 5.8.8)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 10 of 10 steps. Nothing in the data pipeline changed. Saves are
+version 38. No screen was added (`CLAUDE.md` §8.11); Home has the words for three more alerts.
+
+**What was built.**
+
+- **Risk-weighted assets in full** for the player's bank: loans 90 days past due or written down
+  and not accruing at 150% (home loans 100%; a guaranteed part keeps the guarantor's weight);
+  unused commitments at their conversion factors, off the balance sheet; and what each hedge might
+  come to be worth (the current exposure method's add-on, 5.8.8). Land and development lending
+  already weighs 150% and stands for high-volatility construction lending.
+- **The conservation buffer**: the least of the three risk-based ratios over their minimums, and
+  the most of its earnings a bank may pay out at each level of it. A bank on the community bank
+  leverage ratio is not held to it.
+- **The community bank leverage ratio in full**: a bank qualifies under $10 billion of assets, with
+  unused commitments of no more than a quarter of its assets and leverage over 8%; one that slips
+  with its leverage over 7% keeps the framework for four quarters in a row and eight in any twenty,
+  and is out at once at 7% or under. While it qualifies its category is well capitalized whatever
+  its risk-based ratios, and it saves the cost of the risk-based schedule of its reports.
+- **The bank's own capital targets** (leverage, common equity tier 1, total), a setting that is the
+  player's own in every mode: an alert when capital first falls under one, how far the bank could
+  grow before each binds, and in a forecast the first month each would be missed.
+- **The other banks' capital on all four ratios** (`industry/capital.ts`): from what each filed,
+  moving with its retained earnings (and, at banks of $700 billion or more, the marks on securities
+  for sale); risk-weighted assets as its balance sheet weighted line by line, times its own ratio
+  to what it filed (a bank on the leverage framework takes its peer group's). Lenders now read
+  this category, where they read leverage alone; and a bank's quarterly dividends are held to
+  what its buffer allows (`14` §4.5's first step of turning around).
+- **Read model and tools**: `engine.capital` (components, items by group on and off the balance
+  sheet, each ratio beside its lines, the buffer, the framework's tests and grace, the de novo
+  condition, targets and room, the other banks by category); the forecast's months carry the
+  risk-based ratios; `pnpm sim:run --regulation`; `--layer industry` and `--layer stress` print
+  the other banks by category.
+
+**Deviations and what was left out.**
+
+- The plan put the stress capital buffer and the surcharge of the largest banks in this stage.
+  Both are requirements of a holding company; a bank's own buffer is 2.5% at any size. They land
+  with holding company capital in Phase 8 (6.1.1).
+- A commitment's conversion factor is by product, not by each commitment's own term, which is not
+  kept (6.1.2). The framework's test of trading assets is not judged: no bank of the player's
+  trades. Standby letters of credit and securitization exposures wait for the products that write
+  them (Phase 9). A forward sale of mortgages runs under a year and adds nothing.
+- `10` §4.2's eligible retained income is, for the other banks, the quarter's earnings (6.1.8).
+  The player pays no dividend before Phase 8 (6.P5): its buffer is measured and shown.
+- The other banks' grace under the leverage framework is not counted (6.1.7).
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 6.1.1 to 6.1.8). The surcharges to
+Phase 8; conversion factors by product; past due by the stages of lateness; the current exposure
+method; the framework's category, tests and saving; targets as the player's own; the other banks'
+capital from their filings; their dividends held to the buffer. Judgment figures are in
+`regulation/capital.json` (`commitments`, `cblr.reportingSaving`, `targets`, `otherBanks`).
+
+**Measured.** The chain's ten-year game (seed DE-NOVO) beside the commit before (`9ca962d`), turn
+about; the same bank electing the framework; a commercial lender; the other banks.
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 10 of 10 (stage 13: 1,343 unit tests, 32 browser tests) | 10 of 10: 1,363 unit tests, 32 browser tests; the beta backtest's middle bank 0.39 rising and 0.24 falling, as before; the chain's game 195 ms a month |
+| The ten-year game after ten years: assets, deposits, equity; quarter to June 2029 | $197.8M, $158.4M, $38.9M; $0.55M | the same |
+| Its risk-weighted assets at the end | not measured | $83.5M (42% of assets): $69.8M on the balance sheet, $13.6M of commitments, $0.7M past due |
+| The same bank electing the framework: equity after ten years; quarter to June 2029 | $38.9M; $0.55M | $39.1M; $0.54M (deposits a little different from 2028) |
+| A commercial lender after ten years | | risk-weighted $92.2M, $10.4M off the balance sheet; unused commitments 32% of assets, too many for the framework |
+| The other banks as filed, by category | leverage alone | 4,241 well, 3 adequately, 1 under, 4 significantly under, none critically; 17 held by the buffer |
+| In the ten-year game's last year | | 4,040 well, 104 adequately, 19 under, 17 significantly under, 69 critically; 256 held; equity $3.56T (was $3.54T) |
+| Severe recession, four years: at the end | 62 banks with equity under 2% | 58; by category 52 critically, 31 significantly, 62 under, 128 adequately |
+| The ten-year game: a month, a forecast, a preview, the save | 186 and 193 ms, 83 and 87 ms, 102 and 126 ms, 24.5 MB | 208 and 205 ms, 86 and 107 ms, 105 and 144 ms, 24.5 MB; the new code is under 1% of a month's time |
+| Its last hash | `30dc1dc78ef92165` | `083dd90a77d26a44` |
+
+What stage 8 will meet: in a game whose economy has two recessions, 69 other banks are critically
+undercapitalized by its tenth year, and 52 at the end of the severe recession.
+
+### 2026-12-08 — Phase 6 stage 2: CAMELS and examinations (`10_capital_and_regulation.md` §5, §6.1-§6.2; `22_calibration_and_validation.md` §2; `03_time_and_turn_loop.md` §2)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 10 of 10 steps. Nothing in the data pipeline changed. Saves are
+version 39. No screen was added; Home has the words for two more alerts.
+
+**What was built.**
+
+- **The rating model** (`bank/camels.ts`), one scale for every bank: fifteen metrics, each scored
+  1 to 5 against four lines; a component between the mean of its metrics and the worst of them;
+  management half on its own metrics and half on how every other component stands; the
+  composite by the FDIC scorecard's weights, never more than half a point better than the worst
+  of capital, asset quality and management. Capital is scored no better than its category of
+  prompt corrective action allows; liquidity no better than a 4.5 while the bank borrows in an
+  emergency; a de novo keeping its capital has its losses judged against its plan (earnings no
+  worse than 3). Examiners lean on the last ratings, more when a bank has improved than when it
+  has weakened, and move each component by a draw from a new regulation stream of the seed.
+- **The player's exams** (`game/supervision.ts`, the regulatory calendar's phase): the first in
+  the bank's twelfth month, then every year through the de novo period and every eighteen months
+  for a small, sound, well-capitalized bank; the first-day letter a month before, the exam's fees
+  in its month ($25,000 and 0.004% of assets), the report two months after, alerts for both; the
+  examiner by charter, a state bank's alternating with its state.
+- **The other banks' exams** (`industry/supervision.ts`): rated from their filings as the game
+  opens, their next exams spread over the coming cycle, then each examined in its month. Their
+  ratings are hidden; the number of problem banks (composite 4 or 5) and their assets are public.
+- **Read model and tools**: `engine.supervision` (ratings, the exam cycle, what an exam today
+  would measure and score, reports, the problem banks); each month's net charge-offs in its
+  summary; `pnpm sim:run --regulation` gains the exams; `--layer industry` checks the problem
+  banks at the start (47 within 15, part of the chain); `--layer stress` prints them by year.
+
+**Deviations and what was left out.**
+
+- `10` §6.1 has asset quality and management rule the composite where weak; capital does too
+  here (6.2.1): without it a bank two months from closing for capital was rated a 3.
+- Charge-offs are judged against what the bank's own loans lose through the cycle, relative to
+  what every bank together lost against the same over the year (6.2.2), the spec's "vs peer":
+  judged on their rate alone, profitable card lenders were problem banks; against the cycle
+  alone, 35% of banks were problem banks in the severe recession.
+- Targeted exams (IT, BSA/AML, consumer compliance, trust) are part of the full scope; CRA keeps
+  its own cycle (stage 5). Findings, compliance staffing, policy compliance and remediation
+  (stage 3), and the de novo plan's adherence (stage 4) are not measured yet. The other banks'
+  management is judged on efficiency and growth, their sensitivity on their securities' marks:
+  they keep no limits and no measures of rate risk. An insured branch of a foreign bank is not rated.
+- A forecast holds the schedule and pays for an exam, and finds the last ratings (6.2.7).
+
+**The forecast made faster.** The checks on GitHub failed for the stage's first commit
+(`3fdace2`) on the forecast's speed test, 170 ms against 150, where stage 1's had passed: this
+stage adds 0.2% to a forecast, and GitHub's pace varies. Two changes that leave every game the
+same to the bit take about 5% off every month of a forecast: what of each cohort pays is reckoned
+only at the cells that read it, those of the loans kept one by one and on modified terms
+(`payingAt`; 4.2 ms of a forecast became 1.2 ms here), and capital reckons unused commitments
+once a month and passes over products the bank holds none of (1.5 ms became 1.0 ms).
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 6.2.1 to 6.2.8): the composite's
+rule; charge-offs against peers; the floors and caps; asymmetric memory; the bands fitted to the
+filings' spread; the cycle, letter, report and cost; exams in forecasts; the other banks' exams.
+Judgment figures are in `regulation/exams.json`.
+
+**Measured.** The chain's ten-year game (seed DE-NOVO) beside the commit before (`ec1f26c`), turn
+about; a commercial lender; the bank left to price by hand; the other banks as filed and in the
+severe recession.
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 10 of 10, 1,363 unit tests (stage 1) | 10 of 10 on the second run, 1,379 unit tests (the first missed the forecast's speed test beside the calibrations, 179 ms against 150) |
+| The other banks as filed, by composite 1 to 5; problem banks | | 426, 3,240, 523, 47, 3; 50 with $73B of assets (the FDIC's 47) |
+| Severe recession: problem banks as it opens, then at each year's end | | 50; 57, 118, 366, 488 (11.5% of banks; 2011's 884 were 11.5%) |
+| The ten-year game: its reports; quarter to June 2029 | ; $0.55M | 1, 1, 2, 2, 2, 2, 3 (June 2027 to June 2035); $0.54M (the exams' fees) |
+| A commercial lender's reports | | 2, 2, 3, 2, 2, 3, 3, 3 |
+| The bank priced by hand, which fails in August 2034 | | 1, 2, 3, 3, 3, 3, 3, 4 (the last of June 2034) |
+| Problem banks in the ten-year game: first year, 2033, tenth year | | 60 ($490B), 145 ($972B), 179 ($1.96T) |
+| The ten-year game: a month, a forecast, a preview, the save | 205 and 209 ms, 107 and 122 ms, 100 and 117 ms, 24.5 MB | 223 and 221 ms, 112 and 117 ms, 122 and 112 ms, 24.5 MB |
+| A forecast by itself, the median of five rounds of ten | 70 and 60 ms | 71 and 56 ms |
+| Its last hash | `083dd90a77d26a44` | `e506d508c6d10115` |
+
+What acceptance will meet: over the ten-year game the other banks' deposits grow 63% ($20.8T to
+$33.9T) and their equity 31% ($2.67T to $3.50T), so their leverage thins and exams rate more
+large banks as problems (a bank of $634 billion at 4.2% leverage among them). The ratings follow
+the capital; the capital is the other banks' growth without regard to it, which stage 4's
+turnaround and stage 8's closures act on, and Phase 8's capital management may need to.

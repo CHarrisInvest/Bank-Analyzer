@@ -18,6 +18,8 @@ export const RNG_STREAMS = [
   'mna',
   'events',
   'disasters',
+  /** Examiners' judgment (10 §6.1). */
+  'regulation',
   /** Cosmetic only: never read by anything that changes simulation state. */
   'noise_ui',
 ] as const;

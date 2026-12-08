@@ -5,6 +5,7 @@
  * part of the state. Each area's steps are in a file of their own beside this one; `index.ts`
  * lays them out by phase.
  */
+import type { IndustrySupervision } from '../../industry/supervision';
 import type { BankConfig, Catalog } from '../../bank/catalog';
 import { NO_CYCLE, type CycleEffects } from '../../bank/cycle';
 import { createDepositPlan, createLoanPlan, type DepositPlan, type LoanPlan } from '../../bank/demand';
@@ -49,6 +50,8 @@ export interface EngineParts {
   readonly franchise: FranchiseModel | null;
   /** How lenders foreclose in each county's state. */
   readonly processes: Uint8Array | null;
+  /** The other banks' examinations; null in a game without them. */
+  readonly supervision: IndustrySupervision | null;
 }
 
 export interface MonthWork {

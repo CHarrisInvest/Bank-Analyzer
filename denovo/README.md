@@ -47,8 +47,11 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel fo
                   # close:1@60), --forward for the share of mortgages made for sale that is sold forward,
                   # --hedges for lines on the hedges held and the book at the end, --runs for lines on the
                   # bank's run score, the alarm among depositors and the other banks being run on, --rise
-                  # (month:points) to force a year of rising rates on the game, and --alarm (month) to make
-                  # depositors everywhere as alarmed as they can be (see --help)
+                  # (month:points) to force a year of rising rates on the game, --alarm (month) to make
+                  # depositors everywhere as alarmed as they can be, and --regulation for lines on the bank's
+                  # capital, its buffer, the leverage framework and its own targets, its exams and ratings,
+                  # the other banks by capital category and the problem banks, with risk-weighted assets by
+                  # group and what an exam today would score at the end (see --help)
 pnpm sim:calibrate # the economy over many seeds against its calibration bands (needs pnpm data:build first)
                   # --layer industry, agents (the backtest), stress (a severe recession forced on every bank)
                   # credit (the credit model against the Federal

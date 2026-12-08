@@ -8,6 +8,7 @@ import { coaConfig, type CoaConfig } from './coa';
 import { cohortsConfig, type CohortsConfig } from './cohorts';
 import { creditConfig, tiersConfig, type CreditConfig, type TiersConfig } from './credit';
 import { depositBehaviorConfig, type DepositBehaviorConfig } from './deposit-behavior';
+import { examsConfig, type ExamsConfig } from './exams';
 import { feesConfig, type FeesConfig } from './fees';
 import { capitalConfig, opexConfig, taxConfig, type CapitalConfig, type OpexConfig, type TaxConfig } from './finance';
 import { funnelConfig, type FunnelConfig } from './funnel';
@@ -76,6 +77,8 @@ export interface BankConfig {
   readonly opex: OpexConfig;
   readonly tax: TaxConfig;
   readonly capital: CapitalConfig;
+  /** Examinations and CAMELS ratings. */
+  readonly exams: ExamsConfig;
   /** Wholesale borrowing and its collateral; then the contingency funding waterfall, what spare cash does and the limits on liquidity. */
   readonly borrowing: BorrowingConfig;
   readonly liquidity: LiquidityConfig;
@@ -126,6 +129,7 @@ export const bankConfig: BankConfig = {
   opex: opexConfig,
   tax: taxConfig,
   capital: capitalConfig,
+  exams: examsConfig,
   borrowing: borrowingConfig,
   liquidity: liquidityConfig,
   runs: runsConfig,

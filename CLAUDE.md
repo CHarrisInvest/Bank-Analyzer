@@ -394,6 +394,20 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    - A new tab is added in `sections.ts` and `router.tsx`; a new guidance topic in
      `ui/guidance.json` and the list of `policies.test.ts`; `walkSection` (`e2e/support.ts`)
      walks a section's tabs by keyboard and fails where a control has no name or no guidance.
+   - The other banks' regulatory capital is reckoned from the state, never kept
+     (`industry/capital.ts`): what each filed, moved by its retained earnings since. Lenders and
+     the buffer read it through `industryMonth.runs.capital`; a month built without the funding
+     parts holds no dividend. A test fixture's bank files its equity as its capital
+     (`industry-fixture.ts`).
+   - A risk-weighted item off the balance sheet (a commitment, a hedge's add-on) carries
+     `offBalance`: whatever adds the items up to the balance sheet leaves it out.
+   - Every bank is rated on one scale (`bank/camels.ts`). What examiners read of the player's bank
+     is `playerExamFigures` (`game/supervision.ts`), of the other banks `figures` in
+     `industry/supervision.ts`: a new thing they judge is a metric of `EXAM_METRICS` with its bands
+     in `regulation/exams.json`, measured in both. The banks as filed must still give the problem
+     banks of `22` §2: `pnpm sim:calibrate --layer industry` checks it in the chain.
+   - The regulatory calendar runs early in the month and reads the books as the last month left
+     them; an exam's fees are paid with the month's costs (`examCosts`, beside the bank's own lines).
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the

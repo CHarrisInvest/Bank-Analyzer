@@ -32,10 +32,11 @@ import type { MarketModel } from '../markets/model';
 import { marketFailures, marketStateProblem } from '../markets/state';
 import type { RegionalModel } from '../regional/model';
 import { regionalStateProblem } from '../regional/state';
+import { supervisionStateProblem } from '../game/supervision';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`: a save of an older version is refused. */
-export const SAVE_VERSION = 37;
+export const SAVE_VERSION = 39;
 const CONTAINER_VERSION = 2;
 const MAGIC = [0x44, 0x4e, 0x53, 0x56]; // "DNSV"
 const PREFIX = MAGIC.length + 1 + 4;
@@ -205,6 +206,8 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
   if (creditWrong) return { code: 'incompatible', message: `this save was made with a different credit model: ${creditWrong}` };
   const runsWrong = runsStateProblem(state.runs);
   if (runsWrong) return { code: 'corrupt', message: runsWrong };
+  const supervisionWrong = supervisionStateProblem(state.supervision);
+  if (supervisionWrong) return { code: 'corrupt', message: supervisionWrong };
   if (state.industry) {
     if (!industry) return { code: 'incompatible', message: 'this save has other banks in it, and the game was started here without their data' };
     const wrong = industryStateProblem(industry, state.industry);

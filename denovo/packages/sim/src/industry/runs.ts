@@ -11,7 +11,8 @@
  * raise, at the haircuts the player's lenders apply. What a bank borrows beyond it is emergency
  * borrowing: the bank has run out of liquidity, and is kept open until resolution is built.
  */
-import { PCA_CATEGORIES, type BorrowingConfig, type CapitalConfig, type LoanProduct, type PcaCategory, type RunsConfig } from '@denovo/config';
+import { PCA_CATEGORIES, type BorrowingConfig, type CapitalConfig, type LoanProduct, type RunsConfig } from '@denovo/config';
+import { createIndustryCapital, type IndustryCapital } from './capital';
 import { runScore, stepRun, type RunTraits } from '../bank/runs';
 import type { Rng } from '../core/rng';
 import type { IndustryModel } from './model';
@@ -51,6 +52,8 @@ export interface IndustryRuns {
   runnableShare(state: IndustryState, bank: number): number;
   /** The share of a bank's domestic deposits that its run takes this month, where no market says whose they are. */
   leavingShare(state: IndustryState, bank: number): number;
+  /** The banks' regulatory capital, which lenders and the buffer read. */
+  readonly capital: IndustryCapital;
   /**
    * What a bank with these assets could owe on its lines and its collateral, dollars: never less
    * than it owed at the start, whose lenders are taken to have had their reasons. With `facility`
@@ -96,12 +99,7 @@ export function createIndustryRuns(model: IndustryModel, parts: IndustryFundingP
     for (const line of sheet.equity) equity += state.sheet[bank * L + line] as number;
     return equity;
   };
-  /** A bank's capital category on its leverage alone: nothing else of the rules is measured for the other banks before Phase 6. */
-  const categoryOf = (equityToAssets: number): PcaCategory => {
-    if (equityToAssets <= capital.criticallyUndercapitalizedTangibleEquityRatio) return 'criticallyUndercapitalized';
-    for (const row of capital.pca) if (equityToAssets >= (row.leverage ?? -Infinity)) return row.category;
-    return (capital.pca[capital.pca.length - 1] as (typeof capital.pca)[number]).category;
-  };
+  const regulatory = createIndustryCapital(model, capital);
 
   function runnableShare(state: IndustryState, bank: number): number {
     const held = domestic(state, bank);
@@ -170,7 +168,8 @@ export function createIndustryRuns(model: IndustryModel, parts: IndustryFundingP
   }
 
   function capacity(state: IndustryState, bank: number, assets: number, facility: boolean): number {
-    const category = categoryOf(assets > 0 ? equityOf(state, bank) / assets : 0);
+    // Lenders read the bank's capital category on the assets it will hold.
+    const category = regulatory.category(state, bank, assets);
     let raised = Math.max(0, assets) * borrowing.fedFunds.maxShareOfAssets * borrowing.fedFunds.byCategory[category];
     // The Home Loan Bank and the Federal Reserve lend to a bank with the capital for it, against its securities and its loans.
     if (PCA_CATEGORIES.indexOf(category) <= securedFrom) {
@@ -182,5 +181,5 @@ export function createIndustryRuns(model: IndustryModel, parts: IndustryFundingP
     return Math.max(owedAtStart[bank] as number, raised);
   }
 
-  return { traits, step, runnableShare, leavingShare, capacity };
+  return { traits, step, runnableShare, leavingShare, capacity, capital: regulatory };
 }

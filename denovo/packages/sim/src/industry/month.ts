@@ -145,6 +145,8 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
   const indexOf = [new Float64Array(B), new Float64Array(B)] as const;
   const referenceOf = [new Float64Array(B), new Float64Array(B)] as const;
   const payout = Float64Array.from(model.column(config.parameters.payoutRatio), (ratio) => Math.min(behavior.dividends.maxPayout, Math.max(0, ratio)));
+  /** By bank: the most of a quarter's earnings the buffer lets it pay out, set as a quarter's last month opens. */
+  const payoutCap = new Float64Array(n).fill(1);
   const isTime = sheet.deposits.map((entry) => entry.type === 'time');
   const paysInterest = sheet.deposits.map((entry) => entry.type !== 'nib');
   const otherAssets = sheet.otherEarningAssets.filter((line) => line !== sheet.cash);
@@ -273,6 +275,8 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
     const year = env.daysInMonth / DAY_COUNT_BASIS;
     const results = state.results;
     const slot = state.resultsAt;
+    // What each bank's conservation buffer lets it pay out this quarter, on its capital as the month opened. With no funding parts there is no capital to read, and no limit.
+    if (env.quarterEnd) for (let b = 0; b < n; b++) payoutCap[b] = runs ? runs.capital.measure(state, b).maxPayoutShare : 1;
 
     // ---- Loans: new loans replace what was repaid and charged off, as the markets cleared or at the bank's own pace ----
     const allowanceShare = behavior.credit.allowanceAdjustmentPerMonth;
@@ -519,12 +523,12 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       cash += interestIncome - interestExpense + fees - costs - tax;
       let retained = (state.sheet[at + sheet.retainedEarnings] as number) + net;
 
-      // Dividends at the end of a quarter, from the quarter's earnings.
+      // Dividends at the end of a quarter, from the quarter's earnings: no more than the conservation buffer allows (10 §4.2).
       let dividends = 0;
       if (env.quarterEnd) {
         let quarter = net;
         for (let back = 1; back < MONTHS_PER_QUARTER; back++) quarter += results[((((slot - back) % RESULT_MONTHS) + RESULT_MONTHS) % RESULT_MONTHS) * n * R + b * R + RESULT_AT.netIncome] as number;
-        dividends = Math.max(0, quarter) * (payout[b] as number);
+        dividends = Math.max(0, quarter) * Math.min(payout[b] as number, payoutCap[b] as number);
         cash -= dividends;
         retained -= dividends;
       }

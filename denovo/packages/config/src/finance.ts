@@ -76,12 +76,42 @@ const minimum = share.nullable();
 export const capitalConfigSchema = versioned(1, {
   /** True when accumulated OCI is left out of regulatory capital (the election open to all but the largest banks). */
   aociOptOut: z.boolean(),
-  /** Risk weights for assets that are not products; loans and securities carry theirs in product config. */
-  riskWeights: z.strictObject({ cash: z.number().min(0), otherAssets: z.number().min(0), deferredTaxAssets: z.number().min(0) }),
+  /**
+   * Risk weights for assets that are not products; loans and securities carry theirs in product
+   * config. A loan 90 days past due or not accruing takes `pastDue` (a home loan
+   * `pastDueResidential`) where that is more than its own; a guaranteed part keeps the
+   * guarantor's weight.
+   */
+  riskWeights: z.strictObject({ cash: z.number().min(0), otherAssets: z.number().min(0), deferredTaxAssets: z.number().min(0), pastDue: z.number().min(0), pastDueResidential: z.number().min(0) }),
   /** Deferred tax assets from timing differences above this share of CET1 are deducted from it. */
   deferredTaxThresholdShareOfCet1: share,
   /** The allowance counts as Tier 2 capital up to this share of risk-weighted assets. */
   tier2AllowanceCapShareOfRwa: share,
+  /** What an unused commitment to lend counts as on the balance sheet (its credit conversion factor), by loan product; a product not named takes the default. */
+  commitments: z.strictObject({ source: z.string().min(1), defaultConversion: share, conversionByProduct: z.record(z.string(), share) }),
+  /** What a hedge might come to be worth, as a share of its notional by the months it has left (the current exposure method's add-on); the last row has no end. */
+  derivatives: z.strictObject({
+    source: z.string().min(1),
+    addOn: z
+      .array(z.strictObject({ upToMonths: z.number().int().positive().nullable(), share }))
+      .min(1)
+      .refine((rows) => rows.every((row, i) => (i === rows.length - 1) === (row.upToMonths === null)), 'only the last row has no end')
+      .refine((rows) => rows.every((row, i) => i === 0 || (row.upToMonths ?? Infinity) > (rows[i - 1]?.upToMonths ?? 0)), 'rows must run from the shortest term'),
+  }),
+  /**
+   * The capital conservation buffer (10 §4.2): the least of the three risk-based ratios over
+   * their minimums. With a buffer above `above` a bank may pay out up to `share` of its eligible
+   * retained income (1: no limit), from the highest row down; under the last, `lowestShare`.
+   */
+  buffer: z.strictObject({
+    source: z.string().min(1),
+    conservation: share,
+    payout: z
+      .array(z.strictObject({ above: share, share }))
+      .min(1)
+      .refine((rows) => rows.every((row, i) => i === 0 || row.above < (rows[i - 1]?.above ?? 1)), 'rows must run from the highest buffer down'),
+    lowestShare: share,
+  }),
   /**
    * Prompt corrective action categories, best first: a bank is in the first whose minimums it
    * meets on every ratio. The last row has no minimums and catches the rest.
@@ -96,10 +126,24 @@ export const capitalConfigSchema = versioned(1, {
     minLeverage: share,
     /** Above this, an electing bank that has slipped keeps the framework for a grace period. */
     graceMinLeverage: share,
+    /** Most quarters in a row an electing bank may spend in grace, and in any window of `windowQuarters`. */
     graceQuarters: z.number().int().min(0),
+    graceQuartersInWindow: z.number().int().min(0),
+    windowQuarters: z.number().int().min(1).max(30),
+    /** A qualifying bank has less than these total assets, dollars, and unused commitments of no more than this share of its assets. */
     maxTotalAssets: z.number().positive(),
+    maxOffBalanceShareOfAssets: share,
+    /** What a bank on the framework saves on its reporting, dollars a year, off an expense line. */
+    reportingSaving: z.strictObject({ annual: z.number().min(0), line: z.string().regex(/^[a-z][A-Za-z0-9]*$/), source: z.string().min(1) }),
   }),
   deNovo: z.strictObject({ months: z.number().int().min(0), minLeverage: share }),
+  /** The bank's own capital targets (10 §4.5): what a new bank opens with, and the range the player may set. */
+  targets: z.strictObject({
+    source: z.string().min(1),
+    default: z.strictObject({ leverage: share, cet1: share, total: share }),
+    lowest: share,
+    highest: share,
+  }),
   depositInsurance: z.strictObject({
     newlyInsuredMonths: z.number().int().min(0),
     /** Annual rate on the assessment base (average assets less average tangible equity). */
@@ -108,6 +152,20 @@ export const capitalConfigSchema = versioned(1, {
     /** The standard maximum deposit insurance amount for a depositor at a bank, dollars (08_deposits_funding_liquidity.md §4). */
     insuredLimit: z.number().positive(),
   }),
-});
+  /**
+   * The other banks' capital: their risk-weighted assets are their balance sheet lines weighted
+   * here (lines not named weigh nothing), with a loan of `residentialBooks` past due at
+   * `riskWeights.pastDueResidential` and any other at `riskWeights.pastDue`, times each bank's
+   * ratio of what it filed to that sum at the start (held to `calibration`). Accumulated OCI is
+   * in the capital of a bank with at least `accumulatedOciFromAssets` of assets, dollars.
+   */
+  otherBanks: z.strictObject({
+    source: z.string().min(1),
+    weights: z.record(z.string(), z.number().min(0)),
+    residentialBooks: z.array(z.string()),
+    calibration: z.strictObject({ lowest: z.number().positive(), highest: z.number().positive() }),
+    accumulatedOciFromAssets: z.number().positive(),
+  }),
+}).refine((c) => c.targets.lowest <= c.targets.highest && Object.values(c.targets.default).every((value) => value >= c.targets.lowest && value <= c.targets.highest), { path: ['targets'], message: 'each default must lie in the range' });
 export type CapitalConfig = z.infer<typeof capitalConfigSchema>;
 export const capitalConfig: CapitalConfig = parseConfig('regulation/capital.json', capitalConfigSchema, capitalRaw);

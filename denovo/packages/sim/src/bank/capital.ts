@@ -1,22 +1,27 @@
 /**
  * Regulatory capital at a month end (10_capital_and_regulation.md §2-§5): capital components,
- * risk-weighted assets, the four ratios, the prompt corrective action category, the community
- * bank leverage ratio framework and the de novo leverage condition.
+ * risk-weighted assets on and off the balance sheet, the four ratios, the prompt corrective
+ * action category, the capital conservation buffer, the community bank leverage ratio framework
+ * and the de novo leverage condition.
  */
-import type { PcaCategory } from '@denovo/config';
+import type { CapitalConfig, PcaCategory } from '@denovo/config';
 import { periodRecord } from '../accounting/ledger';
 import { MONTHS_PER_QUARTER } from '../core/time';
 import type { PlayerBank } from './bank';
 import { securityLadder, type Catalog } from './catalog';
-import { hedgeTotals } from './hedges';
+import { undrawnByProduct } from '../credit/draws';
+import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
+import { hedgeTotals, type HedgeBook } from './hedges';
 import { loanBalances } from './loan-book';
 import { totalAssets } from './measures';
 
 export interface RiskWeightedItem {
   readonly id: string;
-  /** Exposure, cents. */
+  /** Exposure, cents: for an item off the balance sheet, what it counts as on it (its credit equivalent). */
   readonly exposure: number;
   readonly weight: number;
+  /** Set on what is off the balance sheet: unused commitments, and what hedges might come to be worth. */
+  readonly offBalance?: true;
 }
 
 export type CblrStatus = 'notElected' | 'qualifying' | 'grace' | 'notQualifying';
@@ -29,6 +34,10 @@ export interface CapitalPosition {
   readonly monthsOpen: number;
   readonly cblrElected: boolean;
   readonly cblrGraceQuartersUsed: number;
+  /** Quarter ends spent in the framework's grace, one bit each, the latest lowest. */
+  readonly cblrGraceHistory: number;
+  /** Unused commitments to lend, cents: what the framework's test of what is off the balance sheet reads. */
+  readonly offBalanceSheet: number;
   /** Components, cents. */
   readonly commonStockAndSurplus: number;
   readonly retainedEarnings: number;
@@ -57,6 +66,13 @@ export interface CapitalPosition {
   readonly cblr: CblrStatus;
   /** Well capitalized under whichever framework applies. */
   readonly wellCapitalized: boolean;
+  /**
+   * The capital conservation buffer (10 §4.2): the least of the three risk-based ratios over their
+   * minimums, decimal; null where it does not apply (the leverage framework applies, or nothing is
+   * at risk). The most of its eligible retained income the bank may pay out with it, 1 for no limit.
+   */
+  readonly buffer: number | null;
+  readonly maxPayoutShare: number;
   /** True when the bank is inside its de novo period with a leverage ratio below the condition of its deposit insurance. */
   readonly deNovoLeverageShortfall: boolean;
   /**
@@ -79,12 +95,80 @@ export interface CapitalInputs {
   /** 1, 2 or 3: how many months of the quarter have closed, this one included. */
   readonly monthsIntoQuarter: number;
   readonly monthsOpen: number;
+  /** Unused commitments to lend, cents; nothing where left out. */
+  readonly offBalanceSheet?: number;
   /** What the securities held to maturity would fetch over what they are carried at, cents, and the tax rate a gain or loss on them would meet: nothing where left out. */
   readonly heldToMaturityGain?: number;
   readonly taxRate?: number;
 }
 
 const ratio = (numerator: number, denominator: number) => (denominator > 0 ? numerator / denominator : 0);
+
+/** The ratios the bank sets its own targets for (10 §4.5). */
+export const CAPITAL_TARGETS = ['leverage', 'cet1', 'total'] as const;
+export type CapitalTarget = (typeof CAPITAL_TARGETS)[number];
+
+/** A target's ratio as the position stands. */
+export function targetRatio(position: CapitalPosition, target: CapitalTarget): number {
+  return target === 'leverage' ? position.leverageRatio : target === 'cet1' ? position.cet1Ratio : position.totalRatio;
+}
+
+/** The targets the position stands under. A risk-based target is not judged while nothing is at risk. */
+export function targetsMissed(position: CapitalPosition, targets: Readonly<Record<CapitalTarget, number>>): CapitalTarget[] {
+  return CAPITAL_TARGETS.filter((target) => (target === 'leverage' || position.riskWeightedAssets > 0) && targetRatio(position, target) < targets[target]);
+}
+
+/**
+ * How much the bank could grow before a target binds, cents (below zero: how far it stands
+ * under): for the leverage target, average assets; for a risk-based one, risk-weighted assets.
+ * `assets` is the least of them in assets, a risk-based room turned into assets at the bank's
+ * risk density as it stands.
+ */
+export function capitalRoom(position: CapitalPosition, targets: Readonly<Record<CapitalTarget, number>>): { readonly byTarget: Readonly<Record<CapitalTarget, number>>; readonly assets: number } {
+  const byTarget: Record<CapitalTarget, number> = {
+    leverage: Math.round(position.tier1 / targets.leverage - position.leverageAssets),
+    cet1: Math.round(position.cet1 / targets.cet1 - position.riskWeightedAssets),
+    total: Math.round(position.totalCapital / targets.total - position.riskWeightedAssets),
+  };
+  const density = position.totalAssets > 0 ? position.riskWeightedAssets / position.totalAssets : 0;
+  let assets = byTarget.leverage;
+  if (density > 0) assets = Math.min(assets, Math.round(byTarget.cet1 / density), Math.round(byTarget.total / density));
+  return { byTarget, assets };
+}
+
+/** Bits set in a whole number. */
+function bitsSet(value: number): number {
+  let count = 0;
+  for (let rest = value >>> 0; rest > 0; rest >>>= 1) count += rest & 1;
+  return count;
+}
+
+/** The most of its eligible retained income a bank may pay out with a buffer of `buffer` (10 §4.2); null is no limit. */
+export function maxPayoutShare(capital: CapitalConfig, buffer: number | null): number {
+  if (buffer === null) return 1;
+  const rules = capital.buffer;
+  for (const row of rules.payout) if (buffer > row.above) return row.share;
+  return rules.lowestShare;
+}
+
+/** The buffer over the minimums of the three risk-based ratios, the minimums being the adequately capitalized row's. */
+export function conservationBuffer(capital: CapitalConfig, ratios: { readonly cet1: number; readonly tier1: number; readonly total: number }): number {
+  const minimum = capital.pca.find((row) => row.category === 'adequatelyCapitalized');
+  return Math.min(ratios.cet1 - (minimum?.cet1 ?? 0), ratios.tier1 - (minimum?.tier1 ?? 0), ratios.total - (minimum?.total ?? 0));
+}
+
+/** What a hedge might come to be worth, as a share of its notional, with `left` months to run (the current exposure method's add-on). */
+export function derivativeAddOn(capital: CapitalConfig, left: number): number {
+  for (const row of capital.derivatives.addOn) if (row.upToMonths === null || left <= row.upToMonths) return row.share;
+  return 0;
+}
+
+/** The add-on of every hedge the bank holds, cents. */
+export function hedgeAddOns(capital: CapitalConfig, hedges: HedgeBook): number {
+  let total = 0;
+  for (const hedge of hedges.held) total += Math.round(hedge.notional * derivativeAddOn(capital, hedge.left));
+  return total;
+}
 
 function pcaCategory(catalog: Catalog, r: { cet1: number; tier1: number; total: number; leverage: number; tangible: number }): PcaCategory {
   const rules = catalog.config.capital;
@@ -95,11 +179,34 @@ function pcaCategory(catalog: Catalog, r: { cet1: number; tier1: number; total: 
   return (rules.pca[rules.pca.length - 1] as (typeof rules.pca)[number]).category;
 }
 
+/** By loan product, cents: what is 90 days past due or no longer accruing, from the loans' stages of lateness. `held`, where given, is what the bank holds of each: a product it holds none of is passed over. */
+export function pastDueByProduct(catalog: Catalog, bank: PlayerBank, held?: ArrayLike<number>): Float64Array {
+  const out = new Float64Array(catalog.loans.length);
+  const { grid } = bank.loans;
+  const { late } = grid;
+  if (!late) return out;
+  const perProduct = grid.tiers * grid.buckets;
+  for (let i = 0; i < catalog.loans.length; i++) {
+    if (held && (held[i] as number) === 0) continue;
+    let behind = 0;
+    for (let cell = i * perProduct, end = cell + perProduct; cell < end; cell++) behind += (late[cell * LATE_SLOTS + LATE.days90] as number) + (late[cell * LATE_SLOTS + LATE.liquidation] as number);
+    out[i] = behind;
+  }
+  return out;
+}
+
+/** Unused commitments to lend, cents: every product's, whatever it counts as on the balance sheet. `undrawn`, where given, is what may still be drawn of each product. */
+export function unusedCommitments(catalog: Catalog, bank: PlayerBank, undrawn: ArrayLike<number> = undrawnByProduct(bank.loans.grid, 0, new Float64Array(catalog.loans.length))): number {
+  let total = 0;
+  for (let i = 0; i < undrawn.length; i++) total += undrawn[i] as number;
+  return Math.round(total);
+}
+
 /**
  * The exposures behind risk-weighted assets, from the bank's books as they stand. Take them
  * right after the month closes, before the books move again.
  */
-export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDta: number, timingDtaKept: number): RiskWeightedItem[] {
+export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDta: number, timingDtaKept: number, undrawn: ArrayLike<number> = undrawnByProduct(bank.loans.grid, 0, new Float64Array(catalog.loans.length))): RiskWeightedItem[] {
   const rules = catalog.config.capital;
   const closing = bank.ledger.balances;
   const leaf = (code: string) => closing[catalog.chart.leafByCode.get(code) as number] as number;
@@ -109,10 +216,14 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
   let listed = cash;
   const loans = new Float64Array(catalog.loans.length);
   loanBalances(bank.loans, loans);
+  const pastDue = pastDueByProduct(catalog, bank, loans);
   catalog.loans.forEach((p, i) => {
     // A loan is carried net of the fees taken on it and not yet earned, and with what was paid a partner for it and not yet expensed.
     const carried = (loans[i] as number) - (bank.loans.deferredFees[i] as number) + (bank.loans.sales.deferredCosts[i] as number);
-    items.push({ id: `loan:${p.id}`, exposure: carried, weight: catalog.loanRiskWeight[i] as number });
+    // What is 90 days past due or no longer accruing weighs more (10 §3).
+    const late = Math.min(carried, pastDue[i] as number);
+    items.push({ id: `loan:${p.id}`, exposure: carried - late, weight: catalog.loanRiskWeight[i] as number });
+    if (late > 0) items.push({ id: `pastDue:${p.id}`, exposure: late, weight: catalog.loanPastDueWeight[i] as number });
     listed += carried;
   });
   // Loans held for sale take their product's weight.
@@ -143,6 +254,13 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
   items.push({ id: 'hedges', exposure: dealer, weight: catalog.config.hedges.riskWeight });
   listed += dealer;
   items.push({ id: 'deferredTaxAssets', exposure: timingDtaKept, weight: rules.riskWeights.deferredTaxAssets });
+  // Off the balance sheet: what borrowers may still draw, at what it counts as on it, and what the hedges might come to be worth.
+  catalog.loans.forEach((p, i) => {
+    const equivalent = Math.round((undrawn[i] as number) * (catalog.loanCommitmentConversion[i] as number));
+    if (equivalent > 0) items.push({ id: `commitment:${p.id}`, exposure: equivalent, weight: catalog.loanRiskWeight[i] as number, offBalance: true });
+  });
+  const addOn = hedgeAddOns(rules, bank.hedges);
+  if (addOn > 0) items.push({ id: 'hedgeAddOn', exposure: addOn, weight: catalog.config.hedges.riskWeight, offBalance: true });
   // Everything else on the balance sheet, with loans before the allowance and securities at cost
   // when accumulated OCI is left out of capital.
   const tax = bank.tax;
@@ -159,7 +277,7 @@ export function capitalFrom(
   catalog: Catalog,
   bank: PlayerBank,
   period: number,
-  inputs: CapitalInputs & { cblrElected: boolean; cblrGraceQuartersUsed: number },
+  inputs: CapitalInputs & { cblrElected: boolean; cblrGraceQuartersUsed: number; cblrGraceHistory: number },
   dta: { lossCarryforward: number; timing: number },
   allowance: number,
   itemsFor: (deductedDta: number, timingDtaKept: number) => readonly RiskWeightedItem[],
@@ -208,19 +326,30 @@ export function capitalFrom(
   const cet1AllIn = cet1 + (accumulatedOci - accumulatedOciIncluded) + afterTax;
   const tangibleEquityAllIn = tangibleEquity + afterTax;
 
+  // The community bank leverage ratio (10 §4.3): a bank that qualifies on its size, what it has off the balance sheet and its leverage
+  // is deemed well capitalized. One that slips with its leverage still above the grace line keeps the framework for a few quarters,
+  // and no more than so many in any window; at or under that line it is out at once.
+  const offBalanceSheet = inputs.offBalanceSheet ?? 0;
   let cblr: CblrStatus = 'notElected';
   if (inputs.cblrElected) {
-    const small = total < rules.cblr.maxTotalAssets * 100;
-    if (small && leverageRatio > rules.cblr.minLeverage) cblr = 'qualifying';
-    else if (small && leverageRatio > rules.cblr.graceMinLeverage && inputs.cblrGraceQuartersUsed < rules.cblr.graceQuarters) cblr = 'grace';
+    const rule = rules.cblr;
+    const qualifies = total < rule.maxTotalAssets * 100 && offBalanceSheet <= rule.maxOffBalanceShareOfAssets * total && leverageRatio > rule.minLeverage;
+    const graceLeft = inputs.cblrGraceQuartersUsed < rule.graceQuarters && bitsSet(inputs.cblrGraceHistory) < rule.graceQuartersInWindow;
+    if (qualifies) cblr = 'qualifying';
+    else if (leverageRatio > rule.graceMinLeverage && graceLeft) cblr = 'grace';
     else cblr = 'notQualifying';
   }
+  const framework = cblr === 'qualifying' || cblr === 'grace';
+  // A bank on the framework is not held to the buffer; nor is one with nothing at risk.
+  const buffer = framework || !(riskWeightedAssets > 0) ? null : conservationBuffer(rules, { cet1: cet1Ratio, tier1: tier1Ratio, total: totalRatio });
   return {
     period,
     monthsIntoQuarter: inputs.monthsIntoQuarter,
     monthsOpen: inputs.monthsOpen,
     cblrElected: inputs.cblrElected,
     cblrGraceQuartersUsed: inputs.cblrGraceQuartersUsed,
+    cblrGraceHistory: inputs.cblrGraceHistory,
+    offBalanceSheet,
     commonStockAndSurplus,
     retainedEarnings,
     accumulatedOci,
@@ -241,9 +370,12 @@ export function capitalFrom(
     totalRatio,
     leverageRatio,
     tangibleEquityRatio,
-    category,
+    // A bank on the framework is deemed well capitalized, whatever its risk-based ratios.
+    category: framework && category !== 'criticallyUndercapitalized' ? 'wellCapitalized' : category,
     cblr,
-    wellCapitalized: cblr === 'qualifying' || cblr === 'grace' || category === 'wellCapitalized',
+    wellCapitalized: framework || category === 'wellCapitalized',
+    buffer,
+    maxPayoutShare: maxPayoutShare(rules, buffer),
     deNovoLeverageShortfall: inputs.monthsOpen < rules.deNovo.months && leverageRatio < rules.deNovo.minLeverage,
     heldToMaturityGain,
     taxRate,
@@ -276,12 +408,23 @@ function allowanceOf(bank: PlayerBank): number {
 
 /** Measures capital for the month just closed and stores it on the bank. Call right after the close. */
 export function measureCapital(catalog: Catalog, bank: PlayerBank, period: number, inputs: CapitalInputs): CapitalPosition {
-  const position = capitalFrom(catalog, bank, period, { ...inputs, cblrElected: bank.cblrElected, cblrGraceQuartersUsed: bank.cblrGraceQuartersUsed }, netDta(bank), allowanceOf(bank), (deducted, kept) =>
-    riskWeightedItems(catalog, bank, deducted, kept),
+  // What borrowers may still draw, reckoned once: the framework's test reads it, and what is off the balance sheet.
+  const undrawn = undrawnByProduct(bank.loans.grid, 0, new Float64Array(catalog.loans.length));
+  const position = capitalFrom(
+    catalog,
+    bank,
+    period,
+    { ...inputs, offBalanceSheet: inputs.offBalanceSheet ?? unusedCommitments(catalog, bank, undrawn), cblrElected: bank.cblrElected, cblrGraceQuartersUsed: bank.cblrGraceQuartersUsed, cblrGraceHistory: bank.cblrGraceHistory },
+    netDta(bank),
+    allowanceOf(bank),
+    (deducted, kept) => riskWeightedItems(catalog, bank, deducted, kept, undrawn),
   );
-  // A quarter spent in the grace range counts against the grace period; a quarter back above the line resets it.
+  // A quarter spent in the grace range counts against the grace period and the window; a quarter back above the line ends the run of them.
   if (inputs.monthsIntoQuarter === MONTHS_PER_QUARTER) {
-    if (position.cblr === 'grace') bank.cblrGraceQuartersUsed += 1;
+    const window = (1 << catalog.config.capital.cblr.windowQuarters) - 1;
+    const grace = position.cblr === 'grace';
+    bank.cblrGraceHistory = ((bank.cblrGraceHistory << 1) | (grace ? 1 : 0)) & window;
+    if (grace) bank.cblrGraceQuartersUsed += 1;
     else if (position.cblr === 'qualifying') bank.cblrGraceQuartersUsed = 0;
   }
   bank.capital = position;
@@ -302,7 +445,7 @@ export function checkCapital(catalog: Catalog, bank: PlayerBank): string[] {
     if (again[key] !== stored[key]) failures.push(`${bank.name}: stored ${key} ${String(stored[key])} does not reconcile with ${String(again[key])} from its components`);
   }
   let exposures = 0;
-  for (const item of stored.items) exposures += item.exposure;
+  for (const item of stored.items) if (!item.offBalance) exposures += item.exposure;
   const expected = stored.totalAssets + basis.allowance - basis.excludedFromAssets - stored.deductedLossCarryforwardDta - stored.deductedTimingDta;
   if (exposures !== expected) failures.push(`${bank.name}: risk-weighted exposures add to ${exposures} cents, but the balance sheet gives ${expected}`);
   return failures;

@@ -3,6 +3,7 @@
  * balance sheet and loan cohorts as structure-of-arrays indexed by bank. Balances are dollars
  * (CLAUDE.md §4). Seeded from the model, saved with the game.
  */
+import { RATING_SLOTS } from '../bank/camels';
 import { benchmarkRate, treasuryYield, type MarketRates } from '../bank/market-rates';
 import { createLoanGrid, LATE_SLOTS, type LoanGrid } from '../kernels/loan-grid';
 import { TIER_SETS, type IndustryModel } from './model';
@@ -115,6 +116,14 @@ export interface IndustryState {
    * liquidity: such a bank is kept open until resolution is built (OWNER_DECISIONS 5.P4).
    */
   emergency: Float64Array;
+  /**
+   * Examinations (10 §6): bank × `RATING_SLOTS`, each bank's ratings from its last exam (the six
+   * components, then the composite; 0 until it is first rated, which the first month does from its
+   * filings); and the month of the game its next exam is held in (-1 before it is scheduled).
+   * Confidential to each bank: the player sees only what follows from them.
+   */
+  camels: Uint8Array;
+  nextExam: Int32Array;
 }
 
 /** Puts what rounding left over on the largest of `count` cells from `start`, so that they add up to `total`. */
@@ -257,6 +266,8 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates, pa
     runRate: new Float32Array(n),
     runFled: new Float64Array(n),
     emergency: new Float64Array(n),
+    camels: new Uint8Array(n * RATING_SLOTS),
+    nextExam: new Int32Array(n).fill(-1),
   };
   // Each book starts lent to the tiers its bank's standards approve.
   books.forEach((book, p) => {
@@ -465,6 +476,8 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
     [state.runRate, n],
     [state.runFled, n],
     [state.emergency, n],
+    [state.camels, n * RATING_SLOTS],
+    [state.nextExam, n],
   ];
   if (lengths.some(([list, length]) => !list || list.length !== length)) return 'this save was made with a different set of banks or loan books';
   if (!Number.isFinite(state.startStress) || !Number.isInteger(state.creditMonths) || state.creditMonths < 0) return 'the banks of the save are not valid';

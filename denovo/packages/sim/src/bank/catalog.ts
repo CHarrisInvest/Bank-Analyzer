@@ -74,6 +74,9 @@ export interface Catalog {
   readonly loanInterestOnlyQuarters: Int32Array;
   /** Per loan product: its risk weight, with the lower weight of any guaranteed share blended in. */
   readonly loanRiskWeight: Float64Array;
+  /** By loan product: the weight of a loan 90 days past due or not accruing, and what an unused commitment to lend counts as on the balance sheet (10 §3). */
+  readonly loanPastDueWeight: Float64Array;
+  readonly loanCommitmentConversion: Float64Array;
   /** Per loan product: true where a bank may add it from Lending with no approval: it needs no business line, partner or guarantor. */
   readonly loanOfferable: readonly boolean[];
   /** Per loan product: the approval a bank needs before it may add it from Lending (position among `programs.approvals`); -1 for a product that needs none, or that is not added from Lending. */
@@ -503,6 +506,7 @@ export function buildCatalog(config: BankConfig): Catalog {
     if (!config.opex.lines.some((entry) => entry.id === line)) throw new RangeError(`credit/programs.json: "${line}" is not an expense line`);
   }
   if (!config.opex.lines.some((entry) => entry.id === config.workouts.programCostLine)) throw new RangeError(`credit/workouts.json: "${config.workouts.programCostLine}" is not an expense line`);
+  if (!config.opex.lines.some((entry) => entry.id === config.capital.cblr.reportingSaving.line)) throw new RangeError(`regulation/capital.json: "${config.capital.cblr.reportingSaving.line}" is not an expense line`);
   // Guarantees: what the agency charges, and the most a loan may charge, over the sizes the product's loans come in.
   const loanGuaranteeFee = new Float64Array(config.loanProducts.length);
   const loanGuaranteeUpfront = new Float64Array(config.loanProducts.length);
@@ -649,6 +653,12 @@ export function buildCatalog(config: BankConfig): Catalog {
     loanRules,
     loanInterestOnlyQuarters: Int32Array.from(config.loanProducts, (p) => (p.term.ioMonths ?? 0) / MONTHS_PER_QUARTER),
     loanRiskWeight: Float64Array.from(config.loanProducts, (p) => (p.guarantee ? p.guarantee.share * p.guarantee.riskWeight + (1 - p.guarantee.share) * p.riskWeight : p.riskWeight)),
+    // Past due, a loan weighs more where the rule's weight is above its own; a guaranteed part keeps the guarantor's.
+    loanPastDueWeight: Float64Array.from(config.loanProducts, (p) => {
+      const late = Math.max(p.riskWeight, p.family === 'residential' ? config.capital.riskWeights.pastDueResidential : config.capital.riskWeights.pastDue);
+      return p.guarantee ? p.guarantee.share * p.guarantee.riskWeight + (1 - p.guarantee.share) * late : late;
+    }),
+    loanCommitmentConversion: Float64Array.from(config.loanProducts, (p) => config.capital.commitments.conversionByProduct[p.id] ?? config.capital.commitments.defaultConversion),
     // A product with a gate waits for it: an approval can be applied for (`loanApproval`), and no other kind of gate can be met yet.
     loanOfferable: config.loanProducts.map((p) => p.offered.through === 'lending' && (p.gates ?? []).length === 0),
     loanApproval,
