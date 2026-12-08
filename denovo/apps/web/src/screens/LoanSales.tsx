@@ -1,6 +1,6 @@
 import type { ControlMode } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, LoanSalesView, MortgageSaleView, NoteSaleView, PoolSaleView } from '@denovo/sim';
-import { Checkbox, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatPercent } from '@denovo/ui';
+import { Checkbox, Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatPercent } from '@denovo/ui';
 import { useMemo } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
 import { ModeControl } from '../components/ModeControl';
@@ -17,6 +17,7 @@ const TOPICS = {
   poolSales: 'Selling loans from the portfolio',
   noteSales: 'Selling loans in default',
   mortgageRule: 'Rule for selling mortgages',
+  mortgageForward: 'Selling mortgages forward',
   mode: 'Who decides mortgage sales',
 } as const;
 
@@ -24,6 +25,8 @@ const TOPICS = {
 const MADE_FOR_SALE = [0, 0.25, 0.5, 0.75, 1] as const;
 const POOL_SHARES = [0, 0.1, 0.25, 0.5, 1] as const;
 const NOTE_SHARES = [0, 0.5, 1] as const;
+const FORWARD_SHARES = [0, 0.25, 0.5, 0.75, 1] as const;
+const forwardLabel = (value: number) => (value === 0 ? 'Sell at the price of the day they are sold' : value === 1 ? 'Sell them all forward' : `Sell ${formatPercent(value, { kind: 'ratio', decimals: 0 })} forward`);
 
 const share = (value: number) => formatPercent(value, { kind: 'ratio', decimals: 0 });
 /** A price as a share of what is owed: 1.0073 as "100.73%". */
@@ -47,8 +50,10 @@ interface Draft {
   readonly made: Readonly<Record<string, number>>;
   readonly pools: Readonly<Record<string, number>>;
   readonly notes: Readonly<Record<string, number>>;
+  /** The share of the mortgages made for sale that is sold forward, chosen here and not yet applied. */
+  readonly forward: number | null;
 }
-const EMPTY: Draft = { mode: null, cap: null, whenShort: null, made: {}, pools: {}, notes: {} };
+const EMPTY: Draft = { mode: null, cap: null, whenShort: null, made: {}, pools: {}, notes: {}, forward: null };
 
 function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly decisions: DecisionsView }) {
   const [draft, setDraft, reset] = useDraft(EMPTY);
@@ -78,6 +83,9 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
   const madeOf = (product: MortgageSaleView) => draft.made[product.id] ?? ownShare(product);
   const poolOf = (product: PoolSaleView) => draft.pools[product.id] ?? product.queued;
   const noteOf = (product: NoteSaleView) => draft.notes[product.id] ?? product.queued;
+  // Taken back from a department head, the share sold forward starts from the house's, which is what is in force.
+  const ownForward = who.takenBack ? rule.forwardShareInForce : rule.forwardShare;
+  const forward = draft.forward ?? ownForward;
 
   const patch = useMemo<DecisionPatch | null>(() => {
     const mortgageShare: Record<string, number> = {};
@@ -87,7 +95,8 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
     }
     // The queue is sent whole: every sale that is to be made when the month is played.
     const queueChanged = view.pools.some((product) => (draft.pools[product.id] ?? product.queued) !== product.queued) || view.notes.some((product) => (draft.notes[product.id] ?? product.queued) !== product.queued);
-    const next: ModePatch & { mortgagePolicy?: { holdCap?: number; sellWhenFundingShort?: boolean }; loanSales?: { mortgageShare: Record<string, number> }; poolSales?: { product: string; share: number; kind: 'paying' | 'defaulted' }[] } = { ...who.patch };
+    const next: ModePatch & { mortgagePolicy?: { holdCap?: number; sellWhenFundingShort?: boolean }; loanSales?: { mortgageShare: Record<string, number> }; poolSales?: { product: string; share: number; kind: 'paying' | 'defaulted' }[]; mortgageForwardShare?: number } = { ...who.patch };
+    if (mode !== 'delegated' && draft.forward !== null && draft.forward !== ownForward) next.mortgageForwardShare = draft.forward;
     if (mode === 'policy') {
       const changed = { ...(cap !== null && Math.abs(cap - rule.holdCap) > 1e-9 ? { holdCap: cap } : {}), ...(whenShort !== rule.sellWhenFundingShort ? { sellWhenFundingShort: whenShort } : {}) };
       if (Object.keys(changed).length > 0) next.mortgagePolicy = changed;
@@ -103,7 +112,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
     return Object.keys(next).length > 0 ? next : null;
     // `ownShare` reads the modes and the rule's view, which are listed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft, mode, saved, cap, whenShort, rule, view.mortgages, view.pools, view.notes]);
+  }, [draft, mode, saved, cap, whenShort, rule, ownForward, view.mortgages, view.pools, view.notes]);
   const decision = useDecision(patch, reset, { problem: capError });
   const offered = view.mortgages.filter((product) => product.offered || product.owed > 0);
 
@@ -222,6 +231,21 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
           </div>
         )}
         <p className={table.note}>What a buyer pays is a share of what is owed on a loan made today at the bank’s rate. The fee the bank takes on the loan comes into the gain when it is sold. A change applies to loans that close from the coming month.</p>
+        <div className={table.noteBlock} onFocus={() => setTopic('mortgageForward')}>
+          {mode === 'delegated' ? (
+            <p className={table.muted}>{`${forwardLabel(who.inForce ? rule.forwardShareInForce : rule.houseForwardShare)}: set by the head of mortgage lending.`}</p>
+          ) : (
+            <div className={table.inlineField}>
+              <Field label="Of the mortgages made for sale" hint={`A mortgage sold forward is delivered the month after at the price of the day it was made, for ${points(view.forward.cost)} of the loan: a move in rates in between then neither costs the bank nor pays it.`}>
+                {(control) => <Select {...control} className={cx(table.select)} value={String(forward)} onValueChange={(value) => setDraft((d) => ({ ...d, forward: Number(value) }))} options={choices(FORWARD_SHARES, ownForward, forwardLabel)} />}
+              </Field>
+            </div>
+          )}
+          <p className={table.muted}>
+            {view.forward.sold > 0 ? `${formatMoney(view.forward.sold)} of the loans held for sale is sold forward, at ${price(view.forward.price)} of what is owed. ` : ''}
+            {view.forward.month.delivered > 0 ? `Last month ${formatMoney(view.forward.month.delivered)} was delivered into forward sales, for ${formatMoney(Math.abs(view.forward.month.gain))} ${view.forward.month.gain < 0 ? 'less' : 'more'} than the day’s price would have brought, their cost counted.` : 'Nothing was delivered into a forward sale last month.'}
+          </p>
+        </div>
       </Panel>
 
       <Panel

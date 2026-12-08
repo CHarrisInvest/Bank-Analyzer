@@ -6079,3 +6079,84 @@ lender ends with $3.5 million of equity (3.5% of assets), and the bank left to p
 takes in $419 million of deposits against $53 million of loans and fails in February 2034: that
 last is noted for stage 12 to look at, not part of the check.
 
+
+### 2026-12-08 — Phase 5 stage 11: screens (`19_ui_ux_spec.md` §3, §6, §8; `08_deposits_funding_liquidity.md` §9; `09_securities_alm_irr.md` §7; `26_automation_and_delegation.md` §1, §5)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 10 of 10 steps. Nothing in the data pipeline changed, and no game:
+the stage is the app, three read models and the guidance text. Saves are version 35, as they were.
+
+**What was built.** Every screen of the plan's list, each looked at on this machine in both
+themes on the invented data, and in the game on the supplied data (`e2e/tour.ts`).
+
+- **Deposits > Products and rates**, rebuilt: who decides; under a policy a posture for each kind
+  of account beside the survey's range and the rate it comes to, the offset, the band, the most
+  paid on each account and the preference for new money; the accounts with their rates, by hand
+  one by one where wanted; pricing beyond the rates (rates by balance, a rate for new money, a
+  certificate special, a relationship rate, exception pricing); and the accounts offered.
+- **Rate survey, Composition and segments, Betas, Uninsured and concentration**: what the banks of
+  the bank's counties pay and where each of its accounts stands; whose the deposits are, by kind
+  of depositor and by account, with last month's flows; what they cost against the policy rate
+  and what a quarter point more would; what is over the insurance limit and the reciprocal
+  network. **Fees**: a level for each kind of checking account with what it charges and costs in
+  customers, and interchange.
+- **Treasury > Securities**, rebuilt: the portfolio; the investing rule (what it buys and in what
+  shares, one maturity, a ladder or a duration, the most of assets, the share held to maturity);
+  the investment policy; holdings by class and one by one; principal expected back; the
+  breakeven of selling and buying again; capital with every mark counted. **Trade ticket**: a
+  purchase, a ladder, a sale of chosen holdings, a move into held to maturity and out of it.
+- **Interest-rate risk**: where the bank stands and why; who decides, the hedging rule and what
+  it would order were the bank reviewed today; the board's limits; every move in rates for net
+  interest income over 12 and 24 months and the economic value of equity, and on request as the
+  forecast has the bank grow; the repricing gap as assumed and by contract; what is assumed of
+  deposits. **Hedges**: what there is to hedge, "hedge so much of what is held at fixed rates
+  for so many years", a full ticket, the book with closing, and what the orders would do to the
+  limits before they are placed.
+- **Funding**, rebuilt: who decides and the funding rule with what it reads and would do; cash
+  and spare cash; every lender; membership and advances; certificates through brokers and rate
+  boards, public funds, the network; collateral. **Contingency plan**: the waterfall put in
+  order step by step, its terms, and what a run would take against what could be raised in
+  time. **ALCO summary**: one page for the committee. **Bank > Liquidity**: the measures, the
+  board's limits, the stress scenario and how depositors read the bank, term by term.
+- **Elsewhere**: Industry > Deposit runs; the share sold forward on Lending > Loan sales; the
+  Delegation screen's rows; guidance for every new control (`ui/guidance.json`: 35 topics more).
+- **Shared pieces**: a figure reckoned for a draft (`state/use-ask.ts`), the limits with orders
+  filled (`components/LimitsEffect.tsx`), a slot for it in the guidance panel, and a keyboard
+  walk of any section for the browser tests (`e2e/support.ts`, `walkSection`).
+
+**Deviations and what was left out.**
+
+- The survey is of the bank's counties together and the mix of depositors is as it stands, not
+  county by county or over time (`08` §9; 5.11.5, 5.11.6).
+- A ticket's effect on capital, tax and liquidity is in the projection, not itemized (5.11.9).
+  The breakeven is before tax (5.11.4).
+- `19` §6's peer range is on none of the new controls, as on none before: peers' settings are
+  Phase 12's. The community bank leverage ratio's election stays on Funding until Bank > Capital
+  is built (Phase 6).
+- Two tables scroll sideways at 1,280 pixels: the deposit accounts under a policy, and the
+  repricing gap (ten spans). With the two of Phase 4: Phase 12.
+- The committed screenshots are not retaken here (`CLAUDE.md` §9.4): owed on the owner's machine.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 5.11.1 to 5.11.10). Where each of
+the board's settings is set; the limits with orders filled as the preview of a hedge and of the
+hedging rule; the forecast's net interest income on request; the breakeven reckoned on the
+screen; three read models that say what is in force beside what the player set.
+
+**Measured.**
+
+| | Stage 10 (`08dbde8`) | Stage 11 |
+|---|---|---|
+| `pnpm verify` | 10 of 10; 1,333 unit tests, 26 browser tests | 10 of 10; 1,337 unit tests, 32 browser tests; both backtests, the severe recession and the stress test of runs as they were |
+| Screens under Deposits, Treasury and Bank | 1, 2 and 2 | 6, 7 and 3, and a third under Industry |
+| Controls on them with no name, out of the keyboard's reach or with no guidance | not walked | none, on every tab (`walkSection`) |
+| The game on the supplied data, 15 months, every screen visited | | no error in the console; the screens of this stage read as their figures should (one bank run on, three on emergency borrowing, nine uneasy) |
+| The chain's ten-year game: a month, a forecast, a preview, the save | 180 and 186 ms, 98 and 87 ms, 84 and 98 ms, 24.5 MB | 216 to 235 ms, 104 to 134 ms, 101 to 160 ms, 24.5 MB (five games on this machine, which is slower than stage 10's was); the commit before, turn about with two of them: 215 and 224 ms, 118 and 107 ms, 129 and 120 ms |
+| Its last hash | `a3ed8b48ab9e96d1` | `a3ed8b48ab9e96d1`: the same game |
+
+Three things to look at when the phase is tuned. In the default county the survey's figure by
+balances for interest checking (2.4%) stands above what the highest tenth of banks pay (1.9%):
+it counts money held with no office in the county, which the range leaves out, and the two are
+now side by side on a screen. A new bank's limits on its mix of funding and on interest-rate risk
+are not judged for its first years, while deposits are no more than equity, so most of two
+screens reads "not judged yet" until then. And under a policy the bank that has funding to spare
+pays half a point under the posture it chose, which the survey screen now says in so many words.

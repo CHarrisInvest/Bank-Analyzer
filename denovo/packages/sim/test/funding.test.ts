@@ -509,6 +509,22 @@ describe('funding in a game', () => {
     expect(view.limits.every((limit) => !limit.breached)).toBe(true);
   });
 
+  it('shows the plan in force for the coming month: the player’s own by hand, the bank’s usual one under a department head', () => {
+    const game = played(1);
+    const reversed = [...houseWaterfall(catalog)].reverse();
+    expect(refused(game, { modes: { funding: 'manual' }, waterfall: reversed, fundingTerms: { advanceMonths: 12 }, minimumCashShareOfDeposits: 0.1 })).toEqual([]);
+    const own = engine.funding(game);
+    expect(own.waterfall.map((step) => step.id)).toEqual(reversed.map((entry) => entry.step));
+    expect(own.terms.advanceMonths).toBe(12);
+    // Handed to the treasurer, the screens show what the treasurer runs; the player's own plan is kept in the settings.
+    expect(refused(game, { modes: { funding: 'delegated' } })).toEqual([]);
+    const handed = engine.funding(game);
+    expect(handed.waterfall.map((step) => step.id)).toEqual(houseWaterfall(catalog).map((entry) => entry.step));
+    expect(handed.terms.advanceMonths).toBe(liquidity.waterfall.advanceMonths);
+    expect(handed.minimumCash).toBeLessThan(own.minimumCash);
+    expect(game.settings.waterfall).toEqual(reversed);
+  });
+
   it('checks a change to funding', () => {
     const game = played(1);
     expect(refused(game, { waterfall: [{ step: 'fedFunds', use: true }] })).toEqual(['waterfall: unknown']);

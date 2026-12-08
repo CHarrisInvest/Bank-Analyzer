@@ -49,7 +49,7 @@
       "risks": "Each product brings its own borrowers and its own losses. A product the bank stops is not sold: its loans stay on the books until they are repaid."
     },
     "mode": {
-      "what": "Who makes this area's decisions each month: you, a rule you set, or the department head.",
+      "what": "Who makes this area's decisions each month: you by hand, a policy you set, or a department head who runs it as the bank usually does.",
       "affects": [
         "Month change list",
         "Delegation digest"
@@ -57,7 +57,7 @@
       "risks": "Automated areas act every month without asking. Their changes are listed after each month."
     },
     "targetCashShareOfAssets": {
-      "what": "Cash above this share of total assets is invested in securities each month.",
+      "what": "The share of total assets the bank keeps in cash before any is spare. Cash above it is invested by the rule, or does what Funding says of spare cash.",
       "affects": [
         "Cash",
         "Securities",
@@ -66,28 +66,12 @@
       "risks": "Less cash earns more but leaves less to meet withdrawals and fund loans. Securities sold early to raise cash can realize a loss."
     },
     "securityClass": {
-      "what": "The kind of security bought with spare cash.",
+      "what": "The securities the rule buys with spare cash, each with its share of what is invested.",
       "affects": [
         "Securities yield",
         "Risk-weighted assets"
       ],
       "risks": "Agency debentures pay a little more than Treasuries and carry a 20% risk weight."
-    },
-    "maturityMonths": {
-      "what": "How long the securities bought run before they repay.",
-      "affects": [
-        "Securities yield",
-        "Unrealized gains and losses"
-      ],
-      "risks": "Longer securities usually pay more and lose more value when rates rise."
-    },
-    "designation": {
-      "what": "Available for sale securities are carried at market value through other comprehensive income. Held to maturity securities stay at cost.",
-      "affects": [
-        "Accumulated other comprehensive income",
-        "Equity"
-      ],
-      "risks": "Held to maturity securities are not sold to raise cash."
     },
     "minimumCashShareOfDeposits": {
       "what": "The least cash the bank keeps, as a share of deposits. Below it, the bank sells securities or borrows overnight.",
@@ -385,12 +369,403 @@
       ],
       "risks": "The selling bank manages the loan: the bank can sell its part and nothing else. A purchase counts against the limit on one borrower. Each purchase from the same bank makes what it offers next a little more trustworthy."
     },
-    "riskAppetite": {"what": "How readily the bank tightens credit standards when lenders everywhere tighten or its own loans fall behind, and how much it takes of the weaker credit tiers.", "affects": ["Credit standards in force", "Loan originations", "Charge-offs", "Tier limits in force"], "risks": "A conservative bank lends less in a downturn and loses less on what it lends then. A growth bank keeps lending when others pull back, and carries the loans made at the worst of times."},
-    "returnFloor": {"what": "The least a new loan must earn a year on the capital held against it, after expected losses, the cost of the money and servicing. Pricing is reviewed against it each quarter: a loan type that earns less is priced a level dearer, within the room pricing has, and comes back a level once it would still meet the floor.", "affects": ["Loan pricing in force", "Loan originations", "Loan yield"], "risks": "A high floor prices the bank out of the loans that earn least, which are often the safest. The return is the model’s expectation: a loan that looks rich because losses are low today can turn out poor."},
-    "workoutStance": {"what": "How the bank treats borrowers who fall behind and the property it takes: which modification program each kind of loan is offered, and how property taken is sold.", "affects": ["Loans on modified terms", "Charge-offs", "Other real estate owned", "Salaries (workout staff)"], "risks": "A patient bank charges off less and keeps more loans paying, at the cost of staff time, and some borrowers who could have paid stay behind to be offered easier terms. An aggressive bank takes its losses at once."},
-    "workoutDisposition": {"what": "One way of disposing of property taken, used for every kind of loan it can be used for, in place of the way the stance has.", "affects": ["Other real estate owned", "Gains and losses on property", "Holding costs"], "risks": "A faster sale takes a larger discount. Property listed at market is held, and paid for, for about a year."},
-    "materialRule": {"what": "The grades from which the bank puts a large loan on the watch list, asks its borrower for more collateral, and marks it not to be renewed. The grade is the one its last review gave it.", "affects": ["Watch list", "Loan review costs", "Loss on a default", "Loans renewed"], "risks": "A watched loan is reviewed every quarter, which costs money. Asked for more collateral, some borrowers who can pay take the loan to another lender. A loan not renewed is repaid at maturity or lost to the bank."},
-    "mortgageRule": {"what": "When every new mortgage that could be sold is made to be sold: while those the bank holds are more than this share of its assets, and (if chosen) while its loans have outgrown its funding.", "affects": ["Mortgages on the books", "Gains on sales of loans", "Interest income", "Share of funding lent"], "risks": "Mortgages held at a fixed rate for thirty years lose value when rates rise. Sold, they earn a gain once and no interest after, and what is sold in a month of rising rates sells for less."},
-    "allowanceRule": {"what": "How the allowance is reckoned without your setting it each month: on the model’s figure alone, or cautiously, with weight on the adverse scenarios and more added while the bank’s loans are falling behind. Applied each quarter.", "affects": ["Allowance for credit losses", "Provision for credit losses", "Net income", "Capital"], "risks": "A cautious allowance takes losses earlier than the model does, which lowers income now and leaves less to take later. It changes when the losses are booked, not what they are."}
+    "riskAppetite": {
+      "what": "How readily the bank tightens credit standards when lenders everywhere tighten or its own loans fall behind, and how much it takes of the weaker credit tiers.",
+      "affects": [
+        "Credit standards in force",
+        "Loan originations",
+        "Charge-offs",
+        "Tier limits in force"
+      ],
+      "risks": "A conservative bank lends less in a downturn and loses less on what it lends then. A growth bank keeps lending when others pull back, and carries the loans made at the worst of times."
+    },
+    "returnFloor": {
+      "what": "The least a new loan must earn a year on the capital held against it, after expected losses, the cost of the money and servicing. Pricing is reviewed against it each quarter: a loan type that earns less is priced a level dearer, within the room pricing has, and comes back a level once it would still meet the floor.",
+      "affects": [
+        "Loan pricing in force",
+        "Loan originations",
+        "Loan yield"
+      ],
+      "risks": "A high floor prices the bank out of the loans that earn least, which are often the safest. The return is the model’s expectation: a loan that looks rich because losses are low today can turn out poor."
+    },
+    "workoutStance": {
+      "what": "How the bank treats borrowers who fall behind and the property it takes: which modification program each kind of loan is offered, and how property taken is sold.",
+      "affects": [
+        "Loans on modified terms",
+        "Charge-offs",
+        "Other real estate owned",
+        "Salaries (workout staff)"
+      ],
+      "risks": "A patient bank charges off less and keeps more loans paying, at the cost of staff time, and some borrowers who could have paid stay behind to be offered easier terms. An aggressive bank takes its losses at once."
+    },
+    "workoutDisposition": {
+      "what": "One way of disposing of property taken, used for every kind of loan it can be used for, in place of the way the stance has.",
+      "affects": [
+        "Other real estate owned",
+        "Gains and losses on property",
+        "Holding costs"
+      ],
+      "risks": "A faster sale takes a larger discount. Property listed at market is held, and paid for, for about a year."
+    },
+    "materialRule": {
+      "what": "The grades from which the bank puts a large loan on the watch list, asks its borrower for more collateral, and marks it not to be renewed. The grade is the one its last review gave it.",
+      "affects": [
+        "Watch list",
+        "Loan review costs",
+        "Loss on a default",
+        "Loans renewed"
+      ],
+      "risks": "A watched loan is reviewed every quarter, which costs money. Asked for more collateral, some borrowers who can pay take the loan to another lender. A loan not renewed is repaid at maturity or lost to the bank."
+    },
+    "mortgageRule": {
+      "what": "When every new mortgage that could be sold is made to be sold: while those the bank holds are more than this share of its assets, and (if chosen) while its loans have outgrown its funding.",
+      "affects": [
+        "Mortgages on the books",
+        "Gains on sales of loans",
+        "Interest income",
+        "Share of funding lent"
+      ],
+      "risks": "Mortgages held at a fixed rate for thirty years lose value when rates rise. Sold, they earn a gain once and no interest after, and what is sold in a month of rising rates sells for less."
+    },
+    "allowanceRule": {
+      "what": "How the allowance is reckoned without your setting it each month: on the model’s figure alone, or cautiously, with weight on the adverse scenarios and more added while the bank’s loans are falling behind. Applied each quarter.",
+      "affects": [
+        "Allowance for credit losses",
+        "Provision for credit losses",
+        "Net income",
+        "Capital"
+      ],
+      "risks": "A cautious allowance takes losses earlier than the model does, which lowers income now and leaves less to take later. It changes when the losses are booked, not what they are."
+    },
+    "depositPosture": {
+      "what": "Where the policy prices a kind of account among what the banks with offices in your counties pay: at the lowest tenth of them, the middle bank, the highest tenth, or halfway between.",
+      "affects": [
+        "Deposit rates",
+        "Deposit inflows",
+        "Interest expense",
+        "Who the bank's depositors are"
+      ],
+      "risks": "Where the banks of a county are far apart, a step above the middle is a long way above it and draws money that came for the rate, which costs nearly all of every later move in rates and leaves first."
+    },
+    "depositMaxRate": {
+      "what": "The most the policy pays on this account, whatever its posture, your offset and the bank's need for funding would add up to.",
+      "affects": [
+        "Deposit rates",
+        "Interest expense",
+        "Deposit inflows"
+      ],
+      "risks": "A cap that binds holds the rate while the market moves on: the account then stops growing, and its balances begin to leave."
+    },
+    "depositNewMoneyOnly": {
+      "what": "Pays what the bank's need for funding adds as a rate for new money alone, kept for some months, in place of raising the rate on every balance.",
+      "affects": [
+        "Interest expense",
+        "Deposit inflows",
+        "Money that came for the rate"
+      ],
+      "risks": "It spares the cost of repricing every balance, and what it brings came for the rate: some of it leaves when the months are up."
+    },
+    "depositTiers": {
+      "what": "What each tier of balances in this account is paid over, or under, the account's rate.",
+      "affects": [
+        "Interest expense",
+        "Balances of larger depositors",
+        "Uninsured deposits"
+      ],
+      "risks": "A higher rate on large balances brings large accounts, much of which is over the insurance limit. Reciprocal deposits are paid what the top tier pays."
+    },
+    "depositPromotion": {
+      "what": "A rate added to an account's rate for new money alone, for a number of months, after which it is paid the account's rate.",
+      "affects": [
+        "Deposit inflows",
+        "Interest expense",
+        "Money that came for the rate"
+      ],
+      "risks": "Money brought by a promotion is the first to leave when the promotion ends or a better one is offered elsewhere."
+    },
+    "depositSpecial": {
+      "what": "One certificate at a term and a rate of your own choosing, offered beside the standard certificates.",
+      "affects": [
+        "Certificates of deposit",
+        "Interest expense",
+        "How long the bank's funding runs"
+      ],
+      "risks": "A special brings money quickly and for a fixed time. It keeps its rate until it comes due, whatever the market does meanwhile."
+    },
+    "relationshipRate": {
+      "what": "A rate added on savings and money market accounts for customers who also keep their checking account or a loan at the bank.",
+      "affects": [
+        "Interest expense",
+        "How long customers stay",
+        "Deposit inflows"
+      ],
+      "risks": "It is paid to relationship customers who would have stayed anyway, as well as to those it keeps."
+    },
+    "exceptionPricing": {
+      "what": "Lets the bank's bankers match the market's rate for businesses and wealthy households who would otherwise move their money.",
+      "affects": [
+        "Interest expense",
+        "Balances of the largest depositors",
+        "Realized beta"
+      ],
+      "risks": "What is matched is repriced with every move of the market: the larger the customers, the more of their money is paid this way."
+    },
+    "depositOffered": {
+      "what": "Whether the bank offers this account. A kind of depositor the bank has no account for brings it none of that money.",
+      "affects": [
+        "Deposit inflows",
+        "Who the bank's depositors are",
+        "Deposit mix"
+      ],
+      "risks": "An account that is stopped takes no new money. Its certificates are paid out as they come due and its other balances drift away."
+    },
+    "feeLevel": {
+      "what": "How much this kind of checking account is charged, from nothing to high: monthly and overdraft charges for households, account analysis for businesses.",
+      "affects": [
+        "Service charges on deposit accounts",
+        "Customers who leave",
+        "New customers"
+      ],
+      "risks": "High fees earn more on each account and cost accounts: more customers leave each month and fewer new ones come, so the income fades as the accounts do."
+    },
+    "investMethod": {
+      "what": "How the rule chooses maturities: everything at one maturity, spread over a ladder so that some comes due every few months, or at whatever maturity brings the whole portfolio toward a duration.",
+      "affects": [
+        "Interest income on securities",
+        "Duration of the portfolio",
+        "Interest-rate risk",
+        "Cash coming due"
+      ],
+      "risks": "Securities bought together come due together, and are all replaced at the rates of one day. A ladder gives up a little yield for cash coming due steadily."
+    },
+    "securitiesSize": {
+      "what": "The most of the bank's assets the rule holds in securities. Past it, spare cash stays in cash.",
+      "affects": [
+        "Securities",
+        "Cash",
+        "Interest income"
+      ],
+      "risks": "Securities earn more than cash and can lose value. What is in them is not there to lend until it comes due or is sold."
+    },
+    "heldToMaturityShare": {
+      "what": "The share of the portfolio the rule holds to maturity. Securities held to maturity are carried at cost, so a move in rates changes neither equity nor capital with every mark counted on the books.",
+      "affects": [
+        "Accumulated other comprehensive income",
+        "Tangible equity",
+        "Securities that can be sold"
+      ],
+      "risks": "They cannot be sold without giving up held to maturity for two years, and their losses, though in no account, are counted by depositors with money over the insurance limit."
+    },
+    "investmentLimits": {
+      "what": "The board's investment policy: the securities the bank may hold, the longest duration of its portfolio, and the most of it in each sector.",
+      "affects": [
+        "What the investing rule buys",
+        "Duration of the portfolio",
+        "Unrealized gains and losses"
+      ],
+      "risks": "A rule buys only inside the policy. A trade you order yourself is not refused: the bank is told when its portfolio stands outside the policy."
+    },
+    "securityLadder": {
+      "what": "A purchase spread evenly over rungs, one every so many months out to the longest, so that the same amount comes due at each step.",
+      "affects": [
+        "Cash",
+        "Securities",
+        "Cash coming due",
+        "Interest-rate risk"
+      ],
+      "risks": "Longer rungs pay more and lose more value when rates rise."
+    },
+    "securitySale": {
+      "what": "Sells a share of the holdings chosen when the month is played, at what they are then worth.",
+      "affects": [
+        "Cash",
+        "Gains and losses on securities",
+        "Regulatory capital",
+        "Income tax"
+      ],
+      "risks": "A loss that was left out of regulatory capital while unrealized comes into it when realized. A sale out of held to maturity, unless the securities are about to come due, makes all of it available for sale and closes held to maturity for two years."
+    },
+    "heldToMaturityTransfer": {
+      "what": "Moves securities available for sale into held to maturity at what they are worth today. What they had gained or lost stays in equity and runs off over their life.",
+      "affects": [
+        "Accumulated other comprehensive income",
+        "Securities that can be sold",
+        "Liquid assets"
+      ],
+      "risks": "From then on they are carried at cost and cannot be sold without giving up held to maturity. They can still be pledged."
+    },
+    "heldToMaturityRelease": {
+      "what": "Makes everything held to maturity available for sale and marked to market, which brings its unrecorded gain or loss into equity.",
+      "affects": [
+        "Accumulated other comprehensive income",
+        "Tangible equity",
+        "Securities that can be sold"
+      ],
+      "risks": "The bank may then hold nothing to maturity for two years."
+    },
+    "fundingRule": {
+      "what": "What the funding policy may do, beyond running the contingency plan, to keep the bank inside the board's limits on liquidity: join the Federal Home Loan Bank, use a reciprocal network, bid for public funds.",
+      "affects": [
+        "Liquid assets",
+        "Wholesale funding",
+        "Days of survival",
+        "Interest expense"
+      ],
+      "risks": "The rule acts on where the bank stood as last month closed. Money raised for a term costs more than overnight money and stays until it comes due."
+    },
+    "spareCash": {
+      "what": "Where cash above its target goes: left at the Federal Reserve, lent to other banks overnight, put into Treasury bills, or invested by the securities rule.",
+      "affects": [
+        "Interest income",
+        "Cash",
+        "Liquid assets",
+        "Interest-rate risk"
+      ],
+      "risks": "The further from cash it is put, the more it earns and the longer it takes to get back without a sale."
+    },
+    "homeLoanBank": {
+      "what": "Membership of the Federal Home Loan Bank: a lender that advances money overnight and for terms up to ten years against the bank's loans on real estate and its securities.",
+      "affects": [
+        "Borrowing capacity",
+        "Days of survival",
+        "Stock held",
+        "Dividend income"
+      ],
+      "risks": "A member buys stock to join and more against what it owes, and membership is not given up. In a run it is the one lender that lends in full at once."
+    },
+    "advanceOrder": {
+      "what": "Takes an advance from the Federal Home Loan Bank in the coming month, for the term chosen, at a fixed rate, repaid when it comes due.",
+      "affects": [
+        "Cash",
+        "Borrowings",
+        "Interest expense",
+        "Interest-rate risk"
+      ],
+      "risks": "An advance cannot be repaid early. A long one locks in today's rate, which is dear if rates fall and cheap if they rise."
+    },
+    "wholesaleCertificates": {
+      "what": "Certificates of deposit sold through brokers, or listed on a rate board, to investors across the country: what is sold in the coming month, for what term, and whether those that come due are sold again.",
+      "affects": [
+        "Deposits",
+        "Brokered deposits",
+        "Wholesale funding",
+        "Interest expense"
+      ],
+      "risks": "They cost close to what the Treasury pays, count against the board's limits on wholesale and brokered funding, and stay only while they are sold again. A bank that is not well capitalized cannot sell or renew brokered certificates."
+    },
+    "publicFunds": {
+      "what": "Bids for the deposits of local governments, at a rate set against the federal funds rate.",
+      "affects": [
+        "Deposits",
+        "Securities pledged",
+        "Interest expense",
+        "Liquid assets"
+      ],
+      "risks": "Every dollar must be secured by more than a dollar of securities, which then cannot be sold or pledged elsewhere, and the money leaves when the bank is outbid."
+    },
+    "reciprocal": {
+      "what": "Places large customers' balances over the insurance limit with other banks through a network, in insured pieces, and takes the same amount of other banks' customers' money in return.",
+      "affects": [
+        "Uninsured deposits",
+        "Run score",
+        "Days of survival",
+        "Noninterest expense"
+      ],
+      "risks": "The network charges a fee on what is placed, and takes only a well capitalized bank. Past a limit, what is placed counts as brokered deposits."
+    },
+    "waterfall": {
+      "what": "The order in which the bank turns to its sources of cash when it would otherwise end a month under its operating minimum, and which of them it uses at all.",
+      "affects": [
+        "Borrowings",
+        "Securities sold",
+        "Interest expense",
+        "What the bank may lend",
+        "Days of survival"
+      ],
+      "risks": "A step left out is not there when the others run out. If every step the bank turns to is exhausted, it cannot meet its obligations and is closed."
+    },
+    "fundingTerms": {
+      "what": "How long an advance, and brokered certificates, run when the contingency plan or the funding rule takes them.",
+      "affects": [
+        "Interest expense",
+        "When funding comes due",
+        "Interest-rate risk"
+      ],
+      "risks": "Short terms are cheaper and come due sooner, when they must be found again, perhaps in a worse month."
+    },
+    "liquidityLimits": {
+      "what": "The limits the board sets on the bank's liquidity: the least liquid assets and days of survival, the most loans against deposits, wholesale and brokered funding, and deposits with its largest depositors.",
+      "affects": [
+        "What the bank may lend, while funding is not run by hand",
+        "What the funding rule does",
+        "Alerts"
+      ],
+      "risks": "A tight limit on liquid assets or wholesale funding turns borrowers away when it binds. A loose one leaves the bank less able to outlast a run."
+    },
+    "hedgeRule": {
+      "what": "The band the hedging rule works within: the least of what is held at fixed rates it keeps hedged, the most of what there is to hedge it ever hedges, and the term of the swaps it writes.",
+      "affects": [
+        "Net interest income at risk",
+        "Economic value of equity at risk",
+        "Interest income and expense",
+        "Cash posted with the dealer"
+      ],
+      "risks": "A hedge gains when rates move one way and costs when they move the other. A standing hedge against a rise pays the difference between the fixed and the overnight rate every month rates do not rise."
+    },
+    "rateRiskLimits": {
+      "what": "The most the board lets a move in rates take off the bank's net interest income over a year, and off the economic value of its equity, for a move of each size.",
+      "affects": [
+        "What the hedging rule does",
+        "Alerts"
+      ],
+      "risks": "The limits are judged on the balance sheet held as it is. A bank outside one is told, and nothing stops it but its hedging rule or you."
+    },
+    "depositAssumptions": {
+      "what": "What the bank assumes of deposits that have no term, by kind of depositor: how long they stay, and how much of a move in the policy rate they come to be paid.",
+      "affects": [
+        "Repricing gap",
+        "Net interest income at risk",
+        "Economic value of equity"
+      ],
+      "risks": "Long lives and low betas flatter both measures. The bank is told when its deposits stop behaving as assumed, and a measure resting on a wrong assumption is wrong."
+    },
+    "hedgeSimple": {
+      "what": "Hedges a share of what the bank holds at fixed rates with a pay-fixed swap: the bank pays a fixed rate and receives the overnight rate for the years chosen.",
+      "affects": [
+        "Net interest income at risk",
+        "Economic value of equity at risk",
+        "Interest income",
+        "Cash posted with the dealer"
+      ],
+      "risks": "While the overnight rate is under the swap's fixed rate the hedge costs the difference each month. It pays if rates rise, and costs more if they fall."
+    },
+    "hedgeOrder": {
+      "what": "Strikes a swap, a cap or a floor in the coming month, at that month's rates, for the notional and the term chosen.",
+      "affects": [
+        "Net interest income at risk",
+        "Economic value of equity at risk",
+        "Interest income and expense",
+        "Cash posted with the dealer",
+        "Other comprehensive income"
+      ],
+      "risks": "A swap costs nothing to strike and may cost a great deal to hold. An option costs its premium and no more. A dealer writes a hedge only against something to hedge, and only for a bank with the capital to stand behind it."
+    },
+    "hedgeClose": {
+      "what": "Closes a hedge before its end, for what it is then worth less the dealer's spread.",
+      "affects": [
+        "Cash",
+        "Net interest income at risk",
+        "Economic value of equity at risk"
+      ],
+      "risks": "What closing brings or costs comes into income over the months the hedge had left, not at once."
+    },
+    "mortgageForward": {
+      "what": "The share of the mortgages made for sale that is sold forward on the day they are made: delivered the month after at that day's price.",
+      "affects": [
+        "Gains on sales of loans",
+        "Noninterest expense"
+      ],
+      "risks": "A forward sale costs a little on every loan and takes away both the loss when rates rise before the sale and the gain when they fall."
+    }
   }
 }

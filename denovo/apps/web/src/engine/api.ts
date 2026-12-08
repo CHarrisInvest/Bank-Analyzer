@@ -13,6 +13,17 @@ import type {
   CountyEconomy,
   CountyHazards,
   DecisionPatch,
+  DepositsView,
+  FundingView,
+  HedgeCall,
+  HedgeOrder,
+  HedgesView,
+  RateLimitView,
+  RateRiskRule,
+  RateRiskView,
+  RunsView,
+  SecuritiesView,
+  WholesaleView,
   CreditQualityView,
   LendingView,
   MaterialLoansView,
@@ -194,6 +205,28 @@ export interface OfficePlan {
   readonly impact: ImpactView | null;
 }
 
+/**
+ * What the rule for interest-rate risk would do were the bank's position reviewed now, on the
+ * settings as they stand or as a change not yet applied would leave them (26 §2). A forecast
+ * reviews no interest-rate risk, so this, and not the projection, is the preview of that rule.
+ */
+export interface RateRuleView {
+  /** The band and the term the rule works to: the player's in Policy, the house's when Delegated. */
+  readonly rule: RateRiskRule;
+  /** False while the board's limits are not judged: the rule then writes nothing. */
+  readonly judged: boolean;
+  /** The swap it would write, dollars, and the hedges it would close, by number. */
+  readonly open: { readonly instrument: 'payFixedSwap' | 'receiveFixedSwap'; readonly notional: number; readonly termMonths: number } | null;
+  readonly close: readonly number[];
+  /** Why, with the limit or the band's end at issue and where the bank stands against it. */
+  readonly why: HedgeCall['why'];
+  readonly item: string | null;
+  readonly value: number | null;
+  readonly limit: number | null;
+  /** The board's limits with those orders filled today; null where it would order nothing. */
+  readonly after: readonly RateLimitView[] | null;
+}
+
 export type LoadFailure = SaveErrorCode;
 
 export type Outcome<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: LoadFailure };
@@ -235,6 +268,22 @@ export interface EngineApi {
   programs(): ProgramsView;
   /** Lending > Participations. */
   participations(): ParticipationsView;
+  /** Deposits > Composition and segments, Betas, Uninsured and concentration, and Fees. */
+  deposits(): DepositsView;
+  /** The deposits raised in Treasury: certificates sold through brokers and rate boards, public funds, the reciprocal network. */
+  wholesale(): WholesaleView;
+  /** Treasury > Funding and Contingency plan, and Bank > Liquidity. */
+  funding(): FundingView;
+  /** Treasury > Securities and Trade ticket. */
+  securities(): SecuritiesView;
+  /** Treasury > Interest-rate risk. With `orders`, everything is measured as it would stand had those hedges been struck or closed today. */
+  rateRisk(orders?: readonly HedgeOrder[]): RateRiskView;
+  /** Treasury > Hedges. */
+  hedges(): HedgesView;
+  /** Run risk, for Bank > Liquidity and the Industry screens. */
+  runs(): RunsView;
+  /** What the rule for interest-rate risk would do now, with `patch` applied to a copy of the settings first; null where the patch is not valid or the area would be run by hand. */
+  rateRule(patch?: DecisionPatch): RateRuleView | null;
   /** The Economy screens. Each is null in a game without a simulated economy; the last four in one without counties. */
   economy(): EconomyView | null;
   rates(): RatesView | null;
@@ -279,4 +328,6 @@ export interface ForecastApi {
   fan(months: number): FanView;
   /** The change the patch would make to the next twelve months; null if the patch is not valid or the bank is closed. */
   previewImpact(patch: DecisionPatch): ImpactView | null;
+  /** Interest-rate risk with net interest income as the forecast has the bank grow, on the consensus and on each scenario's economy: a forecast for each, so it is asked for and not shown unasked. */
+  rateRiskAhead(): RateRiskView;
 }

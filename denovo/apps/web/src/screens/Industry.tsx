@@ -1,5 +1,5 @@
-import type { PeerFigure } from '@denovo/sim';
-import { DataTable, Figure, Figures, Panel, formatMoney, formatNumber, formatPercent, type DataColumn } from '@denovo/ui';
+import type { PeerFigure, RunsView } from '@denovo/sim';
+import { DataTable, Figure, Figures, Panel, formatMoney, formatNumber, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
 import { useMemo } from 'react';
 import { useGameData } from '../data/use-game-data';
 import type { CompetitorRow } from '../engine/api';
@@ -7,6 +7,7 @@ import { useGame } from '../state/game';
 import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
 import styles from './Markets.module.css';
+import { NOTED } from '../components/noted';
 
 interface Row extends CompetitorRow {
   readonly based: string;
@@ -151,6 +152,62 @@ export function PeersScreen() {
         Peers are the banks whose assets put them in the same size group today; a bank that grows moves up a group. A quarter of them are below the lower quarter and a quarter above the upper one. Their figures are their latest twelve months; yours are the months
         you have played, up to twelve.
       </p>
+    </div>
+  );
+}
+
+type RunRow = NonNullable<RunsView['otherBanks']>['largest'][number];
+
+const RUN_COLUMNS: readonly DataColumn<RunRow>[] = [
+  { id: 'name', header: 'Bank', value: (row) => row.name, width: 260, hideable: false },
+  { id: 'deposits', header: 'Deposits', kind: 'number', value: (row) => row.deposits, format: (v) => formatMoney(v as number), width: 120 },
+  { id: 'uninsured', header: 'Over the insurance limit', kind: 'number', value: (row) => row.uninsuredShare, format: (v) => ratio(v as number), width: 190 },
+  { id: 'score', header: 'Run score', kind: 'number', value: (row) => row.score, format: (v) => (v as number).toFixed(2), width: 110, description: 'What its depositors make of it: how much of their money is uninsured, its capital with its unrealized losses counted, and what it has been losing.' },
+  { id: 'months', header: 'Months run on', kind: 'number', value: (row) => row.months, width: 136 },
+  { id: 'fled', header: 'Left last month', kind: 'number', value: (row) => row.fled, format: (v) => formatMoney(v as number), width: 140 },
+  { id: 'emergency', header: 'Emergency borrowing', kind: 'number', value: (row) => row.emergency, format: (v) => formatMoney(v as number), width: 176, description: 'What it has borrowed beyond what any lender would lend it. A bank that runs out of liquidity is kept open on it, at a penalty rate.' },
+];
+
+export function BankRunsScreen() {
+  const { density } = useUi();
+  const answer = useView(async (engine) => ({ view: await engine.runs() }), []);
+  if (!answer) return null;
+  const others = answer.view.otherBanks;
+  if (!others) return <Unavailable />;
+  const { view } = answer;
+  return (
+    <div className={styles.page}>
+      <Panel title="Depositors everywhere">
+        <div className={table.stack}>
+          <Figures className={NOTED}>
+            <Figure label="Alarm among depositors" value={formatPercent(view.alarm, { kind: 'ratio', decimals: 0 })}>
+              <span>{view.facility.open ? `The Federal Reserve’s emergency facility is open for ${view.facility.monthsLeft} more ${view.facility.monthsLeft === 1 ? 'month' : 'months'}` : 'No emergency facility is open'}</span>
+            </Figure>
+            <Figure label="Banks being run on" value={formatNumber(others.running)}>
+              <span>{others.running > 0 ? `Holding ${formatMoney(others.runningDeposits)} of deposits; ${formatMoney(others.fled)} left them last month` : `Of ${formatNumber(others.banks)}`}</span>
+            </Figure>
+            <Figure label="Banks whose depositors are uneasy" value={formatNumber(others.uneasy)} />
+            <Figure label="Banks kept open on emergency borrowing" value={formatNumber(others.onEmergency)}>
+              <span>{others.onEmergency > 0 ? `Owing ${formatMoney(others.emergencyOwed)}` : ''}</span>
+            </Figure>
+            <Figure label="Your own run score" value={view.score.toFixed(2)}>
+              <span>{`Depositors grow uneasy at ${view.watch}; a run may begin from ${view.threshold}`}</span>
+            </Figure>
+          </Figures>
+          <p className={table.muted}>
+            A run at a large bank, or strain in credit markets, alarms depositors everywhere for a few months. The alarm reaches a bank as far as it is like those run on: much of its money over the insurance limit, and losses on its securities. While the emergency
+            facility is open, alarm spreads no further and the Federal Reserve lends against securities at what they cost.
+          </p>
+        </div>
+      </Panel>
+      <Panel title="Banks run on, or kept open on emergency borrowing" flush>
+        {others.largest.length === 0 ? (
+          <p className={table.note}>No bank is being run on, and none is on emergency borrowing.</p>
+        ) : (
+          <DataTable label="Banks run on" rows={others.largest} columns={RUN_COLUMNS} rowId={(row) => String(row.bank)} defaultView={{ sort: [{ id: 'deposits', desc: true }], hidden: [], filter: '' }} toolbar={false} emptyText="No bank matches." height={tableHeight(others.largest.length, density)} />
+        )}
+        <p className={table.note}>The largest are listed. A bank that runs out of liquidity is counted and kept open on emergency borrowing: no bank is closed for it yet.</p>
+      </Panel>
     </div>
   );
 }

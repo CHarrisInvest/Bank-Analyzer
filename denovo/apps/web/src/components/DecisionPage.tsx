@@ -20,6 +20,8 @@ export interface DecisionPageProps {
   readonly applyLabel: string;
   readonly onApply: () => void;
   readonly onReset: () => void;
+  /** What the draft would do that the twelve-month projection does not show (what a hedge does to the measures of interest-rate risk): set under the projection. */
+  readonly preview?: ReactNode;
   readonly children: ReactNode;
 }
 
@@ -45,7 +47,7 @@ function Effect({ label, value, text, good }: { readonly label: string; readonly
 }
 
 /** A screen of controls with its guidance beside it and one action that puts the draft in force. */
-export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyLabel, onApply, onReset, children }: DecisionPageProps) {
+export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyLabel, onApply, onReset, preview, children }: DecisionPageProps) {
   const shell = useGame((s) => s.shell);
   const guidance = guidanceConfig.controls[topic];
   const closed = shell?.status !== 'active';
@@ -121,6 +123,7 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
             {view.driver !== 'none' ? <p className={styles.muted}>{DRIVER_TEXT[view.driver]}</p> : null}
           </div>
         )}
+        {preview}
         {guidance?.risks ? (
           <>
             <h3>Risks and lags</h3>

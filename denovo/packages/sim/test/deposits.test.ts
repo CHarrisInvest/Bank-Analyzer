@@ -548,6 +548,12 @@ describe('a game with the bank in its counties’ markets', () => {
     // A department head keeps to one rate for each product, and says so; taken back, pricing starts from there.
     expect(engine.submitDecisions(game, { modes: { depositPricing: 'delegated' } }).ok).toBe(true);
     const handed = engine.advanceMonth(game);
+    // What the player had set is kept, and shown as theirs beside what is in force.
+    expect(engine.deposits(game).ownTerms).toMatchObject({ relationshipBonus: 0.002, exceptionPricing: true });
+    expect(engine.deposits(game).ownTerms.tierSpreads[at('mmda')]).toEqual([-0.002, 0, 0.004]);
+    expect(engine.deposits(game).terms).toMatchObject({ relationshipBonus: 0, exceptionPricing: false });
+    // Every kind of depositor with money at the bank has an account there, however small its share of one.
+    for (const segment of engine.deposits(game).segments) expect(segment.accounts > 0, segment.id).toBe(segment.balance > 0);
     expect(handed.changes.filter((entry) => entry.mode === 'delegated').map((entry) => entry.control)).toEqual(expect.arrayContaining(['depositTier.mmda.2', 'depositPromotion.savings', 'relationshipRate', 'exceptionPricing']));
     expect(game.decisions?.depositTerms).toEqual(plainDepositTerms(engine.catalog));
     expect(engine.submitDecisions(game, { modes: { depositPricing: 'manual' } }).ok).toBe(true);

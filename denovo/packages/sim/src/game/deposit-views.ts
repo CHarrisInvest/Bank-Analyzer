@@ -139,6 +139,8 @@ export interface DepositsView {
   readonly survey: Readonly<Record<string, { readonly p10: number; readonly median: number; readonly p90: number }>>;
   /** The pricing in force beyond the rates. */
   readonly terms: Readonly<DepositTerms> | null;
+  /** The same pricing as the player has set it, which a department head sets aside: by product, in the order of `products`. */
+  readonly ownTerms: Readonly<DepositTerms>;
   readonly fees: DepositFeesView;
   readonly segments: readonly DepositSegmentView[];
   readonly products: readonly DepositProductHoldings[];
@@ -235,7 +237,8 @@ export function depositsView(catalog: Catalog, state: Pick<GameState, 'bank' | '
       balance: balance / CENTS,
       share: total > 0 ? balance / total : 0,
       averageBalance: segment.averageBalance,
-      accounts: Math.round(balance / CENTS / segment.averageBalance),
+      // A balance smaller than the kind's average account is still somebody's account.
+      accounts: balance > 0 ? Math.max(1, Math.round(balance / CENTS / segment.averageBalance)) : 0,
       uninsured: over / CENTS,
       uninsuredShare: balance > 0 ? over / balance : (catalog.uninsuredShare[s] as number),
       forRate: (forRate[s] as number) / CENTS,
@@ -276,6 +279,7 @@ export function depositsView(catalog: Catalog, state: Pick<GameState, 'bank' | '
     },
     survey: state.franchise?.surveyRange ?? {},
     terms: state.decisions?.depositTerms ?? null,
+    ownTerms: structuredClone(state.settings.depositTerms),
     fees: feesView(catalog, state),
     segments,
     products: catalog.deposits.map((p, i): DepositProductHoldings => {
