@@ -56,9 +56,9 @@ Phase 6 follows the plan in the log, "Phase 6 plan" (2026-12-08), as the owner a
 | Stage | What | Commit |
 |---|---|---|
 | 1 | Capital in full: risk-weighted assets past due and off the balance sheet, the conservation buffer, the community bank leverage ratio in full, the bank's own capital targets, the other banks' capital on all four ratios and their dividends held to the buffer | `f1094ad6` (pull request #377, waiting to be merged) |
-| 2 | CAMELS and examinations: one rating model for every bank, the player's exam cycle, letter, cost and report, the other banks' ratings from their filings (50 problem banks) and their exams | this stage's commit (pull request #377, waiting to be merged) |
+| 2 | CAMELS and examinations: one rating model for every bank, the player's exam cycle, letter, cost and report, the other banks' ratings from their filings (50 problem banks) and their exams | `3fdace24`, `f663591f` (pull request #377, waiting to be merged) |
 
-The checks on GitHub passed for stage 1's commit (`f1094ad6`) on pull request #377: "De Novo checks" and "Checks".
+The checks on GitHub passed for stage 1's commit (`f1094ad6`) on pull request #377: "De Novo checks" and "Checks". For stage 2 they failed on its first commit (`3fdace24`, the forecast's speed test at 170 ms against 150) and passed on the second (`f663591f`), which made the forecast faster.
 
 Stage 2 as last verified (cloud session on Linux, the committed data, `pnpm verify`, 10 of 10 steps, after the forecast was made faster: the checks on GitHub had failed the stage's first commit, `3fdace2`, on the forecast's speed test): 1,379 unit tests; both backtests, the severe recession, the credit model, the stress test of runs and the 47 problem banks at the start pass; the default game earns $0.54M in the quarter to June 2029; a ten-year game holds every invariant at 238 ms a month on that machine, with a forecast in 113 ms, a preview in 130 ms and a save of 24.5 MB; 32 browser tests, screenshots not compared.
 Saves are version 39. Data version `2026-06-30-ba8e91da0b`, unchanged.
