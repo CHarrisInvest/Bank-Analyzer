@@ -59,7 +59,9 @@
     "hedgeAdjustment": "1487",
     "hedgeAssetInterest": "4160",
     "hedgeFundingInterest": "5230",
-    "hedgeOci": "9517"
+    "hedgeOci": "9517",
+    "hedgesUndesignated": "7170",
+    "civilMoneyPenalties": "8385"
   },
   "accounts": [
     { "code": "1", "name": "Assets", "class": "asset" },
@@ -227,6 +229,7 @@
     { "code": "7140", "name": "Net gains and losses on other real estate owned", "callReport": { "line": "RI 5.j", "mdrm": ["RIAD5415"] }, "y9c": { "line": "HI 5.j" } },
     { "code": "7150", "name": "Rent from other real estate owned", "callReport": { "line": "RI 5.l", "detail": "RI-E 1" }, "y9c": { "line": "HI 5.l" } },
     { "code": "7160", "name": "Fees for servicing loans for other banks", "callReport": { "line": "RI 5.f", "mdrm": ["RIADB492"] }, "y9c": { "line": "HI 5.f" } },
+    { "code": "7170", "name": "Gains and losses on hedges no longer accounted for as hedges", "callReport": { "line": "RI 5.l", "detail": "RI-E 1" }, "y9c": { "line": "HI 5.l" } },
     { "code": "7190", "name": "Other noninterest income", "callReport": { "line": "RI 5.l", "detail": "RI-E 1" }, "y9c": { "line": "HI 5.l" } },
 
     { "code": "75", "name": "Securities gains and losses", "class": "securitiesGains" },
@@ -246,6 +249,7 @@
     { "code": "8370", "name": "Fees paid for government loan guarantees", "callReport": { "line": "RI 7.d", "detail": "RI-E 2" }, "y9c": { "line": "HI 7.d" } },
     { "code": "8375", "name": "Debit card network, processing and fraud costs", "callReport": { "line": "RI 7.d", "detail": "RI-E 2.j" }, "y9c": { "line": "HI 7.d" } },
     { "code": "8380", "name": "Deposit network fees", "callReport": { "line": "RI 7.d", "detail": "RI-E 2" }, "y9c": { "line": "HI 7.d" } },
+    { "code": "8385", "name": "Civil money penalties", "callReport": { "line": "RI 7.d", "detail": "RI-E 2" }, "y9c": { "line": "HI 7.d" } },
     { "code": "8390", "name": "Other operating expenses", "callReport": { "line": "RI 7.d", "detail": "RI-E 2" }, "y9c": { "line": "HI 7.d" } },
 
     { "code": "90", "name": "Income taxes", "class": "incomeTax" },

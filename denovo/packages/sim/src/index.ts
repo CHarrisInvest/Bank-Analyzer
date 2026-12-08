@@ -300,6 +300,9 @@ export { capitalView, type CapitalView, type RatioView, type RiskGroup, type Ris
 export { capitalCounts, createIndustryCapital, type BankCapital, type IndustryCapital } from './industry/capital';
 export { createIndustrySupervision, type IndustrySupervision } from './industry/supervision';
 export { createSupervisionState, examCosts, examinerOf, playerExamFigures, playerExamScores, playerRatings, recordBreaches, stepPlayerExams, supervisionStateProblem, supervisionView, type ExamMonth, type SupervisionState, type SupervisionView } from './game/supervision';
+export { complianceCosts, complianceDrivers, complianceLevels, complianceStateProblem, createComplianceState, findingOdds, guidanceStanding, partnerOversight, partnerYear, payPenalties, penaltyAmount, programCost, programNeeds, propertyLoansHeld, propertyPastLimit, recordCompliance, type ComplianceState, type GuidanceStanding, type Penalty, type ProgramNeed } from './game/compliance';
+export { assessPenalties, bookFindings, checkFindings, conditionHolds, examFindings, examinedOverlay, FINDING, findingsScore, isProgramFinding, openFindings, recordFound, remediatedThisMonth, type Finding, type FindingsMonth } from './game/findings';
+export { complianceView, findingsView, findingView, type ComplianceProgramView, type ComplianceView, type FindingsView, type FindingView } from './game/compliance-views';
 export { bandScore, examCycle, judgeExam, RATING_SLOTS, ratingsFrom, scoreExam, storeRatings, type ExamFigures, type ExamScores, type Ratings } from './bank/camels';
 export { fundBank, fundingRoom, houseFundingPlan, houseWaterfall, lendingCapacity, lendingSources, type AutoInvest, type FundingPlan, type FundingResult, type StepRoom, type WaterfallStep } from './bank/funding';
 export { bandOf, decideAutoInvest, decideDepositRates, decideLoanPricing, fundingRatio, NO_AUTOMATION, stepAutomation, type Automation } from './agents/assemble';
@@ -314,6 +317,7 @@ export {
   type ControlSet,
   type DigestContext,
   type DecisionPatch,
+  type ComplianceLevels,
   type Modes,
   type OfficeLimits,
   type OfficeOrder,
@@ -644,6 +648,7 @@ export {
   hedgesWorth,
   hedgingOpen,
   markHedges,
+  undesignateHedges,
   openHedge,
   optionOnRate,
   quoteHedge,

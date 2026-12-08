@@ -20,6 +20,7 @@ import { closeHedge, hedgingOpen, markHedges, openHedge } from '../bank/hedges';
 import { hedgesView, withHedgeOrders, type HedgesView } from './hedge-views';
 import { capitalView, type CapitalView } from './capital-views';
 import { supervisionView, type SupervisionView } from './supervision';
+import { complianceView, type ComplianceView } from './compliance-views';
 import { createIndustrySupervision } from '../industry/supervision';
 import { runsView, type RunsView } from './run-views';
 import type { HedgeOrder } from './decisions';
@@ -186,6 +187,8 @@ export interface Engine {
   participations(state: GameState): ParticipationsView;
   /** Risk > Exams and findings: the bank's ratings, its exam cycle and reports, what an exam today would make of it, and the problem banks. */
   supervision(state: GameState): SupervisionView;
+  /** Risk > Compliance programs and Concentrations: each program's posture, standing, cost and odds of a finding; lending through partners against what third-party risk oversees; the guidance on commercial real estate; property held past the limit; the allowance and capital all in as examiners read them; civil money penalties. */
+  compliance(state: GameState): ComplianceView;
   /** Risk > Regulatory status: the bank's capital, risk-weighted assets on and off the balance sheet, each ratio beside its lines, the buffer, the leverage framework, the de novo condition and the bank's own targets; and how the other banks stand. */
   capital(state: GameState): CapitalView;
 }
@@ -427,6 +430,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     hedges: (state) => hedgesView(catalog, state),
     runs: (state) => runsView(catalog, industry, state),
     supervision: (state) => supervisionView(catalog, industry && supervision ? { model: industry, supervision } : null, state),
+    compliance: (state) => complianceView(catalog, state),
     capital: (state) => capitalView(catalog, industry && industryMonth?.runs ? { model: industry, capital: industryMonth.runs.capital } : null, state),
     programs: (state) => programsView(catalog, state),
     participations: (state) => participationsView(catalog, sellersFor(state.setup.homeState), state),

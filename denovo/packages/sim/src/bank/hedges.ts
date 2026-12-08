@@ -15,8 +15,14 @@
  * out of it into income evenly over the option's life. What a hedge closed early brought or cost
  * is taken to income evenly over the months it had left.
  *
+ * A hedge is accounted for as one only as far as there is something for it to hedge. Where the
+ * hedges set against a kind of balance stood beyond it at a month end, that much of their notional
+ * is taken out of hedge accounting at the next mark, from each in proportion: what that part had
+ * gained or lost goes to income at once (what it hedged is gone), and its gains and losses after
+ * go to income as they come. A part taken out is not put back.
+ *
  * Month order: settleHedges, the month's orders (closeHedge, openHedge), markHedges,
- * settleCollateral.
+ * undesignateHedges, settleCollateral.
  */
 import { HEDGE_INSTRUMENTS, HEDGED_ITEMS, type HedgedItem, type HedgeInstrument } from '@denovo/config';
 import { credit, debit, post, type PostingLine } from '../accounting/ledger';
@@ -56,6 +62,10 @@ export interface Hedge {
   value: number;
   /** What it paid the bank (below zero: cost it) in the last month it settled, cents. */
   settled: number;
+  /** The share of its notional accounted for as a hedge: 1 when struck, less once it has outgrown what it hedges. */
+  designated: number;
+  /** What the part no longer accounted for as a hedge was worth when last marked, cents: its gains and losses are income. */
+  outside: number;
 }
 
 /** What a hedge closed early brought (below zero: cost), not yet taken to income, and the months that is spread over. */
@@ -81,9 +91,12 @@ export interface HedgeMonth {
   ended: number;
   premiumsPaid: number;
   closeProceeds: number;
+  /** Notional taken out of hedge accounting, and what hedges no longer accounted for as such took to income (below zero: a loss). */
+  undesignated: number;
+  undesignatedIncome: number;
 }
 
-const noMonth = (): HedgeMonth => ({ assetInterest: 0, fundingInterest: 0, premiumExpensed: 0, released: 0, collateralInterest: 0, opened: 0, closed: 0, ended: 0, premiumsPaid: 0, closeProceeds: 0 });
+const noMonth = (): HedgeMonth => ({ assetInterest: 0, fundingInterest: 0, premiumExpensed: 0, released: 0, collateralInterest: 0, opened: 0, closed: 0, ended: 0, premiumsPaid: 0, closeProceeds: 0, undesignated: 0, undesignatedIncome: 0 });
 
 export interface HedgeBook {
   held: Hedge[];
@@ -93,11 +106,13 @@ export interface HedgeBook {
   collateral: number;
   /** By hedged item (`HEDGED_ITEMS`): 1 where the hedges set against it stood beyond it at the last month end. */
   beyond: Uint8Array;
+  /** By hedged item: the notional of the hedges accounted for as such beyond what they hedge at the last month end, cents, taken out of hedge accounting at the next mark. */
+  outgrown: Float64Array;
   month: HedgeMonth;
 }
 
 export function createHedgeBook(): HedgeBook {
-  return { held: [], deferred: [], nextId: 1, collateral: 0, beyond: new Uint8Array(HEDGED_ITEMS.length), month: noMonth() };
+  return { held: [], deferred: [], nextId: 1, collateral: 0, beyond: new Uint8Array(HEDGED_ITEMS.length), outgrown: new Float64Array(HEDGED_ITEMS.length), month: noMonth() };
 }
 
 /** The rate the index is expected at in each of the coming `months` months, a year, and what a dollar paid at each month's end is worth today: both from 1 to `months`. */
@@ -239,9 +254,10 @@ export interface HedgeTotals {
   readonly adjustment: number;
   /** What cash-flow hedges, and those closed early, hold in accumulated other comprehensive income, before tax (below zero: a loss). */
   readonly oci: number;
-  /** Notional by hedged item (`HEDGED_ITEMS`), and of swaps alone. */
+  /** Notional by hedged item (`HEDGED_ITEMS`), and of swaps alone; and by hedged item, the notional accounted for as a hedge. */
   readonly notional: readonly number[];
   readonly swaps: number;
+  readonly designated: readonly number[];
 }
 
 export function hedgeTotals(book: HedgeBook): HedgeTotals {
@@ -251,20 +267,24 @@ export function hedgeTotals(book: HedgeBook): HedgeTotals {
   let oci = 0;
   let swaps = 0;
   const notional = HEDGED_ITEMS.map(() => 0);
+  const designated = HEDGED_ITEMS.map(() => 0);
   for (const hedge of book.held) {
     if (hedge.value > 0) gains += hedge.value;
     else losses -= hedge.value;
-    if (HEDGE_ACCOUNTING[hedge.instrument] === 'fairValue') adjustment -= hedge.value;
-    else oci += hedge.value - hedge.premiumLeft;
+    // What is no longer accounted for as a hedge has gone to income.
+    const kept = hedge.value - hedge.outside;
+    if (HEDGE_ACCOUNTING[hedge.instrument] === 'fairValue') adjustment -= kept;
+    else oci += kept - hedge.premiumLeft;
     const item = HEDGED_ITEMS.indexOf(HEDGE_ITEM[hedge.instrument]);
     notional[item] = (notional[item] as number) + hedge.notional;
+    designated[item] = (designated[item] as number) + (hedge.designated === 1 ? hedge.notional : hedge.notional * hedge.designated);
     if (isSwap(hedge.instrument)) swaps += hedge.notional;
   }
   for (const entry of book.deferred) {
     if (HEDGE_ACCOUNTING[entry.instrument] === 'fairValue') adjustment -= entry.amount;
     else oci += entry.amount;
   }
-  return { gains, losses, adjustment: adjustment + 0, oci: oci + 0, notional, swaps };
+  return { gains, losses, adjustment: adjustment + 0, oci: oci + 0, notional, swaps, designated };
 }
 
 /** What cash-flow hedges hold in accumulated other comprehensive income, before tax, cents. */
@@ -347,24 +367,67 @@ export function markHedges(catalog: Catalog, bank: PlayerBank, period: number, r
   const curve = hedgeCurve(catalog, rates, Math.max(1, longest));
   let toOci = 0;
   let toAdjustment = 0;
+  let toIncome = 0;
   for (const hedge of book.held) {
     let worth = roundHalfAway(hedgeWorth(catalog, rates, hedge.instrument, hedge.notional, hedge.rate, hedge.left, curve));
     // A bought option is never a debt.
     if (!isSwap(hedge.instrument)) worth = Math.max(0, worth);
-    const change = worth - hedge.value;
+    // The part no longer accounted for as a hedge takes its share of the change to income.
+    const outside = hedge.designated === 1 ? 0 : roundHalfAway(worth * (1 - hedge.designated));
+    const income = outside - hedge.outside;
+    const change = worth - hedge.value - income;
     hedge.value = worth + 0;
+    hedge.outside = outside + 0;
+    toIncome += income;
     if (HEDGE_ACCOUNTING[hedge.instrument] === 'fairValue') toAdjustment += change;
     else toOci += change;
     if (hedge.left === 0) book.month.ended += hedge.notional;
   }
+  book.month.undesignatedIncome += toIncome;
   const after = hedgeTotals(book);
-  post(chart, bank.ledger, {
-    period,
-    phase: 'securities',
-    source: 'hedges.marked',
-    lines: [move(roles.hedgeGains, after.gains - before.gains, 'debit'), move(roles.hedgeLosses, after.losses - before.losses, 'credit'), move(roles.hedgeOci, toOci, 'credit'), move(roles.hedgeAdjustment, -toAdjustment, 'debit')],
-  });
+  const lines = [move(roles.hedgeGains, after.gains - before.gains, 'debit'), move(roles.hedgeLosses, after.losses - before.losses, 'credit'), move(roles.hedgeOci, toOci, 'credit'), move(roles.hedgeAdjustment, -toAdjustment, 'debit')];
+  if (toIncome !== 0) lines.push(move(roles.hedgesUndesignated, toIncome, 'credit'));
+  post(chart, bank.ledger, { period, phase: 'securities', source: 'hedges.marked', lines });
   book.held = book.held.filter((hedge) => hedge.left > 0);
+}
+
+/**
+ * After the month's mark: the notional that stood beyond what it hedges at the last month end
+ * (`book.outgrown`) is taken out of hedge accounting, from each hedge set against that kind of
+ * balance in proportion to what of it is still accounted for as a hedge. What the part taken out
+ * had gained or lost, in other comprehensive income or against the hedged loans, goes to income;
+ * so does what of an option's premium it had not yet taken there.
+ */
+export function undesignateHedges(catalog: Catalog, bank: PlayerBank, period: number): void {
+  const { roles, chart } = catalog;
+  const book = bank.hedges;
+  if (!book.outgrown.some((amount) => amount > 0)) return;
+  const designated = hedgeTotals(book).designated;
+  let fromAdjustment = 0;
+  let fromOci = 0;
+  HEDGED_ITEMS.forEach((item, at) => {
+    const over = book.outgrown[at] as number;
+    const held = designated[at] as number;
+    book.outgrown[at] = 0;
+    if (!(over > 0) || !(held > 0)) return;
+    const share = Math.min(1, over / held);
+    for (const hedge of book.held) {
+      if (HEDGE_ITEM[hedge.instrument] !== item || !(hedge.designated > 0)) continue;
+      const moved = share === 1 ? hedge.value - hedge.outside : roundHalfAway((hedge.value - hedge.outside) * share);
+      const premium = share === 1 ? hedge.premiumLeft : roundHalfAway(hedge.premiumLeft * share);
+      book.month.undesignated += hedge.notional * hedge.designated * share;
+      hedge.designated = share === 1 ? 0 : hedge.designated * (1 - share);
+      hedge.outside += moved;
+      hedge.premiumLeft -= premium;
+      if (HEDGE_ACCOUNTING[hedge.instrument] === 'fairValue') fromAdjustment += moved;
+      else fromOci += moved - premium;
+    }
+  });
+  const income = fromAdjustment + fromOci;
+  book.month.undesignatedIncome += income;
+  if (income === 0 && fromAdjustment === 0) return;
+  // What fair-value hedges had set against the hedged loans comes off them; what cash-flow hedges held in other comprehensive income comes out of it.
+  post(chart, bank.ledger, { period, phase: 'securities', source: 'hedges.undesignated', lines: [move(roles.hedgeAdjustment, fromAdjustment, 'debit'), move(roles.hedgeOci, -fromOci, 'credit'), move(roles.hedgesUndesignated, income, 'credit')] });
 }
 
 /** The cash a dealer holds against the bank's swaps: a share of their notional, and what they have together lost. */
@@ -426,7 +489,7 @@ export function openHedge(catalog: Catalog, bank: PlayerBank, period: number, ra
   const quote = quoteHedge(catalog, rates, totalAssets(catalog, bank.ledger.balances), request.instrument, notional, request.termMonths, request.strike);
   // An option is paid for now, and carried at what was paid until it is next marked.
   if (quote.premium > 0) post(chart, bank.ledger, { period, phase: 'securities', source: 'hedges.premiumPaid', lines: [debit(roles.hedgeGains, cents(quote.premium)), credit(roles.cash, cents(quote.premium))] });
-  book.held.push({ id: book.nextId, instrument: request.instrument, notional, rate: quote.rate, termMonths: request.termMonths, left: request.termMonths, opened: period, premium: quote.premium, premiumLeft: quote.premium, value: quote.premium, settled: 0 });
+  book.held.push({ id: book.nextId, instrument: request.instrument, notional, rate: quote.rate, termMonths: request.termMonths, left: request.termMonths, opened: period, premium: quote.premium, premiumLeft: quote.premium, value: quote.premium, settled: 0, designated: 1, outside: 0 });
   book.nextId += 1;
   book.month.opened += notional;
   book.month.premiumsPaid += quote.premium;
@@ -455,15 +518,16 @@ export function closeHedge(catalog: Catalog, bank: PlayerBank, period: number, r
   if (!hedge || hedge.left <= 0) return null;
   const proceeds = closeValue(catalog, rates, totalAssets(catalog, bank.ledger.balances), hedge);
   const fairValue = HEDGE_ACCOUNTING[hedge.instrument] === 'fairValue';
-  // The hedge leaves the books at what it was carried at; what it brought over or under that goes where its gains and losses went.
+  // The hedge leaves the books at what it was carried at; what it brought over or under that goes where its gains and losses went: to income for the part no longer accounted for as a hedge.
   const over = proceeds - hedge.value;
-  post(chart, bank.ledger, {
-    period,
-    phase: 'securities',
-    source: 'hedges.closed',
-    lines: [move(roles.cash, proceeds, 'debit'), hedge.value >= 0 ? credit(roles.hedgeGains, cents(hedge.value)) : debit(roles.hedgeLosses, cents(-hedge.value)), fairValue ? move(roles.hedgeAdjustment, -over, 'debit') : move(roles.hedgeOci, over, 'credit')],
-  });
-  const deferred = fairValue ? proceeds : proceeds - hedge.premiumLeft;
+  const overOutside = hedge.designated === 1 ? 0 : roundHalfAway(over * (1 - hedge.designated));
+  const overKept = over - overOutside;
+  const lines = [move(roles.cash, proceeds, 'debit'), hedge.value >= 0 ? credit(roles.hedgeGains, cents(hedge.value)) : debit(roles.hedgeLosses, cents(-hedge.value)), fairValue ? move(roles.hedgeAdjustment, -overKept, 'debit') : move(roles.hedgeOci, overKept, 'credit')];
+  if (overOutside !== 0) lines.push(move(roles.hedgesUndesignated, overOutside, 'credit'));
+  post(chart, bank.ledger, { period, phase: 'securities', source: 'hedges.closed', lines });
+  book.month.undesignatedIncome += overOutside;
+  const kept = proceeds - hedge.outside - overOutside;
+  const deferred = fairValue ? kept : kept - hedge.premiumLeft;
   if (deferred !== 0) book.deferred.push({ instrument: hedge.instrument, amount: deferred, left: hedge.left });
   book.held.splice(at, 1);
   book.month.closed += hedge.notional;
@@ -494,6 +558,9 @@ export function hedgeProblems(catalog: Catalog, book: HedgeBook): string[] {
     if (hedge.premiumLeft > hedge.premium) problems.push(`hedge ${hedge.id} has ${hedge.premiumLeft} cents of premium left of ${hedge.premium} paid`);
     if (!Number.isInteger(hedge.left) || hedge.left < 1 || hedge.left > hedge.termMonths) problems.push(`hedge ${hedge.id} has ${hedge.left} months left of ${hedge.termMonths}`);
     if (!Number.isFinite(hedge.rate) || hedge.rate < 0) problems.push(`hedge ${hedge.id} is struck at ${hedge.rate}`);
+    if (!(hedge.designated >= 0 && hedge.designated <= 1)) problems.push(`hedge ${hedge.id} is accounted for as a hedge in a share of ${hedge.designated}`);
+    whole(`what the part of hedge ${hedge.id} no longer a hedge is worth`, hedge.outside, true);
+    if (hedge.designated === 1 && hedge.outside !== 0) problems.push(`hedge ${hedge.id} is all a hedge, and ${hedge.outside} cents of it is not`);
   }
   for (const entry of book.deferred) {
     whole('what a hedge closed early left to take to income', entry.amount, true);

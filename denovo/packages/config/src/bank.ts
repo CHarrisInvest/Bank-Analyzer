@@ -5,6 +5,7 @@
  */
 import { borrowingConfig, type BorrowingConfig } from './borrowing';
 import { coaConfig, type CoaConfig } from './coa';
+import { complianceConfig, type ComplianceConfig } from './compliance';
 import { cohortsConfig, type CohortsConfig } from './cohorts';
 import { creditConfig, tiersConfig, type CreditConfig, type TiersConfig } from './credit';
 import { depositBehaviorConfig, type DepositBehaviorConfig } from './deposit-behavior';
@@ -79,6 +80,8 @@ export interface BankConfig {
   readonly capital: CapitalConfig;
   /** Examinations and CAMELS ratings. */
   readonly exams: ExamsConfig;
+  /** Compliance programs, examiners' findings and civil money penalties. */
+  readonly compliance: ComplianceConfig;
   /** Wholesale borrowing and its collateral; then the contingency funding waterfall, what spare cash does and the limits on liquidity. */
   readonly borrowing: BorrowingConfig;
   readonly liquidity: LiquidityConfig;
@@ -130,6 +133,7 @@ export const bankConfig: BankConfig = {
   tax: taxConfig,
   capital: capitalConfig,
   exams: examsConfig,
+  compliance: complianceConfig,
   borrowing: borrowingConfig,
   liquidity: liquidityConfig,
   runs: runsConfig,

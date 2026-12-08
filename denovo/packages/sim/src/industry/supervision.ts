@@ -122,6 +122,9 @@ export function createIndustrySupervision(model: IndustryModel, capital: Industr
       chargeOffs: ratio(year(state, bank, RESULT_AT.chargeOffs), throughCycleLoss(state, bank) * peer),
       concentration: total > 0 ? Math.max(sum(state, bank, creLines) / (guidance.commercialRealEstate.ofCapital * total), sum(state, bank, constructionLines) / (guidance.construction.ofCapital * total)) : 0,
       breaches: null,
+      // The other banks keep no compliance programs and are given no findings: management is judged on the rest.
+      findings: null,
+      compliance: null,
       growth: deNovo || !(yearAgo > 0) ? null : assets / yearAgo - 1,
       efficiency: deNovo || !(revenue > 0) ? null : year(state, bank, RESULT_AT.noninterestExpense) / revenue,
       returnOnAssets: ratio(year(state, bank, RESULT_AT.netIncome), averageAssets > 0 ? averageAssets : assets),

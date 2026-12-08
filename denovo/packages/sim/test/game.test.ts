@@ -388,17 +388,19 @@ describe('ten years', () => {
 
 describe('projection', () => {
   it('projects the months ahead without touching the game, and matches what then happens', () => {
-    // A bank of consumer loans: it makes no loan one at a time, so nothing in its months is drawn.
-    const state = engine.newGame(setup({ businessModel: 'consumer' }));
-    engine.advance(state, { target: { months: 6 }, stopOn: [] });
+    // A bank of consumer loans: it makes no loan one at a time, so nothing in its months is drawn. 2026-12-08 (Phase 6 stage 3): its
+    // compliance programs are given no odds of a finding, which an exam draws and a forecast cannot know of.
+    const sure = createEngine({ ...config, compliance: { ...config.compliance, programs: Object.fromEntries(Object.entries(config.compliance.programs).map(([id, program]) => [id, { ...program, findingOdds: 0 }])) as typeof config.compliance.programs } }, { checkInvariants: true });
+    const state = sure.newGame(setup({ businessModel: 'consumer' }));
+    sure.advance(state, { target: { months: 6 }, stopOn: [] });
     const before = structuredClone(state);
-    const projected = engine.project(state, 24);
+    const projected = sure.project(state, 24);
     expect(state).toEqual(before);
     expect(projected.map((s) => s.month)).toEqual(Array.from({ length: 24 }, (_, i) => 6 + i));
-    // With no economy and no loan made one at a time, nothing is random: the path with unchanged settings is the projection.
-    engine.advance(state, { target: { months: 24 }, stopOn: [] });
+    // With no economy, no loan made one at a time and nothing found by chance, nothing is random: the path with unchanged settings is the projection.
+    sure.advance(state, { target: { months: 24 }, stopOn: [] });
     expect(state.summaries).toEqual(projected);
-    expect(() => engine.project(state, 0)).toThrow(RangeError);
+    expect(() => sure.project(state, 0)).toThrow(RangeError);
   });
 });
 

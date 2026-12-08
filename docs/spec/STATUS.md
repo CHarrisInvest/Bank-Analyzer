@@ -4,11 +4,12 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**As of 2026-12-08, Phase 6 stages 1 (capital in full) and 2 (CAMELS and examinations) are done**
-and wait in pull request #377 to be merged into `de-novo` (the log, "Phase 6 stage 1" and "Phase 6
-stage 2"). The Phase 6 plan is in the log ("Phase 6 plan", 2026-12-08), and the owner answered its
-seven decisions as recommended (`OWNER_DECISIONS.md` 6.P1 to 6.P7). **Next is Phase 6 stage 3:
-compliance programs, concentrations and findings.**
+**As of 2026-12-08, Phase 6 stages 1 (capital in full), 2 (CAMELS and examinations) and 3 (compliance
+programs, concentrations and findings) are done.** Stages 1 and 2 were merged into `de-novo` with pull
+request #377; stage 3 waits in its own pull request to be merged (the log, "Phase 6 stage 3"). The
+Phase 6 plan is in the log ("Phase 6 plan", 2026-12-08), and the owner answered its seven decisions
+as recommended (`OWNER_DECISIONS.md` 6.P1 to 6.P7). **Next is Phase 6 stage 4: enforcement, prompt
+corrective action and the de novo period.**
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -55,39 +56,38 @@ Phase 6 follows the plan in the log, "Phase 6 plan" (2026-12-08), as the owner a
 
 | Stage | What | Commit |
 |---|---|---|
-| 1 | Capital in full: risk-weighted assets past due and off the balance sheet, the conservation buffer, the community bank leverage ratio in full, the bank's own capital targets, the other banks' capital on all four ratios and their dividends held to the buffer | `f1094ad6` (pull request #377, waiting to be merged) |
-| 2 | CAMELS and examinations: one rating model for every bank, the player's exam cycle, letter, cost and report, the other banks' ratings from their filings (50 problem banks) and their exams | `3fdace24`, `f663591f` (pull request #377, waiting to be merged) |
+| 1 | Capital in full: risk-weighted assets past due and off the balance sheet, the conservation buffer, the community bank leverage ratio in full, the bank's own capital targets, the other banks' capital on all four ratios and their dividends held to the buffer | `f1094ad6` (pull request #377) |
+| 2 | CAMELS and examinations: one rating model for every bank, the player's exam cycle, letter, cost and report, the other banks' ratings from their filings (50 problem banks) and their exams | `3fdace24`, `f663591f` (pull request #377) |
+| 3 | Compliance programs, concentrations and findings: five programs costed by size and complexity, examiners' findings with conditions and deadlines, civil money penalties, the allowance's build, a hedge outgrown taken out of hedge accounting | see the log (pull request waiting to be merged) |
 
 The checks on GitHub passed for stage 1's commit (`f1094ad6`) on pull request #377: "De Novo checks" and "Checks". For stage 2 they failed on its first commit (`3fdace24`, the forecast's speed test at 170 ms against 150) and passed on the second (`f663591f`), which made the forecast faster.
 
-Stage 2 as last verified (cloud session on Linux, the committed data, `pnpm verify`, 10 of 10 steps, after the forecast was made faster: the checks on GitHub had failed the stage's first commit, `3fdace2`, on the forecast's speed test): 1,379 unit tests; both backtests, the severe recession, the credit model, the stress test of runs and the 47 problem banks at the start pass; the default game earns $0.54M in the quarter to June 2029; a ten-year game holds every invariant at 238 ms a month on that machine, with a forecast in 113 ms, a preview in 130 ms and a save of 24.5 MB; 32 browser tests, screenshots not compared.
-Saves are version 39. Data version `2026-06-30-ba8e91da0b`, unchanged.
+Stage 3 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 10 of 10 steps, 1,397 unit tests; both backtests, the severe recession, the credit model, the stress test of runs and the problem banks at the start pass; the default game earns $0.55M in the quarter to June 2029 and draws seven findings over ten years, six met and none past due; a ten-year game holds every invariant at 204 ms a month on that machine, with a forecast in 105 ms, a preview in 106 ms and a save of 24.5 MB; 32 browser tests, screenshots not compared.
+Saves are version 40. Data version `2026-06-30-ba8e91da0b`, unchanged.
 
 ## Next
 
-**Phase 6 stage 3, compliance programs, concentrations and findings** (the log, "Phase 6 plan": the
-five programs and their cost, a new decision area (6.P4); the findings, each a condition and a
-deadline: the board's limits passed, deposit assumptions off, the investment policy, capital all
-in, concentrations, property held past the limit, lending through partners beyond what third-party
-risk oversees, the allowance; civil money penalties; a hedge that has outgrown what it hedges taken
-out of hedge accounting), then the stages of the plan in order: 4 enforcement, prompt corrective
-action and the de novo period; 5 CRA; 6 applications and charters; 7 assessments, the fund,
-thresholds and step costs; 8 failure and resolution; 9 Policy and Delegated modes; 10 screens; 11
-acceptance. Each stage in a fresh session once the owner says so (`CLAUDE.md` §8.10). Where a
-setting, a step of the month, a config file and a decision screen are added is in `CLAUDE.md` §8.7.
-The other banks' capital is `industry/capital.ts` and their exams `industry/supervision.ts`
-(`parts.supervision`); the player's capital `bank/capital.ts` and exams `game/supervision.ts`,
-read as `engine.capital` and `engine.supervision`; the ratings are reckoned in `bank/camels.ts`.
-`pnpm sim:run --regulation` prints them: later stages extend it. Stage 3's findings and compliance
-feed the management component: management's own metrics are in `EXAM_METRICS`.
+**Phase 6 stage 4, enforcement, prompt corrective action and the de novo period** (the log, "Phase 6
+plan": the ladder from a finding to a consent order and the problem bank list, and the statutory
+limits of each capital category; the approved three-year business plan, kept by quarter from the new
+game's projection, and the non-objection a departure from it needs; the other banks under enforcement
+turn around), then the stages of the plan in order: 5 CRA; 6 applications and charters; 7
+assessments, the fund, thresholds and step costs; 8 failure and resolution; 9 Policy and Delegated
+modes (compliance becomes an area: its settings are `compliancePrograms`, `game/decisions/compliance.ts`);
+10 screens; 11 acceptance. Each stage in a fresh session once the owner says so (`CLAUDE.md` §8.10).
+Where a setting, a step of the month, a config file and a decision screen are added is in `CLAUDE.md`
+§8.7. The other banks' capital is `industry/capital.ts` and their exams `industry/supervision.ts`; the
+player's capital `bank/capital.ts`, exams `game/supervision.ts`, findings `game/findings.ts` and
+programs `game/compliance.ts`, read as `engine.capital`, `engine.supervision` and `engine.compliance`.
+`pnpm sim:run --regulation` prints them: later stages extend it. Stage 4 escalates what stage 3 leaves
+past due (a finding's status is `FINDING.pastDue`) and draws the penalties that come with a consent
+order; stage 3 found that a bank skimping on its programs comes out ahead while nothing prices its
+ratings (the log, "Phase 6 stage 3").
 
 ### Left for later phases
 
-- Phase 6 (each has its stage in the plan): closing the banks that run out of liquidity or capital, which are now run on again and again and kept open on emergency borrowing, and the guarantee of a failing bank's deposits (5.9.10, 5.9.11); a hedge that has outgrown what it hedges taken out of hedge accounting (5.8.5); examiners on the limits on interest-rate risk and on what a bank assumes of its
-  deposits (5.7.4, 5.7.6); Reserve Bank stock, with the charter (5.6.1); examiners on the investment policy and on capital all in; the waiver that lets an adequately capitalized bank take brokered deposits, and
-  brokered deposits in the insurance assessment (5.4.4); capital rules and examiners on third-party lending, concentrations and approvals,
-  an approval lost, and what bounds lending through partners (`OWNER_DECISIONS.md` 4.9.1,
-  4.9.6, 4.11.4); the limit on how long property may be held (4.8.4); concentration caps as a
+- Phase 6 (each has its stage in the plan): closing the banks that run out of liquidity or capital, which are now run on again and again and kept open on emergency borrowing, and the guarantee of a failing bank's deposits (5.9.10, 5.9.11); Reserve Bank stock, with the charter (5.6.1); the waiver that lets an adequately capitalized bank take brokered deposits, and
+  brokered deposits in the insurance assessment (5.4.4); approvals weighed on the rating and an approval lost (`OWNER_DECISIONS.md` 4.9.6); concentration caps as a
   lending policy.
 - Phase 7: a loan term that requires a deposit relationship (`07` §3.3; 5.7.13); fee schedules, account features and satisfaction (fees are a level until then); what making a mortgage costs in staff, and the commission on one sold (4.9.2);
   whether each loan product takes only its own share of its market (4.11.3). Operating costs
@@ -117,7 +117,13 @@ feed the management component: management's own metrics are in `EXAM_METRICS`.
 
 ## Waiting on the owner
 
-No decision. Phase 6 stage 2 took eight decisions as it recommended (`OWNER_DECISIONS.md` 6.2.1 to
+No decision. Phase 6 stage 3 took twelve decisions as it recommended (`OWNER_DECISIONS.md` 6.3.1 to
+6.3.12), which are the owner's to read and to overturn, and answered 4.8.4, 4.9.1, 4.11.4 and 5.8.5:
+6.3.1 counts what a program costs at the standard as already in the operating cost lines; 6.3.4
+draws civil money penalties from weak programs now, before enforcement; 6.3.8 has each partner
+program cost $180,000 a year across the programs, which takes the bank that accepts every partner
+to a problem bank; 6.3.9 builds the allowance while examiners' finding on it stands (07 §9); 6.3.11
+takes the part of a hedge that has outgrown what it hedges out of hedge accounting. Phase 6 stage 2 took eight decisions as it recommended (`OWNER_DECISIONS.md` 6.2.1 to
 6.2.8), which are the owner's to read and to overturn: 6.2.1 has capital rule the composite beside
 asset quality and management; 6.2.2 judges charge-offs against peers in the same economy; 6.2.5
 fits the bands to give the problem banks of June 2026 (50); 6.2.6 sets the cycle and an exam's cost.
@@ -188,7 +194,9 @@ correction changes that file alone. And the Call Report lines and codes of the f
 accounts stage 1 of Phase 5 added to `denovo/packages/config/data/accounting/coa.json` (5.1.7),
 and of the two stage 4 added (8375 and 8380: 5.4.10), the five stage 5 added (2217, 5217,
 2225, 5225 and 4240: 5.5.11), the six stage 6 added (1315, 4222, 4224, 4226, 7520 and 9515:
-5.6.13) and the eight stage 8 added (1487, 1640, 1642, 2360, 4160, 4250, 5230 and 9517: 5.8.12).
+5.6.13) and the eight stage 8 added (1487, 1640, 1642, 2360, 4160, 4250, 5230 and 9517: 5.8.12),
+and the two Phase 6 stage 3 added (7170, gains and losses on hedges no longer accounted for as hedges,
+and 8385, civil money penalties).
 
 A stage takes its decisions as it recommends and records them in `OWNER_DECISIONS.md` in its
 own commit (`CLAUDE.md` §8.8). Only what must have the owner's own answer is listed here: a
@@ -206,7 +214,10 @@ reasons, or because a step could not run, is listed here until it is done.
   2026-12-07; `OWNER_DECISIONS.md` W12). The reference images in
   `denovo/apps/web/e2e/snapshots/` were taken with Edge on Windows and are compared only there,
   so a cloud session cannot retake them. Delete the files there, run
-  `pnpm --filter @denovo/web e2e:update` and look at the new images. Phase 6 stage 2 changed no
+  `pnpm --filter @denovo/web e2e:update` and look at the new images. Phase 6 stage 3 changed no
+  screen; Home has the words for six more alerts (findings in a report, met and past due, a civil
+  money penalty, property past the limit, hedges taken out of hedge accounting), and the default game
+  pays for remediating its findings from its fourteenth month. Phase 6 stage 2 changed no
   screen; the default game pays for its exams from its twelfth month, and Home has the words for
   two more alerts (the examiners' first-day letter, their report). Phase 6 stage 1 changed no
   screen and no figure of the default game: Home has the words for three more alerts (capital

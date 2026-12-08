@@ -112,6 +112,8 @@ export interface TaxMonth {
   readonly rate: number;
   readonly quarterEnd: boolean;
   readonly yearEnd: boolean;
+  /** Expenses of the month that are never deductible (civil money penalties: 17 §2), cents. */
+  readonly nondeductible?: number;
 }
 
 /**
@@ -153,9 +155,9 @@ export function accrueIncomeTax(catalog: Catalog, bank: PlayerBank, period: numb
   const tax = bank.tax;
   const { rate } = month;
 
-  // Taxable income: book income, with loan losses deducted when charged off rather than when provided for.
+  // Taxable income: book income, with loan losses deducted when charged off rather than when provided for, and what is never deductible added back.
   const allowance = sumAllowance(bank);
-  const taxable = pretaxIncome(catalog, bank.ledger.balances) + (allowance - tax.allowanceForLoansAtLastStep) + exemptInterestAdjustment(catalog, bank, rate);
+  const taxable = pretaxIncome(catalog, bank.ledger.balances) + (allowance - tax.allowanceForLoansAtLastStep) + exemptInterestAdjustment(catalog, bank, rate) + (month.nondeductible ?? 0);
   tax.allowanceForLoansAtLastStep = allowance;
   tax.taxableIncome = taxable;
   tax.ytdTaxableIncome += taxable;

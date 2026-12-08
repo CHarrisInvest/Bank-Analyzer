@@ -47,6 +47,8 @@ const SOUND: ExamFigures = {
   uninsured: 0.25,
   rateRiskUse: 0.4,
   marksToCapital: 0.05,
+  findings: 0,
+  compliance: 1.2,
   deNovo: false,
   emergency: false,
   assumptionsOff: false,
@@ -87,7 +89,7 @@ describe('what examiners make of a bank', () => {
   const WEAKNESSES: readonly { readonly component: CamelsComponent; readonly mild: Partial<ExamFigures>; readonly severe: Partial<ExamFigures> }[] = [
     { component: 'capital', mild: { leverage: 0.07, totalRatio: 0.115, tangibleEquityAllIn: 0.065 }, severe: { leverage: 0.045, totalRatio: 0.085, tangibleEquityAllIn: 0.03 } },
     { component: 'assetQuality', mild: { classified: 0.15, chargeOffs: 1.8 }, severe: { classified: 0.6, chargeOffs: 4.5 } },
-    { component: 'management', mild: { breaches: 3, growth: 0.45 }, severe: { breaches: 10, growth: 1.1 } },
+    { component: 'management', mild: { breaches: 3, growth: 0.45, findings: 2 }, severe: { breaches: 10, growth: 1.1, findings: 7, compliance: 0.6 } },
     { component: 'earnings', mild: { returnOnAssets: 0.002 }, severe: { returnOnAssets: -0.015 } },
     { component: 'liquidity', mild: { liquidAssets: 0.11, wholesale: 0.3 }, severe: { liquidAssets: 0.04, wholesale: 0.55, uninsured: 0.85 } },
     { component: 'sensitivity', mild: { rateRiskUse: 1.1, marksToCapital: 0.3 }, severe: { rateRiskUse: 2, marksToCapital: 0.7 } },

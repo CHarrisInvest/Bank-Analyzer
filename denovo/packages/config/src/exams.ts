@@ -8,7 +8,7 @@ export const CAMELS_COMPONENTS = ['capital', 'assetQuality', 'management', 'earn
 export type CamelsComponent = (typeof CAMELS_COMPONENTS)[number];
 
 /** What examiners measure, each read into one component (10 §6.1). */
-export const EXAM_METRICS = ['leverage', 'totalRatio', 'tangibleEquityAllIn', 'classified', 'chargeOffs', 'concentration', 'breaches', 'growth', 'efficiency', 'returnOnAssets', 'liquidAssets', 'wholesale', 'uninsured', 'rateRiskUse', 'marksToCapital'] as const;
+export const EXAM_METRICS = ['leverage', 'totalRatio', 'tangibleEquityAllIn', 'classified', 'chargeOffs', 'concentration', 'breaches', 'growth', 'efficiency', 'returnOnAssets', 'liquidAssets', 'wholesale', 'uninsured', 'rateRiskUse', 'marksToCapital', 'findings', 'compliance'] as const;
 export type ExamMetric = (typeof EXAM_METRICS)[number];
 
 const share = z.number().min(0).max(1);

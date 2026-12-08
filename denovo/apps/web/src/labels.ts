@@ -141,6 +141,27 @@ export const MODEL_FACTS: Record<BusinessModel, { strengths: string; watch: stri
   },
 };
 
+/** What each kind of examiners' finding is about. */
+export const FINDING_NAMES: Readonly<Record<string, string>> = {
+  liquidityLimits: 'liquidity outside the board’s limits',
+  rateRiskLimits: 'interest-rate risk outside the board’s limits',
+  depositAssumptions: 'assumptions about deposits that no longer hold',
+  investmentPolicy: 'securities outside the investment policy',
+  capitalAllIn: 'capital too thin with the marks on securities counted',
+  concentration: 'commercial real estate past the supervisors’ guidance',
+  propertyHeld: 'foreclosed property held past the legal limit',
+  partnerOversight: 'more lending through partners than third-party risk oversees',
+  allowance: 'an allowance for credit losses short of what the model calls for',
+  bsaAml: 'weaknesses in the BSA/AML program',
+  consumer: 'weaknesses in consumer compliance',
+  itCyber: 'weaknesses in IT and cybersecurity',
+  thirdParty: 'weaknesses in third-party risk management',
+  privacy: 'weaknesses in the privacy program',
+};
+
+/** The compliance programs, as the player knows them. */
+export const PROGRAM_NAMES: Readonly<Record<string, string>> = { bsaAml: 'BSA/AML', consumer: 'consumer compliance', itCyber: 'IT and cybersecurity', thirdParty: 'third-party risk', privacy: 'privacy' };
+
 const money = (dollars: number | undefined) => formatMoney(dollars ?? 0);
 const ratio = (value: number | undefined) => formatPercent(value ?? 0, { kind: 'ratio' });
 
@@ -256,6 +277,24 @@ export function alertText(alert: Alert): string {
       const names = ['capital', 'asset quality', 'management', 'earnings', 'liquidity', 'sensitivity to market risk'];
       return `The examiners’ report is in: a composite rating of ${String(alert.ratio ?? 0)} (1 is the strongest, 5 the weakest). By component: ${names.map((name, i) => `${name} ${digits[i] ?? '?'}`).join(', ')}.${(alert.ratio ?? 0) >= 3 ? ' A rating of 3 or worse draws the supervisors’ closer attention.' : ''}`;
     }
+    case 'examFindings': {
+      const kinds = (alert.policy ?? '').split(',').filter((id) => id !== '').map((id) => FINDING_NAMES[id] ?? id);
+      return `The examiners’ report brings ${kinds.length === 1 ? 'a finding' : `${String(kinds.length)} findings`}: ${kinds.join('; ')}. Each must be met by its deadline; one left unmet weighs on the bank’s rating of management and draws the supervisors closer.`;
+    }
+    case 'findingsMet': {
+      const kinds = (alert.policy ?? '').split(',').filter((id) => id !== '').map((id) => FINDING_NAMES[id] ?? id);
+      return `The examiners’ ${kinds.length === 1 ? 'finding is' : 'findings are'} met: ${kinds.join('; ')}.`;
+    }
+    case 'findingsPastDue': {
+      const kinds = (alert.policy ?? '').split(',').filter((id) => id !== '').map((id) => FINDING_NAMES[id] ?? id);
+      return `${kinds.length === 1 ? 'A finding has' : `${String(kinds.length)} findings have`} passed ${kinds.length === 1 ? 'its' : 'their'} deadline unmet: ${kinds.join('; ')}. The next exam judges management on them, and a weakness in a compliance program left unmended may bring a civil money penalty.`;
+    }
+    case 'civilMoneyPenalty':
+      return `The bank is assessed a civil money penalty of ${money(alert.amount)} for weaknesses in its ${PROGRAM_NAMES[alert.policy ?? ''] ?? 'compliance'} program. A penalty is not deductible for tax.`;
+    case 'propertyPastLimit':
+      return `Property taken in foreclosure of ${money(alert.amount)} has been held longer than the law allows, the oldest for ${String(alert.ratio ?? 0)} months. Examiners will want it sold.`;
+    case 'hedgesUndesignated':
+      return `The bank’s hedges of ${HEDGED_ITEM_NAMES[alert.policy ?? ''] ?? 'its balances'} have outgrown what they hedge: ${money(alert.amount)} of their notional is taken out of hedge accounting next month. What that part has gained or lost goes to income, and so will its gains and losses from then on.`;
     case 'cblrGrace':
       return `The bank no longer meets the community bank leverage ratio’s tests, its leverage ratio at ${ratio(alert.ratio)}. It keeps the framework, and is still deemed well capitalized, for up to four quarters of grace if its leverage stays over 7%.`;
     case 'cblrLeft':
@@ -394,6 +433,12 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   capitalBelowTarget: 'Stopped because capital fell below one of the bank’s own targets.',
   examScheduled: 'Stopped because the examiners sent their first-day letter.',
   examReport: 'Stopped because the examiners’ report came in.',
+  examFindings: 'Stopped because the examiners’ report brought findings.',
+  findingsMet: 'Stopped because the bank met an examiners’ finding.',
+  findingsPastDue: 'Stopped because an examiners’ finding passed its deadline unmet.',
+  civilMoneyPenalty: 'Stopped because the bank was assessed a civil money penalty.',
+  propertyPastLimit: 'Stopped because property has been held past the limit the law sets.',
+  hedgesUndesignated: 'Stopped because hedges outgrew what they hedge.',
   cblrGrace: 'Stopped because the community bank leverage ratio’s grace period began.',
   cblrLeft: 'Stopped because the community bank leverage ratio no longer holds the bank.',
   criticallyUndercapitalized: 'Stopped because the bank is critically undercapitalized.',

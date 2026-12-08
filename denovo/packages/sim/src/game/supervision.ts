@@ -8,7 +8,7 @@
  * month's work begun. A forecast holds the schedule and pays for the exam, and finds what the
  * bank was last rated: nothing a forecast reads turns on new ratings yet.
  */
-import { CAMELS_COMPONENTS, RATE_RISK_MEASURES, type CamelsComponent, type Charter } from '@denovo/config';
+import { CAMELS_COMPONENTS, FINDING_KINDS, RATE_RISK_MEASURES, type CamelsComponent, type Charter, type FindingKind } from '@denovo/config';
 import { ledgerBalance } from '../bank/bank';
 import { examCycle, judgeExam, ratingsFrom, RATING_SLOTS, scoreExam, storeRatings, type ExamFigures, type ExamScores, type Ratings } from '../bank/camels';
 import { pastDueByProduct } from '../bank/capital';
@@ -23,6 +23,8 @@ import { MONTHS_PER_YEAR } from '../core/time';
 import type { IndustryModel } from '../industry/model';
 import type { IndustrySupervision } from '../industry/supervision';
 import { bankConcentration } from './credit';
+import { findingsView, type FindingsView } from './compliance-views';
+import { bookFindings, examFindings, findingsScore, openFindings, recordFound, type Finding } from './findings';
 import { decisionsOf } from './month/parts';
 import { fundingStandingOf } from './sales';
 import type { GameState } from './state';
@@ -47,10 +49,14 @@ export interface SupervisionState {
   breachAt: number;
   /** The reports, oldest first: the month each exam was held in, and what it rated. */
   history: { month: number; ratings: Uint8Array }[];
+  /** Examiners' findings not yet met, in the order they were found; those met, oldest first; the number the next takes. */
+  findings: Finding[];
+  findingsMet: Finding[];
+  nextFinding: number;
 }
 
 export function createSupervisionState(catalog: Catalog): SupervisionState {
-  return { ratings: new Uint8Array(RATING_SLOTS), lastExam: -1, nextExam: catalog.config.exams.cycle.firstExamMonth, reportDue: -1, found: new Uint8Array(RATING_SLOTS), breaches: new Uint8Array(BREACH_MONTHS), breachAt: 0, history: [] };
+  return { ratings: new Uint8Array(RATING_SLOTS), lastExam: -1, nextExam: catalog.config.exams.cycle.firstExamMonth, reportDue: -1, found: new Uint8Array(RATING_SLOTS), breaches: new Uint8Array(BREACH_MONTHS), breachAt: 0, history: [], findings: [], findingsMet: [], nextFinding: 1 };
 }
 
 export function supervisionStateProblem(state: SupervisionState | undefined): string | null {
@@ -58,6 +64,9 @@ export function supervisionStateProblem(state: SupervisionState | undefined): st
   const whole = [state.lastExam, state.nextExam, state.reportDue, state.breachAt].every((value) => Number.isInteger(value));
   const rated = [state.ratings, state.found, ...state.history.map((entry) => entry.ratings)].every((ratings) => ratings instanceof Uint8Array && ratings.length === RATING_SLOTS && ratings.every((value) => value <= 5));
   if (!whole || !rated || state.breachAt < 0 || state.breachAt >= BREACH_MONTHS) return 'the examinations of the save are not valid';
+  if (!Array.isArray(state.findings) || !Array.isArray(state.findingsMet) || !Number.isInteger(state.nextFinding)) return 'this save keeps no record of the examiners’ findings';
+  const known = (finding: Finding) => Number.isInteger(finding?.kind) && finding.kind >= 0 && finding.kind < FINDING_KINDS.length && Number.isInteger(finding.id) && finding.id < state.nextFinding && [finding.found, finding.opened, finding.deadline, finding.met, finding.status, finding.closed].every((value) => Number.isInteger(value));
+  if (![...state.findings, ...state.findingsMet].every(known)) return 'the examiners’ findings of the save are not valid';
   return null;
 }
 
@@ -65,9 +74,10 @@ export function supervisionStateProblem(state: SupervisionState | undefined): st
  * What examiners would measure of the bank as its books stood at the last month end; null before
  * the first month has closed. `peer` is what the other banks lose over what their loans lose
  * through the cycle (`IndustrySupervision.peerLosses`): charge-offs are judged against peers in
- * the same economy, or against the cycle in a game without other banks.
+ * the same economy, or against the cycle in a game without other banks. `found` is how many
+ * findings the exam makes: by default those an exam today would read from the books.
  */
-export function playerExamFigures(catalog: Catalog, state: GameState, month: number, peer = 1): ExamFigures | null {
+export function playerExamFigures(catalog: Catalog, state: GameState, month: number, peer = 1, found = bookFindings(catalog, state, month).length): ExamFigures | null {
   const { bank } = state;
   const capital = bank.capital;
   if (!capital) return null;
@@ -124,6 +134,8 @@ export function playerExamFigures(catalog: Catalog, state: GameState, month: num
     uninsured: measures.uninsuredShare ?? 0,
     rateRiskUse: standing.judged ? use : null,
     marksToCapital: capital.cet1 > 0 ? Math.max(0, capital.cet1 - capital.cet1AllIn) / capital.cet1 : 0,
+    findings: findingsScore(catalog, state, found),
+    compliance: state.compliance.strength.reduce((weakest, value) => Math.min(weakest, value), Infinity),
     deNovo,
     emergency: bank.borrowings.discountWindow > 0 || state.runs.player.months > 0,
     assumptionsOff: bank.rateRisk.flagged.some((flag) => flag !== 0),
@@ -131,7 +143,7 @@ export function playerExamFigures(catalog: Catalog, state: GameState, month: num
   };
 }
 
-/** What examiners would make of the bank today, before their judgment; null before the first month has closed. */
+/** What examiners would make of the bank today, before their judgment and before what chance finds in its programs; null before the first month has closed. */
 export function playerExamScores(catalog: Catalog, state: GameState, month: number, peer = 1): { readonly figures: ExamFigures; readonly scores: ExamScores } | null {
   const figures = playerExamFigures(catalog, state, month, peer);
   return figures ? { figures, scores: scoreExam(catalog.config.exams, figures) } : null;
@@ -155,11 +167,15 @@ export interface ExamMonth {
   readonly letter: boolean;
   readonly examined: boolean;
   readonly reported: Ratings | null;
+  /** The findings the report opened. */
+  readonly opened: readonly FindingKind[];
 }
 
 /**
  * The month's turn of the regulatory calendar for the player's bank (03 §2, phase 2). An exam
- * judges the bank's figures with `rng` (none in a forecast, which finds the last ratings).
+ * judges the bank's figures with `rng` (none in a forecast, which finds the last ratings and no
+ * finding): the draws of its ratings first, then those of its findings, which its rating of
+ * management reads. The report opens what it found.
  */
 export function stepPlayerExams(catalog: Catalog, state: GameState, month: number, rng: Rng | null, forecast: boolean, peer = 1): ExamMonth {
   const { exams } = catalog.config;
@@ -168,16 +184,18 @@ export function stepPlayerExams(catalog: Catalog, state: GameState, month: numbe
   let examined = false;
   if (supervision.nextExam === month) {
     const previous = ratingsFrom(supervision.ratings);
-    const seen = forecast ? null : playerExamFigures(catalog, state, month, peer);
-    if (seen) {
-      const draws = rng ? (Object.fromEntries(CAMELS_COMPONENTS.map((id) => [id, rng.normal()])) as Record<CamelsComponent, number>) : null;
-      storeRatings(judgeExam(exams, scoreExam(exams, seen), previous, draws), supervision.found);
-    } else supervision.found.set(supervision.ratings);
+    const draws = rng && !forecast ? (Object.fromEntries(CAMELS_COMPONENTS.map((id) => [id, rng.normal()])) as Record<CamelsComponent, number>) : null;
+    const found = forecast ? null : rng ? examFindings(catalog, state, month, rng) : bookFindings(catalog, state, month);
+    const seen = forecast ? null : playerExamFigures(catalog, state, month, peer, found?.length);
+    if (seen) storeRatings(judgeExam(exams, scoreExam(exams, seen), previous, draws), supervision.found);
+    else supervision.found.set(supervision.ratings);
+    if (seen && found) recordFound(state, found, month);
     supervision.lastExam = month;
     supervision.reportDue = month + exams.cycle.reportMonthsAfter;
     examined = true;
   }
   let reported: Ratings | null = null;
+  let opened: FindingKind[] = [];
   if (supervision.reportDue === month) {
     supervision.reportDue = -1;
     supervision.ratings.set(supervision.found);
@@ -189,8 +207,9 @@ export function stepPlayerExams(catalog: Catalog, state: GameState, month: numbe
     const capital = state.bank.capital;
     const cycle = reported ? examCycle(exams, reported, { totalAssets: (capital?.totalAssets ?? 0) / CENTS, wellCapitalized: capital?.wellCapitalized ?? true, monthsOpen: month }) : exams.cycle.standardMonths;
     supervision.nextExam = supervision.lastExam + cycle;
+    opened = openFindings(catalog, state, month);
   }
-  return { letter, examined, reported };
+  return { letter, examined, reported, opened };
 }
 
 /** Month end: whether the bank stood outside any limit the board set, on liquidity, interest-rate risk or its investments. */
@@ -231,6 +250,8 @@ export interface SupervisionView {
   readonly breachMonths: number;
   /** The problem banks as the FDIC publishes them: how many, and their assets; null in a game without the other banks. */
   readonly industry: { readonly problemBanks: number; readonly problemAssets: number } | null;
+  /** The examiners' findings: those not yet met, those met, and what an exam today would read from the books. */
+  readonly findings: FindingsView;
 }
 
 export function supervisionView(catalog: Catalog, industry: { readonly model: IndustryModel; readonly supervision: IndustrySupervision } | null, state: GameState): SupervisionView {
@@ -253,5 +274,6 @@ export function supervisionView(catalog: Catalog, industry: { readonly model: In
     history: sup.history.map((entry) => ({ month: entry.month, ratings: ratingsFrom(entry.ratings) as Ratings })),
     breachMonths: sup.breaches.reduce((total, flag) => total + flag, 0),
     industry: problems ? { problemBanks: problems.banks, problemAssets: problems.assets } : null,
+    findings: findingsView(catalog, state),
   };
 }

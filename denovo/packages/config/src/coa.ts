@@ -133,6 +133,10 @@ export const coaConfigSchema = versioned(1, {
     hedgeAssetInterest: code,
     hedgeFundingInterest: code,
     hedgeOci: code,
+    /** What hedges taken out of hedge accounting gain and lose, once they no longer have enough to hedge (09 §6). */
+    hedgesUndesignated: code,
+    /** Civil money penalties (10 §6.3, §12): an expense that is not deductible. */
+    civilMoneyPenalties: code,
   }),
   accounts: z.array(account).min(1),
 }).superRefine((coa, ctx) => {

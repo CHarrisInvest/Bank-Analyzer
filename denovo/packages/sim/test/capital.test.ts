@@ -138,7 +138,7 @@ describe('risk weights in full', () => {
     expect(derivativeAddOn(capital, 60)).toBe(0.005);
     expect(derivativeAddOn(capital, 120)).toBe(0.015);
     const bank = lent(200_000_000, { ci_term: 80_000_000 });
-    const swap = { instrument: 'payFixedSwap' as const, notional: $(10_000_000), rate: 0.04, termMonths: 36, left: 36, opened: 0, premium: 0, premiumLeft: 0, value: 0, settled: 0 };
+    const swap = { instrument: 'payFixedSwap' as const, notional: $(10_000_000), rate: 0.04, termMonths: 36, left: 36, opened: 0, premium: 0, premiumLeft: 0, value: 0, settled: 0, designated: 1, outside: 0 };
     bank.hedges.held.push({ id: 1, ...swap }, { id: 2, ...swap, notional: $(20_000_000), termMonths: 120, left: 120 });
     const position = measureCapital(catalog, bank, 0, { monthsIntoQuarter: 1, monthsOpen: 0 });
     // $50K on the first and $300K on the second, at the 20% of a claim on a dealer bank.

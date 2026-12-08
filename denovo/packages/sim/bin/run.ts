@@ -72,8 +72,11 @@
  * --regulation (a line each year on the bank's capital: its four ratios and category, the
  * conservation buffer, the community bank leverage ratio and the bank's own targets; and the other
  * banks by capital category, the bank's last exam and its ratings, the next, and the problem banks;
- * at the end, risk-weighted assets by group, on and off the balance sheet, and what an exam today
- * would measure and score). Capital targets are set with --patch: '{"capitalTargets":{"leverage":0.1}}'.
+ * its compliance programs and the examiners' findings; at the end, risk-weighted assets by group, on
+ * and off the balance sheet, what an exam today would measure and score, every finding, the
+ * programs, the guidance on commercial real estate, partners against what is overseen, property
+ * past the limit, the allowance and capital all in). Capital targets are set with --patch:
+ * '{"capitalTargets":{"leverage":0.1}}'; what is spent on the programs too: '{"compliancePrograms":{"bsaAml":0.7}}'.
  *
  * Reads the economy's starting point and the other banks from the shipped data assets; nothing
  * is fetched.
@@ -161,8 +164,10 @@ const USAGE = [
   'over a year, 0.04 for four, along the forecast of that month, for two years) and --alarm (the',
   'month in which depositors everywhere are made as alarmed as they can be), --regulation (a line',
   'each year on the bank\u2019s capital, its buffer, the leverage framework and its own targets, its exams',
-  'and ratings, the other banks by capital category and the problem banks; risk-weighted assets by',
-  'group and what an exam today would score at the end).',
+  'and ratings, the other banks by capital category and the problem banks, its compliance programs and',
+  'the examiners\u2019 findings; risk-weighted assets by group, what an exam today would score, every finding,',
+  'the programs, the guidance on commercial real estate, partners, property past the limit, the',
+  'allowance and capital all in at the end).',
 ].join('\n');
 
 const { values: args } = parseArgs({
@@ -802,6 +807,9 @@ while (ran < months && state.status === 'active') {
       const today = exams.today ? `, today scoring ${exams.today.scores.composite.toFixed(2)}` : '';
       const next = exams.reportDue !== null ? `the report of the exam of ${label(exams.lastExam ?? 0)} due ${label(exams.reportDue)}` : `next exam ${label(exams.nextExam ?? 0)} (${exams.examiner})`;
       console.log(`${''.padEnd(16)}exams: ${rated}${today}; ${next}${exams.industry ? `; ${exams.industry.problemBanks} problem banks with $${(exams.industry.problemAssets / 1e9).toFixed(1)}B of assets` : ''}`);
+      const programs = engine.compliance(state);
+      const standing = exams.findings.standing.map((finding) => `${finding.kind}${finding.status === 'pastDue' ? ' PAST DUE' : finding.status === 'found' ? ' (to be reported)' : ''}`);
+      console.log(`${''.padEnd(16)}compliance: ${programs.programs.map((entry) => `${entry.id} ${entry.level.toFixed(2)} (stands ${entry.strength.toFixed(2)}, odds ${(entry.findingOdds * 100).toFixed(0)}%)`).join(', ')}; $${(programs.totals.cost / 1e3).toFixed(0)}K a year against $${(programs.totals.need / 1e3).toFixed(0)}K called for; findings ${standing.length > 0 ? standing.join(', ') : 'none open'}, ${exams.findings.met.length} met${programs.penalties.length > 0 ? `; penalties $${(programs.penalties.reduce((total, entry) => total + entry.amount, 0) / 1e3).toFixed(0)}K` : ''}`);
       console.log(`${''.padEnd(16)}capital: CET1 ${ratioOf('cet1')}, tier 1 ${ratioOf('tier1')}, total ${ratioOf('total')}, leverage ${ratioOf('leverage')} (${view.category}); risk-weighted $${(view.riskWeighted.total / 1e6).toFixed(1)}M (${((view.riskWeighted.total / Math.max(1, view.riskWeighted.totalAssets)) * 100).toFixed(0)}% of assets, $${(view.riskWeighted.offBalance / 1e6).toFixed(1)}M off the balance sheet); buffer ${view.buffer.value === null ? 'not held' : `${pct(view.buffer.value)}, payout up to ${(view.buffer.maxPayoutShare * 100).toFixed(0)}%`}; leverage framework ${view.cblr.status}${view.cblr.graceQuartersInWindow > 0 ? ` (${view.cblr.graceQuartersInWindow} quarters of grace in ${view.cblr.windowQuarters})` : ''}; ${view.targets.missed.length > 0 ? `UNDER its targets for ${view.targets.missed.join(', ')}` : `room for $${(view.targets.assetsRoom / 1e6).toFixed(1)}M more assets at its targets`}${others ? `; other banks: ${others}` : ''}`);
     }
     // With --hedges: the hedges held at the year's end, what they are worth, and what they did to the year's income.
@@ -974,6 +982,14 @@ if (args.regulation) {
     console.log(`  An exam today would measure: ${EXAM_METRICS.filter((id) => figures[id] !== null).map((id) => `${id} ${(figures[id] as number).toFixed(3)} (${scores.metrics[id]?.toFixed(1)})`).join(', ')}; components ${CAMELS_COMPONENTS.map((id) => `${id} ${scores.components[id].toFixed(2)}`).join(', ')}; composite ${scores.composite.toFixed(2)}.`);
   }
   console.log(`  Reports: ${exams.history.map((entry) => `${engine.calendar.monthLabel(monthIndex(entry.month))} ${entry.ratings.composite}`).join(', ') || 'none'}.`);
+  const label = (month: number | null) => (month === null ? '-' : engine.calendar.monthLabel(monthIndex(month)));
+  const findings = [...exams.findings.met, ...exams.findings.standing];
+  console.log(`  Findings: ${findings.map((finding) => `${finding.kind} (found ${label(finding.found)}, due ${label(finding.deadline)}, ${finding.status === 'met' ? `met ${label(finding.closed)}` : finding.status})`).join('; ') || 'none'}${exams.findings.wouldFind.length > 0 ? `; an exam today would find ${exams.findings.wouldFind.join(', ')}` : ''}.`);
+  const programs = engine.compliance(state);
+  const k = (dollars: number) => `$${(dollars / 1e3).toFixed(0)}K`;
+  console.log(`  Compliance programs: ${programs.programs.map((entry) => `${entry.id} at ${entry.level.toFixed(2)}, standing ${entry.strength.toFixed(2)}, ${k(entry.cost)} a year (${k(entry.need)} called for, ${k(entry.fromPartners)} of it for partners)`).join('; ')}. Penalties: ${programs.penalties.map((entry) => `${entry.program} ${k(entry.amount)} in ${label(entry.month)}`).join(', ') || 'none'}.`);
+  const c = programs.concentration;
+  console.log(`  Concentration: construction ${c.construction.toFixed(2)} and commercial real estate ${c.commercialRealEstate.toFixed(2)} times total capital (guidance ${c.lines.construction} and ${c.lines.commercialRealEstate}, with growth of ${(c.lines.growth * 100).toFixed(0)}% over ${c.lines.growthQuarters} quarters; grown ${c.growth === null ? 'from nothing' : `${(c.growth * 100).toFixed(0)}%`}): ${c.past ? `PAST the guidance, heightened risk management ${k(c.stepUpCost)} a year` : 'within the guidance'}. Partners: ${programs.partners.programs} programs, ${m(programs.partners.lentYear)} sent in the last year against ${m(programs.partners.overseen)} overseen. Property past the limit ${m(programs.property.pastLimit)}, the oldest held ${programs.property.longestMonths} months of ${programs.property.limitMonths}. Allowance overlay ${(programs.allowance.overlay * 100).toFixed(0)}%${programs.allowance.buildRequired ? ' (a build required)' : ''}; capital all in ${programs.capitalAllIn.ratio === null ? 'n/a' : `${(programs.capitalAllIn.ratio * 100).toFixed(2)}%`} against ${(programs.capitalAllIn.line * 100).toFixed(0)}%.`);
   console.log(`  Leverage framework ${view.cblr.elected ? 'elected' : 'not elected'} (${view.cblr.status}): assets ${view.cblr.tests.assets.pass ? 'under' : 'over'} the limit, unused commitments ${(view.cblr.tests.offBalance.value * 100).toFixed(1)}% of assets (no more than ${(view.cblr.tests.offBalance.limit * 100).toFixed(0)}%), leverage ${(view.cblr.tests.leverage.value * 100).toFixed(2)}% (over ${(view.cblr.tests.leverage.limit * 100).toFixed(0)}%, grace over ${(view.cblr.tests.leverage.grace * 100).toFixed(0)}%). Targets: ${view.targets.byTarget.map((entry) => `${entry.id} ${(entry.ratio * 100).toFixed(2)}% against ${(entry.target * 100).toFixed(2)}% (room ${m(entry.room)})`).join(', ')}.`);
 }
 if (args.credit) {

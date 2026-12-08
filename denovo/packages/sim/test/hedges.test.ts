@@ -28,11 +28,13 @@ import {
   houseDepositAssumptions,
   incomeWork,
   leafOf,
+  ledgerBalance,
   lineIsHedge,
   loanParams,
   makeForSale,
   markHedges,
   markHeldForSale,
+  undesignateHedges,
   marketRatesFromMacro,
   money,
   mortgagePrice,
@@ -761,17 +763,63 @@ describe('hedges in a game', () => {
     const game = played(0);
     expect(frozen.submitDecisions(game, { modes: { rateRisk: 'manual' }, hedgeOrders: [{ kind: 'open', instrument: 'receiveFixedSwap', notional: N, termMonths: 36 }] }).ok).toBe(true);
     const told: number[] = [];
+    let taken = 0;
     for (let i = 0; i < 12; i++) {
       frozen.advanceMonth(game);
-      for (const alert of game.alerts) if (alert.kind === 'hedgesBeyondHedged') told.push(alert.month);
+      for (const alert of game.alerts) if (alert.kind === 'hedgesBeyondHedged' || alert.kind === 'hedgesUndesignated') told.push(alert.month);
       expect(game.alerts.filter((alert) => alert.kind === 'hedgeRefused')).toEqual([]);
+      taken += game.bank.hedges.month.undesignated;
     }
-    // Told once, in the month it came about.
+    // Told once, in the month it came about: what outgrew the cash it hedged is no longer accounted for as a hedge.
     expect(told).toHaveLength(1);
     expect(Array.from(game.bank.hedges.beyond)).toEqual([0, 1, 0]);
     const item = frozen.hedges(game).items.find((entry) => entry.id === 'floatingAssets');
     expect(item).toMatchObject({ hedged: 10_000_000, room: 0, beyond: true });
     expect(game.bank.hedges.held).toHaveLength(1);
+    const [swap] = game.bank.hedges.held;
+    expect(swap?.designated).toBeLessThan(1);
+    expect(taken).toBeCloseTo(N * (1 - (swap?.designated ?? 1)), -2);
+    // What is still a hedge is no more than what it hedges, as the books stood at the last month end; what is not has its gains and losses in income.
+    const designated = hedgeTotals(game.bank.hedges).designated[HEDGED_ITEMS.indexOf('floatingAssets')] as number;
+    expect(designated).toBeLessThanOrEqual(N);
+    expect(swap?.outside).toBe(Math.round((swap?.value ?? 0) * (1 - (swap?.designated ?? 1))));
+    expect(checkBank(catalog, game.bank)).toEqual([]);
+  });
+
+  it('takes the part of a hedge that has outgrown what it hedges out of hedge accounting: what it had gained goes to income, and so do its gains after', () => {
+    // A receive-fixed swap that has gained since it was struck, a cash-flow hedge: its gain is in other comprehensive income.
+    const bank = createPlayerBank(catalog, 'Test');
+    capitalize(catalog, bank, { commonStock: money.fromDollars(30_000_000), surplus: money.fromDollars(0), preOpeningCosts: money.fromDollars(0) });
+    const ratesThen = rates;
+    expect(openHedge(catalog, bank, 0, ratesThen, { instrument: 'receiveFixedSwap', notional: N, termMonths: 36 }, N)).toBe(N);
+    const lower = moved(-0.01);
+    markHedges(catalog, bank, 0, lower);
+    const [swap] = bank.hedges.held;
+    if (!swap) throw new Error('the swap was struck');
+    const gain = swap.value;
+    expect(gain).toBeGreaterThan(0);
+    expect(hedgeOci(bank.hedges)).toBe(gain);
+    // A quarter of it is taken out: a quarter of the gain leaves other comprehensive income for income.
+    bank.hedges.outgrown[HEDGED_ITEMS.indexOf('floatingAssets')] = N / 4;
+    undesignateHedges(catalog, bank, 0);
+    expect(swap.designated).toBeCloseTo(0.75, 12);
+    expect(swap.outside).toBe(Math.round(gain / 4));
+    expect(hedgeOci(bank.hedges)).toBe(gain - Math.round(gain / 4));
+    expect(ledgerBalance(catalog, bank.ledger, catalog.roles.hedgesUndesignated)).toBe(-Math.round(gain / 4));
+    expect(bank.hedges.month.undesignated).toBe(N / 4);
+    // Marked again at the rates it was struck at: the part still a hedge gives its gain back through other comprehensive income, the rest through income.
+    markHedges(catalog, bank, 0, ratesThen);
+    expect(swap.outside).toBe(Math.round(swap.value * 0.25));
+    expect(hedgeOci(bank.hedges)).toBe(swap.value - swap.outside);
+    expect(ledgerBalance(catalog, bank.ledger, catalog.roles.hedgesUndesignated)).toBe(-swap.outside);
+    expect(checkBank(catalog, bank)).toEqual([]);
+    // Closed: what the part taken out brought over its mark goes to income; the rest waits where its gains were.
+    const before = ledgerBalance(catalog, bank.ledger, catalog.roles.hedgesUndesignated);
+    const proceeds = closeHedge(catalog, bank, 0, ratesThen, swap.id) as number;
+    const over = proceeds - swap.value;
+    expect(ledgerBalance(catalog, bank.ledger, catalog.roles.hedgesUndesignated) - before).toBe(-Math.round(over * 0.25));
+    expect(hedgeOci(bank.hedges)).toBe(proceeds - swap.outside - Math.round(over * 0.25));
+    expect(checkBank(catalog, bank)).toEqual([]);
   });
 
   it('sells mortgages forward by the share the player sets, and lists the change', () => {
