@@ -26,6 +26,8 @@ export const gameConfigSchema = versioned(1, {
     saveBytes: z.number().int().positive(),
     source: z.string().min(1),
   }),
+  /** The bank a game opens with must earn a profit in the quarter that ends in this month, counted from 1. `pnpm sim:run --profit` holds a game to it and `pnpm verify` runs it. */
+  profit: z.strictObject({ byMonth: z.number().int().min(3), source: z.string().min(1) }),
 });
 export type GameConfig = z.infer<typeof gameConfigSchema>;
 

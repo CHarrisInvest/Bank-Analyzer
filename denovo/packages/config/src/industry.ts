@@ -127,6 +127,13 @@ export const industryConfigSchema = versioned(1, {
        * with the share that comes due, to the beta backtest (`industry/deposit-backtest.json`).
        */
       timeOfferedBeta: z.number().min(0.5).max(3),
+      /**
+       * A rate offered is tied to the level of the policy rate (stage 13 of Phase 5): a cut moves
+       * it by the beta its filings show for a fall, and each month it then moves this share of the
+       * way to its anchor, the rate it started at plus the beta for a rise times how far the
+       * policy rate has moved since. So a rise and a fall back leave it where it was.
+       */
+      lagUnwindPerMonth: rate,
     }),
     growth: z.strictObject({
       /** Yearly growth a bank's own pace of lending and deposit gathering drifts toward. */

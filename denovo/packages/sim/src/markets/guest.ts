@@ -54,6 +54,14 @@ export interface Guest {
    * survey is taken afresh every month.
    */
   surveyAhead: { opens: number; survey: Record<string, number>; range: Record<string, { p10: number; median: number; p90: number }> }[];
+  /**
+   * In a copy of the game made for a projection: how far cuts in the policy rate have left the
+   * rates of the bank's counties above where its level puts them, still to unwind
+   * (`followPolicyRate`): by kind of deposit for the survey and its spread, and by segment for
+   * what each kind of depositor finds on offer. Empty in the game itself, where the other banks
+   * unwind their own (`depositAnchors`).
+   */
+  followLag: { kinds: Record<string, { survey: number; p10: number; median: number; p90: number }>; segments: number[] };
   /** County × segment × `DEPOSIT_MARKET`, and county × loan market × `LOAN_MARKET`: every other holder together, as last cleared. */
   depositMarket: number[];
   loanMarket: number[];
@@ -67,7 +75,7 @@ export interface Guest {
 }
 
 export function createGuest(homeCounty: number, segments: number, loanMarkets: number): Guest {
-  const guest: Guest = { counties: [], branches: [], loanOffices: [], opening: [], deposits: [], loans: [], perceivedRate: new Array<number>(segments).fill(0), survey: {}, surveyRange: {}, surveyAhead: [], depositMarket: [], loanMarket: [], depositLost: [], depositGained: [], depositLostRate: [], depositGainedRate: [], lending: [] };
+  const guest: Guest = { counties: [], branches: [], loanOffices: [], opening: [], deposits: [], loans: [], perceivedRate: new Array<number>(segments).fill(0), survey: {}, surveyRange: {}, surveyAhead: [], followLag: { kinds: {}, segments: [] }, depositMarket: [], loanMarket: [], depositLost: [], depositGained: [], depositLostRate: [], depositGainedRate: [], lending: [] };
   addCounty(guest, homeCounty, segments, loanMarkets);
   guest.branches[0] = 1;
   return guest;

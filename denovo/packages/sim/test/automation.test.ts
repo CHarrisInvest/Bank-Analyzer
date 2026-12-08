@@ -301,7 +301,8 @@ describe('a game priced by policy', () => {
     engine.submitDecisions(game, { modes: { loanPricing: 'manual', depositPricing: 'manual' } });
     expect(game.settings.loanPricingLevel).toEqual(catalog.loans.map(() => 2));
     const turn = engine.advanceMonth(game);
-    expect(turn.changes.map((entry) => entry.control).sort()).toEqual(['mode.depositPricing', 'mode.loanPricing']);
+    // In the two areas taken by hand, the modes are all that changed (the securities policy may still invest the month's spare cash).
+    expect(turn.changes.filter((entry) => entry.area === 'depositPricing' || entry.area === 'loanPricing').map((entry) => entry.control).sort()).toEqual(['mode.depositPricing', 'mode.loanPricing']);
     expect(game.automation).toMatchObject({ depositPremium: 0, loanPosture: 0, standards: [], floorMoves: [] });
     // A level set in the same patch is the player's choice.
     const other = played(6);

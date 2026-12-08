@@ -83,6 +83,11 @@ export interface DepositBook {
   penalties: Float64Array;
   movedIn: Float64Array;
   movedOut: Float64Array;
+  /** By product: what is planned to leave this month for money market funds, cents (in the county markets only). */
+  toMoneyFunds: Float64Array;
+  /** 1 while the player has been told that much of its deposits came for the rate; and that much is leaving for money market funds, until none does. 0 otherwise. */
+  forRateFlagged: number;
+  fundsFlagged: number;
   /** Working arrays. */
   weightedEnd: Float64Array;
   ladderBalance: Float64Array;
@@ -120,6 +125,9 @@ export function createDepositBook(catalog: Catalog): DepositBook {
     penalties: perProduct(),
     movedIn: perProduct(),
     movedOut: perProduct(),
+    toMoneyFunds: perProduct(),
+    forRateFlagged: 0,
+    fundsFlagged: 0,
     weightedEnd: perProduct(),
     ladderBalance: perLadder(),
     ladderWeighted: perLadder(),

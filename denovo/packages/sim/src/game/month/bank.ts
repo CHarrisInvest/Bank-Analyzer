@@ -63,12 +63,45 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     };
   }
 
+  /**
+   * What the month's deposits and interest tell the player that no limit does (08 §2, §3.4): when
+   * net interest income first turns below zero; when much of the deposits came for the rate; and
+   * when what leaves in a month for money market funds first comes to a part of the deposits
+   * worth telling of.
+   */
+  function depositChecks(state: GameState, month: MonthIndex): void {
+    const { bank } = state;
+    const book = bank.deposits;
+    const alert = (a: Omit<Alert, 'month'>) => state.alerts.push({ ...a, month });
+    const interest = incomeStatement(chart, bank.ledger, month, month).totals.netInterestIncome;
+    const before = state.summaries[state.summaries.length - 1];
+    if (interest < 0 && (!before || before.netInterestIncome >= 0)) alert({ kind: 'netInterestNegative', severity: 'red', amount: -interest });
+    let held = 0;
+    let forRate = 0;
+    catalog.deposits.forEach((p, i) => {
+      if (p.source !== 'customers') return;
+      held += book.balance[i] as number;
+      for (let s = 0; s < catalog.depositSegments.length; s++) forRate += book.rateBalance[i * catalog.depositSegments.length + s] as number;
+    });
+    const many = held > 0 && forRate > held * catalog.config.depositBehavior.rateMoney.alertShare;
+    if (many && !book.forRateFlagged) alert({ kind: 'depositsForRate', severity: 'amber', amount: forRate, ratio: forRate / held });
+    book.forRateFlagged = many ? 1 : 0;
+    const toFunds = book.toMoneyFunds.reduce((sum, amount) => sum + amount, 0);
+    const leaving = held > 0 && toFunds >= held * catalog.config.depositBehavior.moneyFunds.alertShare;
+    if (leaving && !book.fundsFlagged) alert({ kind: 'moneyFundsDrawing', severity: 'amber', amount: toFunds, ratio: toFunds / held });
+    // Told once while money keeps leaving for the funds, however much: again only after it has stopped.
+    book.fundsFlagged = leaving || (book.fundsFlagged && toFunds > 0) ? 1 : 0;
+  }
+
   return {
     originations: [
       (state, ctx) => {
         const { bank } = state;
         beginBankMonth(catalog, bank);
+        // The player is told in the month the cap on debit interchange first covers the bank (08 §5).
+        const covered = bank.fees.covered;
         stepInterchangeCoverage(catalog, bank.fees, calendar.monthOfYear(ctx.month));
+        if (bank.fees.covered && !covered) state.alerts.push({ kind: 'interchangeCapped', severity: 'amber', month: ctx.month, amount: bank.fees.yearEndAssets });
         // A balloon refinanced with the bank takes the rate the bank quotes this month.
         beginLoanMonth(catalog, bank.loans, bank.ledger, ctx.month, quarterStart(ctx.month), work.params as BankLoanParams, loanPlan);
         beginDepositMonth(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.renewalShare, { rateRenewalShare: depositPlan.rateRenewalShare, breakRate: depositPlan.breakRate, breakStays: depositPlan.renewalShare });
@@ -149,6 +182,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
             if (outside && !bank.borrowings.breached[at]) alert({ kind: 'liquidityLimitBreached', severity: 'amber', limit, ratio: limitMeasure(measures, limit) ?? 0 });
             bank.borrowings.breached[at] = outside ? 1 : 0;
           });
+          depositChecks(state, month);
         }
         const cash = cashBalance(catalog, bank);
         if (cash < 0) alert({ kind: 'liquidityFailure', severity: 'red', amount: cash });

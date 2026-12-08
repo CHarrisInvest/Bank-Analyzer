@@ -32,6 +32,8 @@ export const depositBehaviorSchema = versioned(1, {
     /** The share of a move in the policy rate such balances come to be paid. */
     betaRising: z.number().min(0).max(1.5),
     betaFalling: z.number().min(0).max(1.5),
+    /** The player is told when this share of its deposits came for the rate. */
+    alertShare: share,
   }),
   /**
    * Money moving between kinds of account at the same bank as rates move (§3.4, "mix shift"),
@@ -65,6 +67,8 @@ export const depositBehaviorSchema = versioned(1, {
     /** The share of an account's balances that leaves in a month for each percentage point a fund yields beyond the threshold, and the most in a month. */
     outflowPerPointPerMonth: share,
     mostPerMonth: share,
+    /** The player is told when what leaves for the funds in a month comes to this share of the bank's deposits. */
+    alertShare: share,
     kinds: z.array(kind).min(1),
   }),
   /** Certificates broken before they are due: the share in a month for each dollar per dollar the holder would gain by breaking, after the penalty. */

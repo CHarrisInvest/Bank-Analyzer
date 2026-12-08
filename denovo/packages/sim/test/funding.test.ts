@@ -47,6 +47,7 @@ import {
   type PlayerBank,
   type WaterfallStep,
 } from '../src/index';
+import { COSTLY } from './costly-config';
 import { LATE, LATE_SLOTS } from '../src/kernels/loan-grid';
 
 const $ = money.fromDollars;
@@ -489,6 +490,8 @@ describe('measures of liquidity', () => {
 
 describe('funding in a game', () => {
   const engine = createEngine(bankConfig, { checkInvariants: true });
+  /** A bank that burns its cash, for the tests of what it turns to when cash runs short. */
+  const costly = createEngine(COSTLY, { checkInvariants: true });
   const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'FUND-1', bankName: 'Test Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates, ...over });
   const refused = (game: GameState, patch: Parameters<typeof engine.submitDecisions>[1]) => engine.submitDecisions(game, patch).issues.map((issue) => `${issue.control}: ${issue.code}`);
   const played = (months: number, over: Partial<NewGameSetup> = {}): GameState => {
@@ -583,15 +586,15 @@ describe('funding in a game', () => {
   });
 
   it('borrows against securities held to maturity where it once failed for want of cash', () => {
-    const game = engine.newGame(setup({ style: 'handsOn', countyDeposits: 50_000_000 }));
+    const game = costly.newGame(setup({ style: 'handsOn', countyDeposits: 50_000_000 }));
     // With its lines and the discount window to turn to; as a bank opens, brokered certificates come before the window.
-    expect(refused(game, { orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 120, amount: $(28_400_000) }], waterfall: steps('fedFunds', 'discountWindow') })).toEqual([]);
-    const recap = engine.advance(game, { target: { months: 36 }, stopOn: [] });
+    expect(costly.submitDecisions(game, { orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 120, amount: $(28_400_000) }], waterfall: steps('fedFunds', 'discountWindow') }).issues).toEqual([]);
+    const recap = costly.advance(game, { target: { months: 36 }, stopOn: [] });
     expect(game.status).toBe('active');
     const kinds = new Set(recap.turns.flatMap((turn) => turn.alerts.map((alert) => alert.kind)));
     expect(kinds.has('discountWindowUsed')).toBe(true);
     expect(kinds.has('securitiesSoldForCash')).toBe(false);
-    const view = engine.funding(game);
+    const view = costly.funding(game);
     expect(view.discountWindow.owed).toBeGreaterThan(1_000_000);
     expect(recap.end.borrowed).toBeGreaterThanOrEqual($(view.discountWindow.owed));
     expect(view.collateral.short).toBe(0);
@@ -603,6 +606,7 @@ describe('funding in a game', () => {
     expect(refused(game, { liquidityLimits: { liquidity: 0.6 } })).toEqual([]);
     let told = 0;
     let entered = 0;
+    let monthsOutside = 0;
     let outside = false;
     for (let m = 0; m < 48; m++) {
       const turn = engine.advanceMonth(game);
@@ -613,10 +617,12 @@ describe('funding in a game', () => {
         entered += 1;
         expect(alerts[0]?.ratio).toBeLessThan(0.6);
       }
+      if (now) monthsOutside += 1;
       outside = now;
     }
     expect(entered).toBeGreaterThan(0);
     expect(told).toBe(entered);
-    expect(outside).toBe(true);
+    // It stayed outside for months it was not told of again.
+    expect(monthsOutside).toBeGreaterThan(entered);
   });
 });

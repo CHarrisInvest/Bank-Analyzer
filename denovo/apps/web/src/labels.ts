@@ -1,6 +1,6 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
 import type { CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, DepositType, EconomicVolatility, FundingStep, HedgedItem, HedgeInstrument, InvestMethod, LiquidityLimit, LoanFamily, ManagementStyle, PcaCategory, SecuritySector, SpareCashUse } from '@denovo/config';
-import { feesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, tiersConfig, workoutsConfig } from '@denovo/config';
+import { depositBehaviorConfig, feesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, tiersConfig, workoutsConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, ChangeReason, MonthRef, RateLine, StopCondition } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
 import type { LoadFailure } from './engine/api';
@@ -191,6 +191,12 @@ export function alertText(alert: Alert): string {
       return `Local governments withdrew ${money(alert.amount)}: the bank no longer had the securities to pledge for it.`;
     case 'depositRatesCapped':
       return 'The bank is not well capitalized, so what it pays on deposits was held to the national rate cap.';
+    case 'depositsForRate':
+      return `${formatPercent(alert.ratio ?? 0, { kind: 'ratio', decimals: 0 })} of the bank’s deposits, ${money(alert.amount)}, came for the rate it pays over its market. Such money leaves as fast as it came once the bank stops paying for it, is repriced almost point for point, and is the first to go in a run.`;
+    case 'moneyFundsDrawing':
+      return `Depositors are moving money to money market funds: ${money(alert.amount)} this month, from savings and money market accounts that pay more than ${(depositBehaviorConfig.moneyFunds.threshold * 100).toFixed(1)} points under what a fund yields.`;
+    case 'interchangeCapped':
+      return `The bank’s assets were ${money(alert.amount)} last December 31, over the threshold of the cap on debit interchange: from this month it earns the capped fee on each purchase with its customers’ cards.`;
     case 'advanceRefused':
       return `The Federal Home Loan Bank did not lend ${money(alert.amount)} the bank asked for: it lends to a member with the capital and the collateral for it, up to its limit.`;
     case 'fedFundsLinesCut':
@@ -229,6 +235,8 @@ export function alertText(alert: Alert): string {
         : `A run began at another bank holding ${money(alert.amount)} of deposits. Depositors everywhere now look harder at banks like it: those with much uninsured money and losses on their securities.`;
     case 'emergencyFacilityOpened':
       return `The Federal Reserve opened an emergency facility for ${String(alert.ratio ?? runsConfig.facility.months)} months. While it is open the discount window lends against securities at what they cost, and alarm no longer spreads from one bank’s depositors to another’s.`;
+    case 'netInterestNegative':
+      return `The bank paid ${money(alert.amount)} more in interest this month than it earned. What it pays on its deposits and borrowings stands above what its loans, securities and cash earn.`;
     case 'propertyConcentration':
       return `Commercial real estate lending is ${(alert.ratio ?? 0).toFixed(1)} times the supervisors’ guidance for the bank’s capital. Its property loans answer more sharply to the economy while it is.`;
     case 'nonperformingLoans':
@@ -340,6 +348,9 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   brokeredRefused: 'Stopped because the bank could not sell brokered certificates: it is not well capitalized.',
   depositsUnsecured: 'Stopped because public funds left for want of securities to pledge.',
   depositRatesCapped: 'Stopped because the bank’s deposit rates were held to the national rate cap.',
+  depositsForRate: 'Stopped because much of the bank’s deposits came for the rate.',
+  moneyFundsDrawing: 'Stopped because depositors are moving money to money market funds.',
+  interchangeCapped: 'Stopped because the cap on debit interchange now covers the bank.',
   advanceRefused: 'Stopped because the Federal Home Loan Bank did not lend what the bank asked for.',
   fedFundsLinesCut: 'Stopped because other banks cut the bank’s overnight lines.',
   discountWindowUsed: 'Stopped because the bank borrowed at the discount window.',
@@ -357,6 +368,7 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   depositRunEnded: 'Stopped because the run on the bank ended.',
   banksRunOn: 'Stopped because a run began at a large bank.',
   emergencyFacilityOpened: 'Stopped because the Federal Reserve opened an emergency facility.',
+  netInterestNegative: 'Stopped because the bank paid more in interest than it earned.',
   propertyConcentration: 'Stopped because commercial real estate lending is past the supervisors’ guidance.',
   nonperformingLoans: 'Stopped because many loans are 90 days late or no longer accruing.',
   notWellCapitalized: 'Stopped because the bank is no longer well capitalized.',

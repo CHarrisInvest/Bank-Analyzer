@@ -8,8 +8,9 @@ const share = z.number().min(0).max(1);
 const accountCode = z.string().regex(/^\d{1,6}$/);
 
 /**
- * Phase 1 operating costs (13_costs_staffing_operations.md §1): each line is a fixed annual
- * amount plus a rate on balances. Staffing, facilities and vendors replace this in Phase 5.
+ * Operating costs (13_costs_staffing_operations.md §1): each line is a fixed annual amount plus a
+ * rate on balances, fitted roughly to what seeded banks of like size spend. Staffing, facilities
+ * and vendors replace this in Phase 7.
  */
 export const opexConfigSchema = versioned(1, {
   /** Yearly growth of the fixed amounts, compounding from the first month. */
@@ -34,6 +35,8 @@ export const opexConfigSchema = versioned(1, {
    * Staffing and technology tiers replace it in Phase 7.
    */
   loanPlatform: z.strictObject({ line: z.string().regex(/^[a-z][A-Za-z0-9]*$/), annualPerFamily: z.number().min(0) }),
+  /** Where the figures come from. */
+  source: z.string().min(1),
 }).refine((opex) => opex.lines.some((line) => line.id === opex.loanPlatform.line), { path: ['loanPlatform', 'line'], message: 'must name one of the expense lines' });
 export type OpexConfig = z.infer<typeof opexConfigSchema>;
 export const opexConfig: OpexConfig = parseConfig('costs/opex.json', opexConfigSchema, opexRaw);

@@ -37,11 +37,11 @@ import { type MacroPath } from '../macro/path';
 import { fanPath, scenarioPath, type Scenario } from '../macro/scenarios';
 import { parseSeed } from '../core/rng';
 import { buildIndustryModel, industryCreditParts, type IndustryModel } from '../industry/model';
-import { createIndustryMonth } from '../industry/month';
+import { createIndustryMonth, depositAnchors } from '../industry/month';
 import { industryFailures } from '../industry/state';
-import { createDepositClearing, createLoanClearing, scoutCounty, surveysAhead } from '../markets/clearing';
+import { createDepositClearing, createLoanClearing, scoutCounty, surveyLags, surveysAhead } from '../markets/clearing';
 import { officeLimits } from './network';
-import { buildFranchiseModel } from './franchise';
+import { buildFranchiseModel, segmentLags } from './franchise';
 import { buildMarketModel, type MarketModel } from '../markets/model';
 import { marketFailures } from '../markets/state';
 import { buildRegionalModel, type RegionalModel } from '../regional/model';
@@ -305,6 +305,11 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       // What the survey of its counties will be once each branch under way, or queued, has opened: taken before the queued counties are added.
       const month = state.meta.monthIndex;
       copy.franchise.surveyAhead = surveysAhead(markets, industry, state.markets, state.industry, copy.franchise, [...copy.franchise.opening, ...state.settings.offices.map((order) => ({ county: order.county, kind: order.kind, opens: month + config.offices.kinds[order.kind].leadMonths }))]);
+      // What cuts have left the banks of its counties to unwind, which the projection goes on unwinding as they would.
+      if (franchise) {
+        const kinds = surveyLags(markets, industry, state.markets, state.industry, copy.franchise, depositAnchors(industry, state.industry, state.industry.policyRate));
+        copy.franchise.followLag = { kinds, segments: segmentLags(catalog, franchise, kinds) };
+      }
       for (const order of state.settings.offices) {
         if (copy.franchise.counties.includes(order.county)) continue;
         scoutCounty(config.marketDynamics, markets, industry, state.markets, state.industry, copy.franchise, order.county, countyGrowth(state, order.county));

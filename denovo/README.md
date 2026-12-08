@@ -10,7 +10,8 @@ pnpm check        # lint, typecheck, unit tests
 pnpm verify       # everything a stage is checked with, in one run with one summary: check, the backtest, the start
                   # checks, the severe recession, the credit calibration, the deposit betas, the stress test of deposit runs, a ten-year
                   # game held to its budgets (a month, a
-                  # forecast, a preview of a change, the save), the web build and the browser tests (--data rebuilds
+                  # forecast, a preview of a change, the save) and to a profit in the quarter that ends in its 36th
+                  # month (game.json), the web build and the browser tests (--data rebuilds
                   # the data first; --quick runs check and the browser tests only)
 pnpm sim:bench    # scale benchmark: 4,300 synthetic banks through a month
 pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel for a line each year on the
@@ -24,7 +25,8 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel fo
                   # rule, the band for the share hedged, what each rule would do now) and a count of
                   # what policies and department heads did, --credit for a line
                   # each year on late and modified loans, property held and charge-offs, --budgets to
-                  # time a forecast and a preview and hold the game to the budgets of game.json, --deposits
+                  # time a forecast and a preview and hold the game to the budgets of game.json, --profit to stop
+                  # with an error unless the bank earns a profit in the quarter that ends in its 36th month, --deposits
                   # for lines each year on whose the deposits are, what is uninsured, what they are
                   # paid, the bank's beta, fees and interchange and what is raised in Treasury (deposit
                   # pricing beyond the rates goes in --patch), --offer and --drop to add and stop deposit

@@ -167,6 +167,29 @@ export function surveyDepositRates(model: MarketModel, industry: IndustryModel, 
   return Object.fromEntries(kinds.map((kind, k) => [kind, counted > 0 ? (survey[k] as number) / counted : 0]));
 }
 
+/**
+ * How far the survey of the bank's counties, and its spread, stand above where the level of the
+ * policy rate puts them, by kind of deposit: the survey taken as the game takes it, less the same
+ * with every bank's rate offered at its anchor (`anchors`, from `depositAnchors`). What cuts have
+ * left still to unwind, for a projection to go on unwinding (`followPolicyRate`).
+ */
+export function surveyLags(model: MarketModel, industry: IndustryModel, state: MarketState, banks: IndustryState, guest: Guest, anchors: Float32Array): Guest['followLag']['kinds'] {
+  const anchored: IndustryState = { ...banks, depositOffered: anchors };
+  const now = surveyDepositRates(model, industry, state, banks, guest.counties, guest.branches);
+  const then = surveyDepositRates(model, industry, state, anchored, guest.counties, guest.branches);
+  const range = surveyDepositRange(model, industry, state, banks, guest.counties, guest.branches);
+  const rangeThen = surveyDepositRange(model, industry, state, anchored, guest.counties, guest.branches);
+  const lags: Guest['followLag']['kinds'] = {};
+  for (const kind of Object.keys(now).sort()) {
+    if (kind === 'nib') continue;
+    const spread = range[kind];
+    const spreadThen = rangeThen[kind];
+    const survey = (now[kind] as number) - (then[kind] ?? 0);
+    lags[kind] = spread && spreadThen ? { survey, p10: spread.p10 - spreadThen.p10, median: spread.median - spreadThen.median, p90: spread.p90 - spreadThen.p90 } : { survey, p10: 0, median: 0, p90: 0 };
+  }
+  return lags;
+}
+
 /** Where the middle of a county survey lies and how far its ends are (08 §3.2): the rates a tenth, half and nine tenths of the providers offer no more than. */
 export interface RateRange {
   readonly p10: number;

@@ -681,7 +681,11 @@ describe('programs in a game', () => {
     // Held, it costs its yearly figure; and the loans it opens can be added.
     engine.advanceMonth(game);
     const growth = 1.03 ** ((lead + 1) / 12);
-    expect((spentOn(game, 'loanReview', lead + 1) - spentOn(plain, 'loanReview', lead + 1)) / 100).toBeCloseTo(((approvals[approvalAt('sbaLender')]?.annualCost ?? 0) * growth) / 12, 0);
+    // The line also carries a rate on assets, and the bank that paid for the approval holds fewer of them than the plain one: as the month opened.
+    const onAssets = bankConfig.opex.lines.find((line) => line.account === coaConfig.roles.loanReview)?.perDollar.assets ?? 0;
+    const assetsAt = (played: GameState) => played.summaries.find((summary) => summary.month === lead)?.totalAssets ?? NaN;
+    const fewer = (onAssets * (assetsAt(game) - assetsAt(plain))) / 12 / 100;
+    expect((spentOn(game, 'loanReview', lead + 1) - spentOn(plain, 'loanReview', lead + 1)) / 100 - fewer).toBeCloseTo(((approvals[approvalAt('sbaLender')]?.annualCost ?? 0) * growth) / 12, 0);
     expect(engine.submitDecisions(game, { loanOffered: { sba_7a: true } }).ok).toBe(true);
     expect(sbaOf(game)?.products[0]?.standing).toBe('opening');
     expect(game.status).toBe('active');

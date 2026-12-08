@@ -6160,3 +6160,141 @@ now side by side on a screen. A new bank's limits on its mix of funding and on i
 are not judged for its first years, while deposits are no more than equity, so most of two
 screens reads "not judged yet" until then. And under a policy the bank that has funding to spare
 pays half a point under the posture it chose, which the survey screen now says in so many words.
+
+### 2026-12-08 — Phase 5 stage 12: acceptance (`23_roadmap.md`, Phase 5; `22_calibration_and_validation.md` §5; `OWNER_DECISIONS.md` 5.P8)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 10 of 10 steps (1,341 unit tests, 32 browser tests), on its third
+run. The first failed a browser test this stage mended; the second the forecast's speed test, at
+157 ms while the calibrations ran beside it (81 to 91 ms alone, as at the commit before). **Every
+criterion of the roadmap for Phase 5 is met, the owner's fifth with it, and every budget.**
+Nothing in the data pipeline changed; saves are version 36. The committed screenshots stay owed.
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| Beta backtest within tolerance | Met | `--layer deposits --markets`, 2022 to 2025: the middle bank's beta on interest-bearing deposits 0.39 rising and 0.21 falling (filings 0.36 and 0.20, band 0.05); each kind of account within 0.10, certificates falling the closest (0.33 against 0.40); checking that pays nothing loses 3.8% of its share a point (band 3% to 6%); a bank opened in San Benito County priced at its market's middle 0.39 rising and 0.26 falling (band 0.10) |
+| Runs reproduce a 2023-style failure | Met | `--layer runs --markets`: a bank built to the pattern ($362M of deposits, 70% uninsured, $384M of securities) is run on from May 2032 after a year of rising rates and closes for liquidity, every step of its waterfall used; an ordinary community bank in the same economy is not run on; forced on every bank, the middle bank run on is above 99% of banks in uninsured deposits and 95% in what its marks take from equity |
+| Rate-risk reports tie to forecasts | Met | `rate-risk.test.ts` (stage 7): net interest income over 12 and 24 months, unmoved and under each move in rates, is the forecast's own figure on that economy to the cent, where the plan allowed 2% |
+| Treasury screens complete | Met | Stage 11: the plan's 17 tabs with guidance and previews; a browser test walks each by keyboard (`walkSection`); each looked at in both themes |
+| Profit by month 36 (the owner's, 5.P8) | Met | The default game earns $0.55M in the quarter to June 2029 (−$0.43M before the stage); `pnpm sim:run --profit` holds every chain run to it |
+| Budgets | Met | The ten-year game: a month 233 ms (1,500), a forecast 132 ms (150), a preview 132 ms (300), the save 24.5 MB (40) |
+
+**Built in this stage.**
+
+- **Costs fitted to the seeds** (`costs/opex.json`): a fixed $1.45 million a year, where it was
+  $4.24 million, with rates on loans, deposits and assets. The bank spends what banks of its
+  size do, a little over the median, with a new bank's overhead it grows into (5.12.1).
+- **The owner's check in the chain**: `game.json` names the month, `pnpm sim:run --profit` stops
+  with an error where the quarter earns nothing, and `pnpm verify` runs it (5.12.2).
+- **Four alerts**, each a stop condition (5.12.4): much of the deposits came for the rate; money
+  leaving for money market funds; net interest income below zero; the cap on interchange taking
+  hold. The ALCO summary lists the first three.
+- **Tests that need a bank burning cash** run on three times the fixed costs (5.12.3). A browser
+  test shows the founding plan's warning at the least capital, for $30M no longer runs short.
+
+**What acceptance found.**
+
+- **The bank left to price by hand** never moves the rates it opened with. Once the policy rate
+  falls they stand up to two and a half points over the middle of its market, certificate money
+  in its county comes to it almost whole (a rate three dispersions over pulls e⁶ times as hard),
+  and what it cannot lend it holds as cash at less than it pays. It fails in December 2034 with
+  $670 million of deposits against $53 million of loans. The figures stand; the alerts now tell
+  it in July 2030 and July 2033 (5.12.5).
+- **The other banks' deposit rates drift up with each cycle** of the policy rate: each moves by
+  its filings' rising beta on the way up and its falling beta, lower, on the way down, so a round
+  trip leaves it paying more. The backtest, one rise and part of a fall, cannot see it. In the
+  default game the middle bank pays 3.70% on small certificates at a policy rate of 3.63% in
+  June 2029 (3.46% in July 2026), and 3.43% at 1.63% in June 2036; the top tenth 4.00%, 4.30%
+  and 5.45%. This is what makes a county's range wide, sinks a bank priced a step above the
+  middle (stage 10) and puts the survey's top over the policy rate. A stage to anchor the rates
+  to the policy rate's level is recommended and waits for the owner (5.12.6).
+
+**Deviations and what was left out.** `22` §5's return on assets by year 5 (0.6% to 1.1%) is
+not held: the default bank earns 1.6%, its equity a quarter of its assets (6% on equity), and
+the return stays with Phase 12's scripted strategies, as the owner had it. Every other figure set
+aside for this stage stands (5.12.7): to Phase 12, the survey's figure by balances beside its
+range, limits not judged in a bank's first years, the rail's one mode beside Treasury, what a
+receive-fixed swap hedges, options' volatility and a forward sale's cost, the house's limits
+and investing rule, beta while bidding for funding, a longer repayment period's losses, long
+securities and the tax table, interchange and fee levels, the run score's weights and levels, the
+window's lending in time and the days of survival, the house at the middle bank, the review of
+interest-rate risk in forecasts, and borrowing overnight from the Home Loan Bank; to the stage of
+5.12.6, how far apart the postures stand and what a rate over the market draws.
+
+**Measured.** The default game (seed DE-NOVO, Balanced, household lender, $30M) beside the
+commit before, and five more.
+
+| | Stage 11 (`3c88ae8`) | Stage 12 |
+|---|---|---|
+| Net income, quarter to June 2029; twelve months | −$0.43M; −$2.0M | $0.55M; $0.92M |
+| Operating costs over assets: first year, month 36, year 10 (peer medians 3.1%, 2.8%, 2.7%) | 11%, 6.6%, 4.8% | 4.4%, 3.3%, 2.9% |
+| After ten years: assets, loans, deposits, equity; profitable calendar years | $146.4M, $88.1M, $131.9M, $14.2M; 1 of 10 | $166.2M, $92.1M, $127.5M, $38.2M; 8 of 10 |
+| Quarter to June 2029: Chair's style, by hand, commercial lender | | $0.55M, $0.61M, $0.39M |
+| Quarter to June 2029, four other seeds | | $0.47M, $0.60M, $0.60M, and −$0.14M (a seed whose loans go bad in its first year) |
+| The bank priced by hand | fails February 2034 | fails December 2034; told July 2030 and July 2033 |
+| The chain's ten-year game: a month, a forecast, a preview, the save (turn about, twice each) | 267 and 233 ms, 122 and 118 ms, 119 and 114 ms, 24.5 MB | 234 and 239 ms, 147 and 132 ms, 140 and 125 ms, 24.5 MB: the forecast is of a larger bank, and on the unit test's own game it is as fast as before (81 to 91 ms against 85 to 90) |
+| Its last hash | `a3ed8b48ab9e96d1` | `4a387b19dfe0abdb` |
+
+**What the phase leaves open.** For the owner: the stage of 5.12.6, and when convenient the
+accounts' Call Report lines (5.1.7 and after). What later phases owe is in `STATUS.md`.
+
+### 2026-12-08 — Owner's decision on 5.12.6: a Phase 5 stage 13
+
+The owner approved the recommendation of Phase 5's acceptance (`OWNER_DECISIONS.md` 5.12.6): a
+stage before Phase 6 that ties the other banks' deposit rates to the level of the policy rate,
+refitted so that the beta backtest still passes, and then judges again the postures and what a
+rate over the market draws. It was done in the session that did stage 12, at the owner's word,
+on the same pull request (#376), stage 12's not yet merged.
+
+### 2026-12-08 — Phase 5 stage 13: the other banks' deposit rates tied to the policy rate (`08_deposits_funding_liquidity.md` §3.2-§3.3; `14_ai_banks_and_competition.md` §4.1; `OWNER_DECISIONS.md` 5.12.6)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 10 of 10 steps (1,343 unit tests, 32 browser tests). Nothing in the data pipeline changed. Saves are version 37.
+No screen changed.
+
+**What was built.** The figure is in `industry/books.json` (`behavior.deposits.lagUnwindPerMonth`).
+
+- **Rates tied to the level of the policy rate.** Each bank's rate offered has an anchor: the rate
+  it started at, plus its filings' beta for a rise times how far the policy rate has moved since
+  (`depositAnchors`). A rise moves it there; a cut moves it by the beta for a fall, which is lower,
+  and every month a share of what is left unwinds. A rise and a fall back now leave a bank where
+  it began, where each round trip used to leave it paying more (5.13.1, 5.13.2).
+- **Forecasts follow the same way.** A forecast carries no other banks: its market moves by the
+  depositors' betas as before, a cut leaves a lag that unwinds at the same pace, and it starts with
+  what the game's banks have still to unwind, from the survey of the bank's counties taken with
+  their rates and at their anchors (`surveyLags`, kept in `guest.followLag`, empty in the game)
+  (5.13.3).
+
+**Deviations and what was left out.** `08` §3.2 has the other banks adjust "with lags and partial
+adjustment": the lag is on the way down only, since the filings' beta for a rise is the one a level
+is anchored to; a long-run beta of its own for each bank is the other course (5.13.1). What a rate
+over the market draws is not changed (5.13.4): it is shared with the other banks' clearing, and a
+change belongs with Phase 12's tuning against evidence of how deposits move between banks.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 5.13.1 to 5.13.4). The anchor's beta
+is the beta for a rise; a cut's lag unwinds 4% a month, the fastest with room in the backtest; a
+forecast starts with the game's lag; what a rate over the market draws stands, recommended for
+Phase 12.
+
+**Measured.** The default game (seed DE-NOVO) and the other banks across it, beside stage 12's
+commit; both backtests.
+
+| | Stage 12 (`28cc2b1`) | Stage 13 |
+|---|---|---|
+| Every bank's small certificates, a tenth / the middle / nine tenths: July 2026 at a policy rate of 3.63% | 2.75 / 3.46 / 4.00% | the same |
+| June 2029, at 3.63% again | 2.92 / 3.70 / 4.30% | 2.89 / 3.64 / 4.22% |
+| December 2033, at 0.63% | 0.54 / 2.66 / 4.70% | 0.76 / 1.99 / 3.14% |
+| June 2036, at 1.63% | 1.36 / 3.43 / 5.45% | 1.65 / 2.37 / 3.03% |
+| Interest checking, June 2036 | 0.07 / 0.76 / 3.14% | 0.09 / 0.61 / 1.93% |
+| The default county's survey, December 2033: interest checking; certificates | 0.00 / 0.00 / 3.03%; 0.00 / 1.08 / 4.71% | 0.00 / 0.10 / 1.18%; 0.00 / 0.78 / 3.01% |
+| Beta backtest, the middle bank falling: interest-bearing; certificates (filings 0.20; 0.40) | 0.21; 0.33 | 0.24; 0.37 |
+| Backtest of the other banks, 2024 to 2026: net interest income against the filings | +2.1% | +3.1% (every figure meets its rule) |
+| Default game: quarter to June 2029; after ten years assets, deposits, equity | $0.55M; $166.2M, $127.5M, $38.2M | $0.55M; $197.8M, $158.4M, $38.9M |
+| A policy a step above the middle on every account | (stage 10: fails May 2035) | lives: $585M of deposits, $93M of loans, leverage 5.7% |
+| The bank left to price by hand | fails December 2034 | fails August 2034 |
+| The ten-year game: a month, a forecast, a preview (turn about, twice each) | 224 and 238 ms, 113 and 95 ms, 152 and 123 ms | 217 and 225 ms, 96 and 97 ms, 144 and 118 ms |
+| The chain's ten-year game: a month, a forecast, a preview, the save; its last hash | 233 ms, 132 ms, 132 ms, 24.5 MB; `4a387b19dfe0abdb` | 230 ms, 107 ms, 139 ms, 24.5 MB; `30dc1dc78ef92165` |
+
+What is left: a cut's lag still takes a year and a half to halve, so after the cuts of 2033 the
+top tenth of certificates stands 2.4 points over the middle; and paying over such a market still
+draws money far faster than a bank can lend it (5.13.4).

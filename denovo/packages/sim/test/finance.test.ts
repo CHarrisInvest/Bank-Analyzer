@@ -224,15 +224,19 @@ describe('operating expenses and deposit insurance', () => {
     payOperatingExpenses(catalog, bank, 0);
     closePeriod(chart, bank.ledger);
     const first = incomeStatement(chart, bank.ledger, 0, 0);
-    expect(first.noninterestExpense.find((l) => l.code === '8110')?.amount).toBe($(2_800_000 / 12));
-    expect(first.noninterestExpense.find((l) => l.code === '8210')?.amount).toBe($(30_000));
-    // "Other" carries 0.05% a year of assets as well.
-    expect(first.noninterestExpense.find((l) => l.code === '8390')?.amount).toBe(Math.round(($(250_000) + 0.0005 * $(28_500_000)) / 12));
+    const line = (id: string) => bankConfig.opex.lines.find((entry) => entry.id === id) ?? { annualFixed: NaN, perDollar: {} as { assets?: number } };
+    // A bank with neither loans nor deposits pays salaries' fixed amount alone.
+    expect(first.noninterestExpense.find((l) => l.code === '8110')?.amount).toBe($(line('salaries').annualFixed / 12));
+    // Premises and "other" carry a rate a year on the assets as well: $28.5 million once the pre-opening costs are paid.
+    expect(line('premises').perDollar.assets).toBeGreaterThan(0);
+    expect(first.noninterestExpense.find((l) => l.code === '8210')?.amount).toBe(Math.round(($(line('premises').annualFixed) + (line('premises').perDollar.assets ?? 0) * $(28_500_000)) / 12));
+    expect(first.noninterestExpense.find((l) => l.code === '8390')?.amount).toBe(Math.round(($(line('other').annualFixed) + (line('other').perDollar.assets ?? 0) * $(28_500_000)) / 12));
     for (let m = 1; m <= 12; m++) {
       payOperatingExpenses(catalog, bank, m);
       closePeriod(chart, bank.ledger);
     }
-    expect(incomeStatement(chart, bank.ledger, 12, 12).noninterestExpense.find((l) => l.code === '8210')?.amount).toBe($(30_900));
+    // A year on, the fixed amounts have grown by a year's growth.
+    expect(incomeStatement(chart, bank.ledger, 12, 12).noninterestExpense.find((l) => l.code === '8110')?.amount).toBe(Math.round(($(line('salaries').annualFixed) * (1 + bankConfig.opex.annualGrowth)) / 12));
   });
 
   it('accrues deposit insurance monthly on assets less equity and pays it the next quarter', () => {
@@ -446,7 +450,8 @@ describe('a bank over ten years, with expenses, tax and capital', () => {
     const first = incomeStatement(chart, bank.ledger, 0, 11).totals;
     expect(first.netIncome).toBeLessThan(0);
     expect(first.incomeTax).toBe(0);
-    expect(first.noninterestExpense).toBeGreaterThan($(4_000_000));
+    // Every fixed amount is paid in the first year, before what balances add.
+    expect(first.noninterestExpense).toBeGreaterThan($(bankConfig.opex.lines.reduce((sum, entry) => sum + entry.annualFixed, 0)));
     expect(bank.capital?.wellCapitalized).toBe(true);
     expect(bank.capital?.deNovoLeverageShortfall).toBe(false);
     expect(cashBalance(catalog, bank)).toBeGreaterThan(0);

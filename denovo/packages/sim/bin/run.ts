@@ -25,6 +25,8 @@
  * terms or in foreclosure, property held and what was charged off, and their averages at the
  * end), --budgets (times a forecast and a preview of a change on the game as it ends, and stops
  * with an error if either, the pace of a month or the size of its save is over its budget),
+ * --profit (stops with an error unless the bank earns a profit in the quarter that ends in the
+ * month game.json names, the 36th; the quarter's net income is printed whenever it is played),
  * --deposits (a line each year on whose the bank's deposits are and what of them is uninsured, and
  * its deposits by product at the end; with fees and interchange, and what is raised in Treasury),
  * --offer and --drop (deposit products to add, and to stop offering, from the first month, by id,
@@ -122,7 +124,8 @@ const USAGE = [
   'changed, by area and reason), --credit (a',
   'line each year on late and modified loans, property held and charge-offs, and their averages',
   'at the end), --budgets (times a forecast and a preview on the game as it ends; an error if',
-  'either, a month or the save is over its budget in game.json), --deposits (a line each year on',
+  'either, a month or the save is over its budget in game.json), --profit (an error unless the bank',
+  'earns a profit in the quarter ending in the month game.json names), --deposits (a line each year on',
   'whose the deposits are and what is uninsured, fees and what is raised in Treasury, and deposits',
   'by product at the end), --offer and --drop (deposit products to add and to stop offering, by',
   'id, comma-separated), --fees (the fee level of every family of accounts: none, low, medium,',
@@ -184,6 +187,7 @@ const { values: args } = parseArgs({
     funnel: { type: 'boolean', default: false },
     credit: { type: 'boolean', default: false },
     budgets: { type: 'boolean', default: false },
+    profit: { type: 'boolean', default: false },
     deposits: { type: 'boolean', default: false },
     offer: { type: 'string' },
     drop: { type: 'string' },
@@ -551,6 +555,8 @@ let driven: MacroPath | null = null;
 let drivenLeft = 0;
 /** With --runs: over the game, the months the bank was run on and what the runs took, dollars; and runs begun at other banks. */
 const ranOn = { months: 0, fled: 0, begunElsewhere: 0, worstElsewhere: 0 };
+/** Net income of the quarter that ends in the month of game.json's profit check, dollars, and how many of its months were played. */
+const profitQuarter = { income: 0, months: 0 };
 
 const started = performance.now();
 let aside = 0;
@@ -610,6 +616,14 @@ while (ran < months && state.status === 'active') {
   }
   const turn = driven && drivenLeft > 0 ? (engine.playAlong(state, driven, 1, { runs: true })[0] as ReturnType<typeof engine.advanceMonth>) : engine.advanceMonth(state);
   if (drivenLeft > 0) drivenLeft -= 1;
+  {
+    const summary = state.summaries[state.summaries.length - 1];
+    const last = gameConfig.profit.byMonth - 1;
+    if (summary && summary.month <= last && summary.month > last - 3) {
+      profitQuarter.income += summary.netIncome / 100;
+      profitQuarter.months += 1;
+    }
+  }
   {
     const own = state.runs.player;
     if (own.fled > 0) {
@@ -951,6 +965,13 @@ if (args.save) {
   engine.load(bytes);
   console.log(`Saved ${args.save} (${(bytes.length / 1024).toFixed(0)} KB) in ${packed.toFixed(0)} ms; it opens in ${(performance.now() - reopened).toFixed(0)} ms.`);
   saved = bytes;
+}
+if (profitQuarter.months === 3 || args.profit) {
+  // The owner's check (game.json, profit): net income in the quarter that ends in the game's 36th month.
+  const end = engine.calendar.monthLabel(monthIndex(gameConfig.profit.byMonth - 1));
+  if (profitQuarter.months === 3) console.log(`Net income in the quarter to ${end}, the game's month ${gameConfig.profit.byMonth}: $${(profitQuarter.income / 1e6).toFixed(2)}M${profitQuarter.income > 0 ? '' : ', no profit'}.`);
+  if (args.profit && profitQuarter.months < 3) fail(`the game did not play the quarter to ${end}, which --profit checks`);
+  if (args.profit && !(profitQuarter.income > 0)) fail(`no profit in the quarter to ${end}`);
 }
 if (args.budgets) {
   // The game as it ends, against the budgets of game.json: a forecast, a preview of a change as the app makes one, a month and the save.

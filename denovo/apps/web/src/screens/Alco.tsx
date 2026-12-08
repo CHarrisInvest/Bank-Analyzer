@@ -32,6 +32,8 @@ const ALERTS: readonly Alert['kind'][] = [
   'brokeredRefused',
   'depositsUnsecured',
   'depositRatesCapped',
+  'depositsForRate',
+  'moneyFundsDrawing',
   'advanceRefused',
   'fedFundsLinesCut',
   'discountWindowUsed',
@@ -49,6 +51,7 @@ const ALERTS: readonly Alert['kind'][] = [
   'depositRunEnded',
   'banksRunOn',
   'emergencyFacilityOpened',
+  'netInterestNegative',
 ];
 
 const LIQUIDITY_NAMES: Record<FundingView['limits'][number]['id'], string> = {

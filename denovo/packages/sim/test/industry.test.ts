@@ -1,6 +1,7 @@
 import { bankConfig, cohortsConfig, depositBehaviorConfig, industryConfig, loanProducts, macroModelConfig, creditConfig, tiersConfig, type IndustryConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
+  depositAnchors,
   bankAssets,
   bankDeposits,
   bankFigures,
@@ -317,7 +318,7 @@ describe('a month of the banks', () => {
   const result = (s: IndustryState, bank: number, id: keyof typeof RESULT_AT, monthsBack = 1) => s.results[((((s.resultsAt - monthsBack) % RESULT_MONTHS) + RESULT_MONTHS) % RESULT_MONTHS) * model.count * R + bank * R + RESULT_AT[id]] as number;
   const up = { ...rates, fedFunds: rates.fedFunds + 0.01, prime: rates.prime + 0.01 };
 
-  it('moves what a bank offers on deposits by its own betas, more on the way up than down', () => {
+  it('moves what a bank offers on deposits by its own betas, more on the way up than down, and unwinds what a cut leaves', () => {
     const { banks: s, month } = fresh();
     const before = Array.from(s.depositOffered.subarray(0, D));
     month.decide(s, rates);
@@ -334,10 +335,37 @@ describe('a month of the banks', () => {
     expect(moved('depTimeSmall')).toBeCloseTo(0.5 * offered * 0.01, 6);
     expect(s.policyRate).toBe(up.fedFunds);
     expect(s.borrowingRate[0]).toBeCloseTo((model.rates.borrowings[0] as number) + behavior.borrowings.passThrough * 0.01, 6);
-    // Back down again: the falling betas are smaller, so the rates stay above where they began.
+    // Back down again: the falling betas are smaller, so a cut leaves the rates above where they began, less what the month unwinds.
+    const unwind = behavior.deposits.lagUnwindPerMonth;
+    expect(unwind).toBeGreaterThan(0);
     month.decide(s, rates);
-    expect(moved('depTimeSmall')).toBeCloseTo((0.5 - 0.4) * offered * 0.01, 6);
-    expect(moved('depInterestChecking')).toBeCloseTo((0.1 - 0.05) * 0.01, 6);
+    expect(moved('depTimeSmall')).toBeCloseTo((0.5 - 0.4) * offered * 0.01 * (1 - unwind), 6);
+    expect(moved('depInterestChecking')).toBeCloseTo((0.1 - 0.05) * 0.01 * (1 - unwind), 6);
+    // A share a month, toward where the level of the policy rate puts them: here, where they began.
+    for (let i = 0; i < 11; i++) month.decide(s, rates);
+    expect(moved('depTimeSmall')).toBeCloseTo((0.5 - 0.4) * offered * 0.01 * (1 - unwind) ** 12, 6);
+    expect(moved('depNoninterest')).toBe(0);
+  });
+
+  it('ties what a bank offers to the level of the policy rate, whatever way it went there', () => {
+    // Two paths to the same policy rate: one straight up a point, one up three, down two and up again; each given years to settle.
+    const settle = (path: readonly number[]) => {
+      const { banks: s, month } = fresh();
+      for (const fedFunds of path) month.decide(s, { ...rates, fedFunds: rates.fedFunds + fedFunds });
+      for (let i = 0; i < 240; i++) month.decide(s, { ...rates, fedFunds: rates.fedFunds + (path.at(-1) as number) });
+      return { offered: Array.from(s.depositOffered), anchors: Array.from(depositAnchors(model, s, s.policyRate)) };
+    };
+    const straight = settle([0.01]);
+    const winding = settle([0.01, 0.02, 0.03, 0.02, 0.01, 0, 0.01]);
+    straight.offered.forEach((rate, i) => {
+      expect(rate, `line ${i}`).toBeCloseTo(winding.offered[i] as number, 5);
+      expect(rate, `line ${i}`).toBeCloseTo(straight.anchors[i] as number, 5);
+    });
+    // Where it settles is where it began, plus the beta for a rise times the move: no rate below nothing.
+    const { banks: start } = fresh();
+    expect(straight.offered[depositAt('depTimeSmall')]).toBeCloseTo((start.depositOffered[depositAt('depTimeSmall')] as number) + (model.betaRising[depositAt('depTimeSmall')] as number) * 0.01, 5);
+    const low = settle([-0.2]);
+    expect(Math.min(...low.offered)).toBe(0);
   });
 
   it('lets a bank’s own pace of growth fade toward the long-run pace', () => {
