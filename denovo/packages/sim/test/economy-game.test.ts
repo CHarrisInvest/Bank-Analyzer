@@ -239,13 +239,15 @@ describe('golden hashes, with an economy', () => {
   // bank is in the Balanced style, whose funding and interest-rate risk are now run by rules (the comment in save.test.ts).
   // Re-pinned 2026-12-08 at Phase 5's acceptance (docs/spec/24, Phase 5 stage 12): results changed, for operating costs were fitted to
   // banks of like size (the comment in save.test.ts).
+  // Re-pinned 2026-12-08 with capital in full (docs/spec/24, Phase 6 stage 1): results changed, for the bank elects the community
+  // bank leverage ratio and saves its reporting cost (the comment in save.test.ts).
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"967214f28839d971"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"55a97ce41ffd2dbb"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"38950b06447b33ff"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"e7da2633060b7d15"`);
   });
 });

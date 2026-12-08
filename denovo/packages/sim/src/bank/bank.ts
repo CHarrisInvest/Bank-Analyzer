@@ -50,10 +50,14 @@ export interface PlayerBank {
   rateRisk: RateRiskBook;
   /** The swaps, caps and floors the bank holds against its own interest-rate risk, and the cash posted for them. */
   hedges: HedgeBook;
+  /** Quarter ends spent in the leverage framework's grace, one bit each, the latest lowest (10 §4.3). */
+  cblrGraceHistory: number;
+  /** 1 while the bank stands under one of its own capital targets and has been told (10 §4.5). */
+  targetsFlagged: number;
 }
 
 export function createPlayerBank(catalog: Catalog, name: string): PlayerBank {
-  return { name, ledger: createLedger(catalog.chart), loans: createLoanBook(catalog), deposits: createDepositBook(catalog), fees: createFeeState(catalog), securities: createSecuritiesBook(catalog), cashBegin: 0, tax: createTaxState(), assessmentAccrued: 0, borrowed: 0, borrowings: createBorrowingBook(catalog), cblrElected: false, cblrGraceQuartersUsed: 0, capital: null, capitalBasis: null, rateRisk: createRateRiskBook(catalog), hedges: createHedgeBook() };
+  return { name, ledger: createLedger(catalog.chart), loans: createLoanBook(catalog), deposits: createDepositBook(catalog), fees: createFeeState(catalog), securities: createSecuritiesBook(catalog), cashBegin: 0, tax: createTaxState(), assessmentAccrued: 0, borrowed: 0, borrowings: createBorrowingBook(catalog), cblrElected: false, cblrGraceQuartersUsed: 0, capital: null, capitalBasis: null, rateRisk: createRateRiskBook(catalog), hedges: createHedgeBook(), cblrGraceHistory: 0, targetsFlagged: 0 };
 }
 
 /** The ledger balance of an account in the sign statements show for its side: debit-positive as stored. */

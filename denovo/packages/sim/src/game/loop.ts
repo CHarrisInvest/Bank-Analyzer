@@ -18,6 +18,7 @@ import { homeLoanBankOpen } from '../bank/borrowing';
 import { heldToMaturityOpen } from '../bank/securities-book';
 import { closeHedge, hedgingOpen, markHedges, openHedge } from '../bank/hedges';
 import { hedgesView, withHedgeOrders, type HedgesView } from './hedge-views';
+import { capitalView, type CapitalView } from './capital-views';
 import { runsView, type RunsView } from './run-views';
 import type { HedgeOrder } from './decisions';
 import { fundingStandingOf } from './sales';
@@ -181,6 +182,8 @@ export interface Engine {
   programs(state: GameState): ProgramsView;
   /** Lending > Participations: parts of loans sold to other banks, and parts of theirs on offer and bought. */
   participations(state: GameState): ParticipationsView;
+  /** Risk > Regulatory status: the bank's capital, risk-weighted assets on and off the balance sheet, each ratio beside its lines, the buffer, the leverage framework, the de novo condition and the bank's own targets; and how the other banks stand. */
+  capital(state: GameState): CapitalView;
 }
 
 export function createEngine(config: BankConfig, options: EngineOptions): Engine {
@@ -418,6 +421,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     },
     hedges: (state) => hedgesView(catalog, state),
     runs: (state) => runsView(catalog, industry, state),
+    capital: (state) => capitalView(catalog, industry && industryMonth?.runs ? { model: industry, capital: industryMonth.runs.capital } : null, state),
     programs: (state) => programsView(catalog, state),
     participations: (state) => participationsView(catalog, sellersFor(state.setup.homeState), state),
     advanceMonth: (state) => turn(runner, state),

@@ -4,11 +4,10 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**As of 2026-12-08, Phase 6 has begun.** Phase 5 is complete (its acceptance and the stage 13 the
-owner added are in the log, "Phase 5 stage 12" and "Phase 5 stage 13"; pull request #376 merged).
-The Phase 6 plan is in the log ("Phase 6 plan", 2026-12-08), and the owner answered its seven
-decisions as recommended (`OWNER_DECISIONS.md` 6.P1 to 6.P7). **Next is Phase 6 stage 1: capital
-in full.**
+**As of 2026-12-08, Phase 6 stage 1 (capital in full) is done** and waits in a pull request to be
+merged into `de-novo` (the log, "Phase 6 stage 1: capital in full"). The Phase 6 plan is in the log
+("Phase 6 plan", 2026-12-08), and the owner answered its seven decisions as recommended
+(`OWNER_DECISIONS.md` 6.P1 to 6.P7). **Next is Phase 6 stage 2: CAMELS and examinations.**
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -43,30 +42,40 @@ Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 s
 | 9 | Runs and contagion | `3d63e5f4` (pull request #372) |
 | 10 | Policy and Delegated modes | `08dbde8b` (pull request #373) |
 | 11 | Screens | `4028bd0c` (pull request #374) |
-| 12 | Acceptance: costs fitted to banks of like size, the owner's check of a profit by month 36 in the chain, four alerts | `6dc48583` (pull request #376, waiting to be merged) |
-| 13 | The other banks' deposit rates tied to the level of the policy rate; forecasts follow them so (added by the owner, 5.12.6) | `e88865af` (pull request #376, waiting to be merged) |
+| 12 | Acceptance: costs fitted to banks of like size, the owner's check of a profit by month 36 in the chain, four alerts | `6dc48583` (pull request #376) |
+| 13 | The other banks' deposit rates tied to the level of the policy rate; forecasts follow them so (added by the owner, 5.12.6) | `e88865af` (pull request #376) |
 
 The checks on GitHub passed for the commits of stages 1 to 11, each on its pull request ("De Novo
 checks" and "Checks"); stage 8's first commit failed on a test's time limit, mended by #371.
 They passed for stage 12's commit (`6dc48583`) too, on pull request #376: "De Novo checks" and
 "Checks". And for stage 13's (`e88865af`), on the same pull request.
 
-Stage 13 as last verified (cloud session on Linux, the committed data, `pnpm verify`, 10 of 10 steps): 1,343 unit tests; both backtests, the severe recession and the stress test of runs pass, the beta backtest's middle bank at 0.39 rising and 0.24 falling (filings 0.36 and 0.20); the default game earns $0.55M in the quarter to June 2029; a ten-year game holds every invariant at 230 ms a month on that machine, with a forecast in 107 ms, a preview in 139 ms and a save of 24.5 MB; 32 browser tests, screenshots not compared.
-Saves are version 37. Data version `2026-06-30-ba8e91da0b`, unchanged.
+Phase 6 follows the plan in the log, "Phase 6 plan" (2026-12-08), as the owner approved it.
+
+| Stage | What | Commit |
+|---|---|---|
+| 1 | Capital in full: risk-weighted assets past due and off the balance sheet, the conservation buffer, the community bank leverage ratio in full, the bank's own capital targets, the other banks' capital on all four ratios and their dividends held to the buffer | this stage's commit (pull request into `de-novo`, waiting to be merged) |
+
+Stage 1 as last verified (cloud session on Linux, the committed data, `pnpm verify`, 10 of 10 steps): 1,363 unit tests; both backtests, the severe recession, the credit model and the stress test of runs pass, the beta backtest's middle bank at 0.39 rising and 0.24 falling (filings 0.36 and 0.20); the default game earns $0.55M in the quarter to June 2029; a ten-year game holds every invariant at 195 ms a month on that machine, with a forecast in 100 ms, a preview in 100 ms and a save of 24.5 MB; 32 browser tests, screenshots not compared.
+Saves are version 38. Data version `2026-06-30-ba8e91da0b`, unchanged.
 
 ## Next
 
-**Phase 6 stage 1, capital in full**, then the stages of the plan in order (the log, "Phase 6
-plan": 1 capital in full; 2 CAMELS and examinations; 3 compliance programs, concentrations and
-findings; 4 enforcement, prompt corrective action and the de novo period; 5 CRA; 6 applications
-and charters; 7 assessments, the fund, thresholds and step costs; 8 failure and resolution; 9
-Policy and Delegated modes; 10 screens; 11 acceptance). Each stage in a fresh session once the
-owner says so (`CLAUDE.md` §8.10). Where a setting, a step of the month, a config file and a
-decision screen are added is in `CLAUDE.md` §8.7.
+**Phase 6 stage 2, CAMELS and examinations** (the log, "Phase 6 plan": every bank rated from its own
+figures with examiners' judgment and memory, the cycle, the letter before, the cost of the month,
+the report after; the other banks' ratings at the start, fitted to 47 problem banks within 15), then
+the stages of the plan in order: 3 compliance programs, concentrations and findings; 4 enforcement,
+prompt corrective action and the de novo period; 5 CRA; 6 applications and charters; 7
+assessments, the fund, thresholds and step costs; 8 failure and resolution; 9 Policy and Delegated
+modes; 10 screens; 11 acceptance. Each stage in a fresh session once the owner says so (`CLAUDE.md`
+§8.10). Where a setting, a step of the month, a config file and a decision screen are added is in
+`CLAUDE.md` §8.7. The other banks' capital is `industry/capital.ts` (`createIndustryCapital`,
+reached through `industryMonth.runs.capital`); the player's is `bank/capital.ts`, its read model
+`engine.capital`, and `pnpm sim:run --regulation` prints both: later stages extend it.
 
 ### Left for later phases
 
-- Phase 6 (each has its stage in the plan): closing the banks that run out of liquidity or capital, which are now run on again and again and kept open on emergency borrowing, and the guarantee of a failing bank's deposits (5.9.10, 5.9.11); risk-weighted assets for what a hedge might come to be worth, with the rest of what is off the balance sheet (5.8.8); a hedge that has outgrown what it hedges taken out of hedge accounting (5.8.5); examiners on the limits on interest-rate risk and on what a bank assumes of its
+- Phase 6 (each has its stage in the plan): closing the banks that run out of liquidity or capital, which are now run on again and again and kept open on emergency borrowing, and the guarantee of a failing bank's deposits (5.9.10, 5.9.11); a hedge that has outgrown what it hedges taken out of hedge accounting (5.8.5); examiners on the limits on interest-rate risk and on what a bank assumes of its
   deposits (5.7.4, 5.7.6); Reserve Bank stock, with the charter (5.6.1); examiners on the investment policy and on capital all in; the waiver that lets an adequately capitalized bank take brokered deposits, and
   brokered deposits in the insurance assessment (5.4.4); capital rules and examiners on third-party lending, concentrations and approvals,
   an approval lost, and what bounds lending through partners (`OWNER_DECISIONS.md` 4.9.1,
@@ -77,7 +86,7 @@ decision screen are added is in `CLAUDE.md` §8.7.
   are a fixed amount and rates on balances, fitted roughly to banks of like size at Phase 5's
   acceptance (5.12.1); Phase 7 builds them from staff, premises and vendors and holds efficiency
   ratios to peer medians.
-- Phase 8: other banks' subordinated debt as a security to hold (5.6.1), and what the market makes of capital all in; a rating's downgrade in the run score, in place of the backing the largest banks are taken to have (5.9.1, 5.9.3).
+- Phase 8: the stress capital buffer and the surcharge of the largest banks, with holding company capital (6.1.1); other banks' subordinated debt as a security to hold (5.6.1), and what the market makes of capital all in; a rating's downgrade in the run score, in place of the backing the largest banks are taken to have (5.9.1, 5.9.3).
 - Phase 9: swaps sold to customers (5.P2); the weeks between a mortgage's rate lock and its closing hedged, with the mortgage business (5.8.10); balances at other banks (5.6.1); servicing kept, sales of guaranteed parts, securitization, desks; **the other
   banks selling and buying loans** (4.9.7); a rule for buying parts of loans (4.10.1).
 - Phase 11: a rumour that starts a run (appendix B §13); standing orders, advisors' suggestions and the delegation scorecard (`26` §3,
@@ -100,8 +109,14 @@ decision screen are added is in `CLAUDE.md` §8.7.
 
 ## Waiting on the owner
 
-No decision. The owner answered the Phase 6 plan's seven decisions on 2026-12-08, each as
-recommended (`OWNER_DECISIONS.md` 6.P1 to 6.P7). The owner approved acceptance's recommendation of a stage 13 (5.12.6) on 2026-12-08.
+No decision. Phase 6 stage 1 took eight decisions as it recommended (`OWNER_DECISIONS.md` 6.1.1
+to 6.1.8), which are the owner's to read and to overturn: 6.1.1 leaves the stress capital buffer and
+the surcharge of the largest banks to Phase 8's holding companies; 6.1.5 has a bank on the community
+bank leverage ratio save $20,000 a year of reporting; 6.1.6 opens every bank with targets of 9%
+leverage, 10.5% common equity tier 1 and 12% total capital; 6.1.7 has lenders read the other banks'
+capital on all four ratios; 6.1.8 holds the other banks' dividends to their buffer. The owner
+answered the Phase 6 plan's seven decisions on 2026-12-08, each as recommended
+(`OWNER_DECISIONS.md` 6.P1 to 6.P7). The owner approved acceptance's recommendation of a stage 13 (5.12.6) on 2026-12-08.
 Stage 13 took four decisions as it recommended (`OWNER_DECISIONS.md` 5.13.1 to 5.13.4), which are
 the owner's to read and to overturn: 5.13.2 sets how fast a cut's lag unwinds (4% a month, the
 fastest the beta backtest leaves room for), and 5.13.4 leaves what a rate over the market draws to
@@ -177,7 +192,10 @@ reasons, or because a step could not run, is listed here until it is done.
   2026-12-07; `OWNER_DECISIONS.md` W12). The reference images in
   `denovo/apps/web/e2e/snapshots/` were taken with Edge on Windows and are compared only there,
   so a cloud session cannot retake them. Delete the files there, run
-  `pnpm --filter @denovo/web e2e:update` and look at the new images. Stage 13 changed no screen,
+  `pnpm --filter @denovo/web e2e:update` and look at the new images. Phase 6 stage 1 changed no
+  screen and no figure of the default game: Home has the words for three more alerts (capital
+  under the bank's own target, the leverage framework's grace begun, the framework left), and a
+  game in the county markets differs a little in the other banks' figures. Stage 13 changed no screen,
   but the figures of every game in the county markets (the other banks' deposit rates, and the
   surveys that show them). Stage 12 changed the figures
   of every game (operating costs were fitted to banks of like size, so a bank spends about a third

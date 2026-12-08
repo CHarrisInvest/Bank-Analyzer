@@ -68,7 +68,11 @@
  * rising rates forced on the game: month:points, the month counted from the first played; the
  * economy then follows the forecast of that month with every rate rising by so many points over a
  * year, 0.04 for four, for two years, and runs are drawn as in a game) and --alarm (the month, counted
- * from the first played, in which depositors everywhere are made as alarmed as they can be).
+ * from the first played, in which depositors everywhere are made as alarmed as they can be), and
+ * --regulation (a line each year on the bank's capital: its four ratios and category, the
+ * conservation buffer, the community bank leverage ratio and the bank's own targets; and the other
+ * banks by capital category; at the end, risk-weighted assets by group, on and off the balance
+ * sheet). Capital targets are set with --patch: '{"capitalTargets":{"leverage":0.1}}'.
  *
  * Reads the economy's starting point and the other banks from the shipped data assets; nothing
  * is fetched.
@@ -152,7 +156,9 @@ const USAGE = [
   'bank\u2019s run score, the alarm among depositors and the other banks being run on; the score term',
   'by term at the end), --rise (month:points: from that month every rate rises by so many points',
   'over a year, 0.04 for four, along the forecast of that month, for two years) and --alarm (the',
-  'month in which depositors everywhere are made as alarmed as they can be).',
+  'month in which depositors everywhere are made as alarmed as they can be), --regulation (a line',
+  'each year on the bank\u2019s capital, its buffer, the leverage framework and its own targets, and the',
+  'other banks by capital category; risk-weighted assets by group at the end).',
 ].join('\n');
 
 const { values: args } = parseArgs({
@@ -188,6 +194,7 @@ const { values: args } = parseArgs({
     credit: { type: 'boolean', default: false },
     budgets: { type: 'boolean', default: false },
     profit: { type: 'boolean', default: false },
+    regulation: { type: 'boolean', default: false },
     deposits: { type: 'boolean', default: false },
     offer: { type: 'string' },
     drop: { type: 'string' },
@@ -779,6 +786,14 @@ while (ran < months && state.status === 'active') {
       const others = view.otherBanks;
       console.log(`${''.padEnd(16)}runs: score ${view.score.toFixed(2)} (${view.standing}; uneasy from ${view.watch}, a run may begin from ${view.threshold}), $${(view.exposed / 1e6).toFixed(1)}M uninsured and unsecured${view.run ? `; RUN month ${view.run.months}, $${(view.run.fledInRun / 1e6).toFixed(1)}M gone so far` : ''}; alarm ${view.alarmUnchecked.toFixed(2)}${view.facility.open ? `, the emergency facility open ${view.facility.monthsLeft} more months` : ''}${others ? `; other banks: ${others.running} being run on ($${(others.runningDeposits / 1e9).toFixed(1)}B of deposits, $${(others.fled / 1e9).toFixed(2)}B gone last month), ${others.uneasy} uneasy, ${others.onEmergency} on emergency borrowing ($${(others.emergencyOwed / 1e9).toFixed(2)}B)` : ''}`);
     }
+    // With --regulation: the bank's capital at the year's end against the rules and its own targets, and how the other banks stand.
+    if (args.regulation) {
+      const view = engine.capital(state);
+      const pct = (value: number | null) => (value === null ? 'n/a' : `${(value * 100).toFixed(2)}%`);
+      const ratioOf = (id: string) => pct(view.ratios.find((entry) => entry.id === id)?.value ?? null);
+      const others = view.industry ? view.industry.byCategory.map((entry) => `${entry.banks} ${entry.category}`).join(', ') + `; ${view.industry.payoutLimited} held in what they pay out` : null;
+      console.log(`${''.padEnd(16)}capital: CET1 ${ratioOf('cet1')}, tier 1 ${ratioOf('tier1')}, total ${ratioOf('total')}, leverage ${ratioOf('leverage')} (${view.category}); risk-weighted $${(view.riskWeighted.total / 1e6).toFixed(1)}M (${((view.riskWeighted.total / Math.max(1, view.riskWeighted.totalAssets)) * 100).toFixed(0)}% of assets, $${(view.riskWeighted.offBalance / 1e6).toFixed(1)}M off the balance sheet); buffer ${view.buffer.value === null ? 'not held' : `${pct(view.buffer.value)}, payout up to ${(view.buffer.maxPayoutShare * 100).toFixed(0)}%`}; leverage framework ${view.cblr.status}${view.cblr.graceQuartersInWindow > 0 ? ` (${view.cblr.graceQuartersInWindow} quarters of grace in ${view.cblr.windowQuarters})` : ''}; ${view.targets.missed.length > 0 ? `UNDER its targets for ${view.targets.missed.join(', ')}` : `room for $${(view.targets.assetsRoom / 1e6).toFixed(1)}M more assets at its targets`}${others ? `; other banks: ${others}` : ''}`);
+    }
     // With --hedges: the hedges held at the year's end, what they are worth, and what they did to the year's income.
     if (args.hedges) {
       const view = engine.hedges(state);
@@ -930,6 +945,20 @@ if (args.runs) {
     console.log(`  The other banks: ${ranOn.begunElsewhere} runs began over the game, ${ranOn.worstElsewhere} at once at the most; now ${others.running} being run on, ${others.uneasy} uneasy, ${others.onEmergency} kept open on emergency borrowing of $${(others.emergencyOwed / 1e9).toFixed(2)}B.`);
     for (const bank of others.largest) console.log(`    ${bank.name.padEnd(40)}deposits $${(bank.deposits / 1e9).toFixed(2)}B, ${pct(bank.uninsuredShare)} uninsured, score ${bank.score.toFixed(2)}${bank.months > 0 ? `, month ${bank.months} of a run, $${(bank.fled / 1e6).toFixed(0)}M gone last month` : ''}${bank.emergency > 0 ? `, $${(bank.emergency / 1e6).toFixed(0)}M of emergency borrowing` : ''}`);
   }
+}
+if (args.regulation) {
+  const view = engine.capital(state);
+  const m = (dollars: number) => `$${(dollars / 1e6).toFixed(1)}M`;
+  const groups = new Map<string, { exposure: number; weighted: number }>();
+  for (const item of view.riskWeighted.items) {
+    const entry = groups.get(item.group) ?? { exposure: 0, weighted: 0 };
+    entry.exposure += item.exposure;
+    entry.weighted += item.weighted;
+    groups.set(item.group, entry);
+  }
+  console.log(`Capital at the end: CET1 ${m(view.components.cet1)}, tier 2 ${m(view.components.tier2)}, total ${m(view.components.totalCapital)}; risk-weighted assets ${m(view.riskWeighted.total)}: ${m(view.riskWeighted.onBalance)} on the balance sheet, ${m(view.riskWeighted.offBalance)} off it.`);
+  console.log(`  By group (exposure, weighted): ${[...groups.entries()].map(([group, entry]) => `${group} ${m(entry.exposure)} ${m(entry.weighted)}`).join('; ')}.`);
+  console.log(`  Leverage framework ${view.cblr.elected ? 'elected' : 'not elected'} (${view.cblr.status}): assets ${view.cblr.tests.assets.pass ? 'under' : 'over'} the limit, unused commitments ${(view.cblr.tests.offBalance.value * 100).toFixed(1)}% of assets (no more than ${(view.cblr.tests.offBalance.limit * 100).toFixed(0)}%), leverage ${(view.cblr.tests.leverage.value * 100).toFixed(2)}% (over ${(view.cblr.tests.leverage.limit * 100).toFixed(0)}%, grace over ${(view.cblr.tests.leverage.grace * 100).toFixed(0)}%). Targets: ${view.targets.byTarget.map((entry) => `${entry.id} ${(entry.ratio * 100).toFixed(2)}% against ${(entry.target * 100).toFixed(2)}% (room ${m(entry.room)})`).join(', ')}.`);
 }
 if (args.credit) {
   console.log(`Credit over the game: ${creditLine(tallies.game)}.`);

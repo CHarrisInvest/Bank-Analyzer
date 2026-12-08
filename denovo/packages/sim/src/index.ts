@@ -275,16 +275,29 @@ export { classTotal, grossLoans, netAssets, pretaxIncome, totalAssets, totalDepo
 export { accrueDepositInsurance, payOperatingExpenses } from './bank/opex';
 export { accrueIncomeTax, createTaxState, openTaxYear, payIncomeTax, taxRate, type TaxMonth, type TaxState } from './bank/tax';
 export {
+  CAPITAL_TARGETS,
   capitalFrom,
+  capitalRoom,
   checkCapital,
+  conservationBuffer,
+  derivativeAddOn,
+  hedgeAddOns,
+  maxPayoutShare,
   measureCapital,
+  pastDueByProduct,
   riskWeightedItems,
+  targetRatio,
+  targetsMissed,
+  unusedCommitments,
   type CapitalBasis,
   type CapitalInputs,
   type CapitalPosition,
+  type CapitalTarget,
   type CblrStatus,
   type RiskWeightedItem,
 } from './bank/capital';
+export { capitalView, type CapitalView, type RatioView, type RiskGroup, type RiskItemView } from './game/capital-views';
+export { capitalCounts, createIndustryCapital, type BankCapital, type IndustryCapital } from './industry/capital';
 export { fundBank, fundingRoom, houseFundingPlan, houseWaterfall, lendingCapacity, lendingSources, type AutoInvest, type FundingPlan, type FundingResult, type StepRoom, type WaterfallStep } from './bank/funding';
 export { bandOf, decideAutoInvest, decideDepositRates, decideLoanPricing, fundingRatio, NO_AUTOMATION, stepAutomation, type Automation } from './agents/assemble';
 export { bandGap, moveToward, postureWanted, premiumWanted, type Band, type DepositNeed, type LendingNeed } from './agents/funding-rule';

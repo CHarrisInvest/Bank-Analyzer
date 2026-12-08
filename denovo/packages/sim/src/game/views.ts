@@ -6,7 +6,7 @@ import type { BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, Lo
 import { OPENING_PERIOD, journalFrom } from '../accounting/ledger';
 import { balanceSheet, incomeStatement, postingsOf, type StatementLine } from '../accounting/selectors';
 import { cashBalance } from '../bank/bank';
-import type { CblrStatus } from '../bank/capital';
+import { CAPITAL_TARGETS, type CapitalTarget, type CblrStatus } from '../bank/capital';
 import type { Catalog } from '../bank/catalog';
 import { allowanceRuleOf, bandOf, decideAllowance, decideDepositRates, decideForwardShare, decideFunding, decideHedges, decideLoanPricing, decideLoanStandards, decideMaterial, decideMortgageShare, decideTierLimits, decideWorkouts, decideWholesale, depositPositionsOf, fundingRatio, fundingRuleOf, fundingTermsOf, newMoneyOnlyOf, rateRiskRuleOf, spareCashOf, stepAutomation, waterfallOf, type PolicySignals } from '../agents/assemble';
 import { rateAtPosition } from '../agents/deposit-policy';
@@ -133,6 +133,9 @@ export interface MonthPoint {
   readonly loansToDeposits: number | null;
   readonly category: PcaCategory;
   readonly wellCapitalized: boolean;
+  /** The risk-based ratios beside the leverage ratio: nothing where nothing is at risk. */
+  readonly cet1Ratio: number;
+  readonly totalRatio: number;
 }
 
 export interface HomeView {
@@ -178,6 +181,8 @@ function point(calendar: Calendar, s: MonthSummary, before: MonthSummary | undef
     loansToDeposits: s.deposits > 0 ? s.loans / s.deposits : null,
     category: s.category,
     wellCapitalized: s.wellCapitalized,
+    cet1Ratio: s.cet1Ratio,
+    totalRatio: s.totalRatio,
   };
 }
 
@@ -878,6 +883,8 @@ export interface ForecastView {
   readonly failure: { readonly month: MonthRef; readonly reason: 'liquidity' | 'capital' } | null;
   /** The economy the forecast ran on, month by month; null in a game whose rates are frozen. */
   readonly economy: Readonly<Record<ForecastEconomySeries, readonly number[]>> | null;
+  /** For each of the bank's own capital targets (10 §4.5), the first month of the forecast its ratio falls under it; null where it never does. */
+  readonly capitalTargets: readonly { readonly id: CapitalTarget; readonly target: number; readonly missedFrom: MonthRef | null }[];
 }
 
 export function forecastView(catalog: Catalog, calendar: Calendar, state: GameState, forecast: Forecast): ForecastView {
@@ -909,6 +916,15 @@ export function forecastView(catalog: Catalog, calendar: Calendar, state: GameSt
     months,
     failure: forecast.failure ? { month: monthRef(calendar, forecast.failure.month), reason: forecast.failure.reason } : null,
     economy,
+    capitalTargets: CAPITAL_TARGETS.map((id) => {
+      const target = state.settings.capitalTargets[id];
+      // A risk-based ratio is nothing while nothing is at risk, and is not judged then.
+      const missed = forecast.months.find((s) => {
+        const ratio = id === 'leverage' ? s.leverageRatio : id === 'cet1' ? s.cet1Ratio : s.totalRatio;
+        return (id === 'leverage' || ratio > 0) && ratio < target;
+      });
+      return { id, target, missedFrom: missed ? monthRef(calendar, missed.month) : null };
+    }),
   };
 }
 

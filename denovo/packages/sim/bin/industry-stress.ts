@@ -13,11 +13,12 @@ import {
   creditCalibrationConfig,
   industryConfig,
   loanProducts,
+  PCA_CATEGORIES,
 } from '@denovo/config';
 import { bankSeedsMetaSchema, banksFileSchema, decodeColumns, macroInitialStateSchema } from '@denovo/data-schema';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { bankAssets, createEngine, industryFailures, industryResults, LATE, LATE_SLOTS, money, scenarioPath, type EngineAssets, type IndustryState } from '../src/index';
+import { bankAssets, capitalCounts, createEngine, createIndustryCapital, industryFailures, industryResults, LATE, LATE_SLOTS, money, scenarioPath, type EngineAssets, type IndustryState } from '../src/index';
 
 export interface StressOptions {
   /** Folder of the shipped data assets, and the version in it. */
@@ -83,6 +84,8 @@ export function runIndustryStress(options: StressOptions, fail: (message: string
   const startOwed = owedBy(new Float64Array(B)).slice();
   const allLoans = startOwed.reduce((sum, owed) => sum + owed, 0);
   const criticalAtStart = critical();
+  const regulatory = createIndustryCapital(model, bankConfig.capital);
+  const categoriesAtStart = capitalCounts(model, regulatory, state);
 
   const quarters = Math.floor(months / QUARTER);
   const lost = new Float64Array(quarters * B);
@@ -156,6 +159,9 @@ export function runIndustryStress(options: StressOptions, fail: (message: string
   console.log(`\nAll loans: the worst quarter's net charge-offs were ${pct(industryPeak)} a year. Loans 90 days late, written down or not accruing peaked at ${pct(Math.max(...behind))} of loans.`);
   console.log(`Return on assets by year of the scenario: ${returns.map((value) => pct(value)).join(', ')}.`);
   console.log(`Banks with equity under ${pct(CRITICAL, 0)} of assets: ${criticalAtStart} at the start, ${critical()} at the end. Banks do not yet fail (Phase 6), so they carry on.`);
+  // By the rules' capital (10 §2-§4), as the game measures it: what closing for capital will meet.
+  const categories = (counts: ReturnType<typeof capitalCounts>) => PCA_CATEGORIES.map((category, i) => `${counts.byCategory[i]} ${category}`).join(', ');
+  console.log(`By capital category at the start: ${categories(categoriesAtStart)}. At the end: ${categories(capitalCounts(model, regulatory, state))}.`);
   if (untied.length > 0) console.log(`\nBanks that do not tie at the end:\n  ${untied.join('\n  ')}`);
   const passed = missed === 0 && untied.length === 0;
   console.log(passed ? '\nPASS: every kind of loan held to the band is inside it, and every bank ties.' : `\n${missed} kinds of loan are outside the band${untied.length > 0 ? ', and banks do not tie' : ''}.`);

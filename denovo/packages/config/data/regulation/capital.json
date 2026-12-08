@@ -4,10 +4,62 @@
   "riskWeights": {
     "cash": 0,
     "otherAssets": 1,
-    "deferredTaxAssets": 2.5
+    "deferredTaxAssets": 2.5,
+    "pastDue": 1.5,
+    "pastDueResidential": 1
   },
   "deferredTaxThresholdShareOfCet1": 0.25,
   "tier2AllowanceCapShareOfRwa": 0.0125,
+  "commitments": {
+    "source": "10_capital_and_regulation.md §3: an unused commitment the bank may cancel at any time 0%, one of a year or less 20%, one of more than a year 50%. Which lines are which is judged from how each is usually written: cards may be cancelled at any time, and lines to businesses and to mortgage lenders are written for a year.",
+    "defaultConversion": 0.5,
+    "conversionByProduct": {
+      "credit_card_consumer": 0,
+      "credit_card_business": 0,
+      "ci_line": 0.2,
+      "ndfi_warehouse": 0.2
+    }
+  },
+  "derivatives": {
+    "source": "10_capital_and_regulation.md §3, the current exposure method: on an interest-rate contract, a share of its notional by its remaining term for what it might come to be worth, beside what it is worth now.",
+    "addOn": [
+      {
+        "upToMonths": 12,
+        "share": 0
+      },
+      {
+        "upToMonths": 60,
+        "share": 0.005
+      },
+      {
+        "upToMonths": null,
+        "share": 0.015
+      }
+    ]
+  },
+  "buffer": {
+    "source": "10_capital_and_regulation.md §4.2: the capital conservation buffer, and the most of eligible retained income a bank may pay out with its buffer at each level.",
+    "conservation": 0.025,
+    "payout": [
+      {
+        "above": 0.025,
+        "share": 1
+      },
+      {
+        "above": 0.01875,
+        "share": 0.6
+      },
+      {
+        "above": 0.0125,
+        "share": 0.4
+      },
+      {
+        "above": 0.00625,
+        "share": 0.2
+      }
+    ],
+    "lowestShare": 0
+  },
   "pca": [
     {
       "category": "wellCapitalized",
@@ -47,16 +99,86 @@
     "minLeverage": 0.08,
     "graceMinLeverage": 0.07,
     "graceQuarters": 4,
-    "maxTotalAssets": 10000000000
+    "graceQuartersInWindow": 8,
+    "windowQuarters": 20,
+    "maxTotalAssets": 10000000000,
+    "maxOffBalanceShareOfAssets": 0.25,
+    "reportingSaving": {
+      "annual": 20000,
+      "line": "professional",
+      "source": "A judgment figure (10_capital_and_regulation.md §4.3: simpler reporting is a small saving): what a bank on the framework no longer spends on the risk-based schedule of its call report, to be set again with Phase 7's costs."
+    }
   },
   "deNovo": {
     "months": 36,
     "minLeverage": 0.08
+  },
+  "targets": {
+    "source": "10_capital_and_regulation.md §4.5: the bank's own targets, which a new bank opens with. The defaults are the spec's example and a total ratio a little over the well-capitalized line; judgment figures.",
+    "default": {
+      "leverage": 0.09,
+      "cet1": 0.105,
+      "total": 0.12
+    },
+    "lowest": 0.04,
+    "highest": 0.3
   },
   "depositInsurance": {
     "newlyInsuredMonths": 60,
     "newlyInsuredRate_bps": 9,
     "establishedRate_bps": 5,
     "insuredLimit": 250000
+  },
+  "otherBanks": {
+    "source": "Each other bank's risk-weighted assets are its balance sheet weighted line by line, times the ratio of what it filed to that sum at the start: on the June 2026 filings the weights below give the middle bank 1.005 of what it filed, and eight banks in ten between 0.92 and 1.10. A bank on the community bank leverage ratio files none and takes its peer group's middle ratio.",
+    "weights": {
+      "cash": 0.05,
+      "fedFundsSold": 0.2,
+      "secTreasuryAgency": 0.1,
+      "secMunicipal": 0.3,
+      "secAgencyMbs": 0.2,
+      "secOtherMbs": 0.5,
+      "secOtherDebt": 0.8,
+      "equitySecurities": 1,
+      "tradingAssets": 1,
+      "loanMortgage": 0.5,
+      "loanHomeEquity": 1,
+      "loanAuto": 1,
+      "loanCard": 1,
+      "loanPersonal": 1,
+      "loanCi": 1,
+      "loanCreOwnerOccupied": 1,
+      "loanCreOffice": 1,
+      "loanCreRetail": 1,
+      "loanCreIndustrial": 1,
+      "loanCreHotel": 1,
+      "loanCreOther": 1,
+      "loanMultifamily": 1,
+      "loanConstruction1to4": 1,
+      "loanLandDevelopment": 1.5,
+      "loanFarmland": 1,
+      "loanAgProduction": 1,
+      "loanLeases": 1,
+      "loanMunicipal": 0.2,
+      "loanMortgageWarehouse": 1,
+      "loanFundFinance": 1,
+      "loanOtherNonbankFinancial": 1,
+      "loanSecuritiesBased": 1,
+      "loanOtherLoans": 1,
+      "loanForeignOffice": 1,
+      "premises": 1,
+      "otherRealEstate": 1,
+      "otherAssets": 1
+    },
+    "residentialBooks": [
+      "mortgage",
+      "homeEquity",
+      "construction1to4"
+    ],
+    "calibration": {
+      "lowest": 0.5,
+      "highest": 2
+    },
+    "accumulatedOciFromAssets": 700000000000
   }
 }

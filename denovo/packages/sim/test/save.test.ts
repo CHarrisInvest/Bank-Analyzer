@@ -334,17 +334,21 @@ describe('journal retention', () => {
 // Re-pinned 2026-12-08 at Phase 5's acceptance (docs/spec/24, Phase 5 stage 12): results changed. Operating costs were fitted to
 // what seeded banks of like size spend (costs/opex.json, a fixed $1.45 million a year where it was $4.24 million), so every game
 // spends less; and the state gained the deposit book's outflow to money market funds and the flags of two new alerts.
+// Re-pinned 2026-12-08 with capital in full (docs/spec/24, Phase 6 stage 1): results changed. The bank elects the community bank
+// leverage ratio and, qualifying, no longer pays for the risk-based schedule of its reports ($20,000 a year off professional fees);
+// the state gained the framework's quarters of grace, the flag of the targets' alert, the bank's own capital targets, the risk-based
+// ratios of each month's summary, and the buffer and what is off the balance sheet in its capital.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"6a324798c08563a7"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"aad7f459d1b76ffe"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"8a0c341cd450c2a9"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"b7ad7eea6d460db7"`);
   });
 });
 

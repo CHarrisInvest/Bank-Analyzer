@@ -32,7 +32,7 @@
  * Reads the starting data from the shipped data assets; nothing is fetched. Exits with an error
  * when a band is missed under the Historical setting, which the bands are for.
  */
-import { calibrationConfig, cohortsConfig, creditConfig, loanProducts, ECONOMIC_VOLATILITIES, industryConfig, macroModelConfig, outlookConfig, tiersConfig, type EconomicVolatility } from '@denovo/config';
+import { calibrationConfig, capitalConfig, cohortsConfig, creditConfig, loanProducts, PCA_CATEGORIES, ECONOMIC_VOLATILITIES, industryConfig, macroModelConfig, outlookConfig, tiersConfig, type EconomicVolatility } from '@denovo/config';
 import { bankSeedsMetaSchema, banksFileSchema, creditUnionsFileSchema, currentDataSchema, decodeColumns, depositModelsFileSchema, depositTamMetaSchema, geoIndexSchema, geoStatesSchema, loanFeeTamMetaSchema, loanFootprintMetaSchema, macroHistoryMetaSchema, macroInitialStateSchema, type MacroInitialState } from '@denovo/data-schema';
 import { runBacktest } from './backtest';
 import { runDepositBacktest } from './deposit-backtest';
@@ -43,7 +43,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { againstBands, buildIndustryModel, industryCreditParts, buildMacroModel, createIndustryMonth, createIndustryState, createMacroState, industryFailures, industryResults, industryStartChecks, industryTotals, macroMeasures, marketRatesOf, measureMacro, pastRatesOf, measureRecession, NO_CYCLE, type CalibrationRow, type EngineAssets } from '../src/index';
+import { againstBands, buildIndustryModel, capitalCounts, createIndustryCapital, industryCreditParts, buildMacroModel, createIndustryMonth, createIndustryState, createMacroState, industryFailures, industryResults, industryStartChecks, industryTotals, macroMeasures, marketRatesOf, measureMacro, pastRatesOf, measureRecession, NO_CYCLE, type CalibrationRow, type EngineAssets } from '../src/index';
 
 const { values: args } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== '--'),
@@ -112,6 +112,10 @@ function industryLayer(): never {
   console.log(`\n${failures.length === 0 ? 'Every bank ties: assets equal liabilities plus equity, cohorts add up to their books.' : `Banks that do not tie:\n  ${failures.join('\n  ')}`}`);
   const reported = checks.filter((check) => !check.pass).length;
   console.log(reported === 0 ? 'As reported: every figure is within its tolerance.' : `As reported: ${reported} of ${checks.length} figures are outside their tolerance.`);
+  // Their capital as filed, measured as the game measures it (10 §2-§4).
+  const regulatory = createIndustryCapital(model, capitalConfig);
+  const counts = capitalCounts(model, regulatory, state);
+  console.log(`Capital as filed: ${PCA_CATEGORIES.map((category, i) => `${counts.byCategory[i]} ${category}`).join(', ')}; ${counts.payoutLimited} held by the conservation buffer in what they may pay out.`);
 
   // The first quarter of play (July to September), nothing in the economy moving.
   const month = createIndustryMonth(model);

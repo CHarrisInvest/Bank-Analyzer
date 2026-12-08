@@ -124,10 +124,16 @@ export function industryFixture(options: FixtureOptions = {}): IndustryAssets {
   add('depAccounts', 'f64', 'count');
   // And of their securities: at cost, none held to maturity, unless a bank says otherwise.
   for (const name of ['secUnrealizedGain', 'secHeldToMaturity']) add(name, 'f64', 'dollars');
+  // And of their capital: tier 1 is their equity and their leverage is measured on their assets; none filed risk-weighted assets, which the weights then give.
+  for (const name of ['capCet1', 'capTier1', 'capTotal', 'capRiskWeightedAssets', 'capLeverageAssets']) add(name, 'f64', 'dollars');
+  add('capCommunityBankLeverage', 'u8', 'flags');
 
   // Retained earnings take whatever makes each bank's balance sheet tie.
   const valueOf = (bank: FixtureBank, name: string): number => {
-    if (name !== 'retainedEarnings' || bank.values.retainedEarnings !== undefined) return bank.values[name] ?? DEFAULT_PARAMETERS[name] ?? 0;
+    if (bank.values[name] !== undefined) return bank.values[name] as number;
+    if (name === 'capCet1' || name === 'capTier1') return SHEET.reduce((equity, [line, , group]) => (group === 'equity' ? equity + valueOf(bank, line) : equity), 0);
+    if (name === 'capLeverageAssets') return SHEET.reduce((sum, [line, side]) => sum + (side === 'asset' ? 1 : side === 'contraAsset' ? -1 : 0) * (bank.values[line] ?? 0), 0);
+    if (name !== 'retainedEarnings') return DEFAULT_PARAMETERS[name] ?? 0;
     return SHEET.reduce((net, [line, side]) => (line === 'retainedEarnings' ? net : net + (side === 'asset' ? 1 : -1) * (bank.values[line] ?? 0)), 0);
   };
   const kept = columns.filter((column) => !options.without?.includes(column.name));

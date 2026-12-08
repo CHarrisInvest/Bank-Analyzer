@@ -245,6 +245,14 @@ export function alertText(alert: Alert): string {
       return `The bank is no longer well capitalized. Its leverage ratio is ${ratio(alert.ratio)}.`;
     case 'deNovoLeverageShortfall':
       return `The leverage ratio of ${ratio(alert.ratio)} is below the 8% required of a new bank.`;
+    case 'capitalBelowTarget': {
+      const missed = (alert.policy ?? '').split(',').filter((id) => id !== '').map((id) => CAPITAL_TARGET_NAMES[id] ?? id);
+      return `Capital has fallen below the bank’s own target for its ${missed.join(' and ')}, now ${ratio(alert.ratio)}. The regulators’ lines are lower; the targets are what the bank grows against.`;
+    }
+    case 'cblrGrace':
+      return `The bank no longer meets the community bank leverage ratio’s tests, its leverage ratio at ${ratio(alert.ratio)}. It keeps the framework, and is still deemed well capitalized, for up to four quarters of grace if its leverage stays over 7%.`;
+    case 'cblrLeft':
+      return `The community bank leverage ratio no longer holds the bank, its leverage ratio at ${ratio(alert.ratio)}. It is now judged on its risk-based ratios, like any other bank.`;
     case 'criticallyUndercapitalized':
       return `The bank is critically undercapitalized, with tangible equity at ${ratio(alert.ratio)} of assets.`;
     case 'liquidityFailure':
@@ -253,6 +261,9 @@ export function alertText(alert: Alert): string {
       return 'The bank stayed critically undercapitalized and was closed.';
   }
 }
+
+/** The bank's own capital targets, as a sentence names them. */
+const CAPITAL_TARGET_NAMES: Record<string, string> = { leverage: 'leverage ratio', cet1: 'common equity tier 1 ratio', total: 'total capital ratio' };
 
 /** What a hedge is set against, as a sentence names it. */
 const HEDGED_ITEM_NAMES: Record<string, string> = { fixedAssets: 'its loans at fixed rates and securities for sale', floatingAssets: 'what it holds at floating rates', funding: 'the funding whose cost follows the market' };
@@ -373,6 +384,9 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   nonperformingLoans: 'Stopped because many loans are 90 days late or no longer accruing.',
   notWellCapitalized: 'Stopped because the bank is no longer well capitalized.',
   deNovoLeverageShortfall: 'Stopped because the leverage ratio fell below the new-bank requirement.',
+  capitalBelowTarget: 'Stopped because capital fell below one of the bank’s own targets.',
+  cblrGrace: 'Stopped because the community bank leverage ratio’s grace period began.',
+  cblrLeft: 'Stopped because the community bank leverage ratio no longer holds the bank.',
   criticallyUndercapitalized: 'Stopped because the bank is critically undercapitalized.',
   liquidityFailure: 'The bank was closed.',
   capitalFailure: 'The bank was closed.',
@@ -403,6 +417,9 @@ const SETTING_NAMES: Record<string, string> = {
   'investmentLimit.duration': 'Investment policy: longest duration of the portfolio',
   minimumCashShareOfDeposits: 'Minimum cash share of deposits',
   cblrElected: 'Community bank leverage ratio election',
+  'capitalTarget.leverage': 'Capital target: leverage ratio',
+  'capitalTarget.cet1': 'Capital target: common equity tier 1 ratio',
+  'capitalTarget.total': 'Capital target: total capital ratio',
   'material.program': 'Loan review program',
   'material.houseLimitShare': 'The bank’s own limit on one loan, of the legal limit',
   'material.participate': 'Selling what is over the limit to other banks',

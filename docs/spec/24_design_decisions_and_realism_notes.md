@@ -6479,3 +6479,77 @@ recommended (`OWNER_DECISIONS.md` 6.P1 to 6.P7):
 7. The failure check's bands as proposed: 2% to 4% of banks closed in the severe recession's worst
    year; years without a recession averaging 6 failures or fewer, a recession that is not severe
    tens; 3 seeds × 10 years in the chain, 30 × 20 at acceptance.
+
+### 2026-12-08 — Phase 6 stage 1: capital in full (`10_capital_and_regulation.md` §2-§5; `14_ai_banks_and_competition.md` §4.5; `OWNER_DECISIONS.md` 5.8.8)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 10 of 10 steps. Nothing in the data pipeline changed. Saves are
+version 38. No screen was added (`CLAUDE.md` §8.11); Home has the words for three more alerts.
+
+**What was built.**
+
+- **Risk-weighted assets in full** for the player's bank: loans 90 days past due or written down
+  and not accruing at 150% (home loans 100%; a guaranteed part keeps the guarantor's weight);
+  unused commitments at their conversion factors, off the balance sheet; and what each hedge might
+  come to be worth (the current exposure method's add-on, 5.8.8). Land and development lending
+  already weighs 150% and stands for high-volatility construction lending.
+- **The conservation buffer**: the least of the three risk-based ratios over their minimums, and
+  the most of its earnings a bank may pay out at each level of it. A bank on the community bank
+  leverage ratio is not held to it.
+- **The community bank leverage ratio in full**: a bank qualifies under $10 billion of assets, with
+  unused commitments of no more than a quarter of its assets and leverage over 8%; one that slips
+  with its leverage over 7% keeps the framework for four quarters in a row and eight in any twenty,
+  and is out at once at 7% or under. While it qualifies its category is well capitalized whatever
+  its risk-based ratios, and it saves the cost of the risk-based schedule of its reports.
+- **The bank's own capital targets** (leverage, common equity tier 1, total), a setting that is the
+  player's own in every mode: an alert when capital first falls under one, how far the bank could
+  grow before each binds, and in a forecast the first month each would be missed.
+- **The other banks' capital on all four ratios** (`industry/capital.ts`): from what each filed,
+  moving with its retained earnings (and, at banks of $700 billion or more, the marks on securities
+  for sale); risk-weighted assets as its balance sheet weighted line by line, times its own ratio
+  to what it filed (a bank on the leverage framework takes its peer group's). Lenders now read
+  this category, where they read leverage alone; and a bank's quarterly dividends are held to
+  what its buffer allows (`14` §4.5's first step of turning around).
+- **Read model and tools**: `engine.capital` (components, items by group on and off the balance
+  sheet, each ratio beside its lines, the buffer, the framework's tests and grace, the de novo
+  condition, targets and room, the other banks by category); the forecast's months carry the
+  risk-based ratios; `pnpm sim:run --regulation`; `--layer industry` and `--layer stress` print
+  the other banks by category.
+
+**Deviations and what was left out.**
+
+- The plan put the stress capital buffer and the surcharge of the largest banks in this stage.
+  Both are requirements of a holding company; a bank's own buffer is 2.5% at any size. They land
+  with holding company capital in Phase 8 (6.1.1).
+- A commitment's conversion factor is by product, not by each commitment's own term, which is not
+  kept (6.1.2). The framework's test of trading assets is not judged: no bank of the player's
+  trades. Standby letters of credit and securitization exposures wait for the products that write
+  them (Phase 9). A forward sale of mortgages runs under a year and adds nothing.
+- `10` §4.2's eligible retained income is, for the other banks, the quarter's earnings (6.1.8).
+  The player pays no dividend before Phase 8 (6.P5): its buffer is measured and shown.
+- The other banks' grace under the leverage framework is not counted (6.1.7).
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 6.1.1 to 6.1.8). The surcharges to
+Phase 8; conversion factors by product; past due by the stages of lateness; the current exposure
+method; the framework's category, tests and saving; targets as the player's own; the other banks'
+capital from their filings; their dividends held to the buffer. Judgment figures are in
+`regulation/capital.json` (`commitments`, `cblr.reportingSaving`, `targets`, `otherBanks`).
+
+**Measured.** The chain's ten-year game (seed DE-NOVO) beside the commit before (`9ca962d`), turn
+about; the same bank electing the framework; a commercial lender; the other banks.
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 10 of 10 (stage 13: 1,343 unit tests, 32 browser tests) | 10 of 10: 1,363 unit tests, 32 browser tests; the beta backtest's middle bank 0.39 rising and 0.24 falling, as before; the chain's game 195 ms a month |
+| The ten-year game after ten years: assets, deposits, equity; quarter to June 2029 | $197.8M, $158.4M, $38.9M; $0.55M | the same |
+| Its risk-weighted assets at the end | not measured | $83.5M (42% of assets): $69.8M on the balance sheet, $13.6M of commitments, $0.7M past due |
+| The same bank electing the framework: equity after ten years; quarter to June 2029 | $38.9M; $0.55M | $39.1M; $0.54M (deposits a little different from 2028) |
+| A commercial lender after ten years | | risk-weighted $92.2M, $10.4M off the balance sheet; unused commitments 32% of assets, too many for the framework |
+| The other banks as filed, by category | leverage alone | 4,241 well, 3 adequately, 1 under, 4 significantly under, none critically; 17 held by the buffer |
+| In the ten-year game's last year | | 4,040 well, 104 adequately, 19 under, 17 significantly under, 69 critically; 256 held; equity $3.56T (was $3.54T) |
+| Severe recession, four years: at the end | 62 banks with equity under 2% | 58; by category 52 critically, 31 significantly, 62 under, 128 adequately |
+| The ten-year game: a month, a forecast, a preview, the save | 186 and 193 ms, 83 and 87 ms, 102 and 126 ms, 24.5 MB | 208 and 205 ms, 86 and 107 ms, 105 and 144 ms, 24.5 MB; the new code is under 1% of a month's time |
+| Its last hash | `30dc1dc78ef92165` | `083dd90a77d26a44` |
+
+What stage 8 will meet: in a game whose economy has two recessions, 69 other banks are critically
+undercapitalized by its tenth year, and 52 at the end of the severe recession.

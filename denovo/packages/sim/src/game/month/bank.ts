@@ -9,7 +9,7 @@ import { LIQUIDITY_LIMITS } from '@denovo/config';
 import { beginBankMonth, cashBalance, ledgerBalance } from '../../bank/bank';
 import { borrowedMoney } from '../../bank/borrowing';
 import { limitMeasure, limitsBreached, liquidityMeasures } from '../../bank/liquidity';
-import { measureCapital } from '../../bank/capital';
+import { measureCapital, targetRatio, targetsMissed, type CapitalPosition, type CapitalTarget } from '../../bank/capital';
 import { recordDepositDecay } from '../../bank/rate-risk';
 import { shiftedLines } from '../../bank/deposit-behavior';
 import { accrueDepositInterest, applyDepositFlows, beginDepositMonth, recordDepositCosts, shiftDeposits } from '../../bank/deposit-book';
@@ -19,7 +19,7 @@ import { accrueHeldForSale, markHeldForSale } from '../../bank/sales';
 import { fundingStandingOf, saleMarketOf } from '../sales';
 import { programCosts } from '../programs';
 import { grossLoans, netAssets, totalAssets, totalDeposits } from '../../bank/measures';
-import { accrueDepositInsurance, addCosts, payOperatingExpenses } from '../../bank/opex';
+import { accrueDepositInsurance, addCosts, payOperatingExpenses, type AddedCosts } from '../../bank/opex';
 import { loanPlatformCosts } from '../products';
 import { beginSecuritiesMonth, heldToMaturityGain, securitiesCost } from '../../bank/securities-book';
 import { accrueIncomeTax, payIncomeTax, taxRate } from '../../bank/tax';
@@ -60,7 +60,35 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       leverageRatio: capital.leverageRatio,
       category: capital.category,
       wellCapitalized: capital.wellCapitalized,
+      cet1Ratio: capital.cet1Ratio,
+      totalRatio: capital.totalRatio,
     };
+  }
+
+  /** A bank on the community bank leverage ratio files no risk-based schedule (10 §4.3): judged on where it stood at the last month end. */
+  function frameworkSaving(state: GameState): AddedCosts | undefined {
+    const status = state.bank.capital?.cblr;
+    if (status !== 'qualifying' && status !== 'grace') return undefined;
+    const { annual, line } = catalog.config.capital.cblr.reportingSaving;
+    return { annual: { [line]: -annual }, oneTime: {} };
+  }
+
+  /**
+   * What the month's capital tells the player that no category does (10 §4.3, §4.5): when the
+   * bank first stands under one of its own targets, and when the leverage framework's grace
+   * begins or the framework no longer holds it.
+   */
+  function capitalChecks(state: GameState, month: MonthIndex, before: CapitalPosition | null): void {
+    const { bank } = state;
+    const capital = bank.capital;
+    if (!capital) return;
+    const alert = (a: Omit<Alert, 'month'>) => state.alerts.push({ ...a, month });
+    const missed = targetsMissed(capital, decisionsOf(state).capitalTargets);
+    if (missed.length > 0 && !bank.targetsFlagged) alert({ kind: 'capitalBelowTarget', severity: 'amber', policy: missed.join(','), ratio: targetRatio(capital, missed[0] as CapitalTarget) });
+    bank.targetsFlagged = missed.length > 0 ? 1 : 0;
+    const was = before?.cblr ?? 'notElected';
+    if (capital.cblr === 'grace' && was !== 'grace') alert({ kind: 'cblrGrace', severity: 'amber', ratio: capital.leverageRatio });
+    if (capital.cblr === 'notQualifying' && (was === 'qualifying' || was === 'grace')) alert({ kind: 'cblrLeft', severity: 'red', ratio: capital.leverageRatio });
   }
 
   /**
@@ -136,7 +164,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     opex: [
       (state, ctx) => {
-        payOperatingExpenses(catalog, state.bank, ctx.month, addCosts(addCosts(markets ? officeCosts(catalog, markets, state, ctx.month) : undefined, loanPlatformCosts(catalog, state)), addCosts(programCosts(catalog, state.programs, decisionsOf(state).partners.development, ctx.month), workoutCosts(catalog, state.bank.loans.workouts, decisionsOf(state).workouts))));
+        payOperatingExpenses(catalog, state.bank, ctx.month, addCosts(addCosts(addCosts(markets ? officeCosts(catalog, markets, state, ctx.month) : undefined, loanPlatformCosts(catalog, state)), addCosts(programCosts(catalog, state.programs, decisionsOf(state).partners.development, ctx.month), workoutCosts(catalog, state.bank.loans.workouts, decisionsOf(state).workouts))), frameworkSaving(state)));
         accrueDepositInsurance(catalog, state.bank, ctx.month, ctx.month, quarterStart(ctx.month));
         // Paid here, ahead of funding, so the funding step finds the cash for it.
         if (quarterStart(ctx.month)) payIncomeTax(catalog, state.bank, ctx.month);
@@ -156,7 +184,10 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         closePeriod(chart, state.bank.ledger);
         // The cap on debit interchange turns on the bank's assets each December 31.
         if (calendar.isYearEnd(ctx.month)) state.bank.fees.yearEndAssets = totalAssets(catalog, state.bank.ledger.balances);
+        const before = state.bank.capital;
         measureCapital(catalog, state.bank, ctx.month, { monthsIntoQuarter: ((calendar.monthOfYear(ctx.month) - 1) % MONTHS_PER_QUARTER) + 1, monthsOpen: ctx.month, heldToMaturityGain: heldToMaturityGain(catalog, state.bank.securities, state.rates), taxRate: state.bank.tax.rate });
+        // A forecast reads no alert.
+        if (ctx.mode === 'stochastic') capitalChecks(state, ctx.month, before);
       },
     ],
     riskChecks: [
