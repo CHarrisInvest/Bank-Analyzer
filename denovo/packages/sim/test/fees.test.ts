@@ -270,6 +270,20 @@ describe('fees in a game, with the bank in its counties’ markets', () => {
     expect(game.settings.feeLevels).toEqual(fees.families.map(() => level('medium')));
   });
 
+  it('tells the player in the month the cap on interchange first covers the bank, and not after', () => {
+    const game = played(11);
+    // A bank whose assets were over the threshold last December 31 is covered from July.
+    game.bank.fees.yearEndAssets = $(12_000_000_000);
+    const told: string[] = [];
+    for (let month = 0; month < 3; month++) {
+      engine.advanceMonth(game);
+      told.push(...game.alerts.filter((alert) => alert.kind === 'interchangeCapped').map((alert) => `${alert.month}:${alert.amount ?? 0}`));
+    }
+    expect(game.bank.fees.covered).toBe(true);
+    // Eleven months played, the twelfth is June 2027 and the thirteenth July.
+    expect(told).toEqual([`12:${$(12_000_000_000)}`]);
+  });
+
   it('is part of the forecast, and of a save', () => {
     const game = played(18, { feeLevels: { household: 'high', business: 'low' } });
     const opened = engine.load(engine.save(game));

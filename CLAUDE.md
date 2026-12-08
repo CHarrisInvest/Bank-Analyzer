@@ -377,6 +377,14 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      a fixed time: a screen that asks the engine for three views is drawn later than one that
      asks for one. Where one panel's title contains another's, a region is named with
      `exact: true`.
+   - Operating costs are fitted to banks of like size (`costs/opex.json`), and a new bank no
+     longer burns its cash: a test that needs one to borrow, sell what it holds, fail or unsettle
+     its depositors builds its engine from `COSTLY` (`packages/sim/test/costly-config.ts`). The
+     chain holds the default game to a profit in the quarter that ends in its 36th month
+     (`game.json`, `profit`; `pnpm sim:run --profit`).
+   - `pnpm verify` runs the unit tests beside the calibrations, and the forecast's speed test
+     (`outlook.test.ts`) can pass its budget under that load alone: time the forecast by itself,
+     against the commit before, before taking it for a slower engine.
    - A new tab is added in `sections.ts` and `router.tsx`; a new guidance topic in
      `ui/guidance.json` and the list of `policies.test.ts`; `walkSection` (`e2e/support.ts`)
      walks a section's tabs by keyboard and fails where a control has no name or no guidance.

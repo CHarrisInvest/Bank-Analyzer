@@ -503,6 +503,63 @@ describe('a game with the bank in its counties’ markets', () => {
     expect(view.betas.costInterestBearing).toBeGreaterThan(engine.deposits(market).betas.costInterestBearing + 0.005);
   });
 
+  /** Plays a game month by month, and gives the months in which each alert of `kinds` was raised, with what it said. */
+  const toldOf = (game: GameState, months: number, kinds: readonly string[]) => {
+    const told: { kind: string; month: number; amount: number; ratio: number }[] = [];
+    for (let month = 0; month < months && game.status === 'active'; month++) {
+      engine.advanceMonth(game);
+      for (const alert of game.alerts) if (kinds.includes(alert.kind)) told.push({ kind: alert.kind, month: alert.month, amount: alert.amount ?? 0, ratio: alert.ratio ?? 0 });
+    }
+    return told;
+  };
+  const allRates = (game: GameState, rate: (p: GameState['settings']['depositRates'][number], i: number) => number) =>
+    Object.fromEntries(engine.catalog.deposits.flatMap((p, i) => (p.type !== 'nib' && game.settings.depositOffered[i] && p.source === 'customers' ? [[p.id, rate(game.settings.depositRates[i] as number, i)]] : [])));
+
+  it('tells the player once when a quarter of its deposits came for the rate, and never a bank priced at its market', () => {
+    const market = engine.newGame(setup);
+    expect(toldOf(market, 18, ['depositsForRate'])).toEqual([]);
+    const high = engine.newGame(setup);
+    expect(engine.submitDecisions(high, { depositRates: allRates(high, (rate) => rate + 0.01) }).issues).toEqual([]);
+    const told = toldOf(high, 18, ['depositsForRate']);
+    expect(told).toHaveLength(1);
+    const share = (game: GameState) => total(game.bank.deposits.rateBalance) / total(game.bank.deposits.balance);
+    expect(share(high)).toBeGreaterThan(behavior.rateMoney.alertShare);
+    expect(told[0]?.ratio).toBeGreaterThan(behavior.rateMoney.alertShare);
+    expect(told[0]?.ratio).toBeLessThan(behavior.rateMoney.alertShare + 0.1);
+    expect(high.bank.deposits.forRateFlagged).toBe(1);
+  });
+
+  it('tells the player once when money starts to leave for money market funds, with what left', () => {
+    const game = engine.newGame(setup);
+    // Savings and money market accounts that pay nothing, with a fund yielding over three points.
+    expect(engine.submitDecisions(game, { depositRates: { savings: 0, mmda: 0 } }).issues).toEqual([]);
+    const told = toldOf(game, 4, ['moneyFundsDrawing']);
+    expect(told).toHaveLength(1);
+    expect(told[0]?.amount).toBeGreaterThan(0);
+    expect(told[0]?.ratio).toBeGreaterThanOrEqual(behavior.moneyFunds.alertShare);
+    expect(total(game.bank.deposits.toMoneyFunds)).toBeGreaterThan(0);
+    expect(game.bank.deposits.fundsFlagged).toBe(1);
+    // A bank priced at its market loses nothing to the funds.
+    expect(toldOf(engine.newGame(setup), 4, ['moneyFundsDrawing'])).toEqual([]);
+  });
+
+  it('tells the player in the month net interest income first falls below zero', () => {
+    const game = engine.newGame(setup);
+    expect(engine.submitDecisions(game, { depositRates: allRates(game, () => 0.09) }).issues).toEqual([]);
+    const seen: number[] = [];
+    const told: number[] = [];
+    for (let month = 0; month < 12 && game.status === 'active'; month++) {
+      engine.advanceMonth(game);
+      seen.push(game.summaries.at(-1)?.netInterestIncome ?? 0);
+      told.push(...game.alerts.filter((alert) => alert.kind === 'netInterestNegative').map((alert) => alert.amount ?? 0));
+    }
+    const first = seen.findIndex((income) => income < 0);
+    expect(first).toBeGreaterThan(0);
+    expect(told[0]).toBe(-(seen[first] as number));
+    // Once for each time it turns: as many as the months in which it went from at least nothing to less.
+    expect(told).toHaveLength(seen.filter((income, at) => income < 0 && (at === 0 || (seen[at - 1] as number) >= 0)).length);
+  });
+
   it('offers a certificate special at the term and rate chosen, which brings money for the rate and is not renewed', () => {
     const special = at('cd_special');
     const game = engine.newGame(setup);

@@ -63,6 +63,7 @@ import {
   type RunTraits,
   type WaterfallStep,
 } from '../src/index';
+import { COSTLY } from './costly-config';
 import { industryFixture } from './industry-fixture';
 import { fixtureAssets } from './macro-fixture';
 import { marketsFixture } from './markets-fixture';
@@ -689,6 +690,8 @@ describe('runs among the other banks', () => {
 
 describe('runs in a game', () => {
   const frozen = createEngine(bankConfig, { checkInvariants: true });
+  /** A bank that loses money, which depositors weigh. */
+  const losing = createEngine(COSTLY, { checkInvariants: true });
   const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'RUNS-1', bankName: 'Tidewater Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates, ...over });
   const deposits = (game: GameState) => game.summaries.at(-1)?.deposits ?? 0;
   /** A bank two years old, with its depositors made as frightened as they can be: its score is measured again at the month's end. */
@@ -764,17 +767,17 @@ describe('runs in a game', () => {
   });
 
   it('tells a bank when its depositors grow uneasy, once', () => {
-    const game = frozen.newGame(setup({ businessModel: 'commercial' }));
-    frozen.advance(game, { target: { months: 12 }, stopOn: [] });
-    // Its capital reported as all but gone (July, with no report due until September): the month's end finds its depositors uneasy.
+    const game = losing.newGame(setup({ businessModel: 'commercial' }));
+    losing.advance(game, { target: { months: 12 }, stopOn: [] });
+    // Its capital reported as all but gone (July, with no report due until September), and a year of losses: the month's end finds its depositors uneasy.
     game.runs.player.reported.fill(0.001);
-    const first = frozen.advanceMonth(game);
+    const first = losing.advanceMonth(game);
     expect(game.runs.player.score).toBeGreaterThanOrEqual(rules.score.watch);
     expect(first.alerts.find((alert) => alert.kind === 'runRiskElevated')).toMatchObject({ severity: 'amber', ratio: game.runs.player.score });
     expect(game.runs.player.uneasy).toBe(1);
-    expect(frozen.runs(game).standing).not.toBe('calm');
+    expect(losing.runs(game).standing).not.toBe('calm');
     // Still uneasy a month on, it is not told again.
-    const second = frozen.advanceMonth(game);
+    const second = losing.advanceMonth(game);
     expect(second.alerts.some((alert) => alert.kind === 'runRiskElevated')).toBe(false);
   });
 

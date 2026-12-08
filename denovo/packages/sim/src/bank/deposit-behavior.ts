@@ -126,12 +126,14 @@ export function planMixShift(catalog: Catalog, book: DepositBook, policyRate: nu
 /**
  * Adds to the month's withdrawals what leaves for money market funds: from savings and money
  * market accounts whose rate, as each kind of depositor is paid it, stands further below a
- * fund's yield than the threshold (appendix B §4).
+ * fund's yield than the threshold (appendix B §4). What is to leave is kept by product in
+ * `book.toMoneyFunds`, for the player to be told of it.
  */
 export function planMoneyFunds(catalog: Catalog, book: DepositBook, rates: MarketRates, terms: DepositTerms, plan: DepositPlan): void {
   const S = catalog.depositSegments.length;
   const funds = catalog.config.depositBehavior.moneyFunds;
   const fundYield = benchmarkRate(rates, funds.benchmark) - funds.fee;
+  book.toMoneyFunds.fill(0);
   catalog.deposits.forEach((p, i) => {
     if (!funds.kinds.includes(p.type) || p.source !== 'customers') return;
     for (let s = 0; s < catalog.marketSegments; s++) {
@@ -143,6 +145,7 @@ export function planMoneyFunds(catalog: Catalog, book: DepositBook, rates: Marke
       const already = plan.outflow[i * S + s] as number;
       const more = Math.min(leaving, held - Math.min(held, already));
       plan.outflow[i * S + s] = already + more;
+      book.toMoneyFunds[i] = (book.toMoneyFunds[i] as number) + more;
       // The money that came for the rate goes with the rest, in proportion.
       plan.outflowRate[i * S + s] = (plan.outflowRate[i * S + s] as number) + roundHalfAway(more * ((book.rateBalance[i * S + s] as number) / held));
     }

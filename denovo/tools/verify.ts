@@ -97,8 +97,11 @@ const steps = {
     const told = forced ? `forced, runs fall on ${forced[1]} banks with $${forced[2]}B of deposits; the bank built to the pattern of 2023 runs out of liquidity` : '';
     return /PASS: runs fall/.test(out) ? told : (last(out, /(\d+ of the checks miss)/g)?.[1] ?? told);
   }),
-  run: step('run', 'Ten-year game, invariants, budgets', 'pnpm sim:run --months 120 --industry --budgets', (out) => {
+  run: step('run', 'Ten-year game, invariants, budgets, profit', 'pnpm sim:run --months 120 --industry --budgets --profit', (out) => {
     const pace = last(out, /([\d.]+) ms a month/g)?.[1];
+    // The owner's check (game.json, profit): the run stops with an error where the quarter earns nothing.
+    const profit = last(out, /Net income in the quarter to ([^,]+), the game's month \d+: (-?\$[\d.-]+M)/g);
+    const earned = profit ? `; ${profit[2]} earned in the quarter to ${profit[1]}` : '';
     const failed = /The bank failed/.test(out) ? '; the bank failed' : '';
     // The budgets of game.json: the run stops with an error where the game is over one.
     const forecast = last(out, /A forecast of \d+ months\s+(\d+) ms/g)?.[1];
@@ -106,7 +109,8 @@ const steps = {
     const save = last(out, /The save after \d+ months\s+([\d.]+) MB/g)?.[1];
     const over = last(out, /over budget: ([^\n]+)/g)?.[1];
     const budgets = forecast && preview && save ? `; forecast ${forecast} ms, preview ${preview} ms, save ${save} MB` : '';
-    return pace ? `${Number(pace).toFixed(0)} ms a month${budgets}${failed}${over ? `; OVER BUDGET: ${over}` : ''}` : '';
+    const unearned = /no profit in the quarter/.test(out) ? '; NO PROFIT in the quarter checked' : '';
+    return pace ? `${Number(pace).toFixed(0)} ms a month${budgets}${earned}${failed}${over ? `; OVER BUDGET: ${over}` : ''}${unearned}` : '';
   }),
   web: step('web-build', 'Web build', 'pnpm web:build'),
   e2e: step('e2e', 'Browser tests', 'pnpm e2e', (out) => last(out, /(\d+ passed.*)/g)?.[1] ?? last(out, /(\d+ failed.*)/g)?.[1] ?? ''),

@@ -54,6 +54,7 @@ import {
   type RateRiskSignals,
   type Shocked,
 } from '../src/index';
+import { COSTLY } from './costly-config';
 import { industryFixture } from './industry-fixture';
 import { fixtureAssets } from './macro-fixture';
 import { marketsFixture } from './markets-fixture';
@@ -64,6 +65,8 @@ const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserv
 const founded: NewGameSetup = { seed: 'TREASURY-1', bankName: 'Alder Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000) };
 /** A game whose rates never move, and one in three counties among four banks. */
 const frozen = createEngine(bankConfig, { checkInvariants: true });
+/** A bank that burns its cash, and so borrows overnight. */
+const costly = createEngine(COSTLY, { checkInvariants: true });
 const among = createEngine(bankConfig, { checkInvariants: true, assets: { ...fixtureAssets(), industry: industryFixture(), markets: marketsFixture() } });
 const inCounties: NewGameSetup = { ...founded, countyName: 'Larch', homeCounty: 1, countyDeposits: 316_000_000 };
 const product = (id: string) => catalog.deposits.findIndex((p) => p.id === id);
@@ -130,7 +133,7 @@ describe('who decides the treasury', () => {
     expect(refused(frozen, game, patch)).toEqual([]);
     frozen.advance(game, { target: { months: 3 }, stopOn: [] });
     const reopened = frozen.load(frozen.save(game));
-    expect(SAVE_VERSION).toBe(35);
+    expect(SAVE_VERSION).toBe(36);
     expect(frozen.hash(reopened)).toBe(frozen.hash(game));
     expect(reopened.settings.depositPolicy).toEqual(game.settings.depositPolicy);
     expect(reopened.settings).toMatchObject({ fundingPolicy: { joinHomeLoanBank: false, useNetwork: policiesConfig.funding.house.useNetwork, bidForPublicFunds: true }, rateRiskPolicy: { hedgeBand: { low: 0.1, high: 0.5 }, swapMonths: 60 }, securitiesPolicy: { targetShareOfAssets: 0.3, heldToMaturityShare: 0.25 } });
@@ -353,12 +356,12 @@ describe('the funding rule', () => {
   });
 
   it('has a department head join the Home Loan Bank the month after the bank first borrows overnight, and says why', () => {
-    const game = frozen.newGame({ ...founded, rates, style: 'chair' });
+    const game = costly.newGame({ ...founded, rates, style: 'chair' });
     let joined: ChangeEntry[] = [];
     let borrowedBefore = false;
     for (let m = 0; m < 48 && joined.length === 0; m++) {
       const owed = game.bank.borrowed;
-      const turn = frozen.advanceMonth(game);
+      const turn = costly.advanceMonth(game);
       joined = turn.changes.filter((entry) => entry.control === 'homeLoanBank' || entry.control === 'funding.joinedHomeLoanBank');
       if (joined.length > 0) borrowedBefore = owed > 0;
       // Until it has borrowed it stays out.
@@ -373,13 +376,14 @@ describe('the funding rule', () => {
     expect(game.bank.borrowings.member).toBe(true);
     // The setting follows: a member stays one when funding is taken back by hand, and nothing of funding moves that month but its mode.
     expect(game.settings.homeLoanBank).toBe(true);
-    expect(refused(frozen, game, { modes: { funding: 'manual' } })).toEqual([]);
-    expect(frozen.advanceMonth(game).changes.filter((entry) => entry.area === 'funding' && entry.kind === 'setting')).toEqual([]);
+    expect(refused(costly, game, { modes: { funding: 'manual' } })).toEqual([]);
+    expect(costly.advanceMonth(game).changes.filter((entry) => entry.area === 'funding' && entry.kind === 'setting')).toEqual([]);
     expect(game.decisions?.homeLoanBank).toBe(true);
     // A bank whose rule says not to join stays out, however much it borrows; and one run by hand is left to its owner.
-    const out = played(frozen, { ...founded, rates }, 48, { fundingPolicy: { joinHomeLoanBank: false } });
+    const out = played(costly, { ...founded, rates }, 48, { fundingPolicy: { joinHomeLoanBank: false } });
     expect(out.bank.borrowings.member).toBe(false);
-    expect(played(frozen, { ...founded, rates, style: 'handsOn' }, 48).bank.borrowings.member).toBe(false);
+    expect(out.summaries.some((summary) => summary.borrowed > 0)).toBe(true);
+    expect(played(costly, { ...founded, rates, style: 'handsOn' }, 48).bank.borrowings.member).toBe(false);
   });
 
   it('raises money and turns borrowers away to keep the liquid assets the board asks for, where a bank run by hand only hears of it', () => {

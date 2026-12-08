@@ -26,12 +26,15 @@ import {
   type NewGameSetup,
   type StopCondition,
 } from '../src/index';
+import { COSTLY } from './costly-config';
 
 const config = bankConfig;
 const $ = money.fromDollars;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'OAK-7', bankName: 'Test Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates, ...over });
 const engine = createEngine(config, { checkInvariants: true });
+/** A bank that burns its cash, for the tests of what it does when cash runs short. */
+const costly = createEngine(COSTLY, { checkInvariants: true });
 /** A waterfall of the bank's overnight lines and the sale of its securities alone: nothing sold through brokers, and nothing borrowed against what it holds to maturity. */
 const LINES_ONLY = houseWaterfall(engine.catalog).map((entry) => ({ step: entry.step, use: entry.step === 'fedFunds' || entry.step === 'sellSecurities' }));
 const { catalog } = engine;
@@ -212,12 +215,12 @@ describe('funding and failure', () => {
   });
 
   it('sells available-for-sale securities when borrowing lines run out', () => {
-    const state = engine.newGame(setup({ style: 'handsOn', countyDeposits: 50_000_000 }));
-    engine.submitDecisions(state, { orders: [{ kind: 'buy', classIndex: 1, designation: 'afs', maturityMonths: 60, amount: $(28_000_000) }] });
+    const state = costly.newGame(setup({ style: 'handsOn', countyDeposits: 50_000_000 }));
+    costly.submitDecisions(state, { orders: [{ kind: 'buy', classIndex: 1, designation: 'afs', maturityMonths: 60, amount: $(28_000_000) }] });
     let sold = false;
     let monthsOnTheLineAlone = 0;
     for (let m = 0; m < 24 && !sold; m++) {
-      const turn = engine.advanceMonth(state);
+      const turn = costly.advanceMonth(state);
       sold = turn.alerts.some((a) => a.kind === 'securitiesSoldForCash');
       expect(turn.summary.cash).toBeGreaterThanOrEqual(0);
       if (!sold && state.bank.borrowed > 0) {
@@ -260,9 +263,9 @@ describe('funding and failure', () => {
   });
 
   it('ends the game when cash runs out with nothing left to sell', () => {
-    const state = engine.newGame(setup({ style: 'handsOn', countyDeposits: 50_000_000 }));
-    engine.submitDecisions(state, { orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 120, amount: $(28_400_000) }], waterfall: LINES_ONLY });
-    const recap = engine.advance(state, { target: { months: 36 }, stopOn: [] });
+    const state = costly.newGame(setup({ style: 'handsOn', countyDeposits: 50_000_000 }));
+    costly.submitDecisions(state, { orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 120, amount: $(28_400_000) }], waterfall: LINES_ONLY });
+    const recap = costly.advance(state, { target: { months: 36 }, stopOn: [] });
     expect(recap.stoppedBy).toBe('failure');
     expect(state.status).toBe('failed');
     expect(state.failure?.reason).toBe('liquidity');
@@ -320,7 +323,8 @@ describe('auto-advance', () => {
     const run = engine.advance(state, { target: { months: 12 }, stopOn: ['quarterEnd'] });
     expect(run.stoppedBy).toBe('quarterEnd');
     expect(run.turns.length).toBe(3);
-    engine.submitDecisions(state, { orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 60, amount: $(29_000_000) }] });
+    // A purchase of more than the cash the bank holds leaves it short.
+    engine.submitDecisions(state, { orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 60, amount: cashBalance(catalog, state.bank) + $(1_000_000) }] });
     const borrowed = engine.advance(state, { target: { months: 12 }, stopOn: ['borrowedFunds'] });
     expect(borrowed.stoppedBy).toBe('borrowedFunds');
     expect(borrowed.turns.length).toBe(1);

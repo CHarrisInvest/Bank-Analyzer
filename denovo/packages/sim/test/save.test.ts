@@ -23,12 +23,15 @@ import {
   type GameState,
   type NewGameSetup,
 } from '../src/index';
+import { COSTLY } from './costly-config';
 
 const config = bankConfig;
 const $ = money.fromDollars;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'GOLDEN-1', bankName: 'Golden State Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates, ...over });
 const engine = createEngine(config, { checkInvariants: true });
+/** A bank that burns its cash, for a game that fails. */
+const costly = createEngine(COSTLY, { checkInvariants: true });
 /** A waterfall of the bank's overnight lines and the sale of its securities alone: nothing sold through brokers, and nothing borrowed against what it holds to maturity. */
 const LINES_ONLY = houseWaterfall(engine.catalog).map((entry) => ({ step: entry.step, use: entry.step === 'fedFunds' || entry.step === 'sellSecurities' }));
 const { catalog } = engine;
@@ -136,13 +139,13 @@ describe('save and load', () => {
     const fresh = played(0);
     engine.submitDecisions(fresh, { orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 120, amount: $(28_400_000) }], modes: { securities: 'manual' } });
     expect(engine.load(engine.save(fresh))).toEqual(fresh);
-    const failed = played(0, { style: 'handsOn', countyDeposits: 50_000_000 });
-    engine.submitDecisions(failed, { orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 120, amount: $(28_400_000) }], waterfall: LINES_ONLY });
-    engine.advance(failed, { target: { months: 36 }, stopOn: [] });
+    const failed = costly.newGame(setup({ style: 'handsOn', countyDeposits: 50_000_000 }));
+    costly.submitDecisions(failed, { orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 120, amount: $(28_400_000) }], waterfall: LINES_ONLY });
+    costly.advance(failed, { target: { months: 36 }, stopOn: [] });
     expect(failed.status).toBe('failed');
-    const loaded = engine.load(engine.save(failed));
+    const loaded = costly.load(costly.save(failed));
     expect(loaded).toEqual(failed);
-    expect(readSaveHeader(engine.save(failed)).status).toBe('failed');
+    expect(readSaveHeader(costly.save(failed)).status).toBe('failed');
   });
 
   it('carries a readable header', () => {
@@ -328,17 +331,20 @@ describe('journal retention', () => {
 // on interest-rate risk. Four games run by hand (one with frozen rates, one with an economy, a household and a commercial lender in
 // the county markets) were set beside the commit before: every month's summary, alerts and the ledger by account are the same to the
 // cent through 120 months, and so is a forecast of 12 months from the end.
+// Re-pinned 2026-12-08 at Phase 5's acceptance (docs/spec/24, Phase 5 stage 12): results changed. Operating costs were fitted to
+// what seeded banks of like size spend (costs/opex.json, a fixed $1.45 million a year where it was $4.24 million), so every game
+// spends less; and the state gained the deposit book's outflow to money market funds and the flags of two new alerts.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"d6f07dcd816e7eba"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"6a324798c08563a7"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"ffabc9e93d2720f0"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"8a0c341cd450c2a9"`);
   });
 });
 

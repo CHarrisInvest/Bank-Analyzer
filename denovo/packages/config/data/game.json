@@ -9,6 +9,10 @@
     "previewMonths": 12,
     "previewMs": 300,
     "saveBytes": 40000000,
-    "source": "01_architecture.md §6 and §8; 23_roadmap.md Phases 2 and 3: a month of the full industry within 1.5 seconds, a 24-month forecast within 150 ms, a preview of a change (two 12-month forecasts) within 300 ms, and a save of ten years of play within 40 MB. `pnpm sim:run --budgets` measures a game against them."
+    "source": "01_architecture.md \u00a76 and \u00a78; 23_roadmap.md Phases 2 and 3: a month of the full industry within 1.5 seconds, a 24-month forecast within 150 ms, a preview of a change (two 12-month forecasts) within 300 ms, and a save of ten years of play within 40 MB. `pnpm sim:run --budgets` measures a game against them."
+  },
+  "profit": {
+    "byMonth": 36,
+    "source": "The owner's addition to Phase 5's acceptance (OWNER_DECISIONS.md 5.P8): the bank `pnpm sim:run` opens (seed DE-NOVO, the Balanced style, a household lender with $30 million of capital) has net income above zero in the quarter that ends in the game's 36th month, June 2029. `pnpm sim:run --profit` stops with an error where it does not, and `pnpm verify` runs it. 22_calibration_and_validation.md \u00a75 asks a profit of a conservative household de novo in months 18 to 36."
   }
 }
