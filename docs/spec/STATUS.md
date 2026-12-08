@@ -4,8 +4,8 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**As of 2026-12-08, Phase 6 stage 1 (capital in full) is done** and waits in a pull request to be
-merged into `de-novo` (the log, "Phase 6 stage 1: capital in full"). The Phase 6 plan is in the log
+**As of 2026-12-08, Phase 6 stage 1 (capital in full) is done**, its checks passed on GitHub, and it
+waits in pull request #377 to be merged into `de-novo` (the log, "Phase 6 stage 1: capital in full"). The Phase 6 plan is in the log
 ("Phase 6 plan", 2026-12-08), and the owner answered its seven decisions as recommended
 (`OWNER_DECISIONS.md` 6.P1 to 6.P7). **Next is Phase 6 stage 2: CAMELS and examinations.**
 
@@ -54,7 +54,9 @@ Phase 6 follows the plan in the log, "Phase 6 plan" (2026-12-08), as the owner a
 
 | Stage | What | Commit |
 |---|---|---|
-| 1 | Capital in full: risk-weighted assets past due and off the balance sheet, the conservation buffer, the community bank leverage ratio in full, the bank's own capital targets, the other banks' capital on all four ratios and their dividends held to the buffer | this stage's commit (pull request into `de-novo`, waiting to be merged) |
+| 1 | Capital in full: risk-weighted assets past due and off the balance sheet, the conservation buffer, the community bank leverage ratio in full, the bank's own capital targets, the other banks' capital on all four ratios and their dividends held to the buffer | `f1094ad6` (pull request #377, waiting to be merged) |
+
+The checks on GitHub passed for stage 1's commit (`f1094ad6`) on pull request #377: "De Novo checks" and "Checks".
 
 Stage 1 as last verified (cloud session on Linux, the committed data, `pnpm verify`, 10 of 10 steps): 1,363 unit tests; both backtests, the severe recession, the credit model and the stress test of runs pass, the beta backtest's middle bank at 0.39 rising and 0.24 falling (filings 0.36 and 0.20); the default game earns $0.55M in the quarter to June 2029; a ten-year game holds every invariant at 195 ms a month on that machine, with a forecast in 100 ms, a preview in 100 ms and a save of 24.5 MB; 32 browser tests, screenshots not compared.
 Saves are version 38. Data version `2026-06-30-ba8e91da0b`, unchanged.
