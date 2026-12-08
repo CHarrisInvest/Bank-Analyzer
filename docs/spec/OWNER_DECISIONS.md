@@ -205,6 +205,7 @@ answers, each as the plan recommended.
 | 5.P5 | Membership of a Federal Home Loan Bank, the discount window and the reciprocal networks are decided on capital alone until Phase 6; brokered deposits follow the capital category, as the rule has it | Open to every bank until examinations exist | Stages 4 and 5; revisit in the Phase 6 plan |
 | 5.P6 | Securities are kept by class, kind of holding and month due, with an average coupon; mortgage-backed securities as pools by coupon. A deviation from `09` §2's "specific lots" | A record of each purchase | Stage 6; `packages/sim/src/bank/securities-book.ts` |
 | 5.P7 | The other banks hold no hedges; their securities stay in the six repricing buckets of their filings, marked to the curve from the unrealized gain each reported | Securities by class for every bank | Stage 6; `packages/sim/src/industry/` |
+| 5.P8 | Added by the owner on 2026-12-08: Phase 5's acceptance checks that the default bank earns a profit by month 36 on the default seed, reached by a first rough fit of the cost figures to peer medians. Read by the session as net income above zero in the quarter ending June 2029 (taken by default, for the owner to overturn) | Leave earnings to Phase 7's costs and Phase 12's scripted strategies; or read the check as a month's profit, or twelve months' | Stage 12; `config/data/costs/opex.json`; the log, "Owner's addition to Phase 5's acceptance" |
 
 ## Phase 5 stage 1: the deposit catalog and the book by segment
 

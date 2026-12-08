@@ -5114,7 +5114,8 @@ engine, tests, selectors and lines in `pnpm sim:run`.
 11. **Screens**, in one pass. Deposits: Products and rates, Rate survey, Composition and
     segments, Betas, Uninsured and concentration, Fees. Treasury: Securities, Trade ticket,
     Interest-rate risk, Hedges, Funding, Contingency plan, ALCO summary. Bank: Liquidity.
-12. **Acceptance**, with alerts for what the phase produces.
+12. **Acceptance**, with alerts for what the phase produces. The owner added a check on 2026-12-08: the default
+    bank earns a profit by its 36th month ("Owner's addition to Phase 5's acceptance", below).
 
 **How the roadmap's criteria will be judged.** *Beta backtest within tolerance:* decision 3.
 *Runs reproduce a 2023-style failure:* a bank built to the pattern (most deposits uninsured and
@@ -6041,3 +6042,40 @@ so the swaps the rule wrote all gained, and they are what kept the commercial le
 bank at the middle of its market is a quarter smaller than the one that priced by balances, with
 the same equity. And a member borrows overnight from the Home Loan Bank where it sold
 securities, so it holds more of them, funded overnight, while its deposits are few.
+
+### 2026-12-08 — Owner's addition to Phase 5's acceptance: the default bank earns a profit by month 36
+
+The owner asked, after stage 10, that Phase 5's acceptance (stage 12) carry one more check: **the
+default bank earns a profit by month 36 on the default seed, reached by a first rough fit of the
+cost figures to peer medians.** Until now no game has been held to earning anything, and every
+measurement of the phase is taken on a bank that loses money every year.
+
+**The check.** The bank `pnpm sim:run` opens (seed DE-NOVO, Balanced style, household lender,
+$30 million of capital, San Benito County) has net income above zero in the quarter that ends in
+June 2029, the game's 36th month. A quarter, not a month, as banks report it and so that one
+month's provision does not decide it; this reading is the session's, for the owner to overturn
+(`OWNER_DECISIONS.md` 5.P8). `22_calibration_and_validation.md` §5 asks the same of a
+conservative household de novo (a profit in months 18 to 36, a return of 0.6% to 1.1% on assets
+by year 5); the return by year 5 stays with Phase 12's scripted strategies.
+
+**How it is reached.** The figures of `config/data/costs/opex.json` are fitted, roughly, so that
+what the bank spends against its assets comes near the median of the seeded banks of like size
+(each bank's noninterest expense is in the shipped data, `industry/model.ts`), with the bank's
+growth into its costs in view: Phase 1's stand-ins charge about $4.2 million a year from the first
+month whatever the bank's size. Phase 7 still builds costs properly (staffing, premises,
+technology) and its acceptance holds efficiency ratios to peer medians. If costs at the medians
+do not bring the profit by month 36, stage 12 reports what else holds the bank back (its growth,
+loans at 55% to 60% of assets) and the owner decides; other figures are not bent to pass the check.
+
+**Where it starts.** The default game at the commit of stage 10 (`08dbde8b`):
+
+| | Assets | Loans | Deposits | Equity | Net income, 12 months |
+|---|---|---|---|---|---|
+| June 2029 (month 36) | $78.5M | $42.8M | $57.5M | $20.9M | −$2.0M |
+| June 2036 (month 120) | $146.4M | $88.1M | $131.9M | $14.2M | −$0.7M |
+
+It earns a profit in one year of ten (2031, $0.2M). Run the same ten years, the commercial
+lender ends with $3.5 million of equity (3.5% of assets), and the bank left to price by hand
+takes in $419 million of deposits against $53 million of loans and fails in February 2034: that
+last is noted for stage 12 to look at, not part of the check.
+

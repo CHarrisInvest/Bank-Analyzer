@@ -119,6 +119,14 @@ Where a setting, a step of the month, a config file and a decision screen are ad
 
 ### Left for later phases
 
+- **Phase 5's acceptance (stage 12) has one check more, the owner's (2026-12-08; `OWNER_DECISIONS.md`
+  5.P8; the log, "Owner's addition to Phase 5's acceptance"):** the default bank earns a profit by
+  month 36 on the default seed (net income above zero in the quarter ending June 2029), reached
+  by a first rough fit of `costs/opex.json` to the median costs of seeded banks of like size. At
+  stage 10 it lost $2.0M in the twelve months to June 2029 and earns a profit in one year of ten.
+  If costs at the medians are not enough, stage 12 reports what else holds it back and asks.
+  Stage 12 also looks at the bank left to price by hand, which fails in February 2034 with far
+  more deposits than loans. The pinned games (`save.test.ts`, `economy-game.test.ts`) are re-pinned.
 - Phase 5, by stage. At stage 11 (screens): the Hedges screen (the book, quotes, what there is
   to hedge, "hedge so much of the fixed-rate loans for so many years" with what it would do to
   the measures: `engine.rateRisk(state, { orders })`), the forward share on Lending > Loan sales,
@@ -151,8 +159,8 @@ Where a setting, a step of the month, a config file and a decision screen are ad
   lending policy.
 - Phase 7: a loan term that requires a deposit relationship (`07` §3.3; 5.7.13); fee schedules, account features and satisfaction (fees are a level until then); what making a mortgage costs in staff, and the commission on one sold (4.9.2);
   whether each loan product takes only its own share of its market (4.11.3). Operating costs
-  are still the Phase 1 stand-ins: on the default seed a household lender loses money every
-  year and a commercial lender ends ten years at 1.9% leverage.
+  are still the Phase 1 stand-ins until Phase 5's acceptance fits them roughly (5.P8); Phase 7
+  builds them properly and holds efficiency ratios to peer medians.
 - Phase 8: other banks' subordinated debt as a security to hold (5.6.1), and what the market makes of capital all in; a rating's downgrade in the run score, in place of the backing the largest banks are taken to have (5.9.1, 5.9.3).
 - Phase 9: swaps sold to customers (5.P2); the weeks between a mortgage's rate lock and its closing hedged, with the mortgage business (5.8.10); balances at other banks (5.6.1); servicing kept, sales of guaranteed parts, securitization, desks; **the other
   banks selling and buying loans** (4.9.7); a rule for buying parts of loans (4.10.1).
