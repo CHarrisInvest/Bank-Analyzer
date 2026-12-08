@@ -6,9 +6,9 @@ The one page a new session reads to pick the work up. It is updated in every sta
 
 **As of 2026-12-08, Phase 5 has its plan, approved in full by the owner, and its first nine
 stages are done** (the log, "Phase 5 plan" and "Phase 5 stage 1" to "Phase 5 stage 9"). Stage 9
-was checked in a cloud session with `pnpm verify`, 10 of 10 steps. Stages 1 to 8 are merged (pull
-requests #365 to #371); stage 9 is on `claude/beautiful-wozniak-ccccb0`, in a pull request into
-`de-novo` that waits to be merged.
+was checked in a cloud session with `pnpm verify`, 10 of 10 steps; the checks on GitHub passed for
+its commit (`3d63e5f4`). Stages 1 to 8 are merged (pull requests #365 to #371); stage 9 is on
+`claude/beautiful-wozniak-ccccb0`, in pull request #372 into `de-novo`, which waits to be merged.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -68,7 +68,7 @@ pipeline.
 | 6 | Securities in depth, and all-in capital | `de23282c` (pull request #368) |
 | 7 | Interest-rate risk; the loan terms Phase 4 left | `e4a3195b` (pull request #369) |
 | 8 | Hedges | `0f2a9390`, `9d603bd1` (pull request #370) |
-| 9 | Runs and contagion | this pull request |
+| 9 | Runs and contagion | `3d63e5f4` (pull request #372) |
 | 10 | Policy and Delegated modes | next |
 | 11 | Screens | |
 | 12 | Acceptance | |
@@ -86,6 +86,8 @@ And for stage 6's commit (`de23282c`), on pull request #368: "De Novo checks" an
 And for stage 7's commit (`e4a3195b`), on pull request #369: "De Novo checks" and "Checks".
 
 And for stage 8's (`9d603bd1`), on pull request #370: "De Novo checks" and "Checks". They failed for its first commit (`0f2a9390`) on a test's time limit and no figure (the log, "Phase 5 stage 8"), and again on the merge into `de-novo` (`a7d9176`) in another test, which pull request #371 mends: the checks passed for its commit (`d02d8c92`).
+
+And for stage 9's (`3d63e5f4`), on pull request #372: "De Novo checks" and "Checks".
 
 Stage 9 as last verified (cloud session on Linux, the committed data): 1,301 unit tests; the
 pinned games re-pinned once, for the state alone; both backtests and the severe recession pass as
