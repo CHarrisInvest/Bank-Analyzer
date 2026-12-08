@@ -45,12 +45,12 @@ Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 s
 | 10 | Policy and Delegated modes | `08dbde8b` (pull request #373) |
 | 11 | Screens | `4028bd0c` (pull request #374) |
 | 12 | Acceptance: costs fitted to banks of like size, the owner's check of a profit by month 36 in the chain, four alerts | `6dc48583` (pull request #376, waiting to be merged) |
-| 13 | The other banks' deposit rates tied to the level of the policy rate; forecasts follow them so (added by the owner, 5.12.6) | this stage's commit, on pull request #376 |
+| 13 | The other banks' deposit rates tied to the level of the policy rate; forecasts follow them so (added by the owner, 5.12.6) | `e88865af` (pull request #376, waiting to be merged) |
 
 The checks on GitHub passed for the commits of stages 1 to 11, each on its pull request ("De Novo
 checks" and "Checks"); stage 8's first commit failed on a test's time limit, mended by #371.
 They passed for stage 12's commit (`6dc48583`) too, on pull request #376: "De Novo checks" and
-"Checks". Stage 13's are to be read once the pull request runs them.
+"Checks". And for stage 13's (`e88865af`), on the same pull request.
 
 Stage 13 as last verified (cloud session on Linux, the committed data, `pnpm verify`, 10 of 10 steps): 1,343 unit tests; both backtests, the severe recession and the stress test of runs pass, the beta backtest's middle bank at 0.39 rising and 0.24 falling (filings 0.36 and 0.20); the default game earns $0.55M in the quarter to June 2029; a ten-year game holds every invariant at 230 ms a month on that machine, with a forecast in 107 ms, a preview in 139 ms and a save of 24.5 MB; 32 browser tests, screenshots not compared.
 Saves are version 37. Data version `2026-06-30-ba8e91da0b`, unchanged.
