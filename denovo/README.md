@@ -50,8 +50,11 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel fo
                   # (month:points) to force a year of rising rates on the game, --alarm (month) to make
                   # depositors everywhere as alarmed as they can be, and --regulation for lines on the bank's
                   # capital, its buffer, the leverage framework and its own targets, its exams and ratings,
-                  # the other banks by capital category and the problem banks, with risk-weighted assets by
-                  # group and what an exam today would score at the end (see --help)
+                  # the other banks by capital category and the problem banks, its compliance programs and the
+                  # examiners' findings, with risk-weighted assets by group, what an exam today would score, every
+                  # finding, the programs, the guidance on commercial real estate, partners, property past the
+                  # limit, the allowance and capital all in at the end (see --help; what is spent on the programs
+                  # goes in --patch: '{"compliancePrograms":{"bsaAml":0.7}}')
 pnpm sim:calibrate # the economy over many seeds against its calibration bands (needs pnpm data:build first)
                   # --layer industry, agents (the backtest), stress (a severe recession forced on every bank)
                   # credit (the credit model against the Federal

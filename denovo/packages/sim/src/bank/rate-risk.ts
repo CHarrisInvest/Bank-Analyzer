@@ -361,7 +361,7 @@ export function swapEffects(catalog: Catalog, rates: MarketRates, assets: number
   // Any notional does: a swap's rate does not turn on it.
   const notional = 100_000_000;
   const quote = quoteHedge(catalog, rates, assets, instrument, notional, termMonths);
-  const positions = hedgePositions(catalog, { held: [{ id: 0, instrument, notional, rate: quote.rate, termMonths, left: termMonths, opened: 0, premium: 0, premiumLeft: 0, value: 0, settled: 0 }], deferred: [] }, rates, assets);
+  const positions = hedgePositions(catalog, { held: [{ id: 0, instrument, notional, rate: quote.rate, termMonths, left: termMonths, opened: 0, premium: 0, premiumLeft: 0, value: 0, settled: 0, designated: 1, outside: 0 }], deferred: [] }, rates, assets);
   const work = incomeWork(positions, span);
   const income = (shift: number | null) => staticIncome(catalog, positions, work, rates, span, shift === null ? null : parallel(catalog, shift)) / notional;
   const value = (shift: number | null) => hedgeWorth(catalog, shift === null ? rates : shockedRates(catalog, rates, parallel(catalog, shift)), instrument, notional, quote.rate, termMonths) / notional;

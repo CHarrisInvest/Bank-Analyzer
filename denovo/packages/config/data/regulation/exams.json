@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "source": "10_capital_and_regulation.md §5, §6.1-§6.2. The cycle and the composite's weights are the spec's (the weights are those the FDIC's scorecard gives the components); capital, asset quality and management rule the composite where weak. Charge-offs are a bank's over what its own mix of loans loses through the cycle, against the same for every bank together over the same year (the spec's 'vs peer'). Every band, the judgment's noise and memory, the floors, the de novo cap on earnings and the cost of an exam are judgment figures, set once: the bands were set to the spread of the June 2026 filings so that the banks as filed give the 47 problem banks of 22 §2 (50 with $73 billion of assets), and the forced severe recession then peaks at 488 problem banks, 11.5% of banks, as 2011's 884 were.",
+  "source": "10_capital_and_regulation.md §5, §6.1-§6.2. The cycle and the composite's weights are the spec's (the weights are those the FDIC's scorecard gives the components); capital, asset quality and management rule the composite where weak. Charge-offs are a bank's over what its own mix of loans loses through the cycle, against the same for every bank together over the same year (the spec's 'vs peer'). Every band, the judgment's noise and memory, the floors, the de novo cap on earnings and the cost of an exam are judgment figures, set once: the bands were set to the spread of the June 2026 filings so that the banks as filed give the 47 problem banks of 22 §2 (50 with $73 billion of assets), and the forced severe recession then peaks at 488 problem banks, 11.5% of banks, as 2011's 884 were. Management's findings and compliance metrics (Phase 6 stage 3) judge the player's bank alone: the other banks keep no programs and are given no findings, so their ratings are as before.",
   "cycle": {
     "standardMonths": 12,
     "extendedMonths": 18,
@@ -220,6 +220,28 @@
         0.2,
         0.35,
         0.5
+      ]
+    },
+    "findings": {
+      "component": "management",
+      "weight": 1,
+      "better": "lower",
+      "bands": [
+        0.5,
+        1.5,
+        3.5,
+        6
+      ]
+    },
+    "compliance": {
+      "component": "management",
+      "weight": 1,
+      "better": "higher",
+      "bands": [
+        1.1,
+        0.9,
+        0.75,
+        0.6
       ]
     }
   },

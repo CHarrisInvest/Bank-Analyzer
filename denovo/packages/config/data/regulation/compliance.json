@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "source": "10_capital_and_regulation.md §12, §6.1-§6.3; 07_lending_and_credit.md §7.4, §9; OWNER_DECISIONS.md 6.P2, 6.P4, 4.8.4, 4.9.1, 5.7.4, 5.7.6. What a program costs at the standard posture is what the bank's size and complexity call for: the part that turns on its size is already in the operating cost lines (costs/opex.json, fitted to banks of like size), so a bank at the standard posture with nothing complex about it spends what it did; partners add to every program. The figures put a new bank's programs at about $330,000 a year and a bank of $200 million's at about 0.25% of its assets, near a tenth of its operating costs, as surveys of community banks' compliance costs find. The holding limit on property is the national bank's five years (12 U.S.C. 29) for every charter; the guidance on commercial real estate is the agencies' of 2006 (construction at 100% of total capital, or commercial real estate at 300% with growth of 50% in 36 months). Every other figure (the odds of a finding, how fast a program is built, what remediation and a penalty cost, the deadlines, the lines on oversight, the allowance and capital all in) is a judgment figure, set once.",
+  "programs": {
+    "bsaAml": {
+      "line": "salaries",
+      "fixed": 120000,
+      "perDollar": { "deposits": 0.0004 },
+      "perPartner": 60000,
+      "findingOdds": 0.1,
+      "penalty": { "fixed": 100000, "perAssets": 0.0005 }
+    },
+    "consumer": {
+      "line": "professional",
+      "fixed": 60000,
+      "perDollar": { "householdLoans": 0.0008 },
+      "perPartner": 40000,
+      "findingOdds": 0.08,
+      "penalty": { "fixed": 50000, "perAssets": 0.0003 }
+    },
+    "itCyber": {
+      "line": "dataProcessing",
+      "fixed": 100000,
+      "perDollar": { "assets": 0.0003 },
+      "perPartner": 20000,
+      "findingOdds": 0.08,
+      "penalty": { "fixed": 25000, "perAssets": 0.0001 }
+    },
+    "thirdParty": {
+      "line": "professional",
+      "fixed": 30000,
+      "perDollar": {},
+      "perPartner": 50000,
+      "findingOdds": 0.04,
+      "penalty": { "fixed": 25000, "perAssets": 0.0001 }
+    },
+    "privacy": {
+      "line": "professional",
+      "fixed": 20000,
+      "perDollar": { "deposits": 0.0001 },
+      "perPartner": 10000,
+      "findingOdds": 0.03,
+      "penalty": { "fixed": 25000, "perAssets": 0.0001 }
+    }
+  },
+  "householdSegments": ["consumer", "wealth"],
+  "level": { "lowest": 0.5, "highest": 2, "standard": 1 },
+  "buildPace": 0.15,
+  "odds": { "elasticity": 3, "highest": 0.9 },
+  "remediation": { "months": 6, "shareOfYear": 0.25, "line": "professional" },
+  "penalties": { "below": 0.75, "odds": 0.3, "pastDueOdds": 0.5 },
+  "findings": {
+    "liquidityLimits": { "deadlineMonths": 6 },
+    "rateRiskLimits": { "deadlineMonths": 6 },
+    "depositAssumptions": { "deadlineMonths": 6 },
+    "investmentPolicy": { "deadlineMonths": 6 },
+    "capitalAllIn": { "deadlineMonths": 12 },
+    "concentration": { "deadlineMonths": 24 },
+    "propertyHeld": { "deadlineMonths": 12 },
+    "partnerOversight": { "deadlineMonths": 12 },
+    "allowance": { "deadlineMonths": 3 },
+    "bsaAml": { "deadlineMonths": 12 },
+    "consumer": { "deadlineMonths": 12 },
+    "itCyber": { "deadlineMonths": 12 },
+    "thirdParty": { "deadlineMonths": 12 },
+    "privacy": { "deadlineMonths": 12 }
+  },
+  "findingsScore": { "earlierOpen": 2, "pastDue": 3 },
+  "propertyHoldingMonths": 60,
+  "partnerOversight": { "ofTier1": 1 },
+  "allowanceShortfall": 0.1,
+  "capitalAllInBelow": 0.05,
+  "concentration": {
+    "growthQuarters": 12,
+    "growth": 0.5,
+    "stepUp": { "fixed": 40000, "perPropertyLoans": 0.0005, "line": "professional" }
+  },
+  "historyKept": 20
+}

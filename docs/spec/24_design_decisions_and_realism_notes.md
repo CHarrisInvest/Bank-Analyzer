@@ -6634,3 +6634,78 @@ $33.9T) and their equity 31% ($2.67T to $3.50T), so their leverage thins and exa
 large banks as problems (a bank of $634 billion at 4.2% leverage among them). The ratings follow
 the capital; the capital is the other banks' growth without regard to it, which stage 4's
 turnaround and stage 8's closures act on, and Phase 8's capital management may need to.
+
+### 2026-12-08 — Phase 6 stage 3: compliance programs, concentrations and findings (`10_capital_and_regulation.md` §6.2-§6.3, §12; `07_lending_and_credit.md` §7.4, §9; `09_securities_alm_irr.md` §6; `OWNER_DECISIONS.md` 4.8.4, 4.9.1, 4.11.4, 5.7.4, 5.7.6, 5.8.5)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 10 of 10 steps. Nothing in the data pipeline changed. Saves are version 40.
+No screen was added; Home has the words for six more alerts. Two accounts were added: 7170 (gains
+and losses on hedges no longer accounted for as hedges) and 8385 (civil money penalties).
+
+**What was built.**
+
+- **Five compliance programs** (BSA/AML, consumer compliance, IT and cyber, third-party risk,
+  privacy; `game/compliance.ts`), each spent on at a level of what the bank's size and complexity
+  call for: a fixed amount, rates on deposits, assets or household loans, and an amount for each
+  partner program. The part that turns on size is already in the operating cost lines (fitted at
+  Phase 5's acceptance), so a bank at the standard with no partners spends what it did. A program
+  moves 15% of the way to what is spent on it each month; where it stands sets the odds of a
+  finding on it at an exam (its own odds times its standing to the power of minus three).
+- **Findings** (`game/findings.ts`), each a condition and a deadline. An exam reads from the books
+  the board's limits on liquidity and on interest-rate risk passed, deposit assumptions off, the
+  investment policy passed, capital all in under 5%, commercial real estate past the guidance (with
+  its growth of half in three years), property held past five years, a year's lending through
+  partners beyond tier 1 capital times where third-party risk stands, and an allowance more than a
+  tenth under the model; and draws a finding on each program. They come with the report; each month
+  end says whether the condition holds: one that holds is met (a program's after six months at the
+  standard, its remediation costing a quarter of a year of the program), one unmet at its deadline
+  is past due. Management is judged on two more metrics, the findings and the weakest program.
+- **Civil money penalties**: drawn with a report for each program standing under 0.75, and when a
+  finding on a program passes its deadline; a fixed amount and a rate on assets, paid the next
+  opex, kept out of taxable income.
+- **The allowance's build** (07 §9): while examiners' finding on it stands it is reckoned on no less
+  than the model calls for. **Heightened risk management** is paid while the bank stands past the
+  guidance on commercial real estate.
+- **A hedge outgrown taken out of hedge accounting** (5.8.5): where the hedges accounted for as such
+  stood beyond what they hedge at a month end, that much is taken out at the next mark, from each in
+  proportion; what that part had gained or lost goes to income at once, and its marks after.
+- **Read model and tools**: `engine.compliance`; the findings in `engine.supervision` (standing, met,
+  what an exam today would read from the books); each hedge's share still a hedge in
+  `engine.hedges`; `pnpm sim:run --regulation` prints the programs, the findings, the guidance,
+  partners, property and penalties. The settings are `compliancePrograms`, the player's own in every
+  mode until stage 9 makes compliance an area (6.P4).
+
+**Deviations and what was left out.**
+
+- The other banks keep no programs and are given no findings: their ratings are as before.
+- Penalties come of the programs alone; those that come with a consent order are stage 4's. The
+  allowance is judged against the model, not peers' coverage. Property is held five years under
+  every charter (a state's own law is not read). A finding is met at the first month end its
+  condition holds: examiners do not come back to confirm it.
+- A forecast finds nothing and draws no penalty (6.3.12): the projection's test gives the programs
+  no odds of a finding.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 6.3.1 to 6.3.12), answering 4.8.4,
+4.9.1, 4.11.4 and 5.8.5. Judgment figures are in `regulation/compliance.json`, and the two metrics'
+bands in `regulation/exams.json`.
+
+**Measured.** The chain's ten-year game (seed DE-NOVO) beside the commit before (`561beeb`), turn
+about: by account code, the same to the cent until the report of its first exam. The same bank with
+every program at 60% and at 150%; the bank that takes every partner; a commercial lender.
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 10 of 10, 1,379 unit tests (stage 2) | 10 of 10, 1,397 unit tests, 32 browser tests; the beta backtest's middle bank 0.39 rising and 0.24 falling, as before; the chain's game 204 ms a month |
+| The ten-year game: reports; quarter to June 2029; equity after ten years | 1, 1, 2, 2, 2, 2, 3; $0.54M; $38.7M | the same reports; $0.55M; $38.6M: seven findings (BSA/AML twice by chance, interest-rate limits three times, deposit assumptions twice), six met, none past due |
+| Every program at 60% | | $0.27M a year less spent; four program findings past due, 13 penalties ($1.1M); reports 2, 2, 3, 3, 2, 2, 3, 3; equity $39.1M |
+| Every program at 150% | | $0.33M a year more; no penalty; the same reports; equity $36.5M |
+| Every partner taken (`--partners active`) | equity $36.3M, leverage 8.5%; reports end at 2 | 12 partners call for $2.9M a year more; $90.7M sent in its last year against $14.9M overseen, past due; equity $16.5M, leverage 3.4%, once critically undercapitalized; rated 4 from 2031 |
+| A commercial lender: quarter to June 2029 | $0.46M | $0.47M; nine findings, one past due and met after; a swap taken out of hedge accounting |
+| The ten-year game: a month, a forecast, a preview, the save | 218 and 216 ms, 130 and 106 ms, 111 and 117 ms, 24.5 MB | 211 and 216 ms, 107 and 109 ms, 118 and 120 ms, 24.5 MB |
+| A forecast by itself, the median of five rounds of ten | 85.0 and 88.8 ms | 88.6 and 89.4 ms (before it stopped keeping what only examiners read) |
+| Its last hash | `e506d508c6d10115` | `ec0e6339e40edb4d` |
+
+What acceptance will meet: a bank that skimps on every program comes out ahead, its savings above
+its penalties, while nothing yet prices its ratings (stage 4's enforcement, stage 6's applications
+and stage 7's assessments will); and partners now cost each program a set amount apiece, which takes
+the bank that accepts every partner from thin capital to a problem bank.

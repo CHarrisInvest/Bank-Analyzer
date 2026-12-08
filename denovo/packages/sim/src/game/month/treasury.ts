@@ -9,7 +9,7 @@ import type { SecurityDesignation } from '../../bank/catalog';
 import { investmentBreaches, investmentLimitIds, investmentMeasure, ladderPurchases, ladderRungs, portfolioMeasures, portfolioValue } from '../../bank/investing';
 import { accrueSecuritiesInterest, buySecurities, heldToMaturityOpen, lotsMarketValue, markSecurities, securitiesCost, sellSecurities, taintHeldToMaturity, taintsHeldToMaturity, transferToHeldToMaturity } from '../../bank/securities-book';
 import { brokeredAllowed, planWholesale } from '../../bank/wholesale';
-import { closeHedge, HEDGE_ITEM, hedgeTotals, hedgingOpen, markHedges, openHedge, settleCollateral, settleHedges } from '../../bank/hedges';
+import { closeHedge, HEDGE_ITEM, hedgeTotals, hedgingOpen, markHedges, openHedge, settleCollateral, settleHedges, undesignateHedges } from '../../bank/hedges';
 import { hedgedItems, ratePositions } from '../../bank/rate-positions';
 import { ASSUMPTIONS, checkAssumptions, rateLimitIds, rateRiskStanding } from '../../bank/rate-risk';
 import { roundHalfAway } from '../../core/money';
@@ -165,6 +165,8 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
         }
         if (refused > 0) state.alerts.push({ kind: 'hedgeRefused', severity: 'amber', month: ctx.month, amount: refused });
         markHedges(catalog, bank, ctx.month, state.rates);
+        // What outgrew what it hedges at the last month end is no longer accounted for as a hedge.
+        undesignateHedges(catalog, bank, ctx.month);
         settleCollateral(catalog, bank, ctx.month, state.rates);
       },
     ],
@@ -251,13 +253,15 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
           if (off && !bank.rateRisk.flagged[at]) state.alerts.push({ kind: 'rateAssumptionOff', severity: 'amber', month: ctx.month, policy: kind, ratio: (kind === 'beta' ? check.realizedBeta : check.realizedDecay) ?? 0, assumed: kind === 'beta' ? check.assumedBeta : check.assumedDecay });
           bank.rateRisk.flagged[at] = off ? 1 : 0;
         });
-        // A hedge is one only while there is something to hedge: the player is told when the hedges set against a kind of balance come to more than it.
+        // A hedge is one only while there is something to hedge: the player is told when the hedges set against a kind of balance come to more than it, and what is accounted for as a hedge beyond it is taken out of hedge accounting at the next mark.
         if (bank.hedges.held.length > 0 || bank.hedges.beyond.some((flag) => flag !== 0)) {
           const items = hedgedItems(catalog, bank, positions).amounts;
-          const held = hedgeTotals(bank.hedges).notional;
+          const totals = hedgeTotals(bank.hedges);
           HEDGED_ITEMS.forEach((item, at) => {
-            const over = (held[at] as number) - (items[at] as number);
-            if (over > 0 && !bank.hedges.beyond[at]) state.alerts.push({ kind: 'hedgesBeyondHedged', severity: 'amber', month: ctx.month, policy: item, amount: over });
+            const over = (totals.notional[at] as number) - (items[at] as number);
+            const outgrown = Math.max(0, Math.floor((totals.designated[at] as number) - (items[at] as number)));
+            bank.hedges.outgrown[at] = outgrown;
+            if (over > 0 && !bank.hedges.beyond[at]) state.alerts.push(outgrown > 0 ? { kind: 'hedgesUndesignated', severity: 'amber', month: ctx.month, policy: item, amount: outgrown } : { kind: 'hedgesBeyondHedged', severity: 'amber', month: ctx.month, policy: item, amount: over });
             bank.hedges.beyond[at] = over > 0 ? 1 : 0;
           });
         }

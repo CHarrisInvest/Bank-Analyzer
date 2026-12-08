@@ -169,10 +169,14 @@ describe('save and load', () => {
     expect(codeOf(() => engine.load(Uint8Array.of(1, 2, 3)))).toBe('notASave');
     expect(codeOf(() => engine.load(bytes.subarray(0, bytes.length - 40)))).toBe('corrupt');
     expect(codeOf(() => engine.load(bytes.subarray(0, 30)))).toBe('corrupt');
+    // 2026-12-08 (Phase 6 stage 3): a flipped bit can fall where the compressor's decoder never looks (a code length of a symbol the
+    // stream does not use), so that the file decodes to the very same game; damage is refused, or changes nothing of the game.
     for (const at of [bytes.length - 9, bytes.length >> 1, bytes.length - 200]) {
       const damaged = Uint8Array.from(bytes);
       damaged[at] = (damaged[at] as number) ^ 0x40;
-      expect(codeOf(() => engine.load(damaged))).toBe('corrupt');
+      const code = codeOf(() => engine.load(damaged));
+      if (code === 'no error') expect(engine.hash(engine.load(damaged))).toBe(engine.hash(state));
+      else expect(code).toBe('corrupt');
     }
     const header = readSaveHeader(bytes);
     const rest = withoutHash(header);
@@ -341,17 +345,21 @@ describe('journal retention', () => {
 // Re-pinned 2026-12-08 with CAMELS and examinations (docs/spec/24, Phase 6 stage 2): results changed. The bank is examined from its
 // twelfth month and pays for each exam in its month (fees on the professional line); the state gained the exam record, each month's
 // net charge-offs in its summary, the other banks' ratings and exam months, and the regulation stream of the seed.
+// Re-pinned 2026-12-08 with compliance programs and findings (docs/spec/24, Phase 6 stage 3): results changed. Examiners' findings
+// come of every exam, and one on a compliance program costs its remediation; the state gained the programs, the findings, civil
+// money penalties, two accounts and the hedges' share accounted for as hedges. The default game of `pnpm sim:run` was set beside the
+// commit before by account code: the same to the cent until the report of its first exam.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"47266f6034e85109"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"1d5c33c59918e38f"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"c0d412a3d86e1ea5"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"cfaeeeb1926f56bc"`);
   });
 });
 

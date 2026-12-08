@@ -28,6 +28,7 @@ import { defaultSettings, type PlayerDecisions, type PlayerSettings } from './de
 import { createProgramsState, type ProgramsState } from './programs';
 import { createRunsState, type RunsState } from './runs';
 import { createSupervisionState, type SupervisionState } from './supervision';
+import { createComplianceState, type ComplianceState } from './compliance';
 
 /** The data a game starts from, built by the data pipeline and loaded by the host. */
 export interface EngineAssets {
@@ -90,7 +91,7 @@ export interface FoundingRecord {
   volatility: EconomicVolatility;
 }
 
-export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanDowngraded', 'largeLoanLeft', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'approvalGranted', 'approvalRefused', 'partnerOffers', 'partnerRecordWorse', 'participationDeclined', 'brokeredRefused', 'depositsUnsecured', 'depositRatesCapped', 'depositsForRate', 'moneyFundsDrawing', 'interchangeCapped', 'advanceRefused', 'fedFundsLinesCut', 'discountWindowUsed', 'collateralShort', 'liquidityLimitBreached', 'heldToMaturityTainted', 'investmentPolicyBreached', 'unrealizedLossesLarge', 'rateRiskLimitBreached', 'rateAssumptionOff', 'hedgeRefused', 'hedgesBeyondHedged', 'runRiskElevated', 'depositRun', 'depositRunEnded', 'banksRunOn', 'emergencyFacilityOpened', 'netInterestNegative', 'notWellCapitalized', 'deNovoLeverageShortfall', 'capitalBelowTarget', 'cblrGrace', 'cblrLeft', 'examScheduled', 'examReport', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure'] as const;
+export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanDowngraded', 'largeLoanLeft', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'approvalGranted', 'approvalRefused', 'partnerOffers', 'partnerRecordWorse', 'participationDeclined', 'brokeredRefused', 'depositsUnsecured', 'depositRatesCapped', 'depositsForRate', 'moneyFundsDrawing', 'interchangeCapped', 'advanceRefused', 'fedFundsLinesCut', 'discountWindowUsed', 'collateralShort', 'liquidityLimitBreached', 'heldToMaturityTainted', 'investmentPolicyBreached', 'unrealizedLossesLarge', 'rateRiskLimitBreached', 'rateAssumptionOff', 'hedgeRefused', 'hedgesBeyondHedged', 'runRiskElevated', 'depositRun', 'depositRunEnded', 'banksRunOn', 'emergencyFacilityOpened', 'netInterestNegative', 'notWellCapitalized', 'deNovoLeverageShortfall', 'capitalBelowTarget', 'cblrGrace', 'cblrLeft', 'examScheduled', 'examReport', 'examFindings', 'findingsMet', 'findingsPastDue', 'civilMoneyPenalty', 'propertyPastLimit', 'hedgesUndesignated', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure'] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 /** Something the month produced that the player should see. Wording is the UI's, keyed by kind. */
@@ -112,6 +113,9 @@ export interface Alert {
    * For `rateRiskLimitBreached`: the limit on interest-rate risk the bank now stands outside ("netInterestIncome.200", "economicValue.300": the measure, and the move in rates in basis points), with what such a move would do to the measure in `ratio` (below zero: a fall).
    * For `rateAssumptionOff`: which assumption about deposits without a term ("beta", "decay"), with what the deposits have done in `ratio` (a beta; a share leaving in a year) and what was assumed in `assumed`.
    * For `hedgesBeyondHedged`: what the hedges are set against ("fixedAssets", "floatingAssets", "funding"), with how far their notional stands beyond it in `amount`.
+   * For `hedgesUndesignated`: the same, with the notional to be taken out of hedge accounting at the next month's mark in `amount`.
+   * For `examFindings`, `findingsMet` and `findingsPastDue`: the kinds of finding (`FINDING_KINDS`) joined by commas, with how many in `ratio`.
+   * For `civilMoneyPenalty`: the program (`COMPLIANCE_PROGRAMS`), with the penalty in `amount`. For `propertyPastLimit`: what is held past the limit in `amount`, and the most months any property has been held in `ratio`.
    */
   readonly policy?: string;
   readonly assumed?: number;
@@ -228,8 +232,10 @@ export interface GameState {
   programs: ProgramsState;
   /** Deposit runs (08 §8): the alarm among depositors everywhere, the emergency facility, and where the bank stands with its own depositors. */
   runs: RunsState;
-  /** Examinations (10 §6): the bank's ratings, its exam cycle and the reports so far. */
+  /** Examinations (10 §6): the bank's ratings, its exam cycle, the reports so far and the examiners' findings. */
   supervision: SupervisionState;
+  /** Compliance programs (10 §12): where each stands, what examiners read beside them, and civil money penalties. */
+  compliance: ComplianceState;
 }
 
 /**
@@ -323,5 +329,6 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     programs: createProgramsState(catalog),
     runs: createRunsState(),
     supervision: createSupervisionState(catalog),
+    compliance: createComplianceState(catalog),
   };
 }

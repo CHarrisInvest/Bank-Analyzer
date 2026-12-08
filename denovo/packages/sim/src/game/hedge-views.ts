@@ -8,6 +8,7 @@ import { HEDGE_INSTRUMENTS, HEDGED_ITEMS, type HedgedItem, type HedgeInstrument 
 import type { Catalog } from '../bank/catalog';
 import { closeValue, collateralRate, collateralRequired, dealerSpread, HEDGE_ACCOUNTING, HEDGE_ITEM, hedgeSettlement, hedgeTotals, hedgingOpen, quoteHedge } from '../bank/hedges';
 import { benchmarkRate } from '../bank/market-rates';
+import { roundHalfAway } from '../core/money';
 import { totalAssets } from '../bank/measures';
 import { hedgedItems } from '../bank/rate-positions';
 import { MONTHS_PER_YEAR } from '../core/time';
@@ -44,6 +45,9 @@ export interface HedgeView {
   /** What it paid the bank in the last month it settled (below zero: cost it), and what it would pay over a year with the index where it is, an option's premium for the year taken off. */
   readonly settled: number;
   readonly yearAtTodaysRates: number;
+  /** The share of its notional still accounted for as a hedge (1 until it outgrows what it hedges), and what the rest is worth: its gains and losses go to income. */
+  readonly designated: number;
+  readonly outside: number;
 }
 
 export interface HedgeInstrumentView {
@@ -123,11 +127,13 @@ export function withHedgeOrders<S extends Pick<GameState, 'bank' | 'rates' | 'me
       if (!hedge) continue;
       book.held.splice(at, 1);
       const proceeds = closeValue(catalog, rates, assets, hedge);
-      const left = HEDGE_ACCOUNTING[hedge.instrument] === 'fairValue' ? proceeds : proceeds - hedge.premiumLeft;
+      // As closing books it: the part no longer accounted for as a hedge has gone to income.
+      const kept = proceeds - hedge.outside - (hedge.designated === 1 ? 0 : roundHalfAway((proceeds - hedge.value) * (1 - hedge.designated)));
+      const left = HEDGE_ACCOUNTING[hedge.instrument] === 'fairValue' ? kept : kept - hedge.premiumLeft;
       if (left !== 0) book.deferred.push({ instrument: hedge.instrument, amount: left, left: hedge.left });
     } else {
       const quote = quoteHedge(catalog, rates, assets, order.instrument, order.notional, order.termMonths, order.strike);
-      book.held.push({ id: book.nextId, instrument: order.instrument, notional: order.notional, rate: quote.rate, termMonths: order.termMonths, left: order.termMonths, opened: state.meta.monthIndex, premium: quote.premium, premiumLeft: quote.premium, value: quote.premium, settled: 0 });
+      book.held.push({ id: book.nextId, instrument: order.instrument, notional: order.notional, rate: quote.rate, termMonths: order.termMonths, left: order.termMonths, opened: state.meta.monthIndex, premium: quote.premium, premiumLeft: quote.premium, value: quote.premium, settled: 0, designated: 1, outside: 0 });
       book.nextId += 1;
     }
   }
@@ -161,6 +167,8 @@ export function hedgesView(catalog: Catalog, state: Pick<GameState, 'bank' | 'ra
     premiumLeft: hedge.premiumLeft / CENTS,
     settled: hedge.settled / CENTS,
     yearAtTodaysRates: year(hedge) / CENTS,
+    designated: hedge.designated,
+    outside: hedge.outside / CENTS,
   }));
   const month = book.month;
   return {

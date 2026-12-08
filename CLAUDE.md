@@ -408,6 +408,23 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      banks of `22` §2: `pnpm sim:calibrate --layer industry` checks it in the chain.
    - The regulatory calendar runs early in the month and reads the books as the last month left
      them; an exam's fees are paid with the month's costs (`examCosts`, beside the bank's own lines).
+   - Examiners' findings come of exams in the game alone (`game/findings.ts`): a forecast holds them
+     and draws no penalty, so a test that a forecast is what the game then does gives the compliance
+     programs no odds of a finding. A new kind of finding is named in `FINDING_KINDS`
+     (`config/src/compliance.ts`), with its deadline in `regulation/compliance.json` and its
+     condition in `conditionHolds`.
+   - What a compliance program costs at the standard is already in the operating cost lines:
+     `complianceCosts` adds only what partners call for and what a level spends above or below the
+     standard, so a bank at the standard with no partners spends to the cent what it did.
+   - A hedge is accounted for as one in its `designated` share; the rest is worth `outside` and its
+     gains and losses are income. Whatever adds hedges to other comprehensive income, or to what is
+     set against the hedged loans, reads `value - outside`; `hedgeTotals` gives the notional by item
+     whole and, as `designated`, what is still a hedge.
+   - An expense that is never deductible (a civil money penalty) reaches the month's tax as
+     `nondeductible` (`TaxMonth`).
+   - A generator made twice in a month for the same entity of a stream draws the same numbers: a new
+     use of the regulation stream takes an entity of its own (the player's examiners 0, each other
+     bank 1 + its number, the player's penalties `1 << 30` and the one after).
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the
