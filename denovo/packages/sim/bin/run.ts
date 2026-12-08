@@ -60,7 +60,13 @@
  * counted from the first played; close:number@month closes one: payFixedSwap:5000000:60@24,
  * cap:3000000:36:0.045@24,close:1@60), --forward (the share of the mortgages made for sale that is
  * sold forward, 0 to 1) and --hedges (a line each year on the hedges held, what they are worth and
- * what they paid; the book, what there is to hedge and the mortgages sold forward at the end).
+ * what they paid; the book, what there is to hedge and the mortgages sold forward at the end),
+ * --runs (a line each year on the bank's run score, the alarm among depositors and the other banks
+ * being run on; at the end the score term by term and what a run could reach), --rise (a year of
+ * rising rates forced on the game: month:points, the month counted from the first played; the
+ * economy then follows the forecast of that month with every rate rising by so many points over a
+ * year, 0.04 for four, for two years, and runs are drawn as in a game) and --alarm (the month, counted
+ * from the first played, in which depositors everywhere are made as alarmed as they can be).
  *
  * Reads the economy's starting point and the other banks from the shipped data assets; nothing
  * is fetched.
@@ -89,7 +95,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { createEngine, industryDeposits, industryResults, industrySecurities, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, type EngineAssets, type GameState, type HedgeOrder, type MonthSummary, type OfficeOrder, type SecurityOrder } from '../src/index';
+import { createEngine, industryDeposits, industryResults, industrySecurities, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, scenarioPath, type EngineAssets, type GameState, type HedgeOrder, type MacroPath, type MonthSummary, type OfficeOrder, type SecurityOrder } from '../src/index';
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
@@ -137,7 +143,11 @@ const USAGE = [
   'deposits at the end), --hedge (hedges to strike and close: instrument:dollars:months[:strike][@month]',
   `with instrument one of ${HEDGE_INSTRUMENTS.join(', ')}, and close:number@month), --forward (the`,
   'share of the mortgages made for sale that is sold forward) and --hedges (a line each year on the',
-  'hedges held; the book and what there is to hedge at the end).',
+  'hedges held; the book and what there is to hedge at the end), --runs (a line each year on the',
+  'bank\u2019s run score, the alarm among depositors and the other banks being run on; the score term',
+  'by term at the end), --rise (month:points: from that month every rate rises by so many points',
+  'over a year, 0.04 for four, along the forecast of that month, for two years) and --alarm (the',
+  'month in which depositors everywhere are made as alarmed as they can be).',
 ].join('\n');
 
 const { values: args } = parseArgs({
@@ -197,6 +207,9 @@ const { values: args } = parseArgs({
     duration: { type: 'string' },
     held: { type: 'boolean', default: false },
     trades: { type: 'string' },
+    runs: { type: 'boolean', default: false },
+    rise: { type: 'string' },
+    alarm: { type: 'string' },
     help: { type: 'boolean', default: false },
   },
 });
@@ -330,6 +343,12 @@ if (args.program !== undefined || args.dispose !== undefined) {
 }
 // Loans made for sale, approvals and the search for partners, as the options ask.
 const refused = (what: string, result: { readonly issues: readonly { readonly control: string; readonly code: string }[] }) => fail(`${what} refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')})`);
+// Products are added and dropped before the patch, which may set a rate on one of them.
+if (args.offer !== undefined || args.drop !== undefined) {
+  const ids = (list: string | undefined) => (list ?? '').split(',').map((id) => id.trim()).filter((id) => id !== '');
+  const result = engine.submitDecisions(state, { depositOffered: Object.fromEntries([...ids(args.offer).map((id) => [id, true] as const), ...ids(args.drop).map((id) => [id, false] as const)]) });
+  if (!result.ok) refused('the deposit products were', result);
+}
 if (args.patch !== undefined) {
   let patch: unknown;
   try {
@@ -339,11 +358,6 @@ if (args.patch !== undefined) {
   }
   const result = engine.submitDecisions(state, patch as Parameters<typeof engine.submitDecisions>[1]);
   if (!result.ok) refused('the patch was', result);
-}
-if (args.offer !== undefined || args.drop !== undefined) {
-  const ids = (list: string | undefined) => (list ?? '').split(',').map((id) => id.trim()).filter((id) => id !== '');
-  const result = engine.submitDecisions(state, { depositOffered: Object.fromEntries([...ids(args.offer).map((id) => [id, true] as const), ...ids(args.drop).map((id) => [id, false] as const)]) });
-  if (!result.ok) refused('the deposit products were', result);
 }
 // Fees and what is raised in Treasury are the player's own in every style.
 if (args.fees !== undefined) {
@@ -522,6 +536,20 @@ const creditLine = (t: CreditTally): string => {
   return `30 to 89 days late ${of(t.late30, t.loans)}, 90 days or not accruing ${of(t.noncurrent, t.loans)}, in foreclosure ${of(t.foreclosure, t.loans)}, on modified terms ${of(t.modified, t.loans)}, property held ${of(t.property, t.loans + t.property)}, nonperforming assets ${of(t.nonperforming, t.loans + t.property)}, charged off ${of(t.chargedOff * 12, t.loans)} a year`;
 };
 
+// A year of rising rates forced on the game, and the month depositors everywhere take fright in.
+const rise = (() => {
+  if (args.rise === undefined) return null;
+  const [at = '', points = ''] = args.rise.split(':');
+  return { after: atLeast('rise', at, 0), points: atLeast('rise', points, 0) };
+})();
+/** How long the economy is made to follow the path, months: the year of the rise and a year at its end. */
+const RISE_MONTHS = 24;
+const alarmAfter = args.alarm !== undefined ? atLeast('alarm', args.alarm, 0) : -1;
+let driven: MacroPath | null = null;
+let drivenLeft = 0;
+/** With --runs: over the game, the months the bank was run on and what the runs took, dollars; and runs begun at other banks. */
+const ranOn = { months: 0, fled: 0, begunElsewhere: 0, worstElsewhere: 0 };
+
 const started = performance.now();
 let aside = 0;
 let ran = 0;
@@ -569,7 +597,34 @@ while (ran < months && state.status === 'active') {
     const result = engine.submitDecisions(state, { advanceOrders: [advance.order] });
     if (!result.ok) console.log(`Month ${ran}: the advance was refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')}).`);
   }
-  const turn = engine.advanceMonth(state);
+  if (rise && rise.after === ran && state.macro) {
+    driven = scenarioPath(engine.catalog.macro, state.macro, { month: state.meta.monthIndex, monthOfYear: engine.calendar.monthOfYear(state.meta.monthIndex) }, RISE_MONTHS, { rates: { move: { kind: 'ramp', shift: rise.points, months: 12 }, twist: bankConfig.rateRisk.twist } });
+    drivenLeft = RISE_MONTHS;
+    console.log(`${engine.calendar.monthLabel(state.meta.monthIndex).padEnd(16)}from here rates rise ${(rise.points * 100).toFixed(1)} points over a year and stay there a year (the economy is made to follow that path)`);
+  }
+  if (alarmAfter === ran) {
+    state.runs.panic = 1;
+    console.log(`${engine.calendar.monthLabel(state.meta.monthIndex).padEnd(16)}depositors everywhere take fright (the alarm is set to its full height)`);
+  }
+  const turn = driven && drivenLeft > 0 ? (engine.playAlong(state, driven, 1, { runs: true })[0] as ReturnType<typeof engine.advanceMonth>) : engine.advanceMonth(state);
+  if (drivenLeft > 0) drivenLeft -= 1;
+  {
+    const own = state.runs.player;
+    if (own.fled > 0) {
+      ranOn.months += 1;
+      ranOn.fled += own.fled / 100;
+    }
+    ranOn.begunElsewhere += state.runs.begun;
+    ranOn.worstElsewhere = Math.max(ranOn.worstElsewhere, state.runs.running);
+    for (const alert of turn.alerts) {
+      const label = engine.calendar.monthLabel(monthIndex(turn.month)).padEnd(16);
+      if (alert.kind === 'depositRun') console.log(`${label}RUN: $${((alert.amount ?? 0) / 1e8).toFixed(2)}M of deposits left (${((alert.ratio ?? 0) * 100).toFixed(0)}% of what is uninsured); month ${own.months} of the run`);
+      if (alert.kind === 'depositRunEnded') console.log(`${label}the run is over: it took $${((alert.amount ?? 0) / 1e8).toFixed(2)}M in all`);
+      if (alert.kind === 'runRiskElevated') console.log(`${label}depositors are uneasy: run score ${(alert.ratio ?? 0).toFixed(2)}`);
+      if (alert.kind === 'emergencyFacilityOpened') console.log(`${label}the emergency facility opens for ${alert.ratio ?? 0} months`);
+      if (alert.kind === 'banksRunOn') console.log(`${label}runs begin at ${alert.ratio ?? 0} other bank(s) with $${((alert.amount ?? 0) / 1e11).toFixed(2)}B of deposits`);
+    }
+  }
   for (const change of turn.changes) {
     if (change.mode === 'manual') continue;
     // One line for each area, who decided, the kind of control and why.
@@ -701,6 +756,12 @@ while (ran < months && state.status === 'active') {
       const year = view.buckets.findIndex((bucket) => bucket.toMonths === 12);
       const outside = view.limits.filter((limit) => limit.outside).map((limit) => limit.id);
       console.log(`${''.padEnd(16)}rate risk: a year's net interest income $${(((view.base.income[0] ?? 0)) / 1e6).toFixed(2)}M with rates unmoved; ${income('down200')} / ${income('down100')} / ${income('up100')} / ${income('up200')} at -200 / -100 / +100 / +200; economic value $${(view.base.value / 1e6).toFixed(1)}M, ${value('down200')} / ${value('up200')} at -200 / +200; gap to a year ${share(view.gap.cumulativeShare[year])} of assets (${share(view.gapByContract.cumulativeShare[year])} by contract); ${view.judged ? (outside.length > 0 ? `OUTSIDE ${outside.join(', ')}` : 'inside every limit') : 'limits not judged yet'}`);
+    }
+    // With --runs: where the bank stands with its depositors at the year's end, the alarm among depositors everywhere, and the other banks being run on.
+    if (args.runs) {
+      const view = engine.runs(state);
+      const others = view.otherBanks;
+      console.log(`${''.padEnd(16)}runs: score ${view.score.toFixed(2)} (${view.standing}; uneasy from ${view.watch}, a run may begin from ${view.threshold}), $${(view.exposed / 1e6).toFixed(1)}M uninsured and unsecured${view.run ? `; RUN month ${view.run.months}, $${(view.run.fledInRun / 1e6).toFixed(1)}M gone so far` : ''}; alarm ${view.alarmUnchecked.toFixed(2)}${view.facility.open ? `, the emergency facility open ${view.facility.monthsLeft} more months` : ''}${others ? `; other banks: ${others.running} being run on ($${(others.runningDeposits / 1e9).toFixed(1)}B of deposits, $${(others.fled / 1e9).toFixed(2)}B gone last month), ${others.uneasy} uneasy, ${others.onEmergency} on emergency borrowing ($${(others.emergencyOwed / 1e9).toFixed(2)}B)` : ''}`);
     }
     // With --hedges: the hedges held at the year's end, what they are worth, and what they did to the year's income.
     if (args.hedges) {
@@ -838,6 +899,21 @@ if (args.hedges) {
   console.log(`  Over the game: settled ${k(g.interest)}, premiums expensed ${k(g.premiums)}, ${k(g.closed)} brought by hedges closed early (${k(g.released)} of it in income so far), ${k(g.collateral)} of interest on what was posted.`);
   const forward = engine.loanSales(state).forward;
   console.log(`  Mortgages: ${(forward.share * 100).toFixed(0)}% of those made for sale are sold forward, at a cost of ${(forward.cost * 1e4).toFixed(1)} bp; ${m(g.delivered)} delivered over the game, ${k(g.forwardGain)} against the prices of the days they were sold; ${k(forward.sold)} sold forward now${forward.sold > 0 ? ` at ${(forward.price * 100).toFixed(2)}` : ''}.`);
+}
+if (args.runs) {
+  const view = engine.runs(state);
+  const m = (dollars: number) => `$${(dollars / 1e6).toFixed(1)}M`;
+  const pct = (share: number) => `${(share * 100).toFixed(1)}%`;
+  console.log(`Runs: the bank's run score is ${view.score.toFixed(2)} (${view.standing}): depositors are uneasy from ${view.watch}, a run may begin from ${view.threshold} and is certain at ${view.certain}; the chance of one next month is ${pct(view.chance)}.`);
+  console.log(`  ${view.terms.map((term) => `${term.id} ${term.adds >= 0 ? '+' : ''}${term.adds.toFixed(2)} (${pct(term.measure)} of ${term.weight})`).join(', ')}.`);
+  const t = view.traits;
+  console.log(`  What depositors see: ${pct(t.uninsuredShare)} of deposits uninsured and unsecured (${m(view.exposed)}), equity ${pct(t.equityToAssets)} of assets by the books and ${pct(t.equityAllInToAssets)} all in, a year's losses ${pct(t.lossShareOfEquity)} of equity, accounts of $${Math.round(t.averageAccount).toLocaleString('en-US')} on average, ${pct(t.relationshipShare)} of deposits come with a relationship. The worst run would take ${m(view.worstFirstMonth)} in its first month.`);
+  console.log(`  Over the game: run on in ${ranOn.months} months, ${m(ranOn.fled)} gone${view.run ? `; a run is under way (month ${view.run.months}, ${pct(view.run.rate)} of what is uninsured this month)` : ''}. Alarm ${view.alarmUnchecked.toFixed(2)}; the emergency facility is ${view.facility.open ? `open for ${view.facility.monthsLeft} more months` : 'closed'}.`);
+  const others = view.otherBanks;
+  if (others) {
+    console.log(`  The other banks: ${ranOn.begunElsewhere} runs began over the game, ${ranOn.worstElsewhere} at once at the most; now ${others.running} being run on, ${others.uneasy} uneasy, ${others.onEmergency} kept open on emergency borrowing of $${(others.emergencyOwed / 1e9).toFixed(2)}B.`);
+    for (const bank of others.largest) console.log(`    ${bank.name.padEnd(40)}deposits $${(bank.deposits / 1e9).toFixed(2)}B, ${pct(bank.uninsuredShare)} uninsured, score ${bank.score.toFixed(2)}${bank.months > 0 ? `, month ${bank.months} of a run, $${(bank.fled / 1e6).toFixed(0)}M gone last month` : ''}${bank.emergency > 0 ? `, $${(bank.emergency / 1e6).toFixed(0)}M of emergency borrowing` : ''}`);
+  }
 }
 if (args.credit) {
   console.log(`Credit over the game: ${creditLine(tallies.game)}.`);

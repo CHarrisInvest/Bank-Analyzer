@@ -346,6 +346,11 @@ export function createIndustryCredit(model: IndustryModel): IndustryCredit {
         const at = bp * LATE_SLOTS;
         let behind = 0;
         for (let s = 0; s < LATE_SLOTS; s++) behind += state.late[at + s] as number;
+        // Never more behind than is owed: a book that has shrunk under its troubled loans (a bank that has all but stopped lending) keeps them in proportion, or what is collected on them would come to more than the book.
+        if (behind > held) {
+          for (let s = 0; s < LATE_SLOTS; s++) state.late[at + s] = ((state.late[at + s] as number) * held) / behind;
+          behind = held;
+        }
         const performing = Math.max(0, held - behind);
         let lost = 0;
         let collected = 0;

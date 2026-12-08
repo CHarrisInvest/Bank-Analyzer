@@ -315,17 +315,23 @@ describe('journal retention', () => {
 // accounts. This game, the game of economy-game.test.ts and one run by department heads as a commercial lender were set beside the
 // commit before: every month's summary, alerts, ledger by account and deposits by product are the same to the cent through 120 months
 // (the third bank fails in month 111 at both), and so is a forecast of 24 months from the end of the first two.
+// Re-pinned 2026-12-08 with deposit runs (docs/spec/24, Phase 5 stage 9): the state changed and the results did not. The state gained
+// the alarm among depositors, the emergency facility, and the bank's run score with its terms, its capital as last reported and the
+// run under way. This game, the game of economy-game.test.ts, one as a commercial lender run by its department heads and one in the
+// Chair's style were set beside the commit before: every month's summary, alerts, ledger by account and deposits by product are the
+// same to the cent through 120 months (the third bank fails in month 107 at both), and so is a forecast of 24 months from the end of
+// the others.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"2deac1e1c9f222d0"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"61f0f415064a0145"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"a8d9f589183c8387"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"0e57ccd3b0e00794"`);
   });
 });
 

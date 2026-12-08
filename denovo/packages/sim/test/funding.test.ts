@@ -465,7 +465,9 @@ describe('measures of liquidity', () => {
     expect(a.uninsuredShare).toBeLessThan(0.15);
     expect(b.survivalCapped).toBe(false);
     expect(b.survivalDays).toBeLessThan(30);
-    expect(a.survivalDays).toBeGreaterThan(60);
+    // The scenario opens with a run (08 §8), which takes a little of what is insured too: the bank with insured depositors lasts twice as long, and not the quarter.
+    expect(a.survivalDays).toBeGreaterThan(45);
+    expect(a.survivalDays).toBeGreaterThan(2 * b.survivalDays);
     expect(b.stressFirstMonth).toBeGreaterThan(b.stressSources);
     expect(b.concentration).toBe(1);
     expect(a.concentration).toBe(0);
@@ -475,8 +477,11 @@ describe('measures of liquidity', () => {
     expect(outside[LIQUIDITY_LIMITS.indexOf('concentration')]).toBe(true);
     expect(outside[LIQUIDITY_LIMITS.indexOf('survivalDays')]).toBe(b.survivalDays < limits.survivalDays);
     expect(outside[LIQUIDITY_LIMITS.indexOf('brokered')]).toBe(false);
-    // With the discount window to turn to, against its loans, it lasts longer.
-    expect(measured(large, steps('fedFunds', 'sellSecurities', 'discountWindow')).survivalDays).toBeGreaterThan(300);
+    // With the discount window to turn to it lasts longer, but not the first month: a run takes its money in days, and only a part of what its notes would secure can be pledged in time (08 §8).
+    const withWindow = measured(large, steps('fedFunds', 'sellSecurities', 'discountWindow'));
+    expect(withWindow.survivalDays).toBeGreaterThan(b.survivalDays);
+    expect(withWindow.survivalDays).toBeLessThan(30);
+    expect(withWindow.stressSources).toBeGreaterThan(withWindow.stressFirstMonth);
     expect(b.liquidityCoverage).toBeLessThan(a.liquidityCoverage ?? 0);
     expect(b.stableFunding).toBeLessThan(a.stableFunding ?? 0);
   });

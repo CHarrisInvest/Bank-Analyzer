@@ -5868,3 +5868,89 @@ dollars in its first years: too little to bring it inside its limits. Whether ce
 advances should count as something to hedge, as 09 §6 allows, belongs with the question of the
 limits themselves (5.7.14). And a forward sale's cost of an eighth of a point was, over ten
 years, nearly all it came to.
+
+### 2026-12-08 — Phase 5 stage 9: runs and contagion (`08_deposits_funding_liquidity.md` §7-§8; `09_securities_alm_irr.md` §3; `10_capital_and_regulation.md` §10; `04_macro_economy.md` §3)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 10 of 10 steps. Nothing in the data pipeline changed. Saves are
+version 34. No screen was added (`CLAUDE.md` §8.11); the app gained the words for five alerts.
+
+**What was built.** The figures are in `funding/runs.json`, and `funding/liquidity.json` (`stress`).
+
+- **The run score**, for the player's bank and every other by the same arithmetic
+  (`bank/runs.ts`): what is over the insurance limit and secured by nothing, how thin equity is
+  by the books and what the marks take beyond that, a year's losses, alarm, how large the
+  accounts are; less what came with a relationship, what is insured, a very large bank's backing
+  and a cushion of capital. Capital is read as last reported, each quarter's end.
+- **A run**: from a score of 1.5 it may begin, by chance; it takes a share of what is uninsured in
+  its first month, the more the higher the score, half as much each month after and a little of
+  what is insured, and ends when depositors are calm again. On the player's books it is laid
+  over the month's deposit plan: money that came for the rate first, fewer certificates renewed,
+  less new money. The other banks lose theirs in the county markets, the kinds of depositor
+  with the most uninsured money most.
+- **Funding in a run**: other banks' lines and brokers stand back, and in the month it begins the
+  discount window lends a quarter of what collateral would secure; the Home Loan Bank lends in full.
+- **Contagion**: one level of alarm for the system, raised by runs at large banks and by the
+  economy's episodes of bank stress, halving each month; it reaches a bank as far as it is like
+  those run on.
+- **The emergency facility**: may open while the alarm stands high, for a year; alarm then
+  reaches no score and the window lends against securities at what they cost.
+- **The other banks' waterfall** (`industry/runs.ts`): what a bank's lines and collateral would
+  raise; beyond it, emergency borrowing at a penalty, the bank counted and kept open (5.P4).
+- **The stress scenario** of the survival horizon is a run: the worst of a bank at the threshold,
+  the window in time, and a jump in rates that has the dealer call for more against swaps.
+- **The stress test** (`pnpm sim:calibrate --layer runs --markets`), a tenth step of the chain.
+- **Alerts, read models, tools**: five alerts; `engine.runs()` for Bank > Liquidity and the
+  Industry screens; `pnpm sim:run --runs`, `--rise`, `--alarm`.
+
+**Deviations and what was left out.**
+
+- The score is not `08` §8's plain sum: the marks count times the uninsured share, alarm needs
+  both traits at once, and two steadying terms are added (5.9.2, 5.9.3). A rating's downgrade
+  waits for ratings (Phase 8); satisfaction for Phase 7; a rumour that starts a run (appendix B
+  §13) for the events of Phase 11.
+- A run begins by chance over the threshold, not at once on passing it (5.9.5). Certificates are
+  not broken early in one. What flees leaves the county (5.9.6).
+- Contagion is not bank against bank, nor by region (5.9.9). The guarantee of failing banks'
+  deposits (`10` §10) comes with resolution in Phase 6, as does closing the weak banks that are
+  now run on again and again.
+- The other banks' waterfall is one figure and is not held to what can be pledged in time (5.9.11).
+- The stage adds no setting: stage 10 has nothing of it to delegate. The screens are stage 11's.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 5.9.1 to 5.9.18). A run forces no
+sale of what is held to maturity: it is pledged. A run changes nothing in what a dealer asks;
+the jump in rates does. No run begins in a forecast or in a replay of the banks' past. The
+player hears only of large runs elsewhere. The score's weights and levels were set once, on where
+the banks as seeded stand. A fault the invariants found in the other banks' credit was mended.
+
+**Measured.** Six games on the supplied data, default seed, and more while a bank that fits the
+pattern of 2023 was looked for. Four test games (the two pinned, a commercial lender, one in
+the Chair's style) are the commit before's to the cent through 120 months, alerts and a
+24-month forecast included.
+
+| | Stage 8 (`0b18e30`) | Stage 9 |
+|---|---|---|
+| `pnpm verify` | 9 of 9; 1,268 unit tests, 26 browser tests | 10 of 10; 1,301 and 26; both backtests and the severe recession as they were |
+| Household lender after ten years: deposits, equity, leverage | $174.0M, $14.2M, 7.6%; 43 alerts | the same at every year end but for $0.1M of assets in one, with the same alerts; its run score -0.3 to -1.1, never uneasy |
+| The other banks in that game | | 92 runs begun in ten years, all at small banks nobody closes, 14 at once at the most; 48 on emergency borrowing of $2.0B at the end |
+| A bank built to the pattern: three branches, businesses' deposits at 1.4 points over the market, all of it in 30-year pass-throughs held to maturity; rates up four points in its sixth year | | $459M of deposits, 70% uninsured, 6.3% leverage (-4.4% all in); uneasy at its September report, run on in February: $129M gone in the month and closed for liquidity with most of its securities unpledged |
+| The same, a member of the Home Loan Bank | | outlives that run ($207M gone in six months); closed in a second, seven months on ($115M, 61% of what was uninsured) |
+| The same, placing large balances through a reciprocal network | | 55% uninsured; score no higher than 1.35; never run on; $510M of deposits at the end |
+| Household lender, rates up four points in its sixth year | | never uneasy; the other banks' securities marked 13% then 22% under cost; runs begin at banks with $13B, $333B and $85B of deposits, and the facility opens |
+| Household lender, depositors made as alarmed as can be in its sixth year (securities then 2% over cost) | | the facility opens that month; no large run |
+| The stress test: scores at the start | | 2 of 4,249 banks where a run may begin, 1 more uneasy |
+| The same, forced on every bank after rates rise four points, no facility | | runs at 20 banks with $628B of deposits (3.2%), $364B gone; the middle bank run on 67.5% uninsured (all banks 13.0%), marks 8.3% of assets (2.5%) |
+| The chain's ten-year game: a month, a forecast, a preview, the save | 163 and 166 ms, 74 ms, 81 and 98 ms, 24.5 MB (two games, turn about) | 169 and 170 ms, 73 and 84 ms, 80 and 83 ms, 24.5 MB |
+| Its last hash | `0d51bfec82083518` | `b509666352b1f72e` |
+
+The chain was run once, on the final code, and passed; the stress test was run twice more and
+came out the same. Along the way the invariants stopped a ten-year game in month 115: a bank that
+had all but stopped lending collected more on its troubled loans than its book held (5.9.17).
+
+Four things to look at when the phase is tuned. Weak banks nobody closes are run on over and
+over (92 small runs in ten years), which Phase 6 ends by closing them. The custody banks, 98%
+uninsured, are kept calm by the backing term alone, and forced with no facility they are run on
+all the same. A new bank reaches the pattern only by paying well over its market: at a point
+and a half it took $360M in five years. And the window's quarter in the first month is what
+decides whether a bank outlives a run: the figure, and a way to pledge collateral ahead of
+need, belong with the contingency plan.

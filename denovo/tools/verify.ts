@@ -3,7 +3,7 @@
  *
  *   pnpm verify            lint, typecheck and unit tests; the backtest of the other banks, the
  *                          start checks, the credit model's calibration, the banks' deposit
- *                          betas against their filings and a ten-year game on
+ *                          betas against their filings, the stress test of deposit runs and a ten-year game on
  *                          the data already built, held to the budgets of game.json (a month, a
  *                          forecast, a preview, the save); the web build and the browser tests
  *   pnpm verify --data     first rebuilds the data and the backtest's inputs (after a change to
@@ -92,6 +92,11 @@ const steps = {
     const told = rising && falling ? `middle bank ${rising[1]} rising (filings ${rising[2]}), ${falling[1]} falling (${falling[2]})` : '';
     return /PASS: every beta/.test(out) ? told : (last(out, /(\d+ of the checks miss)/g)?.[1] ?? told);
   }),
+  runs: step('runs', 'Deposit runs, forced', 'pnpm sim:calibrate --layer runs --markets', (out) => {
+    const forced = last(out, /Runs began at (\d+) banks holding \$(\d+) billion/g);
+    const told = forced ? `forced, runs fall on ${forced[1]} banks with $${forced[2]}B of deposits; the bank built to the pattern of 2023 runs out of liquidity` : '';
+    return /PASS: runs fall/.test(out) ? told : (last(out, /(\d+ of the checks miss)/g)?.[1] ?? told);
+  }),
   run: step('run', 'Ten-year game, invariants, budgets', 'pnpm sim:run --months 120 --industry --budgets', (out) => {
     const pace = last(out, /([\d.]+) ms a month/g)?.[1];
     const failed = /The bank failed/.test(out) ? '; the bank failed' : '';
@@ -123,7 +128,7 @@ async function main(): Promise<void> {
   const results: StepResult[] = [];
   if (flags.has('--data')) results.push(...(await inOrder([steps.build, steps.backtestData])));
   if (results.every((result) => result.ok)) {
-    const calibrations = flags.has('--quick') ? [] : [steps.backtest, steps.industry, steps.stress, steps.credit, steps.deposits];
+    const calibrations = flags.has('--quick') ? [] : [steps.backtest, steps.industry, steps.stress, steps.credit, steps.deposits, steps.runs];
     const [checked, calibrated] = await Promise.all([inOrder([steps.check]), inOrder(calibrations)]);
     results.push(...checked, ...calibrated);
     // Alone, and whatever came before: the ten-year game is timed, the browser tests time what they see, and a failed unit test says nothing about either.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { borrowingConfig, borrowingConfigSchema, coaConfig, depositProducts, FUNDING_STEPS, LIQUIDITY_LIMITS, liquidityConfig, liquidityConfigSchema, loanProducts, PCA_CATEGORIES, securitiesConfig, SPARE_CASH_USES, wholesaleDepositsConfig } from '../src/index';
+import { bankConfig, borrowingConfig, borrowingConfigSchema, coaConfig, depositProducts, FUNDING_STEPS, LIQUIDITY_LIMITS, liquidityConfig, liquidityConfigSchema, loanProducts, PCA_CATEGORIES, RUN_STEADYING, RUN_TERMS, runsConfig, runsConfigSchema, securitiesConfig, SPARE_CASH_USES, wholesaleDepositsConfig } from '../src/index';
 
 describe('wholesale borrowing', () => {
   const classes = securitiesConfig.classes.map((c) => c.id);
@@ -92,5 +92,33 @@ describe('liquidity', () => {
     // Uninsured money leaves faster than insured, in the scenario and in the thirty-day estimate.
     expect(liquidityConfig.stress.runoffPerMonth.uninsured).toBeGreaterThan(liquidityConfig.stress.runoffPerMonth.insured);
     expect(liquidityConfig.coverage.outflow30Days.uninsured).toBeGreaterThan(liquidityConfig.coverage.outflow30Days.insured);
+  });
+});
+
+describe('deposit runs', () => {
+  it('weighs every term of the score and orders its levels', () => {
+    expect(bankConfig.runs).toBe(runsConfig);
+    expect(Object.keys(runsConfig.score.weights).sort()).toEqual([...RUN_TERMS].sort());
+    for (const id of RUN_STEADYING) expect(RUN_TERMS).toContain(id);
+    const { watch, threshold, certain } = runsConfig.score;
+    expect(watch).toBeLessThan(threshold);
+    expect(threshold).toBeLessThan(certain);
+    expect(runsConfigSchema.safeParse({ ...runsConfig, score: { ...runsConfig.score, threshold: certain } }).success).toBe(false);
+    expect(runsConfigSchema.safeParse({ ...runsConfig, score: { ...runsConfig.score, backed: { from: 2, to: 1 } } }).success).toBe(false);
+    const { weights, ...unweighted } = runsConfig.score;
+    expect(runsConfigSchema.safeParse({ ...runsConfig, score: { ...unweighted, weights: { ...weights, uninsured: undefined } } }).success).toBe(false);
+  });
+
+  it('carries 08 §8’s figures: a run takes 10% to 25% of uninsured balances in days, and contagion lasts one to three months', () => {
+    expect(runsConfig.run.severity).toEqual({ lowest: 0.1, highest: 0.25 });
+    // Halving each month, the alarm is under a fifth of itself after three.
+    expect(runsConfig.contagion.persistence ** 3).toBeLessThan(0.2);
+    expect(runsConfig.contagion.persistence).toBeGreaterThan(0);
+    expect(runsConfig.run.insuredShare).toBeLessThan(0.5);
+    expect(runsConfig.run.windowInTimeShare).toBeLessThan(1);
+    // The stress scenario of the survival horizon opens with such a run, and holds neither other banks' lines nor brokers.
+    expect(runsConfig.run.severity.highest * runsConfig.run.digitalSpeed).toBeGreaterThan(liquidityConfig.stress.runoffPerMonth.uninsured);
+    expect(liquidityConfig.stress.rateMove).toBeGreaterThan(0);
+    expect(liquidityConfig.waterfall.steps.filter((step) => !step.heldInStress).map((step) => step.id).sort()).toEqual(['brokered', 'fedFunds']);
   });
 });

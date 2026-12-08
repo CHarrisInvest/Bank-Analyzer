@@ -9,6 +9,7 @@ import type { Catalog } from '../bank/catalog';
 import { ordinarySaleMarket, saleMarket, type SaleMarket } from '../bank/sales';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { past, type MacroState } from '../macro/state';
+import type { RunsState } from './runs';
 
 /** The month's market for loans; rates that have not moved and spreads at rest in a game whose economy is frozen. */
 export function saleMarketOf(catalog: Catalog, macro: MacroState | null): SaleMarket {
@@ -19,7 +20,7 @@ export function saleMarketOf(catalog: Catalog, macro: MacroState | null): SaleMa
   return saleMarket(catalog, fall, spread);
 }
 
-/** Where the bank stands with those who lend to it: its capital as last measured, and how stressed the credit markets are (08 §6). */
-export function fundingStandingOf(catalog: Catalog, bank: PlayerBank, macro: MacroState | null): FundingStanding {
-  return fundingStanding(catalog, bank, saleMarketOf(catalog, macro).stress);
+/** Where the bank stands with those who lend to it: its capital as last measured, how stressed the credit markets are (08 §6), and whether its depositors are running or the emergency facility is open (08 §8). */
+export function fundingStandingOf(catalog: Catalog, state: { readonly bank: PlayerBank; readonly macro: MacroState | null; readonly runs: RunsState }): FundingStanding {
+  return fundingStanding(catalog, state.bank, saleMarketOf(catalog, state.macro).stress, { run: state.runs.player.months > 0, facility: state.runs.facilityMonths > 0, windowInTime: state.runs.player.months === 1 ? catalog.config.runs.run.windowInTimeShare : 1 });
 }

@@ -312,6 +312,28 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      budget is passed the forecast is made faster: the test is not changed to pass.
    - Two banks that differ by a hedge differ in cash too (a premium paid, collateral posted,
      months of settlements): a test that compares their income allows for it.
+   - A bank's run score is kept in `state.runs.player` (`game/runs.ts`) and measured as the month
+     is reported, after its summary is written, on capital as last reported at a quarter's end
+     (`reported`). A run begins as the next month opens, on that score: a test that wants a run
+     sets the score before the month; one that wants depositors to see thin capital sets
+     `reported` in a month that ends no quarter.
+   - A run is laid over the month's deposit plan last (`planRun`; `runSteps` follows treasury in
+     `month/index.ts`): it takes nothing the plan has already moved, and a step that plans
+     deposits after it would take what the run has.
+   - No run begins in a forecast, nor in `engine.playAlong` unless it is passed `{ runs: true }`:
+     the backtests and the severe recession replay or force an economy and must have none.
+   - `createIndustryMonth(model)` without the funding parts has no runs and lets every bank
+     borrow whatever it is short; the engine passes them. A tool that builds the month itself
+     gets the banks as they were before runs.
+   - Each bank's deposits in the county markets, times its scale, are its balance sheet's: the
+     clearing sets the lines from the holdings every month. Whatever takes deposits from a bank
+     takes them from its holders inside `clear`, after `before` is measured (`takeRuns`), or the
+     lines never hear of it.
+   - Where the bank stands with its lenders is `fundingStandingOf(catalog, state)`: it carries the
+     run, the emergency facility and what the window lends in time. `collateralPosition` takes
+     the facility as its last argument; a caller that leaves it out lends at market value.
+   - The other banks' loans that are behind are held to what their book owes every month
+     (`industry/credit.ts`): a book can shrink under them.
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the

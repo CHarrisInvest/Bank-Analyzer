@@ -34,6 +34,7 @@ import {
   settleStock,
   takeAdvance,
   termAdvances,
+  windowInTime,
   type FundingStanding,
 } from './borrowing';
 import type { Catalog, SecurityDesignation } from './catalog';
@@ -116,14 +117,25 @@ export interface FundingResult {
 export type StepRoom = Record<FundingStep, number>;
 
 /**
+ * Which steps of the waterfall still stand: all of them, but while the bank's own depositors are
+ * running, when those that do not hold in stress (other banks' lines, brokers) raise nothing.
+ */
+export function stepsStanding(catalog: Catalog, standing: FundingStanding): (step: FundingStep) => boolean {
+  if (!standing.run) return () => true;
+  const held = new Set<FundingStep>(catalog.config.liquidity.waterfall.steps.filter((entry) => entry.heldInStress).map((entry) => entry.id));
+  return (step) => held.has(step);
+}
+
+/**
  * What more each step of the waterfall could raise today, with what is owed left as it is: the
  * steps share the bank's collateral, so each is reckoned on what the steps before it, in the
  * bank's order, would leave. `counted` says which steps to walk; the rest raise nothing.
  * `position` is the bank's collateral as it stands, where the caller has reckoned it already.
  */
-export function fundingRoom(catalog: Catalog, bank: PlayerBank, rates: MarketRates, standing: FundingStanding, steps: readonly WaterfallStep[], counted: (step: FundingStep) => boolean = () => true, position: CollateralPosition = collateralPosition(catalog, bank, rates)): StepRoom {
+export function fundingRoom(catalog: Catalog, bank: PlayerBank, rates: MarketRates, standing: FundingStanding, steps: readonly WaterfallStep[], counted: (step: FundingStep) => boolean = () => true, position: CollateralPosition = collateralPosition(catalog, bank, rates, undefined, standing.facility === true)): StepRoom {
   const room: StepRoom = { fedFunds: 0, homeLoanBankOvernight: 0, repurchase: 0, sellSecurities: 0, homeLoanBankTerm: 0, brokered: 0, discountWindow: 0 };
   const book = bank.borrowings;
+  const stands = stepsStanding(catalog, standing);
   let spare = Math.max(0, position.spare);
   let free = position.freeToSell;
   const owedNow = termAdvances(book).owed + book.overnightAdvances;
@@ -131,7 +143,7 @@ export function fundingRoom(catalog: Catalog, bank: PlayerBank, rates: MarketRat
   let advances = book.member && homeLoanBankOpen(catalog, standing) ? Math.max(0, advanceLimit(catalog, bank) - owedNow) : 0;
   let loansAtBank = Math.max(0, position.loans.homeLoanBank - owedNow);
   for (const { step, use } of steps) {
-    if (!use || !counted(step)) continue;
+    if (!use || !counted(step) || !stands(step)) continue;
     switch (step) {
       case 'fedFunds':
         room.fedFunds = Math.max(0, fedFundsLine(catalog, bank, standing) - bank.borrowed);
@@ -164,7 +176,8 @@ export function fundingRoom(catalog: Catalog, bank: PlayerBank, rates: MarketRat
         break;
       }
       case 'discountWindow':
-        room.discountWindow = discountWindowOpen(catalog, standing) ? Math.max(0, position.loans.discountWindow - book.discountWindow) + Math.floor(spare * position.lendable.discountWindow) : 0;
+        // What is owed there already was pledged in time; what more it would lend is held to what can be.
+        room.discountWindow = discountWindowOpen(catalog, standing) ? windowInTime(standing, Math.max(0, position.loans.discountWindow - book.discountWindow) + Math.floor(spare * position.lendable.discountWindow)) : 0;
         spare = 0;
         free = 0;
         break;
@@ -278,11 +291,15 @@ export function fundBank(catalog: Catalog, bank: PlayerBank, period: number, rat
   let certificatesSold = 0;
   let linesCut = 0;
   const lender = (): { open: boolean; limit: number } => ({ open: book.member && homeLoanBankOpen(catalog, standing), limit: Math.max(0, advanceLimit(catalog, bank) - termOwed - after.advances) });
+  // While its depositors are running, the steps that do not hold in stress raise nothing; and while the emergency facility is open the Federal Reserve lends against securities at what they cost.
+  const stands = stepsStanding(catalog, standing);
+  const collateral = (): CollateralPosition => collateralPosition(catalog, bank, rates, owed(), standing.facility === true);
   for (const { step, use } of plan.steps) {
     if (!use) continue;
+    const standsNow = stands(step);
     switch (step) {
       case 'fedFunds': {
-        borrow('fedFunds', () => fedFundsLine(catalog, bank, standing));
+        borrow('fedFunds', () => (standsNow ? fedFundsLine(catalog, bank, standing) : 0));
         // What its lines as they ordinarily stand would have covered, and did not.
         if (need > 0) linesCut = Math.max(0, Math.min(need, fedFundsLine(catalog, bank, ORDINARY_STANDING) - after.fedFunds));
         settle('fedFunds');
@@ -291,26 +308,27 @@ export function fundBank(catalog: Catalog, bank: PlayerBank, period: number, rat
       case 'homeLoanBankOvernight': {
         borrow('advances', () => {
           const { open, limit } = lender();
-          return open ? Math.min(limit, collateralPosition(catalog, bank, rates, owed()).room.advances) : 0;
+          return open && standsNow ? Math.min(limit, collateral().room.advances) : 0;
         }, activityShare);
         settle('advances');
         break;
       }
       case 'repurchase':
-        borrow('repurchase', () => collateralPosition(catalog, bank, rates, owed()).room.repurchase);
+        borrow('repurchase', () => (standsNow ? collateral().room.repurchase : 0));
         settle('repurchase');
         break;
       case 'discountWindow':
-        borrow('discountWindow', () => (discountWindowOpen(catalog, standing) ? collateralPosition(catalog, bank, rates, owed()).room.discountWindow : 0));
+        // Overnight borrowing is set afresh: what was owed as the month opened was pledged in time, and only what is asked beyond it is held to what can be.
+        borrow('discountWindow', () => (standsNow && discountWindowOpen(catalog, standing) ? Math.min(collateral().room.discountWindow, before.discountWindow + windowInTime(standing, Math.max(0, collateral().room.discountWindow - before.discountWindow))) : 0));
         settle('discountWindow');
         break;
       case 'sellSecurities': {
-        if (!(need > 0)) break;
+        if (!(need > 0) || !standsNow) break;
         // The same share of each class of the securities for sale: those no pledge holds.
         const atCost = securitiesCost(catalog, bank.securities).afs;
-        const collateral = collateralPosition(catalog, bank, rates, owed());
-        if (collateral.availableForSale > 0 && collateral.freeToSell > 0) {
-          const share = Math.min(1, Math.min(need, collateral.freeToSell) / collateral.availableForSale);
+        const held = collateral();
+        if (held.availableForSale > 0 && held.freeToSell > 0) {
+          const share = Math.min(1, Math.min(need, held.freeToSell) / held.availableForSale);
           let proceeds = 0;
           catalog.securities.forEach((_, classIndex) => {
             proceeds += sellSecurities(catalog, bank.securities, ledger, period, rates, classIndex, share);
@@ -322,9 +340,9 @@ export function fundBank(catalog: Catalog, bank: PlayerBank, period: number, rat
         break;
       }
       case 'homeLoanBankTerm': {
-        if (!(need > 0)) break;
+        if (!(need > 0) || !standsNow) break;
         const { open, limit } = lender();
-        const most = open ? Math.min(limit, collateralPosition(catalog, bank, rates, owed()).room.advances) : 0;
+        const most = open ? Math.min(limit, collateral().room.advances) : 0;
         const rate = advanceRate(catalog, rates, plan.advanceMonths);
         const base = termOwed + after.advances;
         const net = (amount: number): number => amount - (advanceInterestDue(book, termWeighted + amount * rate) - termInterest) - (activityStockRequired(catalog, base + amount) - activityStockRequired(catalog, base));
@@ -345,7 +363,7 @@ export function fundBank(catalog: Catalog, bank: PlayerBank, period: number, rat
       case 'brokered': {
         const c = catalog.brokeredCertificate;
         const entry = catalog.certificates[c];
-        if (!(need > 0) || !entry || !brokeredAllowed(catalog, bank.capital)) break;
+        if (!(need > 0) || !entry || !standsNow || !brokeredAllowed(catalog, bank.capital)) break;
         const months = Math.min(Math.max(plan.brokeredMonths, entry.terms.shortestMonths), catalog.deposits[entry.product]?.termMonths ?? plan.brokeredMonths);
         // Certificates are sold in whole lots, as far as the market takes the bank's paper in a month.
         const depth = Math.max(0, certificateDepth(catalog, c, totalAssets(catalog, ledger.balances)) - (bank.deposits.inflow[entry.product] as number));
@@ -404,7 +422,7 @@ export function fundBank(catalog: Catalog, bank: PlayerBank, period: number, rat
     invested,
     linesCut,
     // Only what is owed a lender that holds collateral can be short of it: deposits that cannot be secured leave when the month's are planned.
-    collateralShort: termOwed + after.advances + after.repurchase + after.discountWindow > 0 ? Math.max(0, -collateralPosition(catalog, bank, rates).spare) : 0,
+    collateralShort: termOwed + after.advances + after.repurchase + after.discountWindow > 0 ? Math.max(0, -collateralPosition(catalog, bank, rates, undefined, standing.facility === true).spare) : 0,
     shortfall: Math.max(0, minimumCash - cash),
     cash,
   };

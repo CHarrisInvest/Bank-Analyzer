@@ -233,13 +233,15 @@ describe('golden hashes, with an economy', () => {
   // cent through 120 months (the comment in save.test.ts).
   // Re-pinned 2026-12-07 with hedges (docs/spec/24, Phase 5 stage 8): the state changed and the results did not. Every month's summary,
   // alerts and the ledger are the commit before's to the cent through 120 months (the comment in save.test.ts).
+  // Re-pinned 2026-12-08 with deposit runs (docs/spec/24, Phase 5 stage 9): the state changed and the results did not. Every month's
+  // summary, alerts and the ledger are the commit before's to the cent through 120 months (the comment in save.test.ts).
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"24ed3340c89ab618"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"f8b6288138fe9e93"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"d91e3b3181304930"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"f8201d772b56c609"`);
   });
 });

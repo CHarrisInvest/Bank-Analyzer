@@ -186,7 +186,8 @@ export {
   type BorrowingBook,
   type FundingStanding,
 } from './bank/borrowing';
-export { limitMeasure, limitsBreached, liquidityMeasures, type LiquidityLimits, type LiquidityMeasures } from './bank/liquidity';
+export { dealerCall, limitMeasure, limitsBreached, liquidityMeasures, type LiquidityLimits, type LiquidityMeasures } from './bank/liquidity';
+export { planRun, playerRunTraits, QUIET_TRAITS, runChance, runnableBySegment, runnableDeposits, runRate, runScore, stepRun, worstSeverity, type RunStep, type RunTraits } from './bank/runs';
 export { brokeredAllowed, brokeredPosition, certificateDepth, certificateRate, defaultWholesaleSettings, depositRateCap, planWholesale, publicFundsBid, type BrokeredPosition, type DepositOrder, type WholesaleOutcome, type WholesaleSettings, type WholesaleStanding } from './bank/wholesale';
 export { plainDepositTerms, priceDeposits, segmentTerms, tierAdd, type DepositTerms, type SegmentTerms } from './bank/deposit-pricing';
 export { planMixShift, planMoneyFunds, shiftedLines } from './bank/deposit-behavior';
@@ -458,7 +459,7 @@ export { buildIndustryModel, industryCreditParts, TIER_SETS, type BookModel, typ
 export { approvedMix, createIndustryCredit, standardsAt, type IndustryCredit, type IndustryCreditEnv, type Tightening } from './industry/credit';
 export { createIndustryState, industryFailures, bookIndex, bookReference, floatingShareOf, industryStateProblem, RESULT_AT, RESULT_LINES, RESULT_MONTHS, TIE_TOLERANCE, type IndustryState, type PastRates, type ResultLine } from './industry/state';
 export { createIndustryMonth, type FundingNeed, type IndustryFlows, type IndustryMonth, type IndustryMonthEnv, type LoanRunoff } from './industry/month';
-export { bankAssets, bankDeposits, bankSecurities, industrySecurities, type BankSecurities, bankFigures, competitorsTable, industryDeposits, industryResults, industryStartChecks, industryTotals, type BankDeposits, PEER_FIGURES, peerGroup, peerGroupOf, type BankFigures, type IndustryResults, type IndustryTotals, type PeerFigure, type PeerGroup, type StartCheck } from './industry/selectors';
+export { bankAssets, bankDeposits, bankSecurities, industryRuns, industrySecurities, type BankRunView, type BankSecurities, type IndustryRunsView, bankFigures, competitorsTable, industryDeposits, industryResults, industryStartChecks, industryTotals, type BankDeposits, PEER_FIGURES, peerGroup, peerGroupOf, type BankFigures, type IndustryResults, type IndustryTotals, type PeerFigure, type PeerGroup, type StartCheck } from './industry/selectors';
 export { BANK, buildMarketModel, CHANNEL, countyNamed, CREDIT_UNION, HOLDER_KINDS, type HolderKind, type LoanMarketModel, type MarketAssets, type MarketModel } from './markets/model';
 export { addCounty, countyBranchHeld, countyLocalLoans, createGuest, DEPOSIT_MARKET, DM, guestDepositGain, guestDepositPull, guestLending, guestLoanPull, type GuestTerms, LMK, LOAN_MARKET, officeWeight, projectGuest, type Guest, type GuestPull } from './markets/guest';
 export { buildFranchiseModel, franchiseDepositPlan, franchiseLoanPlan, franchisePostures, franchiseSegmentRates, productWeights, reconcileFranchise, type FranchiseModel } from './game/franchise';
@@ -635,3 +636,7 @@ export {
 } from './bank/hedges';
 export { hedgesView, withHedgeOrders, type HedgedItemView, type HedgeInstrumentView, type HedgesView, type HedgeView } from './game/hedge-views';
 export type { HedgeOrder } from './game/decisions';
+export { runsView, type RunsView, type RunTermView } from './game/run-views';
+export { alarm, createRunsState, noteMarketStress, stepAlarm, yearIncome, type PlayerRun, type RunsState } from './game/runs';
+export { createIndustryRuns, type IndustryFundingParts, type IndustryRuns, type RunsMonth } from './industry/runs';
+export type { DepositRuns } from './markets/clearing';

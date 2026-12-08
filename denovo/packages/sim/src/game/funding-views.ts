@@ -130,11 +130,11 @@ export interface FundingView {
   readonly survival: { readonly days: number; readonly outlasts: boolean; readonly sources: number; readonly firstMonthOutflow: number };
 }
 
-export function fundingView(catalog: Catalog, state: Pick<GameState, 'bank' | 'settings' | 'rates' | 'macro'>): FundingView {
+export function fundingView(catalog: Catalog, state: Pick<GameState, 'bank' | 'settings' | 'rates' | 'macro' | 'runs'>): FundingView {
   const { bank, settings, rates } = state;
   const book = bank.borrowings;
   const { borrowing, liquidity } = catalog.config;
-  const standing = fundingStandingOf(catalog, bank, state.macro);
+  const standing = fundingStandingOf(catalog, state);
   const steps = settings.waterfall;
   const measures = liquidityMeasures(catalog, bank, rates, standing, steps);
   const position = collateralPosition(catalog, bank, rates);

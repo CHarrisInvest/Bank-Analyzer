@@ -3,11 +3,14 @@
  * (08_deposits_funding_liquidity.md §7.1, §7.2). Cents and shares.
  *
  * The survival horizon is how long the bank could meet a stress scenario out of its cash, what it
- * has lent overnight and what the steps of its waterfall that hold in stress could raise: each
- * month a share of insured and of uninsured deposits leaves, certificates raised in Treasury are
- * paid out as they come due, federal funds bought are called, and borrowers draw on their
- * commitments. The liquidity coverage and stable funding ratios are estimates on a few of the
- * rules' factors, shown for information.
+ * has lent overnight and what the steps of its waterfall that hold in stress could raise. The
+ * scenario is a run (§8): it opens with the worst the game draws on what is uninsured and secured
+ * by nothing, and once that has fallen below them a share of insured and of uninsured deposits
+ * goes on leaving each month; certificates raised in Treasury are paid out as they come due,
+ * federal funds bought are called, borrowers draw on their commitments, and rates jump in its
+ * first month, so that the dealer who holds cash for the bank's swaps calls for more. The
+ * liquidity coverage and stable funding ratios are estimates on a few of the rules' factors,
+ * shown for information.
  */
 import { LIQUIDITY_FLOORS, LIQUIDITY_LIMITS, type FundingStep, type LiquidityLimit } from '@denovo/config';
 import { undrawnByProduct } from '../credit/draws';
@@ -21,6 +24,9 @@ import { loanBalances } from './loan-book';
 import type { MarketRates } from './market-rates';
 import { classTotal, grossLoans, netAssets, totalAssets, totalDeposits } from './measures';
 import { collateralPosition } from './pledging';
+import { collateralRequired, hedgeWorth, isSwap } from './hedges';
+import { shockedRates } from './rate-risk';
+import { runnableDeposits, runRate, worstSeverity } from './runs';
 import { classMarketValues } from './securities-book';
 import { brokeredPosition } from './wholesale';
 
@@ -83,6 +89,29 @@ function certificatesDue(catalog: Catalog, bank: PlayerBank, months: number): nu
   return due;
 }
 
+/**
+ * What more the dealer who holds cash for the bank's swaps would call for at once after a jump in
+ * rates of `move`, up or down, whichever costs the bank more, cents (09 §6).
+ */
+export function dealerCall(catalog: Catalog, bank: PlayerBank, rates: MarketRates, move: number): number {
+  const book = bank.hedges;
+  if (!(move > 0) || !book.held.some((hedge) => isSwap(hedge.instrument))) return 0;
+  const { initialShareOfNotional } = catalog.config.hedges.margin;
+  let most = 0;
+  for (const shift of [move, -move]) {
+    const moved = shockedRates(catalog, rates, { id: 'stress', label: 'stress', kind: 'parallel', shift });
+    let notional = 0;
+    let worth = 0;
+    for (const hedge of book.held) {
+      if (!isSwap(hedge.instrument)) continue;
+      notional += hedge.notional;
+      worth += hedgeWorth(catalog, moved, hedge.instrument, hedge.notional, hedge.rate, hedge.left);
+    }
+    most = Math.max(most, Math.ceil(notional * initialShareOfNotional) + Math.max(0, Math.ceil(-worth)) - Math.max(book.collateral, collateralRequired(catalog, book)));
+  }
+  return Math.max(0, most);
+}
+
 export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: MarketRates, standing: FundingStanding, steps: readonly WaterfallStep[]): LiquidityMeasures {
   const { liquidity } = catalog.config;
   const balances = bank.ledger.balances;
@@ -92,7 +121,7 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
   const loans = grossLoans(catalog, balances);
   const deposits = totalDeposits(catalog, balances);
   const liabilities = classTotal(catalog, balances, 'liability');
-  const position = collateralPosition(catalog, bank, rates);
+  const position = collateralPosition(catalog, bank, rates, undefined, standing.facility === true);
   const worth = position.availableForSale + position.heldToMaturity;
   const free = Math.max(0, position.spare);
 
@@ -128,26 +157,35 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
   const inStress = fundingRoom(catalog, bank, rates, standing, steps, (step) => held.has(step), position);
   let sources = cash + fedFundsSold;
   for (const { step } of steps) sources += inStress[step];
-  const { horizonMonths, runoffPerMonth, commitmentsDrawnPerMonth } = liquidity.stress;
+  // In the scenario's first month the discount window lends only what can be pledged in time.
+  const slow = standing.windowInTime !== undefined && standing.windowInTime < 1 ? 0 : inStress.discountWindow * (1 - catalog.config.runs.run.windowInTimeShare);
+  const { horizonMonths, runoffPerMonth, commitmentsDrawnPerMonth, rateMove } = liquidity.stress;
+  const { runs } = catalog.config;
   const due = certificatesDue(catalog, bank, horizonMonths);
-  let leftInsured = insured;
-  let leftUninsured = uninsured;
+  // A run is on what is over the limit and secured by nothing; the rest of the bank's customers' money leaves as insured money does.
+  const runnable = Math.min(runnableDeposits(catalog, bank.deposits).uninsured, Math.max(0, deposits - certificates));
+  const severity = worstSeverity(runs);
+  let leftInsured = Math.max(0, deposits - certificates - runnable);
+  let leftUninsured = runnable;
   let leftUndrawn = undrawn;
   let gone = 0;
   let survivalDays = horizonMonths * DAYS_PER_MONTH;
   let survivalCapped = true;
   let firstMonth = 0;
   for (let m = 0; m < horizonMonths; m++) {
-    const out = leftInsured * runoffPerMonth.insured + leftUninsured * runoffPerMonth.uninsured + (due[m] as number) + leftUndrawn * commitmentsDrawnPerMonth + (m === 0 ? bank.borrowed : 0);
+    const run = runRate(runs, severity, m + 1);
+    const leaving = { insured: Math.max(runoffPerMonth.insured, run * runs.run.insuredShare), uninsured: Math.max(runoffPerMonth.uninsured, run) };
+    const out = leftInsured * leaving.insured + leftUninsured * leaving.uninsured + (due[m] as number) + leftUndrawn * commitmentsDrawnPerMonth + (m === 0 ? bank.borrowed + dealerCall(catalog, bank, rates, rateMove) : 0);
     if (m === 0) firstMonth = out;
-    if (gone + out > sources) {
-      survivalDays = Math.max(0, Math.floor((m + (sources - gone) / out) * DAYS_PER_MONTH));
+    const within = m === 0 ? sources - slow : sources;
+    if (gone + out > within) {
+      survivalDays = Math.max(0, Math.floor((m + (within - gone) / out) * DAYS_PER_MONTH));
       survivalCapped = false;
       break;
     }
     gone += out;
-    leftInsured *= 1 - runoffPerMonth.insured;
-    leftUninsured *= 1 - runoffPerMonth.uninsured;
+    leftInsured *= 1 - leaving.insured;
+    leftUninsured *= 1 - leaving.uninsured;
     leftUndrawn *= 1 - commitmentsDrawnPerMonth;
   }
 
