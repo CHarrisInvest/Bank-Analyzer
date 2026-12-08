@@ -16,17 +16,22 @@
  * Credit administration, the loans kept one by one, mortgage sales and the allowance each
  * follow a rule (`credit-policy.ts`): the player's in Policy, the house's when Delegated.
  */
-import type { ControlMode } from '@denovo/config';
+import type { ControlMode, SpareCashUse } from '@denovo/config';
 import type { PlayerBank } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
 import { surveyedDepositRate } from '../bank/demand';
+import { houseWaterfall, type WaterfallStep } from '../bank/funding';
 import type { MarketRates } from '../bank/market-rates';
 import { grossLoans, netAssets, totalDeposits } from '../bank/measures';
 import type { LoanAction, MaterialSettings } from '../bank/material';
+import type { DepositOrder, WholesaleSettings } from '../bank/wholesale';
 import type { WorkoutSettings } from '../bank/workouts';
 import type { AllowanceSettings, PlayerSettings } from '../game/decisions';
 import { defaultLoanTerms, defaultSecuritiesPolicy, type SecuritiesPolicy } from '../game/decisions/house';
 import { allowanceOverlay, materialRuleActions, MORTGAGE_TRIGGER, mortgageTrigger, type RuledLoan } from './credit-policy';
+import { postureShift, type SurveyRange } from './deposit-policy';
+import { fundingCalls, NO_FUNDING_CALLS, publicFundsBidding, type FundingCalls, type FundingRule, type FundingSignals } from './funding-policy';
+import { hedgeCall, NO_HEDGE_CALL, type HedgeCall, type RateRiskRule, type RateRiskSignals } from './rate-risk-policy';
 import { bandGap, moveToward, postureWanted, premiumWanted, type Band } from './funding-rule';
 import { squeezedLimit, standardsLevel, stepFloorMoves, stepHeld, stepSqueeze, stepStandards } from './lending-policy';
 
@@ -75,6 +80,10 @@ export interface PolicySignals {
   readonly mortgagesHeld: number;
   /** The loans kept one by one. */
   readonly material: readonly RuledLoan[];
+  /** Where the bank's liquidity stood against the board's limits; absent or null where funding is run by hand. */
+  readonly funding?: FundingSignals | null;
+  /** Where the bank stood against the board's limits on interest-rate risk; absent or null but in a month the position is reviewed, with interest-rate risk not run by hand. */
+  readonly rateRisk?: RateRiskSignals | null;
 }
 
 /**
@@ -155,15 +164,44 @@ export function stepAutomation(catalog: Catalog, settings: PlayerSettings, autom
   };
 }
 
-/** Deposit rates for the month, by product. `survey` is what the banks of the bank's counties offered last month, where the bank is in the county markets; `premium` what its funding adds. */
-export function decideDepositRates(catalog: Catalog, mode: ControlMode, settings: PlayerSettings, rates: MarketRates, survey: Readonly<Record<string, number>> | null = null, premium = 0): number[] {
+/** By kind of account (`catalog.depositKinds`): the place in its market's range of rates the bank prices at, 0 to 1: the player's posture in Policy, the house's when Delegated. */
+export function depositPositionsOf(catalog: Catalog, mode: ControlMode, settings: PlayerSettings): number[] {
+  const { postures } = catalog.config.policies.depositPricing;
+  const house = postures[catalog.policy.posture]?.position ?? 0.5;
+  return catalog.depositKinds.map((_, k) => (mode === 'policy' ? (postures[settings.depositPolicy.posture[k] ?? -1]?.position ?? house) : house));
+}
+
+/** True where what the bank's need for funding adds is paid as a rate for new money alone, on the accounts that can have one: the player's choice in Policy, the house's when Delegated. */
+export function newMoneyOnlyOf(catalog: Catalog, mode: ControlMode, settings: PlayerSettings): boolean {
+  return mode === 'policy' ? settings.depositPolicy.newMoneyOnly : mode === 'delegated' ? catalog.config.policies.depositPricing.newMoney.house : false;
+}
+
+/** True for a product that can carry a rate for new money alone: a customer's account without a term that pays interest. */
+export function takesNewMoneyRate(catalog: Catalog, product: number): boolean {
+  const p = catalog.deposits[product];
+  return p !== undefined && p.source === 'customers' && p.type !== 'nib' && p.type !== 'time';
+}
+
+/**
+ * Deposit rates for the month, by product. `survey` is what the banks of the bank's counties
+ * offered last month, where the bank is in the county markets, and `range` how far apart they
+ * were: an automated product is priced at its posture's place among them, plus the policy's
+ * offset, plus `premium`, what the bank's funding adds, and no higher than the policy's most.
+ * Where the premium is paid on new money alone, the accounts that can carry such a rate are left
+ * without it here.
+ */
+export function decideDepositRates(catalog: Catalog, mode: ControlMode, settings: PlayerSettings, rates: MarketRates, survey: Readonly<Record<string, number>> | null = null, premium = 0, range: Readonly<Record<string, SurveyRange>> | null = null): number[] {
   const offset = mode === 'policy' ? settings.depositOffsetVsMarket : catalog.config.player.depositOffsetVsMarket;
   const cap = catalog.config.player.maxDepositRate;
+  const positions = mode === 'manual' || !range || !survey ? null : depositPositionsOf(catalog, mode, settings);
+  const onNewMoney = premium > 0 && newMoneyOnlyOf(catalog, mode, settings);
   return catalog.deposits.map((p, i) => {
     if (p.type === 'nib') return 0;
     // A product the bank does not offer is carried at the market's rate, which is where it starts if the bank adds it.
     if ((mode === 'manual' || settings.takenOver.deposits[i]) && settings.depositOffered[i]) return settings.depositRates[i] as number;
-    return Math.min(cap, Math.max(0, surveyedDepositRate(catalog, rates, i, survey) + offset + premium));
+    const shift = positions && range && survey ? postureShift(range[p.type], survey[p.type], positions[catalog.depositKindOf[i] as number] as number) : 0;
+    const most = mode === 'policy' ? Math.min(cap, settings.depositPolicy.maxRate[i] ?? cap) : cap;
+    return Math.min(most, Math.max(0, surveyedDepositRate(catalog, rates, i, survey) + shift + offset + (onNewMoney && takesNewMoneyRate(catalog, i) ? 0 : premium)));
   });
 }
 
@@ -281,4 +319,68 @@ export function decideAllowance(catalog: Catalog, mode: ControlMode, settings: P
 export function decideAutoInvest(catalog: Catalog, mode: ControlMode, settings: PlayerSettings): SecuritiesPolicy | null {
   if (mode === 'manual') return null;
   return mode === 'policy' ? { ...settings.securitiesPolicy, mix: [...settings.securitiesPolicy.mix] } : defaultSecuritiesPolicy(catalog);
+}
+
+/** What the funding rule may do: the player's in Policy, the house's when Delegated. */
+export function fundingRuleOf(catalog: Catalog, mode: ControlMode, settings: PlayerSettings): FundingRule {
+  return mode === 'policy' ? settings.fundingPolicy : catalog.config.policies.funding.house;
+}
+
+/** The contingency funding waterfall, the terms of what it takes and what spare cash does: the player's own, except that a department head keeps the house's. */
+export function waterfallOf(catalog: Catalog, mode: ControlMode, settings: PlayerSettings): WaterfallStep[] {
+  return mode === 'delegated' ? houseWaterfall(catalog) : settings.waterfall.map((entry) => ({ ...entry }));
+}
+
+export function fundingTermsOf(catalog: Catalog, mode: ControlMode, settings: PlayerSettings): { advanceMonths: number; brokeredMonths: number } {
+  const { waterfall } = catalog.config.liquidity;
+  return mode === 'delegated' ? { advanceMonths: waterfall.advanceMonths, brokeredMonths: waterfall.brokeredMonths } : { ...settings.fundingTerms };
+}
+
+export function spareCashOf(catalog: Catalog, mode: ControlMode, settings: PlayerSettings): SpareCashUse {
+  return mode === 'delegated' ? catalog.config.liquidity.spareCash.house : settings.spareCash;
+}
+
+/** What the funding rule calls for this month: nothing by hand, or where the bank's liquidity was not read. */
+export function decideFunding(catalog: Catalog, mode: ControlMode, settings: PlayerSettings, signals: FundingSignals | null | undefined): FundingCalls {
+  if (mode === 'manual' || !signals) return NO_FUNDING_CALLS;
+  return fundingCalls(fundingRuleOf(catalog, mode, settings), signals, { order: waterfallOf(catalog, mode, settings), brokeredMonths: fundingTermsOf(catalog, mode, settings).brokeredMonths, lot: Math.max(1, Math.round(catalog.config.liquidity.waterfall.lot * 100)) });
+}
+
+/**
+ * What is raised in Treasury this month: the player's own settings and, where funding is not run
+ * by hand, what its rule adds to them. The rule places large balances through a network, bids
+ * for local governments' deposits while loans have outgrown funding, and sells brokered
+ * certificates for a term that outlasts the days the board asks the bank to survive (no shorter
+ * than the term the bank sells them for). `orders` are the rule's own.
+ */
+export function decideWholesale(catalog: Catalog, mode: ControlMode, settings: PlayerSettings, calls: FundingCalls, ratio: number | null): { wholesale: WholesaleSettings; orders: DepositOrder[] } {
+  const kept = settings.wholesale;
+  const wholesale: WholesaleSettings = { certificates: Object.fromEntries(Object.entries(kept.certificates).map(([id, entry]) => [id, { ...entry }])), publicFunds: { ...kept.publicFunds }, reciprocal: kept.reciprocal };
+  const orders: DepositOrder[] = [];
+  if (mode === 'manual') return { wholesale, orders };
+  if (calls.network && catalog.reciprocal >= 0) wholesale.reciprocal = true;
+  if (fundingRuleOf(catalog, mode, settings).bidForPublicFunds && catalog.publicFunds >= 0) wholesale.publicFunds.bid = publicFundsBidding(wholesale.publicFunds.bid, ratio, bandOf(catalog, mode, settings));
+  const entry = catalog.certificates[catalog.brokeredCertificate];
+  const setting = entry ? wholesale.certificates[entry.terms.product] : undefined;
+  if (entry && setting && calls.certificates > 0) {
+    setting.termMonths = Math.min(Math.max(setting.termMonths, calls.certificateMonths, entry.terms.shortestMonths), catalog.deposits[entry.product]?.termMonths ?? entry.terms.standardMonths);
+    orders.push({ product: entry.terms.product, amount: calls.certificates });
+  }
+  return { wholesale, orders };
+}
+
+/** The band for the share hedged and the term of the swaps written: the player's in Policy, the house's when Delegated. */
+export function rateRiskRuleOf(catalog: Catalog, mode: ControlMode, settings: PlayerSettings): RateRiskRule {
+  return mode === 'policy' ? settings.rateRiskPolicy : catalog.config.policies.rateRisk.house;
+}
+
+/** What the rule for interest-rate risk calls for this month: nothing by hand, or in a month the position is not reviewed. */
+export function decideHedges(catalog: Catalog, mode: ControlMode, settings: PlayerSettings, signals: RateRiskSignals | null | undefined): HedgeCall {
+  if (mode === 'manual' || !signals) return NO_HEDGE_CALL;
+  return hedgeCall(rateRiskRuleOf(catalog, mode, settings), signals);
+}
+
+/** The share of the mortgages made for sale that is sold forward: the player's own, except that a department head sells the house's share. */
+export function decideForwardShare(catalog: Catalog, mode: ControlMode, settings: PlayerSettings): number {
+  return mode === 'delegated' ? catalog.config.policies.mortgageSales.house.forwardShare : settings.mortgageForwardShare;
 }

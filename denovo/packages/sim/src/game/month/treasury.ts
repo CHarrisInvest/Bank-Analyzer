@@ -6,7 +6,7 @@ import { fundBank, type FundingPlan } from '../../bank/funding';
 import { totalAssets, totalDeposits } from '../../bank/measures';
 import { collateralPosition } from '../../bank/pledging';
 import type { SecurityDesignation } from '../../bank/catalog';
-import { investmentBreaches, investmentLimitIds, investmentMeasure, ladderPurchases, ladderRungs, portfolioMeasures } from '../../bank/investing';
+import { investmentBreaches, investmentLimitIds, investmentMeasure, ladderPurchases, ladderRungs, portfolioMeasures, portfolioValue } from '../../bank/investing';
 import { accrueSecuritiesInterest, buySecurities, heldToMaturityOpen, lotsMarketValue, markSecurities, securitiesCost, sellSecurities, taintHeldToMaturity, taintsHeldToMaturity, transferToHeldToMaturity } from '../../bank/securities-book';
 import { brokeredAllowed, planWholesale } from '../../bank/wholesale';
 import { closeHedge, HEDGE_ITEM, hedgeTotals, hedgingOpen, markHedges, openHedge, settleCollateral, settleHedges } from '../../bank/hedges';
@@ -20,11 +20,13 @@ import { decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from '
 
 export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
   const { catalog, calendar } = parts;
-  const action = (state: GameState, area: 'securities' | 'funding', control: string, amount: number, automated: boolean, reason?: ChangeReason['code']) => {
+  const action = (state: GameState, area: 'securities' | 'funding' | 'rateRisk', control: string, amount: number, automated: boolean, reason?: ChangeReason['code'] | ChangeReason | null) => {
     const mode = automated ? decisionsOf(state).modes[area] : 'manual';
-    state.changes.push({ month: state.meta.monthIndex, area, mode, kind: 'action', control, to: amount, unit: 'cents', ...(reason && mode !== 'manual' ? { reason: { code: reason } } : {}) });
+    state.changes.push({ month: state.meta.monthIndex, area, mode, kind: 'action', control, to: amount, unit: 'cents', ...(reason && mode !== 'manual' ? { reason: typeof reason === 'string' ? { code: reason } : reason } : {}) });
   };
+
   const weights = new Float64Array(catalog.deposits.length);
+  const lot = Math.max(1, Math.round(catalog.config.liquidity.waterfall.lot * 100));
   const limitIds = investmentLimitIds(catalog);
   const rateLimits = rateLimitIds(catalog);
   return {
@@ -34,14 +36,22 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const { bank } = state;
         const decisions = decisionsOf(state);
         // What there is to hedge is read from the books as last month left them, before the month's cash comes and goes.
-        work.hedgeable = decisions.hedgeOrders.some((order) => order.kind === 'open') ? hedgedItems(catalog, bank, ratePositions(catalog, bank, state.rates, ctx.month, decisions.depositAssumptions, decisions.autoInvest?.maturityMonths ?? catalog.config.player.securitiesPolicy.maturityMonths)).amounts : null;
+        work.hedgeable = decisions.hedgeOrders.some((order) => order.kind === 'open') || decisions.ruledHedgeOrders.some((order) => order.kind === 'open') ? hedgedItems(catalog, bank, ratePositions(catalog, bank, state.rates, ctx.month, decisions.depositAssumptions, decisions.autoInvest?.maturityMonths ?? catalog.config.player.securitiesPolicy.maturityMonths)).amounts : null;
         const collateral = collateralPosition(catalog, bank, state.rates);
         productWeights(catalog, bank.deposits, state.rates, state.franchise?.survey ?? {}, decisions.depositOffered, weights);
         // Securities already held by the bank's lenders secure no deposit.
         const lent = collateral.pledged.repurchase + collateral.pledged.advances + collateral.pledged.discountWindow;
-        const outcome = planWholesale(catalog, bank, decisions.wholesale, decisions.depositOrders, work.depositPlan, { brokeredAllowed: brokeredAllowed(catalog, bank.capital), wellCapitalized: bank.capital ? bank.capital.wellCapitalized : true, collateralValue: Math.max(0, collateral.availableForSale + collateral.heldToMaturity - lent), totalAssets: totalAssets(catalog, bank.ledger.balances) }, weights);
+        const outcome = planWholesale(catalog, bank, decisions.wholesale, [...decisions.depositOrders, ...decisions.ruledDepositOrders], work.depositPlan, { brokeredAllowed: brokeredAllowed(catalog, bank.capital), wellCapitalized: bank.capital ? bank.capital.wellCapitalized : true, collateralValue: Math.max(0, collateral.availableForSale + collateral.heldToMaturity - lent), totalAssets: totalAssets(catalog, bank.ledger.balances) }, weights);
         catalog.certificates.forEach(({ terms }, c) => {
-          if ((outcome.sold[c] as number) > 0) action(state, 'funding', `deposits.sold.${terms.product}`, outcome.sold[c] as number, false);
+          // What the rule asked for is its own doing, as far as it was sold; the rest is the player's order.
+          const sold = outcome.sold[c] as number;
+          let ruled = 0;
+          for (const order of decisions.ruledDepositOrders) if (order.product === terms.product) ruled += order.amount;
+          let asked = 0;
+          for (const order of decisions.depositOrders) if (order.product === terms.product) asked += order.amount;
+          const own = Math.min(sold, asked);
+          if (own > 0) action(state, 'funding', `deposits.sold.${terms.product}`, own, false);
+          if (sold - own > 0 && ruled > 0) action(state, 'funding', `deposits.sold.${terms.product}`, sold - own, true, decisions.ruledFundingReason);
         });
         if (outcome.refused > 0) state.alerts.push({ kind: 'brokeredRefused', severity: 'amber', month: ctx.month, amount: outcome.refused });
         if (outcome.unsecured > 0) state.alerts.push({ kind: 'depositsUnsecured', severity: 'amber', month: ctx.month, amount: outcome.unsecured });
@@ -55,7 +65,8 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const book = bank.borrowings;
         beginBorrowingMonth(catalog, bank, ctx.month);
         const open = homeLoanBankOpen(catalog, fundingStandingOf(catalog, state));
-        if (decisions.homeLoanBank && !book.member && open) action(state, 'funding', 'funding.joinedHomeLoanBank', joinHomeLoanBank(catalog, bank, ctx.month), false);
+        // Joining is the rule's doing where the player has not decided it.
+        if (decisions.homeLoanBank && !book.member && open) action(state, 'funding', 'funding.joinedHomeLoanBank', joinHomeLoanBank(catalog, bank, ctx.month), decisions.ruledJoin, decisions.ruledFundingReason);
         let refused = 0;
         for (const order of decisions.advanceOrders) {
           const most = book.member && open ? Math.min(Math.max(0, advanceLimit(catalog, bank) - advancesOwed(book)), collateralPosition(catalog, bank, state.rates).room.advances) : 0;
@@ -65,6 +76,15 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
             action(state, 'funding', 'funding.advanceTaken', amount, false);
           }
           refused += order.amount - amount;
+        }
+        // What the funding rule takes for a term, to bring liquid assets back to the least the board allows: as far as the lender and the bank's collateral go, and no alert where they fall short.
+        if (decisions.ruledAdvance > 0 && book.member && open) {
+          const amount = Math.min(decisions.ruledAdvance, Math.max(0, advanceLimit(catalog, bank) - advancesOwed(book)), collateralPosition(catalog, bank, state.rates).room.advances);
+          const whole = Math.floor(amount / lot) * lot;
+          if (whole > 0) {
+            takeAdvance(catalog, bank, ctx.month, state.rates, whole, decisions.fundingTerms.advanceMonths);
+            action(state, 'funding', 'funding.advanceTaken', whole, true, decisions.ruledFundingReason);
+          }
         }
         settleStock(catalog, bank, ctx.month);
         if (refused > 0) state.alerts.push({ kind: 'advanceRefused', severity: 'amber', month: ctx.month, amount: refused });
@@ -122,23 +142,25 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const decisions = decisionsOf(state);
         settleHedges(catalog, bank, ctx.month, state.rates);
         let refused = 0;
-        for (const order of decisions.hedgeOrders) {
+        // The player's own orders, then the rule's: a rule's order is its doing, with its reason, and one it could not fill is no news.
+        const orders = [...decisions.hedgeOrders.map((order) => ({ order, ruled: false })), ...decisions.ruledHedgeOrders.map((order) => ({ order, ruled: true }))];
+        for (const { order, ruled } of orders) {
           if (order.kind !== 'close') continue;
           const hedge = bank.hedges.held.find((held) => held.id === order.hedge);
-          if (hedge && closeHedge(catalog, bank, ctx.month, state.rates, order.hedge) !== null) action(state, 'funding', `hedges.closed.${hedge.instrument}`, hedge.notional, false);
+          if (hedge && closeHedge(catalog, bank, ctx.month, state.rates, order.hedge) !== null) action(state, 'rateRisk', `hedges.closed.${hedge.instrument}`, hedge.notional, ruled, decisions.ruledHedgeReason);
         }
         const items = work.hedgeable;
         if (items) {
           // A hedge is written against something to hedge, as far as that goes, and for a bank a dealer will face.
           const open = hedgingOpen(catalog, fundingStandingOf(catalog, state));
           const used = [...hedgeTotals(bank.hedges).notional];
-          for (const order of decisions.hedgeOrders) {
+          for (const { order, ruled } of orders) {
             if (order.kind !== 'open') continue;
             const item = HEDGED_ITEMS.indexOf(HEDGE_ITEM[order.instrument]);
             const written = openHedge(catalog, bank, ctx.month, state.rates, order, open ? (items[item] as number) - (used[item] as number) : 0);
             used[item] = (used[item] as number) + written;
-            if (written > 0) action(state, 'funding', `hedges.opened.${order.instrument}`, written, false);
-            refused += order.notional - written;
+            if (written > 0) action(state, 'rateRisk', `hedges.opened.${order.instrument}`, written, ruled, decisions.ruledHedgeReason);
+            if (!ruled) refused += order.notional - written;
           }
         }
         if (refused > 0) state.alerts.push({ kind: 'hedgeRefused', severity: 'amber', month: ctx.month, amount: refused });
@@ -167,6 +189,9 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
           spareCash: decisions.spareCash,
           targetCash: roundHalfAway(totalAssets(catalog, balances) * (policy ? policy.targetCashShareOfAssets : decisions.cashTargetShareOfAssets)),
           autoInvest: policy,
+          // What the rule buys is held to the investment policy, and to the size the portfolio is meant to be (26 §2).
+          ...(policy ? { investmentLimits: decisions.investmentLimits } : {}),
+          ...(policy && policy.targetShareOfAssets < 1 ? { investMost: Math.max(0, Math.floor(totalAssets(catalog, balances) * policy.targetShareOfAssets - portfolioValue(catalog, bank.securities, state.rates))) } : {}),
         };
         const funding = (work.funding = fundBank(catalog, bank, ctx.month, state.rates, fundingStandingOf(catalog, state), plan));
         // What the waterfall did, source by source: borrowed where cash was short, repaid where it was to spare.

@@ -23,8 +23,7 @@ describe('hedging config (09 §6)', () => {
     expect(hedgesConfig.dealerSpread.at(-1)?.assetsBelow).toBeNull();
   });
 
-  it('opens a bank selling no mortgage forward, and has an account for every part of a hedge', () => {
-    expect(hedgesConfig.forwardSales.house).toBe(0);
+  it('charges for a forward sale of mortgages, and has an account for every part of a hedge', () => {
     expect(hedgesConfig.forwardSales.cost).toBeGreaterThan(0);
     const codes = new Set(coaConfig.accounts.map((account) => account.code));
     for (const role of ['hedgeCollateral', 'hedgeCollateralInterest', 'hedgeGains', 'hedgeLosses', 'hedgeAdjustment', 'hedgeAssetInterest', 'hedgeFundingInterest', 'hedgeOci'] as const) expect(codes.has(coaConfig.roles[role]), role).toBe(true);

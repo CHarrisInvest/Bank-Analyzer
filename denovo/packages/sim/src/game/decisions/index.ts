@@ -28,7 +28,7 @@ import { programControls, type ProgramDecisions, type ProgramPatch, type Program
 import { rateRiskControls, type RateRiskDecisions, type RateRiskPatch, type RateRiskSettings } from './rate-risk';
 import { saleControls, type SaleDecisions, type SalePatch, type SaleSettings } from './sales';
 import { securitiesControls, type SecuritiesDecisions, type SecuritiesPatch, type SecuritiesSettings } from './securities';
-import type { ChangeContext, ControlSet, DigestContext, OfficeLimits, PatchStanding, ValidationIssue, ValidationResult } from './types';
+import type { ChangeContext, ControlSet, DecideInputs, DigestContext, OfficeLimits, PatchStanding, ValidationIssue, ValidationResult } from './types';
 import { wholesaleControls, type WholesaleControlSettings, type WholesaleDecisions, type WholesalePatch } from './wholesale';
 import { workoutControls, type WorkoutControlSettings, type WorkoutDecisions, type WorkoutPatch } from './workouts';
 
@@ -41,7 +41,7 @@ export type { Modes } from './modes';
 export type { OfficeOrder } from './offices';
 export type { LoanSaleSettings, MortgagePolicy } from './sales';
 export type { SecurityOrder } from './securities';
-export type { ControlSet, DigestContext, OfficeLimits, PatchStanding, ValidationIssue, ValidationResult } from './types';
+export type { ControlSet, DecideInputs, DigestContext, OfficeLimits, PatchStanding, ValidationIssue, ValidationResult } from './types';
 export type { WorkoutPolicy } from './workouts';
 
 /** What the player has set: saved with the game. */
@@ -119,9 +119,10 @@ export function startFromLastDecided(catalog: Catalog, before: PlayerSettings, s
  * settings (Manual), from the player's policy (Policy), or from the department head (Delegated),
  * merged into one `PlayerDecisions`. The rules themselves are in `agents/`.
  */
-export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, rates: MarketRates, month: number, survey: Readonly<Record<string, number>> | null = null, automation: Readonly<Automation> = NO_AUTOMATION, loans: readonly RuledLoan[] = [], wellCapitalized = true): PlayerDecisions {
+export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, rates: MarketRates, month: number, survey: Readonly<Record<string, number>> | null = null, automation: Readonly<Automation> = NO_AUTOMATION, loans: readonly RuledLoan[] = [], wellCapitalized = true, more: DecideInputs = {}): PlayerDecisions {
   const decisions: Partial<PlayerDecisions> = { month };
-  for (const set of SETS) Object.assign(decisions, set.decide({ catalog, settings, rates, month, survey, automation, loans, wellCapitalized }));
+  const context = { catalog, settings, rates, month, survey, automation, loans, wellCapitalized, surveyRange: more.surveyRange ?? null, funding: more.funding ?? null, rateRisk: more.rateRisk ?? null, ratio: more.ratio ?? null };
+  for (const set of SETS) Object.assign(decisions, set.decide(context));
   return laidOut(decisions as PlayerDecisions, DECISIONS_AS_SAVED);
 }
 
@@ -151,8 +152,9 @@ export function diffDecisions(catalog: Catalog, previous: PlayerDecisions | null
       const code = ratio === null ? 'fundingInBand' : ratio > band.high ? 'fundingShort' : ratio < band.low ? 'fundingAmple' : 'fundingInBand';
       return { code, ...(ratio === null ? {} : { ratio }), low: band.low, high: band.high };
     },
-    setting(area, control, from, to, unit) {
-      if (from !== to) changes.push({ month, area, mode: area === 'corporate' ? 'manual' : modes[area], kind: 'setting', control, from, to, unit });
+    setting(area, control, from, to, unit, reason) {
+      const mode = area === 'corporate' ? 'manual' : modes[area];
+      if (from !== to) changes.push({ month, area, mode, kind: 'setting', control, from, to, unit, ...(reason && mode !== 'manual' ? { reason } : {}) });
     },
     handed(area, control, from, to, unit) {
       if (from === to) return;

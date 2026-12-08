@@ -1,7 +1,8 @@
 /**
  * Securities (09 §2): the rule spare cash is invested by, the trades queued for the coming month
  * (purchases, ladders, sales of chosen holdings, transfers into and out of held to maturity), and
- * the investment policy. The policy is the board's: the player's own in every control mode.
+ * the investment policy. The policy is the board's: the player's own in every control mode, and
+ * what the rule buys is held to it (26 §2). A trade ordered is the player's own, policy or not.
  */
 import { INVEST_METHODS, SECURITY_SECTORS, type InvestMethod, type SecuritySector } from '@denovo/config';
 import { decideAutoInvest } from '../../agents/assemble';
@@ -120,7 +121,8 @@ export const securitiesControls: ControlSet<SecuritiesSettings, SecuritiesDecisi
       if (p.maturityMonths !== undefined) policy.maturityMonths = p.maturityMonths;
       if (p.ladderStepMonths !== undefined && whole('securitiesPolicy.ladderStepMonths', p.ladderStepMonths, 1, 120)) policy.ladderStepMonths = p.ladderStepMonths;
       if (p.durationYears !== undefined && inRange('securitiesPolicy.durationYears', p.durationYears, 0, 30)) policy.durationYears = p.durationYears;
-      if (p.designation !== undefined) policy.designation = p.designation;
+      if (p.targetShareOfAssets !== undefined && inRange('securitiesPolicy.targetShareOfAssets', p.targetShareOfAssets, 0, 1)) policy.targetShareOfAssets = p.targetShareOfAssets;
+      if (p.heldToMaturityShare !== undefined && inRange('securitiesPolicy.heldToMaturityShare', p.heldToMaturityShare, 0, 1)) policy.heldToMaturityShare = p.heldToMaturityShare;
       if (p.targetCashShareOfAssets !== undefined && inRange('securitiesPolicy.targetCashShareOfAssets', p.targetCashShareOfAssets, 0, 1)) policy.targetCashShareOfAssets = p.targetCashShareOfAssets;
       // The maturity is one that a bullet the rule buys comes in; a rule that buys pools alone has no use for it.
       let shortest = Infinity;
@@ -130,9 +132,8 @@ export const securitiesControls: ControlSet<SecuritiesSettings, SecuritiesDecisi
         shortest = Math.min(shortest, c.minMaturityMonths);
         longest = Math.max(longest, c.maxMaturityMonths);
       });
+      // A rule may go on holding a share to maturity while that is closed to the bank: what it buys is then bought for sale.
       if (longest > 0) whole('securitiesPolicy.maturityMonths', policy.maturityMonths, shortest, longest);
-      // A rule may go on naming held to maturity while it is closed: what it buys is then bought for sale.
-      if (policy.designation !== 'afs' && policy.designation !== 'htm') issues.push({ control: 'securitiesPolicy.designation', code: 'unknown' });
     }
     if (patch.orders) {
       next.orders = [];
@@ -217,7 +218,8 @@ export const securitiesControls: ControlSet<SecuritiesSettings, SecuritiesDecisi
       // A ladder's step and a duration are settings of their method alone.
       if (was.method === 'ladder' && now.method === 'ladder') setting('securities', 'autoInvest.ladderStepMonths', was.ladderStepMonths, now.ladderStepMonths, 'months');
       if (was.method === 'duration' && now.method === 'duration') setting('securities', 'autoInvest.durationYears', String(was.durationYears), String(now.durationYears), 'text');
-      setting('securities', 'autoInvest.designation', was.designation, now.designation, 'text');
+      setting('securities', 'autoInvest.targetShareOfAssets', was.targetShareOfAssets, now.targetShareOfAssets, 'share');
+      setting('securities', 'autoInvest.heldToMaturityShare', was.heldToMaturityShare, now.heldToMaturityShare, 'share');
     }
     // With no rule investing it, the target is still what cash is kept before any is lent overnight or put into bills.
     if (!was && !now) setting('securities', 'cashTargetShareOfAssets', previous.cashTargetShareOfAssets, next.cashTargetShareOfAssets, 'share');

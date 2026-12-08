@@ -1,5 +1,5 @@
 /** Deposits: the products the bank offers, the rate offered on each, what the policy adds to the market's, and the fees on its accounts. */
-import { decideDepositRates } from '../../agents/assemble';
+import { decideDepositRates, decideFunding, decideWholesale, newMoneyOnlyOf, takesNewMoneyRate } from '../../agents/assemble';
 import type { Catalog } from '../../bank/catalog';
 import { plainDepositTerms, type DepositTerms } from '../../bank/deposit-pricing';
 import type { MarketRates } from '../../bank/market-rates';
@@ -19,6 +19,14 @@ export interface DepositSettings {
   depositTerms: DepositTerms;
   /** The fee level of each family of accounts (08 §5), by family: a position among the levels of `customers/fees.json`. */
   feeLevels: number[];
+  /** Policy mode (26 §2): the posture of each kind of account (a position among the postures of `player/policies.json`, by `catalog.depositKinds`), the most paid on each product, and whether what the need for funding adds is paid on new money alone. */
+  depositPolicy: DepositPolicy;
+}
+
+export interface DepositPolicy {
+  posture: number[];
+  maxRate: number[];
+  newMoneyOnly: boolean;
 }
 
 export interface DepositDecisions {
@@ -45,6 +53,8 @@ export interface DepositPatch {
   };
   /** The fee level of a family of accounts, by the family's id and the level's. */
   readonly feeLevels?: Readonly<Record<string, string>>;
+  /** The policy: a posture by kind of account and the posture's id, the most paid by product id, and the preference for new money. Only what is named changes. */
+  readonly depositPolicy?: { readonly posture?: Readonly<Record<string, string>>; readonly maxRate?: Readonly<Record<string, number>>; readonly newMoneyOnly?: boolean };
 }
 
 /**
@@ -118,6 +128,8 @@ export const depositControls: ControlSet<DepositSettings, DepositDecisions> = {
     depositOffered: model ? [...catalog.models[model].deposits] : [...catalog.depositOpening],
     depositTerms: plainDepositTerms(catalog),
     feeLevels: catalog.config.fees.families.map(() => catalog.feeHouseLevel),
+    // The policy starts from what a department head would do.
+    depositPolicy: { posture: catalog.depositKinds.map(() => catalog.policy.posture), maxRate: catalog.deposits.map(() => catalog.config.player.maxDepositRate), newMoneyOnly: catalog.config.policies.depositPricing.newMoney.house },
   }),
   patch({ catalog, patch, next, issues, inRange, whole }) {
     for (const [id, offer] of Object.entries(patch.depositOffered ?? {})) {
@@ -187,14 +199,49 @@ export const depositControls: ControlSet<DepositSettings, DepositDecisions> = {
       }
     }
     if (patch.depositOffsetVsMarket !== undefined && inRange('depositOffsetVsMarket', patch.depositOffsetVsMarket, -0.05, 0.05)) next.depositOffsetVsMarket = patch.depositOffsetVsMarket;
+    const policy = patch.depositPolicy;
+    if (policy) {
+      for (const [kind, posture] of Object.entries(policy.posture ?? {})) {
+        const k = (catalog.depositKinds as readonly string[]).indexOf(kind);
+        const at = catalog.config.policies.depositPricing.postures.findIndex((entry) => entry.id === posture);
+        // An account that pays no interest has no rate to place.
+        if (k < 0 || at < 0) issues.push({ control: `depositPolicy.posture.${kind}`, code: 'unknown' });
+        else if (kind === 'nib') issues.push({ control: `depositPolicy.posture.${kind}`, code: 'notAllowed' });
+        else next.depositPolicy.posture[k] = at;
+      }
+      for (const [id, most] of Object.entries(policy.maxRate ?? {})) {
+        const i = catalog.deposits.findIndex((p) => p.id === id);
+        const control = `depositPolicy.maxRate.${id}`;
+        if (i < 0) issues.push({ control, code: 'unknown' });
+        else if (catalog.deposits[i]?.type === 'nib' || catalog.depositFunding[i]) issues.push({ control, code: 'notAllowed' });
+        else if (inRange(control, most, 0, catalog.config.player.maxDepositRate)) next.depositPolicy.maxRate[i] = most;
+      }
+      if (policy.newMoneyOnly !== undefined) {
+        if (typeof policy.newMoneyOnly !== 'boolean') issues.push({ control: 'depositPolicy.newMoneyOnly', code: 'unknown' });
+        else next.depositPolicy.newMoneyOnly = policy.newMoneyOnly;
+      }
+    }
   },
-  decide: ({ catalog, settings, rates, survey, automation, wellCapitalized }) => {
+  decide: ({ catalog, settings, rates, survey, automation, wellCapitalized, surveyRange, funding, ratio }) => {
     // A department head keeps to one rate for each product and the house's fees; a policy keeps the pricing the player set beside it.
-    const delegated = settings.modes.depositPricing === 'delegated';
+    const mode = settings.modes.depositPricing;
+    const delegated = mode === 'delegated';
     const terms = delegated ? plainDepositTerms(catalog) : structuredClone(settings.depositTerms);
-    const depositRates = decideDepositRates(catalog, settings.modes.depositPricing, settings, rates, survey, automation.depositPremium);
+    const depositRates = decideDepositRates(catalog, mode, settings, rates, survey, automation.depositPremium, surveyRange);
     const depositOffered = [...settings.depositOffered];
-    fundingProducts(catalog, rates, settings.wholesale, settings.depositOrders, terms, depositRates, depositOffered);
+    // What the bank's need for funding adds is paid as a rate for new money alone, where that is the policy's way: for as many months as the policy says, on every account that can carry one.
+    if (mode !== 'manual' && automation.depositPremium > 0 && newMoneyOnlyOf(catalog, mode, settings)) {
+      const { promotion } = catalog.config.depositBehavior;
+      const months = catalog.config.policies.depositPricing.newMoney.months;
+      catalog.deposits.forEach((_, i) => {
+        if (!takesNewMoneyRate(catalog, i) || !depositOffered[i] || settings.takenOver.deposits[i]) return;
+        terms.promoAdd[i] = Math.max(terms.promoAdd[i] as number, Math.min(promotion.mostAdd, automation.depositPremium));
+        terms.promoMonths[i] = Math.max(terms.promoMonths[i] as number, months);
+      });
+    }
+    // What is raised in Treasury is offered as funding has it this month: the player's own settings, and what the funding rule adds to them.
+    const raised = decideWholesale(catalog, settings.modes.funding, settings, decideFunding(catalog, settings.modes.funding, settings, funding), ratio);
+    fundingProducts(catalog, rates, raised.wholesale, [...settings.depositOrders, ...raised.orders], terms, depositRates, depositOffered);
     // The special is on offer while one is set, at its own rate.
     if (catalog.depositSpecial >= 0) {
       depositOffered[catalog.depositSpecial] = terms.special !== null;
@@ -210,7 +257,8 @@ export const depositControls: ControlSet<DepositSettings, DepositDecisions> = {
     const now = next.depositTerms;
     catalog.deposits.forEach((p, i) => {
       (now.tierSpreads[i] ?? []).forEach((spread, t) => setting('depositPricing', `depositTier.${p.id}.${t}`, was.tierSpreads[i]?.[t] ?? 0, spread, 'rate'));
-      setting('depositPricing', `depositPromotion.${p.id}`, was.promoAdd[i] ?? 0, now.promoAdd[i] ?? 0, 'rate');
+      // A rate for new money that the policy pays for funding is its own doing, with the reason; any other is whoever runs the area's.
+      setting('depositPricing', `depositPromotion.${p.id}`, was.promoAdd[i] ?? 0, now.promoAdd[i] ?? 0, 'rate', digest?.newMoneyOnly ? funding(digest.depositBand) : undefined);
       if ((now.promoAdd[i] ?? 0) > 0 && (was.promoAdd[i] ?? 0) > 0) setting('depositPricing', `depositPromotion.${p.id}.months`, was.promoMonths[i] ?? 0, now.promoMonths[i] ?? 0, 'months');
     });
     setting('depositPricing', 'depositSpecial', was.special !== null, now.special !== null, 'flag');

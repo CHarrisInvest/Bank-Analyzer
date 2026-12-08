@@ -49,7 +49,6 @@ import {
   runnableDeposits,
   runRate,
   runScore,
-  SAVE_VERSION,
   settleStock,
   stepAlarm,
   stepRun,
@@ -785,7 +784,6 @@ describe('runs in a game', () => {
     const reopened = frozen.load(frozen.save(game));
     expect(frozen.hash(reopened)).toBe(frozen.hash(game));
     expect(reopened.runs).toEqual(game.runs);
-    expect(SAVE_VERSION).toBe(34);
     frozen.advanceMonth(game);
     frozen.advanceMonth(reopened);
     expect(frozen.hash(reopened)).toBe(frozen.hash(game));

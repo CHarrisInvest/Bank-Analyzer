@@ -95,7 +95,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { createEngine, industryDeposits, industryResults, industrySecurities, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, scenarioPath, type EngineAssets, type GameState, type HedgeOrder, type MacroPath, type MonthSummary, type OfficeOrder, type SecurityOrder } from '../src/index';
+import { createEngine, decisionsView, industryDeposits, industryResults, industrySecurities, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, scenarioPath, type EngineAssets, type GameState, type HedgeOrder, type MacroPath, type MonthSummary, type OfficeOrder, type SecurityOrder } from '../src/index';
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
@@ -116,8 +116,10 @@ const USAGE = [
   '(approvals to apply for, by id, comma-separated), --partners (none, modest, active: every',
   'offer is accepted), --buy (buy every part of a loan offered: none, standard, thorough),',
   '--patch (a change to the settings before the first month, as JSON, e.g.',
-  '\'{"modes":{"loanPricing":"delegated"},"lendingPolicy":{"returnFloor":0.1}}\'), --digest (a count',
-  'at the end of what the policies and department heads changed, by area and reason), --credit (a',
+  '\'{"modes":{"loanPricing":"delegated"},"lendingPolicy":{"returnFloor":0.1}}\' or',
+  '\'{"depositPolicy":{"posture":{"savings":"top"}},"rateRiskPolicy":{"hedgeBand":{"high":0.5}}}\'), --digest (where',
+  'the treasury\'s policies stand at the end, and a count of what the policies and department heads',
+  'changed, by area and reason), --credit (a',
   'line each year on late and modified loans, property held and charge-offs, and their averages',
   'at the end), --budgets (times a forecast and a preview on the game as it ends; an error if',
   'either, a month or the save is over its budget in game.json), --deposits (a line each year on',
@@ -414,7 +416,7 @@ if (args.invest !== undefined || args.method !== undefined || args.maturity !== 
       ...(args.maturity !== undefined ? { maturityMonths: atLeast('maturity', args.maturity, 1) } : {}),
       ...(args.step !== undefined ? { ladderStepMonths: atLeast('step', args.step, 1) } : {}),
       ...(args.duration !== undefined ? { durationYears: atLeast('duration', args.duration, 0) } : {}),
-      ...(args.held ? { designation: 'htm' as const } : {}),
+      ...(args.held ? { heldToMaturityShare: 1 } : {}),
     },
   });
   if (!result.ok) refused('the investing rule was', result);
@@ -920,6 +922,21 @@ if (args.credit) {
   if (tallies.seasoned.months > 0) console.log(`Credit from the bank's fourth year on: ${creditLine(tallies.seasoned)}.`);
 }
 if (args.digest) {
+  // Where the treasury's policies stand as the game ends: what each rule works to, and what it would do if the coming month were decided now.
+  const { modes, policies, securitiesPolicy } = decisionsView(engine.catalog, state, engine.policySignals(state));
+  const pct = (share: number, digits = 0) => `${(share * 100).toFixed(digits)}%`;
+  const m = (cents: number) => `$${(cents / 1e8).toFixed(1)}M`;
+  const d = policies.depositPricing;
+  console.log(`Policies of the treasury as the game ends (deposit pricing ${modes.depositPricing}, funding ${modes.funding}, securities ${modes.securities}, interest-rate risk ${modes.rateRisk}, mortgage sales ${modes.mortgageSales}):`);
+  console.log(`  Deposits: ${Object.entries(d.posture).map(([kind, posture]) => `${kind} at ${posture}`).join(', ')}; what funding adds is paid on ${d.newMoneyOnly ? `new money alone, for ${d.newMoneyMonths} months` : 'every balance'}.${Object.keys(d.market).length > 0 ? ` Its markets: ${Object.entries(d.market).map(([kind, range]) => `${kind} ${pct(range.p10, 2)} / ${pct(range.median, 2)} / ${pct(range.p90, 2)} (by balances ${pct(range.surveyed, 2)})`).join('; ')}.` : ''}`);
+  const f = policies.funding;
+  const calls = f.calls;
+  console.log(`  Funding: the rule ${f.inForce.rule.joinHomeLoanBank ? 'joins' : 'does not join'} the Home Loan Bank, ${f.inForce.rule.useNetwork ? 'uses' : 'does not use'} the reciprocal network and ${f.inForce.rule.bidForPublicFunds ? 'bids' : 'does not bid'} for public funds; lending is ${f.inForce.limitsBind ? 'held to the board’s limits' : 'not held to the board’s limits'}.${calls ? ` Now it would ${calls.why === null ? 'do nothing' : [calls.join ? 'join the Home Loan Bank' : '', calls.network ? 'join the network' : '', calls.advance > 0 ? `take an advance of ${m(calls.advance)}` : '', calls.certificates > 0 ? `sell ${m(calls.certificates)} of certificates for ${calls.certificateMonths} months` : ''].filter((part) => part !== '').join(', ') + ` (${calls.why})`}.` : ''}`);
+  console.log(`  Securities: the rule holds no more than ${pct(securitiesPolicy.targetShareOfAssets)} of assets in securities and ${pct(securitiesPolicy.heldToMaturityShare)} of them to maturity${policies.securities.heldToPolicy ? ', inside the investment policy' : '; it is not in use'}.`);
+  const r = policies.rateRisk;
+  const call = r.call;
+  console.log(`  Interest-rate risk: the rule hedges ${pct(r.inForce.hedgeBand.low)} to ${pct(r.inForce.hedgeBand.high)} of what there is to hedge with swaps of ${r.inForce.swapMonths} months, reviewed every ${r.everyMonths} months (next in ${r.nextReviewInMonths}).${call ? ` Now it would ${call.why === null ? 'do nothing' : `${call.open ? `write a ${call.open.instrument} of ${m(call.open.notional)}` : `close ${call.close.length} swap(s)`} (${call.why}${call.item ? `: ${call.item}` : ''})`}.` : ''}`);
+  console.log(`  Mortgages: ${pct(policies.mortgageSales.forwardShareInForce)} of those made for sale are sold forward.`);
   console.log('Done by policies and department heads, by area, control and reason (times):');
   for (const [key, count] of [...digest.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) console.log(`  ${key}: ${count}`);
 }

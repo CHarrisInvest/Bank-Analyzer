@@ -80,6 +80,22 @@ export function advanceOffices(catalog: Catalog, markets: MarketModel, state: Ga
     else guest.loanOffices[k] = (guest.loanOffices[k] as number) + 1;
     note(`office.opened.${office.kind}`, office.county);
   }
+  // A projection carries no markets to survey: as a branch opens, its survey moves by what that opening was reckoned to do to it.
+  if (guest.surveyAhead.length > 0) {
+    const later: Guest['surveyAhead'] = [];
+    for (const entry of guest.surveyAhead) {
+      if (entry.opens > month) {
+        later.push(entry);
+        continue;
+      }
+      for (const [kind, by] of Object.entries(entry.survey)) if (guest.survey[kind] !== undefined) guest.survey[kind] = Math.max(0, (guest.survey[kind] as number) + by);
+      for (const [kind, by] of Object.entries(entry.range)) {
+        const range = guest.surveyRange[kind];
+        if (range) guest.surveyRange[kind] = { p10: Math.max(0, range.p10 + by.p10), median: Math.max(0, range.median + by.median), p90: Math.max(0, range.p90 + by.p90) };
+      }
+    }
+    guest.surveyAhead = later;
+  }
   for (const order of orders) {
     const lead = catalog.config.offices.kinds[order.kind].leadMonths;
     waiting.push({ county: order.county, kind: order.kind, started: month, opens: month + lead });

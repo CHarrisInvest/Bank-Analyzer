@@ -104,7 +104,7 @@ export interface Alert {
    * For `runRiskElevated`: the bank's run score; for `depositRun`: the share of its uninsured deposits the month took; for `banksRunOn`: how many banks; for `emergencyFacilityOpened`: the months it stays open.
    */
   readonly ratio?: number;
-  /** For `liquidityLimitBreached`: the limit the bank now stands outside, with the measure in `ratio` (days, for the survival horizon). */
+  /** For `liquidityLimitBreached`: the limit the bank now stands outside, with the measure in `ratio` (days, for the survival horizon). For `loansTurnedAway`: the limit on liquidity that lending was held to, where it was one of the board's limits and not the bank's money that turned borrowers away. */
   readonly limit?: LiquidityLimit;
   /**
    * For `investmentPolicyBreached`: the limit of the investment policy the portfolio now stands outside ("duration", "sector.mortgage", "class.corp_ig"), with the measure in `ratio` (years, for the duration; otherwise a share of the portfolio).
@@ -134,7 +134,7 @@ export interface ChangeEntry {
   readonly effect?: ChangeEffect;
 }
 
-export const CHANGE_REASONS = ['followedMarket', 'fundingShort', 'fundingAmple', 'fundingInBand', 'cashBelowMinimum', 'cashToSpare', 'cashAboveTarget', 'tookCharge', 'lendersTightening', 'loansFallingBehind', 'creditEased', 'returnBelowFloor', 'returnAboveFloor', 'pipelineFull', 'pipelineCleared', 'mortgagesOverCap', 'mortgagesUnderCap', 'loanGrade'] as const;
+export const CHANGE_REASONS = ['followedMarket', 'fundingShort', 'fundingAmple', 'fundingInBand', 'cashBelowMinimum', 'cashToSpare', 'cashAboveTarget', 'tookCharge', 'lendersTightening', 'loansFallingBehind', 'creditEased', 'returnBelowFloor', 'returnAboveFloor', 'pipelineFull', 'pipelineCleared', 'mortgagesOverCap', 'mortgagesUnderCap', 'loanGrade', 'outsideLiquidityLimit', 'borrowedOvernight', 'rateRiskOutside', 'hedgeWorksAgainst', 'hedgesOverBand', 'hedgesUnderBand'] as const;
 
 /** The reason for an automated change, with the figures it turned on. */
 export interface ChangeReason {
@@ -143,9 +143,17 @@ export interface ChangeReason {
   readonly ratio?: number;
   readonly low?: number;
   readonly high?: number;
-  /** The figure a rule turned on, and what it was measured against: a share of loans late and its usual share, a return and its floor, mortgages held and their cap. */
+  /**
+   * The figure a rule turned on, and what it was measured against: a share of loans late and its usual share, a return and its floor, mortgages held and their cap;
+   * where the bank stood against one of the board's limits and the limit (`outsideLiquidityLimit`, `rateRiskOutside`, `hedgeWorksAgainst`); the share hedged and the band's end (`hedgesOverBand`, `hedgesUnderBand`); for `borrowedOvernight`, what was owed, cents.
+   */
   readonly value?: number;
   readonly limit?: number;
+  /**
+   * What the figures are of, where a rule turns on more than one thing: the limit on liquidity by id ("liquidity", "survivalDays", "concentration"); the limit on interest-rate risk and the way rates would move
+   * ("netInterestIncome.200.down": the measure, the move in basis points, up or down); what the hedges are set against ("fixedAssets", "floatingAssets").
+   */
+  readonly item?: string;
 }
 
 /**

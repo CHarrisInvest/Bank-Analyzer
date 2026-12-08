@@ -23,7 +23,7 @@ import { fundingRoom, type StepRoom, type WaterfallStep } from './funding';
 import { loanBalances } from './loan-book';
 import type { MarketRates } from './market-rates';
 import { classTotal, grossLoans, netAssets, totalAssets, totalDeposits } from './measures';
-import { collateralPosition } from './pledging';
+import { collateralPosition, type CollateralPosition } from './pledging';
 import { collateralRequired, hedgeWorth, isSwap } from './hedges';
 import { shockedRates } from './rate-risk';
 import { runnableDeposits, runRate, worstSeverity } from './runs';
@@ -45,6 +45,7 @@ export interface LiquidityMeasures {
   readonly liquidityRatio: number | null;
   readonly loans: number;
   readonly deposits: number;
+  readonly liabilities: number;
   readonly loansToDeposits: number | null;
   /** Everything borrowed that is not a deposit; with certificates sold through brokers and rate boards, wholesale funding, and its share of liabilities. */
   readonly borrowings: number;
@@ -66,6 +67,9 @@ export interface LiquidityMeasures {
   /** What the bank could draw on in the scenario, and what leaves in its first month. */
   readonly stressSources: number;
   readonly stressFirstMonth: number;
+  /** What leaves in each month of the scenario, cents; and what of `stressSources` cannot be had in its first month. */
+  readonly stressOutflows: readonly number[];
+  readonly stressSlow: number;
   /** Estimates: liquid assets over thirty days' outflows, and stable funding over what the assets call for; null where there is nothing to divide by. */
   readonly liquidityCoverage: number | null;
   readonly stableFunding: number | null;
@@ -112,20 +116,8 @@ export function dealerCall(catalog: Catalog, bank: PlayerBank, rates: MarketRate
   return Math.max(0, most);
 }
 
-export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: MarketRates, standing: FundingStanding, steps: readonly WaterfallStep[]): LiquidityMeasures {
-  const { liquidity } = catalog.config;
-  const balances = bank.ledger.balances;
-  const assets = totalAssets(catalog, balances);
-  const cash = cashBalance(catalog, bank);
-  const { fedFundsSold } = bank.borrowings;
-  const loans = grossLoans(catalog, balances);
-  const deposits = totalDeposits(catalog, balances);
-  const liabilities = classTotal(catalog, balances, 'liability');
-  const position = collateralPosition(catalog, bank, rates, undefined, standing.facility === true);
-  const worth = position.availableForSale + position.heldToMaturity;
-  const free = Math.max(0, position.spare);
-
-  // Securities by class: what counts as liquid, and the stable funding they call for.
+/** The bank's securities as liquidity counts them, cents: what of their market value counts as liquid after a haircut for each class, and the stable funding they call for. */
+function securitiesAsLiquidity(catalog: Catalog, bank: PlayerBank, rates: MarketRates): { readonly liquidWorth: number; readonly fundingForSecurities: number } {
   let liquidWorth = 0;
   let fundingForSecurities = 0;
   const forSale = new Float64Array(catalog.securities.length);
@@ -136,6 +128,47 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
     liquidWorth += held * (catalog.securityLiquid[c] as number);
     fundingForSecurities += held * (catalog.securityRequiredFunding[c] as number);
   });
+  return { liquidWorth, fundingForSecurities };
+}
+
+/** What `lendingWithinLimits` reads of a bank: the few figures of `liquidityMeasures` that say how liquid it is and how it is funded. */
+export type FundingMix = Pick<LiquidityMeasures, 'totalAssets' | 'liquidAssets' | 'liabilities' | 'wholesaleFunding' | 'mixJudged'>;
+
+/** The same figures `liquidityMeasures` gives, reckoned alone: for the month's lending, which asks every month and reads nothing else. `position` is the bank's collateral as it stands. */
+export function fundingMix(catalog: Catalog, bank: PlayerBank, rates: MarketRates, position: CollateralPosition): FundingMix {
+  const balances = bank.ledger.balances;
+  const worth = position.availableForSale + position.heldToMaturity;
+  const liquidSecurities = worth > 0 ? Math.floor(Math.max(0, position.spare) * (securitiesAsLiquidity(catalog, bank, rates).liquidWorth / worth)) : 0;
+  let certificates = 0;
+  for (const { product } of catalog.certificates) certificates += bank.deposits.balance[product] as number;
+  return {
+    totalAssets: totalAssets(catalog, balances),
+    liquidAssets: cashBalance(catalog, bank) + bank.borrowings.fedFundsSold + liquidSecurities,
+    liabilities: classTotal(catalog, balances, 'liability'),
+    wholesaleFunding: borrowedMoney(bank) + certificates,
+    mixJudged: totalDeposits(catalog, balances) > Math.max(0, netAssets(catalog, balances)),
+  };
+}
+
+/**
+ * With `brief`, what only a screen reads is left out, for a rule that asks every month: `room` is
+ * then what the steps that hold in stress could raise, and the estimates of coverage and stable
+ * funding are null. `position` is the bank's collateral as it stands, where the caller has it.
+ */
+export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: MarketRates, standing: FundingStanding, steps: readonly WaterfallStep[], brief = false, position: CollateralPosition = collateralPosition(catalog, bank, rates, undefined, standing.facility === true)): LiquidityMeasures {
+  const { liquidity } = catalog.config;
+  const balances = bank.ledger.balances;
+  const assets = totalAssets(catalog, balances);
+  const cash = cashBalance(catalog, bank);
+  const { fedFundsSold } = bank.borrowings;
+  const loans = grossLoans(catalog, balances);
+  const deposits = totalDeposits(catalog, balances);
+  const liabilities = classTotal(catalog, balances, 'liability');
+  const worth = position.availableForSale + position.heldToMaturity;
+  const free = Math.max(0, position.spare);
+
+  // Securities by class: what counts as liquid, and the stable funding they call for.
+  const { liquidWorth, fundingForSecurities } = securitiesAsLiquidity(catalog, bank, rates);
   const liquidSecurities = worth > 0 ? Math.floor(free * (liquidWorth / worth)) : 0;
   const liquidAssets = cash + fedFundsSold + liquidSecurities;
 
@@ -152,9 +185,9 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
   const undrawn = undrawnByProduct(bank.loans.grid, 0, new Float64Array(catalog.loans.length)).reduce((sum, amount) => sum + amount, 0);
 
   // The stress scenario: what the bank could draw on, and how many days of outflows that meets.
-  const room = fundingRoom(catalog, bank, rates, standing, steps, undefined, position);
   const held = new Set<FundingStep>(liquidity.waterfall.steps.filter((entry) => entry.heldInStress).map((entry) => entry.id));
   const inStress = fundingRoom(catalog, bank, rates, standing, steps, (step) => held.has(step), position);
+  const room = brief ? inStress : fundingRoom(catalog, bank, rates, standing, steps, undefined, position);
   let sources = cash + fedFundsSold;
   for (const { step } of steps) sources += inStress[step];
   // In the scenario's first month the discount window lends only what can be pledged in time.
@@ -168,15 +201,22 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
   let leftInsured = Math.max(0, deposits - certificates - runnable);
   let leftUninsured = runnable;
   let leftUndrawn = undrawn;
-  let gone = 0;
-  let survivalDays = horizonMonths * DAYS_PER_MONTH;
-  let survivalCapped = true;
-  let firstMonth = 0;
+  // What leaves in each month of the scenario, whatever the bank has to meet it with.
+  const leaves: number[] = [];
   for (let m = 0; m < horizonMonths; m++) {
     const run = runRate(runs, severity, m + 1);
     const leaving = { insured: Math.max(runoffPerMonth.insured, run * runs.run.insuredShare), uninsured: Math.max(runoffPerMonth.uninsured, run) };
-    const out = leftInsured * leaving.insured + leftUninsured * leaving.uninsured + (due[m] as number) + leftUndrawn * commitmentsDrawnPerMonth + (m === 0 ? bank.borrowed + dealerCall(catalog, bank, rates, rateMove) : 0);
-    if (m === 0) firstMonth = out;
+    leaves.push(leftInsured * leaving.insured + leftUninsured * leaving.uninsured + (due[m] as number) + leftUndrawn * commitmentsDrawnPerMonth + (m === 0 ? bank.borrowed + dealerCall(catalog, bank, rates, rateMove) : 0));
+    leftInsured *= 1 - leaving.insured;
+    leftUninsured *= 1 - leaving.uninsured;
+    leftUndrawn *= 1 - commitmentsDrawnPerMonth;
+  }
+  let gone = 0;
+  let survivalDays = horizonMonths * DAYS_PER_MONTH;
+  let survivalCapped = true;
+  const firstMonth = leaves[0] ?? 0;
+  for (let m = 0; m < horizonMonths; m++) {
+    const out = leaves[m] as number;
     const within = m === 0 ? sources - slow : sources;
     if (gone + out > within) {
       survivalDays = Math.max(0, Math.floor((m + (within - gone) / out) * DAYS_PER_MONTH));
@@ -184,28 +224,30 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
       break;
     }
     gone += out;
-    leftInsured *= 1 - leaving.insured;
-    leftUninsured *= 1 - leaving.uninsured;
-    leftUndrawn *= 1 - commitmentsDrawnPerMonth;
   }
 
-  // The estimates of coverage and stable funding.
-  const { outflow30Days: out30, stableFunding: stable, requiredFunding: required } = liquidity.coverage;
-  const overnightSecured = bank.borrowings.overnightAdvances + bank.borrowings.repurchase + bank.borrowings.discountWindow;
-  const outflows = insured * out30.insured + uninsured * out30.uninsured + (due[0] as number) * out30.certificatesDue + bank.borrowed * out30.unsecured + overnightSecured * out30.secured + undrawn * out30.commitments;
-  // What comes back within the month counts for no more than a share of what leaves, as in the rule.
-  const netOutflows = outflows - Math.min(fedFundsSold, outflows * out30.inflowCap);
-  const yearOut = certificatesDue(catalog, bank, MONTHS_PER_YEAR).reduce((sum, amount) => sum + amount, 0);
-  const { advances } = bank.borrowings;
-  let advancesWithinYear = 0;
-  for (let k = 0; k < Math.min(MONTHS_PER_YEAR, advances.balance.length); k++) advancesWithinYear += advances.balance[k] as number;
-  const available = Math.max(0, netAssets(catalog, balances)) * stable.equity + insured * stable.insured + uninsured * stable.uninsured + (certificates - yearOut + termAdvances(bank.borrowings).owed - advancesWithinYear) * stable.overOneYear + yearOut * stable.certificatesWithinYear;
-  const byProduct = new Float64Array(catalog.loans.length);
-  loanBalances(bank.loans, byProduct);
-  let fundingForLoans = 0;
-  catalog.loans.forEach((p, i) => (fundingForLoans += (byProduct[i] as number) * (p.family === 'residential' ? required.residentialLoans : required.loans)));
-  const otherAssets = Math.max(0, assets - cash - fedFundsSold - loans - worth);
-  const needed = fundingForLoans + fundingForSecurities + otherAssets * required.otherAssets + undrawn * required.commitments;
+  // The estimates of coverage and stable funding: for a screen.
+  const estimates = brief
+    ? null
+    : (() => {
+        const { outflow30Days: out30, stableFunding: stable, requiredFunding: required } = liquidity.coverage;
+        const overnightSecured = bank.borrowings.overnightAdvances + bank.borrowings.repurchase + bank.borrowings.discountWindow;
+        const outflows = insured * out30.insured + uninsured * out30.uninsured + (due[0] as number) * out30.certificatesDue + bank.borrowed * out30.unsecured + overnightSecured * out30.secured + undrawn * out30.commitments;
+        // What comes back within the month counts for no more than a share of what leaves, as in the rule.
+        const netOutflows = outflows - Math.min(fedFundsSold, outflows * out30.inflowCap);
+        const yearOut = certificatesDue(catalog, bank, MONTHS_PER_YEAR).reduce((sum, amount) => sum + amount, 0);
+        const { advances } = bank.borrowings;
+        let advancesWithinYear = 0;
+        for (let k = 0; k < Math.min(MONTHS_PER_YEAR, advances.balance.length); k++) advancesWithinYear += advances.balance[k] as number;
+        const available = Math.max(0, netAssets(catalog, balances)) * stable.equity + insured * stable.insured + uninsured * stable.uninsured + (certificates - yearOut + termAdvances(bank.borrowings).owed - advancesWithinYear) * stable.overOneYear + yearOut * stable.certificatesWithinYear;
+        const byProduct = new Float64Array(catalog.loans.length);
+        loanBalances(bank.loans, byProduct);
+        let fundingForLoans = 0;
+        catalog.loans.forEach((p, i) => (fundingForLoans += (byProduct[i] as number) * (p.family === 'residential' ? required.residentialLoans : required.loans)));
+        const otherAssets = Math.max(0, assets - cash - fedFundsSold - loans - worth);
+        const needed = fundingForLoans + fundingForSecurities + otherAssets * required.otherAssets + undrawn * required.commitments;
+        return { netOutflows, available, needed };
+      })();
 
   const wholesaleFunding = borrowings + certificates;
   return {
@@ -218,6 +260,7 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
     liquidityRatio: ratio(liquidAssets, assets),
     loans,
     deposits,
+    liabilities,
     loansToDeposits: ratio(loans, deposits),
     borrowings,
     wholesaleFunding,
@@ -233,10 +276,27 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
     survivalCapped,
     stressSources: sources,
     stressFirstMonth: Math.round(firstMonth),
-    liquidityCoverage: ratio(liquidAssets - fedFundsSold, netOutflows),
-    stableFunding: ratio(available, needed),
+    stressOutflows: leaves,
+    stressSlow: slow,
+    liquidityCoverage: estimates ? ratio(liquidAssets - fedFundsSold, estimates.netOutflows) : null,
+    stableFunding: estimates ? ratio(estimates.available, estimates.needed) : null,
     mixJudged: deposits > Math.max(0, netAssets(catalog, balances)),
   };
+}
+
+/**
+ * What the bank would be short, cents, if it had to last `days` of the stress scenario: what
+ * leaves in them beyond what it could draw on. Nothing where it lasts them.
+ */
+export function survivalShortfall(measures: LiquidityMeasures, days: number): number {
+  const months = Math.max(0, days) / DAYS_PER_MONTH;
+  let out = 0;
+  measures.stressOutflows.forEach((leaving, m) => {
+    out += leaving * Math.min(1, Math.max(0, months - m));
+  });
+  // What cannot be pledged in time is missing only from the scenario's first month.
+  const within = months <= 1 ? measures.stressSources - measures.stressSlow : measures.stressSources;
+  return Math.max(0, Math.ceil(out - within));
 }
 
 /** The limits a bank sets, by id. */
@@ -267,4 +327,38 @@ export function limitsBreached(measures: LiquidityMeasures, limits: LiquidityLim
     if (value === null) return false;
     return LIQUIDITY_FLOORS.includes(limit) ? value < limits[limit] : value > limits[limit];
   });
+}
+
+/**
+ * What the bank may lend in a month and stay inside the board's limits on liquidity, cents
+ * (08 §7.2; 26 §1: a policy and a department head never break them): `cash` is what it could
+ * lend out of the cash it has and the securities it could sell, `borrowed` what the steps of its
+ * waterfall that fund lending would lend it. Out of cash and securities it lends no further than
+ * leaves its liquid assets at the least the board allows, and nothing while they are under it; and
+ * on borrowed money no further than its most wholesale funding. Loans to deposits are not held
+ * here: that is what the bank's pricing steers, month by month, and a bank does not stop lending
+ * the day its deposits first pass its equity. `held` names the limit that held it back the most,
+ * null where none did.
+ */
+export function lendingWithinLimits(measures: FundingMix, limits: Pick<LiquidityLimits, 'liquidity' | 'wholesale'>, cash: number, borrowed: number): { readonly capacity: number; readonly held: LiquidityLimit | null } {
+  // Cash short of the operating minimum is made up from what is borrowed before any of it is lent.
+  const own = Math.max(0, cash);
+  const lent = Math.max(0, borrowed + Math.min(0, cash));
+  let capacity = Math.max(0, Math.floor(cash + borrowed));
+  let held: LiquidityLimit | null = null;
+  const hold = (limit: LiquidityLimit, most: number) => {
+    if (most < capacity) {
+      capacity = Math.max(0, Math.floor(most));
+      held = limit;
+    }
+  };
+  // Liquid assets over the least the board allows: what may be lent out of them. Borrowing to lend leaves them as they are.
+  const spare = measures.liquidAssets - limits.liquidity * measures.totalAssets;
+  hold('liquidity', spare > 0 ? Math.min(own, spare) + lent : 0);
+  if (measures.mixJudged) {
+    // Wholesale funding as a share of liabilities once `x` more is borrowed is (w + x) / (l + x).
+    const more = limits.wholesale < 1 ? (limits.wholesale * measures.liabilities - measures.wholesaleFunding) / (1 - limits.wholesale) : Number.POSITIVE_INFINITY;
+    hold('wholesale', Math.min(own, capacity) + Math.max(0, Math.min(lent, more)));
+  }
+  return { capacity, held };
 }

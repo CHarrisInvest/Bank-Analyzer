@@ -523,8 +523,8 @@ describe('investing by rule (09 §2)', () => {
   it('buys for sale what it would hold to maturity while held to maturity is closed', () => {
     const bank = newBank();
     bank.securities.heldToMaturityFrom = 12;
-    expect(plannedPurchases(catalog, bank.securities, rates, rule({ designation: 'htm' }), $(1_000_000), 5)[0]?.designation).toBe('afs');
-    expect(plannedPurchases(catalog, bank.securities, rates, rule({ designation: 'htm' }), $(1_000_000), 12)[0]?.designation).toBe('htm');
+    expect(plannedPurchases(catalog, bank.securities, rates, rule({ heldToMaturityShare: 1 }), $(1_000_000), 5)[0]?.designation).toBe('afs');
+    expect(plannedPurchases(catalog, bank.securities, rates, rule({ heldToMaturityShare: 1 }), $(1_000_000), 12)[0]?.designation).toBe('htm');
   });
 });
 
@@ -664,24 +664,24 @@ describe('securities in a game', () => {
     expect(refused(frozen, game, { orders: [{ kind: 'buy', classIndex: note, designation: 'htm', maturityMonths: 24, amount: $(1_000_000) }] })).toEqual([]);
   });
 
-  it('invests spare cash by the rule, tells the player once when the portfolio leaves the policy, and holds every invariant', () => {
+  it('invests spare cash by the rule inside the investment policy, tells the player once when the portfolio leaves the policy, and holds every invariant', () => {
     const game = moving.newGame(setup({ seed: 'BOND-2' }));
-    expect(refused(moving, game, { securitiesPolicy: { mix: { ust_note: 0.3, agency_mbs_30: 0.3, muni_go_bq: 0.2, corp_ig: 0.2 }, method: 'ladder', ladderStepMonths: 12, maturityMonths: 60, designation: 'htm' } })).toEqual([]);
+    expect(refused(moving, game, { securitiesPolicy: { mix: { ust_note: 0.3, agency_mbs_30: 0.3, muni_go_bq: 0.2, corp_ig: 0.2 }, method: 'ladder', ladderStepMonths: 12, maturityMonths: 60, heldToMaturityShare: 1 } })).toEqual([]);
     const told: string[] = [];
     let invested = 0;
     for (let m = 0; m < 36; m++) {
+      // A year and a half in the board forbids a class the bank holds, and cuts the most it may hold of a sector it is well into.
+      if (m === 18) expect(refused(moving, game, { investmentLimits: { allowed: { muni_go_bq: false }, sectors: { mortgage: 0.1 } } })).toEqual([]);
       const turn = moving.advanceMonth(game);
       for (const alert of turn.alerts) if (alert.kind === 'investmentPolicyBreached') told.push(alert.policy ?? '');
       for (const entry of turn.changes) if (entry.control === 'securities.invested') invested += entry.to as number;
     }
     expect(game.status).toBe('active');
     expect(invested).toBeGreaterThan($(10_000_000));
-    // Corporate bonds are not allowed and are over their share; each limit is told once, in the month it is first passed.
-    expect(told).toContain('class.corp_ig');
-    expect(told).toContain('sector.corporate');
-    expect(new Set(told).size).toBe(told.length);
+    // The rule buys nothing the policy does not allow (Phase 5 stage 10): what it would have put into corporate bonds went to its other classes. What the board then forbade of what was held is told once, in the month it came about.
+    expect(told.sort()).toEqual(['class.muni_go_bq', 'sector.mortgage']);
     const view = moving.securities(game);
-    expect(view.classes.filter((c) => c.marketValue > 0).map((c) => c.id)).toEqual(['ust_note', 'agency_mbs_30', 'muni_go_bq', 'corp_ig']);
+    expect(view.classes.filter((c) => c.marketValue > 0).map((c) => c.id)).toEqual(['ust_note', 'agency_mbs_30', 'muni_go_bq']);
     expect(view.totals.availableForSale.cost).toBe(0);
     expect(view.lastMonth.exemptInterest).toBeGreaterThan(0);
     // What no account holds is in the capital all in, after tax, and nowhere in the capital of the rules.

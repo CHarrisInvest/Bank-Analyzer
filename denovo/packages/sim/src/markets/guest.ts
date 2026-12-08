@@ -47,6 +47,13 @@ export interface Guest {
   survey: Record<string, number>;
   /** The same survey's spread, by kind: the rates a tenth, half and nine tenths of the banks there offer no more than. */
   surveyRange: Record<string, { p10: number; median: number; p90: number }>;
+  /**
+   * In a copy of the game made for a projection, which carries no markets: what the opening of each
+   * branch still to open will do to the survey and its spread, by the month it opens, as the
+   * markets stood when the copy was made (`surveysAhead`). Empty in the game itself, where the
+   * survey is taken afresh every month.
+   */
+  surveyAhead: { opens: number; survey: Record<string, number>; range: Record<string, { p10: number; median: number; p90: number }> }[];
   /** County × segment × `DEPOSIT_MARKET`, and county × loan market × `LOAN_MARKET`: every other holder together, as last cleared. */
   depositMarket: number[];
   loanMarket: number[];
@@ -60,7 +67,7 @@ export interface Guest {
 }
 
 export function createGuest(homeCounty: number, segments: number, loanMarkets: number): Guest {
-  const guest: Guest = { counties: [], branches: [], loanOffices: [], opening: [], deposits: [], loans: [], perceivedRate: new Array<number>(segments).fill(0), survey: {}, surveyRange: {}, depositMarket: [], loanMarket: [], depositLost: [], depositGained: [], depositLostRate: [], depositGainedRate: [], lending: [] };
+  const guest: Guest = { counties: [], branches: [], loanOffices: [], opening: [], deposits: [], loans: [], perceivedRate: new Array<number>(segments).fill(0), survey: {}, surveyRange: {}, surveyAhead: [], depositMarket: [], loanMarket: [], depositLost: [], depositGained: [], depositLostRate: [], depositGainedRate: [], lending: [] };
   addCounty(guest, homeCounty, segments, loanMarkets);
   guest.branches[0] = 1;
   return guest;

@@ -662,10 +662,10 @@ describe('interest-rate risk in a game', () => {
     expect(frozen.submitDecisions(game, { rateRiskLimits: { economicValue: { '200': 0.3 } }, depositAssumptions: { lifeYears: { consumerSavings: 4 }, betaRising: { consumerSavings: 0.5 }, betaFalling: { consumerSavings: 0.4 } } }).ok).toBe(true);
     frozen.advanceMonth(game);
     expect(game.changes.filter((change) => change.control.startsWith('rateRiskLimit.') || change.control.startsWith('depositAssumption.')).map((change) => [change.control, change.from, change.to, change.mode, change.area])).toEqual([
-      ['rateRiskLimit.economicValue.200', 0.25, 0.3, 'manual', 'funding'],
-      ['depositAssumption.lifeYears.consumerSavings', String(house.lifeYears[segment('consumerSavings')]), '4', 'manual', 'funding'],
-      ['depositAssumption.betaRising.consumerSavings', 0.35, 0.5, 'manual', 'funding'],
-      ['depositAssumption.betaFalling.consumerSavings', 0.25, 0.4, 'manual', 'funding'],
+      ['rateRiskLimit.economicValue.200', 0.25, 0.3, 'manual', 'rateRisk'],
+      ['depositAssumption.lifeYears.consumerSavings', String(house.lifeYears[segment('consumerSavings')]), '4', 'manual', 'rateRisk'],
+      ['depositAssumption.betaRising.consumerSavings', 0.35, 0.5, 'manual', 'rateRisk'],
+      ['depositAssumption.betaFalling.consumerSavings', 0.25, 0.4, 'manual', 'rateRisk'],
     ]);
     const view = frozen.rateRisk(game);
     expect(view.limits.find((limit) => limit.id === 'economicValue.200')?.limit).toBe(0.3);

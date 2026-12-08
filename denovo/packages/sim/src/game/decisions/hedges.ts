@@ -1,8 +1,12 @@
 /**
  * Hedges (09 §6): the swaps, caps and floors to strike, and those to close, in the coming month.
- * Each is the player's own order in every control mode, until interest-rate risk has a policy.
+ * An order is the player's own in every control mode. While interest-rate risk is not run by hand
+ * its rule adds its own (26 §2): plain swaps written and closed to keep the bank inside the
+ * board's limits, and the share hedged inside its band.
  */
 import { HEDGE_INSTRUMENTS, type HedgeInstrument } from '@denovo/config';
+import { decideHedges } from '../../agents/assemble';
+import type { ChangeReason } from '../state';
 import type { ControlSet } from './types';
 
 /** A one-off order for the coming month. */
@@ -19,6 +23,9 @@ export interface HedgeSettings {
 
 export interface HedgeDecisions {
   readonly hedgeOrders: readonly HedgeOrder[];
+  /** What the rule for interest-rate risk orders this month, and why; nothing by hand, or in a month the position is not reviewed. */
+  readonly ruledHedgeOrders: readonly HedgeOrder[];
+  readonly ruledHedgeReason: ChangeReason | null;
 }
 
 export interface HedgePatch {
@@ -69,5 +76,14 @@ export const hedgeControls: ControlSet<HedgeSettings, HedgeDecisions> = {
       }
     });
   },
-  decide: ({ settings }) => ({ hedgeOrders: settings.hedgeOrders.map((order) => ({ ...order })) }),
+  decide: ({ catalog, settings, rateRisk }) => {
+    const call = decideHedges(catalog, settings.modes.rateRisk, settings, rateRisk);
+    const ruled: HedgeOrder[] = call.close.map((hedge) => ({ kind: 'close', hedge }));
+    if (call.open) ruled.push({ kind: 'open', ...call.open });
+    return {
+      hedgeOrders: settings.hedgeOrders.map((order) => ({ ...order })),
+      ruledHedgeOrders: ruled,
+      ruledHedgeReason: call.why && ruled.length > 0 ? { code: call.why, ...(call.item !== undefined ? { item: call.item } : {}), ...(call.value !== undefined ? { value: call.value } : {}), ...(call.limit !== undefined ? { limit: call.limit } : {}) } : null,
+    };
+  },
 };

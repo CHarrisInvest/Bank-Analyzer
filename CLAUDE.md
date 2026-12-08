@@ -334,6 +334,32 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      the facility as its last argument; a caller that leaves it out lends at market value.
    - The other banks' loans that are behind are held to what their book owes every month
      (`industry/credit.ts`): a book can shrink under them.
+   - A rule of the treasury's reads `PolicySignals.funding` or `.rateRisk` (`game/policy.ts`),
+     decides in `agents/funding-policy.ts` or `agents/rate-risk-policy.ts`, and what it orders is
+     in the month's decisions beside the player's own (`ruledDepositOrders`, `ruledAdvance`,
+     `ruledJoin`, `ruledHedgeOrders`) with its reason. The Balanced style runs funding and
+     interest-rate risk by policy: a test, or a `pnpm sim:run`, that sets a hedge, a limit, the
+     waterfall or what is raised in Treasury, and means only that to happen, takes the area by
+     hand (`modes: { funding: 'manual', rateRisk: 'manual' }`).
+   - While funding is not run by hand the bank lends no further than the board's limits on
+     liquid assets and wholesale funding leave (`limitsBind`, `lendingWithinLimits`), and the
+     securities rule buys nothing outside the investment policy (`mixWithinPolicy`): a test
+     that wants a portfolio outside the policy widens `investmentLimits`, or orders the trade.
+   - A policy prices deposits at a posture: a place in `franchise.surveyRange` (the survey's
+     10th, 50th and 90th percentiles), not the survey's own figure, which counts banks by their
+     balances. A bank in no county market has no range and prices off the market's rate. In a
+     forecast the range moves with the policy rate (`followPolicyRate`) and, as a branch still
+     to open opens, by `franchise.surveyAhead` (`surveysAhead`, set in `forecastState`).
+   - A forecast reviews no interest-rate risk (`policySignals(..., reviews)`): it holds the
+     hedges as they stand, since a review values the balance sheet fourteen times over (1.5 to
+     2 ms). A test that a forecast is what the game then does on the same path takes
+     interest-rate risk by hand. What a swap would do to the two measures is reckoned from
+     `swapEffects`, in proportion to its notional, never by trying notionals.
+   - A rule that asks every month reads the bank lightly: `liquidityMeasures(..., brief)` and
+     `fundingMix`, with the collateral position reckoned once and passed on.
+   - A bank opens selling forward every mortgage it makes for sale
+     (`policies.mortgageSales.house.forwardShare`): a test of sales at the day's price sets
+     `mortgageForwardShare: 0`.
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the

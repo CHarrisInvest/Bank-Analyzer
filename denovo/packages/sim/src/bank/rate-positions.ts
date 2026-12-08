@@ -240,6 +240,15 @@ function addHedges(catalog: Catalog, book: HedgeBook, rates: MarketRates, assets
   }
 }
 
+/** The positions of a book of hedges alone: what `ratePositions` adds for them. */
+export function hedgePositions(catalog: Catalog, book: Pick<HedgeBook, 'held' | 'deferred'>, rates: MarketRates, assets: number): Position[] {
+  const positions: Position[] = [];
+  addHedges(catalog, book as HedgeBook, rates, assets, (position) => {
+    if (position.amount > 0) positions.push(position);
+  });
+  return positions;
+}
+
 /**
  * What there is to hedge, by hedged item (`HEDGED_ITEMS`), cents, and what each earns or pays a
  * year, by balance: loans at a fixed rate and the securities for sale; loans at a floating rate,

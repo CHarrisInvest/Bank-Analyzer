@@ -39,7 +39,7 @@ import {
 } from './borrowing';
 import type { Catalog, SecurityDesignation } from './catalog';
 import { sellCertificates } from './deposit-book';
-import { bulletRule, plannedPurchases, type InvestRule } from './investing';
+import { bulletRule, plannedPurchases, type InvestmentLimits, type InvestRule } from './investing';
 import type { MarketRates } from './market-rates';
 import { totalAssets } from './measures';
 import { collateralPosition, type CollateralPosition, type SecuredBorrowing } from './pledging';
@@ -74,6 +74,10 @@ export interface FundingPlan {
   readonly spareCash: SpareCashUse;
   readonly targetCash: number;
   readonly autoInvest: InvestRule | null;
+  /** The investment policy the rule's purchases are held to; left out, the rule buys as it says. */
+  readonly investmentLimits?: InvestmentLimits | null;
+  /** The most the rule invests this month, cents: what brings the portfolio to the size it means it to be. Left out, all that is spare. */
+  readonly investMost?: number;
 }
 
 /** The waterfall a bank opens with. */
@@ -199,6 +203,19 @@ export function lendingCapacity(catalog: Catalog, bank: PlayerBank, rates: Marke
   let raised = 0;
   for (const { step } of steps) raised += room[step];
   return Math.max(0, Math.floor(cashBalance(catalog, bank) - minimumCash + raised));
+}
+
+/**
+ * The two parts of `lendingCapacity`, cents: what the bank could lend out of what it has (its cash
+ * above the operating minimum, below zero where it is short of it, and the securities it could
+ * sell), and what the steps that fund lending would lend it.
+ */
+export function lendingSources(catalog: Catalog, bank: PlayerBank, rates: MarketRates, minimumCash: number, standing: FundingStanding = ORDINARY_STANDING, steps: readonly WaterfallStep[] = houseWaterfall(catalog), position?: CollateralPosition): { readonly cash: number; readonly borrowed: number } {
+  const funds = new Set(catalog.config.liquidity.waterfall.steps.filter((entry) => entry.fundsLending).map((entry) => entry.id));
+  const room = fundingRoom(catalog, bank, rates, standing, steps, (step) => funds.has(step), position);
+  let borrowed = 0;
+  for (const { step } of steps) if (step !== 'sellSecurities') borrowed += room[step];
+  return { cash: cashBalance(catalog, bank) - minimumCash + room.sellSecurities, borrowed };
 }
 
 /** The share of a month's interest that half the month's rate comes to: interest is on the average of what was owed at the start and the end. */
@@ -399,8 +416,11 @@ export function fundBank(catalog: Catalog, bank: PlayerBank, period: number, rat
     billsBought = spare;
     buySecurities(catalog, bank.securities, ledger, period, rates, { classIndex: catalog.billClass, designation: 'afs', maturityMonths: catalog.config.liquidity.spareCash.bills.months, amount: spare });
   } else if (spare > 0 && plan.spareCash === 'securities' && plan.autoInvest) {
-    invested = spare;
-    for (const purchase of plannedPurchases(catalog, bank.securities, rates, plan.autoInvest, spare, period)) buySecurities(catalog, bank.securities, ledger, period, rates, purchase);
+    // What the rule may not buy, for the portfolio's size or the investment policy, stays where it is.
+    for (const purchase of plannedPurchases(catalog, bank.securities, rates, plan.autoInvest, Math.min(spare, Math.max(0, plan.investMost ?? spare)), period, plan.investmentLimits ?? null)) {
+      buySecurities(catalog, bank.securities, ledger, period, rates, purchase);
+      invested += purchase.amount;
+    }
   }
   // The month's interest on advances for a term, and the Home Loan Bank's stock at what the bank now owes it requires.
   payAdvanceInterest(catalog, bank, period);

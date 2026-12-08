@@ -55,7 +55,9 @@ function Editor({ view }: { readonly view: DecisionsView }) {
   const securityClass = view.securityClasses.find((c) => c.id === classId);
   const maturityText = draft.maturity ?? String(policy.maturityMonths);
   const maturity = whole(maturityText);
-  const designation = draft.designation ?? policy.designation;
+  // The rule holds a share of the portfolio to maturity: this screen sets all of it or none until it is rebuilt with the other treasury screens.
+  const held: Designation = policy.heldToMaturityShare >= 0.5 ? 'htm' : 'afs';
+  const designation = draft.designation ?? held;
   const targetText = draft.target ?? (policy.targetCashShareOfAssets * 100).toFixed(1);
   const target = readPercent(targetText);
   const orders = draft.orders ?? view.orders;
@@ -80,7 +82,7 @@ function Editor({ view }: { readonly view: DecisionsView }) {
       const p: Record<string, unknown> = {};
       if (classId !== policy.classId) p.classId = classId;
       if (maturity !== null && maturity !== policy.maturityMonths) p.maturityMonths = maturity;
-      if (designation !== policy.designation) p.designation = designation;
+      if (designation !== held) p.heldToMaturityShare = designation === 'htm' ? 1 : 0;
       if (target !== null && Math.abs(target - policy.targetCashShareOfAssets) > 1e-9) p.targetCashShareOfAssets = target;
       // A change of security carries its maturity with it, so the pair is always checked together.
       if (p.classId !== undefined && maturity !== null) p.maturityMonths = maturity;
@@ -90,7 +92,7 @@ function Editor({ view }: { readonly view: DecisionsView }) {
       next.orders = draft.orders.map((o) => ({ kind: 'buy', classIndex: securitiesConfig.classes.findIndex((c) => c.id === o.classId), designation: o.designation, maturityMonths: o.maturityMonths, amount: Math.round(o.amount * 100) }));
     }
     return Object.keys(next).length > 0 ? (next as DecisionPatch) : null;
-  }, [mode, classId, maturity, designation, target, draft.orders, who.patch, policy]);
+  }, [mode, classId, maturity, designation, held, target, draft.orders, who.patch, policy]);
   const decision = useDecision(patch, reset, { problem });
 
   const addOrder = () => {

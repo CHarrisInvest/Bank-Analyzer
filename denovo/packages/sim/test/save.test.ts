@@ -321,17 +321,24 @@ describe('journal retention', () => {
 // Chair's style were set beside the commit before: every month's summary, alerts, ledger by account and deposits by product are the
 // same to the cent through 120 months (the third bank fails in month 107 at both), and so is a forecast of 24 months from the end of
 // the others.
+// Re-pinned 2026-12-08 with Policy and Delegated modes for the treasury (docs/spec/24, Phase 5 stage 10): results changed. The state
+// gained the policies of deposit pricing, funding and interest-rate risk, the new area, and what their rules order each month. A bank
+// in the Balanced style, as this one is, now prices its deposits at the middle bank of its market, joins the Home Loan Bank once it
+// has borrowed overnight, lends no further than the board's limits on liquidity leave, and has swaps written to stay inside the limits
+// on interest-rate risk. Four games run by hand (one with frozen rates, one with an economy, a household and a commercial lender in
+// the county markets) were set beside the commit before: every month's summary, alerts and the ledger by account are the same to the
+// cent through 120 months, and so is a forecast of 12 months from the end.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"61f0f415064a0145"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"d6f07dcd816e7eba"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"0e57ccd3b0e00794"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"ffabc9e93d2720f0"`);
   });
 });
 

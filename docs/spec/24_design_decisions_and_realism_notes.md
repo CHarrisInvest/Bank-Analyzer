@@ -5114,7 +5114,8 @@ engine, tests, selectors and lines in `pnpm sim:run`.
 11. **Screens**, in one pass. Deposits: Products and rates, Rate survey, Composition and
     segments, Betas, Uninsured and concentration, Fees. Treasury: Securities, Trade ticket,
     Interest-rate risk, Hedges, Funding, Contingency plan, ALCO summary. Bank: Liquidity.
-12. **Acceptance**, with alerts for what the phase produces.
+12. **Acceptance**, with alerts for what the phase produces. The owner added a check on 2026-12-08: the default
+    bank earns a profit by its 36th month ("Owner's addition to Phase 5's acceptance", below).
 
 **How the roadmap's criteria will be judged.** *Beta backtest within tolerance:* decision 3.
 *Runs reproduce a 2023-style failure:* a bank built to the pattern (most deposits uninsured and
@@ -5954,3 +5955,127 @@ all the same. A new bank reaches the pattern only by paying well over its market
 and a half it took $360M in five years. And the window's quarter in the first month is what
 decides whether a bank outlives a run: the figure, and a way to pledge collateral ahead of
 need, belong with the contingency plan.
+
+### 2026-12-08 — Phase 5 stage 10: Policy and Delegated modes for the treasury (`26_automation_and_delegation.md` §1-§2, §10; `08_deposits_funding_liquidity.md` §3.1-§3.2, §7.2-§7.3; `09_securities_alm_irr.md` §2, §5-§6; `07_lending_and_credit.md` §16)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 10 of 10 steps. Nothing in the data pipeline changed. Saves are
+version 35. No screen was added (`CLAUDE.md` §8.11): the app gained the new area's name and its
+row on Delegation (which leads to Treasury > Funding until stage 11 builds its screen), the words
+for six reasons and two sentences of an alert, and its Securities screen sets the share held to
+maturity to all or none.
+
+**What was built.** The figures are in `player/policies.json` (`depositPricing`, `funding`,
+`rateRisk`, `mortgageSales`) and `player/defaults.json` (`styles`, `securitiesPolicy`).
+
+- **Interest-rate risk is a ninth decision area**: by policy in the Balanced style, a department
+  head's in the Chair's. The board's limits and a hedge the player orders stay the player's own.
+- **Deposit pricing**: a posture for each kind of account, one of five places in the range of the
+  market's survey (the lowest tenth of banks, the middle bank, the highest tenth); the most paid
+  on each product; and a choice to pay what funding adds on new money alone. A department head
+  prices at the middle bank, where pricing was off the survey's figure by balances.
+- **Funding**: while it is not run by hand the bank lends no further than the board's limits on
+  liquid assets and wholesale funding leave, and a rule acts on where the bank stood last month:
+  it joins the Home Loan Bank once the bank has borrowed overnight, places large balances through
+  a reciprocal network, raises money for a term (an advance, or brokered certificates) to bring
+  liquid assets back to their floor or to last the days the board asks, and may bid for public
+  funds while loans stand over the band. A department head keeps the house's waterfall.
+- **Securities**: what the rule buys is held to the investment policy (classes, sectors,
+  duration), to a most of assets in securities, and to a share of the portfolio held to maturity.
+- **Interest-rate risk**: each quarter the rule reads both measures under every move the limits
+  are set for and does one thing: closes swaps that have outgrown what they hedge or that work
+  against the bank, or writes the swap that brings it back inside the limit it is furthest
+  outside, within a band for the share hedged. The swap is reckoned from what one does to each
+  measure for a dollar of notional, not searched for.
+- **Mortgages sold forward**: the player's share by hand and in Policy; a department head sells
+  forward all that is made for sale, and a bank opens doing so.
+- **Forecasts** move their rate survey as a branch still to open opens (`surveysAhead`).
+- **Settings, read models, tools**: checks for the four new policies and their lines in the
+  change list, each automated change with the limit it turned on and where the bank stood;
+  `decisionsView().policies` for stage 11 (what each rule works to, reads and would do now);
+  `pnpm sim:run --digest` prints where the treasury's policies stand.
+
+**Deviations and what was left out.**
+
+- A forecast reviews no interest-rate risk and holds the hedges as they stand (5.10.9): a
+  departure from `26` §10, for the time a review takes. The game reviews each quarter.
+- Loans to deposits hold no lending, and no limit holds the waterfall (5.10.4). `26` §2's target
+  for deposit growth is not built (5.10.3).
+- The rules use plain swaps, brokered certificates and advances only: caps and floors,
+  listing-service certificates, repurchase agreements and the terms of an advance ordered stay
+  the player's. No single item of the new areas can be taken over from its rule.
+- Fees and features (`26` §2) are Phase 7's; servicing, Phase 9's; advisors, standing orders and
+  the scorecard, Phase 11's.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 5.10.1 to 5.10.13). The house
+prices at the middle bank, joins the Home Loan Bank when it first borrows, uses the network,
+bids for no public funds, hedges up to all there is to hedge with three-year swaps and sells
+its mortgages forward. Every policy starts from the house's figures; every figure stands.
+
+**Measured.** Six games on the supplied data, default seed, ten years, beside two at the commit
+before. Four test games run by hand are the commit before's to the cent through 120 months:
+every month's summary, alerts, the ledger by account and a forecast from the end.
+
+| | Stage 9 (`bbce673`) | Stage 10 |
+|---|---|---|
+| `pnpm verify` | 10 of 10; 1,301 unit tests, 26 browser tests | 10 of 10 (run twice: once more after a sentence of the app changed); 1,333 and 26; both backtests, the severe recession and the stress test of runs pass |
+| The beta backtest's bank pricing at its market: rates rising; falling | 0.43; 0.26 | 0.39; 0.26 (the filings' middle bank: 0.36; 0.20) |
+| Household lender after ten years: deposits, equity, leverage | $174.0M, $14.2M, 7.6%; paid 1.03% on what bears interest | $131.9M, $14.2M, 9.8%; paid 0.61%; the same figures in the Chair's style |
+| Its interest-rate risk | outside a limit in 12 months, and at the end; no hedge | outside a limit in 7 months, inside every limit at the end; swaps written 4 times, $6M to $19M received fixed, $974K earned as rates fell |
+| Its funding | $93K of interest on federal funds; securities sold for cash in 3 months | a member of the Home Loan Bank from its first year; $394K on federal funds, $65K on advances, $45K of dividends; no securities sold |
+| The same, with no rule for selling mortgages; with no floor on return | | $132.6M, $14.2M; $134.9M, $14.3M. A fall of two points takes 6.4% and 5.9% off a year's net interest income, where 6.2%: neither rule buys anything in rate risk |
+| The same, every kind of account a step above the middle | | $746M of deposits and 1.4% leverage in its ninth year; fails for capital in May 2035 |
+| Commercial lender | fails October 2035 | lives the ten years: $97.5M of deposits, $3.5M of equity, 3.5%; $18M to $43M received fixed earned $2.55M |
+| A 24-month forecast three years in, at best of fifteen, three runs each, turn about | 69 to 84 ms; 73 to 90 in three counties | 73 to 79 ms; 78 to 85 |
+| The chain's ten-year game: a month, a forecast, a preview, the save | 186 to 199 ms, 75 to 104 ms, 82 to 92 ms, 24.5 MB (three games) | 180 and 186 ms, 98 and 87 ms, 84 and 98 ms, 24.5 MB (the chain, twice); 181 to 201 ms, 80 to 148 ms, 86 to 130 ms in five games the same hour |
+| Its last hash | `b509666352b1f72e` | `a3ed8b48ab9e96d1` |
+
+With the review of interest-rate risk in every forecast one took 87 to 96 ms at best where 65 to
+74: the review 14 ms of it, the funding rule's reads 9. The reads were made lighter and the
+review left out of forecasts (5.10.9). The machine's pace moved by half between runs that hour.
+
+Four things to look at when the phase is tuned. A posture one step above the middle is far
+above it where a county's range is wide (interest checking here: 0.1% / 0.5% / 3.8% at the
+end), and drew five times the deposits and sank the bank: the two upper postures, or what a
+rate over the market draws, want looking at together (stage 2's note). On this seed rates fall,
+so the swaps the rule wrote all gained, and they are what kept the commercial lender open. The
+bank at the middle of its market is a quarter smaller than the one that priced by balances, with
+the same equity. And a member borrows overnight from the Home Loan Bank where it sold
+securities, so it holds more of them, funded overnight, while its deposits are few.
+
+### 2026-12-08 — Owner's addition to Phase 5's acceptance: the default bank earns a profit by month 36
+
+The owner asked, after stage 10, that Phase 5's acceptance (stage 12) carry one more check: **the
+default bank earns a profit by month 36 on the default seed, reached by a first rough fit of the
+cost figures to peer medians.** Until now no game has been held to earning anything, and every
+measurement of the phase is taken on a bank that loses money every year.
+
+**The check.** The bank `pnpm sim:run` opens (seed DE-NOVO, Balanced style, household lender,
+$30 million of capital, San Benito County) has net income above zero in the quarter that ends in
+June 2029, the game's 36th month. A quarter, not a month, as banks report it and so that one
+month's provision does not decide it; this reading is the session's, for the owner to overturn
+(`OWNER_DECISIONS.md` 5.P8). `22_calibration_and_validation.md` §5 asks the same of a
+conservative household de novo (a profit in months 18 to 36, a return of 0.6% to 1.1% on assets
+by year 5); the return by year 5 stays with Phase 12's scripted strategies.
+
+**How it is reached.** The figures of `config/data/costs/opex.json` are fitted, roughly, so that
+what the bank spends against its assets comes near the median of the seeded banks of like size
+(each bank's noninterest expense is in the shipped data, `industry/model.ts`), with the bank's
+growth into its costs in view: Phase 1's stand-ins charge about $4.2 million a year from the first
+month whatever the bank's size. Phase 7 still builds costs properly (staffing, premises,
+technology) and its acceptance holds efficiency ratios to peer medians. If costs at the medians
+do not bring the profit by month 36, stage 12 reports what else holds the bank back (its growth,
+loans at 55% to 60% of assets) and the owner decides; other figures are not bent to pass the check.
+
+**Where it starts.** The default game at the commit of stage 10 (`08dbde8b`):
+
+| | Assets | Loans | Deposits | Equity | Net income, 12 months |
+|---|---|---|---|---|---|
+| June 2029 (month 36) | $78.5M | $42.8M | $57.5M | $20.9M | −$2.0M |
+| June 2036 (month 120) | $146.4M | $88.1M | $131.9M | $14.2M | −$0.7M |
+
+It earns a profit in one year of ten (2031, $0.2M). Run the same ten years, the commercial
+lender ends with $3.5 million of equity (3.5% of assets), and the bank left to price by hand
+takes in $419 million of deposits against $53 million of loans and fails in February 2034: that
+last is noted for stage 12 to look at, not part of the check.
+
