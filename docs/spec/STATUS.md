@@ -7,7 +7,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 **As of 2026-12-08, Phase 6 stages 1 to 4 (capital in full; CAMELS and examinations; compliance
 programs, concentrations and findings; enforcement, prompt corrective action and the de novo period)
 are done.** Stages 1 to 3 were merged into `de-novo` (pull requests #377 and #378); stage 4 waits in
-its pull request to be merged (the log, "Phase 6 stage 4"). The Phase 6 plan is in the log ("Phase 6
+pull request #379 to be merged (the log, "Phase 6 stage 4"). The Phase 6 plan is in the log ("Phase 6
 plan", 2026-12-08), and the owner answered its seven decisions as recommended (`OWNER_DECISIONS.md`
 6.P1 to 6.P7). **Next is Phase 6 stage 5: CRA.**
 
@@ -59,9 +59,9 @@ Phase 6 follows the plan in the log, "Phase 6 plan" (2026-12-08), as the owner a
 | 1 | Capital in full: risk-weighted assets past due and off the balance sheet, the conservation buffer, the community bank leverage ratio in full, the bank's own capital targets, the other banks' capital on all four ratios and their dividends held to the buffer | `f1094ad6` (pull request #377) |
 | 2 | CAMELS and examinations: one rating model for every bank, the player's exam cycle, letter, cost and report, the other banks' ratings from their filings (50 problem banks) and their exams | `3fdace24`, `f663591f` (pull request #377) |
 | 3 | Compliance programs, concentrations and findings: five programs costed by size and complexity, examiners' findings with conditions and deadlines, civil money penalties, the allowance's build, a hedge outgrown taken out of hedge accounting | `d2207d8` (pull request #378) |
-| 4 | Enforcement, prompt corrective action and the de novo period: the ladder from a report or a finding past due to a consent order, its penalty and capital directive, the problem bank list; each capital category's limits; a hard hold on growth; the de novo business plan from the projection of the bank as it opens, its bands and what it covers; the other banks under public actions turning around | this stage's commit (its pull request, waiting to be merged) |
+| 4 | Enforcement, prompt corrective action and the de novo period: the ladder from a report or a finding past due to a consent order, its penalty and capital directive, the problem bank list; each capital category's limits; a hard hold on growth; the de novo business plan from the projection of the bank as it opens, its bands and what it covers; the other banks under public actions turning around | `8c77cd1` (pull request #379, waiting to be merged) |
 
-The checks on GitHub passed for stage 1's commit (`f1094ad6`) on pull request #377: "De Novo checks" and "Checks". For stage 2 they failed on its first commit (`3fdace24`, the forecast's speed test at 170 ms against 150) and passed on the second (`f663591f`), which made the forecast faster. They passed for stage 3's commit (`d2207d8`) on pull request #378: "De Novo checks" and "Checks".
+The checks on GitHub passed for stage 1's commit (`f1094ad6`) on pull request #377: "De Novo checks" and "Checks". For stage 2 they failed on its first commit (`3fdace24`, the forecast's speed test at 170 ms against 150) and passed on the second (`f663591f`), which made the forecast faster. They passed for stage 3's commit (`d2207d8`) on pull request #378: "De Novo checks" and "Checks". They passed for stage 4's commit (`8c77cd1`) on pull request #379: "De Novo checks" and "Checks".
 
 Stage 4 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 10 of 10 steps, 1,420 unit tests; both backtests, the severe recession, the credit model, the stress test of runs and the problem banks at the start pass; the default game earns $0.55M in the quarter to June 2029, is rated as before, stays within 8% of its business plan and comes under a memorandum of understanding with the report of 2035; a ten-year game holds every invariant at 179 ms a month on that machine, with a forecast in 89 ms, a preview in 98 ms and a save of 24.5 MB; 32 browser tests, screenshots not compared.
 Saves are version 41. Data version `2026-06-30-ba8e91da0b`, unchanged.
