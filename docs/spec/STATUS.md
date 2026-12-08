@@ -6,7 +6,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 
 **As of 2026-12-08, Phase 6 stages 1 (capital in full), 2 (CAMELS and examinations) and 3 (compliance
 programs, concentrations and findings) are done.** Stages 1 and 2 were merged into `de-novo` with pull
-request #377; stage 3 waits in its own pull request to be merged (the log, "Phase 6 stage 3"). The
+request #377; stage 3 waits in pull request #378 to be merged (the log, "Phase 6 stage 3"). The
 Phase 6 plan is in the log ("Phase 6 plan", 2026-12-08), and the owner answered its seven decisions
 as recommended (`OWNER_DECISIONS.md` 6.P1 to 6.P7). **Next is Phase 6 stage 4: enforcement, prompt
 corrective action and the de novo period.**
@@ -58,9 +58,9 @@ Phase 6 follows the plan in the log, "Phase 6 plan" (2026-12-08), as the owner a
 |---|---|---|
 | 1 | Capital in full: risk-weighted assets past due and off the balance sheet, the conservation buffer, the community bank leverage ratio in full, the bank's own capital targets, the other banks' capital on all four ratios and their dividends held to the buffer | `f1094ad6` (pull request #377) |
 | 2 | CAMELS and examinations: one rating model for every bank, the player's exam cycle, letter, cost and report, the other banks' ratings from their filings (50 problem banks) and their exams | `3fdace24`, `f663591f` (pull request #377) |
-| 3 | Compliance programs, concentrations and findings: five programs costed by size and complexity, examiners' findings with conditions and deadlines, civil money penalties, the allowance's build, a hedge outgrown taken out of hedge accounting | see the log (pull request waiting to be merged) |
+| 3 | Compliance programs, concentrations and findings: five programs costed by size and complexity, examiners' findings with conditions and deadlines, civil money penalties, the allowance's build, a hedge outgrown taken out of hedge accounting | `d2207d8` (pull request #378, waiting to be merged) |
 
-The checks on GitHub passed for stage 1's commit (`f1094ad6`) on pull request #377: "De Novo checks" and "Checks". For stage 2 they failed on its first commit (`3fdace24`, the forecast's speed test at 170 ms against 150) and passed on the second (`f663591f`), which made the forecast faster.
+The checks on GitHub passed for stage 1's commit (`f1094ad6`) on pull request #377: "De Novo checks" and "Checks". For stage 2 they failed on its first commit (`3fdace24`, the forecast's speed test at 170 ms against 150) and passed on the second (`f663591f`), which made the forecast faster. They passed for stage 3's commit (`d2207d8`) on pull request #378: "De Novo checks" and "Checks".
 
 Stage 3 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 10 of 10 steps, 1,397 unit tests; both backtests, the severe recession, the credit model, the stress test of runs and the problem banks at the start pass; the default game earns $0.55M in the quarter to June 2029 and draws seven findings over ten years, six met and none past due; a ten-year game holds every invariant at 204 ms a month on that machine, with a forecast in 105 ms, a preview in 106 ms and a save of 24.5 MB; 32 browser tests, screenshots not compared.
 Saves are version 40. Data version `2026-06-30-ba8e91da0b`, unchanged.
