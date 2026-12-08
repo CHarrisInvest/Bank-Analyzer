@@ -6,9 +6,8 @@ The one page a new session reads to pick the work up. It is updated in every sta
 
 **As of 2026-12-08, Phase 5 has its plan, approved in full by the owner, and its first eleven
 stages are done** (the log, "Phase 5 plan" and "Phase 5 stage 1" to "Phase 5 stage 11"). Stage 11
-was checked in a cloud session with `pnpm verify`, 10 of 10 steps. Stages 1 to 10 are merged (pull
-requests #365 to #373); stage 11 is on `claude/sweet-hamilton-xrn2sx`, in a pull request into
-`de-novo`, which waits to be merged.
+was checked in a cloud session with `pnpm verify`, 10 of 10 steps. Stages 1 to 11 are merged (pull
+requests #365 to #374); the checks on GitHub passed for stage 11's commit.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -70,7 +69,7 @@ pipeline.
 | 8 | Hedges | `0f2a9390`, `9d603bd1` (pull request #370) |
 | 9 | Runs and contagion | `3d63e5f4` (pull request #372) |
 | 10 | Policy and Delegated modes | `08dbde8b` (pull request #373) |
-| 11 | Screens | this commit (pull request into `de-novo`) |
+| 11 | Screens | `4028bd0c` (pull request #374) |
 | 12 | Acceptance | next |
 
 The checks on GitHub passed for stage 1's commit (`403d173d`). They passed for stage 2's commit (`17db3bdd`) too, on the pull request: "De Novo checks" and "Checks".
@@ -90,6 +89,8 @@ And for stage 8's (`9d603bd1`), on pull request #370: "De Novo checks" and "Chec
 And for stage 9's (`3d63e5f4`), on pull request #372: "De Novo checks" and "Checks".
 
 And for stage 10's (`08dbde8b`), on pull request #373: "De Novo checks" and "Checks".
+
+And for stage 11's (`4028bd0c`), on pull request #374: "De Novo checks" and "Checks".
 
 Stage 11 as last verified (cloud session on Linux, the committed data): 1,337 unit tests; both
 backtests, the severe recession and the stress test of runs pass as they did; a ten-year game
