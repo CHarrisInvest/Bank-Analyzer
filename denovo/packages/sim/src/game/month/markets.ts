@@ -66,7 +66,11 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (!state.industry || !state.markets || !markets || !depositClearing) return;
         const counties = state.regional && regional && regional.count === markets.counties ? state.regional.growth.subarray(GROWTH_AT.deposits * regional.count, (GROWTH_AT.deposits + 1) * regional.count) : null;
         const visitor = state.franchise && franchise ? { guest: state.franchise, ...guestOffer(state, state.franchise, franchise) } : undefined;
-        work.depositFactors = depositClearing.clear(state.markets, state.industry, counties, visitor);
+        // Banks being run on lose the month's share of their deposits in every county before the rest is cleared (08 §8).
+        const banks = state.industry;
+        const running = industryMonth?.runs;
+        const runs = running ? { uninsuredShare: catalog.uninsuredShare, insuredShare: config.runs.run.insuredShare, runnableShare: (bank: number) => running.runnableShare(banks, bank) } : undefined;
+        work.depositFactors = depositClearing.clear(state.markets, state.industry, counties, visitor, runs);
       },
       // Loans: what each county's lenders were repaid this month, with the county's growth, is lent again and split among them.
       (state, ctx) => {
@@ -107,6 +111,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           credit: industryCreditEnv(state, ctx),
           daysInMonth: calendar.daysInMonth(ctx.month),
           quarterEnd: calendar.isQuarterEnd(ctx.month),
+          facility: state.runs.facilityMonths > 0,
           ...(work.depositFactors ? { depositLineFactor: work.depositFactors } : {}),
           ...(work.loanOriginations ? { loanOriginations: work.loanOriginations, loanRateDispersion: config.marketDynamics.loans.rateDispersion } : {}),
         });

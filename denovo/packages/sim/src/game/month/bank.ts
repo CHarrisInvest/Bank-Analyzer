@@ -143,7 +143,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (result.collateralShort > 0) alert({ kind: 'collateralShort', severity: 'amber', amount: result.collateralShort });
         // The board's limits on liquidity (08 §7.2): the player is told in the month the bank goes outside one. A forecast reads no alert, and so measures nothing for one.
         if (ctx.mode === 'stochastic') {
-          const measures = liquidityMeasures(catalog, bank, state.rates, fundingStandingOf(catalog, bank, state.macro), decisionsOf(state).waterfall);
+          const measures = liquidityMeasures(catalog, bank, state.rates, fundingStandingOf(catalog, state), decisionsOf(state).waterfall);
           limitsBreached(measures, decisionsOf(state).liquidityLimits).forEach((outside, at) => {
             const limit = LIQUIDITY_LIMITS[at] as (typeof LIQUIDITY_LIMITS)[number];
             if (outside && !bank.borrowings.breached[at]) alert({ kind: 'liquidityLimitBreached', severity: 'amber', limit, ratio: limitMeasure(measures, limit) ?? 0 });

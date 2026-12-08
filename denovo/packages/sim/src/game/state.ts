@@ -26,6 +26,7 @@ import { createRegionalState, type RegionalState } from '../regional/state';
 import { NO_AUTOMATION, type Automation } from '../agents/assemble';
 import { defaultSettings, type PlayerDecisions, type PlayerSettings } from './decisions';
 import { createProgramsState, type ProgramsState } from './programs';
+import { createRunsState, type RunsState } from './runs';
 
 /** The data a game starts from, built by the data pipeline and loaded by the host. */
 export interface EngineAssets {
@@ -88,7 +89,7 @@ export interface FoundingRecord {
   volatility: EconomicVolatility;
 }
 
-export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanDowngraded', 'largeLoanLeft', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'approvalGranted', 'approvalRefused', 'partnerOffers', 'partnerRecordWorse', 'participationDeclined', 'brokeredRefused', 'depositsUnsecured', 'depositRatesCapped', 'advanceRefused', 'fedFundsLinesCut', 'discountWindowUsed', 'collateralShort', 'liquidityLimitBreached', 'heldToMaturityTainted', 'investmentPolicyBreached', 'unrealizedLossesLarge', 'rateRiskLimitBreached', 'rateAssumptionOff', 'hedgeRefused', 'hedgesBeyondHedged', 'notWellCapitalized', 'deNovoLeverageShortfall', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure'] as const;
+export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanDowngraded', 'largeLoanLeft', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'approvalGranted', 'approvalRefused', 'partnerOffers', 'partnerRecordWorse', 'participationDeclined', 'brokeredRefused', 'depositsUnsecured', 'depositRatesCapped', 'advanceRefused', 'fedFundsLinesCut', 'discountWindowUsed', 'collateralShort', 'liquidityLimitBreached', 'heldToMaturityTainted', 'investmentPolicyBreached', 'unrealizedLossesLarge', 'rateRiskLimitBreached', 'rateAssumptionOff', 'hedgeRefused', 'hedgesBeyondHedged', 'runRiskElevated', 'depositRun', 'depositRunEnded', 'banksRunOn', 'emergencyFacilityOpened', 'notWellCapitalized', 'deNovoLeverageShortfall', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure'] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 /** Something the month produced that the player should see. Wording is the UI's, keyed by kind. */
@@ -96,9 +97,12 @@ export interface Alert {
   readonly kind: AlertKind;
   readonly severity: 'red' | 'amber';
   readonly month: number;
-  /** Cents, where the alert is about an amount. */
+  /** Cents, where the alert is about an amount. For `depositRun`: what the run took this month; for `depositRunEnded`: what it took in all; for `banksRunOn`: the deposits of the banks runs began at. */
   readonly amount?: number;
-  /** Decimal, where it is about a ratio; for `propertyConcentration`, how many times the supervisors' guidance the bank's lending stands at; for `partnerOffers`, `partnerRecordWorse`, `approvalGranted` and `approvalRefused`, how many. */
+  /**
+   * Decimal, where it is about a ratio; for `propertyConcentration`, how many times the supervisors' guidance the bank's lending stands at; for `partnerOffers`, `partnerRecordWorse`, `approvalGranted` and `approvalRefused`, how many.
+   * For `runRiskElevated`: the bank's run score; for `depositRun`: the share of its uninsured deposits the month took; for `banksRunOn`: how many banks; for `emergencyFacilityOpened`: the months it stays open.
+   */
   readonly ratio?: number;
   /** For `liquidityLimitBreached`: the limit the bank now stands outside, with the measure in `ratio` (days, for the survival horizon). */
   readonly limit?: LiquidityLimit;
@@ -208,6 +212,8 @@ export interface GameState {
   automation: Automation;
   /** Approvals for guaranteed lending, partners and their offers, and parts of other banks' loans on offer (07 §13-§15). */
   programs: ProgramsState;
+  /** Deposit runs (08 §8): the alarm among depositors everywhere, the emergency facility, and where the bank stands with its own depositors. */
+  runs: RunsState;
 }
 
 /**
@@ -299,5 +305,6 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     credit: createCreditState(catalog.credit, macro && regional ? regional.areaCount : null),
     automation: { ...NO_AUTOMATION },
     programs: createProgramsState(catalog),
+    runs: createRunsState(),
   };
 }

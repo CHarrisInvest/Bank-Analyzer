@@ -417,3 +417,63 @@ export function industrySecurities(model: IndustryModel, state: IndustryState, t
   }
   return { cost, unrealized, thinBanks };
 }
+
+/** One bank being run on. Dollars. */
+export interface BankRunView {
+  readonly bank: number;
+  readonly name: string;
+  /** Its domestic deposits now, and the share of them over the insurance limit. */
+  readonly deposits: number;
+  readonly uninsuredShare: number;
+  readonly score: number;
+  /** Months the run has lasted, and what it took last month. */
+  readonly months: number;
+  readonly fled: number;
+  /** What it has borrowed beyond what anyone would lend it. */
+  readonly emergency: number;
+}
+
+/** Deposit runs among the other banks (08 §8). Dollars. */
+export interface IndustryRunsView {
+  readonly banks: number;
+  /** Banks being run on, their domestic deposits, and what the runs took last month. */
+  readonly running: number;
+  readonly runningDeposits: number;
+  readonly fled: number;
+  /** Banks whose depositors are uneasy: a score at or over `watch`, and not yet run on. */
+  readonly uneasy: number;
+  /** Banks that have run out of liquidity and are kept open on emergency borrowing, and what they owe so. */
+  readonly onEmergency: number;
+  readonly emergencyOwed: number;
+  /** The banks being run on or kept open on emergency borrowing, largest first, as many as asked for. */
+  readonly largest: readonly BankRunView[];
+}
+
+export function industryRuns(model: IndustryModel, state: IndustryState, most = 10, watch = Number.POSITIVE_INFINITY): IndustryRunsView {
+  const found: BankRunView[] = [];
+  let running = 0;
+  let runningDeposits = 0;
+  let fled = 0;
+  let uneasy = 0;
+  let onEmergency = 0;
+  let emergencyOwed = 0;
+  for (let b = 0; b < model.count; b++) {
+    const months = state.runMonths[b] as number;
+    const emergency = state.emergency[b] as number;
+    if (months === 0 && (state.runScore[b] as number) >= watch) uneasy += 1;
+    if (months === 0 && !(emergency > 0)) continue;
+    const held = bankDeposits(model, state, b);
+    if (months > 0) {
+      running += 1;
+      runningDeposits += held.domestic;
+      fled += state.runFled[b] as number;
+    }
+    if (emergency > 0) {
+      onEmergency += 1;
+      emergencyOwed += emergency;
+    }
+    found.push({ bank: b, name: model.banks[b]?.name ?? '', deposits: held.domestic, uninsuredShare: held.uninsuredShare, score: state.runScore[b] as number, months, fled: state.runFled[b] as number, emergency });
+  }
+  found.sort((a, b) => b.deposits + b.fled - (a.deposits + a.fled) || a.bank - b.bank);
+  return { banks: model.count, running, runningDeposits, fled, uneasy, onEmergency, emergencyOwed, largest: found.slice(0, most) };
+}

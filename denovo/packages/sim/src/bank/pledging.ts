@@ -18,7 +18,7 @@ import type { Catalog } from './catalog';
 import type { DepositBook } from './deposit-book';
 import type { LoanBook } from './loan-book';
 import type { MarketRates } from './market-rates';
-import { classMarketValues } from './securities-book';
+import { classMarketValues, securitiesCost } from './securities-book';
 
 const HOME_LOAN_BANK = SECURED_LENDERS.indexOf('homeLoanBank');
 const DISCOUNT_WINDOW = SECURED_LENDERS.indexOf('discountWindow');
@@ -97,9 +97,11 @@ function securitiesFor(owed: number, loans: number, lendable: number): number {
 
 /**
  * The bank's collateral against what it owes. `owed` is what each secured lender is owed: the
- * bank's books as they stand, unless the funding step is working out what to borrow.
+ * bank's books as they stand, unless the funding step is working out what to borrow. With
+ * `atCost` the Federal Reserve lends against securities at what they cost, without a haircut:
+ * the emergency facility is open (08 §8).
  */
-export function collateralPosition(catalog: Catalog, bank: PlayerBank, rates: MarketRates, owed: SecuredBorrowing = securedBorrowing(bank)): CollateralPosition {
+export function collateralPosition(catalog: Catalog, bank: PlayerBank, rates: MarketRates, owed: SecuredBorrowing = securedBorrowing(bank), atCost = false): CollateralPosition {
   const required = collateralRequired(catalog, bank.deposits);
   let availableForSale = 0;
   let heldToMaturity = 0;
@@ -116,7 +118,8 @@ export function collateralPosition(catalog: Catalog, bank: PlayerBank, rates: Ma
   });
   const worth = availableForSale + heldToMaturity;
   const share = (l: number) => (worth > 0 ? (weighted[l] as number) / worth : 0);
-  const lendable = { homeLoanBank: share(HOME_LOAN_BANK), discountWindow: share(DISCOUNT_WINDOW), repurchase: share(REPURCHASE) };
+  const cost = atCost ? securitiesCost(catalog, bank.securities) : null;
+  const lendable = { homeLoanBank: share(HOME_LOAN_BANK), discountWindow: cost ? (worth > 0 ? (cost.afs + cost.htm) / worth : 0) : share(DISCOUNT_WINDOW), repurchase: share(REPURCHASE) };
   const loans = loanCollateral(catalog, bank.loans);
   const pledged = {
     repurchase: securitiesFor(owed.repurchase, 0, lendable.repurchase),

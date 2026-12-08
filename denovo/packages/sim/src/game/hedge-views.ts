@@ -134,7 +134,7 @@ export function withHedgeOrders<S extends Pick<GameState, 'bank' | 'rates' | 'me
   return { ...state, bank: { ...bank, hedges: book } };
 }
 
-export function hedgesView(catalog: Catalog, state: Pick<GameState, 'bank' | 'rates' | 'settings' | 'decisions' | 'meta' | 'macro'>): HedgesView {
+export function hedgesView(catalog: Catalog, state: Pick<GameState, 'bank' | 'rates' | 'settings' | 'decisions' | 'meta' | 'macro' | 'runs'>): HedgesView {
   const config = catalog.config.hedges;
   const { bank, rates } = state;
   const book = bank.hedges;
@@ -164,7 +164,7 @@ export function hedgesView(catalog: Catalog, state: Pick<GameState, 'bank' | 'ra
   }));
   const month = book.month;
   return {
-    open: hedgingOpen(catalog, fundingStandingOf(catalog, bank, state.macro)),
+    open: hedgingOpen(catalog, fundingStandingOf(catalog, state)),
     index: { id: config.index, rate: index },
     dealerSpread: dealerSpread(catalog, assets),
     smallestNotional: config.smallestNotional,

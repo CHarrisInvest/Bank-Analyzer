@@ -109,17 +109,23 @@ export interface FundingStanding {
   readonly category: PcaCategory;
   /** How stressed credit markets are: 0 in ordinary markets to 1 at their worst. */
   readonly marketStress: number;
+  /** True while the bank's own depositors are running (08 §8): those who lend without collateral, and brokers, then stand back, as in the stress scenario its survival is reckoned on. */
+  readonly run?: boolean;
+  /** True while the emergency facility is open: the Federal Reserve lends against securities at what they cost, without a haircut. */
+  readonly facility?: boolean;
+  /** The share of what its collateral would secure at the discount window that the bank can raise this month: all of it, but in the month a run on it begins, when collateral cannot be pledged as fast as money leaves. */
+  readonly windowInTime?: number;
 }
 
 export const ORDINARY_STANDING: FundingStanding = { category: 'wellCapitalized', marketStress: 0 };
 
-/** `marketStress` is the stress of the market loans are sold into (`SaleMarket.stress`), which runs from 1. */
-export function fundingStanding(catalog: Catalog, bank: PlayerBank, saleStress: number): FundingStanding {
+/** `marketStress` is the stress of the market loans are sold into (`SaleMarket.stress`), which runs from 1. `panic` says whether the bank is being run on and whether the emergency facility is open. */
+export function fundingStanding(catalog: Catalog, bank: PlayerBank, saleStress: number, panic: { readonly run: boolean; readonly facility: boolean; readonly windowInTime?: number } = { run: false, facility: false }): FundingStanding {
   const capital = bank.capital;
   // The community bank leverage ratio framework has no category of its own: a bank that does not meet it is judged by the risk-based one, and at best adequately capitalized.
   const category: PcaCategory = !capital || capital.wellCapitalized ? 'wellCapitalized' : capital.category === 'wellCapitalized' ? 'adequatelyCapitalized' : capital.category;
   const highest = catalog.config.sales.market.highestStress;
-  return { category, marketStress: highest > 1 ? Math.min(1, Math.max(0, (saleStress - 1) / (highest - 1))) : 0 };
+  return { category, marketStress: highest > 1 ? Math.min(1, Math.max(0, (saleStress - 1) / (highest - 1))) : 0, run: panic.run, facility: panic.facility, windowInTime: panic.windowInTime ?? 1 };
 }
 
 /** True where a category is at least as good as `least`. */
@@ -150,6 +156,12 @@ export function advanceRate(catalog: Catalog, rates: MarketRates, termMonths: nu
 /** True where the bank, on its capital, may join the Home Loan Bank, and take or renew an advance. */
 export function homeLoanBankOpen(catalog: Catalog, standing: FundingStanding): boolean {
   return categoryAtLeast(standing.category, catalog.config.borrowing.homeLoanBank.leastCategory);
+}
+
+/** What the discount window lends this month of what the bank's collateral would secure there: less in the month a run begins. */
+export function windowInTime(standing: FundingStanding, room: number): number {
+  const share = standing.windowInTime ?? 1;
+  return share >= 1 ? room : Math.max(0, Math.floor(room * share));
 }
 
 /** True where the bank, on its capital, may borrow at the discount window. */

@@ -26,6 +26,7 @@ import type { IndustryModel } from '../industry/model';
 import { industryFailures, industryStateProblem } from '../industry/state';
 import { settingsProblem } from '../game/decisions';
 import { programsProblem } from '../game/programs';
+import { runsStateProblem } from '../game/runs';
 import { creditStateProblem } from '../credit/conditions';
 import type { MarketModel } from '../markets/model';
 import { marketFailures, marketStateProblem } from '../markets/state';
@@ -34,7 +35,7 @@ import { regionalStateProblem } from '../regional/state';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`: a save of an older version is refused. */
-export const SAVE_VERSION = 33;
+export const SAVE_VERSION = 34;
 const CONTAINER_VERSION = 2;
 const MAGIC = [0x44, 0x4e, 0x53, 0x56]; // "DNSV"
 const PREFIX = MAGIC.length + 1 + 4;
@@ -202,6 +203,8 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
   if (programsWrong) return { code: 'incompatible', message: `this save was made with different programs: ${programsWrong}` };
   const creditWrong = creditStateProblem(catalog.credit, state.credit, state.regional && regional ? regional.areaCount : null);
   if (creditWrong) return { code: 'incompatible', message: `this save was made with a different credit model: ${creditWrong}` };
+  const runsWrong = runsStateProblem(state.runs);
+  if (runsWrong) return { code: 'corrupt', message: runsWrong };
   if (state.industry) {
     if (!industry) return { code: 'incompatible', message: 'this save has other banks in it, and the game was started here without their data' };
     const wrong = industryStateProblem(industry, state.industry);

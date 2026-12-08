@@ -24,6 +24,7 @@ import { officesConfig, type OfficesConfig } from './network';
 import { newGameConfig, type NewGameConfig } from './new-game';
 import { outlookConfig, type OutlookConfig } from './outlook';
 import { liquidityConfig, type LiquidityConfig } from './liquidity';
+import { runsConfig, type RunsConfig } from './runs';
 import { playerDefaults, type PlayerDefaults } from './player';
 import { policiesConfig, type PoliciesConfig } from './policies';
 import { prepaymentConfig, type PrepaymentConfig } from './prepayment';
@@ -78,6 +79,8 @@ export interface BankConfig {
   /** Wholesale borrowing and its collateral; then the contingency funding waterfall, what spare cash does and the limits on liquidity. */
   readonly borrowing: BorrowingConfig;
   readonly liquidity: LiquidityConfig;
+  /** Deposit runs: what a bank's run score is made of, what a run takes, contagion and the emergency facility. */
+  readonly runs: RunsConfig;
   readonly player: PlayerDefaults;
   readonly game: GameConfig;
   readonly newGame: NewGameConfig;
@@ -125,6 +128,7 @@ export const bankConfig: BankConfig = {
   capital: capitalConfig,
   borrowing: borrowingConfig,
   liquidity: liquidityConfig,
+  runs: runsConfig,
   player: playerDefaults,
   game: gameConfig,
   newGame: newGameConfig,

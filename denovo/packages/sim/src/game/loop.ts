@@ -18,6 +18,7 @@ import { homeLoanBankOpen } from '../bank/borrowing';
 import { heldToMaturityOpen } from '../bank/securities-book';
 import { closeHedge, hedgingOpen, markHedges, openHedge } from '../bank/hedges';
 import { hedgesView, withHedgeOrders, type HedgesView } from './hedge-views';
+import { runsView, type RunsView } from './run-views';
 import type { HedgeOrder } from './decisions';
 import { fundingStandingOf } from './sales';
 import { brokeredAllowed } from '../bank/wholesale';
@@ -134,8 +135,10 @@ export interface Engine {
   /**
    * For test harnesses only, never the game: plays the real month loop, invariants and all, with
    * the economy made to follow `path` instead of being simulated (22_calibration_and_validation.md §3).
+   * Nothing is drawn for the banks' credit, nor for their depositors unless `runs` asks for it: a
+   * replay of the banks' own past has no runs in it, a stress test of runs does.
    */
-  playAlong(state: GameState, path: MacroPath, months: number): TurnResult[];
+  playAlong(state: GameState, path: MacroPath, months: number, options?: { readonly runs?: boolean }): TurnResult[];
   /** A save file of the game as it stands; `savedAt` is the host's timestamp for the save list. */
   save(state: GameState, savedAt?: string | null): Uint8Array;
   /** Opens a save file; throws `SaveError` if it cannot be opened. */
@@ -172,6 +175,8 @@ export interface Engine {
   rateRisk(state: GameState, options?: { readonly dynamic?: boolean; readonly orders?: readonly HedgeOrder[] }): RateRiskView;
   /** Treasury > Hedges: the swaps, caps and floors the bank holds and what each is worth, what a new one would cost, what there is to hedge, the cash its dealer holds, and the mortgages sold forward. */
   hedges(state: GameState): HedgesView;
+  /** Bank > Liquidity (run risk) and the Industry screens: the bank's run score and what it is made of, what a run could reach and the one under way, the alarm among depositors everywhere, the emergency facility, and the other banks being run on. */
+  runs(state: GameState): RunsView;
   /** Lending > Programs: approvals for guaranteed lending, and the partners who send loans. */
   programs(state: GameState): ProgramsView;
   /** Lending > Participations: parts of loans sold to other banks, and parts of theirs on offer and bought. */
@@ -184,7 +189,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const regional = options.assets?.regional ? buildRegionalModel(config.regional, options.assets.regional, catalog.macro) : null;
   const industry = options.assets?.industry ? buildIndustryModel(config.industry, config.tiers, config.cohorts.aiSeasoningBucketMonths, options.assets.industry, industryCreditParts(config), config.cohorts.aiTiersMerged, config.depositBehavior.mixShift) : null;
   const markets = industry && options.assets?.markets ? buildMarketModel(config.markets, config.marketDynamics, industry, options.assets.markets) : null;
-  const industryMonth = industry ? createIndustryMonth(industry) : null;
+  const industryMonth = industry ? createIndustryMonth(industry, { runs: config.runs, borrowing: config.borrowing, capital: config.capital, loans: config.loanProducts }) : null;
   const depositClearing = industry && markets ? createDepositClearing(config.marketDynamics, markets, industry) : null;
   const loanClearing = industry && markets ? createLoanClearing(config.marketDynamics, markets, industry) : null;
   const fundingNeed = { deposits: config.marketDynamics.deposits.fundingNeed, loans: config.marketDynamics.loans.fundingNeed };
@@ -248,9 +253,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     const runner = createTickRunner<GameState, BankConfig>({ calendar, config, steps, invariants, checkInvariants, mode, ...(options.clock ? { clock: options.clock } : {}) });
     return {
       advanceMonth: (state: GameState) => runner.advanceMonth(state),
-      /** Makes the economy follow `path` for the months that follow, or simulates it again when null. */
-      drive(path: MacroPath | null) {
+      /** Makes the economy follow `path` for the months that follow, or simulates it again when null. With `runs`, depositors' runs are drawn along it as in a game. */
+      drive(path: MacroPath | null, runs = false) {
         work.driven = path;
+        work.drivenRuns = path !== null && runs;
       },
     };
   }
@@ -352,9 +358,9 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         participations: new Map(participations.offers.filter((offer) => offer.expires >= state.meta.monthIndex).map((offer) => [offer.id, offer.amount])),
         wellCapitalized: state.bank.capital ? state.bank.capital.wellCapitalized : true,
         brokeredAllowed: brokeredAllowed(catalog, state.bank.capital),
-        homeLoanBank: { member: state.bank.borrowings.member, open: homeLoanBankOpen(catalog, fundingStandingOf(catalog, state.bank, state.macro)) },
+        homeLoanBank: { member: state.bank.borrowings.member, open: homeLoanBankOpen(catalog, fundingStandingOf(catalog, state)) },
         heldToMaturityOpen: heldToMaturityOpen(state.bank.securities, state.meta.monthIndex),
-        hedges: { held: state.bank.hedges.held.map((hedge) => hedge.id), open: hedgingOpen(catalog, fundingStandingOf(catalog, state.bank, state.macro)) },
+        hedges: { held: state.bank.hedges.held.map((hedge) => hedge.id), open: hedgingOpen(catalog, fundingStandingOf(catalog, state)) },
       });
       if (!result.ok) return result;
       startFromLastDecided(catalog, state.settings, settings, patch, state.decisions);
@@ -403,6 +409,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       );
     },
     hedges: (state) => hedgesView(catalog, state),
+    runs: (state) => runsView(catalog, industry, state),
     programs: (state) => programsView(catalog, state),
     participations: (state) => participationsView(catalog, sellersFor(state.setup.homeState), state),
     advanceMonth: (state) => turn(runner, state),
@@ -457,8 +464,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       ) as unknown as Fan['figures'];
       return { paths, months: monthsAhead, figures, shareClosed: runs.filter((run) => run.length < months).length / paths };
     },
-    playAlong(state, path, months) {
-      runner.drive(path);
+    playAlong(state, path, months, options) {
+      runner.drive(path, options?.runs === true);
       try {
         return Array.from({ length: months }, () => turn(runner, state));
       } finally {

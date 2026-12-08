@@ -311,6 +311,16 @@ export interface DepositVisitor {
   readonly terms?: readonly GuestTerms[];
 }
 
+/** What the clearing needs to take a month of the banks' runs out of the markets (08 §8). */
+export interface DepositRuns {
+  /** By segment: the share of its money that is over the insurance limit. */
+  readonly uninsuredShare: ArrayLike<number>;
+  /** Insured balances leave at this share of the rate at which uninsured ones do. */
+  readonly insuredShare: number;
+  /** The share of a bank's deposits that no insurance and no collateral covers. */
+  runnableShare(bank: number): number;
+}
+
 export interface DepositClearing {
   /**
    * Clears a month of deposits: moves every holder's balances in `state`, and returns for every
@@ -318,9 +328,12 @@ export interface DepositClearing {
    * `countyGrowth` is each county's deposit growth this month at a yearly rate; null where the
    * game has no regional economy. A `visitor` is cleared with everyone else: what leaves it and
    * what it gains are written to it, with what it faced in each of its counties. Its balances
-   * are not moved here; they follow its own books.
+   * are not moved here; they follow its own books. With `runs`, a bank being run on
+   * (`banks.runRate`) first loses the month's share of its deposits in every county, from the
+   * kinds of depositor whose money is over the insurance limit most of all: the money leaves the
+   * county's banks altogether, and what it came to is written to `banks.runFled`.
    */
-  clear(state: MarketState, banks: IndustryState, countyGrowth: ArrayLike<number> | null, visitor?: DepositVisitor): Float64Array;
+  clear(state: MarketState, banks: IndustryState, countyGrowth: ArrayLike<number> | null, visitor?: DepositVisitor, runs?: DepositRuns): Float64Array;
 }
 
 export function createDepositClearing(dynamics: MarketDynamicsConfig, model: MarketModel, industry: IndustryModel): DepositClearing {
@@ -362,6 +375,103 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
   let pull = new Float64Array(room);
   let leaving = new Float64Array(room);
 
+  /** Bank × segment: the share of a bank's deposits that its run takes this month; read only for a bank being run on. */
+  const runLeaving = new Float64Array(n * S);
+  const runBanks: number[] = [];
+  const runWhole = new Uint8Array(S);
+  const channelLeaving = new Float64Array(K * S);
+  const channelKept = new Float64Array(K);
+  const poolKeep = new Float64Array(pools);
+
+  /**
+   * Takes the month of every run out of the markets. A bank's own share of uninsured money is
+   * spread over the kinds of depositor it has by how much of each kind's money is over the limit;
+   * what it holds through a channel leaves the channel, and its share of the channel falls.
+   */
+  function takeRuns(state: MarketState, banks: IndustryState, runs: DepositRuns): void {
+    runBanks.length = 0;
+    for (let b = 0; b < n; b++) if ((banks.runRate[b] as number) > 0) runBanks.push(b);
+    if (runBanks.length === 0) return;
+    for (const b of runBanks) {
+      const rate = banks.runRate[b] as number;
+      let held = 0;
+      let over = 0;
+      for (let s = 0; s < S; s++) {
+        held += before[b * S + s] as number;
+        over += (before[b * S + s] as number) * (runs.uninsuredShare[s] as number);
+      }
+      // Each kind's uninsured share is scaled so that together they come to the bank's own; a kind that would be uninsured more than wholly is taken as wholly so, and the rest make up for it.
+      let left = runs.runnableShare(b) * held;
+      let scale = held > 0 && over > 0 ? left / over : 0;
+      runWhole.fill(0);
+      for (let pass = 0; pass < S; pass++) {
+        let more = false;
+        let base = 0;
+        for (let s = 0; s < S; s++) {
+          if (runWhole[s]) continue;
+          if ((runs.uninsuredShare[s] as number) * scale >= 1) {
+            runWhole[s] = 1;
+            left -= before[b * S + s] as number;
+            more = true;
+          } else base += (before[b * S + s] as number) * (runs.uninsuredShare[s] as number);
+        }
+        if (!more) break;
+        scale = base > 0 ? Math.max(0, left) / base : 0;
+      }
+      let fled = 0;
+      for (let s = 0; s < S; s++) {
+        const exposed = runWhole[s] ? 1 : Math.min(1, (runs.uninsuredShare[s] as number) * scale);
+        const leaving = held > 0 ? Math.min(1, rate * (exposed + runs.insuredShare * (1 - exposed))) : 0;
+        runLeaving[b * S + s] = leaving;
+        fled += (before[b * S + s] as number) * leaving;
+      }
+      banks.runFled[b] = fled * (model.depositScale[b] as number);
+    }
+    for (let h = 0; h < H; h++) {
+      if (model.holderKind[h] !== BANK) continue;
+      const owner = model.holderOwner[h] as number;
+      if (!((banks.runRate[owner] as number) > 0)) continue;
+      for (let s = 0; s < S; s++) state.deposits[h * S + s] = (state.deposits[h * S + s] as number) * (1 - (runLeaving[owner * S + s] as number));
+    }
+    // What a bank holds through a channel: the channel loses it in every county, and the bank's share of the channel falls by as much.
+    channelLeaving.fill(0);
+    let any = false;
+    for (let k = 0; k < pools; k++) {
+      poolKeep[k] = 1;
+      const bank = model.poolBank[k] as number;
+      if (!((banks.runRate[bank] as number) > 0)) continue;
+      const channel = model.poolChannel[k] as number;
+      const share = state.poolShare[k] as number;
+      let total = 0;
+      let lost = 0;
+      for (let s = 0; s < S; s++) {
+        const amount = channelBefore[channel * S + s] as number;
+        total += amount;
+        lost += amount * (runLeaving[bank * S + s] as number);
+        channelLeaving[channel * S + s] = (channelLeaving[channel * S + s] as number) + share * (runLeaving[bank * S + s] as number);
+      }
+      if (total > 0 && share > 0) {
+        poolKeep[k] = 1 - lost / total;
+        any = true;
+      }
+    }
+    if (!any) return;
+    for (let h = 0; h < H; h++) {
+      if (model.holderKind[h] !== CHANNEL) continue;
+      const owner = model.holderOwner[h] as number;
+      for (let s = 0; s < S; s++) state.deposits[h * S + s] = (state.deposits[h * S + s] as number) * (1 - (channelLeaving[owner * S + s] as number));
+    }
+    channelKept.fill(0);
+    for (let k = 0; k < pools; k++) {
+      state.poolShare[k] = (state.poolShare[k] as number) * (poolKeep[k] as number);
+      channelKept[model.poolChannel[k] as number] = (channelKept[model.poolChannel[k] as number] as number) + (state.poolShare[k] as number);
+    }
+    for (let k = 0; k < pools; k++) {
+      const kept = channelKept[model.poolChannel[k] as number] as number;
+      if (kept > 0) state.poolShare[k] = (state.poolShare[k] as number) / kept;
+    }
+  }
+
   /** Each bank's deposits in the markets by segment: its branches', and its share of each channel it reaches counties through. */
   function bankSegments(state: MarketState, channelTotals: Float64Array, out: Float64Array): void {
     out.fill(0);
@@ -380,7 +490,7 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
     }
   }
 
-  function clear(state: MarketState, banks: IndustryState, countyGrowth: ArrayLike<number> | null, visitor?: DepositVisitor): Float64Array {
+  function clear(state: MarketState, banks: IndustryState, countyGrowth: ArrayLike<number> | null, visitor?: DepositVisitor, runs?: DepositRuns): Float64Array {
     const guest = visitor?.guest;
     if (visitor && guest) {
       guest.counties.forEach((county, k) => (visitorAt[county] = k));
@@ -400,6 +510,8 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
     // What the nation's banks pay, for a newcomer to be set against.
     nationalSegmentRates(perceived, S, industry, banks, national);
     bankSegments(state, channelBefore, before);
+    // Runs come out first: what each bank's deposit lines moved by is measured from before them.
+    if (runs) takeRuns(state, banks, runs);
 
     // A channel has moved as the banks behind it have, and grows as they mean to, by their shares of it.
     channelRate.fill(0);

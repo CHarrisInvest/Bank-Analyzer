@@ -70,6 +70,8 @@ export interface MonthWork {
   readonly segmentTerms: SegmentTerms[];
   /** When set, the economy follows this path instead of being simulated. */
   driven: MacroPath | null;
+  /** True where depositors' runs are drawn even while the economy follows a path: a stress test of runs asks for it, a replay of the banks' past does not. */
+  drivenRuns: boolean;
   /** How far the policy rate moved this month. */
   policyMove: number;
   /** The month's approvals as they close, after the pipeline. */
@@ -105,6 +107,7 @@ export function createMonthWork(parts: EngineParts): MonthWork {
     depositLines: Float64Array.from(catalog.segmentLines),
     segmentTerms: [],
     driven: null,
+    drivenRuns: false,
     policyMove: 0,
     closing: createClosings(catalog),
     partnerWork: createPartnerLending(catalog),

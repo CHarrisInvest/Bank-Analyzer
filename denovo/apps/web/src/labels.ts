@@ -1,6 +1,6 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
 import type { CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, EconomicVolatility, FundingStep, InvestMethod, LiquidityLimit, LoanFamily, ManagementStyle, SecuritySector, SpareCashUse } from '@denovo/config';
-import { feesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, securitiesConfig, segmentsConfig, tiersConfig, workoutsConfig } from '@denovo/config';
+import { feesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, tiersConfig, workoutsConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, MonthRef, StopCondition } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
 import type { LoadFailure } from './engine/api';
@@ -202,6 +202,18 @@ export function alertText(alert: Alert): string {
       return `Hedges of ${money(alert.amount)} were not written: a dealer writes a hedge for a bank with the capital to stand behind it, of at least ${formatMoney(hedgesConfig.smallestNotional * 100)}, and for no more than the bank has to hedge.`;
     case 'hedgesBeyondHedged':
       return `The bank’s hedges of ${HEDGED_ITEM_NAMES[alert.policy ?? ''] ?? 'its balances'} now come to ${money(alert.amount)} more than it holds of them. A hedge with nothing behind it is a bet on rates.`;
+    case 'runRiskElevated':
+      return `The bank’s depositors are uneasy. Its run score is ${(alert.ratio ?? 0).toFixed(2)}, and a run may begin from ${runsConfig.score.threshold}. They weigh how much of their money is over the insurance limit, the bank’s capital with its unrealized losses counted, and what it has been losing.`;
+    case 'depositRun':
+      return `Depositors are running. ${money(alert.amount)} left this month, ${formatPercent(alert.ratio ?? 0, { kind: 'ratio', decimals: 0 })} of what the bank held over the insurance limit. While the run lasts other banks lend it nothing on its lines and brokers sell none of its certificates.`;
+    case 'depositRunEnded':
+      return `The run on the bank is over. It took ${money(alert.amount)} of deposits in all.`;
+    case 'banksRunOn':
+      return (alert.ratio ?? 1) > 1
+        ? `Runs began at ${String(alert.ratio)} other banks holding ${money(alert.amount)} of deposits. Depositors everywhere now look harder at banks like them: those with much uninsured money and losses on their securities.`
+        : `A run began at another bank holding ${money(alert.amount)} of deposits. Depositors everywhere now look harder at banks like it: those with much uninsured money and losses on their securities.`;
+    case 'emergencyFacilityOpened':
+      return `The Federal Reserve opened an emergency facility for ${String(alert.ratio ?? runsConfig.facility.months)} months. While it is open the discount window lends against securities at what they cost, and alarm no longer spreads from one bank’s depositors to another’s.`;
     case 'propertyConcentration':
       return `Commercial real estate lending is ${(alert.ratio ?? 0).toFixed(1)} times the supervisors’ guidance for the bank’s capital. Its property loans answer more sharply to the economy while it is.`;
     case 'nonperformingLoans':
@@ -306,6 +318,11 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   rateAssumptionOff: 'Stopped because the bank’s deposits are not behaving as its measures of interest-rate risk assume.',
   hedgeRefused: 'Stopped because a hedge the bank ordered was not written in full.',
   hedgesBeyondHedged: 'Stopped because the bank’s hedges came to more than what they hedge.',
+  runRiskElevated: 'Stopped because the bank’s depositors grew uneasy.',
+  depositRun: 'Stopped because depositors are running on the bank.',
+  depositRunEnded: 'Stopped because the run on the bank ended.',
+  banksRunOn: 'Stopped because a run began at a large bank.',
+  emergencyFacilityOpened: 'Stopped because the Federal Reserve opened an emergency facility.',
   propertyConcentration: 'Stopped because commercial real estate lending is past the supervisors’ guidance.',
   nonperformingLoans: 'Stopped because many loans are 90 days late or no longer accruing.',
   notWellCapitalized: 'Stopped because the bank is no longer well capitalized.',

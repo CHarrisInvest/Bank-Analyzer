@@ -28,7 +28,7 @@ const limit = z.strictObject({ house: z.number().min(0), lowest: z.number().min(
 const byClass = z.strictObject({ standard: share, byClass: z.record(id, share) });
 
 /** Liquidity management (08_deposits_funding_liquidity.md §7): the contingency funding waterfall, what spare cash does, the limits and the measures behind them. */
-export const liquidityConfigSchema = versioned(2, {
+export const liquidityConfigSchema = versioned(3, {
   /** Of what the bank could lend out of cash and what its waterfall can raise, this many months of its operating costs are kept back: the month's bills come due after its loans are made. */
   lendingReserveExpenseMonths: z.number().min(0).max(12),
   waterfall: z.strictObject({
@@ -53,12 +53,17 @@ export const liquidityConfigSchema = versioned(2, {
   limits: z.strictObject({ liquidity: limit, loansToDeposits: limit, wholesale: limit, brokered: limit, survivalDays: limit, concentration: limit }),
   /** Concentration is the share of deposits held by this many kinds of depositor, those with the largest accounts. */
   concentrationSegments: z.number().int().min(1).max(8),
-  /** The stress scenario the survival horizon is reckoned on. */
+  /**
+   * The stress scenario the survival horizon is reckoned on: it opens with the worst run the game
+   * draws (`funding/runs.json`), on what is uninsured and secured by nothing.
+   */
   stress: z.strictObject({
     horizonMonths: z.number().int().min(1).max(36),
-    /** The share of insured and of uninsured deposits that leaves each month. */
+    /** The share of insured and of uninsured deposits that leaves each month, once the run has fallen below it. */
     runoffPerMonth: z.strictObject({ insured: share, uninsured: share }),
     commitmentsDrawnPerMonth: share,
+    /** A jump in rates, either way, in the scenario's first month: the dealer who holds cash for the bank's swaps calls for what they would lose by it. */
+    rateMove: z.number().min(0).max(0.05),
   }),
   /** The factors of the liquidity coverage and stable funding estimates. */
   coverage: z.strictObject({

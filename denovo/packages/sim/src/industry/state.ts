@@ -96,6 +96,25 @@ export interface IndustryState {
   bookChargeOffs: Float64Array;
   /** Months the credit model has been read on these banks; at 0 each bank's record and its loans by stage are yet to be set. */
   creditMonths: number;
+  /**
+   * Deposit runs (08 §8), by bank: its run score as last measured; the months a run on it has
+   * lasted, the coming one included (0 for none); the run's severity, and the share of its
+   * uninsured deposits that leaves in the month; and what the month's run took, dollars.
+   */
+  runScore: Float32Array;
+  /** By bank: its equity over assets by the books, and all in, as it last reported them (each quarter's end): what its score reads. */
+  runEquity: Float32Array;
+  runEquityAllIn: Float32Array;
+  runMonths: Uint8Array;
+  runSeverity: Float32Array;
+  runRate: Float32Array;
+  runFled: Float64Array;
+  /**
+   * By bank: what it has borrowed beyond what anyone would lend it on its lines and its collateral,
+   * dollars. It is part of its borrowing line, costs more, and marks a bank that has run out of
+   * liquidity: such a bank is kept open until resolution is built (OWNER_DECISIONS 5.P4).
+   */
+  emergency: Float64Array;
 }
 
 /** Puts what rounding left over on the largest of `count` cells from `start`, so that they add up to `total`. */
@@ -230,6 +249,14 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates, pa
     referenceLoss: new Float64Array(B),
     bookChargeOffs: new Float64Array(B),
     creditMonths: 0,
+    runScore: new Float32Array(n),
+    runEquity: new Float32Array(n).fill(1),
+    runEquityAllIn: new Float32Array(n).fill(1),
+    runMonths: new Uint8Array(n),
+    runSeverity: new Float32Array(n),
+    runRate: new Float32Array(n),
+    runFled: new Float64Array(n),
+    emergency: new Float64Array(n),
   };
   // Each book starts lent to the tiers its bank's standards approve.
   books.forEach((book, p) => {
@@ -430,6 +457,14 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
     [state.startCycle, books.length],
     [state.referenceLoss, books.length],
     [state.bookChargeOffs, books.length],
+    [state.runScore, n],
+    [state.runEquity, n],
+    [state.runEquityAllIn, n],
+    [state.runMonths, n],
+    [state.runSeverity, n],
+    [state.runRate, n],
+    [state.runFled, n],
+    [state.emergency, n],
   ];
   if (lengths.some(([list, length]) => !list || list.length !== length)) return 'this save was made with a different set of banks or loan books';
   if (!Number.isFinite(state.startStress) || !Number.isInteger(state.creditMonths) || state.creditMonths < 0) return 'the banks of the save are not valid';
@@ -492,6 +527,9 @@ export function industryFailures(model: IndustryModel, state: IndustryState, lim
       const amount = state.sheet[b * L + line] as number;
       if (amount < 0) fail(`${name(b)}: ${sheet.columns[line]} is $${amount}`);
     }
+    // Emergency borrowing is a part of the bank's borrowing line.
+    const emergency = state.emergency[b] as number;
+    if (emergency < 0 || emergency > (state.sheet[b * L + sheet.plugBorrowing] as number) + TIE_TOLERANCE) fail(`${name(b)}: emergency borrowing is $${emergency} of $${state.sheet[b * L + sheet.plugBorrowing]} borrowed`);
   }
   return failures;
 }

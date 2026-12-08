@@ -43,7 +43,7 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (!drawn) bank.loans.material.loans = [];
         // Something is kept back for the month's own bills, which come due after its loans are made.
         const bills = roundHalfAway((state.summaries.at(-1)?.noninterestExpense ?? 0) * config.liquidity.lendingReserveExpenseMonths);
-        const room = Math.max(0, lendingCapacity(catalog, bank, state.rates, roundHalfAway(totalDeposits(catalog, bank.ledger.balances) * decisionsOf(state).minimumCashShareOfDeposits), fundingStandingOf(catalog, bank, state.macro), decisionsOf(state).waterfall) - bills);
+        const room = Math.max(0, lendingCapacity(catalog, bank, state.rates, roundHalfAway(totalDeposits(catalog, bank.ledger.balances) * decisionsOf(state).minimumCashShareOfDeposits), fundingStandingOf(catalog, state), decisionsOf(state).waterfall) - bills);
         // The month's approvals join the pipeline, and what is due closes, as far as the bank's offices can close it.
         advancePipeline(catalog, bank.loans, loanPlan, lendingCapacityOf(catalog, state.franchise), work.params as BankLoanParams, closing);
         let waited = 0;

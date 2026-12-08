@@ -45,7 +45,6 @@ import {
   quoteHedge,
   RATE_LINES,
   ratePositions,
-  SAVE_VERSION,
   sellHeldForSale,
   settleCollateral,
   settleHedges,
@@ -746,7 +745,6 @@ describe('hedges in a game', () => {
     const reopened = frozen.load(frozen.save(game));
     expect(frozen.hash(reopened)).toBe(frozen.hash(game));
     expect(reopened.bank.hedges).toEqual(book);
-    expect(SAVE_VERSION).toBe(33);
     // A forecast settles and marks them too, and leaves the game as it was.
     const hash = frozen.hash(game);
     expect(frozen.forecast(game, { months: 24 }).months).toHaveLength(24);

@@ -54,7 +54,7 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const decisions = decisionsOf(state);
         const book = bank.borrowings;
         beginBorrowingMonth(catalog, bank, ctx.month);
-        const open = homeLoanBankOpen(catalog, fundingStandingOf(catalog, bank, state.macro));
+        const open = homeLoanBankOpen(catalog, fundingStandingOf(catalog, state));
         if (decisions.homeLoanBank && !book.member && open) action(state, 'funding', 'funding.joinedHomeLoanBank', joinHomeLoanBank(catalog, bank, ctx.month), false);
         let refused = 0;
         for (const order of decisions.advanceOrders) {
@@ -130,7 +130,7 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const items = work.hedgeable;
         if (items) {
           // A hedge is written against something to hedge, as far as that goes, and for a bank a dealer will face.
-          const open = hedgingOpen(catalog, fundingStandingOf(catalog, bank, state.macro));
+          const open = hedgingOpen(catalog, fundingStandingOf(catalog, state));
           const used = [...hedgeTotals(bank.hedges).notional];
           for (const order of decisions.hedgeOrders) {
             if (order.kind !== 'open') continue;
@@ -168,7 +168,7 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
           targetCash: roundHalfAway(totalAssets(catalog, balances) * (policy ? policy.targetCashShareOfAssets : decisions.cashTargetShareOfAssets)),
           autoInvest: policy,
         };
-        const funding = (work.funding = fundBank(catalog, bank, ctx.month, state.rates, fundingStandingOf(catalog, bank, state.macro), plan));
+        const funding = (work.funding = fundBank(catalog, bank, ctx.month, state.rates, fundingStandingOf(catalog, state), plan));
         // What the waterfall did, source by source: borrowed where cash was short, repaid where it was to spare.
         const moved = (control: string, change: number) => {
           if (change > 0) action(state, 'funding', `funding.borrowed${control}`, change, true, 'cashBelowMinimum');

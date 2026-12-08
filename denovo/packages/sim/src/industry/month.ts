@@ -18,6 +18,7 @@ import { createLoanFlows, createLoanProductParams } from '../kernels/loan-grid';
 import { accrueOnAverage, ageSeasoning, beginMonth, loanTotals, originate, runoff } from '../kernels/loan-kernels';
 import { approvedMix, createIndustryCredit, standardsAt, type IndustryCreditEnv, type Tightening } from './credit';
 import { TIER_SETS, type IndustryModel } from './model';
+import { createIndustryRuns, type IndustryFundingParts, type IndustryRuns } from './runs';
 import { bookIndex, bookReference, RESULT_AT, RESULT_LINES, RESULT_MONTHS, type IndustryState } from './state';
 
 const DAY_COUNT_BASIS = 365;
@@ -46,6 +47,8 @@ export interface IndustryMonthEnv {
   readonly loanOriginations?: ArrayLike<number>;
   /** How far apart lenders' rates usually are: what a bank's pricing posture is counted in. Left out, posture does not move rates. */
   readonly loanRateDispersion?: number;
+  /** True while the emergency facility is open (08 §8): the Federal Reserve lends against securities at what they cost. */
+  readonly facility?: boolean;
 }
 
 /** How a bank's deposit rates and loan pricing answer to its need for funding. */
@@ -84,9 +87,18 @@ export interface IndustryMonth {
   runOff(state: IndustryState, env: Pick<IndustryMonthEnv, 'rates' | 'cycle' | 'credit'>): LoanRunoff;
   /** The month itself. The flows returned are valid until the next call. */
   resolve(state: IndustryState, env: IndustryMonthEnv): IndustryFlows;
+  /** The banks' run scores and runs (08 §8); null where the month was built without the config for them, and no bank is then run on or held to what it could borrow. */
+  readonly runs: IndustryRuns | null;
 }
 
-export function createIndustryMonth(model: IndustryModel): IndustryMonth {
+/**
+ * With `funding`, a bank's deposits can be run on, and what it borrows beyond its lines and its
+ * collateral is emergency borrowing. Without it every bank borrows whatever it is short, as
+ * before runs were built: the tools that replay the banks' own past are built so.
+ */
+export function createIndustryMonth(model: IndustryModel, funding?: IndustryFundingParts): IndustryMonth {
+  const runs = funding ? createIndustryRuns(model, funding) : null;
+  const emergencySpread = funding ? funding.runs.otherBanks.emergencySpread : 0;
   const { count: n, sheet, books, cohortTiers: T, buckets: K, config } = model;
   const merged = T === 1;
   const { behavior } = config;
@@ -389,9 +401,15 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
       // Deposits: every line grows at the bank's pace; rates move toward what the bank offers.
       const grown = 1 + (state.depositGrowth[b] as number) / MONTHS_PER_YEAR;
       const premium = state.depositPremium[b] as number;
+      // A run (08 §8): where the county markets did not take the month's share of its deposits, it leaves the balance sheet here.
+      const running = runs !== null && (state.runRate[b] as number) > 0;
+      const exposed = running && runs ? runs.runnableShare(state, b) : 0;
+      const leaving = running && runs && !((state.runFled[b] as number) > 0) ? runs.leavingShare(state, b) : 0;
       let interestExpense = 0;
       let depositsBefore = 0;
       let depositsAfter = 0;
+      let domesticBefore = 0;
+      let fled = 0;
       for (let d = 0; d < D; d++) {
         const line = at + (sheet.deposits[d]?.line ?? 0);
         const before = state.sheet[line] as number;
@@ -399,16 +417,28 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
         const offered = paysInterest[d] ? Math.max(0, (state.depositOffered[b * D + d] as number) + premium) : 0;
         const rateAfter = rateBefore + (offered - rateBefore) * (isTime[d] ? roll : pass);
         state.depositRate[b * D + d] = rateAfter;
-        const after = before * (env.depositLineFactor ? (env.depositLineFactor[b * D + d] as number) : grown);
+        const domestic = sheet.deposits[d]?.type !== 'foreign';
+        const taken = domestic && leaving > 0 ? Math.max(0, before) * leaving : 0;
+        const after = (before - taken) * (env.depositLineFactor ? (env.depositLineFactor[b * D + d] as number) : grown);
         state.sheet[line] = after;
         cash += after - before;
         depositsBefore += before;
         depositsAfter += after;
+        if (domestic) domesticBefore += Math.max(0, before);
+        fled += taken;
         interestExpense += ((before * rateBefore + after * (state.depositRate[b * D + d] as number)) / 2) * year;
       }
       depositFactor[b] = depositsBefore > 0 ? depositsAfter / depositsBefore : 1;
-      // What is over the insurance limit moves with the bank's deposits.
-      state.uninsured[b] = (state.uninsured[b] as number) * (depositFactor[b] as number);
+      if (running) {
+        if (fled > 0) state.runFled[b] = fled;
+        // What is over the limit and secured by nothing leaves at the run's rate; the rest moves with the deposits that stayed.
+        const took = Math.min(depositsBefore, state.runFled[b] as number);
+        const stayed = depositsBefore - took;
+        state.uninsured[b] = stayed > 0 ? Math.max(0, (state.uninsured[b] as number) - Math.min(took, (state.runRate[b] as number) * exposed * domesticBefore)) * (depositsAfter / stayed) : 0;
+      } else {
+        // What is over the insurance limit moves with the bank's deposits.
+        state.uninsured[b] = (state.uninsured[b] as number) * (depositFactor[b] as number);
+      }
       // Its depositors move money between its lines as rates have moved: no cash moves, and the bank's deposits are what they were.
       for (let j = 0; j < model.shifts.length; j++) {
         const step = shiftStep[j] as number;
@@ -454,6 +484,8 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
       let borrowed = 0;
       for (const line of sheet.borrowings) borrowed += state.sheet[at + line] as number;
       interestExpense += borrowed * (state.borrowingRate[b] as number) * year;
+      // What it has borrowed beyond what anyone would lend it costs more.
+      interestExpense += (state.emergency[b] as number) * emergencySpread * year;
 
       // The rest of the income statement keeps its share of assets.
       const fees = ((model.rates.noninterestIncome[b] as number) * assets) / MONTHS_PER_YEAR;
@@ -488,6 +520,8 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
         const repaid = Math.min(state.sheet[plug] as number, cash - target);
         state.sheet[plug] = (state.sheet[plug] as number) - repaid;
         cash -= repaid;
+        // Emergency borrowing is repaid first.
+        if ((state.emergency[b] as number) > 0) state.emergency[b] = Math.max(0, Math.min((state.emergency[b] as number) - repaid, state.sheet[plug] as number));
         const invested = cash - target;
         if (invested > 0) {
           for (let q = 0; q < Q; q++) {
@@ -504,6 +538,13 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
         const borrowed = (floor - cash) / (1 - behavior.cash.floorShareOfAssets);
         state.sheet[plug] = (state.sheet[plug] as number) + borrowed;
         cash += borrowed;
+      }
+      // Its waterfall (08 §7.3): what it owes beyond what its lines and its collateral would raise is emergency borrowing. Reckoned for a bank that has just borrowed, or already owes some.
+      if (runs && (cash - (state.sheet[cashAt] as number) > 0 || (state.emergency[b] as number) > 0)) {
+        let owed = 0;
+        for (const line of sheet.borrowings) owed += Math.max(0, state.sheet[at + line] as number);
+        const beyond = Math.max(0, owed - runs.capacity(state, b, assetsNow + (cash - (state.sheet[cashAt] as number)), env.facility === true));
+        state.emergency[b] = Math.min(beyond, state.sheet[plug] as number);
       }
       state.sheet[cashAt] = cash;
 
@@ -543,5 +584,5 @@ export function createIndustryMonth(model: IndustryModel): IndustryMonth {
     return { depositFactor, loanFactor };
   }
 
-  return { decide, runOff, resolve };
+  return { decide, runOff, resolve, runs };
 }
