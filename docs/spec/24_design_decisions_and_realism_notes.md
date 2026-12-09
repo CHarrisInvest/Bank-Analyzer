@@ -7092,3 +7092,48 @@ What stage 9 and acceptance will meet: 6.8.10 is the owner's; a bank turning aro
 so the problem banks of a long game recover more often; and the fund's losses are a fraction of
 history's, for the banks that fail are mostly those whose costs outran their income.
 
+
+### 2026-12-09 — Owner's decision on 6.8.10: a Phase 6 stage 9 for the tail of the other banks' losses
+
+The owner took stage 8's recommendation (`OWNER_DECISIONS.md` 6.8.10, 6.8.10A): a stage before acceptance
+widens how far the weakest banks' losses can run above their peers' in a downturn, checked against 6.P7's
+bands, the credit calibration and both backtests. It is the next stage, **Phase 6 stage 9**; the plan's
+stages from 9 on move by one (10 Policy and Delegated modes, 11 screens, 12 acceptance), so a record
+written before this that names Phase 6's stage 9, 10 or 11 means the stage now numbered one more. It comes
+before the modes and the screens so that both are built on the failures the game will have.
+
+**Why.** Stage 8 found that a recession closes too few banks: a mild or moderate one 2 to 6 in its worst
+year (6.P7: tens), the severe recession 25 (0.6% of the banks; 6.P7: 2% to 4%), and those it closes stand
+below the industry in commercial real estate, uninsured deposits and duration. Losses at the industry's
+level are right (every kind of loan within appendix B's band in the stress layer, the credit calibration
+passing); what is missing is their spread. A downturn's losses reach a bank by its record against its
+peers' (`industry/credit.ts`): what the economy adds is held to twice its peers' (`record.standing.highest`)
+and a bad record fades a third of the way toward theirs each year (`record.fadePerYear.above`, 4.6.1). The
+banks that failed in 2009 to 2011 lost several times their peers, most of them heavy in construction, land
+development and commercial real estate.
+
+**Scope.** Within the other banks' credit model and their failures, no new mechanic:
+- a bank's standing against its peers carried further in a downturn: a higher cap on what the economy adds
+  to a weak record's losses, and a bad record fading more slowly while the economy is bad;
+- losses that the economy adds rising with a concentration in construction, land development and
+  commercial real estate past the supervisors' guidance (the same measure examiners read,
+  `credit.concentration`);
+- the industry's loss rates by product held where they are (the stress layer's bands and the credit
+  calibration), the spread taken out of the middle where the tail adds to it;
+- 6.P7's three checks held in the chain (`checks.held` all true), the two on recessions with the failure
+  layer's and the stress layer's figures, and the stage's own record of the closed banks' traits.
+
+**How it is judged.** The chain as it stands, with the two checks held: years without a recession average
+6 failures or fewer; a recession that is not severe closes tens in its worst year; the severe recession
+closes 2% to 4% of the banks in its worst year, those closed above the industry in commercial real estate,
+uninsured deposits and duration; the credit calibration and the stress layer's loss bands; the backtest of
+the other banks (2024 to 2026: 37.8% of banks' leverage in band now, its line about 37.6%) and the beta
+backtest; the default game's profit by month 36.
+
+**What it may meet, to be decided as the stage recommends (CLAUDE.md §8.8).** The backtest of 2024 to 2026
+has the least room, and replays a calm economy, where a fatter tail of a downturn should move little; a
+change that moves it is set back. Duration is the hardest of the three traits: in a downturn rates fall and
+long securities gain, so a bank long in them is not weakened by this scenario as it was by 2022's rise; the
+stage either finds it in the banks that fail or recommends judging that trait in the stress test of runs,
+where the pattern of 2023 is already held. A figure moved is a figure of `industry/books.json` or
+`regulation/resolution.json`, with the reason in the stage's entry.

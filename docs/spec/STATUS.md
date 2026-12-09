@@ -10,8 +10,10 @@ CRA; applications and charters; assessments, the fund, thresholds and step costs
 are done.** Stages 1 to 7 were merged into `de-novo` (pull requests #377 to #382; stage 7 as `4f28082`);
 stage 8 waits in pull request #383 into `de-novo` to be merged (the log, "Phase 6 stage 8"); its checks passed on GitHub. The Phase 6 plan
 is in the log ("Phase 6 plan", 2026-12-08), and the owner answered its seven decisions as recommended
-(`OWNER_DECISIONS.md` 6.P1 to 6.P7). **One decision of stage 8 waits on the owner (6.8.10, below): two of
-6.P7's failure checks are shown and not held.** **Next is Phase 6 stage 9: Policy and Delegated modes.**
+(`OWNER_DECISIONS.md` 6.P1 to 6.P7). Stage 8 found that a recession closes too few banks for two of 6.P7's
+failure checks, which are shown and not held; the owner answered 6.8.10 as recommended (6.8.10A): **next is
+Phase 6 stage 9, the tail of the other banks' losses in a downturn** (the log, "Owner's decision on 6.8.10"),
+and the plan's stages from 9 on move by one.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -81,10 +83,17 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
-**Phase 6 stage 9, Policy and Delegated modes** (the log, "Phase 6 plan"): compliance becomes an area (its
+**Phase 6 stage 9, the tail of the other banks' losses in a downturn** (the log, "Owner's decision on 6.8.10",
+which sets its scope and how it is judged): a bank's losses in a downturn able to run further above its peers'
+(`industry/credit.ts`; `industry/books.json`, `behavior.credit.record`), losses rising with a concentration in
+construction, land development and commercial real estate, the industry's loss rates by product held where they
+are; 6.P7's three checks then held in the chain (`regulation/resolution.json`, `checks.held`), beside the credit
+calibration, the stress layer's loss bands and both backtests (the backtest of 2024 to 2026 has the least room).
+
+Then **Phase 6 stage 10, Policy and Delegated modes** (the log, "Phase 6 plan", where it is stage 9): compliance becomes an area (its
 settings are `compliancePrograms` and `communityReinvestment`, `game/decisions/compliance.ts`; applications
 stay the player's own, 26 §4); capital targets in the policies that grow the bank; concentration caps as a
-lending policy; responses to regulators always ask (`26` §4). Then 10 screens (with the business plan in the
+lending policy; responses to regulators always ask (`26` §4). Then 11 screens (with the business plan in the
 new game, the charters compared, enforcement and restrictions on the Risk screens, Risk > CRA and Risk >
 Applications (`engine.applications`), deposit insurance and the thresholds on Risk > Regulatory status
 (`engine.insurance`, `engine.thresholds`), Industry > Failures (`engine.failures`: the banks closed, how each
@@ -92,7 +101,7 @@ was resolved and what it cost the fund, the exception and the special assessment
 (`engine.postMortem`), the public actions, the fund and the other banks' CRA ratings on Industry, offices
 awaiting approval on Branches and offices, and words for the patch codes `restricted` and `notInPlan` where a
 product, a partner or an approval is refused and `notAllowed` where an office, an approval or a filing waits
-after a refusal); 11 acceptance, which meets 6.8.10 as the owner answers it. Each stage in a fresh session
+after a refusal); 12 acceptance. Each stage in a fresh session
 once the owner says so (`CLAUDE.md` §8.10). Where a setting, a step of the month, a config file and a
 decision screen are added is in `CLAUDE.md` §8.7. The other banks' capital is `industry/capital.ts`, their
 exams and actions `industry/supervision.ts`, their CRA ratings `industry/cra.ts`, their deposit insurance,
@@ -107,7 +116,7 @@ applications `game/applications.ts` (filings in `game/decisions/applications.ts`
 
 ### Left for later phases
 
-- Phase 6 (each has its stage in the plan): concentration caps as a lending policy (stage 9). A recession that closes as many banks as 6.P7 asks, if the owner so answers 6.8.10 (a stage before acceptance, or acceptance itself).
+- Phase 6 (each has its stage in the plan): a recession that closes as many banks as 6.P7 asks (stage 9); concentration caps as a lending policy (stage 10).
 - Phase 7: the staff behind the thresholds' step costs and the CFPB's supervision, which are costs on the operating lines until then (6.7.6); a loan term that requires a deposit relationship (`07` §3.3; 5.7.13); fee schedules, account features and satisfaction (fees are a level until then); what making a mortgage costs in staff, and the commission on one sold (4.9.2);
   whether each loan product takes only its own share of its market (4.11.3). Operating costs
   are a fixed amount and rates on balances, fitted roughly to banks of like size at Phase 5's
@@ -136,16 +145,10 @@ applications `game/applications.ts` (filings in `game/decisions/applications.ts`
 
 ## Waiting on the owner
 
-**6.8.10: the failure check** (`OWNER_DECISIONS.md` 6.8.10; the log, "Phase 6 stage 8"). As the engine stands a
-recession closes too few banks for 6.P7's bands: a mild or moderate recession 2 to 6 in its worst year (the
-band is tens), the severe recession 25 in its worst year, 0.6% of the banks (2% to 4%), and the banks it closes
-stand below the industry in commercial real estate, uninsured deposits and duration. A downturn's losses reach
-every bank by its own record against its peers', held at no more than twice theirs and fading a third of the
-way toward theirs a year (4.6.1); the banks that failed in 2009 to 2011 lost several times what their peers
-did. The chain holds the band on years without a recession (3.1 failures a year against 6) and shows the other
-two. Recommended: a stage before acceptance that widens the tail of the other banks' losses in a downturn,
-checked against these bands, the credit calibration and both backtests. The other courses: widen 6.P7's bands
-to what the engine gives, or leave them to acceptance.
+No decision. The owner answered stage 8's 6.8.10 on 2026-12-09 as recommended (`OWNER_DECISIONS.md` 6.8.10A): a
+stage before acceptance, now Phase 6 stage 9, widens the tail of the other banks' losses in a downturn so that a
+recession closes as many banks as 6.P7 asks. Until it does, the chain holds the band on years without a recession
+(3.1 failures a year against 6) and shows the two on recessions.
 
 Phase 6 stage 8 took eleven decisions more as it recommended (`OWNER_DECISIONS.md` 6.8.1 to 6.8.9, 6.8.11,
 6.8.12), which are the owner's to read and to overturn, and answered 5.P4, 5.9.10's guarantee, 5.9.11, 6.6.12
