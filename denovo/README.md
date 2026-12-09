@@ -22,7 +22,8 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel fo
                   # change to the settings before the first month (JSON, e.g. a policy or a mode:
                   # '{"depositPolicy":{"posture":{"savings":"top"}},"modes":{"rateRisk":"manual"}}'),
                   # --digest for where the treasury's policies stand at the end (postures, the funding
-                  # rule, the band for the share hedged, what each rule would do now) and a count of
+                  # rule, the band for the share hedged, what each rule would do now; the growth gate on
+                  # lending and the compliance rule) and a count of
                   # what policies and department heads did, --credit for a line
                   # each year on late and modified loans, property held and charge-offs, --budgets to
                   # time a forecast and a preview and hold the game to the budgets of game.json, --profit to stop

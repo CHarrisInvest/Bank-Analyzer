@@ -12,6 +12,13 @@ import { allowanceRuleOf, bandOf, decideAllowance, decideDepositRates, decideFor
 import { rateAtPosition } from '../agents/deposit-policy';
 import type { FundingCalls, FundingRule, FundingSignals } from '../agents/funding-policy';
 import type { HedgeCall, RateRiskRule } from '../agents/rate-risk-policy';
+import { COMPLIANCE_CALLS, type ComplianceRule } from '../agents/compliance-policy';
+import { COMPLIANCE_PROGRAMS, type ComplianceProgram } from '@denovo/config';
+import { decideCompliancePrograms } from './decisions/compliance';
+import { capitalRoom } from '../bank/capital';
+import { bankConcentration } from './credit';
+import { complianceSignals } from './policy';
+import type { GrowthGate } from './decisions/lending';
 import type { WaterfallStep } from '../bank/funding';
 import { MORTGAGE_TRIGGER } from '../agents/credit-policy';
 import { surveyedDepositRate } from '../bank/demand';
@@ -544,7 +551,27 @@ export interface PoliciesView {
     readonly appetites: readonly PolicyChoice[];
     readonly returnFloor: number;
     readonly highestReturnFloor: number;
-    readonly house: { readonly appetite: string; readonly returnFloor: number };
+    readonly house: { readonly appetite: string; readonly returnFloor: number; readonly concentrationCap: number };
+    /** The policy's cap on construction and commercial real estate, as a multiple of the supervisors' guidance, and the least and most it may be set to. */
+    readonly concentrationCap: number;
+    readonly concentrationCapRange: { readonly lowest: number; readonly highest: number };
+    /**
+     * The growth gate (10 §4.5): what new lending is held to in the coming month (null by hand); where the bank's construction and
+     * commercial real estate stand, as multiples of the guidance, on its capital as last measured; and how far it could grow before
+     * each of its own capital targets binds, cents (below zero: how far it stands under), null before it is first measured.
+     */
+    readonly gate: { readonly inForce: GrowthGate | null; readonly construction: number; readonly commercialRealEstate: number; readonly capitalRoom: Readonly<Record<CapitalTarget, number>> | null };
+  };
+  readonly compliance: {
+    /** The player's rule, the department head's, and what the coming month runs on (null by hand). */
+    readonly rule: ComplianceRule;
+    readonly house: ComplianceRule;
+    readonly inForce: ComplianceRule | null;
+    /** The level a program standing under the standard is run at until it stands there again, and the standard. */
+    readonly restoreLevel: number;
+    readonly standard: number;
+    /** By program: the player's own level, the level for the coming month, why the rule raised it, and where the program stands. */
+    readonly programs: Readonly<Record<ComplianceProgram, { readonly own: number; readonly inForce: number; readonly call: (typeof COMPLIANCE_CALLS)[number]; readonly strength: number }>>;
   };
   readonly creditAdministration: {
     readonly stance: string;
@@ -614,6 +641,9 @@ export function decisionsView(catalog: Catalog, state: GameState, signals?: Poli
   const material = decideMaterial(catalog, settings.modes.materialLoans, settings);
   const mortgageShare = decideMortgageShare(catalog, settings.modes.mortgageSales, settings, automation.mortgageTrigger);
   const { policies } = catalog.config;
+  const concentration = bankConcentration(catalog, state);
+  // What the compliance rule makes of the programs for the coming month: the player's own by hand.
+  const compliance = decideCompliancePrograms(catalog, settings, settings.modes.compliance === 'manual' ? null : (signals?.compliance ?? complianceSignals(catalog, state)));
   const choice = (entry: { readonly id: string; readonly label: string; readonly what: string }): PolicyChoice => ({ id: entry.id, label: entry.label, what: entry.what });
   const gradeLabels = [...catalog.config.tiers.labels, ...catalog.config.material.rating.criticized];
   const player = catalog.config.player;
@@ -744,7 +774,23 @@ export function decisionsView(catalog: Catalog, state: GameState, signals?: Poli
         appetites: policies.lending.appetites.map(choice),
         returnFloor: settings.lendingPolicy.returnFloor,
         highestReturnFloor: policies.lending.returnFloor.highest,
-        house: { appetite: policies.lending.houseAppetite, returnFloor: policies.lending.returnFloor.house },
+        house: { appetite: policies.lending.houseAppetite, returnFloor: policies.lending.returnFloor.house, concentrationCap: policies.lending.concentrationCap.house },
+        concentrationCap: settings.lendingPolicy.concentrationCap,
+        concentrationCapRange: { lowest: policies.lending.concentrationCap.lowest, highest: policies.lending.concentrationCap.highest },
+        gate: {
+          inForce: settings.modes.loanPricing === 'manual' ? null : { concentrationCap: settings.modes.loanPricing === 'policy' ? settings.lendingPolicy.concentrationCap : policies.lending.concentrationCap.house },
+          construction: concentration.construction / catalog.config.credit.concentration.construction.ofCapital,
+          commercialRealEstate: concentration.commercialRealEstate / catalog.config.credit.concentration.commercialRealEstate.ofCapital,
+          capitalRoom: bank.capital ? capitalRoom(bank.capital, settings.capitalTargets).byTarget : null,
+        },
+      },
+      compliance: {
+        rule: { ...settings.compliancePolicy },
+        house: { ...policies.compliance.house },
+        inForce: settings.modes.compliance === 'manual' ? null : settings.modes.compliance === 'policy' ? { ...settings.compliancePolicy } : { ...policies.compliance.house },
+        restoreLevel: policies.compliance.restoreLevel,
+        standard: catalog.config.compliance.level.standard,
+        programs: Object.fromEntries(COMPLIANCE_PROGRAMS.map((id, i) => [id, { own: settings.compliancePrograms[id], inForce: compliance.levels[id], call: COMPLIANCE_CALLS[compliance.calls[i] ?? 0] ?? 'none', strength: state.compliance.strength[i] as number }])) as PoliciesView['compliance']['programs'],
       },
       creditAdministration: {
         stance: policies.creditAdministration.stances[settings.workoutPolicy.stance]?.id ?? '',

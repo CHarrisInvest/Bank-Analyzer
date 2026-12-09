@@ -7200,3 +7200,56 @@ scenario forced on every bank (a probe, not in the chain); the chain's ten-year 
 What the stages after will meet: the severe recession's failures are held now, so a change to the other
 banks' credit, capital or costs moves a check of the chain; and 6.9.4 is the owner's to read, with the
 recessions that are not severe measured at acceptance.
+
+### 2026-12-09 — Phase 6 stage 10: Policy and Delegated modes (`26_automation_and_delegation.md` §1, §2, §4; `10_capital_and_regulation.md` §4.5, §12, §13)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 11 of 11 steps. Nothing in the data pipeline changed. Saves are version 46. No screen
+was added (`CLAUDE.md` §8.11): the app gained the area's name and its row on Delegation, the words for one alert,
+four reasons and the new controls. Started, on the owner's word, in the session that built stage 9, and built on
+its branch (pull request #384, behind #383).
+
+**What was built.** The figures are in `player/policies.json` (`compliance`, `lending.concentrationCap`) and
+`player/defaults.json` (`styles`).
+
+- **Compliance is a tenth decision area**: by hand the programs run where the player sets them; a policy keeps
+  the player's levels and its rule raises a program standing under the standard back to it, and third-party
+  risk to what lending through partners calls for, to the policy's most; a department head does the same from
+  the standard. Outreach and community development: the player's own in a policy, the standard when delegated.
+  Its lines in the change list carry the rule's reason; taken back by hand it starts from what was in force.
+- **The growth gate** (10 §4.5): while lending is automated, the bank's own loans are held to its cap on
+  construction and commercial real estate (a multiple of the guidance, on total capital) and to the room its
+  risk-based targets leave; what is held is turned away, with an alert. While deposit pricing is automated and
+  the bank stands under its leverage target, funding adds nothing to its posture.
+- **Answers to regulators** (26 §4) stay the player's own: applications, the capital targets and elections are
+  no area, and no mode reaches them.
+- **Read models and tools**: `decisionsView().policies.compliance` (the rule in force, each program's own level,
+  level in force, why and standing) and `.lending.gate` (the cap in force, where the bank stands against the
+  guidance, its room under each target); `pnpm sim:run --digest` prints both.
+
+**Deviations and what was left out.**
+
+- The leverage target holds the deposit premium and not lending (6.10.4). The cap holds the level of commercial
+  real estate, not the guidance's growth test. Partners' loans and products taken over by hand are outside the gate.
+- Department heads recommend nothing yet (6.10.5): the inbox is Phase 11's. Standing orders and the delegation
+  scorecard stay Phase 11's.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 6.10.1 to 6.10.6).
+
+**Measured.** The pinned games and the chain's ten-year game beside the commit before (`7c0e407`), turn about; a
+commercial lender in the county markets beside the commit before, and with capital targets near their highest.
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 11 of 11, 1,486 unit tests (stage 9) | 11 of 11, 1,498 unit tests, 32 browser tests; both backtests, the severe recession, the failure check, the credit model, the stress test of runs and the industry at the start as before; the chain's game 245 ms a month, a forecast 106 ms, a preview 107 ms, the save 24.7 MB |
+| The pinned games | | every month's summary, alerts, change list and the ledger by account code the same to the cent through 120 months; re-pinned for the new settings |
+| The ten-year game: assets, deposits, equity after ten years; quarter to June 2029 | $197.8M, $158.6M, $38.6M; $0.55M | the same in every figure `sim:run` prints; at 0% of the guidance, room of $235M of average assets under its leverage target |
+| A month of it, every invariant checked (`sim:run`, turn about) | 246, 241 ms | 243, 250 ms |
+| A forecast, a preview, the save | 103, 83 ms; 123, 98 ms; 24.7 MB | 102, 98 ms; 109, 107 ms; 24.7 MB |
+| A commercial lender, Balanced, ten years: assets, loans, equity | $165.7M, $76.3M, $32.4M | the same: at 10% of the guidance on commercial real estate, never held |
+| The same with targets of 20% leverage, 30% risk-based | | the same figures: under its leverage target at the end ($2.4M short) with funding ample, so the hold changed nothing; $19.8M of risk-based room left, no loan held |
+| Its last hash (the ten-year game) | `fa4699baed0b341e` | `561924c026180dcb` |
+
+The gate binds in none of these games: a new bank's capital runs far ahead of its loans for years, and the
+supplied banks lend little on property. The tests hold it to its arithmetic (`regulation-policies.test.ts`),
+and acceptance's scripted strategies will meet it.

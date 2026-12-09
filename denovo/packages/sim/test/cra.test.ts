@@ -165,6 +165,8 @@ describe('ratings', () => {
 describe('the player’s bank', () => {
   const played = (months: number, patch?: Parameters<typeof engine.submitDecisions>[1]): GameState => {
     const state = engine.newGame(setup);
+    // A bank opens with compliance in a department head's hands: outreach and community development are set here by hand.
+    expect(engine.submitDecisions(state, { modes: { compliance: 'manual' } }).ok).toBe(true);
     if (patch) expect(engine.submitDecisions(state, patch).ok).toBe(true);
     for (let i = 0; i < months; i++) engine.advanceMonth(state);
     return state;
@@ -232,7 +234,7 @@ describe('the player’s bank', () => {
     expect(codes({ communityReinvestment: { grants: 1 } as never })).toEqual(['communityReinvestment.grants: unknown']);
     expect(engine.submitDecisions(state, { communityReinvestment: { development: 1.5 } }).ok).toBe(true);
     engine.advanceMonth(state);
-    expect(state.changes.find((change) => change.control === 'communityReinvestment.development')).toMatchObject({ from: 1, to: 1.5, mode: 'manual' });
+    expect(state.changes.find((change) => change.control === 'communityReinvestment.development')).toMatchObject({ from: 1, to: 1.5, area: 'compliance', mode: 'manual' });
   });
 
   it('keeps its record and ratings through a save', () => {

@@ -288,7 +288,11 @@ export const depositControls: ControlSet<DepositSettings, DepositDecisions> = {
       }
       // The rate moved with the market, or with the bank's own need for funding, whichever moved it more.
       const premium = digest.after.depositPremium - digest.before.depositPremium;
-      const reason: ChangeReason = Math.abs(premium) > Math.abs(to - from - premium) ? funding(digest.depositBand) : { code: 'followedMarket' };
+      // The leverage target held back what funding would have added (loans over the band): the growth gate's doing.
+      const room = digest.signals?.capitalRoom;
+      const band = funding(digest.depositBand);
+      const gated = premium < 0 && band.code === 'fundingShort' && room !== undefined && room !== null && room.leverage < 0;
+      const reason: ChangeReason = Math.abs(premium) > Math.abs(to - from - premium) ? (gated ? { code: 'belowCapitalTarget', item: 'leverage', value: room.leverage } : band) : { code: 'followedMarket' };
       changes.push({ month, area: 'depositPricing', mode: modes.depositPricing, kind: 'setting', control, from, to, unit: 'rate', reason, effect: { kind: 'annualInterestCost', amount: roundHalfAway((to - from) * (digest.depositBalances[i] as number)) } });
     });
   },

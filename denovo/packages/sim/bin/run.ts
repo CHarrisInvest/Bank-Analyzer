@@ -149,7 +149,7 @@ const USAGE = [
   '--patch (a change to the settings before the first month, as JSON, e.g.',
   '\'{"modes":{"loanPricing":"delegated"},"lendingPolicy":{"returnFloor":0.1}}\' or',
   '\'{"depositPolicy":{"posture":{"savings":"top"}},"rateRiskPolicy":{"hedgeBand":{"high":0.5}}}\'), --digest (where',
-  'the treasury\'s policies stand at the end, and a count of what the policies and department heads',
+  'the treasury\'s policies, the growth gate and the compliance rule stand at the end, and a count of what the policies and department heads',
   'changed, by area and reason), --credit (a',
   'line each year on late and modified loans, property held and charge-offs, and their averages',
   'at the end), --budgets (times a forecast and a preview on the game as it ends; an error if',
@@ -1125,6 +1125,13 @@ if (args.digest) {
   const call = r.call;
   console.log(`  Interest-rate risk: the rule hedges ${pct(r.inForce.hedgeBand.low)} to ${pct(r.inForce.hedgeBand.high)} of what there is to hedge with swaps of ${r.inForce.swapMonths} months, reviewed every ${r.everyMonths} months (next in ${r.nextReviewInMonths}).${call ? ` Now it would ${call.why === null ? 'do nothing' : `${call.open ? `write a ${call.open.instrument} of ${m(call.open.notional)}` : `close ${call.close.length} swap(s)`} (${call.why}${call.item ? `: ${call.item}` : ''})`}.` : ''}`);
   console.log(`  Mortgages: ${pct(policies.mortgageSales.forwardShareInForce)} of those made for sale are sold forward.`);
+  // The growth gate (10 §4.5) and the compliance rule (10 §12).
+  const g = policies.lending.gate;
+  const room = g.capitalRoom;
+  console.log(`  Growth gate (loan pricing ${modes.loanPricing}): ${g.inForce ? `new loans held to ${pct(g.inForce.concentrationCap)} of the guidance on construction and commercial real estate, and to the bank's capital targets` : 'none: the bank lends as far as its money goes'}. It stands at ${pct(g.construction)} of the guidance on construction and ${pct(g.commercialRealEstate)} on commercial real estate${room ? `; it could grow ${m(room.leverage)} of average assets before its leverage target binds, and ${m(Math.min(room.cet1, room.total))} of risk-weighted assets before a risk-based one does` : ''}.`);
+  const c = policies.compliance;
+  const raised = Object.entries(c.programs).filter(([, program]) => program.call !== 'none');
+  console.log(`  Compliance (${modes.compliance}): ${c.inForce ? `the rule ${c.inForce.restorePrograms ? 'restores' : 'does not restore'} a program under the standard, ${c.inForce.coverPartners ? 'covers' : 'does not cover'} lending through partners, to at most ${c.inForce.most}` : 'run by hand'}. Programs: ${Object.entries(c.programs).map(([id, program]) => `${id} ${program.inForce.toFixed(2)} (standing ${program.strength.toFixed(2)})`).join(', ')}${raised.length > 0 ? `; raised: ${raised.map(([id, program]) => `${id} (${program.call})`).join(', ')}` : ''}.`);
   console.log('Done by policies and department heads, by area, control and reason (times):');
   for (const [key, count] of [...digest.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) console.log(`  ${key}: ${count}`);
 }

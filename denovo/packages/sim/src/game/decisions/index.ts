@@ -125,7 +125,7 @@ export function startFromLastDecided(catalog: Catalog, before: PlayerSettings, s
  */
 export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, rates: MarketRates, month: number, survey: Readonly<Record<string, number>> | null = null, automation: Readonly<Automation> = NO_AUTOMATION, loans: readonly RuledLoan[] = [], wellCapitalized = true, more: DecideInputs = {}): PlayerDecisions {
   const decisions: Partial<PlayerDecisions> = { month };
-  const context = { catalog, settings, rates, month, survey, automation, loans, wellCapitalized, prevailingRates: more.prevailingRates === true, surveyRange: more.surveyRange ?? null, funding: more.funding ?? null, rateRisk: more.rateRisk ?? null, ratio: more.ratio ?? null };
+  const context = { catalog, settings, rates, month, survey, automation, loans, wellCapitalized, prevailingRates: more.prevailingRates === true, surveyRange: more.surveyRange ?? null, funding: more.funding ?? null, rateRisk: more.rateRisk ?? null, compliance: more.compliance ?? null, ratio: more.ratio ?? null };
   for (const set of SETS) Object.assign(decisions, set.decide(context));
   return laidOut(decisions as PlayerDecisions, DECISIONS_AS_SAVED);
 }

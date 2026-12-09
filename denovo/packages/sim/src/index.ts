@@ -649,7 +649,11 @@ export {
 } from './agents/assemble';
 export { allowanceOverlay, materialRuleActions, MORTGAGE_TRIGGER, mortgageTrigger, type MortgageRule, type RuledLoan } from './agents/credit-policy';
 export { squeezedLimit, standardsCalls, standardsLevel, standardsWanted, stepFloorMoves, stepHeld, stepSqueeze, stepStandards, type StandardsSignal } from './agents/lending-policy';
-export { fundingSignals, lateShares, policySignals, rateRiskSignals, saleableMortgageShare, waitingMonths } from './game/policy';
+export { complianceSignals, fundingSignals, lateShares, policySignals, rateRiskSignals, saleableMortgageShare, waitingMonths } from './game/policy';
+export { COMPLIANCE_CALL, COMPLIANCE_CALLS, complianceCalls, type ComplianceRule, type ComplianceSignals } from './agents/compliance-policy';
+export { decideCompliancePrograms } from './game/decisions/compliance';
+export { GATE_HOLDS, holdToGate, type GateHold, type GateResult } from './game/growth-gate';
+export type { GrowthGate } from './game/decisions/lending';
 export { decideForwardShare, decideFunding, decideHedges, decideWholesale, depositPositionsOf, fundingRuleOf, fundingTermsOf, newMoneyOnlyOf, rateRiskRuleOf, spareCashOf, takesNewMoneyRate, waterfallOf } from './agents/assemble';
 export { postureShift, rateAtPosition, type SurveyRange } from './agents/deposit-policy';
 export { fundingCalls, NO_FUNDING_CALLS, publicFundsBidding, type FundingCalls, type FundingRule, type FundingSignals } from './agents/funding-policy';

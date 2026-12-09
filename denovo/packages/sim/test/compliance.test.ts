@@ -57,6 +57,8 @@ const standard = Object.fromEntries(COMPLIANCE_PROGRAMS.map((id) => [id, config.
 const at = (id: ComplianceProgram) => COMPLIANCE_PROGRAMS.indexOf(id);
 const played = (months: number, patch?: Parameters<typeof engine.submitDecisions>[1]): GameState => {
   const state = engine.newGame(setup);
+  // A bank opens with compliance in a department head's hands: the programs are set here by hand.
+  expect(engine.submitDecisions(state, { modes: { compliance: 'manual' } }).ok).toBe(true);
   if (patch) expect(engine.submitDecisions(state, patch).ok).toBe(true);
   for (let i = 0; i < months; i++) engine.advanceMonth(state);
   return state;
@@ -95,7 +97,7 @@ describe('compliance programs', () => {
     // The player's own setting, listed as such once a month has been played.
     expect(engine.submitDecisions(state, { compliancePrograms: { bsaAml: 1.25 } }).ok).toBe(true);
     const turn = engine.advanceMonth(state);
-    expect(turn.changes.filter((change) => change.control === 'complianceProgram.bsaAml').map((change) => [change.from, change.to, change.area, change.mode])).toEqual([[0.5, 1.25, 'corporate', 'manual']]);
+    expect(turn.changes.filter((change) => change.control === 'complianceProgram.bsaAml').map((change) => [change.from, change.to, change.area, change.mode])).toEqual([[0.5, 1.25, 'compliance', 'manual']]);
     expect(engine.compliance(state).programs[at('bsaAml')]).toMatchObject({ level: 1.25, ownLevel: 1.25 });
   });
 
@@ -184,7 +186,7 @@ describe('examiners’ findings', () => {
     const sure: BankConfig = { ...bankConfig, compliance: { ...bankConfig.compliance, penalties: { ...bankConfig.compliance.penalties, pastDueOdds: 1 } } };
     const strict = createEngine(sure, { checkInvariants: true });
     const state = strict.newGame(setup);
-    expect(strict.submitDecisions(state, { compliancePrograms: { bsaAml: 0.5 } }).ok).toBe(true);
+    expect(strict.submitDecisions(state, { modes: { compliance: 'manual' }, compliancePrograms: { bsaAml: 0.5 } }).ok).toBe(true);
     for (let i = 0; i < 3; i++) strict.advanceMonth(state);
     recordFound(state, ['bsaAml'], 3);
     openFindings(catalog, state, 3);

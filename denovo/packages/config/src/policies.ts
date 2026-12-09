@@ -17,7 +17,7 @@ const fromGrade = z.number().int().min(-8).max(8).nullable();
  * head uses the `house` figures; a policy starts from them and is the player's to change. What
  * the securities rule starts from is in `player/defaults.json`.
  */
-export const policiesConfigSchema = versioned(2, {
+export const policiesConfigSchema = versioned(3, {
   lending: z
     .strictObject({
       /** Risk appetites: how far and how fast credit standards tighten, and the most taken of each credit tier (strongest first). */
@@ -52,6 +52,11 @@ export const policiesConfigSchema = versioned(2, {
        * month, and never the strongest `tiersKept`. A tier's limit moves in steps of `step`.
        */
       capacity: z.strictObject({ waitingMonths: z.number().gt(0).max(12), adjustmentPerMonth: z.number().gt(0).max(1), tiersKept: z.number().int().min(1).max(10), step: z.number().gt(0).max(1) }),
+      /**
+       * The most of the supervisors' guidance on construction and commercial real estate (`credit.concentration`) a policy lets
+       * the bank's lending in them reach, as a multiple of it: what a department head holds to, and the least and most a player may set.
+       */
+      concentrationCap: z.strictObject({ house: z.number().gt(0).max(10), lowest: z.number().gt(0).max(10), highest: z.number().gt(0).max(10) }).refine((cap) => cap.lowest <= cap.house && cap.house <= cap.highest, 'the house cap must lie between the least and the most'),
       source: sentence,
     })
     .refine((lending) => lending.appetites.some((entry) => entry.id === lending.houseAppetite), 'the house appetite must be among the appetites')
@@ -127,6 +132,18 @@ export const policiesConfigSchema = versioned(2, {
     house: z.strictObject({ hedgeBand: z.strictObject({ low: share, high: share }).refine((band) => band.low <= band.high, 'the band needs its low end no higher than its high end'), swapMonths: z.number().int().min(1).max(360) }),
     /** The bank's position is reviewed against the board's limits every this many months. */
     everyMonths: z.number().int().min(1).max(12),
+    source: sentence,
+  }),
+  compliance: z.strictObject({
+    /**
+     * What a department head does with the compliance programs (10 §12): raise a program standing
+     * under the standard back to it, run third-party risk at what lending through partners calls
+     * for, and take no program over `most` for either.
+     */
+    house: z.strictObject({ restorePrograms: z.boolean(), coverPartners: z.boolean(), most: z.number().min(1).max(5) }),
+    /** The level a program standing under the standard is run at until it stands there again; and what is run over what partners call for. */
+    restoreLevel: z.number().gt(1).max(5),
+    partnerMargin: z.number().min(0).max(1),
     source: sentence,
   }),
 });

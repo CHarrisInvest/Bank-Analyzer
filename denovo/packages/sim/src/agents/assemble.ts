@@ -18,6 +18,7 @@
  */
 import type { ControlMode, SpareCashUse } from '@denovo/config';
 import type { PlayerBank } from '../bank/bank';
+import type { CapitalTarget } from '../bank/capital';
 import type { Catalog } from '../bank/catalog';
 import { surveyedDepositRate } from '../bank/demand';
 import { houseWaterfall, type WaterfallStep } from '../bank/funding';
@@ -32,6 +33,7 @@ import { allowanceOverlay, materialRuleActions, MORTGAGE_TRIGGER, mortgageTrigge
 import { postureShift, type SurveyRange } from './deposit-policy';
 import { fundingCalls, NO_FUNDING_CALLS, publicFundsBidding, type FundingCalls, type FundingRule, type FundingSignals } from './funding-policy';
 import { hedgeCall, NO_HEDGE_CALL, type HedgeCall, type RateRiskRule, type RateRiskSignals } from './rate-risk-policy';
+import type { ComplianceSignals } from './compliance-policy';
 import { bandGap, moveToward, postureWanted, premiumWanted, type Band } from './funding-rule';
 import { squeezedLimit, standardsLevel, stepFloorMoves, stepHeld, stepSqueeze, stepStandards } from './lending-policy';
 
@@ -84,6 +86,10 @@ export interface PolicySignals {
   readonly funding?: FundingSignals | null;
   /** Where the bank stood against the board's limits on interest-rate risk; absent or null but in a month the position is reviewed, with interest-rate risk not run by hand. */
   readonly rateRisk?: RateRiskSignals | null;
+  /** Where its compliance programs stood; absent or null where compliance is run by hand. */
+  readonly compliance?: ComplianceSignals | null;
+  /** How far the bank could grow before each of its own capital targets binds, cents (below zero: how far it stands under), on its capital as last measured; absent or null before it is first measured. */
+  readonly capitalRoom?: Readonly<Record<CapitalTarget, number>> | null;
 }
 
 /**
@@ -141,8 +147,11 @@ export function stepAutomation(catalog: Catalog, settings: PlayerSettings, autom
     const at = automation.standards[f] ?? 0;
     return signals ? stepStandards(appetite, at, { tightening: signals.tightening[f] ?? 0, delinquency: signals.delinquency[f] ?? 0, reference: policy.lending.delinquencyReference[family] }, policy.lending.adjustmentPerMonth) : at;
   });
+  // While the bank stands under its own leverage target, automated pricing pays nothing over its posture to grow its deposits (10 §4.5: the growth gate).
+  const wanted = premiumWanted(need, bandGap(ratio, bandOf(catalog, depositPricing, settings)));
+  const leverageShort = signals?.capitalRoom ? signals.capitalRoom.leverage < 0 : false;
   return {
-    depositPremium: depositPricing === 'manual' ? 0 : moveToward(automation.depositPremium, premiumWanted(need, bandGap(ratio, bandOf(catalog, depositPricing, settings))), need.adjustmentPerMonth),
+    depositPremium: depositPricing === 'manual' ? 0 : moveToward(automation.depositPremium, leverageShort ? Math.min(0, wanted) : wanted, need.adjustmentPerMonth),
     loanPosture: loanPricing === 'manual' ? 0 : moveToward(automation.loanPosture, postureWanted(lending, bandGap(ratio, bandOf(catalog, loanPricing, settings))), lending.adjustmentPerMonth),
     standards,
     // Only a department head gives up tiers for want of capacity: a policy's limits are the player's.
