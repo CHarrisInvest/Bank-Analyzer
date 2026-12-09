@@ -470,7 +470,7 @@ export function buildCatalog(config: BankConfig): Catalog {
   const { borrowing, liquidity } = config;
   for (const role of ['fedFundsSold', 'fedFundsSoldInterest', 'homeLoanBankStock', 'homeLoanBankDividends', 'repurchaseAgreements', 'repurchaseInterestExpense', 'homeLoanBankAdvances', 'homeLoanBankInterestExpense', 'discountWindow', 'discountWindowInterestExpense'] as const) need('wholesale funding', config.coa.roles[role]);
   // What the bank borrows is kept apart from what its customers hold: no product posts to a lender's account.
-  for (const role of ['fedFundsPurchased', 'repurchaseAgreements', 'homeLoanBankAdvances', 'discountWindow', 'fedFundsSold', 'homeLoanBankStock'] as const) {
+  for (const role of ['fedFundsPurchased', 'repurchaseAgreements', 'homeLoanBankAdvances', 'discountWindow', 'fedFundsSold', 'homeLoanBankStock', 'reserveBankStock'] as const) {
     const taken = [...config.depositProducts, ...config.loanProducts].find((p) => p.ledger.balance === config.coa.roles[role]);
     if (taken) throw new RangeError(`${taken.id} posts its balances to account ${config.coa.roles[role]}, which is kept for wholesale funding`);
   }

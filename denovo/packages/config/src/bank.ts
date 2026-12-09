@@ -3,6 +3,7 @@
  * line tools and the app all start from `bankConfig`, so a new config file is named here and
  * nowhere else. A test that needs a different figure spreads it: `{ ...bankConfig, funnel: ... }`.
  */
+import { applicationsConfig, chartersConfig, type ApplicationsConfig, type ChartersConfig } from './applications';
 import { borrowingConfig, type BorrowingConfig } from './borrowing';
 import { coaConfig, type CoaConfig } from './coa';
 import { complianceConfig, type ComplianceConfig } from './compliance';
@@ -88,6 +89,9 @@ export interface BankConfig {
   readonly enforcement: EnforcementConfig;
   /** The Community Reinvestment Act: assessment areas, the tests, ratings and their cycle, outreach and community development. */
   readonly cra: CraConfig;
+  /** Applications to regulators and lenders: their months, costs and odds; and what each charter costs and holds. */
+  readonly applications: ApplicationsConfig;
+  readonly charters: ChartersConfig;
   /** Wholesale borrowing and its collateral; then the contingency funding waterfall, what spare cash does and the limits on liquidity. */
   readonly borrowing: BorrowingConfig;
   readonly liquidity: LiquidityConfig;
@@ -142,6 +146,8 @@ export const bankConfig: BankConfig = {
   compliance: complianceConfig,
   enforcement: enforcementConfig,
   cra: craConfig,
+  applications: applicationsConfig,
+  charters: chartersConfig,
   borrowing: borrowingConfig,
   liquidity: liquidityConfig,
   runs: runsConfig,

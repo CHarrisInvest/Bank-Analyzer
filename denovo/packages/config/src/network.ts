@@ -12,7 +12,7 @@ const kind = z.strictObject({
   name: z.string().min(1),
   /** Months from the decision to the day the office opens: finding and fitting out the space, and for a branch the regulator's application. */
   leadMonths: z.number().int().min(1).max(36),
-  /** Fit-out and opening costs, dollars, spent when the lease is signed. */
+  /** Fit-out and opening costs, dollars, spent when the lease is signed: for a branch, once the regulator has approved it. */
   oneTime: dollars,
   /** What the office costs to run in a year once open, dollars, by expense line of `costs/opex.json`. Grows with the same yearly rate as the other fixed costs. */
   annual: z.record(z.string().min(1), dollars),

@@ -1,11 +1,25 @@
 /** The month's first phase: the other banks decide, and the player's settings become the decisions the month runs on. */
+import { APPLICATION_KINDS } from '@denovo/config';
 import { appetiteOf, bandOf, decideFunding, fundingRatio, fundingRuleOf, mortgageRuleOf, newMoneyOnlyOf, returnFloorOf, stepAutomation } from '../../agents/assemble';
 import { policySignals } from '../policy';
-import { approvalsAllowed, stepApprovals, stepPartnerActions } from '../programs';
+import { stepPartnerActions } from '../programs';
+import { APPLICATION_DRAWS, decideApplications, fileMonthApplications, type ApplicationOutcome } from '../applications';
+import type { Alert, GameState } from '../state';
 import { assembleDecisions, diffDecisions, settleSettings } from '../decisions';
 import { advanceOffices } from '../network';
 import { restrictionsOf } from '../enforcement';
 import { type EngineParts, type MonthSteps, type MonthWork } from './parts';
+
+/** What the month's decisions on applications tell the player: one alert for those granted and one for those refused, naming their kinds. */
+function decidedAlerts(state: GameState, month: number, outcomes: readonly ApplicationOutcome[]): void {
+  for (const granted of [true, false]) {
+    const these = outcomes.filter((outcome) => outcome.granted === granted);
+    if (these.length === 0) continue;
+    const kinds = [...new Set(these.map((outcome) => APPLICATION_KINDS[outcome.application.kind] as string))];
+    const alert: Alert = { kind: granted ? 'approvalGranted' : 'approvalRefused', severity: granted ? 'amber' : 'red', month, ratio: these.length, policy: kinds.join(',') };
+    state.alerts.push(alert);
+  }
+}
 
 export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
   const { config, catalog, calendar, regional, industryMonth, markets, fundingNeed, franchise } = parts;
@@ -21,6 +35,8 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         }
         work.depositFactors = null;
         work.loanOriginations = null;
+        // Before the bank's first month nothing has been decided: what it asks for then comes with its charter.
+        const opening = state.decisions === null;
         // Automated pricing moves with the bank's funding as last month left it.
         // A loan product the bank has been adding is offered from the month its lead time ends.
         const opened: number[] = [];
@@ -72,10 +88,13 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         state.decisions = next;
         // Settings follow what was decided, and what was queued for the month is emptied.
         settleSettings(state.settings, next);
-        // Approvals whose day has come are decided on the bank's capital as last measured, and this month's applications begin (07 §13).
-        const decided = stepApprovals(catalog, state.programs, next.applications, ctx.month, approvalsAllowed(catalog, state), state.changes);
-        if (decided.granted.length > 0) state.alerts.push({ kind: 'approvalGranted', severity: 'amber', month: ctx.month, ratio: decided.granted.length });
-        if (decided.refused.length > 0) state.alerts.push({ kind: 'approvalRefused', severity: 'amber', month: ctx.month, ratio: decided.refused.length });
+        // Applications whose day has come are decided on the bank as the last month left it, the game drawing on their odds; then this month's are filed (10 §7). Offices are filed as they are started, below.
+        const due = state.applications.pending.some((entry) => entry.decides <= ctx.month);
+        const outcomes = decideApplications(catalog, state, ctx.month, due && ctx.mode === 'stochastic' ? ctx.rngFor('regulation', APPLICATION_DRAWS) : null, state.changes);
+        fileMonthApplications(catalog, state, next, ctx.month, opening, state.changes);
+        // Membership asked for before the bank opens is decided as it opens, as the odds make likely.
+        if (opening) outcomes.push(...decideApplications(catalog, state, ctx.month, null, state.changes));
+        decidedAlerts(state, ctx.month, outcomes);
         // What was asked of partners: offers accepted, programs changed and ended (07 §14).
         stepPartnerActions(catalog, state.programs, next.partnerActions, ctx.month, state.changes);
         state.programs.participations.month = { diligence: 0, declined: 0 };

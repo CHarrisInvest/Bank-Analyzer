@@ -181,7 +181,7 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
   let concentrated = 0;
   for (const s of catalog.concentrationSegments) for (let i = 0; i < catalog.deposits.length; i++) concentrated += bank.deposits.segmentBalance[i * S + s] as number;
   const borrowings = borrowedMoney(bank);
-  const brokered = brokeredPosition(catalog, bank).brokered;
+  const brokered = brokeredPosition(catalog, bank, standing.composite).brokered;
   const undrawn = undrawnByProduct(bank.loans.grid, 0, new Float64Array(catalog.loans.length)).reduce((sum, amount) => sum + amount, 0);
 
   // The stress scenario: what the bank could draw on, and how many days of outflows that meets.

@@ -1,4 +1,4 @@
-import { newGameConfig } from '@denovo/config';
+import { applicationsConfig, newGameConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import type { EngineApi, NewGameRequest } from '../src/engine/api';
 import { createForecastHost, createHost as createBareHost } from '../src/engine/host';
@@ -329,12 +329,19 @@ describe('engine host', () => {
     expect(forecasting(host).previewImpact(patch)).not.toBeNull();
     expect(host.submitDecisions(patch).result.ok).toBe(true);
     expect(host.submitDecisions({ feeLevels: { household: 'ruinous' } }).result.issues).toEqual([{ control: 'feeLevels.household', code: 'unknown' }]);
+    // The advance asked for is queued in dollars.
+    expect(host.funding().homeLoanBank.queued).toEqual([{ amount: 2_000_000, termMonths: 12 }]);
     host.advance({ target: { months: 1 }, stopOn: [] });
-    expect(host.funding().homeLoanBank).toMatchObject({ member: true, term: 2_000_000 });
+    // Membership is an application, decided in its months: until then the advance asked for is refused (10 §7).
+    expect(host.funding().homeLoanBank).toMatchObject({ member: false, joining: true, term: 0 });
     expect(host.funding().limits.find((limit) => limit.id === 'liquidity')?.limit).toBe(0.2);
     expect(host.deposits().fees.families.find((family) => family.id === 'household')).toMatchObject({ level: 'high', levelInForce: 'high' });
     expect(host.decisions().policies.depositPricing).toMatchObject({ posture: { savings: 'top' }, newMoneyOnly: true });
     expect(host.securities().lots.some((lot) => lot.monthsLeft === 23)).toBe(true);
+    // Decided on its odds: a sound bank is nearly always admitted, and this seed's draw is one of the few that is not; the bank no longer means to join.
+    const decided = host.advance({ target: { months: applicationsConfig.kinds.homeLoanBank.months }, stopOn: [] }).recap.alerts.filter((alert) => alert.kind === 'approvalGranted' || alert.kind === 'approvalRefused');
+    expect(decided.map((alert) => [alert.kind, alert.policy])).toEqual([['approvalRefused', 'homeLoanBank']]);
+    expect(host.funding().homeLoanBank).toMatchObject({ member: false, joining: false });
   });
 
   it('measures interest-rate risk with hedges not yet ordered, says what the rule would do, and has the forecast’s figures from the worker', () => {
@@ -708,7 +715,7 @@ describe('the bank’s offices, through the host', () => {
     host.advance({ target: { months: 1 }, stopOn: [] });
     const underWay = host.network();
     expect(underWay?.queued).toEqual([]);
-    expect(underWay?.opening).toEqual([{ county: MAPLE, kind: 'lpo', label: 'Maple, NV', started: 0, opens: 2, startedMonth: { period: 0, year: 2026, monthOfYear: 7 }, opensMonth: { period: 2, year: 2026, monthOfYear: 9 } }]);
+    expect(underWay?.opening).toEqual([{ county: MAPLE, kind: 'lpo', label: 'Maple, NV', started: 0, opens: 2, approved: 0, startedMonth: { period: 0, year: 2026, monthOfYear: 7 }, opensMonth: { period: 2, year: 2026, monthOfYear: 9 } }]);
     // The county is the bank's from the day it decides, with no office in it yet.
     expect(underWay?.counties.map((entry) => [entry.label, entry.branches, entry.loanOffices])).toEqual([['Larch, CA', 1, 0], ['Maple, NV', 0, 0]]);
     host.advance({ target: { months: 2 }, stopOn: [] });

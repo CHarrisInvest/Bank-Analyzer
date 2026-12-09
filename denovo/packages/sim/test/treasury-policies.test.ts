@@ -133,7 +133,7 @@ describe('who decides the treasury', () => {
     expect(refused(frozen, game, patch)).toEqual([]);
     frozen.advance(game, { target: { months: 3 }, stopOn: [] });
     const reopened = frozen.load(frozen.save(game));
-    expect(SAVE_VERSION).toBe(42);
+    expect(SAVE_VERSION).toBe(43);
     expect(frozen.hash(reopened)).toBe(frozen.hash(game));
     expect(reopened.settings.depositPolicy).toEqual(game.settings.depositPolicy);
     expect(reopened.settings).toMatchObject({ fundingPolicy: { joinHomeLoanBank: false, useNetwork: policiesConfig.funding.house.useNetwork, bidForPublicFunds: true }, rateRiskPolicy: { hedgeBand: { low: 0.1, high: 0.5 }, swapMonths: 60 }, securitiesPolicy: { targetShareOfAssets: 0.3, heldToMaturityShare: 0.25 } });
@@ -355,24 +355,33 @@ describe('the funding rule', () => {
     expect(survivalShortfall({ ...measures, stressSources: $(50_000_000) } as LiquidityMeasures, 90)).toBe(0);
   });
 
-  it('has a department head join the Home Loan Bank the month after the bank first borrows overnight, and says why', () => {
+  it('has a department head apply to the Home Loan Bank the month after the bank first borrows overnight, join once it is granted, and say why', () => {
     const game = costly.newGame({ ...founded, rates, style: 'chair' });
-    let joined: ChangeEntry[] = [];
+    let applied: ChangeEntry[] = [];
     let borrowedBefore = false;
-    for (let m = 0; m < 48 && joined.length === 0; m++) {
+    for (let m = 0; m < 48 && applied.length === 0; m++) {
       const owed = game.bank.borrowed;
       const turn = costly.advanceMonth(game);
-      joined = turn.changes.filter((entry) => entry.control === 'homeLoanBank' || entry.control === 'funding.joinedHomeLoanBank');
-      if (joined.length > 0) borrowedBefore = owed > 0;
+      applied = turn.changes.filter((entry) => entry.control === 'homeLoanBank' || entry.control === 'application.applied.homeLoanBank' || entry.control === 'funding.joinedHomeLoanBank');
+      if (applied.length > 0) borrowedBefore = owed > 0;
       // Until it has borrowed it stays out.
       else expect(game.bank.borrowings.member).toBe(false);
     }
     expect(borrowedBefore).toBe(true);
-    expect(joined.map((entry) => [entry.control, entry.area, entry.mode, entry.kind, entry.reason?.code])).toEqual([
+    expect(applied.map((entry) => [entry.control, entry.area, entry.mode, entry.kind, entry.reason?.code])).toEqual([
       ['homeLoanBank', 'funding', 'delegated', 'setting', 'borrowedOvernight'],
-      ['funding.joinedHomeLoanBank', 'funding', 'delegated', 'action', 'borrowedOvernight'],
+      ['application.applied.homeLoanBank', 'funding', 'delegated', 'action', 'borrowedOvernight'],
     ]);
-    expect(joined[0]?.reason?.value).toBeGreaterThan(0);
+    expect(applied[0]?.reason?.value).toBeGreaterThan(0);
+    expect(game.bank.borrowings.member).toBe(false);
+    // The Home Loan Bank decides in its months; the bank joins in the month it is granted, the department head's doing.
+    const months = bankConfig.applications.kinds.homeLoanBank.months;
+    const turns = Array.from({ length: months }, () => costly.advanceMonth(game));
+    const joined = turns[months - 1]?.changes.filter((entry) => entry.control === 'application.granted.homeLoanBank' || entry.control === 'funding.joinedHomeLoanBank') ?? [];
+    expect(joined.map((entry) => [entry.control, entry.mode, entry.kind, entry.reason?.code])).toEqual([
+      ['application.granted.homeLoanBank', 'manual', 'action', undefined],
+      ['funding.joinedHomeLoanBank', 'delegated', 'action', 'borrowedOvernight'],
+    ]);
     expect(game.bank.borrowings.member).toBe(true);
     // The setting follows: a member stays one when funding is taken back by hand, and nothing of funding moves that month but its mode.
     expect(game.settings.homeLoanBank).toBe(true);
@@ -398,8 +407,10 @@ describe('the funding rule', () => {
     expect(refused(frozen, byHand, { ...ask, modes: { funding: 'manual' } })).toEqual([]);
     const ruled = follow(frozen, byPolicy, 12);
     const hand = follow(frozen, byHand, 12);
-    // Both are told once that the bank is outside the limit.
-    for (const run of [ruled, hand]) expect(run.alerts.filter((alert) => alert.kind === 'liquidityLimitBreached' && alert.limit === 'liquidity')).toHaveLength(1);
+    // Both are told in the same month that the bank is outside the limit; by hand it stays outside, and the rule brings it back inside (while it waits two months for the Home Loan Bank to grant its membership, it may slip out once more: 2026-12-09, Phase 6 stage 6).
+    const told = (run: typeof ruled) => run.alerts.filter((alert) => alert.kind === 'liquidityLimitBreached' && alert.limit === 'liquidity');
+    expect(told(hand)).toHaveLength(1);
+    expect(told(ruled)[0]?.month).toBe(told(hand)[0]?.month);
     // The rule sells brokered certificates and, once it has joined the Home Loan Bank, takes advances, each its own doing with the limit and where the bank stood against it.
     const sold = ruled.changes.filter((entry) => entry.control === 'deposits.sold.brokered_cd');
     const advances = ruled.changes.filter((entry) => entry.control === 'funding.advanceTaken');

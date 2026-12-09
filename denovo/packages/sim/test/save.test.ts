@@ -358,17 +358,22 @@ describe('journal retention', () => {
 // standard, which the operating cost lines hold), and the other banks' ratings. Four games (this one, the economy's, a household
 // and a commercial lender in the county markets) were set beside the commit before: every month's summary, alerts but the new
 // report, change list and the ledger by account code are the same to the cent through 120 months.
+// Re-pinned 2026-12-09 with applications and charters (docs/spec/24, Phase 6 stage 6): the state changed and the results did not.
+// The state gained the bank's applications (pending and decided, the waiver, membership granted), the months it owed at the
+// discount window short of capital, and the month a branch is approved; this game, which never joins the Home Loan Bank, was set
+// beside the commit before by account code: every month's summary, alerts and the ledger are the same to the cent through 120
+// months. The economy's game joins two months later than it did, its membership now an application (economy-game.test.ts).
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"2e480cf8850b40fe"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"bd16a116499112ac"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"b7a614306ccc39b1"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"7edd7ca965c7da2d"`);
   });
 });
 

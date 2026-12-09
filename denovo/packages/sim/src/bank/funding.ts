@@ -176,7 +176,7 @@ export function fundingRoom(catalog: Catalog, bank: PlayerBank, rates: MarketRat
         break;
       case 'brokered': {
         const c = catalog.brokeredCertificate;
-        room.brokered = c >= 0 && brokeredAllowed(catalog, bank.capital) ? certificateDepth(catalog, c, totalAssets(catalog, bank.ledger.balances)) : 0;
+        room.brokered = c >= 0 && brokeredAllowed(catalog, bank.capital, standing.waiver) ? certificateDepth(catalog, c, totalAssets(catalog, bank.ledger.balances)) : 0;
         break;
       }
       case 'discountWindow':
@@ -245,7 +245,7 @@ export function fundBank(catalog: Catalog, bank: PlayerBank, period: number, rat
 
   // What is owed overnight as the step begins, and what each source charges for half a month.
   const before = { fedFunds: bank.borrowed, advances: book.overnightAdvances, repurchase: book.repurchase, discountWindow: book.discountWindow };
-  const cost = { fedFunds: half(fedFundsRate(catalog, rates)), advances: half(overnightAdvanceRate(catalog, rates)), repurchase: half(repurchaseRate(catalog, rates)), discountWindow: half(discountWindowRate(catalog, rates)) };
+  const cost = { fedFunds: half(fedFundsRate(catalog, rates)), advances: half(overnightAdvanceRate(catalog, rates)), repurchase: half(repurchaseRate(catalog, rates)), discountWindow: half(discountWindowRate(catalog, rates, standing)) };
   type Overnight = keyof typeof before;
   /** Interest for the month on a source that ends it owing `after`. */
   const interestOn = (source: Overnight, after: number): number => roundHalfAway((before[source] + after) * cost[source]);
@@ -380,7 +380,7 @@ export function fundBank(catalog: Catalog, bank: PlayerBank, period: number, rat
       case 'brokered': {
         const c = catalog.brokeredCertificate;
         const entry = catalog.certificates[c];
-        if (!(need > 0) || !entry || !standsNow || !brokeredAllowed(catalog, bank.capital)) break;
+        if (!(need > 0) || !entry || !standsNow || !brokeredAllowed(catalog, bank.capital, standing.waiver)) break;
         const months = Math.min(Math.max(plan.brokeredMonths, entry.terms.shortestMonths), catalog.deposits[entry.product]?.termMonths ?? plan.brokeredMonths);
         // Certificates are sold in whole lots, as far as the market takes the bank's paper in a month.
         const depth = Math.max(0, certificateDepth(catalog, c, totalAssets(catalog, ledger.balances)) - (bank.deposits.inflow[entry.product] as number));

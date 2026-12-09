@@ -8,7 +8,7 @@
  * patch, and its lines in `defaults`, `patch`, `decide` and `changes`. A new set is a new file,
  * named in `index.ts`. Either raises `SAVE_VERSION`.
  */
-import type { BusinessModel, ControlMode, DecisionArea, ManagementStyle } from '@denovo/config';
+import type { ApplicationKind, BusinessModel, Charter, ControlMode, DecisionArea, ManagementStyle } from '@denovo/config';
 import type { Automation, PolicySignals } from '../../agents/assemble';
 import type { SurveyRange } from '../../agents/deposit-policy';
 import type { FundingCalls, FundingSignals } from '../../agents/funding-policy';
@@ -45,12 +45,16 @@ export interface OfficeLimits {
   readonly branchesAllowed: boolean;
   /** True while an enforcement action or the bank's capital category bars new offices of any kind. */
   readonly restricted?: boolean;
+  /** Counties where a branch was refused too lately to apply for another. */
+  readonly branchesWaiting?: readonly number[];
 }
 
 /** What a patch is checked against beyond the settings: where the bank's approvals, partners and offers stand. Without it, nothing that depends on them can be changed. */
 export interface PatchStanding {
   /** By approval of the config: where it stands (`APPROVAL`). */
   readonly approvals: readonly number[];
+  /** Approvals, by id, refused too lately to be applied for again. */
+  readonly approvalsWaiting?: readonly string[];
   /** False while the bank is too short of capital to apply for an approval. */
   readonly approvalsAllowed: boolean;
   /** Partner offers that can be accepted, and the programs running, by number. */
@@ -76,6 +80,20 @@ export interface PatchStanding {
    * plan lends in its kind of lending). Nothing is barred where left out.
    */
   readonly activities?: { readonly barred: boolean; readonly plan: { readonly loans: readonly boolean[]; readonly partners: boolean } | null };
+  /**
+   * Applications filed on their own (`decisions/applications.ts`): the kinds with one pending or
+   * refused too lately to ask again; where the bank stands for a waiver to take brokered deposits
+   * (it needs none well capitalized, may have one only adequately capitalized); its charter; whether
+   * an amended de novo plan may be asked for; and whether new activities are barred. Nothing may be
+   * filed where left out.
+   */
+  readonly filings?: {
+    readonly busy: readonly ApplicationKind[];
+    readonly waiver: 'open' | 'notNeeded' | 'held' | 'busy' | 'undercapitalized';
+    readonly charter: Charter;
+    readonly planOpen: boolean;
+    readonly restricted: boolean;
+  };
 }
 
 /** What a bank is opened with. Without a business model every product in the catalog is offered (headless runs and tests). */

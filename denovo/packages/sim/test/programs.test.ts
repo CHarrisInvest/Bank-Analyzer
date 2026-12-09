@@ -51,7 +51,6 @@ import {
   relationshipWith,
   sellFromPortfolio,
   settleLoanFees,
-  stepApprovals,
   stepPartnerActions,
   createLossRates,
   assessLoans,
@@ -219,50 +218,6 @@ describe('what the config says of programs', () => {
     expect(account(bank, 'loanGuaranteeFees')).toBe(fee);
     expect(cash - account(bank, 'cash')).toBe(fee);
     expect(sum(bank.loans.sales.month.servicingFees)).toBe(0);
-  });
-});
-
-describe('approvals', () => {
-  const changes = (): ChangeEntry[] => [];
-
-  it('begins an application, decides it when its months are up on the bank’s capital, and costs money along the way', () => {
-    const state = createProgramsState(catalog);
-    const sba = approvalAt('sbaLender');
-    const lead = approvals[sba]?.leadMonths ?? 0;
-    const listed = changes();
-    expect(stepApprovals(catalog, state, [sba], 4, true, listed)).toEqual({ granted: [], refused: [] });
-    expect(state.approvals.status[sba]).toBe(APPROVAL.applied);
-    expect(state.approvals.decides[sba]).toBe(4 + lead);
-    expect(listed.map((change) => [change.control, change.to])).toEqual([['approval.applied.sbaLender', lead]]);
-    // The application fee is spent the month it begins, once.
-    expect(programCosts(catalog, state, levelAt('none'), 4)).toEqual({ annual: {}, oneTime: { professional: approvals[sba]?.applicationCost } });
-    expect(programCosts(catalog, state, levelAt('none'), 5)).toBeUndefined();
-    // Nothing happens until its day; applying again while it is pending does nothing.
-    expect(stepApprovals(catalog, state, [sba], 4 + lead - 1, true, listed)).toEqual({ granted: [], refused: [] });
-    expect(state.approvals.decides[sba]).toBe(4 + lead);
-    expect(stepApprovals(catalog, state, [], 4 + lead, true, listed)).toEqual({ granted: [sba], refused: [] });
-    expect(state.approvals.status[sba]).toBe(APPROVAL.held);
-    expect(listed.at(-1)).toMatchObject({ control: 'approval.granted.sbaLender', to: true });
-    // Held, it costs its yearly figure.
-    expect(programCosts(catalog, state, levelAt('none'), 30)).toEqual({ annual: { professional: approvals[sba]?.annualCost }, oneTime: {} });
-    expect(programsProblem(catalog, state)).toBeNull();
-  });
-
-  it('refuses a bank that is short of capital on the day, and will not start an application for one', () => {
-    const state = createProgramsState(catalog);
-    const fha = approvalAt('fhaVaLender');
-    stepApprovals(catalog, state, [fha], 0, true, changes());
-    const listed = changes();
-    expect(stepApprovals(catalog, state, [], approvals[fha]?.leadMonths ?? 0, false, listed)).toEqual({ granted: [], refused: [fha] });
-    expect(state.approvals.status[fha]).toBe(APPROVAL.none);
-    expect(state.approvals.decides[fha]).toBe(-1);
-    expect(listed.at(-1)).toMatchObject({ control: 'approval.refused.fhaVaLender', to: false });
-    stepApprovals(catalog, state, [fha], 9, false, listed);
-    expect(state.approvals.status[fha]).toBe(APPROVAL.none);
-    // A state that cannot be is named.
-    state.approvals.status[fha] = APPROVAL.applied;
-    expect(programsProblem(catalog, state)).toMatch(/no month of decision/);
-    expect(programsProblem(catalog, { ...state, approvals: { status: [0], decides: [-1] } })).toMatch(/where each approval stands/);
   });
 });
 
@@ -673,7 +628,7 @@ describe('programs in a game', () => {
     expect(refused({ loanOffered: { sba_7a: true } })).toEqual(['loanOffered.sba_7a:notAllowed']);
     engine.advance(game, { target: { months: lead - 1 }, stopOn: [] });
     const decided = engine.advanceMonth(game);
-    expect(decided.alerts.filter((alert) => alert.kind === 'approvalGranted')).toEqual([{ kind: 'approvalGranted', severity: 'amber', month: lead, ratio: 1 }]);
+    expect(decided.alerts.filter((alert) => alert.kind === 'approvalGranted')).toEqual([{ kind: 'approvalGranted', severity: 'amber', month: lead, ratio: 1, policy: 'guaranteedLending' }]);
     expect(decided.changes.some((change) => change.control === 'approval.granted.sbaLender')).toBe(true);
     expect(sbaOf(game)).toMatchObject({ standing: 'held', decidedInMonths: null });
     expect(sbaOf(game)?.products[0]?.standing).toBe('available');
@@ -691,9 +646,12 @@ describe('programs in a game', () => {
     expect(game.status).toBe('active');
   });
 
-  it('refuses a bank short of capital, at the application and on the day of the decision', () => {
+  it('refuses a bank short of capital, at the application and on the day of the decision, and has it wait before applying again', () => {
     const game = played(2);
-    const weak = (state: GameState) => (state.summaries[state.summaries.length - 1] = { ...(state.summaries.at(-1) as GameState['summaries'][number]), category: 'undercapitalized' });
+    const weak = (state: GameState) => {
+      state.summaries[state.summaries.length - 1] = { ...(state.summaries.at(-1) as GameState['summaries'][number]), category: 'undercapitalized', wellCapitalized: false };
+      state.bank.capital = { ...(state.bank.capital as NonNullable<GameState['bank']['capital']>), category: 'undercapitalized', wellCapitalized: false };
+    };
     const lead = approvals[approvalAt('usdaLender')]?.leadMonths ?? 0;
     expect(engine.submitDecisions(game, { approvals: ['usdaLender'] }).ok).toBe(true);
     engine.advance(game, { target: { months: lead }, stopOn: [] });
@@ -703,8 +661,10 @@ describe('programs in a game', () => {
     const turn = engine.advanceMonth(game);
     expect(turn.alerts.some((alert) => alert.kind === 'approvalRefused')).toBe(true);
     expect(engine.programs(game).approvals.find((approval) => approval.id === 'usdaLender')?.standing).toBe('none');
-    // Its capital restored, it may apply again.
+    // Its capital restored, it may apply again once the months a bank refused waits are over.
     expect(engine.programs(game).approvalsAllowed).toBe(true);
+    expect(refusedBy(game)({ approvals: ['usdaLender'] })).toEqual(['approvals.usdaLender:notAllowed']);
+    engine.advance(game, { target: { months: bankConfig.applications.reapplyMonths }, stopOn: [] });
     expect(engine.submitDecisions(game, { approvals: ['usdaLender'] }).ok).toBe(true);
   });
 

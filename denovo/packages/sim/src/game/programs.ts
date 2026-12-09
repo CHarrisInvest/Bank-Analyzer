@@ -3,8 +3,9 @@
  * lending under a government guarantee needs, the partners who send the bank loans, and the
  * parts of other banks' loans it is offered and buys.
  *
- * An approval is applied for, costs money and takes months, and is decided on the bank's
- * capital alone (the owner's decision 4.P7; examinations join in Phase 6). Partners and
+ * An approval is applied for, costs money and takes months, and is decided by the application
+ * engine (`applications.ts`) on the bank's capital, its rating and its enforcement action; it is
+ * withdrawn from a bank that falls short of capital or comes under a consent order (4.9.6). Partners and
  * participations come as offers: partners at each quarter's end, as many as the bank's spending
  * on finding them brings, and parts of loans every month. What an offer says of itself is not
  * all there is to know of it: a partner's loans may be worse than its record claims, and a loan
@@ -143,7 +144,7 @@ export function defaultPartnerSettings(catalog: Catalog): PartnerSettings {
   return { development: Math.max(0, development.findIndex((level) => level.id === defaultDevelopment)) };
 }
 
-/** True where the bank's capital, as last measured, lets it apply for an approval and be given one. A bank that has not closed a month is as it was chartered. */
+/** True where the bank's capital, as last measured, lets it apply for an approval. A bank that has not closed a month is as it was chartered. */
 export function approvalsAllowed(catalog: Catalog, state: Pick<GameState, 'summaries'>): boolean {
   const category: PcaCategory = state.summaries[state.summaries.length - 1]?.category ?? 'wellCapitalized';
   return PCA_CATEGORIES.indexOf(category) <= PCA_CATEGORIES.indexOf(catalog.config.programs.approval.lowestCategory);
@@ -154,40 +155,6 @@ export function loanAddable(catalog: Catalog, approvals: readonly number[] | und
   if (catalog.loanOfferable[product]) return true;
   const needs = catalog.loanApproval[product] as number;
   return needs >= 0 && approvals !== undefined && approvals[needs] === APPROVAL.held;
-}
-
-/**
- * Start of a month: approvals whose day has come are decided, on the bank's capital as last
- * measured, and the applications decided on for this month begin. Returns what was granted and
- * what was refused, by position among the config's approvals.
- */
-export function stepApprovals(catalog: Catalog, programs: ProgramsState, applications: readonly number[], month: number, allowed: boolean, changes: ChangeEntry[]): { granted: number[]; refused: number[] } {
-  const config = catalog.config.programs.approvals;
-  const { status, decides } = programs.approvals;
-  const granted: number[] = [];
-  const refused: number[] = [];
-  const note = (what: string, at: number, to: number | boolean, unit: 'months' | 'flag') => changes.push({ month, area: 'loanPricing', mode: 'manual', kind: 'action', control: `approval.${what}.${config[at]?.id ?? ''}`, to, unit });
-  for (let i = 0; i < config.length; i++) {
-    if (status[i] !== APPROVAL.applied || (decides[i] as number) > month) continue;
-    decides[i] = -1;
-    if (allowed) {
-      status[i] = APPROVAL.held;
-      granted.push(i);
-      note('granted', i, true, 'flag');
-    } else {
-      status[i] = APPROVAL.none;
-      refused.push(i);
-      note('refused', i, false, 'flag');
-    }
-  }
-  for (const i of applications) {
-    const approval = config[i];
-    if (!approval || status[i] !== APPROVAL.none || !allowed) continue;
-    status[i] = APPROVAL.applied;
-    decides[i] = month + approval.leadMonths;
-    note('applied', i, approval.leadMonths, 'months');
-  }
-  return { granted, refused };
 }
 
 /** Start of a month: what the player asked of partners. An offer accepted becomes a program, whose loans begin once it is set up. */
@@ -234,8 +201,8 @@ export function programCosts(catalog: Catalog, programs: ProgramsState, developm
   };
   config.approvals.forEach((approval, i) => {
     const status = programs.approvals.status[i];
+    // What applying costs is the application's (`applications.ts`, `applicationCosts`).
     if (status === APPROVAL.held) add(annual, config.approval.line, approval.annualCost);
-    if (status === APPROVAL.applied && (programs.approvals.decides[i] as number) - approval.leadMonths === month) add(oneTime, config.approval.line, approval.applicationCost);
   });
   add(annual, config.partners.line, (config.partners.development[development]?.costPerQuarter ?? 0) * QUARTERS_PER_YEAR);
   for (const program of programs.partners.programs) {

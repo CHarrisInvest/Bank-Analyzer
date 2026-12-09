@@ -6860,3 +6860,78 @@ What acceptance will meet: over the ten-year game the other banks' ratings slip 
 from 2.7% to 4.1%) as their deposits outgrow their loans; a bank that lends most of its loans outside
 its area stays satisfactory while it lends more than its deposits; and a rating weighs nothing until
 stage 6's applications.
+
+### 2026-12-09 — Phase 6 stage 6: applications and charters (`10_capital_and_regulation.md` §1, §5, §7, §11; `OWNER_DECISIONS.md` 4.9.6, 4.P7, 5.P5, 5.4.4, 5.6.1, 6.4.6)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 10 of 10 steps. Nothing in the data pipeline changed. Saves are version
+43. No screen was added; Home has the words for one more alert, and new words for an application
+granted or refused. Two accounts were added: 1632 (Federal Reserve Bank stock) and 4245 (its dividends).
+
+**What was built.**
+
+- **One engine for every application** (`game/applications.ts`): filed in a month, its cost paid once,
+  decided its months later on the bank as it then stands. The odds are a logistic sum of the kind's own
+  and what the regulator reads (the last report's composite, the capital category, the rating under the
+  Community Reinvestment Act where the kind reads it, a memorandum of understanding, which also slows
+  it a month); the law's gates stay hard (6.P2). The game draws from the regulation stream; a forecast
+  takes the likely outcome. A bank refused waits six months to ask again.
+- **The kinds**: a branch, decided within the months its opening takes, its fit-out spent once
+  approved, a state bank's first branch in another state waiting for the host state's notice; an
+  approval to lend under a guarantee, withdrawn from a bank undercapitalized or under a consent order
+  (4.9.6); membership of the Home Loan Bank, which comes with the charter where asked for before the
+  bank opens, and whose join is the funding rule's where the rule applied; the FDIC's waiver to take
+  brokered deposits while adequately capitalized, for two years at most; the regulator's non-objection
+  to an amended de novo plan (more growth, wholesale funding, kinds of lending, partners), which lifts
+  stage 4's gate; a conversion to another charter. The player files the last three
+  (`decisions/applications.ts`, `filings`), in every mode its own.
+- **The discount window** (`bank/borrowing.ts`, `windowCredit`): primary credit for a bank adequately
+  capitalized and rated 3 or better; secondary at 50 basis points more for the rest, two months of any
+  four while short of capital; none critically undercapitalized.
+- **Reciprocal deposits** are left out of brokered deposits only at a bank rated 1 or 2 as well as
+  well capitalized; with the waiver an adequately capitalized bank may place them, all brokered.
+- **The charter** (`game/charter.ts`): a national bank pays the OCC's assessments over the state's the
+  operating cost lines hold; a national or state member bank holds Reserve Bank stock (3% of capital
+  stock and surplus, paying 6%, weighing nothing), settled each month against its charter, so that a
+  conversion buys or redeems it; the examiner follows the charter (stage 2's `examinerOf`).
+- **Read model and tools**: `engine.applications`; `officeQuote` carries a branch's application;
+  the funding view the window's credit; `pnpm sim:run --regulation` prints the applications, the charter,
+  its fees and stock and the window's credit, with `--charter` and `--convert charter@month`.
+
+**Deviations and what was left out.**
+
+- The other banks file no applications: their offices are fixed until Phase 10, and their window and
+  brokered deposits stay as they were until stage 8 (6.6.12).
+- Not built, for nothing yet acts on them: trust powers (no trust business), a holding company and the
+  financial holding company election (Phase 8), mergers (Phase 10), a dividend under restriction (Phase
+  8), closing or moving a branch (no office closes before Phase 7's facilities). A loan production office
+  needs no application; a state's own registration of one is not read.
+- 13 §7.1 has a branch's application add one to two months to its opening; here it is decided inside
+  the six months, so a sound bank's branch opens when it did (6.6.3). Reserve Bank stock pays its
+  dividend month by month, where the Federal Reserve pays each June and December, and is left out of
+  the gap report (6.6.10). A conversion brings no exam of its own (6.6.9).
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 6.6.1 to 6.6.12), answering 4.9.6, 4.P7,
+5.P5, 5.4.4, 5.6.1 and 6.4.6's gate. Judgment figures are in `regulation/applications.json`,
+`regulation/charters.json`, and the window's in `funding/borrowing.json`.
+
+**Measured.** The chain's ten-year game (seed DE-NOVO) beside the commit before (`d1cf695`), turn
+about; the same bank opened national, converting to national in its 25th month, with every program at
+60% and two guarantee approvals, and taking every partner; the two pinned games.
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 10 of 10, 1,440 unit tests (stage 5) | 10 of 10 on the second run, 1,449 unit tests, 32 browser tests (the first missed a browser test that joined the Home Loan Bank and borrowed in one month: it now joins as the bank opens); both backtests and the industry at the start as before |
+| The ten-year game: reports; quarter to June 2029; equity after ten years | 1, 1, 2, 2, 2, 2, 3; $0.55M; $38.6M | the same; applies to the Home Loan Bank in November 2026 and joins in January 2027 (it joined in November): assets $37.4M at the end of 2026 against $38.7M, borrowing overnight in 18 months against 23 |
+| Opened national | the same as state nonmember | $14K to $31K a year of assessments over the lines, $0.90M of Reserve Bank stock at 6%; $0.55M; $38.6M |
+| Converting to national in July 2028 | | granted December 2028 (odds 98%); $0.58M; $38.4M |
+| Every program at 60%, with the SBA and FHA approvals | approvals held to the end; equity $30.4M | both granted (97%), both withdrawn by the consent order of August 2028; equity $30.8M |
+| Every partner taken | equity $7.2M, a consent order from 2034 | $7.7M; on secondary credit at the window as it ends undercapitalized |
+| The pinned games | | the save test's the same to the cent through 120 months by account code; the economy's to its 20th month, then it joins the Home Loan Bank two months later ($4,389 less equity after ten years) |
+| The ten-year game: a month; a preview; the save | 213 and 217 ms; 90 and 126 ms; 24.6 MB | 207 and 212 ms; 105 and 122 ms; 24.6 MB |
+| A forecast by itself, the median of five rounds of ten, five times turn about | 84, 79, 84, 98, 103 ms | 86, 92, 88, 96, 78 ms: nothing a forecast does each month costs more but for an application due |
+| Its last hash | `72b92ee680416eae` | `3cdb9e1c752d536b` |
+
+What stage 8 will meet: the other banks still borrow at the window and sell brokered certificates on
+their capital alone, and a bank short of capital is kept open on secondary credit for two months of
+four, where before it had none.

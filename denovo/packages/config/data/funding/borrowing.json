@@ -41,9 +41,17 @@
   },
   "discountWindow": {
     "leastCategory": "adequatelyCapitalized",
+    "primaryMostComposite": 3,
     "rate": {
       "benchmark": "iorb",
       "spread": 0.001
+    },
+    "secondary": {
+      "spread": 0.005,
+      "leastCategory": "significantlyUndercapitalized",
+      "limitedFrom": "undercapitalized",
+      "mostMonths": 2,
+      "inMonths": 4
     }
   },
   "repurchase": {
@@ -127,5 +135,5 @@
       }
     }
   },
-  "source": "08 §6; 09 §2 (pledging); 04 §3 (the primary credit rate is the top of the target range, ten basis points over the rate on reserves). Federal funds lines: a tenth of assets at ten basis points over the federal funds rate, as Phase 1 had them; that a line is halved at an adequately capitalized bank and withdrawn below that, and that half of it is withdrawn when credit markets are at their most stressed, are judgment figures. Federal funds sold earn five basis points under the federal funds rate and carry the 20% risk weight of a claim on a bank. The Federal Home Loan Bank: activity stock of 4.5% of advances is 08 §6's (4 to 4.5%); membership stock of 0.10% of assets, between $10,000 and $10 million, is in the range the twelve banks set and a judgment figure, as are a dividend two points over the federal funds rate, paid each quarter, advances at 20 basis points over federal funds overnight and 35 over the Treasury yield for a term, and a limit on advances of 35% of the member’s assets. Its stock carries a 20% risk weight (12 CFR 324.32). A bank must be adequately capitalized to join, to take or renew an advance and to borrow at the window (primary credit is for banks in sound condition; secondary credit is not built); until Phase 6 that is judged on capital alone. Repurchase agreements are priced ten basis points over SOFR. Collateral: the haircuts on securities and the lendable share of each kind of loan are judgment figures inside the ranges the Federal Reserve’s collateral margins table and the Home Loan Banks’ collateral guides publish; a kind of loan is pledged to one lender, loans on real estate to the Home Loan Bank and the rest to the Federal Reserve, as banks mostly do. Loans 90 days late or in liquidation are no collateral. The classes of 09 §1 added with the securities portfolio take haircuts in the same ranges; the Home Loan Bank lends nothing against corporate or asset-backed securities."
+  "source": "08 §6; 09 §2 (pledging); 04 §3 (the primary credit rate is the top of the target range, ten basis points over the rate on reserves). Federal funds lines: a tenth of assets at ten basis points over the federal funds rate, as Phase 1 had them; that a line is halved at an adequately capitalized bank and withdrawn below that, and that half of it is withdrawn when credit markets are at their most stressed, are judgment figures. Federal funds sold earn five basis points under the federal funds rate and carry the 20% risk weight of a claim on a bank. The Federal Home Loan Bank: activity stock of 4.5% of advances is 08 §6's (4 to 4.5%); membership stock of 0.10% of assets, between $10,000 and $10 million, is in the range the twelve banks set and a judgment figure, as are a dividend two points over the federal funds rate, paid each quarter, advances at 20 basis points over federal funds overnight and 35 over the Treasury yield for a term, and a limit on advances of 35% of the member’s assets. Its stock carries a 20% risk weight (12 CFR 324.32). A bank must be adequately capitalized to join and to take or renew an advance. Primary credit at the window is for a bank in generally sound condition: adequately capitalized and rated 3 or better (or not yet rated). Secondary credit is for the rest, at 50 basis points over primary credit (the Federal Reserve's spread); a bank critically undercapitalized has none, and one undercapitalized or significantly so may owe at the window at a month end in no more than two months of any four, the months standing for 12 U.S.C. 347b(b)'s 60 days in any 120. Joining the Home Loan Bank is an application (regulation/applications.json). Repurchase agreements are priced ten basis points over SOFR. Collateral: the haircuts on securities and the lendable share of each kind of loan are judgment figures inside the ranges the Federal Reserve’s collateral margins table and the Home Loan Banks’ collateral guides publish; a kind of loan is pledged to one lender, loans on real estate to the Home Loan Bank and the rest to the Federal Reserve, as banks mostly do. Loans 90 days late or in liquidation are no collateral. The classes of 09 §1 added with the securities portfolio take haircuts in the same ranges; the Home Loan Bank lends nothing against corporate or asset-backed securities."
 }

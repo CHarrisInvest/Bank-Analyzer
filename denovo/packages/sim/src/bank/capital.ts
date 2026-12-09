@@ -256,6 +256,10 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
   items.push({ id: 'fedFundsSold', exposure: fedFundsSold, weight: catalog.config.borrowing.fedFundsSold.riskWeight });
   items.push({ id: 'homeLoanBankStock', exposure: membershipStock + activityStock, weight: catalog.config.borrowing.homeLoanBank.stockRiskWeight });
   listed += fedFundsSold + membershipStock + activityStock;
+  // A member of the Federal Reserve's Reserve Bank stock weighs nothing (12 CFR 324.52(b)(1)).
+  const reserveStock = leaf(catalog.roles.reserveBankStock);
+  if (reserveStock > 0) items.push({ id: 'reserveBankStock', exposure: reserveStock, weight: catalog.config.charters.reserveBankStock.riskWeight });
+  listed += reserveStock;
   // What a dealer owes the bank on its hedges, and the cash posted with it: claims on a bank.
   const dealer = hedgeTotals(bank.hedges).gains + bank.hedges.collateral;
   items.push({ id: 'hedges', exposure: dealer, weight: catalog.config.hedges.riskWeight });

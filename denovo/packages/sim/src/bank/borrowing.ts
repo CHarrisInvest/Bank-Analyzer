@@ -61,6 +61,8 @@ export interface BorrowingBook {
   weightedBegin: number;
   /** By limit of `LIQUIDITY_LIMITS`: 1 where the bank stood outside it at the last month end. */
   breached: Uint8Array;
+  /** The last months (the newest the lowest bit) in which the bank, short of capital, owed at the discount window at a month end: secondary credit is held to a few of them. */
+  windowUse: number;
   month: BorrowingMonth;
   /** Working arrays. */
   due: Float64Array;
@@ -81,6 +83,7 @@ export function createBorrowingBook(catalog: Catalog): BorrowingBook {
     fedFundsSold: 0,
     weightedBegin: 0,
     breached: new Uint8Array(LIQUIDITY_LIMITS.length),
+    windowUse: 0,
     month: noMonth(),
     due: new Float64Array(1),
     weighted: new Float64Array(1),
@@ -115,17 +118,30 @@ export interface FundingStanding {
   readonly facility?: boolean;
   /** The share of what its collateral would secure at the discount window that the bank can raise this month: all of it, but in the month a run on it begins, when collateral cannot be pledged as fast as money leaves. */
   readonly windowInTime?: number;
+  /** The composite of its last report (0 or left out before the first): primary credit at the window is for a bank in generally sound condition. */
+  readonly composite?: number;
+  /** True while it holds the FDIC's waiver to take brokered deposits though adequately capitalized. */
+  readonly waiver?: boolean;
+  /** The months, newest the lowest bit, in which it owed at the window while short of capital (`BorrowingBook.windowUse`). */
+  readonly windowUse?: number;
+}
+
+/** What the discount window lends the bank on: primary credit, secondary credit at a higher rate, or none. */
+export type WindowCredit = 'primary' | 'secondary' | 'none';
+
+/** The capital category lenders read: a bank on the community bank leverage ratio that no longer meets it is at best adequately capitalized. A bank not yet measured has just been capitalized. */
+export function lendersCategory(capital: PlayerBank['capital']): PcaCategory {
+  return !capital || capital.wellCapitalized ? 'wellCapitalized' : capital.category === 'wellCapitalized' ? 'adequatelyCapitalized' : capital.category;
 }
 
 export const ORDINARY_STANDING: FundingStanding = { category: 'wellCapitalized', marketStress: 0 };
 
 /** `marketStress` is the stress of the market loans are sold into (`SaleMarket.stress`), which runs from 1. `panic` says whether the bank is being run on and whether the emergency facility is open. */
-export function fundingStanding(catalog: Catalog, bank: PlayerBank, saleStress: number, panic: { readonly run: boolean; readonly facility: boolean; readonly windowInTime?: number } = { run: false, facility: false }): FundingStanding {
-  const capital = bank.capital;
+export function fundingStanding(catalog: Catalog, bank: PlayerBank, saleStress: number, panic: { readonly run: boolean; readonly facility: boolean; readonly windowInTime?: number; readonly composite?: number; readonly waiver?: boolean } = { run: false, facility: false }): FundingStanding {
   // The community bank leverage ratio framework has no category of its own: a bank that does not meet it is judged by the risk-based one, and at best adequately capitalized.
-  const category: PcaCategory = !capital || capital.wellCapitalized ? 'wellCapitalized' : capital.category === 'wellCapitalized' ? 'adequatelyCapitalized' : capital.category;
+  const category = lendersCategory(bank.capital);
   const highest = catalog.config.sales.market.highestStress;
-  return { category, marketStress: highest > 1 ? Math.min(1, Math.max(0, (saleStress - 1) / (highest - 1))) : 0, run: panic.run, facility: panic.facility, windowInTime: panic.windowInTime ?? 1 };
+  return { category, marketStress: highest > 1 ? Math.min(1, Math.max(0, (saleStress - 1) / (highest - 1))) : 0, run: panic.run, facility: panic.facility, windowInTime: panic.windowInTime ?? 1, composite: panic.composite ?? 0, waiver: panic.waiver === true, windowUse: bank.borrowings.windowUse };
 }
 
 /** True where a category is at least as good as `least`. */
@@ -145,7 +161,8 @@ export const fedFundsSoldRate = (catalog: Catalog, rates: MarketRates): number =
 const quoted = (rates: MarketRates, quote: { readonly benchmark: Parameters<typeof benchmarkRate>[1]; readonly spread: number }): number => Math.max(0, benchmarkRate(rates, quote.benchmark) + quote.spread);
 export const overnightAdvanceRate = (catalog: Catalog, rates: MarketRates): number => quoted(rates, catalog.config.borrowing.homeLoanBank.overnight);
 export const repurchaseRate = (catalog: Catalog, rates: MarketRates): number => quoted(rates, catalog.config.borrowing.repurchase.rate);
-export const discountWindowRate = (catalog: Catalog, rates: MarketRates): number => quoted(rates, catalog.config.borrowing.discountWindow.rate);
+/** What the discount window charges: primary credit's rate, and secondary credit's over it where that is what the bank borrows on. */
+export const discountWindowRate = (catalog: Catalog, rates: MarketRates, standing?: FundingStanding): number => quoted(rates, catalog.config.borrowing.discountWindow.rate) + (standing && windowCredit(catalog, standing) === 'secondary' ? catalog.config.borrowing.discountWindow.secondary.spread : 0);
 export const dividendRate = (catalog: Catalog, rates: MarketRates): number => quoted(rates, catalog.config.borrowing.homeLoanBank.dividend);
 
 /** What an advance for a term costs today: the Treasury yield for the term and the Home Loan Bank's spread. */
@@ -164,9 +181,42 @@ export function windowInTime(standing: FundingStanding, room: number): number {
   return share >= 1 ? room : Math.max(0, Math.floor(room * share));
 }
 
-/** True where the bank, on its capital, may borrow at the discount window. */
+/** How many of the bits of `use` are set. */
+function monthsUsed(use: number): number {
+  let count = 0;
+  for (let left = use; left > 0; left >>>= 1) count += left & 1;
+  return count;
+}
+
+/**
+ * What the discount window lends the bank on (10 §6.3; 12 U.S.C. 347b(b)): primary credit where it
+ * is at least adequately capitalized and its last report rated it no worse than the window's line
+ * (or it has yet to be rated); secondary credit otherwise, down to a category; none to a bank
+ * critically undercapitalized, nor to one short of capital that has owed at the window in as many
+ * of the last months as the rule allows.
+ */
+export function windowCredit(catalog: Catalog, standing: FundingStanding): WindowCredit {
+  const rule = catalog.config.borrowing.discountWindow;
+  const composite = standing.composite ?? 0;
+  if (categoryAtLeast(standing.category, rule.leastCategory) && !(composite > rule.primaryMostComposite)) return 'primary';
+  if (!categoryAtLeast(standing.category, rule.secondary.leastCategory)) return 'none';
+  const limited = PCA_CATEGORIES.indexOf(standing.category) >= PCA_CATEGORIES.indexOf(rule.secondary.limitedFrom);
+  // The months before this one: a bank may borrow in this month while it has used fewer than the most allowed of the window before.
+  const before = (standing.windowUse ?? 0) & ((1 << Math.max(0, rule.secondary.inMonths - 1)) - 1);
+  return limited && monthsUsed(before) >= rule.secondary.mostMonths ? 'none' : 'secondary';
+}
+
+/** True where the bank may borrow at the discount window, on primary or secondary credit. */
 export function discountWindowOpen(catalog: Catalog, standing: FundingStanding): boolean {
-  return categoryAtLeast(standing.category, catalog.config.borrowing.discountWindow.leastCategory);
+  return windowCredit(catalog, standing) !== 'none';
+}
+
+/** Month end: whether the bank, from the category secondary credit is held from down, owed at the window; the oldest month falls away. */
+export function recordWindowUse(catalog: Catalog, bank: PlayerBank): void {
+  const rule = catalog.config.borrowing.discountWindow.secondary;
+  const short = PCA_CATEGORIES.indexOf(lendersCategory(bank.capital)) >= PCA_CATEGORIES.indexOf(rule.limitedFrom);
+  const book = bank.borrowings;
+  book.windowUse = ((book.windowUse << 1) | (short && book.discountWindow > 0 ? 1 : 0)) & ((1 << rule.inMonths) - 1);
 }
 
 /** The stock membership requires of a bank with these assets. */
@@ -282,6 +332,7 @@ export function borrowingProblems(catalog: Catalog, book: BorrowingBook): string
   whole('what is owed under repurchase agreements', book.repurchase);
   whole('what is owed at the discount window', book.discountWindow);
   whole('federal funds sold', book.fedFundsSold);
+  if (!Number.isInteger(book.windowUse) || book.windowUse < 0 || book.windowUse >= 1 << catalog.config.borrowing.discountWindow.secondary.inMonths) problems.push(`the months owed at the discount window read ${book.windowUse}`);
   for (let k = 0; k < book.advances.balance.length; k++) whole('an advance', book.advances.balance[k] as number);
   const owed = advancesOwed(book);
   if (!book.member && (owed > 0 || book.membershipStock + book.activityStock > 0)) problems.push('the bank owes the Home Loan Bank, or holds its stock, and is not a member');

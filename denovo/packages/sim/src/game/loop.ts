@@ -58,6 +58,7 @@ import { buildPlan, businessPlanView, planCoverage, type BusinessPlanView } from
 import { enforcementView, restrictionsOf, type EnforcementView } from './enforcement';
 import { craProducts, craView, type CraView } from './cra';
 import { createIndustryCra } from '../industry/cra';
+import { applicationBusy, applicationsView, filingStanding, waiverHeld, type ApplicationsView } from './applications';
 import { buildIncomeAreas } from '../markets/income-areas';
 import { newGameState, type Alert, type ChangeEntry, type EngineAssets, type GameState, type MonthSummary, type NewGameSetup } from './state';
 
@@ -204,6 +205,8 @@ export interface Engine {
   capital(state: GameState): CapitalView;
   /** Risk > CRA: the bank's ratings under the Community Reinvestment Act, its evaluation cycle, its assessment area, what an evaluation today would read of its record and make of it, its outreach and community development, and the other banks' ratings, which are public. */
   cra(state: GameState): CraView;
+  /** Risk > Applications: what the regulator reads of the bank, the applications pending and decided, what each kind would take and its odds today, the waiver to take brokered deposits, membership of the Home Loan Bank, the charter's examiner, fees and Reserve Bank stock, and what the discount window lends on. */
+  applications(state: GameState): ApplicationsView;
 }
 
 export function createEngine(config: BankConfig, options: EngineOptions): Engine {
@@ -408,16 +411,18 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       const { settings, result } = applyPatch(catalog, state.settings, patch, officeLimits(catalog, markets, state), state.meta.monthIndex, {
         approvals: approvals.status,
         approvalsAllowed: approvalsAllowed(catalog, state),
+        approvalsWaiting: config.programs.approvals.filter((approval) => applicationBusy(catalog, state, 'guaranteedLending', approval.id)).map((approval) => approval.id),
         partnerOffers: partners.offers.filter((offer) => offer.expires >= state.meta.monthIndex).map((offer) => offer.id),
         partnerPrograms: partners.programs.map((program) => program.id),
         partnerRoom: config.programs.partners.mostPrograms - partners.programs.length,
         participations: new Map(participations.offers.filter((offer) => offer.expires >= state.meta.monthIndex).map((offer) => [offer.id, offer.amount])),
         wellCapitalized: state.bank.capital ? state.bank.capital.wellCapitalized : true,
-        brokeredAllowed: brokeredAllowed(catalog, state.bank.capital),
+        brokeredAllowed: brokeredAllowed(catalog, state.bank.capital, waiverHeld(state)),
         homeLoanBank: { member: state.bank.borrowings.member, open: homeLoanBankOpen(catalog, fundingStandingOf(catalog, state)) },
         heldToMaturityOpen: heldToMaturityOpen(state.bank.securities, state.meta.monthIndex),
         hedges: { held: state.bank.hedges.held.map((hedge) => hedge.id), open: hedgingOpen(catalog, fundingStandingOf(catalog, state)) },
         activities: { barred: restrictionsOf(catalog, state, state.meta.monthIndex).activitiesBarredBy !== null, plan: planCoverage(catalog, state) },
+        filings: filingStanding(catalog, state),
       });
       if (!result.ok) return result;
       startFromLastDecided(catalog, state.settings, settings, patch, state.decisions);
@@ -475,6 +480,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     businessPlan: (state) => businessPlanView(catalog, state),
     capital: (state) => capitalView(catalog, industry && industryMonth?.runs ? { model: industry, capital: industryMonth.runs.capital } : null, state),
     cra: (state) => craView(catalog, { franchise, markets, areas: incomeAreas }, state, industryCra && state.industry ? industryCra.byRating(state.industry) : null),
+    applications: (state) => applicationsView(catalog, markets, state),
     programs: (state) => programsView(catalog, state),
     participations: (state) => participationsView(catalog, sellersFor(state.setup.homeState), state),
     advanceMonth: (state) => turn(runner, state),

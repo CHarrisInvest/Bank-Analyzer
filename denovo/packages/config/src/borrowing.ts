@@ -62,7 +62,18 @@ export const borrowingConfigSchema = versioned(1, {
     /** The most a member may owe, as a share of its assets. */
     maxShareOfAssets: share,
   }),
-  discountWindow: z.strictObject({ leastCategory: z.enum(PCA_CATEGORIES), rate: quoted }),
+  discountWindow: z.strictObject({
+    /** Primary credit, for a bank in generally sound condition: at least this category, and rated no worse than `primaryMostComposite` (or not yet rated). */
+    leastCategory: z.enum(PCA_CATEGORIES),
+    primaryMostComposite: z.number().int().min(1).max(5),
+    rate: quoted,
+    /**
+     * Secondary credit, for a bank primary credit is not for: `spread` over primary credit's rate, open
+     * down to `leastCategory`; a bank from `limitedFrom` down may owe at the window at a month end in no
+     * more than `mostMonths` of any `inMonths`.
+     */
+    secondary: z.strictObject({ spread, leastCategory: z.enum(PCA_CATEGORIES), limitedFrom: z.enum(PCA_CATEGORIES), mostMonths: z.number().int().min(0).max(12), inMonths: z.number().int().min(1).max(12) }),
+  }),
   repurchase: z.strictObject({ rate: quoted }),
   collateral: z.strictObject({
     /** By lender: the share taken off a security's market value. */

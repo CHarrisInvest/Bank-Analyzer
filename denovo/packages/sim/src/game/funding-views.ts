@@ -6,7 +6,7 @@
 import { LIQUIDITY_FLOORS, LIQUIDITY_LIMITS, type FundingStep, type LiquidityLimit, type PcaCategory, type SpareCashUse } from '@denovo/config';
 import { fundingTermsOf, waterfallOf } from '../agents/assemble';
 import { cashBalance } from '../bank/bank';
-import { advanceLimit, advanceRate, discountWindowOpen, discountWindowRate, dividendRate, fedFundsLine, fedFundsRate, fedFundsSoldRate, homeLoanBankOpen, membershipStockRequired, ORDINARY_STANDING, overnightAdvanceRate, repurchaseRate, termAdvances } from '../bank/borrowing';
+import { advanceLimit, advanceRate, discountWindowOpen, discountWindowRate, windowCredit, type WindowCredit, dividendRate, fedFundsLine, fedFundsRate, fedFundsSoldRate, homeLoanBankOpen, membershipStockRequired, ORDINARY_STANDING, overnightAdvanceRate, repurchaseRate, termAdvances } from '../bank/borrowing';
 import type { Catalog } from '../bank/catalog';
 import { lendingCapacity } from '../bank/funding';
 import { limitMeasure, limitsBreached, liquidityMeasures } from '../bank/liquidity';
@@ -92,7 +92,8 @@ export interface FundingView {
     readonly interestLastMonth: number;
   };
   readonly repurchase: { readonly owed: number; readonly rate: number; readonly room: number; readonly interestLastMonth: number };
-  readonly discountWindow: { readonly open: boolean; readonly owed: number; readonly rate: number; readonly room: number; readonly interestLastMonth: number };
+  /** `credit`: what the window lends the bank on, primary credit or secondary at a higher rate (none where it is closed to it). */
+  readonly discountWindow: { readonly open: boolean; readonly credit: WindowCredit; readonly owed: number; readonly rate: number; readonly room: number; readonly interestLastMonth: number };
   readonly spareCash: { readonly use: SpareCashUse; readonly targetShareOfAssets: number; readonly billsOffered: boolean; readonly lent: number; readonly lentRate: number; readonly earnedLastMonth: number };
   /** Securities at market value: what each pledge holds and what is free; what can be borrowed against the bank's loans at each lender; and what the bank owes beyond its collateral. */
   readonly collateral: {
@@ -163,9 +164,9 @@ export function fundingView(catalog: Catalog, state: Pick<GameState, 'bank' | 's
       case 'sellSecurities':
         return { ...base, owed: 0, rate: null, closed: null };
       case 'brokered':
-        return { ...base, owed: certificate ? (bank.deposits.balance[certificate.product] as number) / CENTS : 0, rate: certificate ? certificateRate(catalog, rates, c, fundingTermsOf(catalog, mode, settings).brokeredMonths) : null, closed: !certificate ? 'unavailable' : brokeredAllowed(catalog, bank.capital) ? null : 'capital' };
+        return { ...base, owed: certificate ? (bank.deposits.balance[certificate.product] as number) / CENTS : 0, rate: certificate ? certificateRate(catalog, rates, c, fundingTermsOf(catalog, mode, settings).brokeredMonths) : null, closed: !certificate ? 'unavailable' : brokeredAllowed(catalog, bank.capital, standing.waiver) ? null : 'capital' };
       case 'discountWindow':
-        return { ...base, owed: book.discountWindow / CENTS, rate: discountWindowRate(catalog, rates), closed: windowOpen ? null : 'capital' };
+        return { ...base, owed: book.discountWindow / CENTS, rate: discountWindowRate(catalog, rates, standing), closed: windowOpen ? null : 'capital' };
     }
   });
   const due: number[] = [];
@@ -209,7 +210,7 @@ export function fundingView(catalog: Catalog, state: Pick<GameState, 'bank' | 's
       interestLastMonth: book.month.advancesInterest / CENTS,
     },
     repurchase: { owed: book.repurchase / CENTS, rate: repurchaseRate(catalog, rates), room: position.room.repurchase / CENTS, interestLastMonth: book.month.repurchaseInterest / CENTS },
-    discountWindow: { open: windowOpen, owed: book.discountWindow / CENTS, rate: discountWindowRate(catalog, rates), room: (windowOpen ? position.room.discountWindow : 0) / CENTS, interestLastMonth: book.month.discountWindowInterest / CENTS },
+    discountWindow: { open: windowOpen, credit: windowCredit(catalog, standing), owed: book.discountWindow / CENTS, rate: discountWindowRate(catalog, rates, standing), room: (windowOpen ? position.room.discountWindow : 0) / CENTS, interestLastMonth: book.month.discountWindowInterest / CENTS },
     spareCash: { use: settings.spareCash, targetShareOfAssets: (settings.modes.securities === 'delegated' ? catalog.config.player.securitiesPolicy : settings.securitiesPolicy).targetCashShareOfAssets, billsOffered: catalog.billClass >= 0, lent: book.fedFundsSold / CENTS, lentRate: fedFundsSoldRate(catalog, rates), earnedLastMonth: book.month.fedFundsSoldInterest / CENTS },
     collateral: {
       securities: (position.availableForSale + position.heldToMaturity) / CENTS,

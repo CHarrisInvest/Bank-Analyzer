@@ -13,7 +13,9 @@ import { closeHedge, HEDGE_ITEM, hedgeTotals, hedgingOpen, markHedges, openHedge
 import { hedgedItems, ratePositions } from '../../bank/rate-positions';
 import { ASSUMPTIONS, checkAssumptions, rateLimitIds, rateRiskStanding } from '../../bank/rate-risk';
 import { roundHalfAway } from '../../core/money';
+import { payReserveDividend, settleReserveStock } from '../charter';
 import { productWeights } from '../franchise';
+import { waiverHeld } from '../applications';
 import { fundingStandingOf } from '../sales';
 import { type ChangeReason, type GameState } from '../state';
 import { decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
@@ -41,7 +43,7 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
         productWeights(catalog, bank.deposits, state.rates, state.franchise?.survey ?? {}, decisions.depositOffered, weights);
         // Securities already held by the bank's lenders secure no deposit.
         const lent = collateral.pledged.repurchase + collateral.pledged.advances + collateral.pledged.discountWindow;
-        const outcome = planWholesale(catalog, bank, decisions.wholesale, [...decisions.depositOrders, ...decisions.ruledDepositOrders], work.depositPlan, { brokeredAllowed: brokeredAllowed(catalog, bank.capital), wellCapitalized: bank.capital ? bank.capital.wellCapitalized : true, collateralValue: Math.max(0, collateral.availableForSale + collateral.heldToMaturity - lent), totalAssets: totalAssets(catalog, bank.ledger.balances), room: Math.min(work.hold.borrowRoom, work.hold.termRoom) }, weights);
+        const outcome = planWholesale(catalog, bank, decisions.wholesale, [...decisions.depositOrders, ...decisions.ruledDepositOrders], work.depositPlan, { brokeredAllowed: brokeredAllowed(catalog, bank.capital, waiverHeld(state, ctx.month)), wellCapitalized: bank.capital ? bank.capital.wellCapitalized : true, collateralValue: Math.max(0, collateral.availableForSale + collateral.heldToMaturity - lent), totalAssets: totalAssets(catalog, bank.ledger.balances), room: Math.min(work.hold.borrowRoom, work.hold.termRoom) }, weights);
         // What was sold is spent from what the month's hold leaves to raise and borrow.
         const raised = outcome.sold.reduce((sum, amount) => sum + amount, 0);
         work.hold.borrowRoom = Math.max(0, work.hold.borrowRoom - raised);
@@ -69,8 +71,14 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const book = bank.borrowings;
         beginBorrowingMonth(catalog, bank, ctx.month);
         const open = homeLoanBankOpen(catalog, fundingStandingOf(catalog, state));
-        // Joining is the rule's doing where the player has not decided it.
-        if (decisions.homeLoanBank && !book.member && open) action(state, 'funding', 'funding.joinedHomeLoanBank', joinHomeLoanBank(catalog, bank, ctx.month), decisions.ruledJoin, decisions.ruledFundingReason);
+        // The bank joins once its application has been granted: the rule's doing where it was the rule that applied.
+        const applied = state.applications;
+        if (decisions.homeLoanBank && !book.member && open && applied.membership === 1) {
+          const by = applied.membershipBy;
+          action(state, 'funding', 'funding.joinedHomeLoanBank', joinHomeLoanBank(catalog, bank, ctx.month), by !== null && by.mode !== 'manual', by?.reason ?? null);
+          applied.membership = 0;
+          applied.membershipBy = null;
+        }
         let refused = 0;
         for (const order of decisions.advanceOrders) {
           const most = book.member && open ? Math.min(Math.max(0, advanceLimit(catalog, bank) - advancesOwed(book)), collateralPosition(catalog, bank, state.rates).room.advances) : 0;
@@ -96,6 +104,8 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
           }
         }
         settleStock(catalog, bank, ctx.month);
+        // A member of the Federal Reserve holds the Reserve Bank stock its charter calls for: bought as it opens or converts to such a charter, redeemed as it leaves one.
+        settleReserveStock(catalog, bank, ctx.month, state.setup.charter);
         if (refused > 0) state.alerts.push({ kind: 'advanceRefused', severity: 'amber', month: ctx.month, amount: refused });
       },
     ],
@@ -185,7 +195,8 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const decisions = decisionsOf(state);
         const balances = bank.ledger.balances;
         const monthOfYear = calendar.monthOfYear(ctx.month);
-        // The Home Loan Bank's dividend, and at the year's end the stock its membership requires, before the month's cash is counted.
+        // The Reserve Bank stock's dividend, the Home Loan Bank's, and at the year's end the stock its membership requires, before the month's cash is counted.
+        payReserveDividend(catalog, bank, ctx.month, state.rates);
         if (bank.borrowings.member) {
           if (monthOfYear % catalog.config.borrowing.homeLoanBank.dividend.everyMonths === 0) payDividend(catalog, bank, ctx.month, state.rates);
           if (calendar.isYearEnd(ctx.month)) settleStock(catalog, bank, ctx.month, true);

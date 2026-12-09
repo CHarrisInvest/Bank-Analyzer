@@ -79,7 +79,12 @@
  * what holds the bank's growth and bars new activities, the de novo business plan quarter by quarter
  * beside the bank's figures, and the other banks under public actions; its rating under the Community
  * Reinvestment Act, its tests and the next evaluation, what an evaluation today would read of its
- * record, its assessment area, its outreach and community development and the other banks' ratings).
+ * record, its assessment area, its outreach and community development and the other banks' ratings;
+ * the applications pending and decided over the year, the charter, its fees beyond the operating cost
+ * lines, its Reserve Bank stock, what the discount window lends on and the waiver to take brokered
+ * deposits; at the end every application decided and its odds), --charter (the charter the bank opens
+ * with: national, stateMember, stateNonmember) and --convert (a conversion to another charter applied
+ * for: charter@month, the month counted from the first played).
  * Capital targets are set with --patch: '{"capitalTargets":{"leverage":0.1}}'; what is spent on the
  * programs too: '{"compliancePrograms":{"bsaAml":0.7}}', and outreach and community development:
  * '{"communityReinvestment":{"outreach":2,"development":0.5}}'.
@@ -93,6 +98,7 @@ import {
   outlookConfig,
   BUSINESS_MODELS,
   CAMELS_COMPONENTS,
+  CHARTERS,
   CRA_MEASURES,
   CRA_RATINGS,
   EXAM_METRICS,
@@ -108,6 +114,7 @@ import {
   type HedgeInstrument,
   type SpareCashUse,
   type BusinessModel,
+  type Charter,
   type ManagementStyle,
 } from '@denovo/config';
 import { bankSeedsMetaSchema, banksFileSchema, creditUnionsFileSchema, currentDataSchema, decodeColumns, depositModelsFileSchema, depositTamMetaSchema, geoIndexSchema, geoStatesSchema, loanFeeTamMetaSchema, loanFootprintMetaSchema, macroInitialStateSchema, regionalMetaSchema } from '@denovo/data-schema';
@@ -180,8 +187,11 @@ const USAGE = [
   'growth and bars new activities, the de novo plan beside the bank\u2019s figures, and the other',
   'banks under public actions; its rating under the Community Reinvestment Act and the next evaluation,',
   'what one today would read of its record, its assessment area, its outreach and community development',
-  'and the other banks\u2019 ratings: outreach and community development are set with --patch,',
-  '\'{"communityReinvestment":{"outreach":2}}\').',
+  'and the other banks\u2019 ratings, the applications pending and decided, the charter, its fees and',
+  'Reserve Bank stock, the discount window\u2019s credit and the waiver: outreach and community',
+  'development are set with --patch, \'{"communityReinvestment":{"outreach":2}}\'), --charter (the',
+  'charter the bank opens with: national, stateMember, stateNonmember) and --convert (charter@month:',
+  'a conversion to another charter applied for).',
 ].join('\n');
 
 const { values: args } = parseArgs({
@@ -246,6 +256,8 @@ const { values: args } = parseArgs({
     runs: { type: 'boolean', default: false },
     rise: { type: 'string' },
     alarm: { type: 'string' },
+    charter: { type: 'string', default: newGameConfig.defaultCharter },
+    convert: { type: 'string' },
     help: { type: 'boolean', default: false },
   },
 });
@@ -271,6 +283,13 @@ if (!Number.isInteger(months)) fail('--months must be a whole number');
 if (!(MANAGEMENT_STYLES as readonly string[]).includes(args.style)) fail(`--style must be one of ${MANAGEMENT_STYLES.join(', ')}`);
 if (!(BUSINESS_MODELS as readonly string[]).includes(args.model)) fail(`--model must be one of ${BUSINESS_MODELS.join(', ')}`);
 if (!(ECONOMIC_VOLATILITIES as readonly string[]).includes(args.volatility)) fail(`--volatility must be one of ${ECONOMIC_VOLATILITIES.join(', ')}`);
+if (!(CHARTERS as readonly string[]).includes(args.charter)) fail(`--charter must be one of ${CHARTERS.join(', ')}`);
+const conversion = (() => {
+  if (args.convert === undefined) return null;
+  const found = /^([A-Za-z]+)@(\d+)$/.exec(args.convert.trim());
+  if (!found || !(CHARTERS as readonly string[]).includes(found[1] ?? '')) return fail(`--convert takes charter@month, the charter one of ${CHARTERS.join(', ')}, got "${args.convert}"`);
+  return { charter: found[1] as Charter, after: Number(found[2]) };
+})();
 
 /** The national starting point, the counties, the other banks and the county markets, as the game loads them. */
 function startingData(): EngineAssets {
@@ -362,6 +381,7 @@ function open(): GameState {
     style: args.style as ManagementStyle,
     businessModel: args.model as BusinessModel,
     volatility: args.volatility as EconomicVolatility,
+    charter: args.charter as Charter,
   });
 }
 
@@ -600,6 +620,10 @@ const fees = { game: { charges: 0, interchange: 0, cardCosts: 0, network: 0 }, y
 const alertsByKind = new Map<string, number>();
 let trailing: MonthSummary[] = [];
 while (ran < months && state.status === 'active') {
+  if (conversion && conversion.after === ran) {
+    const result = engine.submitDecisions(state, { filings: { charter: conversion.charter } });
+    if (!result.ok) console.log(`Month ${ran}: the conversion was refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')}).`);
+  }
   const due = openings.filter((opening) => opening.after === ran).map((opening) => opening.order);
   if (due.length > 0) {
     const result = engine.submitDecisions(state, { offices: due });
@@ -841,6 +865,11 @@ while (ran < months && state.status === 'active') {
       const lastQuarter = reported[reported.length - 1];
       // The plan's line while the year held a quarter end of the de novo period.
       if (plan.approved && lastQuarter?.departure && lastQuarter.endsAt > state.meta.monthIndex - 13) console.log(`${''.padEnd(16)}plan: assets $${((lastQuarter.actual?.assets ?? 0) / 1e6).toFixed(1)}M against $${(lastQuarter.planned.assets / 1e6).toFixed(1)}M planned (${lastQuarter.departure.assets >= 0 ? '+' : ''}${(lastQuarter.departure.assets * 100).toFixed(0)}%), wholesale ${((lastQuarter.actual?.wholesale ?? 0) * 100).toFixed(1)}% against ${(lastQuarter.planned.wholesale * 100).toFixed(1)}%${lastQuarter.outside ? ' OUTSIDE the band' : ''}; ${plan.monthsLeft > 0 ? `${plan.monthsLeft} months of the de novo period left` : 'the de novo period is over'}`);
+      const applied = engine.applications(state);
+      const yearAgo = state.meta.monthIndex - 12;
+      const decidedYear = applied.decided.filter((entry) => entry.decided >= yearAgo);
+      const stock = applied.charter.reserveStock;
+      console.log(`${''.padEnd(16)}applications: ${applied.pending.length > 0 ? applied.pending.map((entry) => `${entry.kind}${entry.label ? ` ${entry.label}` : ''} pending to ${label(entry.decides)} (odds ${(entry.odds * 100).toFixed(0)}%)`).join(', ') : 'none pending'}; decided in the year: ${decidedYear.length > 0 ? decidedYear.map((entry) => `${entry.kind} ${entry.granted ? 'granted' : 'REFUSED'} (${(entry.odds * 100).toFixed(0)}%)`).join(', ') : 'none'}; a branch today ${(applied.kinds.branch.odds * 100).toFixed(0)}%; charter ${applied.charter.charter} (${applied.charter.examiner}), fees $${(applied.charter.fees / 1e3).toFixed(0)}K a year ($${(applied.charter.beyondLines / 1e3).toFixed(0)}K beyond the lines)${stock ? `, Reserve Bank stock $${(stock.held / 1e6).toFixed(2)}M` : ''}; the window lends on ${applied.window} credit${applied.waiver.until !== null ? `; a waiver to take brokered deposits to ${label(applied.waiver.until)}` : ''}`);
       console.log(`${''.padEnd(16)}capital: CET1 ${ratioOf('cet1')}, tier 1 ${ratioOf('tier1')}, total ${ratioOf('total')}, leverage ${ratioOf('leverage')} (${view.category}); risk-weighted $${(view.riskWeighted.total / 1e6).toFixed(1)}M (${((view.riskWeighted.total / Math.max(1, view.riskWeighted.totalAssets)) * 100).toFixed(0)}% of assets, $${(view.riskWeighted.offBalance / 1e6).toFixed(1)}M off the balance sheet); buffer ${view.buffer.value === null ? 'not held' : `${pct(view.buffer.value)}, payout up to ${(view.buffer.maxPayoutShare * 100).toFixed(0)}%`}; leverage framework ${view.cblr.status}${view.cblr.graceQuartersInWindow > 0 ? ` (${view.cblr.graceQuartersInWindow} quarters of grace in ${view.cblr.windowQuarters})` : ''}; ${view.targets.missed.length > 0 ? `UNDER its targets for ${view.targets.missed.join(', ')}` : `room for $${(view.targets.assetsRoom / 1e6).toFixed(1)}M more assets at its targets`}${others ? `; other banks: ${others}` : ''}`);
     }
     // With --hedges: the hedges held at the year's end, what they are worth, and what they did to the year's income.
@@ -1034,6 +1063,8 @@ if (args.regulation) {
   console.log(`  CRA area: ${cra.area.map((county) => `${county.label} (${county.branches} branches, income ${county.relativeIncome === null ? 'n/a' : `${(county.relativeIncome * 100).toFixed(0)}%`} of its area's, ${(county.lowModerate * 100).toFixed(0)}% of households in low- and moderate-income geographies)`).join('; ')}${cra.outside.length > 0 ? `; outside it, lending from loan production offices in ${cra.outside.map((county) => county.label).join(', ')}` : ''}. Outreach ${cra.programs.outreach.toFixed(2)} (${k(cra.programs.outreachCost)} a year, lending reaching such neighborhoods and borrowers ${cra.programs.lean.toFixed(2)} times the market's), community development ${cra.programs.development.toFixed(2)} (${m(cra.programs.developmentHeld)} held, ${k(cra.programs.developmentCost)} a year).${cra.industry ? ` The other banks: ${CRA_RATINGS.map((id) => `${cra.industry?.[id]} ${id}`).join(', ')}.` : ''}`);
   const plan = engine.businessPlan(state);
   if (plan.approved) console.log(`  De novo plan, quarter by quarter (assets actual/planned, wholesale share): ${plan.quarters.map((quarter) => `${label(quarter.endsAt)} ${quarter.actual ? `${m(quarter.actual.assets)}/${m(quarter.planned.assets)} ${(quarter.actual.wholesale * 100).toFixed(0)}%${quarter.outside ? ' OUTSIDE' : ''}` : m(quarter.planned.assets)}`).join(', ')}; kinds of lending covered: ${plan.loanProducts.length} products${plan.partners ? ', partners' : ''}.`);
+  const applied = engine.applications(state);
+  console.log(`  Applications decided: ${applied.decided.map((entry) => `${entry.kind}${entry.label ? ` ${entry.label}` : ''} filed ${label(entry.filed)}, ${entry.granted ? 'granted' : 'REFUSED'} ${label(entry.decided)} at odds of ${(entry.odds * 100).toFixed(0)}%`).join('; ') || 'none'}${applied.pending.length > 0 ? `; pending: ${applied.pending.map((entry) => `${entry.kind} to ${label(entry.decides)}`).join(', ')}` : ''}. Today the odds of a branch ${(applied.kinds.branch.odds * 100).toFixed(0)}%, of membership of the Home Loan Bank ${(applied.kinds.homeLoanBank.odds * 100).toFixed(0)}%, of a charter conversion ${(applied.kinds.charter.odds * 100).toFixed(0)}% (the regulator reads composite ${applied.standing.composite ?? 'none'}, ${applied.standing.category}, CRA ${applied.standing.cra ?? 'none'}, action ${applied.standing.action}). Charter ${applied.charter.charter}, examined next by ${applied.charter.examiner}, $${(applied.charter.fees / 1e3).toFixed(0)}K of assessments a year${applied.charter.reserveStock ? `, Reserve Bank stock $${(applied.charter.reserveStock.held / 1e6).toFixed(2)}M paying ${(applied.charter.reserveStock.dividendRate * 100).toFixed(2)}%` : ''}; the discount window lends on ${applied.window} credit.`);
   console.log(`  Leverage framework ${view.cblr.elected ? 'elected' : 'not elected'} (${view.cblr.status}): assets ${view.cblr.tests.assets.pass ? 'under' : 'over'} the limit, unused commitments ${(view.cblr.tests.offBalance.value * 100).toFixed(1)}% of assets (no more than ${(view.cblr.tests.offBalance.limit * 100).toFixed(0)}%), leverage ${(view.cblr.tests.leverage.value * 100).toFixed(2)}% (over ${(view.cblr.tests.leverage.limit * 100).toFixed(0)}%, grace over ${(view.cblr.tests.leverage.grace * 100).toFixed(0)}%). Targets: ${view.targets.byTarget.map((entry) => `${entry.id} ${(entry.ratio * 100).toFixed(2)}% against ${(entry.target * 100).toFixed(2)}% (room ${m(entry.room)})`).join(', ')}.`);
 }
 if (args.credit) {

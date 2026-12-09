@@ -52,8 +52,8 @@ export const wholesaleDepositsSchema = versioned(1, {
     networkFee: z.number().min(0).max(0.01),
     /** Months over which what is placed catches up with what customers want placed. */
     adjustmentMonths: z.number().int().min(1).max(24),
-    /** At a well-capitalized bank, reciprocal deposits are not brokered up to the lesser of an amount, dollars, and a share of its liabilities. */
-    notBrokeredUpTo: z.strictObject({ amount: z.number().positive(), shareOfLiabilities: share }),
+    /** At a well-capitalized bank rated no worse than `mostComposite` (or not yet rated), reciprocal deposits are not brokered up to the lesser of an amount, dollars, and a share of its liabilities. */
+    notBrokeredUpTo: z.strictObject({ amount: z.number().positive(), shareOfLiabilities: share, mostComposite: z.number().int().min(1).max(5) }),
   }),
   /** What a bank that is not well capitalized may pay on a deposit: this much over the higher of the national rate and a multiple of the Treasury yield for the term (the federal funds rate, on an account without one). */
   rateCap: z.strictObject({ over: z.number().min(0).max(0.05), treasuryMultiple: z.number().min(1).max(2) }),
