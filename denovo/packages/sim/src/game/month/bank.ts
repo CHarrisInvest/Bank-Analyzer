@@ -29,6 +29,7 @@ import { officeCosts } from '../network';
 import { examCosts } from '../supervision';
 import { underCapitalDirective } from '../enforcement';
 import { complianceCosts, guidanceStanding, payPenalties } from '../compliance';
+import { craCosts } from '../cra';
 import { remediatedThisMonth } from '../findings';
 import { reconcileFranchise } from '../franchise';
 import { type Alert, type GameState, type MonthSummary } from '../state';
@@ -170,7 +171,9 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     opex: [
       (state, ctx) => {
         const compliance = complianceCosts(catalog, state, decisionsOf(state).compliancePrograms, ctx.month, remediatedThisMonth(state, ctx.month), guidanceStanding(catalog, state).past);
-        payOperatingExpenses(catalog, state.bank, ctx.month, addCosts(addCosts(addCosts(markets ? officeCosts(catalog, markets, state, ctx.month) : undefined, loanPlatformCosts(catalog, state)), addCosts(programCosts(catalog, state.programs, decisionsOf(state).partners.development, ctx.month), workoutCosts(catalog, state.bank.loans.workouts, decisionsOf(state).workouts))), addCosts(addCosts(frameworkSaving(state), examCosts(catalog, state, ctx.month)), compliance)));
+        // Outreach and community development under the Community Reinvestment Act, beyond what the lines hold.
+        const reinvestment = craCosts(catalog, state, decisionsOf(state).communityReinvestment, ctx.month);
+        payOperatingExpenses(catalog, state.bank, ctx.month, addCosts(addCosts(addCosts(markets ? officeCosts(catalog, markets, state, ctx.month) : undefined, loanPlatformCosts(catalog, state)), addCosts(programCosts(catalog, state.programs, decisionsOf(state).partners.development, ctx.month), workoutCosts(catalog, state.bank.loans.workouts, decisionsOf(state).workouts))), addCosts(addCosts(frameworkSaving(state), examCosts(catalog, state, ctx.month)), addCosts(compliance, reinvestment))));
         // Civil money penalties assessed, apart from the operating costs: they are not deductible.
         payPenalties(catalog, state, ctx.month);
         accrueDepositInsurance(catalog, state.bank, ctx.month, ctx.month, quarterStart(ctx.month));

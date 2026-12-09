@@ -6,6 +6,7 @@
 import { borrowingConfig, type BorrowingConfig } from './borrowing';
 import { coaConfig, type CoaConfig } from './coa';
 import { complianceConfig, type ComplianceConfig } from './compliance';
+import { craConfig, type CraConfig } from './cra';
 import { cohortsConfig, type CohortsConfig } from './cohorts';
 import { creditConfig, tiersConfig, type CreditConfig, type TiersConfig } from './credit';
 import { depositBehaviorConfig, type DepositBehaviorConfig } from './deposit-behavior';
@@ -85,6 +86,8 @@ export interface BankConfig {
   readonly compliance: ComplianceConfig;
   /** The enforcement ladder, prompt corrective action's statutory limits and the de novo business plan. */
   readonly enforcement: EnforcementConfig;
+  /** The Community Reinvestment Act: assessment areas, the tests, ratings and their cycle, outreach and community development. */
+  readonly cra: CraConfig;
   /** Wholesale borrowing and its collateral; then the contingency funding waterfall, what spare cash does and the limits on liquidity. */
   readonly borrowing: BorrowingConfig;
   readonly liquidity: LiquidityConfig;
@@ -138,6 +141,7 @@ export const bankConfig: BankConfig = {
   exams: examsConfig,
   compliance: complianceConfig,
   enforcement: enforcementConfig,
+  cra: craConfig,
   borrowing: borrowingConfig,
   liquidity: liquidityConfig,
   runs: runsConfig,

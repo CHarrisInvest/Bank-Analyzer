@@ -77,8 +77,12 @@
  * programs, the guidance on commercial real estate, partners against what is overseen, property
  * past the limit, the allowance and capital all in; the enforcement action in force and its history,
  * what holds the bank's growth and bars new activities, the de novo business plan quarter by quarter
- * beside the bank's figures, and the other banks under public actions). Capital targets are set with --patch:
- * '{"capitalTargets":{"leverage":0.1}}'; what is spent on the programs too: '{"compliancePrograms":{"bsaAml":0.7}}'.
+ * beside the bank's figures, and the other banks under public actions; its rating under the Community
+ * Reinvestment Act, its tests and the next evaluation, what an evaluation today would read of its
+ * record, its assessment area, its outreach and community development and the other banks' ratings).
+ * Capital targets are set with --patch: '{"capitalTargets":{"leverage":0.1}}'; what is spent on the
+ * programs too: '{"compliancePrograms":{"bsaAml":0.7}}', and outreach and community development:
+ * '{"communityReinvestment":{"outreach":2,"development":0.5}}'.
  *
  * Reads the economy's starting point and the other banks from the shipped data assets; nothing
  * is fetched.
@@ -89,6 +93,8 @@ import {
   outlookConfig,
   BUSINESS_MODELS,
   CAMELS_COMPONENTS,
+  CRA_MEASURES,
+  CRA_RATINGS,
   EXAM_METRICS,
   MANAGEMENT_STYLES,
   playerDefaults, workoutsConfig, programsConfig, policiesConfig,
@@ -109,7 +115,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { createEngine, decisionsView, industryDeposits, industryResults, industrySecurities, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, scenarioPath, type EngineAssets, type GameState, type HedgeOrder, type MacroPath, type MonthSummary, type OfficeOrder, type SecurityOrder } from '../src/index';
+import { incomeAssets } from './income-assets';
+import { createEngine, testRatingFor, decisionsView, industryDeposits, industryResults, industrySecurities, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, scenarioPath, type EngineAssets, type GameState, type HedgeOrder, type MacroPath, type MonthSummary, type OfficeOrder, type SecurityOrder } from '../src/index';
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
@@ -171,7 +178,10 @@ const USAGE = [
   'the programs, the guidance on commercial real estate, partners, property past the limit, the',
   'allowance and capital all in at the end; the enforcement action in force, what holds the bank\u2019s',
   'growth and bars new activities, the de novo plan beside the bank\u2019s figures, and the other',
-  'banks under public actions).',
+  'banks under public actions; its rating under the Community Reinvestment Act and the next evaluation,',
+  'what one today would read of its record, its assessment area, its outreach and community development',
+  'and the other banks\u2019 ratings: outreach and community development are set with --patch,',
+  '\'{"communityReinvestment":{"outreach":2}}\').',
 ].join('\n');
 
 const { values: args } = parseArgs({
@@ -291,6 +301,7 @@ function startingData(): EngineAssets {
       depositTam: { meta: depositTam, table: table(`markets/${depositTam.file}`) },
       loanTam: { meta: loanTam, table: table(`markets/${loanTam.file}`) },
       loanFootprint: { meta: loanFootprint, table: table(`institutions/${loanFootprint.file}`) },
+      ...incomeAssets(read, bytes, current.dataVersion),
     },
     industry: { banks: banksFileSchema.parse(read(`${current.dataVersion}/institutions/banks.json`)), seeds: { meta: seeds, table: decodeColumns(bytes(`${current.dataVersion}/institutions/${seeds.file}`)) } },
     macro: macroInitialStateSchema.parse(read(`${current.dataVersion}/macro/initial-state.json`)),
@@ -819,6 +830,12 @@ while (ran < months && state.status === 'active') {
       const holds = [r.growthCap !== null ? `assets held to $${(r.growthCap / 1e6).toFixed(1)}M (${r.growthBy})` : '', r.wholesaleCap !== null ? `wholesale funding for a term to ${(r.wholesaleCap * 100).toFixed(0)}% of assets (plan)` : '', r.activitiesBarredBy ? `new activities barred (${r.activitiesBarredBy})` : '', r.prevailingRates ? 'deposits at the prevailing rate' : '', r.capitalDirective ? 'a capital directive' : ''].filter((part) => part !== '');
       const publicActions = enforced.industry ? `; other banks: ${enforced.industry.byAction.informal} informal, ${enforced.industry.byAction.formal} formal agreements, ${enforced.industry.byAction.consent} consent orders` : '';
       console.log(`${''.padEnd(16)}enforcement: ${enforced.action}${enforced.since !== null ? ` since ${label(enforced.since)}` : ''}${enforced.problemBank ? ', ON THE PROBLEM BANK LIST' : ''}; ${holds.length > 0 ? holds.join(', ') : 'nothing held'}${enforced.penalties.length > 0 ? `; penalties with orders $${(enforced.penalties.reduce((total, entry) => total + entry.amount, 0) / 1e3).toFixed(0)}K` : ''}${publicActions}`);
+      const cra = engine.cra(state);
+      const ratedCra = cra.ratings ? `${cra.ratings.rating} (${Object.entries(cra.ratings.tests).map(([test, rating]) => `${test} ${testRatingFor(cra.ratedSize ?? 'small', rating)}`).join(', ')}) as ${cra.ratedSize} from the evaluation of ${label(cra.ratedAt ?? 0)}` : 'not yet evaluated';
+      const craToday = cra.today ? `, today ${cra.today.result.rating} as ${cra.size} (${CRA_MEASURES.filter((id) => cra.today?.figures[id] !== null && cra.today?.result.measures[id] !== undefined).map((id) => `${id} ${(cra.today?.figures[id] as number).toFixed(2)}`).join(', ')})` : '';
+      const craNext = cra.reportDue !== null ? `the report of the evaluation of ${label(cra.lastExam ?? 0)} due ${label(cra.reportDue)}` : `next evaluation ${label(cra.nextExam ?? 0)}`;
+      const craOthers = cra.industry ? `; other banks: ${CRA_RATINGS.map((id) => `${cra.industry?.[id]} ${id}`).join(', ')}` : '';
+      console.log(`${''.padEnd(16)}cra: ${ratedCra}${craToday}; ${craNext}; area ${cra.area.length} ${cra.area.length === 1 ? 'county' : 'counties'}, ${(cra.areaLowModerate * 100).toFixed(0)}% of households in low- and moderate-income geographies; outreach ${cra.programs.outreach.toFixed(2)}, development ${cra.programs.development.toFixed(2)}${craOthers}`);
       const plan = engine.businessPlan(state);
       const reported = plan.quarters.filter((quarter) => quarter.actual !== null);
       const lastQuarter = reported[reported.length - 1];
@@ -1007,6 +1024,14 @@ if (args.regulation) {
   const enforced = engine.enforcement(state);
   console.log(`  Enforcement: ${enforced.history.map((entry) => `${entry.action} ${label(entry.month)} (${entry.reason})`).join(', ') || 'no action over the game'}${enforced.orderCapital ? `; the consent order requires leverage ${(enforced.orderCapital.leverage * 100).toFixed(0)}% and total capital ${(enforced.orderCapital.total * 100).toFixed(0)}%, ${enforced.orderCapital.met ? 'met' : 'NOT met'}` : ''}${enforced.restrictions.restorationSince !== null ? `; a capital restoration plan called for since ${label(enforced.restrictions.restorationSince)}` : ''}.`);
   if (enforced.industry) console.log(`  The other banks under public actions: ${enforced.industry.public.length}, with $${(enforced.industry.public.reduce((total, entry) => total + entry.assets, 0) / 1e9).toFixed(1)}B of assets; the largest ${enforced.industry.public.slice(0, 3).map((entry) => `${entry.name} (${entry.action}, $${(entry.assets / 1e9).toFixed(1)}B)`).join(', ') || 'none'}.`);
+  const cra = engine.cra(state);
+  const craLabel = (month: number | null) => (month === null ? '-' : engine.calendar.monthLabel(monthIndex(month)));
+  console.log(`  CRA reports: ${cra.history.map((entry) => `${craLabel(entry.month)} ${entry.ratings.rating} as ${entry.size}`).join(', ') || 'none'}.`);
+  if (cra.today) {
+    const { figures, result } = cra.today;
+    console.log(`  A CRA evaluation today (${cra.months} months of record, as ${result.size}) would measure: ${CRA_MEASURES.filter((id) => result.measures[id] !== undefined).map((id) => `${id} ${(figures[id] as number).toFixed(3)} (${result.measures[id]?.toFixed(1)})`).join(', ')}; tests ${Object.entries(result.tests).map(([test, score]) => `${test} ${score.toFixed(2)} (${result.testRatings[test as keyof typeof result.testRatings]})`).join(', ')}${result.points !== null ? `; ${result.points} points` : ''}; rating ${result.rating}.`);
+  }
+  console.log(`  CRA area: ${cra.area.map((county) => `${county.label} (${county.branches} branches, income ${county.relativeIncome === null ? 'n/a' : `${(county.relativeIncome * 100).toFixed(0)}%`} of its area's, ${(county.lowModerate * 100).toFixed(0)}% of households in low- and moderate-income geographies)`).join('; ')}${cra.outside.length > 0 ? `; outside it, lending from loan production offices in ${cra.outside.map((county) => county.label).join(', ')}` : ''}. Outreach ${cra.programs.outreach.toFixed(2)} (${k(cra.programs.outreachCost)} a year, lending reaching such neighborhoods and borrowers ${cra.programs.lean.toFixed(2)} times the market's), community development ${cra.programs.development.toFixed(2)} (${m(cra.programs.developmentHeld)} held, ${k(cra.programs.developmentCost)} a year).${cra.industry ? ` The other banks: ${CRA_RATINGS.map((id) => `${cra.industry?.[id]} ${id}`).join(', ')}.` : ''}`);
   const plan = engine.businessPlan(state);
   if (plan.approved) console.log(`  De novo plan, quarter by quarter (assets actual/planned, wholesale share): ${plan.quarters.map((quarter) => `${label(quarter.endsAt)} ${quarter.actual ? `${m(quarter.actual.assets)}/${m(quarter.planned.assets)} ${(quarter.actual.wholesale * 100).toFixed(0)}%${quarter.outside ? ' OUTSIDE' : ''}` : m(quarter.planned.assets)}`).join(', ')}; kinds of lending covered: ${plan.loanProducts.length} products${plan.partners ? ', partners' : ''}.`);
   console.log(`  Leverage framework ${view.cblr.elected ? 'elected' : 'not elected'} (${view.cblr.status}): assets ${view.cblr.tests.assets.pass ? 'under' : 'over'} the limit, unused commitments ${(view.cblr.tests.offBalance.value * 100).toFixed(1)}% of assets (no more than ${(view.cblr.tests.offBalance.limit * 100).toFixed(0)}%), leverage ${(view.cblr.tests.leverage.value * 100).toFixed(2)}% (over ${(view.cblr.tests.leverage.limit * 100).toFixed(0)}%, grace over ${(view.cblr.tests.leverage.grace * 100).toFixed(0)}%). Targets: ${view.targets.byTarget.map((entry) => `${entry.id} ${(entry.ratio * 100).toFixed(2)}% against ${(entry.target * 100).toFixed(2)}% (room ${m(entry.room)})`).join(', ')}.`);

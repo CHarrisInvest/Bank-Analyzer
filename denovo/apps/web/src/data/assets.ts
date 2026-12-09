@@ -20,6 +20,7 @@ import {
   geoStatesSchema,
   macroInitialStateSchema,
   regionalMetaSchema,
+  type ColumnArray,
   type ColumnTable,
   type MacroInitialState,
 } from '@denovo/data-schema';
@@ -225,6 +226,9 @@ export async function loadGameData(fetcher: Fetcher): Promise<GameData> {
   const population = features('population');
   const households = features('households');
   const growth = features('populationGrowth', true);
+  // What the Community Reinvestment Act reads of the counties: each one's median household income against its metropolitan area's, or its state's.
+  const medianIncome = features('medianHouseholdIncome', true);
+  if (markets && medianIncome) markets = { ...markets, ...(metros ? { metros } : {}), incomes: { median: medianIncome as ColumnArray, households: households as ColumnArray } };
 
   const banksBased = new Uint32Array(count);
   const taken = new Set<string>();

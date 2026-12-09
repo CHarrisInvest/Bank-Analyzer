@@ -32,18 +32,19 @@
  * Reads the starting data from the shipped data assets; nothing is fetched. Exits with an error
  * when a band is missed under the Historical setting, which the bands are for.
  */
-import { calibrationConfig, capitalConfig, cohortsConfig, creditConfig, examsConfig, loanProducts, PCA_CATEGORIES, ECONOMIC_VOLATILITIES, industryConfig, macroModelConfig, outlookConfig, tiersConfig, type EconomicVolatility } from '@denovo/config';
+import { calibrationConfig, capitalConfig, cohortsConfig, craConfig, CRA_RATINGS, creditConfig, examsConfig, marketDynamicsConfig, marketStructureConfig, loanProducts, PCA_CATEGORIES, ECONOMIC_VOLATILITIES, industryConfig, macroModelConfig, outlookConfig, tiersConfig, type EconomicVolatility } from '@denovo/config';
 import { bankSeedsMetaSchema, banksFileSchema, creditUnionsFileSchema, currentDataSchema, decodeColumns, depositModelsFileSchema, depositTamMetaSchema, geoIndexSchema, geoStatesSchema, loanFeeTamMetaSchema, loanFootprintMetaSchema, macroHistoryMetaSchema, macroInitialStateSchema, type MacroInitialState } from '@denovo/data-schema';
 import { runBacktest } from './backtest';
 import { runDepositBacktest } from './deposit-backtest';
 import { runCreditCalibration } from './credit-calibration';
 import { runIndustryStress } from './industry-stress';
 import { runRunStress } from './run-stress';
+import { incomeAssets } from './income-assets';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { againstBands, buildIndustryModel, capitalCounts, createIndustryCapital, createIndustrySupervision, industryCreditParts, buildMacroModel, createIndustryMonth, createIndustryState, createMacroState, industryFailures, industryResults, industryStartChecks, industryTotals, macroMeasures, marketRatesOf, measureMacro, pastRatesOf, measureRecession, NO_CYCLE, type CalibrationRow, type EngineAssets } from '../src/index';
+import { againstBands, buildIncomeAreas, buildIndustryModel, buildMarketModel, createIndustryCra, createMarketState, capitalCounts, createIndustryCapital, createIndustrySupervision, industryCreditParts, buildMacroModel, createIndustryMonth, createIndustryState, createMacroState, industryFailures, industryResults, industryStartChecks, industryTotals, macroMeasures, marketRatesOf, measureMacro, pastRatesOf, measureRecession, NO_CYCLE, type CalibrationRow, type EngineAssets } from '../src/index';
 
 const { values: args } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== '--'),
@@ -125,6 +126,20 @@ function industryLayer(): never {
   const problemsPass = Math.abs(problems.banks - problemTarget) <= problemTolerance;
   console.log(`Ratings as filed, by composite 1 to 5: ${byComposite.join(', ')}.`);
   console.log(`${problemsPass ? 'ok  ' : 'MISS'}  ${'Problem banks (composite 4 or 5)'.padEnd(42)} ${String(problems.banks).padStart(8)}   published ${problemTarget}, within ${problemTolerance}; $${(problems.assets / 1e9).toFixed(1)}B of assets`);
+  // Their ratings under the Community Reinvestment Act as the game opens (10 §13), from their filings and the county markets they lend in.
+  const placed = marketAssets();
+  const markets = buildMarketModel(marketStructureConfig, marketDynamicsConfig, model, placed);
+  const cra = createIndustryCra(model, markets, buildIncomeAreas(craConfig.areas, placed), craConfig, regulatory);
+  cra.step(state, createMarketState(markets, model, state), 0);
+  const byRating = cra.byRating(state);
+  const rated = CRA_RATINGS.reduce((total, id) => total + byRating[id], 0);
+  const outstandingShare = rated > 0 ? byRating.outstanding / rated : 0;
+  const belowShare = rated > 0 ? (byRating.needsToImprove + byRating.substantialNoncompliance) / rated : 0;
+  const { atStart } = craConfig.otherBanks;
+  const within = (value: number, [low, high]: readonly [number, number]) => value >= low && value <= high;
+  const craPass = within(outstandingShare, atStart.outstanding) && within(belowShare, atStart.belowSatisfactory);
+  console.log(`CRA ratings as filed: ${CRA_RATINGS.map((id) => `${byRating[id]} ${id}`).join(', ')}.`);
+  console.log(`${craPass ? 'ok  ' : 'MISS'}  ${'CRA: outstanding, and below satisfactory'.padEnd(42)} ${`${(outstandingShare * 100).toFixed(1)}%, ${(belowShare * 100).toFixed(1)}%`.padStart(12)}   within ${(atStart.outstanding[0] * 100).toFixed(1)}% to ${(atStart.outstanding[1] * 100).toFixed(1)}%, and ${(atStart.belowSatisfactory[0] * 100).toFixed(1)}% to ${(atStart.belowSatisfactory[1] * 100).toFixed(1)}%`);
 
   // The first quarter of play (July to September), nothing in the economy moving.
   const month = createIndustryMonth(model);
@@ -151,7 +166,7 @@ function industryLayer(): never {
   console.log(`      ${'Net charge-offs over loans, a year'.padEnd(42)} ${(quarter.chargeOffRate * 100).toFixed(2).padStart(7)}%`);
   if (untied.length > 0) console.log(`Banks that do not tie after the quarter:\n  ${untied.join('\n  ')}`);
   console.log(missed === 0 ? '\nPASS: the first simulated quarter is within tolerance of the published figures.' : `\n${missed} of ${simulated.length} simulated figures are outside their tolerance.`);
-  process.exit(failures.length > 0 || untied.length > 0 || missed > 0 || !problemsPass ? 1 : 0);
+  process.exit(failures.length > 0 || untied.length > 0 || missed > 0 || !problemsPass || !craPass ? 1 : 0);
 }
 if (args.layer === 'industry') industryLayer();
 
@@ -170,6 +185,7 @@ function marketAssets(): NonNullable<EngineAssets['markets']> {
     depositTam: { meta: depositTam, table: table(`markets/${depositTam.file}`) },
     loanTam: { meta: loanTam, table: table(`markets/${loanTam.file}`) },
     loanFootprint: { meta: loanFootprint, table: table(`institutions/${loanFootprint.file}`) },
+    ...incomeAssets(read, readBytes, current.dataVersion),
   };
 }
 if (args.layer === 'credit') {

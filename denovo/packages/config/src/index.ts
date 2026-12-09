@@ -98,4 +98,5 @@ export { OFFICE_KINDS, officesConfig, officesConfigSchema, type OfficeKind, type
 export { backtestConfig, backtestConfigSchema, depositBacktestConfig, depositBacktestConfigSchema, type BacktestConfig, type BacktestFigure, type DepositBacktestConfig } from './backtest';
 export { CAMELS_COMPONENTS, EXAM_METRICS, examsConfig, examsConfigSchema, type CamelsComponent, type ExamMetric, type ExamsConfig } from './exams';
 export { ENFORCEMENT_ACTIONS, enforcementConfig, enforcementConfigSchema, type EnforcementAction, type EnforcementConfig } from './enforcement';
+export { CRA_MEASURES, CRA_RATINGS, CRA_SIZES, CRA_TEST_RATINGS, CRA_TESTS, craConfig, craConfigSchema, type CraConfig, type CraMeasure, type CraRating, type CraSize, type CraTest, type CraTestRating } from './cra';
 export { COMPLIANCE_DRIVERS, COMPLIANCE_PROGRAMS, complianceConfig, complianceConfigSchema, FINDING_KINDS, type ComplianceConfig, type ComplianceDriver, type ComplianceProgram, type FindingKind } from './compliance';

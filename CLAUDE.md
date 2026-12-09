@@ -441,6 +441,16 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    - The other banks turn around under an action only where their month is built with the
      enforcement config (`IndustryFundingParts.enforcement`); their action is set as each exam's
      report calls for it (`createIndustrySupervision(..., enforcement)`).
+   - The Community Reinvestment Act's record is kept in the game alone (`recordCraMonth`, at month
+     end, from the month's closings and `sales.month`: what was made for sale counts, what partners
+     sent lies outside the area); a test that wants a report plays to `cra.cycle.firstExamMonth` and
+     its report months. Outreach and community development at the standard cost nothing beyond the
+     lines, so a game that leaves them there spends to the cent what it did.
+   - The counties' incomes reach the engine as `MarketAssets.incomes` and `metros`: a host or tool
+     that builds market assets passes them (`bin/income-assets.ts`), or every county stands at its
+     area's median and every bank's spreads are the market's.
+   - The other banks' CRA ratings start from a generator of `cra.otherBanks.recordSeed`, the same in
+     every game (their ratings are public facts), not from the game's regulation stream.
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the

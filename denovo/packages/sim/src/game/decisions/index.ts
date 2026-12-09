@@ -34,7 +34,7 @@ import { wholesaleControls, type WholesaleControlSettings, type WholesaleDecisio
 import { workoutControls, type WorkoutControlSettings, type WorkoutDecisions, type WorkoutPatch } from './workouts';
 
 export type { AllowancePolicy, AllowanceSettings } from './allowance';
-export type { ComplianceLevels } from './compliance';
+export type { ComplianceLevels, ReinvestmentLevels } from './compliance';
 export type { HedgeOrder } from './hedges';
 export { defaultLoanTerms, defaultSecuritiesPolicy, type SecuritiesPolicy } from './house';
 export type { LendingPolicy } from './lending';

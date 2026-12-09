@@ -35,11 +35,12 @@ import { regionalStateProblem } from '../regional/state';
 import { supervisionStateProblem } from '../game/supervision';
 import { complianceStateProblem } from '../game/compliance';
 import { enforcementStateProblem } from '../game/enforcement';
+import { craStateProblem } from '../game/cra';
 import { planProblem } from '../game/plan';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`: a save of an older version is refused. */
-export const SAVE_VERSION = 41;
+export const SAVE_VERSION = 42;
 const CONTAINER_VERSION = 2;
 const MAGIC = [0x44, 0x4e, 0x53, 0x56]; // "DNSV"
 const PREFIX = MAGIC.length + 1 + 4;
@@ -215,6 +216,8 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
   if (complianceWrong) return { code: 'incompatible', message: complianceWrong };
   const enforcementWrong = enforcementStateProblem(state.enforcement);
   if (enforcementWrong) return { code: 'corrupt', message: enforcementWrong };
+  const craWrong = craStateProblem(state.cra);
+  if (craWrong) return { code: 'incompatible', message: craWrong };
   const planWrong = planProblem(catalog, state.plan);
   if (planWrong) return { code: 'incompatible', message: planWrong };
   if (state.industry) {

@@ -6784,3 +6784,79 @@ accounts by hand; the two pinned games; the other banks in the severe recession.
 What stage 8 will meet: the banks that turn around in the severe recession end it better capitalized
 (43 undercapitalized at its end against 62), and a bank under a consent order that cannot meet its
 capital is held, not closed, until resolution is built.
+
+### 2026-12-09 — Phase 6 stage 5: CRA (`10_capital_and_regulation.md` §13, §9, §15; `OWNER_DECISIONS.md` 6.P6)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 10 of 10 steps. Nothing in the data pipeline changed: the counties' median household
+income and the metropolitan areas were shipped already, and now reach the engine from the app and the
+tools (`MarketAssets.incomes`, `metros`). Saves are version 42. No screen was added; Home has the
+words for one more alert, and the change list names the two new settings.
+
+**What was built.**
+
+- **Low- and moderate-income geographies on county figures** (6.P6; `markets/income-areas.ts`): each
+  county's median household income over its area's (its metropolitan area, or its state's counties
+  outside one), and the share of its households in such geographies read from that ratio: 30% of the
+  nation's households.
+- **The tests and ratings** (`bank/cra.ts`), the 1995 framework's: a small bank's lending test, an
+  intermediate small bank's lending and community development tests, a large bank's lending,
+  investment and service tests with the regulation's points; criteria scored against lines, a test
+  between their mean and the worst.
+- **The player's evaluations** (`game/cra.ts`): the assessment area (the home county and counties with a
+  branch); the record kept month by month, in the game alone: loans over deposits, the loans counted
+  as they close placed by county, those in the area, their spread to such geographies, and to such
+  borrowers as the bank's credit standards approve them; the first evaluation in the 25th month, the
+  report two months after, the next by size and rating; an alert.
+- **Outreach and community development**, two levels of what is expected of a bank its size, beside
+  the compliance programs (`communityReinvestment`): outreach leans the bank's lending to such
+  neighborhoods and borrowers, community development is held against tier 1 capital; the standard's
+  cost is in the operating cost lines.
+- **The other banks' ratings** (`industry/cra.ts`), public: from their filings and their lending and
+  branches in the county markets, with a lean drawn once from a seed of the record's own, the same in
+  every game; limited-purpose banks on community development alone; re-evaluated on their cycle.
+- **Read model and tools**: `engine.cra`; `pnpm sim:run --regulation` prints the rating, the record and
+  the area; `pnpm sim:calibrate --layer industry` checks the other banks' ratings at the start.
+- **Mended**: the map's shading took -0 for the top bound where the largest figure was 0; a property
+  test drew it in the chain. A zero is now a zero, with a test of its own.
+
+**Deviations and what was left out.**
+
+- No tracts (6.P6): a bank lending in one county reaches such geographies as its market does but for
+  what outreach leans it by; spreads differ by county only where an area holds several.
+- Consumer loans count where they are most of what a bank lends, never at its option. Complaints, the
+  performance context, a strategic plan and a designation as a wholesale bank are not the player's;
+  services and community development services are one figure; innovative lending is outreach.
+- The size lines are 2025's (the 2026 lines are for the owner to check, `STATUS.md`); size is read on
+  the last year end alone.
+- A rating weighs nothing yet but the next evaluation's timing: applications (stage 6), the holding
+  company's elections and reputation (Phase 8) and mergers (Phase 10) will read it.
+- The other banks' borrowers, outreach and community development are their lean, fixed for the game.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 6.5.1 to 6.5.9), answering 6.P6.
+Judgment figures are in `regulation/cra.json`.
+
+**Measured.** The chain's ten-year game (seed DE-NOVO) beside the commit before (`eefdb4c`), turn
+about; the same bank with outreach and community development at twice the standard and at none, taking
+every partner, and as a commercial lender; the two pinned games and two banks in the fixture's markets;
+the other banks as filed.
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 10 of 10, 1,420 unit tests (stage 4) | 10 of 10 on the third run, 1,440 unit tests, 32 browser tests; the beta backtest's middle bank 0.39 rising and 0.24 falling, as before; the chain's game 236 ms a month, a forecast 109 ms (the first run missed the forecast's speed test beside the calibrations, 220 ms against 150; the second a property test of the map's shading, mended) |
+| The ten-year game: reports under the act; quarter to June 2029 | ; $0.55M | satisfactory in July 2028 and July 2032, as a small bank; its record at the end: loans 56% of deposits, all its lending in San Benito County (income 70% of its metropolitan area's, 63% of households in low- and moderate-income geographies); $0.55M |
+| Beside the commit before | | every line of `sim:run --regulation` but the act's the same; four games (the two pinned, a household and a commercial lender in the fixture's markets) the same to the cent through 120 months by account code |
+| Outreach and community development at twice the standard | | outstanding in 2028, satisfactory in 2033; $87K a year more at the end; equity $38.1M against $38.6M |
+| At none | | satisfactory twice (its lending test 3.18 against 2.50); $88K a year less; equity $39.2M |
+| Every partner taken | | its partners' consumer loans, most of what it lends, are counted: 11% to 14% in its area from 2028; satisfactory in 2028 and 2032 while it lent 1.2 to 1.4 times its deposits; an evaluation today: needs to improve |
+| A commercial lender | | satisfactory twice |
+| The other banks as filed: outstanding, satisfactory, needs to improve, substantial noncompliance | | 398 (9.4%), 3,728, 113 (2.7%), none |
+| In the ten-year game's last year | | 314, 3,750, 171, 4 |
+| The ten-year game: a month; the save | 248 and 261 ms; 24.5 MB | 253 and 254 ms; 24.6 MB |
+| A forecast by itself (median of five rounds of ten), turn about; and on the saved ten-year game | 108, 116, 110 ms; 144 to 168 ms | 107, 96, 97 ms; 140 to 181 ms |
+| Its last hash | `443731f206358db8` | `72b92ee680416eae` |
+
+What acceptance will meet: over the ten-year game the other banks' ratings slip (below satisfactory
+from 2.7% to 4.1%) as their deposits outgrow their loans; a bank that lends most of its loans outside
+its area stays satisfactory while it lends more than its deposits; and a rating weighs nothing until
+stage 6's applications.

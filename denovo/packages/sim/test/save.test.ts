@@ -353,17 +353,22 @@ describe('journal retention', () => {
 // the bank as it opens, its deposits priced over the market, is its approved business plan; it outgrows the plan's band in its 17th
 // month and is held to it through its third year (the same to the cent until then); the state gained the plan, the enforcement
 // record, the capital directive in its capital and the other banks' actions.
+// Re-pinned 2026-12-08 with the Community Reinvestment Act (docs/spec/24, Phase 6 stage 5): the state changed and the results did
+// not. The state gained the bank's evaluations and the record since its last, its outreach and community development (at the
+// standard, which the operating cost lines hold), and the other banks' ratings. Four games (this one, the economy's, a household
+// and a commercial lender in the county markets) were set beside the commit before: every month's summary, alerts but the new
+// report, change list and the ledger by account code are the same to the cent through 120 months.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"c265d0481a6434e4"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"2e480cf8850b40fe"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"5fa11ed9194fb8cc"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"b7a614306ccc39b1"`);
   });
 });
 

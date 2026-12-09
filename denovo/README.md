@@ -55,10 +55,14 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel fo
                   # finding, the programs, the guidance on commercial real estate, partners, property past the
                   # limit, the allowance and capital all in at the end, and the enforcement action in force, what
                   # holds the bank's growth and bars new activities, the de novo plan beside the bank's figures
-                  # and the other banks under public actions (see --help; what is spent on the programs
-                  # goes in --patch: '{"compliancePrograms":{"bsaAml":0.7}}')
+                  # and the other banks under public actions, and its rating under the Community Reinvestment
+                  # Act, what an evaluation today would read of its record, its assessment area and the other
+                  # banks' ratings (see --help; what is spent on the programs goes in --patch:
+                  # '{"compliancePrograms":{"bsaAml":0.7}}', and outreach and community development too:
+                  # '{"communityReinvestment":{"outreach":2}}')
 pnpm sim:calibrate # the economy over many seeds against its calibration bands (needs pnpm data:build first)
-                  # --layer industry, agents (the backtest), stress (a severe recession forced on every bank)
+                  # --layer industry (the banks as filed: their capital, the problem banks and their ratings
+                  # under the Community Reinvestment Act), agents (the backtest), stress (a severe recession forced on every bank)
                   # credit (the credit model against the Federal
                   # Reserve's charge-off rates and appendix B), deposits (the banks through the rates of 2022
                   # to 2025, against the betas of their filings) or runs (deposit runs forced on every bank

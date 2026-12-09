@@ -314,6 +314,17 @@ export function alertText(alert: Alert): string {
       const funding = (alert.assumed ?? 0) > 0 ? `its wholesale funding for a term is ${formatPercent(alert.assumed ?? 0, { kind: 'ratio' })} of assets over the plan’s` : '';
       return `The bank has departed from the business plan approved with its charter: ${[assets, funding].filter((part) => part !== '').join(', and ')}. Examiners judge management on how far it stands from the plan in its first three years.`;
     }
+    case 'craReport': {
+      const [rating = '', size = '', tests = ''] = (alert.policy ?? '').split(';');
+      // A smaller bank's tests are satisfactory, high or low; a large bank's are told which.
+      const testRating = (id: string) => (size !== 'large' && (id === 'highSatisfactory' || id === 'lowSatisfactory') ? CRA_RATING_NAMES.satisfactory : (CRA_RATING_NAMES[id] ?? id));
+      const byTest = tests.split(',').filter((part) => part !== '').map((part) => {
+        const [test = '', of = ''] = part.split(':');
+        return `${CRA_TEST_NAMES[test] ?? test} ${testRating(of)}`;
+      });
+      const below = rating === 'needsToImprove' || rating === 'substantialNoncompliance';
+      return `The bank’s evaluation under the Community Reinvestment Act is in: ${CRA_RATING_NAMES[rating] ?? rating}, as ${CRA_SIZE_PHRASES[size] ?? 'a bank of its size'}${byTest.length > 0 ? ` (${byTest.join(', ')})` : ''}. The rating is made public${below ? ', and a rating below satisfactory brings the next evaluation sooner' : ''}.`;
+    }
     case 'propertyPastLimit':
       return `Property taken in foreclosure of ${money(alert.amount)} has been held longer than the law allows, the oldest for ${String(alert.ratio ?? 0)} months. Examiners will want it sold.`;
     case 'hedgesUndesignated':
@@ -484,6 +495,7 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   capitalRestoration: 'Stopped because the bank is undercapitalized and must restore its capital.',
   growthHeld: 'Stopped because the bank’s growth is held.',
   planDeparture: 'Stopped because the bank departed from its de novo business plan.',
+  craReport: 'Stopped because the bank’s evaluation under the Community Reinvestment Act came in.',
   criticallyUndercapitalized: 'Stopped because the bank is critically undercapitalized.',
   liquidityFailure: 'The bank was closed.',
   capitalFailure: 'The bank was closed.',
@@ -493,7 +505,14 @@ const DEPOSITOR_NAMES = new Map(segmentsConfig.deposits.map((segment) => [segmen
 const FEE_FAMILY_NAMES = new Map(feesConfig.families.map((family) => [family.id, family.name]));
 const FEE_LEVEL_NAMES = new Map(feesConfig.levels.map((level) => [level.id, level.name.toLowerCase()]));
 
+/** Ratings under the Community Reinvestment Act, overall and by test, its tests, and its sizes of bank. */
+const CRA_RATING_NAMES: Record<string, string> = { outstanding: 'Outstanding', satisfactory: 'Satisfactory', highSatisfactory: 'High Satisfactory', lowSatisfactory: 'Low Satisfactory', needsToImprove: 'Needs to Improve', substantialNoncompliance: 'Substantial Noncompliance' };
+const CRA_TEST_NAMES: Record<string, string> = { lending: 'lending test', development: 'community development test', investment: 'investment test', service: 'service test' };
+const CRA_SIZE_PHRASES: Record<string, string> = { small: 'a small bank', intermediate: 'an intermediate small bank', large: 'a large bank' };
+
 const SETTING_NAMES: Record<string, string> = {
+  'communityReinvestment.outreach': 'Outreach to low- and moderate-income neighborhoods and borrowers, of what is expected',
+  'communityReinvestment.development': 'Community development loans, investments and services, of what is expected',
   'publicFunds.bid': 'Bidding for local governments’ deposits',
   'publicFunds.spread': 'Bid for public funds, against the federal funds rate',
   reciprocal: 'Placing large balances through a reciprocal network',

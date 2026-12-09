@@ -131,6 +131,13 @@ export interface IndustryState {
    */
   enforcement: Uint8Array;
   enforcementSince: Int32Array;
+  /**
+   * The Community Reinvestment Act (10 §13): by bank, the rating of its last evaluation (one more
+   * than its place in `CRA_RATINGS`; 0 until it is first rated, which the first month does from its
+   * filings), and the month of its next (-1 before it is scheduled). Public.
+   */
+  craRating: Uint8Array;
+  craNext: Int32Array;
 }
 
 /** Puts what rounding left over on the largest of `count` cells from `start`, so that they add up to `total`. */
@@ -277,6 +284,8 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates, pa
     nextExam: new Int32Array(n).fill(-1),
     enforcement: new Uint8Array(n),
     enforcementSince: new Int32Array(n).fill(-1),
+    craRating: new Uint8Array(n),
+    craNext: new Int32Array(n).fill(-1),
   };
   // Each book starts lent to the tiers its bank's standards approve.
   books.forEach((book, p) => {
@@ -489,6 +498,8 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
     [state.nextExam, n],
     [state.enforcement, n],
     [state.enforcementSince, n],
+    [state.craRating, n],
+    [state.craNext, n],
   ];
   if (lengths.some(([list, length]) => !list || list.length !== length)) return 'this save was made with a different set of banks or loan books';
   if (!Number.isFinite(state.startStress) || !Number.isInteger(state.creditMonths) || state.creditMonths < 0) return 'the banks of the save are not valid';
