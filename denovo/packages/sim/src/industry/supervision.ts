@@ -87,7 +87,7 @@ export function createIndustrySupervision(model: IndustryModel, capital: Industr
     let lost = 0;
     let expected = 0;
     for (let b = 0; b < n; b++) {
-      if (model.filed[b] !== 1) continue;
+      if (model.filed[b] !== 1 || (state.closed[b] as number) >= 0) continue;
       lost += year(state, b, RESULT_AT.chargeOffs);
       expected += throughCycleLoss(state, b);
     }
@@ -105,7 +105,7 @@ export function createIndustrySupervision(model: IndustryModel, capital: Industr
     const borrowed = sum(state, bank, sheet.borrowings);
     const equity = sheet.equity.reduce((value, line) => value + (state.sheet[bank * L + line] as number), 0);
     const liabilities = Math.max(0, assets - equity);
-    const brokered = Math.min(1, (facts.brokered[bank] as number) + (facts.listing[bank] as number)) * deposits;
+    const brokered = Math.min(1, (state.brokered[bank] as number) + (facts.listing[bank] as number)) * deposits;
     // The oldest slot of the results is a year back; it is the one the next month takes.
     const yearAgo = state.results[(state.resultsAt * n + bank) * R + RESULT_AT.assets] as number;
     let averageAssets = 0;
@@ -155,7 +155,7 @@ export function createIndustrySupervision(model: IndustryModel, capital: Industr
     let peer = -1;
     for (let b = 0; b < n; b++) {
       const scheduled = state.nextExam[b] as number;
-      if (scheduled >= 0 && scheduled !== month) continue;
+      if ((scheduled >= 0 && scheduled !== month) || (state.closed[b] as number) >= 0) continue;
       if (peer < 0) peer = peerLosses(state);
       const seen = figures(state, b, month, peer);
       if (!seen) continue;
@@ -193,7 +193,7 @@ export function createIndustrySupervision(model: IndustryModel, capital: Industr
     let assets = 0;
     for (let b = 0; b < n; b++) {
       const composite = state.camels[b * RATING_SLOTS + CAMELS_COMPONENTS.length] as number;
-      if (composite >= exams.problemFromComposite) {
+      if (composite >= exams.problemFromComposite && (state.closed[b] as number) < 0) {
         banks += 1;
         for (let line = 0; line < L; line++) assets += (sheet.assetSign[line] as number) * (state.sheet[b * L + line] as number);
       }
@@ -215,6 +215,7 @@ export function industryEnforcement(model: IndustryModel, state: IndustryState, 
   const byAction = Object.fromEntries(ENFORCEMENT_ACTIONS.map((id) => [id, 0])) as Record<EnforcementAction, number>;
   const listed: { bank: number; name: string; action: EnforcementAction; since: number; assets: number }[] = [];
   for (let b = 0; b < n; b++) {
+    if ((state.closed[b] as number) >= 0) continue;
     const action = ENFORCEMENT_ACTIONS[state.enforcement[b] as number] as EnforcementAction;
     byAction[action] += 1;
     if (action === 'none' || !config.actions[action].public) continue;

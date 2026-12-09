@@ -59,6 +59,9 @@ import { enforcementView, restrictionsOf, type EnforcementView } from './enforce
 import { craProducts, craView, type CraView } from './cra';
 import { createIndustryAssessments } from '../industry/assessments';
 import { createIndustryCra } from '../industry/cra';
+import { createIndustryResolution } from '../industry/resolution';
+import { failuresView, postMortemView, type FailuresView, type PostMortemView } from './failure-views';
+import type { IndustryState } from '../industry/state';
 import { insuranceView, type InsuranceView } from './assessments';
 import { thresholdsView, type ThresholdsView } from './thresholds';
 import { priceLevel } from './compliance';
@@ -154,7 +157,7 @@ export interface Engine {
    * Nothing is drawn for the banks' credit, nor for their depositors unless `runs` asks for it: a
    * replay of the banks' own past has no runs in it, a stress test of runs does.
    */
-  playAlong(state: GameState, path: MacroPath, months: number, options?: { readonly runs?: boolean }): TurnResult[];
+  playAlong(state: GameState, path: MacroPath, months: number, options?: { readonly runs?: boolean; readonly failures?: boolean }): TurnResult[];
   /** A save file of the game as it stands; `savedAt` is the host's timestamp for the save list. */
   save(state: GameState, savedAt?: string | null): Uint8Array;
   /** Opens a save file; throws `SaveError` if it cannot be opened. */
@@ -213,6 +216,10 @@ export interface Engine {
   applications(state: GameState): ApplicationsView;
   /** Risk > Regulatory status and Industry: the bank's deposit insurance, how it is priced and what the FDIC would make of it today, and the Deposit Insurance Fund. */
   insurance(state: GameState): InsuranceView;
+  /** Industry > Failures and Risk > Regulatory status: the other banks the FDIC has closed, how each was resolved and what it cost the fund, the systemic risk exception and the special assessment; null in a game without the other banks. */
+  failures(state: GameState): FailuresView | null;
+  /** The player's bank's post-mortem once it has failed (10 §10): its last months, where its equity went, what the record shows happened and what went wrong; null while it is open. */
+  postMortem(state: GameState): PostMortemView | null;
   /** Risk > Regulatory status and Industry: the size thresholds, where the bank stands against each and what each costs, and the other banks slowing just under them. */
   thresholds(state: GameState): ThresholdsView;
 }
@@ -223,7 +230,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const regional = options.assets?.regional ? buildRegionalModel(config.regional, options.assets.regional, catalog.macro) : null;
   const industry = options.assets?.industry ? buildIndustryModel(config.industry, config.tiers, config.cohorts.aiSeasoningBucketMonths, options.assets.industry, industryCreditParts(config), config.cohorts.aiTiersMerged, config.depositBehavior.mixShift) : null;
   const markets = industry && options.assets?.markets ? buildMarketModel(config.markets, config.marketDynamics, industry, options.assets.markets) : null;
-  const industryMonth = industry ? createIndustryMonth(industry, { runs: config.runs, borrowing: config.borrowing, capital: config.capital, loans: config.loanProducts, enforcement: config.enforcement, thresholds: catalog.thresholds }) : null;
+  const industryMonth = industry ? createIndustryMonth(industry, { runs: config.runs, borrowing: config.borrowing, capital: config.capital, loans: config.loanProducts, enforcement: config.enforcement, thresholds: catalog.thresholds, resolution: config.resolution }) : null;
   const depositClearing = industry && markets ? createDepositClearing(config.marketDynamics, markets, industry) : null;
   const loanClearing = industry && markets ? createLoanClearing(config.marketDynamics, markets, industry) : null;
   const fundingNeed = { deposits: config.marketDynamics.deposits.fundingNeed, loans: config.marketDynamics.loans.fundingNeed };
@@ -236,8 +243,9 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const incomeAreas = markets && options.assets?.markets ? buildIncomeAreas(config.cra.areas, options.assets.markets) : null;
   const industryCra = industry && industryMonth?.runs ? createIndustryCra(industry, markets, incomeAreas, config.cra, industryMonth.runs.capital) : null;
   /** The other banks' deposit insurance and size thresholds, and the Deposit Insurance Fund. */
+  const industryResolution = industry && industryMonth?.runs ? createIndustryResolution(industry, markets, { config: config.resolution, capital: industryMonth.runs.capital, loans: config.loanProducts, ...(supervision ? { peerLosses: (state: IndustryState) => supervision.peerLosses(state) } : {}) }) : null;
   const industryAssessments = industry && industryMonth?.runs ? createIndustryAssessments(industry, industryMonth.runs.capital, config.assessments, catalog.thresholds, config.exams, config.credit.concentration, config.loanProducts) : null;
-  const parts: EngineParts = { config, catalog, calendar, regional, industry, industryMonth, markets, depositClearing, loanClearing, fundingNeed, franchise, processes, supervision, incomeAreas, industryCra, craProducts: craProducts(catalog), industryAssessments };
+  const parts: EngineParts = { config, catalog, calendar, regional, industry, industryMonth, markets, depositClearing, loanClearing, fundingNeed, franchise, processes, supervision, incomeAreas, industryCra, craProducts: craProducts(catalog), industryAssessments, industryResolution };
   const sellers = new Map<string, LeadBanks>();
   const sellersFor = (homeState: string): LeadBanks => {
     let found = sellers.get(homeState);
@@ -293,10 +301,11 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     const runner = createTickRunner<GameState, BankConfig>({ calendar, config, steps, invariants, checkInvariants, mode, ...(options.clock ? { clock: options.clock } : {}) });
     return {
       advanceMonth: (state: GameState) => runner.advanceMonth(state),
-      /** Makes the economy follow `path` for the months that follow, or simulates it again when null. With `runs`, depositors' runs are drawn along it as in a game. */
-      drive(path: MacroPath | null, runs = false) {
+      /** Makes the economy follow `path` for the months that follow, or simulates it again when null. With `runs`, depositors' runs are drawn along it as in a game; with `failures`, the other banks are closed and resolved along it. */
+      drive(path: MacroPath | null, runs = false, failures = false) {
         work.driven = path;
         work.drivenRuns = path !== null && runs;
+        work.drivenFailures = path !== null && failures;
       },
     };
   }
@@ -484,6 +493,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     },
     hedges: (state) => hedgesView(catalog, state),
     runs: (state) => runsView(catalog, industry, state),
+    failures: (state) => (industry && state.industry ? failuresView(industry, state.industry, state) : null),
+    postMortem: (state) => postMortemView(catalog, state),
     supervision: (state) => supervisionView(catalog, industry && supervision ? { model: industry, supervision } : null, state),
     compliance: (state) => complianceView(catalog, state),
     enforcement: (state) => enforcementView(catalog, state, industry && state.industry ? industryEnforcement(industry, state.industry, config.enforcement) : null),
@@ -548,7 +559,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       return { paths, months: monthsAhead, figures, shareClosed: runs.filter((run) => run.length < months).length / paths };
     },
     playAlong(state, path, months, options) {
-      runner.drive(path, options?.runs === true);
+      runner.drive(path, options?.runs === true, options?.failures === true);
       try {
         return Array.from({ length: months }, () => turn(runner, state));
       } finally {

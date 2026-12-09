@@ -74,31 +74,50 @@ export function createIndustryCra(model: IndustryModel, markets: MarketModel | n
   // What each bank's area's households give, and its branches in low- and moderate-income geographies against that: fixed, as its offices are.
   const benchmark = new Float64Array(n);
   const branches = new Float64Array(n).fill(Number.NaN);
+  /** The area of the offices of `banks` together: what its households give, and its branches in such geographies against that. */
+  const areaOf = (held: readonly number[]): { benchmark: number; branches: number } => {
+    let weighted = 0;
+    let households = 0;
+    let reached = 0;
+    let offices = 0;
+    if (markets) {
+      for (const b of held) {
+        for (let at = markets.bankPairStart[b] as number; at < (markets.bankPairStart[b + 1] as number); at++) {
+          const p = markets.bankPairs[at] as number;
+          const county = markets.pairCounty[p] as number;
+          const share = countyLowModerate(lines, areas, county);
+          const h = countyHouseholds(areas, county);
+          weighted += h * share;
+          households += h;
+          const full = markets.fullService[markets.pairHolder[p] as number] as number;
+          reached += full * share;
+          offices += full;
+        }
+      }
+    }
+    const mark = households > 0 ? weighted / households : 0;
+    return { benchmark: mark, branches: offices > 0 && mark > 0 ? reached / offices / mark : Number.NaN };
+  };
   if (markets) {
     for (let b = 0; b < n; b++) {
-      let weighted = 0;
-      let households = 0;
-      let reached = 0;
-      let offices = 0;
-      for (let at = markets.bankPairStart[b] as number; at < (markets.bankPairStart[b + 1] as number); at++) {
-        const p = markets.bankPairs[at] as number;
-        const county = markets.pairCounty[p] as number;
-        const share = countyLowModerate(lines, areas, county);
-        const h = countyHouseholds(areas, county);
-        weighted += h * share;
-        households += h;
-        const full = markets.fullService[markets.pairHolder[p] as number] as number;
-        reached += full * share;
-        offices += full;
-      }
-      benchmark[b] = households > 0 ? weighted / households : 0;
-      if (offices > 0 && (benchmark[b] as number) > 0) branches[b] = reached / offices / (benchmark[b] as number);
+      const area = areaOf([b]);
+      benchmark[b] = area.benchmark;
+      branches[b] = area.branches;
     }
   }
+  /** The banks whose offices a bank holds: its own, and those of the failed banks it took over (`MarketState.owner`). */
+  const heldBy = (state: IndustryState, marketState: MarketState | null, bank: number): number[] => {
+    if (!marketState || state.failures.length === 0) return [bank];
+    const held = [bank];
+    for (let b = 0; b < n; b++) if (b !== bank && marketState.owner[b] === bank) held.push(b);
+    return held;
+  };
   const sum = (state: IndustryState, bank: number, at: readonly number[]) => at.reduce((total, line) => total + Math.max(0, state.sheet[bank * L + line] as number), 0);
 
   function figures(state: IndustryState, marketState: MarketState | null, bank: number, remote?: Float64Array): { figures: CraFigures; size: CraSize; limitedPurpose: boolean } | null {
-    if (model.filed[bank] !== 1) return null;
+    if (model.filed[bank] !== 1 || (state.closed[bank] as number) >= 0) return null;
+    const held = heldBy(state, marketState, bank);
+    const area = held.length > 1 ? areaOf(held) : { benchmark: benchmark[bank] as number, branches: branches[bank] as number };
     const measured = capital.measure(state, bank);
     const deposits = sum(state, bank, depositLines);
     const countedHeld = sum(state, bank, countedLines);
@@ -112,21 +131,23 @@ export function createIndustryCra(model: IndustryModel, markets: MarketModel | n
       const read = withConsumer ? [...craMarkets, ...consumerMarkets] : craMarkets;
       let local = 0;
       let reached = 0;
-      for (let at = markets.bankPairStart[bank] as number; at < (markets.bankPairStart[bank + 1] as number); at++) {
-        const p = markets.bankPairs[at] as number;
-        const share = countyLowModerate(lines, areas, markets.pairCounty[p] as number);
-        for (const m of read) {
-          const held = Math.max(0, marketState.loanLocal[p * M + m] as number);
-          local += held;
-          reached += held * share;
+      for (const b of held) {
+        for (let at = markets.bankPairStart[b] as number; at < (markets.bankPairStart[b + 1] as number); at++) {
+          const p = markets.bankPairs[at] as number;
+          const share = countyLowModerate(lines, areas, markets.pairCounty[p] as number);
+          for (const m of read) {
+            const amount = Math.max(0, marketState.loanLocal[p * M + m] as number);
+            local += amount;
+            reached += amount * share;
+          }
         }
       }
-      let held = 0;
-      for (const m of read) held += Math.max(0, marketState.remoteShare[bank * M + m] as number) * (away[m] as number);
-      if (local + held > 0) inArea = local / (local + held);
-      if (local > 0 && (benchmark[bank] as number) > 0) geographic = reached / local / (benchmark[bank] as number);
+      let awayHeld = 0;
+      for (const m of read) awayHeld += Math.max(0, marketState.remoteShare[bank * M + m] as number) * (away[m] as number);
+      if (local + awayHeld > 0) inArea = local / (local + awayHeld);
+      if (local > 0 && area.benchmark > 0) geographic = reached / local / area.benchmark;
     }
-    const spreadOfBranches = branches[bank] as number;
+    const spreadOfBranches = area.branches;
     return {
       figures: {
         loanToDeposit: deposits > 0 ? sum(state, bank, loanLines) / deposits : null,
@@ -167,7 +188,7 @@ export function createIndustryCra(model: IndustryModel, markets: MarketModel | n
     let remote: Float64Array | undefined;
     for (let b = 0; b < n; b++) {
       const scheduled = state.craNext[b] as number;
-      if (scheduled >= 0 && scheduled !== month) continue;
+      if ((scheduled >= 0 && scheduled !== month) || (state.closed[b] as number) >= 0) continue;
       if (!remote && marketState) remote = remoteTotals(marketState);
       const result = evaluate(state, marketState, b, remote);
       if (!result) continue;
@@ -192,6 +213,7 @@ export function createIndustryCra(model: IndustryModel, markets: MarketModel | n
   function byRating(state: IndustryState): Record<CraRating, number> {
     const counts = Object.fromEntries(CRA_RATINGS.map((id) => [id, 0])) as Record<CraRating, number>;
     for (let b = 0; b < n; b++) {
+      if ((state.closed[b] as number) >= 0) continue;
       const at = rating(state, b);
       if (at) counts[at] += 1;
     }

@@ -141,7 +141,7 @@ export function createIndustryAssessments(model: IndustryModel, capital: Industr
     const gross = assets + measured.allowance;
     const oreo = oreoLine === undefined ? 0 : Math.max(0, state.sheet[at + oreoLine] as number);
     const domestic = sum(state, bank, domesticLines);
-    const brokered = Math.min(1, (facts.brokered[bank] as number) + (facts.listing[bank] as number)) * domestic;
+    const brokered = Math.min(1, (state.brokered[bank] as number) + (facts.listing[bank] as number)) * domestic;
     let equity = 0;
     for (const line of sheet.equity) equity += state.sheet[at + line] as number;
     const tangible = equity - sum(state, bank, intangibleLines);

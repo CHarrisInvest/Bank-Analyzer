@@ -78,7 +78,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // Banks being run on lose the month's share of their deposits in every county before the rest is cleared (08 §8).
         const banks = state.industry;
         const running = industryMonth?.runs;
-        const runs = running ? { uninsuredShare: catalog.uninsuredShare, insuredShare: config.runs.run.insuredShare, runnableShare: (bank: number) => running.runnableShare(banks, bank) } : undefined;
+        const runs = running && industryMonth ? { uninsuredShare: catalog.uninsuredShare, insuredShare: config.runs.run.insuredShare, runnableShare: (bank: number) => running.runnableShare(banks, bank), brokeredLeaving: industryMonth.brokeredLeaving } : undefined;
         work.depositFactors = depositClearing.clear(state.markets, state.industry, counties, visitor, runs);
       },
       // Loans: what each county's lenders were repaid this month, with the county's growth, is lent again and split among them.

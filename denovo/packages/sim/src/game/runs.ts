@@ -32,6 +32,8 @@ export interface RunsState {
   panic: number;
   /** Months the emergency facility stays open; 0 while it is closed. */
   facilityMonths: number;
+  /** Months the systemic risk exception still covers every failing bank's uninsured depositors (10 §10); 0 while it is not in force. */
+  exceptionMonths: number;
   /** Among the other banks this month: runs begun, the domestic deposits of the banks they began at (dollars), and banks now in a run. */
   begun: number;
   begunDeposits: number;
@@ -40,7 +42,7 @@ export interface RunsState {
 }
 
 export function createRunsState(): RunsState {
-  return { panic: 0, facilityMonths: 0, begun: 0, begunDeposits: 0, running: 0, player: { score: 0, terms: new Float64Array(RUN_TERMS.length), reported: Float64Array.of(1, 1), months: 0, severity: 0, rate: 0, fled: 0, fledInRun: 0, uneasy: 0 } };
+  return { panic: 0, facilityMonths: 0, exceptionMonths: 0, begun: 0, begunDeposits: 0, running: 0, player: { score: 0, terms: new Float64Array(RUN_TERMS.length), reported: Float64Array.of(1, 1), months: 0, severity: 0, rate: 0, fled: 0, fledInRun: 0, uneasy: 0 } };
 }
 
 /** Why a saved game's runs cannot be played, or null when they can. */
@@ -48,14 +50,14 @@ export function runsStateProblem(runs: RunsState | undefined): string | null {
   const finite = (value: unknown): boolean => typeof value === 'number' && Number.isFinite(value);
   if (!runs || !runs.player || !(runs.player.terms instanceof Float64Array) || runs.player.terms.length !== RUN_TERMS.length || !(runs.player.reported instanceof Float64Array) || runs.player.reported.length !== 2) return 'this save keeps no record of deposit runs';
   const { player } = runs;
-  if (![runs.panic, runs.facilityMonths, runs.begun, runs.begunDeposits, runs.running, player.score, player.months, player.severity, player.rate, player.fled, player.fledInRun, player.uneasy].every(finite)) return 'the deposit runs of the save are not valid';
-  if (runs.panic < 0 || runs.panic > 1 || runs.facilityMonths < 0 || player.months < 0 || player.rate < 0 || player.rate > 1) return 'the deposit runs of the save are not valid';
+  if (![runs.panic, runs.facilityMonths, runs.exceptionMonths, runs.begun, runs.begunDeposits, runs.running, player.score, player.months, player.severity, player.rate, player.fled, player.fledInRun, player.uneasy].every(finite)) return 'the deposit runs of the save are not valid';
+  if (runs.panic < 0 || runs.panic > 1 || runs.facilityMonths < 0 || runs.exceptionMonths < 0 || player.months < 0 || player.rate < 0 || player.rate > 1) return 'the deposit runs of the save are not valid';
   return null;
 }
 
-/** The alarm that reaches a bank's score: none while the emergency facility is open, which is what it is for. */
+/** The alarm that reaches a bank's score: none while the emergency facility is open, which is what it is for, nor while the systemic risk exception covers failing banks' uninsured depositors. */
 export function alarm(runs: RunsState): number {
-  return runs.facilityMonths > 0 ? 0 : runs.panic;
+  return runs.facilityMonths > 0 || runs.exceptionMonths > 0 ? 0 : runs.panic;
 }
 
 /**

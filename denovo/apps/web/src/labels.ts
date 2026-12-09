@@ -341,6 +341,16 @@ export function alertText(alert: Alert): string {
       const names = (alert.policy ?? '').split(',').filter((id) => id !== '').map((id) => THRESHOLD_PHRASES[id] ?? id);
       return `The bank has grown past ${names.join(' and ')}. It costs ${money(alert.amount)} once, next month, and ${money(alert.assumed)} a year while the bank stays over it.`;
     }
+    case 'banksClosed': {
+      const count = alert.ratio ?? 0;
+      const kinds = (alert.policy ?? '').split(',').filter((kind) => kind !== '').map((kind) => RESOLUTION_PHRASES[kind] ?? kind);
+      const nearby = (alert.assumed ?? 0) > 0 ? ` ${String(alert.assumed)} of them had offices in the bank’s own counties: their depositors and borrowers now look elsewhere.` : '';
+      return `The FDIC closed ${count === 1 ? 'a bank' : `${String(count)} banks`} this month, with ${money(alert.amount)} of assets, and resolved ${count === 1 ? 'it' : 'them'} ${kinds.join(' or ')}.${nearby}`;
+    }
+    case 'systemicRiskException':
+      return `Policymakers have invoked the systemic risk exception: for the next ${String(alert.ratio ?? 0)} months the FDIC covers every failing bank’s uninsured depositors as well as its insured ones. Depositors everywhere are calmer for it, and the banks will pay for it later in a special assessment.`;
+    case 'specialAssessment':
+      return `The FDIC has levied a special assessment to recover what covering failed banks’ uninsured depositors cost the fund: ${(((alert.ratio ?? 0) * 10_000)).toFixed(1)} basis points a year on uninsured deposits beyond the exemption, ${money(alert.amount)} a year for the bank, for two years.`;
     case 'propertyPastLimit':
       return `Property taken in foreclosure of ${money(alert.amount)} has been held longer than the law allows, the oldest for ${String(alert.ratio ?? 0)} months. Examiners will want it sold.`;
     case 'hedgesUndesignated':
@@ -515,6 +525,9 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   craReport: 'Stopped because the bank’s evaluation under the Community Reinvestment Act came in.',
   insuranceRate: 'Stopped because the FDIC priced the bank’s deposit insurance differently.',
   thresholdCrossed: 'Stopped because the bank grew past a size threshold.',
+  banksClosed: 'Stopped because the FDIC closed banks.',
+  systemicRiskException: 'Stopped because policymakers invoked the systemic risk exception.',
+  specialAssessment: 'Stopped because the FDIC levied a special assessment on the bank.',
   criticallyUndercapitalized: 'Stopped because the bank is critically undercapitalized.',
   liquidityFailure: 'The bank was closed.',
   capitalFailure: 'The bank was closed.',
@@ -523,6 +536,14 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
 const DEPOSITOR_NAMES = new Map(segmentsConfig.deposits.map((segment) => [segment.id, segment.name]));
 const FEE_FAMILY_NAMES = new Map(feesConfig.families.map((family) => [family.id, family.name]));
 const FEE_LEVEL_NAMES = new Map(feesConfig.levels.map((level) => [level.id, level.name.toLowerCase()]));
+
+/** How the FDIC resolved a failed bank (regulation/resolution.json). */
+const RESOLUTION_PHRASES: Record<string, string> = {
+  wholeBank: 'by selling the whole bank to another bank',
+  allDeposits: 'by selling its deposits, with its cash and securities, to another bank',
+  insuredDeposits: 'by selling its insured deposits, with its cash and securities, to another bank',
+  payoff: 'by paying off its insured depositors',
+};
 
 /** The size thresholds a bank crosses as it grows (regulation/thresholds.json), and what each brings. */
 const THRESHOLD_PHRASES: Record<string, string> = {

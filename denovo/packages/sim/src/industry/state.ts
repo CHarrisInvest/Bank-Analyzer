@@ -3,6 +3,7 @@
  * balance sheet and loan cohorts as structure-of-arrays indexed by bank. Balances are dollars
  * (CLAUDE.md §4). Seeded from the model, saved with the game.
  */
+import type { FailureReason, ResolutionKind } from '@denovo/config';
 import { RATING_SLOTS } from '../bank/camels';
 import { benchmarkRate, treasuryYield, type MarketRates } from '../bank/market-rates';
 import { createLoanGrid, LATE_SLOTS, type LoanGrid } from '../kernels/loan-grid';
@@ -66,6 +67,8 @@ export interface IndustryState {
   /** By bank: the pace, a year, at which the bank is growing its loans and its deposits; each fades toward the long-run pace. */
   loanGrowth: Float32Array;
   depositGrowth: Float32Array;
+  /** By bank: its noninterest expense a year over its assets, which starts at what its filings show and falls toward its peers' as it turns around (14 §4.5). */
+  costRate: Float32Array;
   /** By bank: what its cash earns as a share of the rate on reserves, and the rates on its other earning assets and on its borrowed money. */
   cashYieldShare: Float32Array;
   otherAssetYield: Float32Array;
@@ -168,6 +171,56 @@ export interface IndustryState {
    */
   fund: Float64Array;
   fundHistory: FundQuarter[];
+  /**
+   * Failure and resolution (10 §10): by bank, the month it was closed (-1 while it is open) and the
+   * month the FDIC began marketing it (-1 while it is not); its month ends in a row critically
+   * undercapitalized; its prompt corrective action category at the last month end (its position in
+   * `PCA_CATEGORIES`); the months it owed at the discount window on secondary credit while short of
+   * capital, as bits, this month's the lowest; and the share of its domestic deposits that came
+   * through brokers, which it renews only while well capitalized. A closed bank's books are empty.
+   */
+  closed: Int32Array;
+  marketed: Int32Array;
+  criticalMonths: Uint8Array;
+  category: Uint8Array;
+  windowMonths: Uint32Array;
+  brokered: Float64Array;
+  /** Every bank closed, the oldest first, as many as the config keeps. */
+  failures: FailedBank[];
+  /**
+   * The special assessment that recovers what the systemic risk exception cost (10 §10): by bank,
+   * its uninsured deposits beyond the exemption when it was levied, dollars; and `SPECIAL_AT`'s
+   * figures.
+   */
+  specialBase: Float64Array;
+  special: Float64Array;
+}
+
+/** The special assessment's figures, in the order `IndustryState.special` keeps them: its rate a year on each bank's base, the quarters it has left, what the exception has cost and is not yet levied, and what has been levied in all (dollars); and the player's base, dollars. */
+export const SPECIAL_SLOTS = ['rate', 'quartersLeft', 'pending', 'levied', 'playerBase'] as const;
+export const SPECIAL_AT = Object.fromEntries(SPECIAL_SLOTS.map((id, i) => [id, i])) as Readonly<Record<(typeof SPECIAL_SLOTS)[number], number>>;
+
+/** A bank closed and how it was resolved. Dollars. */
+export interface FailedBank {
+  readonly month: number;
+  readonly bank: number;
+  readonly reason: FailureReason;
+  readonly kind: ResolutionKind;
+  /** The bank that took its deposits, and its assets where it took them; -1 for a payoff. */
+  readonly buyer: number;
+  /** Whether the FDIC shared the losses on its loans with the buyer, and whether the systemic risk exception covered its uninsured depositors. */
+  readonly lossShare: boolean;
+  readonly systemic: boolean;
+  /** Months the FDIC had been marketing it (0: it failed before it could be), and the bids it drew. */
+  readonly marketedMonths: number;
+  readonly bids: number;
+  /** Its assets, domestic deposits and what of them was over the insurance limit, as it was closed. */
+  readonly assets: number;
+  readonly deposits: number;
+  readonly uninsured: number;
+  /** What its resolution cost the Deposit Insurance Fund, and what a payoff would have. */
+  readonly cost: number;
+  readonly payoffCost: number;
 }
 
 /** December 31s of assets kept for every bank: the four-year growth deposit insurance reads. */
@@ -303,6 +356,7 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates, pa
     allowanceRate: new Float32Array(n * B),
     loanGrowth: new Float32Array(n),
     depositGrowth: new Float32Array(n),
+    costRate: Float32Array.from(model.rates.noninterestExpense),
     cashYieldShare: new Float32Array(n),
     otherAssetYield: Float32Array.from(model.rates.otherAssets),
     borrowingRate: Float32Array.from(model.rates.borrowings),
@@ -347,6 +401,15 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates, pa
     yearAssets: new Float64Array(n * YEAR_ENDS),
     fund: new Float64Array(FUND_SLOTS.length),
     fundHistory: [],
+    closed: new Int32Array(n).fill(-1),
+    marketed: new Int32Array(n).fill(-1),
+    criticalMonths: new Uint8Array(n),
+    category: new Uint8Array(n),
+    windowMonths: new Uint32Array(n),
+    brokered: Float64Array.from(model.depositFacts.brokered),
+    failures: [],
+    specialBase: new Float64Array(n),
+    special: new Float64Array(SPECIAL_SLOTS.length),
   };
   // Each book starts lent to the tiers its bank's standards approve.
   books.forEach((book, p) => {
@@ -529,6 +592,7 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
     [state.loanGrowth, n],
     [state.depositGrowth, n],
     [state.cashYieldShare, n],
+    [state.costRate, n],
     [state.otherAssetYield, n],
     [state.borrowingRate, n],
     [state.results, RESULT_MONTHS * n * RESULT_LINES.length],
@@ -572,12 +636,22 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
     [state.stepDue, n],
     [state.yearAssets, n * YEAR_ENDS],
     [state.fund, FUND_SLOTS.length],
+    [state.closed, n],
+    [state.marketed, n],
+    [state.criticalMonths, n],
+    [state.category, n],
+    [state.windowMonths, n],
+    [state.brokered, n],
+    [state.specialBase, n],
+    [state.special, SPECIAL_SLOTS.length],
   ];
   if (lengths.some(([list, length]) => !list || list.length !== length)) return 'this save was made with a different set of banks or loan books';
   if (!Number.isFinite(state.startStress) || !Number.isInteger(state.creditMonths) || state.creditMonths < 0) return 'the banks of the save are not valid';
   if (!Number.isFinite(state.depositReference)) return 'the banks of the save are not valid';
   const quarter = (entry: FundQuarter) => entry !== null && typeof entry === 'object' && Number.isInteger(entry.month) && [entry.balance, entry.insured, entry.reserveRatio, entry.assessed, entry.income, entry.costs, entry.losses].every((value) => Number.isFinite(value));
   if (!Array.isArray(state.fundHistory) || !state.fundHistory.every(quarter) || !state.fund.every((value) => Number.isFinite(value))) return 'the deposit insurance fund of the save is not valid';
+  const failed = (entry: FailedBank) => entry !== null && typeof entry === 'object' && Number.isInteger(entry.month) && Number.isInteger(entry.bank) && entry.bank >= 0 && entry.bank < n && Number.isInteger(entry.buyer) && entry.buyer >= -1 && entry.buyer < n && [entry.assets, entry.deposits, entry.uninsured, entry.cost, entry.payoffCost].every((value) => Number.isFinite(value));
+  if (!Array.isArray(state.failures) || !state.failures.every(failed) || !state.special.every((value) => Number.isFinite(value))) return 'the failed banks of the save are not valid';
   if (!Number.isFinite(state.policyRate) || !Number.isInteger(state.resultsAt) || state.resultsAt < 0 || state.resultsAt >= RESULT_MONTHS) return 'the banks of the save are not valid';
   return null;
 }
@@ -639,6 +713,10 @@ export function industryFailures(model: IndustryModel, state: IndustryState, lim
     // Emergency borrowing is a part of the bank's borrowing line.
     const emergency = state.emergency[b] as number;
     if (emergency < 0 || emergency > (state.sheet[b * L + sheet.plugBorrowing] as number) + TIE_TOLERANCE) fail(`${name(b)}: emergency borrowing is $${emergency} of $${state.sheet[b * L + sheet.plugBorrowing]} borrowed`);
+    // A closed bank's books went to its buyer or its receiver: it holds nothing.
+    if ((state.closed[b] as number) >= 0) {
+      for (let line = 0; line < L; line++) if ((state.sheet[b * L + line] as number) !== 0) fail(`${name(b)} was closed and still carries $${state.sheet[b * L + line]} of ${sheet.columns[line]}`);
+    }
   }
   return failures;
 }

@@ -58,13 +58,16 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel fo
                   # and the other banks under public actions, and its rating under the Community Reinvestment
                   # Act, what an evaluation today would read of its record, its assessment area and the other
                   # banks' ratings, its applications, charter, fees, Reserve Bank stock and what the discount
-                  # window lends on, and its deposit insurance, the fund and the size thresholds (see --help; what is spent on the programs goes in --patch:
+                  # window lends on, its deposit insurance, the fund and the size thresholds, and the other banks
+                  # closed, how each was resolved and what it cost the fund (see --help; what is spent on the programs goes in --patch:
                   # '{"compliancePrograms":{"bsaAml":0.7}}', and outreach and community development too:
                   # '{"communityReinvestment":{"outreach":2}}'); --charter for the charter the bank opens with
                   # (national, stateMember, stateNonmember) and --convert (charter@month) for a conversion
 pnpm sim:calibrate # the economy over many seeds against its calibration bands (needs pnpm data:build first)
                   # --layer industry (the banks as filed: their capital, the problem banks and their ratings
-                  # under the Community Reinvestment Act), agents (the backtest), stress (a severe recession forced on every bank)
+                  # under the Community Reinvestment Act), agents (the backtest), stress (a severe recession forced on every bank,
+                  # the banks it closes among it), failures (the game's economy on three seeds of ten years, the failures
+                  # of each year against the bands of regulation/resolution.json; --seeds, --years, --detail)
                   # credit (the credit model against the Federal
                   # Reserve's charge-off rates and appendix B), deposits (the banks through the rates of 2022
                   # to 2025, against the betas of their filings) or runs (deposit runs forced on every bank

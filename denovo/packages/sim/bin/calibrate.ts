@@ -23,6 +23,12 @@
  *                                           forced on every bank after a year of rising rates, and
  *                                           a bank of the player's built to the pattern of 2023
  *                                           beside an ordinary one; --detail lists more banks)
+ *   pnpm sim:calibrate --layer failures --markets   (the failure check: the game's economy on three
+ *                                           seeds of ten years, every bank in the county markets;
+ *                                           years without a recession, and the worst year of each
+ *                                           recession that is not severe, against the bands of
+ *                                           regulation/resolution.json; --seeds and --years play
+ *                                           more, --detail lists every failure)
  *   pnpm sim:calibrate --layer credit      (the credit model through the economy as it went since
  *                                           1985 and through the severe scenario, against the
  *                                           Federal Reserve's charge-off rates and appendix B;
@@ -39,6 +45,7 @@ import { runDepositBacktest } from './deposit-backtest';
 import { runCreditCalibration } from './credit-calibration';
 import { runIndustryStress } from './industry-stress';
 import { runRunStress } from './run-stress';
+import { runFailures } from './failures';
 import { incomeAssets } from './income-assets';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -57,6 +64,8 @@ const { values: args } = parseArgs({
     backtest: { type: 'string' },
     markets: { type: 'boolean', default: false },
     targets: { type: 'string' },
+    seeds: { type: 'string' },
+    years: { type: 'string' },
   },
 });
 
@@ -64,7 +73,7 @@ function fail(message: string): never {
   console.error(`sim:calibrate: ${message}`);
   process.exit(1);
 }
-if (args.layer !== 'macro' && args.layer !== 'industry' && args.layer !== 'agents' && args.layer !== 'credit' && args.layer !== 'stress' && args.layer !== 'deposits' && args.layer !== 'runs') fail(`--layer must be macro, industry, agents, credit, stress, deposits or runs, got "${args.layer}"`);
+if (args.layer !== 'macro' && args.layer !== 'industry' && args.layer !== 'agents' && args.layer !== 'credit' && args.layer !== 'stress' && args.layer !== 'deposits' && args.layer !== 'runs' && args.layer !== 'failures') fail(`--layer must be macro, industry, agents, credit, stress, deposits, runs or failures, got "${args.layer}"`);
 if (!(ECONOMIC_VOLATILITIES as readonly string[]).includes(args.setting)) fail(`--setting must be one of ${ECONOMIC_VOLATILITIES.join(', ')}`);
 const setting = args.setting as EconomicVolatility;
 
@@ -216,6 +225,19 @@ if (args.layer === 'deposits') {
 }
 if (args.layer === 'runs') {
   const passed = runRunStress({ dataRoot: root, dataVersion: current.dataVersion, detail: args.detail, ...(args.markets ? { markets: marketAssets() } : {}) }, fail);
+  process.exit(passed ? 0 : 1);
+}
+if (args.layer === 'failures') {
+  const count = (name: 'seeds' | 'years') => {
+    const text = args[name];
+    if (text === undefined) return undefined;
+    const value = Number(text);
+    if (!Number.isInteger(value) || value < 1) return fail(`--${name} must be a whole number of at least 1, got "${text}"`);
+    return value;
+  };
+  const seeds = count('seeds');
+  const years = count('years');
+  const passed = runFailures({ dataRoot: root, dataVersion: current.dataVersion, detail: args.detail, ...(args.markets ? { markets: marketAssets() } : {}), ...(seeds !== undefined ? { seeds } : {}), ...(years !== undefined ? { years } : {}) }, fail);
   process.exit(passed ? 0 : 1);
 }
 if (args.layer === 'agents') {

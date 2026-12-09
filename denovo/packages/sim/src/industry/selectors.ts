@@ -19,6 +19,13 @@ export interface IndustryTotals {
   readonly allowance: number;
 }
 
+/** Banks still open: those the FDIC has not closed (10 §10). */
+export function openBanks(state: IndustryState): number {
+  let open = 0;
+  for (let b = 0; b < state.closed.length; b++) if ((state.closed[b] as number) < 0) open += 1;
+  return open;
+}
+
 /** One bank's total assets: its asset lines less its contra-asset lines. */
 export function bankAssets(model: IndustryModel, state: IndustryState, bank: number): number {
   const { sheet } = model;
@@ -38,7 +45,7 @@ export function industryTotals(model: IndustryModel, state: IndustryState): Indu
   let assets = 0;
   for (let b = 0; b < n; b++) assets += bankAssets(model, state, b);
   return {
-    banks: n,
+    banks: openBanks(state),
     assets,
     loans: sumLines(books.map((book) => book.line)),
     debtSecurities: sumLines(sheet.debtSecurities),
@@ -80,13 +87,15 @@ export function bankDeposits(model: IndustryModel, state: IndustryState, bank: n
     if (entry.type === 'nib') noninterest += held;
   }
   const uninsured = Math.min(domestic, state.uninsured[bank] as number);
+  // What came through brokers as the game has it: a bank short of capital renews none (10 §10).
+  const brokered = domestic * (state.brokered[bank] as number);
   return {
     total,
     domestic,
     noninterest,
     uninsured,
     uninsuredShare: domestic > 0 ? uninsured / domestic : 0,
-    brokered: domestic * (facts.brokered[bank] as number),
+    brokered,
     reciprocal: domestic * (facts.reciprocal[bank] as number),
     listing: domestic * (facts.listing[bank] as number),
     publicFunds: domestic * (facts.publicFunds[bank] as number),
@@ -309,9 +318,11 @@ export function bankFigures(model: IndustryModel, state: IndustryState, bank: nu
   };
 }
 
-/** Every bank, in the order of the starting data. */
+/** Every bank still open, in the order of the starting data. */
 export function competitorsTable(model: IndustryModel, state: IndustryState): BankFigures[] {
-  return Array.from({ length: model.count }, (_, bank) => bankFigures(model, state, bank));
+  const rows: BankFigures[] = [];
+  for (let bank = 0; bank < model.count; bank++) if ((state.closed[bank] as number) < 0) rows.push(bankFigures(model, state, bank));
+  return rows;
 }
 
 /** The figures a bank is set against its peers on. */
@@ -345,7 +356,7 @@ export function peerGroup(model: IndustryModel, state: IndustryState, assets: nu
   const values = Object.fromEntries(PEER_FIGURES.map((figure) => [figure, [] as number[]])) as Record<PeerFigure, number[]>;
   let banks = 0;
   for (let bank = 0; bank < model.count; bank++) {
-    if (peerGroupOf(model, bankAssets(model, state, bank)) !== group) continue;
+    if ((state.closed[bank] as number) >= 0 || peerGroupOf(model, bankAssets(model, state, bank)) !== group) continue;
     banks += 1;
     const figures = bankFigures(model, state, bank);
     for (const figure of PEER_FIGURES) {
@@ -410,6 +421,7 @@ export function industrySecurities(model: IndustryModel, state: IndustryState, t
   let unrealized = 0;
   let thinBanks = 0;
   for (let b = 0; b < model.count; b++) {
+    if ((state.closed[b] as number) >= 0) continue;
     const held = bankSecurities(model, state, b);
     cost += held.cost;
     unrealized += held.unrealized;
@@ -475,5 +487,5 @@ export function industryRuns(model: IndustryModel, state: IndustryState, most = 
     found.push({ bank: b, name: model.banks[b]?.name ?? '', deposits: held.domestic, uninsuredShare: held.uninsuredShare, score: state.runScore[b] as number, months, fled: state.runFled[b] as number, emergency });
   }
   found.sort((a, b) => b.deposits + b.fled - (a.deposits + a.fled) || a.bank - b.bank);
-  return { banks: model.count, running, runningDeposits, fled, uneasy, onEmergency, emergencyOwed, largest: found.slice(0, most) };
+  return { banks: openBanks(state), running, runningDeposits, fled, uneasy, onEmergency, emergencyOwed, largest: found.slice(0, most) };
 }

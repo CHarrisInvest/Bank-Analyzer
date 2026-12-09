@@ -55,7 +55,7 @@ export function payOperatingExpenses(catalog: Catalog, bank: PlayerBank, period:
  * a year (what the FDIC priced the bank at for the quarter: `game/assessments.ts`), and paid at the
  * start of each quarter for the quarter before. Returns the month's assessment, cents.
  */
-export function accrueDepositInsurance(catalog: Catalog, bank: PlayerBank, period: number, rate: number, quarterStart: boolean): number {
+export function accrueDepositInsurance(catalog: Catalog, bank: PlayerBank, period: number, rate: number, quarterStart: boolean, special = 0): number {
   const { roles, chart } = catalog;
   if (quarterStart && bank.assessmentAccrued > 0) {
     post(chart, bank.ledger, {
@@ -69,7 +69,8 @@ export function accrueDepositInsurance(catalog: Catalog, bank: PlayerBank, perio
   const previous = bank.ledger.periods[bank.ledger.periods.length - 1]?.closing ?? bank.ledger.balances;
   const now = bank.ledger.balances;
   const base = (totalAssets(catalog, previous) + totalAssets(catalog, now)) / 2 - (netAssets(catalog, previous) + netAssets(catalog, now)) / 2;
-  const amount = Math.max(0, roundHalfAway((base * rate) / MONTHS_PER_YEAR));
+  // A special assessment's month (10 §10), cents, is accrued and paid with the rest.
+  const amount = Math.max(0, roundHalfAway((base * rate) / MONTHS_PER_YEAR)) + Math.max(0, Math.round(special));
   bank.assessmentAccrued += amount;
   post(chart, bank.ledger, {
     period,

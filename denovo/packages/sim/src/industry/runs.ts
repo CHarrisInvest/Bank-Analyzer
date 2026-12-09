@@ -12,7 +12,8 @@
  * borrowing: the bank has run out of liquidity, and is kept open until resolution is built.
  */
 import type { ThresholdLine } from '../bank/thresholds';
-import { PCA_CATEGORIES, type BorrowingConfig, type CapitalConfig, type EnforcementConfig, type LoanProduct, type RunsConfig } from '@denovo/config';
+import { CAMELS_COMPONENTS, PCA_CATEGORIES, type BorrowingConfig, type CapitalConfig, type EnforcementConfig, type LoanProduct, type ResolutionConfig, type RunsConfig } from '@denovo/config';
+import { RATING_SLOTS } from '../bank/camels';
 import { createIndustryCapital, type IndustryCapital } from './capital';
 import { runScore, stepRun, type RunTraits } from '../bank/runs';
 import type { Rng } from '../core/rng';
@@ -29,6 +30,18 @@ export interface IndustryFundingParts {
   readonly enforcement?: EnforcementConfig;
   /** The size thresholds: a bank just under a costly one slows its growth (10 §9). None does where left out. */
   readonly thresholds?: readonly ThresholdLine[];
+  /** Failure and resolution: a bank short of capital renews no brokered deposits (10 §10). Every bank renews them where left out. */
+  readonly resolution?: ResolutionConfig;
+}
+
+/** What a bank could borrow, dollars, as `IndustryRuns.room` reckons it. */
+export interface BorrowingRoom {
+  /** What other banks' lines would lend it. */
+  readonly lines: number;
+  /** All it could owe: its lines, and what its collateral would raise where a lender takes it; never less than it owed at the start. */
+  readonly room: number;
+  /** True where the window lends it only secondary credit for so many months of so many (undercapitalized or worse), so that a month it owes beyond its lines counts. */
+  readonly limited: boolean;
 }
 
 /** What a month of runs came to among the other banks. Dollars. */
@@ -60,10 +73,16 @@ export interface IndustryRuns {
   /** The banks' regulatory capital, which lenders and the buffer read. */
   readonly capital: IndustryCapital;
   /**
-   * What a bank with these assets could owe on its lines and its collateral, dollars: never less
-   * than it owed at the start, whose lenders are taken to have had their reasons. With `facility`
-   * the Federal Reserve lends against securities at what they cost.
+   * What a bank with these assets could owe on its lines and its collateral: never less than it
+   * owed at the start, whose lenders are taken to have had their reasons. With `facility` the
+   * Federal Reserve lends against securities at what they cost. The Home Loan Bank lends to a bank
+   * adequately capitalized or better; the discount window primary credit to one adequately
+   * capitalized and rated 3 or better (or not yet rated), and secondary credit to the rest down to
+   * significantly undercapitalized, a bank undercapitalized or worse on no more than so many months
+   * of so many (`state.windowMonths`; 6.6.6).
    */
+  room(state: IndustryState, bank: number, assets: number, facility: boolean): BorrowingRoom;
+  /** `room(...).room`. */
   capacity(state: IndustryState, bank: number, assets: number, facility: boolean): number;
 }
 
@@ -87,7 +106,18 @@ export function createIndustryRuns(model: IndustryModel, parts: IndustryFundingP
     return (borrowing.collateral.loans.byProduct[product.id] ?? borrowing.collateral.loans.byFamily[product.family])?.lendable ?? 0;
   });
   const haircut = borrowing.collateral.securities.discountWindow.standard;
-  const securedFrom = Math.max(PCA_CATEGORIES.indexOf(borrowing.homeLoanBank.leastCategory), PCA_CATEGORIES.indexOf(borrowing.discountWindow.leastCategory));
+  const window = borrowing.discountWindow;
+  const homeLoanBankFrom = PCA_CATEGORIES.indexOf(borrowing.homeLoanBank.leastCategory);
+  const primaryFrom = PCA_CATEGORIES.indexOf(window.leastCategory);
+  const secondaryFrom = PCA_CATEGORIES.indexOf(window.secondary.leastCategory);
+  const limitedFrom = PCA_CATEGORIES.indexOf(window.secondary.limitedFrom);
+  const COMPOSITE = CAMELS_COMPONENTS.length;
+  /** How many of the earlier months kept a bank owed at the window while short of capital. */
+  const monthsUsed = (bits: number): number => {
+    let used = 0;
+    for (let rest = bits >> 1; rest > 0; rest >>= 1) used += rest & 1;
+    return used;
+  };
 
   const domestic = (state: IndustryState, bank: number): number => {
     let held = 0;
@@ -172,19 +202,25 @@ export function createIndustryRuns(model: IndustryModel, parts: IndustryFundingP
     return rate * exposed + rate * runs.run.insuredShare * (1 - exposed);
   }
 
-  function capacity(state: IndustryState, bank: number, assets: number, facility: boolean): number {
+  function room(state: IndustryState, bank: number, assets: number, facility: boolean): BorrowingRoom {
     // Lenders read the bank's capital category on the assets it will hold.
     const category = regulatory.category(state, bank, assets);
-    let raised = Math.max(0, assets) * borrowing.fedFunds.maxShareOfAssets * borrowing.fedFunds.byCategory[category];
-    // The Home Loan Bank and the Federal Reserve lend to a bank with the capital for it, against its securities and its loans.
-    if (PCA_CATEGORIES.indexOf(category) <= securedFrom) {
+    const at = PCA_CATEGORIES.indexOf(category);
+    const lines = Math.max(0, assets) * borrowing.fedFunds.maxShareOfAssets * borrowing.fedFunds.byCategory[category];
+    let raised = lines;
+    // The Home Loan Bank and the Federal Reserve lend to a bank with the capital for it, against its securities and its loans; the window lends secondary credit to a weaker one for so many months.
+    const composite = state.camels[bank * RATING_SLOTS + COMPOSITE] as number;
+    const primary = at <= primaryFrom && (composite === 0 || composite <= window.primaryMostComposite);
+    const limited = !primary && at >= limitedFrom && at <= secondaryFrom;
+    const windowOpen = primary || (at <= secondaryFrom && (!limited || monthsUsed(state.windowMonths[bank] as number) < window.secondary.mostMonths));
+    if (at <= homeLoanBankFrom || windowOpen) {
       let securities = 0;
       for (const line of sheet.debtSecurities) securities += state.sheet[bank * L + line] as number;
       raised += facility ? securities : Math.max(0, securities + (state.securitiesGain[bank] as number)) * (1 - haircut);
       books.forEach((book, p) => (raised += Math.max(0, state.sheet[bank * L + book.line] as number) * (lendable[p] as number)));
     }
-    return Math.max(owedAtStart[bank] as number, raised);
+    return { lines, room: Math.max(owedAtStart[bank] as number, raised), limited: limited && windowOpen && at > homeLoanBankFrom };
   }
 
-  return { traits, step, runnableShare, leavingShare, capacity, capital: regulatory };
+  return { traits, step, runnableShare, leavingShare, room, capacity: (state, bank, assets, facility) => room(state, bank, assets, facility).room, capital: regulatory };
 }

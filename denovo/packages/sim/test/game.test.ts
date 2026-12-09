@@ -109,7 +109,7 @@ describe('a month', () => {
     expect(state.meta.monthIndex).toBe(1);
     const order = turn.timings.map((t) => PHASES.indexOf(t.phase));
     expect(order).toEqual([...order].sort((a, b) => a - b));
-    expect(turn.timings.map((t) => t.phase)).toEqual(['lockDecisions', 'macro', 'regulatoryCalendar', 'marketSizing', 'clearing', 'originations', 'runoff', 'securities', 'credit', 'feesAndCustomers', 'accrual', 'opex', 'funding', 'tax', 'postingAndCapital', 'riskChecks', 'events', 'reports']);
+    expect(turn.timings.map((t) => t.phase)).toEqual(['lockDecisions', 'macro', 'regulatoryCalendar', 'marketSizing', 'clearing', 'originations', 'runoff', 'securities', 'credit', 'feesAndCustomers', 'accrual', 'opex', 'funding', 'tax', 'postingAndCapital', 'riskChecks', 'mna', 'events', 'reports']);
     expect(turn.summary.month).toBe(0);
     expect(turn.summary.totalAssets).toBe(turn.summary.deposits + turn.summary.equity + (turn.summary.totalAssets - turn.summary.deposits - turn.summary.equity));
     expect(turn.summary.deposits).toBeGreaterThan(0);
