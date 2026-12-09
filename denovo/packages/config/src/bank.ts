@@ -4,6 +4,7 @@
  * nowhere else. A test that needs a different figure spreads it: `{ ...bankConfig, funnel: ... }`.
  */
 import { applicationsConfig, chartersConfig, type ApplicationsConfig, type ChartersConfig } from './applications';
+import { assessmentsConfig, thresholdsConfig, type AssessmentsConfig, type ThresholdsConfig } from './assessments';
 import { borrowingConfig, type BorrowingConfig } from './borrowing';
 import { coaConfig, type CoaConfig } from './coa';
 import { complianceConfig, type ComplianceConfig } from './compliance';
@@ -92,6 +93,10 @@ export interface BankConfig {
   /** Applications to regulators and lenders: their months, costs and odds; and what each charter costs and holds. */
   readonly applications: ApplicationsConfig;
   readonly charters: ChartersConfig;
+  /** Deposit insurance: how each bank's assessment is priced, and the Deposit Insurance Fund. */
+  readonly assessments: AssessmentsConfig;
+  /** The size thresholds a bank crosses as it grows, what each costs, and the other banks slowing as they near one. */
+  readonly thresholds: ThresholdsConfig;
   /** Wholesale borrowing and its collateral; then the contingency funding waterfall, what spare cash does and the limits on liquidity. */
   readonly borrowing: BorrowingConfig;
   readonly liquidity: LiquidityConfig;
@@ -148,6 +153,8 @@ export const bankConfig: BankConfig = {
   cra: craConfig,
   applications: applicationsConfig,
   charters: chartersConfig,
+  assessments: assessmentsConfig,
+  thresholds: thresholdsConfig,
   borrowing: borrowingConfig,
   liquidity: liquidityConfig,
   runs: runsConfig,

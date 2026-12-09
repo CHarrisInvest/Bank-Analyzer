@@ -6935,3 +6935,85 @@ about; the same bank opened national, converting to national in its 25th month, 
 What stage 8 will meet: the other banks still borrow at the window and sell brokered certificates on
 their capital alone, and a bank short of capital is kept open on secondary credit for two months of
 four, where before it had none.
+
+### 2026-12-09 — Phase 6 stage 7: assessments, the fund, thresholds and step costs (`10_capital_and_regulation.md` §8, §9, §15; `13_costs_staffing_operations.md` §5; `14_ai_banks_and_competition.md` §6; `OWNER_DECISIONS.md` 5.4.4, 6.4.10)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 10 of 10 steps. Nothing in the data pipeline changed: the seeds carry no filed
+assessment, and none is needed (6.7.3). Saves are version 44. No screen was added; Home has the words
+for two more alerts (deposit insurance priced differently, a threshold crossed).
+
+**What was built.**
+
+- **Deposit insurance pricing** (`bank/assessment.ts`), the rules of July 1, 2026, one scale for every
+  bank: a newly insured bank by risk category with the brokered deposit adjustment; the established
+  small bank's scorecard, held to its composite's bounds, less the unsecured debt adjustment, brokered
+  deposits counted at a bank that grew fast (5.4.4); the large bank's scorecard; the schedules by the
+  fund's reserve ratio, and the restoration's add under 1.35%.
+- **The player's bank** (`game/assessments.ts`): priced at each quarter end on that quarter's figures and
+  its last report, and accruing at that rate the next quarter; newly insured five years, then on the
+  scorecard, large after four quarter ends over $10 billion. A problem bank pays composite 4's bounds
+  (6.4.10). An alert when its pricing moves.
+- **The other banks and the fund** (`industry/assessments.ts`): each priced as the game opens and every
+  quarter end from its figures and hidden ratings, its filed costs moved by the change since the start;
+  the Deposit Insurance Fund opened at 1.40% of every bank's insured deposits, taking in every
+  assessment, earning the two-year yield and paying the FDIC's costs, its reserve ratio choosing the
+  schedule each quarter; its record by quarter.
+- **Size thresholds** (`bank/thresholds.ts`, `game/thresholds.ts`): 10 §9's eight and the act's two sizes,
+  each on its basis; once as first crossed and every year over it, rising within the tier; the bank's
+  assets at its last 17 quarter ends; an alert. The other banks pay for those they cross in the game.
+  The cap on interchange, the leverage framework and the exam cycle already turned on these lines; the
+  large bank's pricing joins them.
+- **Bunching**: the other banks within 10% under $10 billion hold their growth to 2% a year (6.7.8).
+- **Read models and tools**: `engine.insurance`, `engine.thresholds`; `pnpm sim:run --regulation` prints them;
+  `pnpm sim:calibrate --layer industry` prices every bank as filed and checks a year's assessments.
+- **Mended**: the waterfall, selling all that no pledge held just after an advance took the last of its
+  room, could leave the pledge a cent short (each holding's part rounded to the nearest cent); such a sale
+  now rounds down. A property test drew it on GitHub; the edge has a test of its own.
+
+**Deviations and what was left out.**
+
+- The scorecards' figures are recalled from 12 CFR 327, which could not be read here (§2.1): the owner
+  checks them (`STATUS.md`). The loan mix index is on the game's own scale (6.7.1). The large bank's
+  scorecard is read on the measures the game keeps, with no loss severity, no highly complex bank and no
+  adjustment for holding other banks' debt (6.7.4).
+- The FDIC's costs are a share of insured deposits, not its budget: a fixed $2.4 billion sank the
+  fixture's small fund at once. The fund's losses, the systemic risk exception and its special
+  assessment are stage 8's; its investments carry no marks.
+- A threshold's rules that need a holding company (consolidated capital at $3 billion, the stress capital
+  buffer at $100 billion: Phase 8) or staff (Phase 7) are its costs alone; so is the CFPB's supervision.
+- The other banks: no cut to interchange (their fees are a share of assets); they slow only through their
+  paces of growth, and only under $10 billion: held under the larger thresholds, whose rules are Phase
+  8's, the few largest banks handed their counties' money to every other bank. A test of pricing by
+  policy in the fixture's markets is built without the slowing, as without the de novo plan.
+- A replay of the banks' past (the backtests, the severe recession) leaves their costs as filed and has
+  none slow (6.7.3): with them the backtest of 2024 to 2026 fell from 37.8% of banks' leverage in band
+  to 37.5%, under its line. Re-pricing and step costs each moved about four banks of 3,973 out at the
+  band's edge (a drawn rating reaching a bank's costs), and the slowing lowered most banks' leverage
+  3.5 basis points; no setting tried passed, and moving the line is not this stage's to do.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 6.7.1 to 6.7.9), answering 5.4.4's part on
+assessments and 6.4.10. Judgment figures are in `regulation/assessments.json` and
+`regulation/thresholds.json`.
+
+**Measured.** The chain's ten-year game (seed DE-NOVO) beside the commit before (`16307a8`), and with the
+slowing made inert; the same bank paying 4.5% on money market accounts by hand; the two pinned games; the
+other banks as filed and over the ten-year game.
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 10 of 10, 1,449 unit tests (stage 6) | 10 of 10, 1,472 unit tests, 32 browser tests; both backtests, the severe recession, the credit model, the stress test of runs and the industry at the start pass; the chain's game 281 ms a month, a forecast 138 ms, a preview 129 ms, the save 24.7 MB |
+| The ten-year game: quarter to June 2029; reports; equity and assets after ten years | $0.55M; 1, 1, 2, 2, 2, 2, 3; $38.6M, $197.7M | the same; every yearly figure within $0.1M |
+| Its deposit insurance | 9 basis points for five years, then 5 | 9 until its 60th month, 5 on the scorecard, 8 from the report of 2035 (rated 3) |
+| Paying 4.5% on money market accounts | $616M in 2031, $500M at the end; equity $22.2M | crosses the act's intermediate size in 2030 and the audit line in 2031 ($286K a year); 9.3 on the scorecard, 18 as a problem bank from 2032; $615M, $494M; equity $17.4M |
+| Backtests: the other banks 2024 to 2026; betas 2022 to 2025 | pass; leverage 37.8% in band | the same: a replay leaves the banks' costs as filed (37.5% with them, under the line) |
+| The pinned games | | the save test's the same to the cent through 120 months by account code; the economy's through its 75th month, then 18 to 32 points as a problem bank: $259,274 less equity after ten years |
+| The other banks as filed | | 40 newly insured, 4,051 established small (3,485 at the least rate), 158 large; $13.07B of assessments a year (band $7B to $14B); the fund $145.2B, 1.40% of $10.37 trillion insured |
+| Over the ten-year game | | the fund 1.49%, 1.62%, 1.75%, 1.85%, 1.86%, 1.91%, 1.93%, 1.89%, 1.90%, 1.89%, 1.92% ($335B of $17.4 trillion), schedule 0 throughout; assessments $12.85B to $20.1B a year; large banks 158 to 224 (231 without the slowing); banks within 10% under $10 billion 19 to 37 (16 to 24 without) |
+| A forecast by itself, the median of five rounds of ten, five times turn about | 109.3, 121.3, 107.2, 108.0, 122.4 ms | 102.8, 110.2, 116.1, 107.7, 109.2 ms |
+| The three-year game's save | 24.25 MB | 24.40 MB |
+| Its last hash | `3cdb9e1c752d536b` | `618307a5ba6bb0ca` |
+
+What stage 8 will meet: the fund stays just under 2% as insured deposits grow 5% a year; the severe
+recession, a replay, prices no bank again, so its failures meet no problem bank's higher rate unless
+stage 8 brings it in for scenarios; and the slowing piles banks up under $10 billion.

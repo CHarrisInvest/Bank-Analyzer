@@ -239,19 +239,19 @@ describe('operating expenses and deposit insurance', () => {
     expect(incomeStatement(chart, bank.ledger, 12, 12).noninterestExpense.find((l) => l.code === '8110')?.amount).toBe(Math.round(($(line('salaries').annualFixed) * (1 + bankConfig.opex.annualGrowth)) / 12));
   });
 
-  it('accrues deposit insurance monthly on assets less equity and pays it the next quarter', () => {
+  it('accrues deposit insurance monthly on assets less equity at the rate it was priced at, and pays it the next quarter', () => {
     const bank = newBank();
     const inflow = new Float64Array(catalog.deposits.length);
     inflow[0] = $(100_000_000);
     const none = new Float64Array(catalog.deposits.length);
     beginDepositMonth(catalog, bank.deposits, bank.ledger, 0, none);
     applyDepositFlows(catalog, bank.deposits, bank.ledger, 0, inflow, none);
-    accrueDepositInsurance(catalog, bank, 0, 0, true);
+    accrueDepositInsurance(catalog, bank, 0, 0.0009, true);
     // Base is the average of nothing and 100M of deposits; 9 basis points a year.
     expect(bank.assessmentAccrued).toBe($(50_000_000 * 0.0009 / 12));
     closePeriod(chart, bank.ledger);
     for (let m = 1; m <= 2; m++) {
-      accrueDepositInsurance(catalog, bank, m, m, false);
+      accrueDepositInsurance(catalog, bank, m, 0.0009, false);
       closePeriod(chart, bank.ledger);
     }
     const owed = bank.assessmentAccrued;
@@ -259,12 +259,12 @@ describe('operating expenses and deposit insurance', () => {
     expect(owed).toBeGreaterThan($(3_750 + 7_500 + 7_500));
     expect(owed).toBeLessThan($(3_750 + 7_500 + 7_500 + 5));
     const cash = cashBalance(catalog, bank);
-    accrueDepositInsurance(catalog, bank, 3, 3, true);
+    accrueDepositInsurance(catalog, bank, 3, 0.0009, true);
     expect(cash - cashBalance(catalog, bank)).toBe(owed);
     const afterPayment = bank.assessmentAccrued;
     expect(Math.abs(afterPayment - $(7_500))).toBeLessThan($(2));
-    // After five years the established rate applies.
-    accrueDepositInsurance(catalog, bank, 3, 60, false);
+    // At the rate the FDIC priced it at: five basis points, as a sound established bank pays.
+    accrueDepositInsurance(catalog, bank, 3, 0.0005, false);
     expect(Math.abs(bank.assessmentAccrued - afterPayment - $(100_000_000 * 0.0005 / 12))).toBeLessThan($(2));
     check(bank);
   });
@@ -424,7 +424,7 @@ describe('a bank over ten years, with expenses, tax and capital', () => {
     accrueDepositInterest(catalog, deposits, ledger, m);
     accrueSecuritiesInterest(catalog, securities, ledger, m);
     payOperatingExpenses(catalog, bank, m);
-    accrueDepositInsurance(catalog, bank, m, m, f.quarterStart);
+    accrueDepositInsurance(catalog, bank, m, m < 60 ? 0.0009 : 0.0005, f.quarterStart);
     if (f.quarterStart) payIncomeTax(catalog, bank, m);
     accrueCashInterest(catalog, bank, m, rates.iorb);
     accrueIncomeTax(catalog, bank, m, { rate: california, ...f });

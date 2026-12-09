@@ -312,6 +312,11 @@ export { complianceView, findingsView, findingView, type ComplianceProgramView, 
 export { craCycle, craRatingsFrom, craSize, CRA_SLOTS, craTests, criterionScore, lowModerateShare, rateCra, storeCra, type CraFigures, type CraRatings, type CraResult } from './bank/cra';
 export { craCosts, craFigures, craProducts, craStateProblem, craView, createCraState, CRA_SUMS, outreachLean, playerCraSize, recordCraMonth, reinvestmentLevels, standardsLean, stepPlayerCra, testRatingFor, type CraMonthResult, type CraParts, type CraState, type CraView } from './game/cra';
 export { createIndustryCra, type IndustryCra } from './industry/cra';
+export { capitalGroup, loanMixCategory, priceAssessment, restoring, riskCategory, scheduleOf, supervisoryGroup, weightedCamels, type AssessmentFigures, type AssessmentResult } from './bank/assessment';
+export { BASIS_QUARTERS, bunchingCap, coveredBits, hasBit, MOST_THRESHOLDS, oneTimeStepCost, stepCost, thresholdLines, yearlyStepCost, type ThresholdLine } from './bank/thresholds';
+export { createInsuranceState, insuranceMoved, insuranceStateProblem, insuranceView, playerAssessmentFigures, playerInsured, playerPricing, pricePlayer, repriceInsurance, type InsuranceState, type InsuranceView } from './game/assessments';
+export { createThresholdsState, QUARTERS_KEPT, recordThresholds, thresholdCosts, thresholdsStateProblem, thresholdsView, type ThresholdsState, type ThresholdsView } from './game/thresholds';
+export { createIndustryAssessments, type FundMonth, type IndustryAssessments } from './industry/assessments';
 export { buildIncomeAreas, countyHouseholds, countyLowModerate, type IncomeAreas } from './markets/income-areas';
 export { bandScore, examCycle, judgeExam, RATING_SLOTS, ratingsFrom, scoreExam, storeRatings, type ExamFigures, type ExamScores, type Ratings } from './bank/camels';
 export { fundBank, fundingRoom, houseFundingPlan, houseWaterfall, lendingCapacity, lendingSources, type AutoInvest, type FundingPlan, type FundingResult, type StepRoom, type WaterfallStep } from './bank/funding';
@@ -488,7 +493,7 @@ export { FAN_FIGURES, type Fan, type FanFigure, type Forecast, type ForecastRequ
 export { againstBands, macroMeasures, type CalibrationRow } from './macro/calibration';
 export { buildIndustryModel, industryCreditParts, TIER_SETS, type BookModel, type IndustryAssets, type IndustryCreditParts, type IndustryModel, type SheetLayout, type TierSet } from './industry/model';
 export { approvedMix, createIndustryCredit, standardsAt, type IndustryCredit, type IndustryCreditEnv, type Tightening } from './industry/credit';
-export { createIndustryState, industryFailures, bookIndex, bookReference, floatingShareOf, industryStateProblem, RESULT_AT, RESULT_LINES, RESULT_MONTHS, TIE_TOLERANCE, type IndustryState, type PastRates, type ResultLine } from './industry/state';
+export { createIndustryState, industryFailures, bookIndex, bookReference, floatingShareOf, FUND_AT, FUND_SLOTS, industryStateProblem, RESULT_AT, RESULT_LINES, RESULT_MONTHS, TIE_TOLERANCE, YEAR_ENDS, type FundQuarter, type IndustryState, type PastRates, type ResultLine } from './industry/state';
 export { createIndustryMonth, type FundingNeed, type IndustryFlows, type IndustryMonth, type IndustryMonthEnv, type LoanRunoff } from './industry/month';
 export { bankAssets, bankDeposits, bankSecurities, industryRuns, industrySecurities, type BankRunView, type BankSecurities, type IndustryRunsView, bankFigures, competitorsTable, industryDeposits, industryResults, industryStartChecks, industryTotals, type BankDeposits, PEER_FIGURES, peerGroup, peerGroupOf, type BankFigures, type IndustryResults, type IndustryTotals, type PeerFigure, type PeerGroup, type StartCheck } from './industry/selectors';
 export { BANK, buildMarketModel, CHANNEL, countyNamed, CREDIT_UNION, HOLDER_KINDS, type HolderKind, type LoanMarketModel, type MarketAssets, type MarketModel } from './markets/model';

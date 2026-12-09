@@ -5,6 +5,7 @@
  * part of the state. Each area's steps are in a file of their own beside this one; `index.ts`
  * lays them out by phase.
  */
+import type { IndustryAssessments } from '../../industry/assessments';
 import type { IndustryCra } from '../../industry/cra';
 import type { IndustrySupervision } from '../../industry/supervision';
 import type { BankConfig, Catalog } from '../../bank/catalog';
@@ -61,6 +62,8 @@ export interface EngineParts {
   readonly industryCra: IndustryCra | null;
   /** By loan product: 1 where the lending test of the act counts it. */
   readonly craProducts: Uint8Array;
+  /** The other banks' deposit insurance and size thresholds, and the Deposit Insurance Fund; null in a game without them. */
+  readonly industryAssessments: IndustryAssessments | null;
 }
 
 export interface MonthWork {

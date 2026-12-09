@@ -12,7 +12,6 @@ import type { Catalog } from './catalog';
 import { grossLoans, netAssets, totalAssets, totalDeposits } from './measures';
 
 const CENTS_PER_DOLLAR = 100;
-const BPS = 10_000;
 
 /** Costs beyond the fixed lines, in dollars by expense line: a year's running cost of what the bank has added, and what it spends once this month. */
 export interface AddedCosts {
@@ -52,12 +51,12 @@ export function payOperatingExpenses(catalog: Catalog, bank: PlayerBank, period:
 }
 
 /**
- * Deposit insurance: accrued each month on average assets less average tangible equity, and
- * paid at the start of each quarter for the quarter before.
+ * Deposit insurance: accrued each month on average assets less average tangible equity at `rate`
+ * a year (what the FDIC priced the bank at for the quarter: `game/assessments.ts`), and paid at the
+ * start of each quarter for the quarter before. Returns the month's assessment, cents.
  */
-export function accrueDepositInsurance(catalog: Catalog, bank: PlayerBank, period: number, monthsOpen: number, quarterStart: boolean): void {
+export function accrueDepositInsurance(catalog: Catalog, bank: PlayerBank, period: number, rate: number, quarterStart: boolean): number {
   const { roles, chart } = catalog;
-  const pricing = catalog.config.capital.depositInsurance;
   if (quarterStart && bank.assessmentAccrued > 0) {
     post(chart, bank.ledger, {
       period,
@@ -70,7 +69,6 @@ export function accrueDepositInsurance(catalog: Catalog, bank: PlayerBank, perio
   const previous = bank.ledger.periods[bank.ledger.periods.length - 1]?.closing ?? bank.ledger.balances;
   const now = bank.ledger.balances;
   const base = (totalAssets(catalog, previous) + totalAssets(catalog, now)) / 2 - (netAssets(catalog, previous) + netAssets(catalog, now)) / 2;
-  const rate = (monthsOpen < pricing.newlyInsuredMonths ? pricing.newlyInsuredRate_bps : pricing.establishedRate_bps) / BPS;
   const amount = Math.max(0, roundHalfAway((base * rate) / MONTHS_PER_YEAR));
   bank.assessmentAccrued += amount;
   post(chart, bank.ledger, {
@@ -79,4 +77,5 @@ export function accrueDepositInsurance(catalog: Catalog, bank: PlayerBank, perio
     source: 'depositInsurance.accrued',
     lines: [debit(roles.depositInsurance, cents(amount)), credit(roles.accruedExpenses, cents(amount))],
   });
+  return amount;
 }

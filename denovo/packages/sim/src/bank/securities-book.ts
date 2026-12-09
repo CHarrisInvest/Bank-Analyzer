@@ -564,9 +564,11 @@ function taken(lots: Lots | undefined, period: number, k: number): boolean {
 /**
  * Sells `share` of every holding of a class that `lots` names, at fair value. The difference from
  * cost is a realized gain or loss. Returns the cash received, cents. Whether a sale out of held
- * to maturity taints it is the caller's to see to (`taintsHeldToMaturity`).
+ * to maturity taints it is the caller's to see to (`taintsHeldToMaturity`). Each holding's part is
+ * rounded to the cent; with `roundDown` it is rounded down, so that the sale takes no more than
+ * `share` of the class's value: a sale of all that no pledge holds then leaves every pledge whole.
  */
-export function sellSecurities(catalog: Catalog, book: SecuritiesBook, ledger: Ledger, period: number, rates: MarketRates, classIndex: number, share: number, lots?: Lots): number {
+export function sellSecurities(catalog: Catalog, book: SecuritiesBook, ledger: Ledger, period: number, rates: MarketRates, classIndex: number, share: number, lots?: Lots, roundDown = false): number {
   const c = catalog.securities[classIndex];
   if (!c) throw new RangeError(`no security class ${classIndex}`);
   if (!(share >= 0 && share <= 1)) throw new RangeError(`share to sell must be between 0 and 1, got ${share}`);
@@ -577,7 +579,7 @@ export function sellSecurities(catalog: Catalog, book: SecuritiesBook, ledger: L
   let released = 0;
   eachHolding(book, securityLadder(classIndex, designation), (cell, par, coupon, k) => {
     if (!taken(lots, period, k)) return;
-    const sold = roundHalfAway(par * share);
+    const sold = roundDown ? Math.floor(par * share) : roundHalfAway(par * share);
     if (sold === 0) return;
     proceeds += roundHalfAway(sold * holdingPrice(catalog, rates, classIndex, coupon, k, par, book.made[cell] as number));
     book.ladder.balance[cell] = par - sold;

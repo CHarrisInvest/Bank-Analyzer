@@ -8,7 +8,7 @@
  * stand, and what has come of its findings, a finding past due raising the action in force; and
  * the Community Reinvestment Act's evaluations on their own cycle, with the month's record.
  */
-import { CAMELS_COMPONENTS, COMPLIANCE_PROGRAMS, CRA_SIZES, ENFORCEMENT_ACTIONS, type ComplianceProgram } from '@denovo/config';
+import { ASSESSMENT_PRICINGS, CAMELS_COMPONENTS, COMPLIANCE_PROGRAMS, CRA_SIZES, ENFORCEMENT_ACTIONS, type ComplianceProgram } from '@denovo/config';
 import { complianceLevels, propertyPastLimit, recordCompliance } from '../compliance';
 import { actOnPastDue, actOnReport, holdBinds, monthHold, recordQuarterAssets, recordRestoration, restrictionsOf, type EnforcementMove } from '../enforcement';
 import { assessPenalties, checkFindings } from '../findings';
@@ -17,6 +17,10 @@ import { recordBreaches, stepPlayerExams } from '../supervision';
 import { recordCraMonth, stepPlayerCra } from '../cra';
 import { reviewApplications } from '../applications';
 import { recordWindowUse } from '../../bank/borrowing';
+import { insuranceMoved, playerInsured, repriceInsurance } from '../assessments';
+import { priceLevel } from '../compliance';
+import { recordThresholds } from '../thresholds';
+import { stepCost } from '../../bank/thresholds';
 import type { Alert, GameState } from '../state';
 import type { EngineParts, MonthSteps, MonthWork } from './parts';
 
@@ -25,6 +29,7 @@ const PLAYER_EXAMINERS = 0;
 const BANK_EXAMINERS = 1;
 const PLAYER_PENALTIES = 1 << 30;
 const PLAYER_PAST_DUE = PLAYER_PENALTIES + 1;
+const CENTS = 100;
 
 /** The penalties assessed: one alert for each program. */
 function penaltyAlerts(state: GameState, month: number, programs: readonly ComplianceProgram[]): void {
@@ -44,7 +49,7 @@ function moveAlerts(state: GameState, month: number, move: EnforcementMove | nul
 }
 
 export function regulationSteps(parts: EngineParts, work: MonthWork): MonthSteps {
-  const { catalog, supervision, calendar, industryCra } = parts;
+  const { catalog, supervision, calendar, industryCra, industryAssessments } = parts;
   const craParts = { franchise: parts.franchise, markets: parts.markets, areas: parts.incomeAreas };
   return {
     regulatoryCalendar: [
@@ -80,6 +85,8 @@ export function regulationSteps(parts: EngineParts, work: MonthWork): MonthSteps
           }
         }
         if (state.industry && industryCra) industryCra.step(state.industry, state.markets, ctx.month);
+        // Deposit insurance (10 §8): as the game opens, once the other banks are rated, each is priced from its filings and the fund opened on every bank's insured deposits.
+        if (state.industry && industryAssessments) industryAssessments.open(state.industry, ctx.month, playerInsured(catalog, state));
         // What holds the bank's growth this month: its capital category, the action in force and its business plan, against the new money it drew last month.
         const limits = restrictionsOf(catalog, state, ctx.month);
         let expected = 0;
@@ -104,6 +111,12 @@ export function regulationSteps(parts: EngineParts, work: MonthWork): MonthSteps
         const restoring = recordRestoration(catalog, state, ctx.month);
         // The de novo plan: each quarter end of the period, the bank's figures beside the plan's.
         const departed = quarterEnd ? recordPlanQuarter(catalog, state) : null;
+        // The size thresholds the bank stands over (10 §9), and deposit insurance (10 §8): each quarter end the bank's assets join its record, the fund takes in the quarter and measures its reserve ratio, and every bank is priced for the quarter to come. In forecasts too, on the fund's ratio as last measured.
+        // A replay of the banks' past leaves their costs as they filed them, as it draws nothing for their credit: what they paid and what their size cost them is in what they reported (6.7.3).
+        const crossed = quarterEnd ? recordThresholds(catalog, state) : [];
+        const prices = priceLevel(catalog, ctx.month);
+        if (state.industry && industryAssessments && work.driven === null) industryAssessments.close(state.industry, ctx.month, { rates: state.rates, quarterEnd, yearEnd: calendar.isYearEnd(ctx.month), prices, playerAssessed: state.insurance.monthAssessed / CENTS, playerInsured: quarterEnd ? playerInsured(catalog, state) : 0 });
+        const repriced = quarterEnd ? repriceInsurance(catalog, state, ctx.month, state.industry && industryAssessments ? industryAssessments.reserveRatio(state.industry) : state.insurance.reserveRatio) : null;
         // Approvals withdrawn from a bank short of capital or under a consent order, the waiver's lapse, and the months the bank owed at the discount window while short of capital: in forecasts too.
         const withdrawn = reviewApplications(catalog, state, ctx.month, state.changes);
         recordWindowUse(catalog, state.bank);
@@ -118,6 +131,12 @@ export function regulationSteps(parts: EngineParts, work: MonthWork): MonthSteps
         const lost = [...withdrawn.approvals, ...(withdrawn.waiver ? ['brokeredWaiver'] : [])];
         if (lost.length > 0) alert({ kind: 'approvalLost', severity: 'red', ratio: lost.length, policy: lost.join(',') });
         if (departed) alert({ kind: 'planDeparture', severity: 'amber', ratio: departed.assets, assumed: departed.wholesale });
+        if (crossed.length > 0) {
+          const assets = (state.summaries[state.summaries.length - 1]?.totalAssets ?? 0) / CENTS;
+          const cost = (range: 'oneTime' | 'yearly') => crossed.reduce((total, line) => total + stepCost(line[range], line, assets), 0) * prices;
+          alert({ kind: 'thresholdCrossed', severity: 'amber', policy: crossed.map((line) => line.id).join(','), amount: Math.round(cost('oneTime') * CENTS), assumed: Math.round(cost('yearly')) });
+        }
+        if (repriced && insuranceMoved(state.insurance, repriced.before)) alert({ kind: 'insuranceRate', severity: 'amber', policy: `${ASSESSMENT_PRICINGS[state.insurance.pricing] ?? 'newSmall'};${state.insurance.riskCategory}`, ratio: state.insurance.rate, assumed: repriced.before.rate });
         const result = checkFindings(catalog, state, ctx.month, ctx.rngFor('regulation', PLAYER_PAST_DUE));
         if (result.met.length > 0) alert({ kind: 'findingsMet', severity: 'amber', ratio: result.met.length, policy: result.met.join(',') });
         if (result.pastDue.length > 0) alert({ kind: 'findingsPastDue', severity: 'red', ratio: result.pastDue.length, policy: result.pastDue.join(',') });

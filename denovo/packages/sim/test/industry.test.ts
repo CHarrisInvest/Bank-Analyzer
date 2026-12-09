@@ -752,7 +752,9 @@ describe('a game with other banks', () => {
     engine.advance(game, { target: { months: 6 }, stopOn: [] });
     alone.advance(plain, { target: { months: 6 }, stopOn: [] });
     expect(game.summaries).toEqual(plain.summaries);
-    expect(alone.hash(plain)).toBe(engine.hash({ ...game, industry: null }));
+    // 2026-12-09: the bank keeps the reserve ratio of the fund it was last priced at, which is the other banks' fund's (10 §8); its rate is the same.
+    expect(game.insurance.rate).toBe(plain.insurance.rate);
+    expect(alone.hash(plain)).toBe(engine.hash({ ...game, industry: null, insurance: { ...game.insurance, reserveRatio: plain.insurance.reserveRatio } }));
     // A bank knocked out of balance stops the month.
     (game.industry as IndustryState).sheet[0] = 1;
     expect(() => engine.advanceMonth(game)).toThrow(/industry\.every-bank-ties/);

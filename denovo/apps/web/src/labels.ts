@@ -331,6 +331,16 @@ export function alertText(alert: Alert): string {
       const below = rating === 'needsToImprove' || rating === 'substantialNoncompliance';
       return `The bank’s evaluation under the Community Reinvestment Act is in: ${CRA_RATING_NAMES[rating] ?? rating}, as ${CRA_SIZE_PHRASES[size] ?? 'a bank of its size'}${byTest.length > 0 ? ` (${byTest.join(', ')})` : ''}. The rating is made public${below ? ', and a rating below satisfactory brings the next evaluation sooner' : ''}.`;
     }
+    case 'insuranceRate': {
+      const [pricing = '', category = '0'] = (alert.policy ?? '').split(';');
+      const rate = (value: number | undefined) => `${((value ?? 0) * 10_000).toFixed(1)} basis points`;
+      const how = pricing === 'newSmall' ? `as a newly insured bank in risk category ${['I', 'II', 'III', 'IV'][Number(category) - 1] ?? 'I'}, from its capital and its last composite rating` : pricing === 'large' ? 'as a large bank, on the scorecard of its ratings and its ability to withstand stress' : 'on the established small bank’s scorecard of its financial measures and its ratings';
+      return `The FDIC now prices the bank’s deposit insurance at ${rate(alert.ratio)} a year on its assets less its tangible equity, ${(alert.ratio ?? 0) >= (alert.assumed ?? 0) ? 'up' : 'down'} from ${rate(alert.assumed)}: ${how}. The rate holds for the quarter.`;
+    }
+    case 'thresholdCrossed': {
+      const names = (alert.policy ?? '').split(',').filter((id) => id !== '').map((id) => THRESHOLD_PHRASES[id] ?? id);
+      return `The bank has grown past ${names.join(' and ')}. It costs ${money(alert.amount)} once, next month, and ${money(alert.assumed)} a year while the bank stays over it.`;
+    }
     case 'propertyPastLimit':
       return `Property taken in foreclosure of ${money(alert.amount)} has been held longer than the law allows, the oldest for ${String(alert.ratio ?? 0)} months. Examiners will want it sold.`;
     case 'hedgesUndesignated':
@@ -503,6 +513,8 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   growthHeld: 'Stopped because the bank’s growth is held.',
   planDeparture: 'Stopped because the bank departed from its de novo business plan.',
   craReport: 'Stopped because the bank’s evaluation under the Community Reinvestment Act came in.',
+  insuranceRate: 'Stopped because the FDIC priced the bank’s deposit insurance differently.',
+  thresholdCrossed: 'Stopped because the bank grew past a size threshold.',
   criticallyUndercapitalized: 'Stopped because the bank is critically undercapitalized.',
   liquidityFailure: 'The bank was closed.',
   capitalFailure: 'The bank was closed.',
@@ -511,6 +523,20 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
 const DEPOSITOR_NAMES = new Map(segmentsConfig.deposits.map((segment) => [segment.id, segment.name]));
 const FEE_FAMILY_NAMES = new Map(feesConfig.families.map((family) => [family.id, family.name]));
 const FEE_LEVEL_NAMES = new Map(feesConfig.levels.map((level) => [level.id, level.name.toLowerCase()]));
+
+/** The size thresholds a bank crosses as it grows (regulation/thresholds.json), and what each brings. */
+const THRESHOLD_PHRASES: Record<string, string> = {
+  audit: '$500 million of assets, where the law calls for an annual independent audit and management’s report on internal control',
+  internalControl: '$1 billion of assets, where the auditor must attest to its internal control',
+  midsize: '$3 billion of assets, past the eighteen-month exam cycle and the small holding company’s rules',
+  large: '$10 billion of assets for four quarters, where the CFPB supervises it, the FDIC prices it as a large bank and the community bank leverage ratio ends',
+  resolutionPlan: '$50 billion of average assets, where it must keep a resolution plan',
+  categoryFour: '$100 billion of average assets, Category IV of the tailoring rules',
+  categoryThree: '$250 billion of average assets, Category III',
+  categoryTwo: '$700 billion of average assets, Category II',
+  craIntermediate: 'the intermediate small bank’s size under the Community Reinvestment Act, evaluated on community development too',
+  craLarge: 'the large bank’s size under the Community Reinvestment Act, evaluated on its lending, investments and services',
+};
 
 /** Ratings under the Community Reinvestment Act, overall and by test, its tests, and its sizes of bank. */
 const CRA_RATING_NAMES: Record<string, string> = { outstanding: 'Outstanding', satisfactory: 'Satisfactory', highSatisfactory: 'High Satisfactory', lowSatisfactory: 'Low Satisfactory', needsToImprove: 'Needs to Improve', substantialNoncompliance: 'Substantial Noncompliance' };

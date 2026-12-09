@@ -15,6 +15,7 @@ import { bulletPrice } from '../bank/securities-book';
 import { moveToward, postureWanted, premiumWanted } from '../agents/funding-rule';
 import { log, pow } from '../core/dmath';
 import { MONTHS_PER_YEAR } from '../core/time';
+import { bunchingCap } from '../bank/thresholds';
 import { createLoanFlows, createLoanProductParams } from '../kernels/loan-grid';
 import { accrueOnAverage, ageSeasoning, beginMonth, loanTotals, originate, runoff } from '../kernels/loan-kernels';
 import { approvedMix, createIndustryCredit, standardsAt, type IndustryCreditEnv, type Tightening } from './credit';
@@ -78,9 +79,10 @@ export interface IndustryMonth {
    * Before the month: each bank sets what it offers and its pace of growth from what it knew at
    * the end of the month before. `rates` are that month end's. With `fundingNeed`, a bank whose
    * loans have outgrown its deposits offers more on deposits and prices its loans up, and one
-   * flush with deposits does the reverse.
+   * flush with deposits does the reverse. With `slowing`, a bank just under a threshold the month
+   * was built with slows its growth (10 §9); a replay of the banks' past passes false.
    */
-  decide(state: IndustryState, rates: MarketRates, fundingNeed?: FundingNeed, tightening?: Tightening | null): void;
+  decide(state: IndustryState, rates: MarketRates, fundingNeed?: FundingNeed, tightening?: Tightening | null, slowing?: boolean): void;
   /**
    * The first part of the month: floating loans reset, every cohort pays down and is charged
    * off. `resolve` does this itself when it has not been done.
@@ -196,8 +198,12 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
   const turned = (state: IndustryState, b: number): boolean => turnaround !== null && (state.enforcement[b] as number) >= turnaround.from;
   const newMix = new Float64Array(model.tiers);
   const startLevel = model.column(config.parameters.standardsLevel);
+  /** The size thresholds a bank just under slows its growth at (10 §9); none where the month was built without them. */
+  const thresholds = funding?.thresholds?.some((line) => line.bunching !== null) ? funding.thresholds : null;
+  /** Equity that is not tangible, by line, for the assessment base. */
+  const intangible = sheet.columns.flatMap((column, line) => (column === 'goodwill' || column === 'otherIntangibles' ? [line] : []));
 
-  function decide(state: IndustryState, rates: MarketRates, fundingNeed?: FundingNeed, tightening: Tightening | null = null): void {
+  function decide(state: IndustryState, rates: MarketRates, fundingNeed?: FundingNeed, tightening: Tightening | null = null, slowing = true): void {
     // A bank under an enforcement action turns around (14 §4.5): its standards tighter, its growth held, and no dividends.
     credit.decide(state, tightening, turnaround ? (b) => (turned(state, b) ? turnaround.standardsTighter : 0) : null);
     if (fundingNeed) {
@@ -242,6 +248,14 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       if (turnaround && turned(state, b)) {
         state.loanGrowth[b] = Math.min(state.loanGrowth[b] as number, turnaround.growthAtMost);
         state.depositGrowth[b] = Math.min(state.depositGrowth[b] as number, turnaround.growthAtMost);
+      }
+      // A bank just under a costly threshold slows its growth rather than cross it (10 §9), on its assets at the last month end.
+      if (thresholds && slowing) {
+        const cap = bunchingCap(thresholds, state.results[((((state.resultsAt - 1) % RESULT_MONTHS) + RESULT_MONTHS) % RESULT_MONTHS) * n * R + b * R + RESULT_AT.assets] as number);
+        if (cap !== null) {
+          state.loanGrowth[b] = Math.min(state.loanGrowth[b] as number, cap);
+          state.depositGrowth[b] = Math.min(state.depositGrowth[b] as number, cap);
+        }
       }
     }
   }
@@ -525,7 +539,24 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
 
       // The rest of the income statement keeps its share of assets.
       const fees = ((model.rates.noninterestIncome[b] as number) * assets) / MONTHS_PER_YEAR;
-      const costs = ((model.rates.noninterestExpense[b] as number) * assets) / MONTHS_PER_YEAR;
+      // Its costs keep their share too, but for what deposit insurance and the size thresholds it crosses add to what its filings held (10 §8-§9).
+      // Deposit insurance on its assets less its tangible equity as the month opened: the fund takes the whole, its costs move by the rate's change since the start.
+      const rate = state.assessmentRate[b] as number;
+      const start = state.assessmentStart[b] as number;
+      let assessed = 0;
+      let insurance = 0;
+      if (rate !== 0 || start !== 0) {
+        let tangible = 0;
+        for (const line of sheet.equity) tangible += state.sheet[at + line] as number;
+        for (const line of intangible) tangible -= state.sheet[at + line] as number;
+        const base = Math.max(0, assets - tangible);
+        assessed = (rate * base) / MONTHS_PER_YEAR;
+        insurance = ((rate - start) * base) / MONTHS_PER_YEAR;
+      }
+      state.assessed[b] = assessed;
+      const steps = (state.stepYearly[b] as number) / MONTHS_PER_YEAR + (state.stepDue[b] as number);
+      state.stepDue[b] = 0;
+      const costs = ((model.rates.noninterestExpense[b] as number) * assets) / MONTHS_PER_YEAR + insurance + steps;
       const provision = provisionOf[b] as number;
       const pretax = interestIncome - interestExpense - provision + fees - costs;
       const tax = pretax * (model.rates.tax[b] as number);

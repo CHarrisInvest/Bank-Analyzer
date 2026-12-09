@@ -31,7 +31,8 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (state.industry && industryMonth) {
           const read = (name: string) => (state.macro ? ((state.macro.values[catalog.macro.layout.index[name] ?? -1] as number | undefined) ?? 0) : 0);
           const tightening = state.macro ? { consumer: read('tighteningConsumer'), business: read('tighteningBusiness'), commercialRealEstate: read('tighteningCommercialRealEstate') } : null;
-          industryMonth.decide(state.industry, state.rates, state.markets && markets ? fundingNeed : undefined, tightening);
+          // A replay of the banks' past leaves what they did about their size to the record (6.7.8): none slows under a threshold.
+          industryMonth.decide(state.industry, state.rates, state.markets && markets ? fundingNeed : undefined, tightening, work.driven === null);
         }
         work.depositFactors = null;
         work.loanOriginations = null;
