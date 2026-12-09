@@ -5,6 +5,7 @@
  * part of the state. Each area's steps are in a file of their own beside this one; `index.ts`
  * lays them out by phase.
  */
+import type { IndustryCra } from '../../industry/cra';
 import type { IndustrySupervision } from '../../industry/supervision';
 import type { BankConfig, Catalog } from '../../bank/catalog';
 import { NO_CYCLE, type CycleEffects } from '../../bank/cycle';
@@ -21,6 +22,7 @@ import type { FundingNeed, IndustryMonth } from '../../industry/month';
 import type { MacroPath } from '../../macro/path';
 import type { DepositClearing, LoanClearing } from '../../markets/clearing';
 import type { LoanDemand } from '../../markets/loan-demand';
+import type { IncomeAreas } from '../../markets/income-areas';
 import type { MarketModel } from '../../markets/model';
 import type { RegionalModel } from '../../regional/model';
 import { createConditionsWork, type ConditionsWork } from '../credit';
@@ -53,6 +55,12 @@ export interface EngineParts {
   readonly processes: Uint8Array | null;
   /** The other banks' examinations; null in a game without them. */
   readonly supervision: IndustrySupervision | null;
+  /** The counties' incomes against their areas' (CRA); null where the market data carries none. */
+  readonly incomeAreas: IncomeAreas | null;
+  /** The other banks' evaluations under the Community Reinvestment Act; null in a game without them. */
+  readonly industryCra: IndustryCra | null;
+  /** By loan product: 1 where the lending test of the act counts it. */
+  readonly craProducts: Uint8Array;
 }
 
 export interface MonthWork {

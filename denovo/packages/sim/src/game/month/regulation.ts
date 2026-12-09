@@ -5,14 +5,16 @@
  * holds the bank's growth this month (prompt corrective action, an action, its business plan). At
  * the month's end, whether the bank stood outside a limit the board set, the quarter's average
  * assets and its plan's quarter, whether it fell to undercapitalized, where its compliance programs
- * stand, and what has come of its findings, a finding past due raising the action in force.
+ * stand, and what has come of its findings, a finding past due raising the action in force; and
+ * the Community Reinvestment Act's evaluations on their own cycle, with the month's record.
  */
-import { CAMELS_COMPONENTS, COMPLIANCE_PROGRAMS, ENFORCEMENT_ACTIONS, type ComplianceProgram } from '@denovo/config';
+import { CAMELS_COMPONENTS, COMPLIANCE_PROGRAMS, CRA_SIZES, ENFORCEMENT_ACTIONS, type ComplianceProgram } from '@denovo/config';
 import { complianceLevels, propertyPastLimit, recordCompliance } from '../compliance';
 import { actOnPastDue, actOnReport, holdBinds, monthHold, recordQuarterAssets, recordRestoration, restrictionsOf, type EnforcementMove } from '../enforcement';
 import { assessPenalties, checkFindings } from '../findings';
 import { recordPlanQuarter } from '../plan';
 import { recordBreaches, stepPlayerExams } from '../supervision';
+import { recordCraMonth, stepPlayerCra } from '../cra';
 import type { Alert, GameState } from '../state';
 import type { EngineParts, MonthSteps, MonthWork } from './parts';
 
@@ -40,7 +42,8 @@ function moveAlerts(state: GameState, month: number, move: EnforcementMove | nul
 }
 
 export function regulationSteps(parts: EngineParts, work: MonthWork): MonthSteps {
-  const { catalog, supervision, calendar } = parts;
+  const { catalog, supervision, calendar, industryCra } = parts;
+  const craParts = { franchise: parts.franchise, markets: parts.markets, areas: parts.incomeAreas };
   return {
     regulatoryCalendar: [
       (state, ctx) => {
@@ -66,6 +69,15 @@ export function regulationSteps(parts: EngineParts, work: MonthWork): MonthSteps
         }
         // The other banks: rated from their filings as the game opens, then each examined in its month.
         if (state.industry && supervision) supervision.step(state.industry, ctx.month, drawn ? (bank) => ctx.rngFor('regulation', BANK_EXAMINERS + bank) : null);
+        // The Community Reinvestment Act (10 §13), on its own cycle: the player's evaluations in the game alone; the other banks', which read their ratings of management, after their exams.
+        if (drawn) {
+          const cra = stepPlayerCra(catalog, craParts, state, ctx.month);
+          if (cra.reported) {
+            const tests = Object.entries(cra.reported.tests).map(([test, rating]) => `${test}:${rating}`);
+            state.alerts.push({ kind: 'craReport', severity: cra.reported.rating === 'outstanding' || cra.reported.rating === 'satisfactory' ? 'amber' : 'red', month: ctx.month, policy: `${cra.reported.rating};${CRA_SIZES[state.cra.size] ?? 'small'};${tests.join(',')}` });
+          }
+        }
+        if (state.industry && industryCra) industryCra.step(state.industry, state.markets, ctx.month);
         // What holds the bank's growth this month: its capital category, the action in force and its business plan, against the new money it drew last month.
         const limits = restrictionsOf(catalog, state, ctx.month);
         let expected = 0;
@@ -94,6 +106,8 @@ export function regulationSteps(parts: EngineParts, work: MonthWork): MonthSteps
         const examined = ctx.mode === 'stochastic';
         recordCompliance(catalog, state, complianceLevels(state), ctx.month, calendar.isQuarterEnd(ctx.month), examined);
         if (!examined) return;
+        // What the month adds to the record the next evaluation under the act reads.
+        recordCraMonth(catalog, craParts, state, work.closing, parts.craProducts);
         const alert = (a: Omit<Alert, 'month'>) => state.alerts.push({ ...a, month: ctx.month });
         if (restoring) alert({ kind: 'capitalRestoration', severity: 'red', ratio: state.bank.capital?.leverageRatio ?? 0 });
         if (departed) alert({ kind: 'planDeparture', severity: 'amber', ratio: departed.assets, assumed: departed.wholesale });

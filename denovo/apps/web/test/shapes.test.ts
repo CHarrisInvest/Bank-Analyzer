@@ -82,6 +82,9 @@ describe('shading counties by a figure', () => {
     expect(classOf(0.4, breaks)).toBe(2);
     // A figure above every bound (the data moved since the bounds were set) is in the top group.
     expect(classOf(5, breaks)).toBe(2);
+    // A zero below zero is a zero: the top bound is the largest figure, +0.
+    expect(Object.is(quantileBreaks([-0, 0], 2).at(-1), 0)).toBe(true);
+    expect(Object.is(quantileBreaks([0, -0], 2).at(-1), 0)).toBe(true);
     fc.assert(
       fc.property(fc.array(fc.double({ min: -1e6, max: 1e12, noNaN: true }), { minLength: 1, maxLength: 200 }), fc.integer({ min: 1, max: 9 }), (values, classes) => {
         const bounds = quantileBreaks(values, classes);
@@ -89,7 +92,8 @@ describe('shading counties by a figure', () => {
         expect(bounds.length).toBeLessThanOrEqual(classes);
         // Bounds rise, the last is the largest figure, and every group has a county.
         bounds.forEach((bound, k) => expect(k === 0 || bound > (bounds[k - 1] as number)).toBe(true));
-        expect(bounds.at(-1)).toBe(Math.max(...values));
+        // The same figure: zeros are one (their sign has its own test above).
+        expect(bounds.at(-1) === Math.max(...values)).toBe(true);
         const used = new Set(values.map((value) => classOf(value, bounds)));
         expect(used.size).toBe(bounds.length);
         // A larger figure is never in a lower group.

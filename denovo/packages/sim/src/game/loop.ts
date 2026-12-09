@@ -56,6 +56,9 @@ import { monthSteps } from './month';
 import { createMonthWork, type EngineParts } from './month/parts';
 import { buildPlan, businessPlanView, planCoverage, type BusinessPlanView } from './plan';
 import { enforcementView, restrictionsOf, type EnforcementView } from './enforcement';
+import { craProducts, craView, type CraView } from './cra';
+import { createIndustryCra } from '../industry/cra';
+import { buildIncomeAreas } from '../markets/income-areas';
 import { newGameState, type Alert, type ChangeEntry, type EngineAssets, type GameState, type MonthSummary, type NewGameSetup } from './state';
 
 export interface TurnResult extends MonthOutcome {
@@ -199,6 +202,8 @@ export interface Engine {
   businessPlan(state: GameState): BusinessPlanView;
   /** Risk > Regulatory status: the bank's capital, risk-weighted assets on and off the balance sheet, each ratio beside its lines, the buffer, the leverage framework, the de novo condition and the bank's own targets; and how the other banks stand. */
   capital(state: GameState): CapitalView;
+  /** Risk > CRA: the bank's ratings under the Community Reinvestment Act, its evaluation cycle, its assessment area, what an evaluation today would read of its record and make of it, its outreach and community development, and the other banks' ratings, which are public. */
+  cra(state: GameState): CraView;
 }
 
 export function createEngine(config: BankConfig, options: EngineOptions): Engine {
@@ -216,7 +221,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const processes = countyProcesses(catalog, markets);
   /** The banks that sell parts of their loans, by the home state of the bank they are offered to. */
   const supervision = industry && industryMonth?.runs ? createIndustrySupervision(industry, industryMonth.runs.capital, config.exams, config.credit.concentration, config.loanProducts, config.enforcement) : null;
-  const parts: EngineParts = { config, catalog, calendar, regional, industry, industryMonth, markets, depositClearing, loanClearing, fundingNeed, franchise, processes, supervision };
+  /** The counties' incomes against their areas', and the other banks' evaluations under the Community Reinvestment Act. */
+  const incomeAreas = markets && options.assets?.markets ? buildIncomeAreas(config.cra.areas, options.assets.markets) : null;
+  const industryCra = industry && industryMonth?.runs ? createIndustryCra(industry, markets, incomeAreas, config.cra, industryMonth.runs.capital) : null;
+  const parts: EngineParts = { config, catalog, calendar, regional, industry, industryMonth, markets, depositClearing, loanClearing, fundingNeed, franchise, processes, supervision, incomeAreas, industryCra, craProducts: craProducts(catalog) };
   const sellers = new Map<string, LeadBanks>();
   const sellersFor = (homeState: string): LeadBanks => {
     let found = sellers.get(homeState);
@@ -466,6 +474,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     enforcement: (state) => enforcementView(catalog, state, industry && state.industry ? industryEnforcement(industry, state.industry, config.enforcement) : null),
     businessPlan: (state) => businessPlanView(catalog, state),
     capital: (state) => capitalView(catalog, industry && industryMonth?.runs ? { model: industry, capital: industryMonth.runs.capital } : null, state),
+    cra: (state) => craView(catalog, { franchise, markets, areas: incomeAreas }, state, industryCra && state.industry ? industryCra.byRating(state.industry) : null),
     programs: (state) => programsView(catalog, state),
     participations: (state) => participationsView(catalog, sellersFor(state.setup.homeState), state),
     advanceMonth: (state) => turn(runner, state),

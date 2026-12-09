@@ -118,7 +118,7 @@ export function programNeeds(catalog: Catalog, state: GameState, drivers = compl
 }
 
 /** How far prices have risen since the bank opened, as the operating cost lines have them. */
-function priceLevel(catalog: Catalog, month: number): number {
+export function priceLevel(catalog: Catalog, month: number): number {
   return pow(1 + catalog.config.opex.annualGrowth, month / MONTHS_PER_YEAR);
 }
 

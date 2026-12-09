@@ -47,7 +47,8 @@ export function shapesOf(raw: unknown, canvas: { readonly width: number; readonl
  * exceed.
  */
 export function quantileBreaks(values: readonly (number | null)[], classes: number): number[] {
-  const sorted = values.filter((value): value is number => value !== null && Number.isFinite(value)).sort((a, b) => a - b);
+  // A zero below zero is a zero: else the top bound could be -0 where the largest figure is 0.
+  const sorted = values.filter((value): value is number => value !== null && Number.isFinite(value)).map((value) => (value === 0 ? 0 : value)).sort((a, b) => a - b);
   if (sorted.length === 0 || classes < 1) return [];
   const breaks: number[] = [];
   for (let k = 1; k <= classes; k++) {
