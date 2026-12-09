@@ -7017,3 +7017,78 @@ other banks as filed and over the ten-year game.
 What stage 8 will meet: the fund stays just under 2% as insured deposits grow 5% a year; the severe
 recession, a replay, prices no bank again, so its failures meet no problem bank's higher rate unless
 stage 8 brings it in for scenarios; and the slowing piles banks up under $10 billion.
+
+### 2026-12-09 — Phase 6 stage 8: failure and resolution (`10_capital_and_regulation.md` §10; `14_ai_banks_and_competition.md` §4.5, §5; `16_mergers_and_acquisitions.md` §7; `22_calibration_and_validation.md` §4; `OWNER_DECISIONS.md` 5.P4, 5.9.10, 5.9.11, 6.6.6, 6.6.12, 6.P3, 6.P7)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 11 of 11 steps. Nothing in the data pipeline changed. Saves are version 45.
+No screen was added; Home has the words for three more alerts (banks closed, the systemic risk
+exception, a special assessment).
+
+**What was built.**
+
+- **Closure** (`industry/resolution.ts`, the month's phase of mergers and acquisitions, `game/month/failures.ts`):
+  each month end every open bank's capital is measured; one critically undercapitalized at three month ends
+  running, or with no tangible equity, is closed for its capital, one owing emergency borrowing for want of
+  liquidity (answering 5.P4). The FDIC markets a bank from the month it is critically undercapitalized, or
+  short of capital and being run on or on the window's secondary credit.
+- **Bids and the least-cost test**: the five banks in or beside its counties fit to buy it bid a premium on
+  its core deposits and a discount on its loans beyond what they are expected to lose; the FDIC costs a
+  payoff and each bid's purchase of the whole bank, of every deposit or of the insured deposits (with the
+  cash and securities) by depositor preference, and takes the least costly (`resolutionOptions`). Loss
+  share in a crisis.
+- **One bank taking over another** (the machinery Phase 10 reuses): deposits line by line, loans cohort by
+  cohort with the bid discount as their allowance, securities at what they are worth, the premium an
+  intangible its capital leaves out; in the county markets its offices, pools and loans
+  (`MarketState.owner`, `scale`). In a payoff the depositors' money moves to their counties' other
+  holders, the player's bank among them, in the next clearing; the loans go to lenders that are not banks.
+- **The fund's losses**, in the game; a replay keeps no fund. **The systemic risk exception** (5.9.10) and
+  **the special assessment** that recovers it, on every bank's uninsured deposits beyond $5 billion, the
+  player's among them (`InsuranceState.specialMonthly`).
+- **The other banks' window and brokered deposits** read their ratings (6.6.6, 6.6.12): secondary credit
+  two months of four while short of capital; brokered deposits not renewed below well capitalized.
+- **Turnaround cuts costs** (14 §4.5): a bank under a formal agreement or consent order closes its gap to
+  its peers' noninterest expense over about 18 months, in the game.
+- **Read models and tools**: `engine.failures`, `engine.postMortem` (the player's last months, where its
+  equity went, its record, what went wrong); the county views name a buyer for the offices it took;
+  `pnpm sim:run --regulation` prints closures by year and the latest, and the post-mortem of a bank that
+  fails; `pnpm sim:calibrate --layer failures` (in the chain) and the stress layer's closures.
+
+**Deviations and what was left out.**
+
+- Of 6.P7's checks the chain holds only years without a recession: a recession closes too few banks as
+  the engine stands (the table below), its losses reaching every bank by its record against its peers',
+  capped at twice theirs and fading toward theirs (4.6.1). The other two are shown and not held; the
+  owner decides (6.8.10).
+- The FDIC's losses are small (0.5% of the failed banks' assets against history's 10% to 25%): the banks
+  that fail are mostly ones whose costs outran their income, whose loans are sound, and the model's books
+  carry no losses the bank has not recognized.
+- The other banks pay their own rate on secondary credit; a failed bank's foreign deposits, secured
+  lenders and other creditors stay with the receiver; a deposit-only buyer's offices lend nothing.
+- The player's post-mortem reads the last 24 months the game keeps; no history of every decision is kept.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 6.8.1 to 6.8.12, 6.8.10 waiting on the
+owner), answering 5.P4, 5.9.10's guarantee, 5.9.11, 6.6.12 and 6.P3. Judgment figures are in
+`regulation/resolution.json` and `regulation/enforcement.json` (`otherBanks.costsTowardPeersMonths`).
+
+**Measured.** The chain's ten-year game (seed DE-NOVO) beside the commit before (`4f28082`), turn
+about; the failure check on its three seeds; the severe recession; the two pinned games.
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 10 of 10, 1,472 unit tests (stage 7) | 11 of 11 (the failure check a new step), 1,483 unit tests, 32 browser tests; the backtest of the other banks (leverage 37.8% in band), the betas (0.39 rising, 0.24 falling), the credit model, the stress test of runs and the industry at the start as before; the chain's game 198 ms a month, a forecast 90 ms, a preview 105 ms, the save 24.7 MB |
+| The ten-year game: assets, deposits, equity after ten years; quarter to June 2029 | $197.7M, $158.6M, $38.6M; $0.55M | the same (loans $92.5M against $92.4M); 42 other banks closed over ten years: 37 sold whole, 4 their insured deposits, 1 every deposit, none paid off; $35M cost the fund, in its first year |
+| The failure check, 3 seeds × 10 years | none closed | 89 closed ($29.6B): 21 years without a recession average 3.1 (band 6, held); the worst years of four mild recessions 6, 2, 3 and 6, of a moderate one 6 (band tens, shown); the fund lost 0.5% of their assets, where paying off their insured depositors would have cost 6% |
+| The same without turnaround's cost cuts | | years without a recession 7.6 a year on DE-NOVO, 5.5 on the first seed: the banks losing money as they filed went on losing it |
+| Severe recession: banks closed by year; the worst year | | 8, 16, 25, 11; 0.6% of the 4,239 banks (band 2% to 4%, shown); 59 sold whole (18 with loss share), 1 its insured deposits; $0.1B, 0.75% of their $19B of assets |
+| Those closed against every bank as it opened | | commercial real estate 22.7% of loans against 25.1%; uninsured deposits 21.5% against 26.5%; securities' years 6.65 against 7.67 |
+| Its end by category (adequately, under, significantly, critically); problem banks at each year's end | 111, 43, 17, 52; 57, 116, 364, 463 | 98, 33, 11, 2 and 60 closed; 51, 92, 310, 394 |
+| The pinned games | | every month's summary, alerts and the ledger by account code the same to the cent through 120 months: neither has other banks |
+| A month of the ten-year game, every invariant checked (`sim:run`, turn about) | 206, 218 ms | 232, 244 ms; by phase, unchecked, the closures add 5.2 ms of 165, the checks 13.9 ms against 12.6 |
+| A forecast, a preview, the save (`sim:run --budgets`) | 98 ms, 122 ms, 24.7 MB | 97 ms, 135 ms, 24.7 MB: a forecast carries no other banks |
+| Its last hash | `618307a5ba6bb0ca` | `552b0ebe781991cc` |
+
+What stage 9 and acceptance will meet: 6.8.10 is the owner's; a bank turning around now cuts its costs,
+so the problem banks of a long game recover more often; and the fund's losses are a fraction of
+history's, for the banks that fail are mostly those whose costs outran their income.
+
