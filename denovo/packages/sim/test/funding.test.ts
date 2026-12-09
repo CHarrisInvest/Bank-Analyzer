@@ -395,6 +395,21 @@ describe('the funding waterfall', () => {
     expect(lendingCapacity(catalog, bank, rates, 0)).toBe(cashBalance(catalog, bank) + fedFundsLine(catalog, bank, ORDINARY_STANDING) + room.homeLoanBankOvernight + room.sellSecurities);
   });
 
+  it('leaves no pledge short when it sells all that no pledge holds just after an advance has taken all the room there was', () => {
+    // A property drew it (2026-12-09): an advance for a term to within a lot of the lender's room, then every security left free sold; each holding's part rounded to the nearest cent sold a cent of what the advance needed.
+    const bank = newBank(20_000_000);
+    joinHomeLoanBank(catalog, bank, 0);
+    const standing: FundingStanding = { category: 'wellCapitalized', marketStress: 0 };
+    const order = steps('homeLoanBankTerm', 'sellSecurities').map((entry) => ({ ...entry, use: entry.step === 'homeLoanBankTerm' || entry.step === 'sellSecurities' }));
+    for (const [period, short] of [18_282_126, 732_047].entries()) {
+      const result = month(bank, period, { ...houseFundingPlan(catalog, cashBalance(catalog, bank) + $(short)), steps: order }, standing);
+      expect(result.collateralShort).toBe(0);
+      expect(collateralPosition(catalog, bank, rates).spare).toBeGreaterThanOrEqual(0);
+    }
+    // The second month took the last of the room and sold the last of what was free.
+    expect(collateralPosition(catalog, bank, rates).freeToSell).toBe(0);
+  });
+
   it('ties its books whatever the order, and is short only when every step it turns to has run out', () => {
     const order = fc.shuffledSubarray([...FUNDING_STEPS], { minLength: FUNDING_STEPS.length });
     fc.assert(

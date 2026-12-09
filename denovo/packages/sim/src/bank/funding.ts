@@ -346,9 +346,11 @@ export function fundBank(catalog: Catalog, bank: PlayerBank, period: number, rat
         const held = collateral();
         if (held.availableForSale > 0 && held.freeToSell > 0) {
           const share = Math.min(1, Math.min(need, held.freeToSell) / held.availableForSale);
+          // Where the sale takes all that no pledge holds, each holding's part is rounded down: rounded to the nearest cent, the parts could take a cent of what a pledge needs.
+          const all = need >= held.freeToSell;
           let proceeds = 0;
           catalog.securities.forEach((_, classIndex) => {
-            proceeds += sellSecurities(catalog, bank.securities, ledger, period, rates, classIndex, share);
+            proceeds += sellSecurities(catalog, bank.securities, ledger, period, rates, classIndex, share, undefined, all);
           });
           soldGain += proceeds - (atCost - securitiesCost(catalog, bank.securities).afs);
           soldProceeds += proceeds;

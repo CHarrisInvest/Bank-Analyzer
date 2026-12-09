@@ -6967,6 +6967,9 @@ for two more alerts (deposit insurance priced differently, a threshold crossed).
 - **Bunching**: the other banks within 10% under $10 billion hold their growth to 2% a year (6.7.8).
 - **Read models and tools**: `engine.insurance`, `engine.thresholds`; `pnpm sim:run --regulation` prints them;
   `pnpm sim:calibrate --layer industry` prices every bank as filed and checks a year's assessments.
+- **Mended**: the waterfall, selling all that no pledge held just after an advance took the last of its
+  room, could leave the pledge a cent short (each holding's part rounded to the nearest cent); such a sale
+  now rounds down. A property test drew it on GitHub; the edge has a test of its own.
 
 **Deviations and what was left out.**
 
@@ -6999,7 +7002,7 @@ other banks as filed and over the ten-year game.
 
 | | Before | After |
 |---|---|---|
-| `pnpm verify` | 10 of 10, 1,449 unit tests (stage 6) | 10 of 10, 1,471 unit tests, 32 browser tests; both backtests, the severe recession, the credit model, the stress test of runs and the industry at the start pass; the chain's game 281 ms a month, a forecast 138 ms, a preview 129 ms, the save 24.7 MB |
+| `pnpm verify` | 10 of 10, 1,449 unit tests (stage 6) | 10 of 10, 1,472 unit tests, 32 browser tests; both backtests, the severe recession, the credit model, the stress test of runs and the industry at the start pass; the chain's game 281 ms a month, a forecast 138 ms, a preview 129 ms, the save 24.7 MB |
 | The ten-year game: quarter to June 2029; reports; equity and assets after ten years | $0.55M; 1, 1, 2, 2, 2, 2, 3; $38.6M, $197.7M | the same; every yearly figure within $0.1M |
 | Its deposit insurance | 9 basis points for five years, then 5 | 9 until its 60th month, 5 on the scorecard, 8 from the report of 2035 (rated 3) |
 | Paying 4.5% on money market accounts | $616M in 2031, $500M at the end; equity $22.2M | crosses the act's intermediate size in 2030 and the audit line in 2031 ($286K a year); 9.3 on the scorecard, 18 as a problem bank from 2032; $615M, $494M; equity $17.4M |
@@ -7011,7 +7014,6 @@ other banks as filed and over the ten-year game.
 | The three-year game's save | 24.25 MB | 24.40 MB |
 | Its last hash | `3cdb9e1c752d536b` | `618307a5ba6bb0ca` |
 
-What stage 8 will meet: the fund climbs toward 2% and stays just under it as insured deposits grow 5% a
-year, so the lower schedules never come into force; the severe recession, a replay, prices no bank
-again, so failures there meet no problem bank's higher rate unless stage 8 brings it in for scenarios;
-and the other banks' slowing under $10 billion piles them up under it more than it holds them back.
+What stage 8 will meet: the fund stays just under 2% as insured deposits grow 5% a year; the severe
+recession, a replay, prices no bank again, so its failures meet no problem bank's higher rate unless
+stage 8 brings it in for scenarios; and the slowing piles banks up under $10 billion.
