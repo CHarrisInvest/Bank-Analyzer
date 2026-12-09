@@ -52,11 +52,13 @@ export const enforcementConfigSchema = versioned(1, {
   }),
   /** The de novo business plan: a departure of more than `assetBand` from the plan's assets, or wholesale funding for a term (certificates through brokers and rate boards, term advances) more than `fundingBand` of assets over the plan's, needs the regulator's non-objection. */
   deNovoPlan: z.strictObject({ assetBand: share, fundingBand: share }),
-  /** The other banks under an action of `turnaroundFrom` or more turn around (14 §4.5): their standards this many levels tighter, their growth no more than this a year, and no dividends. */
+  /** The other banks under an action of `turnaroundFrom` or more turn around (14 §4.5): their standards this many levels tighter, their growth no more than this a year, no dividends, and their costs cut toward their peers'. */
   otherBanks: z.strictObject({
     turnaroundFrom: action,
     standardsTighter: z.number().min(0).max(4),
     growthAtMost: z.number().min(-1).max(1),
+    /** And it cuts its costs: its noninterest expense over assets, where over the middle of its peer group's, closes a share of the gap a month of one over this many months (0: none). */
+    costsTowardPeersMonths: z.number().int().min(0).max(120),
   }),
   /** Actions and penalties kept for the record. */
   historyKept: z.number().int().min(1).max(200),

@@ -451,6 +451,15 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      area's median and every bank's spreads are the market's.
    - The other banks' CRA ratings start from a generator of `cra.otherBanks.recordSeed`, the same in
      every game (their ratings are public facts), not from the game's regulation stream.
+   - A bank the FDIC closed keeps its slot in every per-bank array, its books empty
+     (`IndustryState.closed`, `industry/resolution.ts`): whatever counts, rates, prices or lists the other
+     banks skips `closed[b] >= 0`, and `capital.measure` reports it as filing nothing. Whatever reads a
+     bank's holders, pools or loans in the county markets reads their owner now (`MarketState.owner`;
+     a buyer holds the failed bank's) and its deposit scale from `MarketState.scale`, not the model's.
+   - No bank closes in a replay of the banks' past unless `engine.playAlong` is passed `{ failures: true }`:
+     the severe recession asks, the backtests do not. A forecast carries no other banks.
+   - The other banks' month reuses its arrays: a value it sets for some banks and books (new lending,
+     `volume`) is set for every bank and book every month, or last month's is lent again.
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the

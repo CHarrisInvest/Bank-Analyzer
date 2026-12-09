@@ -149,7 +149,7 @@ const USAGE = [
   '--patch (a change to the settings before the first month, as JSON, e.g.',
   '\'{"modes":{"loanPricing":"delegated"},"lendingPolicy":{"returnFloor":0.1}}\' or',
   '\'{"depositPolicy":{"posture":{"savings":"top"}},"rateRiskPolicy":{"hedgeBand":{"high":0.5}}}\'), --digest (where',
-  'the treasury\'s policies stand at the end, and a count of what the policies and department heads',
+  'the treasury\'s policies, the growth gate and the compliance rule stand at the end, and a count of what the policies and department heads',
   'changed, by area and reason), --credit (a',
   'line each year on late and modified loans, property held and charge-offs, and their averages',
   'at the end), --budgets (times a forecast and a preview on the game as it ends; an error if',
@@ -880,6 +880,13 @@ while (ran < months && state.status === 'active') {
       const overThresholds = thresholds.thresholds.filter((entry) => entry.over);
       const nextThreshold = thresholds.thresholds.find((entry) => !entry.over);
       console.log(`${''.padEnd(16)}insurance: ${(insured.rate * 1e4).toFixed(1)} bp (${insured.pricing}${insured.riskCategory > 0 ? `, category ${['I', 'II', 'III', 'IV'][insured.riskCategory - 1]}` : ''}), $${(insured.yearly / 1e3).toFixed(0)}K a year on a base of $${(insured.base / 1e6).toFixed(1)}M; today ${insured.today.priced.total.toFixed(1)} bp${fund ? `; the fund $${(fund.balance / 1e9).toFixed(1)}B, ${(insured.reserveRatio * 100).toFixed(3)}% of $${(fund.insured / 1e12).toFixed(2)} trillion insured (schedule ${fund.schedule}${fund.restoring ? ', RESTORING' : ''}), every bank's assessments $${(fund.assessments / 1e9).toFixed(2)}B a year` : ''}; thresholds: ${overThresholds.length > 0 ? `over ${overThresholds.map((entry) => entry.id).join(', ')} ($${(thresholds.yearly / 1e3).toFixed(0)}K a year)` : 'none crossed'}${nextThreshold ? `, ${(nextThreshold.below ?? 0) * 100 < 100 ? `${((nextThreshold.below ?? 0) * 100).toFixed(0)}% under ${nextThreshold.id}` : ''}` : ''}${thresholds.bunching ? `; other banks slowing under ${thresholds.bunching.map((entry) => `${entry.id} ${entry.banks}`).join(', ')}` : ''}`);
+      const failed = engine.failures(state);
+      if (failed && state.industry) {
+        // The months since the last of these lines: the year to this month.
+        const inYear = state.industry.failures.filter((entry) => entry.month > state.meta.monthIndex - 13);
+        const kinds = [...new Set(inYear.map((entry) => entry.kind))].map((kind) => `${inYear.filter((entry) => entry.kind === kind).length} ${kind}`);
+        console.log(`${''.padEnd(16)}failures: ${inYear.length} banks closed in the year ($${(inYear.reduce((total, entry) => total + entry.assets, 0) / 1e9).toFixed(2)}B of assets, costing the fund $${(inYear.reduce((total, entry) => total + entry.cost, 0) / 1e6).toFixed(1)}M)${kinds.length > 0 ? `: ${kinds.join(', ')}` : ''}; ${failed.open} open, ${failed.closed} closed since the start${failed.exceptionMonths > 0 ? `; the systemic risk exception for ${failed.exceptionMonths} more months` : ''}${failed.special.quartersLeft > 0 ? `; a special assessment of ${(failed.special.rate * 1e4).toFixed(1)} bp for ${failed.special.quartersLeft} more quarters ($${(failed.special.playerYearly / 1e3).toFixed(0)}K a year of the bank's)` : ''}`);
+      }
       console.log(`${''.padEnd(16)}capital: CET1 ${ratioOf('cet1')}, tier 1 ${ratioOf('tier1')}, total ${ratioOf('total')}, leverage ${ratioOf('leverage')} (${view.category}); risk-weighted $${(view.riskWeighted.total / 1e6).toFixed(1)}M (${((view.riskWeighted.total / Math.max(1, view.riskWeighted.totalAssets)) * 100).toFixed(0)}% of assets, $${(view.riskWeighted.offBalance / 1e6).toFixed(1)}M off the balance sheet); buffer ${view.buffer.value === null ? 'not held' : `${pct(view.buffer.value)}, payout up to ${(view.buffer.maxPayoutShare * 100).toFixed(0)}%`}; leverage framework ${view.cblr.status}${view.cblr.graceQuartersInWindow > 0 ? ` (${view.cblr.graceQuartersInWindow} quarters of grace in ${view.cblr.windowQuarters})` : ''}; ${view.targets.missed.length > 0 ? `UNDER its targets for ${view.targets.missed.join(', ')}` : `room for $${(view.targets.assetsRoom / 1e6).toFixed(1)}M more assets at its targets`}${others ? `; other banks: ${others}` : ''}`);
     }
     // With --hedges: the hedges held at the year's end, what they are worth, and what they did to the year's income.
@@ -921,7 +928,17 @@ const held = industryDeposits(engine.industry, state.industry);
 const elapsed = performance.now() - started - aside;
 
 console.log('');
-if (state.failure) console.log(`The bank failed in ${engine.calendar.monthLabel(monthIndex(state.failure.month))} (${state.failure.reason}).`);
+if (state.failure) {
+  console.log(`The bank failed in ${engine.calendar.monthLabel(monthIndex(state.failure.month))} (${state.failure.reason}).`);
+  // Its post-mortem (10 §10): where its equity went over the months kept, what went wrong, and what the record shows happened.
+  const post = engine.postMortem(state);
+  if (post) {
+    const m = (dollars: number) => `${dollars < 0 ? '-' : ''}$${(Math.abs(dollars) / 1e6).toFixed(2)}M`;
+    console.log(`  Equity over its last ${post.path.length} months: ${m(post.equity.start)} to ${m(post.equity.end)}; net interest income ${m(post.equity.netInterestIncome)}, provisions ${m(post.equity.provision)}, operating costs ${m(post.equity.noninterestExpense)}, the rest ${m(post.equity.other)}.`);
+    console.log(`  What went wrong: ${post.causes.map((entry) => `${entry.cause} ${m(entry.amount)}`).join(', ') || 'nothing the record names'}.`);
+    console.log(`  Its record: ${post.timeline.map((entry) => `${engine.calendar.monthLabel(monthIndex(entry.month))} ${entry.event} ${entry.detail}`).join('; ')}.`);
+  }
+}
 console.log(`${ran} months, ${alerts} alerts, ${(elapsed / ran).toFixed(2)} ms a month${args['no-check'] ? '' : ', every invariant checked'}.`);
 if (alerts > 0) console.log(`Alerts, by kind (months): ${[...alertsByKind.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([kind, count]) => `${kind} ${count}`).join(', ')}.`);
 if (state.industry && engine.industry) {
@@ -1082,6 +1099,10 @@ if (args.regulation) {
   if (insured.fund) console.log(`  The fund by quarter (balance, reserve ratio, assessments, income, costs): ${insured.fund.history.filter((_, i, all) => i % 4 === (all.length - 1) % 4).map((entry) => `${engine.calendar.monthLabel(monthIndex(entry.month))} $${(entry.balance / 1e9).toFixed(1)}B ${(entry.reserveRatio * 100).toFixed(3)}% +$${(entry.assessed / 1e9).toFixed(2)}B +$${(entry.income / 1e9).toFixed(2)}B -$${(entry.costs / 1e9).toFixed(2)}B`).join('; ')}. Banks by pricing: ${Object.entries(insured.fund.banksByPricing).map(([id, count]) => `${count} ${id}`).join(', ')}.`);
   const thresholds = engine.thresholds(state);
   console.log(`  Thresholds (assets $${(thresholds.assets / 1e6).toFixed(1)}M at the last quarter end): ${thresholds.thresholds.map((entry) => `${entry.id} $${entry.assets >= 1e9 ? `${(entry.assets / 1e9).toFixed(entry.assets >= 1e10 ? 0 : 3)}B` : `${(entry.assets / 1e6).toFixed(0)}M`} (${entry.basis}) ${entry.over ? 'OVER' : entry.crossed ? 'crossed, under now' : `${((entry.below ?? 0) * 100).toFixed(0)}% under`}, $${(entry.oneTime / 1e3).toFixed(0)}K once and $${(entry.yearly / 1e3).toFixed(0)}K a year`).join('; ')}${thresholds.bunching ? `. The other banks slowing just under: ${thresholds.bunching.map((entry) => `${entry.id} ${entry.banks}`).join(', ')}` : ''}.`);
+  const failed = engine.failures(state);
+  if (failed) {
+    console.log(`  Failures: ${failed.closed} banks closed (${Object.entries(failed.byKind).map(([kind, count]) => `${count} ${kind}`).join(', ')}), by year of the game ${failed.byYear.map((entry) => `${entry.year + 1}: ${entry.banks} ($${(entry.assets / 1e9).toFixed(1)}B, cost $${(entry.cost / 1e6).toFixed(0)}M)`).join(', ') || 'none'}. The latest: ${failed.latest.slice(0, 5).map((entry) => `${entry.name}, ${label(entry.month)}, ${entry.reason}, ${entry.kind}${entry.buyer ? ` to ${entry.buyer.name}` : ''}${entry.lossShare ? ' with loss share' : ''}, $${(entry.assets / 1e6).toFixed(0)}M of assets, cost $${(entry.cost / 1e6).toFixed(1)}M (a payoff $${(entry.payoffCost / 1e6).toFixed(1)}M)`).join('; ') || 'none'}.`);
+  }
   console.log(`  Leverage framework ${view.cblr.elected ? 'elected' : 'not elected'} (${view.cblr.status}): assets ${view.cblr.tests.assets.pass ? 'under' : 'over'} the limit, unused commitments ${(view.cblr.tests.offBalance.value * 100).toFixed(1)}% of assets (no more than ${(view.cblr.tests.offBalance.limit * 100).toFixed(0)}%), leverage ${(view.cblr.tests.leverage.value * 100).toFixed(2)}% (over ${(view.cblr.tests.leverage.limit * 100).toFixed(0)}%, grace over ${(view.cblr.tests.leverage.grace * 100).toFixed(0)}%). Targets: ${view.targets.byTarget.map((entry) => `${entry.id} ${(entry.ratio * 100).toFixed(2)}% against ${(entry.target * 100).toFixed(2)}% (room ${m(entry.room)})`).join(', ')}.`);
 }
 if (args.credit) {
@@ -1104,6 +1125,13 @@ if (args.digest) {
   const call = r.call;
   console.log(`  Interest-rate risk: the rule hedges ${pct(r.inForce.hedgeBand.low)} to ${pct(r.inForce.hedgeBand.high)} of what there is to hedge with swaps of ${r.inForce.swapMonths} months, reviewed every ${r.everyMonths} months (next in ${r.nextReviewInMonths}).${call ? ` Now it would ${call.why === null ? 'do nothing' : `${call.open ? `write a ${call.open.instrument} of ${m(call.open.notional)}` : `close ${call.close.length} swap(s)`} (${call.why}${call.item ? `: ${call.item}` : ''})`}.` : ''}`);
   console.log(`  Mortgages: ${pct(policies.mortgageSales.forwardShareInForce)} of those made for sale are sold forward.`);
+  // The growth gate (10 §4.5) and the compliance rule (10 §12).
+  const g = policies.lending.gate;
+  const room = g.capitalRoom;
+  console.log(`  Growth gate (loan pricing ${modes.loanPricing}): ${g.inForce ? `new loans held to ${pct(g.inForce.concentrationCap)} of the guidance on construction and commercial real estate, and to the bank's capital targets` : 'none: the bank lends as far as its money goes'}. It stands at ${pct(g.construction)} of the guidance on construction and ${pct(g.commercialRealEstate)} on commercial real estate${room ? `; it could grow ${m(room.leverage)} of average assets before its leverage target binds, and ${m(Math.min(room.cet1, room.total))} of risk-weighted assets before a risk-based one does` : ''}.`);
+  const c = policies.compliance;
+  const raised = Object.entries(c.programs).filter(([, program]) => program.call !== 'none');
+  console.log(`  Compliance (${modes.compliance}): ${c.inForce ? `the rule ${c.inForce.restorePrograms ? 'restores' : 'does not restore'} a program under the standard, ${c.inForce.coverPartners ? 'covers' : 'does not cover'} lending through partners, to at most ${c.inForce.most}` : 'run by hand'}. Programs: ${Object.entries(c.programs).map(([id, program]) => `${id} ${program.inForce.toFixed(2)} (standing ${program.strength.toFixed(2)})`).join(', ')}${raised.length > 0 ? `; raised: ${raised.map(([id, program]) => `${id} (${program.call})`).join(', ')}` : ''}.`);
   console.log('Done by policies and department heads, by area, control and reason (times):');
   for (const [key, count] of [...digest.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) console.log(`  ${key}: ${count}`);
 }

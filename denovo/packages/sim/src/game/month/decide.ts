@@ -54,7 +54,7 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const signals = policySignals(catalog, calendar, regional, franchise, state, ctx.month, ctx.mode === 'stochastic');
         state.automation = stepAutomation(catalog, state.settings, before, ratio, signals);
         // What the bank may pay on deposits turns on its capital as last measured: a bank not yet measured has just been capitalized.
-        const next = assembleDecisions(catalog, state.settings, state.rates, ctx.month, state.franchise?.survey ?? null, state.automation, signals.material, state.bank.capital ? state.bank.capital.wellCapitalized : true, { prevailingRates: restrictionsOf(catalog, state, ctx.month).prevailingRates, surveyRange: state.franchise?.surveyRange ?? null, funding: signals.funding ?? null, rateRisk: signals.rateRisk ?? null, ratio });
+        const next = assembleDecisions(catalog, state.settings, state.rates, ctx.month, state.franchise?.survey ?? null, state.automation, signals.material, state.bank.capital ? state.bank.capital.wellCapitalized : true, { prevailingRates: restrictionsOf(catalog, state, ctx.month).prevailingRates, surveyRange: state.franchise?.surveyRange ?? null, funding: signals.funding ?? null, rateRisk: signals.rateRisk ?? null, compliance: signals.compliance ?? null, ratio });
         const fundingMode = state.settings.modes.funding;
         const depositMode = state.settings.modes.depositPricing;
         // A forecast reads no change list, and so draws none up.

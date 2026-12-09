@@ -704,6 +704,10 @@ describe('switching who decides, mid-game (26 §11)', () => {
     out.set('allowance.overlay', decided.allowance.overlay);
     out.set('allowance.adverseWeight', decided.allowance.adverseWeight);
     out.set('allowance.severelyAdverseWeight', decided.allowance.severelyAdverseWeight);
+    // The compliance programs and the Community Reinvestment Act's levels; the cap lending is held to while it is automated.
+    for (const [id, level] of Object.entries(decided.compliancePrograms)) out.set(`complianceProgram.${id}`, level);
+    for (const [id, level] of Object.entries(decided.communityReinvestment)) out.set(`communityReinvestment.${id}`, level);
+    if (decided.growthGate) out.set('growthGate.concentrationCap', decided.growthGate.concentrationCap);
     return out;
   };
   /** The settings that differ between two months and have no entry in the later month's change list. */
@@ -732,8 +736,9 @@ describe('switching who decides, mid-game (26 §11)', () => {
     const orders = ['month', 'orders', 'depositOrders', 'advanceOrders', 'hedgeOrders', 'loanActions', 'ruledLoanActions', 'propertyActions', 'poolSales', 'applications', 'partnerActions', 'participationOrders', 'offices', 'ruledDepositOrders', 'ruledHedgeOrders', 'ruledAdvance', 'filings'];
     // What is offered has its own lines; that rates were held to the cap on a bank short of capital is told by an alert.
     // What a rule of the treasury's did for the one month is told by its actions, with the reason kept beside them; that lending is held to the limits follows from who runs funding.
-    const added = ['loanOffered', 'depositOffered', 'loanOpens', 'depositRatesCapped', 'ruledJoin', 'ruledFundingReason', 'ruledHedgeReason', 'limitsBind'];
-    const compared = ['modes', 'depositRates', 'depositTerms', 'feeLevels', 'wholesale', 'loanPricingLevel', 'loanStandardsLevel', 'loanTerms', 'loanTierLimits', 'workouts', 'loanSales', 'mortgageForwardShare', 'autoInvest', 'cashTargetShareOfAssets', 'minimumCashShareOfDeposits', 'homeLoanBank', 'waterfall', 'fundingTerms', 'spareCash', 'liquidityLimits', 'investmentLimits', 'rateRiskLimits', 'depositAssumptions', 'cblrElected', 'capitalTargets', 'material', 'partners', 'allowance', 'compliancePrograms', 'communityReinvestment'];
+    // Why the compliance rule raised a program is told by the reason on its line.
+    const added = ['loanOffered', 'depositOffered', 'loanOpens', 'depositRatesCapped', 'ruledJoin', 'ruledFundingReason', 'ruledHedgeReason', 'limitsBind', 'complianceCalls'];
+    const compared = ['modes', 'depositRates', 'depositTerms', 'feeLevels', 'wholesale', 'loanPricingLevel', 'loanStandardsLevel', 'loanTerms', 'loanTierLimits', 'workouts', 'loanSales', 'mortgageForwardShare', 'autoInvest', 'cashTargetShareOfAssets', 'minimumCashShareOfDeposits', 'homeLoanBank', 'waterfall', 'fundingTerms', 'spareCash', 'liquidityLimits', 'investmentLimits', 'rateRiskLimits', 'depositAssumptions', 'cblrElected', 'capitalTargets', 'material', 'partners', 'allowance', 'compliancePrograms', 'communityReinvestment', 'growthGate'];
     expect(Object.keys(game.decisions ?? {}).sort()).toEqual([...orders, ...added, ...compared].sort());
   });
 
@@ -759,7 +764,7 @@ describe('switching who decides, mid-game (26 §11)', () => {
 
   it('starts an area taken back by hand from what was in force', () => {
     fc.assert(
-      fc.property(anyBank, fc.constantFrom('creditAdministration', 'materialLoans', 'mortgageSales', 'allowance', 'loanPricing') as fc.Arbitrary<(typeof DECISION_AREAS)[number]>, fc.constantFrom('policy', 'delegated') as fc.Arbitrary<'policy' | 'delegated'>, (bank, area, mode) => {
+      fc.property(anyBank, fc.constantFrom('creditAdministration', 'materialLoans', 'mortgageSales', 'allowance', 'loanPricing', 'compliance') as fc.Arbitrary<(typeof DECISION_AREAS)[number]>, fc.constantFrom('policy', 'delegated') as fc.Arbitrary<'policy' | 'delegated'>, (bank, area, mode) => {
         const game = engine.load(banks[bank]);
         expect(engine.submitDecisions(game, { modes: { [area]: mode } }).ok).toBe(true);
         engine.advance(game, { target: { months: 4 }, stopOn: [] });

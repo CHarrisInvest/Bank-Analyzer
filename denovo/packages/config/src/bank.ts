@@ -13,6 +13,7 @@ import { cohortsConfig, type CohortsConfig } from './cohorts';
 import { creditConfig, tiersConfig, type CreditConfig, type TiersConfig } from './credit';
 import { depositBehaviorConfig, type DepositBehaviorConfig } from './deposit-behavior';
 import { enforcementConfig, type EnforcementConfig } from './enforcement';
+import { resolutionConfig, type ResolutionConfig } from './resolution';
 import { examsConfig, type ExamsConfig } from './exams';
 import { feesConfig, type FeesConfig } from './fees';
 import { capitalConfig, opexConfig, taxConfig, type CapitalConfig, type OpexConfig, type TaxConfig } from './finance';
@@ -97,6 +98,8 @@ export interface BankConfig {
   readonly assessments: AssessmentsConfig;
   /** The size thresholds a bank crosses as it grows, what each costs, and the other banks slowing as they near one. */
   readonly thresholds: ThresholdsConfig;
+  /** The other banks' failure and resolution, the fund's losses and the systemic risk exception. */
+  readonly resolution: ResolutionConfig;
   /** Wholesale borrowing and its collateral; then the contingency funding waterfall, what spare cash does and the limits on liquidity. */
   readonly borrowing: BorrowingConfig;
   readonly liquidity: LiquidityConfig;
@@ -155,6 +158,7 @@ export const bankConfig: BankConfig = {
   charters: chartersConfig,
   assessments: assessmentsConfig,
   thresholds: thresholdsConfig,
+  resolution: resolutionConfig,
   borrowing: borrowingConfig,
   liquidity: liquidityConfig,
   runs: runsConfig,

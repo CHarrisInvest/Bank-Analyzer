@@ -7,11 +7,14 @@ import type { PolicySignals } from '../agents/assemble';
 import { decideAutoInvest, rateRiskRuleOf, returnFloorOf, waterfallOf } from '../agents/assemble';
 import type { FundingSignals } from '../agents/funding-policy';
 import type { RateRiskSignals } from '../agents/rate-risk-policy';
+import type { ComplianceSignals } from '../agents/compliance-policy';
+import { partnerYear } from './compliance';
 import { advanceLimit, advancesOwed, homeLoanBankOpen } from '../bank/borrowing';
 import type { Catalog } from '../bank/catalog';
 import { hedgeTotals, hedgingOpen, isSwap } from '../bank/hedges';
 import { limitMeasure, liquidityMeasures, survivalShortfall } from '../bank/liquidity';
 import { totalAssets } from '../bank/measures';
+import { capitalRoom } from '../bank/capital';
 import { collateralPosition } from '../bank/pledging';
 import { hedgedItems, ratePositions } from '../bank/rate-positions';
 import { rateRiskStanding, swapEffects } from '../bank/rate-risk';
@@ -108,6 +111,18 @@ export function rateRiskSignals(catalog: Catalog, state: GameState, month: numbe
   };
 }
 
+/**
+ * Where the bank's compliance programs stand, as their rule reads them (26 §2; 10 §12): each
+ * program's standing, and the level of third-party risk at which what it oversees covers a year's
+ * lending through partners (the most a program may be run at where the bank has no tier 1 capital).
+ */
+export function complianceSignals(catalog: Catalog, state: GameState): ComplianceSignals {
+  const config = catalog.config.compliance;
+  const year = partnerYear(state);
+  const oversees = Math.max(0, state.bank.capital?.tier1 ?? 0) * config.partnerOversight.ofTier1;
+  return { strength: Array.from(state.compliance.strength), partnerCover: year > 0 ? (oversees > 0 ? year / oversees : config.level.highest) : 0 };
+}
+
 /** By kind of loan, and for all loans: the share of what is owed that is 30 days late or more. */
 export function lateShares(catalog: Catalog, state: GameState): { readonly byFamily: number[]; readonly all: number } {
   const { grid } = state.bank.loans;
@@ -195,5 +210,7 @@ export function policySignals(catalog: Catalog, calendar: Calendar, regional: Re
   // The treasury's rules read the bank only where they run: liquidity each month, interest-rate risk in the months its position is reviewed. Without `reviews` (a forecast) the position is not reviewed: a review values the whole balance sheet fourteen times over.
   const funding = settings.modes.funding === 'manual' ? null : fundingSignals(catalog, state);
   const rateRisk = reviews && settings.modes.rateRisk !== 'manual' && state.decisions !== null && month % catalog.config.policies.rateRisk.everyMonths === 0 ? rateRiskSignals(catalog, state, month) : null;
-  return { month, delinquency: late.byFamily, delinquencyAll: late.all, tightening, waitingMonths: waitingMonths(catalog, state), returnsReckoned: reviewed, returns, returnsOneCheaper, mortgagesHeld: saleableMortgageShare(catalog, state), material: state.bank.loans.material.loans, funding, rateRisk };
+  const compliance = settings.modes.compliance === 'manual' ? null : complianceSignals(catalog, state);
+  const room = state.bank.capital ? capitalRoom(state.bank.capital, settings.capitalTargets).byTarget : null;
+  return { month, delinquency: late.byFamily, delinquencyAll: late.all, tightening, waitingMonths: waitingMonths(catalog, state), returnsReckoned: reviewed, returns, returnsOneCheaper, mortgagesHeld: saleableMortgageShare(catalog, state), material: state.bank.loans.material.loans, funding, rateRisk, compliance, capitalRoom: room };
 }

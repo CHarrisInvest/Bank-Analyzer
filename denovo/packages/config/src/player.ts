@@ -6,7 +6,7 @@ import { parseConfig, versioned } from './parse';
 const share = z.number().min(0).max(1);
 
 /** Decision areas the player can run by hand, by policy, or delegate (26_automation_and_delegation.md §1-§2). Later phases add areas. */
-export const DECISION_AREAS = ['depositPricing', 'loanPricing', 'securities', 'funding', 'rateRisk', 'creditAdministration', 'materialLoans', 'mortgageSales', 'allowance'] as const;
+export const DECISION_AREAS = ['depositPricing', 'loanPricing', 'securities', 'funding', 'rateRisk', 'creditAdministration', 'materialLoans', 'mortgageSales', 'allowance', 'compliance'] as const;
 export type DecisionArea = (typeof DECISION_AREAS)[number];
 export const CONTROL_MODES = ['manual', 'policy', 'delegated'] as const;
 export type ControlMode = (typeof CONTROL_MODES)[number];
@@ -14,10 +14,10 @@ export const MANAGEMENT_STYLES = ['handsOn', 'balanced', 'chair'] as const;
 export type ManagementStyle = (typeof MANAGEMENT_STYLES)[number];
 
 const mode = z.enum(CONTROL_MODES);
-const modes = z.strictObject({ depositPricing: mode, loanPricing: mode, securities: mode, funding: mode, rateRisk: mode, creditAdministration: mode, materialLoans: mode, mortgageSales: mode, allowance: mode });
+const modes = z.strictObject({ depositPricing: mode, loanPricing: mode, securities: mode, funding: mode, rateRisk: mode, creditAdministration: mode, materialLoans: mode, mortgageSales: mode, allowance: mode, compliance: mode });
 
 /** Starting settings for a new game, and what a department head does with a delegated area. */
-export const playerDefaultsSchema = versioned(3, {
+export const playerDefaultsSchema = versioned(4, {
   /** Management style presets: the control mode of every area. */
   styles: z.strictObject({ handsOn: modes, balanced: modes, chair: modes }),
   defaultStyle: z.enum(MANAGEMENT_STYLES),

@@ -33,6 +33,7 @@ import { craCosts } from '../cra';
 import { applicationCosts } from '../applications';
 import { charterCosts } from '../charter';
 import { thresholdCosts } from '../thresholds';
+import { specialAssessmentDue } from '../assessments';
 import { remediatedThisMonth } from '../findings';
 import { reconcileFranchise } from '../franchise';
 import { type Alert, type GameState, type MonthSummary } from '../state';
@@ -184,7 +185,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // Civil money penalties assessed, apart from the operating costs: they are not deductible.
         payPenalties(catalog, state, ctx.month);
         // Deposit insurance at the rate the FDIC priced the bank at for the quarter (10 §8): what the fund takes in from it.
-        state.insurance.monthAssessed = accrueDepositInsurance(catalog, state.bank, ctx.month, state.insurance.rate, quarterStart(ctx.month));
+        state.insurance.monthAssessed = accrueDepositInsurance(catalog, state.bank, ctx.month, state.insurance.rate, quarterStart(ctx.month), specialAssessmentDue(state));
         // Paid here, ahead of funding, so the funding step finds the cash for it.
         if (quarterStart(ctx.month)) payIncomeTax(catalog, state.bank, ctx.month);
       },

@@ -90,6 +90,8 @@ export function createIndustryCapital(model: IndustryModel, rules: CapitalConfig
   const taxed = 1 - model.config.behavior.tax.defaultRate;
   const afsShare = Float64Array.from({ length: n }, (_, b) => 1 - (model.securitiesFacts.heldToMaturityShare[b] as number));
   const gainAtStart = model.securitiesFacts.unrealizedGain;
+  /** Lines of intangible assets: what a bank adds to them in the game (the premium a buyer pays for a failed bank's deposits) comes out of its capital, as their filed amounts already did. */
+  const intangibleLines = sheet.columns.flatMap((column, line) => (column === 'goodwill' || column === 'otherIntangibles' ? [line] : []));
 
   /** What the weights give a bank's balance sheet, before its own ratio. `late(p)` is the book's dollars past due. */
   const weighted = (value: (line: number) => number, late: (p: number) => number): number => {
@@ -162,12 +164,15 @@ export function createIndustryCapital(model: IndustryModel, rules: CapitalConfig
     let assets = 0;
     for (let line = 0, at = bank * L; line < L; line++, at++) assets += (sheet.assetSign[line] as number) * (state.sheet[at] as number);
     const measuredOn = assetsGiven ?? assets;
-    if (model.filed[bank] !== 1) {
+    // A bank that files no capital (an insured branch of a foreign bank), or one closed, whose books are its buyer's or its receiver's.
+    if (model.filed[bank] !== 1 || (state.closed[bank] as number) >= 0) {
       return { reported: false, cet1: 0, tier1: 0, totalCapital: 0, riskWeightedAssets: 0, totalAssets: assets, leverageAssets: measuredOn, cet1Ratio: 0, tier1Ratio: 0, totalRatio: 0, leverageRatio: 0, tangibleEquityRatio: 0, tier1AllIn: 0, tangibleEquityAllInRatio: 0, pastDue: 0, allowance: 0, category: 'wellCapitalized', framework: false, buffer: null, maxPayoutShare: 1 };
     }
     const retained = (state.sheet[bank * L + sheet.retainedEarnings] as number) - (retainedAtStart[bank] as number);
     const marks = ociIncluded[bank] ? (afsShare[bank] as number) * ((state.securitiesGain[bank] as number) - (gainAtStart[bank] as number)) * taxed : 0;
-    const cet1 = (cet1Filed[bank] as number) + retained + marks;
+    let intangible = 0;
+    for (const line of intangibleLines) intangible += (state.sheet[bank * L + line] as number) - ((startColumns[line] as ArrayLike<number>)[bank] as number);
+    const cet1 = (cet1Filed[bank] as number) + retained + marks - Math.max(0, intangible);
     const tier1 = cet1 + Math.max(0, (tier1Filed[bank] as number) - (cet1Filed[bank] as number));
     const riskWeightedAssets = (calibration[bank] as number) * weighted((line) => state.sheet[bank * L + line] as number, (p) => lateOf(state, bank, p));
     const allowance = Math.max(0, state.sheet[bank * L + sheet.allowance] as number);
@@ -201,6 +206,7 @@ export function capitalCounts(model: IndustryModel, capital: IndustryCapital, st
   const byCategory = PCA_CATEGORIES.map(() => 0);
   let payoutLimited = 0;
   for (let b = 0; b < model.count; b++) {
+    if ((state.closed[b] as number) >= 0) continue;
     const measured = capital.measure(state, b);
     const at = PCA_CATEGORIES.indexOf(measured.category);
     byCategory[at] = (byCategory[at] as number) + 1;

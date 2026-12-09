@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "styles": {
-    "handsOn": { "depositPricing": "manual", "loanPricing": "manual", "securities": "manual", "funding": "manual", "rateRisk": "manual", "creditAdministration": "manual", "materialLoans": "manual", "mortgageSales": "manual", "allowance": "manual" },
-    "balanced": { "depositPricing": "policy", "loanPricing": "policy", "securities": "policy", "funding": "policy", "rateRisk": "policy", "creditAdministration": "delegated", "materialLoans": "delegated", "mortgageSales": "policy", "allowance": "delegated" },
-    "chair": { "depositPricing": "delegated", "loanPricing": "delegated", "securities": "delegated", "funding": "delegated", "rateRisk": "delegated", "creditAdministration": "delegated", "materialLoans": "delegated", "mortgageSales": "delegated", "allowance": "delegated" }
+    "handsOn": { "depositPricing": "manual", "loanPricing": "manual", "securities": "manual", "funding": "manual", "rateRisk": "manual", "creditAdministration": "manual", "materialLoans": "manual", "mortgageSales": "manual", "allowance": "manual", "compliance": "manual" },
+    "balanced": { "depositPricing": "policy", "loanPricing": "policy", "securities": "policy", "funding": "policy", "rateRisk": "policy", "creditAdministration": "delegated", "materialLoans": "delegated", "mortgageSales": "policy", "allowance": "delegated", "compliance": "delegated" },
+    "chair": { "depositPricing": "delegated", "loanPricing": "delegated", "securities": "delegated", "funding": "delegated", "rateRisk": "delegated", "creditAdministration": "delegated", "materialLoans": "delegated", "mortgageSales": "delegated", "allowance": "delegated", "compliance": "delegated" }
   },
   "defaultStyle": "balanced",
   "depositOffsetVsMarket": 0,

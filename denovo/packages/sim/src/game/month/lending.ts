@@ -17,6 +17,7 @@ import { netAssets, totalDeposits } from '../../bank/measures';
 import { cashBalance } from '../../bank/bank';
 import { roundHalfAway } from '../../core/money';
 import { lendingCapacityOf } from '../network';
+import { holdToGate } from '../growth-gate';
 import { MATERIAL_ACTIONS, MATERIAL_LOANS, PARTICIPATION_BUYS, PARTICIPATION_OFFERS, PARTNER_MONTH, PARTNER_OFFERS, PARTNER_RECORD, decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
 
 export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
@@ -68,6 +69,11 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const room = Math.max(0, capacity - bills);
         // The month's approvals join the pipeline, and what is due closes, as far as the bank's offices can close it.
         advancePipeline(catalog, bank.loans, loanPlan, lendingCapacityOf(catalog, state.franchise), work.params as BankLoanParams, closing);
+        // While lending is not run by hand, the bank's own loans are held to its capital targets and its cap on commercial real estate (10 §4.5; 26 §2): those turned away go to other lenders.
+        if (chosen.growthGate) {
+          const gated = holdToGate(catalog, bank.loans.grid, bank.capital, chosen.capitalTargets, chosen.growthGate, state.settings.takenOver.loans, closing);
+          if (gated.by !== null) state.alerts.push({ kind: 'lendingHeld', severity: 'amber', month: ctx.month, amount: gated.held, policy: gated.by });
+        }
         let waited = 0;
         for (let p = 0; p < bank.loans.waitedOut.length; p++) waited += bank.loans.waitedOut[p] as number;
         if (waited > 0) state.alerts.push({ kind: 'lendersAtCapacity', severity: 'amber', month: ctx.month, amount: waited });

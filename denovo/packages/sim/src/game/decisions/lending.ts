@@ -15,6 +15,17 @@ import type { ControlSet } from './types';
 export interface LendingPolicy {
   appetite: number;
   returnFloor: number;
+  /** The most of the supervisors' guidance on construction and commercial real estate the bank's lending in them may reach, as a multiple of it. */
+  concentrationCap: number;
+}
+
+/**
+ * The growth gate an automated lending area holds new loans to (10 §4.5; 26 §2): the bank's own
+ * capital targets, and the cap on construction and commercial real estate as a multiple of the
+ * supervisors' guidance. Null by hand: the player lends as far as the bank's money goes.
+ */
+export interface GrowthGate {
+  readonly concentrationCap: number;
 }
 
 export interface LendingSettings {
@@ -42,6 +53,8 @@ export interface LendingDecisions {
   readonly loanOpens: readonly number[];
   readonly loanTerms: readonly number[];
   readonly loanTierLimits: readonly number[];
+  /** What new lending is held to while the area is not run by hand; null by hand. */
+  readonly growthGate: GrowthGate | null;
 }
 
 export interface LendingPatch {
@@ -55,7 +68,7 @@ export interface LendingPatch {
   /** A product's tier limits: one share for each tier, strongest first. By product id. */
   readonly loanTierLimits?: Readonly<Record<string, readonly number[]>>;
   /** The policy for loan pricing and standards: the risk appetite by id, and the floor on a new loan's return. */
-  readonly lendingPolicy?: { readonly appetite?: string; readonly returnFloor?: number };
+  readonly lendingPolicy?: { readonly appetite?: string; readonly returnFloor?: number; readonly concentrationCap?: number };
 }
 
 /** True where the bank offers, or is adding, a product of the same kind of lending as product `i`. */
@@ -75,7 +88,7 @@ export const lendingControls: ControlSet<LendingSettings, LendingDecisions> = {
     loanTerms: defaultLoanTerms(catalog, catalog.loans.length),
     loanTierLimits: new Array<number>(catalog.loans.length * catalog.tiers).fill(1),
     // The policy starts from what a department head would do.
-    lendingPolicy: { appetite: catalog.policy.appetite, returnFloor: catalog.config.policies.lending.returnFloor.house },
+    lendingPolicy: { appetite: catalog.policy.appetite, returnFloor: catalog.config.policies.lending.returnFloor.house, concentrationCap: catalog.config.policies.lending.concentrationCap.house },
   }),
   patch({ catalog, patch, settings, next, month, standing, issues, inRange, whole }) {
     if (patch.loanPricingMoves) {
@@ -135,13 +148,14 @@ export const lendingControls: ControlSet<LendingSettings, LendingDecisions> = {
       else if (limits.every((limit, t) => inRange(`${control}.${t}`, limit as number, 0, 1))) limits.forEach((limit, t) => (next.loanTierLimits[i * catalog.tiers + t] = limit as number));
     }
     if (patch.lendingPolicy) {
-      const { appetites, returnFloor } = catalog.config.policies.lending;
+      const { appetites, returnFloor, concentrationCap } = catalog.config.policies.lending;
       if (patch.lendingPolicy.appetite !== undefined) {
         const at = appetites.findIndex((entry) => entry.id === patch.lendingPolicy?.appetite);
         if (at < 0) issues.push({ control: 'lendingPolicy.appetite', code: 'unknown' });
         else next.lendingPolicy.appetite = at;
       }
       if (patch.lendingPolicy.returnFloor !== undefined && inRange('lendingPolicy.returnFloor', patch.lendingPolicy.returnFloor, 0, returnFloor.highest)) next.lendingPolicy.returnFloor = patch.lendingPolicy.returnFloor;
+      if (patch.lendingPolicy.concentrationCap !== undefined && inRange('lendingPolicy.concentrationCap', patch.lendingPolicy.concentrationCap, concentrationCap.lowest, concentrationCap.highest)) next.lendingPolicy.concentrationCap = patch.lendingPolicy.concentrationCap;
     }
   },
   decide: ({ catalog, settings, automation }) => {
@@ -153,10 +167,15 @@ export const lendingControls: ControlSet<LendingSettings, LendingDecisions> = {
       loanOpens: [...settings.loanOpens],
       loanTerms: decideLoanTerms(catalog, mode, settings),
       loanTierLimits: decideTierLimits(catalog, mode, settings, automation.tierSqueeze),
+      // A policy holds lending to the player's cap, a department head to the house's; the capital targets are the player's own in every mode.
+      growthGate: mode === 'manual' ? null : { concentrationCap: mode === 'policy' ? settings.lendingPolicy.concentrationCap : catalog.config.policies.lending.concentrationCap.house },
     };
   },
-  changes({ catalog, previous, next, digest, changes, funding, tookCharge }) {
+  changes({ catalog, previous, next, digest, changes, funding, tookCharge, handed }) {
     const { month, modes } = next;
+    // The cap new lending is held to, while the area is automated before and after (a change of mode has its own line): the player's own, or the department head's in the month it took charge.
+    const caps = [previous.growthGate?.concentrationCap, next.growthGate?.concentrationCap];
+    if (caps[0] !== undefined && caps[1] !== undefined) handed('loanPricing', 'growthGate.concentrationCap', caps[0], caps[1], 'share');
     catalog.loans.forEach((p, i) => {
       const from = previous.loanPricingLevel[i] as number;
       const to = next.loanPricingLevel[i] as number;

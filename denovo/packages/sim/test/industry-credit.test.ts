@@ -1,11 +1,13 @@
-import { bankConfig, cohortsConfig, creditConfig, industryConfig, loanProducts, macroModelConfig, tiersConfig, type IndustryConfig } from '@denovo/config';
+import { bankConfig, capitalConfig, cohortsConfig, creditConfig, examsConfig, industryConfig, loanProducts, macroModelConfig, tiersConfig, type IndustryConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
   approvedMix,
   bankFigures,
   buildIndustryModel,
   createBookConditions,
+  createConcentrationMeasure,
   createEngine,
+  createIndustryCapital,
   createIndustryMonth,
   createIndustryState,
   industryCreditParts,
@@ -285,6 +287,112 @@ describe('the banks’ credit model', () => {
       return lost;
     };
     expect(run(0.2)).toBeGreaterThan(1.3 * run(0));
+  });
+});
+
+describe('the tail of a downturn', () => {
+  // Four community banks of a size with Alder's books: Aspen lost sixteen times what the others did on its office loans.
+  const alder = FIXTURE_BANKS[0] as FixtureBank;
+  const like = (name: string, values: Record<string, number>): FixtureBank => ({ ...alder, name, values: { ...alder.values, ...values } });
+  const four = [like('Aspen Bank', { chargeOffCreOffice: 0.008 }), like('Beech Bank', { chargeOffCreOffice: 0.0005 }), like('Cypress Bank', { chargeOffCreOffice: 0.0005 }), like('Elm Bank', { chargeOffCreOffice: 0.0005 })];
+  const withCredit = (credit: Partial<IndustryConfig['behavior']['credit']>): IndustryConfig => ({ ...industryConfig, behavior: { ...industryConfig.behavior, credit: { ...settings, ...credit } } });
+  /** Every bank's weight 1: what the economy adds is the model's, bank by bank. */
+  const flat = withCredit({ record: { ...settings.record, standing: { lowest: 1, highest: 1 } }, concentration: { perMultiple: 0, highest: 1 } });
+  const parts = { runs: bankConfig.runs, borrowing: bankConfig.borrowing, capital: capitalConfig, loans: loanProducts };
+  const concentration = { guidance: creditConfig.concentration, books: examsConfig.otherBanks };
+  /**
+   * What the economy adds to each bank's loans falling into trouble on a book in a month: a calm month, then the same banks in a
+   * calm month and in a slump, the difference.
+   */
+  const added = (of: IndustryModel, id: string, funded = false) => {
+    const troubled = (cycle: number) => {
+      const s = createIndustryState(of, rates);
+      const month = createIndustryMonth(of, funded ? { ...parts, concentration } : undefined);
+      const conditions = createBookConditions(of.credit);
+      month.resolve(s, { ...quiet, credit: { conditions } });
+      conditions.cycle.fill(cycle);
+      month.resolve(s, { ...quiet, credit: { conditions } });
+      return Array.from({ length: of.count }, (_, b) => s.late[(b * of.books.length + bookAt(id, of)) * LATE_SLOTS + LATE.troubled] as number);
+    };
+    const calm = troubled(0);
+    return troubled(1.2).map((value, b) => value - (calm[b] as number));
+  };
+
+  it('spreads what a downturn adds by each bank’s standing against its peers, the industry’s book taking what the model adds', () => {
+    const real = build(four);
+    const plain = build(four, flat);
+    const [spread, even] = [added(real, 'creOffice'), added(plain, 'creOffice')];
+    // Together they take what the model adds, as they would with every weight 1.
+    expect(sum(spread) / sum(even)).toBeCloseTo(1, 9);
+    // Aspen takes more than the model's figure and the others less: the spread comes out of the middle.
+    expect((spread[0] as number) / (even[0] as number)).toBeGreaterThan(1.5);
+    for (const b of [1, 2, 3]) expect((spread[b] as number) / (even[b] as number)).toBeLessThan(1);
+    // By their standing: Aspen's record over its group's, against the others' held at the least weight.
+    const s = createIndustryState(real, rates);
+    createIndustryMonth(real).resolve(s, quiet);
+    const ci = bookAt('creOffice', real);
+    const norm = s.peerRecord[ci] as number;
+    const standing = (s.record[ci] as number) / norm;
+    expect(standing).toBeGreaterThan(settings.record.standing.lowest);
+    expect((s.record[real.books.length + ci] as number) / norm).toBeLessThan(settings.record.standing.lowest);
+    const weight = Math.min(settings.record.standing.highest, standing) / settings.record.standing.lowest;
+    expect((spread[0] as number) / (even[0] as number) / ((spread[1] as number) / (even[1] as number))).toBeCloseTo(weight, 6);
+    // With the old cap at twice its peers' Aspen took less.
+    const capped = build(four, withCredit({ record: { ...settings.record, standing: { ...settings.record.standing, highest: 2 } } }));
+    expect(standing).toBeGreaterThan(2);
+    const held = added(capped, 'creOffice');
+    expect((held[0] as number) / sum(held)).toBeLessThan((spread[0] as number) / sum(spread));
+    // A book the economy adds nothing to is left as it was.
+    const same = added(real, 'card');
+    expect(sum(same)).toBe(0);
+  });
+
+  it('adds more to a bank heavy in commercial real estate past the guidance, where its capital is measured', () => {
+    // Beech holds nine times Alder's office loans against the same capital (more large certificates fund them): about 1.4 times the guidance.
+    const heavy = [like('Aspen Bank', { chargeOffCreOffice: 0.002 }), like('Beech Bank', { chargeOffCreOffice: 0.002, loanCreOffice: 450 * M, depTimeLarge: 450 * M })];
+    const real = build(heavy);
+    const plain = build(heavy, flat);
+    const [with_, without] = [added(real, 'creOffice', true), added(real, 'creOffice')];
+    const even = added(plain, 'creOffice', true);
+    // Measured as examiners measure it, on capital as the month of the slump opens: over three times total capital.
+    const s = createIndustryState(real, rates);
+    createIndustryMonth(real, { ...parts, concentration }).resolve(s, quiet);
+    const regulatory = createIndustryCapital(real, capitalConfig);
+    const times = createConcentrationMeasure(real, creditConfig.concentration, examsConfig.otherBanks)(s, 1, regulatory.measure(s, 1).totalCapital);
+    expect(times).toBeGreaterThan(1.3);
+    expect(times).toBeLessThan(1.5);
+    expect(createConcentrationMeasure(real, creditConfig.concentration, examsConfig.otherBanks)(s, 0, regulatory.measure(s, 0).totalCapital)).toBeLessThan(1);
+    // Beech's weight is 1 + perMultiple for each multiple past the guidance; Aspen's 1. Together they still take the model's figure.
+    const { perMultiple, highest } = settings.concentration;
+    const multiple = Math.min(highest, 1 + perMultiple * (times - 1));
+    expect((with_[1] as number) / (even[1] as number) / ((with_[0] as number) / (even[0] as number))).toBeCloseTo(multiple, 6);
+    expect(sum(with_) / sum(even)).toBeCloseTo(1, 9);
+    // Built without the banks' capital, the month spreads by standing alone.
+    expect((without[1] as number) / (even[1] as number) / ((without[0] as number) / (even[0] as number))).toBeCloseTo(1, 6);
+    // Only books of construction and commercial real estate: business loans are spread by standing alone.
+    const business = added(real, 'ci', true);
+    const businessEven = added(plain, 'ci', true);
+    expect((business[1] as number) / (businessEven[1] as number) / ((business[0] as number) / (businessEven[0] as number))).toBeCloseTo(1, 6);
+  });
+
+  it('lets a bad record fade more slowly while the economy is bad', () => {
+    const twin: FixtureBank = { ...alder, name: 'Aspen Bank', values: { ...alder.values, chargeOffCi: 0.002 } };
+    const pair = build([alder, twin]);
+    const ci = bookAt('ci', pair);
+    const faded = (stress: number) => {
+      const s = createIndustryState(pair, rates);
+      const month = createIndustryMonth(pair);
+      const conditions = createBookConditions(pair.credit);
+      month.resolve(s, { ...quiet, credit: { conditions } });
+      const start = s.record[ci] as number;
+      conditions.stress = stress;
+      for (let i = 0; i < 12; i++) month.resolve(s, { ...quiet, credit: { conditions } });
+      return ((s.record[ci] as number) - (s.peerRecord[ci] as number)) / (start - (s.peerRecord[ci] as number));
+    };
+    const { above, aboveInSevere } = settings.record.fadePerYear;
+    expect(faded(0)).toBeCloseTo((1 - above / 12) ** 12, 2);
+    expect(faded(1)).toBeCloseTo((1 - aboveInSevere / 12) ** 12, 2);
+    expect(faded(0.5)).toBeCloseTo((1 - (above + aboveInSevere) / 2 / 12) ** 12, 2);
   });
 });
 

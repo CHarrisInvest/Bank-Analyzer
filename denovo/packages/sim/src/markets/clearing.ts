@@ -136,8 +136,9 @@ export function surveyDepositRates(model: MarketModel, industry: IndustryModel, 
       if (model.holderKind[h] !== BANK) continue;
       let held = 0;
       for (let s = 0; s < S; s++) held += state.deposits[h * S + s] as number;
-      if (!(held > 0)) continue;
-      const b = model.holderOwner[h] as number;
+      const b = state.owner[model.holderOwner[h] as number] as number;
+      // A closed bank's depositors are leaving it: it quotes nothing.
+      if (!(held > 0) || (banks.closed[b] as number) >= 0) continue;
       const premium = banks.depositPremium[b] as number;
       total += held;
       kinds.forEach((kind, k) => {
@@ -216,9 +217,13 @@ export function surveyDepositRange(model: MarketModel, industry: IndustryModel, 
       if (model.holderKind[h] !== BANK) continue;
       let held = 0;
       for (let s = 0; s < S; s++) held += state.deposits[h * S + s] as number;
-      if (!(held > 0)) continue;
-      found.push({ bank: model.holderOwner[h] as number, held });
+      const bank = state.owner[model.holderOwner[h] as number] as number;
+      if (!(held > 0) || (banks.closed[bank] as number) >= 0) continue;
       total += held;
+      // A bank that holds offices it took from a failed bank is still asked once.
+      const seen = found.find((entry) => entry.bank === bank);
+      if (seen) seen.held += held;
+      else found.push({ bank, held });
     }
     if (!(total > 0)) return;
     const weight = weights ? (weights[at] as number) : total;
@@ -333,7 +338,7 @@ export function scoutCounty(dynamics: MarketDynamicsConfig, model: MarketModel, 
       branchHeld += balance;
       if (kind !== BANK) continue;
       bankHeld += balance;
-      level += balance * (state.perceivedRate[(model.holderOwner[h] as number) * S + s] as number);
+      level += balance * (state.perceivedRate[(state.owner[model.holderOwner[h] as number] as number) * S + s] as number);
     }
     const at = (k * S + s) * DEPOSIT_MARKET.length;
     const faced = guest.depositMarket;
@@ -385,6 +390,8 @@ export interface DepositRuns {
   readonly insuredShare: number;
   /** The share of a bank's deposits that no insurance and no collateral covers. */
   runnableShare(bank: number): number;
+  /** By bank: the share of its deposits that leaves this month as brokered deposits come due unrenewed (10 §10, 12 U.S.C. 1831f); none where left out. */
+  readonly brokeredLeaving?: ArrayLike<number>;
 }
 
 export interface DepositClearing {
@@ -450,16 +457,20 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
   const poolKeep = new Float64Array(pools);
 
   /**
-   * Takes the month of every run out of the markets. A bank's own share of uninsured money is
-   * spread over the kinds of depositor it has by how much of each kind's money is over the limit;
-   * what it holds through a channel leaves the channel, and its share of the channel falls.
+   * Takes the month of every run out of the markets, and the brokered deposits a bank short of
+   * capital may not renew. A bank's own share of uninsured money is spread over the kinds of
+   * depositor it has by how much of each kind's money is over the limit; brokered money leaves every
+   * kind alike; what it holds through a channel leaves the channel, and its share of the channel
+   * falls. A bank's offices taken by a buyer are the buyer's (`state.owner`).
    */
   function takeRuns(state: MarketState, banks: IndustryState, runs: DepositRuns): void {
     runBanks.length = 0;
-    for (let b = 0; b < n; b++) if ((banks.runRate[b] as number) > 0) runBanks.push(b);
+    const brokered = runs.brokeredLeaving;
+    for (let b = 0; b < n; b++) if ((banks.runRate[b] as number) > 0 || (brokered !== undefined && (brokered[b] as number) > 0)) runBanks.push(b);
     if (runBanks.length === 0) return;
     for (const b of runBanks) {
       const rate = banks.runRate[b] as number;
+      const due = brokered ? Math.max(0, brokered[b] as number) : 0;
       let held = 0;
       let over = 0;
       for (let s = 0; s < S; s++) {
@@ -467,10 +478,10 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
         over += (before[b * S + s] as number) * (runs.uninsuredShare[s] as number);
       }
       // Each kind's uninsured share is scaled so that together they come to the bank's own; a kind that would be uninsured more than wholly is taken as wholly so, and the rest make up for it.
-      let left = runs.runnableShare(b) * held;
+      let left = rate > 0 ? runs.runnableShare(b) * held : 0;
       let scale = held > 0 && over > 0 ? left / over : 0;
       runWhole.fill(0);
-      for (let pass = 0; pass < S; pass++) {
+      for (let pass = 0; pass < S && rate > 0; pass++) {
         let more = false;
         let base = 0;
         for (let s = 0; s < S; s++) {
@@ -487,16 +498,16 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
       let fled = 0;
       for (let s = 0; s < S; s++) {
         const exposed = runWhole[s] ? 1 : Math.min(1, (runs.uninsuredShare[s] as number) * scale);
-        const leaving = held > 0 ? Math.min(1, rate * (exposed + runs.insuredShare * (1 - exposed))) : 0;
-        runLeaving[b * S + s] = leaving;
-        fled += (before[b * S + s] as number) * leaving;
+        const run = held > 0 && rate > 0 ? Math.min(1, rate * (exposed + runs.insuredShare * (1 - exposed))) : 0;
+        runLeaving[b * S + s] = Math.min(1, run + due);
+        fled += (before[b * S + s] as number) * run;
       }
-      banks.runFled[b] = fled * (model.depositScale[b] as number);
+      if (rate > 0) banks.runFled[b] = fled * (state.scale[b] as number);
     }
     for (let h = 0; h < H; h++) {
       if (model.holderKind[h] !== BANK) continue;
-      const owner = model.holderOwner[h] as number;
-      if (!((banks.runRate[owner] as number) > 0)) continue;
+      const owner = state.owner[model.holderOwner[h] as number] as number;
+      if (!((banks.runRate[owner] as number) > 0) && !(brokered !== undefined && (brokered[owner] as number) > 0)) continue;
       for (let s = 0; s < S; s++) state.deposits[h * S + s] = (state.deposits[h * S + s] as number) * (1 - (runLeaving[owner * S + s] as number));
     }
     // What a bank holds through a channel: the channel loses it in every county, and the bank's share of the channel falls by as much.
@@ -504,8 +515,8 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
     let any = false;
     for (let k = 0; k < pools; k++) {
       poolKeep[k] = 1;
-      const bank = model.poolBank[k] as number;
-      if (!((banks.runRate[bank] as number) > 0)) continue;
+      const bank = state.owner[model.poolBank[k] as number] as number;
+      if (!((banks.runRate[bank] as number) > 0) && !(brokered !== undefined && (brokered[bank] as number) > 0)) continue;
       const channel = model.poolChannel[k] as number;
       const share = state.poolShare[k] as number;
       let total = 0;
@@ -545,12 +556,12 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
     for (let h = 0; h < H; h++) {
       const kind = model.holderKind[h] as number;
       if (kind === CREDIT_UNION) continue;
-      const owner = model.holderOwner[h] as number;
+      const owner = kind === BANK ? (state.owner[model.holderOwner[h] as number] as number) : (model.holderOwner[h] as number);
       const into = kind === BANK ? out : channelTotals;
       for (let s = 0; s < S; s++) into[owner * S + s] = (into[owner * S + s] as number) + (state.deposits[h * S + s] as number);
     }
     for (let k = 0; k < pools; k++) {
-      const bank = model.poolBank[k] as number;
+      const bank = state.owner[model.poolBank[k] as number] as number;
       const channel = model.poolChannel[k] as number;
       for (let s = 0; s < S; s++) out[bank * S + s] = (out[bank * S + s] as number) + (state.poolShare[k] as number) * (channelTotals[channel * S + s] as number);
     }
@@ -585,7 +596,7 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
     channelRate.fill(0);
     channelPace.fill(0);
     for (let k = 0; k < pools; k++) {
-      const bank = model.poolBank[k] as number;
+      const bank = state.owner[model.poolBank[k] as number] as number;
       const channel = model.poolChannel[k] as number;
       const share = state.poolShare[k] as number;
       channelPace[channel] = (channelPace[channel] as number) + share * (banks.depositGrowth[bank] as number);
@@ -614,22 +625,28 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
       }
       for (let s = 0; s < S; s++) {
         // How far each holder's rate has moved, against the county's holders together, weighted by what they hold. Credit unions keep their standing.
+        // A failed bank paid off by the FDIC is no holder any more: all it held is money in motion, and it pulls none (10 §10).
         let weighted = 0;
         let squares = 0;
         let total = 0;
+        let live = 0;
         for (let i = 0; i < count; i++) {
           const h = from + i;
           const balance = state.deposits[h * S + s] as number;
           const kind = model.holderKind[h] as number;
-          const move = kind === BANK ? (moved[(model.holderOwner[h] as number) * S + s] as number) : kind === CHANNEL ? (channelRate[(model.holderOwner[h] as number) * S + s] as number) : 0;
+          const owner = kind === BANK ? (state.owner[model.holderOwner[h] as number] as number) : (model.holderOwner[h] as number);
+          const closed = kind === BANK && (banks.closed[owner] as number) >= 0;
+          const move = closed ? 0 : kind === BANK ? (moved[owner * S + s] as number) : kind === CHANNEL ? (channelRate[owner * S + s] as number) : 0;
           rate[i] = move;
           total += balance;
+          if (closed) continue;
+          live += balance;
           weighted += balance * move;
           squares += balance * move * move;
         }
         if (!(total > 0)) continue;
-        const mean = weighted / total;
-        const dispersion = Math.max(d.minDispersion, Math.sqrt(Math.max(0, squares / total - mean * mean)));
+        const mean = live > 0 ? weighted / live : 0;
+        const dispersion = Math.max(d.minDispersion, Math.sqrt(Math.max(0, live > 0 ? squares / live - mean * mean : 0)));
         const setting = settings[s] as (typeof settings)[number];
         const monthly = churn[s] as number;
         const yearly = setting.churnPerYear + Math.max(0, growth * MONTHS_PER_YEAR);
@@ -640,7 +657,13 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
           const h = from + i;
           const balance = state.deposits[h * S + s] as number;
           const kind = model.holderKind[h] as number;
-          const owner = model.holderOwner[h] as number;
+          const owner = kind === BANK ? (state.owner[model.holderOwner[h] as number] as number) : (model.holderOwner[h] as number);
+          if (kind === BANK && (banks.closed[owner] as number) >= 0) {
+            leaving[i] = balance;
+            pull[i] = 0;
+            moving += balance;
+            continue;
+          }
           const z = clamp(((rate[i] as number) - mean) / dispersion, -d.maxGapDispersions, d.maxGapDispersions);
           // Paying below the market loses balances faster; paying above it does not hold them better than usual.
           const lost = balance * Math.min(d.maxAttritionPerMonth, monthly * exp(setting.attritionSensitivity * Math.max(0, -z)));
@@ -669,7 +692,7 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
             branchHeld += balance;
             if (kind !== BANK) continue;
             bankHeld += balance;
-            level += balance * (perceived[(model.holderOwner[h] as number) * S + s] as number);
+            level += balance * (perceived[(state.owner[model.holderOwner[h] as number] as number) * S + s] as number);
           }
           const at = (k * S + s) * DEPOSIT_MARKET.length;
           const faced = guest.depositMarket;
@@ -751,11 +774,24 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
         for (let s = 0; s < S; s++) own += ((channelAfter[channel * S + s] as number) / total) * (moved[bank * S + s] as number);
         return own;
       };
+      // A failed bank's share of the channel goes to the channel's other banks, by their pulls: its depositors were paid off (10 §10).
+      let liveShare = 0;
+      let closedShare = 0;
       for (let k = 0; k < pools; k++) {
         if (model.poolChannel[k] !== channel) continue;
-        const own = offered(model.poolBank[k] as number);
+        const bank = state.owner[model.poolBank[k] as number] as number;
+        if ((banks.closed[bank] as number) >= 0) {
+          closedShare += state.poolShare[k] as number;
+          continue;
+        }
+        const own = offered(bank);
+        liveShare += state.poolShare[k] as number;
         mean += (state.poolShare[k] as number) * own;
         squares += (state.poolShare[k] as number) * own * own;
+      }
+      if (liveShare > 0) {
+        mean /= liveShare;
+        squares /= liveShare;
       }
       const dispersion = Math.max(d.minDispersion, Math.sqrt(Math.max(0, squares - mean * mean)));
       const pace = channelPace[channel] as number;
@@ -763,17 +799,22 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
       let pulls = 0;
       for (let k = 0; k < pools; k++) {
         if (model.poolChannel[k] !== channel) continue;
-        const bank = model.poolBank[k] as number;
+        const bank = state.owner[model.poolBank[k] as number] as number;
+        if ((banks.closed[bank] as number) >= 0) {
+          poolPull[k] = 0;
+          continue;
+        }
         const z = clamp((offered(bank) - mean) / dispersion, -d.maxGapDispersions, d.maxGapDispersions);
         const appetite = clamp(1 + ((banks.depositGrowth[bank] as number) - pace) / (yearly > 0 ? yearly : 1), d.appetite.lowest, d.appetite.highest);
         poolPull[k] = (state.poolShare[k] as number) * appetite * exp(sensitivity * z);
         pulls += poolPull[k] as number;
       }
       if (!(pulls > 0)) continue;
+      const moving = monthly * liveShare + closedShare;
       let shares = 0;
       for (let k = 0; k < pools; k++) {
         if (model.poolChannel[k] !== channel) continue;
-        const share = (state.poolShare[k] as number) * (1 - monthly) + (monthly * (poolPull[k] as number)) / pulls;
+        const share = (poolPull[k] as number) > 0 ? (state.poolShare[k] as number) * (1 - monthly) + (moving * (poolPull[k] as number)) / pulls : 0;
         state.poolShare[k] = share;
         shares += share;
       }
@@ -811,7 +852,7 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
         provisional[line] = (banks.sheet[b * L + (industry.sheet.deposits[line]?.line ?? 0)] as number) * (held > 0 ? holds / held : now / was);
         lines += provisional[line] as number;
       }
-      const scale = lines > 0 ? ((model.depositScale[b] as number) * now) / lines : 1;
+      const scale = lines > 0 ? ((state.scale[b] as number) * now) / lines : 1;
       for (let line = 0; line < D; line++) {
         const balance = banks.sheet[b * L + (industry.sheet.deposits[line]?.line ?? 0)] as number;
         lineFactor[b * D + line] = !isDomestic[line] ? own : balance > 0 ? ((provisional[line] as number) * scale) / balance : 1;
@@ -943,7 +984,7 @@ export function createLoanClearing(dynamics: MarketDynamicsConfig, model: Market
           if (pair < 0) continue;
           const held = state.loanLocal[pair * M + m] as number;
           if (!(held > 0)) continue;
-          const bank = model.pairBank[pair] as number;
+          const bank = state.owner[model.pairBank[pair] as number] as number;
           stock += held;
           demand += held * (left[bank] as number);
           pulls += held * ((left[bank] as number) + base) * (pull[bank] as number) * clamp(1 + ((banks.loanGrowth[bank] as number) - growth) / (yearly > 0 ? yearly : 1), d.appetite.lowest, d.appetite.highest);
@@ -981,7 +1022,7 @@ export function createLoanClearing(dynamics: MarketDynamicsConfig, model: Market
           if (pair < 0) continue;
           const held = state.loanLocal[pair * M + m] as number;
           if (!(held > 0)) continue;
-          const bank = model.pairBank[pair] as number;
+          const bank = state.owner[model.pairBank[pair] as number] as number;
           const lent = each * held * ((left[bank] as number) + base) * (pull[bank] as number) * clamp(1 + ((banks.loanGrowth[bank] as number) - growth) / (yearly > 0 ? yearly : 1), d.appetite.lowest, d.appetite.highest);
           state.loanLocal[pair * M + m] = held * (1 - (left[bank] as number)) + lent;
           originations[bank * B + book] = (originations[bank * B + book] as number) + lent;

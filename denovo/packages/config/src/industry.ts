@@ -157,15 +157,29 @@ export const industryConfigSchema = versioned(1, {
        * expects of such a book in the starting economy. It multiplies the defaults the model gives
        * the book in that economy, and is held within the limits. Each year it closes a share of its distance from the record of the
        * banks of its size on the same book, taken together: `above` where it loses more than they
-       * do, `below` where it loses less.
+       * do, `below` where it loses less. While the economy is bad a bad record fades more slowly:
+       * `aboveInSevere` in a severe recession (the credit model's stress at 1), and in proportion
+       * between.
        */
       record: z.strictObject({
         lowest: z.number().min(0).max(1),
         highest: z.number().min(1).max(50),
-        fadePerYear: z.strictObject({ above: rate, below: rate }),
-        /** What the economy adds to a book's defaults beyond where it stood at the start is the model's, times the bank's record over its peers', held within these. */
-        standing: z.strictObject({ lowest: z.number().positive().max(1), highest: z.number().min(1).max(10) }),
+        fadePerYear: z.strictObject({ above: rate, below: rate, aboveInSevere: rate }),
+        /**
+         * What the economy adds to a book's defaults beyond where it stood at the start is the
+         * model's for the industry, spread over the banks by their record over their peers', held
+         * within these, and by their concentration: the weights are scaled each month so that the
+         * industry's book takes what the model adds.
+         */
+        standing: z.strictObject({ lowest: z.number().positive().max(1), highest: z.number().min(1).max(20) }),
       }),
+      /**
+       * A bank's concentration in construction and commercial real estate past the supervisors'
+       * guidance (`credit.concentration`, as examiners read it) multiplies its weight in what the
+       * economy adds to those books: by 1 + `perMultiple` for each multiple of the guidance past
+       * it, to no more than `highest`. Only where the banks' month is built with their capital.
+       */
+      concentration: z.strictObject({ perMultiple: z.number().min(0).max(20), highest: z.number().min(1).max(20) }),
       /**
        * Losses come loan by loan (07 §7.1): a book expecting fewer than `exactAboveDefaults` loans
        * to fall into trouble in a month draws how many do; one expecting more takes the expected

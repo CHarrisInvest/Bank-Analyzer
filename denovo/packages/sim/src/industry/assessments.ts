@@ -29,6 +29,7 @@ import { coveredBits, oneTimeStepCost, yearlyStepCost, type ThresholdLine } from
 import { pow } from '../core/dmath';
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR } from '../core/time';
 import type { IndustryCapital } from './capital';
+import { createConcentrationMeasure } from './credit';
 import type { IndustryModel } from './model';
 import { FUND_AT, RESULT_AT, RESULT_LINES, RESULT_MONTHS, YEAR_ENDS, type FundQuarter, type IndustryState } from './state';
 import { monthsBetween } from './supervision';
@@ -88,14 +89,8 @@ export function createIndustryAssessments(model: IndustryModel, capital: Industr
     const line = lineOf.get(column);
     return line === undefined ? [] : [line];
   });
-  const bookLines = (ids: readonly string[]) =>
-    ids.map((id) => {
-      const book = books.find((entry) => entry.id === id);
-      if (!book) throw new RangeError(`regulation/exams.json: no book "${id}" among the banks' loans`);
-      return book.line;
-    });
-  const creLines = bookLines(exams.otherBanks.commercialRealEstateBooks);
-  const constructionLines = bookLines(exams.otherBanks.constructionBooks);
+  /** What examiners read of a bank's construction and commercial real estate against the guidance, as the banks' credit model reads it too. */
+  const concentrationOf = createConcentrationMeasure(model, guidance, exams.otherBanks);
   /** By book: its category's charge-off rate in the loan mix index, from the product that stands for it. */
   const mixRate = Float64Array.from(books, (book) => {
     const product = loanProducts.find((entry) => entry.id === model.config.books[book.id]?.product);
@@ -141,7 +136,7 @@ export function createIndustryAssessments(model: IndustryModel, capital: Industr
     const gross = assets + measured.allowance;
     const oreo = oreoLine === undefined ? 0 : Math.max(0, state.sheet[at + oreoLine] as number);
     const domestic = sum(state, bank, domesticLines);
-    const brokered = Math.min(1, (facts.brokered[bank] as number) + (facts.listing[bank] as number)) * domestic;
+    const brokered = Math.min(1, (state.brokered[bank] as number) + (facts.listing[bank] as number)) * domestic;
     let equity = 0;
     for (const line of sheet.equity) equity += state.sheet[at + line] as number;
     const tangible = equity - sum(state, bank, intangibleLines);
@@ -173,7 +168,7 @@ export function createIndustryAssessments(model: IndustryModel, capital: Industr
       fourYearGrowth: fourYearsAgo > 0 ? (state.yearAssets[bank * YEAR_ENDS] as number) / fourYearsAgo - 1 : null,
       loanMix: ratio(mix, assets),
       unsecuredDebt: unsecuredLine === undefined ? 0 : ratio(Math.max(0, state.sheet[at + unsecuredLine] as number), base),
-      concentration: total > 0 ? Math.max(sum(state, bank, creLines) / (guidance.commercialRealEstate.ofCapital * total), sum(state, bank, constructionLines) / (guidance.construction.ofCapital * total)) : 0,
+      concentration: concentrationOf(state, bank, total),
       creditQuality: ratio(measured.pastDue + oreo, measured.tier1 + measured.allowance),
       coreDeposits: ratio(domestic - brokered, liabilities),
       liquidity: ratio(sum(state, bank, liquidLines), assets),

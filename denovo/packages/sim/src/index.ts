@@ -492,8 +492,11 @@ export { fanPath, scenarioPath, SCENARIOS, type CustomShock, type Scenario, type
 export { FAN_FIGURES, type Fan, type FanFigure, type Forecast, type ForecastRequest } from './game/loop';
 export { againstBands, macroMeasures, type CalibrationRow } from './macro/calibration';
 export { buildIndustryModel, industryCreditParts, TIER_SETS, type BookModel, type IndustryAssets, type IndustryCreditParts, type IndustryModel, type SheetLayout, type TierSet } from './industry/model';
-export { approvedMix, createIndustryCredit, standardsAt, type IndustryCredit, type IndustryCreditEnv, type Tightening } from './industry/credit';
-export { createIndustryState, industryFailures, bookIndex, bookReference, floatingShareOf, FUND_AT, FUND_SLOTS, industryStateProblem, RESULT_AT, RESULT_LINES, RESULT_MONTHS, TIE_TOLERANCE, YEAR_ENDS, type FundQuarter, type IndustryState, type PastRates, type ResultLine } from './industry/state';
+export { approvedMix, createConcentrationMeasure, createIndustryCredit, standardsAt, type ConcentrationMeasure, type CreditConcentration, type IndustryCredit, type IndustryCreditEnv, type Tightening } from './industry/credit';
+export { createIndustryState, industryFailures, bookIndex, bookReference, floatingShareOf, FUND_AT, FUND_SLOTS, industryStateProblem, RESULT_AT, RESULT_LINES, RESULT_MONTHS, SPECIAL_AT, SPECIAL_SLOTS, TIE_TOLERANCE, YEAR_ENDS, type FailedBank, type FundQuarter, type IndustryState, type PastRates, type ResultLine } from './industry/state';
+export { failuresView, postMortemView, FAILURE_CAUSES, POST_MORTEM_EVENTS, type ClosedBankView, type FailureCause, type FailuresView, type PostMortemEvent, type PostMortemView } from './game/failure-views';
+export { openBanks } from './industry/selectors';
+export { createIndustryResolution, resolutionOptions, type Bid, type FailingFigures, type IndustryResolution, type ResolutionMonth, type ResolutionOption, type ResolutionQuote, type ResolutionResult } from './industry/resolution';
 export { createIndustryMonth, type FundingNeed, type IndustryFlows, type IndustryMonth, type IndustryMonthEnv, type LoanRunoff } from './industry/month';
 export { bankAssets, bankDeposits, bankSecurities, industryRuns, industrySecurities, type BankRunView, type BankSecurities, type IndustryRunsView, bankFigures, competitorsTable, industryDeposits, industryResults, industryStartChecks, industryTotals, type BankDeposits, PEER_FIGURES, peerGroup, peerGroupOf, type BankFigures, type IndustryResults, type IndustryTotals, type PeerFigure, type PeerGroup, type StartCheck } from './industry/selectors';
 export { BANK, buildMarketModel, CHANNEL, countyNamed, CREDIT_UNION, HOLDER_KINDS, type HolderKind, type LoanMarketModel, type MarketAssets, type MarketModel } from './markets/model';
@@ -646,7 +649,11 @@ export {
 } from './agents/assemble';
 export { allowanceOverlay, materialRuleActions, MORTGAGE_TRIGGER, mortgageTrigger, type MortgageRule, type RuledLoan } from './agents/credit-policy';
 export { squeezedLimit, standardsCalls, standardsLevel, standardsWanted, stepFloorMoves, stepHeld, stepSqueeze, stepStandards, type StandardsSignal } from './agents/lending-policy';
-export { fundingSignals, lateShares, policySignals, rateRiskSignals, saleableMortgageShare, waitingMonths } from './game/policy';
+export { complianceSignals, fundingSignals, lateShares, policySignals, rateRiskSignals, saleableMortgageShare, waitingMonths } from './game/policy';
+export { COMPLIANCE_CALL, COMPLIANCE_CALLS, complianceCalls, type ComplianceRule, type ComplianceSignals } from './agents/compliance-policy';
+export { decideCompliancePrograms } from './game/decisions/compliance';
+export { GATE_HOLDS, holdToGate, type GateHold, type GateResult } from './game/growth-gate';
+export type { GrowthGate } from './game/decisions/lending';
 export { decideForwardShare, decideFunding, decideHedges, decideWholesale, depositPositionsOf, fundingRuleOf, fundingTermsOf, newMoneyOnlyOf, rateRiskRuleOf, spareCashOf, takesNewMoneyRate, waterfallOf } from './agents/assemble';
 export { postureShift, rateAtPosition, type SurveyRange } from './agents/deposit-policy';
 export { fundingCalls, NO_FUNDING_CALLS, publicFundsBidding, type FundingCalls, type FundingRule, type FundingSignals } from './agents/funding-policy';

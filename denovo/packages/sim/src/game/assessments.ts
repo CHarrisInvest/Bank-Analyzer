@@ -42,6 +42,9 @@ export interface InsuranceState {
   reserveRatio: number;
   /** The month's assessment, cents: what the fund takes in from the bank. */
   monthAssessed: number;
+  /** A special assessment levied on the bank (10 §10): what it pays a month, cents, and the months it has left. */
+  specialMonthly: number;
+  specialMonths: number;
 }
 
 /** A new bank: newly insured, well capitalized and not yet rated, at the fund's reserve ratio as the game opens. */
@@ -50,11 +53,11 @@ export function createInsuranceState(catalog: Catalog): InsuranceState {
   const reserveRatio = config.fund.reserveRatioAtStart;
   const opening: AssessmentFigures = { pricing: 'newSmall', category: 'wellCapitalized', ratings: null, leverage: 0, pretaxReturn: 0, nonperforming: 0, otherRealEstate: 0, brokeredToAssets: 0, brokeredToBase: 0, domesticToBase: 0, growth: null, fourYearGrowth: null, loanMix: 0, unsecuredDebt: 0, concentration: 0, creditQuality: 0, coreDeposits: 1, liquidity: 1 };
   const priced = priceAssessment(config, opening, reserveRatio);
-  return { rate: priced.rate, pricing: ASSESSMENT_PRICINGS.indexOf('newSmall'), riskCategory: priced.riskCategory, reserveRatio, monthAssessed: 0 };
+  return { rate: priced.rate, pricing: ASSESSMENT_PRICINGS.indexOf('newSmall'), riskCategory: priced.riskCategory, reserveRatio, monthAssessed: 0, specialMonthly: 0, specialMonths: 0 };
 }
 
 export function insuranceStateProblem(state: InsuranceState | undefined): string | null {
-  if (!state || ![state.rate, state.reserveRatio, state.monthAssessed].every((value) => Number.isFinite(value))) return 'this save keeps no record of the bank’s deposit insurance';
+  if (!state || ![state.rate, state.reserveRatio, state.monthAssessed, state.specialMonthly].every((value) => Number.isFinite(value)) || !Number.isInteger(state.specialMonths) || state.specialMonths < 0) return 'this save keeps no record of the bank’s deposit insurance';
   if (!Number.isInteger(state.pricing) || state.pricing < 0 || state.pricing >= ASSESSMENT_PRICINGS.length || !Number.isInteger(state.riskCategory) || state.riskCategory < 0 || state.riskCategory > 4) return 'the bank’s deposit insurance of the save is not valid';
   return null;
 }
@@ -154,6 +157,19 @@ export function insuranceMoved(after: { readonly rate: number; readonly pricing:
 }
 
 /** The bank's insured deposits, dollars: its deposits less what is over the insurance limit. */
+/** The bank's deposits over the insurance limit, dollars: its base for a special assessment. */
+export function playerUninsured(catalog: Catalog, state: GameState): number {
+  return uninsuredDeposits(catalog, state.bank.deposits) / CENTS;
+}
+
+/** The special assessment's charge for the month, cents, counting its months down; nothing where none is levied on the bank. */
+export function specialAssessmentDue(state: GameState): number {
+  const { insurance } = state;
+  if (!(insurance.specialMonths > 0)) return 0;
+  insurance.specialMonths -= 1;
+  return insurance.specialMonthly;
+}
+
 export function playerInsured(catalog: Catalog, state: GameState): number {
   return Math.max(0, totalDeposits(catalog, state.bank.ledger.balances) - uninsuredDeposits(catalog, state.bank.deposits)) / CENTS;
 }

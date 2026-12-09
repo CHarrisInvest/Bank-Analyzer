@@ -369,17 +369,26 @@ describe('journal retention', () => {
 // basis points while newly insured and five on the scorecard after, was set beside the commit before by account code: every month's
 // summary and the ledger are the same to the cent through 120 months (its alerts gain the move to the scorecard in its 60th month).
 // The economy's game is the same to the cent through its 75th month, then pays a problem bank's rate (economy-game.test.ts).
+// Re-pinned 2026-12-09 with failure and resolution (docs/spec/24, Phase 6 stage 8): the state changed and the results did not. The
+// state gained the systemic risk exception's months, a special assessment levied on the bank, and the other banks' closures, owners
+// and records; neither pinned game has other banks. Both were set beside the commit before by account code: every month's summary,
+// alerts and the ledger are the same to the cent through 120 months.
+// Re-pinned 2026-12-09 with Policy and Delegated modes for Phase 6 (docs/spec/24, Phase 6 stage 10): the state changed and the
+// results did not. The settings gained compliance as a decision area (a department head's in the Balanced style), its policy and
+// the lending policy's cap on commercial real estate; the month's decisions gained the growth gate and why the compliance rule
+// raised a program. Both pinned games were set beside the commit before by account code: every month's summary, alerts, change
+// list and the ledger are the same to the cent through 120 months (their capital never nears their targets or the cap).
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"ce9d7251da13f568"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"9da898c4f3fc745f"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"bcda41252c68bb9e"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"1d371628d281adfd"`);
   });
 });
 

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "lending": {
     "appetites": [
       {
@@ -36,6 +36,7 @@
     "delinquencyReference": { "residential": 0.02, "consumer": 0.03, "commercial": 0.015, "cre": 0.01, "ag": 0.015, "specialty": 0.02 },
     "returnFloor": { "house": 0.06, "highest": 0.5, "everyMonths": 3 },
     "capacity": { "waitingMonths": 1, "adjustmentPerMonth": 0.25, "tiersKept": 2, "step": 0.25 },
+    "concentrationCap": { "house": 1, "lowest": 0.25, "highest": 3 },
     "source": "26 §2: a floor on the return of new loans, a risk appetite, the most taken of each credit tier; the department head holds standards, tightens when delinquencies rise and fills the best tiers first up to capacity. 14 §4.1: standards follow the industry's tightening and the bank's own losses, moving part of the way each month; the figures of the moderate appetite are those the other banks' rule uses (industry/books.json), with the bank's loans 30 days late or more against a usual share for each kind of loan in place of their charge-offs. The other appetites, the usual shares of late loans, the house floor on return and how a department head answers to a full pipeline are judgment figures."
   },
   "creditAdministration": {
@@ -86,5 +87,11 @@
     "house": { "hedgeBand": { "low": 0, "high": 1 }, "swapMonths": 36 },
     "everyMonths": 3,
     "source": "26 §2: limits on net interest income and the economic value of equity, and a band for the share hedged; the department head adds or removes plain swaps to stay inside the limits. 09 §5: the limits are the board's. Judgment figures: the position is reviewed each quarter, as an asset and liability committee meets; a department head writes swaps of three years, hedges as much of what there is to hedge as the limits call for and keeps no standing hedge."
+  },
+  "compliance": {
+    "house": { "restorePrograms": true, "coverPartners": true, "most": 1.5 },
+    "restoreLevel": 1.25,
+    "partnerMargin": 0.1,
+    "source": "26 §2: a posture for each function and the department head's running of it toward what is required; 10 §12: each program scaled to the bank's size and complexity. The programs are the player's own by hand. A policy keeps the player's levels and raises a program the rule names; a department head keeps every program at the standard (what the bank's size and complexity call for) and raises it so. The rule: a program standing under the standard, which is what an examiner's finding on it turns on, is run at restoreLevel until it stands at the standard again; third-party risk is run at what a year's lending through partners calls for (OWNER_DECISIONS 4.9.1), and partnerMargin over it; and nothing the rule adds takes a program over most. Outreach and community development under the Community Reinvestment Act are the player's own levels in a policy and the standard when delegated. Applications, the bank's capital targets and its elections stay the player's own in every mode: they are answers to regulators (26 §4). Judgment figures: restoreLevel brings a program from three quarters of the standard back to it in about five months at the pace programs build (regulation/compliance.json, buildPace)."
   }
 }

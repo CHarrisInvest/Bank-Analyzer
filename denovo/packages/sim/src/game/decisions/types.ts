@@ -13,6 +13,7 @@ import type { Automation, PolicySignals } from '../../agents/assemble';
 import type { SurveyRange } from '../../agents/deposit-policy';
 import type { FundingCalls, FundingSignals } from '../../agents/funding-policy';
 import type { RateRiskSignals } from '../../agents/rate-risk-policy';
+import type { ComplianceSignals } from '../../agents/compliance-policy';
 import type { RuledLoan } from '../../agents/credit-policy';
 import type { Band } from '../../agents/funding-rule';
 import type { standardsCalls } from '../../agents/lending-policy';
@@ -143,6 +144,8 @@ export interface DecideContext {
   /** Where the bank's liquidity stood against the board's limits, and where it stood against those on interest-rate risk; null where they were not read. */
   readonly funding: FundingSignals | null;
   readonly rateRisk: RateRiskSignals | null;
+  /** Where the bank's compliance programs stand, as their rule reads them; null where compliance is run by hand. */
+  readonly compliance: ComplianceSignals | null;
   /** Loans as a share of deposits and capital; null before the bank has any funding. */
   readonly ratio: number | null;
 }
@@ -157,6 +160,7 @@ export interface DecideInputs {
   readonly surveyRange?: Readonly<Record<string, SurveyRange>> | null;
   readonly funding?: FundingSignals | null;
   readonly rateRisk?: RateRiskSignals | null;
+  readonly compliance?: ComplianceSignals | null;
   readonly ratio?: number | null;
 }
 

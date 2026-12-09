@@ -7017,3 +7017,239 @@ other banks as filed and over the ten-year game.
 What stage 8 will meet: the fund stays just under 2% as insured deposits grow 5% a year; the severe
 recession, a replay, prices no bank again, so its failures meet no problem bank's higher rate unless
 stage 8 brings it in for scenarios; and the slowing piles banks up under $10 billion.
+
+### 2026-12-09 — Phase 6 stage 8: failure and resolution (`10_capital_and_regulation.md` §10; `14_ai_banks_and_competition.md` §4.5, §5; `16_mergers_and_acquisitions.md` §7; `22_calibration_and_validation.md` §4; `OWNER_DECISIONS.md` 5.P4, 5.9.10, 5.9.11, 6.6.6, 6.6.12, 6.P3, 6.P7)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 11 of 11 steps. Nothing in the data pipeline changed. Saves are version 45.
+No screen was added; Home has the words for three more alerts (banks closed, the systemic risk
+exception, a special assessment).
+
+**What was built.**
+
+- **Closure** (`industry/resolution.ts`, the month's phase of mergers and acquisitions, `game/month/failures.ts`):
+  each month end every open bank's capital is measured; one critically undercapitalized at three month ends
+  running, or with no tangible equity, is closed for its capital, one owing emergency borrowing for want of
+  liquidity (answering 5.P4). The FDIC markets a bank from the month it is critically undercapitalized, or
+  short of capital and being run on or on the window's secondary credit.
+- **Bids and the least-cost test**: the five banks in or beside its counties fit to buy it bid a premium on
+  its core deposits and a discount on its loans beyond what they are expected to lose; the FDIC costs a
+  payoff and each bid's purchase of the whole bank, of every deposit or of the insured deposits (with the
+  cash and securities) by depositor preference, and takes the least costly (`resolutionOptions`). Loss
+  share in a crisis.
+- **One bank taking over another** (the machinery Phase 10 reuses): deposits line by line, loans cohort by
+  cohort with the bid discount as their allowance, securities at what they are worth, the premium an
+  intangible its capital leaves out; in the county markets its offices, pools and loans
+  (`MarketState.owner`, `scale`). In a payoff the depositors' money moves to their counties' other
+  holders, the player's bank among them, in the next clearing; the loans go to lenders that are not banks.
+- **The fund's losses**, in the game; a replay keeps no fund. **The systemic risk exception** (5.9.10) and
+  **the special assessment** that recovers it, on every bank's uninsured deposits beyond $5 billion, the
+  player's among them (`InsuranceState.specialMonthly`).
+- **The other banks' window and brokered deposits** read their ratings (6.6.6, 6.6.12): secondary credit
+  two months of four while short of capital; brokered deposits not renewed below well capitalized.
+- **Turnaround cuts costs** (14 §4.5): a bank under a formal agreement or consent order closes its gap to
+  its peers' noninterest expense over about 18 months, in the game.
+- **Read models and tools**: `engine.failures`, `engine.postMortem` (the player's last months, where its
+  equity went, its record, what went wrong); the county views name a buyer for the offices it took;
+  `pnpm sim:run --regulation` prints closures by year and the latest, and the post-mortem of a bank that
+  fails; `pnpm sim:calibrate --layer failures` (in the chain) and the stress layer's closures.
+
+**Deviations and what was left out.**
+
+- Of 6.P7's checks the chain holds only years without a recession: a recession closes too few banks as
+  the engine stands (the table below), its losses reaching every bank by its record against its peers',
+  capped at twice theirs and fading toward theirs (4.6.1). The other two are shown and not held; the
+  owner decides (6.8.10).
+- The FDIC's losses are small (0.5% of the failed banks' assets against history's 10% to 25%): the banks
+  that fail are mostly ones whose costs outran their income, whose loans are sound, and the model's books
+  carry no losses the bank has not recognized.
+- The other banks pay their own rate on secondary credit; a failed bank's foreign deposits, secured
+  lenders and other creditors stay with the receiver; a deposit-only buyer's offices lend nothing.
+- The player's post-mortem reads the last 24 months the game keeps; no history of every decision is kept.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 6.8.1 to 6.8.12, 6.8.10 waiting on the
+owner), answering 5.P4, 5.9.10's guarantee, 5.9.11, 6.6.12 and 6.P3. Judgment figures are in
+`regulation/resolution.json` and `regulation/enforcement.json` (`otherBanks.costsTowardPeersMonths`).
+
+**Measured.** The chain's ten-year game (seed DE-NOVO) beside the commit before (`4f28082`), turn
+about; the failure check on its three seeds; the severe recession; the two pinned games.
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 10 of 10, 1,472 unit tests (stage 7) | 11 of 11 (the failure check a new step), 1,483 unit tests, 32 browser tests; the backtest of the other banks (leverage 37.8% in band), the betas (0.39 rising, 0.24 falling), the credit model, the stress test of runs and the industry at the start as before; the chain's game 198 ms a month, a forecast 90 ms, a preview 105 ms, the save 24.7 MB |
+| The ten-year game: assets, deposits, equity after ten years; quarter to June 2029 | $197.7M, $158.6M, $38.6M; $0.55M | the same (loans $92.5M against $92.4M); 42 other banks closed over ten years: 37 sold whole, 4 their insured deposits, 1 every deposit, none paid off; $35M cost the fund, in its first year |
+| The failure check, 3 seeds × 10 years | none closed | 89 closed ($29.6B): 21 years without a recession average 3.1 (band 6, held); the worst years of four mild recessions 6, 2, 3 and 6, of a moderate one 6 (band tens, shown); the fund lost 0.5% of their assets, where paying off their insured depositors would have cost 6% |
+| The same without turnaround's cost cuts | | years without a recession 7.6 a year on DE-NOVO, 5.5 on the first seed: the banks losing money as they filed went on losing it |
+| Severe recession: banks closed by year; the worst year | | 8, 16, 25, 11; 0.6% of the 4,239 banks (band 2% to 4%, shown); 59 sold whole (18 with loss share), 1 its insured deposits; $0.1B, 0.75% of their $19B of assets |
+| Those closed against every bank as it opened | | commercial real estate 22.7% of loans against 25.1%; uninsured deposits 21.5% against 26.5%; securities' years 6.65 against 7.67 |
+| Its end by category (adequately, under, significantly, critically); problem banks at each year's end | 111, 43, 17, 52; 57, 116, 364, 463 | 98, 33, 11, 2 and 60 closed; 51, 92, 310, 394 |
+| The pinned games | | every month's summary, alerts and the ledger by account code the same to the cent through 120 months: neither has other banks |
+| A month of the ten-year game, every invariant checked (`sim:run`, turn about) | 206, 218 ms | 232, 244 ms; by phase, unchecked, the closures add 5.2 ms of 165, the checks 13.9 ms against 12.6 |
+| A forecast, a preview, the save (`sim:run --budgets`) | 98 ms, 122 ms, 24.7 MB | 97 ms, 135 ms, 24.7 MB: a forecast carries no other banks |
+| Its last hash | `618307a5ba6bb0ca` | `552b0ebe781991cc` |
+
+What stage 9 and acceptance will meet: 6.8.10 is the owner's; a bank turning around now cuts its costs,
+so the problem banks of a long game recover more often; and the fund's losses are a fraction of
+history's, for the banks that fail are mostly those whose costs outran their income.
+
+
+### 2026-12-09 — Owner's decision on 6.8.10: a Phase 6 stage 9 for the tail of the other banks' losses
+
+The owner took stage 8's recommendation (`OWNER_DECISIONS.md` 6.8.10, 6.8.10A): a stage before acceptance
+widens how far the weakest banks' losses can run above their peers' in a downturn, checked against 6.P7's
+bands, the credit calibration and both backtests. It is the next stage, **Phase 6 stage 9**; the plan's
+stages from 9 on move by one (10 Policy and Delegated modes, 11 screens, 12 acceptance), so a record
+written before this that names Phase 6's stage 9, 10 or 11 means the stage now numbered one more. It comes
+before the modes and the screens so that both are built on the failures the game will have.
+
+**Why.** Stage 8 found that a recession closes too few banks: a mild or moderate one 2 to 6 in its worst
+year (6.P7: tens), the severe recession 25 (0.6% of the banks; 6.P7: 2% to 4%), and those it closes stand
+below the industry in commercial real estate, uninsured deposits and duration. Losses at the industry's
+level are right (every kind of loan within appendix B's band in the stress layer, the credit calibration
+passing); what is missing is their spread. A downturn's losses reach a bank by its record against its
+peers' (`industry/credit.ts`): what the economy adds is held to twice its peers' (`record.standing.highest`)
+and a bad record fades a third of the way toward theirs each year (`record.fadePerYear.above`, 4.6.1). The
+banks that failed in 2009 to 2011 lost several times their peers, most of them heavy in construction, land
+development and commercial real estate.
+
+**Scope.** Within the other banks' credit model and their failures, no new mechanic:
+- a bank's standing against its peers carried further in a downturn: a higher cap on what the economy adds
+  to a weak record's losses, and a bad record fading more slowly while the economy is bad;
+- losses that the economy adds rising with a concentration in construction, land development and
+  commercial real estate past the supervisors' guidance (the same measure examiners read,
+  `credit.concentration`);
+- the industry's loss rates by product held where they are (the stress layer's bands and the credit
+  calibration), the spread taken out of the middle where the tail adds to it;
+- 6.P7's three checks held in the chain (`checks.held` all true), the two on recessions with the failure
+  layer's and the stress layer's figures, and the stage's own record of the closed banks' traits.
+
+**How it is judged.** The chain as it stands, with the two checks held: years without a recession average
+6 failures or fewer; a recession that is not severe closes tens in its worst year; the severe recession
+closes 2% to 4% of the banks in its worst year, those closed above the industry in commercial real estate,
+uninsured deposits and duration; the credit calibration and the stress layer's loss bands; the backtest of
+the other banks (2024 to 2026: 37.8% of banks' leverage in band now, its line about 37.6%) and the beta
+backtest; the default game's profit by month 36.
+
+**What it may meet, to be decided as the stage recommends (CLAUDE.md §8.8).** The backtest of 2024 to 2026
+has the least room, and replays a calm economy, where a fatter tail of a downturn should move little; a
+change that moves it is set back. Duration is the hardest of the three traits: in a downturn rates fall and
+long securities gain, so a bank long in them is not weakened by this scenario as it was by 2022's rise; the
+stage either finds it in the banks that fail or recommends judging that trait in the stress test of runs,
+where the pattern of 2023 is already held. A figure moved is a figure of `industry/books.json` or
+`regulation/resolution.json`, with the reason in the stage's entry.
+
+### 2026-12-09 — Phase 6 stage 9: the tail of the other banks' losses in a downturn (`14_ai_banks_and_competition.md` §4.5, §5; `22_calibration_and_validation.md` §4; `OWNER_DECISIONS.md` 6.P7, 6.8.10, 6.8.10A)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 11 of 11 steps. Nothing in the data pipeline changed. Saves are version 45, unchanged: no
+state was added. No screen changed. Built on stage 8's branch (pull request #383), which waits to be merged.
+
+**What was built.**
+
+- **What a downturn adds is spread by the bank** (`industry/credit.ts`): by its standing against its peers,
+  now held within 0.5 and 10, and on construction and commercial real estate by its concentration past the
+  supervisors' guidance (1 + 3 for each multiple past it, to at most 5), measured as examiners measure it on
+  its total capital as the month opens. The month reads every book first, then scales the weights book by
+  book so that what the economy adds to the industry's paying loans is the model's: the weakest take more,
+  the rest less.
+- **A bad record fades more slowly while the economy is bad**: 5% of its distance a year in a severe
+  recession, 35% in ordinary times, in proportion to the credit model's stress between.
+- **One measure of concentration** (`createConcentrationMeasure`), read by the banks' exams, their deposit
+  insurance and now their credit; the month takes it with the banks' capital (`IndustryFundingParts.concentration`).
+- **The failure check**: the severe recession is held (`checks.held.severe`): 2% to 4% of the banks closed in
+  its worst year, those closed above the industry in commercial real estate, uninsured deposits and how long
+  their securities run, the last now among the banks that hold securities.
+
+**Deviations and what was left out.**
+
+- A recession that is not severe is still shown and not held (6.9.4): no setting of the tail brings it to
+  tens, for today's banks earn their way through one. Acceptance's 30 × 20 measures it beside history.
+- The concentration sharpens what the economy adds to a bank's losses, not the model's answer to the cycle
+  as for the player's bank: the banks read the model once for the whole industry. A month built without the
+  banks' capital (a tool's, a test's) spreads by standing alone.
+- The weights are scaled before the bank's own multiples (its standards, its area): the industry's added
+  defaults are the model's to within what those move.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 6.9.1 to 6.9.5; 6.9.4 departs from what 6.8.10A
+expected and is listed in `STATUS.md`). Judgment figures are in `industry/books.json` (`behavior.credit.record`,
+`behavior.credit.concentration`); the check's in `regulation/resolution.json`. Five settings were tried on the
+severe recession and the failure check: a standing cap of 8 with concentration to 4 times closed 85 in the
+worst year (the band's edge); 10 with 5 times, 95; heavier tails, or the least weight cut to 0.2, left the
+recessions that are not severe where they were.
+
+**Measured.** The severe recession and the failure check against stage 8 (`58771f3`); the forecast's adverse
+scenario forced on every bank (a probe, not in the chain); the chain's ten-year game, turn about.
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 11 of 11, 1,483 unit tests (stage 8) | 11 of 11, 1,486 unit tests, 32 browser tests; the credit model, the industry at the start, the stress test of runs and the betas (0.39 rising, 0.24 falling) as before; the chain's game 218 ms a month, a forecast 105 ms, a preview 113 ms, the save 24.7 MB |
+| Severe recession: banks closed by year; the worst year | 8, 16, 25, 11; 0.59% of 4,239 (shown) | 9, 79, 101, 24; 2.38% (held, 2% to 4%); history's 2010: 2.05% |
+| Those closed against every bank: commercial real estate; uninsured deposits; securities' years | 22.7% against 25.1%; 21.5% against 26.5%; 6.65 against 7.67 | 35.3% against 25.1%; 27.2% against 26.5%; 8.15 against 7.88 (of the banks holding any) |
+| What they cost the fund | $0.1B, 0.75% of $19B; 18 with loss share | $10.8B, 2.88% of $374B; 93 with loss share |
+| Its worst quarter: all loans; of appendix B, office, retail, industrial, apartments, home construction, land | 2.93%; 0.98, 1.07, 1.51, 1.46, 0.69, 0.61 | 3.16%; 1.15, 1.25, 1.77, 1.85, 0.84, 0.76 (band 0.5 to 2.25) |
+| Problem banks at each year's end | 51, 92, 310, 394 | 62, 180, 446, 504 |
+| Failure check, 3 seeds × 10 years: years without a recession; worst years of four mild recessions and a moderate one | 3.1 a year; 6, 2, 3, 6; 6 | 3.2 a year (held); 6, 4, 3, 9; 6 (shown) |
+| The adverse scenario forced on every bank: closed by year; return on assets | | 7, 8, 7, 6; 0.93%, 1.09%, 1.38%, 1.38% |
+| Backtest of 2024 to 2026: leverage in band; charge-offs in band | 37.8%; 84.5% | 37.8%; 84.7% |
+| The ten-year game: assets, deposits, equity after ten years; quarter to June 2029; other banks closed | $197.7M, $158.6M, $38.6M; $0.55M; 42 | $197.8M, $158.6M, $38.6M; $0.55M; 54 |
+| A month of it, every invariant checked (`sim:run`, turn about) | 221, 227 ms | 210, 237 ms |
+| A forecast, a preview, the save | 87, 82 ms; 111, 89 ms; 24.7 MB | 82, 96 ms; 91, 90 ms; 24.7 MB |
+| The pinned games | | the same to the cent: neither has other banks, and both pinned hashes hold |
+| Its last hash | `552b0ebe781991cc` | `fa4699baed0b341e` |
+
+What the stages after will meet: the severe recession's failures are held now, so a change to the other
+banks' credit, capital or costs moves a check of the chain; and 6.9.4 is the owner's to read, with the
+recessions that are not severe measured at acceptance.
+
+### 2026-12-09 — Phase 6 stage 10: Policy and Delegated modes (`26_automation_and_delegation.md` §1, §2, §4; `10_capital_and_regulation.md` §4.5, §12, §13)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 11 of 11 steps. Nothing in the data pipeline changed. Saves are version 46. No screen
+was added (`CLAUDE.md` §8.11): the app gained the area's name and its row on Delegation, the words for one alert,
+four reasons and the new controls. Started, on the owner's word, in the session that built stage 9, and built on
+its branch (pull request #384, behind #383).
+
+**What was built.** The figures are in `player/policies.json` (`compliance`, `lending.concentrationCap`) and
+`player/defaults.json` (`styles`).
+
+- **Compliance is a tenth decision area**: by hand the programs run where the player sets them; a policy keeps
+  the player's levels and its rule raises a program standing under the standard back to it, and third-party
+  risk to what lending through partners calls for, to the policy's most; a department head does the same from
+  the standard. Outreach and community development: the player's own in a policy, the standard when delegated.
+  Its lines in the change list carry the rule's reason; taken back by hand it starts from what was in force.
+- **The growth gate** (10 §4.5): while lending is automated, the bank's own loans are held to its cap on
+  construction and commercial real estate (a multiple of the guidance, on total capital) and to the room its
+  risk-based targets leave; what is held is turned away, with an alert. While deposit pricing is automated and
+  the bank stands under its leverage target, funding adds nothing to its posture.
+- **Answers to regulators** (26 §4) stay the player's own: applications, the capital targets and elections are
+  no area, and no mode reaches them.
+- **Read models and tools**: `decisionsView().policies.compliance` (the rule in force, each program's own level,
+  level in force, why and standing) and `.lending.gate` (the cap in force, where the bank stands against the
+  guidance, its room under each target); `pnpm sim:run --digest` prints both.
+
+**Deviations and what was left out.**
+
+- The leverage target holds the deposit premium and not lending (6.10.4). The cap holds the level of commercial
+  real estate, not the guidance's growth test. Partners' loans and products taken over by hand are outside the gate.
+- Department heads recommend nothing yet (6.10.5): the inbox is Phase 11's. Standing orders and the delegation
+  scorecard stay Phase 11's.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 6.10.1 to 6.10.6).
+
+**Measured.** The pinned games and the chain's ten-year game beside the commit before (`7c0e407`), turn about; a
+commercial lender in the county markets beside the commit before, and with capital targets near their highest.
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 11 of 11, 1,486 unit tests (stage 9) | 11 of 11, 1,498 unit tests, 32 browser tests; both backtests, the severe recession, the failure check, the credit model, the stress test of runs and the industry at the start as before; the chain's game 245 ms a month, a forecast 106 ms, a preview 107 ms, the save 24.7 MB |
+| The pinned games | | every month's summary, alerts, change list and the ledger by account code the same to the cent through 120 months; re-pinned for the new settings |
+| The ten-year game: assets, deposits, equity after ten years; quarter to June 2029 | $197.8M, $158.6M, $38.6M; $0.55M | the same in every figure `sim:run` prints; at 0% of the guidance, room of $235M of average assets under its leverage target |
+| A month of it, every invariant checked (`sim:run`, turn about) | 246, 241 ms | 243, 250 ms |
+| A forecast, a preview, the save | 103, 83 ms; 123, 98 ms; 24.7 MB | 102, 98 ms; 109, 107 ms; 24.7 MB |
+| A commercial lender, Balanced, ten years: assets, loans, equity | $165.7M, $76.3M, $32.4M | the same: at 10% of the guidance on commercial real estate, never held |
+| The same with targets of 20% leverage, 30% risk-based | | the same figures: under its leverage target at the end ($2.4M short) with funding ample, so the hold changed nothing; $19.8M of risk-based room left, no loan held |
+| Its last hash (the ten-year game) | `fa4699baed0b341e` | `561924c026180dcb` |
+
+The gate binds in none of these games: a new bank's capital runs far ahead of its loans for years, and the
+supplied banks lend little on property. The tests hold it to its arithmetic (`regulation-policies.test.ts`),
+and acceptance's scripted strategies will meet it.

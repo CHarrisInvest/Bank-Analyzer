@@ -20,6 +20,7 @@ export const AREA_NAMES: Record<DecisionArea | 'corporate', string> = {
   materialLoans: 'Material loans',
   mortgageSales: 'Mortgage sales',
   allowance: 'Allowance for credit losses',
+  compliance: 'Compliance',
   corporate: 'Corporate',
 };
 
@@ -310,6 +311,8 @@ export function alertText(alert: Alert): string {
       return `With a composite rating of ${String(alert.ratio ?? 0)}, the bank is off the list of problem banks.`;
     case 'capitalRestoration':
       return `The bank is undercapitalized, its leverage ratio at ${ratio(alert.ratio)}. The law calls for a capital restoration plan: until it is restored the bank may not grow its assets past the last quarter’s average, open an office, add a kind of lending or a partner, or take brokered deposits.`;
+    case 'lendingHeld':
+      return `${money(alert.amount)} of new loans were turned away while lending runs by policy or by a department head: ${LENDING_HELD_PHRASES[alert.policy ?? ''] ?? 'the growth gate held them'}. Those borrowers went to other lenders.`;
     case 'growthHeld':
       return alert.policy === 'planFunding'
         ? 'The bank’s wholesale funding has passed what its de novo business plan allows. It may raise no more through brokers, rate boards or term advances without the regulator’s non-objection.'
@@ -341,6 +344,16 @@ export function alertText(alert: Alert): string {
       const names = (alert.policy ?? '').split(',').filter((id) => id !== '').map((id) => THRESHOLD_PHRASES[id] ?? id);
       return `The bank has grown past ${names.join(' and ')}. It costs ${money(alert.amount)} once, next month, and ${money(alert.assumed)} a year while the bank stays over it.`;
     }
+    case 'banksClosed': {
+      const count = alert.ratio ?? 0;
+      const kinds = (alert.policy ?? '').split(',').filter((kind) => kind !== '').map((kind) => RESOLUTION_PHRASES[kind] ?? kind);
+      const nearby = (alert.assumed ?? 0) > 0 ? ` ${String(alert.assumed)} of them had offices in the bank’s own counties: their depositors and borrowers now look elsewhere.` : '';
+      return `The FDIC closed ${count === 1 ? 'a bank' : `${String(count)} banks`} this month, with ${money(alert.amount)} of assets, and resolved ${count === 1 ? 'it' : 'them'} ${kinds.join(' or ')}.${nearby}`;
+    }
+    case 'systemicRiskException':
+      return `Policymakers have invoked the systemic risk exception: for the next ${String(alert.ratio ?? 0)} months the FDIC covers every failing bank’s uninsured depositors as well as its insured ones. Depositors everywhere are calmer for it, and the banks will pay for it later in a special assessment.`;
+    case 'specialAssessment':
+      return `The FDIC has levied a special assessment to recover what covering failed banks’ uninsured depositors cost the fund: ${(((alert.ratio ?? 0) * 10_000)).toFixed(1)} basis points a year on uninsured deposits beyond the exemption, ${money(alert.amount)} a year for the bank, for two years.`;
     case 'propertyPastLimit':
       return `Property taken in foreclosure of ${money(alert.amount)} has been held longer than the law allows, the oldest for ${String(alert.ratio ?? 0)} months. Examiners will want it sold.`;
     case 'hedgesUndesignated':
@@ -369,6 +382,13 @@ const ACTION_TERMS: Record<string, string> = {
 };
 
 /** What holds the bank's growth, as a sentence names it. */
+/** What held new loans back while lending is automated (the engine's `GATE_HOLDS`). */
+const LENDING_HELD_PHRASES: Record<string, string> = {
+  construction: 'construction and land lending had reached the cap the policy sets against the supervisors’ guidance',
+  commercialRealEstate: 'commercial real estate lending had reached the cap the policy sets against the supervisors’ guidance',
+  cet1: 'more would have taken common equity tier 1 under the bank’s own target',
+  total: 'more would have taken total capital under the bank’s own target',
+};
 const GROWTH_HOLDER_PHRASES: Record<string, string> = { pca: 'prompt corrective action, while it is undercapitalized', formal: 'its formal agreement', consent: 'its consent order', plan: `its de novo business plan, which it may not outgrow by more than ${pct(enforcementConfig.deNovoPlan.assetBand)} without the regulator’s non-objection` };
 
 /** The bank's own capital targets, as a sentence names them. */
@@ -511,10 +531,14 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   problemBankDelisted: 'Stopped because the bank is off the list of problem banks.',
   capitalRestoration: 'Stopped because the bank is undercapitalized and must restore its capital.',
   growthHeld: 'Stopped because the bank’s growth is held.',
+  lendingHeld: 'Stopped because new loans were held to the bank’s capital targets or its cap on commercial real estate.',
   planDeparture: 'Stopped because the bank departed from its de novo business plan.',
   craReport: 'Stopped because the bank’s evaluation under the Community Reinvestment Act came in.',
   insuranceRate: 'Stopped because the FDIC priced the bank’s deposit insurance differently.',
   thresholdCrossed: 'Stopped because the bank grew past a size threshold.',
+  banksClosed: 'Stopped because the FDIC closed banks.',
+  systemicRiskException: 'Stopped because policymakers invoked the systemic risk exception.',
+  specialAssessment: 'Stopped because the FDIC levied a special assessment on the bank.',
   criticallyUndercapitalized: 'Stopped because the bank is critically undercapitalized.',
   liquidityFailure: 'The bank was closed.',
   capitalFailure: 'The bank was closed.',
@@ -523,6 +547,14 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
 const DEPOSITOR_NAMES = new Map(segmentsConfig.deposits.map((segment) => [segment.id, segment.name]));
 const FEE_FAMILY_NAMES = new Map(feesConfig.families.map((family) => [family.id, family.name]));
 const FEE_LEVEL_NAMES = new Map(feesConfig.levels.map((level) => [level.id, level.name.toLowerCase()]));
+
+/** How the FDIC resolved a failed bank (regulation/resolution.json). */
+const RESOLUTION_PHRASES: Record<string, string> = {
+  wholeBank: 'by selling the whole bank to another bank',
+  allDeposits: 'by selling its deposits, with its cash and securities, to another bank',
+  insuredDeposits: 'by selling its insured deposits, with its cash and securities, to another bank',
+  payoff: 'by paying off its insured depositors',
+};
 
 /** The size thresholds a bank crosses as it grows (regulation/thresholds.json), and what each brings. */
 const THRESHOLD_PHRASES: Record<string, string> = {
@@ -569,6 +601,7 @@ const SETTING_NAMES: Record<string, string> = {
   'capitalTarget.leverage': 'Capital target: leverage ratio',
   'capitalTarget.cet1': 'Capital target: common equity tier 1 ratio',
   'capitalTarget.total': 'Capital target: total capital ratio',
+  'growthGate.concentrationCap': 'Most of the supervisors’ guidance on commercial real estate new loans may take the bank to',
   'material.program': 'Loan review program',
   'material.houseLimitShare': 'The bank’s own limit on one loan, of the legal limit',
   'material.participate': 'Selling what is over the limit to other banks',
@@ -740,6 +773,14 @@ function reasonText(change: Pick<ChangeEntry, 'mode' | 'reason'>): string | null
       return `Hedges had come to ${share(reason.value ?? 0)} of ${HEDGED_ITEM_NAMES[reason.item ?? ''] ?? 'what they are set against'}, over the ${share(reason.limit ?? 0)} the rule hedges at most.`;
     case 'hedgesUnderBand':
       return `${share(reason.value ?? 0)} of ${HEDGED_ITEM_NAMES[reason.item ?? ''] ?? 'what the bank holds at fixed rates'} was hedged, under the ${share(reason.limit ?? 0)} the rule keeps hedged.`;
+    case 'programWeak':
+      return `The program stands at ${share(reason.value ?? 0)} of what the bank’s size and complexity call for, under the standard examiners expect: it is run higher until it stands there again.`;
+    case 'programRestored':
+      return `The program stands at ${share(reason.value ?? 0)} of what the bank’s size and complexity call for: back at the standard, it is run as the rule starts it.`;
+    case 'partnersOutgrowOversight':
+      return `A year’s lending through partners calls for third-party risk at ${share(reason.value ?? 0)} of the standard, where the program stands at ${share(reason.limit ?? 0)}.`;
+    case 'belowCapitalTarget':
+      return 'The bank stands under its own leverage target: nothing is paid over its posture to draw deposits for growth.';
   }
 }
 
@@ -835,6 +876,7 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'investmentLimit' && rest[0] === 'class') what = `Investment policy: ${nameOf(rest.slice(1).join('.'))} may be held`;
   else if (head === 'rateRiskLimit') what = `Limit: most a move of ${(Number(rest[1] ?? 0) / 100).toFixed(0)} points in rates may take off ${rest[0] === 'economicValue' ? 'the economic value of equity' : 'net interest income'}`;
   else if (head === 'depositAssumption') what = `${DEPOSITOR_NAMES.get(rest.slice(1).join('.')) ?? rest.slice(1).join('.')}: ${rest[0] === 'lifeYears' ? 'how long deposits without a term are taken to stay' : rest[0] === 'betaRising' ? 'share of a rise in the policy rate their deposits are taken to be paid' : 'share of a fall in the policy rate their deposits are taken to be paid'}`;
+  else if (head === 'complianceProgram') what = `${(PROGRAM_NAMES[id] ?? id).replace(/^./, (first) => first.toUpperCase())} program, of what the bank’s size and complexity call for`;
   else what = SETTING_NAMES[change.control] ?? change.control;
 
   const show = (value: number | string | boolean): string => {

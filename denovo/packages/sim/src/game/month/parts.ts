@@ -8,6 +8,7 @@
 import type { IndustryAssessments } from '../../industry/assessments';
 import type { IndustryCra } from '../../industry/cra';
 import type { IndustrySupervision } from '../../industry/supervision';
+import type { IndustryResolution } from '../../industry/resolution';
 import type { BankConfig, Catalog } from '../../bank/catalog';
 import { NO_CYCLE, type CycleEffects } from '../../bank/cycle';
 import { createDepositPlan, createLoanPlan, type DepositPlan, type LoanPlan } from '../../bank/demand';
@@ -64,6 +65,8 @@ export interface EngineParts {
   readonly craProducts: Uint8Array;
   /** The other banks' deposit insurance and size thresholds, and the Deposit Insurance Fund; null in a game without them. */
   readonly industryAssessments: IndustryAssessments | null;
+  /** The other banks' failure and resolution; null in a game without them. */
+  readonly industryResolution: IndustryResolution | null;
 }
 
 export interface MonthWork {
@@ -87,6 +90,8 @@ export interface MonthWork {
   driven: MacroPath | null;
   /** True where depositors' runs are drawn even while the economy follows a path: a stress test of runs asks for it, a replay of the banks' past does not. */
   drivenRuns: boolean;
+  /** True where the other banks are closed and resolved while the economy follows a path: the severe recession asks for it, the backtests of the banks' past do not. */
+  drivenFailures: boolean;
   /** How far the policy rate moved this month. */
   policyMove: number;
   /** The month's approvals as they close, after the pipeline. */
@@ -125,6 +130,7 @@ export function createMonthWork(parts: EngineParts): MonthWork {
     segmentTerms: [],
     driven: null,
     drivenRuns: false,
+    drivenFailures: false,
     policyMove: 0,
     closing: createClosings(catalog),
     partnerWork: createPartnerLending(catalog),
