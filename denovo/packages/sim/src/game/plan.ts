@@ -5,10 +5,10 @@
  * business it covers. Each quarter end of the period the bank's own figures are set beside it.
  *
  * A material departure needs the regulator's prior non-objection, which is a hard gate (the
- * owner's decision 6.P2): until the applications of stage 6 there is no asking for it, so the
- * bank grows no further than the plan's band over its assets, raises no wholesale funding past
- * the band over the plan's share, and adds no product or line of business the plan does not
- * cover. Falling short of the plan cannot be gated: examiners judge management on how far the
+ * owner's decision 6.P2): the bank grows no further than the plan's band over its assets, raises
+ * no wholesale funding past the band over the plan's share, and adds no product or line of
+ * business the plan does not cover, until the regulator does not object to an amended plan that
+ * allows it (`amendPlan`, an application of `applications.ts`). Falling short of the plan cannot be gated: examiners judge management on how far the
  * bank stands from it either way (`planDeviation`).
  */
 import { MONTHS_PER_QUARTER } from '../core/time';
@@ -34,7 +34,7 @@ export interface BusinessPlan {
   /** By loan product and by deposit product: 1 where the plan covers it; `partners` 1 where it covers lending through partners. */
   readonly loans: Uint8Array;
   readonly deposits: Uint8Array;
-  readonly partners: number;
+  partners: number;
   /** 1 while the bank stood outside the plan's band at the last quarter end: the player is told once. */
   outside: number;
 }
@@ -119,6 +119,21 @@ export function planProblem(catalog: Catalog, plan: BusinessPlan | null | undefi
 /** The plan's figure for a quarter. */
 export const plannedAt = (plan: BusinessPlan, quarter: number, figure: PlanFigure): number => plan.planned[quarter * F + AT[figure]] as number;
 export const actualAt = (plan: BusinessPlan, quarter: number, figure: PlanFigure): number => plan.actual[quarter * F + AT[figure]] as number;
+
+/**
+ * The regulator's non-objection to an amended plan, granted in `month` (10 §5): the assets, loans and
+ * deposits of the quarters still to end times what was asked, the share of wholesale funding for a
+ * term raised by it, and the kinds of lending and partners asked for covered from now.
+ */
+export function amendPlan(plan: BusinessPlan, ask: { readonly assets: number; readonly wholesale: number; readonly loans: readonly number[]; readonly partners: boolean }, month: number): void {
+  plan.endsAt.forEach((end, q) => {
+    if (end < month) return;
+    for (const figure of ['assets', 'loans', 'deposits'] as const) plan.planned[q * F + AT[figure]] = (plan.planned[q * F + AT[figure]] as number) * ask.assets;
+    plan.planned[q * F + AT.wholesale] = (plan.planned[q * F + AT.wholesale] as number) + ask.wholesale;
+  });
+  for (const i of ask.loans) if (i >= 0 && i < plan.loans.length) plan.loans[i] = 1;
+  if (ask.partners) plan.partners = 1;
+}
 
 /** True inside the de novo period, where the bank has a plan: `month` is the month about to be played or being played. */
 export const inPlanPeriod = (catalog: Catalog, state: GameState, month: number): boolean => state.plan !== null && month < catalog.config.capital.deNovo.months;

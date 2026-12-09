@@ -30,9 +30,11 @@ export interface Guest {
   /**
    * Offices the bank has decided to open and that are not open yet, in the order decided: where,
    * which kind, the month it was decided and the month it opens. A county it is entering is among
-   * `counties` from the day it decides, with no office there until one opens.
+   * `counties` from the day it decides, with no office there until one opens. A branch's
+   * `approved` is the month the regulator approved it, -1 while its application is pending; a loan
+   * production office needs no approval and has it from the month it is started.
    */
-  opening: { county: number; kind: 'branch' | 'lpo'; started: number; opens: number }[];
+  opening: { county: number; kind: 'branch' | 'lpo'; started: number; opens: number; approved: number }[];
   /** County × deposit segment: deposits held, dollars. Derived from the bank's books at each month end. */
   deposits: number[];
   /** County × loan market: loans held, dollars. Derived from the bank's books at each month end. */

@@ -166,6 +166,10 @@ export {
   borrowedMoney,
   createBorrowingBook,
   discountWindowOpen,
+  lendersCategory,
+  recordWindowUse,
+  windowCredit,
+  type WindowCredit,
   discountWindowRate,
   dividendRate,
   fedFundsLine,
@@ -542,6 +546,32 @@ export {
   type SalesMonth,
 } from './bank/sales';
 export { participatedOut, recordPurchase, type Purchase } from './bank/material';
+export {
+  APPLICATION_DRAWS,
+  applicationBusy,
+  applicationCost,
+  applicationCosts,
+  applicationMonths,
+  applicationOdds,
+  applicationsView,
+  createApplicationsState,
+  decideApplications,
+  fileApplication,
+  KIND_AT,
+  reviewApplications,
+  waiverHeld,
+  type Application,
+  type ApplicationBar,
+  type ApplicationOdds,
+  type ApplicationOutcome,
+  type ApplicationsState,
+  type ApplicationsView,
+  type DecidedApplication,
+  type OddsParts,
+  type PlanAsk,
+} from './game/applications';
+export { charterCosts, charterFees, payReserveDividend, reserveDividendRate, reserveMember, reserveStockHeld, reserveStockRequired, settleReserveStock } from './game/charter';
+export type { Filing } from './game/decisions/applications';
 export { saleMarketOf } from './game/sales';
 export { depositsView, type DepositBetaView, type DepositFeesView, type DepositProductHoldings, type DepositSegmentView, type DepositsView } from './game/deposit-views';
 export { wholesaleView, type WholesaleCertificateView, type WholesaleView } from './game/wholesale-views';
@@ -567,7 +597,6 @@ export {
   programsProblem,
   purchaseRisk,
   relationshipWith,
-  stepApprovals,
   stepPartnerActions,
   type LeadBanks,
   type ParticipationOffer,

@@ -311,7 +311,7 @@ describe('reciprocal deposits', () => {
   });
 
   it('comes back to the customers’ own accounts when the bank leaves the network, or loses the capital for it', () => {
-    for (const standing of [sound, { ...sound, wellCapitalized: false }]) {
+    for (const standing of [sound, { ...sound, wellCapitalized: false, brokeredAllowed: false }]) {
       const bank = large();
       for (let period = 1; period <= 12; period++) month(bank, period, placing, [], sound);
       expect(bank.deposits.balance[reciprocal]).toBeGreaterThan($(4_000_000));
@@ -324,18 +324,25 @@ describe('reciprocal deposits', () => {
     }
   });
 
-  it('is left out of brokered deposits up to a fifth of liabilities at a well-capitalized bank, and counted whole at any other', () => {
+  it('is left out of brokered deposits up to a fifth of liabilities at a well-capitalized bank rated 1 or 2, and counted whole at any other', () => {
     const bank = large();
     for (let period = 1; period <= 24; period++) month(bank, period, placing, [], sound);
     const placed = bank.deposits.balance[reciprocal] as number;
-    // $20 million of liabilities: $4 million may be left out.
+    // $20 million of liabilities: $4 million may be left out, at a bank not yet rated or rated 2.
     const position = brokeredPosition(catalog, bank);
     expect(position.reciprocal).toBe(placed);
     expect(position.reciprocalLeftOut).toBe($(4_000_000));
     expect(position.brokered).toBe(placed - $(4_000_000));
+    expect(brokeredPosition(catalog, bank, 2)).toEqual(position);
+    // Rated 3, it is no agent institution (12 U.S.C. 1831f(i)): all of it is brokered.
+    expect(brokeredPosition(catalog, bank, 3)).toMatchObject({ reciprocalLeftOut: 0, brokered: placed });
     bank.capital = { wellCapitalized: false, category: 'adequatelyCapitalized' } as PlayerBank['capital'];
     expect(brokeredPosition(catalog, bank)).toMatchObject({ reciprocalLeftOut: 0, brokered: placed });
     expect(brokeredAllowed(catalog, bank.capital)).toBe(false);
+    // With the FDIC's waiver an adequately capitalized bank may take brokered deposits; an undercapitalized one may not, waiver or no.
+    expect(brokeredAllowed(catalog, bank.capital, true)).toBe(true);
+    bank.capital = { wellCapitalized: false, category: 'undercapitalized' } as PlayerBank['capital'];
+    expect(brokeredAllowed(catalog, bank.capital, true)).toBe(false);
   });
 
   it('moves each kind of customer’s money only between its own accounts', () => {

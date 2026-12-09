@@ -18,6 +18,7 @@ import {
   createEngine,
   createPlayerBank,
   discountWindowRate,
+  windowCredit,
   fedFundsLine,
   fundBank,
   fundingRoom,
@@ -310,12 +311,24 @@ describe('the funding waterfall', () => {
     const bank = newBank(20_000_000);
     joinHomeLoanBank(catalog, bank, 0);
     const all = [...FUNDING_STEPS].filter((step) => step !== 'sellSecurities' && step !== 'repurchase');
-    // An undercapitalized bank has no line, no advance, no brokered certificate and no discount window.
-    bank.capital = { wellCapitalized: false, category: 'undercapitalized' } as PlayerBank['capital'];
-    const shut = fundingRoom(catalog, bank, rates, weak('undercapitalized'), steps(...all));
+    // A critically undercapitalized bank has no line, no advance, no brokered certificate and no discount window.
+    bank.capital = { wellCapitalized: false, category: 'criticallyUndercapitalized' } as PlayerBank['capital'];
+    const shut = fundingRoom(catalog, bank, rates, weak('criticallyUndercapitalized'), steps(...all));
     expect(shut).toMatchObject({ fedFunds: 0, homeLoanBankOvernight: 0, homeLoanBankTerm: 0, brokered: 0, discountWindow: 0 });
-    const result = month(bank, 0, shortBy(bank, 3_000_000, ...all), weak('undercapitalized'));
+    const result = month(bank, 0, shortBy(bank, 3_000_000, ...all), weak('criticallyUndercapitalized'));
     expect(result.shortfall).toBe($(3_000_000));
+    // An undercapitalized one keeps the window on secondary credit, at its higher rate, in no more than two months of any four.
+    bank.capital = { wellCapitalized: false, category: 'undercapitalized' } as PlayerBank['capital'];
+    const secondary = fundingRoom(catalog, bank, rates, weak('undercapitalized'), steps(...all));
+    expect(secondary).toMatchObject({ fedFunds: 0, homeLoanBankOvernight: 0, homeLoanBankTerm: 0, brokered: 0 });
+    expect(secondary.discountWindow).toBeGreaterThan($(18_000_000));
+    expect(windowCredit(catalog, weak('undercapitalized'))).toBe('secondary');
+    expect(discountWindowRate(catalog, rates, weak('undercapitalized')) - discountWindowRate(catalog, rates)).toBeCloseTo(bankConfig.borrowing.discountWindow.secondary.spread, 12);
+    expect(windowCredit(catalog, { ...weak('undercapitalized'), windowUse: 0b011 })).toBe('none');
+    expect(windowCredit(catalog, { ...weak('undercapitalized'), windowUse: 0b1001 })).toBe('secondary');
+    // A sound bank rated 4 borrows on secondary credit too, with no limit on the months.
+    expect(windowCredit(catalog, { ...ORDINARY_STANDING, composite: 4, windowUse: 0b111 })).toBe('secondary');
+    expect(windowCredit(catalog, { ...ORDINARY_STANDING, composite: 3 })).toBe('primary');
     // An adequately capitalized one keeps the Home Loan Bank and the window, half its lines, and no brokered certificates.
     bank.capital = { wellCapitalized: false, category: 'adequatelyCapitalized' } as PlayerBank['capital'];
     const open = fundingRoom(catalog, bank, rates, weak('adequatelyCapitalized'), steps('fedFunds', 'brokered', 'discountWindow'));
@@ -545,10 +558,14 @@ describe('funding in a game', () => {
     expect(refused(game, { homeLoanBank: true })).toEqual(['homeLoanBank: undercapitalized']);
     game.bank.capital = sound;
     expect(refused(game, { homeLoanBank: true, waterfall: [...houseWaterfall(catalog)].reverse(), spareCash: 'fedFundsSold', liquidityLimits: { survivalDays: 45 }, fundingTerms: { advanceMonths: 12 } })).toEqual([]);
-    engine.advanceMonth(game);
+    // Membership is an application, decided in its months (10 §7).
+    const filed = engine.advanceMonth(game);
+    expect(game.bank.borrowings.member).toBe(false);
+    expect(filed.changes.filter((change) => change.area === 'funding' && change.kind === 'setting').map((change) => change.control).sort()).toEqual(['homeLoanBank', 'liquidityLimit.survivalDays', 'spareCash', 'waterfall.advanceMonths', 'waterfall.order']);
+    expect(filed.changes.find((change) => change.control === 'application.applied.homeLoanBank')).toMatchObject({ kind: 'action', mode: 'manual', to: bankConfig.applications.kinds.homeLoanBank.months });
+    engine.advance(game, { target: { months: bankConfig.applications.kinds.homeLoanBank.months }, stopOn: [] });
     expect(game.bank.borrowings.member).toBe(true);
     expect(refused(game, { homeLoanBank: false })).toEqual(['homeLoanBank: notAllowed']);
-    expect(monthChangeList(game).filter((change) => change.area === 'funding' && change.kind === 'setting').map((change) => change.control).sort()).toEqual(['homeLoanBank', 'liquidityLimit.survivalDays', 'spareCash', 'waterfall.advanceMonths', 'waterfall.order']);
     expect(monthChangeList(game).find((change) => change.control === 'funding.joinedHomeLoanBank')).toMatchObject({ kind: 'action', mode: 'manual', to: game.bank.borrowings.membershipStock });
   });
 

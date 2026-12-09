@@ -113,6 +113,9 @@ export const coaConfigSchema = versioned(1, {
     fedFundsSoldInterest: code,
     homeLoanBankStock: code,
     homeLoanBankDividends: code,
+    /** Reserve Bank stock a member of the Federal Reserve holds (10 §1), and its dividends. */
+    reserveBankStock: code,
+    reserveBankDividends: code,
     repurchaseAgreements: code,
     repurchaseInterestExpense: code,
     homeLoanBankAdvances: code,

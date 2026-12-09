@@ -10,6 +10,7 @@ import { marketDepositRate } from '../bank/demand';
 import { paidRate } from '../bank/deposit-book';
 import { classTotal, totalAssets, totalDeposits } from '../bank/measures';
 import { collateralPosition } from '../bank/pledging';
+import { RATING_SLOTS } from '../bank/camels';
 import { brokeredAllowed, brokeredPosition, certificateDepth, certificateRate, depositRateCap, publicFundsBid } from '../bank/wholesale';
 import { DEPOSIT_MARKET, DM } from '../markets/guest';
 import type { GameState } from './state';
@@ -113,16 +114,16 @@ function publicFundsMarket(catalog: Catalog, state: Pick<GameState, 'franchise' 
   return held > 0 ? weighted / held : marketDepositRate(catalog, state.rates, product);
 }
 
-export function wholesaleView(catalog: Catalog, state: Pick<GameState, 'bank' | 'settings' | 'decisions' | 'rates' | 'franchise' | 'changes'>): WholesaleView {
+export function wholesaleView(catalog: Catalog, state: Pick<GameState, 'bank' | 'settings' | 'decisions' | 'rates' | 'franchise' | 'changes' | 'supervision' | 'applications' | 'meta'>): WholesaleView {
   const { bank, settings, rates } = state;
   const book = bank.deposits;
   const S = catalog.depositSegments.length;
   const deposits = totalDeposits(catalog, bank.ledger.balances);
   const assets = totalAssets(catalog, bank.ledger.balances);
-  const position = brokeredPosition(catalog, bank);
+  const position = brokeredPosition(catalog, bank, state.supervision.ratings[RATING_SLOTS - 1] as number);
   const collateral = collateralPosition(catalog, bank, rates);
   const wellCapitalized = bank.capital ? bank.capital.wellCapitalized : true;
-  const allowed = brokeredAllowed(catalog, bank.capital);
+  const allowed = brokeredAllowed(catalog, bank.capital, state.applications.waiverUntil > state.meta.monthIndex);
   let wholesale = 0;
   catalog.deposits.forEach((_, i) => {
     if (catalog.depositFunding[i]) wholesale += book.balance[i] as number;
@@ -211,7 +212,7 @@ export function wholesaleView(catalog: Catalog, state: Pick<GameState, 'bank' | 
             rate: paidRate(catalog, book, r),
             networkFee: catalog.config.wholesale.reciprocal.networkFee,
             feeLastMonth: bank.fees.networkFees / CENTS,
-            notBrokeredUpTo: Math.min(catalog.config.wholesale.reciprocal.notBrokeredUpTo.amount, wellCapitalized ? (classTotal(catalog, bank.ledger.balances, 'liability') * catalog.config.wholesale.reciprocal.notBrokeredUpTo.shareOfLiabilities) / CENTS : 0),
+            notBrokeredUpTo: Math.min(catalog.config.wholesale.reciprocal.notBrokeredUpTo.amount, wellCapitalized && !((state.supervision.ratings[RATING_SLOTS - 1] as number) > catalog.config.wholesale.reciprocal.notBrokeredUpTo.mostComposite) ? (classTotal(catalog, bank.ledger.balances, 'liability') * catalog.config.wholesale.reciprocal.notBrokeredUpTo.shareOfLiabilities) / CENTS : 0),
             countedAsBrokered: (position.reciprocal - position.reciprocalLeftOut) / CENTS,
             uninsuredOfItsCustomers: uninsuredOfItsCustomers / CENTS,
           }

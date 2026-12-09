@@ -47,7 +47,7 @@ export const programControls: ControlSet<ProgramSettings, ProgramDecisions> = {
         const control = `approvals.${id}`;
         if (at < 0) issues.push({ control, code: 'unknown' });
         // One that is held or applied for already has nothing to apply for.
-        else if (!standing || standing.approvals[at] !== APPROVAL.none) issues.push({ control, code: 'notAllowed' });
+        else if (!standing || standing.approvals[at] !== APPROVAL.none || standing.approvalsWaiting?.includes(id)) issues.push({ control, code: 'notAllowed' });
         else if (!standing.approvalsAllowed) issues.push({ control, code: 'undercapitalized' });
         else if (standing.activities?.barred) issues.push({ control, code: 'restricted' });
         else if (!next.applications.includes(at)) next.applications.push(at);

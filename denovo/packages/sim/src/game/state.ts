@@ -32,6 +32,7 @@ import { createComplianceState, type ComplianceState } from './compliance';
 import { createEnforcementState, type EnforcementState } from './enforcement';
 import { createCraState, type CraState } from './cra';
 import type { BusinessPlan } from './plan';
+import { createApplicationsState, type ApplicationsState } from './applications';
 
 /** The data a game starts from, built by the data pipeline and loaded by the host. */
 export interface EngineAssets {
@@ -87,6 +88,7 @@ export interface FoundingRecord {
   /** Position of the home county among the counties of the market data; null in a game started without one. */
   homeCounty: number | null;
   countyDeposits: number;
+  /** The charter the bank holds: the one it was founded with, until a conversion is granted (`applications.ts`). */
   charter: Charter;
   charterNumber: number;
   /** Null when the game was started without one (headless runs): every product offered. */
@@ -94,7 +96,7 @@ export interface FoundingRecord {
   volatility: EconomicVolatility;
 }
 
-export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanDowngraded', 'largeLoanLeft', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'approvalGranted', 'approvalRefused', 'partnerOffers', 'partnerRecordWorse', 'participationDeclined', 'brokeredRefused', 'depositsUnsecured', 'depositRatesCapped', 'depositsForRate', 'moneyFundsDrawing', 'interchangeCapped', 'advanceRefused', 'fedFundsLinesCut', 'discountWindowUsed', 'collateralShort', 'liquidityLimitBreached', 'heldToMaturityTainted', 'investmentPolicyBreached', 'unrealizedLossesLarge', 'rateRiskLimitBreached', 'rateAssumptionOff', 'hedgeRefused', 'hedgesBeyondHedged', 'runRiskElevated', 'depositRun', 'depositRunEnded', 'banksRunOn', 'emergencyFacilityOpened', 'netInterestNegative', 'notWellCapitalized', 'deNovoLeverageShortfall', 'capitalBelowTarget', 'cblrGrace', 'cblrLeft', 'examScheduled', 'examReport', 'examFindings', 'findingsMet', 'findingsPastDue', 'civilMoneyPenalty', 'propertyPastLimit', 'hedgesUndesignated', 'enforcementAction', 'enforcementLifted', 'problemBankListed', 'problemBankDelisted', 'capitalRestoration', 'growthHeld', 'planDeparture', 'craReport', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure'] as const;
+export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanDowngraded', 'largeLoanLeft', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'approvalGranted', 'approvalRefused', 'partnerOffers', 'partnerRecordWorse', 'participationDeclined', 'brokeredRefused', 'depositsUnsecured', 'depositRatesCapped', 'depositsForRate', 'moneyFundsDrawing', 'interchangeCapped', 'advanceRefused', 'fedFundsLinesCut', 'discountWindowUsed', 'collateralShort', 'liquidityLimitBreached', 'heldToMaturityTainted', 'investmentPolicyBreached', 'unrealizedLossesLarge', 'rateRiskLimitBreached', 'rateAssumptionOff', 'hedgeRefused', 'hedgesBeyondHedged', 'runRiskElevated', 'depositRun', 'depositRunEnded', 'banksRunOn', 'emergencyFacilityOpened', 'netInterestNegative', 'notWellCapitalized', 'deNovoLeverageShortfall', 'capitalBelowTarget', 'cblrGrace', 'cblrLeft', 'examScheduled', 'examReport', 'examFindings', 'findingsMet', 'findingsPastDue', 'civilMoneyPenalty', 'propertyPastLimit', 'hedgesUndesignated', 'enforcementAction', 'enforcementLifted', 'problemBankListed', 'problemBankDelisted', 'capitalRestoration', 'growthHeld', 'planDeparture', 'craReport', 'approvalLost', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure'] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 /** Something the month produced that the player should see. Wording is the UI's, keyed by kind. */
@@ -123,6 +125,7 @@ export interface Alert {
    * For `growthHeld`: what holds the bank's growth ("pca", "formal", "consent", "plan", "planFunding"), with the cap on its assets in `amount` where there is one.
    * For `planDeparture`: how far assets stood from the business plan's in `ratio` (below zero: under it), and wholesale funding's share over the plan's in `assumed`.
    * For `craReport`: the rating of an evaluation under the Community Reinvestment Act (`CRA_RATINGS`), then after a semicolon the size it was evaluated at (`CRA_SIZES`), then each test's rating as `test:rating` joined by commas (`satisfactory;small;lending:highSatisfactory`).
+   * For `approvalGranted` and `approvalRefused`: the kinds of application decided (`APPLICATION_KINDS`) joined by commas, with how many in `ratio`. For `approvalLost`: the approvals to lend under a guarantee withdrawn, by id, and "brokeredWaiver" where the waiver to take brokered deposits lapsed, joined by commas, with how many in `ratio`.
    * For `propertyPastLimit`: what is held past the limit in `amount`, and the most months any property has been held in `ratio`.
    */
   readonly policy?: string;
@@ -250,6 +253,8 @@ export interface GameState {
   plan: BusinessPlan | null;
   /** The Community Reinvestment Act (10 §13): the bank's ratings, its evaluation cycle and the record since its last evaluation. */
   cra: CraState;
+  /** Applications to regulators and lenders (10 §5, §7, §11): those pending, those decided, the waiver to take brokered deposits, and membership of the Home Loan Bank granted and not yet taken up. */
+  applications: ApplicationsState;
 }
 
 /**
@@ -346,6 +351,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     compliance: createComplianceState(catalog),
     enforcement: createEnforcementState(),
     cra: createCraState(catalog),
+    applications: createApplicationsState(),
     // The engine's new game approves the plan from the game's projection.
     plan: null,
   };

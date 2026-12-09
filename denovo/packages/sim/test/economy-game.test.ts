@@ -251,13 +251,16 @@ describe('golden hashes, with an economy', () => {
   // Re-pinned 2026-12-08 with the Community Reinvestment Act (docs/spec/24, Phase 6 stage 5): the state changed and the results did
   // not. Every month's summary, alerts but the new report, change list and the ledger are the commit before's to the cent through
   // 120 months (the comment in save.test.ts).
+  // Re-pinned 2026-12-09 with applications and charters (docs/spec/24, Phase 6 stage 6): results changed. The same to the cent
+  // through its 20th month; its Balanced style's funding rule then applies to the Home Loan Bank, and the bank joins two months
+  // later than it did, once its application is granted: $4,389 less equity after ten years (the comment in save.test.ts).
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"5a372dc82db753e9"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"b296ee82c76bfd84"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"5943e2d239eb520a"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"9db0fe7b6950b2cc"`);
   });
 });

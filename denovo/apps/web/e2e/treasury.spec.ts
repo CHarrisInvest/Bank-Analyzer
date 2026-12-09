@@ -88,8 +88,17 @@ test('runs the treasury by hand: trades securities, borrows, orders the continge
   test.setTimeout(180_000);
   await prepare(page);
   await foundBank(page);
-  for (let i = 0; i < 2; i++) await playMonth(page);
   const guidance = page.getByRole('complementary', { name: 'Guidance' });
+  // Membership of the Home Loan Bank is an application of its months; asked for before the bank opens, it comes with the charter.
+  await rail(page, 'Treasury').click();
+  await tab(page, 'Funding');
+  const join = page.getByRole('checkbox', { name: /^Join the Federal Home Loan Bank, buying/ });
+  await join.focus();
+  await expect(guidance.getByRole('heading', { name: 'Membership of the Federal Home Loan Bank' })).toBeVisible();
+  await join.check();
+  await page.getByRole('button', { name: 'Set funding' }).click();
+  await applied(page);
+  for (let i = 0; i < 2; i++) await playMonth(page);
   await rail(page, 'Treasury').click();
 
   // The investing rule on a ladder, and the investment policy's longest duration.
@@ -122,12 +131,8 @@ test('runs the treasury by hand: trades securities, borrows, orders the continge
   await page.getByRole('button', { name: 'Place orders' }).click();
   await applied(page);
 
-  // Funding: join the Home Loan Bank, take an advance, and sell brokered certificates.
+  // Funding: take an advance as a member, and sell brokered certificates.
   await tab(page, 'Funding');
-  const join = page.getByRole('checkbox', { name: /^Join the Federal Home Loan Bank, buying/ });
-  await join.focus();
-  await expect(guidance.getByRole('heading', { name: 'Membership of the Federal Home Loan Bank' })).toBeVisible();
-  await join.check();
   await page.getByRole('textbox', { name: 'Amount' }).fill('2');
   await page.getByRole('combobox', { name: 'Term, at a fixed rate' }).click();
   await page.getByRole('option', { name: /^2 years at/ }).click();
@@ -180,7 +185,6 @@ test('runs the treasury by hand: trades securities, borrows, orders the continge
   await page.getByRole('button', { name: /^Changes/ }).click();
   const changes = page.getByRole('dialog', { name: 'Changes in September 2026' });
   await expect(changes.getByRole('row', { name: /Bought Treasury notes/ })).toContainText('$1.00M');
-  await expect(changes.getByRole('row', { name: /Joined the Federal Home Loan Bank/ })).toBeVisible();
   await expect(changes.getByRole('row', { name: /Advance taken from the Federal Home Loan Bank/ })).toContainText('$2.00M');
   await expect(changes.getByRole('row', { name: /Struck: pay-fixed swap/ })).toBeVisible();
   await expect(changes.getByRole('row', { name: /Limit: least liquid assets, of assets/ })).toContainText('20.0%');

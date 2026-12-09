@@ -5,7 +5,7 @@
  * office in a new state. Opening an office is always the player's own decision
  * (26_automation_and_delegation.md §4).
  */
-import { PCA_CATEGORIES, type OfficeKind, type PcaCategory } from '@denovo/config';
+import { PCA_CATEGORIES, type Charter, type OfficeKind, type PcaCategory } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import type { AddedCosts } from '../bank/opex';
 import { pow } from '../core/dmath';
@@ -13,6 +13,7 @@ import { MONTHS_PER_YEAR } from '../core/time';
 import { addCounty, type Guest } from '../markets/guest';
 import type { MarketModel } from '../markets/model';
 import type { OfficeLimits, OfficeOrder } from './decisions';
+import { applicationCost, applicationMonths, applicationOdds, fileApplication, KIND_AT } from './applications';
 import { restrictionsOf } from './enforcement';
 import type { ChangeEntry, GameState } from './state';
 
@@ -47,7 +48,9 @@ export function lendingCapacityOf(catalog: Catalog, guest: Guest | null): Float6
 
 export function officeLimits(catalog: Catalog, markets: MarketModel | null, state: GameState): OfficeLimits | null {
   if (!markets || !state.franchise) return null;
-  return { counties: markets.counties, underWay: state.franchise.opening.length, branchesAllowed: branchesAllowed(catalog, state), restricted: restrictionsOf(catalog, state, state.meta.monthIndex).activitiesBarredBy !== null };
+  const wait = catalog.config.applications.reapplyMonths;
+  const waiting = state.applications.decided.filter((entry) => entry.kind === KIND_AT.branch && entry.granted === 0 && entry.decided > state.meta.monthIndex - wait).map((entry) => Number(entry.target));
+  return { counties: markets.counties, underWay: state.franchise.opening.length, branchesAllowed: branchesAllowed(catalog, state), restricted: restrictionsOf(catalog, state, state.meta.monthIndex).activitiesBarredBy !== null, branchesWaiting: waiting };
 }
 
 /** The states the bank has an office in. */
@@ -72,7 +75,8 @@ export function advanceOffices(catalog: Catalog, markets: MarketModel, state: Ga
   const note = (control: string, county: number) => changes.push({ month, area: 'corporate', mode: 'manual', kind: 'action', control, to: countyLabel(markets, county), unit: 'text' });
   const waiting: Guest['opening'] = [];
   for (const office of guest.opening) {
-    if (office.opens > month) {
+    // A branch opens once the regulator has approved it.
+    if (office.opens > month || office.approved < 0) {
       waiting.push(office);
       continue;
     }
@@ -97,13 +101,25 @@ export function advanceOffices(catalog: Catalog, markets: MarketModel, state: Ga
     }
     guest.surveyAhead = later;
   }
+  // The states the bank has an office in or under way, before this month's: a state bank's first branch in another state waits for the host state's notice.
+  const states = statesOpen(markets, guest);
+  for (const office of waiting) states.add(stateOf(markets, office.county));
   for (const order of orders) {
     const lead = catalog.config.offices.kinds[order.kind].leadMonths;
-    waiting.push({ county: order.county, kind: order.kind, started: month, opens: month + lead });
+    waiting.push({ county: order.county, kind: order.kind, started: month, opens: month + lead, approved: order.kind === 'lpo' ? month : -1 });
     addCounty(guest, order.county, S, M);
     note(`office.started.${order.kind}`, order.county);
+    const home = stateOf(markets, order.county);
+    // A branch is an application to the bank's regulator (10 §7), decided within the months its opening takes.
+    if (order.kind === 'branch') fileApplication(catalog, state, 'branch', String(order.county), month, changes, { extraMonths: hostStateMonths(catalog, state.setup.charter, states.has(home)) });
+    states.add(home);
   }
   guest.opening = waiting;
+}
+
+/** The months a branch waits for its host state's notice: a state bank's first office in another state (10 §11). */
+export function hostStateMonths(catalog: Catalog, charter: Charter, inState: boolean): number {
+  return charter === 'national' || inState ? 0 : catalog.config.applications.hostState.months;
 }
 
 /**
@@ -126,10 +142,11 @@ export function officeCosts(catalog: Catalog, markets: MarketModel, state: GameS
   for (const line of Object.keys(kinds.lpo.annual)) add(annual, line, (kinds.lpo.annual[line] as number) * loanOffices);
   const states = statesOpen(markets, guest);
   add(annual, newState.line, newState.annual * (state.setup.charter === 'national' ? newState.nationalCharterShare : 1) * Math.max(0, states.size - 1));
-  // In the order decided: the first office under way in a state the bank is not in pays for entering it.
+  // In the order decided: an office is paid for once it is committed to (a loan production office as it is started, a branch once approved), and the first office committed to in a state the bank is not in pays for entering it.
   for (const office of guest.opening) {
+    if (office.approved < 0) continue;
     const home = stateOf(markets, office.county);
-    if (office.started === month) {
+    if (office.approved === month) {
       add(oneTime, oneTimeLine, kinds[office.kind].oneTime);
       if (!states.has(home)) add(oneTime, newState.line, newState.oneTime);
     }
@@ -153,6 +170,8 @@ export interface OfficeQuote {
   readonly annual: Readonly<Record<string, number>>;
   /** Set when it would be the bank's first office in the county's state. */
   readonly newState: { readonly oneTime: number; readonly annual: number } | null;
+  /** A branch's application: the months to its decision (a state bank's first branch in a state waits for the host state's notice), what preparing it costs, and its odds today; null for a loan production office, which needs none. */
+  readonly application: { readonly months: number; readonly cost: number; readonly odds: number } | null;
 }
 
 export function officeQuote(catalog: Catalog, markets: MarketModel, state: GameState, county: number, kind: OfficeKind): OfficeQuote {
@@ -175,6 +194,7 @@ export function officeQuote(catalog: Catalog, markets: MarketModel, state: GameS
     oneTime: setting.oneTime * growth,
     annual: Object.fromEntries(Object.keys(setting.annual).map((line) => [line, (setting.annual[line] as number) * growth])),
     newState: entering ? { oneTime: newState.oneTime * growth, annual: newState.annual * (state.setup.charter === 'national' ? newState.nationalCharterShare : 1) * growth } : null,
+    application: kind === 'branch' ? { months: applicationMonths(catalog, state, 'branch', String(county)) + hostStateMonths(catalog, state.setup.charter, !entering), cost: applicationCost(catalog, 'branch', String(county)) * growth, odds: applicationOdds(catalog, state, 'branch').odds } : null,
   };
 }
 

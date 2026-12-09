@@ -1,6 +1,6 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
-import type { CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, DepositType, EconomicVolatility, FundingStep, HedgedItem, HedgeInstrument, InvestMethod, LiquidityLimit, LoanFamily, ManagementStyle, PcaCategory, SecuritySector, SpareCashUse } from '@denovo/config';
-import { depositBehaviorConfig, enforcementConfig, feesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, tiersConfig, workoutsConfig } from '@denovo/config';
+import type { ApplicationKind, CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, DepositType, EconomicVolatility, FundingStep, HedgedItem, HedgeInstrument, InvestMethod, LiquidityLimit, LoanFamily, ManagementStyle, PcaCategory, SecuritySector, SpareCashUse } from '@denovo/config';
+import { applicationsConfig, depositBehaviorConfig, enforcementConfig, feesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, tiersConfig, workoutsConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, ChangeReason, MonthRef, RateLine, StopCondition } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
 import type { LoadFailure } from './engine/api';
@@ -197,9 +197,15 @@ export function alertText(alert: Alert): string {
     case 'propertySold':
       return `Property taken on a loan kept one by one was sold for ${money(alert.amount)}.`;
     case 'approvalGranted':
-      return (alert.ratio ?? 1) > 1 ? `${String(alert.ratio)} approvals to lend under a government guarantee were given. The loans they cover can now be added under Products.` : 'An approval to lend under a government guarantee was given. The loans it covers can now be added under Products.';
+      return `${applicationsDecided(alert, true)}${(alert.policy ?? '').split(',').includes('guaranteedLending') ? ' The loans an approval to lend under a guarantee covers can now be added under Products.' : ''}`;
     case 'approvalRefused':
-      return 'An application to lend under a government guarantee was refused: the bank was short of capital when it was decided.';
+      return `${applicationsDecided(alert, false)} The regulator read the bank’s capital, its last examination’s rating, its record under the Community Reinvestment Act and any action it is under. It may apply again in ${String(applicationsConfig.reapplyMonths)} months.`;
+    case 'approvalLost': {
+      const lost = (alert.policy ?? '').split(',').filter((id) => id !== '');
+      const approvals = lost.filter((id) => id !== 'brokeredWaiver').map((id) => APPROVAL_NAMES.get(id) ?? id);
+      const parts = [approvals.length > 0 ? `its approval as ${approvals.join(' and as ')} was withdrawn, and the loans it covered are no longer offered` : '', lost.includes('brokeredWaiver') ? 'its waiver to take brokered deposits has lapsed' : ''].filter((part) => part !== '');
+      return `The bank ${parts.join('; ')}. An approval is withdrawn from a bank short of capital or under a consent order; a waiver lasts while the bank is adequately capitalized, at most ${String(applicationsConfig.waiverMonths / 12)} years.`;
+    }
     case 'partnerOffers':
       return (alert.ratio ?? 1) > 1 ? `${String(alert.ratio)} partners have offered to send the bank loans. Their offers are under Programs.` : 'A partner has offered to send the bank loans. Its offer is under Programs.';
     case 'partnerRecordWorse':
@@ -444,8 +450,9 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   largeLoanChargedOff: 'Stopped because a large loan was charged off.',
   propertyTaken: 'Stopped because the bank took the property of a large loan in foreclosure.',
   propertySold: 'Stopped because a property the bank held was sold.',
-  approvalGranted: 'Stopped because an approval to lend under a government guarantee was given.',
-  approvalRefused: 'Stopped because an application to lend under a government guarantee was refused.',
+  approvalGranted: 'Stopped because an application was granted.',
+  approvalRefused: 'Stopped because an application was refused.',
+  approvalLost: 'Stopped because an approval was withdrawn or a waiver lapsed.',
   partnerOffers: 'Stopped because a partner offered to send the bank loans.',
   partnerRecordWorse: 'Stopped because a partner’s loans are defaulting well over the record it gave.',
   participationDeclined: 'Stopped because the bank walked away from a loan it had meant to buy part of.',
@@ -611,6 +618,24 @@ const TEXT_VALUES: Record<string, string> = { afs: 'Available for sale', htm: 'H
 /** The ways a property is disposed of by id, as Lending > Workouts and OREO names them. */
 const PROPERTY_WAYS = new Map(workoutsConfig.dispositions.map((way) => [way.id, way.label]));
 
+/** What each kind of application is, as the change list and alerts name it. */
+export const APPLICATION_NAMES: Record<ApplicationKind, string> = {
+  branch: 'a branch',
+  guaranteedLending: 'an approval to lend under a guarantee',
+  homeLoanBank: 'membership of the Federal Home Loan Bank',
+  brokeredWaiver: 'the FDIC’s waiver to take brokered deposits',
+  planAmendment: 'the regulator’s non-objection to an amended business plan',
+  charter: 'a conversion to another charter',
+};
+
+/** The applications an alert names, granted or refused. */
+function applicationsDecided(alert: Alert, granted: boolean): string {
+  const kinds = (alert.policy ?? 'guaranteedLending').split(',').filter((kind) => kind !== '').map((kind) => APPLICATION_NAMES[kind as ApplicationKind] ?? kind);
+  const count = alert.ratio ?? 1;
+  const listed = kinds.join(', ');
+  return granted ? (count > 1 ? `${String(count)} applications were granted: ${listed}.` : `The bank’s application for ${listed} was granted.`) : count > 1 ? `${String(count)} applications were refused: ${listed}.` : `The bank’s application for ${listed} was refused.`;
+}
+
 /** The approvals for guaranteed lending by id, as Lending > Programs names them. */
 const APPROVAL_NAMES = new Map(programsConfig.approvals.map((approval) => [approval.id, approval.label]));
 
@@ -770,7 +795,8 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'hedges') what = `${rest[0] === 'closed' ? 'Closed' : 'Struck'}: ${(hedgesConfig.instruments[rest[1] as keyof typeof hedgesConfig.instruments]?.name ?? rest[1] ?? '').toLowerCase()}`;
   else if (head === 'loanSales') what = `${nameOf(rest.slice(1).join('.'))}: share made to be sold`;
   else if (head === 'sale') what = rest[0] === 'defaulted' ? `Sold ${nameOf(rest.slice(1).join('.'))} in default` : `Sold ${nameOf(rest.slice(1).join('.'))} from the portfolio`;
-  else if (head === 'approval') what = `${rest[0] === 'applied' ? 'Applied to be' : rest[0] === 'granted' ? 'Approved as' : 'Refused as'} ${APPROVAL_NAMES.get(rest.slice(1).join('.')) ?? rest.slice(1).join('.')}`;
+  else if (head === 'approval') what = `${rest[0] === 'applied' ? 'Applied to be' : rest[0] === 'granted' ? 'Approved as' : rest[0] === 'lost' ? 'No longer approved as' : 'Refused as'} ${APPROVAL_NAMES.get(rest.slice(1).join('.')) ?? rest.slice(1).join('.')}`;
+  else if (head === 'application') what = `${rest[0] === 'applied' ? 'Applied for' : rest[0] === 'granted' ? 'Granted' : rest[0] === 'lapsed' ? 'Lapsed' : 'Refused'}: ${APPLICATION_NAMES[rest[1] as ApplicationKind] ?? rest[1] ?? ''}`;
   else if (head === 'property') what = `${PROPERTY_WAYS.get(id) ?? 'As its kind of property is sold'}: the property taken from`;
   else if (head === 'product' && rest[0] === 'started') what = `Began adding ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'product' && rest[0] === 'opened') what = `Now offering ${nameOf(rest.slice(1).join('.'))}`;
@@ -797,11 +823,11 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
         return `${String(value)} days`;
       case 'months':
         // A product being added says when it will be offered.
-        return head === 'product' ? `Offered in ${String(value)} months` : head === 'approval' ? `Decided in ${String(value)} months` : `${String(value)} months`;
+        return head === 'product' ? `Offered in ${String(value)} months` : head === 'approval' || head === 'application' ? `Decided in ${String(value)} months` : `${String(value)} months`;
       case 'level':
         return levelName(head, value as number);
       case 'flag':
-        return head === 'product' ? (value ? 'Offered' : 'Not offered') : head === 'approval' ? (value ? 'Approved' : 'Refused') : value ? 'On' : 'Off';
+        return head === 'product' ? (value ? 'Offered' : 'Not offered') : head === 'approval' ? (value ? 'Approved' : rest[0] === 'lost' ? 'Withdrawn' : 'Refused') : head === 'application' ? (value ? 'Granted' : rest[0] === 'lapsed' ? 'Lapsed' : 'Refused') : value ? 'On' : 'Off';
       case 'text':
         // An office's change names its county, which is shown as it is.
         // An office's change names its county, and a loan's its borrower: each is shown as it is.

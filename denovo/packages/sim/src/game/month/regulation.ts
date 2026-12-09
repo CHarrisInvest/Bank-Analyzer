@@ -15,10 +15,12 @@ import { assessPenalties, checkFindings } from '../findings';
 import { recordPlanQuarter } from '../plan';
 import { recordBreaches, stepPlayerExams } from '../supervision';
 import { recordCraMonth, stepPlayerCra } from '../cra';
+import { reviewApplications } from '../applications';
+import { recordWindowUse } from '../../bank/borrowing';
 import type { Alert, GameState } from '../state';
 import type { EngineParts, MonthSteps, MonthWork } from './parts';
 
-/** Entities of the regulation stream: the player's examiners, and each other bank's after it; the player's penalties, with a report and as a finding passes its deadline. */
+/** Entities of the regulation stream: the player's examiners, and each other bank's after it; the player's penalties, with a report and as a finding passes its deadline (its applications take the one after, `APPLICATION_DRAWS`). */
 const PLAYER_EXAMINERS = 0;
 const BANK_EXAMINERS = 1;
 const PLAYER_PENALTIES = 1 << 30;
@@ -102,6 +104,9 @@ export function regulationSteps(parts: EngineParts, work: MonthWork): MonthSteps
         const restoring = recordRestoration(catalog, state, ctx.month);
         // The de novo plan: each quarter end of the period, the bank's figures beside the plan's.
         const departed = quarterEnd ? recordPlanQuarter(catalog, state) : null;
+        // Approvals withdrawn from a bank short of capital or under a consent order, the waiver's lapse, and the months the bank owed at the discount window while short of capital: in forecasts too.
+        const withdrawn = reviewApplications(catalog, state, ctx.month, state.changes);
+        recordWindowUse(catalog, state.bank);
         // Findings come of exams in the game alone: a forecast holds them as they stand, and keeps only what it reads.
         const examined = ctx.mode === 'stochastic';
         recordCompliance(catalog, state, complianceLevels(state), ctx.month, calendar.isQuarterEnd(ctx.month), examined);
@@ -110,6 +115,8 @@ export function regulationSteps(parts: EngineParts, work: MonthWork): MonthSteps
         recordCraMonth(catalog, craParts, state, work.closing, parts.craProducts);
         const alert = (a: Omit<Alert, 'month'>) => state.alerts.push({ ...a, month: ctx.month });
         if (restoring) alert({ kind: 'capitalRestoration', severity: 'red', ratio: state.bank.capital?.leverageRatio ?? 0 });
+        const lost = [...withdrawn.approvals, ...(withdrawn.waiver ? ['brokeredWaiver'] : [])];
+        if (lost.length > 0) alert({ kind: 'approvalLost', severity: 'red', ratio: lost.length, policy: lost.join(',') });
         if (departed) alert({ kind: 'planDeparture', severity: 'amber', ratio: departed.assets, assumed: departed.wholesale });
         const result = checkFindings(catalog, state, ctx.month, ctx.rngFor('regulation', PLAYER_PAST_DUE));
         if (result.met.length > 0) alert({ kind: 'findingsMet', severity: 'amber', ratio: result.met.length, policy: result.met.join(',') });

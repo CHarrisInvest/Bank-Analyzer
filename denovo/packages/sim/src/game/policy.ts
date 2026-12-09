@@ -66,10 +66,10 @@ export function fundingSignals(catalog: Catalog, state: GameState): FundingSigna
     borrowedOvernight: bank.borrowed + book.overnightAdvances + book.repurchase + book.discountWindow,
     member: book.member,
     lenderOpen,
-    networkOpen: catalog.reciprocal >= 0 && wellCapitalized,
+    networkOpen: catalog.reciprocal >= 0 && (wellCapitalized || brokeredAllowed(catalog, bank.capital, standing.waiver)),
     inNetwork: settings.wholesale.reciprocal,
     advanceRoom: book.member && lenderOpen ? Math.max(0, Math.min(advanceLimit(catalog, bank) - advancesOwed(book), position.room.advances, wholesaleRoom)) : 0,
-    certificateRoom: entry && brokeredAllowed(catalog, bank.capital) ? Math.max(0, Math.min(certificateDepth(catalog, c, measures.totalAssets), wholesaleRoom, within(limits.brokered, measures.brokered, measures.deposits))) : 0,
+    certificateRoom: entry && brokeredAllowed(catalog, bank.capital, standing.waiver) ? Math.max(0, Math.min(certificateDepth(catalog, c, measures.totalAssets), wholesaleRoom, within(limits.brokered, measures.brokered, measures.deposits))) : 0,
   };
 }
 

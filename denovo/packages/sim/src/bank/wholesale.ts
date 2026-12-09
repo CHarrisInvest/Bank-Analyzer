@@ -7,6 +7,7 @@
  * (10_capital_and_regulation.md §4.1; 12 CFR 337.6 and 337.7).
  */
 import { PCA_CATEGORIES } from '@denovo/config';
+import { lendersCategory } from './borrowing';
 import { classTotal } from './measures';
 import { apportion, roundHalfAway } from '../core/money';
 import type { PlayerBank } from './bank';
@@ -71,12 +72,16 @@ export function depositRateCap(catalog: Catalog, rates: MarketRates, product: nu
   return Math.max(marketDepositRate(catalog, rates, product, p.type === 'time' ? term : undefined), other) + rule.over;
 }
 
-/** True where the bank, on its capital as last measured, may sell and renew brokered deposits. A bank not yet measured has just been capitalized. */
-export function brokeredAllowed(catalog: Catalog, capital: CapitalPosition | null): boolean {
+/**
+ * True where the bank, on its capital as last measured, may sell and renew brokered deposits: a
+ * well-capitalized bank, or an adequately capitalized one holding the FDIC's waiver (12 U.S.C.
+ * 1831f). A bank not yet measured has just been capitalized.
+ */
+export function brokeredAllowed(catalog: Catalog, capital: CapitalPosition | null, waiver = false): boolean {
   if (!capital) return true;
   const least = catalog.config.wholesale.brokered.leastCategory;
-  if (least === 'wellCapitalized') return capital.wellCapitalized;
-  return PCA_CATEGORIES.indexOf(capital.category) <= PCA_CATEGORIES.indexOf(least);
+  const allowed = least === 'wellCapitalized' ? capital.wellCapitalized : PCA_CATEGORIES.indexOf(capital.category) <= PCA_CATEGORIES.indexOf(least);
+  return allowed || (waiver && lendersCategory(capital) === 'adequatelyCapitalized');
 }
 
 /** What the rules count as brokered, cents (08 §4). */
@@ -90,7 +95,8 @@ export interface BrokeredPosition {
   readonly brokered: number;
 }
 
-export function brokeredPosition(catalog: Catalog, bank: PlayerBank): BrokeredPosition {
+/** `composite` is the bank's last report's (0 before the first): reciprocal deposits are left out of brokered deposits only at a bank rated well enough. */
+export function brokeredPosition(catalog: Catalog, bank: PlayerBank, composite = 0): BrokeredPosition {
   let certificates = 0;
   catalog.deposits.forEach((p, i) => {
     if (p.source === 'brokered') certificates += bank.deposits.balance[i] as number;
@@ -99,7 +105,7 @@ export function brokeredPosition(catalog: Catalog, bank: PlayerBank): BrokeredPo
   const rule = catalog.config.wholesale.reciprocal.notBrokeredUpTo;
   const wellCapitalized = bank.capital ? bank.capital.wellCapitalized : true;
   const liabilities = classTotal(catalog, bank.ledger.balances, 'liability');
-  const room = wellCapitalized ? Math.max(0, Math.min(rule.amount * CENTS, Math.floor(liabilities * rule.shareOfLiabilities))) : 0;
+  const room = wellCapitalized && !(composite > rule.mostComposite) ? Math.max(0, Math.min(rule.amount * CENTS, Math.floor(liabilities * rule.shareOfLiabilities))) : 0;
   const leftOut = Math.min(reciprocal, room);
   return { certificates, reciprocal, reciprocalLeftOut: leftOut, brokered: certificates + reciprocal - leftOut };
 }
@@ -213,7 +219,8 @@ export function planWholesale(catalog: Catalog, bank: PlayerBank, settings: Whol
   const r = catalog.reciprocal;
   if (r >= 0) {
     const rule = catalog.config.wholesale.reciprocal;
-    const placing = settings.reciprocal && standing.wellCapitalized;
+    // A bank adequately capitalized places them only with the waiver, and all of them are then brokered.
+    const placing = settings.reciprocal && (standing.wellCapitalized || standing.brokeredAllowed);
     const left = (i: number, s: number) => Math.max(0, (book.segmentBalance[i * S + s] as number) - (plan.outflow[i * S + s] as number) - (plan.shiftOut[i * S + s] as number));
     const from = new Array<number>(P);
     const into = new Array<number>(P);

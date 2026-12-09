@@ -65,7 +65,7 @@ describe('deposits raised in Treasury', () => {
 
   it('carries the rules as they stand: brokered deposits for a well-capitalized bank, the reciprocal exception, the national rate cap', () => {
     expect(wholesaleDepositsConfig.brokered.leastCategory).toBe('wellCapitalized');
-    expect(wholesaleDepositsConfig.reciprocal.notBrokeredUpTo).toEqual({ amount: 5_000_000_000, shareOfLiabilities: 0.2 });
+    expect(wholesaleDepositsConfig.reciprocal.notBrokeredUpTo).toEqual({ amount: 5_000_000_000, shareOfLiabilities: 0.2, mostComposite: 2 });
     expect(wholesaleDepositsConfig.rateCap).toEqual({ over: 0.0075, treasuryMultiple: 1.2 });
     expect(wholesaleDepositsConfig.reciprocal.networkFee).toBeGreaterThanOrEqual(0.0008);
     expect(wholesaleDepositsConfig.reciprocal.networkFee).toBeLessThanOrEqual(0.0015);
