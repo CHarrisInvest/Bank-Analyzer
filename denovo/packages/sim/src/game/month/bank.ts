@@ -32,6 +32,7 @@ import { complianceCosts, guidanceStanding, payPenalties } from '../compliance';
 import { craCosts } from '../cra';
 import { applicationCosts } from '../applications';
 import { charterCosts } from '../charter';
+import { thresholdCosts } from '../thresholds';
 import { remediatedThisMonth } from '../findings';
 import { reconcileFranchise } from '../franchise';
 import { type Alert, type GameState, type MonthSummary } from '../state';
@@ -175,12 +176,15 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const compliance = complianceCosts(catalog, state, decisionsOf(state).compliancePrograms, ctx.month, remediatedThisMonth(state, ctx.month), guidanceStanding(catalog, state).past);
         // Outreach and community development under the Community Reinvestment Act, beyond what the lines hold.
         const reinvestment = craCosts(catalog, state, decisionsOf(state).communityReinvestment, ctx.month);
-        // What applications filed this month cost to prepare, and what the charter's supervisor assesses beyond the lines.
-        const regulatory = addCosts(applicationCosts(catalog, state, ctx.month), charterCosts(catalog, state, ctx.month));
+        // What applications filed this month cost to prepare, what the charter's supervisor assesses beyond the lines, and what the size thresholds the bank stands over cost it (10 §9).
+        const regulatory = addCosts(addCosts(applicationCosts(catalog, state, ctx.month), charterCosts(catalog, state, ctx.month)), thresholdCosts(catalog, state));
+        // A threshold's one-time cost is spent in the month it falls due.
+        state.thresholds.due = 0;
         payOperatingExpenses(catalog, state.bank, ctx.month, addCosts(addCosts(addCosts(markets ? officeCosts(catalog, markets, state, ctx.month) : undefined, loanPlatformCosts(catalog, state)), addCosts(programCosts(catalog, state.programs, decisionsOf(state).partners.development, ctx.month), workoutCosts(catalog, state.bank.loans.workouts, decisionsOf(state).workouts))), addCosts(addCosts(addCosts(frameworkSaving(state), examCosts(catalog, state, ctx.month)), addCosts(compliance, reinvestment)), regulatory)));
         // Civil money penalties assessed, apart from the operating costs: they are not deductible.
         payPenalties(catalog, state, ctx.month);
-        accrueDepositInsurance(catalog, state.bank, ctx.month, ctx.month, quarterStart(ctx.month));
+        // Deposit insurance at the rate the FDIC priced the bank at for the quarter (10 §8): what the fund takes in from it.
+        state.insurance.monthAssessed = accrueDepositInsurance(catalog, state.bank, ctx.month, state.insurance.rate, quarterStart(ctx.month));
         // Paid here, ahead of funding, so the funding step finds the cash for it.
         if (quarterStart(ctx.month)) payIncomeTax(catalog, state.bank, ctx.month);
       },

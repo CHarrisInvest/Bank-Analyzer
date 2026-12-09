@@ -57,8 +57,8 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel fo
                   # holds the bank's growth and bars new activities, the de novo plan beside the bank's figures
                   # and the other banks under public actions, and its rating under the Community Reinvestment
                   # Act, what an evaluation today would read of its record, its assessment area and the other
-                  # banks' ratings, and its applications, charter, fees, Reserve Bank stock and what the discount
-                  # window lends on (see --help; what is spent on the programs goes in --patch:
+                  # banks' ratings, its applications, charter, fees, Reserve Bank stock and what the discount
+                  # window lends on, and its deposit insurance, the fund and the size thresholds (see --help; what is spent on the programs goes in --patch:
                   # '{"compliancePrograms":{"bsaAml":0.7}}', and outreach and community development too:
                   # '{"communityReinvestment":{"outreach":2}}'); --charter for the charter the bank opens with
                   # (national, stateMember, stateNonmember) and --convert (charter@month) for a conversion

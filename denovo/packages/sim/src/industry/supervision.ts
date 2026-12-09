@@ -43,7 +43,7 @@ export interface IndustrySupervision {
 const ratio = (numerator: number, denominator: number) => (denominator > 0 ? numerator / denominator : 0);
 
 /** Whole months from a date written `YYYY-MM-DD` to another. */
-function monthsBetween(from: string, to: string): number {
+export function monthsBetween(from: string, to: string): number {
   const [y1, m1] = from.split('-').map(Number) as [number, number];
   const [y2, m2] = to.split('-').map(Number) as [number, number];
   return (y2 - y1) * MONTHS_PER_YEAR + (m2 - m1);

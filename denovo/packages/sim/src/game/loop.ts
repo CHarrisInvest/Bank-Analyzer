@@ -57,7 +57,11 @@ import { createMonthWork, type EngineParts } from './month/parts';
 import { buildPlan, businessPlanView, planCoverage, type BusinessPlanView } from './plan';
 import { enforcementView, restrictionsOf, type EnforcementView } from './enforcement';
 import { craProducts, craView, type CraView } from './cra';
+import { createIndustryAssessments } from '../industry/assessments';
 import { createIndustryCra } from '../industry/cra';
+import { insuranceView, type InsuranceView } from './assessments';
+import { thresholdsView, type ThresholdsView } from './thresholds';
+import { priceLevel } from './compliance';
 import { applicationBusy, applicationsView, filingStanding, waiverHeld, type ApplicationsView } from './applications';
 import { buildIncomeAreas } from '../markets/income-areas';
 import { newGameState, type Alert, type ChangeEntry, type EngineAssets, type GameState, type MonthSummary, type NewGameSetup } from './state';
@@ -207,6 +211,10 @@ export interface Engine {
   cra(state: GameState): CraView;
   /** Risk > Applications: what the regulator reads of the bank, the applications pending and decided, what each kind would take and its odds today, the waiver to take brokered deposits, membership of the Home Loan Bank, the charter's examiner, fees and Reserve Bank stock, and what the discount window lends on. */
   applications(state: GameState): ApplicationsView;
+  /** Risk > Regulatory status and Industry: the bank's deposit insurance, how it is priced and what the FDIC would make of it today, and the Deposit Insurance Fund. */
+  insurance(state: GameState): InsuranceView;
+  /** Risk > Regulatory status and Industry: the size thresholds, where the bank stands against each and what each costs, and the other banks slowing just under them. */
+  thresholds(state: GameState): ThresholdsView;
 }
 
 export function createEngine(config: BankConfig, options: EngineOptions): Engine {
@@ -215,7 +223,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const regional = options.assets?.regional ? buildRegionalModel(config.regional, options.assets.regional, catalog.macro) : null;
   const industry = options.assets?.industry ? buildIndustryModel(config.industry, config.tiers, config.cohorts.aiSeasoningBucketMonths, options.assets.industry, industryCreditParts(config), config.cohorts.aiTiersMerged, config.depositBehavior.mixShift) : null;
   const markets = industry && options.assets?.markets ? buildMarketModel(config.markets, config.marketDynamics, industry, options.assets.markets) : null;
-  const industryMonth = industry ? createIndustryMonth(industry, { runs: config.runs, borrowing: config.borrowing, capital: config.capital, loans: config.loanProducts, enforcement: config.enforcement }) : null;
+  const industryMonth = industry ? createIndustryMonth(industry, { runs: config.runs, borrowing: config.borrowing, capital: config.capital, loans: config.loanProducts, enforcement: config.enforcement, thresholds: catalog.thresholds }) : null;
   const depositClearing = industry && markets ? createDepositClearing(config.marketDynamics, markets, industry) : null;
   const loanClearing = industry && markets ? createLoanClearing(config.marketDynamics, markets, industry) : null;
   const fundingNeed = { deposits: config.marketDynamics.deposits.fundingNeed, loans: config.marketDynamics.loans.fundingNeed };
@@ -227,7 +235,9 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   /** The counties' incomes against their areas', and the other banks' evaluations under the Community Reinvestment Act. */
   const incomeAreas = markets && options.assets?.markets ? buildIncomeAreas(config.cra.areas, options.assets.markets) : null;
   const industryCra = industry && industryMonth?.runs ? createIndustryCra(industry, markets, incomeAreas, config.cra, industryMonth.runs.capital) : null;
-  const parts: EngineParts = { config, catalog, calendar, regional, industry, industryMonth, markets, depositClearing, loanClearing, fundingNeed, franchise, processes, supervision, incomeAreas, industryCra, craProducts: craProducts(catalog) };
+  /** The other banks' deposit insurance and size thresholds, and the Deposit Insurance Fund. */
+  const industryAssessments = industry && industryMonth?.runs ? createIndustryAssessments(industry, industryMonth.runs.capital, config.assessments, catalog.thresholds, config.exams, config.credit.concentration, config.loanProducts) : null;
+  const parts: EngineParts = { config, catalog, calendar, regional, industry, industryMonth, markets, depositClearing, loanClearing, fundingNeed, franchise, processes, supervision, incomeAreas, industryCra, craProducts: craProducts(catalog), industryAssessments };
   const sellers = new Map<string, LeadBanks>();
   const sellersFor = (homeState: string): LeadBanks => {
     let found = sellers.get(homeState);
@@ -481,6 +491,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     capital: (state) => capitalView(catalog, industry && industryMonth?.runs ? { model: industry, capital: industryMonth.runs.capital } : null, state),
     cra: (state) => craView(catalog, { franchise, markets, areas: incomeAreas }, state, industryCra && state.industry ? industryCra.byRating(state.industry) : null),
     applications: (state) => applicationsView(catalog, markets, state),
+    insurance: (state) => insuranceView(catalog, state.industry && industryAssessments ? { state: state.industry, assessments: industryAssessments } : null, state),
+    thresholds: (state) => thresholdsView(catalog, state, priceLevel(catalog, state.meta.monthIndex), state.industry && industryAssessments ? industryAssessments.bunching(state.industry) : null),
     programs: (state) => programsView(catalog, state),
     participations: (state) => participationsView(catalog, sellersFor(state.setup.homeState), state),
     advanceMonth: (state) => turn(runner, state),

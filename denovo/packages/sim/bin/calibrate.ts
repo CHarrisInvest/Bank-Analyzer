@@ -32,7 +32,7 @@
  * Reads the starting data from the shipped data assets; nothing is fetched. Exits with an error
  * when a band is missed under the Historical setting, which the bands are for.
  */
-import { calibrationConfig, capitalConfig, cohortsConfig, craConfig, CRA_RATINGS, creditConfig, examsConfig, marketDynamicsConfig, marketStructureConfig, loanProducts, PCA_CATEGORIES, ECONOMIC_VOLATILITIES, industryConfig, macroModelConfig, outlookConfig, tiersConfig, type EconomicVolatility } from '@denovo/config';
+import { assessmentsConfig, ASSESSMENT_PRICINGS, calibrationConfig, capitalConfig, opexConfig, thresholdsConfig, cohortsConfig, craConfig, CRA_RATINGS, creditConfig, examsConfig, marketDynamicsConfig, marketStructureConfig, loanProducts, PCA_CATEGORIES, ECONOMIC_VOLATILITIES, industryConfig, macroModelConfig, outlookConfig, tiersConfig, type EconomicVolatility } from '@denovo/config';
 import { bankSeedsMetaSchema, banksFileSchema, creditUnionsFileSchema, currentDataSchema, decodeColumns, depositModelsFileSchema, depositTamMetaSchema, geoIndexSchema, geoStatesSchema, loanFeeTamMetaSchema, loanFootprintMetaSchema, macroHistoryMetaSchema, macroInitialStateSchema, type MacroInitialState } from '@denovo/data-schema';
 import { runBacktest } from './backtest';
 import { runDepositBacktest } from './deposit-backtest';
@@ -44,7 +44,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { againstBands, buildIncomeAreas, buildIndustryModel, buildMarketModel, createIndustryCra, createMarketState, capitalCounts, createIndustryCapital, createIndustrySupervision, industryCreditParts, buildMacroModel, createIndustryMonth, createIndustryState, createMacroState, industryFailures, industryResults, industryStartChecks, industryTotals, macroMeasures, marketRatesOf, measureMacro, pastRatesOf, measureRecession, NO_CYCLE, type CalibrationRow, type EngineAssets } from '../src/index';
+import { againstBands, buildIncomeAreas, createIndustryAssessments, FUND_AT, thresholdLines, buildIndustryModel, buildMarketModel, createIndustryCra, createMarketState, capitalCounts, createIndustryCapital, createIndustrySupervision, industryCreditParts, buildMacroModel, createIndustryMonth, createIndustryState, createMacroState, industryFailures, industryResults, industryStartChecks, industryTotals, macroMeasures, marketRatesOf, measureMacro, pastRatesOf, measureRecession, NO_CYCLE, type CalibrationRow, type EngineAssets } from '../src/index';
 
 const { values: args } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== '--'),
@@ -141,6 +141,14 @@ function industryLayer(): never {
   console.log(`CRA ratings as filed: ${CRA_RATINGS.map((id) => `${byRating[id]} ${id}`).join(', ')}.`);
   console.log(`${craPass ? 'ok  ' : 'MISS'}  ${'CRA: outstanding, and below satisfactory'.padEnd(42)} ${`${(outstandingShare * 100).toFixed(1)}%, ${(belowShare * 100).toFixed(1)}%`.padStart(12)}   within ${(atStart.outstanding[0] * 100).toFixed(1)}% to ${(atStart.outstanding[1] * 100).toFixed(1)}%, and ${(atStart.belowSatisfactory[0] * 100).toFixed(1)}% to ${(atStart.belowSatisfactory[1] * 100).toFixed(1)}%`);
 
+  // Deposit insurance as the game opens (10 §8): every bank priced from its filings and its ratings, and the fund opened on their insured deposits.
+  const insurance = createIndustryAssessments(model, regulatory, assessmentsConfig, thresholdLines(thresholdsConfig, craConfig.sizes, opexConfig.lines.map((line) => line.id)), examsConfig, creditConfig.concentration, loanProducts);
+  insurance.open(state, 0, 0);
+  const byPricing = ASSESSMENT_PRICINGS.map((_, i) => Array.from(state.assessmentPricing).filter((pricing) => pricing === i).length);
+  const least = (assessmentsConfig.schedules[0]?.established[0]?.[0] ?? 0) / 1e4;
+  const atLeast = Array.from(state.assessmentRate).filter((rate, b) => state.assessmentPricing[b] === ASSESSMENT_PRICINGS.indexOf('establishedSmall') && rate <= least + 1e-12).length;
+  console.log(`Deposit insurance as filed: ${ASSESSMENT_PRICINGS.map((id, i) => `${byPricing[i]} ${id}`).join(', ')}; ${atLeast} established small banks at the least rate; the fund $${((state.fund[FUND_AT.balance] as number) / 1e9).toFixed(1)}B, ${((state.fund[FUND_AT.reserveRatio] as number) * 100).toFixed(2)}% of $${((state.fund[FUND_AT.insured] as number) / 1e12).toFixed(2)} trillion insured.`);
+
   // The first quarter of play (July to September), nothing in the economy moving.
   const month = createIndustryMonth(model);
   for (const daysInMonth of [31, 31, 30]) {
@@ -164,8 +172,14 @@ function industryLayer(): never {
   }
   console.log(`      ${'Efficiency ratio'.padEnd(42)} ${(quarter.efficiencyRatio * 100).toFixed(1).padStart(7)}%`);
   console.log(`      ${'Net charge-offs over loans, a year'.padEnd(42)} ${(quarter.chargeOffRate * 100).toFixed(2).padStart(7)}%`);
+  // A year of assessments at the rates the banks were priced at as the game opens, on their bases of the quarter's last month.
+  const assessed = Array.from(state.assessed).reduce((total, value) => total + value, 0) * 12;
+  const [lowest, highest] = assessmentsConfig.otherBanks.atStart;
+  const assessedPass = assessed >= lowest && assessed <= highest;
+  if (!assessedPass) missed += 1;
+  console.log(`${assessedPass ? 'ok  ' : 'MISS'}  ${'Deposit insurance assessments, a year'.padEnd(42)} ${`$${(assessed / 1e9).toFixed(2)}B`.padStart(8)}   within $${(lowest / 1e9).toFixed(0)}B to $${(highest / 1e9).toFixed(0)}B`);
   if (untied.length > 0) console.log(`Banks that do not tie after the quarter:\n  ${untied.join('\n  ')}`);
-  console.log(missed === 0 ? '\nPASS: the first simulated quarter is within tolerance of the published figures.' : `\n${missed} of ${simulated.length} simulated figures are outside their tolerance.`);
+  console.log(missed === 0 ? '\nPASS: the first simulated quarter is within tolerance of the published figures.' : `\n${missed} of ${simulated.length + 1} simulated figures are outside their tolerance.`);
   process.exit(failures.length > 0 || untied.length > 0 || missed > 0 || !problemsPass || !craPass ? 1 : 0);
 }
 if (args.layer === 'industry') industryLayer();

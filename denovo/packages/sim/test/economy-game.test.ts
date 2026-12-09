@@ -254,13 +254,16 @@ describe('golden hashes, with an economy', () => {
   // Re-pinned 2026-12-09 with applications and charters (docs/spec/24, Phase 6 stage 6): results changed. The same to the cent
   // through its 20th month; its Balanced style's funding rule then applies to the Home Loan Bank, and the bank joins two months
   // later than it did, once its application is granted: $4,389 less equity after ten years (the comment in save.test.ts).
+  // Re-pinned 2026-12-09 with deposit insurance and the thresholds (docs/spec/24, Phase 6 stage 7): results changed. The same to the
+  // cent through its 75th month; the report of its 73rd rated it 4, and from the next quarter the FDIC prices it within composite 4's
+  // bounds of 18 to 32 basis points where it paid 5: $259,274 less equity after ten years (the comment in save.test.ts).
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"b296ee82c76bfd84"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"429f4b76feee26fc"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"9db0fe7b6950b2cc"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"da41aa71c14555a2"`);
   });
 });

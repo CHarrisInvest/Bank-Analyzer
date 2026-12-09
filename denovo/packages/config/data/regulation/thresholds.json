@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "source": "10_capital_and_regulation.md §9, §15; 13_costs_staffing_operations.md §5; appendix_B_parameter_tables.md §9.4; OWNER_DECISIONS.md 6.7.6 to 6.7.8. The thresholds a bank crosses as it grows, in dollars of assets, never indexed during play: $500 million, the annual audit and management's report on internal control (12 CFR 363, on assets at the start of the fiscal year); $1 billion, the auditor's attestation on internal control; $3 billion, the end of the eighteen-month exam cycle (regulation/exams.json) and of the Small Bank Holding Company Policy Statement, with enterprise risk management to match; $10 billion for four consecutive quarter ends, supervision by the CFPB, the large bank's deposit insurance pricing (regulation/assessments.json) and the end of the community bank leverage ratio (regulation/capital.json), with the cap on debit interchange on its own date (fees.json); $50 billion on four quarters' average assets, an insured bank's resolution plan; $100 billion, $250 billion and $700 billion, Categories IV, III and II of the tailoring rules. Each costs once, as it is first crossed, and every year while the bank stands over it, both rising from the first figure at the threshold to the second at `scaleTo`; the CRA's size lines (regulation/cra.json) cost the same way. Appendix B's figures for $1 billion and from $10 billion; judgment figures for $500 million, $3 billion and the CRA's sizes; the second figure at $700 billion is twice appendix B's least. Costs are at opening prices and rise with them, on the operating cost line named (costs/opex.json). A bank within `bunching.below` of a threshold under it holds its growth to `bunching.growthAtMost` a year (14 §6; 10 §9: banks bunch below a costly threshold): the other banks only, and only under $10 billion, whose costs and rules (the interchange cap, the CFPB, the large bank's pricing) the game has; the rules of $50 billion and above are Phase 8's (6.7.8). Judgment figures; a replay of the banks' past has none slow.",
+  "thresholds": [
+    {
+      "id": "audit",
+      "assets": 500000000,
+      "basis": "yearEnd",
+      "oneTime": [100000, 200000],
+      "yearly": [150000, 300000],
+      "scaleTo": 1000000000,
+      "line": "professional",
+      "bunching": null
+    },
+    {
+      "id": "internalControl",
+      "assets": 1000000000,
+      "basis": "yearEnd",
+      "oneTime": [300000, 600000],
+      "yearly": [400000, 800000],
+      "scaleTo": 3000000000,
+      "line": "professional",
+      "bunching": null
+    },
+    {
+      "id": "midsize",
+      "assets": 3000000000,
+      "basis": "yearEnd",
+      "oneTime": [300000, 600000],
+      "yearly": [500000, 1000000],
+      "scaleTo": 10000000000,
+      "line": "salaries",
+      "bunching": null
+    },
+    {
+      "id": "large",
+      "assets": 10000000000,
+      "basis": "fourQuarters",
+      "oneTime": [5000000, 10000000],
+      "yearly": [8000000, 15000000],
+      "scaleTo": 50000000000,
+      "line": "salaries",
+      "bunching": { "below": 0.1, "growthAtMost": 0.02 }
+    },
+    {
+      "id": "resolutionPlan",
+      "assets": 50000000000,
+      "basis": "averageFourQuarters",
+      "oneTime": [5000000, 15000000],
+      "yearly": [15000000, 30000000],
+      "scaleTo": 100000000000,
+      "line": "professional",
+      "bunching": null
+    },
+    {
+      "id": "categoryFour",
+      "assets": 100000000000,
+      "basis": "averageFourQuarters",
+      "oneTime": [50000000, 100000000],
+      "yearly": [60000000, 120000000],
+      "scaleTo": 250000000000,
+      "line": "salaries",
+      "bunching": null
+    },
+    {
+      "id": "categoryThree",
+      "assets": 250000000000,
+      "basis": "averageFourQuarters",
+      "oneTime": [50000000, 150000000],
+      "yearly": [100000000, 200000000],
+      "scaleTo": 700000000000,
+      "line": "salaries",
+      "bunching": null
+    },
+    {
+      "id": "categoryTwo",
+      "assets": 700000000000,
+      "basis": "averageFourQuarters",
+      "oneTime": [150000000, 300000000],
+      "yearly": [300000000, 600000000],
+      "scaleTo": 1400000000000,
+      "line": "salaries",
+      "bunching": null
+    }
+  ],
+  "cra": {
+    "intermediate": {
+      "oneTime": [25000, 50000],
+      "yearly": [50000, 100000],
+      "scaleTo": 1609000000,
+      "line": "professional"
+    },
+    "large": {
+      "oneTime": [150000, 300000],
+      "yearly": [250000, 500000],
+      "scaleTo": 10000000000,
+      "line": "professional"
+    }
+  }
+}

@@ -380,7 +380,8 @@ describe('a game priced by policy', () => {
 });
 
 describe('a bank in the county markets, priced by policy', () => {
-  const among = createEngine(config, { checkInvariants: true, assets: { ...fixtureAssets(), industry: industryFixture(), markets: marketsFixture() } });
+  // Markets of pricing alone: the fixture's larger bank sits just under $10 billion, where the other banks slow their growth (2026-12-09: Phase 6 stage 7), which would leave the bank run by hand more of its counties' money.
+  const among = createEngine({ ...config, thresholds: { ...config.thresholds, thresholds: config.thresholds.thresholds.map((threshold) => ({ ...threshold, bunching: null })) } }, { checkInvariants: true, assets: { ...fixtureAssets(), industry: industryFixture(), markets: marketsFixture() } });
   const founded: NewGameSetup = { seed: 'POLICY-2', bankName: 'Sycamore Bank', homeState: 'CA', countyName: 'Larch', homeCounty: 1, countyDeposits: 316_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000) };
   const run = (style: 'handsOn' | 'balanced' | 'chair') => {
     const game = among.newGame({ ...founded, style });

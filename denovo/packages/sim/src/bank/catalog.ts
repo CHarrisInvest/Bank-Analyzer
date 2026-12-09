@@ -11,6 +11,8 @@ import { createVintageRules, type VintageRules } from '../kernels/loan-grid';
 import { smmFromCpr } from '../kernels/loan-kernels';
 import { buildCreditModel, vintageAges, type CreditModel } from '../credit/model';
 import { buildMacroModel, type MacroModel } from '../macro/state';
+import { loanMixCategory } from './assessment';
+import { thresholdLines, type ThresholdLine } from './thresholds';
 
 export type { BankConfig };
 
@@ -214,6 +216,10 @@ export interface Catalog {
   readonly pipelineSlots: number;
   /** Which loan and deposit products each business model opens with, by product position. */
   readonly models: Readonly<Record<BusinessModel, { readonly loans: readonly boolean[]; readonly deposits: readonly boolean[] }>>;
+  /** Per loan product: the weighted charge-off rate of its category in deposit insurance's loan mix index, percent a year; 0 for a product in none (10 §8). */
+  readonly loanMixRate: Float64Array;
+  /** The size thresholds a bank crosses as it grows, the act's sizes among them, from the smallest (10 §9). */
+  readonly thresholds: readonly ThresholdLine[];
 }
 
 /** Position of a security class and designation among the securities ladders. */
@@ -584,7 +590,14 @@ export function buildCatalog(config: BankConfig): Catalog {
     const terms = config.hedges.instruments[swap];
     if (policies.rateRisk.house.swapMonths < terms.shortestMonths || policies.rateRisk.house.swapMonths > terms.longestMonths) throw new RangeError(`player/policies.json: the house writes swaps of ${policies.rateRisk.house.swapMonths} months, and a ${swap} runs ${terms.shortestMonths} to ${terms.longestMonths}`);
   }
+  const loanMixRate = Float64Array.from(config.loanProducts, (p) => {
+    const category = loanMixCategory(config.assessments, p.callReport.rcLine);
+    return category === null ? 0 : config.assessments.loanMix.rates[category];
+  });
+  const thresholds = thresholdLines(config.thresholds, config.cra.sizes, config.opex.lines.map((line) => line.id));
   return {
+    loanMixRate,
+    thresholds,
     config,
     chart,
     roles: config.coa.roles,

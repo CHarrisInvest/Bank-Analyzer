@@ -138,6 +138,55 @@ export interface IndustryState {
    */
   craRating: Uint8Array;
   craNext: Int32Array;
+  /**
+   * Deposit insurance (10 §8), by bank: the rate the FDIC priced it at for the quarter, decimal a
+   * year on its assessment base; the rate it was priced at as the game opened, which its filed
+   * costs already hold (its costs move by the difference); the month's assessment, dollars; and
+   * how it is priced (`ASSESSMENT_PRICINGS`). All nothing until the game first prices the banks.
+   */
+  assessmentRate: Float64Array;
+  assessmentStart: Float64Array;
+  assessed: Float64Array;
+  assessmentPricing: Uint8Array;
+  /**
+   * Size thresholds (10 §9), by bank, as bits in the order of the catalog's thresholds: those it
+   * stands over; those it stood over as the game opened, whose costs its filings hold; those it
+   * has crossed and built for. What it spends a year on those it crossed in the game, and once on
+   * one it has just crossed (paid with the coming month's costs), dollars.
+   */
+  stepCovered: Uint32Array;
+  stepStart: Uint32Array;
+  stepBuilt: Uint32Array;
+  stepYearly: Float64Array;
+  stepDue: Float64Array;
+  /** Bank × `YEAR_ENDS`: its assets at the last December 31s, the latest first, dollars; those before the game read back from its own pace of growth. */
+  yearAssets: Float64Array;
+  /**
+   * The Deposit Insurance Fund (10 §8): its balance, insured deposits and reserve ratio as last
+   * measured, and what the quarter so far has brought (`FUND_AT`), dollars; and its record by
+   * quarter, the oldest first.
+   */
+  fund: Float64Array;
+  fundHistory: FundQuarter[];
+}
+
+/** December 31s of assets kept for every bank: the four-year growth deposit insurance reads. */
+export const YEAR_ENDS = 5;
+
+/** The fund's figures, in the order `IndustryState.fund` keeps them. */
+export const FUND_SLOTS = ['balance', 'insured', 'reserveRatio', 'opened', 'assessed', 'income', 'costs', 'losses'] as const;
+export const FUND_AT = Object.fromEntries(FUND_SLOTS.map((id, i) => [id, i])) as Readonly<Record<(typeof FUND_SLOTS)[number], number>>;
+
+/** A quarter of the fund: its balance, insured deposits and reserve ratio at the quarter's end, and what the quarter brought in and paid out. Dollars. */
+export interface FundQuarter {
+  readonly month: number;
+  readonly balance: number;
+  readonly insured: number;
+  readonly reserveRatio: number;
+  readonly assessed: number;
+  readonly income: number;
+  readonly costs: number;
+  readonly losses: number;
 }
 
 /** Puts what rounding left over on the largest of `count` cells from `start`, so that they add up to `total`. */
@@ -286,6 +335,18 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates, pa
     enforcementSince: new Int32Array(n).fill(-1),
     craRating: new Uint8Array(n),
     craNext: new Int32Array(n).fill(-1),
+    assessmentRate: new Float64Array(n),
+    assessmentStart: new Float64Array(n),
+    assessed: new Float64Array(n),
+    assessmentPricing: new Uint8Array(n),
+    stepCovered: new Uint32Array(n),
+    stepStart: new Uint32Array(n),
+    stepBuilt: new Uint32Array(n),
+    stepYearly: new Float64Array(n),
+    stepDue: new Float64Array(n),
+    yearAssets: new Float64Array(n * YEAR_ENDS),
+    fund: new Float64Array(FUND_SLOTS.length),
+    fundHistory: [],
   };
   // Each book starts lent to the tiers its bank's standards approve.
   books.forEach((book, p) => {
@@ -500,10 +561,23 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
     [state.enforcementSince, n],
     [state.craRating, n],
     [state.craNext, n],
+    [state.assessmentRate, n],
+    [state.assessmentStart, n],
+    [state.assessed, n],
+    [state.assessmentPricing, n],
+    [state.stepCovered, n],
+    [state.stepStart, n],
+    [state.stepBuilt, n],
+    [state.stepYearly, n],
+    [state.stepDue, n],
+    [state.yearAssets, n * YEAR_ENDS],
+    [state.fund, FUND_SLOTS.length],
   ];
   if (lengths.some(([list, length]) => !list || list.length !== length)) return 'this save was made with a different set of banks or loan books';
   if (!Number.isFinite(state.startStress) || !Number.isInteger(state.creditMonths) || state.creditMonths < 0) return 'the banks of the save are not valid';
   if (!Number.isFinite(state.depositReference)) return 'the banks of the save are not valid';
+  const quarter = (entry: FundQuarter) => entry !== null && typeof entry === 'object' && Number.isInteger(entry.month) && [entry.balance, entry.insured, entry.reserveRatio, entry.assessed, entry.income, entry.costs, entry.losses].every((value) => Number.isFinite(value));
+  if (!Array.isArray(state.fundHistory) || !state.fundHistory.every(quarter) || !state.fund.every((value) => Number.isFinite(value))) return 'the deposit insurance fund of the save is not valid';
   if (!Number.isFinite(state.policyRate) || !Number.isInteger(state.resultsAt) || state.resultsAt < 0 || state.resultsAt >= RESULT_MONTHS) return 'the banks of the save are not valid';
   return null;
 }
