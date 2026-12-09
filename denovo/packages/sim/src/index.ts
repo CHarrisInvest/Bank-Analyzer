@@ -492,7 +492,7 @@ export { fanPath, scenarioPath, SCENARIOS, type CustomShock, type Scenario, type
 export { FAN_FIGURES, type Fan, type FanFigure, type Forecast, type ForecastRequest } from './game/loop';
 export { againstBands, macroMeasures, type CalibrationRow } from './macro/calibration';
 export { buildIndustryModel, industryCreditParts, TIER_SETS, type BookModel, type IndustryAssets, type IndustryCreditParts, type IndustryModel, type SheetLayout, type TierSet } from './industry/model';
-export { approvedMix, createIndustryCredit, standardsAt, type IndustryCredit, type IndustryCreditEnv, type Tightening } from './industry/credit';
+export { approvedMix, createConcentrationMeasure, createIndustryCredit, standardsAt, type ConcentrationMeasure, type CreditConcentration, type IndustryCredit, type IndustryCreditEnv, type Tightening } from './industry/credit';
 export { createIndustryState, industryFailures, bookIndex, bookReference, floatingShareOf, FUND_AT, FUND_SLOTS, industryStateProblem, RESULT_AT, RESULT_LINES, RESULT_MONTHS, SPECIAL_AT, SPECIAL_SLOTS, TIE_TOLERANCE, YEAR_ENDS, type FailedBank, type FundQuarter, type IndustryState, type PastRates, type ResultLine } from './industry/state';
 export { failuresView, postMortemView, FAILURE_CAUSES, POST_MORTEM_EVENTS, type ClosedBankView, type FailureCause, type FailuresView, type PostMortemEvent, type PostMortemView } from './game/failure-views';
 export { openBanks } from './industry/selectors';

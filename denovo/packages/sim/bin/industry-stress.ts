@@ -4,7 +4,10 @@
  * no player in their markets, through the forecast's severely adverse scenario from the first
  * month. It passes when the worst quarter of every kind of loan the banks hold much of is
  * within the band of appendix B's severe-recession figure for the product that stands for it,
- * and every bank's books tie at the end.
+ * the banks closed in its worst year are within 6.P7's share of all of them, those closed stand
+ * above the industry in commercial real estate, uninsured deposits and how long their securities
+ * run (of the banks that hold any), and every bank's books tie at the end
+ * (`regulation/resolution.json`, `checks`).
  *
  * The economy is made to follow the scenario by the engine's test override; the game never does.
  */
@@ -84,7 +87,7 @@ export function runIndustryStress(options: StressOptions, fail: (message: string
   };
   const critical = () => Array.from({ length: n }, (_, b) => b).filter((b) => model.filed[b] === 1 && equityShare(b) < CRITICAL).length;
   const startOwed = owedBy(new Float64Array(B)).slice();
-  // What each bank was as the scenario opened: its commercial real estate over its loans, its uninsured deposits over its domestic deposits, and how long its securities run (years). The banks that fail must stand above the industry in each.
+  // What each bank was as the scenario opened: its commercial real estate over its loans, its uninsured deposits over its domestic deposits, and how long its securities run (years; none for a bank that holds no securities). The banks that fail must stand above the industry in each.
   const creLines = examsConfig.otherBanks.commercialRealEstateBooks.map((id) => books.find((book) => book.id === id)?.line ?? -1).filter((line) => line >= 0);
   const domesticLines = sheet.deposits.filter((entry) => entry.type !== 'foreign').map((entry) => entry.line);
   const Q = model.securitiesBuckets.length;
@@ -101,7 +104,7 @@ export function runIndustryStress(options: StressOptions, fail: (message: string
       held += state.securities[b * Q + q] as number;
       months += (state.securities[b * Q + q] as number) * (industryConfig.behavior.securities.reinvestAtMonths[q] as number);
     }
-    return { cre: loans > 0 ? cre / loans : 0, uninsured: domestic > 0 ? (state.uninsured[b] as number) / domestic : 0, duration: held > 0 ? months / held / MONTHS_PER_YEAR : 0 };
+    return { cre: loans > 0 ? cre / loans : 0, uninsured: domestic > 0 ? (state.uninsured[b] as number) / domestic : 0, duration: held > 0 ? months / held / MONTHS_PER_YEAR : null };
   });
   const banksAtStart = Array.from({ length: n }, (_, b) => b).filter((b) => model.filed[b] === 1).length;
   const allLoans = startOwed.reduce((sum, owed) => sum + owed, 0);
@@ -205,10 +208,14 @@ export function runIndustryStress(options: StressOptions, fail: (message: string
   const [lowShare, highShare] = resolutionConfig.checks.severeWorstYearShare;
   const worstShare = banksAtStart > 0 ? worst / banksAtStart : 0;
   const failuresPass = (worstShare >= lowShare && worstShare <= highShare) || !resolutionConfig.checks.held.severe;
-  const mean = (list: readonly number[], pick: (b: number) => number) => (list.length > 0 ? list.reduce((total, b) => total + pick(b), 0) / list.length : 0);
+  /** The mean of a trait over the banks that have it: how long securities run is no trait of a bank that holds none. */
+  const mean = (list: readonly number[], pick: (b: number) => number | null) => {
+    const values = list.map(pick).filter((value): value is number => value !== null);
+    return values.length > 0 ? values.reduce((total, value) => total + value, 0) / values.length : 0;
+  };
   const everyBank = Array.from({ length: n }, (_, b) => b).filter((b) => model.filed[b] === 1);
   const closedBanks = failed.map((entry) => entry.bank);
-  const traits = (['cre', 'uninsured', 'duration'] as const).map((trait) => ({ trait, failed: mean(closedBanks, (b) => traitsAtStart[b]?.[trait] ?? 0), all: mean(everyBank, (b) => traitsAtStart[b]?.[trait] ?? 0) }));
+  const traits = (['cre', 'uninsured', 'duration'] as const).map((trait) => ({ trait, failed: mean(closedBanks, (b) => traitsAtStart[b]?.[trait] ?? null), all: mean(everyBank, (b) => traitsAtStart[b]?.[trait] ?? null) }));
   const traitsMet = closedBanks.length > 0 && traits.every((entry) => entry.failed > entry.all);
   const traitsPass = traitsMet || !resolutionConfig.checks.held.severe;
   const worstMet = worstShare >= lowShare && worstShare <= highShare;
@@ -219,7 +226,7 @@ export function runIndustryStress(options: StressOptions, fail: (message: string
   const assetsFailed = failed.reduce((total, entry) => total + entry.assets, 0);
   console.log(`${markOf(worstMet)}  Banks closed by year of the scenario: ${byYear.join(', ')}; the worst year ${pct(worstShare)} of the ${banksAtStart} banks (${pct(lowShare, 0)} to ${pct(highShare, 0)}). ${[...kinds.entries()].map(([kind, count]) => `${count} ${kind}`).join(', ')}; ${failed.filter((entry) => entry.lossShare).length} with loss share; they cost $${(cost / 1e9).toFixed(1)}B, ${assetsFailed > 0 ? pct(cost / assetsFailed) : '-'} of their $${(assetsFailed / 1e9).toFixed(0)}B of assets.`);
   if (!resolutionConfig.checks.held.severe) console.log('      ("miss": shown, and not held in the chain: regulation/resolution.json, checks.held)');
-  console.log(`${markOf(traitsMet)}  The banks closed against every bank as the scenario opened: ${traits.map((entry) => `${entry.trait === 'cre' ? 'commercial real estate' : entry.trait === 'uninsured' ? 'uninsured deposits' : 'securities\' years'} ${entry.trait === 'duration' ? entry.failed.toFixed(2) : pct(entry.failed)} against ${entry.trait === 'duration' ? entry.all.toFixed(2) : pct(entry.all)}`).join('; ')}.`);
+  console.log(`${markOf(traitsMet)}  The banks closed against every bank as the scenario opened: ${traits.map((entry) => `${entry.trait === 'cre' ? 'commercial real estate' : entry.trait === 'uninsured' ? 'uninsured deposits' : 'securities\' years (of the banks that hold any)'} ${entry.trait === 'duration' ? entry.failed.toFixed(2) : pct(entry.failed)} against ${entry.trait === 'duration' ? entry.all.toFixed(2) : pct(entry.all)}`).join('; ')}.`);
   // By the rules' capital (10 §2-§4), as the game measures it: what closing for capital will meet.
   const categories = (counts: ReturnType<typeof capitalCounts>) => PCA_CATEGORIES.map((category, i) => `${counts.byCategory[i]} ${category}`).join(', ');
   console.log(`By capital category at the start: ${categories(categoriesAtStart)}. At the end: ${categories(capitalCounts(model, regulatory, state))}.`);

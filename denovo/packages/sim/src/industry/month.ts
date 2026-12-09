@@ -18,7 +18,7 @@ import { MONTHS_PER_YEAR } from '../core/time';
 import { bunchingCap } from '../bank/thresholds';
 import { createLoanFlows, createLoanProductParams } from '../kernels/loan-grid';
 import { accrueOnAverage, ageSeasoning, beginMonth, loanTotals, originate, runoff } from '../kernels/loan-kernels';
-import { approvedMix, createIndustryCredit, standardsAt, type IndustryCreditEnv, type Tightening } from './credit';
+import { approvedMix, createConcentrationMeasure, createIndustryCredit, standardsAt, type IndustryCreditEnv, type Tightening } from './credit';
 import { TIER_SETS, type IndustryModel } from './model';
 import { createIndustryRuns, type IndustryFundingParts, type IndustryRuns } from './runs';
 import { bookIndex, bookReference, RESULT_AT, RESULT_LINES, RESULT_MONTHS, SPECIAL_AT, type IndustryState } from './state';
@@ -199,7 +199,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
   const chargedOff = new Float64Array(n * B);
   /** True between a month's `runOff` and its `resolve`. */
   let ranOff = false;
-  const credit = createIndustryCredit(model);
+  const credit = createIndustryCredit(model, runs && funding?.concentration ? { totalCapital: (state, b) => runs.capital.measure(state, b).totalCapital, measure: createConcentrationMeasure(model, funding.concentration.guidance, funding.concentration.books) } : null);
   /** What a bank under an enforcement action does to turn around (14 §4.5); none where the month was built without the enforcement config. */
   const turnaround = funding?.enforcement ? { from: ENFORCEMENT_ACTIONS.indexOf(funding.enforcement.otherBanks.turnaroundFrom), standardsTighter: funding.enforcement.otherBanks.standardsTighter, growthAtMost: funding.enforcement.otherBanks.growthAtMost, costsPerMonth: funding.enforcement.otherBanks.costsTowardPeersMonths > 0 ? 1 / funding.enforcement.otherBanks.costsTowardPeersMonths : 0 } : null;
   /** By bank: the middle noninterest expense over assets of its peer group as filed, which a bank turning around cuts its own toward. */

@@ -7137,3 +7137,66 @@ long securities gain, so a bank long in them is not weakened by this scenario as
 stage either finds it in the banks that fail or recommends judging that trait in the stress test of runs,
 where the pattern of 2023 is already held. A figure moved is a figure of `industry/books.json` or
 `regulation/resolution.json`, with the reason in the stage's entry.
+
+### 2026-12-09 — Phase 6 stage 9: the tail of the other banks' losses in a downturn (`14_ai_banks_and_competition.md` §4.5, §5; `22_calibration_and_validation.md` §4; `OWNER_DECISIONS.md` 6.P7, 6.8.10, 6.8.10A)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 11 of 11 steps. Nothing in the data pipeline changed. Saves are version 45, unchanged: no
+state was added. No screen changed. Built on stage 8's branch (pull request #383), which waits to be merged.
+
+**What was built.**
+
+- **What a downturn adds is spread by the bank** (`industry/credit.ts`): by its standing against its peers,
+  now held within 0.5 and 10, and on construction and commercial real estate by its concentration past the
+  supervisors' guidance (1 + 3 for each multiple past it, to at most 5), measured as examiners measure it on
+  its total capital as the month opens. The month reads every book first, then scales the weights book by
+  book so that what the economy adds to the industry's paying loans is the model's: the weakest take more,
+  the rest less.
+- **A bad record fades more slowly while the economy is bad**: 5% of its distance a year in a severe
+  recession, 35% in ordinary times, in proportion to the credit model's stress between.
+- **One measure of concentration** (`createConcentrationMeasure`), read by the banks' exams, their deposit
+  insurance and now their credit; the month takes it with the banks' capital (`IndustryFundingParts.concentration`).
+- **The failure check**: the severe recession is held (`checks.held.severe`): 2% to 4% of the banks closed in
+  its worst year, those closed above the industry in commercial real estate, uninsured deposits and how long
+  their securities run, the last now among the banks that hold securities.
+
+**Deviations and what was left out.**
+
+- A recession that is not severe is still shown and not held (6.9.4): no setting of the tail brings it to
+  tens, for today's banks earn their way through one. Acceptance's 30 × 20 measures it beside history.
+- The concentration sharpens what the economy adds to a bank's losses, not the model's answer to the cycle
+  as for the player's bank: the banks read the model once for the whole industry. A month built without the
+  banks' capital (a tool's, a test's) spreads by standing alone.
+- The weights are scaled before the bank's own multiples (its standards, its area): the industry's added
+  defaults are the model's to within what those move.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 6.9.1 to 6.9.5; 6.9.4 departs from what 6.8.10A
+expected and is listed in `STATUS.md`). Judgment figures are in `industry/books.json` (`behavior.credit.record`,
+`behavior.credit.concentration`); the check's in `regulation/resolution.json`. Five settings were tried on the
+severe recession and the failure check: a standing cap of 8 with concentration to 4 times closed 85 in the
+worst year (the band's edge); 10 with 5 times, 95; heavier tails, or the least weight cut to 0.2, left the
+recessions that are not severe where they were.
+
+**Measured.** The severe recession and the failure check against stage 8 (`58771f3`); the forecast's adverse
+scenario forced on every bank (a probe, not in the chain); the chain's ten-year game, turn about.
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 11 of 11, 1,483 unit tests (stage 8) | 11 of 11, 1,486 unit tests, 32 browser tests; the credit model, the industry at the start, the stress test of runs and the betas (0.39 rising, 0.24 falling) as before; the chain's game 218 ms a month, a forecast 105 ms, a preview 113 ms, the save 24.7 MB |
+| Severe recession: banks closed by year; the worst year | 8, 16, 25, 11; 0.59% of 4,239 (shown) | 9, 79, 101, 24; 2.38% (held, 2% to 4%); history's 2010: 2.05% |
+| Those closed against every bank: commercial real estate; uninsured deposits; securities' years | 22.7% against 25.1%; 21.5% against 26.5%; 6.65 against 7.67 | 35.3% against 25.1%; 27.2% against 26.5%; 8.15 against 7.88 (of the banks holding any) |
+| What they cost the fund | $0.1B, 0.75% of $19B; 18 with loss share | $10.8B, 2.88% of $374B; 93 with loss share |
+| Its worst quarter: all loans; of appendix B, office, retail, industrial, apartments, home construction, land | 2.93%; 0.98, 1.07, 1.51, 1.46, 0.69, 0.61 | 3.16%; 1.15, 1.25, 1.77, 1.85, 0.84, 0.76 (band 0.5 to 2.25) |
+| Problem banks at each year's end | 51, 92, 310, 394 | 62, 180, 446, 504 |
+| Failure check, 3 seeds × 10 years: years without a recession; worst years of four mild recessions and a moderate one | 3.1 a year; 6, 2, 3, 6; 6 | 3.2 a year (held); 6, 4, 3, 9; 6 (shown) |
+| The adverse scenario forced on every bank: closed by year; return on assets | | 7, 8, 7, 6; 0.93%, 1.09%, 1.38%, 1.38% |
+| Backtest of 2024 to 2026: leverage in band; charge-offs in band | 37.8%; 84.5% | 37.8%; 84.7% |
+| The ten-year game: assets, deposits, equity after ten years; quarter to June 2029; other banks closed | $197.7M, $158.6M, $38.6M; $0.55M; 42 | $197.8M, $158.6M, $38.6M; $0.55M; 54 |
+| A month of it, every invariant checked (`sim:run`, turn about) | 221, 227 ms | 210, 237 ms |
+| A forecast, a preview, the save | 87, 82 ms; 111, 89 ms; 24.7 MB | 82, 96 ms; 91, 90 ms; 24.7 MB |
+| The pinned games | | the same to the cent: neither has other banks, and both pinned hashes hold |
+| Its last hash | `552b0ebe781991cc` | `fa4699baed0b341e` |
+
+What the stages after will meet: the severe recession's failures are held now, so a change to the other
+banks' credit, capital or costs moves a check of the chain; and 6.9.4 is the owner's to read, with the
+recessions that are not severe measured at acceptance.

@@ -15,6 +15,7 @@ import { examCycle, judgeExam, ratingsFrom, RATING_SLOTS, scoreExam, storeRating
 import type { Rng } from '../core/rng';
 import { MONTHS_PER_YEAR } from '../core/time';
 import type { IndustryCapital } from './capital';
+import { createConcentrationMeasure } from './credit';
 import type { IndustryModel } from './model';
 import { RESULT_AT, RESULT_LINES, RESULT_MONTHS, type IndustryState } from './state';
 
@@ -54,14 +55,8 @@ export function createIndustrySupervision(model: IndustryModel, capital: Industr
   const L = sheet.count;
   const R = RESULT_LINES.length;
   const lineOf = new Map(sheet.columns.map((column, line) => [column, line]));
-  const bookLines = (ids: readonly string[]) =>
-    ids.map((id) => {
-      const book = books.find((entry) => entry.id === id);
-      if (!book) throw new RangeError(`regulation/exams.json: no book "${id}" among the banks' loans`);
-      return book.line;
-    });
-  const creLines = bookLines(exams.otherBanks.commercialRealEstateBooks);
-  const constructionLines = bookLines(exams.otherBanks.constructionBooks);
+  /** What examiners read of a bank's construction and commercial real estate against the guidance, as the banks' credit model reads it too. */
+  const concentrationOf = createConcentrationMeasure(model, guidance, exams.otherBanks);
   /** By book: what a dollar of it loses in a year through the cycle, from the product that stands for it: charge-offs are judged against the bank's own mix of loans. */
   const throughCycle = Float64Array.from(books, (book) => loanProducts.find((product) => product.id === model.config.books[book.id]?.product)?.credit.ttcNco ?? 0);
   const liquidLines = [sheet.cash, lineOf.get('fedFundsSold'), ...sheet.debtSecurities].filter((line): line is number => line !== undefined);
@@ -120,7 +115,7 @@ export function createIndustrySupervision(model: IndustryModel, capital: Industr
       tangibleEquityAllIn: measured.tangibleEquityAllInRatio,
       classified: ratio(measured.pastDue + oreo, measured.tier1 + measured.allowance),
       chargeOffs: ratio(year(state, bank, RESULT_AT.chargeOffs), throughCycleLoss(state, bank) * peer),
-      concentration: total > 0 ? Math.max(sum(state, bank, creLines) / (guidance.commercialRealEstate.ofCapital * total), sum(state, bank, constructionLines) / (guidance.construction.ofCapital * total)) : 0,
+      concentration: concentrationOf(state, bank, total),
       breaches: null,
       // The other banks keep no compliance programs and are given no findings: management is judged on the rest.
       findings: null,

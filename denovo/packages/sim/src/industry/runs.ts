@@ -12,7 +12,7 @@
  * borrowing: the bank has run out of liquidity, and is kept open until resolution is built.
  */
 import type { ThresholdLine } from '../bank/thresholds';
-import { CAMELS_COMPONENTS, PCA_CATEGORIES, type BorrowingConfig, type CapitalConfig, type EnforcementConfig, type LoanProduct, type ResolutionConfig, type RunsConfig } from '@denovo/config';
+import { CAMELS_COMPONENTS, PCA_CATEGORIES, type BorrowingConfig, type CapitalConfig, type CreditConfig, type EnforcementConfig, type ExamsConfig, type LoanProduct, type ResolutionConfig, type RunsConfig } from '@denovo/config';
 import { RATING_SLOTS } from '../bank/camels';
 import { createIndustryCapital, type IndustryCapital } from './capital';
 import { runScore, stepRun, type RunTraits } from '../bank/runs';
@@ -32,6 +32,8 @@ export interface IndustryFundingParts {
   readonly thresholds?: readonly ThresholdLine[];
   /** Failure and resolution: a bank short of capital renews no brokered deposits (10 §10). Every bank renews them where left out. */
   readonly resolution?: ResolutionConfig;
+  /** The supervisors' guidance on concentration and the books examiners read it on: what a downturn adds to a bank's construction and commercial real estate rises with it (14 §5). No bank's does where left out. */
+  readonly concentration?: { readonly guidance: CreditConfig['concentration']; readonly books: ExamsConfig['otherBanks'] };
 }
 
 /** What a bank could borrow, dollars, as `IndustryRuns.room` reckons it. */

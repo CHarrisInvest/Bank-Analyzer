@@ -4,16 +4,17 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**As of 2026-12-09, Phase 6 stages 1 to 8 (capital in full; CAMELS and examinations; compliance
+**As of 2026-12-09, Phase 6 stages 1 to 9 (capital in full; CAMELS and examinations; compliance
 programs, concentrations and findings; enforcement, prompt corrective action and the de novo period;
-CRA; applications and charters; assessments, the fund, thresholds and step costs; failure and resolution)
-are done.** Stages 1 to 7 were merged into `de-novo` (pull requests #377 to #382; stage 7 as `4f28082`);
-stage 8 waits in pull request #383 into `de-novo` to be merged (the log, "Phase 6 stage 8"); its checks passed on GitHub. The Phase 6 plan
+CRA; applications and charters; assessments, the fund, thresholds and step costs; failure and resolution;
+the tail of the other banks' losses in a downturn) are done.** Stages 1 to 7 were merged into `de-novo`
+(pull requests #377 to #382; stage 7 as `4f28082`); stage 8 waits in pull request #383 into `de-novo` to be
+merged (the log, "Phase 6 stage 8"; its checks passed on GitHub), and stage 9, built on stage 8's branch,
+waits in a pull request of its own into `de-novo`, behind it (the log, "Phase 6 stage 9"): merge #383 first. The Phase 6 plan
 is in the log ("Phase 6 plan", 2026-12-08), and the owner answered its seven decisions as recommended
-(`OWNER_DECISIONS.md` 6.P1 to 6.P7). Stage 8 found that a recession closes too few banks for two of 6.P7's
-failure checks, which are shown and not held; the owner answered 6.8.10 as recommended (6.8.10A): **next is
-Phase 6 stage 9, the tail of the other banks' losses in a downturn** (the log, "Owner's decision on 6.8.10"),
-and the plan's stages from 9 on move by one.
+(`OWNER_DECISIONS.md` 6.P1 to 6.P7); the owner's answer to 6.8.10 (6.8.10A) added stage 9 and moved the
+plan's stages from 9 on by one. **Next is Phase 6 stage 10, Policy and Delegated modes.** Stage 9 holds the
+severe recession's failure check and leaves the one on recessions that are not severe shown (6.9.4, below).
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -68,8 +69,11 @@ Phase 6 follows the plan in the log, "Phase 6 plan" (2026-12-08), as the owner a
 | 6 | Applications and charters: one engine for every application, with its months, cost and odds from capital, the composite, the CRA rating and a memorandum; branches, guaranteed lending (and an approval withdrawn), Home Loan Bank membership, the brokered deposit waiver, an amended de novo plan, a charter conversion and a host state's notice; the discount window's primary and secondary credit; reciprocal deposits read the rating; the charter's assessments and Reserve Bank stock | `26856ec` (pull request #381, merged as `16307a8`) |
 | 7 | Assessments, the fund, thresholds and step costs: deposit insurance priced for every bank (newly insured by risk category, the established small bank's scorecard, the large bank's), brokered deposits in it, a problem bank's higher rate; the Deposit Insurance Fund and its reserve ratio choosing the schedule; the size thresholds with their one-time and yearly costs, the act's sizes among them; the other banks slowing under $10 billion and above | `f458dca` (pull request #382, merged as `4f28082`) |
 | 8 | Failure and resolution: the other banks closed for capital or liquidity, marketed, bid for by the banks in or beside their counties and resolved the least costly way (the whole bank, every deposit, the insured deposits, a payoff; loss share in a crisis); one bank taking over another's books and offices; the fund's losses; the systemic risk exception and its special assessment; the other banks' window and brokered deposits reading their ratings; turnaround cutting costs; the player's post-mortem; the failure check (`--layer failures`) | `d3eb470`, `5432802` (pull request #383, waiting to be merged) |
+| 9 | The tail of the other banks' losses in a downturn (added by the owner, 6.8.10A): what a downturn adds spread by a bank's standing against its peers (up to ten times) and its concentration in construction and commercial real estate past the guidance (up to five times), the industry's book taking what the model adds; a bad record fading slowly in a severe recession; the severe recession's failure check held | a pull request into `de-novo`, behind #383 |
 
 The checks on GitHub passed for stage 1's commit (`f1094ad6`) on pull request #377: "De Novo checks" and "Checks". For stage 2 they failed on its first commit (`3fdace24`, the forecast's speed test at 170 ms against 150) and passed on the second (`f663591f`), which made the forecast faster. They passed for stage 3's commit (`d2207d8`) on pull request #378: "De Novo checks" and "Checks". They passed for stage 4's commit (`8c77cd1`) on pull request #379: "De Novo checks" and "Checks". They passed for stage 5's commit (`920ed6e`) on pull request #380: "De Novo checks" and "Checks"; it was merged into `de-novo` as `d1cf695`, whose checks passed too. They passed for stage 6's commit (`26856ec`) on pull request #381: "De Novo checks" and "Checks"; it was merged into `de-novo` as `16307a8`. They passed for stage 7's commit (`f458dca`) on pull request #382: "De Novo checks" and "Checks"; "De Novo checks" then failed on the next (`6cd414c`, which changed `STATUS.md` alone) on a property test of the funding waterfall that drew a case it had never met: selling all that no pledge held, just after an advance took the last of its room, left the pledge a cent short. The waterfall was mended in the commit after, and the edge given a test of its own; pull request #382 was merged into `de-novo` as `4f28082`, whose "De Novo checks" passed. They passed for stage 8's commit (`5432802`) on pull request #383: "De Novo checks" and "Checks".
+
+Stage 9 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, 1,486 unit tests; the severe recession closes 2.38% of the banks in its worst year, held (6.P7: 2% to 4%), those closed above the industry in commercial real estate (35.3% against 25.1%), uninsured deposits (27.2% against 26.5%) and how long their securities run (8.15 years against 7.88, of the banks that hold any); the failure check's 21 years without a recession average 3.2 failures, its recessions that are not severe shown (6.9.4); both backtests (the other banks' leverage 37.8% in band, as before), the credit model, the stress test of runs and the industry at the start pass; the default game earns $0.55M in the quarter to June 2029 as before, and 54 other banks close over its ten years (42 before); a ten-year game holds every invariant at 218 ms a month on that machine, with a forecast in 105 ms, a preview in 113 ms and a save of 24.7 MB; 32 browser tests, screenshots not compared. Saves are version 45, unchanged.
 
 Stage 8 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, the failure check (`--layer failures`) a new one, 1,483 unit tests; both backtests (the other banks' leverage 37.8% in band, as before), the severe recession (60 banks closed, 25 in its worst year: shown, not held, 6.8.10), the credit model, the stress test of runs and the industry at the start pass; the failure check's 21 years without a recession average 3.1 failures; the default game earns $0.55M in the quarter to June 2029 as before, and 42 other banks close over its ten years; a ten-year game holds every invariant at 198 ms a month on that machine, with a forecast in 90 ms, a preview in 105 ms and a save of 24.7 MB; 32 browser tests, screenshots not compared.
 Saves are version 45.
@@ -83,14 +87,7 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
-**Phase 6 stage 9, the tail of the other banks' losses in a downturn** (the log, "Owner's decision on 6.8.10",
-which sets its scope and how it is judged): a bank's losses in a downturn able to run further above its peers'
-(`industry/credit.ts`; `industry/books.json`, `behavior.credit.record`), losses rising with a concentration in
-construction, land development and commercial real estate, the industry's loss rates by product held where they
-are; 6.P7's three checks then held in the chain (`regulation/resolution.json`, `checks.held`), beside the credit
-calibration, the stress layer's loss bands and both backtests (the backtest of 2024 to 2026 has the least room).
-
-Then **Phase 6 stage 10, Policy and Delegated modes** (the log, "Phase 6 plan", where it is stage 9): compliance becomes an area (its
+**Phase 6 stage 10, Policy and Delegated modes** (the log, "Phase 6 plan", where it is stage 9): compliance becomes an area (its
 settings are `compliancePrograms` and `communityReinvestment`, `game/decisions/compliance.ts`; applications
 stay the player's own, 26 §4); capital targets in the policies that grow the bank; concentration caps as a
 lending policy; responses to regulators always ask (`26` §4). Then 11 screens (with the business plan in the
@@ -106,7 +103,8 @@ once the owner says so (`CLAUDE.md` §8.10). Where a setting, a step of the mont
 decision screen are added is in `CLAUDE.md` §8.7. The other banks' capital is `industry/capital.ts`, their
 exams and actions `industry/supervision.ts`, their CRA ratings `industry/cra.ts`, their deposit insurance,
 thresholds and the fund `industry/assessments.ts`, their failure and resolution `industry/resolution.ts`
-(the month's step `game/month/failures.ts`); the player's capital `bank/capital.ts`, exams
+(the month's step `game/month/failures.ts`) and how their losses in a downturn are spread `industry/credit.ts`
+(`behavior.credit` of `industry/books.json`); the player's capital `bank/capital.ts`, exams
 `game/supervision.ts`, findings `game/findings.ts`, programs `game/compliance.ts`, enforcement and the growth
 hold `game/enforcement.ts`, the plan `game/plan.ts`, CRA `game/cra.ts` (ratings in `bank/cra.ts`),
 applications `game/applications.ts` (filings in `game/decisions/applications.ts`), the charter
@@ -116,7 +114,7 @@ applications `game/applications.ts` (filings in `game/decisions/applications.ts`
 
 ### Left for later phases
 
-- Phase 6 (each has its stage in the plan): a recession that closes as many banks as 6.P7 asks (stage 9); concentration caps as a lending policy (stage 10).
+- Phase 6 (each has its stage in the plan): concentration caps as a lending policy (stage 10); the band of a recession that is not severe, measured by acceptance's 30 seeds of 20 years beside history (stage 12; 6.9.4).
 - Phase 7: the staff behind the thresholds' step costs and the CFPB's supervision, which are costs on the operating lines until then (6.7.6); a loan term that requires a deposit relationship (`07` §3.3; 5.7.13); fee schedules, account features and satisfaction (fees are a level until then); what making a mortgage costs in staff, and the commission on one sold (4.9.2);
   whether each loan product takes only its own share of its market (4.11.3). Operating costs
   are a fixed amount and rates on balances, fitted roughly to banks of like size at Phase 5's
@@ -145,10 +143,29 @@ applications `game/applications.ts` (filings in `game/decisions/applications.ts`
 
 ## Waiting on the owner
 
-No decision. The owner answered stage 8's 6.8.10 on 2026-12-09 as recommended (`OWNER_DECISIONS.md` 6.8.10A): a
-stage before acceptance, now Phase 6 stage 9, widens the tail of the other banks' losses in a downturn so that a
-recession closes as many banks as 6.P7 asks. Until it does, the chain holds the band on years without a recession
-(3.1 failures a year against 6) and shows the two on recessions.
+No decision waits. The owner asked on 2026-12-09 that stage 9's decisions be handled as recommended, and they
+were; one of them departs from what the owner expected of the stage and is the first to read:
+
+- **6.9.4: a recession that is not severe is still shown, not held.** 6.8.10A expected all three of 6.P7's failure
+  checks held after stage 9. The severe recession now closes 2.38% of the banks in its worst year (history's 2010:
+  2.05%; the band 2% to 4%), those closed above the industry in commercial real estate, uninsured deposits and
+  duration, and is held with the years without a recession. No setting of the tail brought a mild or moderate
+  recession to tens: the check's five stay at 3 to 9 in their worst year, and the forecast's adverse scenario forced
+  on every bank closes no more than a quiet year, the industry still earning 0.9% to 1.1% on its assets. History
+  agrees for today's banks (2001 and 2002: 4 and 11 failures of about 8,000 banks; the tens of 1990 and 1991 came
+  with half today's capital). Recommended and taken: acceptance's 30 seeds of 20 years measure these recessions
+  beside history and the owner sets their band from it. The other courses: hold them to tens now (the chain then
+  fails), set a band from history now, or thin the banks' capital or earnings (the start checks and the backtest
+  hold them).
+
+Phase 6 stage 9 took four decisions more as it recommended (`OWNER_DECISIONS.md` 6.9.1 to 6.9.3, 6.9.5), which are
+the owner's to read and to overturn: 6.9.1 lets what a downturn adds reach ten times a bank's share by its standing
+against its peers (it was twice) and has a bad record fade at 5% a year in a severe recession; 6.9.2 multiplies it on
+construction and commercial real estate by 1 + 3 for each multiple of the guidance past it, to five times, on the
+measure examiners read; 6.9.3 scales the weights so that the industry's book takes what the model adds, which raises
+the severe recession's worst quarter on commercial property (apartments 1.85 of appendix B's figure, from 1.46), every
+book inside its band; 6.9.5 compares how long securities run among the banks that hold any.
+The owner answered stage 8's 6.8.10 on 2026-12-09 as recommended (`OWNER_DECISIONS.md` 6.8.10A), adding stage 9.
 
 Phase 6 stage 8 took eleven decisions more as it recommended (`OWNER_DECISIONS.md` 6.8.1 to 6.8.9, 6.8.11,
 6.8.12), which are the owner's to read and to overturn, and answered 5.P4, 5.9.10's guarantee, 5.9.11, 6.6.12
@@ -296,7 +313,9 @@ reasons, or because a step could not run, is listed here until it is done.
   2026-12-07; `OWNER_DECISIONS.md` W12). The reference images in
   `denovo/apps/web/e2e/snapshots/` were taken with Edge on Windows and are compared only there,
   so a cloud session cannot retake them. Delete the files there, run
-  `pnpm --filter @denovo/web e2e:update` and look at the new images. Phase 6 stage 8 changed no screen: Home
+  `pnpm --filter @denovo/web e2e:update` and look at the new images. Phase 6 stage 9 changed no screen: a game in the
+  county markets closes a few more other banks in its downturns (54 against 42 over the default ten-year game), so
+  Home's alert of banks closed comes in more months. Phase 6 stage 8 changed no screen: Home
   has the words for three more alerts (banks closed, the systemic risk exception, a special assessment); the
   list of competitors leaves out the banks closed and a county's holders name the bank that took over a failed
   bank's offices; and a game in the county markets differs in its figures as other banks fail and banks under
