@@ -10,12 +10,13 @@
  * window's secondary credit): a bank that fails before it could be marketed draws fewer bids.
  *
  * Bidders are the other banks in or beside its counties fit to buy it (well capitalized, rated
- * well, under no formal action, large enough, and well capitalized still once they have taken its
- * assets). Each bids a premium on the core deposits it would take and a discount on its loans
- * beyond what they are expected to lose. The FDIC sets each bid against what paying off the
- * insured depositors would cost and takes the least costly (the least-cost test, 12 U.S.C.
- * 1823(c)(4)): a buyer of the whole bank, of every deposit with the cash and securities, or of the
- * insured deposits with them; otherwise a payoff. Secured lenders are paid from their collateral
+ * well, under no formal action, large enough, and well capitalized still on every ratio once they
+ * have taken its assets and paid their premium, which their capital leaves out). Each bids a
+ * premium on the core deposits it would take and a discount on its loans beyond what they are
+ * expected to lose. The FDIC sets each bid against what paying off the insured depositors would
+ * cost and takes the least costly (the least-cost test, 12 U.S.C. 1823(c)(4)): a buyer of the
+ * whole bank, of every deposit with the cash and securities, or of the insured deposits with them;
+ * otherwise a payoff. Secured lenders are paid from their collateral
  * first; depositors share what is left with the FDIC ahead of every other creditor. In a crisis the
  * FDIC offers to share the losses on the loans a buyer of the whole bank takes. Under the systemic
  * risk exception every failing bank's uninsured depositors are covered, and what that cost beyond
@@ -129,8 +130,8 @@ export interface IndustryResolution {
   stress(state: IndustryState, alarm: number): number;
   /** What a failing bank's figures come to. */
   figures(state: IndustryState, bank: number): FailingFigures;
-  /** The banks that would bid for `bank`, best fit first. */
-  bidders(state: IndustryState, markets: MarketState | null, bank: number, marketed: boolean): { readonly bank: number; readonly fit: number }[];
+  /** The banks that would bid for `bank`, best fit first, at `stress` (0 where left out): each well capitalized still once it has taken its assets and paid its premium, which its capital leaves out. */
+  bidders(state: IndustryState, markets: MarketState | null, bank: number, marketed: boolean, stress?: number): { readonly bank: number; readonly fit: number }[];
   /** What resolving `bank` would come to now, every bid at its expected value unless `rng` is given. */
   quote(state: IndustryState, markets: MarketState | null, bank: number, options: { readonly stress: number; readonly systemic: boolean; readonly marketed: boolean; readonly rng?: Rng | null }): ResolutionQuote;
   /** The month end: closures, marketing, resolutions, the exception and the special assessment. */
@@ -269,7 +270,7 @@ export function createIndustryResolution(model: IndustryModel, markets: MarketMo
     return assetsOf(state, bidder) >= config.bidders.sizeMultiple * assets;
   }
 
-  function bidders(state: IndustryState, marketState: MarketState | null, bank: number, marketed: boolean): { bank: number; fit: number }[] {
+  function bidders(state: IndustryState, marketState: MarketState | null, bank: number, marketed: boolean, stressNow = 0): { bank: number; fit: number }[] {
     const assets = assetsOf(state, bank);
     const fit = new Map<number, number>();
     let held = 0;
@@ -302,10 +303,22 @@ export function createIndustryResolution(model: IndustryModel, markets: MarketMo
       // A bank in no county market: any bank fit to buy it may bid.
       for (let b = 0; b < n; b++) if (eligible(state, b, bank, assets)) found.push({ bank: b, fit: 0, assets: assetsOf(state, b) });
     }
-    // Large enough to stay well capitalized once it has taken the failing bank's assets.
+    // Large enough to stay well capitalized once it has taken the failing bank's assets and paid its premium on the core deposits, which its capital leaves out:
+    // on every ratio, its leverage at least `proFormaLeverage`.
+    let deposits = 0;
+    for (const entry of domesticLines) deposits += Math.max(0, state.sheet[bank * L + entry.line] as number);
+    const core = deposits * clamp01(1 - (state.brokered[bank] as number));
+    const weighted = found.length > 0 ? capital.measure(state, bank).riskWeightedAssets : 0;
+    const rate = lerp(config.bids.premium.calm, config.bids.premium.crisis, stressNow);
     const able = found.filter((entry) => {
       const measured = capital.measure(state, entry.bank);
-      return measured.leverageAssets + assets > 0 && measured.tier1 / (measured.leverageAssets + assets) >= config.bidders.proFormaLeverage;
+      const premium = Math.max(0, rate * (1 + config.bids.premium.fitAdd * entry.fit)) * core;
+      const leverageAssets = measured.leverageAssets + assets;
+      const riskWeighted = measured.riskWeightedAssets + weighted;
+      if (!(leverageAssets > 0) || !(riskWeighted > 0)) return false;
+      const tier1 = measured.tier1 - premium;
+      if (tier1 / leverageAssets < config.bidders.proFormaLeverage) return false;
+      return capital.categoryOf({ cet1: (measured.cet1 - premium) / riskWeighted, tier1: tier1 / riskWeighted, total: (measured.totalCapital - premium) / riskWeighted, leverage: tier1 / leverageAssets, tangible: tier1 / (measured.totalAssets + assets) }) === 'wellCapitalized';
     });
     able.sort((a, b) => b.fit - a.fit || b.assets - a.assets || a.bank - b.bank);
     const most = marketed ? config.bidders.most : Math.min(config.bidders.most, config.marketing.unmarketed.bidders);
@@ -314,7 +327,7 @@ export function createIndustryResolution(model: IndustryModel, markets: MarketMo
 
   function bidsFor(state: IndustryState, marketState: MarketState | null, bank: number, stressNow: number, marketed: boolean, rng: Rng | null): Bid[] {
     const { premium, margin } = config.bids;
-    return bidders(state, marketState, bank, marketed).map((entry) => {
+    return bidders(state, marketState, bank, marketed, stressNow).map((entry) => {
       const draws = rng ? [rng.normal(), rng.normal()] : [0, 0];
       return {
         bidder: entry.bank,

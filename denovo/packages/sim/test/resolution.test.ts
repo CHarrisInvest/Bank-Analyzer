@@ -196,6 +196,61 @@ describe('closing a bank', () => {
   });
 });
 
+describe('who may buy a failed bank', () => {
+  const model = buildIndustryModel(bankConfig.industry, tiersConfig, cohortsConfig.aiSeasoningBucketMonths, industryFixture(), industryCreditParts(bankConfig), true, depositBehaviorConfig.mixShift);
+  const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
+  const capital = createIndustryCapital(model, bankConfig.capital);
+  const L = model.sheet.count;
+  /** The fixture's banks, each rated 2: Alder and Birch are twice Cedar's size or more, and in no county market any may bid. */
+  const fresh = () => {
+    const state = createIndustryState(model, rates);
+    for (let b = 0; b < model.count; b++) state.camels.fill(2, b * 7, b * 7 + 7);
+    return state;
+  };
+  /** Sets Alder's tier 1 to `tier1` by its retained earnings, owing the difference as another liability so that its books tie. */
+  const tierOne = (state: ReturnType<typeof fresh>, tier1: number) => {
+    const shift = capital.measure(state, ALDER).tier1 - tier1;
+    state.sheet[ALDER * L + model.sheet.retainedEarnings] = (state.sheet[ALDER * L + model.sheet.retainedEarnings] as number) - shift;
+    const other = model.sheet.columns.indexOf('otherLiabilities');
+    state.sheet[ALDER * L + other] = (state.sheet[ALDER * L + other] as number) + shift;
+  };
+  /** Cedar's deposits, all core: what a bid's premium is paid on. */
+  const cedarDeposits = (state: ReturnType<typeof fresh>) => model.sheet.deposits.reduce((sum, entry) => (entry.type === 'foreign' ? sum : sum + (state.sheet[CEDAR * L + entry.line] as number)), 0);
+
+  it('leaves out a bidder whose leverage would fall under the line once its premium is out of its capital', () => {
+    const resolution = createIndustryResolution(model, null, { config: bankConfig.resolution, capital, loans: bankConfig.loanProducts });
+    const state = fresh();
+    expect(resolution.bidders(state, null, CEDAR, true).map((entry) => entry.bank).sort()).toEqual([ALDER, 1]);
+    // Alder's leverage over its assets and Cedar's, before the premium, a hair over 8%: the premium in calm (1% of $26M) takes it under.
+    const assets = capital.measure(state, ALDER).leverageAssets + capital.measure(state, CEDAR).totalAssets;
+    const premium = bankConfig.resolution.bids.premium.calm * cedarDeposits(state);
+    expect(premium).toBeCloseTo(0.26 * M, 3);
+    tierOne(state, bankConfig.resolution.bidders.proFormaLeverage * assets + premium / 2);
+    expect(capital.measure(state, ALDER).leverageRatio).toBeGreaterThan(bankConfig.resolution.bidders.proFormaLeverage);
+    expect(resolution.bidders(state, null, CEDAR, true).map((entry) => entry.bank)).toEqual([1]);
+    // In a crisis a bid pays a quarter of that premium, and Alder may bid again.
+    expect(resolution.bidders(state, null, CEDAR, true, 1).map((entry) => entry.bank).sort()).toEqual([ALDER, 1]);
+  });
+
+  it('leaves out a bidder well capitalized alone but not on its risk-based ratios once it has taken the failing bank', () => {
+    const resolution = createIndustryResolution(model, null, { config: { ...bankConfig.resolution, bidders: { ...bankConfig.resolution.bidders, proFormaLeverage: 0.05 } }, capital, loans: bankConfig.loanProducts });
+    const state = fresh();
+    const alder = capital.measure(state, ALDER);
+    const weighted = alder.riskWeightedAssets + capital.measure(state, CEDAR).riskWeightedAssets;
+    const tier2 = alder.totalCapital - alder.tier1;
+    const premium = bankConfig.resolution.bids.premium.calm * cedarDeposits(state);
+    // Total capital of 9.9% of the risk-weighted assets of both, after the premium: under the 10% of well capitalized.
+    tierOne(state, 0.099 * weighted - tier2 + premium);
+    const alone = capital.measure(state, ALDER);
+    expect(alone.category).toBe('wellCapitalized');
+    expect(alone.totalRatio).toBeGreaterThanOrEqual(0.1);
+    expect(resolution.bidders(state, null, CEDAR, true).map((entry) => entry.bank)).toEqual([1]);
+    // At 10.1% it may bid.
+    tierOne(state, 0.101 * weighted - tier2 + premium);
+    expect(resolution.bidders(state, null, CEDAR, true).map((entry) => entry.bank).sort()).toEqual([ALDER, 1]);
+  });
+});
+
 describe('the systemic risk exception and the special assessment', () => {
   const model = buildIndustryModel(bankConfig.industry, tiersConfig, cohortsConfig.aiSeasoningBucketMonths, industryFixture(), industryCreditParts(bankConfig), true, depositBehaviorConfig.mixShift);
   const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });

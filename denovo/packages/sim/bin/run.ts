@@ -843,7 +843,7 @@ while (ran < months && state.status === 'active') {
       const view = engine.capital(state);
       const pct = (value: number | null) => (value === null ? 'n/a' : `${(value * 100).toFixed(2)}%`);
       const ratioOf = (id: string) => pct(view.ratios.find((entry) => entry.id === id)?.value ?? null);
-      const others = view.industry ? view.industry.byCategory.map((entry) => `${entry.banks} ${entry.category}`).join(', ') + `; ${view.industry.payoutLimited} held in what they pay out` : null;
+      const others = view.industry ? view.industry.byCategory.map((entry) => `${entry.banks} ${entry.category}`).join(', ') + `; ${view.industry.payoutLimited} held in what they pay out by the buffer; under their own capital target ${view.industry.planPayout} paying out less, ${view.industry.planGrowth} of them growing more slowly` : null;
       const exams = engine.supervision(state);
       const label = (month: number) => engine.calendar.monthLabel(monthIndex(month));
       const rated = exams.ratings ? `composite ${exams.ratings.composite} (${CAMELS_COMPONENTS.map((id) => exams.ratings?.[id]).join('')}) from the exam of ${label(exams.ratedAt ?? 0)}` : 'not yet rated';
