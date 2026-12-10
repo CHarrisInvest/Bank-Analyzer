@@ -3,10 +3,12 @@
  * OWNER_DECISIONS 6.P7), run by `pnpm sim:calibrate --layer failures`: the game's own economy,
  * drawn as in a game, played for so many years on each of so many seeds with every bank and the
  * county markets, a bank of the player's in no county market lending nothing. Each year is set
- * beside the economy it had: years without a recession must average no more failures than the
- * band allows, and a recession that is not severe must close tens of banks in its worst year (from
+ * beside the economy it had: years without a recession, nor one in the two years before, must
+ * average no more failures than the band allows, and a recession that is not severe must close so many banks in its worst year (from
  * the year it began to two years after it ended). A severe recession is shown and not held: the
- * severe recession of the stress layer is.
+ * severe recession of the stress layer is. Each year also shows what the banks together earned,
+ * beside 22 §4's ranges for a long game, and the report ends with the years and recessions summed
+ * by the economy they had and by the year of the game.
  *
  * Every invariant is checked every month, the books of the banks closed and of their buyers among
  * them.
@@ -15,7 +17,7 @@ import { bankConfig, macroModelConfig, resolutionConfig, type ResolutionKind } f
 import { bankSeedsMetaSchema, banksFileSchema, decodeColumns, macroInitialStateSchema, regionalMetaSchema } from '@denovo/data-schema';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { createEngine, money, type EngineAssets, type FailedBank } from '../src/index';
+import { createEngine, industryResults, money, openBanks, type EngineAssets, type FailedBank } from '../src/index';
 
 export interface FailuresOptions {
   readonly dataRoot: string;
@@ -41,7 +43,23 @@ interface YearPlayed {
   readonly cost: number;
   /** The worst severity of a recession in the year, or null for a year without one. */
   readonly recession: string | null;
+  /** Whether a recession ran in the two years before (its aftermath, which the check counts as quiet). */
+  readonly after: boolean;
+  /** Every open bank together over the year: margin, return on assets, net charge-offs over loans. */
+  readonly margin: number;
+  readonly returnOnAssets: number;
+  readonly chargeOffs: number;
+  /** At the year's end: banks open, and banks rated a problem. */
+  readonly open: number;
+  readonly problems: number;
 }
+
+const median = (values: readonly number[]): number => {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? (sorted[middle] as number) : ((sorted[middle - 1] as number) + (sorted[middle] as number)) / 2;
+};
 
 /** Plays the seeds and prints the report. Returns true when every band held is met and every month's invariants held. */
 export function runFailures(options: FailuresOptions, fail: (message: string) => never): boolean {
@@ -89,6 +107,7 @@ export function runFailures(options: FailuresOptions, fail: (message: string) =>
     if (!idle.ok) return fail(`the player's bank could not be set to lend nothing: ${idle.issues.map((issue) => `${issue.control} ${issue.code}`).join(', ')}`);
     if (!game.industry || !game.macro) return fail('the game was started without the banks or an economy');
     let open: { from: number; severity: string } | null = null;
+    let lastRecessionYear = Number.NEGATIVE_INFINITY;
     for (let year = 0; year < years; year++) {
       let worst: string | null = null;
       for (let month = 0; month < MONTHS_PER_YEAR; month++) {
@@ -105,7 +124,10 @@ export function runFailures(options: FailuresOptions, fail: (message: string) =>
         }
       }
       const closed = game.industry.failures.filter((entry) => entry.month >= year * MONTHS_PER_YEAR && entry.month < (year + 1) * MONTHS_PER_YEAR);
-      played.push({ seed, year, failures: closed.length, assets: closed.reduce((total, entry) => total + entry.assets, 0), cost: closed.reduce((total, entry) => total + entry.cost, 0), recession: worst });
+      const results = industryResults(model, game.industry, MONTHS_PER_YEAR);
+      const problems = engine.supervision(game).industry?.problemBanks ?? 0;
+      played.push({ seed, year, failures: closed.length, assets: closed.reduce((total, entry) => total + entry.assets, 0), cost: closed.reduce((total, entry) => total + entry.cost, 0), recession: worst, after: worst === null && year - lastRecessionYear <= 2, margin: results.netInterestMargin, returnOnAssets: results.returnOnAssets, chargeOffs: results.chargeOffRate, open: openBanks(game.industry), problems });
+      if (worst !== null) lastRecessionYear = year;
     }
     if (open) recessions.push({ seed, from: open.from, to: years - 1, severity: open.severity });
     for (const entry of game.industry.failures) {
@@ -119,19 +141,28 @@ export function runFailures(options: FailuresOptions, fail: (message: string) =>
   const elapsed = (performance.now() - started) / 1000;
 
   console.log(`The game's economy on ${seedCount} seeds of ${years} years, every bank and the county markets${options.markets ? '' : ' (none: each bank grows at its own pace)'}, every invariant checked every month (${elapsed.toFixed(0)} s).`);
-  console.log(`\n${'Seed'.padEnd(12)}${'year'.padStart(5)}${'recession'.padStart(11)}${'failures'.padStart(10)}${'assets'.padStart(10)}${'cost to the fund'.padStart(18)}`);
-  for (const row of played) console.log(`${row.seed.padEnd(12)}${String(row.year + 1).padStart(5)}${(row.recession ?? '').padStart(11)}${String(row.failures).padStart(10)}${billions(row.assets).padStart(10)}${`${billions(row.cost)} (${row.assets > 0 ? pct(row.cost / row.assets) : '-'})`.padStart(18)}`);
+  const ranges = checks.ranges;
+  const inside = (value: number, [low, high]: readonly [number, number]) => value >= low && value <= high;
+  console.log(`\n${'Seed'.padEnd(12)}${'year'.padStart(5)}${'recession'.padStart(11)}${'failures'.padStart(10)}${'assets'.padStart(10)}${'cost to the fund'.padStart(18)}${'margin'.padStart(9)}${'return'.padStart(9)}${'charge-offs'.padStart(13)}${'problems'.padStart(10)}${'open'.padStart(7)}`);
+  for (const row of played) {
+    const flag = (value: number, range: readonly [number, number]) => `${pct(value, 2)}${inside(value, range) ? ' ' : '*'}`;
+    console.log(`${row.seed.padEnd(12)}${String(row.year + 1).padStart(5)}${(row.recession ?? (row.after ? '(after)' : '')).padStart(11)}${String(row.failures).padStart(10)}${billions(row.assets).padStart(10)}${`${billions(row.cost)} (${row.assets > 0 ? pct(row.cost / row.assets) : '-'})`.padStart(18)}${flag(row.margin, ranges.netInterestMargin).padStart(9)}${flag(row.returnOnAssets, ranges.returnOnAssets).padStart(9)}${pct(row.chargeOffs, 2).padStart(13)}${String(row.problems).padStart(10)}${String(row.open).padStart(7)}`);
+  }
+  console.log(`(* outside 22 §4's range for a long game: margin ${pct(ranges.netInterestMargin[0])} to ${pct(ranges.netInterestMargin[1])}, return on assets ${pct(ranges.returnOnAssets[0])} to ${pct(ranges.returnOnAssets[1])}; shown, not held)`);
 
   let missed = 0;
-  const quiet = played.filter((row) => row.recession === null);
+  // A year counts once: in a recession's window (the years it ran and the two after) or among the quiet years.
+  const quiet = played.filter((row) => row.recession === null && !row.after);
   const quietAverage = quiet.length > 0 ? quiet.reduce((total, row) => total + row.failures, 0) / quiet.length : 0;
   const quietPass = quiet.length === 0 || quietAverage <= checks.quietYearAverage;
   if (!quietPass && checks.held.quietYears) missed += 1;
   const mark = (pass: boolean, held: boolean) => (pass ? 'ok  ' : held ? 'MISS' : 'miss');
-  console.log(`\n${quiet.length === 0 ? '    ' : mark(quietPass, checks.held.quietYears)}  Years without a recession: ${quiet.length}, averaging ${quietAverage.toFixed(1)} failures (no more than ${checks.quietYearAverage}).`);
+  console.log(`\n${quiet.length === 0 ? '    ' : mark(quietPass, checks.held.quietYears)}  Years without a recession, nor one in the two years before: ${quiet.length}, averaging ${quietAverage.toFixed(1)} failures (no more than ${checks.quietYearAverage}).`);
+  const worstYears: { severity: string; worst: number }[] = [];
   for (const recession of recessions) {
     const span = played.filter((row) => row.seed === recession.seed && row.year >= recession.from && row.year <= recession.to + 2);
     const worst = span.reduce((most, row) => Math.max(most, row.failures), 0);
+    worstYears.push({ severity: recession.severity, worst });
     const severe = crisis.has(recession.severity);
     const [low, high] = checks.recessionWorstYear;
     const pass = worst >= low && worst <= high;
@@ -140,6 +171,36 @@ export function runFailures(options: FailuresOptions, fail: (message: string) =>
   }
   if (recessions.length === 0) console.log('      No recession came on these seeds.');
   if (!checks.held.recessions) console.log('      ("miss": shown, and not held in the chain: regulation/resolution.json, checks.held)');
+
+  // The years summed by the economy they had: failures, and what the banks earned.
+  const summary = (label: string, rows: readonly YearPlayed[]) => {
+    if (rows.length === 0) return;
+    const failures = rows.map((row) => row.failures);
+    const spread = (pick: (row: YearPlayed) => number) => `${pct(Math.min(...rows.map(pick)), 2)} to ${pct(Math.max(...rows.map(pick)), 2)}`;
+    console.log(`${label.padEnd(34)}${String(rows.length).padStart(6)}${(failures.reduce((a, b) => a + b, 0) / rows.length).toFixed(1).padStart(9)}${median(failures).toFixed(1).padStart(8)}${String(Math.max(...failures)).padStart(6)}${spread((row) => row.margin).padStart(18)}${spread((row) => row.returnOnAssets).padStart(19)}${pct(Math.max(...rows.map((row) => row.chargeOffs)), 2).padStart(10)}`);
+  };
+  console.log(`\n${'Years'.padEnd(34)}${'years'.padStart(6)}${'average'.padStart(9)}${'median'.padStart(8)}${'most'.padStart(6)}${'margin'.padStart(18)}${'return on assets'.padStart(19)}${'most lost'.padStart(10)}`);
+  summary('All', played);
+  const without = played.filter((row) => row.recession === null);
+  summary('Without a recession', without);
+  summary('  nor one in the two years before', quiet);
+  summary('  in the two years after one', without.filter((row) => row.after));
+  for (const severity of macroModelConfig.regime.severities) summary(`With a ${severity.id} recession`, played.filter((row) => row.recession === severity.id));
+  console.log(`\n${'Recessions: their worst year'.padEnd(34)}${'count'.padStart(6)}${'average'.padStart(9)}${'median'.padStart(8)}${'least'.padStart(7)}${'most'.padStart(6)}`);
+  for (const severity of macroModelConfig.regime.severities) {
+    const worst = worstYears.filter((entry) => entry.severity === severity.id).map((entry) => entry.worst);
+    if (worst.length === 0) continue;
+    console.log(`${severity.id.padEnd(34)}${String(worst.length).padStart(6)}${(worst.reduce((a, b) => a + b, 0) / worst.length).toFixed(1).padStart(9)}${median(worst).toFixed(1).padStart(8)}${String(Math.min(...worst)).padStart(7)}${String(Math.max(...worst)).padStart(6)}`);
+  }
+  // The same years by the year of the game, across the seeds: whether anything drifts as the game runs on.
+  if (seedCount > 1) {
+    console.log(`\n${'Year of the game'.padEnd(18)}${'failures'.padStart(10)}${'margin'.padStart(9)}${'return'.padStart(9)}${'problems'.padStart(10)}${'open'.padStart(7)}${'in recession'.padStart(14)}`);
+    for (let year = 0; year < years; year++) {
+      const rows = played.filter((row) => row.year === year);
+      const mean = (pick: (row: YearPlayed) => number) => rows.reduce((total, row) => total + pick(row), 0) / rows.length;
+      console.log(`${String(year + 1).padEnd(18)}${mean((row) => row.failures).toFixed(1).padStart(10)}${pct(mean((row) => row.margin), 2).padStart(9)}${pct(mean((row) => row.returnOnAssets), 2).padStart(9)}${mean((row) => row.problems).toFixed(0).padStart(10)}${mean((row) => row.open).toFixed(0).padStart(7)}${`${rows.filter((row) => row.recession !== null).length} of ${rows.length}`.padStart(14)}`);
+    }
+  }
   const total = all.length;
   const assetsAll = all.reduce((sum, entry) => sum + entry.assets, 0);
   const costAll = all.reduce((sum, entry) => sum + entry.cost, 0);

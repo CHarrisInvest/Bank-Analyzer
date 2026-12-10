@@ -98,8 +98,8 @@ const steps = {
     return /PASS: runs fall/.test(out) ? told : (last(out, /(\d+ of the checks miss)/g)?.[1] ?? told);
   }),
   failures: step('failures', 'Failures in the game\'s economy', 'pnpm sim:calibrate --layer failures --markets', (out) => {
-    const quiet = last(out, /Years without a recession: (\d+), averaging ([\d.]+) failures/g);
-    const told = quiet ? `${quiet[1]} years without a recession averaging ${quiet[2]} failures` : '';
+    const quiet = last(out, /Years without a recession, nor one in the two years before: (\d+), averaging ([\d.]+) failures/g);
+    const told = quiet ? `${quiet[1]} years clear of a recession averaging ${quiet[2]} failures` : '';
     return /PASS: failures come/.test(out) ? told : (last(out, /(\d+ of the checks miss)/g)?.[1] ?? told);
   }),
   run: step('run', 'Ten-year game, invariants, budgets, profit', 'pnpm sim:run --months 120 --industry --budgets --profit', (out) => {

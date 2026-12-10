@@ -27,8 +27,10 @@
  *                                           seeds of ten years, every bank in the county markets;
  *                                           years without a recession, and the worst year of each
  *                                           recession that is not severe, against the bands of
- *                                           regulation/resolution.json; --seeds and --years play
- *                                           more, --detail lists every failure)
+ *                                           regulation/resolution.json, and what the banks earned
+ *                                           each year beside 22 §4's ranges; --seeds and --years
+ *                                           play more (acceptance's: 30 and 20), --detail lists
+ *                                           every failure)
  *   pnpm sim:calibrate --layer credit      (the credit model through the economy as it went since
  *                                           1985 and through the severe scenario, against the
  *                                           Federal Reserve's charge-off rates and appendix B;

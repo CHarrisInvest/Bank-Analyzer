@@ -68,7 +68,9 @@ pnpm sim:calibrate # the economy over many seeds against its calibration bands (
                   # --layer industry (the banks as filed: their capital, the problem banks and their ratings
                   # under the Community Reinvestment Act), agents (the backtest), stress (a severe recession forced on every bank,
                   # the banks it closes among it), failures (the game's economy on three seeds of ten years, the failures
-                  # of each year against the bands of regulation/resolution.json; --seeds, --years, --detail)
+                  # of each year against the bands of regulation/resolution.json, with what the banks earned beside
+                  # 22 §4's ranges and the years summed by recession and by year of the game; --seeds, --years, --detail;
+                  # acceptance's measure is --seeds 30 --years 20, about half an hour)
                   # credit (the credit model against the Federal
                   # Reserve's charge-off rates and appendix B), deposits (the banks through the rates of 2022
                   # to 2025, against the betas of their filings) or runs (deposit runs forced on every bank
