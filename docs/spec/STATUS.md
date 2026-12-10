@@ -11,7 +11,8 @@ Policy and Delegated modes; screens; acceptance; the other banks' capital over a
 #377 to #387; #387 as `f47da31`). **The Phase 7 plan is written and answered** (the log, "Phase 7 plan" and "Owner's decisions on the
 Phase 7 plan", 2026-12-10: eleven stages, ten decisions each taken as recommended, `OWNER_DECISIONS.md` 7.P1 to 7.P10). **Phase 7
 stage 1, staff,** is merged into `de-novo` (pull request #388, as `e0f93f4`). **Phase 7 stage 2, premises, vendors and back office, is
-done** (the log, "Phase 7 stage 2: premises, vendors and back office"): it waits in a pull request into `de-novo` to be merged.
+done** (the log, "Phase 7 stage 2: premises, vendors and back office"): it waits in pull request #389 into `de-novo` to be merged;
+its checks passed on GitHub.
 **Next is Phase 7 stage 3, customers: counts, holdings and cross-sell**, in a fresh session.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
@@ -30,7 +31,7 @@ one pass for each phase.
 | 4 Lending and credit depth | Complete (acceptance record in the log) |
 | 5 Deposits, liquidity, asset and liability management | Complete (acceptance record in the log, "Phase 5 stage 12") |
 | 6 Regulation | Complete (acceptance record in the log, "Phase 6 stage 12", closed by "Phase 6 stage 13") |
-| 7 Customers, marketing, operations | Plan answered (the log, "Phase 7 plan", 2026-12-10); stages 1 and 2 done (stage 1 merged as #388; stage 2 waiting to be merged) |
+| 7 Customers, marketing, operations | Plan answered (the log, "Phase 7 plan", 2026-12-10); stages 1 and 2 done (stage 1 merged as #388; stage 2's checks passed on GitHub, waiting to be merged, #389) |
 
 Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 stage 11", and
 "The cleanup stage before Phase 5"). Phase 5 followed the plan in the log, "Phase 5 plan"
@@ -82,9 +83,10 @@ Phase 7 follows the plan in the log, "Phase 7 plan" (2026-12-10), as the owner a
 | Stage | What | Commit |
 |---|---|---|
 | 1 | Staff: roles and pay by size, place and year; each function's people from the bank's size and books, hired with lags, left to turnover, cut with severance; postures, a hiring freeze and lenders held; salaries and benefits built from staff; what lenders close bounds what closes (4.P4, 4.5.1); a loan officer's commission on every first mortgage closed (4.9.2) | `7fb7149` (pull request #388, merged as `e0f93f4`) |
-| 2 | Premises, vendors and back office: every line but marketing built from what the bank runs on; each office's space at its county's price, the head office's seats leased with its people and crowding; the core, digital and loan origination platforms by account, user and application; five back-office functions bought or run in-house, with their quality; the board, insurance and what each person and account costs; the compliance programs and the thresholds part people, part vendors (6.P4, 6.7.6) | the commit that adds this row (waiting to be merged) |
+| 2 | Premises, vendors and back office: every line but marketing built from what the bank runs on; each office's space at its county's price, the head office's seats leased with its people and crowding; the core, digital and loan origination platforms by account, user and application; five back-office functions bought or run in-house, with their quality; the board, insurance and what each person and account costs; the compliance programs and the thresholds part people, part vendors (6.P4, 6.7.6) | `cdda030` (pull request #389, waiting to be merged) |
 
-The checks on GitHub passed for stage 1's commit (`7fb7149`) on pull request #388: "De Novo checks" and "Checks".
+The checks on GitHub passed for stage 1's commit (`7fb7149`) on pull request #388: "De Novo checks" and "Checks". They passed for
+stage 2's commit (`cdda030`) on pull request #389: "De Novo checks" and "Checks".
 
 Phase 7 stage 2 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, 1,537 unit tests, 40
 browser tests; every calibration as before (the forced runs' bank built to the pattern of 2023 still closed for liquidity); the
@@ -177,7 +179,7 @@ added is in `CLAUDE.md` §8.7.
 ## Waiting on the owner
 
 The Phase 7 plan's ten decisions were answered by the owner, each as recommended (2026-12-10; `OWNER_DECISIONS.md` 7.P1 to 7.P10).
-**Phase 7 stage 2 waits in a pull request into `de-novo` to be merged.** It took twelve decisions as it recommended
+**Phase 7 stage 2 waits in pull request #389 into `de-novo` to be merged; its checks passed on GitHub.** It took twelve decisions as it recommended
 (`OWNER_DECISIONS.md` 7.2.1 to 7.2.12), which are the owner's to read and to overturn. The first to read:
 
 - **7.2.6: the compliance programs are staffed** (6.3.1 reconsidered): a program's staff share is people of risk and compliance,
