@@ -154,6 +154,8 @@ function Supervision({ supervision, enforcement, capital, cra, insurance, thresh
             ) : null}
             {capital.industry ? PCA_CATEGORIES.map((category, i) => <Figure key={category} label={CAPITAL_CATEGORY_NAMES[category]} value={formatNumber(capital.industry?.byCategory[i]?.banks ?? 0)} />) : null}
             {capital.industry ? <Figure label="Dividends held back by the buffer" value={formatNumber(capital.industry.payoutLimited)} /> : null}
+            {capital.industry ? <Figure label="Dividends held back to rebuild capital" value={formatNumber(capital.industry.planPayout)} /> : null}
+            {capital.industry ? <Figure label="Growth held back to rebuild capital" value={formatNumber(capital.industry.planGrowth)} /> : null}
           </Figures>
         </Panel>
         <Panel title="Ratings under the Community Reinvestment Act">

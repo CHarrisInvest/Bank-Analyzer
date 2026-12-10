@@ -7380,3 +7380,70 @@ tens (6.12.1). The criterion on failures waits for stage 13 (6.12.6). Industry >
 | The default game; the bank priced by hand | `561924c026180dcb`, $0.55M in the quarter to June 2029; fails January 2035 | the same; open in June 2036 at 4.0% leverage, held by a formal agreement from February 2032 and a consent order from February 2034 |
 | The stress test of runs: the bank built to the pattern | $293M of deposits; run on and closed in May 2032 | $316M; run on and closed in May 2032 (with its limits as they were: $86M, a formal agreement from its 31st month, not run on) |
 | The pinned game of `economy-game.test.ts` | | the same to the cent through month 96; its consent order of month 91 stands at month 97's report and is eased at month 109's: $273,869 less equity after ten years |
+
+### 2026-12-10 — Phase 6 stage 13: the other banks' capital over a long game (`14_ai_banks_and_competition.md` §4.2, §4.5, §5; `16_mergers_and_acquisitions.md` §7; `22_calibration_and_validation.md` §4; `OWNER_DECISIONS.md` 6.12.6)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that adds this entry: `pnpm verify`,
+10 of 11 steps, the eleventh (`pnpm check`) run again and passed once a test of runs that set a bank short of capital beside its calm
+twin decided as a replay (the short one now holds its growth): 1,506 unit tests, 40 browser tests. Nothing in the data pipeline
+changed; saves are version 46, unchanged (the plan keeps nothing in the state). Begun on
+the owner's word (2026-12-10: "Continue the next stage"). **Phase 6's acceptance closes with it: failures now come at the bands'
+rates over acceptance's 30 seeds of 20 years, both decades alike.**
+
+**What was built.**
+
+- **Each other bank keeps its capital with its growth** (`industry/capital.ts`, `capitalPlan` and `planHolds`; `industry/month.ts`):
+  its target is its leverage ratio as filed, held within 6% and 10%; under it the bank pays out less, nothing half a point under,
+  and further under lends and gathers deposits more slowly, not at all a point under. In a game only.
+- **A buyer of a failed bank stays well capitalized** (`industry/resolution.ts`, `bidders`): on every ratio once it has taken the
+  failing bank's assets and their risk weights, its premium out of its capital; its leverage after the deal still 8% or more.
+- **The other banks' allowance reads the credit model's outlook as no more than 30 times the start's** (`behavior.credit.
+  allowanceOutlookMost`), which acceptance's bursts of failures came from (below).
+- **Read models and tools**: the capital view counts the banks the plan holds, shown on Industry > Supervision and in `sim:run
+  --regulation`; the failure check shows the banks' leverage at each year's end (theirs together and the tenth percentile) and
+  each recession's type.
+
+**What the stage found.** The eight largest banks file payouts of 72% to 112% of what they earn (their holding companies' practice),
+so they retained little or nothing: the banks under 7% leverage went from 36 to 270 over twenty years and one bank's leverage from 8% to 2%.
+The plan stops that. But the plan alone left the bursts in recessions that are not severe (136 and 73 in a worst year): those were
+the allowances of banks heavy in loans to governments and financial firms, whose expected loss the credit model takes from a third
+of the start's in calm to 215 times it in a mild recession (their sharpness, 3.2, fitted to losses of 0.01% a year). A bank with
+$21 billion of such loans and $10 billion of tier 1 built its allowance from $1 billion to $11 billion in three months, its loans
+behind about 1.5% of them, and 67 like it closed in one month. Held to 30 times (the most any book reaches in the stress layer's
+severe recession is 26), no recession that is not severe closes more than 43 in its worst year.
+
+**Deviations and what was left out.**
+
+- The allowance's cap goes beyond 6.12.6's scope, which named capital alone (6.13.6). The credit model's sharpness on those products
+  is left as fitted, to Phase 12.
+- The game's own severe recessions are shown by type and not held (6.13.7): they differ by kind as history's did. The stress
+  layer's severe recession stays held at 2% to 4% (2.38%, unchanged).
+- A bank whose capital counts the marks on its securities can still be closed by a sharp rise in rates and paid off for want of a
+  buyer (one in 600 years: $3.8 trillion, $322 billion to the fund). Raising capital is Phase 8's; resolving the largest banks
+  through a bridge bank, Phase 10's (6.13.8). The other banks' return on assets reaches 1.8% in a game's second decade, over
+  `22` §4's 1.5%: shown, their costs a fixed share of assets until Phase 7.
+- The other banks' dividends are now held by their plan as well as the buffer, enforcement and the de novo period; the player's
+  dividends and every bank's capital raises stay Phase 8's (6.P5).
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 6.13.1 to 6.13.8; 6.13.6 and 6.13.7 depart from 6.12.6 and are listed in
+`STATUS.md`). The figures are in `industry/books.json` (`behavior.capital`, `behavior.credit.allowanceOutlookMost`).
+
+**Measured.** Acceptance's 30 seeds of 20 years (`pnpm sim:calibrate --layer failures --markets --seeds 30 --years 20`) at the
+commit before (`4878d60`), with the plan alone (the check's loop in four processes, its invariants not checked), and as
+committed (the tool, every invariant checked every month, 26 minutes: PASS, the same figures as the loop's); the ten-year game turn
+about with the commit before.
+
+| | Before | The plan alone | As committed |
+|---|---|---|---|
+| 30 × 20: failures; their assets; cost to the fund | 4,432; $47.7T; $1,198B | 3,810; $17.5T; $403B | 2,535; $7.2T; $371B ($322B of it one bank) |
+| Years clear of a recession (band 6), 336 of them | 3.7 a year | 3.3 | 2.5 |
+| Recessions not severe, worst year (band 50): mild median and most; moderate | 5, 146; 9, 102 (five over 50) | 4, 136; 7, 73 (five over) | 4, 9; 7, 43 (none over) |
+| The game's severe recessions, worst year | 4, 118, 141, 340, 755 | 3, 108, 111, 276, 643 | 4 pandemic, 73 inflation, 108 commercial real estate, 123 and 289 housing |
+| Failures a year, years 1 to 10; 11 to 20 | 5.7; 9.0 | 5.1; 7.6 | 3.9; 4.5 |
+| Problem banks at a year's end (the years' averages), years 1 to 10; 11 to 20 | 40 to 75; 81 to 136 | 33 to 52; 30 to 73 | 33 to 52; 31 to 73 |
+| Banks under 7% leverage at the end of years 1, 10 and 20 | 36, 198, 270 | 35, 70, 65 | 35, 68, 62 |
+| The banks' leverage together, years 1 and 20; the largest bank's assets, year 20 | 9.25%, 10.85%; $10.5T | 9.26%, 11.53%; $10.9T | 9.26%, 11.59%; $10.1T |
+| Margin; return on assets, years 11 to 20 (22 §4: 2.5% to 4.2%; −0.5% to 1.5%) | 3.54% to 3.72%; 1.56% to 1.89% | 3.54% to 3.70%; 1.54% to 1.85% | 3.54% to 3.70%; 1.54% to 1.81% |
+| The chain's failure check, 3 seeds × 10 years: years clear of a recession; recessions not severe, worst year | 13, 3.2 a year; 6, 4, 3, 9, 6 | | 13, 3.5 a year; 6, 2, 3, 7, 7 |
+| The ten-year game: a month, turn about; a forecast; a preview; the save | 221, 226 ms; 97, 113 ms; 113, 104 ms; 24.7 MB | | 230, 232 ms; 95, 108 ms; 112, 96 ms; 24.7 MB |
+| The default game: the quarter to June 2029; assets, deposits, equity after ten years; other banks closed; hash | $0.55M; $197.8M, $158.6M, $38.6M; 54; `561924c026180dcb` | | $0.55M; $199.4M, $160.3M, $38.7M; 44; `fcb30fc7267d42d2` |

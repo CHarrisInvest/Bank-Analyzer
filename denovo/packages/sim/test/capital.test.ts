@@ -318,7 +318,8 @@ describe('the other banks’ capital', () => {
     state.sheet[retained] = (state.sheet[retained] as number) - 13.5 * M;
     expect(regulatory.measure(state, 0).maxPayoutShare).toBe(0.2);
     const month = createIndustryMonth(model, { runs: bankConfig.runs, borrowing: bankConfig.borrowing, capital, loans: bankConfig.loanProducts });
-    month.decide(state, rates);
+    // Decided as in a replay of the banks' past: in a game its capital plan holds it further (leverage of 4.6% against its 6.25%), below.
+    month.decide(state, rates, undefined, null, false);
     month.resolve(state, { rates, cycle: NO_CYCLE, daysInMonth: 30, quarterEnd: true });
     const R = RESULT_LINES.length;
     const slot = (state.resultsAt + RESULT_MONTHS - 1) % RESULT_MONTHS;
@@ -328,6 +329,71 @@ describe('the other banks’ capital', () => {
     expect(quarter).toBeGreaterThan(0);
     // Alder pays out 40% of its earnings when nothing holds it.
     expect(dividends / quarter).toBeCloseTo(0.2, 5);
+  });
+
+  describe('each bank’s capital plan', () => {
+    const parts = { runs: bankConfig.runs, borrowing: bankConfig.borrowing, capital, loans: bankConfig.loanProducts };
+    const R = RESULT_LINES.length;
+    /** Plays a quarter's last month on a fresh state with `cut` of Alder's retained earnings taken away; returns what Alder paid out of the quarter's earnings and its paces after deciding. */
+    const quarterOf = (on: IndustryModel, cut: number, replay = false) => {
+      const state = createIndustryState(on, rates);
+      state.sheet[retained] = (state.sheet[retained] as number) - cut;
+      const month = createIndustryMonth(on, parts);
+      month.decide(state, rates, undefined, null, !replay);
+      const paces = { loans: state.loanGrowth[0] as number, deposits: state.depositGrowth[0] as number };
+      month.resolve(state, { rates, cycle: NO_CYCLE, daysInMonth: 30, quarterEnd: true });
+      const slot = (state.resultsAt + RESULT_MONTHS - 1) % RESULT_MONTHS;
+      let quarter = 0;
+      for (let back = 0; back < 3; back++) quarter += state.results[(((slot - back + RESULT_MONTHS) % RESULT_MONTHS) * on.count + 0) * R + RESULT_AT.netIncome] as number;
+      expect(quarter).toBeGreaterThan(0);
+      return { payout: (state.results[(slot * on.count + 0) * R + RESULT_AT.dividends] as number) / quarter, ...paces };
+    };
+    const withTarget = (lowest: number, highest: number): IndustryModel => {
+      const config = { ...industryConfig, behavior: { ...industryConfig.behavior, capital: { ...industryConfig.behavior.capital, target: { lowest, highest } } } };
+      return buildIndustryModel(config, tiersConfig, WIDTHS, industryFixture({ banks: [filed, framework, branch] }), industryCreditParts({ credit: creditConfig, loanProducts, macro: macroModelConfig }), true);
+    };
+
+    it('takes the leverage each bank filed as its target', () => {
+      // Alder: $50M of tier 1 on $800M of assets.
+      expect(regulatory.filedLeverage[0]).toBeCloseTo(50 / 800, 12);
+      expect(regulatory.filedLeverage[2]).toBe(0);
+    });
+
+    it('pays out as filed at its target, and less in proportion under it, nothing half a point under', () => {
+      expect(industryConfig.behavior.capital.payoutHeldOver).toBe(0.005);
+      expect(quarterOf(model, 0).payout).toBeCloseTo(0.4, 5);
+      // $48M on $800M: 6.0%, a quarter of a point under its 6.25%, so half its 40%; the buffer (3.2% over its minimums) holds nothing.
+      expect(regulatory.measure(createIndustryState(model, rates), 0).maxPayoutShare).toBe(1);
+      expect(quarterOf(model, 2 * M).payout).toBeCloseTo(0.2, 5);
+      expect(quarterOf(model, 4 * M).payout).toBeCloseTo(0, 9);
+    });
+
+    it('holds its growth further under, to none a point under', () => {
+      const free = quarterOf(model, 6 * M, true);
+      // $44M on $800M: 5.5%, three quarters of a point under: half of the way from its pace to none.
+      const held = quarterOf(model, 6 * M);
+      expect(held.payout).toBeCloseTo(0, 9);
+      expect(free.loans).toBeGreaterThan(0);
+      expect(held.loans).toBeCloseTo(free.loans * 0.5, 6);
+      expect(held.deposits).toBeCloseTo(free.deposits * 0.5, 6);
+      // A point under: no growth at all.
+      const stopped = quarterOf(model, 8 * M);
+      expect(stopped.loans).toBeCloseTo(0, 9);
+      expect(stopped.deposits).toBeCloseTo(0, 9);
+    });
+
+    it('leaves a replay of the banks’ past paying and growing as filed', () => {
+      const replay = quarterOf(model, 8 * M, true);
+      expect(replay.payout).toBeCloseTo(0.4, 5);
+      expect(replay.loans).toBeCloseTo(0.06 + (industryConfig.behavior.growth.longRun - 0.06) / 12, 6);
+    });
+
+    it('holds the target within its bounds: a bank filed over the highest lets its capital fall to it, one under the lowest is held to it', () => {
+      // A highest of 6%: Alder at 6.125% is over its target.
+      expect(quarterOf(withTarget(0.05, 0.06), 1 * M).payout).toBeCloseTo(0.4, 5);
+      // A lowest of 6.5%: Alder as filed stands a quarter of a point under.
+      expect(quarterOf(withTarget(0.065, 0.1), 0).payout).toBeCloseTo(0.2, 5);
+    });
   });
 });
 

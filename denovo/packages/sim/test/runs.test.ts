@@ -568,9 +568,10 @@ describe('runs among the other banks', () => {
     const rate = state.runRate[ALDER] as number;
     expect(rate).toBeGreaterThan(0);
     const before = bankDeposits(model, state, ALDER);
-    month.decide(state, rates);
+    // Decided as in a replay: in a game the fragile bank, its capital $60M down, would also hold its growth under its capital target.
+    month.decide(state, rates, undefined, null, false);
     month.resolve(state, env);
-    month.decide(calm, rates);
+    month.decide(calm, rates, undefined, null, false);
     month.resolve(calm, env);
     const after = bankDeposits(model, state, ALDER);
     const grown = bankDeposits(model, calm, ALDER).domestic / before.domestic;

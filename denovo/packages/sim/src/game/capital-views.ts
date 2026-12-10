@@ -74,8 +74,12 @@ export interface CapitalView {
   readonly deNovo: { readonly monthsLeft: number; readonly minLeverage: number; readonly shortfall: boolean };
   /** The bank's own targets: each beside its ratio, and how far it could grow before it binds; and the least of those in assets. */
   readonly targets: { readonly byTarget: readonly { readonly id: CapitalTarget; readonly target: number; readonly ratio: number; readonly room: number }[]; readonly assetsRoom: number; readonly missed: readonly CapitalTarget[] };
-  /** How the other banks stand; null in a game without them. */
-  readonly industry: { readonly byCategory: readonly { readonly category: PcaCategory; readonly banks: number }[]; readonly payoutLimited: number } | null;
+  /**
+   * How the other banks stand; null in a game without them. `payoutLimited`: held in what they pay
+   * out by the buffer; `planPayout` and `planGrowth`: by their own capital plan, under their target
+   * paying out less, and further under growing more slowly.
+   */
+  readonly industry: { readonly byCategory: readonly { readonly category: PcaCategory; readonly banks: number }[]; readonly payoutLimited: number; readonly planPayout: number; readonly planGrowth: number } | null;
 }
 
 function groupOf(id: string): RiskGroup {
@@ -153,6 +157,6 @@ export function capitalView(catalog: Catalog, industry: { readonly model: Indust
       assetsRoom: dollars(room?.assets ?? 0),
       missed: position ? targetsMissed(position, targets) : [],
     },
-    industry: counts ? { byCategory: PCA_CATEGORIES.map((category, i) => ({ category, banks: counts.byCategory[i] as number })), payoutLimited: counts.payoutLimited } : null,
+    industry: counts ? { byCategory: PCA_CATEGORIES.map((category, i) => ({ category, banks: counts.byCategory[i] as number })), payoutLimited: counts.payoutLimited, planPayout: counts.planPayout, planGrowth: counts.planGrowth } : null,
   };
 }

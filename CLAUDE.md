@@ -465,6 +465,14 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      the severe recession asks, the backtests do not. A forecast carries no other banks.
    - The other banks' month reuses its arrays: a value it sets for some banks and books (new lending,
      `volume`) is set for every bank and book every month, or last month's is lent again.
+   - Each other bank keeps its capital by a plan of its own (`capitalPlan`, `planHolds` in
+     `industry/capital.ts`): under its target, its leverage as filed, it pays out less and then grows
+     more slowly. Only in a game (`decide`'s `slowing`): a test that wants a bank's dividends or growth
+     as filed decides as a replay (`decide(state, rates, undefined, null, false)`). A buyer of a failed
+     bank must stay well capitalized on every ratio with its premium out of its capital (`bidders`).
+   - The credit model's outlook for a book is a ratio to what it expected at the start, and a book that
+     starts expecting almost nothing (loans to governments and financial firms) can reach hundreds of
+     times it in a mild recession: whatever reads the outlook holds it (`allowanceOutlookMost`).
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the

@@ -56,6 +56,20 @@ export interface IndustryCapital {
   measure(state: IndustryState, bank: number, assets?: number): BankCapital;
   /** Its category alone. */
   category(state: IndustryState, bank: number, assets?: number): PcaCategory;
+  /** By bank: its leverage ratio as it filed at the start; nothing for a bank that files no capital. */
+  readonly filedLeverage: Float64Array;
+  /** The category these ratios put a bank in, the community bank leverage framework aside (a buyer's after a deal, say). */
+  categoryOf(ratios: CapitalRatios): PcaCategory;
+}
+
+/** The ratios a prompt corrective action category is read from, decimal. */
+export interface CapitalRatios {
+  readonly cet1: number;
+  readonly tier1: number;
+  readonly total: number;
+  readonly leverage: number;
+  /** Tier 1 over total assets. */
+  readonly tangible: number;
 }
 
 const ratio = (numerator: number, denominator: number) => (denominator > 0 ? numerator / denominator : 0);
@@ -136,8 +150,10 @@ export function createIndustryCapital(model: IndustryModel, rules: CapitalConfig
     return sorted[Math.floor((sorted.length - 1) / 2)] as number;
   };
   const peerMiddle = new Map([...byPeer.entries()].map(([peer, list]) => [peer, middle(list)]));
+  const filedLeverage = new Float64Array(n);
   for (let b = 0; b < n; b++) {
     if (model.filed[b] !== 1) continue;
+    filedLeverage[b] = ratio(tier1Filed[b] as number, (assetsAtStart[b] as number) * (leverageShare[b] as number));
     if (!((calibration[b] as number) > 0)) calibration[b] = peerMiddle.get(model.peerGroup[b] as number) ?? 1;
     // Tier 2 beyond the allowance (subordinated debt and the like) is held at what was filed.
     const rwa = (calibration[b] as number) * (modeled[b] as number);
@@ -152,7 +168,7 @@ export function createIndustryCapital(model: IndustryModel, rules: CapitalConfig
     return Math.max(0, (state.late[at + LATE.days90] as number) + (state.late[at + LATE.liquidation] as number));
   };
 
-  function categoryOf(r: { cet1: number; tier1: number; total: number; leverage: number; tangible: number }): PcaCategory {
+  function categoryOf(r: CapitalRatios): PcaCategory {
     if (r.tangible <= rules.criticallyUndercapitalizedTangibleEquityRatio) return 'criticallyUndercapitalized';
     for (const row of rules.pca) {
       if (r.cet1 >= (row.cet1 ?? -Infinity) && r.tier1 >= (row.tier1 ?? -Infinity) && r.total >= (row.total ?? -Infinity) && r.leverage >= (row.leverage ?? -Infinity)) return row.category;
@@ -198,19 +214,62 @@ export function createIndustryCapital(model: IndustryModel, rules: CapitalConfig
   return {
     measure,
     category: (state, bank, assets) => measure(state, bank, assets).category,
+    filedLeverage,
+    categoryOf,
   };
 }
 
-/** How many of the banks stand in each category, in `PCA_CATEGORIES`' order, and how many are held in what they pay out. */
-export function capitalCounts(model: IndustryModel, capital: IndustryCapital, state: IndustryState): { readonly byCategory: readonly number[]; readonly payoutLimited: number } {
+/**
+ * Each bank's capital plan (14 §4.2, §4.5): it keeps its capital with its growth. Its target is
+ * its leverage as filed, held within `behavior.capital.target`; a bank that files no capital has
+ * none (0).
+ */
+export interface CapitalPlan {
+  readonly target: Float64Array;
+  /** How far under its target a bank's payout falls to nothing, and how much further its growth falls to `growthAtMost`. */
+  readonly payoutHeldOver: number;
+  readonly growthHeldOver: number;
+  readonly growthAtMost: number;
+}
+
+export function capitalPlan(model: IndustryModel, capital: IndustryCapital): CapitalPlan {
+  const { target, payoutHeldOver, growthHeldOver, growthAtMost } = model.config.behavior.capital;
+  return { target: Float64Array.from(capital.filedLeverage, (filed) => (filed > 0 ? Math.min(target.highest, Math.max(target.lowest, filed)) : 0)), payoutHeldOver, growthHeldOver, growthAtMost };
+}
+
+/**
+ * What a bank's plan holds at this leverage: `payout`, the share of its payout as filed it may pay
+ * (1 at or over its target, nothing `payoutHeldOver` under); `pace`, the share of its pace of
+ * growth over `growthAtMost` it keeps (1 until its payout is held to nothing, nothing
+ * `growthHeldOver` further under). Both 1 for a bank with no target.
+ */
+export function planHolds(plan: CapitalPlan, bank: number, leverage: number): { readonly payout: number; readonly pace: number } {
+  const target = plan.target[bank] as number;
+  if (!(target > 0)) return { payout: 1, pace: 1 };
+  const under = target - leverage;
+  return { payout: Math.min(1, Math.max(0, 1 - under / plan.payoutHeldOver)), pace: Math.min(1, Math.max(0, 1 - (under - plan.payoutHeldOver) / plan.growthHeldOver)) };
+}
+
+/**
+ * How many of the banks stand in each category, in `PCA_CATEGORIES`' order; how many are held in
+ * what they pay out by the buffer; and how many their capital plan holds, in what they pay out
+ * and, further under their target, in their growth.
+ */
+export function capitalCounts(model: IndustryModel, capital: IndustryCapital, state: IndustryState): { readonly byCategory: readonly number[]; readonly payoutLimited: number; readonly planPayout: number; readonly planGrowth: number } {
   const byCategory = PCA_CATEGORIES.map(() => 0);
+  const plan = capitalPlan(model, capital);
   let payoutLimited = 0;
+  let planPayout = 0;
+  let planGrowth = 0;
   for (let b = 0; b < model.count; b++) {
     if ((state.closed[b] as number) >= 0) continue;
     const measured = capital.measure(state, b);
     const at = PCA_CATEGORIES.indexOf(measured.category);
     byCategory[at] = (byCategory[at] as number) + 1;
     if (measured.maxPayoutShare < 1) payoutLimited += 1;
+    const holds = planHolds(plan, b, measured.leverageRatio);
+    if (holds.payout < 1) planPayout += 1;
+    if (holds.pace < 1) planGrowth += 1;
   }
-  return { byCategory, payoutLimited };
+  return { byCategory, payoutLimited, planPayout, planGrowth };
 }

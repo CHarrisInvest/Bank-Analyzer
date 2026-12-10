@@ -3,7 +3,9 @@
  * filings show it has been doing. Loans run off and are replaced at the bank's own pace of
  * growth, deposits grow at theirs, rates follow the policy rate by the bank's own betas, losses
  * run at its own rates scaled by the cycle, and the rest of its income and costs keep their
- * share of its assets. Nothing here is random.
+ * share of its assets. In a game each keeps its capital with its growth (14 §4.2, §4.5): as its
+ * leverage falls under a target of its own it pays out less, and then grows more slowly. Nothing
+ * here is random.
  *
  * This is the continuation the market, credit, funding and cost models replace part by part
  * (23_roadmap.md, Phases 3 to 7): banks do not yet compete for one another's customers.
@@ -18,6 +20,7 @@ import { MONTHS_PER_YEAR } from '../core/time';
 import { bunchingCap } from '../bank/thresholds';
 import { createLoanFlows, createLoanProductParams } from '../kernels/loan-grid';
 import { accrueOnAverage, ageSeasoning, beginMonth, loanTotals, originate, runoff } from '../kernels/loan-kernels';
+import { capitalPlan, planHolds } from './capital';
 import { approvedMix, createConcentrationMeasure, createIndustryCredit, standardsAt, type IndustryCreditEnv, type Tightening } from './credit';
 import { TIER_SETS, type IndustryModel } from './model';
 import { createIndustryRuns, type IndustryFundingParts, type IndustryRuns } from './runs';
@@ -80,8 +83,9 @@ export interface IndustryMonth {
    * the end of the month before. `rates` are that month end's. With `fundingNeed`, a bank whose
    * loans have outgrown its deposits offers more on deposits and prices its loans up, and one
    * flush with deposits does the reverse. With `slowing`, a bank just under a threshold the month
-   * was built with slows its growth (10 §9), and a bank turning around cuts its costs (14 §4.5); a
-   * replay of the banks' past passes false.
+   * was built with slows its growth (10 §9), a bank turning around cuts its costs (14 §4.5), and a
+   * bank under its capital target holds its payout and then its growth; a replay of the banks' past
+   * passes false.
    */
   decide(state: IndustryState, rates: MarketRates, fundingNeed?: FundingNeed, tightening?: Tightening | null, slowing?: boolean): void;
   /**
@@ -227,6 +231,10 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
   const windowBits = funding ? (1 << funding.borrowing.discountWindow.secondary.inMonths) - 1 : 0;
   /** Equity that is not tangible, by line, for the assessment base. */
   const intangible = sheet.columns.flatMap((column, line) => (column === 'goodwill' || column === 'otherIntangibles' ? [line] : []));
+  /** Each bank's capital plan (14 §4.2, §4.5); none where the month was built without the banks' capital. */
+  const plan = runs ? capitalPlan(model, runs.capital) : null;
+  /** By bank, set by `decide`: the share of its payout as filed its capital plan lets it pay this month; 1 where it is not held. */
+  const payoutHeld = new Float64Array(n).fill(1);
 
   function decide(state: IndustryState, rates: MarketRates, fundingNeed?: FundingNeed, tightening: Tightening | null = null, slowing = true): void {
     // Brokered deposits a bank short of capital at the last month end may not renew come due a share a month; the window's months move on.
@@ -281,6 +289,17 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
         // It cuts its costs toward its peers' (14 §4.5); a replay of the banks' past leaves them as filed.
         const target = peerCosts[b] as number;
         if (slowing && (state.costRate[b] as number) > target) state.costRate[b] = (state.costRate[b] as number) - ((state.costRate[b] as number) - target) * turnaround.costsPerMonth;
+      }
+      // Its capital plan, on its leverage at the last month end: under its target it pays out less, and further under it grows more slowly.
+      // A replay of the banks' past leaves what they paid and how they grew as filed.
+      payoutHeld[b] = 1;
+      if (plan && slowing && (plan.target[b] as number) > 0 && (state.closed[b] as number) < 0) {
+        const { payout: share, pace } = planHolds(plan, b, (runs as IndustryRuns).capital.measure(state, b).leverageRatio);
+        payoutHeld[b] = share;
+        if (pace < 1) {
+          state.loanGrowth[b] = Math.min(state.loanGrowth[b] as number, plan.growthAtMost + ((state.loanGrowth[b] as number) - plan.growthAtMost) * pace);
+          state.depositGrowth[b] = Math.min(state.depositGrowth[b] as number, plan.growthAtMost + ((state.depositGrowth[b] as number) - plan.growthAtMost) * pace);
+        }
       }
       // A bank just under a costly threshold slows its growth rather than cross it (10 §9), on its assets at the last month end.
       if (thresholds && slowing) {
@@ -412,8 +431,8 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
         loanFactor[bp] = after / before;
         // The allowance takes the charge-off, and the provision restores it and moves it toward what the book's loss rate calls for.
         const held = state.allowance[bp] as number;
-        // The allowance looks through to part of what the credit model now expects the book to lose against the start.
-        const target = (state.allowanceRate[bp] as number) * after * Math.max(0, 1 + behavior.credit.allowanceShare * ((credit.outlook[p] as number) - 1));
+        // The allowance looks through to part of what the credit model now expects the book to lose against the start, read as no more than so many times it.
+        const target = (state.allowanceRate[bp] as number) * after * Math.max(0, 1 + behavior.credit.allowanceShare * (Math.min(behavior.credit.allowanceOutlookMost, credit.outlook[p] as number) - 1));
         const provided = Math.max(lost - held, lost + allowanceShare * (target - held));
         state.allowance[bp] = held - lost + provided;
         provision += provided;
@@ -628,7 +647,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       if (env.quarterEnd) {
         let quarter = net;
         for (let back = 1; back < MONTHS_PER_QUARTER; back++) quarter += results[((((slot - back) % RESULT_MONTHS) + RESULT_MONTHS) % RESULT_MONTHS) * n * R + b * R + RESULT_AT.netIncome] as number;
-        dividends = Math.max(0, quarter) * Math.min(payout[b] as number, payoutCap[b] as number);
+        dividends = Math.max(0, quarter) * Math.min((payout[b] as number) * (payoutHeld[b] as number), payoutCap[b] as number);
         cash -= dividends;
         retained -= dividends;
       }

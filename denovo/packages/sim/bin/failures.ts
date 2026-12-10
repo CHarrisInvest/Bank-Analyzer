@@ -8,16 +8,17 @@
  * the year it began to two years after it ended). A severe recession is shown and not held: the
  * severe recession of the stress layer is. Each year also shows what the banks together earned,
  * beside 22 §4's ranges for a long game, and the report ends with the years and recessions summed
- * by the economy they had and by the year of the game.
+ * by the economy they had and by the year of the game, with the banks' leverage at each year's end
+ * (theirs together, and the tenth percentile of theirs: whether capital thins as the game runs on).
  *
  * Every invariant is checked every month, the books of the banks closed and of their buyers among
  * them.
  */
-import { bankConfig, macroModelConfig, resolutionConfig, type ResolutionKind } from '@denovo/config';
+import { bankConfig, capitalConfig, macroModelConfig, resolutionConfig, type ResolutionKind } from '@denovo/config';
 import { bankSeedsMetaSchema, banksFileSchema, decodeColumns, macroInitialStateSchema, regionalMetaSchema } from '@denovo/data-schema';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { createEngine, industryResults, money, openBanks, type EngineAssets, type FailedBank } from '../src/index';
+import { createEngine, createIndustryCapital, industryResults, money, openBanks, type EngineAssets, type FailedBank, type IndustryCapital, type IndustryModel, type IndustryState } from '../src/index';
 
 export interface FailuresOptions {
   readonly dataRoot: string;
@@ -52,6 +53,25 @@ interface YearPlayed {
   /** At the year's end: banks open, and banks rated a problem. */
   readonly open: number;
   readonly problems: number;
+  /** At the year's end: every open bank's tier 1 over its leverage assets together, and the tenth percentile of their leverage ratios (the thin tail). */
+  readonly leverage: number;
+  readonly leverageTenth: number;
+}
+
+/** The open banks' leverage at a year's end: theirs together, and the tenth percentile of theirs. */
+function leverageOf(model: IndustryModel, capital: IndustryCapital, state: IndustryState): { readonly leverage: number; readonly tenth: number } {
+  const ratios: number[] = [];
+  let tier1 = 0;
+  let assets = 0;
+  for (let b = 0; b < model.count; b++) {
+    if ((state.closed[b] as number) >= 0 || model.filed[b] !== 1) continue;
+    const measured = capital.measure(state, b);
+    ratios.push(measured.leverageRatio);
+    tier1 += measured.tier1;
+    assets += measured.leverageAssets;
+  }
+  ratios.sort((a, b) => a - b);
+  return { leverage: assets > 0 ? tier1 / assets : 0, tenth: ratios[Math.floor((ratios.length - 1) / 10)] ?? 0 };
 }
 
 const median = (values: readonly number[]): number => {
@@ -85,6 +105,7 @@ export function runFailures(options: FailuresOptions, fail: (message: string) =>
   const engine = createEngine(bankConfig, { checkInvariants: true, assets });
   const model = engine.industry;
   if (!model) return fail('the engine was built without the banks');
+  const capital = createIndustryCapital(model, capitalConfig);
   const checks = resolutionConfig.checks;
   const seedCount = options.seeds ?? checks.seeds;
   const years = options.years ?? checks.years;
@@ -93,7 +114,8 @@ export function runFailures(options: FailuresOptions, fail: (message: string) =>
 
   const played: YearPlayed[] = [];
   /** Each recession: its seed, the years it ran in, and its severity. */
-  const recessions: { seed: string; from: number; to: number; severity: string }[] = [];
+  /** Each recession: its seed, the years it ran in, its severity and its type (a financial crisis, a pandemic and so on). */
+  const recessions: { seed: string; from: number; to: number; severity: string; type: string }[] = [];
   const byKind = new Map<ResolutionKind, number>();
   const all: FailedBank[] = [];
   let lossShared = 0;
@@ -106,7 +128,7 @@ export function runFailures(options: FailuresOptions, fail: (message: string) =>
     const idle = engine.submitDecisions(game, { loanOffered: Object.fromEntries(engine.catalog.loans.map((product) => [product.id, false])) });
     if (!idle.ok) return fail(`the player's bank could not be set to lend nothing: ${idle.issues.map((issue) => `${issue.control} ${issue.code}`).join(', ')}`);
     if (!game.industry || !game.macro) return fail('the game was started without the banks or an economy');
-    let open: { from: number; severity: string } | null = null;
+    let open: { from: number; severity: string; type: string } | null = null;
     let lastRecessionYear = Number.NEGATIVE_INFINITY;
     for (let year = 0; year < years; year++) {
       let worst: string | null = null;
@@ -116,20 +138,21 @@ export function runFailures(options: FailuresOptions, fail: (message: string) =>
         const macro = game.macro;
         const severity = macro.inRecession ? (macro.recession?.severity ?? 'mild') : null;
         if (severity && (worst === null || (rank.get(severity) ?? 0) > (rank.get(worst) ?? 0))) worst = severity;
-        if (severity && !open) open = { from: year, severity };
+        if (severity && !open) open = { from: year, severity, type: macro.recession?.type ?? 'ordinary' };
         else if (severity && open && (rank.get(severity) ?? 0) > (rank.get(open.severity) ?? 0)) open.severity = severity;
         else if (!severity && open) {
-          recessions.push({ seed, from: open.from, to: year, severity: open.severity });
+          recessions.push({ seed, from: open.from, to: year, severity: open.severity, type: open.type });
           open = null;
         }
       }
       const closed = game.industry.failures.filter((entry) => entry.month >= year * MONTHS_PER_YEAR && entry.month < (year + 1) * MONTHS_PER_YEAR);
       const results = industryResults(model, game.industry, MONTHS_PER_YEAR);
       const problems = engine.supervision(game).industry?.problemBanks ?? 0;
-      played.push({ seed, year, failures: closed.length, assets: closed.reduce((total, entry) => total + entry.assets, 0), cost: closed.reduce((total, entry) => total + entry.cost, 0), recession: worst, after: worst === null && year - lastRecessionYear <= 2, margin: results.netInterestMargin, returnOnAssets: results.returnOnAssets, chargeOffs: results.chargeOffRate, open: openBanks(game.industry), problems });
+      const leverage = leverageOf(model, capital, game.industry);
+      played.push({ seed, year, failures: closed.length, assets: closed.reduce((total, entry) => total + entry.assets, 0), cost: closed.reduce((total, entry) => total + entry.cost, 0), recession: worst, after: worst === null && year - lastRecessionYear <= 2, margin: results.netInterestMargin, returnOnAssets: results.returnOnAssets, chargeOffs: results.chargeOffRate, open: openBanks(game.industry), problems, leverage: leverage.leverage, leverageTenth: leverage.tenth });
       if (worst !== null) lastRecessionYear = year;
     }
-    if (open) recessions.push({ seed, from: open.from, to: years - 1, severity: open.severity });
+    if (open) recessions.push({ seed, from: open.from, to: years - 1, severity: open.severity, type: open.type });
     for (const entry of game.industry.failures) {
       all.push(entry);
       byKind.set(entry.kind, (byKind.get(entry.kind) ?? 0) + 1);
@@ -167,7 +190,7 @@ export function runFailures(options: FailuresOptions, fail: (message: string) =>
     const [low, high] = checks.recessionWorstYear;
     const pass = worst >= low && worst <= high;
     if (!severe && !pass && checks.held.recessions) missed += 1;
-    console.log(`${severe ? '    ' : mark(pass, checks.held.recessions)}  A ${recession.severity} recession on ${recession.seed}, years ${recession.from + 1} to ${recession.to + 1}: ${worst} failures in its worst year${severe ? ' (severe: the stress layer holds it)' : ` (${low} to ${high})`}.`);
+    console.log(`${severe ? '    ' : mark(pass, checks.held.recessions)}  A ${recession.severity} recession (${recession.type}) on ${recession.seed}, years ${recession.from + 1} to ${recession.to + 1}: ${worst} failures in its worst year${severe ? ' (severe: the stress layer holds it)' : ` (${low} to ${high})`}.`);
   }
   if (recessions.length === 0) console.log('      No recession came on these seeds.');
   if (!checks.held.recessions) console.log('      ("miss": shown, and not held in the chain: regulation/resolution.json, checks.held)');
@@ -194,11 +217,11 @@ export function runFailures(options: FailuresOptions, fail: (message: string) =>
   }
   // The same years by the year of the game, across the seeds: whether anything drifts as the game runs on.
   if (seedCount > 1) {
-    console.log(`\n${'Year of the game'.padEnd(18)}${'failures'.padStart(10)}${'margin'.padStart(9)}${'return'.padStart(9)}${'problems'.padStart(10)}${'open'.padStart(7)}${'in recession'.padStart(14)}`);
+    console.log(`\n${'Year of the game'.padEnd(18)}${'failures'.padStart(10)}${'margin'.padStart(9)}${'return'.padStart(9)}${'problems'.padStart(10)}${'open'.padStart(7)}${'leverage'.padStart(10)}${'tenth'.padStart(8)}${'in recession'.padStart(14)}`);
     for (let year = 0; year < years; year++) {
       const rows = played.filter((row) => row.year === year);
       const mean = (pick: (row: YearPlayed) => number) => rows.reduce((total, row) => total + pick(row), 0) / rows.length;
-      console.log(`${String(year + 1).padEnd(18)}${mean((row) => row.failures).toFixed(1).padStart(10)}${pct(mean((row) => row.margin), 2).padStart(9)}${pct(mean((row) => row.returnOnAssets), 2).padStart(9)}${mean((row) => row.problems).toFixed(0).padStart(10)}${mean((row) => row.open).toFixed(0).padStart(7)}${`${rows.filter((row) => row.recession !== null).length} of ${rows.length}`.padStart(14)}`);
+      console.log(`${String(year + 1).padEnd(18)}${mean((row) => row.failures).toFixed(1).padStart(10)}${pct(mean((row) => row.margin), 2).padStart(9)}${pct(mean((row) => row.returnOnAssets), 2).padStart(9)}${mean((row) => row.problems).toFixed(0).padStart(10)}${mean((row) => row.open).toFixed(0).padStart(7)}${pct(mean((row) => row.leverage), 2).padStart(10)}${pct(mean((row) => row.leverageTenth), 2).padStart(8)}${`${rows.filter((row) => row.recession !== null).length} of ${rows.length}`.padStart(14)}`);
     }
   }
   const total = all.length;

@@ -467,6 +467,7 @@
     "credit": {
       "allowanceAdjustmentPerMonth": 0.25,
       "allowanceShare": 0.25,
+      "allowanceOutlookMost": 30,
       "mostDefaultsPerMonth": 0.2,
       "record": {
         "lowest": 0.02,
@@ -521,7 +522,7 @@
         "mostMove": 1.5,
         "adjustmentPerMonth": 0.15
       },
-      "source": "A book loses by the credit model for the product named in its entry. In the economy the banks started in, that is the model's figure times the bank's own record: what it reported losing on the book against what the model expects of such a book, held within the limits. What the economy adds after that is the model's own, times the bank's standing against the banks of its size (its record over theirs, within record.standing): a record earned in good years says little of what a recession will cost. It drifts toward the record of the banks of its size on the same book, taken together: by fadePerYear.above of the distance a year where it loses more than they do (14 §4.5: four to eight quarters), and by fadePerYear.below where it loses less, which a careful lender can go on doing. The allowance looks through to allowanceShare of a rise in what the model expects a book to lose: a quarter, set against the backtest (the stand-in looked through to half of its own cruder measure). A book with few loans loses in lumps: the size of an ordinary loan of each book is a judgment. Standards tighten by perTightening levels for a net share of 1 of banks tightening, and by perChargeOffPoint for each point the bank's charge-offs over loans stand above where they started (14 §4.1). The tail of a downturn (14 §5; OWNER_DECISIONS 6.8.10A): the banks that failed in 2009 to 2011 lost several times what their peers did, most of them heavy in construction, land development and commercial real estate. So what the economy adds is spread by a standing of up to ten times the bank's peers', and on construction and commercial real estate by 1 + perMultiple for each multiple of the supervisors' guidance a bank stands past (the same measure examiners read, on its total capital as the month opens), to at most five times; the weights are scaled each month so that the industry's book takes what the model adds, the weakest taking more and the rest less. A bad record fades by fadePerYear.aboveInSevere a year in a severe recession, in proportion to the credit model's stress between that and ordinary times. Set once against 6.P7's severe recession (2% to 4% of the banks closed in its worst year, history's 2010 at 2.05%), the backtest of 2024 to 2026 and appendix B's bands. Judgment figures."
+      "source": "A book loses by the credit model for the product named in its entry. In the economy the banks started in, that is the model's figure times the bank's own record: what it reported losing on the book against what the model expects of such a book, held within the limits. What the economy adds after that is the model's own, times the bank's standing against the banks of its size (its record over theirs, within record.standing): a record earned in good years says little of what a recession will cost. It drifts toward the record of the banks of its size on the same book, taken together: by fadePerYear.above of the distance a year where it loses more than they do (14 §4.5: four to eight quarters), and by fadePerYear.below where it loses less, which a careful lender can go on doing. The allowance looks through to allowanceShare of a rise in what the model expects a book to lose: a quarter, set against the backtest (the stand-in looked through to half of its own cruder measure); it reads the rise as no more than allowanceOutlookMost times what the model expected at the start, over the 26 times the stress layer's severe recession brings home loans and apartments to, for loans to governments and financial firms start expecting almost nothing and the model can expect hundreds of times that in a mild recession, which built a few banks' allowances by a tenth of their assets in three months (Phase 6 stage 13). A book with few loans loses in lumps: the size of an ordinary loan of each book is a judgment. Standards tighten by perTightening levels for a net share of 1 of banks tightening, and by perChargeOffPoint for each point the bank's charge-offs over loans stand above where they started (14 §4.1). The tail of a downturn (14 §5; OWNER_DECISIONS 6.8.10A): the banks that failed in 2009 to 2011 lost several times what their peers did, most of them heavy in construction, land development and commercial real estate. So what the economy adds is spread by a standing of up to ten times the bank's peers', and on construction and commercial real estate by 1 + perMultiple for each multiple of the supervisors' guidance a bank stands past (the same measure examiners read, on its total capital as the month opens), to at most five times; the weights are scaled each month so that the industry's book takes what the model adds, the weakest taking more and the rest less. A bad record fades by fadePerYear.aboveInSevere a year in a severe recession, in proportion to the credit model's stress between that and ordinary times. Set once against 6.P7's severe recession (2% to 4% of the banks closed in its worst year, history's 2010 at 2.05%), the backtest of 2024 to 2026 and appendix B's bands. Judgment figures."
     },
     "securities": {
       "bucketMonths": [
@@ -554,6 +555,16 @@
     },
     "dividends": {
       "maxPayout": 1
+    },
+    "capital": {
+      "target": {
+        "lowest": 0.06,
+        "highest": 0.1
+      },
+      "payoutHeldOver": 0.005,
+      "growthHeldOver": 0.005,
+      "growthAtMost": 0,
+      "source": "A bank keeps its capital with its growth (14 §4.2: dividends at a target payout within buffer constraints; §4.5: a bank whose capital is eroding suspends dividends and shrinks). The banks' payout ratios as filed are their holding companies' practice in 2025 and 2026: the eight largest paid out 72% to 112% of what they earned, and with nothing retained their leverage thinned from about 7.5% toward 4% over a game of twenty years (Phase 6 stage 12, OWNER_DECISIONS 6.12.6). So each bank's target is its own leverage ratio as filed, no lower than 6% and no higher than 10%: a bank filed above 10% has capital to grow into, and the thinnest is held a point over the 5% a bank needs to be well capitalized. Under its target it pays out less, in proportion, and nothing half a point under; half a point further its growth is held, to none, which puts the thinnest bank's full hold at the well-capitalized line. Judgment figures (Phase 6 stage 13; OWNER_DECISIONS 6.13)."
     }
   },
   "startChecks": {

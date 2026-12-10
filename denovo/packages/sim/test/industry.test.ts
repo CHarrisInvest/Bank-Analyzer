@@ -455,6 +455,27 @@ describe('a month of the banks', () => {
     // The allowance looks through to part of what the model now expects.
     expect(line(slump.made.banks, 0, 'allowance')).toBeGreaterThan(line(calm.made.banks, 0, 'allowance'));
     expect(industryFailures(model, slump.made.banks)).toEqual([]);
+
+    // It reads that rise as no more than `allowanceOutlookMost` times what the model expected at the start: held to once, the slump's allowance
+    // is what the calm's books call for, though its charge-offs are the slump's.
+    const held = build(industryFixture(), { ...industryConfig, behavior: { ...industryConfig.behavior, credit: { ...industryConfig.behavior.credit, allowanceOutlookMost: 1 } } });
+    const flat = (cycle: number) => {
+      const made = { banks: createIndustryState(held, rates), month: createIndustryMonth(held) };
+      const conditions = createBookConditions(held.credit);
+      for (let i = 0; i < 12; i++) {
+        conditions.cycle.fill(i === 0 ? 0 : cycle);
+        made.month.resolve(made.banks, { ...quiet, credit: { conditions } });
+      }
+      return made.banks;
+    };
+    const flatSlump = flat(1);
+    expect(line(flatSlump, 0, 'allowance')).toBeLessThan(line(slump.made.banks, 0, 'allowance'));
+    // What the books call for at their own rates, with no look-through: each book's rate at the start times what it holds now.
+    let calledFor = 0;
+    for (let p = 0; p < B; p++) calledFor += (flatSlump.allowanceRate[p] as number) * Math.max(0, flatSlump.sheet[model.books[p]?.line ?? 0] as number);
+    // A quarter of the gap closes each month: after a year the allowance is within a few percent of it.
+    expect(line(flatSlump, 0, 'allowance') / calledFor).toBeGreaterThan(0.95);
+    expect(line(flatSlump, 0, 'allowance') / calledFor).toBeLessThan(1.05);
   });
 
   it('resets floating loans to the month’s index and prices new fixed loans at the market', () => {

@@ -150,6 +150,12 @@ export const industryConfigSchema = versioned(1, {
       allowanceAdjustmentPerMonth: rate,
       /** Share of a rise in what the credit model expects a book to lose, against the starting economy, that the allowance looks through to. */
       allowanceShare: rate,
+      /**
+       * The most the allowance reads that rise as, a multiple of what the model expected at the
+       * start: a book that starts expecting almost nothing (loans to governments and financial
+       * firms) can be expected to lose hundreds of times as much in a mild recession.
+       */
+      allowanceOutlookMost: z.number().min(1).max(1000),
       /** The most of a book's paying loans that fall into trouble in a month, whatever the model and the bank's record say. */
       mostDefaultsPerMonth: z.number().positive().max(1),
       /**
@@ -213,6 +219,22 @@ export const industryConfigSchema = versioned(1, {
     }),
     tax: z.strictObject({ defaultRate: rate, maxRate: rate }),
     dividends: z.strictObject({ maxPayout: z.number().min(0).max(2) }),
+    /**
+     * Each bank keeps its capital with its growth (14 §4.2, §4.5; Phase 6 stage 13). Its target is
+     * its leverage ratio as filed, held within `target`. While its leverage stands at or above the
+     * target it pays out and grows as its filings show; as its leverage falls under it, its payout
+     * falls in proportion, to nothing `payoutHeldOver` under the target; further under, its pace
+     * of lending and deposit gathering falls in proportion, to `growthAtMost` a year once it is
+     * `growthHeldOver` further under. Only in a game, and only where the banks' month is built with
+     * their capital: a replay of the banks' past leaves what they paid and how they grew as filed.
+     */
+    capital: z.strictObject({
+      target: z.strictObject({ lowest: z.number().min(0).max(0.3), highest: z.number().min(0).max(0.3) }).refine((t) => t.lowest <= t.highest, 'target.lowest must not be above target.highest'),
+      payoutHeldOver: z.number().positive().max(0.1),
+      growthHeldOver: z.number().positive().max(0.1),
+      growthAtMost: z.number().min(-0.5).max(0.2),
+      source: z.string().min(1),
+    }),
   }),
   /** What the seeded industry must look like at the start (22_calibration_and_validation.md §2). */
   startChecks: z.strictObject({
