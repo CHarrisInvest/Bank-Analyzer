@@ -378,17 +378,20 @@ describe('journal retention', () => {
 // the lending policy's cap on commercial real estate; the month's decisions gained the growth gate and why the compliance rule
 // raised a program. Both pinned games were set beside the commit before by account code: every month's summary, alerts, change
 // list and the ledger are the same to the cent through 120 months (their capital never nears their targets or the cap).
+// Re-pinned 2026-12-10 with staff (docs/spec/24, Phase 7 stage 1): results changed. Salaries and benefits are built from the
+// bank's people by function in place of the fixed line, what its lenders close bounds what closes in place of each office's
+// capacity, and a loan officer is paid 1% of every first mortgage closed in place of the commission on one sold.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"9da898c4f3fc745f"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"fb2b0b6e9821d19e"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"1d371628d281adfd"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"201074131ef90cc7"`);
   });
 });
 

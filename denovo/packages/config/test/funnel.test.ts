@@ -2,11 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { LOAN_FAMILIES, funnelConfig, funnelConfigSchema, guidanceConfig } from '../src/index';
 
 describe('funnel config', () => {
-  it('gives every kind of loan a closing time, a capacity and a servicing cost, and every term a sentence', () => {
+  it('gives every kind of loan a closing time and a servicing cost, and every term a sentence', () => {
     for (const family of LOAN_FAMILIES) {
       expect(funnelConfig.closingMonths[family], family).toBeGreaterThanOrEqual(0);
-      expect(funnelConfig.capacity.branch[family], family).toBeGreaterThan(0);
-      expect(funnelConfig.capacity.lpo[family], family).toBeGreaterThan(0);
       expect(funnelConfig.returns.servicingCost[family], family).toBeGreaterThan(0);
     }
     for (const term of funnelConfig.terms) expect(term.what.endsWith('.'), term.id).toBe(true);

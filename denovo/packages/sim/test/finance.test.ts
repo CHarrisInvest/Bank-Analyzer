@@ -55,6 +55,8 @@ const $ = money.fromDollars;
 const calendar = createCalendar('2026-07-01');
 const rates: MarketRates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 const california = taxRate(catalog, { CA: 1 });
+/** A small team's pay a year, dollars, for a bank built here without a game's staff. */
+const TEAM = 1_200_000;
 
 function newBank(): PlayerBank {
   const bank = createPlayerBank(catalog, 'Test Bank');
@@ -423,7 +425,8 @@ describe('a bank over ten years, with expenses, tax and capital', () => {
     accrueLoanInterest(catalog, loans, ledger, m);
     accrueDepositInterest(catalog, deposits, ledger, m);
     accrueSecuritiesInterest(catalog, securities, ledger, m);
-    payOperatingExpenses(catalog, bank, m);
+    // Salaries are built from staff in a game (`game/staffing.ts`): this bank pays a small team's year as a fixed amount on the line.
+    payOperatingExpenses(catalog, bank, m, { annual: { salaries: TEAM }, oneTime: {} });
     accrueDepositInsurance(catalog, bank, m, m < 60 ? 0.0009 : 0.0005, f.quarterStart);
     if (f.quarterStart) payIncomeTax(catalog, bank, m);
     accrueCashInterest(catalog, bank, m, rates.iorb);
@@ -451,7 +454,7 @@ describe('a bank over ten years, with expenses, tax and capital', () => {
     expect(first.netIncome).toBeLessThan(0);
     expect(first.incomeTax).toBe(0);
     // Every fixed amount is paid in the first year, before what balances add.
-    expect(first.noninterestExpense).toBeGreaterThan($(bankConfig.opex.lines.reduce((sum, entry) => sum + entry.annualFixed, 0)));
+    expect(first.noninterestExpense).toBeGreaterThan($(bankConfig.opex.lines.reduce((sum, entry) => sum + entry.annualFixed, 0) + TEAM));
     expect(bank.capital?.wellCapitalized).toBe(true);
     expect(bank.capital?.deNovoLeverageShortfall).toBe(false);
     expect(cashBalance(catalog, bank)).toBeGreaterThan(0);

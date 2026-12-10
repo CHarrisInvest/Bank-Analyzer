@@ -234,14 +234,6 @@ describe('the pipeline', () => {
     expect(sum(stuck.pipeline.volume)).toBe(0);
     expect(gone).toBe(1024);
   });
-
-  it('sizes what the bank can close by its offices', () => {
-    const alone = lendingCapacityOf(catalog, null);
-    catalog.families.forEach((family, f) => expect(alone[f]).toBe($(funnelConfig.capacity.branch[family])));
-    const network = { counties: [1, 2], branches: [2, 0], loanOffices: [0, 3] } as never;
-    const many = lendingCapacityOf(catalog, network);
-    catalog.families.forEach((family, f) => expect(many[f]).toBe($(2 * funnelConfig.capacity.branch[family] + 3 * funnelConfig.capacity.lpo[family])));
-  });
 });
 
 describe('the funnel in a game', () => {
@@ -311,7 +303,9 @@ describe('the funnel in a game', () => {
     expect(mortgage.returns?.capital).toBeCloseTo(0.5 * funnelConfig.returns.capitalShareOfRiskWeightedAssets, 12);
     expect(view.products.find((p) => p.id === 'credit_card_consumer')?.returns).toBeNull();
     const consumer = view.capacity.find((entry) => entry.family === 'consumer');
-    expect(consumer?.perMonth).toBe(funnelConfig.capacity.branch.consumer);
+    // What its consumer lenders can close: a lender's month for each of them on staff (`game/staffing.ts`).
+    expect(consumer?.perMonth).toBeCloseTo((lendingCapacityOf(catalog, game)[catalog.families.indexOf('consumer')] as number) / 100, 6);
+    expect(consumer?.perMonth).toBeGreaterThan(0);
     expect(consumer?.closed).toBeCloseTo(view.products.filter((p) => p.family === 'consumer').reduce((total, p) => total + p.closed, 0), 2);
     // Reading it changes nothing.
     const hash = engine.hash(game);

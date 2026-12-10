@@ -25,11 +25,6 @@
     "specialty": 1
   },
   "pipeline": { "patienceMonths": 2, "falloutPerMonth": 0.25 },
-  "capacity": {
-    "branch": { "residential": 2500000, "consumer": 1250000, "commercial": 2000000, "cre": 2500000, "ag": 1000000, "specialty": 750000 },
-    "lpo": { "residential": 3000000, "consumer": 750000, "commercial": 3500000, "cre": 4500000, "ag": 1500000, "specialty": 1250000 },
-    "source": "A judgment until staffing arrives (Phase 7): what the lenders of one office close in a month, by kind of loan. It replaces the ceiling on a new office's standing in its county's loan markets."
-  },
   "terms": [
     {
       "id": "loanToValue",

@@ -7624,3 +7624,66 @@ decisions as recommended for that"; `OWNER_DECISIONS.md` 7.P1 to 7.P10):
 8. No new hard gate; closing, selling or relocating a branch, buying or building premises and converting the core always ask.
 9. Five new decision areas, run in the Balanced style as proposed; the settings are the player's own until stage 9.
 10. Acceptance's measures as proposed.
+
+### 2026-12-10 — Phase 7 stage 1: staff (`13_costs_staffing_operations.md` §2; appendix B §9.1; `21_new_game_and_onboarding.md` §6; `OWNER_DECISIONS.md` 4.P4, 4.5.1, 4.9.2, 7.P1, 7.P2)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that adds this entry: `pnpm verify`,
+11 of 11 steps: 1,522 unit tests, 40 browser tests. Nothing in the data pipeline changed: the county features already carry business payroll and employment. Saves are version 47.
+No screen was added (`CLAUDE.md` §8.11); three sentences changed (Lending > Loan sales on the commission, Pipeline and Programs on
+what lenders close), and the browser test of a new game holds the plan's verdict at the two ends of the capital it may raise (below). Begun on the owner's word, in the session that wrote the plan (2026-12-10).
+
+**What was built.**
+
+- **Roles and pay** (`costs/staffing.json`, `game/staffing.ts`): seventeen roles at appendix B's salaries and a loading, rising with
+  the bank's size (executives faster), set by where its people work (a county's business payroll per employee against the nation's:
+  `MarketAssets.wages`, passed by the web host and `bin/income-assets.ts`) and raised each January by consumer inflation and the
+  labour market's slack.
+- **Functions and what their work calls for**: executives, finance, risk and compliance, credit administration, lending, operations
+  and servicing, branches and offices, technology and support, read as each month opens from the bank's assets, loans by kind,
+  deposit accounts (its balances at each kind of depositor's average) and offices, in dollars of its opening.
+- **Headcount that follows the work** with hiring lags, turnover where there are too many, cuts with severance well past it; a
+  posture for each function, a hiring freeze and lenders held by kind of loan (`game/decisions/staffing.ts`, the player's own in
+  every mode until stage 9). The opening team is hired whole in the first month.
+- **Lenders carry capacity** (4.P4 answered): what the lenders on staff close bounds what closes in the pipeline; each office keeps
+  lenders for the kinds of loan the bank makes, and the bank hires for what waits on them. The cap of the market's pull at capacity is
+  removed (4.5.1 reconsidered, 7.1.6).
+- **Salaries and benefits are built from staff** in place of the fitted line (its fixed $720,000 and rates on loans and deposits, and
+  an office's $425,000 and $400,000 a year); a loan officer is paid 1% of every first mortgage closed, the commission on a mortgage
+  sold retired (4.9.2 answered).
+- **Read model and tools**: `engine.staff` (each function's people against what its work calls for, posture and pay; lenders by kind
+  with what they can close and their use; totals per $1 million of assets and per person; the month's pay, commissions and severance;
+  the raises, prices and wage indexes); `pnpm sim:run --staff`, with `--posture`, `--freeze` and `--lenders`.
+
+**Deviations and what was left out.**
+
+- 4.5.1 had capacity bound what borrowers ask as well as what closes. Kept, a new bank's loans ran a quarter lower through its first
+  three years: the pull is capped at what lenders close, and what is asked is about twice what closes once approvals and take-up are
+  counted. Hiring for what the cap held back did not restore it (7.1.6).
+- A function held lean for long is not yet read by examiners, nor does leanness bring errors or slower service: those need stage 4's
+  satisfaction and stage 6's controls and incidents, where they land (7.1.9). Board fees, and the compliance programs' and thresholds'
+  staff, land with stage 2's rebuild of the other lines; lift-outs with Phase 10.
+- The other banks' costs are as before (stage 8).
+- The figures were set once and changed for two checks the first chain run failed (`CLAUDE.md` §8.3): a new bank opens with two
+  executives, not three (the chief credit officer counted among its lenders), founders' pay may fall to 0.35 of a $1 billion bank's,
+  finance starts half a post lighter and support a quarter, and a business lender closes $1.8 million a month and a real estate lender $2.8
+  million (they were $1.2 and $2.0, under what such lenders make). The bank built to the pattern of 2023 then runs out of liquidity
+  again in the forced runs. The browser test's commercial bank in its invented market, which reaches $406 million in three years,
+  ended its plan at 8.06% leverage before the stage and ends it at 7.67% with the staff a bank that size needs; the test now holds
+  the verdict at $15 million and $60 million only, where it stands well clear of the line.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 7.1.1 to 7.1.10; 7.1.6 reconsiders 4.5.1 and is the first to read).
+The judgment figures are in `costs/staffing.json`.
+
+**Measured.** The ten-year game (seed DE-NOVO) turn about with the commit before (`4896e11`, the plan's, whose engine is `f47da31`'s) on this machine; a commercial bank and the
+default bank with every function lean; the seeds' peer medians (the plan's table).
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 10 of 11 at stage 13 (1,506 unit tests) | 11 of 11: 1,522 unit tests, 40 browser tests; every calibration as before |
+| The ten-year game: the quarter to June 2029; assets, loans, deposits, equity at ten years | $0.55M; $199.4M, $92.6M, $160.3M, $38.7M | $0.13M; $201.7M, $97.6M, $163.7M, $37.5M |
+| Its staff: opening; month 36 ($81M); ten years | the line: $0.75M, $1.4M and $2.6M a year | 14.0 people, $1.10M a year; 15.5 people (0.19 for each $1 million of assets; under $100 million the median is 0.17, the 75th percentile 0.23), $92,000 each (median $91,000), 1.76% of assets (median 1.54%, 75th 1.93%); 22.3 people at $201.7M, 0.13 for each $1 million in opening dollars (median 0.15 at $100 to $300 million), $98,000 each in opening dollars (median $95,000), 1.28% of assets (median 1.44%) |
+| A commercial bank: the quarter to June 2029 | $0.46M | $0.07M |
+| Every function lean: the quarter to June 2029; staff and equity at ten years | | $0.19M; 20.0 people, $38.9M |
+| The forced runs' bank built to the pattern | equity 9.6% of assets, run from May 2032, closed for liquidity | 8.9%, run from May 2032, closed for liquidity |
+| A month, turn about; a forecast; a preview; the save | 235 and 240 ms; 86 and 129 ms; 99 and 115 ms; 24.7 MB | 229 and 244 ms; 124 and 121 ms; 150 and 108 ms; 24.7 MB; the forecast's speed test alone, three runs each turn about, 98 ms against 95 |
+| The ten-year game's last hash | `fcb30fc7267d42d2` | `471feef0a0daea21` |

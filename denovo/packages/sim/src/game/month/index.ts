@@ -10,6 +10,7 @@ import { decideSteps } from './decide';
 import { economySteps } from './economy';
 import { failureSteps } from './failures';
 import { lendingSteps } from './lending';
+import { operationSteps } from './operations';
 import { marketSteps } from './markets';
 import type { EngineParts, MonthSteps, MonthWork } from './parts';
 import { regulationSteps } from './regulation';
@@ -20,7 +21,8 @@ import { treasurySteps } from './treasury';
 // Runs come after treasury in the phase the month's deposits are planned in: a run takes its share of them once everything else that moves them is in the plan; and after the bank's own area where the month is reported, when its summary is written.
 // The regulatory calendar comes last: it reads the books as the last month left them, and changes nothing another area reads this month.
 // Failures alone have steps in the phase of mergers and acquisitions: the other banks are closed once their month is done, before the fund's quarter is recorded.
-const AREAS = [decideSteps, economySteps, marketSteps, bankSteps, treasurySteps, runSteps, lendingSteps, creditSteps, failureSteps, regulationSteps];
+// Operations come last: the staff are set once the markets are sized and before they are cleared, and paid after the bank's other costs.
+const AREAS = [decideSteps, economySteps, marketSteps, bankSteps, treasurySteps, runSteps, lendingSteps, creditSteps, failureSteps, regulationSteps, operationSteps];
 
 export function monthSteps(parts: EngineParts, work: MonthWork): MonthSteps {
   const steps: MonthSteps = {};

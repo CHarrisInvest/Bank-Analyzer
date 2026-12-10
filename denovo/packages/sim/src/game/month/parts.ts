@@ -111,6 +111,8 @@ export interface MonthWork {
   hedgeable: number[] | null;
   /** How the month holds the bank's growth (enforcement, prompt corrective action, the de novo plan): set by the regulatory calendar, spent as the month raises and lends. */
   readonly hold: MonthHold;
+  /** The loan officers' commission on what the bank's own lenders closed this month, cents: set as the month lends, paid with its costs. */
+  commission: number;
 }
 
 export function createMonthWork(parts: EngineParts): MonthWork {
@@ -143,6 +145,7 @@ export function createMonthWork(parts: EngineParts): MonthWork {
     loanDemand: null,
     hedgeable: null,
     hold: noHold(),
+    commission: 0,
   };
 }
 

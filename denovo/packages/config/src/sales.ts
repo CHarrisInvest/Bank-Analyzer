@@ -31,8 +31,6 @@ export const salesConfigSchema = versioned(1, {
       .refine((m) => m.lowest <= m.ordinary && m.ordinary <= m.highest, 'the ordinary margin must lie between the lowest and the highest'),
     /** The least and the most a buyer pays for a loan, as a share of what is owed. */
     price: priceRange,
-    /** What selling a loan costs the bank in commissions, as a share of the loan. */
-    commission: share,
     source: sentence,
   }),
   portfolio: z.strictObject({

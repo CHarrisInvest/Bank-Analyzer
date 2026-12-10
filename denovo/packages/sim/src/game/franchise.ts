@@ -232,32 +232,6 @@ export function franchiseDepositPlan(catalog: Catalog, franchise: FranchiseModel
   planMixShift(catalog, book, rates.fedFunds, weights, plan);
 }
 
-/**
- * What the bank's lenders in each of its counties can close in a month in each loan market,
- * dollars (county × loan market): its offices there, at what an office closes of the market's
- * kind of loan, shared evenly among the markets of the kind the bank lends in (`postures`, null
- * for a market it does not).
- */
-export function franchiseCapacity(catalog: Catalog, franchise: FranchiseModel, guest: Guest, postures: readonly (number | null)[]): Float64Array {
-  const M = franchise.loanMarkets;
-  const { capacity } = catalog.config.funnel;
-  const sharing = new Array<number>(catalog.families.length).fill(0);
-  for (let m = 0; m < M; m++) {
-    const family = franchise.familyOf[m] as number;
-    if (family >= 0 && postures[m] !== null && postures[m] !== undefined) sharing[family] = (sharing[family] as number) + 1;
-  }
-  const out = new Float64Array(guest.counties.length * M);
-  guest.counties.forEach((_, k) => {
-    for (let m = 0; m < M; m++) {
-      const at = franchise.familyOf[m] as number;
-      const family = catalog.families[at];
-      if (!family || postures[m] === null || postures[m] === undefined) continue;
-      out[k * M + m] = ((guest.branches[k] as number) * capacity.branch[family] + (guest.loanOffices[k] as number) * capacity.lpo[family]) / (sharing[at] as number);
-    }
-  });
-  return out;
-}
-
 /** The month's loan plan from what borrowers asked of the bank in each loan market: applications by product, then approval by its credit standards. */
 export function franchiseLoanPlan(catalog: Catalog, franchise: FranchiseModel, guest: Guest, rates: MarketRates, decisions: LendingDecisions, plan: LoanPlan, economy: ArrayLike<number> | null = null): void {
   const M = franchise.loanMarkets;

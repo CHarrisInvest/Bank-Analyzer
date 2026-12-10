@@ -15,7 +15,7 @@ import { type PlayerDecisions } from '../decisions';
 import { type Rng } from '../../core/rng';
 import { projectGuest, type Guest } from '../../markets/guest';
 import type { FranchiseModel } from '../franchise';
-import { followPolicyRate, franchiseCapacity, franchiseDepositPlan, franchiseLoanPlan, franchisePostures, franchiseSegmentRates, productWeights } from '../franchise';
+import { followPolicyRate, franchiseDepositPlan, franchiseLoanPlan, franchisePostures, franchiseSegmentRates, productWeights } from '../franchise';
 import { GROWTH_AT } from '../../regional/state';
 import { type GameState } from '../state';
 import { decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
@@ -88,7 +88,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const counties = state.regional && regional && regional.count === markets.counties ? state.regional.growth.subarray(GROWTH_AT.income * regional.count, (GROWTH_AT.income + 1) * regional.count) : null;
         const decisions = decisionsOf(state);
         const postures = franchise ? franchisePostures(catalog, franchise, lendingOf(decisions)) : [];
-        const visitor = state.franchise && franchise ? { guest: state.franchise, postures, capacity: franchiseCapacity(catalog, franchise, state.franchise, postures) } : undefined;
+        const visitor = state.franchise && franchise ? { guest: state.franchise, postures } : undefined;
         // Each loan market's demand answers to the economy as it bears on that kind of loan, and to the time of year.
         const swing = config.industry.behavior.growth.cycleSwing;
         const demand = state.macro ? loanDemand(config.marketDynamics, marketIds, demandInputs(catalog, state.macro), swing, calendar.monthOfYear(ctx.month), (work.loanDemand ??= createLoanDemand(marketIds.length))) : swing * (work.cycle.demandMultiple - 1);
@@ -104,7 +104,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           // And the banks of its counties are taken to follow the policy rate as they do.
           followPolicyRate(catalog, franchise, state.franchise, work.policyMove);
           const offer = guestOffer(state, state.franchise, franchise);
-          projectGuest(config.marketDynamics, franchise.segments, franchise.loanMarkets, state.franchise, offer.rates, franchisePostures(catalog, franchise, lending), franchiseCapacity(catalog, franchise, state.franchise, franchisePostures(catalog, franchise, lending)), offer.terms, work.hold.room !== null ? Math.max(0, work.hold.room) / CENTS : Number.POSITIVE_INFINITY);
+          projectGuest(config.marketDynamics, franchise.segments, franchise.loanMarkets, state.franchise, offer.rates, franchisePostures(catalog, franchise, lending), offer.terms, work.hold.room !== null ? Math.max(0, work.hold.room) / CENTS : Number.POSITIVE_INFINITY);
         }
         franchiseDepositPlan(catalog, franchise, state.franchise, state.bank.deposits, state.rates, depositPlan, decisions.depositOffered, decisions.depositTerms, shiftedLines(catalog, state.bank.deposits, work.depositLines));
         // What is left of the room once the new money is taken is what the bank may borrow and raise.

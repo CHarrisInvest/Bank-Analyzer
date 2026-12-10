@@ -20,7 +20,7 @@ describe('sales config', () => {
 
   it('has accounts for loans held for sale, partners’ fees, servicing and guarantee fees, and the guidance its screens show', () => {
     const codes = new Set(coaConfig.accounts.map((account) => account.code));
-    for (const role of ['loansHeldForSale', 'deferredLoanCosts', 'loanServicingFees', 'loanGuaranteeFees', 'loanSaleCommissions', 'loanSaleGains'] as const) expect(codes.has(coaConfig.roles[role]), role).toBe(true);
+    for (const role of ['loansHeldForSale', 'deferredLoanCosts', 'loanServicingFees', 'loanGuaranteeFees', 'loanSaleGains'] as const) expect(codes.has(coaConfig.roles[role]), role).toBe(true);
     for (const topic of ['loanSales', 'mortgageSales', 'poolSales', 'noteSales', 'programs', 'approvals', 'partnerDevelopment', 'partnerPrograms', 'participations', 'participationSales', 'participationPurchases']) expect(guidanceConfig.controls[topic], topic).toBeDefined();
   });
 });

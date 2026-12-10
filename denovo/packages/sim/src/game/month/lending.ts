@@ -16,7 +16,7 @@ import { buyParticipations, observePrograms, offerParticipations, offerPartners,
 import { netAssets, totalDeposits } from '../../bank/measures';
 import { cashBalance } from '../../bank/bank';
 import { roundHalfAway } from '../../core/money';
-import { lendingCapacityOf } from '../network';
+import { commissionOn, lendingCapacityOf } from '../staffing';
 import { holdToGate } from '../growth-gate';
 import { MATERIAL_ACTIONS, MATERIAL_LOANS, PARTICIPATION_BUYS, PARTICIPATION_OFFERS, PARTNER_MONTH, PARTNER_OFFERS, PARTNER_RECORD, decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
 
@@ -68,7 +68,9 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         }
         const room = Math.max(0, capacity - bills);
         // The month's approvals join the pipeline, and what is due closes, as far as the bank's offices can close it.
-        advancePipeline(catalog, bank.loans, loanPlan, lendingCapacityOf(catalog, state.franchise), work.params as BankLoanParams, closing);
+        advancePipeline(catalog, bank.loans, loanPlan, lendingCapacityOf(catalog, state), work.params as BankLoanParams, closing);
+        // The loan officers are paid on what they closed, before partners' loans join it: as far as the bank has the money for it (below).
+        const ownClosed = Float64Array.from(closing.volume);
         // While lending is not run by hand, the bank's own loans are held to its capital targets and its cap on commercial real estate (10 §4.5; 26 §2): those turned away go to other lenders.
         if (chosen.growthGate) {
           const gated = holdToGate(catalog, bank.loans.grid, bank.capital, chosen.capitalTargets, chosen.growthGate, state.settings.takenOver.loans, closing);
@@ -105,6 +107,7 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         }
         // Each partner is paid on what the bank took of its loans.
         const funded = wanted > room ? room / wanted : 1;
+        work.commission = commissionOn(catalog, ownClosed, funded);
         const partnerFees = new Float64Array(catalog.loans.length);
         for (const program of state.programs.partners.programs) program.lastMonth = 0;
         for (const { program, byTier } of sent.sent) {

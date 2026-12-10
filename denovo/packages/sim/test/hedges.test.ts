@@ -594,9 +594,8 @@ describe('mortgages sold forward (07 §11, §16)', () => {
       const cash = balance(bank, 'cash');
       beginLoanMonth(catalog, bank.loans, bank.ledger, 1, false, params);
       sellHeldForSale(catalog, sales, bank.ledger, 1, at, ordinary);
-      const commission = Math.round(par * salesConfig.mortgage.commission);
       expect([sales.forward[HOME], sales.forwardPrice[HOME], sales.par[HOME]]).toEqual([0, 0, 0]);
-      return { brought: balance(bank, 'cash') - cash + commission, carried, gain: sales.month.gain[HOME] as number, forwardGain: sales.month.forwardGain[HOME] as number, delivered: sales.month.forwardDelivered[HOME] as number, writtenDown };
+      return { brought: balance(bank, 'cash') - cash, carried, gain: sales.month.gain[HOME] as number, forwardGain: sales.month.forwardGain[HOME] as number, delivered: sales.month.forwardDelivered[HOME] as number, writtenDown };
     };
     const market = mortgagePrice(catalog, HOME, rates.mortgage30y, 0, higher, ordinary);
     expect(market).toBeCloseTo(today - 0.05, 12);

@@ -473,6 +473,15 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    - The credit model's outlook for a book is a ratio to what it expected at the start, and a book that
      starts expecting almost nothing (loans to governments and financial firms) can reach hundreds of
      times it in a mild recession: whatever reads the outlook holds it (`allowanceOutlookMost`).
+   - Salaries and benefits are built from the bank's people (`game/staffing.ts`): the `salaries` line of
+     `costs/opex.json` holds nothing of its own. A test that builds a bank without a game and means it to pay a
+     team adds one (`AddedCosts`). Pay is scaled by the bank's size as the month opened (`state.staff.assets`),
+     never read mid-month, where the month's other costs have moved it.
+   - What the bank's lenders can close bounds what closes (the pipeline), not what borrowers ask:
+     `lendingCapacityOf(catalog, state)` reads the lenders on staff. A test that wants money, not lenders, to run
+     short sets `staffing.lenders.closesPerMonth` high (`automation.test.ts`).
+   - A bank's first month hires its opening team whole; after it, headcount follows what is needed with lags.
+     A test of a staffing setting that means to see the lag sets it after the first month.
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the

@@ -185,18 +185,16 @@ describe('mortgages made for sale', () => {
     accrueLoanInterest(catalog, bank.loans, bank.ledger, 0);
     closeMonth(bank);
 
-    // The month after, they are sold: the margin and the fee are the gain, the interest comes in, and the commission is paid.
+    // The month after, they are sold: the margin and the fee are the gain, and the interest comes in. The loan officer's commission was paid as the loans closed.
     beginLoanMonth(catalog, bank.loans, bank.ledger, 1, false, params);
     const before = account(bank, 'cash');
     const interest = sales.accrued[HOME] as number;
     sellHeldForSale(catalog, sales, bank.ledger, 1, june2026, ordinary);
     const proceeds = Math.round($(2_000_000) * (1 + mortgage.margin.ordinary));
-    const commission = Math.round($(2_000_000) * mortgage.commission);
-    expect(account(bank, 'cash') - before).toBe(proceeds + interest - commission);
+    expect(account(bank, 'cash') - before).toBe(proceeds + interest);
     expect(sales.month.sold[HOME]).toBe($(2_000_000));
     expect(sales.month.gain[HOME]).toBe(proceeds - ($(2_000_000) - fee));
     expect(earning(bank, 'loanSaleGains')).toBe(proceeds - ($(2_000_000) - fee));
-    expect(sales.month.commission[HOME]).toBe(commission);
     expect(heldForSale(sales)).toBe(0);
     expect(account(bank, 'loansHeldForSale')).toBe(0);
     expect([sales.par[HOME], sales.cost[HOME], sales.accrued[HOME], sales.coupon[HOME]]).toEqual([0, 0, 0, 0]);

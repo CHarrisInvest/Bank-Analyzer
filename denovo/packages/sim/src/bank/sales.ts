@@ -31,11 +31,10 @@ import { benchmarkRate, type MarketRates } from './market-rates';
 
 /** The month's selling and dealing, by loan product, cents. */
 export interface SalesMonth {
-  /** Mortgages made for sale (what is owed on them), and mortgages sold: what was owed, what they brought over or under what they were carried at, and the commissions paid. */
+  /** Mortgages made for sale (what is owed on them), and mortgages sold: what was owed, and what they brought over or under what they were carried at. */
   readonly made: Float64Array;
   readonly sold: Float64Array;
   readonly gain: Float64Array;
-  readonly commission: Float64Array;
   /** Loans held for sale written down to what they would bring (above zero), or back up. */
   readonly marked: Float64Array;
   /** Mortgages sold forward as they were made; those delivered into forward sales; and what the forward sales brought over what the market paid on the day, less their cost (below zero: under). */
@@ -87,7 +86,7 @@ export function createSalesBook(products: number): SalesBook {
     forward: each(),
     forwardPrice: each(),
     deferredCosts: each(),
-    month: { made: each(), sold: each(), gain: each(), commission: each(), marked: each(), forwardSold: each(), forwardDelivered: each(), forwardGain: each(), poolSold: each(), poolProceeds: each(), noteSold: each(), noteProceeds: each(), partnerLent: each(), partnerFees: each(), bought: each(), guaranteeFees: each(), servicingFees: each() },
+    month: { made: each(), sold: each(), gain: each(), marked: each(), forwardSold: each(), forwardDelivered: each(), forwardGain: each(), poolSold: each(), poolProceeds: each(), noteSold: each(), noteProceeds: each(), partnerLent: each(), partnerFees: each(), bought: each(), guaranteeFees: each(), servicingFees: each() },
   };
 }
 
@@ -159,14 +158,14 @@ interface Closed {
 /**
  * Sells the loans held for sale: all of them, the month after they were made. The buyer pays
  * the month's price and the interest the loans have earned; what the price is over or under
- * what the loans were carried at is a gain or a loss on the sale, and the commissions are paid.
+ * what the loans were carried at is a gain or a loss on the sale. The loan officer's commission
+ * was paid when the loan closed (`game/staffing.ts`).
  */
 export function sellHeldForSale(catalog: Catalog, book: SalesBook, ledger: Ledger, period: number, rates: MarketRates, market: SaleMarket): void {
   const { chart, roles } = catalog;
   let proceeds = 0;
   let carried = 0;
   let interest = 0;
-  let commissions = 0;
   for (let p = 0; p < book.par.length; p++) {
     const par = book.par[p] as number;
     if (!(par > 0)) continue;
@@ -180,14 +179,11 @@ export function sellHeldForSale(catalog: Catalog, book: SalesBook, ledger: Ledge
       book.month.forwardGain[p] = brought - roundHalfAway(par * price);
     }
     const carrying = (book.cost[p] as number) - (book.writtenDown[p] as number);
-    const commission = roundHalfAway(par * catalog.config.sales.mortgage.commission);
     book.month.sold[p] = par;
     book.month.gain[p] = brought - carrying;
-    book.month.commission[p] = commission;
     proceeds += brought;
     carried += carrying;
     interest += book.accrued[p] as number;
-    commissions += commission;
     book.par[p] = 0;
     book.cost[p] = 0;
     book.writtenDown[p] = 0;
@@ -204,7 +200,6 @@ export function sellHeldForSale(catalog: Catalog, book: SalesBook, ledger: Ledge
   if (gain > 0) lines.push(credit(roles.loanSaleGains, cents(gain)));
   if (gain < 0) lines.push(debit(roles.loanSaleGains, cents(-gain)));
   post(chart, ledger, { period, phase: 'originations', source: 'loans.heldForSaleSold', lines });
-  if (commissions > 0) post(chart, ledger, { period, phase: 'originations', source: 'loans.saleCommissions', lines: [debit(roles.loanSaleCommissions, cents(commissions)), credit(roles.cash, cents(commissions))] });
 }
 
 /**
