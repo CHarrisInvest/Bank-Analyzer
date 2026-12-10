@@ -17,7 +17,7 @@
  * The economy is made to follow the rise in rates by the engine's test override, with runs drawn
  * as in a game; the game itself never does that.
  */
-import { bankConfig, loanProducts } from '@denovo/config';
+import { bankConfig, LIQUIDITY_FLOORS, LIQUIDITY_LIMITS, loanProducts, RATE_RISK_MEASURES } from '@denovo/config';
 import { bankSeedsMetaSchema, banksFileSchema, decodeColumns, macroInitialStateSchema, regionalMetaSchema } from '@denovo/data-schema';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -216,8 +216,12 @@ function playBank(engine: Engine, fail: (message: string) => never, rising: (gam
     const paid = (kind: string) => (game.franchise?.survey[kind] ?? 0.015) + PATTERN_PREMIUM;
     const result = engine.submitDecisions(game, {
       // Its treasury is run by hand, with no rule holding it to a limit, and its board lets the portfolio be all mortgage securities at any duration: that is the pattern.
+      // The board's limits on liquidity and interest-rate risk are set around what the bank does, at their loosest, so that it is held to no examiners' finding
+      // on them: a finding left past due keeps an enforcement action in force (OWNER_DECISIONS 6.12.2), which would hold the growth the pattern is made of.
       modes: { securities: 'policy', depositPricing: 'manual', funding: 'manual', rateRisk: 'manual' },
       investmentLimits: { durationYears: bankConfig.investment.limits.durationYears.highest, sectors: { mortgage: 1 } },
+      liquidityLimits: Object.fromEntries(LIQUIDITY_LIMITS.map((limit) => [limit, LIQUIDITY_FLOORS.includes(limit) ? bankConfig.liquidity.limits[limit].lowest : bankConfig.liquidity.limits[limit].highest])),
+      rateRiskLimits: Object.fromEntries(RATE_RISK_MEASURES.map((measure) => [measure, Object.fromEntries(bankConfig.rateRisk.limits.shocks.map((shock, i) => [String(Math.round(shock * 10_000)), bankConfig.rateRisk.limits[measure][i]?.highest ?? 1]))])),
       depositRates: { mmda: paid('mmda'), business_interest_checking: paid('ib_transaction') },
       loanOffered: Object.fromEntries(catalog.loans.map((product) => [product.id, false])),
       // Fully invested: no more cash than its operating minimum.

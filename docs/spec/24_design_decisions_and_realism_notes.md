@@ -7315,3 +7315,68 @@ Home; the charters compared; three read models; words for refusals; the rail's o
 
 What acceptance will meet: a new bank's risk-based ratios read "Over 1,000%" for its first months, its
 loans being so few, and most of Concentrations reads nothing until it lends on property.
+
+### 2026-12-10 — Phase 6 stage 12: acceptance (`23_roadmap.md`, Phase 6; `22_calibration_and_validation.md` §2, §4; `OWNER_DECISIONS.md` 6.P7, 6.9.4)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that adds this entry: `pnpm verify`,
+11 of 11 steps (1,499 unit tests, 40 browser tests). Nothing in the data pipeline changed; saves are version 46, unchanged. The committed screenshots stay
+owed. **Four of the roadmap's criteria for Phase 6 are met, and every budget. The fifth, failures at calibrated rates, is met on the
+chain's three seeds of ten years and in the first decade of acceptance's 30 seeds of 20 years, and not in their second decade**:
+the other banks' capital thins as they grow, and a stage the plan did not have is recommended and taken as the next (6.12.6).
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| Regulatory calculations against hand examples | Met | Every rule of stages 1, 4, 6 and 7 has a unit test on figures worked by hand: risk weights past due, off the balance sheet and a hedge's add-on, the buffer's payout band by band, the leverage framework's qualifying, grace and eight quarters of twenty (`capital.test.ts`); the ladder, each capital category's limits, the growth hold and the plan (`enforcement.test.ts`); the odds of an application and a charter's assessments (`applications.test.ts`); the newly insured bank's categories, the small and large banks' scorecards and the schedules (`assessments.test.ts`). The FDIC's published example waits for the rule's figures (`STATUS.md`, owed when convenient) |
+| Exam outcomes respond plausibly | Met | `supervision.test.ts`: banks weak in each component rate worse in it and in the composite, by more the weaker; the banks as filed give 50 problem banks (47 within 15, `--layer industry`). In games: the default bank 1, 1, 2 then 3 in 2035 (6.12.4); the bank left to price by hand 1, 2, then 3 for six years and 4 in 2035, under a memorandum from 2029, a formal agreement from 2032 and a consent order from 2034; a bank at 60% of every program a finding on each, a consent order from August 2028 and $550K of penalties, $57M of assets at December 2031 against the default's $129M; a long portfolio under a four-point rise 3 for a year, and a formal agreement for an investment policy finding left unmet |
+| Failures at calibrated rates | Met on the chain's seeds and a game's first decade; not in the second (6.12.6) | The table below |
+| Risk screens complete | Met | Stage 11's seven tabs, Bank > Capital and Industry's two, walked by keyboard in the chain (`walkSection`), looked at again in both themes; the tour of the supplied data, 76 screens over 15 months, no error in the console |
+| Budgets | Met | The ten-year game, turn about with the commit before: a month 213 and 220 ms (before 213 and 226; budget 1,500), a forecast 84 and 104 ms (90 and 96; 150), a preview 95 and 112 ms (98 and 96; 300), the save 24.7 MB (40); the same game (`561924c026180dcb`) |
+
+**Built in this stage.**
+
+- **The failure check reports what the banks earned** each year (margin, return on assets, charge-offs, problem banks, banks open)
+  beside 22 §4's ranges, shown, and sums the years by the economy they had and by the year of the game (6.12.3). A year counts
+  once: a recession's window is its own, the rest are the quiet years (6.12.5). A recession that is not severe closes no more
+  than 50 in its worst year, held (6.12.1).
+- **A report lifts no enforcement action while a finding stands past due** (6.12.2): a consent order for a Bank Secrecy Act
+  program left under the standard was eased at each report and raised again the same month. One pinned hash re-pinned; the
+  stress test of runs' bank built to the pattern of 2023 sets its board's limits on liquidity and interest-rate risk around
+  what it does, at their loosest, or a formal agreement for its findings holds the growth the pattern is made of.
+
+**What acceptance found.** Acceptance's 30 seeds of 20 years (`--layer failures --seeds 30 --years 20`, 22 minutes): 4,432
+failures, 470 before they could be marketed, 39 under the systemic risk exception.
+
+| | Years 1 to 10 | Years 11 to 20 |
+|---|---|---|
+| Failures a year, every seed (the years' averages) | 5.7 (most in a year 8.3) | 9.0 (32.4 in the twelfth) |
+| Problem banks at a year's end (first year 52) | 40 to 75 | 81 to 136 |
+| The banks' margin; return on assets (22 §4: 2.5% to 4.2%; −0.5% to 1.5%) | 3.31% to 3.55%; 1.32% to 1.58% | 3.54% to 3.72%; 1.53% to 1.89% |
+
+- The other banks' deposits outgrow their equity (the default game: 65% against 34% in ten years, as stage 2 found), nothing
+  holds a bank's payout or growth to its capital until an action does, and a buyer of failed banks takes them on whatever its
+  capital: one reaches $11.8 trillion. In the second decade a mild recession closes 67 banks for capital in one month (146 in
+  the year), and in a quiet year 32 banks with $29 trillion of assets, the largest among them, close for capital (costing the fund
+  $980 billion).
+- Years clear of a recession average 3.7 failures (median 2; band 6). Of 73 recessions not severe, the worst year's median is 5
+  (mild) and 9 (moderate), four over 50 (72, 75, 102, 146), all in a second decade. The game's five severe recessions close 4,
+  118, 141, 340 and 755 in their worst year (band 85 to 170, held on the stress layer's).
+- The bank skimping on compliance now pays for it (stage 3's finding): held under its consent order while its findings stand.
+  The growth gate binds (stage 10's): a commercial lender with $15M and risk-based targets of 30% has its new loans held in 50
+  months, at $33M to $38M from 2029 while its deposits reach $93M.
+
+**Deviations and what was left out.** The band for a recession that is not severe is 50 at most, where `14` §5 and 6.P7 have
+tens (6.12.1). The criterion on failures waits for stage 13 (6.12.6). Industry > Failures' list of closures scrolls sideways at
+1,440 pixels: to Phase 12's wide tables. The player's charge-offs stay set against every bank's year (6.12.4, Phase 12).
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 6.12.1 to 6.12.6; 6.12.1, 6.12.5 and 6.12.6 change what the plan's
+6.P7 set and are listed in `STATUS.md`). The figures are in `regulation/resolution.json` (`checks`).
+
+**Measured.**
+
+| | Before (`70459e7`) | After |
+|---|---|---|
+| `pnpm verify` | 11 of 11; 1,499 unit tests, 40 browser tests | 11 of 11; 1,499 unit tests, 40 browser tests; both backtests, the severe recession (2.38% of the banks in its worst year), the credit model, the stress test of runs and the industry at the start as before; the chain's game 220 ms a month, a forecast 85 ms, a preview 88 ms, the save 24.7 MB |
+| The failure check, 3 seeds × 10 years: quiet years; recessions not severe | 3.2 a year (21 years, the two after a recession among them); 6, 4, 3, 9 and 6 (shown) | 13 years clear of a recession, 3.2 a year (held); 6, 4, 3, 9 and 6 (held: 50 at most) |
+| The default game; the bank priced by hand | `561924c026180dcb`, $0.55M in the quarter to June 2029; fails January 2035 | the same; open in June 2036 at 4.0% leverage, held by a formal agreement from February 2032 and a consent order from February 2034 |
+| The stress test of runs: the bank built to the pattern | $293M of deposits; run on and closed in May 2032 | $316M; run on and closed in May 2032 (with its limits as they were: $86M, a formal agreement from its 31st month, not run on) |
+| The pinned game of `economy-game.test.ts` | | the same to the cent through month 96; its consent order of month 91 stands at month 97's report and is eased at month 109's: $273,869 less equity after ten years |

@@ -5,8 +5,9 @@
  * The ladder: a report calls for an action by its composite (a board resolution or memorandum of
  * understanding at 3, a formal agreement at 4, a consent order at 5); a finding left past its
  * deadline raises the action in force a step, and a Bank Secrecy Act finding left past due brings
- * a consent order at once. A report that calls for less lifts the action a step at a time, and a
- * consent order not while the bank stands under the capital it requires. A consent order comes
+ * a consent order at once. A report that calls for less lifts the action a step at a time, none
+ * while a finding stands past its deadline, and a consent order not while the bank stands under
+ * the capital it requires. A consent order comes
  * with a civil money penalty and a capital directive, under which the bank is at best adequately
  * capitalized; a formal agreement and a consent order are public, hold the bank's growth and bar
  * new activities. A report that rates the bank a problem puts it on the problem bank list.
@@ -137,12 +138,14 @@ function moveTo(catalog: Catalog, state: GameState, month: number, next: number,
 
 /**
  * The report of an exam, in the game: the action its composite calls for, at least the least an
- * action stands at while a finding is past due; and the problem bank list. Returns what moved.
+ * action stands at while a finding is past due, and lifting none while one is (an order stands
+ * until the bank does what it asks); and the problem bank list. Returns what moved.
  */
 export function actOnReport(catalog: Catalog, state: GameState, month: number, rated: Ratings): { readonly move: EnforcementMove | null; readonly listed: boolean; readonly delisted: boolean } {
   const { ladder } = catalog.config.enforcement;
   let called = indexOf(actionForComposite(catalog, rated.composite));
-  if (state.supervision.findings.some((finding) => finding.status === FINDING.pastDue)) called = Math.max(called, indexOf(ladder.pastDueAtLeast));
+  const pastDue = state.supervision.findings.some((finding) => finding.status === FINDING.pastDue);
+  if (pastDue) called = Math.max(called, indexOf(ladder.pastDueAtLeast), state.enforcement.action);
   const move = moveTo(catalog, state, month, actionAfterReport(catalog, state.enforcement.action, called, !meetsOrderCapital(catalog, state)), 'report');
   const problem = rated.composite >= catalog.config.exams.problemFromComposite ? 1 : 0;
   const listed = problem === 1 && state.enforcement.problem === 0;

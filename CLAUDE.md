@@ -441,6 +441,8 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      it refuses going to the county's other holders so that the markets still tie.
    - A bank under a consent order is at best adequately capitalized (`CapitalInputs.directive`):
      brokered deposits close and its rates are capped, whatever its ratios.
+   - A report lifts no enforcement action while a finding stands past due (`actOnReport`): a test
+     that wants an action eased has its findings met first.
    - The other banks turn around under an action only where their month is built with the
      enforcement config (`IndustryFundingParts.enforcement`); their action is set as each exam's
      report calls for it (`createIndustrySupervision(..., enforcement)`).

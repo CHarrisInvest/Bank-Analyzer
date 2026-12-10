@@ -106,6 +106,12 @@ describe('the enforcement ladder', () => {
     other.supervision.findings.push({ id: 1, kind: 0, found: 1, opened: 2, deadline: 3, met: 0, status: FINDING.pastDue, closed: -1 });
     expect(actOnReport(catalog, other, 4, rated(1)).move).toBeNull();
     expect(other.enforcement.action).toBe(action('informal'));
+    // Nor a consent order a step, though the bank's capital meets the order's (Phase 6 stage 12): it stands until the finding is met.
+    other.enforcement.action = action('consent');
+    expect(actOnReport(catalog, other, 5, rated(2)).move).toBeNull();
+    expect(other.enforcement.action).toBe(action('consent'));
+    for (const finding of other.supervision.findings) Object.assign(finding, { status: FINDING.met, closed: 5 });
+    expect(actOnReport(catalog, other, 6, rated(2)).move).toMatchObject({ from: 'consent', to: 'formal' });
   });
 
   it('pays a consent order’s penalty the next month, kept out of taxable income, and holds the bank to adequately capitalized at best', () => {

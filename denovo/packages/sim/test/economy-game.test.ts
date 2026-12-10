@@ -262,6 +262,11 @@ describe('golden hashes, with an economy', () => {
   // Re-pinned 2026-12-09 with Policy and Delegated modes for Phase 6 (docs/spec/24, Phase 6 stage 10): the state changed and the
   // results did not. Every month's summary, alerts, change list and the ledger are the commit before's to the cent through 120
   // months (the comment in save.test.ts).
+  // Re-pinned 2026-12-10 at Phase 6's acceptance (docs/spec/24, Phase 6 stage 12), the 120-month hash only: results changed. A report
+  // now lifts no enforcement action while a finding stands past due. The same to the cent through its 96th month; the report of its
+  // 97th month, which eased the consent order of month 91 to a formal agreement while its finding on deposit assumptions stood past
+  // due, now leaves it in force until the finding is met, and the report of month 109 eases it: $273,869 less equity and $21.2
+  // million less of assets after ten years. The game of save.test.ts, which has no economy, is unchanged.
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
@@ -269,6 +274,6 @@ describe('golden hashes, with an economy', () => {
     expect(engine.hash(state)).toMatchInlineSnapshot(`"ae2de6df168d49a9"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"70edfc5a64a4ca97"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"30595121d69daeb2"`);
   });
 });

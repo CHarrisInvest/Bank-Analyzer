@@ -81,8 +81,9 @@ export const resolutionConfigSchema = versioned(1, {
   historyKept: z.number().int().min(1).max(100_000),
   /**
    * The failure check (`pnpm sim:calibrate --layer failures`, 6.P7): seeds and years of the game's
-   * economy; years without a recession average no more than `quietYearAverage` failures; a
-   * recession that is not severe closes so many in its worst year; and the severe recession of the
+   * economy; years without a recession, nor one in the two years before (a recession's window),
+   * average no more than `quietYearAverage` failures; a recession that is not severe closes so many
+   * in its worst year (from the year it began to two years after it ended); and the severe recession of the
    * stress layer this share of the banks.
    */
   checks: z.strictObject({
@@ -91,6 +92,14 @@ export const resolutionConfigSchema = versioned(1, {
     quietYearAverage: z.number().min(0),
     recessionWorstYear: z.tuple([z.number().int().min(0), z.number().int().min(0)]).refine(([low, high]) => low <= high, 'the first is no more than the second'),
     severeWorstYearShare: z.tuple([share, share]).refine(([low, high]) => low <= high, 'the first is no more than the second'),
+    /**
+     * 22 §4's ranges for the industry over a long game, shown beside each year and never held: every
+     * bank's margin over the year, and its return on assets (the low end a crisis's).
+     */
+    ranges: z.strictObject({
+      netInterestMargin: z.tuple([z.number(), z.number()]).refine(([low, high]) => low <= high, 'the first is no more than the second'),
+      returnOnAssets: z.tuple([z.number(), z.number()]).refine(([low, high]) => low <= high, 'the first is no more than the second'),
+    }),
     /** Which of the three the chain holds: a check not held is shown and does not fail it. */
     held: z.strictObject({ quietYears: z.boolean(), recessions: z.boolean(), severe: z.boolean() }),
   }),

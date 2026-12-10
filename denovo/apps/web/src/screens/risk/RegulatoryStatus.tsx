@@ -187,7 +187,7 @@ function Status({ capital, supervision, enforcement, cra, insurance, thresholds,
             </table>
           </div>
         ) : (
-          <p className={table.note}>The bank has been under no action. A finding left past its deadline raises the action a step, one on the Bank Secrecy Act to a consent order; a report that calls for less lifts it a step.</p>
+          <p className={table.note}>The bank has been under no action. A finding left past its deadline raises the action a step, one on the Bank Secrecy Act to a consent order; a report that calls for less lifts it a step, and none while a finding stands past its deadline.</p>
         )}
       </Panel>
 
