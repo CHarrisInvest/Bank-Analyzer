@@ -29,6 +29,7 @@ export {
   type SecurityTax,
 } from './products';
 export { funnelConfig, funnelConfigSchema, type FunnelConfig, type LoanTerm } from './funnel';
+export { BACK_OFFICE_FUNCTIONS, operationsConfig, operationsConfigSchema, PLATFORM_TIERS, PLATFORMS, SOURCINGS, type BackOfficeFunction, type OperationsConfig, type Platform, type PlatformTier, type Sourcing } from './operations';
 export { STAFF_FUNCTIONS, STAFF_POSTURES, STAFFED_FUNCTIONS, staffingConfig, staffingConfigSchema, type StaffedFunction, type StaffFunction, type StaffingConfig, type StaffPosture } from './staffing';
 export { prepaymentConfig, prepaymentConfigSchema, type PrepaymentConfig, type PrepaymentResponse } from './prepayment';
 export { materialConfig, materialConfigSchema, type MaterialConfig } from './material';

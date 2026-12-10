@@ -13,19 +13,15 @@
       "id": "premises",
       "name": "Premises and equipment",
       "account": "8210",
-      "annualFixed": 200000,
-      "perDollar": {
-        "assets": 0.001
-      }
+      "annualFixed": 0,
+      "perDollar": {}
     },
     {
       "id": "dataProcessing",
       "name": "Data processing",
       "account": "8310",
-      "annualFixed": 150000,
-      "perDollar": {
-        "deposits": 0.0025
-      }
+      "annualFixed": 0,
+      "perDollar": {}
     },
     {
       "id": "marketing",
@@ -40,24 +36,16 @@
       "id": "professional",
       "name": "Professional fees",
       "account": "8330",
-      "annualFixed": 200000,
-      "perDollar": {
-        "assets": 0.0005
-      }
+      "annualFixed": 0,
+      "perDollar": {}
     },
     {
       "id": "other",
       "name": "Other operating expenses",
       "account": "8390",
-      "annualFixed": 100000,
-      "perDollar": {
-        "assets": 0.0015
-      }
+      "annualFixed": 0,
+      "perDollar": {}
     }
   ],
-  "loanPlatform": {
-    "line": "dataProcessing",
-    "annualPerFamily": 36000
-  },
-  "source": "A first rough fit, at Phase 5's acceptance (OWNER_DECISIONS.md 5.P8, 5.12.1). Banks of $50 to $100 million in the seeds spend a median 2.8% of their average assets a year (salaries 1.5%, premises 0.3%, the rest 1.0%), of $100 to $300 million 2.65%; banks opened since 2022 spend 4.7%. The fixed amounts are a new bank's overhead, which it grows into: with deposit insurance and card costs, the bank a game opens with spends 4.4% of its assets in its first year, 3.3% at $80 million and 2.9% at $165 million, a little over the medians. Judgment figures; Phase 7 builds costs from staff, premises and vendors: salaries and benefits are built from staff since Phase 7 stage 1 (`costs/staffing.json`), and the line carries only what other costs add to it."
+  "source": "Operating costs by line. Since Phase 7 every line but marketing is built from what the bank runs on and holds nothing of its own: salaries and benefits from its people (costs/staffing.json, stage 1), premises, data processing, professional fees and other operating expenses from its space, platforms, back office, board and what each person and account costs (costs/operations.json, stage 2). Marketing keeps its rough fit of Phase 5's acceptance (OWNER_DECISIONS.md 5.12.1): $80,000 a year and 0.05% of deposits, until Phase 7 stage 5 builds it from channels. Every amount at opening prices rises by annualGrowth a year, as do the costs other parts of the game add to the lines (offices, exams, compliance, applications)."
 }

@@ -1,14 +1,14 @@
 /**
  * Compliance programs (10_capital_and_regulation.md §12): BSA/AML, consumer compliance, IT and
  * cybersecurity, third-party risk and privacy, each run at a spending posture against what the
- * bank's size and complexity call for. Until Phase 7 staffs them, a program is a cost and a
- * standing: what is spent on it moves where it stands a share of the way each month, and where it
- * stands sets the odds of an examiner's finding on it and of a civil money penalty.
+ * bank's size and complexity call for. A program is a cost and a standing: what is spent on it
+ * moves where it stands a share of the way each month, and where it stands sets the odds of an
+ * examiner's finding on it and of a civil money penalty.
  *
- * What a program costs at the standard posture is what the bank's size and complexity call for.
- * The part that turns on size is already in the operating cost lines, which were fitted to banks
- * of like size: a program adds to them what partners call for, and what the posture spends above
- * or below the standard. A bank at the standard with no partners spends what it did.
+ * What a program costs at a posture is that share of what the bank's size and complexity call
+ * for, part people and part vendors (7.P2): its staff share is people of the risk and compliance
+ * function, read into what that function's work calls for (`operations.ts`, `operationsStaff`)
+ * and hired as staff are; the rest, and all that partners call for, is bought, here.
  *
  * What examiners read is kept at each month end (where each program stands, a year of lending
  * through partners, the commercial real estate of each quarter end, the age of the property held).
@@ -220,11 +220,11 @@ export function penaltyAmount(catalog: Catalog, program: ComplianceProgram, asse
 }
 
 /**
- * The month's spending on the programs beyond what the operating cost lines hold, by line, as
- * the lines take added costs (a year, at opening prices): what partners call for, and what the
- * posture spends above or below the standard. With `remediation`, the one-time cost of meeting
- * findings opened this month on those programs; and the cost of heightened risk management while
- * the bank stands past the guidance on commercial real estate.
+ * The month's spending on the programs' vendors, by line, as the lines take added costs (a year,
+ * at opening prices): the part of each program that is not people, and what partners call for, at
+ * its posture. With `remediation`, the one-time cost of meeting findings opened this month on
+ * those programs; and the cost of heightened risk management while the bank stands past the
+ * guidance on commercial real estate.
  */
 export function complianceCosts(catalog: Catalog, state: GameState, levels: Readonly<Record<ComplianceProgram, number>>, month: number, remediation: readonly ComplianceProgram[] = [], pastGuidance = false): AddedCosts | undefined {
   const config = catalog.config.compliance;
@@ -238,8 +238,8 @@ export function complianceCosts(catalog: Catalog, state: GameState, levels: Read
   COMPLIANCE_PROGRAMS.forEach((id, i) => {
     const need = needs[i] as ProgramNeed;
     const program = config.programs[id];
-    // The lines hold what the bank's size calls for at the standard.
-    add(annual, program.line, levels[id] * atOpening(need, prices) - config.level.standard * (need.fixed + need.onBalances / prices));
+    // The staff share is people (`operationsStaff`); partners' part is all bought.
+    add(annual, program.line, levels[id] * ((1 - program.staffShare) * (need.fixed + need.onBalances / prices) + need.partners));
   });
   for (const id of remediation) {
     const i = COMPLIANCE_PROGRAMS.indexOf(id);

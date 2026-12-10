@@ -381,17 +381,21 @@ describe('journal retention', () => {
 // Re-pinned 2026-12-10 with staff (docs/spec/24, Phase 7 stage 1): results changed. Salaries and benefits are built from the
 // bank's people by function in place of the fixed line, what its lenders close bounds what closes in place of each office's
 // capacity, and a loan officer is paid 1% of every first mortgage closed in place of the commission on one sold.
+// Re-pinned 2026-12-10 with premises, vendors and the back office (docs/spec/24, Phase 7 stage 2): results changed. Every
+// expense line but marketing is built from the bank's head office and offices, platforms, back office, board and what each
+// person and account costs; the compliance programs and the thresholds are part people, part vendors. The state gained
+// `operations` and the settings the back office's sourcing.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"fb2b0b6e9821d19e"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"19745bc6779ceabf"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"201074131ef90cc7"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"77c0030bab351137"`);
   });
 });
 

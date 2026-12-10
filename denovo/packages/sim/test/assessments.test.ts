@@ -4,10 +4,12 @@
  * thresholds' bases and costs, the player's bank priced and charged in a game, and the other banks
  * and the Deposit Insurance Fund on the fixture's banks.
  */
-import { assessmentsConfig, bankConfig, capitalConfig, cohortsConfig, craConfig, creditConfig, examsConfig, industryConfig, loanProducts, macroModelConfig, opexConfig, thresholdsConfig, tiersConfig } from '@denovo/config';
+import { assessmentsConfig, bankConfig, capitalConfig, cohortsConfig, craConfig, creditConfig, examsConfig, industryConfig, loanProducts, macroModelConfig, opexConfig, STAFFED_FUNCTIONS, thresholdsConfig, tiersConfig, type StaffedFunction } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
+  functionPay,
+  operationsStaff,
   buildIndustryModel,
   consensusPath,
   bunchingCap,
@@ -272,9 +274,19 @@ describe('the player’s bank in a game', () => {
     const audit = engine.catalog.thresholds.find((line) => line.id === 'audit');
     const cra = engine.catalog.thresholds.find((line) => line.id === 'craIntermediate');
     if (!audit || !cra) throw new Error('no thresholds');
-    expect(costs?.annual.professional).toBeCloseTo(stepCost(audit.yearly, audit, 600e6) + stepCost(cra.yearly, cra, 600e6), 6);
+    // A year of each is part people (Phase 7 stage 2: 7.P2), the rest bought; what it costs once is bought.
+    const bought = (line: typeof audit) => (1 - (line.staff?.share ?? 0)) * stepCost(line.yearly, line, 600e6);
+    expect(costs?.annual.professional).toBeCloseTo(bought(audit) + bought(cra), 6);
     expect(costs?.oneTime.professional).toBeCloseTo(stepCost(audit.oneTime, audit, 600e6) + stepCost(cra.oneTime, cra, 600e6), 6);
-    // Beside the same bank without the record, the month costs that much more, and once only.
+    // Their people are what the finance and the risk and compliance functions are asked for beside their own work.
+    const decided = state.decisions ?? state.settings;
+    const people = operationsStaff(engine.catalog, state, decided, 3, { assets: 1e8, loans: 0, employees: 0 });
+    const plain = operationsStaff(engine.catalog, { ...state, thresholds: { ...state.thresholds, covered: 0 } }, decided, 3, { assets: 1e8, loans: 0, employees: 0 });
+    const fn = (id: StaffedFunction) => STAFFED_FUNCTIONS.indexOf(id);
+    const share = (line: typeof audit) => (line.staff?.share ?? 0) * stepCost(line.yearly, line, 600e6);
+    expect((people[fn('finance')] as number) - (plain[fn('finance')] as number)).toBeCloseTo(share(audit) / functionPay(engine.catalog.config.staffing, 'finance', 1e8), 9);
+    expect((people[fn('riskCompliance')] as number) - (plain[fn('riskCompliance')] as number)).toBeCloseTo(share(cra) / functionPay(engine.catalog.config.staffing, 'riskCompliance', 1e8), 9);
+    // Beside the same bank without the record, the month's professional fees are that much more, and the one-time cost paid once (the outsourced payroll's fee moves a little with the people hired for them).
     const without = engine.load(engine.save(state));
     without.thresholds.covered = 0;
     without.thresholds.due = 0;
@@ -283,8 +295,9 @@ describe('the player’s bank in a game', () => {
     engine.advanceMonth(without);
     const growth = (1 + opexConfig.annualGrowth) ** (3 / 12);
     const expected = ((costs?.annual.professional ?? 0) / 12 + (costs?.oneTime.professional ?? 0)) * growth * 100;
-    const spent = (s: typeof state) => (s.summaries[s.summaries.length - 1] as (typeof state.summaries)[number]).noninterestExpense;
-    expect(Math.abs(spent(state) - spent(without) - expected)).toBeLessThan(2);
+    const professional = engine.catalog.chart.leafByCode.get('8330') as number;
+    const spent = (s: typeof state) => s.bank.ledger.periods.at(-1)?.activity[professional] as number;
+    expect(Math.abs(spent(state) - spent(without) - expected)).toBeLessThan(10_000);
     expect(state.thresholds.due).toBe(0);
   });
 });

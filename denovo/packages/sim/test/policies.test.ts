@@ -1,4 +1,4 @@
-import { bankConfig, industryConfig, workoutsConfig, policiesConfig, rateRiskConfig, tiersConfig, CONTROL_MODES, DECISION_AREAS, RATE_RISK_MEASURES, STAFF_FUNCTIONS, STAFF_POSTURES } from '@denovo/config';
+import { bankConfig, industryConfig, workoutsConfig, policiesConfig, rateRiskConfig, tiersConfig, CONTROL_MODES, DECISION_AREAS, RATE_RISK_MEASURES, STAFF_FUNCTIONS, STAFF_POSTURES, BACK_OFFICE_FUNCTIONS, SOURCINGS } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -712,6 +712,7 @@ describe('switching who decides, mid-game (26 §11)', () => {
     STAFF_FUNCTIONS.forEach((id, at) => out.set(`staffing.posture.${id}`, STAFF_POSTURES[decided.staffing.postures[at] ?? 1] ?? 'standard'));
     out.set('staffing.hiringFreeze', decided.staffing.hiringFreeze);
     catalog.families.forEach((family, f) => out.set(`staffing.lenders.${family}`, (decided.staffing.lenders[f] ?? -1) >= 0 ? String(decided.staffing.lenders[f]) : 'rule'));
+    BACK_OFFICE_FUNCTIONS.forEach((id, at) => out.set(`backOffice.${id}`, SOURCINGS[decided.backOffice[at] ?? 0] ?? 'outsourced'));
     return out;
   };
   /** The settings that differ between two months and have no entry in the later month's change list. */
@@ -742,7 +743,7 @@ describe('switching who decides, mid-game (26 §11)', () => {
     // What a rule of the treasury's did for the one month is told by its actions, with the reason kept beside them; that lending is held to the limits follows from who runs funding.
     // Why the compliance rule raised a program is told by the reason on its line.
     const added = ['loanOffered', 'depositOffered', 'loanOpens', 'depositRatesCapped', 'ruledJoin', 'ruledFundingReason', 'ruledHedgeReason', 'limitsBind', 'complianceCalls'];
-    const compared = ['modes', 'depositRates', 'depositTerms', 'feeLevels', 'wholesale', 'loanPricingLevel', 'loanStandardsLevel', 'loanTerms', 'loanTierLimits', 'workouts', 'loanSales', 'mortgageForwardShare', 'autoInvest', 'cashTargetShareOfAssets', 'minimumCashShareOfDeposits', 'homeLoanBank', 'waterfall', 'fundingTerms', 'spareCash', 'liquidityLimits', 'investmentLimits', 'rateRiskLimits', 'depositAssumptions', 'cblrElected', 'capitalTargets', 'material', 'partners', 'allowance', 'compliancePrograms', 'communityReinvestment', 'growthGate', 'staffing'];
+    const compared = ['modes', 'depositRates', 'depositTerms', 'feeLevels', 'wholesale', 'loanPricingLevel', 'loanStandardsLevel', 'loanTerms', 'loanTierLimits', 'workouts', 'loanSales', 'mortgageForwardShare', 'autoInvest', 'cashTargetShareOfAssets', 'minimumCashShareOfDeposits', 'homeLoanBank', 'waterfall', 'fundingTerms', 'spareCash', 'liquidityLimits', 'investmentLimits', 'rateRiskLimits', 'depositAssumptions', 'cblrElected', 'capitalTargets', 'material', 'partners', 'allowance', 'compliancePrograms', 'communityReinvestment', 'growthGate', 'staffing', 'backOffice'];
     expect(Object.keys(game.decisions ?? {}).sort()).toEqual([...orders, ...added, ...compared].sort());
   });
 

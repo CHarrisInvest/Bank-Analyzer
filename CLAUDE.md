@@ -383,7 +383,7 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      a fixed time: a screen that asks the engine for three views is drawn later than one that
      asks for one. Where one panel's title contains another's, a region is named with
      `exact: true`.
-   - Operating costs are fitted to banks of like size (`costs/opex.json`), and a new bank no
+   - Operating costs are built from staff, premises and vendors fitted to banks of like size, and a new bank no
      longer burns its cash: a test that needs one to borrow, sell what it holds, fail or unsettle
      its depositors builds its engine from `COSTLY` (`packages/sim/test/costly-config.ts`). The
      chain holds the default game to a profit in the quarter that ends in its 36th month
@@ -416,9 +416,10 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      programs no odds of a finding. A new kind of finding is named in `FINDING_KINDS`
      (`config/src/compliance.ts`), with its deadline in `regulation/compliance.json` and its
      condition in `conditionHolds`.
-   - What a compliance program costs at the standard is already in the operating cost lines:
-     `complianceCosts` adds only what partners call for and what a level spends above or below the
-     standard, so a bank at the standard with no partners spends to the cent what it did.
+   - A compliance program is part people, part vendors: its staff share of what it calls for is
+     people of risk and compliance, read into that function's work by `operationsStaff`
+     (`game/operations.ts`), and `complianceCosts` buys the rest and what partners call for. A size
+     threshold's yearly cost is split the same way (`staff` in `regulation/thresholds.json`).
    - A hedge is accounted for as one in its `designated` share; the rest is worth `outside` and its
      gains and losses are income. Whatever adds hedges to other comprehensive income, or to what is
      set against the hedged loans, reads `value - outside`; `hedgeTotals` gives the notional by item
@@ -473,10 +474,15 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    - The credit model's outlook for a book is a ratio to what it expected at the start, and a book that
      starts expecting almost nothing (loans to governments and financial firms) can reach hundreds of
      times it in a mild recession: whatever reads the outlook holds it (`allowanceOutlookMost`).
-   - Salaries and benefits are built from the bank's people (`game/staffing.ts`): the `salaries` line of
-     `costs/opex.json` holds nothing of its own. A test that builds a bank without a game and means it to pay a
-     team adds one (`AddedCosts`). Pay is scaled by the bank's size as the month opened (`state.staff.assets`),
+   - Salaries and benefits are built from the bank's people (`game/staffing.ts`), and every other line but marketing from
+     what it runs on (`game/operations.ts`, `costs/operations.json`): the lines of `costs/opex.json` hold nothing of their
+     own. A test that builds a bank without a game and means it to pay a team, premises or vendors adds them (`AddedCosts`;
+     `RUNS_ON` in `finance.test.ts`). Pay is scaled by the bank's size as the month opened (`state.staff.assets`),
      never read mid-month, where the month's other costs have moved it.
+   - Space is priced by each county's price parity for housing (`MarketAssets.housing`): a host or tool that builds market
+     assets passes it (`bin/income-assets.ts`), or every county stands at the nation's price. The head office's seats follow
+     its people once the month's staff are set (`planHeadOffice`), and how crowded it was as the month opened raises its
+     functions' work (`StaffAdded`).
    - What the bank's lenders can close bounds what closes (the pipeline), not what borrowers ask:
      `lendingCapacityOf(catalog, state)` reads the lenders on staff. A test that wants money, not lenders, to run
      short sets `staffing.lenders.closesPerMonth` high (`automation.test.ts`).

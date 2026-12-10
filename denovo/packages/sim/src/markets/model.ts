@@ -35,6 +35,12 @@ export interface MarketAssets {
    * every county pays the nation's average.
    */
   readonly wages?: { readonly payroll: ColumnArray; readonly employment: ColumnArray };
+  /**
+   * By county, from `markets/county-features.*`: the price parity for housing, 1 the nation's.
+   * What space costs there sets the rent of the bank's offices (13 §7.1). Without it every county
+   * stands at the nation's price.
+   */
+  readonly housing?: ColumnArray;
 }
 
 /** Who a holder of deposits in a county is: a bank with offices there, a credit union with offices there, or all banks reaching it through one channel. */

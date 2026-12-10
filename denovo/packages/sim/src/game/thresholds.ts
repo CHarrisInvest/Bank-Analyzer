@@ -58,7 +58,7 @@ export function recordThresholds(catalog: Catalog, state: GameState): readonly T
   return lines.filter((_, i) => hasBit(crossed, i));
 }
 
-/** What the thresholds cost the bank this month beyond the operating cost lines: a year's for each it stands over, and once for each that has fallen due, on its assets as the last month ended. Dollars at opening prices. */
+/** What the thresholds cost the bank this month in vendors: a year's for each it stands over, but for its staff share, which is people (`operations.ts`, `operationsStaff`), and once for each that has fallen due, on its assets as the last month ended. Dollars at opening prices. */
 export function thresholdCosts(catalog: Catalog, state: GameState): AddedCosts | undefined {
   const { covered, due } = state.thresholds;
   if (covered === 0 && due === 0) return undefined;
@@ -66,7 +66,7 @@ export function thresholdCosts(catalog: Catalog, state: GameState): AddedCosts |
   const annual: Record<string, number> = {};
   const oneTime: Record<string, number> = {};
   catalog.thresholds.forEach((line, i) => {
-    if (hasBit(covered, i)) annual[line.line] = (annual[line.line] ?? 0) + stepCost(line.yearly, line, assets);
+    if (hasBit(covered, i)) annual[line.line] = (annual[line.line] ?? 0) + (1 - (line.staff?.share ?? 0)) * stepCost(line.yearly, line, assets);
     if (hasBit(due, i)) oneTime[line.line] = (oneTime[line.line] ?? 0) + stepCost(line.oneTime, line, assets);
   });
   return { annual, oneTime };

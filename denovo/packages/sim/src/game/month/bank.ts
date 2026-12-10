@@ -20,7 +20,6 @@ import { fundingStandingOf, saleMarketOf } from '../sales';
 import { programCosts } from '../programs';
 import { grossLoans, netAssets, totalAssets, totalDeposits } from '../../bank/measures';
 import { accrueDepositInsurance, addCosts, payOperatingExpenses, type AddedCosts } from '../../bank/opex';
-import { loanPlatformCosts } from '../products';
 import { beginSecuritiesMonth, heldToMaturityGain, securitiesCost } from '../../bank/securities-book';
 import { accrueIncomeTax, payIncomeTax, taxRate } from '../../bank/tax';
 import type { MonthIndex } from '../../core/ids';
@@ -181,7 +180,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const regulatory = addCosts(addCosts(applicationCosts(catalog, state, ctx.month), charterCosts(catalog, state, ctx.month)), thresholdCosts(catalog, state));
         // A threshold's one-time cost is spent in the month it falls due.
         state.thresholds.due = 0;
-        payOperatingExpenses(catalog, state.bank, ctx.month, addCosts(addCosts(addCosts(markets ? officeCosts(catalog, markets, state, ctx.month) : undefined, loanPlatformCosts(catalog, state)), addCosts(programCosts(catalog, state.programs, decisionsOf(state).partners.development, ctx.month), workoutCosts(catalog, state.bank.loans.workouts, decisionsOf(state).workouts))), addCosts(addCosts(addCosts(frameworkSaving(state), examCosts(catalog, state, ctx.month)), addCosts(compliance, reinvestment)), regulatory)));
+        payOperatingExpenses(catalog, state.bank, ctx.month, addCosts(addCosts(markets ? officeCosts(catalog, markets, state, ctx.month) : undefined, addCosts(programCosts(catalog, state.programs, decisionsOf(state).partners.development, ctx.month), workoutCosts(catalog, state.bank.loans.workouts, decisionsOf(state).workouts))), addCosts(addCosts(addCosts(frameworkSaving(state), examCosts(catalog, state, ctx.month)), addCosts(compliance, reinvestment)), regulatory)));
         // Civil money penalties assessed, apart from the operating costs: they are not deductible.
         payPenalties(catalog, state, ctx.month);
         // Deposit insurance at the rate the FDIC priced the bank at for the quarter (10 §8): what the fund takes in from it.

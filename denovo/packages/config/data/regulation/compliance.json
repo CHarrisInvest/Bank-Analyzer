@@ -1,9 +1,10 @@
 {
   "schemaVersion": 1,
-  "source": "10_capital_and_regulation.md §12, §6.1-§6.3; 07_lending_and_credit.md §7.4, §9; OWNER_DECISIONS.md 6.P2, 6.P4, 4.8.4, 4.9.1, 5.7.4, 5.7.6. What a program costs at the standard posture is what the bank's size and complexity call for: the part that turns on its size is already in the operating cost lines (costs/opex.json, fitted to banks of like size), so a bank at the standard posture with nothing complex about it spends what it did; partners add to every program. The figures put a new bank's programs at about $330,000 a year and a bank of $200 million's at about 0.25% of its assets, near a tenth of its operating costs, as surveys of community banks' compliance costs find. The holding limit on property is the national bank's five years (12 U.S.C. 29) for every charter; the guidance on commercial real estate is the agencies' of 2006 (construction at 100% of total capital, or commercial real estate at 300% with growth of 50% in 36 months). Every other figure (the odds of a finding, how fast a program is built, what remediation and a penalty cost, the deadlines, the lines on oversight, the allowance and capital all in) is a judgment figure, set once.",
+  "source": "10_capital_and_regulation.md §12, §6.1-§6.3; 07_lending_and_credit.md §7.4, §9; OWNER_DECISIONS.md 6.P2, 6.P4, 4.8.4, 4.9.1, 5.7.4, 5.7.6. What a program costs at the standard posture is what the bank's size and complexity call for, part people and part vendors (Phase 7 stage 2: OWNER_DECISIONS.md 7.2.6): its staffShare is people of the risk and compliance function (costs/staffing.json), the rest is bought on its line; partners add to every program, all of it bought. The figures put a new bank's programs at about $330,000 a year and a bank of $200 million's at about 0.25% of its assets, near a tenth of its operating costs, as surveys of community banks' compliance costs find. The holding limit on property is the national bank's five years (12 U.S.C. 29) for every charter; the guidance on commercial real estate is the agencies' of 2006 (construction at 100% of total capital, or commercial real estate at 300% with growth of 50% in 36 months). Every other figure (the odds of a finding, how fast a program is built, what remediation and a penalty cost, the deadlines, the lines on oversight, the allowance and capital all in) is a judgment figure, set once.",
   "programs": {
     "bsaAml": {
-      "line": "salaries",
+      "line": "dataProcessing",
+      "staffShare": 0.5,
       "fixed": 120000,
       "perDollar": { "deposits": 0.0004 },
       "perPartner": 60000,
@@ -12,6 +13,7 @@
     },
     "consumer": {
       "line": "professional",
+      "staffShare": 0.4,
       "fixed": 60000,
       "perDollar": { "householdLoans": 0.0008 },
       "perPartner": 40000,
@@ -20,6 +22,7 @@
     },
     "itCyber": {
       "line": "dataProcessing",
+      "staffShare": 0.3,
       "fixed": 100000,
       "perDollar": { "assets": 0.0003 },
       "perPartner": 20000,
@@ -28,6 +31,7 @@
     },
     "thirdParty": {
       "line": "professional",
+      "staffShare": 0.4,
       "fixed": 30000,
       "perDollar": {},
       "perPartner": 50000,
@@ -36,6 +40,7 @@
     },
     "privacy": {
       "line": "professional",
+      "staffShare": 0.3,
       "fixed": 20000,
       "perDollar": { "deposits": 0.0001 },
       "perPartner": 10000,

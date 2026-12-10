@@ -4,18 +4,12 @@
     "branch": {
       "name": "Leased full-service branch",
       "leadMonths": 6,
-      "oneTime": 1000000,
-      "annual": {
-        "premises": 180000
-      }
+      "oneTime": 1000000
     },
     "lpo": {
       "name": "Loan production office",
       "leadMonths": 2,
-      "oneTime": 125000,
-      "annual": {
-        "premises": 60000
-      }
+      "oneTime": 125000
     }
   },
   "oneTimeLine": "premises",

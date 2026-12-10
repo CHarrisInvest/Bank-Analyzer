@@ -269,13 +269,15 @@ describe('golden hashes, with an economy', () => {
   // million less of assets after ten years. The game of save.test.ts, which has no economy, is unchanged.
   // Re-pinned 2026-12-10 with staff (docs/spec/24, Phase 7 stage 1): results changed, as in save.test.ts. Salaries are built from
   // the bank's people, lenders bound what closes, and a loan officer is paid on every first mortgage closed.
+  // Re-pinned 2026-12-10 with premises, vendors and the back office (docs/spec/24, Phase 7 stage 2): results changed, as in
+  // save.test.ts. Every expense line but marketing is built from what the bank runs on.
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"3f896ea62d465333"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"46971735a15f8901"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"ef1f8ee4c14a1b6d"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"a4fb05577a1b2a86"`);
   });
 });

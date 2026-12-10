@@ -190,7 +190,7 @@ export interface NetworkScreen {
   readonly branches: number;
   readonly loanOffices: number;
   readonly states: number;
-  /** A year of what its offices beyond the first branch, and its states beyond the first, cost to run, dollars. */
+  /** A year of what its offices' space and upkeep, and its states beyond the first, cost to run, dollars: their people are staff's. */
   readonly annualCost: number;
   /** How many more offices it may start, counting those under way. */
   readonly room: number;

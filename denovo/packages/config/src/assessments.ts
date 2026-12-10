@@ -3,6 +3,7 @@ import assessmentsRaw from '../data/regulation/assessments.json' with { type: 'j
 import thresholdsRaw from '../data/regulation/thresholds.json' with { type: 'json' };
 import { CAMELS_COMPONENTS } from './exams';
 import { parseConfig, versioned } from './parse';
+import { STAFFED_FUNCTIONS } from './staffing';
 
 /** How a bank's deposit insurance is priced (10 §8): newly insured and small, established and small, or large. */
 export const ASSESSMENT_PRICINGS = ['newSmall', 'establishedSmall', 'large'] as const;
@@ -122,12 +123,18 @@ export const assessmentsConfigSchema = versioned(1, {
 export type AssessmentsConfig = z.infer<typeof assessmentsConfigSchema>;
 export const assessmentsConfig: AssessmentsConfig = parseConfig('regulation/assessments.json', assessmentsConfigSchema, assessmentsRaw);
 
-/** A threshold's costs: once, as it is first crossed, and each year while the bank stands over it, each rising from its first figure at the threshold to its second at `scaleTo`; on an operating cost line. Dollars at opening prices. */
+/**
+ * A threshold's costs: once, as it is first crossed, and each year while the bank stands over it,
+ * each rising from its first figure at the threshold to its second at `scaleTo`; on an operating
+ * cost line. `staff.share` of the yearly cost is people of the function named (13 §5; 7.P2), the
+ * rest bought. Dollars at opening prices.
+ */
 const stepCosts = {
   oneTime: rising,
   yearly: rising,
   scaleTo: z.number().positive(),
   line: z.string().min(1),
+  staff: z.strictObject({ function: z.enum(STAFFED_FUNCTIONS), share: z.number().min(0).max(1) }).optional(),
 };
 
 const thresholdSchema = z

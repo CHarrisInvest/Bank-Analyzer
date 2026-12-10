@@ -7,10 +7,12 @@
  * property held, lending through partners against what is overseen, and the guidance on commercial
  * real estate with its growth.
  */
-import { bankConfig, COMPLIANCE_PROGRAMS, complianceConfig, FINDING_KINDS, type BankConfig, type ComplianceProgram } from '@denovo/config';
+import { bankConfig, COMPLIANCE_PROGRAMS, complianceConfig, FINDING_KINDS, STAFFED_FUNCTIONS, type BankConfig, type ComplianceProgram } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
+  functionPay,
+  operationsStaff,
   applyDepositFlows,
   beginDepositMonth,
   beginLoanMonth,
@@ -68,9 +70,25 @@ const rng = () => derivedRng(parseSeed('COMPLIANCE-1'), 'regulation', 7, 0);
 const partner = (id: number) => ({ id }) as unknown as PartnerProgram;
 
 describe('compliance programs', () => {
-  it('cost nothing beyond the operating cost lines at the standard, with no partners', () => {
+  it('are part people and part vendors: the vendors’ part bought here, the people’s asked of risk and compliance', () => {
     const state = played(3);
-    expect(complianceCosts(catalog, state, standard, 3)).toBeUndefined();
+    const needs = programNeeds(catalog, state);
+    const prices = (1 + bankConfig.opex.annualGrowth) ** (3 / 12);
+    const bought = (id: (typeof COMPLIANCE_PROGRAMS)[number]) => {
+      const need = needs[at(id)] as (typeof needs)[number];
+      return (1 - config.programs[id].staffShare) * (need.fixed + need.onBalances / prices);
+    };
+    const costs = complianceCosts(catalog, state, standard, 3);
+    expect(costs?.annual.dataProcessing).toBeCloseTo(bought('bsaAml') + bought('itCyber'), 6);
+    expect(costs?.annual.professional).toBeCloseTo(bought('consumer') + bought('thirdParty') + bought('privacy'), 6);
+    // The people: each program's staff share over the function's pay at the bank's size.
+    const people = operationsStaff(catalog, state, { compliancePrograms: standard, backOffice: state.settings.backOffice }, 3, { assets: 5e7, loans: 0, employees: 0 });
+    const staffed = COMPLIANCE_PROGRAMS.reduce((sum, id) => {
+      const need = needs[at(id)] as (typeof needs)[number];
+      return sum + config.programs[id].staffShare * (need.fixed + need.onBalances / prices);
+    }, 0);
+    const risk = STAFFED_FUNCTIONS.indexOf('riskCompliance');
+    expect(people[risk]).toBeCloseTo(staffed / functionPay(bankConfig.staffing, 'riskCompliance', 5e7), 9);
   });
 
   it('spend a share of what the bank’s size calls for at another level, and what partners call for besides', () => {
@@ -78,14 +96,16 @@ describe('compliance programs', () => {
     const [bsa] = programNeeds(catalog, state);
     // At opening prices: $120,000 and 0.04% of deposits; a new bank holds none.
     expect(bsa).toEqual({ fixed: 120_000, onBalances: 0, partners: 0 });
+    const base = complianceCosts(catalog, state, standard, 0);
     const lean = complianceCosts(catalog, state, { ...standard, bsaAml: 0.8 }, 0);
-    expect(lean?.annual[config.programs.bsaAml.line]).toBeCloseTo(-0.2 * 120_000, 6);
-    // Two partners: every program calls for more, at the standard as at any level.
+    const line = config.programs.bsaAml.line;
+    expect((lean?.annual[line] ?? 0) - (base?.annual[line] ?? 0)).toBeCloseTo(-0.2 * (1 - config.programs.bsaAml.staffShare) * 120_000, 6);
+    // Two partners: every program calls for more, all of it bought, at the standard as at any level.
     state.programs.partners.programs.push(partner(1), partner(2));
     const costs = complianceCosts(catalog, state, standard, 0);
-    expect(costs?.annual.salaries).toBeCloseTo(2 * config.programs.bsaAml.perPartner, 6);
-    expect(costs?.annual.dataProcessing).toBeCloseTo(2 * config.programs.itCyber.perPartner, 6);
-    expect(costs?.annual.professional).toBeCloseTo(2 * (config.programs.consumer.perPartner + config.programs.thirdParty.perPartner + config.programs.privacy.perPartner), 6);
+    const more = (id: string) => (costs?.annual[id] ?? 0) - (base?.annual[id] ?? 0);
+    expect(more('dataProcessing')).toBeCloseTo(2 * (config.programs.bsaAml.perPartner + config.programs.itCyber.perPartner), 6);
+    expect(more('professional')).toBeCloseTo(2 * (config.programs.consumer.perPartner + config.programs.thirdParty.perPartner + config.programs.privacy.perPartner), 6);
   });
 
   it('are built and run down a share of the way each month', () => {
@@ -297,8 +317,10 @@ describe('what examiners read beside the programs', () => {
     for (let quarter = 0; quarter <= config.concentration.growthQuarters; quarter++) recordCompliance(catalog, state, standard, quarter * 3 + 2, true);
     expect(guidanceStanding(catalog, state)).toMatchObject({ growth: 0, past: false });
     expect(conditionHolds(catalog, state, 'concentration', 40)).toBe(true);
-    expect(complianceCosts(catalog, state, standard, 40, [], guidanceStanding(catalog, state).past)).toBeUndefined();
-    expect(complianceCosts(catalog, state, standard, 0, [], true)?.annual[config.concentration.stepUp.line]).toBeCloseTo(config.concentration.stepUp.fixed + (config.concentration.stepUp.perPropertyLoans * $(100_000_000)) / 100, 4);
+    const stepLine = config.concentration.stepUp.line;
+    const plain = complianceCosts(catalog, state, standard, 0)?.annual[stepLine] ?? 0;
+    expect(complianceCosts(catalog, state, standard, 0, [], guidanceStanding(catalog, state).past)?.annual[stepLine]).toBeCloseTo(plain, 6);
+    expect((complianceCosts(catalog, state, standard, 0, [], true)?.annual[stepLine] ?? 0) - plain).toBeCloseTo(config.concentration.stepUp.fixed + (config.concentration.stepUp.perPropertyLoans * $(100_000_000)) / 100, 4);
   });
 
   it('are kept in a save', () => {

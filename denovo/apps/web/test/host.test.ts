@@ -1,4 +1,4 @@
-import { applicationsConfig, newGameConfig } from '@denovo/config';
+import { applicationsConfig, newGameConfig, operationsConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import type { EngineApi, NewGameRequest } from '../src/engine/api';
 import { createForecastHost, createHost as createBareHost } from '../src/engine/host';
@@ -690,7 +690,10 @@ describe('the bank’s offices, through the host', () => {
   it('shows where the bank is and what it may still start', () => {
     const host = among();
     host.newGame(founded);
-    expect(host.network()).toMatchObject({ counties: [{ county: 1, label: 'Larch, CA', branches: 1, loanOffices: 0 }], opening: [], queued: [], branches: 1, loanOffices: 0, states: 1, annualCost: 0, branchesAllowed: true, homeCounty: 1 });
+    // Its one branch costs its space, upkeep, ATM and other running costs a year (the fixture's counties carry no price of housing: the nation's).
+    const { branch } = operationsConfig.offices;
+    const branchYear = branch.squareFeet * operationsConfig.space.branchRent + branch.operating + branch.atms * operationsConfig.atm + branch.other;
+    expect(host.network()).toMatchObject({ counties: [{ county: 1, label: 'Larch, CA', branches: 1, loanOffices: 0 }], opening: [], queued: [], branches: 1, loanOffices: 0, states: 1, annualCost: branchYear, branchesAllowed: true, homeCounty: 1 });
     expect(host.network()?.room).toBeGreaterThan(0);
     // A game without the county markets has its one office and no screen of them.
     const alone = createBareHost({ checkInvariants: true });

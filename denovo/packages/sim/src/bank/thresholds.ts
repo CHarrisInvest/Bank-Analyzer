@@ -11,7 +11,7 @@
  * `industry/assessments.ts`. Which thresholds a bank stands over is kept as bits, one a threshold
  * in the order of `thresholdLines`.
  */
-import type { CraConfig, ThresholdBasis, ThresholdsConfig } from '@denovo/config';
+import type { CraConfig, StaffedFunction, ThresholdBasis, ThresholdsConfig } from '@denovo/config';
 
 /** Thresholds a bank’s record can hold: one bit each. */
 export const MOST_THRESHOLDS = 16;
@@ -28,14 +28,15 @@ export interface ThresholdLine {
   readonly oneTime: readonly [number, number];
   readonly yearly: readonly [number, number];
   readonly scaleTo: number;
-  /** The operating cost line the costs fall on. */
+  /** The operating cost line the costs fall on; the share of the yearly cost that is people of a function. */
   readonly line: string;
+  readonly staff?: { readonly function: StaffedFunction; readonly share: number } | undefined;
   readonly bunching: { readonly below: number; readonly growthAtMost: number } | null;
 }
 
 /** Every threshold, the act's sizes among them, from the smallest. Throws where one falls on no operating cost line, or there are more than a record can hold. */
 export function thresholdLines(thresholds: ThresholdsConfig, craSizes: CraConfig['sizes'], opexLines: readonly string[]): readonly ThresholdLine[] {
-  const cra = (id: 'craIntermediate' | 'craLarge', assets: number, step: ThresholdsConfig['cra']['intermediate']): ThresholdLine => ({ id, assets, basis: 'yearEnd', oneTime: step.oneTime, yearly: step.yearly, scaleTo: step.scaleTo, line: step.line, bunching: null });
+  const cra = (id: 'craIntermediate' | 'craLarge', assets: number, step: ThresholdsConfig['cra']['intermediate']): ThresholdLine => ({ id, assets, basis: 'yearEnd', oneTime: step.oneTime, yearly: step.yearly, scaleTo: step.scaleTo, line: step.line, ...(step.staff ? { staff: step.staff } : {}), bunching: null });
   const lines = [...thresholds.thresholds, cra('craIntermediate', craSizes.intermediateFrom, thresholds.cra.intermediate), cra('craLarge', craSizes.largeFrom, thresholds.cra.large)].sort((a, b) => a.assets - b.assets || (a.id < b.id ? -1 : 1));
   if (lines.length > MOST_THRESHOLDS) throw new RangeError(`regulation/thresholds.json: ${lines.length} thresholds with the act's sizes, more than the ${MOST_THRESHOLDS} a bank's record holds`);
   for (const line of lines) {
