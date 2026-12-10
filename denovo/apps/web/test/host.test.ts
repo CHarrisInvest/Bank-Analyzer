@@ -412,9 +412,9 @@ describe('engine host', () => {
     expect(host.decisions().orders).toEqual([]);
   });
 
-  it('projects a three-year business plan without starting a game', () => {
+  it('projects a three-year business plan without starting a game, and the plan the regulator approves from it', () => {
     const host = createHost({ checkInvariants: true });
-    const plan = host.businessPlan(request());
+    const { years: plan, plan: approved } = host.businessPlan(request());
     expect(plan).toHaveLength(newGameConfig.planMonths / 12);
     expect(plan.map((y) => y.month)).toEqual([
       { period: 11, year: 2027, monthOfYear: 6 },
@@ -422,10 +422,33 @@ describe('engine host', () => {
       { period: 35, year: 2029, monthOfYear: 6 },
     ]);
     expect(plan[2]?.deposits).toBeGreaterThan(plan[0]?.deposits ?? Infinity);
+    // The plan is kept by quarter over the same three years, nothing reported yet; the products it covers are the bank's own.
+    expect(approved.approved).toBe(true);
+    expect(approved.quarters).toHaveLength(newGameConfig.planMonths / 3);
+    expect(approved.quarters.every((quarter) => quarter.actual === null)).toBe(true);
+    expect(approved.quarters[approved.quarters.length - 1]?.planned.assets).toBeCloseTo(plan[2]?.totalAssets ?? 0, -5);
+    expect(approved.loanProducts.length).toBeGreaterThan(0);
     expect(() => host.home()).toThrow(/no game is open/);
     // More capital leaves a higher leverage ratio.
-    const richer = host.businessPlan(request({ capital: 60_000_000 }));
+    const richer = host.businessPlan(request({ capital: 60_000_000 })).years;
     expect(richer[2]?.leverageRatio).toBeGreaterThan(plan[2]?.leverageRatio ?? Infinity);
+  });
+
+  it('sets the three charters side by side', () => {
+    const host = createHost({ checkInvariants: true });
+    const charters = host.charters(30_000_000, [100_000_000, 1_000_000_000]);
+    expect(charters.map((c) => c.charter)).toEqual(['national', 'stateMember', 'stateNonmember']);
+    const [national, member, nonmember] = charters;
+    // The OCC examines a national bank alone; the state banks' federal supervisors alternate with their states.
+    expect(national).toMatchObject({ examiner: 'occ', alternatesWithState: false });
+    expect(member).toMatchObject({ examiner: 'federalReserve', alternatesWithState: true });
+    expect(nonmember).toMatchObject({ examiner: 'fdic', alternatesWithState: true, reserveStock: null });
+    // The operating cost lines hold a state charter's assessments: a national bank pays more over them.
+    expect(nonmember?.fees.every((size) => size.beyondLines === 0)).toBe(true);
+    expect(national?.fees[0]?.beyondLines).toBeGreaterThan(0);
+    // A member of the Federal Reserve pays in half of 6% of its capital stock and surplus.
+    expect(national?.reserveStock?.held).toBeCloseTo(900_000, 6);
+    expect(member?.reserveStock?.held).toBeCloseTo(900_000, 6);
   });
 
   it('saves and loads a game exactly', () => {

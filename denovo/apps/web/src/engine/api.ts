@@ -8,6 +8,17 @@ import type { MacroInitialState } from '@denovo/data-schema';
 import type {
   AdvanceRequest,
   Alert,
+  ApplicationsView,
+  BusinessPlanView,
+  CapitalView,
+  ComplianceView,
+  CraView,
+  EnforcementView,
+  FailuresView,
+  InsuranceView,
+  PostMortemView,
+  SupervisionView,
+  ThresholdsView,
   BankFigures,
   ConsensusView,
   CountyEconomy,
@@ -227,14 +238,34 @@ export interface RateRuleView {
   readonly after: readonly RateLimitView[] | null;
 }
 
+/** The new-game flow's business plan: the three years the projection gives, and the plan the regulator approves from it, quarter by quarter. */
+export interface NewGamePlan {
+  readonly years: readonly PlanYear[];
+  readonly plan: BusinessPlanView;
+}
+
+/** One charter as the new-game flow sets the three side by side (10_capital_and_regulation.md §1, §11). Dollars. */
+export interface CharterComparison {
+  readonly charter: Charter;
+  /** Who holds the bank's first exam; a state bank's exams then alternate with its state's. */
+  readonly examiner: 'occ' | 'federalReserve' | 'fdic';
+  readonly alternatesWithState: boolean;
+  /** What its supervisor assesses a year at each size, and how much of that the operating cost lines do not already hold. */
+  readonly fees: readonly { readonly assets: number; readonly fees: number; readonly beyondLines: number }[];
+  /** Reserve Bank stock paid in on the capital raised, and the dividend it pays a year; null for a bank outside the Federal Reserve. */
+  readonly reserveStock: { readonly held: number; readonly dividendRate: number } | null;
+}
+
 export type LoadFailure = SaveErrorCode;
 
 export type Outcome<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: LoadFailure };
 
 export interface EngineApi {
   newGame(request: NewGameRequest): Snapshot;
-  /** The three-year projection of a bank founded with these choices; no game is started. */
-  businessPlan(request: NewGameRequest): readonly PlanYear[];
+  /** The three-year projection of a bank founded with these choices, and the plan the regulator would approve from it; no game is started. */
+  businessPlan(request: NewGameRequest): NewGamePlan;
+  /** The three charters side by side for a bank raising `capital` dollars, with each one's assessments at `sizes` dollars of assets. */
+  charters(capital: number, sizes: readonly number[]): readonly CharterComparison[];
   /**
    * Hands the engine the starting data (the data pipeline's `macro/initial-state.json`). New games
    * need it; a save from before the economy was simulated gets its economy from it when opened.
@@ -282,6 +313,28 @@ export interface EngineApi {
   hedges(): HedgesView;
   /** Run risk, for Bank > Liquidity and the Industry screens. */
   runs(): RunsView;
+  /** Bank > Capital and Risk > Regulatory status: capital and what it is made of, risk-weighted assets, the ratios, the buffer, the leverage framework and the bank's own targets. */
+  capital(): CapitalView;
+  /** Risk > Exams and findings: ratings, the exam cycle, what an exam today would make of the bank, and the findings. */
+  supervision(): SupervisionView;
+  /** Risk > Compliance programs and Concentrations. */
+  compliance(): ComplianceView;
+  /** Risk > Regulatory status and the Industry screens: the action in force, what holds the bank, and the other banks' public actions. */
+  enforcement(): EnforcementView;
+  /** The de novo business plan, quarter by quarter beside the bank's figures: Home and Risk > Regulatory status. */
+  plan(): BusinessPlanView;
+  /** Risk > CRA. */
+  cra(): CraView;
+  /** Risk > Applications, and the offices awaiting approval on Network. */
+  applications(): ApplicationsView;
+  /** Risk > Regulatory status and Industry: deposit insurance and the fund. */
+  insurance(): InsuranceView;
+  /** Risk > Regulatory status: the size thresholds. */
+  thresholds(): ThresholdsView;
+  /** Industry > Failures; null in a game without the other banks. */
+  failures(): FailuresView | null;
+  /** The closed bank's post-mortem on Home; null while it is open. */
+  postMortem(): PostMortemView | null;
   /** What the rule for interest-rate risk would do now, with `patch` applied to a copy of the settings first; null where the patch is not valid or the area would be run by hand. */
   rateRule(patch?: DecisionPatch): RateRuleView | null;
   /** The Economy screens. Each is null in a game without a simulated economy; the last four in one without counties. */

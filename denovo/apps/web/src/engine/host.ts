@@ -4,13 +4,17 @@
  */
 import {
   bankConfig,
+  CHARTERS,
+  chartersConfig,
   economyUiConfig,
   newGameConfig,
   officesConfig,
 } from '@denovo/config';
 import {
   branchesAllowed,
+  charterFees,
   competitorsTable,
+  examinerOf,
   consensusView,
   countyDeposits,
   countyLoans,
@@ -52,7 +56,7 @@ import {
   type MonthSummary,
   type NewGameSetup,
 } from '@denovo/sim';
-import type { EngineApi, ForecastApi, NewGameRequest, RecapPoint, RecapView, Snapshot } from './api';
+import type { CharterComparison, EngineApi, ForecastApi, NewGameRequest, RecapPoint, RecapView, Snapshot } from './api';
 import { splitCapital } from './split-capital';
 
 const IMPACT_MONTHS = 12;
@@ -142,7 +146,25 @@ export function createHost(options: HostOptions): EngineApi {
       return changed();
     },
     businessPlan(request) {
-      return planYears(calendar, engine.project(engine.newGame(setupOf(request)), newGameConfig.planMonths));
+      const founded = engine.newGame(setupOf(request));
+      return { years: planYears(calendar, engine.project(founded, newGameConfig.planMonths)), plan: engine.businessPlan(founded) };
+    },
+    charters(capital, sizes) {
+      const { standard, reserveBankStock } = chartersConfig;
+      return CHARTERS.map((charter): CharterComparison => {
+        const examiner = examinerOf(charter, 0);
+        return {
+          charter,
+          examiner: examiner === 'state' ? 'fdic' : examiner,
+          alternatesWithState: charter !== 'national',
+          fees: sizes.map((assets) => {
+            const fees = charterFees(catalog, charter, assets);
+            return { assets, fees, beyondLines: fees - charterFees(catalog, standard, assets) };
+          }),
+          // Capital raised is the bank's capital stock and surplus on the day it opens.
+          reserveStock: reserveBankStock.charters.includes(charter) ? { held: capital * reserveBankStock.subscription * reserveBankStock.paidIn, dividendRate: reserveBankStock.dividend } : null,
+        };
+      });
     },
     loadGame(bytes) {
       try {
@@ -216,6 +238,17 @@ export function createHost(options: HostOptions): EngineApi {
     rateRisk: (orders) => engine.rateRisk(game(), orders && orders.length > 0 ? { orders } : undefined),
     hedges: () => engine.hedges(game()),
     runs: () => engine.runs(game()),
+    capital: () => engine.capital(game()),
+    supervision: () => engine.supervision(game()),
+    compliance: () => engine.compliance(game()),
+    enforcement: () => engine.enforcement(game()),
+    plan: () => engine.businessPlan(game()),
+    cra: () => engine.cra(game()),
+    applications: () => engine.applications(game()),
+    insurance: () => engine.insurance(game()),
+    thresholds: () => engine.thresholds(game()),
+    failures: () => engine.failures(game()),
+    postMortem: () => engine.postMortem(game()),
     rateRule(patch) {
       const current = game();
       // The change is tried on a copy without the other banks, as a forecast is made from.

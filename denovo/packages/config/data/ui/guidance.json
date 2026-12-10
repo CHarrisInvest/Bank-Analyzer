@@ -766,6 +766,88 @@
         "Noninterest expense"
       ],
       "risks": "A forward sale costs a little on every loan and takes away both the loss when rates rise before the sale and the gain when they fall."
+    },
+    "capitalTargets": {
+      "what": "The ratios of capital the bank means to stay above: tier 1 leverage, common equity tier 1 and total capital. They are the board's, set above the regulators' lines.",
+      "affects": [
+        "Room to grow before a target binds",
+        "New loans while lending is automated",
+        "The alert when capital falls under a target"
+      ],
+      "risks": "A target set close to where the bank stands holds automated lending back as soon as the bank grows; one set far above it lets capital thin a long way before anything is said."
+    },
+    "concentrationCap": {
+      "what": "The most of the supervisors' guidance on commercial real estate and construction that new loans may take the bank to while lending is automated, on its total capital.",
+      "affects": [
+        "New construction and commercial property loans",
+        "Concentration as examiners read it",
+        "Losses in a downturn"
+      ],
+      "risks": "Past the guidance examiners expect heightened risk management, which costs money, and property loans answer more sharply to the economy. A cap under it turns good borrowers away."
+    },
+    "complianceProgram": {
+      "what": "What is spent on a compliance program, as a share of what the bank's size and complexity call for: 100% is the standard examiners expect.",
+      "affects": [
+        "Noninterest expense",
+        "Odds of an examiners' finding",
+        "Civil money penalties",
+        "Management's rating"
+      ],
+      "risks": "A program moves toward what is spent on it over months, not at once. One left under the standard draws findings, and well under it civil money penalties; a finding left past its deadline brings an enforcement action."
+    },
+    "complianceRule": {
+      "what": "Your compliance rule: whether a program that stands under the standard is raised until it recovers, whether third-party risk follows lending through partners, and the most the rule spends on a program.",
+      "affects": [
+        "Noninterest expense",
+        "Odds of an examiners' finding",
+        "Lending through partners overseen"
+      ],
+      "risks": "The rule acts on where a program stands, which lags what is spent: it raises spending after a weakness shows, not before."
+    },
+    "craOutreach": {
+      "what": "Outreach to low- and moderate-income neighborhoods and borrowers, as a share of what is expected of a bank the bank's size: marketing and loan programs that lean its lending there.",
+      "affects": [
+        "The rating under the Community Reinvestment Act",
+        "Marketing expense",
+        "Lending to such neighborhoods and borrowers"
+      ],
+      "risks": "The rating comes at each evaluation, years apart, on the whole record since the last: outreach raised in the months before an evaluation moves it little."
+    },
+    "craDevelopment": {
+      "what": "Community development loans, investments and services, as a share of what is expected of a bank the bank's size: affordable housing, small business and services in such areas.",
+      "affects": [
+        "The rating under the Community Reinvestment Act",
+        "Noninterest expense",
+        "Capital held in community development"
+      ],
+      "risks": "An intermediate small bank is rated on it beside its lending, and a large bank on it in its investment test: too little can cost a satisfactory rating, and with it approvals."
+    },
+    "brokeredWaiver": {
+      "what": "The FDIC's waiver for an adequately capitalized bank to take, renew and roll over brokered deposits, for up to two years.",
+      "affects": [
+        "Brokered certificates",
+        "Reciprocal deposits",
+        "Liquidity"
+      ],
+      "risks": "The waiver is weighed on the bank's rating and capital and may be refused; it lapses once the bank falls below adequately capitalized, and brokered money then runs off as it comes due."
+    },
+    "charterConversion": {
+      "what": "An application to convert the bank to another charter: a national bank, a state member bank or a state nonmember bank.",
+      "affects": [
+        "Who examines the bank",
+        "Its supervisor's assessments",
+        "Federal Reserve Bank stock"
+      ],
+      "risks": "It is decided months after it is filed, and refused to a weak bank; a bank under a formal agreement or consent order may not convert."
+    },
+    "planAmendment": {
+      "what": "An application for the regulator's non-objection to an amended de novo business plan: more growth, more wholesale funding for a term, a kind of lending or partners the plan does not cover.",
+      "affects": [
+        "What the plan holds the bank's growth to",
+        "Kinds of lending and partners the bank may add",
+        "Management's rating"
+      ],
+      "risks": "It is decided months after it is filed, on the bank as it then stands, and may be refused. Until it is granted the plan in force holds the bank."
     }
   }
 }

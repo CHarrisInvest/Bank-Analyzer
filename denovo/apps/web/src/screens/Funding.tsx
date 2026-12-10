@@ -24,7 +24,6 @@ const TOPICS = {
   wholesaleCertificates: 'Certificates sold through brokers and rate boards',
   publicFunds: 'Deposits of local governments',
   reciprocal: 'The reciprocal network',
-  cblrElected: 'Community bank leverage ratio',
 } as const;
 
 const CENTS = 100;
@@ -39,7 +38,6 @@ interface Advance {
 interface Draft {
   readonly mode: ControlMode | null;
   readonly minimum: string | null;
-  readonly cblr: boolean | null;
   readonly spare: SpareCashUse | null;
   readonly join: boolean | null;
   readonly advances: readonly Advance[] | null;
@@ -53,7 +51,7 @@ interface Draft {
   readonly network: boolean | null;
 }
 
-const EMPTY: Draft = { mode: null, minimum: null, cblr: null, spare: null, join: null, advances: null, rule: {}, term: {}, renew: {}, sell: {}, bid: null, spread: null, network: null };
+const EMPTY: Draft = { mode: null, minimum: null, spare: null, join: null, advances: null, rule: {}, term: {}, renew: {}, sell: {}, bid: null, spread: null, network: null };
 
 const millions = (dollars: number) => (dollars > 0 ? String(Math.round(dollars / 10_000) / 100) : '');
 
@@ -70,7 +68,6 @@ function Editor({ view, funding, wholesale }: { readonly view: DecisionsView; re
   const text = draft.minimum ?? (view.minimumCashShareOfDeposits * 100).toFixed(1);
   const minimum = readPercent(text, { min: 0, max: 100 });
   const minimumError = mode !== 'delegated' && minimum === null ? 'Enter a share between 0% and 100%.' : undefined;
-  const cblr = draft.cblr ?? view.cblrElected;
   const spare = draft.spare ?? funding.spareCash.use;
   const joining = draft.join ?? (bank.member || bank.joining);
   const rule: Rule = { ...policy.rule, ...draft.rule };
@@ -101,7 +98,6 @@ function Editor({ view, funding, wholesale }: { readonly view: DecisionsView; re
   const patch = useMemo<DecisionPatch | null>(() => {
     const next: ModePatch & {
       minimumCashShareOfDeposits?: number;
-      cblrElected?: boolean;
       spareCash?: SpareCashUse;
       homeLoanBank?: boolean;
       advanceOrders?: { amount: number; termMonths: number }[];
@@ -117,7 +113,6 @@ function Editor({ view, funding, wholesale }: { readonly view: DecisionsView; re
       const changed = Object.fromEntries((Object.keys(policy.rule) as (keyof Rule)[]).filter((key) => rule[key] !== policy.rule[key]).map((key) => [key, rule[key]]));
       if (Object.keys(changed).length > 0) next.fundingPolicy = changed;
     }
-    if (cblr !== view.cblrElected) next.cblrElected = cblr;
     if (joining && !bank.member && !bank.joining) next.homeLoanBank = true;
     if (!joining && bank.joining) next.homeLoanBank = false;
     if (draft.advances) next.advanceOrders = draft.advances.map((entry) => ({ amount: Math.round(entry.amount * CENTS), termMonths: entry.termMonths }));
@@ -135,7 +130,7 @@ function Editor({ view, funding, wholesale }: { readonly view: DecisionsView; re
     return Object.keys(next).length > 0 ? next : null;
     // The draft's parsed values are read from the draft, which is listed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft, mode, who.patch, view.minimumCashShareOfDeposits, view.cblrElected, funding, wholesale, policy.rule]);
+  }, [draft, mode, who.patch, view.minimumCashShareOfDeposits, funding, wholesale, policy.rule]);
   const decision = useDecision(patch, reset, { problem });
 
   const houseRule = policy.house;
@@ -416,12 +411,6 @@ function Editor({ view, funding, wholesale }: { readonly view: DecisionsView; re
         </div>
       </Panel>
 
-      <Panel title="Capital framework">
-        <div className={table.stack} onFocus={() => setTopic('cblrElected')}>
-          <Checkbox checked={cblr} onCheckedChange={(checked) => setDraft((d) => ({ ...d, cblr: checked }))} label="Elect the community bank leverage ratio framework" />
-          <p className={table.muted}>The election is yours to make in every mode.</p>
-        </div>
-      </Panel>
       <p className={table.muted}>
         {`The order the bank turns to its lenders in when cash is short (${policy.inForce.waterfall.filter((entry) => entry.use).slice(0, 2).map((entry) => FUNDING_STEP_NAMES[entry.step].toLowerCase()).join(', then ')}, and so on) is on Contingency plan. Membership, an advance ordered and what is raised here are yours in every control mode.`}
       </p>

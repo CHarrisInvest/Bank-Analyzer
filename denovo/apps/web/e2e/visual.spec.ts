@@ -4,7 +4,7 @@
  * images with `pnpm --filter @denovo/web e2e:update` after an intended change, and look at them.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { foundBank, next, playMonth, prepare, rail, settle, type Setup } from './support';
+import { closedBankSave, foundBank, next, openSave, playMonth, prepare, rail, settle, type Setup } from './support';
 
 const THEMES = ['vault', 'ledger'] as const;
 const DENSITIES = ['compact', 'touch'] as const;
@@ -36,6 +36,7 @@ for (const theme of THEMES) {
     await shot(page, 'new-2-county', setup);
     await next(page);
     await page.getByLabel('Bank name').fill('Quarry Lane Bank');
+    await expect(page.getByRole('heading', { name: 'The charters compared' })).toBeVisible();
     await shot(page, 'new-3-name-and-charter', setup);
     await next(page);
     await shot(page, 'new-4-business-model', setup);
@@ -45,6 +46,8 @@ for (const theme of THEMES) {
     await next(page);
     await expect(page.getByRole('columnheader', { name: /Year 3/ })).toBeVisible();
     await shot(page, 'new-6-business-plan', setup);
+    await page.getByRole('heading', { name: 'Quarter by quarter, as the regulator approves it' }).scrollIntoViewIfNeeded();
+    await shot(page, 'new-6-business-plan-quarters', setup);
     await next(page);
     await shot(page, 'new-7-charter', setup);
     await page.getByRole('button', { name: 'Open the bank' }).click();
@@ -391,6 +394,70 @@ for (const theme of THEMES) {
     await visit(page, 'Industry', 'Deposit runs');
     await expect(page.getByRole('heading', { name: 'Depositors everywhere' })).toBeVisible();
     await shot(page, 'industry-runs', setup);
+    await visit(page, 'Industry', 'Failures');
+    await expect(page.getByRole('heading', { name: 'Banks closed by the FDIC' })).toBeVisible();
+    await shot(page, 'industry-failures', setup);
+    await visit(page, 'Industry', 'Supervision');
+    await expect(page.getByRole('heading', { name: 'The Deposit Insurance Fund' })).toBeVisible();
+    await shot(page, 'industry-supervision', setup);
+  });
+
+  test(`a closed bank's post-mortem, ${theme}`, async ({ page }) => {
+    const setup = { theme, density: 'comfortable' } as const;
+    await prepare(page, setup);
+    await openSave(page, closedBankSave());
+    await expect(page.getByRole('dialog', { name: 'Doomed Bank has been closed' })).toBeVisible();
+    await shot(page, 'closed', setup);
+    await page.getByRole('button', { name: 'Read the post-mortem' }).click();
+    await expect(page.getByRole('heading', { name: 'What went wrong' })).toBeVisible();
+    await shot(page, 'post-mortem', setup);
+    await page.getByRole('heading', { name: 'What the record shows' }).scrollIntoViewIfNeeded();
+    await shot(page, 'post-mortem-record', setup);
+  });
+
+  test(`risk and capital, ${theme}`, async ({ page }) => {
+    test.setTimeout(240_000);
+    const setup = { theme, density: 'comfortable' } as const;
+    await prepare(page, setup);
+    await foundBank(page);
+    for (let i = 0; i < 4; i++) await playMonth(page);
+    const previewed = async () => {
+      await expect(page.getByText(/Not yet in force/)).toBeVisible();
+      await expect(page.getByText('Calculating')).toHaveCount(0);
+    };
+    await visit(page, 'Bank', 'Capital');
+    await page.getByRole('textbox', { name: 'Target for the tier 1 leverage ratio, percent' }).fill('12');
+    await previewed();
+    await shot(page, 'bank-capital', setup);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await page.getByRole('heading', { name: 'Risk-weighted assets' }).scrollIntoViewIfNeeded();
+    await shot(page, 'bank-capital-risk-weighted', setup);
+    await visit(page, 'Risk');
+    await expect(page.getByRole('heading', { name: 'What holds the bank in the coming month' })).toBeVisible();
+    await shot(page, 'risk-status', setup);
+    await page.getByRole('heading', { name: 'Size thresholds' }).scrollIntoViewIfNeeded();
+    await shot(page, 'risk-status-thresholds', setup);
+    await visit(page, 'Risk', 'Exams and findings');
+    await expect(page.getByRole('heading', { name: 'What an exam today would measure' })).toBeVisible();
+    await shot(page, 'risk-exams', setup);
+    await visit(page, 'Risk', 'Limits and risk appetite');
+    await expect(page.getByRole('heading', { name: 'Interest-rate risk' })).toBeVisible();
+    await shot(page, 'risk-limits', setup);
+    await visit(page, 'Risk', 'Concentrations');
+    await expect(page.getByRole('heading', { name: 'The lending policy’s cap' })).toBeVisible();
+    await shot(page, 'risk-concentrations', setup);
+    await visit(page, 'Risk', 'CRA');
+    await expect(page.getByRole('heading', { name: 'The assessment area' })).toBeVisible();
+    await shot(page, 'risk-cra', setup);
+    await visit(page, 'Risk', 'Compliance programs');
+    await page.getByRole('radiogroup', { name: 'Who decides compliance' }).getByRole('radio', { name: 'Policy' }).click();
+    await page.getByRole('textbox', { name: 'IT and cybersecurity: level, percent of the standard' }).fill('125');
+    await previewed();
+    await shot(page, 'risk-compliance', setup);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await visit(page, 'Risk', 'Applications');
+    await expect(page.getByRole('heading', { name: 'What each would take, filed today' })).toBeVisible();
+    await shot(page, 'risk-applications', setup);
   });
 
   for (const density of DENSITIES) {

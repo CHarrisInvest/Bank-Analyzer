@@ -164,6 +164,7 @@ export function Shell() {
                 <a href={`#${s.tabs[0]?.to ?? ''}`} className={cx(styles.railLink, current && styles.railCurrent)} aria-current={current ? 'page' : undefined} title={i < 9 ? `Alt+${i + 1}` : undefined}>
                   <span>{s.label}</span>
                   {s.id === 'home' ? <CountBadge count={shell.alerts.length} label={counted(shell.alerts.length, 'alert', 'alerts')} /> : null}
+                  {s.id === 'risk' ? <CountBadge count={shell.findings.open} label={`${counted(shell.findings.open, 'examiners’ finding', 'examiners’ findings')} to meet`} /> : null}
                   {s.area ? <ModeBadge mode={shell.modes[s.area]} /> : null}
                 </a>
               </li>
@@ -320,13 +321,22 @@ export function Shell() {
         open={shell.status === 'failed' && !closedSeen && !recapUnread}
         onOpenChange={(open) => (open ? undefined : setClosedSeen(true))}
         title={`${shell.bankName} has been closed`}
-        footer={<Button onClick={() => setClosedSeen(true)}>Review the bank's records</Button>}
+        footer={
+          <Button
+            onClick={() => {
+              setClosedSeen(true);
+              void navigate({ to: '/play/home' });
+            }}
+          >
+            Read the post-mortem
+          </Button>
+        }
       >
         <p>
           {shell.failure?.reason === 'liquidity'
             ? 'The bank ran out of cash and could not borrow or sell enough to meet its obligations.'
             : 'The bank stayed critically undercapitalized and its regulator appointed a receiver.'}{' '}
-          {shell.failure ? `It closed in ${monthName(shell.failure.month)}.` : ''} The statements and history remain open to read. A new bank can be founded from the title screen, under Settings.
+          {shell.failure ? `It closed in ${monthName(shell.failure.month)}.` : ''} Its post-mortem is on Home, and its statements and history remain open to read. A new bank can be founded from the title screen, under Settings.
         </p>
         {shell.alerts.length > 0 ? (
           <ul className={styles.plainList}>

@@ -1,14 +1,15 @@
-import { BUSINESS_MODELS, CHARTERS, ECONOMIC_VOLATILITIES, MANAGEMENT_STYLES, capitalConfig, gameConfig, newGameConfig, playerDefaults, taxConfig, type BusinessModel, type Charter, type EconomicVolatility, type ManagementStyle } from '@denovo/config';
+import { BUSINESS_MODELS, CHARTERS, ECONOMIC_VOLATILITIES, LOAN_FAMILIES, MANAGEMENT_STYLES, capitalConfig, enforcementConfig, gameConfig, loanProducts, newGameConfig, playerDefaults, taxConfig, type BusinessModel, type Charter, type EconomicVolatility, type ManagementStyle } from '@denovo/config';
 import type { PlanYear } from '@denovo/sim';
 import { Button, DataTable, Field, Figure, Figures, Panel, Seal, Select, Slider, TextField, cx, formatCount, formatMoney, formatMoneyFull, formatNumber, formatPercent, type DataColumn } from '@denovo/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { nameProblem, suggestNames, type CountyOption, type GameData } from '../../data/assets';
 import { useGameData } from '../../data/use-game-data';
-import type { NewGameRequest } from '../../engine/api';
+import type { CharterComparison, NewGamePlan, NewGameRequest } from '../../engine/api';
 import { engine } from '../../engine/client';
 import { splitCapital } from '../../engine/split-capital';
-import { CHARTER_FACTS, CHARTER_NAMES, MODEL_FACTS, MODEL_NAMES, STYLE_NAMES, STYLE_NOTES, VOLATILITY_NAMES, VOLATILITY_NOTES } from '../../labels';
+import { CHARTER_FACTS, CHARTER_NAMES, LOAN_FAMILY_NAMES, MODEL_FACTS, MODEL_NAMES, STYLE_NAMES, STYLE_NOTES, VOLATILITY_NAMES, VOLATILITY_NOTES } from '../../labels';
+import { EXAMINER_NAMES } from '../../regulation';
 import { nameOf } from '../../names';
 import { useGame } from '../../state/game';
 import { Certificate } from './Certificate';
@@ -76,9 +77,9 @@ function requestOf(choices: Choices, county: CountyOption): NewGameRequest {
 }
 
 /** The business plan for the choices so far, recalculated shortly after they change. */
-function usePlan(request: NewGameRequest | null): { plan: readonly PlanYear[] | null; pending: boolean } {
+function usePlan(request: NewGameRequest | null): { plan: NewGamePlan | null; pending: boolean } {
   const key = request ? JSON.stringify({ ...request, bankName: '', charterNumber: 0, seed: request.seed }) : '';
-  const [state, setState] = useState<{ plan: readonly PlanYear[] | null; pending: boolean }>({ plan: null, pending: false });
+  const [state, setState] = useState<{ plan: NewGamePlan | null; pending: boolean }>({ plan: null, pending: false });
   useEffect(() => {
     if (!request) return;
     let current = true;
@@ -212,6 +213,112 @@ function PlanTable({ plan }: { readonly plan: readonly PlanYear[] }) {
   );
 }
 
+/** The year and month the game opens in, as a quarter's end is dated from. */
+const [START_YEAR = 2026, START_MONTH = 7] = gameConfig.startDate.split('-').map(Number);
+
+/** Sizes the charters' assessments are compared at, dollars of assets. */
+const COMPARED_AT = [100_000_000, 500_000_000, 1_000_000_000] as const;
+
+/** The three charters side by side for the capital chosen; asked again when the capital changes. */
+function useCharters(capital: number, wanted: boolean): readonly CharterComparison[] | null {
+  const [charters, setCharters] = useState<readonly CharterComparison[] | null>(null);
+  useEffect(() => {
+    if (!wanted) return;
+    let current = true;
+    void engine()
+      .charters(capital, COMPARED_AT)
+      .then((value) => {
+        if (current) setCharters(value);
+      });
+    return () => {
+      current = false;
+    };
+  }, [capital, wanted]);
+  return charters;
+}
+
+function CharterTable({ charters, capital }: { readonly charters: readonly CharterComparison[]; readonly capital: number }) {
+  const rows: readonly { readonly label: string; readonly value: (c: CharterComparison) => string }[] = [
+    { label: 'Chartered by', value: (c) => CHARTER_FACTS[c.charter].chartered },
+    { label: 'Examined by', value: (c) => (c.alternatesWithState ? `${EXAMINER_NAMES[c.examiner]}, in turn with the state banking department` : `${EXAMINER_NAMES[c.examiner]}, at every examination`) },
+    ...COMPARED_AT.map((assets, i) => ({ label: `Its supervisor’s assessments a year, at ${formatMoney(assets)} of assets`, value: (c: CharterComparison) => `${formatMoney(c.fees[i]?.fees ?? 0)}${(c.fees[i]?.beyondLines ?? 0) > 0.5 ? `, ${formatMoney(c.fees[i]?.beyondLines ?? 0)} more than a state charter` : ''}` })),
+    { label: `Federal Reserve Bank stock, on ${millions(capital)} of capital`, value: (c) => (c.reserveStock ? `${formatMoney(c.reserveStock.held)} paid in, earning ${formatPercent(c.reserveStock.dividendRate, { kind: 'ratio', decimals: 0 })} a year` : 'None: not a member') },
+  ];
+  return (
+    <Panel title="The charters compared">
+      <table className={cx(styles.plan, styles.compare)}>
+        <thead>
+          <tr>
+            <th scope="col">
+              <span className="sr-only">What differs</span>
+            </th>
+            {charters.map((c) => (
+              <th scope="col" key={c.charter}>
+                {CHARTER_NAMES[c.charter]}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.label}>
+              <th scope="row">{row.label}</th>
+              {charters.map((c) => (
+                <td key={c.charter}>{row.value(c)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className={styles.note}>Every charter is held to the same capital, deposit insurance and lending rules. The bank may apply to convert to another charter later.</p>
+    </Panel>
+  );
+}
+
+/** The plan the regulator approves, quarter by quarter, and what it holds the bank to in its first three years. */
+function PlanQuarters({ plan }: { readonly plan: NewGamePlan }) {
+  const quarters = plan.plan.quarters;
+  const families = LOAN_FAMILIES.filter((family) => plan.plan.loanProducts.some((id) => loanProducts.find((product) => product.id === id)?.family === family));
+  return (
+    <>
+      <h3>Quarter by quarter, as the regulator approves it</h3>
+      <table className={styles.plan}>
+        <thead>
+          <tr>
+            <th scope="col">Quarter</th>
+            <th scope="col">Total assets</th>
+            <th scope="col">Loans</th>
+            <th scope="col">Deposits</th>
+            <th scope="col">Equity</th>
+            <th scope="col">Net income</th>
+          </tr>
+        </thead>
+        <tbody>
+          {quarters.map((quarter, i) => (
+            <tr key={quarter.endsAt}>
+              <th scope="row">{`${String(i + 1)}, to ${MONTHS[(START_MONTH - 1 + quarter.endsAt) % 12] ?? ''} ${String(START_YEAR + Math.floor((START_MONTH - 1 + quarter.endsAt) / 12))}`}</th>
+              <td>{formatMoney(quarter.planned.assets)}</td>
+              <td>{formatMoney(quarter.planned.loans)}</td>
+              <td>{formatMoney(quarter.planned.deposits)}</td>
+              <td>{formatMoney(quarter.planned.equity)}</td>
+              <td>{formatMoney(quarter.planned.netIncome)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <Figures>
+        <Figure label="Kinds of lending it covers" value={families.map((family) => LOAN_FAMILY_NAMES[family]).join(', ') || 'None'} />
+        <Figure label="Lending through partners" value={plan.plan.partners ? 'Covered' : 'Not covered'} />
+        <Figure label="Assets past the plan by more than" value={formatPercent(plan.plan.assetBand, { kind: 'ratio', decimals: 0 })} />
+        <Figure label="Wholesale funding for a term past the plan’s share by more than" value={`${formatPercent(plan.plan.fundingBand, { kind: 'ratio', decimals: 0 })} of assets`} />
+      </Figures>
+      <p className={styles.note}>
+        {`For its first three years the bank keeps to the plan: growth past these bands, a kind of lending or partners the plan does not cover need the regulator’s non-objection, asked for under Risk, Applications. Examiners judge management on how far the bank stands from it. Under a formal agreement growth is held to ${formatPercent(enforcementConfig.actions.formal.growthPerYear ?? 0, { kind: 'ratio', decimals: 0 })} a year.`}
+      </p>
+    </>
+  );
+}
+
 function Flow({ data }: { readonly data: GameData }) {
   const navigate = useNavigate();
   const start = useGame((s) => s.start);
@@ -250,7 +357,8 @@ function Flow({ data }: { readonly data: GameData }) {
   // A step is closed while an earlier one holds an entry that must be fixed, whichever step is open.
   const firstInvalid = seedError ? STEPS.findIndex((s) => s.id === 'setup') : nameError ? STEPS.findIndex((s) => s.id === 'charter') : STEPS.length;
   const { shares, commonStock, surplus } = splitCapital(choices.capital);
-  const lastYear = plan?.[plan.length - 1];
+  const lastYear = plan?.years[plan.years.length - 1];
+  const charters = useCharters(choices.capital, step === 'charter');
   const minimum = capitalConfig.deNovo.minLeverage;
   const minimumText = formatPercent(minimum, { decimals: 0 });
 
@@ -348,40 +456,43 @@ function Flow({ data }: { readonly data: GameData }) {
         ) : null}
 
         {step === 'charter' ? (
-          <div className={styles.split}>
-            <div className={styles.stack}>
-              <h2 tabIndex={-1}>Name and charter</h2>
-              <Field label="Bank name" error={nameError ?? undefined}>
-                {(control) => <TextField {...control} className="full-width" value={choices.name} maxLength={60} onChange={(e) => set('name', e.target.value)} />}
-              </Field>
-              <div className={styles.suggestions}>
-                <span className={styles.muted}>Suggestions</span>
-                {suggestions.map((name) => (
-                  <Button key={name} variant="quiet" onClick={() => set('name', name)}>
-                    {name}
+          <div className={styles.stack}>
+            <div className={styles.split}>
+              <div className={styles.stack}>
+                <h2 tabIndex={-1}>Name and charter</h2>
+                <Field label="Bank name" error={nameError ?? undefined}>
+                  {(control) => <TextField {...control} className="full-width" value={choices.name} maxLength={60} onChange={(e) => set('name', e.target.value)} />}
+                </Field>
+                <div className={styles.suggestions}>
+                  <span className={styles.muted}>Suggestions</span>
+                  {suggestions.map((name) => (
+                    <Button key={name} variant="quiet" onClick={() => set('name', name)}>
+                      {name}
+                    </Button>
+                  ))}
+                  <Button variant="quiet" onClick={() => setSuggestionSeed(randomInt(1_000_000))}>
+                    Show other names
                   </Button>
-                ))}
-                <Button variant="quiet" onClick={() => setSuggestionSeed(randomInt(1_000_000))}>
-                  Show other names
-                </Button>
+                </div>
+                <fieldset className={styles.choices}>
+                  <legend>Charter</legend>
+                  {CHARTERS.map((charter) => (
+                    <Choice key={charter} name="charter" value={charter} current={choices.charter} onChange={(v) => set('charter', v)} title={CHARTER_NAMES[charter]}>
+                      <span>{CHARTER_FACTS[charter].note}</span>
+                      <span className={styles.muted}>Supervised by the {CHARTER_FACTS[charter].supervisor}.</span>
+                    </Choice>
+                  ))}
+                </fieldset>
               </div>
-              <fieldset className={styles.choices}>
-                <legend>Charter</legend>
-                {CHARTERS.map((charter) => (
-                  <Choice key={charter} name="charter" value={charter} current={choices.charter} onChange={(v) => set('charter', v)} title={CHARTER_NAMES[charter]}>
-                    <span>{CHARTER_FACTS[charter].note}</span>
-                    <span className={styles.muted}>Supervised by the {CHARTER_FACTS[charter].supervisor}.</span>
-                  </Choice>
-                ))}
-              </fieldset>
+              <Panel title="Seal" className={cx(styles.sealPanel)}>
+                <div className={styles.sealBox}>
+                  <Seal charter={choices.charterNumber} size={176} label={`Seal for charter number ${choices.charterNumber}`} />
+                </div>
+                <p className={styles.note}>The seal is engraved from the charter number, {choices.charterNumber}.</p>
+                <Button onClick={() => set('charterNumber', newCharterNumber())}>Draw another seal</Button>
+              </Panel>
             </div>
-            <Panel title="Seal" className={cx(styles.sealPanel)}>
-              <div className={styles.sealBox}>
-                <Seal charter={choices.charterNumber} size={176} label={`Seal for charter number ${choices.charterNumber}`} />
-              </div>
-              <p className={styles.note}>The seal is engraved from the charter number, {choices.charterNumber}.</p>
-              <Button onClick={() => set('charterNumber', newCharterNumber())}>Draw another seal</Button>
-            </Panel>
+            {charters ? <CharterTable charters={charters} capital={choices.capital} /> : null}
           </div>
         ) : null}
 
@@ -469,8 +580,9 @@ function Flow({ data }: { readonly data: GameData }) {
               What the bank expects of its first three years as a {MODEL_NAMES[choices.model].toLowerCase()} in {county.name}, {county.state}, with {millions(choices.capital)} of capital. Regulators and the board measure the bank against it.
             </p>
             {plan ? (
-              <div className={pending ? styles.stale : undefined}>
-                <PlanTable plan={plan} />
+              <div className={cx(styles.stack, pending && styles.stale)}>
+                <PlanTable plan={plan.years} />
+                <PlanQuarters plan={plan} />
               </div>
             ) : (
               <p className={styles.muted} role="status">

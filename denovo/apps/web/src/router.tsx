@@ -1,6 +1,15 @@
 import { createHashHistory, createRootRoute, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router';
 import { ProblemDialog } from './components/ProblemDialog';
 import { AlcoScreen } from './screens/Alco';
+import { CapitalScreen } from './screens/Capital';
+import { FailuresScreen, SupervisionScreen } from './screens/IndustryRegulation';
+import { ApplicationsScreen } from './screens/risk/Applications';
+import { ComplianceProgramsScreen } from './screens/risk/CompliancePrograms';
+import { ConcentrationsScreen } from './screens/risk/Concentrations';
+import { CraScreen } from './screens/risk/Cra';
+import { ExamsScreen } from './screens/risk/Exams';
+import { LimitsScreen } from './screens/risk/Limits';
+import { RegulatoryStatusScreen } from './screens/risk/RegulatoryStatus';
 import { ContingencyScreen } from './screens/Contingency';
 import { DelegationScreen } from './screens/Delegation';
 import { DepositBetasScreen, DepositCompositionScreen, RateSurveyScreen, UninsuredScreen } from './screens/DepositViews';
@@ -93,6 +102,7 @@ const routeTree = root.addChildren([
     under('lending/sales', LoanSalesScreen),
     under('lending/programs', ProgramsScreen),
     under('lending/participations', ParticipationsScreen),
+    under('bank/capital', CapitalScreen),
     under('bank/liquidity', LiquidityScreen),
     under('deposits/rates', DepositRatesScreen),
     under('deposits/survey', RateSurveyScreen),
@@ -114,11 +124,20 @@ const routeTree = root.addChildren([
     under('economy/regional', RegionalScreen),
     under('economy/disasters', DisastersScreen),
     under('network/offices', NetworkScreen),
+    under('risk/status', RegulatoryStatusScreen),
+    under('risk/exams', ExamsScreen),
+    under('risk/limits', LimitsScreen),
+    under('risk/concentrations', ConcentrationsScreen),
+    under('risk/cra', CraScreen),
+    under('risk/compliance', ComplianceProgramsScreen),
+    under('risk/applications', ApplicationsScreen),
     under('markets/map', MarketsMapScreen),
     under('markets/list', MarketsScreen),
     under('industry/competitors', CompetitorsScreen),
     under('industry/peers', PeersScreen),
     under('industry/runs', BankRunsScreen),
+    under('industry/failures', FailuresScreen),
+    under('industry/supervision', SupervisionScreen),
     under('plan/forecast', ForecastScreen),
     under('delegation', DelegationScreen),
     under('settings/saves', SavesScreen),

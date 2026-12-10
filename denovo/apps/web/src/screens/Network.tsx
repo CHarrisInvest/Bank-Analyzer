@@ -1,5 +1,5 @@
 import { officesConfig, type OfficeKind } from '@denovo/config';
-import type { OfficeOrder, ValidationResult } from '@denovo/sim';
+import type { ApplicationsView, OfficeOrder, ValidationResult } from '@denovo/sim';
 import { Button, DataTable, Field, Figure, Figures, Panel, SegmentedControl, Select, cx, formatCount, formatMoney, formatMoneyFull, formatPercent, type DataColumn } from '@denovo/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
@@ -7,6 +7,7 @@ import type { CountyOption } from '../data/assets';
 import { useGameData } from '../data/use-game-data';
 import type { NetworkScreen as NetworkView, OfficePlan } from '../engine/api';
 import { engine } from '../engine/client';
+import { monthNameAt } from '../figures';
 import { monthName } from '../labels';
 import { useGame } from '../state/game';
 import { useTopic } from '../state/use-decision';
@@ -73,8 +74,9 @@ function useOfficePlan(orders: readonly OfficeOrder[], candidate: OfficeOrder): 
   return state;
 }
 
-function Planner({ view, counties, states }: { readonly view: NetworkView; readonly counties: readonly CountyOption[]; readonly states: readonly { readonly abbr: string; readonly name: string }[] }) {
+function Planner({ view, applications, counties, states }: { readonly view: NetworkView; readonly applications: ApplicationsView; readonly counties: readonly CountyOption[]; readonly states: readonly { readonly abbr: string; readonly name: string }[] }) {
   const submit = useGame((s) => s.submit);
+  const now = useGame((s) => s.shell?.month) ?? { period: 0, year: 2026, monthOfYear: 7 };
   const queued = useMemo(() => view.queued.map(({ county, kind }) => ({ county, kind })), [view.queued]);
   const [draft, setDraft] = useState<readonly OfficeOrder[] | null>(null);
   const [county, setCounty] = useState(view.homeCounty);
@@ -163,20 +165,26 @@ function Planner({ view, counties, states }: { readonly view: NetworkView; reado
                   <th scope="col">County</th>
                   <th scope="col">Started</th>
                   <th scope="col">Opens</th>
+                  <th scope="col">The regulator’s approval</th>
                 </tr>
               </thead>
               <tbody>
-                {view.opening.map((office, i) => (
-                  <tr key={i}>
-                    <th scope="row">{KIND_NAMES[office.kind]}</th>
-                    <td>{office.label}</td>
-                    <td>{monthName(office.startedMonth)}</td>
-                    <td>{monthName(office.opensMonth)}</td>
-                  </tr>
-                ))}
+                {view.opening.map((office, i) => {
+                  const pending = office.kind === 'branch' ? applications.pending.find((entry) => entry.kind === 'branch' && entry.target === String(office.county)) : undefined;
+                  return (
+                    <tr key={i}>
+                      <th scope="row">{KIND_NAMES[office.kind]}</th>
+                      <td>{office.label}</td>
+                      <td>{monthName(office.startedMonth)}</td>
+                      <td>{monthName(office.opensMonth)}</td>
+                      <td>{office.kind !== 'branch' ? 'None needed' : pending ? `Awaiting it: decided ${monthNameAt(now, pending.decides)}, odds ${formatPercent(pending.odds, { kind: 'ratio', decimals: 0 })}` : 'Approved'}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
+          <p className={table.note}>A branch is applied for as it is started, and decided within the months its opening takes, on the bank as it then stands. A branch refused is not opened, and the bank waits before asking for another in that county.</p>
         </Panel>
       ) : null}
 
@@ -346,6 +354,7 @@ function Planner({ view, counties, states }: { readonly view: NetworkView; reado
 
 export function NetworkScreen() {
   const loaded = useView((client) => client.network().then((network) => ({ network })), []);
+  const applications = useView((client) => client.applications(), []);
   const data = useGameData();
   if (!loaded) return null;
   if (!loaded.network) {
@@ -364,6 +373,6 @@ export function NetworkScreen() {
       </Panel>
     );
   }
-  if (data.status !== 'ready') return null;
-  return <Planner view={loaded.network} counties={data.data.counties} states={data.data.states} />;
+  if (data.status !== 'ready' || !applications) return null;
+  return <Planner view={loaded.network} applications={applications} counties={data.data.counties} states={data.data.states} />;
 }

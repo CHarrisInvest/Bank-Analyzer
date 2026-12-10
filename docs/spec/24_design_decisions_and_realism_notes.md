@@ -7253,3 +7253,65 @@ commercial lender in the county markets beside the commit before, and with capit
 The gate binds in none of these games: a new bank's capital runs far ahead of its loans for years, and the
 supplied banks lend little on property. The tests hold it to its arithmetic (`regulation-policies.test.ts`),
 and acceptance's scripted strategies will meet it.
+
+### 2026-12-09 — Phase 6 stage 11: screens (`19_ui_ux_spec.md` §2, §3, §6; `10_capital_and_regulation.md` §4-§13; `21_new_game_and_onboarding.md` §3, §7; `26_automation_and_delegation.md` §1, §4)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that
+adds this entry: `pnpm verify`, 11 of 11 steps. Nothing in the data pipeline changed, and no game: the stage
+is the app, three read models no game reads and the guidance text. Saves are version 46, as they were.
+
+**What was built.** Every screen of the plan's list, each looked at on this machine in both themes on
+the invented data, and in the game on the supplied data (`e2e/tour.ts`, 15 months).
+
+- **Risk**, a new section with compliance's mode and a count of the examiners' findings to meet on the
+  rail. *Regulatory status*: where the bank stands (category, composite, action, the problem bank list,
+  findings, the CRA rating, deposit insurance, the de novo period), what holds it in the coming month and
+  why, enforcement and its history, deposit insurance as priced and on its books today, the size
+  thresholds. *Exams and findings*: the cycle, the ratings beside what an exam today would score, each
+  measure examiners read, the findings and their conditions, the problem banks. *Limits and risk
+  appetite*: every limit the board has set beside where the bank stands, with where each is set.
+  *Concentrations*: the guidance on commercial real estate, the lending policy's cap and the room under the
+  capital targets, loans by kind, partners, deposits, property held, the allowance and capital all in.
+  *CRA*: the rating and its tests, an evaluation today criterion by criterion, the assessment area,
+  outreach and community development (set here), the other banks' ratings. *Compliance programs*: the
+  area's modes, its rule, each program's level, standing, cost and odds of a finding, penalties.
+  *Applications*: what the regulator reads, pending and decided, what each kind would take today, filing
+  the waiver, a conversion or an amended plan, the charter, membership and the discount window.
+- **Bank > Capital**: capital, risk-weighted assets item by item, each ratio beside its lines and the
+  bank's own target (set here), the buffer, the de novo condition, the leverage framework and its
+  election (moved from Funding).
+- **Industry > Failures and Supervision**; **Home**: the bank against its plan, and a closed bank's
+  post-mortem; **Network**: each branch's approval; **Lending > Pricing and standards**: the cap on
+  commercial real estate in the policy, and what the growth gate holds; **New game**: the charters
+  compared, the plan by quarter with its bands; **Delegation**: compliance's row leads to its screen.
+- **Words** for a change the regulator refuses (`restricted`, `notInPlan`, `notAllowed`), and guidance for
+  the nine new controls (`ui/guidance.json`). Four browser tests: the Risk controls and their change
+  list, every Risk tab and Bank > Capital by keyboard (`walkSection`), the industry's record, and a bank
+  closed by its regulator opened on its post-mortem (a save made by the test, `closedBankSave`); the
+  screenshots of the new screens.
+
+**Deviations and what was left out.**
+
+- `19` §3's Industry tab "Deals & failures" is two tabs, Failures and Supervision; deals are Phase 10's
+  (6.11.5). The post-mortem is on Home, the History section being Phase 11's (6.11.6).
+- No inbox: a regulator's letter is an alert and a line on the Risk screens (6.P5). Department heads
+  recommend nothing (6.10.5). `19` §6's peer range is on none of the new controls, as on none before.
+- The committed screenshots are not retaken here (`CLAUDE.md` §9.4): owed on the owner's machine, now
+  for every screen, since the rail has a section more.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 6.11.1 to 6.11.11). Where capital, the
+limits, outreach and the applications are set; Industry's two tabs; the post-mortem and the plan on
+Home; the charters compared; three read models; words for refusals; the rail's order.
+
+**Measured.**
+
+| | Stage 10 (`dce7f90`) | Stage 11 |
+|---|---|---|
+| `pnpm verify` | 11 of 11; 1,498 unit tests, 32 browser tests | 11 of 11; 1,499 unit tests, 40 browser tests; both backtests, the severe recession, the failure check (3.2 a year without a recession), the credit model, the stress test of runs and the industry at the start as before |
+| Screens under Risk, Bank and Industry | none, 3 and 3 | 7, 4 and 5 |
+| Controls on them with no name, out of the keyboard's reach or with no guidance | not walked | none (`walkSection` on Risk, Bank > Capital, Industry > Failures and Supervision) |
+| The game on the supplied data, 15 months, every screen visited | | no error in the console; 7 other banks closed in its first 15 months (6 sold whole, 1 its insured deposits), 50 problem banks, 48 formal agreements and 2 consent orders made public; the bank rated 2 in June 2027 with one finding open |
+| The chain's ten-year game: a month, a forecast, a preview, the save; its last hash | 243, 250 ms; 102, 98 ms; 109, 107 ms; 24.7 MB; `561924c026180dcb` | 181 ms; 82 ms; 88 ms; 24.7 MB; `561924c026180dcb`: the same game |
+
+What acceptance will meet: a new bank's risk-based ratios read "Over 1,000%" for its first months, its
+loans being so few, and most of Concentrations reads nothing until it lends on property.
