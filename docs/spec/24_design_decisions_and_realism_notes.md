@@ -7447,3 +7447,180 @@ about with the commit before.
 | The chain's failure check, 3 seeds × 10 years: years clear of a recession; recessions not severe, worst year | 13, 3.2 a year; 6, 4, 3, 9, 6 | | 13, 3.5 a year; 6, 2, 3, 7, 7 |
 | The ten-year game: a month, turn about; a forecast; a preview; the save | 221, 226 ms; 97, 113 ms; 113, 104 ms; 24.7 MB | | 230, 232 ms; 95, 108 ms; 112, 96 ms; 24.7 MB |
 | The default game: the quarter to June 2029; assets, deposits, equity after ten years; other banks closed; hash | $0.55M; $197.8M, $158.6M, $38.6M; 54; `561924c026180dcb` | | $0.55M; $199.4M, $160.3M, $38.7M; 44; `fcb30fc7267d42d2` |
+
+### 2026-12-10 — Phase 7 plan: scope, order of work and decisions for the owner (`23_roadmap.md` Phase 7, `11_customers_satisfaction_marketing.md`, `13_costs_staffing_operations.md`)
+
+**Where it starts.** On `de-novo` at `f47da31`, with pull request #387 (Phase 6 stage 13) merged; its checks passed on
+GitHub. Saves are version 46, data version `2026-06-30-ba8e91da0b`. Begun on the owner's word (2026-12-10: "Start the phase 7
+plan and begin stage 1 when ready. Handle decisions as recommended for that").
+
+**What is there already.** Operating costs are six lines, each a fixed amount growing 3% a year and rates on loans, deposits or
+assets, fitted roughly to the seeds at Phase 5's acceptance (5.12.1); an office adds a fixed amount a year (a leased branch
+$425,000 of salaries and $180,000 of premises, a loan production office $400,000 and $60,000), a family of loans a platform fee,
+and Phase 6 added the compliance programs above or below the standard, the size thresholds, a new state's overhead, exams and
+deposit insurance. What the lenders close is a figure for each office (4.P4) and a mortgage sold pays a 1% commission (4.9.2).
+No customer is counted: the checking accounts fees and interchange are charged on are those the balances imply at each segment's
+average balance, and fees are a level for two families of accounts that moves attrition and appeal (5.P2). The clearing measures
+price as a change and lets existing balances stand for convenience, brand and incumbency; the player's standing comes from its
+share of a county's offices; there is no marketing, satisfaction, feature or brand. Offices are a leased branch and a loan
+production office; none closes or is sold. The other banks' costs are a fixed share of their assets as filed (moved by deposit
+insurance, thresholds and turnaround), and their return on assets reaches 1.8% in a game's second decade (6.13.8). The default
+game (a consumer bank, Balanced) ends 2027 at $50M of assets with 1,171 deposit accounts, its lenders 30% to 55% used, and ten
+years at $199M with 10,273 accounts.
+
+**What the data carries already.** No change to the data pipeline is planned, so every stage can be finished from a cloud
+session. The county features carry business payroll and employment (a county's wage against the nation's), the price parities
+of goods and of housing (what space costs), households and establishments by size (the pools of customers); the seeds carry each
+bank's employees, deposit accounts, salaries and benefits, premises, other noninterest expense and marketing over assets. Their
+medians by peer group, read for this plan:
+
+| Peer group | Staff per $1M of assets | Salaries and benefits per employee | Salaries; premises; other over assets | Noninterest expense over assets | Efficiency ratio | Deposit accounts per employee |
+|---|---|---|---|---|---|---|
+| Under $100 million | 0.166 | $91K | 1.54%; 0.28%; 1.00% | 2.81% | 73% | 197 |
+| $100 million to $300 million | 0.153 | $95K | 1.44%; 0.26%; 0.86% | 2.63% | 65% | 198 |
+| $300 million to $1 billion | 0.140 | $105K | 1.44%; 0.25%; 0.78% | 2.53% | 62% | 189 |
+| $1 billion to $3 billion | 0.122 | $117K | 1.39%; 0.24%; 0.75% | 2.44% | 62% | 181 |
+| $3 billion to $10 billion | 0.102 | $131K | 1.32%; 0.22%; 0.69% | 2.28% | 58% | 182 |
+
+**How Phase 7 is scoped.** Each choice keeps a later phase's work in that phase.
+
+- **Costs are built from what a bank runs on** (decision 1): staff by function, premises, vendors and outsourced work, each from
+  the bank's volumes and its counties, and the six fitted lines retire. Efficiency then comes from scale and from what the bank
+  chooses to do, as `13` §1 has it, and is held near the peer medians above.
+- **Staff carry capacity** (decision 2): lenders close loans, bankers sell, servicers and operations staff keep up with the
+  books. The posture of each function (lean, standard, generous) and the lags of hiring are the levers; no person is kept one by
+  one (`13`'s design decision).
+- **Customers are counted for the player's bank** (decision 3), with what each holds, so that cross-sell, primary relationships,
+  household value and a loan that requires a deposit relationship (5.7.13) have something to act on.
+- **Satisfaction, marketing, brand and features enter the clearing for every bank** (decision 4), the other banks' as a change
+  from where each stood at the start, so that a county at rest keeps its shares and both backtests still replay the past.
+- **Marketing is a market** (decision 5): channels priced in each media market from every bank's spend.
+- **Fees become schedules** (decision 6) with their satisfaction and income; card rewards, wealth features and safe deposit
+  boxes open with their businesses in Phase 9.
+- **Operational losses and incidents** (decision 7) are drawn in the game; the inbox stays Phase 11's (until then an incident is
+  an alert and a line on Operations), and the rumour that starts a run stays Phase 11's (appendix B §13).
+- **What other phases keep.** The board and its fees' governance, incentive pay against a plan the board approves, and the
+  executive pay of a public company are Phase 8's (until then executives are paid by size); a branch sold to another bank in a
+  deal, lift-outs of producers with a book and a core conversion after a merger are Phase 10's (a branch sold alone is here);
+  business lines' staff and their templates are Phase 9's; the CFPB's supervision over $10 billion is a cost of the threshold now
+  and its examinations Phase 8's with the larger banks' rules.
+
+**Order of work.** Engine stages add no screen (`CLAUDE.md` §8.11): each ends with its config, engine, tests, selectors and lines
+in `pnpm sim:run`.
+
+1. **Staff** (`13` §2, appendix B §9.1, `21` §6's team). A role library at appendix B's salaries times the county's wage index
+   and a loading, raised each year by an employment cost index from the economy; functions whose required headcount comes from
+   the bank's volumes (executives and finance by size, compliance and risk by the programs, lenders by what borrowers ask, credit
+   administration, loan and deposit operations, servicing and collections, branch staff by office and accounts, IT, marketing);
+   headcount that moves toward what is required with hiring lags and severance; a posture for each function and a hiring freeze.
+   Salaries and benefits are built from it. What lenders close replaces each office's capacity (4.P4); a mortgage loan officer is
+   paid a commission on what they close, the sale's commission retired into it (4.9.2).
+2. **Premises, vendors and back office** (`13` §3, §6, appendix B §9.2-§9.3). Each office's and the headquarters' occupancy at
+   the county's price of space; headquarters' capacity and crowding; the core and digital platforms and the loan origination
+   system at their tiers' prices by account, user and application; outsourced functions (internal audit, loan review, IT
+   security, ALM, payroll) and their quality; the compliance programs' standard and the thresholds' yearly costs as staff and
+   vendors (6.P4, 6.7.6). The remaining fitted lines retire but marketing's, and costs are fitted to the medians by size, the
+   default game still earning a profit in the quarter to June 2029.
+3. **Customers: counts, holdings and cross-sell** (`11` §1). Households and businesses by county and segment, what each holds and
+   whether the bank is its primary bank; customers won with the month's new money and loans and lost with attrition; cross-sell by
+   propensity, satisfaction (from stage 4), the bankers of stage 1 and CRM; products per household lowering attrition and rate
+   sensitivity; household value; the loan that requires a deposit relationship (5.7.13); whether each loan product takes only its
+   own share of its market (4.11.3), decided again on customers.
+4. **Satisfaction, fees and features** (`11` §2-§3). Retail and commercial scores, their target from the drivers, their pace
+   (4.4% of the gap a month rising, 7.2% falling) and shocks; their effects on attrition of deposits and loans, attraction,
+   cross-sell, rate sensitivity, run severity and complaints, with the thresholds logged. Fee schedules in place of levels
+   (maintenance fees and waivers, overdraft and returned-item fees with their limit, cap and de minimis, business analysis and its
+   earnings credit, ATM reimbursement, opening bonuses, digital features), presets None, Low, Medium and High. The other banks'
+   satisfaction from what can be seen of them, as a change from the start.
+5. **Marketing and brand** (`11` §4-§6, `05` §4.3, appendix B §8). Channels and their fit to products; adstock, the Hill response
+   and channel prices that rise with every bank's spend in a media market; brand at county, metropolitan and national levels;
+   lead quality reaching approvals and early losses; the other banks' budgets from their filings by `14` §4.1's rule; simple and
+   advanced settings; CAC, household value and payback as read models, observed with noise and last-touch attribution; the
+   compliance overlay (disclosure costs, UDAAP and fair lending through the consumer compliance program). The marketing line
+   retires.
+6. **Technology, operational losses and incidents** (`13` §4, §9, appendix B §9.3, §13). The platforms' tiers as choices with
+   their effects (satisfaction, conversion, capacity per employee, cross-sell); system upgrades (automated underwriting, digital
+   account opening, automation in operations, a data warehouse that buys the true incremental view of marketing); platforms that
+   age; cyber; operational losses by business and the tail events and incidents of appendix B §13 with their satisfaction shocks
+   and findings.
+7. **Branches and facilities** (`13` §7, `05` §9). Office kinds (build, buy and fit out, lease, in-store, drive-through and
+   limited service, ATM sites, a loan production office converted to a branch) at the county's costs; the branch's P&L after
+   transfer pricing and its break-even deposits; build, buy and lease compared; closing (notice, the lease bought out, severance,
+   deposits lost), selling a branch to another bank at a deposit premium, relocating and remodelling; headquarters' space; the new
+   game's opening setup (headquarters, platforms, team) in the engine.
+8. **The other banks' costs** (`13` §1, `14` §4; 6.13.8). Built from the same model in aggregate from each bank's filings
+   (employees, salary per employee, branches, accounts, marketing), fitted to what each filed at the start, with the wage index of
+   its counties and the scale it grows into or out of; turnaround cuts them as now. Their efficiency by peer group held near the
+   medians over a long game, and their return on assets in a game's second decade under `22` §4's 1.5%.
+9. **Policy and Delegated modes** for the five areas of `26` §2 the phase adds (decision 9).
+10. **Screens**, in one pass. Customers: Satisfaction, Segments and households, Cross-sell, Fees and features. Marketing: Overview
+    (simple), Budget planner (advanced), Campaigns, Brand, Results and attribution. Operations: Staffing, Technology and systems,
+    Back office and outsourcing, Vendors, Incidents. Network: the branches' table with each branch's P&L, the expansion planner,
+    Facilities and headquarters, ATMs. New game: the opening setup. Bank > KPIs: efficiency beside the peer group.
+11. **Acceptance.**
+
+**How the roadmap's criteria will be judged** (decision 10). *Marketing saturates and congests:* one bank's spend in a media market
+doubled brings less than twice the response, and the price of a click there rises with every bank's spend by the congestion
+exponent. *CAC and LTV shown:* on Marketing, and the default bank's cost to win a customer at its default budget inside appendix
+B §8's anchors. *Satisfaction dynamics match the spec:* after a step in a driver the score closes 4.4% of its gap a month rising
+and 7.2% falling, a shock lands at once, and the thresholds are logged. *Branch break-even plausible:* a leased full-service branch
+in a county at the median price of space breaks even at $40 million to $70 million of deposits at mid-cycle margins (`13` §7.2).
+*Efficiency ratios by size near peer medians:* the player's bank, as played and when scripted to grow, between its peer group's
+25th and 75th percentiles of efficiency ratio and of noninterest expense over assets from $100 million (a de novo above them in its
+first years, as the banks opened since 2022 are); the other banks' efficiency ratio by peer group within 5 points of its median as
+filed through a ten-year game. Screens complete: the tabs above, with guidance and previews, by keyboard, in both themes. Budgets
+as they are (`game.json`).
+
+**Decisions for the owner.** Each with what is recommended.
+
+1. **Costs built from staff, premises and vendors**: salaries from headcount by function at appendix B's salaries, the county's
+   wage index from its business payroll per employee, a loading and an employment cost index; premises from offices and
+   headquarters at the county's price parity for housing; vendors at appendix B §9.3's prices; outsourced functions. The fitted
+   lines retire, each part fitted so that the bank at each size lands near its peer group's medians, the default game still
+   earning a profit in the quarter to June 2029 (recommended). Or keep the fitted lines and add staff as capacity alone.
+2. **Staff carry capacity**: what lenders close replaces each office's capacity (4.P4); a mortgage officer's commission is paid
+   on every mortgage closed, the sale's retired into it (4.9.2); the compliance programs and the thresholds are staffed (6.P4,
+   6.7.6); a function held lean for long counts against management in examinations (recommended). Or capacity per office stays
+   and staff are a cost alone.
+3. **Customers counted for the player's bank**: by county and segment, households and businesses with their holdings and primary
+   relationship; the other banks' counts read from their balances at each segment's average, their relationship still their
+   balances (recommended). Or counts and holdings for every bank (4,249 banks by county, segment and product, kept every month).
+4. **The new terms of the clearing for every bank, from the start**: satisfaction, marketing, brand and features enter every
+   holder's attraction; the other banks' as a change from where each stood at the start, from what can be seen of each (its rates
+   and fees as filed, its marketing by its budget rule, its offices); the player, who starts with none, on its levels against its
+   county's holders (recommended). Or the player's alone, the others neutral, which leaves no rival's spend to congest a channel.
+5. **Marketing by media market**: channels priced in each metropolitan area (or a county outside one) from every bank's spend;
+   the other banks' budgets from their filings' marketing over assets, spread over their counties by deposits; the player's
+   focus its counties, or its counties and named ones beside them. A national digital focus waits for a bank with a national
+   deposit market (Phase 9's digital and partner banking) (recommended). Or a national digital market now.
+6. **Fees as schedules** replacing levels, with presets and 11 §3's default (Low for a consumer bank) (recommended). Or the levels
+   kept, with satisfaction added.
+7. **Operational losses and incidents drawn in the game alone**, from an entity of their own in the events stream: a base loss rate
+   by business every month (expected in a forecast), tail events and incidents at appendix B §13's odds scaled by size, posture,
+   controls, growth and third parties, with satisfaction shocks and findings; alerts until Phase 11's inbox (recommended). Or no
+   tail events until Phase 11's event catalog.
+8. **No new hard gate** (`CLAUDE.md` §2.9): staffing, fees, marketing, technology and the branch network move satisfaction,
+   incidents, findings and examiners' judgment, and limit nothing by law; closing, selling or relocating a branch, buying or
+   building premises and converting the core always ask (`26` §4) (recommended). Or overdraft fees and teaser promotions capped.
+9. **Five new decision areas** (`26` §2): marketing, staffing, fees and features, branch network, technology and back office. In the
+   Balanced style marketing and fees by policy, staffing, technology and the branch network (which flags and does not close) by a
+   department head; Hands-on all by hand; the Chair's all delegated. Until stage 9 the new settings are the player's own in every
+   mode, as compliance's were in Phase 6 (recommended). Or fewer areas (fees inside deposit pricing, technology inside staffing).
+10. **Acceptance's measures** as above (recommended), or other bands.
+
+### 2026-12-10 — Owner's decisions on the Phase 7 plan
+
+The owner answered all ten decisions of the plan above in the session that wrote it, each as recommended (2026-12-10: "Handle
+decisions as recommended for that"; `OWNER_DECISIONS.md` 7.P1 to 7.P10):
+
+1. Costs are built from staff, premises and vendors, fitted to the peer medians by size; the fitted lines retire.
+2. Staff carry capacity: lenders close loans, a mortgage officer earns a commission on each mortgage closed, the compliance
+   programs and thresholds are staffed, and a function held lean for long counts against management.
+3. Customers are counted for the player's bank; the other banks' are read from their balances.
+4. Satisfaction, marketing, brand and features enter every bank's attraction, the other banks' as a change from the start.
+5. Marketing is priced by media market from every bank's spend; a national digital focus waits for Phase 9.
+6. Fees become schedules with presets, Low the default for a consumer bank.
+7. Operational losses and incidents are drawn in the game alone; alerts until Phase 11.
+8. No new hard gate; closing, selling or relocating a branch, buying or building premises and converting the core always ask.
+9. Five new decision areas, run in the Balanced style as proposed; the settings are the player's own until stage 9.
+10. Acceptance's measures as proposed.
