@@ -88,6 +88,8 @@ export interface StaffVolumes {
   readonly loanOffices: number;
   /** By kind of loan: true where the bank offers, or is adding, a product its own lenders make. */
   readonly lendsIn: readonly boolean[];
+  /** By function of `STAFFED_FUNCTIONS`: people the compliance programs, the size thresholds and the back office run in-house call for beside the function's own work (`operations.ts`). */
+  readonly extra?: ArrayLike<number>;
 }
 
 /** By kind of loan: true where the bank offers, or is adding, a product of the kind that its own lenders make (not a partner's, nor one bought). */
@@ -149,6 +151,7 @@ export function requiredStaff(config: StaffingConfig, volumes: StaffVolumes, len
     let need = (fn.fixed ?? 0) + ((fn.perAssets ?? 0) * volumes.assets) / MILLION + ((fn.perDepositAccounts ?? 0) * volumes.depositAccounts) / THOUSAND + (fn.perBranch ?? 0) * volumes.branches + (fn.perLoanOffice ?? 0) * volumes.loanOffices;
     LOAN_FAMILIES.forEach((family, f) => (need += ((fn.perLoans?.[family] ?? 0) * (volumes.loans[f] as number)) / MILLION));
     if (fn.doublings && volumes.assets > fn.doublings.from) need += (fn.doublings.each * log(volumes.assets / fn.doublings.from)) / log(2);
+    need += (volumes.extra?.[k] as number | undefined) ?? 0;
     out[k] = need;
     if (!fn.ofOthers) others += need;
   });
@@ -268,13 +271,24 @@ export interface StaffingChoices {
 }
 
 /**
+ * What the rest of the bank adds to the work as the month opens (`operations.ts`): the people
+ * the compliance programs, the thresholds and the back office run in-house call for, given the
+ * month's volumes; and how much more the head office's functions need while it is crowded.
+ */
+export interface StaffAdded {
+  readonly extra: (volumes: StaffVolumes) => ArrayLike<number>;
+  /** 1, or more where the head office is crowded: what the functions there need is multiplied by it (not the branches', nor the lenders'). */
+  readonly crowding: number;
+}
+
+/**
  * The month opens (13 §2.2): January's raise; what lenders are hired for moves toward what was
  * ready to close last month; what the work calls for is read; and the people on staff move toward
  * it, at the posture: as fast as posts fill where there are too few; as people leave and are not
  * replaced where there are too many, or by cuts, with severance, once past it by more than the
  * config allows. The bank's first month hires its opening team whole.
  */
-export function openStaffMonth(catalog: Catalog, state: GameState, decided: Pick<PlayerDecisions, 'loanOffered' | 'loanOpens'>, choices: StaffingChoices, monthOfYear: number, pay: { head: number; offices: number }): void {
+export function openStaffMonth(catalog: Catalog, state: GameState, decided: Pick<PlayerDecisions, 'loanOffered' | 'loanOpens'>, choices: StaffingChoices, monthOfYear: number, pay: { head: number; offices: number }, added?: StaffAdded): void {
   const config = catalog.config.staffing;
   const staff = state.staff;
   if (staff.opened && monthOfYear === config.raises.monthOfYear) staff.payIndex *= 1 + januaryRaise(catalog, state);
@@ -285,7 +299,8 @@ export function openStaffMonth(catalog: Catalog, state: GameState, decided: Pick
     const gap = (ready[f] as number) - (staff.asked[f] as number);
     staff.asked[f] = (staff.asked[f] as number) + gap * (gap > 0 ? config.lenders.smoothing.up : config.lenders.smoothing.down);
   }
-  const volumes = staffVolumes(catalog, state, decided, staff.prices);
+  const read = staffVolumes(catalog, state, decided, staff.prices);
+  const volumes = added ? { ...read, extra: added.extra(read) } : read;
   staff.assets = volumes.assets;
   requiredLenders(catalog, volumes, staff.asked, staff.prices, staff.requiredLenders);
   const month = { pay: 0, commission: 0, severance: 0, hired: 0, cut: 0 };
@@ -317,6 +332,11 @@ export function openStaffMonth(catalog: Catalog, state: GameState, decided: Pick
     staff.lenders[f] = follow(staff.lenders[f] as number, target, hiring.producerMonths, held, each);
   });
   requiredStaff(config, volumes, staff.lenders, staff.required);
+  if (added && added.crowding !== 1) {
+    STAFFED_FUNCTIONS.forEach((id, k) => {
+      if (!IN_OFFICES.includes(id)) staff.required[k] = (staff.required[k] as number) * added.crowding;
+    });
+  }
   STAFFED_FUNCTIONS.forEach((id, k) => {
     const target = (staff.required[k] as number) * postureShare(config, choices.postures, STAFF_FUNCTIONS.indexOf(id));
     const each = monthly(functionPay(config, id, volumes.assets), IN_OFFICES.includes(id) ? pay.offices : pay.head);

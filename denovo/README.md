@@ -17,7 +17,9 @@ pnpm sim:bench    # scale benchmark: 4,300 synthetic banks through a month
 pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel for a line each year on the
                   # month's applications, approvals and loans, --staff for a line each year on the
                   # bank's people by function, its lenders and their pay (--posture, --freeze and
-                  # --lenders set its staffing), --program and --dispose for the
+                  # --lenders set its staffing), --costs for a line each year on its operating costs by
+                  # line over its average assets, its efficiency ratio and what each part of what it runs
+                  # on costs (--back-office names the functions it runs in-house), --program and --dispose for the
                   # modification program and how property taken is sold, --sell for the share of
                   # mortgages made to be sold, --apply for government lending approvals, --partners
                   # for lending partners, --buy for parts of other banks' loans, --patch for any

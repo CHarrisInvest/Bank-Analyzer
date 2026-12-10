@@ -1,4 +1,4 @@
-import { bankConfig, DECISION_AREAS, gameConfig, opexConfig, playerDefaults, standinConfig, funnelConfig } from '@denovo/config';
+import { bankConfig, DECISION_AREAS, gameConfig, operationsConfig, playerDefaults, standinConfig, funnelConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -33,6 +33,8 @@ const $ = money.fromDollars;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'OAK-7', bankName: 'Test Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates, ...over });
 const engine = createEngine(config, { checkInvariants: true });
+/** A month of a basic loan origination platform for one kind of lending, dollars at opening prices. */
+const originationFee = operationsConfig.platforms.origination[operationsConfig.platforms.tier].monthly;
 /** A bank that burns its cash, for the tests of what it does when cash runs short. */
 const costly = createEngine(COSTLY, { checkInvariants: true });
 /** A waterfall of the bank's overnight lines and the sale of its securities alone: nothing sold through brokers, and nothing borrowed against what it holds to maturity. */
@@ -445,7 +447,7 @@ describe('business model', () => {
     // A consumer bank lends on homes and to households: a jumbo mortgage is more of the same, a farm loan a new kind of lending.
     expect(view('heloc')).toMatchObject({ status: 'offered', family: 'residential', waitsFor: null });
     expect(view('res_jumbo')).toMatchObject({ status: 'available', toAdd: { leadMonths: lead, annualCost: 0 } });
-    expect(view('farmland')).toMatchObject({ status: 'available', toAdd: { leadMonths: lead, annualCost: opexConfig.loanPlatform.annualPerFamily } });
+    expect(view('farmland')).toMatchObject({ status: 'available', toAdd: { leadMonths: lead, annualCost: originationFee * 12 } });
     // What the bank cannot add from Lending says what it waits for.
     expect(view('credit_card_consumer')).toMatchObject({ status: 'business', waitsFor: 'Credit cards' });
     expect(view('auto_indirect')).toMatchObject({ status: 'program', waitsFor: 'a dealer network' });
@@ -462,9 +464,9 @@ describe('business model', () => {
     const products = (changes: readonly { control: string; to: unknown }[]) => changes.filter((change) => change.control.startsWith('product.')).map((change) => [change.control, change.to]);
     expect(products(engine.advanceMonth(state).changes)).toEqual([['product.started.ci_term', lead], ['product.started.res_1st_fixed15', lead]]);
     engine.advanceMonth(twin);
-    // The platform for business lending is paid for from the month it is decided: one kind of lending, a twelfth of a year.
+    // The loan origination platform for business lending is paid for from the month it is decided: one kind of lending, a month's fixed fee.
     const dataProcessing = (game: GameState) => game.bank.ledger.periods.at(-1)?.activity[catalog.chart.leafByCode.get('8310') as number] as number;
-    expect(dataProcessing(state) - dataProcessing(twin)).toBe($(opexConfig.loanPlatform.annualPerFamily / 12));
+    expect(dataProcessing(state) - dataProcessing(twin)).toBe($(originationFee));
     // Asking again changes nothing; until the lead time is up neither product lends.
     engine.submitDecisions(state, { loanOffered: { ci_term: true } });
     expect(state.settings.loanOpens[at('ci_term')]).toBe(lead);

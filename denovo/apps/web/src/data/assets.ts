@@ -233,6 +233,9 @@ export async function loadGameData(fetcher: Fetcher): Promise<GameData> {
   const payroll = features('businessPayroll', true);
   const employment = features('businessEmployment', true);
   if (markets && payroll && employment) markets = { ...markets, wages: { payroll: payroll as ColumnArray, employment: employment as ColumnArray } };
+  // What premises read: what space costs in each county against the nation.
+  const housing = features('priceParityHousing', true);
+  if (markets && housing) markets = { ...markets, housing: housing as ColumnArray };
 
   const banksBased = new Uint32Array(count);
   const taken = new Set<string>();

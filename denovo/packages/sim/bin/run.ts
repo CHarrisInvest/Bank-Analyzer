@@ -15,7 +15,10 @@
  * the bank's people by function, its lenders and their pay), --posture (lean, standard or
  * generous for every function, or function:posture,... for those named), --freeze (a hiring
  * freeze from the first month), --lenders (lenders held whatever the work calls for:
- * family:count,...), --open
+ * family:count,...), --costs (a line each year on the year's operating costs by expense line over
+ * its average assets and its efficiency ratio, with what each part of what it runs on costs, its
+ * head office, platforms and back office), --back-office (functions run in-house:
+ * internalAudit,payroll,...), --open
  * (offices to open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:06085@24; the
  * county is a five-digit code, or "home"; the month counts from the first month played), --program
  * (the modification program for every loan type it is for, by id: forbearance, extension,
@@ -116,6 +119,7 @@ import {
   HEDGE_INSTRUMENTS,
   INVEST_METHODS,
   SPARE_CASH_USES,
+  BACK_OFFICE_FUNCTIONS,
   STAFF_FUNCTIONS,
   STAFF_POSTURES,
   type EconomicVolatility,
@@ -132,7 +136,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { incomeAssets } from './income-assets';
-import { createEngine, testRatingFor, decisionsView, industryDeposits, industryResults, industrySecurities, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, scenarioPath, type EngineAssets, type GameState, type HedgeOrder, type MacroPath, type MonthSummary, type OfficeOrder, type SecurityOrder } from '../src/index';
+import { incomeStatement, createEngine, testRatingFor, decisionsView, industryDeposits, industryResults, industrySecurities, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, scenarioPath, type EngineAssets, type GameState, type HedgeOrder, type MacroPath, type MonthSummary, type OfficeOrder, type SecurityOrder } from '../src/index';
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
@@ -148,7 +152,10 @@ const USAGE = [
   'each year on what the other banks earned), --staff (a line each year on the bank\u2019s people by',
   `function, its lenders and their pay), --posture (${STAFF_POSTURES.join(', ')} for every function, or`,
   'function:posture,... for those named), --freeze (a hiring freeze), --lenders (lenders held whatever',
-  'the work calls for: family:count,...), --open (offices to',
+  'the work calls for: family:count,...), --costs (a line each year on the year\u2019s operating costs',
+  'by expense line over its average assets and its efficiency ratio, with each part of what it runs on,',
+  'its head office, platforms and back office), --back-office (functions run in-house: internalAudit,',
+  'loanReview, itSecurity, almModeling, payroll, comma-separated), --open (offices to',
   'open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:home@24), --program (the',
   'modification program for every loan type it is for, by id), --dispose (how property taken is',
   'disposed of, by id; either takes credit administration by hand), --sell (share of saleable',
@@ -238,6 +245,8 @@ const { values: args } = parseArgs({
     industry: { type: 'boolean', default: false },
     funnel: { type: 'boolean', default: false },
     staff: { type: 'boolean', default: false },
+    costs: { type: 'boolean', default: false },
+    'back-office': { type: 'string' },
     posture: { type: 'string' },
     freeze: { type: 'boolean', default: false },
     lenders: { type: 'string' },
@@ -418,6 +427,13 @@ if (args.posture !== undefined || args.freeze || args.lenders !== undefined) {
   }
   const result = engine.submitDecisions(state, { staffing: { ...(Object.keys(postures).length > 0 ? { postures } : {}), ...(args.freeze ? { hiringFreeze: true } : {}), ...(Object.keys(lenders).length > 0 ? { lenders } : {}) } } as never);
   if (!result.ok) fail(`staffing refused: ${result.issues.map((issue) => `${issue.control} ${issue.code}`).join(', ')}`);
+}
+// The back office: the functions named are run in-house, the rest bought.
+if (args['back-office'] !== undefined) {
+  const named = args['back-office'].split(',').map((id) => id.trim()).filter((id) => id !== '');
+  for (const id of named) if (!(BACK_OFFICE_FUNCTIONS as readonly string[]).includes(id)) fail(`--back-office names "${id}"; the functions are ${BACK_OFFICE_FUNCTIONS.join(', ')}`);
+  const result = engine.submitDecisions(state, { backOffice: Object.fromEntries(named.map((id) => [id, 'inHouse'])) });
+  if (!result.ok) fail(`the back office was refused: ${result.issues.map((issue) => `${issue.control} ${issue.code}`).join(', ')}`);
 }
 if (args.program !== undefined || args.dispose !== undefined) {
   // The program and the way of disposing, for every loan type each is for.
@@ -831,6 +847,19 @@ while (ran < months && state.status === 'active') {
       const lenders = view.lenders.filter((entry) => entry.onStaff > 0).map((entry) => `${entry.family} ${entry.onStaff.toFixed(1)} of ${entry.required.toFixed(1)} needed (${entry.use === null ? 'idle' : `${(entry.use * 100).toFixed(0)}% used`})`).join(', ');
       console.log(`${''.padEnd(16)}staff: ${view.total.people.toFixed(1)} people (${view.total.perMillionAssets === null ? '–' : view.total.perMillionAssets.toFixed(3)} for each $1M of assets), $${(view.total.annual / 1e6).toFixed(2)}M a year, $${((view.total.payEach ?? 0) / 1e3).toFixed(0)}K each; pay index ${view.payIndex.toFixed(3)}, prices ${view.prices.toFixed(3)}, wage index ${view.wageIndex.head.toFixed(2)}`);
       console.log(`${''.padEnd(16)}       ${people}; lenders: ${lenders || 'none'}; last month commissions $${(view.month.commission / 1e3).toFixed(0)}K, severance $${(view.month.severance / 1e3).toFixed(0)}K`);
+    }
+    // With --costs: the year's operating costs by line over its average assets, and its efficiency ratio.
+    if (args.costs) {
+      const from = Math.max(0, turn.month - trailing.length + 1);
+      const year = incomeStatement(engine.catalog.chart, state.bank.ledger, from, turn.month);
+      const average = trailing.reduce((sum, m) => sum + m.totalAssets, 0) / trailing.length;
+      const share = (amount: number) => `${((amount / average) * 100).toFixed(2)}%`;
+      const lines = year.noninterestExpense.filter((line) => line.amount !== 0 && line.code.length === 4).map((line) => `${line.code} ${share(line.amount)}`).join(', ');
+      const revenue = year.totals.netInterestIncome + year.totals.noninterestIncome;
+      console.log(`${''.padEnd(16)}costs: ${share(year.totals.noninterestExpense)} of average assets ($${(year.totals.noninterestExpense / 1e8).toFixed(2)}M), efficiency ${revenue > 0 ? `${((year.totals.noninterestExpense / revenue) * 100).toFixed(0)}%` : 'n/a'}; ${lines}`);
+      const view = engine.operations(state);
+      const k = (dollars: number) => `$${(dollars / 1e3).toFixed(0)}K`;
+      console.log(`${''.padEnd(16)}       a year at the month's pace: ${view.parts.filter((part) => part.annual > 0).map((part) => `${part.id} ${k(part.annual)}`).join(', ')}; head office ${view.headOffice.seats} seats for ${view.headOffice.people.toFixed(1)} people${view.headOffice.coming.length > 0 ? ` (${view.headOffice.coming.reduce((sum, lease) => sum + lease.seats, 0)} more leased)` : ''}, space at ${view.headOffice.spaceIndex.toFixed(2)} of the nation's price; ${Math.round(view.platforms.accounts)} accounts, ${view.platforms.origination.map((entry) => `${entry.family} ${entry.applications.toFixed(0)} applications`).join(', ')}; board of ${view.board.directors}; ${view.backOffice.map((entry) => `${entry.id} ${entry.sourcing === 'inHouse' ? `in-house (${entry.people.toFixed(1)} people)` : 'bought'} ${k(entry.annual)}`).join(', ')}`);
     }
     // With --deposits: whose the bank's deposits are at the year's end, and what of them is over the insurance limit.
     if (args.deposits) {

@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 1,
+  "lines": {
+    "premises": "premises",
+    "platforms": "dataProcessing",
+    "professional": "professional",
+    "other": "other"
+  },
+  "space": {
+    "exponent": 0.75,
+    "lowest": 0.6,
+    "highest": 2,
+    "officeRent": 20,
+    "branchRent": 22
+  },
+  "headquarters": {
+    "squareFeetPerSeat": 140,
+    "minSeats": 12,
+    "room": 0.25,
+    "expandAt": 0.95,
+    "leadMonths": 4,
+    "fitOut": 60,
+    "crowding": {
+      "productivity": 0.5,
+      "most": 0.3
+    }
+  },
+  "offices": {
+    "branch": {
+      "squareFeet": 3000,
+      "operating": 25000,
+      "other": 20000,
+      "atms": 1
+    },
+    "lpo": {
+      "squareFeet": 1200,
+      "operating": 8000,
+      "other": 5000,
+      "atms": 0
+    }
+  },
+  "atm": 25000,
+  "equipment": 2000,
+  "platforms": {
+    "tier": "basic",
+    "core": {
+      "basic": {
+        "monthly": 6000,
+        "perUnit": 2
+      },
+      "standard": {
+        "monthly": 14000,
+        "perUnit": 2.75
+      },
+      "premium": {
+        "monthly": 25000,
+        "perUnit": 3.5
+      }
+    },
+    "digital": {
+      "basic": {
+        "monthly": 2500,
+        "perUnit": 0.5
+      },
+      "standard": {
+        "monthly": 8000,
+        "perUnit": 1
+      },
+      "premium": {
+        "monthly": 22000,
+        "perUnit": 2
+      }
+    },
+    "usersPerAccount": 0.5,
+    "origination": {
+      "basic": {
+        "monthly": 1000,
+        "perUnit": 40
+      },
+      "standard": {
+        "monthly": 4000,
+        "perUnit": 45
+      },
+      "premium": {
+        "monthly": 11000,
+        "perUnit": 35
+      }
+    },
+    "applicationSize": {
+      "residential": 300000,
+      "consumer": 25000,
+      "commercial": 250000,
+      "cre": 1000000,
+      "ag": 300000,
+      "specialty": 250000
+    }
+  },
+  "backOffice": {
+    "internalAudit": {
+      "name": "Internal audit",
+      "outsourced": {
+        "fixed": 15000,
+        "perAssets": 0.00015,
+        "quality": 0.75
+      },
+      "inHouse": {
+        "function": "riskCompliance",
+        "fixed": 1,
+        "perAssets": 0.0006,
+        "tools": 10000,
+        "quality": {
+          "lowest": 0.5,
+          "highest": 0.9,
+          "from": 100000000,
+          "to": 3000000000
+        }
+      }
+    },
+    "loanReview": {
+      "name": "Independent loan review",
+      "outsourced": {
+        "fixed": 10000,
+        "perLoans": 0.00015,
+        "quality": 0.75
+      },
+      "inHouse": {
+        "function": "creditAdministration",
+        "fixed": 0.5,
+        "perLoans": 0.001,
+        "tools": 5000,
+        "quality": {
+          "lowest": 0.5,
+          "highest": 0.9,
+          "from": 100000000,
+          "to": 3000000000
+        }
+      }
+    },
+    "itSecurity": {
+      "name": "IT security and monitoring",
+      "outsourced": {
+        "fixed": 18000,
+        "perAssets": 8e-5,
+        "quality": 0.75
+      },
+      "inHouse": {
+        "function": "technology",
+        "fixed": 1,
+        "perAssets": 0.0003,
+        "tools": 40000,
+        "quality": {
+          "lowest": 0.4,
+          "highest": 0.9,
+          "from": 200000000,
+          "to": 10000000000
+        }
+      }
+    },
+    "almModeling": {
+      "name": "Interest-rate risk and ALM modelling",
+      "outsourced": {
+        "fixed": 10000,
+        "perAssets": 3e-5,
+        "quality": 0.75
+      },
+      "inHouse": {
+        "function": "finance",
+        "fixed": 0.5,
+        "perAssets": 0.0001,
+        "tools": 25000,
+        "quality": {
+          "lowest": 0.5,
+          "highest": 0.9,
+          "from": 500000000,
+          "to": 10000000000
+        }
+      }
+    },
+    "payroll": {
+      "name": "Payroll, HR and benefits",
+      "outsourced": {
+        "fixed": 0,
+        "perEmployee": 700,
+        "quality": 0.8
+      },
+      "inHouse": {
+        "function": "support",
+        "fixed": 0.5,
+        "perHundredEmployees": 0.6,
+        "tools": 10000,
+        "quality": {
+          "lowest": 0.6,
+          "highest": 0.9,
+          "from": 100000000,
+          "to": 3000000000
+        }
+      }
+    }
+  },
+  "audit": {
+    "fixed": 25000,
+    "perAssets": 5e-5
+  },
+  "advice": {
+    "fixed": 20000,
+    "perAssets": 0.0001
+  },
+  "board": {
+    "directors": 7,
+    "from": 500000000,
+    "most": 13,
+    "fee": 30000,
+    "reference": 1000000000,
+    "elasticity": 0.5,
+    "lowest": 0.15
+  },
+  "insurance": {
+    "fixed": 12000,
+    "perAssets": 6e-5
+  },
+  "perEmployee": 3000,
+  "perAccount": 12,
+  "source": "13_costs_staffing_operations.md §3, §4, §6, §7; appendix B §9.2-§9.3; OWNER_DECISIONS.md 7.P1, 7.P2. Appendix B's figures: a full-service branch of 3,000 square feet with an ATM at $25,000 a year all in and $60,000 to $120,000 a year of other running costs ($30,000 to premises, $20,000 to other expenses, and its ATM), a loan production office of 1,200 square feet, and the platforms' fees for each account, user and application by tier. Judgment figures: the price of space, a county's price parity for housing (1 the nation's) to the power of 0.75 within 0.6 and 2, times $20 a square foot a year for offices and $22 for a branch at the nation's price (appendix B's $18 to $90 is the range across counties); a head office of 150 square feet a seat, at least 12 seats, leased with 30% room to grow and more leased, ready four months later and fitted out at $60 a square foot, once its people fill it; crowding past its seats costing half as many people again as the share over, up to 30% over; the platforms' fixed monthly fees at about half appendix B's (a new bank's contracts: appendix B's full fees take a bank of $200 million's data processing to 0.4% of its assets, against the peers' quarter of a point), the basic tier for every bank until the technology stage makes it a choice, half a digital user for each deposit account, and a typical application by kind of loan; each back-office function's fees bought and its people run in-house (outsourcing cheaper below about $1 to $2 billion for audit and loan review, $4 billion for IT security and ALM modelling, 120 employees for payroll), and how well each is done (a vendor's 0.75; the bank's own rising with its size); the audit of the financial statements, legal and other advice, insurance, $3,500 for each employee and $12 for each deposit account a year; a board of seven, one more for each doubling past $500 million to thirteen, each paid $35,000 at a bank of $1 billion, as the square root of its size against that, no less than a fifth of it. Every figure is at opening prices and rises as the other costs do (costs/opex.json, annualGrowth); rates are on the bank's balances. Fitted so that a bank of the seeds' shape at each size lands near its peer group's medians of premises and other noninterest expense over assets."
+}

@@ -36,6 +36,7 @@ import { createApplicationsState, type ApplicationsState } from './applications'
 import { createInsuranceState, type InsuranceState } from './assessments';
 import { createThresholdsState, type ThresholdsState } from './thresholds';
 import { createStaffState, type StaffState } from './staffing';
+import { createOperationsState, type OperationsState } from './operations';
 
 /** The data a game starts from, built by the data pipeline and loaded by the host. */
 export interface EngineAssets {
@@ -268,6 +269,8 @@ export interface GameState {
   thresholds: ThresholdsState;
   /** Staffing (13 §2): the people on staff by function and the lenders by kind of loan, what the work called for, and what they are paid. */
   staff: StaffState;
+  /** Premises, vendors and the back office (13 §3, §4, §6): the head office's seats and the space leased for it, and the month's costs by part. */
+  operations: OperationsState;
 }
 
 /**
@@ -368,6 +371,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     insurance: createInsuranceState(catalog),
     thresholds: createThresholdsState(),
     staff: createStaffState(catalog),
+    operations: createOperationsState(),
     // The engine's new game approves the plan from the game's projection.
     plan: null,
   };

@@ -3,6 +3,7 @@ import { cohortsConfig, industryConfig, loanProducts, macroModelConfig, marketDy
 import { DEPOSIT_SEGMENTS, LOAN_MARKETS } from '@denovo/data-schema';
 import { describe, expect, it } from 'vitest';
 import {
+  officeYear,
   addCounty,
   countyBranchHeld,
   countyLocalLoans,
@@ -490,7 +491,8 @@ describe('a game with the bank in its home county’s markets', () => {
   const MAPLE = 2;
   const expense = (game: GameState) => (game.summaries.at(-1)?.noninterestExpense ?? 0) / 100;
   const { kinds, newState } = officeSettings;
-  const yearly = (kind: 'branch' | 'lpo') => sum(Object.values(kinds[kind].annual));
+  /** A year of an office's space, upkeep and what else it spends, dollars at opening prices (`costs/operations.json`): the fixture's counties carry no price of housing, so every one stands at the nation's. */
+  const yearly = (kind: 'branch' | 'lpo') => sum(Object.values(officeYear(bankConfig.operations, engine.markets?.assets ?? null, FIR, kind)));
   /** Fir is a large county with far more borrowers than savers: a bank that enters it prices its loans up to lend no more than it can fund. */
   const careful = (game: GameState) => engine.submitDecisions(game, { loanPricingLevel: { ci_term: 4, auto_direct: 4, res_1st_fixed30: 4 } });
 
@@ -564,7 +566,8 @@ describe('a game with the bank in its home county’s markets', () => {
     expect(view).toMatchObject({ branches: 2, loanOffices: 1, states: 2, opening: [], queued: [] });
     expect(view?.counties.map((county) => [county.label, county.branches, county.loanOffices])).toEqual([['Fir, CA', 1, 0], ['Larch, CA', 1, 0], ['Maple, NV', 0, 1]]);
     expect(sum(view?.counties.map((county) => county.deposits) ?? []) * 100).toBeCloseTo(deposits(game), -2);
-    expect(sum(Object.values(view?.annualCost ?? {}))).toBeCloseTo((yearly('branch') + yearly('lpo') + newState.annual) * 1.03 ** 2, 0);
+    // Every office's space and upkeep, the first branch's among them, and the second state.
+    expect(sum(Object.values(view?.annualCost ?? {}))).toBeCloseTo((2 * yearly('branch') + yearly('lpo') + newState.annual) * 1.03 ** 2, 0);
   });
 
   it('refuses an office the bank cannot open, and says why', () => {
@@ -604,7 +607,7 @@ describe('a game with the bank in its home county’s markets', () => {
     const game = played(12);
     const quote = (county: number, kind: 'branch' | 'lpo') => officeQuote(engine.catalog, engine.markets as NonNullable<typeof engine.markets>, game, county, kind);
     const grown = 1.03;
-    expect(quote(FIR, 'branch')).toEqual({ county: FIR, kind: 'branch', allowed: true, reason: null, leadMonths: kinds.branch.leadMonths, opens: 12 + kinds.branch.leadMonths, oneTime: expect.closeTo(kinds.branch.oneTime * grown, 6), annual: Object.fromEntries(Object.entries(kinds.branch.annual).map(([line, amount]) => [line, expect.closeTo(amount * grown, 6)])), newState: null, application: { months: applicationsConfig.kinds.branch.months, cost: expect.closeTo(applicationsConfig.kinds.branch.cost * grown, 6), odds: expect.closeTo(1 / (1 + Math.exp(-applicationsConfig.kinds.branch.logit)), 6) } });
+    expect(quote(FIR, 'branch')).toEqual({ county: FIR, kind: 'branch', allowed: true, reason: null, leadMonths: kinds.branch.leadMonths, opens: 12 + kinds.branch.leadMonths, oneTime: expect.closeTo(kinds.branch.oneTime * grown, 6), annual: Object.fromEntries(Object.entries(officeYear(bankConfig.operations, engine.markets?.assets ?? null, FIR, 'branch')).map(([line, amount]) => [line, expect.closeTo(amount * grown, 6)])), newState: null, application: { months: applicationsConfig.kinds.branch.months, cost: expect.closeTo(applicationsConfig.kinds.branch.cost * grown, 6), odds: expect.closeTo(1 / (1 + Math.exp(-applicationsConfig.kinds.branch.logit)), 6) } });
     // A loan production office needs no application.
     expect(quote(FIR, 'lpo').application).toBeNull();
     expect(quote(MAPLE, 'lpo')).toMatchObject({ leadMonths: kinds.lpo.leadMonths, newState: { oneTime: expect.closeTo(newState.oneTime * grown, 6), annual: expect.closeTo(newState.annual * grown, 6) } });

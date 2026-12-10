@@ -54,8 +54,14 @@ describe('what the work calls for', () => {
     // Two executives, and one more for each doubling of assets past $100 million; finance half a post and 0.006 for each $1 million of assets.
     expect(need[fn('executive')]).toBeCloseTo(3, 12);
     expect(need[fn('finance')]).toBeCloseTo(0.5 + 0.006 * 200, 12);
-    // Risk and compliance: 1 + 0.002 a $1 million + 0.05 a thousand accounts.
-    expect(need[fn('riskCompliance')]).toBeCloseTo(1 + 0.4 + 0.5, 12);
+    // Risk and compliance: 0.0005 a $1 million of risk officers; the compliance programs' people come as the work the rest of the bank adds (below).
+    expect(need[fn('riskCompliance')]).toBeCloseTo(0.1, 12);
+    // What the programs, the thresholds and the back office run in-house add to a function is added to its work, and support's share reads it.
+    const extra = new Float64Array(need.length);
+    extra[fn('riskCompliance')] = 1.5;
+    const more = requiredStaff(staffingConfig, { ...volumes, extra }, lenders);
+    expect(more[fn('riskCompliance')]).toBeCloseTo(1.6, 12);
+    expect((more[fn('support')] as number) - (need[fn('support')] as number)).toBeCloseTo(1.5 * (staffingConfig.functions.support.ofOthers ?? 0), 12);
     // Credit administration: 0.5 + 0.006 a $1 million of home loans + 0.012 of consumer loans.
     expect(need[fn('creditAdministration')]).toBeCloseTo(0.5 + 0.36 + 0.36, 12);
     // Operations and servicing: 1 + 0.12 a thousand accounts + 0.01 and 0.03 a $1 million of home and consumer loans.
@@ -64,7 +70,7 @@ describe('what the work calls for', () => {
     expect(need[fn('branches')]).toBeCloseTo(3 + 2.5, 12);
     expect(need[fn('technology')]).toBeCloseTo(0.5 + 0.2 + 0.4, 12);
     // Support: a quarter of a post and 6% of everyone else, lenders among them.
-    const others = 3 + 3 + 1.7 + 1.9 + 1.22 + 3.7 + 5.5 + 1.1;
+    const others = 3 + 3 + 1.7 + 0.1 + 1.22 + 3.7 + 5.5 + 1.1;
     expect(need[fn('support')]).toBeCloseTo(0.25 + 0.06 * others, 12);
   });
 

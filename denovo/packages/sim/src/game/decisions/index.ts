@@ -15,6 +15,7 @@ import type { Catalog } from '../../bank/catalog';
 import type { MarketRates } from '../../bank/market-rates';
 import type { BusinessModel, ManagementStyle } from '@denovo/config';
 import type { ChangeEntry, ChangeReason } from '../state';
+import { backOfficeControls, type BackOfficeDecisions, type BackOfficePatch, type BackOfficeSettings } from './back-office';
 import { applicationControls, type ApplicationDecisions, type ApplicationPatch, type ApplicationSettings } from './applications';
 import { allowanceControls, type AllowanceControlSettings, type AllowanceDecisions, type AllowancePatch } from './allowance';
 import { complianceControls, type ComplianceDecisions, type CompliancePatch, type ComplianceSettings } from './compliance';
@@ -51,21 +52,21 @@ export type { ControlSet, DecideInputs, DigestContext, OfficeLimits, PatchStandi
 export type { WorkoutPolicy } from './workouts';
 
 /** What the player has set: saved with the game. */
-export interface PlayerSettings extends ModeSettings, DepositSettings, LendingSettings, SecuritiesSettings, FundingSettings, RateRiskSettings, HedgeSettings, WholesaleControlSettings, CorporateSettings, OfficeSettings, MaterialLoanSettings, WorkoutControlSettings, SaleSettings, ProgramSettings, AllowanceControlSettings, ComplianceSettings, ApplicationSettings, StaffingSettings {}
+export interface PlayerSettings extends ModeSettings, DepositSettings, LendingSettings, SecuritiesSettings, FundingSettings, RateRiskSettings, HedgeSettings, WholesaleControlSettings, CorporateSettings, OfficeSettings, MaterialLoanSettings, WorkoutControlSettings, SaleSettings, ProgramSettings, AllowanceControlSettings, ComplianceSettings, ApplicationSettings, StaffingSettings, BackOfficeSettings {}
 
 /** What a month was resolved with. */
-export interface PlayerDecisions extends ModeDecisions, DepositDecisions, LendingDecisions, SecuritiesDecisions, FundingDecisions, RateRiskDecisions, HedgeDecisions, WholesaleDecisions, CorporateDecisions, OfficeDecisions, MaterialLoanDecisions, WorkoutDecisions, SaleDecisions, ProgramDecisions, AllowanceDecisions, ComplianceDecisions, ApplicationDecisions, StaffingDecisions {
+export interface PlayerDecisions extends ModeDecisions, DepositDecisions, LendingDecisions, SecuritiesDecisions, FundingDecisions, RateRiskDecisions, HedgeDecisions, WholesaleDecisions, CorporateDecisions, OfficeDecisions, MaterialLoanDecisions, WorkoutDecisions, SaleDecisions, ProgramDecisions, AllowanceDecisions, ComplianceDecisions, ApplicationDecisions, StaffingDecisions, BackOfficeDecisions {
   readonly month: number;
 }
 
 /** A change to settings: only what is named changes. Products are named by id. */
-export interface DecisionPatch extends ModePatch, DepositPatch, LendingPatch, SecuritiesPatch, FundingPatch, RateRiskPatch, HedgePatch, WholesalePatch, CorporatePatch, OfficePatch, MaterialLoanPatch, WorkoutPatch, SalePatch, ProgramPatch, AllowancePatch, CompliancePatch, ApplicationPatch, StaffingPatch {}
+export interface DecisionPatch extends ModePatch, DepositPatch, LendingPatch, SecuritiesPatch, FundingPatch, RateRiskPatch, HedgePatch, WholesalePatch, CorporatePatch, OfficePatch, MaterialLoanPatch, WorkoutPatch, SalePatch, ProgramPatch, AllowancePatch, CompliancePatch, ApplicationPatch, StaffingPatch, BackOfficePatch {}
 
 /** A set whatever its own settings are. */
 type AnySet = Omit<ControlSet<object, object>, 'queued'> & { readonly queued?: readonly (keyof PlayerSettings)[] };
 
 /** Every set of controls. Who decides comes first: the sets after it read the modes a patch has just set. */
-const SETS: readonly AnySet[] = [modeControls, depositControls, lendingControls, securitiesControls, fundingControls, rateRiskControls, hedgeControls, wholesaleControls, corporateControls, officeControls, materialControls, workoutControls, saleControls, programControls, allowanceControls, complianceControls, applicationControls, staffingControls];
+const SETS: readonly AnySet[] = [modeControls, depositControls, lendingControls, securitiesControls, fundingControls, rateRiskControls, hedgeControls, wholesaleControls, corporateControls, officeControls, materialControls, workoutControls, saleControls, programControls, allowanceControls, complianceControls, applicationControls, staffingControls, backOfficeControls];
 
 /**
  * The order version 25 of a save lays the settings and a month's decisions out in. The state's

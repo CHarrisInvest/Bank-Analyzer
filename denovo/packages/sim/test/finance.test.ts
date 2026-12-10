@@ -57,6 +57,8 @@ const rates: MarketRates = marketRatesFromMacro({ fedFundsEffective: 0.0363, int
 const california = taxRate(catalog, { CA: 1 });
 /** A small team's pay a year, dollars, for a bank built here without a game's staff. */
 const TEAM = 1_200_000;
+/** A new bank's premises and vendors a year, by line: what a game builds from its space, platforms and back office (Phase 7 stage 2), for a bank built without one. */
+const RUNS_ON = { premises: 300_000, dataProcessing: 350_000, professional: 200_000, other: 150_000 };
 
 function newBank(): PlayerBank {
   const bank = createPlayerBank(catalog, 'Test Bank');
@@ -221,24 +223,31 @@ describe('income tax', () => {
 });
 
 describe('operating expenses and deposit insurance', () => {
-  it('pays each expense line from its fixed amount and its balance drivers, growing each year', () => {
+  it('pays each expense line from its fixed amount, its balance drivers and what is added to it, growing each year', () => {
     const bank = newBank();
-    payOperatingExpenses(catalog, bank, 0);
+    const added = { annual: { premises: 240_000 }, oneTime: { professional: 5_000 } };
+    payOperatingExpenses(catalog, bank, 0, added);
     closePeriod(chart, bank.ledger);
     const first = incomeStatement(chart, bank.ledger, 0, 0);
-    const line = (id: string) => bankConfig.opex.lines.find((entry) => entry.id === id) ?? { annualFixed: NaN, perDollar: {} as { assets?: number } };
-    // A bank with neither loans nor deposits pays salaries' fixed amount alone.
-    expect(first.noninterestExpense.find((l) => l.code === '8110')?.amount).toBe($(line('salaries').annualFixed / 12));
-    // Premises and "other" carry a rate a year on the assets as well: $28.5 million once the pre-opening costs are paid.
-    expect(line('premises').perDollar.assets).toBeGreaterThan(0);
-    expect(first.noninterestExpense.find((l) => l.code === '8210')?.amount).toBe(Math.round(($(line('premises').annualFixed) + (line('premises').perDollar.assets ?? 0) * $(28_500_000)) / 12));
-    expect(first.noninterestExpense.find((l) => l.code === '8390')?.amount).toBe(Math.round(($(line('other').annualFixed) + (line('other').perDollar.assets ?? 0) * $(28_500_000)) / 12));
+    const line = (id: string) => bankConfig.opex.lines.find((entry) => entry.id === id) ?? { annualFixed: NaN, perDollar: {} as { deposits?: number } };
+    const paid = (code: string) => first.noninterestExpense.find((l) => l.code === code)?.amount;
+    // Marketing alone keeps an amount of its own (the rest are built from staff, premises and vendors in a game): a bank with no deposits pays its fixed amount.
+    expect(line('marketing').annualFixed).toBeGreaterThan(0);
+    expect(line('marketing').perDollar.deposits).toBeGreaterThan(0);
+    expect(paid('8320')).toBe($(line('marketing').annualFixed / 12));
+    for (const id of ['salaries', 'premises', 'dataProcessing', 'professional', 'other']) expect([id, line(id).annualFixed, Object.keys(line(id).perDollar).length]).toEqual([id, 0, 0]);
+    // What is added: a twelfth of a year, and what is spent once in full.
+    expect(paid('8210')).toBe($(240_000 / 12));
+    expect(paid('8330')).toBe($(5_000));
+    expect(paid('8110')).toBe(0);
     for (let m = 1; m <= 12; m++) {
-      payOperatingExpenses(catalog, bank, m);
+      payOperatingExpenses(catalog, bank, m, added);
       closePeriod(chart, bank.ledger);
     }
-    // A year on, the fixed amounts have grown by a year's growth.
-    expect(incomeStatement(chart, bank.ledger, 12, 12).noninterestExpense.find((l) => l.code === '8110')?.amount).toBe(Math.round(($(line('salaries').annualFixed) * (1 + bankConfig.opex.annualGrowth)) / 12));
+    // A year on, the fixed amounts and what is added have grown by a year's growth.
+    const later = incomeStatement(chart, bank.ledger, 12, 12).noninterestExpense;
+    expect(later.find((l) => l.code === '8320')?.amount).toBe(Math.round(($(line('marketing').annualFixed) * (1 + bankConfig.opex.annualGrowth)) / 12));
+    expect(later.find((l) => l.code === '8210')?.amount).toBe(Math.round(($(240_000) * (1 + bankConfig.opex.annualGrowth)) / 12));
   });
 
   it('accrues deposit insurance monthly on assets less equity at the rate it was priced at, and pays it the next quarter', () => {
@@ -425,8 +434,8 @@ describe('a bank over ten years, with expenses, tax and capital', () => {
     accrueLoanInterest(catalog, loans, ledger, m);
     accrueDepositInterest(catalog, deposits, ledger, m);
     accrueSecuritiesInterest(catalog, securities, ledger, m);
-    // Salaries are built from staff in a game (`game/staffing.ts`): this bank pays a small team's year as a fixed amount on the line.
-    payOperatingExpenses(catalog, bank, m, { annual: { salaries: TEAM }, oneTime: {} });
+    // Salaries are built from staff, and premises and vendors from what the bank runs on, in a game (`game/staffing.ts`, `game/operations.ts`): this bank pays a small team's year and a new bank's premises and vendors as fixed amounts on the lines.
+    payOperatingExpenses(catalog, bank, m, { annual: { salaries: TEAM, ...RUNS_ON }, oneTime: {} });
     accrueDepositInsurance(catalog, bank, m, m < 60 ? 0.0009 : 0.0005, f.quarterStart);
     if (f.quarterStart) payIncomeTax(catalog, bank, m);
     accrueCashInterest(catalog, bank, m, rates.iorb);
@@ -454,7 +463,7 @@ describe('a bank over ten years, with expenses, tax and capital', () => {
     expect(first.netIncome).toBeLessThan(0);
     expect(first.incomeTax).toBe(0);
     // Every fixed amount is paid in the first year, before what balances add.
-    expect(first.noninterestExpense).toBeGreaterThan($(bankConfig.opex.lines.reduce((sum, entry) => sum + entry.annualFixed, 0) + TEAM));
+    expect(first.noninterestExpense).toBeGreaterThan($(bankConfig.opex.lines.reduce((sum, entry) => sum + entry.annualFixed, 0) + TEAM + Object.values(RUNS_ON).reduce((sum, amount) => sum + amount, 0)));
     expect(bank.capital?.wellCapitalized).toBe(true);
     expect(bank.capital?.deNovoLeverageShortfall).toBe(false);
     expect(cashBalance(catalog, bank)).toBeGreaterThan(0);

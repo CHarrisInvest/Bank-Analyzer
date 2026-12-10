@@ -24,9 +24,11 @@ const lineId = z.string().regex(/^[a-z][A-Za-z0-9]*$/);
 const money = z.number().min(0);
 
 const programSchema = z.strictObject({
-  /** The operating cost line the program's spending is booked to. */
+  /** The operating cost line what the program buys from vendors is booked to. */
   line: lineId,
-  /** What the bank's size calls for, a year: a fixed amount at opening prices and rates on balances. This much is already in the operating cost lines. */
+  /** The share of what the program calls for that is people of the risk and compliance function (`costs/staffing.json`); the rest is bought from vendors (Phase 7 stage 2: 7.P2). Partners' part is all bought. */
+  staffShare: share,
+  /** What the bank's size calls for, a year: a fixed amount at opening prices and rates on balances. */
   fixed: money,
   perDollar: z.partialRecord(z.enum(COMPLIANCE_DRIVERS), z.number().min(0).max(0.01)),
   /** What each partner program the bank runs adds, a year, at opening prices: complexity beyond size. */

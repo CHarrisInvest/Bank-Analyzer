@@ -15,6 +15,7 @@ import type { MarketModel } from '../markets/model';
 import type { OfficeLimits, OfficeOrder } from './decisions';
 import { applicationCost, applicationMonths, applicationOdds, fileApplication, KIND_AT } from './applications';
 import { restrictionsOf } from './enforcement';
+import { officeYear } from './operations';
 import type { ChangeEntry, GameState } from './state';
 
 /** "Larch County, CA", or the county's name alone where the game was given no states. */
@@ -111,9 +112,9 @@ export function hostStateMonths(catalog: Catalog, charter: Charter, inState: boo
 }
 
 /**
- * What the bank's offices cost this month beyond the fixed expense lines, which already carry
- * its first branch and its home state: a year's running cost of every other open office and of
- * every other state, and what is spent once on the offices started this month.
+ * What the bank's offices cost this month beyond what running them costs (their space and upkeep
+ * are premises, `operations.ts`; their people staff): a year of every state beyond its first, and
+ * what is spent once on the offices committed to this month.
  */
 export function officeCosts(catalog: Catalog, markets: MarketModel, state: GameState, month: number): AddedCosts | undefined {
   const guest = state.franchise;
@@ -124,10 +125,6 @@ export function officeCosts(catalog: Catalog, markets: MarketModel, state: GameS
   const add = (into: Record<string, number>, line: string, amount: number) => {
     if (amount > 0) into[line] = (into[line] ?? 0) + amount;
   };
-  const branches = guest.branches.reduce((sum, count) => sum + count, 0);
-  const loanOffices = guest.loanOffices.reduce((sum, count) => sum + count, 0);
-  for (const line of Object.keys(kinds.branch.annual)) add(annual, line, (kinds.branch.annual[line] as number) * Math.max(0, branches - 1));
-  for (const line of Object.keys(kinds.lpo.annual)) add(annual, line, (kinds.lpo.annual[line] as number) * loanOffices);
   const states = statesOpen(markets, guest);
   add(annual, newState.line, newState.annual * (state.setup.charter === 'national' ? newState.nationalCharterShare : 1) * Math.max(0, states.size - 1));
   // In the order decided: an office is paid for once it is committed to (a loan production office as it is started, a branch once approved), and the first office committed to in a state the bank is not in pays for entering it.
@@ -154,7 +151,7 @@ export interface OfficeQuote {
   /** The month the office would open if decided now. */
   readonly opens: number;
   readonly oneTime: number;
-  /** A year of running it once open, by expense line. */
+  /** A year of running it once open, by expense line: its space, upkeep and ATMs, and what else it spends (its people are staff's). */
   readonly annual: Readonly<Record<string, number>>;
   /** Set when it would be the bank's first office in the county's state. */
   readonly newState: { readonly oneTime: number; readonly annual: number } | null;
@@ -180,7 +177,7 @@ export function officeQuote(catalog: Catalog, markets: MarketModel, state: GameS
     leadMonths: setting.leadMonths,
     opens: state.meta.monthIndex + setting.leadMonths,
     oneTime: setting.oneTime * growth,
-    annual: Object.fromEntries(Object.keys(setting.annual).map((line) => [line, (setting.annual[line] as number) * growth])),
+    annual: Object.fromEntries(Object.entries(officeYear(catalog.config.operations, markets.assets, county, kind)).map(([line, amount]) => [line, amount * growth])),
     newState: entering ? { oneTime: newState.oneTime * growth, annual: newState.annual * (state.setup.charter === 'national' ? newState.nationalCharterShare : 1) * growth } : null,
     application: kind === 'branch' ? { months: applicationMonths(catalog, state, 'branch', String(county)) + hostStateMonths(catalog, state.setup.charter, !entering), cost: applicationCost(catalog, 'branch', String(county)) * growth, odds: applicationOdds(catalog, state, 'branch').odds } : null,
   };
@@ -206,7 +203,7 @@ export interface NetworkView {
   readonly loanOffices: number;
   /** States the bank has an office in. */
   readonly states: number;
-  /** A year of what its offices beyond the first branch, and its states beyond the first, cost to run, by expense line. */
+  /** A year of what its offices' space and upkeep, and its states beyond the first, cost to run, by expense line (their people are staff's). */
   readonly annualCost: Readonly<Record<string, number>>;
 }
 
@@ -223,6 +220,13 @@ export function networkView(catalog: Catalog, markets: MarketModel | null, state
   };
   const growth = pow(1 + catalog.config.opex.annualGrowth, state.meta.monthIndex / MONTHS_PER_YEAR);
   const costs = officeCosts(catalog, markets, state, -1);
+  const annual: Record<string, number> = { ...(costs?.annual ?? {}) };
+  guest.counties.forEach((county, k) => {
+    for (const [kind, count] of [['branch', guest.branches[k] as number], ['lpo', guest.loanOffices[k] as number]] as const) {
+      if (count <= 0) continue;
+      for (const [line, amount] of Object.entries(officeYear(catalog.config.operations, markets.assets, county, kind))) annual[line] = (annual[line] ?? 0) + amount * count;
+    }
+  });
   return {
     counties: guest.counties.map((county, k) => ({ county, label: countyLabel(markets, county), branches: guest.branches[k] as number, loanOffices: guest.loanOffices[k] as number, deposits: sum(guest.deposits, k * S, S), loans: sum(guest.loans, k * M, M) })),
     opening: guest.opening.map((office) => ({ ...office, label: countyLabel(markets, office.county) })),
@@ -230,6 +234,6 @@ export function networkView(catalog: Catalog, markets: MarketModel | null, state
     branches: guest.branches.reduce((total, count) => total + count, 0),
     loanOffices: guest.loanOffices.reduce((total, count) => total + count, 0),
     states: statesOpen(markets, guest).size,
-    annualCost: Object.fromEntries(Object.keys(costs?.annual ?? {}).map((line) => [line, ((costs?.annual[line] as number) ?? 0) * growth])),
+    annualCost: Object.fromEntries(Object.keys(annual).map((line) => [line, (annual[line] as number) * growth])),
   };
 }

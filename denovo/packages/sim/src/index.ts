@@ -424,7 +424,8 @@ export { bankConcentration, createConditionsWork, playerConditions, type Conditi
 export { creditQualityView, vintagesView, type CreditDriverView, type CreditProductView, type CreditQualityView, type PastDueView, type TierView, type VintageProductView, type VintageView, type VintagesView } from './game/credit-views';
 export { allowanceBasis } from './game/credit';
 export { lendingView, type LendingProductView, type LendingView, type LoanReturnView, type LoanTermView } from './game/lending-views';
-export { commissionOn, countyWageIndex, createStaffState, depositAccountCount, familiesLentIn, functionPay, januaryRaise, lendingCapacityOf, requiredLenders, requiredStaff, rolePay, staffStateProblem, staffView, type StaffState, type StaffView, type StaffVolumes } from './game/staffing';
+export { commissionOn, countyWageIndex, createStaffState, openStaffMonth, staffVolumes, type StaffAdded, depositAccountCount, familiesLentIn, functionPay, januaryRaise, lendingCapacityOf, requiredLenders, requiredStaff, rolePay, staffStateProblem, staffView, type StaffState, type StaffView, type StaffVolumes } from './game/staffing';
+export { boardFees, backOfficeQuality, COST_PARTS, createOperationsState, crowding, headOfficePeople, inHousePeople, officeYear, operationsMonth, operationsStaff, operationsStateProblem, operationsView, outsourcedFee, spaceIndex, type CostPart, type OperationsState, type OperationsView } from './game/operations';
 export { defaultLoanTerms } from './game/decisions';
 export { cohortCpr, cprOf, prepaySpeeds, turnoverMultiple } from './bank/prepayment';
 export { drawCommitments, undrawnByProduct } from './credit/draws';

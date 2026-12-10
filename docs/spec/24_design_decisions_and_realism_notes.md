@@ -7687,3 +7687,69 @@ default bank with every function lean; the seeds' peer medians (the plan's table
 | The forced runs' bank built to the pattern | equity 9.6% of assets, run from May 2032, closed for liquidity | 8.9%, run from May 2032, closed for liquidity |
 | A month, turn about; a forecast; a preview; the save | 235 and 240 ms; 86 and 129 ms; 99 and 115 ms; 24.7 MB | 229 and 244 ms; 124 and 121 ms; 150 and 108 ms; 24.7 MB; the forecast's speed test alone, three runs each turn about, 98 ms against 95 |
 | The ten-year game's last hash | `fcb30fc7267d42d2` | `471feef0a0daea21` |
+
+### 2026-12-10 — Phase 7 stage 2: premises, vendors and back office (`13_costs_staffing_operations.md` §2.4, §3-§7; appendix B §9.2-§9.3; `OWNER_DECISIONS.md` 6.3.1, 6.7.6, 7.P1, 7.P2)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that adds this entry: `pnpm verify`, 11 of 11 steps: 1,537 unit tests, 40
+browser tests (the first run failed one test, which still took the first branch to cost nothing to run; mended).
+Nothing in the data pipeline changed: the county features already carry the price parity for housing. Saves are version 48. No
+screen was added (`CLAUDE.md` §8.11); one sentence changed (Network, what the offices cost to run). Begun on the owner's word
+(2026-12-10: "Start stage 2. Handle decisions as recommended for them").
+
+**What was built.**
+
+- **The cost lines built from what the bank runs on** (`costs/operations.json`, `game/operations.ts`): premises, data processing,
+  professional fees and other operating expenses hold nothing of their own; marketing keeps its fit until stage 5. Each part is a
+  month's figure (`OperationsState.month`), posted to its line after the staff are paid.
+- **Space at the county's price**: a county's price parity for housing (`MarketAssets.housing`, passed by the web host and
+  `bin/income-assets.ts`) sets each office's rent; every office, the first branch among them, carries its rent, upkeep, ATM and
+  other running costs. The **head office** leases seats for everyone but branch staff and the lenders of loan production offices,
+  with room to grow, and more once its people fill it, ready four months later and fitted out at once; past its seats it is crowded
+  and its functions need more people.
+- **Platforms**: the core by account, digital banking by user and a loan origination system for each kind of loan the bank makes,
+  by application, at the basic tier (the loan platform of Phase 4 retired into it).
+- **The back office**: internal audit, loan review, IT security, ALM modelling and payroll, each bought for a fee or run in-house
+  as people of a function and the tools beside them, with a quality measured (a setting, `game/decisions/back-office.ts`, the
+  player's own in every mode until stage 9). The audit of the statements, advice, the board, insurance and what each employee and
+  account costs.
+- **Compliance and the thresholds staffed** (6.P4, 6.7.6): each program's staff share is people of risk and compliance, read
+  into that function's work (`operationsStaff`), the rest and what partners call for bought; a threshold's yearly cost is part
+  people of finance or of risk and compliance, part fees.
+- **Read model and tools**: `engine.operations` (each part a year at the month's pace, the head office, platforms, back office with
+  sourcing, fee, people and quality, the board); `pnpm sim:run --costs` (the year's costs by line over average assets, the
+  efficiency ratio, each part) and `--back-office`.
+
+**Deviations and what was left out.**
+
+- The platforms' fixed monthly fees are about half appendix B's (core $6,000 against $15,000 at the basic tier; per-unit fees as
+  appendix B has them): the full fees take a bank of $200 million's data processing to 0.4% of its assets against the peers' quarter
+  point, and a new bank's costs up by some $150,000 a year (7.2.4).
+- An office's fit-out is still spent when it is committed to, not capitalized and depreciated: buying, building and the books of
+  premises come with stage 7, where the player also takes the head office's space (the house leases it until then: 7.2.3), and
+  crowding's turnover cost with it. Board governance and public status are Phase 8's.
+- The platforms' tiers as choices, the back office's quality read by examiners and in incidents, and a lean function's errors are
+  stage 6's; compliance testing and model validation stay inside the programs and thresholds, collections inside workouts (7.2.5).
+- The other banks' costs are as before (stage 8).
+- The margin the stage was to restore (STATUS) is not restored: the default bank opens in San Benito County, whose space is the
+  dearest in the data (housing at 2.12 times the nation's price, rent at 1.76 times), and its built costs come to a little more
+  than the fitted lines in its first years; in a county at the nation's price or under they come to less (7.2.12).
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 7.2.1 to 7.2.12; 7.2.6 reconsiders 6.3.1, 7.2.7 part of 6.7.6).
+The judgment figures are in `costs/operations.json`, the staff shares in `regulation/compliance.json` and `regulation/thresholds.json`.
+
+**Measured.** The ten-year game (seed DE-NOVO, San Benito County, CA) and two others turn about with the commit before (`e0f93f4`) on
+this machine; the seeds' peer medians and quartiles of costs over average assets (salaries; premises; other noninterest expense,
+which holds deposit insurance, card costs and marketing): $100 to $300 million 1.46%; 0.26%; 0.88% (2.66% in all, quartiles 2.20%
+and 3.17%), under $100 million 1.54%; 0.28%; 0.99% (2.84%, 2.33% and 3.59%).
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 11 of 11 at stage 1 (1,522 unit tests) | 11 of 11: 1,537 unit tests, 40 browser tests; every calibration as before |
+| The forced runs' bank built to the pattern | equity 8.9% of assets, run from May 2032, closed for liquidity | 9.2%, run from May 2032, closed for liquidity |
+| The ten-year game: the quarter to June 2029; assets, loans, deposits, equity at ten years | $0.13M; $201.7M, $97.6M, $163.7M, $37.5M | $0.11M; $201.6M, $97.6M, $163.9M, $37.2M |
+| Its costs over average assets: 2028 ($58M); 2030 ($120M); the year to June 2036 ($200M) | 4.40%; 2.99%; 2.69% | 4.57%; 2.99%; 2.70% |
+| At $200M: salaries; premises; data processing; professional; other operating; marketing | 1.37%; 0.23%; 0.30%; 0.20%; 0.22%; 0.09% | 1.33%; 0.20%; 0.39%; 0.22%; 0.19%; 0.09% |
+| A commercial bank: the quarter to June 2029; costs at $196M | $0.07M (stage 1) | $0.07M; 2.72% |
+| A bank in Auglaize County, OH (housing at 0.54 of the nation's price): the quarter to June 2029; costs and premises at $100M | -$0.14M; 3.29% and 0.37% | -$0.13M; 3.08% and 0.18% |
+| A month, turn about; a forecast; a preview; the save | 249 and 254 ms; 112 and 115 ms; 129 and 124 ms; 24.7 MB | 249 and 247 ms; 99 and 115 ms; 126 and 115 ms; 24.7 MB |
+| The ten-year game's last hash | `471feef0a0daea21` | `3928ddd54b3f0d98` |

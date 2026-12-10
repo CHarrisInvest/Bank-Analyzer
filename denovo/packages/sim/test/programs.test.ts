@@ -622,7 +622,8 @@ describe('programs in a game', () => {
     expect(sbaOf(game)).toMatchObject({ standing: 'applied', queued: false, decidedInMonths: lead - 1 });
     expect(sbaOf(game)?.products.map((product) => [product.id, product.standing, product.guaranteed])).toEqual([['sba_7a', 'approval', 0.75]]);
     // The application fee is paid the month it begins, to legal and consulting fees.
-    expect(spentOn(game, 'loanReview', 0) - spentOn(plain, 'loanReview', 0)).toBe($(approvals[approvalAt('sbaLender')]?.applicationCost ?? 0));
+    // (Fees on the bank's assets, a little less for the fee paid, move by a few dollars.)
+    expect(Math.abs(spentOn(game, 'loanReview', 0) - spentOn(plain, 'loanReview', 0) - $(approvals[approvalAt('sbaLender')]?.applicationCost ?? 0))).toBeLessThan($(5));
     // One that is pending cannot be applied for again, and its loans still cannot be added.
     expect(refused({ approvals: ['sbaLender'] })).toEqual(['approvals.sbaLender:notAllowed']);
     expect(refused({ loanOffered: { sba_7a: true } })).toEqual(['loanOffered.sba_7a:notAllowed']);
@@ -636,11 +637,12 @@ describe('programs in a game', () => {
     // Held, it costs its yearly figure; and the loans it opens can be added.
     engine.advanceMonth(game);
     const growth = 1.03 ** ((lead + 1) / 12);
-    // The line also carries a rate on assets, and the bank that paid for the approval holds fewer of them than the plain one: as the month opened.
-    const onAssets = bankConfig.opex.lines.find((line) => line.account === coaConfig.roles.loanReview)?.perDollar.assets ?? 0;
+    // The line also carries fees on assets (the audit, advice, outsourced internal audit and IT security: `costs/operations.json`), and the bank that paid for the approval holds fewer of them than the plain one: as the month opened, within a few dollars of where the fees read them.
+    const { audit, advice, backOffice } = bankConfig.operations;
+    const onAssets = audit.perAssets + advice.perAssets + (backOffice.internalAudit.outsourced.perAssets ?? 0) + (backOffice.itSecurity.outsourced.perAssets ?? 0) + (backOffice.almModeling.outsourced.perAssets ?? 0);
     const assetsAt = (played: GameState) => played.summaries.find((summary) => summary.month === lead)?.totalAssets ?? NaN;
     const fewer = (onAssets * (assetsAt(game) - assetsAt(plain))) / 12 / 100;
-    expect((spentOn(game, 'loanReview', lead + 1) - spentOn(plain, 'loanReview', lead + 1)) / 100 - fewer).toBeCloseTo(((approvals[approvalAt('sbaLender')]?.annualCost ?? 0) * growth) / 12, 0);
+    expect(Math.abs((spentOn(game, 'loanReview', lead + 1) - spentOn(plain, 'loanReview', lead + 1)) / 100 - fewer - ((approvals[approvalAt('sbaLender')]?.annualCost ?? 0) * growth) / 12)).toBeLessThan(3);
     expect(engine.submitDecisions(game, { loanOffered: { sba_7a: true } }).ok).toBe(true);
     expect(sbaOf(game)?.products[0]?.standing).toBe('opening');
     expect(game.status).toBe('active');

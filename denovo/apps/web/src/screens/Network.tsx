@@ -152,7 +152,7 @@ function Planner({ view, applications, counties, states }: { readonly view: Netw
       </Panel>
       <p className={table.muted}>
         {view.branches} {view.branches === 1 ? 'branch' : 'branches'} and {view.loanOffices} loan production {view.loanOffices === 1 ? 'office' : 'offices'} in {view.states} {view.states === 1 ? 'state' : 'states'}.{' '}
-        {view.annualCost > 0 ? `Offices beyond the first branch, and states beyond the first, cost ${formatMoney(view.annualCost)} a year to run.` : 'The first branch is in the bank’s ordinary running costs.'}
+        {`The offices’ space and upkeep${view.states > 1 ? ', and the states beyond the first,' : ''} cost ${formatMoney(view.annualCost)} a year to run; their people are paid with the bank’s staff.`}
       </p>
 
       {view.opening.length > 0 ? (
