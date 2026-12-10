@@ -391,6 +391,9 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    - `pnpm verify` runs the unit tests beside the calibrations, and the forecast's speed test
      (`outlook.test.ts`) can pass its budget under that load alone: time the forecast by itself,
      against the commit before, before taking it for a slower engine.
+   - Screens import only types from `@denovo/sim`: the engine runs in a worker, and a value imported from it
+     puts the engine in the main bundle too. A word or a small helper a screen needs goes in `labels.ts` or
+     `regulation.ts`; a figure, in a read model.
    - A new tab is added in `sections.ts` and `router.tsx`; a new guidance topic in
      `ui/guidance.json` and the list of `policies.test.ts`; `walkSection` (`e2e/support.ts`)
      walks a section's tabs by keyboard and fails where a control has no name or no guidance.

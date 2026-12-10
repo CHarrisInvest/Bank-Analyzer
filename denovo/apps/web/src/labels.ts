@@ -1,7 +1,7 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
 import type { ApplicationKind, CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, DepositType, EconomicVolatility, FundingStep, HedgedItem, HedgeInstrument, InvestMethod, LiquidityLimit, LoanFamily, ManagementStyle, PcaCategory, SecuritySector, SpareCashUse } from '@denovo/config';
 import { applicationsConfig, depositBehaviorConfig, enforcementConfig, feesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, tiersConfig, workoutsConfig } from '@denovo/config';
-import type { Alert, ChangeEntry, ChangeReason, MonthRef, RateLine, StopCondition } from '@denovo/sim';
+import type { Alert, ChangeEntry, ChangeReason, MonthRef, RateLine, StopCondition, ValidationResult } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
 import type { LoadFailure } from './engine/api';
 
@@ -372,10 +372,10 @@ export function alertText(alert: Alert): string {
 }
 
 /** An enforcement action, as a sentence names it, and what it holds the bank to. */
-const ACTION_PHRASES: Record<string, string> = { informal: 'a memorandum of understanding', formal: 'a formal agreement', consent: 'a consent order' };
+export const ACTION_PHRASES: Record<string, string> = { informal: 'a memorandum of understanding', formal: 'a formal agreement', consent: 'a consent order' };
 const pct = (value: number) => formatPercent(value, { kind: 'ratio' });
 const growthTerm = (growth: number | null) => (growth === null ? '' : growth > 0 ? ` the bank’s assets may grow no more than ${pct(growth)} a year, and` : ' the bank may not grow, and');
-const ACTION_TERMS: Record<string, string> = {
+export const ACTION_TERMS: Record<string, string> = {
   informal: 'It is informal and not made public; the bank’s applications will be weighed against it.',
   formal: `It is made public. Until it is lifted${growthTerm(enforcementConfig.actions.formal.growthPerYear)} it may add no kind of lending, partner, approval or office.`,
   consent: `It is made public. Until it is lifted${growthTerm(enforcementConfig.actions.consent.growthPerYear)} it may add no kind of lending, partner, approval or office, and must hold leverage of ${pct(enforcementConfig.consentOrder.capital.leverage)} and total capital of ${pct(enforcementConfig.consentOrder.capital.total)}; while under it the bank is at best adequately capitalized.`,
@@ -389,10 +389,10 @@ const LENDING_HELD_PHRASES: Record<string, string> = {
   cet1: 'more would have taken common equity tier 1 under the bank’s own target',
   total: 'more would have taken total capital under the bank’s own target',
 };
-const GROWTH_HOLDER_PHRASES: Record<string, string> = { pca: 'prompt corrective action, while it is undercapitalized', formal: 'its formal agreement', consent: 'its consent order', plan: `its de novo business plan, which it may not outgrow by more than ${pct(enforcementConfig.deNovoPlan.assetBand)} without the regulator’s non-objection` };
+export const GROWTH_HOLDER_PHRASES: Record<string, string> = { pca: 'prompt corrective action, while it is undercapitalized', formal: 'its formal agreement', consent: 'its consent order', plan: `its de novo business plan, which it may not outgrow by more than ${pct(enforcementConfig.deNovoPlan.assetBand)} without the regulator’s non-objection` };
 
 /** The bank's own capital targets, as a sentence names them. */
-const CAPITAL_TARGET_NAMES: Record<string, string> = { leverage: 'leverage ratio', cet1: 'common equity tier 1 ratio', total: 'total capital ratio' };
+export const CAPITAL_TARGET_NAMES: Record<string, string> = { leverage: 'leverage ratio', cet1: 'common equity tier 1 ratio', total: 'total capital ratio' };
 
 /** What a hedge is set against, as a sentence names it. */
 const HEDGED_ITEM_NAMES: Record<string, string> = { fixedAssets: 'its loans at fixed rates and securities for sale', floatingAssets: 'what it holds at floating rates', funding: 'the funding whose cost follows the market' };
@@ -549,7 +549,7 @@ const FEE_FAMILY_NAMES = new Map(feesConfig.families.map((family) => [family.id,
 const FEE_LEVEL_NAMES = new Map(feesConfig.levels.map((level) => [level.id, level.name.toLowerCase()]));
 
 /** How the FDIC resolved a failed bank (regulation/resolution.json). */
-const RESOLUTION_PHRASES: Record<string, string> = {
+export const RESOLUTION_PHRASES: Record<string, string> = {
   wholeBank: 'by selling the whole bank to another bank',
   allDeposits: 'by selling its deposits, with its cash and securities, to another bank',
   insuredDeposits: 'by selling its insured deposits, with its cash and securities, to another bank',
@@ -557,7 +557,7 @@ const RESOLUTION_PHRASES: Record<string, string> = {
 };
 
 /** The size thresholds a bank crosses as it grows (regulation/thresholds.json), and what each brings. */
-const THRESHOLD_PHRASES: Record<string, string> = {
+export const THRESHOLD_PHRASES: Record<string, string> = {
   audit: '$500 million of assets, where the law calls for an annual independent audit and management’s report on internal control',
   internalControl: '$1 billion of assets, where the auditor must attest to its internal control',
   midsize: '$3 billion of assets, past the eighteen-month exam cycle and the small holding company’s rules',
@@ -571,9 +571,9 @@ const THRESHOLD_PHRASES: Record<string, string> = {
 };
 
 /** Ratings under the Community Reinvestment Act, overall and by test, its tests, and its sizes of bank. */
-const CRA_RATING_NAMES: Record<string, string> = { outstanding: 'Outstanding', satisfactory: 'Satisfactory', highSatisfactory: 'High Satisfactory', lowSatisfactory: 'Low Satisfactory', needsToImprove: 'Needs to Improve', substantialNoncompliance: 'Substantial Noncompliance' };
-const CRA_TEST_NAMES: Record<string, string> = { lending: 'lending test', development: 'community development test', investment: 'investment test', service: 'service test' };
-const CRA_SIZE_PHRASES: Record<string, string> = { small: 'a small bank', intermediate: 'an intermediate small bank', large: 'a large bank' };
+export const CRA_RATING_NAMES: Record<string, string> = { outstanding: 'Outstanding', satisfactory: 'Satisfactory', highSatisfactory: 'High Satisfactory', lowSatisfactory: 'Low Satisfactory', needsToImprove: 'Needs to Improve', substantialNoncompliance: 'Substantial Noncompliance' };
+export const CRA_TEST_NAMES: Record<string, string> = { lending: 'lending test', development: 'community development test', investment: 'investment test', service: 'service test' };
+export const CRA_SIZE_PHRASES: Record<string, string> = { small: 'a small bank', intermediate: 'an intermediate small bank', large: 'a large bank' };
 
 const SETTING_NAMES: Record<string, string> = {
   'communityReinvestment.outreach': 'Outreach to low- and moderate-income neighborhoods and borrowers, of what is expected',
@@ -946,3 +946,34 @@ export const CREDIT_DRIVER_NAMES: Record<CreditDriver, { readonly name: (spans: 
   vehiclePrices: { name: () => 'Used vehicle prices, change over a year', effect: 'A fall raises defaults on auto and other consumer loans, and what a repossessed car loses.' },
   farmPrices: { name: ({ farmMonths }) => `Farm prices, change over ${yearsInWords(farmMonths)}`, effect: 'A fall raises defaults on farm loans.' },
 };
+
+/** The barred activity of a refused change, by the head of its control. */
+const BARRED_WHAT: Record<string, string> = {
+  loanOffered: 'add a kind of lending it does not lend in',
+  approvals: 'apply for an approval to lend under a guarantee',
+  partnerActions: 'take on a lending partner',
+  offices: 'open an office',
+  filings: 'file that application',
+};
+/** What waits after a refusal, by the head of its control. */
+const WAITS: Record<string, string> = {
+  approvals: 'That approval is already held or pending, or was refused within the last months: the bank waits before asking again.',
+  offices: 'A branch was refused in that county within the last months: the bank waits before asking for another there.',
+  filings: 'That application is pending, or was refused within the last months, or is not one the bank can make now: the bank waits before asking again.',
+};
+
+/**
+ * Why the regulator refuses a change, in a sentence (10_capital_and_regulation.md §4.1, §5, §7): barred by prompt corrective
+ * action or an enforcement action, beyond the de novo business plan, or waiting after a refusal. Null where the change was
+ * refused for another reason, such as an entry outside its range.
+ */
+export function refusalText(issues: ValidationResult['issues']): string | null {
+  for (const issue of issues) {
+    const head = issue.control.split('.')[0] ?? '';
+    if (issue.code === 'restricted') return `While the bank is undercapitalized or under a formal agreement or consent order, it may not ${BARRED_WHAT[head] ?? 'do that'} without the regulator’s approval. What holds it is under Risk, Regulatory status.`;
+    if (issue.code === 'notInPlan') return `The bank’s de novo business plan does not cover ${head === 'partnerActions' ? 'lending through partners' : 'that kind of lending'}. It needs the regulator’s non-objection to an amended plan, asked for under Risk, Applications.`;
+    if (issue.code === 'notAllowed' && WAITS[head]) return WAITS[head] ?? null;
+    if (issue.code === 'undercapitalized' && (head === 'approvals' || head === 'offices' || head === 'filings')) return 'The bank is too short of capital for the regulator to approve it.';
+  }
+  return null;
+}

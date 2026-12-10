@@ -18,6 +18,7 @@ import { decideCompliancePrograms } from './decisions/compliance';
 import { capitalRoom } from '../bank/capital';
 import { bankConcentration } from './credit';
 import { complianceSignals } from './policy';
+import { FINDING } from './findings';
 import type { GrowthGate } from './decisions/lending';
 import type { WaterfallStep } from '../bank/funding';
 import { MORTGAGE_TRIGGER } from '../agents/credit-policy';
@@ -84,6 +85,8 @@ export interface ShellView {
   readonly modes: Readonly<Record<DecisionArea, ControlMode>>;
   readonly alerts: readonly Alert[];
   readonly changes: readonly ChangeEntry[];
+  /** Examiners' findings reported and not yet met, and how many of them are past their deadline: what the rail's Risk badge counts. */
+  readonly findings: { readonly open: number; readonly pastDue: number };
 }
 
 export function shellView(catalog: Catalog, calendar: Calendar, state: GameState): ShellView {
@@ -114,6 +117,10 @@ export function shellView(catalog: Catalog, calendar: Calendar, state: GameState
       ...(c.unit === 'cents' ? { to: dollars(c.to as number), ...(c.from === undefined ? {} : { from: dollars(c.from as number) }) } : {}),
       ...(c.effect?.kind === 'annualInterestCost' ? { effect: { ...c.effect, amount: dollars(c.effect.amount) } } : {}),
     })),
+    findings: {
+      open: state.supervision.findings.filter((finding) => finding.status === FINDING.open || finding.status === FINDING.pastDue).length,
+      pastDue: state.supervision.findings.filter((finding) => finding.status === FINDING.pastDue).length,
+    },
   };
 }
 
@@ -495,6 +502,8 @@ export interface DecisionsView {
   readonly cash: number;
   readonly minimumCashShareOfDeposits: number;
   readonly cblrElected: boolean;
+  /** Applications the player has queued to file in the coming month (Risk > Applications), as a patch names them. */
+  readonly filings: { readonly brokeredWaiver: boolean; readonly charter: Charter | null; readonly planAmendment: { readonly assets: number; readonly wholesale: number; readonly loans: readonly string[]; readonly partners: boolean } | null };
   /** The policies of every area (26 §2): the player's, the department head's, and what is in force for the coming month. */
   readonly policies: PoliciesView;
 }
@@ -572,6 +581,8 @@ export interface PoliciesView {
     readonly standard: number;
     /** By program: the player's own level, the level for the coming month, why the rule raised it, and where the program stands. */
     readonly programs: Readonly<Record<ComplianceProgram, { readonly own: number; readonly inForce: number; readonly call: (typeof COMPLIANCE_CALLS)[number]; readonly strength: number }>>;
+    /** Outreach and community development under the Community Reinvestment Act: the player's own levels, kept when the area is delegated. */
+    readonly reinvestment: { readonly outreach: number; readonly development: number };
   };
   readonly creditAdministration: {
     readonly stance: string;
@@ -615,6 +626,19 @@ export interface PoliciesView {
     /** The overlay and scenario weights in force for the coming month. */
     readonly inForce: AllowanceSettings;
   };
+}
+
+/** The applications queued for the coming month, as `DecisionPatch.filings` names them. */
+function filingsOf(catalog: Catalog, filings: GameState['settings']['filings']): DecisionsView['filings'] {
+  let charter: Charter | null = null;
+  let planAmendment: DecisionsView['filings']['planAmendment'] = null;
+  let brokeredWaiver = false;
+  for (const filing of filings) {
+    if (filing.kind === 'brokeredWaiver') brokeredWaiver = true;
+    else if (filing.kind === 'charter') charter = filing.charter;
+    else planAmendment = { assets: filing.plan.assets, wholesale: filing.plan.wholesale, loans: filing.plan.loans.map((i) => catalog.loans[i]?.id ?? ''), partners: filing.plan.partners };
+  }
+  return { brokeredWaiver, charter, planAmendment };
 }
 
 /** The player's controls as they stand for the coming month. With `signals`, the policies of lending and credit are stepped as the month will step them; without, they stand where last month left them. */
@@ -736,6 +760,7 @@ export function decisionsView(catalog: Catalog, state: GameState, signals?: Poli
     cash: dollars(cashBalance(catalog, bank)),
     minimumCashShareOfDeposits: settings.minimumCashShareOfDeposits,
     cblrElected: settings.cblrElected,
+    filings: filingsOf(catalog, settings.filings),
     policies: {
       depositPricing: {
         posture: Object.fromEntries(catalog.depositKinds.flatMap((kind, k) => (kind === 'nib' ? [] : [[kind, policies.depositPricing.postures[settings.depositPolicy.posture[k] ?? -1]?.id ?? policies.depositPricing.housePosture]]))),
@@ -791,6 +816,7 @@ export function decisionsView(catalog: Catalog, state: GameState, signals?: Poli
         restoreLevel: policies.compliance.restoreLevel,
         standard: catalog.config.compliance.level.standard,
         programs: Object.fromEntries(COMPLIANCE_PROGRAMS.map((id, i) => [id, { own: settings.compliancePrograms[id], inForce: compliance.levels[id], call: COMPLIANCE_CALLS[compliance.calls[i] ?? 0] ?? 'none', strength: state.compliance.strength[i] as number }])) as PoliciesView['compliance']['programs'],
+        reinvestment: { ...settings.communityReinvestment },
       },
       creditAdministration: {
         stance: policies.creditAdministration.stances[settings.workoutPolicy.stance]?.id ?? '',

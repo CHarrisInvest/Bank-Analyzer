@@ -30,6 +30,7 @@ export const SECTIONS: readonly Section[] = [
     tabs: [
       { to: '/play/bank/balance-sheet', label: 'Balance sheet' },
       { to: '/play/bank/income-statement', label: 'Income statement' },
+      { to: '/play/bank/capital', label: 'Capital' },
       { to: '/play/bank/liquidity', label: 'Liquidity' },
     ],
   },
@@ -80,6 +81,20 @@ export const SECTIONS: readonly Section[] = [
   },
   { id: 'network', label: 'Network', tabs: [{ to: '/play/network/offices', label: 'Branches and offices' }] },
   {
+    id: 'risk',
+    label: 'Risk',
+    area: 'compliance',
+    tabs: [
+      { to: '/play/risk/status', label: 'Regulatory status' },
+      { to: '/play/risk/exams', label: 'Exams and findings' },
+      { to: '/play/risk/limits', label: 'Limits and risk appetite' },
+      { to: '/play/risk/concentrations', label: 'Concentrations' },
+      { to: '/play/risk/cra', label: 'CRA' },
+      { to: '/play/risk/compliance', label: 'Compliance programs' },
+      { to: '/play/risk/applications', label: 'Applications' },
+    ],
+  },
+  {
     id: 'economy',
     label: 'Economy',
     tabs: [
@@ -98,6 +113,8 @@ export const SECTIONS: readonly Section[] = [
       { to: '/play/industry/competitors', label: 'Competitors' },
       { to: '/play/industry/peers', label: 'Peer group' },
       { to: '/play/industry/runs', label: 'Deposit runs' },
+      { to: '/play/industry/failures', label: 'Failures' },
+      { to: '/play/industry/supervision', label: 'Supervision' },
     ],
   },
   { id: 'plan', label: 'Plan', tabs: [{ to: '/play/plan/forecast', label: 'Forecast' }] },

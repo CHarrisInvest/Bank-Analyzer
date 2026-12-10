@@ -32,13 +32,22 @@ interface Draft {
   /** The policy's risk appetite by id, and its floor on a new loan's return as the field has it. */
   readonly appetite: string | null;
   readonly floor: string | null;
+  /** The policy's cap on commercial real estate, as a multiple of the guidance, as the field has it in percent. */
+  readonly cap: string | null;
   /** Loan types taken over, or handed back, by product id. */
   readonly byHand: Readonly<Record<string, boolean>>;
   /** The option chosen for a term of a loan type's term sheet: product id, then term id. */
   readonly terms: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
-const EMPTY: Draft = { mode: null, pricing: {}, standards: {}, bandLow: null, bandHigh: null, down: null, up: null, appetite: null, floor: null, byHand: {}, terms: {} };
+/** What the growth gate holds automated lending to (10 §4.5): the cap on property lending, and the room the bank's own risk-based targets leave. */
+function gateSentence(gate: DecisionsView['policies']['lending']['gate'], cap: number): string {
+  const room = gate.capitalRoom ? Math.min(gate.capitalRoom.cet1, gate.capitalRoom.total) / 100 : null;
+  const property = `Construction stands at ${formatPercent(gate.construction, { kind: 'ratio', decimals: 0 })} of the supervisors’ guidance and commercial real estate at ${formatPercent(gate.commercialRealEstate, { kind: 'ratio', decimals: 0 })}, against a cap of ${formatPercent(cap, { kind: 'ratio', decimals: 0 })}.`;
+  return `${property} ${room === null ? 'Capital is measured at the first month end.' : room < 0 ? 'The bank stands under one of its risk-based capital targets: no new loan that weighs on them is made until it is back over them.' : `New loans may add ${formatMoney(room)} of assets at their usual weight before the bank’s risk-based targets bind.`}`;
+}
+
+const EMPTY: Draft = { mode: null, pricing: {}, standards: {}, bandLow: null, bandHigh: null, down: null, up: null, appetite: null, floor: null, cap: null, byHand: {}, terms: {} };
 const KIND = new Map(loanProducts.map((p) => [p.id, p.credit.tiers]));
 const ratio = (value: number) => formatPercent(value, { kind: 'ratio', decimals: 0 });
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
@@ -203,6 +212,9 @@ function Editor({ view, lending }: { readonly view: DecisionsView; readonly lend
   const floorText = draft.floor ?? asPercent(lendingPolicy.returnFloor);
   const floor = readPercent(floorText);
   const floorError = mode === 'policy' && (floor === null || floor < 0 || floor > lendingPolicy.highestReturnFloor + 1e-9) ? `Enter a return from 0% to ${asPercent(lendingPolicy.highestReturnFloor)}%. 0% asks no floor.` : undefined;
+  const capText = draft.cap ?? asPercent(lendingPolicy.concentrationCap);
+  const cap = readPercent(capText, { min: lendingPolicy.concentrationCapRange.lowest * 100, max: lendingPolicy.concentrationCapRange.highest * 100 });
+  const capError = mode === 'policy' && cap === null ? `Enter a cap from ${asPercent(lendingPolicy.concentrationCapRange.lowest)}% to ${asPercent(lendingPolicy.concentrationCapRange.highest)}% of the guidance.` : undefined;
   // Setting the area's mode hands every loan type back to it, so loan types are taken over only once the mode is in force.
   const canTakeOver = mode !== 'manual' && who.inForce;
   const byHand = (p: DecisionsView['loans'][number]): boolean => mode === 'manual' || (canTakeOver && (draft.byHand[p.id] ?? p.takenOver));
@@ -239,13 +251,13 @@ function Editor({ view, lending }: { readonly view: DecisionsView; readonly lend
     const pricing = Object.fromEntries(products.filter((p) => setsLevel(p) && draft.pricing[p.id] !== undefined && draft.pricing[p.id] !== ownPricing(p)).map((p) => [p.id, draft.pricing[p.id] as number]));
     const standards = Object.fromEntries(products.filter((p) => draft.standards[p.id] !== undefined && draft.standards[p.id] !== ownStandards(p)).map((p) => [p.id, draft.standards[p.id] as number]));
     const moves = { ...(down !== view.funding.loanPricingMoves.down ? { down } : {}), ...(up !== view.funding.loanPricingMoves.up ? { up } : {}) };
-    const next: ModePatch & { lendingPolicy?: { appetite?: string; returnFloor?: number }; loanPricingLevel?: Record<string, number>; loanStandardsLevel?: Record<string, number>; fundingBand?: { low?: number; high?: number }; loanPricingMoves?: { down?: number; up?: number }; takeOver?: { loans: Record<string, boolean> }; loanTerms?: Record<string, Record<string, string>> } = { ...who.patch };
+    const next: ModePatch & { lendingPolicy?: { appetite?: string; returnFloor?: number; concentrationCap?: number }; loanPricingLevel?: Record<string, number>; loanStandardsLevel?: Record<string, number>; fundingBand?: { low?: number; high?: number }; loanPricingMoves?: { down?: number; up?: number }; takeOver?: { loans: Record<string, boolean> }; loanTerms?: Record<string, Record<string, string>> } = { ...who.patch };
     if (Object.keys(pricing).length > 0) next.loanPricingLevel = pricing;
     if (Object.keys(standards).length > 0) next.loanStandardsLevel = standards;
     if (mode === 'policy' && band.patch) next.fundingBand = band.patch;
     if (mode === 'policy' && Object.keys(moves).length > 0) next.loanPricingMoves = moves;
     if (mode === 'policy') {
-      const changed = { ...(appetiteId !== lendingPolicy.appetite ? { appetite: appetiteId } : {}), ...(floor !== null && Math.abs(floor - lendingPolicy.returnFloor) > 1e-9 ? { returnFloor: floor } : {}) };
+      const changed = { ...(appetiteId !== lendingPolicy.appetite ? { appetite: appetiteId } : {}), ...(floor !== null && Math.abs(floor - lendingPolicy.returnFloor) > 1e-9 ? { returnFloor: floor } : {}), ...(cap !== null && Math.abs(cap - lendingPolicy.concentrationCap) > 1e-9 ? { concentrationCap: cap } : {}) };
       if (Object.keys(changed).length > 0) next.lendingPolicy = changed;
     }
     if (Object.keys(taken).length > 0) next.takeOver = { loans: taken };
@@ -253,8 +265,8 @@ function Editor({ view, lending }: { readonly view: DecisionsView; readonly lend
     return Object.keys(next).length > 0 ? next : null;
     // The draft's parsed values are captured by these keys.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft, mode, products, saved, JSON.stringify(band.patch), JSON.stringify(taken), JSON.stringify(terms), down, up, appetiteId, floor]);
-  const problem = bandError ?? floorError;
+  }, [draft, mode, products, saved, JSON.stringify(band.patch), JSON.stringify(taken), JSON.stringify(terms), down, up, appetiteId, floor, cap]);
+  const problem = bandError ?? floorError ?? capError;
   const decision = useDecision(patch, reset, { problem });
   const setAll = (key: 'pricing' | 'standards', level: number) => setDraft((d) => ({ ...d, [key]: Object.fromEntries(products.map((p) => [p.id, level])) }));
   const steering = mode === 'policy' ? view.funding.band : view.funding.house.band;
@@ -305,12 +317,22 @@ function Editor({ view, lending }: { readonly view: DecisionsView; readonly lend
               />
             </div>
           </div>
+          <div className={table.fields} onFocus={() => setTopic('concentrationCap', 'Cap on commercial real estate')}>
+            <NumberField
+              label="Cap on commercial real estate, of the guidance"
+              hint="New construction and commercial property loans stop once the bank reaches this share of the supervisors’ guidance on its total capital. 100% is the guidance itself."
+              error={capError}
+              suffix="%"
+              value={capText}
+              onChange={(text) => setDraft((d) => ({ ...d, cap: text }))}
+            />
+          </div>
         </div>
       </PolicyPanel>
       {mode !== 'manual' ? (
         <RuleStatus>
           {fundingSentence(view, steering)} {Math.abs(posture) < 0.005 ? 'Pricing is where it starts from.' : posture > 0 ? 'For that, the coming month prices loans dearer than where it starts from.' : 'For that, the coming month prices loans cheaper than where it starts from.'}
-          {mode === 'delegated' ? ` The chief lending officer has a ${(appetite?.label ?? '').toLowerCase()} risk appetite and asks ${formatPercent(lendingPolicy.house.returnFloor, { kind: 'ratio', decimals: 0 })} a year on the capital behind a new loan.` : ''}
+          {mode === 'delegated' ? ` The chief lending officer has a ${(appetite?.label ?? '').toLowerCase()} risk appetite and asks ${formatPercent(lendingPolicy.house.returnFloor, { kind: 'ratio', decimals: 0 })} a year on the capital behind a new loan.` : ''} {gateSentence(lendingPolicy.gate, mode === 'policy' ? (cap ?? lendingPolicy.concentrationCap) : lendingPolicy.house.concentrationCap)}
         </RuleStatus>
       ) : null}
 

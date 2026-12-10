@@ -96,7 +96,7 @@ describe('policies config', () => {
     expect(mortgageSales.house.forwardShare).toBeLessThanOrEqual(1);
   });
 
-  it('has guidance for every control of the Deposits and Treasury screens and of Bank > Liquidity', () => {
+  it('has guidance for every control of the Deposits, Treasury and Risk screens and of Bank > Capital and Liquidity', () => {
     const topics = [
       // Deposits > Products and rates, and Fees.
       ['depositRate', 'depositPosture', 'depositMaxRate', 'depositNewMoneyOnly', 'depositOffsetVsMarket', 'fundingBand', 'depositTiers', 'depositPromotion', 'depositSpecial', 'relationshipRate', 'exceptionPricing', 'depositOffered', 'takeOver', 'feeLevel'],
@@ -106,6 +106,8 @@ describe('policies config', () => {
       ['fundingRule', 'minimumCashShareOfDeposits', 'spareCash', 'homeLoanBank', 'advanceOrder', 'wholesaleCertificates', 'publicFunds', 'reciprocal', 'cblrElected', 'waterfall', 'fundingTerms', 'liquidityLimits'],
       // Treasury > Interest-rate risk and Hedges; the forward share on Lending > Loan sales.
       ['hedgeRule', 'rateRiskLimits', 'depositAssumptions', 'hedgeSimple', 'hedgeOrder', 'hedgeClose', 'mortgageForward'],
+      // Bank > Capital; the Risk screens; the cap on commercial real estate on Lending > Pricing and standards.
+      ['capitalTargets', 'complianceProgram', 'complianceRule', 'craOutreach', 'craDevelopment', 'brokeredWaiver', 'charterConversion', 'planAmendment', 'concentrationCap'],
     ].flat();
     for (const topic of topics) {
       const entry = guidanceConfig.controls[topic];

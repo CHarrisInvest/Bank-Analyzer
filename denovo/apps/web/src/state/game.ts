@@ -5,6 +5,7 @@ import type { LoadFailure, NewGameRequest, RecapView, Snapshot } from '../engine
 import { gameDataIfAvailable } from '../data/use-game-data';
 import { engine, onEngineFailure } from '../engine/client';
 import { forgetForecastGame } from '../engine/forecast-client';
+import { refusalText } from '../labels';
 import { latestAutosave, readSave, writeSave } from '../persist/db';
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
@@ -174,7 +175,7 @@ export const useGame = create<GameStore>((set, get) => {
         const { result, snapshot } = await engine().submitDecisions(patch);
         apply(snapshot);
         // Screens check entries before they are sent, so this means the bank's limits moved underneath them.
-        if (!result.ok) set({ problem: 'The change was not accepted: a value is outside what the bank allows. Check the entries on the screen and apply them again.' });
+        if (!result.ok) set({ problem: `The change was not accepted. ${refusalText(result.issues) ?? 'A value is outside what the bank allows. Check the entries on the screen and apply them again.'}` });
         return result;
       } catch (error) {
         set({ problem: `The change could not be made. ${reasonOf(error)}`.trim() });

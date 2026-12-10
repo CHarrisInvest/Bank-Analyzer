@@ -355,3 +355,18 @@
   margin: var(--space-5) 0 var(--space-3);
   font-weight: 500;
 }
+
+/* The charters side by side, and the plan's quarters: words wrap in the cells of a comparison. */
+.compare {
+  max-width: 1004px;
+}
+
+.compare td {
+  text-align: left;
+  white-space: normal;
+  vertical-align: top;
+}
+
+.compare th:first-child {
+  white-space: normal;
+}

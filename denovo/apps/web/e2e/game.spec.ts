@@ -242,8 +242,8 @@ test('shows the economy as published, with what is driving it, by keyboard as we
   await foundBank(page);
   for (let i = 0; i < 4; i++) await playMonth(page);
 
-  // Alt+8 is the Economy section, the eighth in the rail.
-  await page.keyboard.press('Alt+8');
+  // Alt+9 is the Economy section, the ninth in the rail.
+  await page.keyboard.press('Alt+9');
   await expect(page.getByRole('heading', { name: 'Economy', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'The economy as of October 2026' })).toBeVisible();
   // Unemployment is published a month late.

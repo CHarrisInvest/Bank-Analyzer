@@ -1,4 +1,6 @@
+import { createEngine, marketRatesFromMacro, money } from '@denovo/sim';
 import { expect, type Page } from '@playwright/test';
+import { COSTLY } from '../../../packages/sim/test/costly-config';
 import { buildFixtureData, buildMarketFixtureData } from '../test/fixture-data';
 
 const files = buildFixtureData();
@@ -126,4 +128,30 @@ export async function walkSection(page: Page, section: string, tabs: readonly st
     }
     expect(unexplained).toEqual([]);
   }
+}
+
+/** A save of a bank its regulator closed: one that spends three times what it should on a small capital fails within its first years. */
+export function closedBankSave(): Buffer {
+  const engine = createEngine(COSTLY, { checkInvariants: false });
+  const game = engine.newGame({
+    seed: 'POST-MORTEM',
+    bankName: 'Doomed Bank',
+    homeState: 'CA',
+    countyDeposits: 2_000_000_000,
+    commonStock: money.fromDollars(300_000),
+    surplus: money.fromDollars(2_700_000),
+    preOpeningCosts: money.fromDollars(1_500_000),
+    rates: marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 }),
+  });
+  // No business plan: what holds a new bank to its plan is not what this save is for.
+  game.plan = null;
+  for (let month = 0; month < 120 && game.status === 'active'; month++) engine.advanceMonth(game);
+  if (game.status !== 'failed') throw new Error('the bank meant to fail is still open');
+  return Buffer.from(engine.save(game, '2026-12-09T00:00:00.000Z'));
+}
+
+/** Opens a save from the title screen, as a file. */
+export async function openSave(page: Page, bytes: Buffer): Promise<void> {
+  await page.goto('');
+  await page.locator('input[type=file]').setInputFiles({ name: 'saved.denovo', mimeType: 'application/octet-stream', buffer: bytes });
 }
