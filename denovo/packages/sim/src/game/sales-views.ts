@@ -34,8 +34,8 @@ export interface MortgageSaleView {
   /** Held for sale now: what is owed, and what it is carried at. */
   readonly owed: number;
   readonly carried: number;
-  /** Last month: made for sale, sold, the gain or loss on what was sold, the commissions paid, and what was written off loans still held (written back, below zero). */
-  readonly month: { readonly made: number; readonly sold: number; readonly gain: number; readonly commission: number; readonly marked: number };
+  /** Last month: made for sale, sold, the gain or loss on what was sold, and what was written off loans still held (written back, below zero). */
+  readonly month: { readonly made: number; readonly sold: number; readonly gain: number; readonly marked: number };
 }
 
 /** A loan product's paying loans, as a pool that could be sold. Dollars. */
@@ -71,16 +71,16 @@ export interface LoanSalesView {
   readonly mortgages: readonly MortgageSaleView[];
   readonly pools: readonly PoolSaleView[];
   readonly notes: readonly NoteSaleView[];
-  /** The market today: the margin on a 30-year mortgage at the market's rate, what it is in ordinary times and its bounds; what every discount is multiplied by (1 in ordinary credit markets); the commission on a mortgage sold; and what a buyer takes off loans in default. */
-  readonly market: { readonly margin: number; readonly ordinaryMargin: number; readonly lowestMargin: number; readonly highestMargin: number; readonly stress: number; readonly commission: number; readonly noteDiscount: number };
+  /** The market today: the margin on a 30-year mortgage at the market's rate, what it is in ordinary times and its bounds; what every discount is multiplied by (1 in ordinary credit markets); and what a buyer takes off loans in default. */
+  readonly market: { readonly margin: number; readonly ordinaryMargin: number; readonly lowestMargin: number; readonly highestMargin: number; readonly stress: number; readonly noteDiscount: number };
   /**
    * Forward sales (07 §16): the share of the mortgages made for sale that is sold forward as they are made, and what that costs as a share of what is sold.
    * Dollars: of the loans held for sale now, what is sold forward, and the price it will be delivered at as a share of what is owed (0 where none is).
    * Last month: sold forward, delivered, and what the forward sales brought over what the market paid on the day, less their cost (below zero: under).
    */
   readonly forward: { readonly share: number; readonly cost: number; readonly sold: number; readonly price: number; readonly month: { readonly sold: number; readonly delivered: number; readonly gain: number } };
-  /** Dollars. Held for sale now; and last month: made for sale, sold, gains and losses on every kind of sale, and commissions. */
-  readonly totals: { readonly heldForSale: number; readonly made: number; readonly sold: number; readonly gain: number; readonly commission: number; readonly poolSold: number; readonly poolGain: number; readonly noteSold: number; readonly noteChargedOff: number };
+  /** Dollars. Held for sale now; and last month: made for sale, sold, and gains and losses on every kind of sale. */
+  readonly totals: { readonly heldForSale: number; readonly made: number; readonly sold: number; readonly gain: number; readonly poolSold: number; readonly poolGain: number; readonly noteSold: number; readonly noteChargedOff: number };
 }
 
 export function loanSalesView(catalog: Catalog, regional: RegionalModel | null, franchise: FranchiseModel | null, state: GameState): LoanSalesView {
@@ -115,7 +115,7 @@ export function loanSalesView(catalog: Catalog, regional: RegionalModel | null, 
       margin: market.margin * terms.margin,
       owed: dollars(sales.par[p] as number),
       carried: dollars((sales.cost[p] as number) - (sales.writtenDown[p] as number)),
-      month: { made: dollars(sales.month.made[p] as number), sold: dollars(sales.month.sold[p] as number), gain: dollars(sales.month.gain[p] as number), commission: dollars(sales.month.commission[p] as number), marked: dollars(sales.month.marked[p] as number) },
+      month: { made: dollars(sales.month.made[p] as number), sold: dollars(sales.month.sold[p] as number), gain: dollars(sales.month.gain[p] as number), marked: dollars(sales.month.marked[p] as number) },
     });
   });
 
@@ -191,7 +191,7 @@ export function loanSalesView(catalog: Catalog, regional: RegionalModel | null, 
     mortgages,
     pools,
     notes,
-    market: { margin: market.margin, ordinaryMargin: config.mortgage.margin.ordinary, lowestMargin: config.mortgage.margin.lowest, highestMargin: config.mortgage.margin.highest, stress: market.stress, commission: config.mortgage.commission, noteDiscount: discount },
+    market: { margin: market.margin, ordinaryMargin: config.mortgage.margin.ordinary, lowestMargin: config.mortgage.margin.lowest, highestMargin: config.mortgage.margin.highest, stress: market.stress, noteDiscount: discount },
     forward: (() => {
       const { forward, forwardPrice, month } = state.bank.loans.sales;
       const total = (values: ArrayLike<number>) => Array.from(values).reduce((sum, value) => sum + value, 0);
@@ -204,7 +204,6 @@ export function loanSalesView(catalog: Catalog, regional: RegionalModel | null, 
       made: dollars(sum(sales.month.made)),
       sold: dollars(sum(sales.month.sold)),
       gain: dollars(sum(sales.month.gain) - sum(sales.month.marked)),
-      commission: dollars(sum(sales.month.commission)),
       poolSold: dollars(sum(sales.month.poolSold)),
       poolGain: dollars(sum(sales.month.poolProceeds) - sum(sales.month.poolSold)),
       noteSold: dollars(sum(sales.month.noteSold)),

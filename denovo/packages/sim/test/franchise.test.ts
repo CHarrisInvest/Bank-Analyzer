@@ -155,10 +155,8 @@ describe('a newcomer to a county', () => {
     expect(guestLoanPull(dynamics, faced, 0, 0, 0, 1, 1, 300 * M)).toBeGreaterThan(pull);
     // Where local banks hold far more across the markets it lends in, a new office's standing is held to its ceiling.
     expect(guestLoanPull(dynamics, faced, 0, 0, 0, 1, 0, 3000 * M) / pull).toBeCloseTo(dynamics.entrant.maxStanding.loansPerOffice / (750 * M), 9);
-    // Borrowers do not come for more than its lenders can close in a month, however cheaply it prices.
-    expect(guestLoanPull(dynamics, faced, 0, 0, 0, 1, 0, 300 * M, 1 * M)).toBe(1 * M);
-    expect(guestLoanPull(dynamics, faced, 0, 0, -1, 1, 0, 300 * M, 1 * M)).toBeCloseTo(1 * M * Math.exp(dynamics.loans.priceSensitivity), 6);
-    expect(guestLoanPull(dynamics, faced, 0, 0, 0, 1, 0, 300 * M, 100 * M)).toBe(pull);
+    // Pricing a dispersion under the market pulls e to the sensitivity times harder; what its lenders can close bounds what closes, not the pull (`game/staffing.ts`).
+    expect(guestLoanPull(dynamics, faced, 0, 0, -1, 1, 0, 300 * M) / pull).toBeCloseTo(Math.exp(dynamics.loans.priceSensitivity), 9);
     expect(guestLending(faced, 0, 0, pull)).toBeCloseTo(((20 * M + (1200 * M * 0.06) / 12) * pull) / (30 * M + pull), 6);
     expect(guestLending(faced, 0, 0, 0)).toBe(0);
   });
@@ -533,9 +531,14 @@ describe('a game with the bank in its home county’s markets', () => {
     expect(game.franchise).toMatchObject({ branches: [0, 1, 0], loanOffices: [0, 0, 1] });
     expect(game.franchise?.opening).toEqual([{ county: FIR, kind: 'branch', started: 0, opens: kinds.branch.leadMonths, approved: 2 }]);
     const grown = 1.03 ** (2 / 12);
-    // The office itself, to within a few hundred dollars: its first loans have been approved and have yet to close.
-    expect(expense(game) - expense(plain)).toBeGreaterThan(((yearly('lpo') + newState.annual) / 12) * grown * 0.99 + kinds.branch.oneTime * grown);
-    expect(expense(game) - expense(plain)).toBeLessThan(((yearly('lpo') + newState.annual) / 12) * grown * 1.15 + kinds.branch.oneTime * grown);
+    // The office itself, to within a few hundred dollars, beside its people: its first loans have been approved and have yet to close.
+    const pay = (g: GameState) => (g.staff.month.pay + g.staff.month.commission + g.staff.month.severance) / 100;
+    expect(expense(game) - expense(plain) - (pay(game) - pay(plain))).toBeGreaterThan(((yearly('lpo') + newState.annual) / 12) * grown * 0.99 + kinds.branch.oneTime * grown);
+    expect(expense(game) - expense(plain) - (pay(game) - pay(plain))).toBeLessThan(((yearly('lpo') + newState.annual) / 12) * grown * 1.15 + kinds.branch.oneTime * grown);
+    // Its people: the loan office's administrator, and lenders hired toward those it keeps.
+    expect(sum(Array.from(game.staff.headcount))).toBeGreaterThan(sum(Array.from(plain.staff.headcount)));
+    expect(sum(Array.from(game.staff.lenders))).toBeGreaterThan(sum(Array.from(plain.staff.lenders)));
+    expect(pay(game)).toBeGreaterThan(pay(plain));
     const inMaple = (list: readonly number[] | undefined, width: number) => sum((list ?? []).slice(2 * width, 3 * width));
     expect(sum(Array.from(game.bank.loans.pipeline.volume))).toBeGreaterThan(sum(Array.from(plain.bank.loans.pipeline.volume)));
     expect(inMaple(game.franchise?.deposits, S)).toBe(0);

@@ -25,7 +25,7 @@ import { lateIn } from '../kernels/loan-grid';
 import type { RegionalModel } from '../regional/model';
 import type { FranchiseModel } from './franchise';
 import { newLoanReturns } from './lending-views';
-import { lendingCapacityOf } from './network';
+import { lendingCapacityOf } from './staffing';
 import { fundingStandingOf } from './sales';
 import type { GameState } from './state';
 
@@ -155,7 +155,7 @@ export function waitingMonths(catalog: Catalog, state: GameState): number[] {
       for (let s = catalog.pipelineDue; s < slots; s++) waiting[f] = (waiting[f] as number) + (pipeline.volume[base + s] as number);
     }
   });
-  const capacity = lendingCapacityOf(catalog, state.franchise);
+  const capacity = lendingCapacityOf(catalog, state);
   return waiting.map((value, f) => ((capacity[f] as number) > 0 ? value / (capacity[f] as number) : 0));
 }
 

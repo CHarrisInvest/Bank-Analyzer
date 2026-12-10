@@ -34,18 +34,6 @@ export function branchesAllowed(catalog: Catalog, state: GameState): boolean {
 }
 
 /** What a patch that opens offices is checked against; null for a bank that is not in the county markets. */
-/**
- * What the bank's lenders can close in a month by kind of loan, cents, in the order of
- * `catalog.families` (07_lending_and_credit.md §4; a figure for each office until staffing sets
- * it). A bank that is not in the county markets has its one office.
- */
-export function lendingCapacityOf(catalog: Catalog, guest: Guest | null): Float64Array {
-  const { capacity } = catalog.config.funnel;
-  const branches = guest ? guest.branches.reduce((sum, count) => sum + count, 0) : 1;
-  const loanOffices = guest ? guest.loanOffices.reduce((sum, count) => sum + count, 0) : 0;
-  return Float64Array.from(catalog.families, (family) => (branches * capacity.branch[family] + loanOffices * capacity.lpo[family]) * 100);
-}
-
 export function officeLimits(catalog: Catalog, markets: MarketModel | null, state: GameState): OfficeLimits | null {
   if (!markets || !state.franchise) return null;
   const wait = catalog.config.applications.reapplyMonths;

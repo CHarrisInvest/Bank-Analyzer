@@ -224,7 +224,7 @@ function Editor({ view }: { readonly view: ProgramsView }) {
           </div>
           <p className={table.muted}>
             A partner finds the borrowers: car dealers, a student lender, an online marketplace, contractors. The bank makes the loans at the partner’s rate and pays the partner a fee on each, which is written off against the loans’ interest over their lives. Its own lenders
-            take no part, so these loans do not use up what its offices can close.
+            take no part, so these loans do not use up what its lenders can close.
           </p>
         </div>
       </Panel>

@@ -8,8 +8,7 @@
     },
     "margin": { "ordinary": 0.01, "lowest": 0.005, "highest": 0.025, "perRateFall": 60 },
     "price": { "lowest": 0.9, "highest": 1.05 },
-    "commission": 0.01,
-    "source": "Appendix B §5: a gain on sale of 100 basis points, between 50 and 250 over the cycle, and a loan officer's commission of 100 basis points. 12 §4.3: the margin is wide when rates have fallen and lenders are short of capacity, thin when they have risen. How far a fall in rates widens it, each product's margin against the 30-year loan's, and the points of price a point of rate moves a loan are judgment figures. Loans below the agencies' credit floor (the weakest tier) are not sold to them."
+    "source": "Appendix B §5: a gain on sale of 100 basis points, between 50 and 250 over the cycle; the loan officer's commission of 100 basis points is paid on every mortgage closed, sold or not (`costs/staffing.json`). 12 §4.3: the margin is wide when rates have fallen and lenders are short of capacity, thin when they have risen. How far a fall in rates widens it, each product's margin against the 30-year loan's, and the points of price a point of rate moves a loan are judgment figures. Loans below the agencies' credit floor (the weakest tier) are not sold to them."
   },
   "portfolio": {
     "liquidityDiscount": { "residential": 0.01, "consumer": 0.015, "commercial": 0.02, "cre": 0.02, "ag": 0.025, "specialty": 0.02 },

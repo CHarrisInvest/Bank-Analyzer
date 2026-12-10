@@ -123,14 +123,14 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
           <Figures>
             <Figure label="Loans held for sale" value={formatMoney(totals.heldForSale)} title={formatMoneyFull(totals.heldForSale)} />
             <Figure label="Mortgages made for sale last month" value={formatMoney(totals.made)} />
-            <Figure label="Mortgages sold last month" value={totals.sold > 0 ? `${formatMoney(totals.sold)} (${gainText(totals.gain)}, and ${formatMoney(totals.commission)} of commissions)` : formatMoney(0)} />
+            <Figure label="Mortgages sold last month" value={totals.sold > 0 ? `${formatMoney(totals.sold)} (${gainText(totals.gain)})` : formatMoney(0)} />
             <Figure label="Sold from the portfolio last month" value={totals.poolSold > 0 ? `${formatMoney(totals.poolSold)} (${gainText(totals.poolGain)})` : formatMoney(0)} />
             <Figure label="Loans in default sold last month" value={totals.noteSold > 0 ? `${formatMoney(totals.noteSold)} (${formatMoney(totals.noteChargedOff)} charged off)` : formatMoney(0)} />
             <Figure label="What buyers pay over what is owed on a 30-year mortgage" value={`${points(market.margin)} today, ${points(market.ordinaryMargin)} when rates are steady`} />
           </Figures>
           <p className={table.muted}>
             A mortgage made to be sold is held for a month and then sold with its servicing. The buyer pays what is owed and a margin on top, which runs from {points(market.lowestMargin)} when rates have risen to {points(market.highestMargin)} when they have fallen and lenders
-            are busy. Selling costs {points(market.commission)} of the loan in commissions. A loan is priced a month or two before it is sold: if rates rise in between, it sells for less.
+            are busy. The loan officer’s commission is paid when a mortgage closes, whether it is kept or sold. A loan is priced a month or two before it is sold: if rates rise in between, it sells for less.
             {market.stress > 1.005 ? ` Credit markets are strained: buyers are taking ${share(market.stress - 1)} more off every loan than they ordinarily do.` : ''}
           </p>
         </div>

@@ -85,6 +85,8 @@ export interface Catalog {
   readonly loanApproval: Int32Array;
   /** Per loan product: the mortgages that can be made to be sold (07 §11), with each one's terms of sale; null for every other product. */
   readonly loanSale: readonly (SalesConfig['mortgage']['products'][string] | null)[];
+  /** Per loan product: the loan officer's commission on what the bank's own lenders close, as a share of the loan (13 §2; appendix B §6); 0 where none is paid. */
+  readonly loanCommission: Float64Array;
   /**
    * Guaranteed lending (07 §13), per loan product. `loanGuaranteeFee`: what the guarantor
    * charges the bank a year, as a share of the product's whole balance. `loanGuaranteeUpfront`:
@@ -495,7 +497,7 @@ export function buildCatalog(config: BankConfig): Catalog {
     if (terms.longestMonths > config.rateRisk.nonMaturity.longestMonths) throw new RangeError(`treasury/hedges.json: a ${id} of ${terms.longestMonths} months runs beyond what interest-rate risk is measured over`);
   }
   for (const code of [config.coa.roles.otherRealEstateOwned, config.coa.roles.otherRealEstateGains, config.coa.roles.otherRealEstateRent, config.coa.roles.otherRealEstateExpense]) need('other real estate owned', code);
-  for (const code of [config.coa.roles.loansHeldForSale, config.coa.roles.loanSaleGains, config.coa.roles.loanSaleCommissions, config.coa.roles.deferredLoanCosts, config.coa.roles.loanServicingFees, config.coa.roles.loanGuaranteeFees]) need('loan sales and programs', code);
+  for (const code of [config.coa.roles.loansHeldForSale, config.coa.roles.loanSaleGains, config.coa.roles.deferredLoanCosts, config.coa.roles.loanServicingFees, config.coa.roles.loanGuaranteeFees]) need('loan sales and programs', code);
 
   // Approvals (07 §13): a product added from Lending may wait for one, and for no other kind of gate yet.
   const { programs, sales } = config;
@@ -513,6 +515,8 @@ export function buildCatalog(config: BankConfig): Catalog {
   }
   if (!config.opex.lines.some((entry) => entry.id === config.workouts.programCostLine)) throw new RangeError(`credit/workouts.json: "${config.workouts.programCostLine}" is not an expense line`);
   if (!config.opex.lines.some((entry) => entry.id === config.capital.cblr.reportingSaving.line)) throw new RangeError(`regulation/capital.json: "${config.capital.cblr.reportingSaving.line}" is not an expense line`);
+  if (!config.opex.lines.some((entry) => entry.id === config.staffing.line)) throw new RangeError(`costs/staffing.json: "${config.staffing.line}" is not an expense line`);
+  for (const collateral of config.staffing.commission.collateral) if (!config.loanProducts.some((p) => p.collateral === collateral)) throw new RangeError(`costs/staffing.json: no loan product is lent against ${collateral}`);
   // Guarantees: what the agency charges, and the most a loan may charge, over the sizes the product's loans come in.
   const loanGuaranteeFee = new Float64Array(config.loanProducts.length);
   const loanGuaranteeUpfront = new Float64Array(config.loanProducts.length);
@@ -676,6 +680,7 @@ export function buildCatalog(config: BankConfig): Catalog {
     loanOfferable: config.loanProducts.map((p) => p.offered.through === 'lending' && (p.gates ?? []).length === 0),
     loanApproval,
     loanSale,
+    loanCommission: Float64Array.from(config.loanProducts, (p) => (config.staffing.commission.collateral.includes(p.collateral) ? config.staffing.commission.rate : 0)),
     loanGuaranteeFee,
     loanGuaranteeUpfront,
     loanSpreadCap,

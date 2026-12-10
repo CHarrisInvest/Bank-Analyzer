@@ -40,6 +40,7 @@ import { programsConfig, type ProgramsConfig } from './programs';
 import { regionalModelConfig, type RegionalModelConfig } from './regional';
 import { salesConfig, type SalesConfig } from './sales';
 import { segmentsConfig, type SegmentsConfig } from './segments';
+import { staffingConfig, type StaffingConfig } from './staffing';
 import { standinConfig, type StandinConfig } from './standin';
 import { wholesaleDepositsConfig, type WholesaleDepositsConfig } from './wholesale-deposits';
 import { statesConfig, workoutsConfig, type StatesConfig, type WorkoutsConfig } from './workouts';
@@ -81,6 +82,8 @@ export interface BankConfig {
   readonly policies: PoliciesConfig;
   readonly standin: StandinConfig;
   readonly opex: OpexConfig;
+  /** Staffing: the roles and their pay, what each function's work calls for, lenders and how headcount follows what is needed. */
+  readonly staffing: StaffingConfig;
   readonly tax: TaxConfig;
   readonly capital: CapitalConfig;
   /** Examinations and CAMELS ratings. */
@@ -148,6 +151,7 @@ export const bankConfig: BankConfig = {
   policies: policiesConfig,
   standin: standinConfig,
   opex: opexConfig,
+  staffing: staffingConfig,
   tax: taxConfig,
   capital: capitalConfig,
   exams: examsConfig,

@@ -1,4 +1,4 @@
-import { bankConfig, cohortsConfig, industryConfig, loanProducts, macroModelConfig, marketDynamicsConfig, playerDefaults, standinConfig, creditConfig, funnelConfig, tiersConfig } from '@denovo/config';
+import { bankConfig, cohortsConfig, industryConfig, loanProducts, macroModelConfig, marketDynamicsConfig, playerDefaults, standinConfig, creditConfig, staffingConfig, tiersConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -316,8 +316,8 @@ describe('a game priced by policy', () => {
   it('lends no more than it has the money for, turning the rest away', () => {
     // By hand: loans priced to win and nothing paid on deposits, in a large county. More borrowers than a new bank's cash, lines and securities cover.
     // With lenders enough to close them all, so that money is what runs short.
-    const staffed = <T extends Record<string, number>>(perOffice: T) => Object.fromEntries(Object.keys(perOffice).map((family) => [family, 1e9])) as T;
-    const engine = createEngine({ ...config, funnel: { ...funnelConfig, capacity: { ...funnelConfig.capacity, branch: staffed(funnelConfig.capacity.branch), lpo: staffed(funnelConfig.capacity.lpo) } } }, { checkInvariants: true });
+    const closes = Object.fromEntries(Object.keys(staffingConfig.lenders.closesPerMonth).map((family) => [family, 1e9])) as typeof staffingConfig.lenders.closesPerMonth;
+    const engine = createEngine({ ...config, staffing: { ...staffingConfig, lenders: { ...staffingConfig.lenders, closesPerMonth: closes } } }, { checkInvariants: true });
     const game = engine.newGame(setup({ style: 'handsOn', countyDeposits: 12_000_000_000 }));
     const priced = engine.submitDecisions(game, {
       loanPricingLevel: Object.fromEntries(catalog.loans.filter((_, i) => game.settings.loanOffered[i]).map((p) => [p.id, 1])),

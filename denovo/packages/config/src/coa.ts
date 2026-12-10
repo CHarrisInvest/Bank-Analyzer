@@ -72,7 +72,7 @@ export const coaConfigSchema = versioned(1, {
     provision: code,
     /** What a loan sold brings over or under what was owed on it, and what reviews of loans cost. */
     loanSaleGains: code,
-    /** Loans made to be sold (07 §11), carried at the lower of cost and what they would bring; fees paid to the partners who send loans (07 §14), carried against loans until they are expensed; what other banks pay the bank for servicing the parts of loans it sold them; what the government's guarantee programs charge the lender each year (07 §13); and what selling a mortgage costs in commissions. */
+    /** Loans made to be sold (07 §11), carried at the lower of cost and what they would bring; fees paid to the partners who send loans (07 §14), carried against loans until they are expensed; what other banks pay the bank for servicing the parts of loans it sold them; what the government's guarantee programs charge the lender each year (07 §13). */
     loansHeldForSale: code,
     deferredLoanCosts: code,
     loanServicingFees: code,
@@ -82,7 +82,8 @@ export const coaConfigSchema = versioned(1, {
     interchangeIncome: code,
     cardCosts: code,
     depositNetworkFees: code,
-    loanSaleCommissions: code,
+    /** A loan officer's commission on the mortgages closed (13 §2; appendix B §6): pay, beside the salaries built from staff. */
+    loanOfficerCommissions: code,
     loanReview: code,
     /** Property taken in foreclosure (07 §8.3): what it is carried at, what its sales and write-downs gain and lose, the rent of what is let, and what foreclosing and holding cost. */
     otherRealEstateOwned: code,

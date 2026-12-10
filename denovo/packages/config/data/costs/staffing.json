@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "line": "salaries",
+  "roles": {
+    "executive": { "name": "Executive", "salary": 350000, "elasticity": 0.3 },
+    "financeOfficer": { "name": "Finance and accounting", "salary": 95000 },
+    "complianceOfficer": { "name": "Compliance and BSA officer", "salary": 130000 },
+    "riskOfficer": { "name": "Risk officer", "salary": 150000 },
+    "creditAnalyst": { "name": "Credit analyst", "salary": 95000 },
+    "underwriter": { "name": "Underwriter", "salary": 105000 },
+    "loanProcessor": { "name": "Loan processor", "salary": 62000 },
+    "commercialLender": { "name": "Commercial lender", "salary": 165000 },
+    "consumerLender": { "name": "Consumer lender", "salary": 72000 },
+    "mortgageOfficer": { "name": "Mortgage loan officer", "salary": 55000 },
+    "servicer": { "name": "Loan servicer", "salary": 62000 },
+    "opsSpecialist": { "name": "Operations specialist", "salary": 65000 },
+    "branchManager": { "name": "Branch manager", "salary": 105000 },
+    "personalBanker": { "name": "Personal banker", "salary": 62000 },
+    "teller": { "name": "Teller", "salary": 42000 },
+    "itSpecialist": { "name": "Technology specialist", "salary": 95000 },
+    "support": { "name": "Administration and support", "salary": 60000 }
+  },
+  "functions": {
+    "executive": { "name": "Executives", "roles": { "executive": 1 }, "fixed": 2, "doublings": { "from": 100000000, "each": 1 } },
+    "finance": { "name": "Finance and treasury", "roles": { "financeOfficer": 1 }, "fixed": 0.5, "perAssets": 0.006 },
+    "riskCompliance": { "name": "Risk and compliance", "roles": { "complianceOfficer": 0.8, "riskOfficer": 0.2 }, "fixed": 1, "perAssets": 0.002, "perDepositAccounts": 0.05 },
+    "creditAdministration": {
+      "name": "Credit administration",
+      "roles": { "creditAnalyst": 0.4, "underwriter": 0.2, "loanProcessor": 0.4 },
+      "fixed": 0.5,
+      "perLoans": { "residential": 0.006, "consumer": 0.012, "commercial": 0.02, "cre": 0.012, "ag": 0.02, "specialty": 0.015 }
+    },
+    "operations": {
+      "name": "Operations and servicing",
+      "roles": { "opsSpecialist": 0.6, "servicer": 0.4 },
+      "fixed": 1,
+      "perDepositAccounts": 0.12,
+      "perLoans": { "residential": 0.01, "consumer": 0.03, "commercial": 0.008, "cre": 0.004, "ag": 0.01, "specialty": 0.012 }
+    },
+    "branches": { "name": "Branches and offices", "roles": { "branchManager": 0.2, "personalBanker": 0.4, "teller": 0.4 }, "perBranch": 3, "perLoanOffice": 1, "perDepositAccounts": 0.25 },
+    "technology": { "name": "Technology", "roles": { "itSpecialist": 1 }, "fixed": 0.5, "perAssets": 0.001, "perDepositAccounts": 0.04 },
+    "support": { "name": "Administration and support", "roles": { "support": 1 }, "fixed": 0.25, "ofOthers": 0.06 }
+  },
+  "lenders": {
+    "roles": { "residential": "mortgageOfficer", "consumer": "consumerLender", "commercial": "commercialLender", "cre": "commercialLender", "ag": "commercialLender", "specialty": "commercialLender" },
+    "closesPerMonth": { "residential": 1200000, "consumer": 600000, "commercial": 1800000, "cre": 2800000, "ag": 1200000, "specialty": 1200000 },
+    "fixed": { "residential": 0.5, "consumer": 0.5, "commercial": 0.5, "cre": 0.5, "ag": 0.5, "specialty": 0.5 },
+    "perBranch": { "residential": 0.5, "consumer": 0.5, "commercial": 0.5, "cre": 0.5, "ag": 0.5, "specialty": 0.5 },
+    "perLoanOffice": { "residential": 1, "consumer": 0.5, "commercial": 1, "cre": 1, "ag": 1, "specialty": 0.5 },
+    "targetUse": 0.85,
+    "smoothing": { "up": 0.5, "down": 0.1 }
+  },
+  "commission": { "rate": 0.01, "collateral": ["residential1to4"] },
+  "pay": { "loading": 1.32, "reference": 1000000000, "elasticity": 0.085, "lowest": 0.35, "highest": 4 },
+  "wageIndex": { "exponent": 0.5, "lowest": 0.75, "highest": 1.5 },
+  "raises": { "monthOfYear": 1, "perSlack": 0.5, "lowest": 0, "highest": 0.1, "frozen": 0.03 },
+  "postures": { "lean": 0.9, "standard": 1, "generous": 1.1 },
+  "hiring": { "staffMonths": 2, "producerMonths": 3, "turnover": 0.015, "keepOver": 0.2, "severanceMonths": 3 },
+  "source": "13 §2 and appendix B §9.1. The salaries are appendix B's national bases, taken as what a bank of $1 billion pays where wages are the nation's average; the executives' $350,000 is a team's average, and the mortgage loan officer is paid 100 basis points of every first mortgage closed beside a salary of $55,000. The loading of 1.32 (taxes and benefits) is within appendix B's 1.30 to 1.40. Judgment figures: the finance, technology and support salaries, which appendix B does not name; how pay rises with a bank's size (its assets to the power of 0.085, 0.3 for executives, no less than 0.35 of a $1 billion bank's: a new bank's founders take part of their pay in warrants and options), set from the seeds, where salaries and benefits per employee rise from $91,000 in banks under $100 million to $168,000 in those of $50 to $250 billion; the wage index, a county's business payroll per employee against the nation's to the power of 0.5 (bank pay varies less than a county's mix of work); the raise each January, the last year's consumer inflation and half a point for each point unemployment stands under its natural rate (3% a year where the economy is frozen); every function's headcount and what it turns on (a new bank opens with two executives, its chief executive and chief financial officer, its chief credit officer counted among its lenders, and adds one for each doubling of its assets from $100 million), set so that a bank of $100 to $300 million in the seeds' shape staffs near their median of 0.15 employees for each $1 million of assets; what a lender closes in a month (in dollars of the bank's opening, moving with prices: three or four home loans, about twenty-five car and personal loans, a business lender's $22 million a year and a real estate lender's $34 million) and the lenders each office brings; the hiring lags (two months to fill a post, three for a lender, inside 13 §2.2's one to three and two to four), the posture's 90% and 110%, people leaving at 1.5% a month and not replaced where a function has more than it needs, and cuts only past 20% over it; what lenders are hired for rising half the way to a busier month's loans and falling a tenth of the way to a quieter one's (lenders are hired when busy and let go reluctantly), and three months' pay in severance."
+}

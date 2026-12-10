@@ -89,7 +89,6 @@ export const funnelConfigSchema = versioned(1, {
   /** A loan the bank cannot close when it is due waits: for at most `patienceMonths`, with this share of those waiting going elsewhere each month. */
   pipeline: z.strictObject({ patienceMonths: z.number().int().min(0).max(12), falloutPerMonth: share }),
   /** Dollars of loans one office closes in a month, by kind of office and of loan. */
-  capacity: z.strictObject({ branch: perFamily(z.number().min(0)), lpo: perFamily(z.number().min(0)), source: z.string().min(1) }),
   terms: z.array(term).refine((terms) => new Set(terms.map((t) => t.id)).size === terms.length, 'term ids must be unique'),
   /** The index the floating part of a loan follows, where a term has a product that comes at a fixed rate lent at a floating one: it starts as far under the fixed rate as the index is under the product's benchmark, and moves with the index month by month. */
   floatingIndex: z.enum(BENCHMARKS),

@@ -29,6 +29,12 @@ export interface MarketAssets {
    * Without them every county stands at its area's median.
    */
   readonly incomes?: { readonly median: ColumnArray; readonly households: ColumnArray };
+  /**
+   * By county, from `markets/county-features.*`: business payroll and employment, a year. What a
+   * county's pay stands at against the nation's sets the bank's pay there (13 §2.1). Without them
+   * every county pays the nation's average.
+   */
+  readonly wages?: { readonly payroll: ColumnArray; readonly employment: ColumnArray };
 }
 
 /** Who a holder of deposits in a county is: a bank with offices there, a credit union with offices there, or all banks reaching it through one channel. */

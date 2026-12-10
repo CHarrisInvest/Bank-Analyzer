@@ -29,6 +29,7 @@ import { brokeredAllowed } from '../bank/wholesale';
 import { participationsView, programsView, type ParticipationsView, type ProgramsView } from './programs-views';
 import { creditQualityView, vintagesView, type CreditQualityView, type VintagesView } from './credit-views';
 import { lendingView, type LendingView } from './lending-views';
+import { staffView, type StaffView } from './staffing';
 import { materialLoansView, type MaterialLoansView } from './material-views';
 import { countyProcesses, workoutsView, type WorkoutsView } from './workouts';
 import type { Invariant } from '../core/invariants';
@@ -172,6 +173,8 @@ export interface Engine {
   lending(state: GameState): LendingView;
   /** Lending > Material loans: the loans kept one by one. */
   materialLoans(state: GameState): MaterialLoansView;
+  /** Operations > Staffing: the people each function's work calls for and has, the lenders by kind of loan, and what they are paid. */
+  staff(state: GameState): StaffView;
   /** Lending > Workouts and OREO: loans in foreclosure and on modified terms, the property the bank holds, and how each is worked out. */
   workouts(state: GameState): WorkoutsView;
   /** What the policies of lending and credit would read if the coming month were decided now (26 §10). */
@@ -454,6 +457,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     creditQuality: (state) => creditQualityView(catalog, regional, franchise, state),
     vintages: (state) => vintagesView(catalog, calendar, state),
     lending: (state) => lendingView(catalog, calendar, regional, franchise, state),
+    staff: (state) => staffView(catalog, markets, state),
     materialLoans: (state) => materialLoansView(catalog, calendar, markets, state, sellersFor(state.setup.homeState)),
     workouts: (state) => workoutsView(catalog, calendar, markets, processes, franchise, state),
     loanSales: (state) => loanSalesView(catalog, regional, franchise, state),

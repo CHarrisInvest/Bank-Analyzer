@@ -229,6 +229,10 @@ export async function loadGameData(fetcher: Fetcher): Promise<GameData> {
   // What the Community Reinvestment Act reads of the counties: each one's median household income against its metropolitan area's, or its state's.
   const medianIncome = features('medianHouseholdIncome', true);
   if (markets && medianIncome) markets = { ...markets, ...(metros ? { metros } : {}), incomes: { median: medianIncome as ColumnArray, households: households as ColumnArray } };
+  // What staffing reads of the counties: what each one's businesses pay against the nation's.
+  const payroll = features('businessPayroll', true);
+  const employment = features('businessEmployment', true);
+  if (markets && payroll && employment) markets = { ...markets, wages: { payroll: payroll as ColumnArray, employment: employment as ColumnArray } };
 
   const banksBased = new Uint32Array(count);
   const taken = new Set<string>();

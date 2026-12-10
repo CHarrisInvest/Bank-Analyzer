@@ -11,7 +11,11 @@
  * whose deposits are nearest to --county-deposits), --capital, --pre-opening, --name, --data
  * (folder of shipped data assets), --save, --load, --no-check (skip the invariants), --industry
  * (a line each year on what the other banks earned), --funnel (a line each year on the month's
- * applications, approvals and loans, and the use of its lenders), --open
+ * applications, approvals and loans, and the use of its lenders), --staff (a line each year on
+ * the bank's people by function, its lenders and their pay), --posture (lean, standard or
+ * generous for every function, or function:posture,... for those named), --freeze (a hiring
+ * freeze from the first month), --lenders (lenders held whatever the work calls for:
+ * family:count,...), --open
  * (offices to open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:06085@24; the
  * county is a five-digit code, or "home"; the month counts from the first month played), --program
  * (the modification program for every loan type it is for, by id: forbearance, extension,
@@ -112,6 +116,8 @@ import {
   HEDGE_INSTRUMENTS,
   INVEST_METHODS,
   SPARE_CASH_USES,
+  STAFF_FUNCTIONS,
+  STAFF_POSTURES,
   type EconomicVolatility,
   type FundingStep,
   type HedgeInstrument,
@@ -139,7 +145,10 @@ const USAGE = [
   '--volatility (calm, historical,',
   'turbulent), --state, --county-deposits, --capital, --pre-opening, --name, --data (folder of',
   'shipped data assets), --save, --load, --no-check (skip the invariants), --industry (a line',
-  'each year on what the other banks earned), --open (offices to',
+  'each year on what the other banks earned), --staff (a line each year on the bank\u2019s people by',
+  `function, its lenders and their pay), --posture (${STAFF_POSTURES.join(', ')} for every function, or`,
+  'function:posture,... for those named), --freeze (a hiring freeze), --lenders (lenders held whatever',
+  'the work calls for: family:count,...), --open (offices to',
   'open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:home@24), --program (the',
   'modification program for every loan type it is for, by id), --dispose (how property taken is',
   'disposed of, by id; either takes credit administration by hand), --sell (share of saleable',
@@ -228,6 +237,10 @@ const { values: args } = parseArgs({
     'no-check': { type: 'boolean', default: false },
     industry: { type: 'boolean', default: false },
     funnel: { type: 'boolean', default: false },
+    staff: { type: 'boolean', default: false },
+    posture: { type: 'string' },
+    freeze: { type: 'boolean', default: false },
+    lenders: { type: 'string' },
     credit: { type: 'boolean', default: false },
     budgets: { type: 'boolean', default: false },
     profit: { type: 'boolean', default: false },
@@ -390,6 +403,22 @@ function open(): GameState {
 }
 
 const state = open();
+// Staffing: a posture for every function or for those named (function:posture), a hiring freeze, and lenders held by kind of loan (family:count).
+if (args.posture !== undefined || args.freeze || args.lenders !== undefined) {
+  const postures: Record<string, string> = {};
+  for (const entry of (args.posture ?? '').split(',').map((part) => part.trim()).filter(Boolean)) {
+    const [first, second] = entry.split(':');
+    if (second === undefined) for (const id of STAFF_FUNCTIONS) postures[id] = first as string;
+    else postures[first as string] = second;
+  }
+  const lenders: Record<string, number> = {};
+  for (const entry of (args.lenders ?? '').split(',').map((part) => part.trim()).filter(Boolean)) {
+    const [family, count] = entry.split(':');
+    lenders[family as string] = Number(count);
+  }
+  const result = engine.submitDecisions(state, { staffing: { ...(Object.keys(postures).length > 0 ? { postures } : {}), ...(args.freeze ? { hiringFreeze: true } : {}), ...(Object.keys(lenders).length > 0 ? { lenders } : {}) } } as never);
+  if (!result.ok) fail(`staffing refused: ${result.issues.map((issue) => `${issue.control} ${issue.code}`).join(', ')}`);
+}
 if (args.program !== undefined || args.dispose !== undefined) {
   // The program and the way of disposing, for every loan type each is for.
   const { programs, dispositions } = workoutsConfig;
@@ -537,7 +566,7 @@ const funded = { fedFunds: 0, advances: 0, repurchase: 0, discountWindow: 0, len
 const held = { scheduled: 0, prepaid: 0, exempt: 0, realized: 0, transferred: 0, reclassified: 0 };
 /** With --hedges: what the hedges settled, cost in premiums and brought when closed, the interest on the cash posted for them, and what forward sales of mortgages delivered and came to, over the run and over the year so far, dollars. */
 const hedged = { game: { interest: 0, premiums: 0, released: 0, collateral: 0, closed: 0, delivered: 0, forwardGain: 0 }, year: { interest: 0, premiums: 0, released: 0, collateral: 0, closed: 0, delivered: 0, forwardGain: 0 } };
-const dealt = { made: 0, sold: 0, gain: 0, commission: 0, partnerLent: 0, partnerFees: 0, guaranteeFees: 0, bought: 0, declined: 0, diligence: 0, servicing: 0 };
+const dealt = { made: 0, sold: 0, gain: 0, partnerLent: 0, partnerFees: 0, guaranteeFees: 0, bought: 0, declined: 0, diligence: 0, servicing: 0 };
 const millions = (cents: number) => (cents / 1e8).toFixed(1).padStart(10);
 const percent = (ratio: number) => `${(ratio * 100).toFixed(1)}%`.padStart(10);
 const headings = ['Assets', 'Loans', 'Deposits', 'Equity', 'NI (12m)', 'Leverage', 'Fed funds', '10-year', 'Unemploy.'].map((h) => h.padStart(10)).join('');
@@ -713,7 +742,6 @@ while (ran < months && state.status === 'active') {
     dealt.made += sales.made;
     dealt.sold += sales.sold;
     dealt.gain += sales.gain;
-    dealt.commission += sales.commission;
     dealt.partnerLent += partners.partnerLent;
     dealt.partnerFees += partners.partnerFees;
     dealt.guaranteeFees += partners.guaranteeFees;
@@ -795,6 +823,14 @@ while (ran < months && state.status === 'active') {
       const use = view.capacity.filter((entry) => entry.closed > 0 || entry.waiting > 0).map((entry) => `${entry.family} ${((entry.closed / entry.perMonth) * 100).toFixed(0)}%`).join(', ');
       const m = (dollars: number) => `${(dollars / 1e6).toFixed(2)}M`;
       console.log(`${''.padEnd(16)}the funnel: applied ${m(total((p) => add(p.applications)))}, approved ${m(total((p) => add(p.approved)))}, taken ${m(total((p) => add(p.booked)))}, closed ${m(total((p) => p.closed))}, waiting ${m(total((p) => p.waiting))}, left ${m(total((p) => p.waitedOut))}; lenders in use: ${use || 'none'}`);
+    }
+    // With --staff: the bank's people by function, its lenders and what they are paid.
+    if (args.staff) {
+      const view = engine.staff(state);
+      const people = view.functions.map((entry) => `${entry.id} ${entry.onStaff.toFixed(1)}`).join(', ');
+      const lenders = view.lenders.filter((entry) => entry.onStaff > 0).map((entry) => `${entry.family} ${entry.onStaff.toFixed(1)} of ${entry.required.toFixed(1)} needed (${entry.use === null ? 'idle' : `${(entry.use * 100).toFixed(0)}% used`})`).join(', ');
+      console.log(`${''.padEnd(16)}staff: ${view.total.people.toFixed(1)} people (${view.total.perMillionAssets === null ? '–' : view.total.perMillionAssets.toFixed(3)} for each $1M of assets), $${(view.total.annual / 1e6).toFixed(2)}M a year, $${((view.total.payEach ?? 0) / 1e3).toFixed(0)}K each; pay index ${view.payIndex.toFixed(3)}, prices ${view.prices.toFixed(3)}, wage index ${view.wageIndex.head.toFixed(2)}`);
+      console.log(`${''.padEnd(16)}       ${people}; lenders: ${lenders || 'none'}; last month commissions $${(view.month.commission / 1e3).toFixed(0)}K, severance $${(view.month.severance / 1e3).toFixed(0)}K`);
     }
     // With --deposits: whose the bank's deposits are at the year's end, and what of them is over the insurance limit.
     if (args.deposits) {
@@ -962,7 +998,7 @@ console.log(`Workouts: ${thousands(workouts.inForeclosure)} of loans in foreclos
   const sales = engine.loanSales(state);
   const programs = engine.programs(state);
   const parts = engine.participations(state);
-  console.log(`Loan sales: $${(dealt.made / 1e6).toFixed(1)}M of mortgages made for sale, $${(dealt.sold / 1e6).toFixed(1)}M sold for a gain of ${thousands(dealt.gain)}, with ${thousands(dealt.commission)} of commissions paid; ${thousands(sales.totals.heldForSale)} held for sale; margin today ${(sales.market.margin * 1e4).toFixed(0)} bp.`);
+  console.log(`Loan sales: $${(dealt.made / 1e6).toFixed(1)}M of mortgages made for sale, $${(dealt.sold / 1e6).toFixed(1)}M sold for a gain of ${thousands(dealt.gain)}; ${thousands(sales.totals.heldForSale)} held for sale; margin today ${(sales.market.margin * 1e4).toFixed(0)} bp.`);
   console.log(`Programs: ${programs.approvals.filter((approval) => approval.standing === 'held').map((approval) => approval.label).join(', ') || 'no approval'}; guarantors paid ${thousands(dealt.guaranteeFees)}; ${programs.programs.length} partner programs, $${(dealt.partnerLent / 1e6).toFixed(1)}M lent through them for ${thousands(dealt.partnerFees)} in fees (${thousands(programs.totals.feesNotExpensed)} not yet expensed).`);
   for (const program of programs.programs) console.log(`  ${program.name.padEnd(34)}${program.productName.padEnd(30)} lent $${(program.lent / 1e6).toFixed(1)}M; early defaults reported ${program.history.toFixed(2)}, seen ${program.seen === null ? 'none yet' : program.seen.toFixed(2)}`);
   console.log(`Participations: $${(dealt.bought / 1e6).toFixed(1)}M bought (${thousands(dealt.declined)} walked away from, ${thousands(dealt.diligence)} spent looking), $${(parts.bought.total / 1e6).toFixed(1)}M held; other banks hold ${thousands(parts.sold.othersHold)} of loans the bank services, for ${thousands(dealt.servicing)} in fees.`);

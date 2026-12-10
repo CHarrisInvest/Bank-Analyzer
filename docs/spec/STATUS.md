@@ -7,12 +7,11 @@ The one page a new session reads to pick the work up. It is updated in every sta
 **As of 2026-12-10, Phase 6 is complete** (stages 1 to 13: capital in full; CAMELS and examinations; compliance programs,
 concentrations and findings; enforcement, prompt corrective action and the de novo period; CRA; applications and charters;
 assessments, the fund, thresholds and step costs; failure and resolution; the tail of the other banks' losses in a downturn;
-Policy and Delegated modes; screens; acceptance; the other banks' capital over a long game). Stages 1 to 12 were merged into `de-novo`
-(pull requests #377 to #386; #386 as `4878d60`). Stage 13 waits in pull request #387 into `de-novo` to be merged (the log, "Phase 6
-stage 13: the other banks' capital over a long game"); its checks passed on GitHub. **Its 30 seeds of 20 years meet the failure bands in both decades**, which closes
-Phase 6's acceptance: each other bank now keeps its capital with its growth, a buyer of a failed bank stays well capitalized, and the
-other banks' allowance reads the credit model's outlook as no more than 30 times the start's, the cause of acceptance's bursts (6.13.6).
-**Next is the Phase 7 plan**, once the owner says so.
+Policy and Delegated modes; screens; acceptance; the other banks' capital over a long game), all merged into `de-novo` (pull requests
+#377 to #387; #387 as `f47da31`). **The Phase 7 plan is written and answered** (the log, "Phase 7 plan" and "Owner's decisions on the
+Phase 7 plan", 2026-12-10: eleven stages, ten decisions each taken as recommended, `OWNER_DECISIONS.md` 7.P1 to 7.P10), and **Phase 7
+stage 1, staff, is done** in the same session (the log, "Phase 7 stage 1: staff"): it waits in pull request #388 into `de-novo` to
+be merged; its checks passed on GitHub. **Next is Phase 7 stage 2, premises, vendors and back office**, in a fresh session.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -30,6 +29,7 @@ one pass for each phase.
 | 4 Lending and credit depth | Complete (acceptance record in the log) |
 | 5 Deposits, liquidity, asset and liability management | Complete (acceptance record in the log, "Phase 5 stage 12") |
 | 6 Regulation | Complete (acceptance record in the log, "Phase 6 stage 12", closed by "Phase 6 stage 13") |
+| 7 Customers, marketing, operations | Plan answered (the log, "Phase 7 plan", 2026-12-10); stage 1 done, its checks passed on GitHub, waiting to be merged (#388) |
 
 Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 stage 11", and
 "The cleanup stage before Phase 5"). Phase 5 followed the plan in the log, "Phase 5 plan"
@@ -76,6 +76,19 @@ Phase 6 follows the plan in the log, "Phase 6 plan" (2026-12-08), as the owner a
 
 The checks on GitHub passed for stage 1's commit (`f1094ad6`) on pull request #377: "De Novo checks" and "Checks". For stage 2 they failed on its first commit (`3fdace24`, the forecast's speed test at 170 ms against 150) and passed on the second (`f663591f`), which made the forecast faster. They passed for stage 3's commit (`d2207d8`) on pull request #378: "De Novo checks" and "Checks". They passed for stage 4's commit (`8c77cd1`) on pull request #379: "De Novo checks" and "Checks". They passed for stage 5's commit (`920ed6e`) on pull request #380: "De Novo checks" and "Checks"; it was merged into `de-novo` as `d1cf695`, whose checks passed too. They passed for stage 6's commit (`26856ec`) on pull request #381: "De Novo checks" and "Checks"; it was merged into `de-novo` as `16307a8`. They passed for stage 7's commit (`f458dca`) on pull request #382: "De Novo checks" and "Checks"; "De Novo checks" then failed on the next (`6cd414c`, which changed `STATUS.md` alone) on a property test of the funding waterfall that drew a case it had never met: selling all that no pledge held, just after an advance took the last of its room, left the pledge a cent short. The waterfall was mended in the commit after, and the edge given a test of its own; pull request #382 was merged into `de-novo` as `4f28082`, whose "De Novo checks" passed. They passed for stage 8's commit (`5432802`) on pull request #383: "De Novo checks" and "Checks". They passed for stage 9's commit (`e4283fc`) on pull request #384: "De Novo checks" and "Checks". They passed for stage 10's commit (`8db2af6`) on the same pull request: "De Novo checks" and "Checks". They passed for stage 11's commit (`74529af`) on pull request #385: "De Novo checks" and "Checks". They passed for stage 12's commit (`a90f67e`) on pull request #386: "De Novo checks" and "Checks"; it was merged into `de-novo` as `4878d60`, whose "De Novo checks" passed too. They passed for stage 13's commit (`db95e41`) on pull request #387: "De Novo checks" and "Checks".
 
+Phase 7 follows the plan in the log, "Phase 7 plan" (2026-12-10), as the owner answered it.
+
+| Stage | What | Commit |
+|---|---|---|
+| 1 | Staff: roles and pay by size, place and year; each function's people from the bank's size and books, hired with lags, left to turnover, cut with severance; postures, a hiring freeze and lenders held; salaries and benefits built from staff; what lenders close bounds what closes (4.P4, 4.5.1); a loan officer's commission on every first mortgage closed (4.9.2) | `7fb7149` (pull request #388, waiting to be merged) |
+
+The checks on GitHub passed for stage 1's commit (`7fb7149`) on pull request #388: "De Novo checks" and "Checks".
+
+Phase 7 stage 1 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, 1,522 unit tests, 40
+browser tests; every calibration as before (the forced runs' bank built to the pattern of 2023 still closed for liquidity); the
+ten-year game a new game (`471feef0a0daea21`), $0.13M in the quarter to June 2029 (it was $0.55M), at 229 and 244 ms a month against
+the commit before's 235 and 240 turn about, a forecast in 92 ms and a save of 24.7 MB. Saves are version 47.
+
 Stage 13 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 10 of 11 steps, and the unit tests run again once a
 test of runs was mended (it set a bank $60M short of capital beside its calm twin, and the short one now holds its growth; it decides as a replay), 1,506
 unit tests, 40 browser tests; both backtests (the other banks' leverage 37.8% in band; the middle bank's betas 0.39 rising and 0.24
@@ -107,22 +120,26 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
-**The Phase 7 plan** (`23_roadmap.md`, Phase 7: customers, marketing, operations), once the owner says so. As `CLAUDE.md` §8.2 has
-it, a phase begins with a plan entry in the design log (scope, order of work, decisions for the owner) and proceeds once the owner has
-answered; its stages each in a fresh session (§8.10), its screens in one stage before its acceptance (§8.11). What Phase 7 inherits is
-in the list below ("Phase 7"): the staff behind the thresholds' step costs and the CFPB's supervision, fee schedules and account
-features, the costs of making and selling a mortgage, and operating costs built from staff, premises and vendors with efficiency
-ratios held to peer medians, which the other banks' return on assets (over `22` §4's 1.5% in a game's second decade, 6.13.8) waits
-on too. Where a setting, a step of the month, a config file and a decision screen are added is in `CLAUDE.md` §8.7.
+**Phase 7 stage 2, premises, vendors and back office** (the log, "Phase 7 plan", order of work 2), in a fresh session (`CLAUDE.md`
+§8.10): each office's and the headquarters' occupancy at the county's price of space (`priceParityHousing` in the county features),
+headquarters' capacity and crowding; the core, digital and loan origination platforms at their tiers' prices by account, user and
+application; outsourced functions; board fees; the compliance programs' standard and the thresholds' yearly costs as staff and
+vendors; the fitted lines retired but marketing's, and every cost fitted to the peer medians by size. Stage 1 leaves it a default
+bank that earns $0.13M in the quarter to June 2029 (the chain's check holds a profit), and a commercial bank $0.07M: the other lines'
+fixed amounts (5.12.1) were fitted beside a cheaper salaries line, and the refit is the place to restore the margin. Then stages 3 to
+11 as the plan lists them, the screens in stage 10 (§8.11). Where a setting, a step of the month, a config file and a decision screen
+are added is in `CLAUDE.md` §8.7.
 
 ### Left for later phases
 
 - Phase 11: department heads' recommendations of what always asks, through the inbox (6.10.5).
-- Phase 7: the staff behind the thresholds' step costs and the CFPB's supervision, which are costs on the operating lines until then (6.7.6); a loan term that requires a deposit relationship (`07` §3.3; 5.7.13); fee schedules, account features and satisfaction (fees are a level until then); what making a mortgage costs in staff, and the commission on one sold (4.9.2);
-  whether each loan product takes only its own share of its market (4.11.3). Operating costs
-  are a fixed amount and rates on balances, fitted roughly to banks of like size at Phase 5's
-  acceptance (5.12.1); Phase 7 builds them from staff, premises and vendors and holds efficiency
-  ratios to peer medians.
+- Phase 7, by the plan's stages: the staff behind the thresholds' step costs and the CFPB's supervision (6.7.6) and the compliance
+  programs' staff (6.P4), stage 2; operating costs built from premises and vendors, efficiency held to peer medians (5.12.1), stages
+  2 and 8; a function held lean for long read by examiners, and the errors a lean posture brings, stage 6; a posture's effect on
+  service, stage 4 (7.1.9); a loan term that requires a
+  deposit relationship (5.7.13) and whether each loan product takes only its own share of its market (4.11.3), stage 3; fee
+  schedules, account features and satisfaction, stage 4; the other banks' return on assets in a game's second decade (6.13.8),
+  stage 8.
 - Phase 8: the other banks raising capital, which a bank whose capital counts the marks on its securities needs in a sharp rise in
   rates (6.13.8; its plan holds its payout and growth, and no more).
 - Phase 10: resolving the largest banks through a bridge bank, where no bank is twice the size of the one failing (6.13.8).
@@ -152,8 +169,23 @@ on too. Where a setting, a step of the month, a config file and a decision scree
 
 ## Waiting on the owner
 
-**The owner says when the Phase 7 plan begins** (`CLAUDE.md` §8.2: a plan entry in the log, its decisions answered before the
-first stage). Phase 6 stage 13 took eight decisions as it recommended (`OWNER_DECISIONS.md` 6.13.1 to 6.13.8), which are the owner's to
+The Phase 7 plan's ten decisions were answered by the owner, each as recommended (2026-12-10; `OWNER_DECISIONS.md` 7.P1 to 7.P10).
+**Phase 7 stage 1 waits in pull request #388 into `de-novo` to be merged; its checks passed on GitHub.** It took ten decisions as it recommended (`OWNER_DECISIONS.md`
+7.1.1 to 7.1.10), which are the owner's to read and to overturn. The first to read:
+
+- **7.1.6: what lenders can close bounds what closes, not what borrowers ask** (4.5.1 reconsidered). The cap of the bank's pull in
+  each county at its lenders' capacity held a new bank's loans a quarter lower through its first three years once lenders were staff,
+  since what is asked is about twice what closes; it is removed, and what lenders cannot close waits and goes elsewhere as before.
+- **7.1.10: the default game's quarter to June 2029 falls from $0.55M to $0.13M** (a commercial bank's from $0.46M to $0.07M): a new
+  bank's staff cost more than the fitted line did, and stage 2 refits every cost. The browser test of a new game now holds the plan's
+  verdict at $15M and $60M only: its commercial bank, which reaches $406M in three years in its invented market, ends the plan at
+  7.67% leverage at the default $30M (8.06% before).
+
+The others: 7.1.1 sets pay by size and place; 7.1.2 the functions; 7.1.3 the January raise; 7.1.4 hiring, turnover and cuts; 7.1.5
+lenders and what one closes; 7.1.7 the commission on every first mortgage closed (4.9.2 answered); 7.1.8 the settings, the player's own
+until stage 9; 7.1.9 what is left to later stages.
+
+Phase 6 stage 13 took eight decisions as it recommended (`OWNER_DECISIONS.md` 6.13.1 to 6.13.8), which are the owner's to
 read and to overturn. Two depart from what 6.12.6 set and are the first to read:
 
 - **6.13.6: the other banks' allowance reads the credit model's outlook as no more than 30 times the start's.** Acceptance's bursts of
@@ -376,7 +408,9 @@ reasons, or because a step could not run, is listed here until it is done.
   2026-12-07; `OWNER_DECISIONS.md` W12). The reference images in
   `denovo/apps/web/e2e/snapshots/` were taken with Edge on Windows and are compared only there,
   so a cloud session cannot retake them. Delete the files there, run
-  `pnpm --filter @denovo/web e2e:update` and look at the new images. Phase 6 stage 13 added two figures to Industry > Supervision's
+  `pnpm --filter @denovo/web e2e:update` and look at the new images. Phase 7 stage 1 changed three sentences (Lending > Loan sales on
+  the loan officer's commission, Pipeline and Programs on what lenders close) and the figures of every game, whose costs are now built
+  from staff; a new game's plan shows a commercial bank's leverage lower. Phase 6 stage 13 added two figures to Industry > Supervision's
   "Problem banks and capital" (the banks paying out less under their capital target, and those growing more slowly further under
   it), and a game in the county markets differs in its figures as the other banks hold their dividends. Phase 6 stage 12 changed one sentence: Risk > Regulatory
   status's note under enforcement says a report lifts no action while a finding stands past its deadline. Phase 6 stage 11 changed every screen in a game: the

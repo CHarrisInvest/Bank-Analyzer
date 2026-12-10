@@ -73,6 +73,8 @@ export interface LoanBook {
   booked: Float64Array;
   /** This month, by product, cents: loans that waited for the bank to have room to close them and went elsewhere. */
   waitedOut: Float64Array;
+  /** This month, by kind of loan in the order of `catalog.families`, cents: what was ready to close, whether or not the bank's lenders had room for it; what lenders are hired for (`game/staffing.ts`). */
+  ready: Float64Array;
   /** Per product: what borrowers drew on their commitments this month, cents; below zero where lines were paid down. */
   drawn: Float64Array;
   /** The loans kept one by one (07 §10): records of single loans, each a slice of its cohort in the grid. */
@@ -179,6 +181,7 @@ export function createLoanBook(catalog: Catalog): LoanBook {
     approved: new Float64Array(rows),
     booked: new Float64Array(rows),
     waitedOut: perProduct(),
+    ready: new Float64Array(catalog.families.length),
     drawn: perProduct(),
     material: createMaterialBook(products),
     workouts: createWorkoutBook(products),
@@ -348,6 +351,7 @@ export function advancePipeline(catalog: Catalog, book: LoanBook, plan: Closings
     const family = catalog.loanFamily[p] as number;
     wanted[family] = (wanted[family] as number) + ready;
   }
+  book.ready.set(wanted);
   for (let row = 0; row < rows; row++) {
     const p = (row / tiers) | 0;
     const base = row * slots;

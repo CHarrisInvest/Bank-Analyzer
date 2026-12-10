@@ -19,7 +19,7 @@ import { originate } from '../kernels/loan-kernels';
 import type { RegionalModel } from '../regional/model';
 import { allowanceBasis, createConditionsWork, playerConditions } from './credit';
 import type { FranchiseModel } from './franchise';
-import { lendingCapacityOf } from './network';
+import { lendingCapacityOf } from './staffing';
 import type { GameState } from './state';
 
 const CENTS = 100;
@@ -226,7 +226,7 @@ export function lendingView(catalog: Catalog, calendar: Calendar, regional: Regi
       returns,
     };
   });
-  const perMonth = lendingCapacityOf(catalog, state.franchise);
+  const perMonth = lendingCapacityOf(catalog, state);
   const guest = state.franchise;
   return {
     tiers: tiers.labels.map((label, t) => ({ label, consumer: tiers.consumer.names[t] ?? '', commercial: tiers.commercial.names[t] ?? '' })),
