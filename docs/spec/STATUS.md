@@ -10,10 +10,9 @@ assessments, the fund, thresholds and step costs; failure and resolution; the ta
 Policy and Delegated modes; screens; acceptance; the other banks' capital over a long game), all merged into `de-novo` (pull requests
 #377 to #387; #387 as `f47da31`). **The Phase 7 plan is written and answered** (the log, "Phase 7 plan" and "Owner's decisions on the
 Phase 7 plan", 2026-12-10: eleven stages, ten decisions each taken as recommended, `OWNER_DECISIONS.md` 7.P1 to 7.P10). **Phase 7
-stages 1 and 2, staff and premises, vendors and back office,** are merged into `de-novo` (pull requests #388 and #389; #389 as
-`e1d2a7a`). **Phase 7 stage 3, customers, is done** (the log, "Phase 7 stage 3: customers"), in the session that did stage 2 at the
-owner's word: it waits in pull request #390 into `de-novo` to be merged; its checks passed on GitHub. **Next is Phase 7 stage 4, satisfaction, fees and features**, in
-a fresh session.
+stages 1 to 3, staff, premises, vendors and back office, and customers,** are merged into `de-novo` (pull requests #388 to #390; #390
+as `9d528a3`). **Phase 7 stage 4, satisfaction, fees and features, is done** (the log, "Phase 7 stage 4: satisfaction, fees and
+features"): it waits in a pull request into `de-novo` to be merged. **Next is Phase 7 stage 5, marketing and brand**, in a fresh session.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -31,7 +30,7 @@ one pass for each phase.
 | 4 Lending and credit depth | Complete (acceptance record in the log) |
 | 5 Deposits, liquidity, asset and liability management | Complete (acceptance record in the log, "Phase 5 stage 12") |
 | 6 Regulation | Complete (acceptance record in the log, "Phase 6 stage 12", closed by "Phase 6 stage 13") |
-| 7 Customers, marketing, operations | Plan answered (the log, "Phase 7 plan", 2026-12-10); stages 1 to 3 done (stages 1 and 2 merged, #388 and #389; stage 3's checks passed on GitHub, waiting to be merged, #390) |
+| 7 Customers, marketing, operations | Plan answered (the log, "Phase 7 plan", 2026-12-10); stages 1 to 4 done (stages 1 to 3 merged, #388 to #390; stage 4 waiting to be merged) |
 
 Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 stage 11", and
 "The cleanup stage before Phase 5"). Phase 5 followed the plan in the log, "Phase 5 plan"
@@ -84,12 +83,19 @@ Phase 7 follows the plan in the log, "Phase 7 plan" (2026-12-10), as the owner a
 |---|---|---|
 | 1 | Staff: roles and pay by size, place and year; each function's people from the bank's size and books, hired with lags, left to turnover, cut with severance; postures, a hiring freeze and lenders held; salaries and benefits built from staff; what lenders close bounds what closes (4.P4, 4.5.1); a loan officer's commission on every first mortgage closed (4.9.2) | `7fb7149` (pull request #388, merged as `e0f93f4`) |
 | 2 | Premises, vendors and back office: every line but marketing built from what the bank runs on; each office's space at its county's price, the head office's seats leased with its people and crowding; the core, digital and loan origination platforms by account, user and application; five back-office functions bought or run in-house, with their quality; the board, insurance and what each person and account costs; the compliance programs and the thresholds part people, part vendors (6.P4, 6.7.6) | `cdda030` (pull request #389, merged as `e1d2a7a`) |
-| 3 | Customers: households and businesses counted from the bank's balances, with what each kind holds, products each and the primary share; won, lost and sold to by the bank's bankers and lenders; what they are sold, and a business borrower's checking money under a deposit relationship (5.7.13), drawn through the bank's pull; relationships slowing attrition and softening a rate gap; a customer's value; 4.11.3 kept | `0d62787`, `35284ee` (pull request #390, waiting to be merged) |
+| 3 | Customers: households and businesses counted from the bank's balances, with what each kind holds, products each and the primary share; won, lost and sold to by the bank's bankers and lenders; what they are sold, and a business borrower's checking money under a deposit relationship (5.7.13), drawn through the bank's pull; relationships slowing attrition and softening a rate gap; a customer's value; 4.11.3 kept | `0d62787`, `35284ee` (pull request #390, merged as `9d528a3`) |
+| 4 | Satisfaction, fees and features: retail and commercial scores moving toward targets from nine drivers at 11 §2's pace, shocks, the thresholds told; what a score does to attrition, a rate gap, the pull on deposits and loans, cross-sell, loans refinanced elsewhere, a run's severity and complaints; fee schedules with presets in place of levels, ATM fees reimbursed, opening bonuses and five digital features; primary customers' checking balances (7.3.4); the other banks' satisfaction as a change from the start | (waiting to be merged) |
 
 The checks on GitHub passed for stage 1's commit (`7fb7149`) on pull request #388: "De Novo checks" and "Checks". They passed for
 stage 2's commit (`cdda030`) on pull request #389: "De Novo checks" and "Checks". For stage 3 "De Novo checks" failed on its first
 commit (`0d62787`): a test set the engine's power beside the platform's exactly, which differ in the last bit between machines; it
 compares them to twelve places since, and the checks passed for `35284ee` on pull request #390: "De Novo checks" and "Checks".
+
+Phase 7 stage 4 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, 1,568 unit tests, 40
+browser tests; every calibration as before (the forced runs' bank built to the pattern of 2023 closed for liquidity in May 2032, as before);
+the ten-year game a new game (`99a0bc96a1a0d72b`), $0.11M in the quarter to June 2029 (it was $0.12M: a consumer bank now opens at Low
+fees), its satisfaction 64 to 65 every year, at 267 and 244 ms a month against the commit before's 256 and 281 turn about, a forecast
+alone in 124 ms against 126 and a save of 24.7 MB. Saves are version 50.
 
 Phase 7 stage 3 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, 1,549 unit tests, 40
 browser tests; every calibration as before (the forced runs' bank built to the pattern of 2023 still closed for liquidity); the
@@ -138,26 +144,28 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
-**Phase 7 stage 4, satisfaction, fees and features** (the log, "Phase 7 plan", order of work 4), in a fresh session (`CLAUDE.md`
-§8.10): retail and commercial scores, their target from the drivers, their pace (4.4% of the gap a month rising, 7.2% falling) and
-shocks; their effects on attrition of deposits and loans, attraction, cross-sell (stage 3's propensities), rate sensitivity, run
-severity and complaints, with the thresholds logged; fee schedules in place of levels, with presets; the other banks' satisfaction as a
-change from the start. Stage 3 leaves the default bank earning $0.12M in the quarter to June 2029 and a commercial bank $0.03M;
-customers' primary relationships wait for stage 4's features to raise their checking balances (7.3.4). Then stages 5 to 11 as the plan
-lists them, the screens in stage 10 (§8.11). Where a setting, a step of the month, a config file and a decision screen are added is in
-`CLAUDE.md` §8.7.
+**Phase 7 stage 5, marketing and brand** (the log, "Phase 7 plan", order of work 5), in a fresh session (`CLAUDE.md` §8.10): channels
+and their fit to products; adstock, the Hill response and channel prices that rise with every bank's spend in a media market (7.P5);
+brand at county, metropolitan and national levels; lead quality; the other banks' budgets from their filings; simple and advanced
+settings; CAC, household value and payback as read models with noise and last-touch attribution; the compliance overlay. Marketing and
+brand join satisfaction in the attraction (stage 4 left them out, and the other banks' satisfaction moves only with public actions and
+runs until then: 7.4.8); marketing's part in cross-sell (7.3.2) and a customer's value set against what it costs to win (7.3.5); the
+marketing line retires. Stage 4 leaves the default bank earning $0.11M in the quarter to June 2029 (at Low fees) and a commercial bank
+$0.09M. Then stages 6 to 11 as the plan lists them, the screens in stage 10 (§8.11). Where a setting, a step of the month, a config file
+and a decision screen are added is in `CLAUDE.md` §8.7.
 
 ### Left for later phases
 
 - Phase 11: department heads' recommendations of what always asks, through the inbox (6.10.5).
 - Phase 7, by the plan's stages: the other banks' costs and efficiency held to peer medians (5.12.1), stage 8; a function held lean
-  for long read by examiners, the errors a lean posture brings, the platforms' tiers as choices and the back office's quality read by
-  examiners and in incidents, stage 6; the head office as the player's, buying and building premises, an office's fit-out
-  capitalized and crowding's turnover cost, stage 7 (7.2.3, 7.2.8); a posture's effect on
-  service, stage 4 (7.1.9); fee schedules, account features and satisfaction, satisfaction's part in cross-sell and primary
-  customers' checking balances, stage 4 (7.3.2, 7.3.4); CRM and marketing's part in cross-sell and a customer's value set against
-  what it costs to win, stage 5; the other banks' return on assets in a game's second decade (6.13.8),
-  stage 8.
+  for long read by examiners, the errors a lean posture brings, the platforms' tiers as choices (and their points of satisfaction)
+  and the back office's quality read by examiners and in incidents, incidents' shocks to satisfaction and complaints read for
+  reputation events, stage 6 (7.4.9); the head office as the player's, buying and building premises, an office's fit-out
+  capitalized and crowding's turnover cost, stage 7 (7.2.3, 7.2.8); CRM and marketing's part in cross-sell, brand and marketing in the
+  attraction and a customer's value set against what it costs to win, stage 5; the other banks' return on assets in a game's second
+  decade (6.13.8), stage 8.
+- Phase 9: card rewards, wealth features and safe deposit boxes with their businesses, and per-business scores of satisfaction for
+  wealth and insurance (7.P6, 7.4.9).
 - Phase 8: the other banks raising capital, which a bank whose capital counts the marks on its securities needs in a sharp rise in
   rates (6.13.8; its plan holds its payout and growth, and no more).
 - Phase 10: resolving the largest banks through a bridge bank, where no bank is twice the size of the one failing (6.13.8).
@@ -188,7 +196,22 @@ lists them, the screens in stage 10 (§8.11). Where a setting, a step of the mon
 ## Waiting on the owner
 
 The Phase 7 plan's ten decisions were answered by the owner, each as recommended (2026-12-10; `OWNER_DECISIONS.md` 7.P1 to 7.P10).
-**Phase 7 stage 3 waits in pull request #390 into `de-novo` to be merged; its checks passed on GitHub.** It took nine decisions as it recommended (`OWNER_DECISIONS.md`
+**Phase 7 stage 4 waits in a pull request into `de-novo` to be merged.** It took eleven decisions as it recommended
+(`OWNER_DECISIONS.md` 7.4.1 to 7.4.11), which are the owner's to read and to overturn. The first to read:
+
+- **7.4.4: a consumer bank opens at Low fees** (11 §3, 7.P6), and fees are schedules: the default game earns $0.37M of service charges
+  over ten years where it earned $1.01M at Medium, and its quarter to June 2029 is $0.11M (it was $0.12M). High fees cost the default bank
+  a fifth of its deposits by its fifth year, its customers' satisfaction falling to 52 and 48.
+- **7.4.6: fees are the player's own in every mode until stage 9** (7.P9): a delegated deposit area no longer sets the house's level.
+- **7.4.8: the other banks' satisfaction moves only with a public action and a run**, as a change from the start; their rates are left
+  out (they move money in the clearing already, and would move both backtests).
+
+The others: 7.4.1 the drivers; 7.4.2 what a score does; 7.4.3 the shocks and thresholds; 7.4.5 what fees, ATM reimbursements, bonuses and
+features do; 7.4.7 primary customers' checking balances (7.3.4 answered); 7.4.9 what is left to later stages; 7.4.10 two tests changed;
+7.4.11 two terms changed when the forced runs check first failed (satisfaction draws only money that comes for the bank; rates over the
+market please less readily than rates under it displease).
+
+Phase 7 stage 3 (merged as `9d528a3`) took nine decisions as it recommended (`OWNER_DECISIONS.md`
 7.3.1 to 7.3.9), which are the owner's to read and to overturn. The first to read:
 
 - **7.3.7: 4.11.3 is kept.** A bank's products of a loan market are still asked for the whole market's loans; customers reward a fuller
@@ -455,7 +478,10 @@ reasons, or because a step could not run, is listed here until it is done.
   2026-12-07; `OWNER_DECISIONS.md` W12). The reference images in
   `denovo/apps/web/e2e/snapshots/` were taken with Edge on Windows and are compared only there,
   so a cloud session cannot retake them. Delete the files there, run
-  `pnpm --filter @denovo/web e2e:update` and look at the new images. Phase 7 stage 3 added a term to the term sheet of business
+  `pnpm --filter @denovo/web e2e:update` and look at the new images. Phase 7 stage 4 changed Deposits > Fees (presets in place of
+  levels, a schedule set by hand shown as such, what each does to satisfaction and new customers, the note under the table), one
+  sentence each on Delegation (deposit pricing's cover) and Products and rates under a department head (fees stay as set), and the figures
+  of every game (a consumer bank opens at Low; satisfaction moves customers); Home has the words for three more alerts. Phase 7 stage 3 added a term to the term sheet of business
   loans on Lending > Pricing and standards (a deposit relationship) and changed the figures of every game. Phase 7 stage 2 changed one sentence (Network, what the offices
   cost to run, every office's space and upkeep now) and the figures of every game, whose costs are built from what the bank runs on
   (an office's yearly cost in the planner is its space, upkeep and other running costs). Phase 7 stage 1 changed three sentences (Lending > Loan sales on

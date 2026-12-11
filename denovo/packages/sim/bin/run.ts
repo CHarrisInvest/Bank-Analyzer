@@ -159,7 +159,11 @@ const USAGE = [
   'its head office, platforms and back office), --back-office (functions run in-house: internalAudit,',
   'loanReview, itSecurity, almModeling, payroll, comma-separated), --customers (a line each year on its',
   'customers by kind: how many, products each, primary, won, lost and sold, what relationships do and',
-  'what one is worth), --open (offices to',
+  'what one is worth), --satisfaction (a line each year on the retail and commercial scores, their',
+  'targets and what each driver adds, what they do to customers, and the fees and features in force),',
+  '--fees (a preset for every family of accounts: none, low, medium, high; or JSON of controls by',
+  'family, e.g. \'{"household":{"overdraftFee":20,"atmReimbursement":25}}\'), --features (digital',
+  'features to buy, by id, comma-separated), --open (offices to',
   'open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:home@24), --program (the',
   'modification program for every loan type it is for, by id), --dispose (how property taken is',
   'disposed of, by id; either takes credit administration by hand), --sell (share of saleable',
@@ -251,6 +255,8 @@ const { values: args } = parseArgs({
     staff: { type: 'boolean', default: false },
     costs: { type: 'boolean', default: false },
     customers: { type: 'boolean', default: false },
+    satisfaction: { type: 'boolean', default: false },
+    features: { type: 'string' },
     'back-office': { type: 'string' },
     posture: { type: 'string' },
     freeze: { type: 'boolean', default: false },
@@ -472,8 +478,15 @@ if (args.patch !== undefined) {
 }
 // Fees and what is raised in Treasury are the player's own in every style.
 if (args.fees !== undefined) {
-  const result = engine.submitDecisions(state, { feeLevels: Object.fromEntries(bankConfig.fees.families.map((family) => [family.id, args.fees as string])) });
-  if (!result.ok) refused('the fee level was', result);
+  // A preset for every family, or controls by family as JSON.
+  const asked = args.fees.trim();
+  const patch = asked.startsWith('{') ? { feeSchedules: JSON.parse(asked) as Record<string, Record<string, number | string>> } : { feeLevels: Object.fromEntries(bankConfig.fees.families.map((family) => [family.id, asked])) };
+  const result = engine.submitDecisions(state, patch as Parameters<typeof engine.submitDecisions>[1]);
+  if (!result.ok) refused('the fees were', result);
+}
+if (args.features !== undefined) {
+  const result = engine.submitDecisions(state, { features: Object.fromEntries(args.features.split(',').filter((id) => id !== '').map((id) => [id.trim(), true])) });
+  if (!result.ok) refused('the features were', result);
 }
 {
   const certificates: Record<string, { termMonths?: number; renew: boolean }> = {};
@@ -875,6 +888,15 @@ while (ran < months && state.status === 'active') {
       console.log(`${''.padEnd(16)}customers: ${Math.round(view.total.customers)}, ${view.total.productsEach === null ? '-' : view.total.productsEach.toFixed(2)} products each; ${kinds.join('; ') || 'none'}`);
       console.log(`${''.padEnd(16)}           sold last month ${sold.toFixed(1)} products, bringing ${k(view.bring.deposits.reduce((sum, value) => sum + value, 0))} of deposits and ${k(view.bring.loans)} of loans asked; card spending x${view.cardSpending.toFixed(2)}; selling at x${(view.kinds[0]?.capacity ?? 1).toFixed(2)} for households${view.counties ? `; ${view.counties.length} counties, households there ${view.counties.map((county) => `${Math.round(county.customers[0] ?? 0)} of ${Math.round((county.customers[0] ?? 0) + (county.others[0] ?? 0))}`).join(', ')}` : ''}`);
     }
+    // With --satisfaction: the scores at the year's end, what drives their targets, and what they do.
+    if (args.satisfaction) {
+      const view = engine.satisfaction(state);
+      const fees = engine.deposits(state).fees;
+      const scores = view.scores.map((score) => `${score.id} ${score.score.toFixed(1)} toward ${score.target.toFixed(1)} (${score.drivers.filter((driver) => Math.abs(driver.points) >= 0.05).map((driver) => `${driver.id} ${driver.points >= 0 ? '+' : ''}${driver.points.toFixed(1)}`).join(', ') || 'nothing'}; attrition x${score.effects.attrition.toFixed(2)}, pull x${score.effects.attraction.toFixed(2)}, cross-sell x${score.effects.crossSell.toFixed(2)})`);
+      console.log(`${''.padEnd(16)}satisfaction: ${scores.join('; ')}; a run x${view.runSeverity.toFixed(2)}, ${view.complaints.toFixed(1)} complaints a year for each 1,000 checking accounts`);
+      const bought = fees.features.filter((feature) => feature.bought).map((feature) => feature.id);
+      console.log(`${''.padEnd(16)}              fees: ${fees.families.map((family) => `${family.id} ${family.presetInForce}, $${family.effect.perAccountPerYear.toFixed(0)} an account a year (${family.accounts} accounts, ${family.openedLastMonth.toFixed(0)} opened last month)`).join('; ')}; reimbursed $${fees.reimbursedLastMonth.toFixed(0)}, bonuses $${fees.bonusesLastMonth.toFixed(0)} and features $${fees.featuresLastMonth.toFixed(0)} last month${bought.length > 0 ? `; features ${bought.join(', ')}` : ''}`);
+    }
     // With --deposits: whose the bank's deposits are at the year's end, and what of them is over the insurance limit.
     if (args.deposits) {
       const view = engine.deposits(state);
@@ -1052,7 +1074,7 @@ if (args.deposits) {
   for (const segment of view.segments) if (segment.balance > 0) console.log(`  ${segment.name.padEnd(38)}$${(segment.balance / 1e6).toFixed(1).padStart(7)}M ${(segment.share * 100).toFixed(1).padStart(5)}%  ${String(segment.accounts).padStart(6)} accounts  uninsured ${(segment.uninsuredShare * 100).toFixed(0)}%`);
   for (const product of view.products) if (product.balance > 0 || product.offered) console.log(`  ${product.id.padEnd(38)}$${(product.balance / 1e6).toFixed(1).padStart(7)}M${product.type === 'nib' ? '' : `  offers ${(product.rate * 100).toFixed(2)}%, pays ${(product.paid * 100).toFixed(2)}%`}${product.forRate > 0 ? `, $${(product.forRate / 1e6).toFixed(1)}M for the rate` : ''}${product.offered ? '' : '  (no longer offered)'}`);
   const raised = engine.wholesale(state);
-  console.log(`Fees over the game: $${(fees.game.charges / 1e6).toFixed(2)}M of service charges (${view.fees.families.map((family) => `${family.name.toLowerCase()} ${family.levelInForce}`).join(', ')}), $${(fees.game.interchange / 1e6).toFixed(2)}M of interchange less $${(fees.game.cardCosts / 1e6).toFixed(2)}M of card costs, $${(fees.game.network / 1e3).toFixed(0)}K to the reciprocal network.`);
+  console.log(`Fees over the game: $${(fees.game.charges / 1e6).toFixed(2)}M of service charges (${view.fees.families.map((family) => `${family.name.toLowerCase()} ${family.presetInForce}`).join(', ')}), $${(fees.game.interchange / 1e6).toFixed(2)}M of interchange less $${(fees.game.cardCosts / 1e6).toFixed(2)}M of card costs, $${(fees.game.network / 1e3).toFixed(0)}K to the reciprocal network.`);
   console.log(`Raised in Treasury: $${(raised.wholesale / 1e6).toFixed(1)}M (${((raised.wholesaleShare ?? 0) * 100).toFixed(1)}% of deposits), $${(raised.brokered / 1e6).toFixed(1)}M of it brokered; securities worth $${((raised.collateral.availableForSale + raised.collateral.heldToMaturity) / 1e6).toFixed(1)}M, $${(raised.collateral.required / 1e6).toFixed(1)}M pledged for deposits; brokered deposits ${raised.brokeredAllowed ? 'open to the bank' : 'closed to the bank on its capital'}.`);
   console.log(`Over the game: $${(moved.broken / 1e6).toFixed(2)}M of certificates broken early for $${(moved.penalties / 1e3).toFixed(0)}K in penalties; $${(moved.shifted / 1e6).toFixed(2)}M moved between the bank's own kinds of account.`);
 }

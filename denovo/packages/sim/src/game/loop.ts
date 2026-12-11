@@ -32,6 +32,7 @@ import { lendingView, type LendingView } from './lending-views';
 import { staffView, type StaffView } from './staffing';
 import { operationsView, type OperationsView } from './operations';
 import { customersView, type CustomersView } from './customers';
+import { satisfactionView, type SatisfactionView } from './satisfaction';
 import { materialLoansView, type MaterialLoansView } from './material-views';
 import { countyProcesses, workoutsView, type WorkoutsView } from './workouts';
 import type { Invariant } from '../core/invariants';
@@ -181,6 +182,8 @@ export interface Engine {
   operations(state: GameState): OperationsView;
   /** Customers: each kind's count, what they hold, products each, the primary share, won, lost and sold, what relationships do, and each customer's value; by county beside the other banks' (11 §1). */
   customers(state: GameState): CustomersView;
+  /** Customers > Satisfaction: the retail and commercial scores, their targets, what each driver adds, their last year, what they do to customers, a run's severity and complaints (11 §2). */
+  satisfaction(state: GameState): SatisfactionView;
   /** Lending > Workouts and OREO: loans in foreclosure and on modified terms, the property the bank holds, and how each is worked out. */
   workouts(state: GameState): WorkoutsView;
   /** What the policies of lending and credit would read if the coming month were decided now (26 §10). */
@@ -240,8 +243,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const industry = options.assets?.industry ? buildIndustryModel(config.industry, config.tiers, config.cohorts.aiSeasoningBucketMonths, options.assets.industry, industryCreditParts(config), config.cohorts.aiTiersMerged, config.depositBehavior.mixShift) : null;
   const markets = industry && options.assets?.markets ? buildMarketModel(config.markets, config.marketDynamics, industry, options.assets.markets) : null;
   const industryMonth = industry ? createIndustryMonth(industry, { runs: config.runs, borrowing: config.borrowing, capital: config.capital, loans: config.loanProducts, enforcement: config.enforcement, thresholds: catalog.thresholds, resolution: config.resolution, concentration: { guidance: config.credit.concentration, books: config.exams.otherBanks } }) : null;
-  const depositClearing = industry && markets ? createDepositClearing(config.marketDynamics, markets, industry) : null;
-  const loanClearing = industry && markets ? createLoanClearing(config.marketDynamics, markets, industry) : null;
+  const depositClearing = industry && markets ? createDepositClearing(config.marketDynamics, markets, industry, config.satisfaction) : null;
+  const loanClearing = industry && markets ? createLoanClearing(config.marketDynamics, markets, industry, config.satisfaction) : null;
   const fundingNeed = { deposits: config.marketDynamics.deposits.fundingNeed, loans: config.marketDynamics.loans.fundingNeed };
   const franchise = markets ? buildFranchiseModel(catalog, markets) : null;
   /** How lenders foreclose in each county's state. */
@@ -466,6 +469,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     staff: (state) => staffView(catalog, markets, state),
     operations: (state) => operationsView(catalog, markets, state),
     customers: (state) => customersView(catalog, markets, state),
+    satisfaction: (state) => satisfactionView(catalog, state),
     materialLoans: (state) => materialLoansView(catalog, calendar, markets, state, sellersFor(state.setup.homeState)),
     workouts: (state) => workoutsView(catalog, calendar, markets, processes, franchise, state),
     loanSales: (state) => loanSalesView(catalog, regional, franchise, state),

@@ -38,6 +38,7 @@ import { createThresholdsState, type ThresholdsState } from './thresholds';
 import { createStaffState, type StaffState } from './staffing';
 import { createOperationsState, type OperationsState } from './operations';
 import { createCustomersState, type CustomersState } from './customers';
+import { createSatisfactionState, type SatisfactionState } from './satisfaction';
 
 /** The data a game starts from, built by the data pipeline and loaded by the host. */
 export interface EngineAssets {
@@ -101,7 +102,7 @@ export interface FoundingRecord {
   volatility: EconomicVolatility;
 }
 
-export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanDowngraded', 'largeLoanLeft', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'approvalGranted', 'approvalRefused', 'partnerOffers', 'partnerRecordWorse', 'participationDeclined', 'brokeredRefused', 'depositsUnsecured', 'depositRatesCapped', 'depositsForRate', 'moneyFundsDrawing', 'interchangeCapped', 'advanceRefused', 'fedFundsLinesCut', 'discountWindowUsed', 'collateralShort', 'liquidityLimitBreached', 'heldToMaturityTainted', 'investmentPolicyBreached', 'unrealizedLossesLarge', 'rateRiskLimitBreached', 'rateAssumptionOff', 'hedgeRefused', 'hedgesBeyondHedged', 'runRiskElevated', 'depositRun', 'depositRunEnded', 'banksRunOn', 'emergencyFacilityOpened', 'netInterestNegative', 'notWellCapitalized', 'deNovoLeverageShortfall', 'capitalBelowTarget', 'cblrGrace', 'cblrLeft', 'examScheduled', 'examReport', 'examFindings', 'findingsMet', 'findingsPastDue', 'civilMoneyPenalty', 'propertyPastLimit', 'hedgesUndesignated', 'enforcementAction', 'enforcementLifted', 'problemBankListed', 'problemBankDelisted', 'capitalRestoration', 'growthHeld', 'planDeparture', 'craReport', 'approvalLost', 'insuranceRate', 'thresholdCrossed', 'banksClosed', 'systemicRiskException', 'specialAssessment', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure', 'lendingHeld'] as const;
+export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanDowngraded', 'largeLoanLeft', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'approvalGranted', 'approvalRefused', 'partnerOffers', 'partnerRecordWorse', 'participationDeclined', 'brokeredRefused', 'depositsUnsecured', 'depositRatesCapped', 'depositsForRate', 'moneyFundsDrawing', 'interchangeCapped', 'advanceRefused', 'fedFundsLinesCut', 'discountWindowUsed', 'collateralShort', 'liquidityLimitBreached', 'heldToMaturityTainted', 'investmentPolicyBreached', 'unrealizedLossesLarge', 'rateRiskLimitBreached', 'rateAssumptionOff', 'hedgeRefused', 'hedgesBeyondHedged', 'runRiskElevated', 'depositRun', 'depositRunEnded', 'banksRunOn', 'emergencyFacilityOpened', 'netInterestNegative', 'notWellCapitalized', 'deNovoLeverageShortfall', 'capitalBelowTarget', 'cblrGrace', 'cblrLeft', 'examScheduled', 'examReport', 'examFindings', 'findingsMet', 'findingsPastDue', 'civilMoneyPenalty', 'propertyPastLimit', 'hedgesUndesignated', 'enforcementAction', 'enforcementLifted', 'problemBankListed', 'problemBankDelisted', 'capitalRestoration', 'growthHeld', 'planDeparture', 'craReport', 'approvalLost', 'insuranceRate', 'thresholdCrossed', 'banksClosed', 'systemicRiskException', 'specialAssessment', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure', 'lendingHeld', 'satisfactionLow', 'satisfactionFlight', 'satisfactionRecovered'] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 /** Something the month produced that the player should see. Wording is the UI's, keyed by kind. */
@@ -134,6 +135,7 @@ export interface Alert {
    * For `propertyPastLimit`: what is held past the limit in `amount`, and the most months any property has been held in `ratio`.
    * For `insuranceRate`: how the FDIC now prices the bank's deposit insurance (`ASSESSMENT_PRICINGS`), then after a semicolon its risk category where it is newly insured (1 to 4; 0 otherwise), with the rate a year in `ratio` and the rate it replaced in `assumed`, both decimal.
    * For `lendingHeld`: what held the month's new loans back while lending is not run by hand (`GATE_HOLDS`: "construction" or "commercialRealEstate" at the cap on them, "cet1" or "total" at the bank's own capital target), with what was held back in `amount`.
+   * For `satisfactionLow`, `satisfactionFlight` and `satisfactionRecovered`: the score (`SATISFACTION_SCORES`), with where it stands in `ratio` (0 to 100).
    * For `thresholdCrossed`: the thresholds first crossed (their ids, `craIntermediate` and `craLarge` for the act's sizes) joined by commas, with what they cost once in `amount` (cents) and a year in `assumed` (dollars), at today's prices.
    */
   readonly policy?: string;
@@ -274,6 +276,8 @@ export interface GameState {
   operations: OperationsState;
   /** Customers (11 §1): by kind, how many, what they hold, products each and the share for whom the bank is primary; what is sold to them and what they bring. */
   customers: CustomersState;
+  /** Customer satisfaction (11 §2): the retail and commercial scores, their targets and what each driver adds, incidents fading, and where the player was last told they stood. */
+  satisfaction: SatisfactionState;
 }
 
 /**
@@ -376,6 +380,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     staff: createStaffState(catalog),
     operations: createOperationsState(),
     customers: createCustomersState(catalog),
+    satisfaction: createSatisfactionState(catalog.config.satisfaction),
     // The engine's new game approves the plan from the game's projection.
     plan: null,
   };

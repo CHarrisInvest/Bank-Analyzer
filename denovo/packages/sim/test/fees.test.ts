@@ -16,12 +16,19 @@ import {
   costPerPurchase,
   createEngine,
   createPlayerBank,
-  feePerAccountPerYear,
+  accountCharges,
+  atmReimbursedPerAccount,
+  chargeLeft,
+  featureCost,
   incomeStatement,
+  presetSchedule,
+  shareUnder,
   interchangePerPurchase,
   ledgerBalance,
   money,
+  normalCdf,
   stepInterchangeCoverage,
+  type FeeMonth,
   type GameState,
   type NewGameSetup,
   type PlayerBank,
@@ -37,7 +44,7 @@ const P = catalog.deposits.length;
 const K = catalog.depositKinds.length;
 const product = (id: string) => catalog.deposits.findIndex((p) => p.id === id);
 const segment = (id: string) => catalog.depositSegments.findIndex((entry) => entry.id === id);
-const level = (id: string) => fees.levels.findIndex((entry) => entry.id === id);
+const preset = (id: string) => fees.presets.findIndex((entry) => entry.id === id);
 const household = fees.families.findIndex((family) => family.id === 'household');
 const business = fees.families.findIndex((family) => family.id === 'business');
 const atRest = { purchasesPerCard: fees.interchange.purchasesPerCardPerMonth, prices: 1 };
@@ -63,7 +70,11 @@ const close = (bank: PlayerBank) => {
 };
 /** A thousand households with $9,000 each in checking and a hundred small businesses with $45,000. */
 const town = () => funded([['dda_consumer', 'consumerTransaction', 5_400_000], ['checking_interest', 'consumerTransaction', 3_600_000], ['dda_business', 'smallBusiness', 4_500_000], ['mmda', 'smallBusiness', 3_000_000], ['savings', 'consumerSavings', 2_000_000]]);
-const levels = (id: string) => fees.families.map(() => level(id));
+/** Every family at a preset. */
+const schedules = (id: string) => fees.families.map((_, f) => presetSchedule(catalog, f, preset(id)));
+/** A month's fees on the schedules given, the economy at rest, the federal funds rate at 3.63%, nobody primary and nothing new. */
+const month = (on: FeeMonth['schedules'], more: Partial<FeeMonth> = {}): FeeMonth => ({ schedules: on, features: fees.features.map(() => false), lines: lines(), economy: atRest, policyRate: 0.0363, primary: new Float64Array(S), newChecking: new Float64Array(S), users: 0, growth: 1, ...more });
+const RATE = 0.0363;
 
 describe('the checking accounts a bank’s balances come to', () => {
   it('counts an account for each average balance kept in checking, by kind of depositor', () => {
@@ -92,15 +103,17 @@ describe('the checking accounts a bank’s balances come to', () => {
 });
 
 describe('service charges and interchange', () => {
-  it('charges each family at its level and earns interchange on its cards, in cash, with the books tying', () => {
+  it('charges each family on its schedule and earns interchange on its cards, in cash, with the books tying', () => {
     const bank = town();
     const cash = cashBalance(catalog, bank);
-    collectFees(catalog, bank.fees, bank.deposits, bank.ledger, 0, levels('medium'), lines(), atRest);
-    // A thousand household accounts at $25 an overdraft, once a year; a hundred businesses at $5 a month.
-    expect(feePerAccountPerYear(catalog, household, level('medium'))).toBe(25);
-    expect(feePerAccountPerYear(catalog, business, level('medium'))).toBe(60);
-    expect(bank.fees.serviceCharges[household]).toBe($((1000 * 25) / 12));
-    expect(bank.fees.serviceCharges[business]).toBe($(500));
+    collectFees(catalog, bank.fees, bank.deposits, bank.ledger, 0, month(schedules('medium')));
+    // A household's account at Medium: 2.4 overdrafts a year, 85% within the $500 limit, 65% over the $25 de minimis, 85% under a cap of three a day, at $25.
+    const household$ = accountCharges(catalog, segment('consumerTransaction'), household, presetSchedule(catalog, household, preset('medium')), { policyRate: RATE, primary: 0, prices: 1 });
+    expect(household$.overdraft).toBeCloseTo(2.4 * 0.85 * 0.65 * 0.85 * 25, 9);
+    expect(household$.total).toBe(household$.overdraft);
+    const business$ = accountCharges(catalog, segment('smallBusiness'), business, presetSchedule(catalog, business, preset('medium')), { policyRate: RATE, primary: 0, prices: 1 });
+    expect(bank.fees.serviceCharges[household]).toBe(Math.round((1000 * household$.total * 100) / 12));
+    expect(bank.fees.serviceCharges[business]).toBe(Math.round((100 * business$.total * 100) / 12));
     expect(Array.from(bank.fees.accounts)).toEqual([expect.closeTo(1000, 9), expect.closeTo(100, 9)]);
     // Three quarters of a card for each household account and half for each business's, 24 purchases a month, 52 cents each.
     expect(bank.fees.cards).toBeCloseTo(800, 9);
@@ -109,9 +122,10 @@ describe('service charges and interchange', () => {
     // Seventeen cents a purchase to the networks and the processor, and 7 basis points of $47 to fraud.
     expect(bank.fees.cardCosts).toBe($(19_200 * (0.17 + 0.0007 * 47)));
     expect(bank.fees.networkFees).toBe(0);
+    expect([bank.fees.reimbursed, bank.fees.bonuses, bank.fees.features]).toEqual([0, 0, 0]);
     const net = (bank.fees.serviceCharges[household] as number) + (bank.fees.serviceCharges[business] as number) + bank.fees.interchange - bank.fees.cardCosts;
     expect(cashBalance(catalog, bank) - cash).toBe(net);
-    expect(-ledgerBalance(catalog, bank.ledger, catalog.roles.serviceCharges)).toBe($((1000 * 25) / 12) + $(500));
+    expect(-ledgerBalance(catalog, bank.ledger, catalog.roles.serviceCharges)).toBe((bank.fees.serviceCharges[household] as number) + (bank.fees.serviceCharges[business] as number));
     expect(-ledgerBalance(catalog, bank.ledger, catalog.roles.interchangeIncome)).toBe(bank.fees.interchange);
     expect(ledgerBalance(catalog, bank.ledger, catalog.roles.cardCosts)).toBe(bank.fees.cardCosts);
     close(bank);
@@ -120,18 +134,96 @@ describe('service charges and interchange', () => {
     expect(income.noninterestIncome).toBe((bank.fees.serviceCharges[household] as number) + (bank.fees.serviceCharges[business] as number) + bank.fees.interchange);
   });
 
-  it('charges nothing at the lowest level and appendix B’s $70 an account at the highest, and no level changes what cards earn', () => {
+  it('charges nothing at None, and a household’s account about $9, $28 and $85 a year from Low to High, and no preset changes what cards earn', () => {
+    // Customers primary at the reference share: High's monthly charge is waived for them.
+    const primary = new Float64Array(S).fill(bankConfig.customers.relationship.primaryReference);
     const charged = (id: string) => {
       const bank = town();
-      collectFees(catalog, bank.fees, bank.deposits, bank.ledger, 0, levels(id), lines(), atRest);
+      collectFees(catalog, bank.fees, bank.deposits, bank.ledger, 0, month(schedules(id), { primary }));
       return bank.fees;
     };
     expect(Array.from(charged('none').serviceCharges)).toEqual([0, 0]);
-    expect(charged('high').serviceCharges[household]).toBe($((1000 * 70) / 12));
-    expect(charged('low').serviceCharges[household]).toBe($((1000 * 9) / 12));
+    const perAccount = (id: string) => ((charged(id).serviceCharges[household] as number) * 12) / 1000 / 100;
+    expect(perAccount('low')).toBeCloseTo(9.45, 1);
+    expect(perAccount('medium')).toBeCloseTo(28.2, 1);
+    expect(perAccount('high')).toBeCloseTo(84.5, 0);
     expect(charged('none').interchange).toBe(charged('high').interchange);
-    // The house's level neither keeps nor costs a customer.
-    for (const family of fees.families) expect(family.levels[level(fees.houseLevel)]).toMatchObject({ attrition: 1, appeal: 1 });
+  });
+
+  it('waives a monthly charge over a balance as the accounts’ balances spread, and for primary customers by relationship', () => {
+    const s = segment('consumerTransaction');
+    const { averageBalance, balanceSigma } = catalog.depositSegments[s] ?? { averageBalance: 0, balanceSigma: 0 };
+    const base = { ...presetSchedule(catalog, household, preset('none')), maintenanceFee: 10 };
+    const at = (schedule: typeof base, primary: number) => accountCharges(catalog, s, household, schedule, { policyRate: RATE, primary, prices: 1 }).maintenance;
+    expect(at(base, 0.4)).toBe(120);
+    // Under a lognormal of the kind's spread, the share under $1,500: what pays.
+    const under = shareUnder(1500, averageBalance, balanceSigma);
+    expect(under).toBeGreaterThan(0.2);
+    expect(under).toBeLessThan(0.5);
+    expect(at({ ...base, waiver: 'balance', waiverBalance: 1500 }, 0.4)).toBeCloseTo(120 * under, 9);
+    expect(at({ ...base, waiver: 'relationship' }, 0.4)).toBeCloseTo(120 * 0.6, 9);
+    expect(at({ ...base, waiver: 'either', waiverBalance: 1500 }, 0.4)).toBeCloseTo(120 * 0.6 * under, 9);
+    // Prices rise and balances with them: fewer accounts sit under the same dollar threshold.
+    expect(accountCharges(catalog, s, household, { ...base, waiver: 'balance', waiverBalance: 1500 }, { policyRate: RATE, primary: 0, prices: 1.2 }).maintenance).toBeLessThan(120 * under);
+  });
+
+  it('sets a business’s earnings credit against its analysis charges as their balances spread, more as rates rise', () => {
+    // E[max(0, K - X)] for a lognormal X, against a sum over its quantiles.
+    const numeric = (charge: number, mean: number, sigma: number) => {
+      let sum = 0;
+      const n = 20_000;
+      for (let i = 0; i < n; i++) {
+        const u = (i + 0.5) / n;
+        // The inverse of the normal, by bisection on the engine's own.
+        let lo = -9;
+        let hi = 9;
+        for (let k = 0; k < 60; k++) {
+          const mid = (lo + hi) / 2;
+          if (normalCdf(mid) < u) lo = mid;
+          else hi = mid;
+        }
+        const x = mean * Math.exp(sigma * lo - (sigma * sigma) / 2);
+        sum += Math.max(0, charge - x);
+      }
+      return sum / n;
+    };
+    for (const [charge, mean, sigma] of [[8, 38, 1.8], [64, 1450, 0.95], [16, 5, 1.2]] as const) expect(chargeLeft(charge, mean, sigma)).toBeCloseTo(numeric(charge, mean, sigma), 1);
+    expect(chargeLeft(10, 0, 1)).toBe(10);
+    expect(chargeLeft(0, 50, 1)).toBe(0);
+    expect(chargeLeft(10, 4, 0)).toBe(6);
+    const s = segment('smallBusiness');
+    const schedule = { ...presetSchedule(catalog, business, preset('none')), analysisFee: 20, earningsCredit: 0.5 };
+    const at = (policyRate: number) => accountCharges(catalog, s, business, schedule, { policyRate, primary: 0, prices: 1 }).analysis;
+    expect(at(0)).toBe(240);
+    expect(at(0.02)).toBeLessThan(at(0.01));
+    expect(at(0.05)).toBeLessThan(at(0.02));
+    // A larger business uses eight times the services, and keeps far more in checking.
+    expect(accountCharges(catalog, segment('commercial'), business, schedule, { policyRate: 0, primary: 0, prices: 1 }).analysis).toBe(240 * 8);
+  });
+
+  it('reimburses ATM fees up to its limit as an exponential spread of what users are charged, and pays opening bonuses and features, each to its expense line', () => {
+    const mean = fees.atm.feesPerUser;
+    const atm = (limit: number) => atmReimbursedPerAccount(catalog, { ...presetSchedule(catalog, household, preset('none')), atmReimbursement: limit }, 1);
+    expect(atm(0)).toBe(0);
+    expect(atm(10)).toBeCloseTo(fees.atm.users * mean * (1 - Math.exp(-10 / mean)), 9);
+    expect(atm(fees.atm.unlimited)).toBeCloseTo(fees.atm.users * mean, 12);
+    const bank = town();
+    const generous = schedules('none').map((schedule, f) => (f === household ? { ...schedule, atmReimbursement: 25, openingBonus: 200 } : schedule));
+    const newChecking = new Float64Array(S);
+    newChecking[segment('consumerTransaction')] = $(90_000);
+    const bought = fees.features.map((_, i) => i === 0);
+    collectFees(catalog, bank.fees, bank.deposits, bank.ledger, 0, month(generous, { newChecking, features: bought, users: 5000, growth: 1 }));
+    expect(bank.fees.reimbursed).toBe(Math.round(1000 * atm(25) * 100));
+    // $90,000 come into checking: ten accounts at $9,000, 60% of them earning $200.
+    expect(bank.fees.opened[household]).toBeCloseTo(10, 9);
+    expect(bank.fees.bonuses).toBe($(10 * 0.6 * 200));
+    expect(bank.fees.features).toBe(Math.round(featureCost(catalog, bought, 5000, 1) * 100));
+    const account = (line: string) => bankConfig.opex.lines.find((entry) => entry.id === line)?.account ?? '';
+    expect(ledgerBalance(catalog, bank.ledger, account('other'))).toBe(bank.fees.reimbursed);
+    expect(ledgerBalance(catalog, bank.ledger, account('marketing'))).toBe(bank.fees.bonuses);
+    expect(ledgerBalance(catalog, bank.ledger, account('dataProcessing'))).toBe(bank.fees.features);
+    close(bank);
+    expect(checkBank(catalog, bank)).toEqual([]);
   });
 
   it('is capped for a bank whose assets were $10 billion at a year end, from the July after and until the July after one below it', () => {
@@ -146,7 +238,7 @@ describe('service charges and interchange', () => {
     }
     stepInterchangeCoverage(catalog, state, 7);
     expect(state.covered).toBe(true);
-    collectFees(catalog, state, bank.deposits, bank.ledger, 0, levels('medium'), lines(), atRest);
+    collectFees(catalog, state, bank.deposits, bank.ledger, 0, month(schedules('medium')));
     expect(state.interchange).toBe($(19_200 * 0.2435));
     // Back under the threshold at the next year end: covered until the July after.
     state.yearEndAssets = $(9_999_999_999);
@@ -179,13 +271,13 @@ describe('service charges and interchange', () => {
     expect(costPerPurchase(catalog, 1.1)).toBeCloseTo((0.17 + 0.0007 * 47) * 1.1, 12);
   });
 
-  it('earns in proportion to the balances it is counted on, and never less at a higher level', () => {
+  it('earns in proportion to the balances it is counted on, and never less at a higher preset', () => {
     fc.assert(
-      fc.property(fc.integer({ min: 0, max: 50_000_000 }), fc.integer({ min: 0, max: 50_000_000 }), fc.integer({ min: 0, max: fees.levels.length - 2 }), (households, businesses, at) => {
+      fc.property(fc.integer({ min: 0, max: 50_000_000 }), fc.integer({ min: 0, max: 50_000_000 }), fc.integer({ min: 0, max: fees.presets.length - 2 }), fc.double({ min: 0, max: 0.08, noNaN: true }), (households, businesses, at, policyRate) => {
         const bank = funded([['dda_consumer', 'consumerTransaction', households], ['dda_business', 'smallBusiness', businesses]]);
-        const charge = (levelAt: number) => {
+        const charge = (presetAt: number) => {
           const copy = structuredClone(bank);
-          collectFees(catalog, copy.fees, copy.deposits, copy.ledger, 0, fees.families.map(() => levelAt), lines(), atRest);
+          collectFees(catalog, copy.fees, copy.deposits, copy.ledger, 0, month(fees.families.map((_, f) => presetSchedule(catalog, f, presetAt)), { policyRate }));
           return copy.fees;
         };
         const lower = charge(at);
@@ -212,20 +304,25 @@ describe('fees in a game, with the bank in its counties’ markets', () => {
   const held = (game: GameState, id: string) => engine.deposits(game).segments.find((entry) => entry.id === id)?.balance ?? 0;
   const all = (id: string) => Object.fromEntries(fees.families.map((family) => [family.id, id]));
 
-  it('opens at the house’s level, earns from its first month, and shows what its accounts and cards bring', () => {
+  it('opens a consumer bank at Low, earns from its first month, and shows what its accounts and cards bring', () => {
     const game = engine.newGame(setup);
-    expect(game.settings.feeLevels).toEqual(fees.families.map(() => level(fees.houseLevel)));
+    expect(game.settings.feeSchedules).toEqual(schedules('low'));
+    expect(engine.newGame({ ...setup, businessModel: 'commercial' }).settings.feeSchedules).toEqual(schedules('medium'));
     const before = engine.deposits(game).fees;
-    expect(before.families.map((family) => family.level)).toEqual(['medium', 'medium']);
+    expect(before.families.map((family) => family.preset)).toEqual(['low', 'low']);
     expect(before.netLastMonth).toBe(0);
     engine.advance(game, { target: { months: 12 }, stopOn: [] });
     const view = engine.deposits(game).fees;
-    expect(view.levels.map((entry) => entry.id)).toEqual(['none', 'low', 'medium', 'high']);
+    expect(view.presets.map((entry) => entry.id)).toEqual(['none', 'low', 'medium', 'high']);
     const [households, businesses] = view.families;
     expect(households?.accounts).toBeGreaterThan(0);
     expect(businesses?.accounts).toBeGreaterThan(0);
-    expect(households?.byLevel.map((entry) => entry.perAccountPerYear)).toEqual([0, 9, 25, 70]);
-    expect(households?.chargedLastMonth).toBeCloseTo(((households?.accounts ?? 0) * 25) / 12, -1);
+    expect(households?.byPreset.map((entry) => Math.round(entry.perAccountPerYear))).toEqual([0, 9, 28, 84]);
+    // Fees under the market's please customers and draw them; over it, the reverse.
+    expect(households?.byPreset.map((entry) => entry.satisfaction > 0)).toEqual([true, true, false, false]);
+    expect(households?.byPreset[3]?.satisfaction).toBeLessThan(-3);
+    expect(households?.byPreset[2]?.appeal).toBeCloseTo(1, 12);
+    expect(households?.chargedLastMonth).toBeCloseTo(((households?.accounts ?? 0) * (households?.effect.perAccountPerYear ?? 0)) / 12, -1);
     expect(view.interchange.covered).toBe(false);
     expect(view.interchange.earnedLastMonth).toBeGreaterThan(view.interchange.costLastMonth);
     expect(view.netLastMonth).toBeCloseTo((households?.chargedLastMonth ?? 0) + (businesses?.chargedLastMonth ?? 0) + view.interchange.earnedLastMonth - view.interchange.costLastMonth, 6);
@@ -235,15 +332,17 @@ describe('fees in a game, with the bank in its counties’ markets', () => {
   });
 
   it('keeps fewer of the customers it charges more, and more of those it charges nothing', () => {
-    const medium = played(36);
+    const medium = played(36, { feeLevels: all('medium') });
     const high = played(36, { feeLevels: all('high') });
     const none = played(36, { feeLevels: all('none') });
     for (const who of ['consumerTransaction', 'smallBusiness']) {
       expect(held(high, who)).toBeLessThan(held(medium, who) * 0.95);
       expect(held(none, who)).toBeGreaterThan(held(medium, who) * 1.03);
     }
-    // Savers belong to no family: what the bank charges on checking moves them only as the same households hold both (their relationships and what is sold to them: Phase 7 stage 3), within a few points.
-    expect(Math.abs(held(high, 'consumerSavings') / held(medium, 'consumerSavings') - 1)).toBeLessThan(0.03);
+    // Savers belong to no family, but they are the same households: what checking costs them moves how satisfied they are, and so their savings too (11 §2.3).
+    expect(held(high, 'consumerSavings')).toBeLessThan(held(medium, 'consumerSavings'));
+    expect(held(none, 'consumerSavings')).toBeGreaterThan(held(medium, 'consumerSavings'));
+    expect(engine.satisfaction(high).scores[0]?.score).toBeLessThan(engine.satisfaction(medium).scores[0]?.score ?? 0);
     const charged = (game: GameState) => engine.deposits(game).fees.families.reduce((sum, family) => sum + family.chargedLastMonth, 0);
     expect(charged(none)).toBe(0);
     expect(charged(high)).toBeGreaterThan(charged(medium) * 1.5);
@@ -251,23 +350,36 @@ describe('fees in a game, with the bank in its counties’ markets', () => {
     expect(engine.deposits(none).fees.interchange.earnedLastMonth).toBeGreaterThan(engine.deposits(medium).fees.interchange.earnedLastMonth);
   });
 
-  it('checks a level, lists the change, and leaves a department head the house’s level', () => {
+  it('checks a preset and each control, lists the change, and keeps fees the player’s own in every mode', () => {
     const game = engine.newGame(setup);
     const refused = (patch: Parameters<typeof engine.submitDecisions>[1]) => engine.submitDecisions(game, patch).issues.map((issue) => `${issue.control}: ${issue.code}`);
     expect(refused({ feeLevels: { household: 'steep' } })).toEqual(['feeLevels.household: unknown']);
     expect(refused({ feeLevels: { savers: 'high' } })).toEqual(['feeLevels.savers: unknown']);
+    expect(refused({ feeSchedules: { household: { overdraftFee: 99 } } })).toEqual(['feeSchedules.household.overdraftFee: outOfRange']);
+    expect(refused({ feeSchedules: { business: { overdraftFee: 20 } } })).toEqual(['feeSchedules.business.overdraftFee: notAllowed']);
+    expect(refused({ feeSchedules: { household: { dailyCap: 2.5 } } })).toEqual(['feeSchedules.household.dailyCap: notWholeNumber']);
+    expect(refused({ feeSchedules: { household: { waiver: 'never' as never } } })).toEqual(['feeSchedules.household.waiver: unknown']);
+    expect(refused({ features: { teleportation: true } })).toEqual(['features.teleportation: unknown']);
     engine.advanceMonth(game);
     expect(engine.submitDecisions(game, { feeLevels: { household: 'high' } }).ok).toBe(true);
     const turn = engine.advanceMonth(game);
-    expect(turn.changes).toContainEqual(expect.objectContaining({ area: 'depositPricing', mode: 'manual', control: 'feeLevel.household', from: 'medium', to: 'high', unit: 'text' }));
-    expect(game.decisions?.feeLevels).toEqual([level('high'), level('medium')]);
-    // Handed to a department head, fees go back to the house's; taken back, they start from there.
+    expect(turn.changes).toContainEqual(expect.objectContaining({ area: 'corporate', mode: 'manual', control: 'feeLevel.household', from: 'low', to: 'high', unit: 'text' }));
+    // A preset is told as the preset, not control by control.
+    expect(turn.changes.filter((change) => change.control.startsWith('fee.'))).toEqual([]);
+    expect(game.decisions?.feeSchedules[household]).toEqual(presetSchedule(catalog, household, preset('high')));
+    // A control set by hand makes the schedule the player's own, told control by control.
+    expect(engine.submitDecisions(game, { feeSchedules: { household: { overdraftFee: 30, atmReimbursement: 25 } }, features: { earlyDirectDeposit: true } }).ok).toBe(true);
+    const custom = engine.advanceMonth(game);
+    expect(custom.changes).toContainEqual(expect.objectContaining({ control: 'feeLevel.household', from: 'high', to: 'custom' }));
+    expect(custom.changes).toContainEqual(expect.objectContaining({ control: 'fee.household.overdraftFee', from: 3500, to: 3000, unit: 'cents' }));
+    expect(custom.changes).toContainEqual(expect.objectContaining({ control: 'fee.household.atmReimbursement', from: 0, to: 2500 }));
+    expect(custom.changes).toContainEqual(expect.objectContaining({ control: 'feature.earlyDirectDeposit', from: false, to: true, unit: 'flag' }));
+    expect(engine.deposits(game).fees.families[household]).toMatchObject({ preset: 'custom', presetInForce: 'custom' });
+    // Handed to a department head, deposit pricing leaves fees as the player set them (until stage 9 makes them an area).
     expect(engine.submitDecisions(game, { modes: { depositPricing: 'delegated' } }).ok).toBe(true);
     const handed = engine.advanceMonth(game);
-    expect(handed.changes).toContainEqual(expect.objectContaining({ mode: 'delegated', control: 'feeLevel.household', from: 'high', to: 'medium' }));
-    expect(engine.deposits(game).fees.families[household]).toMatchObject({ level: 'high', levelInForce: 'medium' });
-    expect(engine.submitDecisions(game, { modes: { depositPricing: 'manual' } }).ok).toBe(true);
-    expect(game.settings.feeLevels).toEqual(fees.families.map(() => level('medium')));
+    expect(handed.changes.filter((change) => change.control.startsWith('fee'))).toEqual([]);
+    expect(game.decisions?.feeSchedules[household]?.overdraftFee).toBe(30);
   });
 
   it('tells the player in the month the cap on interchange first covers the bank, and not after', () => {

@@ -9,6 +9,7 @@ import { collateralPosition } from '../../bank/pledging';
 import type { LiquidityLimit } from '@denovo/config';
 import { formLoans } from '../../bank/material';
 import { prepaySpeeds } from '../../bank/prepayment';
+import { loanRetention } from '../satisfaction';
 import { actOnMaterialLoans, advancePipeline, joinAsProduct, originateLoans, payDiligence, payPartnerFees, runOffLoans, type BankLoanParams } from '../../bank/loan-book';
 import { makeForSale, sellHeldForSale } from '../../bank/sales';
 import { fundingStandingOf, saleMarketOf } from '../sales';
@@ -155,8 +156,15 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       (state, ctx) => {
         const { grid } = state.bank.loans;
         if (work.speeds.length !== grid.balance.length) work.speeds = new Float64Array(grid.balance.length);
-        // Each cohort prepays as its rate stands against the market's this month.
+        // Each cohort prepays as its rate stands against the market's this month; borrowers less satisfied than usual refinance elsewhere sooner (11 §2.3).
         prepaySpeeds(catalog, grid, state.rates, state.macro?.values ?? null, calendar.monthOfYear(ctx.month), work.speeds);
+        const kept = loanRetention(catalog, state.satisfaction);
+        const cells = grid.tiers * grid.buckets;
+        for (let i = 0; i < catalog.loans.length; i++) {
+          const factor = kept[i] as number;
+          if (factor === 1) continue;
+          for (let cell = i * cells; cell < (i + 1) * cells; cell++) work.speeds[cell] = Math.min(1, (work.speeds[cell] as number) * factor);
+        }
         runOffLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, work.params as BankLoanParams, work.speeds);
       },
     ],

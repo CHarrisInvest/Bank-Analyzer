@@ -4,12 +4,15 @@
  * are and why they came, what they are paid against the policy rate, how much of them is over
  * the insurance limit, and how many accounts they come to.
  */
-import type { DepositSource, DepositType } from '@denovo/config';
+import type { DepositSource, DepositType, FeeControl, FeeSchedule } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { shiftedLines } from '../bank/deposit-behavior';
 import { costOfInterestBearing, paidRate, rateMoney, segmentUninsured, uninsuredDeposits, type DepositBook } from '../bank/deposit-book';
 import type { DepositTerms } from '../bank/deposit-pricing';
-import { cardEconomy, checkingAccounts, costPerPurchase, feePerAccountPerYear, interchangePerPurchase } from '../bank/fees';
+import { cardEconomy, checkingAccounts, costPerPurchase, featureCost, featureFraud, interchangePerPurchase, presetOf, presetSchedule, schedulePerAccountPerYear } from '../bank/fees';
+import { priceLevel } from './compliance';
+import { exp } from '../core/dmath';
+import { depositAccountCount } from './staffing';
 import type { GameState } from './state';
 
 const CENTS = 100;
@@ -84,23 +87,43 @@ export interface DepositBetaView {
   readonly projectedFalling: number;
 }
 
-/** Fees on deposit accounts and debit cards (08 §5). Dollars; the month's figures are the last month played. */
+/** What one schedule of a family charges and does: an account's charges a year at today's rates and prices, what it multiplies new customers' choice by, and the points it adds to satisfaction's target. */
+export interface FeeScheduleEffect {
+  readonly perAccountPerYear: number;
+  readonly appeal: number;
+  readonly satisfaction: number;
+}
+
+/** Fees on deposit accounts, account features and debit cards (08 §5; 11 §3). Dollars; the month's figures are the last month played. */
 export interface DepositFeesView {
-  /** The fee levels, lowest first. */
-  readonly levels: readonly { readonly id: string; readonly name: string }[];
+  /** The presets, lowest first, and the one that stands for the market's charges. */
+  readonly presets: readonly { readonly id: string; readonly name: string }[];
+  readonly market: string;
   readonly families: readonly {
     readonly id: string;
     readonly name: string;
     readonly description: string;
-    /** The level set, and the level in force (a department head keeps the house's). */
-    readonly level: string;
-    readonly levelInForce: string;
-    /** By level: what one account is charged in a year, and what the level multiplies the leaving of customers and the bank's pull on new ones by. */
-    readonly byLevel: readonly { readonly id: string; readonly perAccountPerYear: number; readonly attrition: number; readonly appeal: number }[];
-    /** Checking accounts today, at the average balance of their kind; and last month's charges. */
+    /** The controls the family's schedule has. */
+    readonly controls: readonly FeeControl[];
+    /** The preset the player's schedule is, and the one in force ('custom' where it was set control by control); the schedules themselves. */
+    readonly preset: string;
+    readonly presetInForce: string;
+    readonly schedule: Readonly<FeeSchedule>;
+    readonly ownSchedule: Readonly<FeeSchedule>;
+    /** What the schedule in force charges and does, and each preset's. */
+    readonly effect: FeeScheduleEffect;
+    readonly byPreset: readonly ({ readonly id: string } & FeeScheduleEffect)[];
+    /** Checking accounts today, at the average balance of their kind; last month's charges; new accounts last month. */
     readonly accounts: number;
     readonly chargedLastMonth: number;
+    readonly openedLastMonth: number;
   }[];
+  /** The digital features: whether each is bought in force and by the player, and what it costs a year at the bank's users and today's prices. */
+  readonly features: readonly { readonly id: string; readonly name: string; readonly description: string; readonly bought: boolean; readonly ownBought: boolean; readonly perYear: number; readonly points: { readonly retail: number; readonly commercial: number } }[];
+  /** Last month: ATM fees reimbursed, opening bonuses paid, and what the features cost. */
+  readonly reimbursedLastMonth: number;
+  readonly bonusesLastMonth: number;
+  readonly featuresLastMonth: number;
   readonly interchange: {
     /** True while the cap on a large issuer's interchange covers the bank, and the assets from which it does. */
     readonly covered: boolean;
@@ -115,7 +138,7 @@ export interface DepositFeesView {
   };
   /** What the reciprocal network charged last month. */
   readonly networkFeesLastMonth: number;
-  /** Last month's service charges and interchange, less what the cards and the network cost. */
+  /** Last month's service charges and interchange, less what the cards, the network, ATM reimbursements, bonuses and features cost. */
   readonly netLastMonth: number;
 }
 
@@ -155,47 +178,90 @@ function raising(catalog: Catalog, state: Pick<GameState, 'settings'>, product: 
   return wholesale.certificates[id]?.renew === true || depositOrders.some((order) => order.product === id);
 }
 
-function feesView(catalog: Catalog, state: Pick<GameState, 'bank' | 'settings' | 'decisions' | 'macro'>): DepositFeesView {
+/** What a schedule of a family charges and does, against the market's preset, at the federal funds rate `policyRate` and prices `prices`. */
+export function feeScheduleEffect(catalog: Catalog, family: number, schedule: FeeSchedule, policyRate: number, prices: number, primary = catalog.config.customers.relationship.primaryReference): FeeScheduleEffect {
+  const ctx = { policyRate, primary, prices };
+  const own = schedulePerAccountPerYear(catalog, family, schedule, ctx);
+  const market = schedulePerAccountPerYear(catalog, family, presetSchedule(catalog, family, catalog.feeMarket), ctx);
+  const { appeal } = catalog.config.fees;
+  const fp = catalog.config.satisfaction.drivers.fees;
+  const load = market > 0 ? own / market : own > 0 ? 2 : 0;
+  const marketOverdraft = catalog.config.fees.families[family]?.presets[catalog.feeMarket]?.overdraftFee ?? 0;
+  const points = (load <= 1 ? fp.best * (1 - load) : -fp.perLoadOver * (load - 1)) - fp.perOverdraftDollar * Math.max(0, schedule.overdraftFee - marketOverdraft);
+  return {
+    perAccountPerYear: own,
+    appeal: Math.min(appeal.highest, Math.max(appeal.lowest, exp(-appeal.perLoad * ((own + appeal.floor) / (market + appeal.floor) - 1)))),
+    satisfaction: Math.min(fp.most, Math.max(fp.least, points)),
+  };
+}
+
+function feesView(catalog: Catalog, state: Pick<GameState, 'bank' | 'settings' | 'decisions' | 'macro' | 'rates' | 'staff' | 'meta' | 'customers'>): DepositFeesView {
   const config = catalog.config.fees;
   const { fees, deposits: book } = state.bank;
   const S = catalog.depositSegments.length;
   const accounts = checkingAccounts(catalog, book, shiftedLines(catalog, book, new Float64Array(S * catalog.depositKinds.length)), new Float64Array(S));
   const economy = cardEconomy(catalog, fees, state.macro?.values ?? null);
+  const decided = state.decisions ?? state.settings;
   let cards = 0;
   for (let s = 0; s < S; s++) cards += (accounts[s] as number) * (catalog.cardsPerAccount[s] as number);
   const charged = fees.serviceCharges.reduce((sum, amount) => sum + amount, 0);
+  const policyRate = state.rates.fedFunds;
+  const prices = state.staff.prices;
+  const name = (f: number, schedule: FeeSchedule) => config.presets[presetOf(catalog, f, schedule)]?.id ?? 'custom';
+  const users = depositAccountCount(catalog, state, prices) * catalog.config.operations.platforms.usersPerAccount;
+  const growth = priceLevel(catalog, state.meta.monthIndex);
   return {
-    levels: config.levels.map((level) => ({ id: level.id, name: level.name })),
+    presets: config.presets.map((preset) => ({ id: preset.id, name: preset.name })),
+    market: config.market,
     families: config.families.map((family, f) => {
       let held = 0;
       for (let s = 0; s < S; s++) if (catalog.feeFamilyOf[s] === f) held += accounts[s] as number;
+      const schedule = decided.feeSchedules[f] as FeeSchedule;
+      const own = state.settings.feeSchedules[f] as FeeSchedule;
       return {
         id: family.id,
         name: family.name,
         description: family.description,
-        level: config.levels[state.settings.feeLevels[f] ?? -1]?.id ?? '',
-        levelInForce: config.levels[state.decisions?.feeLevels[f] ?? state.settings.feeLevels[f] ?? -1]?.id ?? '',
-        byLevel: config.levels.map((level, at) => ({ id: level.id, perAccountPerYear: feePerAccountPerYear(catalog, f, at), attrition: family.levels[at]?.attrition ?? 1, appeal: family.levels[at]?.appeal ?? 1 })),
+        controls: family.controls,
+        preset: name(f, own),
+        presetInForce: name(f, schedule),
+        schedule: { ...schedule },
+        ownSchedule: { ...own },
+        effect: feeScheduleEffect(catalog, f, schedule, policyRate, prices),
+        byPreset: config.presets.map((preset, at) => ({ id: preset.id, ...feeScheduleEffect(catalog, f, presetSchedule(catalog, f, at), policyRate, prices) })),
         accounts: Math.round(held),
         chargedLastMonth: (fees.serviceCharges[f] ?? 0) / CENTS,
+        openedLastMonth: fees.opened[f] ?? 0,
       };
     }),
+    features: config.features.map((feature, i) => ({
+      id: feature.id,
+      name: feature.name,
+      description: feature.description,
+      bought: decided.features[i] === true,
+      ownBought: state.settings.features[i] === true,
+      perYear: featureCost(catalog, config.features.map((_, j) => j === i), users, growth) * 12,
+      points: feature.points,
+    })),
+    reimbursedLastMonth: fees.reimbursed / CENTS,
+    bonusesLastMonth: fees.bonuses / CENTS,
+    featuresLastMonth: fees.features / CENTS,
     interchange: {
       covered: fees.covered,
       coveredFromAssets: config.interchange.covered.fromAssets,
       cards: Math.round(cards),
       purchasesLastMonth: Math.round(fees.purchases),
       earnedPerPurchase: interchangePerPurchase(catalog, fees.covered, economy.prices),
-      costPerPurchase: costPerPurchase(catalog, economy.prices),
+      costPerPurchase: costPerPurchase(catalog, economy.prices, featureFraud(catalog, decided.features)),
       earnedLastMonth: fees.interchange / CENTS,
       costLastMonth: fees.cardCosts / CENTS,
     },
     networkFeesLastMonth: fees.networkFees / CENTS,
-    netLastMonth: (charged + fees.interchange - fees.cardCosts - fees.networkFees) / CENTS,
+    netLastMonth: (charged + fees.interchange - fees.cardCosts - fees.networkFees - fees.reimbursed - fees.bonuses - fees.features) / CENTS,
   };
 }
 
-export function depositsView(catalog: Catalog, state: Pick<GameState, 'bank' | 'settings' | 'decisions' | 'rates' | 'franchise' | 'macro'>): DepositsView {
+export function depositsView(catalog: Catalog, state: Pick<GameState, 'bank' | 'settings' | 'decisions' | 'rates' | 'franchise' | 'macro' | 'staff' | 'meta' | 'customers'>): DepositsView {
   const book: DepositBook = state.bank.deposits;
   const S = catalog.depositSegments.length;
   const held = new Float64Array(S);

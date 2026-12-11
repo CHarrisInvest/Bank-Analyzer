@@ -17,7 +17,7 @@ import table from './decision-table.module.css';
 const MODE_NOTES: Record<ControlMode, string> = {
   manual: 'You set each rate. It stays where you put it until you change it.',
   policy: 'Each kind of account is priced at the place you choose among the banks of your markets, plus or minus your offset. The bank pays more when loans outgrow your band and less when it has funding to spare.',
-  delegated: 'The head of deposits prices every account at the middle bank of your markets, paying more when loans outgrow the bank’s funding and less when there is funding to spare, at one rate for each account and the bank’s usual fees.',
+  delegated: 'The head of deposits prices every account at the middle bank of your markets, paying more when loans outgrow the bank’s funding and less when there is funding to spare, at one rate for each account. Fees stay as you set them.',
 };
 
 const { tiers: TIER_LIMITS, promotion: PROMOTION, special: SPECIAL, relationship: RELATIONSHIP } = depositBehaviorConfig;

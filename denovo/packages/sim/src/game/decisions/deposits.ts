@@ -1,4 +1,4 @@
-/** Deposits: the products the bank offers, the rate offered on each, what the policy adds to the market's, and the fees on its accounts. */
+/** Deposits: the products the bank offers, the rate offered on each, and what the policy adds to the market's. Fees are `fees.ts`'s. */
 import { decideDepositRates, decideFunding, decideWholesale, newMoneyOnlyOf, takesNewMoneyRate } from '../../agents/assemble';
 import type { Catalog } from '../../bank/catalog';
 import { plainDepositTerms, type DepositTerms } from '../../bank/deposit-pricing';
@@ -17,8 +17,6 @@ export interface DepositSettings {
   depositOffered: boolean[];
   /** Pricing beyond one rate for each product (08 §3.1): balance tiers, rates for new money, the special, a relationship rate, exception pricing. */
   depositTerms: DepositTerms;
-  /** The fee level of each family of accounts (08 §5), by family: a position among the levels of `customers/fees.json`. */
-  feeLevels: number[];
   /** Policy mode (26 §2): the posture of each kind of account (a position among the postures of `player/policies.json`, by `catalog.depositKinds`), the most paid on each product, and whether what the need for funding adds is paid on new money alone. */
   depositPolicy: DepositPolicy;
 }
@@ -33,7 +31,6 @@ export interface DepositDecisions {
   readonly depositRates: readonly number[];
   readonly depositOffered: readonly boolean[];
   readonly depositTerms: Readonly<DepositTerms>;
-  readonly feeLevels: readonly number[];
   /** True where the bank, not well capitalized, was held to the cap on what such a bank may pay (12 CFR 337.7). */
   readonly depositRatesCapped: boolean;
 }
@@ -51,8 +48,6 @@ export interface DepositPatch {
     readonly relationshipBonus?: number;
     readonly exceptionPricing?: boolean;
   };
-  /** The fee level of a family of accounts, by the family's id and the level's. */
-  readonly feeLevels?: Readonly<Record<string, string>>;
   /** The policy: a posture by kind of account and the posture's id, the most paid by product id, and the preference for new money. Only what is named changes. */
   readonly depositPolicy?: { readonly posture?: Readonly<Record<string, string>>; readonly maxRate?: Readonly<Record<string, number>>; readonly newMoneyOnly?: boolean };
 }
@@ -127,7 +122,6 @@ export const depositControls: ControlSet<DepositSettings, DepositDecisions> = {
     // Without a business model, every product a new bank can open with.
     depositOffered: model ? [...catalog.models[model].deposits] : [...catalog.depositOpening],
     depositTerms: plainDepositTerms(catalog),
-    feeLevels: catalog.config.fees.families.map(() => catalog.feeHouseLevel),
     // The policy starts from what a department head would do.
     depositPolicy: { posture: catalog.depositKinds.map(() => catalog.policy.posture), maxRate: catalog.deposits.map(() => catalog.config.player.maxDepositRate), newMoneyOnly: catalog.config.policies.depositPricing.newMoney.house },
   }),
@@ -151,12 +145,6 @@ export const depositControls: ControlSet<DepositSettings, DepositDecisions> = {
       // What a product raised in Treasury pays is the market's, or the bank's bid.
       else if (catalog.deposits[i]?.type === 'nib' || !next.depositOffered[i] || catalog.depositFunding[i]) issues.push({ control, code: 'notAllowed' });
       else if (inRange(control, rate, 0, catalog.config.player.maxDepositRate)) next.depositRates[i] = rate;
-    }
-    for (const [id, level] of Object.entries(patch.feeLevels ?? {})) {
-      const family = catalog.config.fees.families.findIndex((entry) => entry.id === id);
-      const at = catalog.config.fees.levels.findIndex((entry) => entry.id === level);
-      if (family < 0 || at < 0) issues.push({ control: `feeLevels.${id}`, code: 'unknown' });
-      else next.feeLevels[family] = at;
     }
     const asked = patch.depositTerms;
     if (asked) {
@@ -223,7 +211,7 @@ export const depositControls: ControlSet<DepositSettings, DepositDecisions> = {
     }
   },
   decide: ({ catalog, settings, rates, survey, automation, wellCapitalized, prevailingRates, surveyRange, funding, ratio }) => {
-    // A department head keeps to one rate for each product and the house's fees; a policy keeps the pricing the player set beside it.
+    // A department head keeps to one rate for each product; a policy keeps the pricing the player set beside it.
     const mode = settings.modes.depositPricing;
     const delegated = mode === 'delegated';
     const terms = delegated ? plainDepositTerms(catalog) : structuredClone(settings.depositTerms);
@@ -249,7 +237,7 @@ export const depositControls: ControlSet<DepositSettings, DepositDecisions> = {
     }
     // A bank not well capitalized is held to the national rate cap; one significantly undercapitalized to the market's rate itself.
     const depositRatesCapped = !wellCapitalized && capRates(catalog, rates, depositRates, terms, prevailingRates);
-    return { depositRates, depositOffered, depositTerms: terms, feeLevels: delegated ? settings.feeLevels.map(() => catalog.feeHouseLevel) : [...settings.feeLevels], depositRatesCapped };
+    return { depositRates, depositOffered, depositTerms: terms, depositRatesCapped };
   },
   changes({ catalog, previous, next, digest, changes, funding, setting }) {
     const { month, modes } = next;
@@ -269,8 +257,6 @@ export const depositControls: ControlSet<DepositSettings, DepositDecisions> = {
     }
     setting('depositPricing', 'relationshipRate', was.relationshipBonus, now.relationshipBonus, 'rate');
     setting('depositPricing', 'exceptionPricing', was.exceptionPricing, now.exceptionPricing, 'flag');
-    const levels = catalog.config.fees.levels;
-    catalog.config.fees.families.forEach((family, f) => setting('depositPricing', `feeLevel.${family.id}`, levels[previous.feeLevels[f] ?? -1]?.id ?? '', levels[next.feeLevels[f] ?? -1]?.id ?? '', 'text'));
     // Products added and dropped are the player's own doing in every mode. What is raised in Treasury has its own lines.
     catalog.deposits.forEach((p, i) => {
       const offered = next.depositOffered[i] === true;
@@ -300,10 +286,9 @@ export const depositControls: ControlSet<DepositSettings, DepositDecisions> = {
   locked(settings, decided) {
     settings.depositRates = [...decided.depositRates];
   },
-  // Taken back from a department head, pricing starts from the one rate for each product it kept, and fees from the house's.
+  // Taken back from a department head, pricing starts from the one rate for each product it kept.
   takeBack({ patch, before, settings, last, taken }) {
     if (!taken('depositPricing') || before.modes.depositPricing !== 'delegated') return;
     if (patch.depositTerms === undefined) settings.depositTerms = structuredClone(last.depositTerms);
-    if (patch.feeLevels === undefined) settings.feeLevels = [...last.feeLevels];
   },
 };

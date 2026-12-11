@@ -8,6 +8,7 @@
 import { exp } from '../core/dmath';
 import type { Catalog } from './catalog';
 import { rateMoney, type DepositBook } from './deposit-book';
+import type { FeeEffects } from './fees';
 
 /** The bank's deposit pricing beyond its rates. */
 export interface DepositTerms {
@@ -86,17 +87,20 @@ export interface SegmentTerms {
   sensitivity: number;
   bring: number;
   bringBase: number;
+  /** What the bank's customers' satisfaction multiplies its pull on money that comes for the bank by (`game/satisfaction.ts`). */
+  satisfied: number;
 }
 
 /**
  * For each segment of the county markets: the share of the bank's balances that came for the
  * rate, how a relationship rate slows the leaving of the rest, the share of a gap its bankers
  * close, and what new money is offered over the rate. `weights` is how strongly each product on
- * offer draws the money of its kind (nothing for one not on offer). `feeLevels` is the fee level
- * of each family of accounts: what a bank charges its customers of a kind slows or hastens their
- * leaving and draws or turns away new ones (08 §5); the house's level where left out.
+ * offer draws the money of its kind (nothing for one not on offer). `fees` is what the bank's fee
+ * schedules and features do to each kind of depositor (`feeEffects`): what it charges draws or
+ * turns away new customers, and an opening bonus draws them and its seekers leave sooner (08 §5,
+ * 11 §3). Left out, fees move nobody.
  */
-export function segmentTerms(catalog: Catalog, book: DepositBook, terms: DepositTerms, weights: ArrayLike<number>, out: SegmentTerms[], feeLevels?: ArrayLike<number>): SegmentTerms[] {
+export function segmentTerms(catalog: Catalog, book: DepositBook, terms: DepositTerms, weights: ArrayLike<number>, out: SegmentTerms[], fees?: FeeEffects): SegmentTerms[] {
   const S = catalog.depositSegments.length;
   const K = catalog.depositKinds.length;
   const { relationship } = catalog.config.depositBehavior;
@@ -121,18 +125,17 @@ export function segmentTerms(catalog: Catalog, book: DepositBook, terms: Deposit
       promoted[k] = (promoted[k] as number) + weight * (terms.promoAdd[i] as number);
     });
     for (let k = 0; k < K; k++) if ((drawn[k] as number) > 0) newMoney += (catalog.segmentLines[s * K + k] as number) * ((promoted[k] as number) / (drawn[k] as number));
-    const entry = (out[s] ??= { rateShare: 0, attrition: 1, matched: 0, newMoney: 0, appeal: 1, sensitivity: 1, bring: 0, bringBase: 0 });
-    const family = catalog.feeFamilyOf[s] as number;
-    const fees = family >= 0 ? catalog.config.fees.families[family]?.levels[feeLevels ? (feeLevels[family] as number) : catalog.feeHouseLevel] : undefined;
+    const entry = (out[s] ??= { rateShare: 0, attrition: 1, matched: 0, newMoney: 0, appeal: 1, sensitivity: 1, bring: 0, bringBase: 0, satisfied: 1 });
     entry.rateShare = held > 0 ? Math.min(1, forRate / held) : 0;
     // The rate is paid on part of what the segment's relationship customers hold: its pull on them is in that proportion.
-    entry.attrition = (terms.relationshipBonus > 0 && held > 0 ? exp(-relationship.attritionPerDispersion * (terms.relationshipBonus / dispersion) * (eligible / held)) : 1) * (fees ? fees.attrition : 1);
+    entry.attrition = (terms.relationshipBonus > 0 && held > 0 ? exp(-relationship.attritionPerDispersion * (terms.relationshipBonus / dispersion) * (eligible / held)) : 1) * (fees ? (fees.attrition[s] as number) : 1);
     entry.matched = terms.exceptionPricing ? (catalog.exceptionMatched[s] as number) : 0;
     entry.newMoney = newMoney;
-    entry.appeal = fees ? fees.appeal : 1;
+    entry.appeal = fees ? (fees.appeal[s] as number) : 1;
     entry.sensitivity = 1;
     entry.bring = 0;
     entry.bringBase = 0;
+    entry.satisfied = 1;
   }
   return out;
 }

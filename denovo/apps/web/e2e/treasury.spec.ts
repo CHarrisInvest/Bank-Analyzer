@@ -56,7 +56,7 @@ test('prices deposits by a posture in the survey of its markets, sets fees and o
   await expect(guidance.getByRole('heading', { name: 'Fee level' })).toBeVisible();
   await fee.press('Enter');
   await page.getByRole('option', { name: 'High' }).click();
-  await expect(page.getByText(/more leave/).first()).toBeVisible();
+  await expect(page.getByText(/points lower/).first()).toBeVisible();
   await page.getByRole('button', { name: 'Set fees' }).click();
   await applied(page);
 

@@ -103,7 +103,7 @@ export function familiesLentIn(catalog: Catalog, decided: Pick<PlayerDecisions, 
 }
 
 /** The checking, savings and certificate accounts the bank's customers' balances come to, at each kind of depositor's average balance; `prices` deflates the balances to the bank's opening. */
-export function depositAccountCount(catalog: Catalog, state: GameState, prices = 1): number {
+export function depositAccountCount(catalog: Catalog, state: Pick<GameState, 'bank'>, prices = 1): number {
   const book = state.bank.deposits;
   const S = catalog.depositSegments.length;
   let accounts = 0;

@@ -35,7 +35,9 @@ import { thresholdCosts } from '../thresholds';
 import { specialAssessmentDue } from '../assessments';
 import { remediatedThisMonth } from '../findings';
 import { reconcileFranchise } from '../franchise';
-import { primaryCardSpending } from '../customers';
+import { primaryBySegment, primaryCardSpending } from '../customers';
+import { depositAccountCount } from '../staffing';
+import { priceLevel } from '../compliance';
 import { type Alert, type GameState, type MonthSummary } from '../state';
 import { decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
 
@@ -151,12 +153,31 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       },
     ],
     feesAndCustomers: [
-      // Service charges and what debit cards earn and cost, on the accounts the month's balances come to (08 §5).
+      // Service charges on the fee schedules in force, and what debit cards earn and cost, on the accounts the month's balances come to (08 §5, 11 §3); what the bank gives back and the features it buys.
       (state, ctx) => {
         const { bank } = state;
+        const decided = decisionsOf(state);
         // Customers for whom the bank is the primary bank spend more on its cards (`game/customers.ts`).
         const economy = cardEconomy(catalog, bank.fees, state.macro?.values ?? null);
-        collectFees(catalog, bank.fees, bank.deposits, bank.ledger, ctx.month, decisionsOf(state).feeLevels, shiftedLines(catalog, bank.deposits, work.depositLines), { ...economy, purchasesPerCard: economy.purchasesPerCard * primaryCardSpending(catalog, state.customers) });
+        // New accounts come with the relationship money that came into checking.
+        const S = catalog.depositSegments.length;
+        const newChecking = new Float64Array(S);
+        for (let i = 0; i < catalog.deposits.length; i++) {
+          if (!catalog.depositChecking[i]) continue;
+          for (let s = 0; s < S; s++) newChecking[s] = (newChecking[s] as number) + Math.max(0, (depositPlan.inflow[i * S + s] as number) - (depositPlan.inflowRate[i * S + s] as number));
+        }
+        const users = depositAccountCount(catalog, state, state.staff.prices) * catalog.config.operations.platforms.usersPerAccount;
+        collectFees(catalog, bank.fees, bank.deposits, bank.ledger, ctx.month, {
+          schedules: decided.feeSchedules,
+          features: decided.features,
+          lines: shiftedLines(catalog, bank.deposits, work.depositLines),
+          economy: { ...economy, purchasesPerCard: economy.purchasesPerCard * primaryCardSpending(catalog, state.customers) },
+          policyRate: state.rates.fedFunds,
+          primary: primaryBySegment(catalog, state.customers),
+          newChecking,
+          users,
+          growth: priceLevel(catalog, ctx.month),
+        });
       },
     ],
     accrual: [

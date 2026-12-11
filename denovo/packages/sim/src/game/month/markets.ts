@@ -18,7 +18,8 @@ import type { FranchiseModel } from '../franchise';
 import { followPolicyRate, franchiseDepositPlan, franchiseLoanPlan, franchisePostures, franchiseSegmentRates, productWeights } from '../franchise';
 import { GROWTH_AT } from '../../regional/state';
 import { roundHalfAway } from '../../core/money';
-import { attritionByCustomers, customerTerms, loanBring } from '../customers';
+import { attritionByCustomers, customerTerms, loanBring, primaryBySegment } from '../customers';
+import { decidedFeeEffects, loanAppeal, segmentSatisfaction } from '../satisfaction';
 import { type GameState } from '../state';
 import { decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
 
@@ -43,8 +44,8 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     const book = state.bank.deposits;
     const lines = shiftedLines(catalog, book, work.depositLines);
     const weights = productWeights(catalog, book, state.rates, guest.survey, decisions.depositOffered, new Float64Array(catalog.deposits.length));
-    // What its customers' relationships do, and the money they bring (`game/customers.ts`).
-    const terms = customerTerms(catalog, state.customers, segmentTerms(catalog, book, decisions.depositTerms, weights, work.segmentTerms, decisions.feeLevels), guest, state.runs.player.months > 0);
+    // What its fees do, then what its customers' relationships and satisfaction do, and the money they bring (`game/customers.ts`).
+    const terms = customerTerms(catalog, state.customers, segmentTerms(catalog, book, decisions.depositTerms, weights, work.segmentTerms, work.fees ?? undefined), guest, state.runs.player.months > 0, work.satisfied ?? undefined);
     return { rates: franchiseSegmentRates(catalog, model, guest, book, state.rates, decisions.depositOffered, segmentRates, decisions.depositTerms, lines), terms };
   }
   const lendingOf = (decisions: PlayerDecisions) => ({ pricingLevel: decisions.loanPricingLevel, standardsLevel: decisions.loanStandardsLevel, offered: decisions.loanOffered, terms: decisions.loanTerms, tierLimits: decisions.loanTierLimits });
@@ -52,6 +53,9 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     marketSizing: [
       (state, ctx) => {
         const decisions = decisionsOf(state);
+        // What the month's fee schedules and the bank's satisfaction do to its customers, for the clearing and the month's end.
+        work.satisfied = segmentSatisfaction(catalog, state.satisfaction, work.satisfied ?? undefined);
+        work.fees = decidedFeeEffects(catalog, state, decisions, primaryBySegment(catalog, state.customers), work.fees ?? undefined);
         work.cycle = cycleEffects(catalog, state.macro);
         const market = { countyDeposits: state.setup.countyDeposits, monthsOpen: ctx.month, loanDemandMultiple: work.cycle.demandMultiple };
         for (let i = 0; i < decisions.depositRates.length; i++) state.bank.deposits.rate[i] = decisions.depositRates[i] as number;
@@ -63,8 +67,8 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // A bank in the county markets has its month's business from them, once they clear; one that is not is given a share of its home county's.
         if (state.franchise && franchise) return;
         planDeposits(catalog, state.bank.deposits, state.rates, market, depositPlan, decisions.depositOffered);
-        // Its customers' relationships slow how fast their money leaves.
-        const slowed = attritionByCustomers(catalog, state.customers);
+        // Its customers' relationships slow how fast their money leaves; how satisfied they are slows or hastens it.
+        const slowed = attritionByCustomers(catalog, state.customers, work.satisfied);
         const S = catalog.depositSegments.length;
         for (let cell = 0; cell < depositPlan.outflow.length; cell++) depositPlan.outflow[cell] = Math.min(state.bank.deposits.segmentBalance[cell] as number, roundHalfAway((depositPlan.outflow[cell] as number) * (slowed[cell % S] as number)));
         // A bank whose growth is held takes no more new money than its room leaves, and borrows no more than is left of it.
@@ -96,7 +100,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const counties = state.regional && regional && regional.count === markets.counties ? state.regional.growth.subarray(GROWTH_AT.income * regional.count, (GROWTH_AT.income + 1) * regional.count) : null;
         const decisions = decisionsOf(state);
         const postures = franchise ? franchisePostures(catalog, franchise, lendingOf(decisions)) : [];
-        const visitor = state.franchise && franchise ? { guest: state.franchise, postures, bring: loanBring(state.customers, franchise, state.franchise, postures) } : undefined;
+        const visitor = state.franchise && franchise ? { guest: state.franchise, postures, bring: loanBring(state.customers, franchise, state.franchise, postures), appeal: loanAppeal(catalog, state.satisfaction, franchise.familyOf) } : undefined;
         // Each loan market's demand answers to the economy as it bears on that kind of loan, and to the time of year.
         const swing = config.industry.behavior.growth.cycleSwing;
         const demand = state.macro ? loanDemand(config.marketDynamics, marketIds, demandInputs(catalog, state.macro), swing, calendar.monthOfYear(ctx.month), (work.loanDemand ??= createLoanDemand(marketIds.length))) : swing * (work.cycle.demandMultiple - 1);
@@ -113,7 +117,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           followPolicyRate(catalog, franchise, state.franchise, work.policyMove);
           const offer = guestOffer(state, state.franchise, franchise);
           const postures = franchisePostures(catalog, franchise, lending);
-          projectGuest(config.marketDynamics, franchise.segments, franchise.loanMarkets, state.franchise, offer.rates, postures, offer.terms, work.hold.room !== null ? Math.max(0, work.hold.room) / CENTS : Number.POSITIVE_INFINITY, loanBring(state.customers, franchise, state.franchise, postures));
+          projectGuest(config.marketDynamics, franchise.segments, franchise.loanMarkets, state.franchise, offer.rates, postures, offer.terms, work.hold.room !== null ? Math.max(0, work.hold.room) / CENTS : Number.POSITIVE_INFINITY, loanBring(state.customers, franchise, state.franchise, postures), loanAppeal(catalog, state.satisfaction, franchise.familyOf));
         }
         franchiseDepositPlan(catalog, franchise, state.franchise, state.bank.deposits, state.rates, depositPlan, decisions.depositOffered, decisions.depositTerms, shiftedLines(catalog, state.bank.deposits, work.depositLines));
         // What is left of the room once the new money is taken is what the bank may borrow and raise.

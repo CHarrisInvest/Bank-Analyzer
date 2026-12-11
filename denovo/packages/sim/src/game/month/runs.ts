@@ -5,6 +5,7 @@
  * takes its share of them; and when the month is closed the bank's run score is measured again.
  */
 import { planRun, playerRunTraits, runScore, stepRun } from '../../bank/runs';
+import { runEffect, shockSatisfaction } from '../satisfaction';
 import { monthIndex } from '../../core/ids';
 import { alarm, noteMarketStress, stepAlarm, yearIncome } from '../runs';
 import type { EngineParts, MonthSteps, MonthWork } from './parts';
@@ -46,10 +47,17 @@ export function runSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // The player's bank, on its score as the last month end left it.
         const next = stepRun(rules, own.score, own.months, own.severity, drawn && own.months === 0 ? ctx.rngFor('deposits', PLAYER_DEPOSITORS) : null);
         if (next.ended) state.alerts.push({ kind: 'depositRunEnded', severity: 'amber', month: ctx.month, amount: own.fledInRun });
-        if (next.began) own.fledInRun = 0;
         own.months = next.months;
         own.severity = next.severity;
         own.rate = next.rate;
+        if (next.began) {
+          own.fledInRun = 0;
+          // Customers less satisfied than usual run harder, happier ones less hard (11 §2.3); a run is itself a shock to every customer.
+          const harder = runEffect(catalog.config.satisfaction, state.satisfaction.score[0] as number);
+          own.severity = Math.min(1, next.severity * harder);
+          own.rate = Math.min(1, next.rate * harder);
+          shockSatisfaction(catalog, state.satisfaction, 'run');
+        }
         own.fled = 0;
         if (stepAlarm(rules, runs, begunShare, drawn ? ctx.rngFor('events', EMERGENCY_FACILITY) : null)) state.alerts.push({ kind: 'emergencyFacilityOpened', severity: 'amber', month: ctx.month, ratio: rules.facility.months });
       },

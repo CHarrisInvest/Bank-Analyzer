@@ -62,10 +62,12 @@ export const customersConfigSchema = versioned(1, {
    * `sensitivity`, within the bounds, multiply how fast their money leaves and how hard a rate
    * gap speeds it; the share of them for whom the bank is primary, against `primaryReference`,
    * slows it by `primaryAttrition` for each share over and raises their card spending by
-   * `primaryInterchange`. At most `mostPrimary` of a kind are primary.
+   * `primaryInterchange`. At most `mostPrimary` of a kind are primary. A customer who makes the
+   * bank its primary bank brings `primaryChecking` of its kind's average balance more to checking
+   * (its pay, its bills).
    */
   relationship: z
-    .strictObject({ reference: z.number().min(1).max(9), attrition: z.number().min(0).max(3), sensitivity: z.number().min(0).max(3), lowest: positive, highest: positive, primaryReference: z.number().min(0).max(1), primaryAttrition: z.number().min(0).max(2), primaryInterchange: z.number().min(0).max(2), mostPrimary: z.number().min(0).max(1) })
+    .strictObject({ reference: z.number().min(1).max(9), attrition: z.number().min(0).max(3), sensitivity: z.number().min(0).max(3), lowest: positive, highest: positive, primaryReference: z.number().min(0).max(1), primaryAttrition: z.number().min(0).max(2), primaryInterchange: z.number().min(0).max(2), mostPrimary: z.number().min(0).max(1), primaryChecking: z.number().min(0).max(3) })
     .refine((r) => r.lowest <= 1 && r.highest >= 1, 'the bounds hold 1'),
   /** What a customer is worth: a year's margin over the years it stays, discounted at `discount`; the years it stays from attrition no less than `leastAttrition` a year. */
   value: z.strictObject({ discount: z.number().min(0).max(0.5), leastAttrition: z.number().positive().max(1) }),

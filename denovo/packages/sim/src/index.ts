@@ -155,7 +155,8 @@ export {
   type LoanQuotes,
 } from './bank/loan-book';
 export { accrueDepositInterest, applyDepositFlows, beginDepositMonth, costOfInterestBearing, createDepositBook, paidRate, rateMoney, recordDepositCosts, segmentUninsured, sellCertificates, shiftDeposits, uninsuredDeposits, type CertificateTerms, type DepositBook, type FlowTerms } from './bank/deposit-book';
-export { cardEconomy, checkingAccounts, collectFees, costPerPurchase, createFeeState, feePerAccountPerYear, interchangePerPurchase, stepInterchangeCoverage, type CardEconomy, type FeeState } from './bank/fees';
+export { accountCharges, atmReimbursedPerAccount, cardEconomy, chargeLeft, checkingAccounts, collectFees, controlUnused, costPerPurchase, createFeeState, featureCost, featureFraud, feeEffects, interchangePerPurchase, presetOf, presetPerAccountPerYear, presetSchedule, retailSegments, schedulePerAccountPerYear, shareUnder, stepInterchangeCoverage, type AccountCharges, type CardEconomy, type ChargeContext, type FeeEffects, type FeeMonth, type FeeState } from './bank/fees';
+export { along } from './core/curve';
 export { collateralPosition, collateralRequired, loanCollateral, securedBorrowing, type CollateralPosition, type SecuredBorrowing } from './bank/pledging';
 export {
   activityStockRequired,
@@ -425,7 +426,8 @@ export { creditQualityView, vintagesView, type CreditDriverView, type CreditProd
 export { allowanceBasis } from './game/credit';
 export { lendingView, type LendingProductView, type LendingView, type LoanReturnView, type LoanTermView } from './game/lending-views';
 export { commissionOn, countyWageIndex, createStaffState, openStaffMonth, staffVolumes, type StaffAdded, depositAccountCount, familiesLentIn, functionPay, januaryRaise, lendingCapacityOf, requiredLenders, requiredStaff, rolePay, staffStateProblem, staffView, type StaffState, type StaffView, type StaffVolumes } from './game/staffing';
-export { attritionByCustomers, createCustomersState, customersStateProblem, customersView, customerTerms, holdersOf, loanBring, offeredHoldings, primaryCardSpending, recordCustomers, relationshipEffects, type CustomerMonth, type CustomersState, type CustomersView } from './game/customers';
+export { attritionByCustomers, createCustomersState, customersStateProblem, customersView, customerTerms, holdersOf, kindOfSegment, loanBring, offeredHoldings, primaryBySegment, primaryCardSpending, recordCustomers, relationshipEffects, type CustomerMonth, type CustomersState, type CustomersView } from './game/customers';
+export { attractionEffect, complaintsAt, createSatisfactionState, crossSellEffect, decidedFeeEffects, loanAppeal, loanRetention, loanRetentionEffect, measureSatisfaction, retentionEffect, runEffect, satisfactionStateProblem, satisfactionView, scoreMap, segmentSatisfaction, sensitivityEffect, shockSatisfaction, stepOtherBanks, stepSatisfaction, targetFrom, type SatisfactionInputs, type SatisfactionState, type SatisfactionView, type SegmentSatisfaction } from './game/satisfaction';
 export { boardFees, backOfficeQuality, COST_PARTS, createOperationsState, crowding, headOfficePeople, inHousePeople, officeYear, operationsMonth, operationsStaff, operationsStateProblem, operationsView, outsourcedFee, spaceIndex, type CostPart, type OperationsState, type OperationsView } from './game/operations';
 export { defaultLoanTerms } from './game/decisions';
 export { cohortCpr, cprOf, prepaySpeeds, turnoverMultiple } from './bank/prepayment';
@@ -583,7 +585,7 @@ export {
 export { charterCosts, charterFees, payReserveDividend, reserveDividendRate, reserveMember, reserveStockHeld, reserveStockRequired, settleReserveStock } from './game/charter';
 export type { Filing } from './game/decisions/applications';
 export { saleMarketOf } from './game/sales';
-export { depositsView, type DepositBetaView, type DepositFeesView, type DepositProductHoldings, type DepositSegmentView, type DepositsView } from './game/deposit-views';
+export { depositsView, feeScheduleEffect, type DepositBetaView, type DepositFeesView, type FeeScheduleEffect, type DepositProductHoldings, type DepositSegmentView, type DepositsView } from './game/deposit-views';
 export { wholesaleView, type WholesaleCertificateView, type WholesaleView } from './game/wholesale-views';
 export { fundingView, type FundingView, type LiquidityLimitView, type WaterfallStepView } from './game/funding-views';
 export { fundingStandingOf } from './game/sales';

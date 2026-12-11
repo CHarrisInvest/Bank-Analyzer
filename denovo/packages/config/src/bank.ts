@@ -43,6 +43,7 @@ import { segmentsConfig, type SegmentsConfig } from './segments';
 import { staffingConfig, type StaffingConfig } from './staffing';
 import { operationsConfig, type OperationsConfig } from './operations';
 import { customersConfig, type CustomersConfig } from './customers';
+import { satisfactionConfig, type SatisfactionConfig } from './satisfaction';
 import { standinConfig, type StandinConfig } from './standin';
 import { wholesaleDepositsConfig, type WholesaleDepositsConfig } from './wholesale-deposits';
 import { statesConfig, workoutsConfig, type StatesConfig, type WorkoutsConfig } from './workouts';
@@ -90,6 +91,8 @@ export interface BankConfig {
   readonly operations: OperationsConfig;
   /** Customers: the kinds counted, what they hold, how products are sold to them and what their relationships do. */
   readonly customers: CustomersConfig;
+  /** Customer satisfaction: the two scores, what moves their targets, their pace and what they do to customers. */
+  readonly satisfaction: SatisfactionConfig;
   readonly tax: TaxConfig;
   readonly capital: CapitalConfig;
   /** Examinations and CAMELS ratings. */
@@ -160,6 +163,7 @@ export const bankConfig: BankConfig = {
   staffing: staffingConfig,
   operations: operationsConfig,
   customers: customersConfig,
+  satisfaction: satisfactionConfig,
   tax: taxConfig,
   capital: capitalConfig,
   exams: examsConfig,
