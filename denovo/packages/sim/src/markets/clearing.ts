@@ -19,7 +19,7 @@ import { exp } from '../core/dmath';
 import { MONTHS_PER_YEAR } from '../core/time';
 import type { IndustryModel } from '../industry/model';
 import type { IndustryState } from '../industry/state';
-import { addCounty, DEPOSIT_MARKET, DM, guestDepositPull, guestLoanPull, LMK, LOAN_MARKET, officeWeight, type Guest, type GuestPull, type GuestTerms } from './guest';
+import { addCounty, countyBring, DEPOSIT_MARKET, DM, guestDepositPull, guestLoanPull, LMK, LOAN_MARKET, marketLoans, officeWeight, type Guest, type GuestPull, type GuestTerms } from './guest';
 import type { LoanDemand } from './loan-demand';
 import { BANK, CHANNEL, CREDIT_UNION, type MarketModel } from './model';
 import type { MarketState } from './state';
@@ -883,6 +883,8 @@ export interface LoanClearing {
 export interface LoanVisitor {
   readonly guest: Guest;
   readonly postures: readonly (number | null)[];
+  /** By loan market: what its own customers ask of it this month across its counties, dollars (`game/customers.ts`); nothing when left out. */
+  readonly bring?: ArrayLike<number>;
 }
 
 /**
@@ -914,6 +916,7 @@ export function createLoanClearing(dynamics: MarketDynamicsConfig, model: Market
   function clear(state: MarketState, banks: IndustryState, repaid: ArrayLike<number>, chargedOff: ArrayLike<number>, countyGrowth: ArrayLike<number> | null, demandOf: number | LoanDemand, visitor?: LoanVisitor): Float64Array {
     const guest = visitor?.guest;
     const guestLocal = new Float64Array(guest ? guest.counties.length : 0);
+    const guestHeld = guest && visitor?.bring ? marketLoans(guest, M) : null;
     if (visitor && guest) {
       guest.counties.forEach((county, k) => {
         visitorAt[county] = k;
@@ -1004,7 +1007,7 @@ export function createLoanClearing(dynamics: MarketDynamicsConfig, model: Market
           guest.lending[k * M + m] = 0;
           if (posture !== null && posture !== undefined) {
             const ownStock = guest.loans[k * M + m] as number;
-            ownPull = guestLoanPull(dynamics, faced, at, ownStock, posture, guest.branches[k] as number, guest.loanOffices[k] as number, guestLocal[k] as number);
+            ownPull = guestLoanPull(dynamics, faced, at, ownStock, posture, guest.branches[k] as number, guest.loanOffices[k] as number, guestLocal[k] as number, guestHeld && visitor.bring ? countyBring(guest, M, guestHeld, visitor.bring, k, m) : 0);
             demand += ownStock * others;
             stock += ownStock;
             pulls += ownPull;

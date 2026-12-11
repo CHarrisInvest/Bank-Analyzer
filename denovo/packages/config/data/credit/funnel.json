@@ -130,10 +130,22 @@
         { "id": "usual", "label": "As is usual", "demand": 1, "approval": 1, "pd": 1, "lgd": 1 },
         { "id": "stepDown", "label": "Stepping down over five years", "demand": 0.93, "approval": 1, "pd": 1, "lgd": 1, "penalty": 1 }
       ]
+    },
+    {
+      "id": "depositRelationship",
+      "label": "Deposit relationship",
+      "what": "Whether a business borrower must keep its operating account at the bank, or a balance there besides: what it keeps comes to the bank as checking money.",
+      "appliesTo": { "tiers": "commercial", "own": true },
+      "default": "none",
+      "options": [
+        { "id": "none", "label": "None required", "demand": 1, "approval": 1, "pd": 1, "lgd": 1 },
+        { "id": "operating", "label": "Operating account", "demand": 0.97, "approval": 1, "pd": 0.98, "lgd": 1, "depositShare": 0.05 },
+        { "id": "compensating", "label": "Compensating balance", "demand": 0.9, "approval": 1, "pd": 0.97, "lgd": 1, "depositShare": 0.15 }
+      ]
     }
   ],
   "floatingIndex": "sofr",
-  "termsSource": "07 §3.3. Every multiple of an option is a judgment figure. The repayment period, the rate type, the rate floor and the prepayment penalty change the loan itself as well: payments worked out over a fifth fewer or more months; half or all of what is lent at a floating rate that follows the secured overnight rate; a floor a point under the rate a floating loan is approved at, or at it; and the penalty of credit/prepayment.json.",
+  "termsSource": "07 §3.3. Every multiple of an option is a judgment figure. The repayment period, the rate type, the rate floor and the prepayment penalty change the loan itself as well: payments worked out over a fifth fewer or more months; half or all of what is lent at a floating rate that follows the secured overnight rate; a floor a point under the rate a floating loan is approved at, or at it; and the penalty of credit/prepayment.json. A deposit relationship (5.7.13, Phase 7 stage 3) brings a business borrower's checking money: an operating account 5% of what it borrows, a compensating balance 15%, drawn from its county's money as the bank's own customers bring it (customers/customers.json); a borrower that keeps its account with its lender is watched more closely and defaults a little less.",
   "returns": {
     "capitalShareOfRiskWeightedAssets": 0.1,
     "servicingCost": { "residential": 0.0025, "consumer": 0.0075, "commercial": 0.005, "cre": 0.003, "ag": 0.005, "specialty": 0.003 },

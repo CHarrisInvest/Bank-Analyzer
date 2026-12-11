@@ -108,6 +108,12 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // Each partner is paid on what the bank took of its loans.
         const funded = wanted > room ? room / wanted : 1;
         work.commission = commissionOn(catalog, ownClosed, funded);
+        // What the bank's own lenders closed, by product, for its customers.
+        work.ownClosed.fill(0);
+        for (let row = 0; row < ownClosed.length; row++) {
+          const p = (row / catalog.tiers) | 0;
+          work.ownClosed[p] = (work.ownClosed[p] as number) + Math.floor((ownClosed[row] as number) * funded);
+        }
         const partnerFees = new Float64Array(catalog.loans.length);
         for (const program of state.programs.partners.programs) program.lastMonth = 0;
         for (const { program, byTier } of sent.sent) {

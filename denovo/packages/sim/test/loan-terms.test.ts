@@ -349,7 +349,7 @@ describe('the term sheet in a game', () => {
     expect(written).toBeGreaterThan(0);
     // The view says what each option does to the loan.
     const view = engine.lending(game).products.find((p) => p.id === 'ci_term');
-    expect(view?.terms.map((entry) => entry.id)).toEqual(['debtService', 'guarantee', 'covenants', 'repayment', 'rateType', 'prepaymentPenalty']);
+    expect(view?.terms.map((entry) => entry.id)).toEqual(['debtService', 'guarantee', 'covenants', 'repayment', 'rateType', 'prepaymentPenalty', 'depositRelationship']);
     expect(view?.terms.find((entry) => entry.id === 'rateType')).toMatchObject({ chosen: 'floating', standard: 'fixed' });
     expect(view?.terms.find((entry) => entry.id === 'rateType')?.options.map((o) => o.floatingShare ?? 0)).toEqual([0, 0.5, 1]);
     // A saved game opens with its loans as written.

@@ -271,13 +271,14 @@ describe('golden hashes, with an economy', () => {
   // the bank's people, lenders bound what closes, and a loan officer is paid on every first mortgage closed.
   // Re-pinned 2026-12-10 with premises, vendors and the back office (docs/spec/24, Phase 7 stage 2): results changed, as in
   // save.test.ts. Every expense line but marketing is built from what the bank runs on.
+  // Re-pinned 2026-12-11 with customers (docs/spec/24, Phase 7 stage 3): results changed, as in save.test.ts.
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"46971735a15f8901"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"a66ccb0ae48a944a"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"a4fb05577a1b2a86"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"730c5dc86ec8b7ae"`);
   });
 });

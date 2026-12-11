@@ -31,6 +31,7 @@ import { creditQualityView, vintagesView, type CreditQualityView, type VintagesV
 import { lendingView, type LendingView } from './lending-views';
 import { staffView, type StaffView } from './staffing';
 import { operationsView, type OperationsView } from './operations';
+import { customersView, type CustomersView } from './customers';
 import { materialLoansView, type MaterialLoansView } from './material-views';
 import { countyProcesses, workoutsView, type WorkoutsView } from './workouts';
 import type { Invariant } from '../core/invariants';
@@ -178,6 +179,8 @@ export interface Engine {
   staff(state: GameState): StaffView;
   /** Premises, vendors and the back office: what each part of what the bank runs on costs, its head office, platforms and back-office functions (13 §3, §4, §6). */
   operations(state: GameState): OperationsView;
+  /** Customers: each kind's count, what they hold, products each, the primary share, won, lost and sold, what relationships do, and each customer's value; by county beside the other banks' (11 §1). */
+  customers(state: GameState): CustomersView;
   /** Lending > Workouts and OREO: loans in foreclosure and on modified terms, the property the bank holds, and how each is worked out. */
   workouts(state: GameState): WorkoutsView;
   /** What the policies of lending and credit would read if the coming month were decided now (26 §10). */
@@ -462,6 +465,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     lending: (state) => lendingView(catalog, calendar, regional, franchise, state),
     staff: (state) => staffView(catalog, markets, state),
     operations: (state) => operationsView(catalog, markets, state),
+    customers: (state) => customersView(catalog, markets, state),
     materialLoans: (state) => materialLoansView(catalog, calendar, markets, state, sellersFor(state.setup.homeState)),
     workouts: (state) => workoutsView(catalog, calendar, markets, processes, franchise, state),
     loanSales: (state) => loanSalesView(catalog, regional, franchise, state),

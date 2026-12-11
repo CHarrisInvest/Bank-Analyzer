@@ -18,7 +18,9 @@
  * family:count,...), --costs (a line each year on the year's operating costs by expense line over
  * its average assets and its efficiency ratio, with what each part of what it runs on costs, its
  * head office, platforms and back office), --back-office (functions run in-house:
- * internalAudit,payroll,...), --open
+ * internalAudit,payroll,...), --customers (a line each year on its customers by kind: how many,
+ * products each, the primary share, won, lost and sold over the year, what relationships do, what a
+ * customer is worth, and what they bring), --open
  * (offices to open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:06085@24; the
  * county is a five-digit code, or "home"; the month counts from the first month played), --program
  * (the modification program for every loan type it is for, by id: forbearance, extension,
@@ -155,7 +157,9 @@ const USAGE = [
   'the work calls for: family:count,...), --costs (a line each year on the year\u2019s operating costs',
   'by expense line over its average assets and its efficiency ratio, with each part of what it runs on,',
   'its head office, platforms and back office), --back-office (functions run in-house: internalAudit,',
-  'loanReview, itSecurity, almModeling, payroll, comma-separated), --open (offices to',
+  'loanReview, itSecurity, almModeling, payroll, comma-separated), --customers (a line each year on its',
+  'customers by kind: how many, products each, primary, won, lost and sold, what relationships do and',
+  'what one is worth), --open (offices to',
   'open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:home@24), --program (the',
   'modification program for every loan type it is for, by id), --dispose (how property taken is',
   'disposed of, by id; either takes credit administration by hand), --sell (share of saleable',
@@ -246,6 +250,7 @@ const { values: args } = parseArgs({
     funnel: { type: 'boolean', default: false },
     staff: { type: 'boolean', default: false },
     costs: { type: 'boolean', default: false },
+    customers: { type: 'boolean', default: false },
     'back-office': { type: 'string' },
     posture: { type: 'string' },
     freeze: { type: 'boolean', default: false },
@@ -860,6 +865,15 @@ while (ran < months && state.status === 'active') {
       const view = engine.operations(state);
       const k = (dollars: number) => `$${(dollars / 1e3).toFixed(0)}K`;
       console.log(`${''.padEnd(16)}       a year at the month's pace: ${view.parts.filter((part) => part.annual > 0).map((part) => `${part.id} ${k(part.annual)}`).join(', ')}; head office ${view.headOffice.seats} seats for ${view.headOffice.people.toFixed(1)} people${view.headOffice.coming.length > 0 ? ` (${view.headOffice.coming.reduce((sum, lease) => sum + lease.seats, 0)} more leased)` : ''}, space at ${view.headOffice.spaceIndex.toFixed(2)} of the nation's price; ${Math.round(view.platforms.accounts)} accounts, ${view.platforms.origination.map((entry) => `${entry.family} ${entry.applications.toFixed(0)} applications`).join(', ')}; board of ${view.board.directors}; ${view.backOffice.map((entry) => `${entry.id} ${entry.sourcing === 'inHouse' ? `in-house (${entry.people.toFixed(1)} people)` : 'bought'} ${k(entry.annual)}`).join(', ')}`);
+    }
+    // With --customers: the bank's customers by kind at the year's end, and the year's flows.
+    if (args.customers) {
+      const view = engine.customers(state);
+      const k = (dollars: number) => `$${(dollars / 1e3).toFixed(0)}K`;
+      const kinds = view.kinds.filter((entry) => entry.customers > 0.5).map((entry) => `${entry.id} ${Math.round(entry.customers)} (${entry.productsEach.toFixed(2)} each, ${(entry.primaryShare * 100).toFixed(0)}% primary, won ${Math.round(entry.wonYear)}, lost ${Math.round(entry.lostYear)}, attrition x${entry.attritionEffect.toFixed(2)}, worth ${entry.valueEach === null ? 'n/a' : k(entry.valueEach)})`);
+      const sold = view.kinds.map((entry) => entry.holdings.reduce((sum, holding) => sum + holding.sold, 0)).reduce((sum, value) => sum + value, 0);
+      console.log(`${''.padEnd(16)}customers: ${Math.round(view.total.customers)}, ${view.total.productsEach === null ? '-' : view.total.productsEach.toFixed(2)} products each; ${kinds.join('; ') || 'none'}`);
+      console.log(`${''.padEnd(16)}           sold last month ${sold.toFixed(1)} products, bringing ${k(view.bring.deposits.reduce((sum, value) => sum + value, 0))} of deposits and ${k(view.bring.loans)} of loans asked; card spending x${view.cardSpending.toFixed(2)}; selling at x${(view.kinds[0]?.capacity ?? 1).toFixed(2)} for households${view.counties ? `; ${view.counties.length} counties, households there ${view.counties.map((county) => `${Math.round(county.customers[0] ?? 0)} of ${Math.round((county.customers[0] ?? 0) + (county.others[0] ?? 0))}`).join(', ')}` : ''}`);
     }
     // With --deposits: whose the bank's deposits are at the year's end, and what of them is over the insurance limit.
     if (args.deposits) {

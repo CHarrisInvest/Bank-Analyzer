@@ -35,6 +35,7 @@ import { thresholdCosts } from '../thresholds';
 import { specialAssessmentDue } from '../assessments';
 import { remediatedThisMonth } from '../findings';
 import { reconcileFranchise } from '../franchise';
+import { primaryCardSpending } from '../customers';
 import { type Alert, type GameState, type MonthSummary } from '../state';
 import { decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
 
@@ -153,7 +154,9 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       // Service charges and what debit cards earn and cost, on the accounts the month's balances come to (08 §5).
       (state, ctx) => {
         const { bank } = state;
-        collectFees(catalog, bank.fees, bank.deposits, bank.ledger, ctx.month, decisionsOf(state).feeLevels, shiftedLines(catalog, bank.deposits, work.depositLines), cardEconomy(catalog, bank.fees, state.macro?.values ?? null));
+        // Customers for whom the bank is the primary bank spend more on its cards (`game/customers.ts`).
+        const economy = cardEconomy(catalog, bank.fees, state.macro?.values ?? null);
+        collectFees(catalog, bank.fees, bank.deposits, bank.ledger, ctx.month, decisionsOf(state).feeLevels, shiftedLines(catalog, bank.deposits, work.depositLines), { ...economy, purchasesPerCard: economy.purchasesPerCard * primaryCardSpending(catalog, state.customers) });
       },
     ],
     accrual: [

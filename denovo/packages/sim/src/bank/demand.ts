@@ -198,10 +198,12 @@ export interface TermEffects {
   floatingShare: number;
   /** How much of a prepayment penalty the loans carry, from none to all. */
   penalty: number;
+  /** The checking money a borrower keeps with the bank as a share of what it borrows (a deposit relationship the terms require). */
+  depositShare: number;
 }
 
 export function noTermEffects(): TermEffects {
-  return { demand: 1, approval: 1, pd: 1, lgd: 1, termScale: 1, floorUnderStart: null, floatingShare: 0, penalty: 0 };
+  return { demand: 1, approval: 1, pd: 1, lgd: 1, termScale: 1, floorUnderStart: null, floatingShare: 0, penalty: 0, depositShare: 0 };
 }
 
 /** The effects of the options chosen for one product; nothing where `terms` is left out. */
@@ -214,6 +216,7 @@ export function termEffects(catalog: Catalog, product: number, terms: ArrayLike<
   out.floorUnderStart = null;
   out.floatingShare = 0;
   out.penalty = 0;
+  out.depositShare = 0;
   if (!terms) return out;
   const count = catalog.terms.length;
   catalog.terms.forEach((term, k) => {
@@ -228,6 +231,7 @@ export function termEffects(catalog: Catalog, product: number, terms: ArrayLike<
     if (option.floorUnderStart !== undefined) out.floorUnderStart = out.floorUnderStart === null ? option.floorUnderStart : Math.min(out.floorUnderStart, option.floorUnderStart);
     if (option.floatingShare !== undefined) out.floatingShare = Math.max(out.floatingShare, option.floatingShare);
     if (option.penalty !== undefined) out.penalty = Math.max(out.penalty, option.penalty);
+    if (option.depositShare !== undefined) out.depositShare = Math.max(out.depositShare, option.depositShare);
   });
   return out;
 }

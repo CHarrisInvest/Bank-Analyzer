@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "kinds": {
+    "households": {
+      "name": "Households",
+      "segments": { "checking": "consumerTransaction", "savings": "consumerSavings", "certificates": "consumerTime" },
+      "loanSegments": ["consumer"],
+      "coverage": "branches",
+      "atOpening": 1.4,
+      "primary": { "base": 0.35, "perProduct": 0.15 },
+      "crossSell": { "checking": 0.002, "savings": 0.003, "certificates": 0.0006, "residential": 0.0002, "consumer": 0.001, "commercial": 0, "cre": 0, "ag": 0, "specialty": 0 }
+    },
+    "wealth": {
+      "name": "Wealthy households",
+      "segments": { "checking": "highBalanceWealth", "savings": "highBalanceWealth", "certificates": "highBalanceWealth" },
+      "loanSegments": ["wealth"],
+      "coverage": "branches",
+      "atOpening": 1.6,
+      "primary": { "base": 0.3, "perProduct": 0.15 },
+      "crossSell": { "checking": 0.002, "savings": 0.003, "certificates": 0.0008, "residential": 0.0004, "consumer": 0.0005, "commercial": 0, "cre": 0, "ag": 0, "specialty": 0.0003 }
+    },
+    "smallBusinesses": {
+      "name": "Small businesses",
+      "segments": { "checking": "smallBusiness", "savings": "smallBusiness", "certificates": "smallBusiness" },
+      "loanSegments": ["smallBusiness"],
+      "coverage": "branches",
+      "atOpening": 1.3,
+      "primary": { "base": 0.45, "perProduct": 0.15 },
+      "crossSell": { "checking": 0.0015, "savings": 0.0008, "certificates": 0.0002, "residential": 0, "consumer": 0, "commercial": 0.0015, "cre": 0.0008, "ag": 0.0005, "specialty": 0 }
+    },
+    "commercial": {
+      "name": "Larger businesses",
+      "segments": { "checking": "commercial", "savings": "commercial", "certificates": "commercial" },
+      "loanSegments": ["commercial"],
+      "coverage": "lenders",
+      "atOpening": 1.5,
+      "primary": { "base": 0.5, "perProduct": 0.1 },
+      "crossSell": { "checking": 0.001, "savings": 0.0005, "certificates": 0.0002, "residential": 0, "consumer": 0, "commercial": 0.0015, "cre": 0.001, "ag": 0, "specialty": 0.0005 }
+    },
+    "municipal": {
+      "name": "Local governments",
+      "segments": { "checking": "publicFunds", "savings": "publicFunds", "certificates": "publicFunds" },
+      "loanSegments": ["municipal"],
+      "coverage": "lenders",
+      "atOpening": 1.1,
+      "primary": { "base": 0.6, "perProduct": 0.1 },
+      "crossSell": { "checking": 0.001, "savings": 0.001, "certificates": 0.0005, "residential": 0, "consumer": 0, "commercial": 0, "cre": 0, "ag": 0, "specialty": 0.0005 }
+    }
+  },
+  "depositHoldings": { "nib": "checking", "ib_transaction": "checking", "savings": "savings", "mmda": "savings", "time": "certificates" },
+  "accountsPerHolder": { "checking": 1.1, "savings": 1.2, "certificates": 1.6, "residential": 1, "consumer": 1.2, "commercial": 1.4, "cre": 1.3, "ag": 1.3, "specialty": 1.2 },
+  "averageLoan": { "residential": 220000, "consumer": 18000, "commercial": 250000, "cre": 1200000, "ag": 300000, "specialty": 500000 },
+  "mostProducts": 4,
+  "capacity": { "perBanker": 1000, "perLender": 60, "elasticity": 0.5, "lowest": 0.5, "highest": 1.5 },
+  "relationship": { "reference": 1.6, "attrition": 0.6, "sensitivity": 0.5, "lowest": 0.7, "highest": 1.3, "primaryReference": 0.45, "primaryAttrition": 0.5, "primaryInterchange": 0.6, "mostPrimary": 0.85 },
+  "value": { "discount": 0.1, "leastAttrition": 0.05 },
+  "source": "11 §1, §1.1, §2.3; OWNER_DECISIONS.md 7.P3. Customers are counted from the bank's balances: each kind of deposit account at its segment's average balance (customers/segments.json), each loan at a typical loan of its kind, so many accounts to a customer who holds that kind; products per customer follow the month's flows (a new customer comes with its products at opening, one who leaves takes all of his, a product sold to an existing customer adds one). Judgment figures, set once: the products a new customer opens with; what each kind is sold a month for each kind of product it lacks (about a sixtieth of a product a month for a household lacking every one); branch staff selling to a thousand retail customers each and a business lender to sixty business customers at full pace, the pace moving as the square root of how far the bank stands from that; products per customer against 1.6 (about where a bank of a few years settles) slowing how fast money leaves to their power of 0.6 and how hard a rate gap speeds it to 0.5, within 0.7 and 1.3; the share of customers for whom the bank is primary from 35% of households holding one product to 85% at most, slowing attrition by half the share over 45% and raising card spending by 0.6 of it; a typical loan by kind and the accounts a holder has. A customer's value is its year's margin over the years it stays, discounted at 10%."
+}

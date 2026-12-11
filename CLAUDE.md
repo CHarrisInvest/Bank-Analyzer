@@ -483,6 +483,11 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      assets passes it (`bin/income-assets.ts`), or every county stands at the nation's price. The head office's seats follow
      its people once the month's staff are set (`planHeadOffice`), and how crowded it was as the month opened raises its
      functions' work (`StaffAdded`).
+   - Customers are counted at the month's end, once the bank's place in its counties is read back (`customerSteps` follows
+     operations): what is sold to them is drawn the next month through the bank's pull (`GuestTerms.bring`, `LoanVisitor.bring`,
+     `projectGuest`'s `loanBring`). Money or loans the bank's own customers bring go there, never into the flows outside the
+     clearing, or the markets no longer tie. Their relationships multiply how fast a segment's money leaves and how hard a rate gap
+     speeds it (`relationshipEffects`): a test of attrition against `markets/dynamics.json` alone allows for them.
    - What the bank's lenders can close bounds what closes (the pipeline), not what borrowers ask:
      `lendingCapacityOf(catalog, state)` reads the lenders on staff. A test that wants money, not lenders, to run
      short sets `staffing.lenders.closesPerMonth` high (`automation.test.ts`).

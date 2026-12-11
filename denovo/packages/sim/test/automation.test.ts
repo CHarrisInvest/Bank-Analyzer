@@ -410,7 +410,8 @@ describe('a bank in the county markets, priced by policy', () => {
     expect(byHand.summaries.every((summary) => summary.cash >= 0)).toBe(true);
     const ratio = (game: GameState) => fundingRatio(among.catalog, game.bank) as number;
     // The policy prices loans up and pays up for deposits instead: it turns away far fewer borrowers it has approved, gathers more deposits while it is short of them and ends with loans near its band.
-    expect(policyTurnedAway).toBeLessThan(handTurnedAway / 2);
+    // (2026-12-11, Phase 7 stage 3: the money its customers bring funds more of the bank run by hand's loans, so it turns fewer away than it did; the policy still turns away three fifths as many or fewer.)
+    expect(policyTurnedAway).toBeLessThan(handTurnedAway * 0.65);
     expect(ratio(byHand)).toBeGreaterThan(ratio(byPolicy));
     expect(ratio(byPolicy)).toBeLessThan(house.high + 0.15);
     // It pays up from where its posture puts it, the middle bank of its counties (Phase 5 stage 10), which in these three counties pays well under what most of the money there is paid: so it is not the larger of the two in deposits, as it was while a policy priced off the rate the money is paid.

@@ -242,8 +242,8 @@ describe('fees in a game, with the bank in its counties’ markets', () => {
       expect(held(high, who)).toBeLessThan(held(medium, who) * 0.95);
       expect(held(none, who)).toBeGreaterThan(held(medium, who) * 1.03);
     }
-    // Savers belong to no family: what the bank charges on checking does not move them.
-    expect(held(high, 'consumerSavings')).toBeCloseTo(held(medium, 'consumerSavings'), -4);
+    // Savers belong to no family: what the bank charges on checking moves them only as the same households hold both (their relationships and what is sold to them: Phase 7 stage 3), within a few points.
+    expect(Math.abs(held(high, 'consumerSavings') / held(medium, 'consumerSavings') - 1)).toBeLessThan(0.03);
     const charged = (game: GameState) => engine.deposits(game).fees.families.reduce((sum, family) => sum + family.chargedLastMonth, 0);
     expect(charged(none)).toBe(0);
     expect(charged(high)).toBeGreaterThan(charged(medium) * 1.5);
