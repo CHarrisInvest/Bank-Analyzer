@@ -95,8 +95,6 @@ export const operationsConfigSchema = versioned(1, {
   /** Computers, telephones and furniture for each employee, a year, booked to premises. */
   equipment: money,
   platforms: z.strictObject({
-    /** The tier a bank runs on: the choice of tier is the technology stage's (Phase 7 stage 6). */
-    tier: z.enum(PLATFORM_TIERS),
     /** The core, a month: a fixed fee and a fee for each deposit account. */
     core: tiers,
     /** Digital banking, a month: a fixed fee and a fee for each user; users for each deposit account. */

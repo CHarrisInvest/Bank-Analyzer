@@ -31,6 +31,8 @@ import { creditQualityView, vintagesView, type CreditQualityView, type VintagesV
 import { lendingView, type LendingView } from './lending-views';
 import { staffView, type StaffView } from './staffing';
 import { operationsView, type OperationsView } from './operations';
+import { technologyView, type TechnologyView } from './technology';
+import { incidentsView, type IncidentsView } from './incidents';
 import { customersView, type CustomersView } from './customers';
 import { satisfactionView, type SatisfactionView } from './satisfaction';
 import { materialLoansView, type MaterialLoansView } from './material-views';
@@ -190,6 +192,10 @@ export interface Engine {
   satisfaction(state: GameState): SatisfactionView;
   /** Marketing: the budget and where it goes, each channel's spend, working spend, fatigue and price in the bank's focus, the customers each target won and what they cost (true, as observed by last touch, at the margin), what they are worth and the months to pay back, brand by county, media market and nation, retention, and the compliance overlay. */
   marketing(state: GameState): MarketingView;
+  /** Operations > Technology and systems: each platform's tier, age and any conversion, the upgrades ordered and live, and what they do (13 §4). */
+  technology(state: GameState): TechnologyView;
+  /** Operations > Incidents: the base operational losses, each kind of incident's odds and those met, and what examiners read of staffing and the back office (13 §9). */
+  incidents(state: GameState): IncidentsView;
   /** Lending > Workouts and OREO: loans in foreclosure and on modified terms, the property the bank holds, and how each is worked out. */
   workouts(state: GameState): WorkoutsView;
   /** What the policies of lending and credit would read if the coming month were decided now (26 §10). */
@@ -486,6 +492,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       const kinds = customersView(catalog, markets, state).kinds;
       return marketingView(marketingParts, state, { value: kinds.map((kind) => kind.valueEach), margin: kinds.map((kind) => kind.marginEach) }, industry ? peerMarketing(industry, totalAssets(catalog, state.bank.ledger.balances) / 100) : null);
     },
+    technology: (state) => technologyView(catalog, state),
+    incidents: (state) => incidentsView(catalog, state),
     materialLoans: (state) => materialLoansView(catalog, calendar, markets, state, sellersFor(state.setup.homeState)),
     workouts: (state) => workoutsView(catalog, calendar, markets, processes, franchise, state),
     loanSales: (state) => loanSalesView(catalog, regional, franchise, state),

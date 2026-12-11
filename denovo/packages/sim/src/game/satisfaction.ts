@@ -6,7 +6,7 @@
  * its customers' relationships, incidents still fading, its standing in its community), the
  * target is the neutral 65 plus what they add, and the score closes a share of its gap to the
  * target, faster falling than rising. A shock (an enforcement action made public, a civil money
- * penalty, a run) lands on the score at once and on the target as an incident that fades.
+ * penalty, a run, an operational incident) lands on the score at once and on the target as an incident that fades.
  *
  * What a score does is read where the bank's customers are: how fast their money leaves and how
  * hard a rate gap speeds it, the bank's pull on new money and loans (05 §5's β_sat), the pace of
@@ -30,6 +30,7 @@ import { DEPOSIT_MARKET, DM, officeWeight, type Guest } from '../markets/guest';
 import { BANK, type MarketModel } from '../markets/model';
 import { craRatingsFrom } from '../bank/cra';
 import { brandBeyond } from './marketing';
+import { technologyEffects, tierOf } from './technology';
 import type { PlayerDecisions } from './decisions';
 import type { Alert, GameState } from './state';
 
@@ -185,9 +186,15 @@ export function loanRetention(catalog: Catalog, state: SatisfactionState): Float
 
 /** A shock lands at once on both scores, and stays on their targets as an incident that fades. */
 export function shockSatisfaction(catalog: Catalog, state: SatisfactionState, shock: SatisfactionShock): void {
+  const points = catalog.config.satisfaction.drivers.incidents.shocks[shock];
+  shockSatisfactionBy(catalog, state, points, points);
+}
+
+/** A shock of so many points on the retail score and on the commercial (an operational incident's, `game/incidents.ts`): at once, and on the targets as an incident that fades. */
+export function shockSatisfactionBy(catalog: Catalog, state: SatisfactionState, retail: number, commercial: number): void {
   const { incidents } = catalog.config.satisfaction.drivers;
-  const points = incidents.shocks[shock];
   for (let r = 0; r < R; r++) {
+    const points = r === RETAIL ? retail : commercial;
     state.score[r] = Math.max(0, (state.score[r] as number) - points);
     state.incidents[r] = Math.max(incidents.least, (state.incidents[r] as number) - points);
   }
@@ -318,8 +325,8 @@ export function measureSatisfaction(catalog: Catalog, markets: MarketModel | nul
     feeLoad[r] = (feeLoad[r] as number) + weight * load;
     feeWeight[r] = (feeWeight[r] as number) + weight;
   }
-  // Features: the platform's tier and what is bought.
-  const tier = catalog.config.operations.platforms.tier;
+  // Features: digital banking's tier and what is bought.
+  const tier = tierOf(state.technology, 'digital');
   const featurePoints = [drivers.features.tiers[tier], drivers.features.tiers[tier]];
   catalog.config.fees.features.forEach((feature, i) => {
     if (!inputs.features[i]) return;
@@ -456,7 +463,14 @@ export function stepSatisfaction(catalog: Catalog, markets: MarketModel | null, 
 
 /** The fee effects of the month's decisions, with the bank's customers' primary shares by segment. */
 export function decidedFeeEffects(catalog: Catalog, state: GameState, decided: Pick<PlayerDecisions, 'feeSchedules' | 'features'>, primary: ArrayLike<number>, out?: FeeEffects): FeeEffects {
-  return feeEffects(catalog, decided.feeSchedules, decided.features, { policyRate: state.rates.fedFunds, prices: state.staff.prices, primary }, out);
+  const made = feeEffects(catalog, decided.feeSchedules, decided.features, { policyRate: state.rates.fedFunds, prices: state.staff.prices, primary }, out);
+  // Opening an account from a phone draws more of the households who look (`game/technology.ts`).
+  const { retailAppeal } = technologyEffects(catalog, state.technology);
+  if (retailAppeal !== 1) {
+    const { ofSegment } = scoreMap(catalog);
+    for (let s = 0; s < catalog.marketSegments; s++) if (ofSegment[s] === RETAIL) made.appeal[s] = (made.appeal[s] as number) * retailAppeal;
+  }
+  return made;
 }
 
 // ---- The other banks ----

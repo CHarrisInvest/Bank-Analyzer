@@ -17,7 +17,7 @@
  * Leads bought and broad mail bring weaker borrowers; lending marketing that avoids the low- and
  * moderate-income counties of the bank's area is flagged, and teasers raise the consumer
  * compliance program's odds of a finding (11 §4.6). The bank sees its results by last touch and with
- * noise (11 §4.5); the true incremental view waits for the data warehouse of stage 6.
+ * noise (11 §4.5); a data warehouse (`technology.ts`) narrows the noise and shows the true incremental view.
  */
 import { CUSTOMER_KINDS, DEPOSIT_HOLDINGS, HOLDINGS, LOAN_FAMILIES, MARKETING_CHANNELS, MARKETING_TARGETS, type MarketingChannel, type MarketingConfig, type MarketingTarget } from '@denovo/config';
 import { credit, debit, post, type PostingLine } from '../accounting/ledger';
@@ -36,6 +36,7 @@ import type { MarketModel } from '../markets/model';
 import { offeredHoldings, segmentOfHolding } from './customers';
 import type { MarketingLine, PlayerDecisions } from './decisions';
 import { franchisePostures, type FranchiseModel } from './franchise';
+import { technologyEffects } from './technology';
 import type { Alert, GameState } from './state';
 
 const C = MARKETING_CHANNELS.length;
@@ -644,6 +645,7 @@ export function closeMarketingMonth(parts: MarketingParts, state: GameState, wor
     }
   });
   const performanceShare = total > 0 ? performance / total : 0;
+  const sharper = technologyEffects(catalog, state.technology).measurement;
   for (let t = 0; t < T; t++) {
     let won = 0;
     let credit = 0;
@@ -659,8 +661,8 @@ export function closeMarketingMonth(parts: MarketingParts, state: GameState, wor
       const spec = config.channels[id];
       let seen = credit > 0 ? (won * own * measurement.lastTouch[spec.role]) / credit : 0;
       if (spec.role === 'performance' && performed > 0) seen += (claimed * (work.spend[c * W + t] as number)) / performed;
-      // What the bank sees is drawn about it in a game; a projection sees what was.
-      const noise = close.rng && seen > 0 ? Math.max(0, 1 + measurement.noise * close.rng.normal()) : 1;
+      // What the bank sees is drawn about it in a game, closer with a data warehouse (`technology.ts`); a projection sees what was.
+      const noise = close.rng && seen > 0 ? Math.max(0, 1 + measurement.noise * sharper * close.rng.normal()) : 1;
       mkt.observed[c * T + t] = seen * noise;
     });
   }
@@ -851,8 +853,11 @@ export interface MarketingView {
   /** The compliance overlay: disclosure reviews last month, lending marketing's reach into low- and moderate-income counties against the area's, the share on teasers, whether fair lending is flagged and what multiplies the consumer program's odds of a finding. */
   readonly compliance: { readonly disclosure: number; readonly lowModerate: number; readonly teaser: number; readonly flagged: boolean; readonly odds: number };
   readonly refresh: number;
-  /** The true incremental view: null until the bank has the data warehouse (stage 6). */
-  readonly incremental: null;
+  /**
+   * The true incremental view (11 §4.5): by target, the customers marketing truly won and those who came of themselves, over the last
+   * twelve months, the cost to win one, at the margin and marketing's lift; null until the bank's data warehouse is live (`technology.ts`).
+   */
+  readonly incremental: { readonly targets: readonly { readonly id: MarketingTarget; readonly won: number; readonly yearWon: number; readonly yearOrganic: number; readonly cac: number | null; readonly marginalCac: number | null; readonly lift: number | null }[] } | null;
 }
 
 /** What a customer of each kind is worth over the years it stays, and its margin a month, from the customers' read model; null where the bank has none. */
@@ -883,6 +888,40 @@ export function marketingView(parts: MarketingParts, state: GameState, values: K
   for (let c = 0; c < C; c++) retained += mkt.spend[c * W + OWN] as number;
   const perCustomer = customers > 0 ? retained / customers : 0;
   const effect = customers > 0 ? hill(perCustomer / level, config.retention.half, 1) : 0;
+  const targets = MARKETING_TARGETS.map((id, t) => {
+    let won = 0;
+    let observed = 0;
+    let monthSpent = 0;
+    for (let c = 0; c < C; c++) {
+      won += mkt.won[c * T + t] as number;
+      observed += mkt.observed[c * T + t] as number;
+      monthSpent += mkt.spend[c * W + t] as number;
+    }
+    const yearSpent = sum(mkt.yearSpend, t);
+    const yearWon = sum(mkt.yearWon, t);
+    const yearObserved = sum(mkt.yearObserved, t);
+    const yearOrganic = sum(mkt.yearOrganic, t);
+    const cac = yearWon > 0 ? yearSpent / yearWon : null;
+    const kind = map.kind[t] as number;
+    const value = values.value[kind] ?? null;
+    const margin = values.margin[kind] ?? null;
+    return {
+      id,
+      spent: monthSpent,
+      won,
+      observed,
+      yearSpent,
+      yearWon,
+      yearObserved,
+      yearOrganic,
+      cac,
+      observedCac: yearObserved > 0 ? yearSpent / yearObserved : null,
+      marginalCac: (mkt.marginal[t] as number) > 0 ? (0.1 * monthSpent) / (mkt.marginal[t] as number) : null,
+      lift: yearOrganic > 0 ? yearWon / yearOrganic : null,
+      value,
+      paybackMonths: cac !== null && margin !== null && margin > 0 ? cac / (margin / MONTHS_PER_YEAR) : null,
+    };
+  });
   return {
     mode: decided.marketing.mode,
     budget: decided.marketing.budget,
@@ -910,40 +949,7 @@ export function marketingView(parts: MarketingParts, state: GameState, values: K
         prices: Array.from(mkt.priceCounties, (county, p) => ({ county, index: mkt.prices[p * C + c] as number, unitCost: spec.unitCost * level * (mkt.prices[p * C + c] as number) })),
       };
     }),
-    targets: MARKETING_TARGETS.map((id, t) => {
-      let won = 0;
-      let observed = 0;
-      let monthSpent = 0;
-      for (let c = 0; c < C; c++) {
-        won += mkt.won[c * T + t] as number;
-        observed += mkt.observed[c * T + t] as number;
-        monthSpent += mkt.spend[c * W + t] as number;
-      }
-      const yearSpent = sum(mkt.yearSpend, t);
-      const yearWon = sum(mkt.yearWon, t);
-      const yearObserved = sum(mkt.yearObserved, t);
-      const yearOrganic = sum(mkt.yearOrganic, t);
-      const cac = yearWon > 0 ? yearSpent / yearWon : null;
-      const kind = map.kind[t] as number;
-      const value = values.value[kind] ?? null;
-      const margin = values.margin[kind] ?? null;
-      return {
-        id,
-        spent: monthSpent,
-        won,
-        observed,
-        yearSpent,
-        yearWon,
-        yearObserved,
-        yearOrganic,
-        cac,
-        observedCac: yearObserved > 0 ? yearSpent / yearObserved : null,
-        marginalCac: (mkt.marginal[t] as number) > 0 ? (0.1 * monthSpent) / (mkt.marginal[t] as number) : null,
-        lift: yearOrganic > 0 ? yearWon / yearOrganic : null,
-        value,
-        paybackMonths: cac !== null && margin !== null && margin > 0 ? cac / (margin / MONTHS_PER_YEAR) : null,
-      };
-    }),
+    targets,
     cells: MARKETING_CHANNELS.flatMap((channel, c) => MARKETING_TARGETS.flatMap((target, t) => ((mkt.spend[c * W + t] as number) > 0 || (mkt.won[c * T + t] as number) > 0 ? [{ channel, target, spent: mkt.spend[c * W + t] as number, won: mkt.won[c * T + t] as number, observed: mkt.observed[c * T + t] as number }] : []))),
     brand: {
       counties: Array.from(mkt.brandCounties, (county, i) => {
@@ -956,7 +962,7 @@ export function marketingView(parts: MarketingParts, state: GameState, values: K
     retention: { perCustomer, crossSell: 1 + config.retention.crossSell * effect, attrition: 1 - config.retention.attrition * effect },
     compliance: { disclosure: mkt.disclosurePaid, lowModerate: mkt.lowModerate, teaser: mkt.teaser, flagged: mkt.flagged, odds: mkt.odds },
     refresh: mkt.refreshPaid,
-    incremental: null,
+    incremental: technologyEffects(catalog, state.technology).incremental ? { targets: targets.map(({ id, won, yearWon, yearOrganic, cac, marginalCac, lift }) => ({ id, won, yearWon, yearOrganic, cac, marginalCac, lift })) } : null,
   };
 }
 

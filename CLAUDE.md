@@ -514,6 +514,19 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    - The other banks' marketing is a change from what each filed (`industry/marketing.ts`), stepped in a game alone: a test of
      the clearing that wants every bank as it was gives `createDepositClearing` no marketing config, or leaves `marketingRate`
      at `model.marketingRate` and `brand` at 0. What a budget spends over what was filed is in the bank's `costRate`.
+   - A platform's tier in force is `state.technology.tiers`; the settings hold the tier the player wants, which a conversion
+     reaches after its months (`game/technology.ts`, opened as decisions lock). A test that sets the state's tier and not the
+     settings' sees the next month begin converting it back; an upgrade is live where `technology.live` says so, and dropped
+     where the settings no longer buy it. What a technology does is read through `technologyEffects`: whatever reads what a
+     lender closes reads `lendingCapacityOf`, and `requiredLenders` takes the same productivity.
+   - Operational losses (`game/incidents.ts`) are posted with the month's costs, after operations and before the tax. Incidents
+     are drawn in the game alone: a forecast, and a game made to follow a given economy (`work.driven`), take the expected base
+     losses and draw none. A test that a forecast is what the game then does gives every kind no odds and the base no noise
+     (`game.test.ts`, projection). The events stream's entities: 0 the emergency facility, 1 the systemic risk exception, 2 the
+     base losses, 16 and on each kind of incident, 32 and on each business line's producers.
+   - Examiners read two figures of the player's bank alone (`staffing`, `controls`), set null for the other banks: a new metric
+     of management that the other banks cannot be measured on is null in `industry/supervision.ts`, so the problem banks at the
+     start stay as they are.
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the

@@ -50,6 +50,8 @@ const SOUND: ExamFigures = {
   findings: 0,
   compliance: 1.2,
   planDeviation: null,
+  staffing: null,
+  controls: null,
   deNovo: false,
   emergency: false,
   assumptionsOff: false,

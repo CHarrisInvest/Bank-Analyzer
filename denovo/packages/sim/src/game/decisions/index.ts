@@ -34,6 +34,7 @@ import { rateRiskControls, type RateRiskDecisions, type RateRiskPatch, type Rate
 import { saleControls, type SaleDecisions, type SalePatch, type SaleSettings } from './sales';
 import { securitiesControls, type SecuritiesDecisions, type SecuritiesPatch, type SecuritiesSettings } from './securities';
 import { staffingControls, type StaffingDecisions, type StaffingPatch, type StaffingSettings } from './staffing';
+import { technologyControls, type TechnologyDecisions, type TechnologyPatch, type TechnologySettings } from './technology';
 import type { ChangeContext, ControlSet, DecideInputs, DigestContext, OfficeLimits, PatchStanding, ValidationIssue, ValidationResult } from './types';
 import { wholesaleControls, type WholesaleControlSettings, type WholesaleDecisions, type WholesalePatch } from './wholesale';
 import { workoutControls, type WorkoutControlSettings, type WorkoutDecisions, type WorkoutPatch } from './workouts';
@@ -55,21 +56,21 @@ export type { ControlSet, DecideInputs, DigestContext, OfficeLimits, PatchStandi
 export type { WorkoutPolicy } from './workouts';
 
 /** What the player has set: saved with the game. */
-export interface PlayerSettings extends ModeSettings, DepositSettings, FeeSettings, LendingSettings, SecuritiesSettings, FundingSettings, RateRiskSettings, HedgeSettings, WholesaleControlSettings, CorporateSettings, OfficeSettings, MaterialLoanSettings, WorkoutControlSettings, SaleSettings, ProgramSettings, AllowanceControlSettings, ComplianceSettings, ApplicationSettings, StaffingSettings, BackOfficeSettings, MarketingSettings {}
+export interface PlayerSettings extends ModeSettings, DepositSettings, FeeSettings, LendingSettings, SecuritiesSettings, FundingSettings, RateRiskSettings, HedgeSettings, WholesaleControlSettings, CorporateSettings, OfficeSettings, MaterialLoanSettings, WorkoutControlSettings, SaleSettings, ProgramSettings, AllowanceControlSettings, ComplianceSettings, ApplicationSettings, StaffingSettings, BackOfficeSettings, TechnologySettings, MarketingSettings {}
 
 /** What a month was resolved with. */
-export interface PlayerDecisions extends ModeDecisions, DepositDecisions, FeeDecisions, LendingDecisions, SecuritiesDecisions, FundingDecisions, RateRiskDecisions, HedgeDecisions, WholesaleDecisions, CorporateDecisions, OfficeDecisions, MaterialLoanDecisions, WorkoutDecisions, SaleDecisions, ProgramDecisions, AllowanceDecisions, ComplianceDecisions, ApplicationDecisions, StaffingDecisions, BackOfficeDecisions, MarketingDecisions {
+export interface PlayerDecisions extends ModeDecisions, DepositDecisions, FeeDecisions, LendingDecisions, SecuritiesDecisions, FundingDecisions, RateRiskDecisions, HedgeDecisions, WholesaleDecisions, CorporateDecisions, OfficeDecisions, MaterialLoanDecisions, WorkoutDecisions, SaleDecisions, ProgramDecisions, AllowanceDecisions, ComplianceDecisions, ApplicationDecisions, StaffingDecisions, BackOfficeDecisions, TechnologyDecisions, MarketingDecisions {
   readonly month: number;
 }
 
 /** A change to settings: only what is named changes. Products are named by id. */
-export interface DecisionPatch extends ModePatch, DepositPatch, FeePatch, LendingPatch, SecuritiesPatch, FundingPatch, RateRiskPatch, HedgePatch, WholesalePatch, CorporatePatch, OfficePatch, MaterialLoanPatch, WorkoutPatch, SalePatch, ProgramPatch, AllowancePatch, CompliancePatch, ApplicationPatch, StaffingPatch, BackOfficePatch, MarketingPatch {}
+export interface DecisionPatch extends ModePatch, DepositPatch, FeePatch, LendingPatch, SecuritiesPatch, FundingPatch, RateRiskPatch, HedgePatch, WholesalePatch, CorporatePatch, OfficePatch, MaterialLoanPatch, WorkoutPatch, SalePatch, ProgramPatch, AllowancePatch, CompliancePatch, ApplicationPatch, StaffingPatch, BackOfficePatch, TechnologyPatch, MarketingPatch {}
 
 /** A set whatever its own settings are. */
 type AnySet = Omit<ControlSet<object, object>, 'queued'> & { readonly queued?: readonly (keyof PlayerSettings)[] };
 
 /** Every set of controls. Who decides comes first: the sets after it read the modes a patch has just set. */
-const SETS: readonly AnySet[] = [modeControls, depositControls, feeControls, lendingControls, securitiesControls, fundingControls, rateRiskControls, hedgeControls, wholesaleControls, corporateControls, officeControls, materialControls, workoutControls, saleControls, programControls, allowanceControls, complianceControls, applicationControls, staffingControls, backOfficeControls, marketingControls];
+const SETS: readonly AnySet[] = [modeControls, depositControls, feeControls, lendingControls, securitiesControls, fundingControls, rateRiskControls, hedgeControls, wholesaleControls, corporateControls, officeControls, materialControls, workoutControls, saleControls, programControls, allowanceControls, complianceControls, applicationControls, staffingControls, backOfficeControls, technologyControls, marketingControls];
 
 /**
  * The order version 25 of a save lays the settings and a month's decisions out in. The state's

@@ -29,6 +29,7 @@ import type { MarketModel } from '../markets/model';
 import type { PlayerDecisions } from './decisions';
 import type { FranchiseModel } from './franchise';
 import { crossSellEffect, scoreMap, type SegmentSatisfaction } from './satisfaction';
+import { tierOf } from './technology';
 import type { GameState } from './state';
 
 const CENTS = 100;
@@ -562,9 +563,8 @@ export function customersView(catalog: Catalog, markets: MarketModel | null, sta
   });
   // What an account costs to keep a year: the core's fee for it, its share of digital banking, its statements and postage.
   const ops = catalog.config.operations;
-  const tier = ops.platforms.tier;
   const growth = pow(1 + catalog.config.opex.annualGrowth, state.meta.monthIndex / MONTHS_PER_YEAR);
-  const perAccount = (ops.platforms.core[tier].perUnit * MONTHS_PER_YEAR + ops.platforms.digital[tier].perUnit * ops.platforms.usersPerAccount * MONTHS_PER_YEAR + ops.perAccount) * growth;
+  const perAccount = (ops.platforms.core[tierOf(state.technology, 'core')].perUnit * MONTHS_PER_YEAR + ops.platforms.digital[tierOf(state.technology, 'digital')].perUnit * ops.platforms.usersPerAccount * MONTHS_PER_YEAR + ops.perAccount) * growth;
   const sum = (list: Float64Array, c: number) => {
     let total = 0;
     for (let m = 0; m < MONTHS_PER_YEAR; m++) total += list[c * MONTHS_PER_YEAR + m] as number;

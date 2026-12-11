@@ -1,6 +1,6 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
 import type { ApplicationKind, CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, DepositType, EconomicVolatility, FundingStep, HedgedItem, HedgeInstrument, InvestMethod, LiquidityLimit, LoanFamily, ManagementStyle, PcaCategory, SecuritySector, SpareCashUse } from '@denovo/config';
-import { applicationsConfig, depositBehaviorConfig, enforcementConfig, feesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, tiersConfig, workoutsConfig } from '@denovo/config';
+import { applicationsConfig, depositBehaviorConfig, enforcementConfig, feesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, technologyConfig, tiersConfig, workoutsConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, ChangeReason, MonthRef, RateLine, StopCondition, ValidationResult } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
 import type { LoadFailure } from './engine/api';
@@ -160,6 +160,20 @@ export const FINDING_NAMES: Readonly<Record<string, string>> = {
   privacy: 'weaknesses in the privacy program',
 };
 
+/** The platforms a bank runs on, their tiers and the system upgrades, as the player knows them. */
+export const PLATFORM_NAMES: Readonly<Record<string, string>> = { core: 'core system', digital: 'digital banking', origination: 'loan origination system' };
+export const TIER_NAMES: Readonly<Record<string, string>> = { basic: 'Basic', standard: 'Standard', premium: 'Premium' };
+const UPGRADE_NAMES = new Map(technologyConfig.upgrades.map((upgrade) => [upgrade.id, upgrade.name]));
+/** Each kind of operational incident, opening a sentence. */
+const INCIDENT_PHRASES: Readonly<Record<string, string>> = {
+  cyber: 'A cyber incident at the bank, with customers’ data exposed,',
+  outage: 'An outage of the bank’s systems for more than a day',
+  fraud: 'A fraud by an employee or a borrower',
+  wireFraud: 'A fraudulent wire transfer',
+  lawsuit: 'A lawsuit, settled,',
+  reputation: 'A storm on social media over how the bank treats its customers',
+};
+
 /** The compliance programs, as the player knows them. */
 export const PROGRAM_NAMES: Readonly<Record<string, string>> = { bsaAml: 'BSA/AML', consumer: 'consumer compliance', itCyber: 'IT and cybersecurity', thirdParty: 'third-party risk', privacy: 'privacy' };
 
@@ -317,6 +331,18 @@ export function alertText(alert: Alert): string {
       return `${SCORE_PHRASES[alert.policy ?? ''] ?? 'Customers’'} satisfaction has fallen to ${(alert.ratio ?? 0).toFixed(0)}, under 35: they are leaving the bank in numbers, and a run would find them quick to go.`;
     case 'satisfactionRecovered':
       return `${SCORE_PHRASES[alert.policy ?? ''] ?? 'Customers’'} satisfaction is back to ${(alert.ratio ?? 0).toFixed(0)}, over 60: the bank has won them back.`;
+    case 'technologyLive': {
+      const [what = '', tier = ''] = (alert.policy ?? '').split(':');
+      if (what === 'upgrade') return `${UPGRADE_NAMES.get(tier) ?? 'An upgrade'} is live.`;
+      return `The bank’s ${PLATFORM_NAMES[what] ?? 'platform'} now runs on the ${TIER_NAMES[tier]?.toLowerCase() ?? ''} tier, as good as new.`;
+    }
+    case 'platformAging':
+      return `The bank’s ${PLATFORM_NAMES[alert.policy ?? ''] ?? 'platform'} is ${(alert.ratio ?? 0).toFixed(0)} years old: its fees and the odds of an outage or a cyber incident rise each year until it is refreshed or converted.`;
+    case 'operationalIncident': {
+      const [kind = '', family = ''] = (alert.policy ?? '').split(':');
+      if (kind === 'keyPerson') return `A team of ${(LOAN_FAMILY_NAMES[family as LoanFamily] ?? 'the bank’s').toLowerCase()} lenders has left for a competitor, ${(alert.ratio ?? 0).toFixed(1)} of them. The bank hires to replace them over the coming months.`;
+      return `${INCIDENT_PHRASES[kind] ?? 'An operational incident'} cost the bank ${money(alert.amount)}.`;
+    }
     case 'marketingFairLending':
       return `The bank’s lending marketing reaches low- and moderate-income counties at ${ratio(alert.ratio)} of their share of its assessment area. Examiners read marketing that avoids them as a fair lending risk: the odds of a consumer compliance finding rise until it reaches them again.`;
     case 'lendingHeld':
@@ -544,6 +570,9 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   satisfactionFlight: 'Stopped because customers’ satisfaction fell under 35.',
   satisfactionRecovered: 'Stopped because customers’ satisfaction recovered over 60.',
   marketingFairLending: 'Stopped because the bank’s lending marketing avoids low- and moderate-income counties.',
+  technologyLive: 'Stopped because a platform’s conversion or an upgrade went live.',
+  platformAging: 'Stopped because one of the bank’s platforms has grown old.',
+  operationalIncident: 'Stopped because the bank met an operational incident.',
   planDeparture: 'Stopped because the bank departed from its de novo business plan.',
   craReport: 'Stopped because the bank’s evaluation under the Community Reinvestment Act came in.',
   insuranceRate: 'Stopped because the FDIC priced the bank’s deposit insurance differently.',
@@ -916,6 +945,7 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'investmentLimit' && rest[0] === 'class') what = `Investment policy: ${nameOf(rest.slice(1).join('.'))} may be held`;
   else if (head === 'rateRiskLimit') what = `Limit: most a move of ${(Number(rest[1] ?? 0) / 100).toFixed(0)} points in rates may take off ${rest[0] === 'economicValue' ? 'the economic value of equity' : 'net interest income'}`;
   else if (head === 'depositAssumption') what = `${DEPOSITOR_NAMES.get(rest.slice(1).join('.')) ?? rest.slice(1).join('.')}: ${rest[0] === 'lifeYears' ? 'how long deposits without a term are taken to stay' : rest[0] === 'betaRising' ? 'share of a rise in the policy rate their deposits are taken to be paid' : 'share of a fall in the policy rate their deposits are taken to be paid'}`;
+  else if (head === 'technology') what = rest[0] === 'tier' ? `${(PLATFORM_NAMES[rest[1] ?? ''] ?? rest[1] ?? '').replace(/^./, (first) => first.toUpperCase())}: tier` : rest[0] === 'upgrade' ? `Upgrade: ${(UPGRADE_NAMES.get(rest[1] ?? '') ?? rest[1] ?? '').toLowerCase()}` : `Refreshed: ${PLATFORM_NAMES[rest[1] ?? ''] ?? rest[1] ?? ''}`;
   else if (head === 'complianceProgram') what = `${(PROGRAM_NAMES[id] ?? id).replace(/^./, (first) => first.toUpperCase())} program, of what the bank’s size and complexity call for`;
   else what = SETTING_NAMES[change.control] ?? change.control;
 
@@ -951,6 +981,7 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
           return named === 0 ? 'None' : `${String(named)} ${named === 1 ? 'county' : 'counties'}`;
         }
         if (head === 'feeLevel') return FEE_LEVEL_NAMES.get(String(value)) ?? String(value);
+        if (head === 'technology') return TIER_NAMES[String(value)] ?? String(value);
         if (head === 'fee') return FEE_WAIVER_NAMES[String(value)] ?? String(value);
         // The waterfall's order names its steps, first to last; what spare cash does is one of four things.
         if (head === 'waterfall') return String(value).split(', ').map((step) => FUNDING_STEP_NAMES[step as FundingStep] ?? step).join('; ');

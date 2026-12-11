@@ -120,8 +120,10 @@ export function createIndustrySupervision(model: IndustryModel, capital: Industr
       // The other banks keep no compliance programs and are given no findings: management is judged on the rest.
       findings: null,
       compliance: null,
-      // Nor do they keep a business plan the player's regulator approved.
+      // Nor do they keep a business plan the player's regulator approved, nor staff by function and a back office.
       planDeviation: null,
+      staffing: null,
+      controls: null,
       growth: deNovo || !(yearAgo > 0) ? null : assets / yearAgo - 1,
       efficiency: deNovo || !(revenue > 0) ? null : year(state, bank, RESULT_AT.noninterestExpense) / revenue,
       returnOnAssets: ratio(year(state, bank, RESULT_AT.netIncome), averageAssets > 0 ? averageAssets : assets),

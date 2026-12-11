@@ -147,6 +147,8 @@ export interface LendingDecisions {
   readonly terms?: ArrayLike<number>;
   /** By product × tier: the most of the approvable applications of the tier the bank will book, 0 to 1; all of them when left out. */
   readonly tierLimits?: ArrayLike<number>;
+  /** By product: what multiplies the share of approved loans that close, from the loan origination system and automated underwriting (`game/technology.ts`); 1 when left out. */
+  readonly through?: ArrayLike<number>;
 }
 
 export interface LoanPlan {
@@ -300,7 +302,7 @@ export function planLoans(catalog: Catalog, rates: MarketRates, market: HomeMark
       const approved = applied * Math.min(1, (standards.approval[tier] as number) * approving) * (decisions.tierLimits ? (decisions.tierLimits[row] as number) : 1);
       plan.applications[row] = roundHalfAway(applied);
       plan.approved[row] = roundHalfAway(approved);
-      plan.volume[row] = roundHalfAway(approved * funnel.pullThrough);
+      plan.volume[row] = roundHalfAway(approved * Math.min(funnel.mostPullThrough, funnel.pullThrough * (decisions.through ? (decisions.through[product] as number) : 1)));
       // The share lent at a floating rate starts as far under the fixed rate as its index is under the product's benchmark.
       const quoted = Math.max(p.rate.floor ?? 0, base + spread);
       plan.coupon[row] = effects.floatingShare > 0 ? Math.max(p.rate.floor ?? 0, quoted - effects.floatingShare * (base - floatingIndex)) : quoted;

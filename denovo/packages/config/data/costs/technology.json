@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "opening": { "core": "basic", "digital": "basic", "origination": "basic" },
+  "staff": {
+    "operations": { "platform": "core", "tiers": { "basic": 1, "standard": 0.92, "premium": 0.85 } },
+    "branches": { "platform": "digital", "tiers": { "basic": 1, "standard": 0.93, "premium": 0.86 } },
+    "creditAdministration": { "platform": "origination", "tiers": { "basic": 1, "standard": 0.92, "premium": 0.85 } }
+  },
+  "lenders": { "basic": 1, "standard": 1.08, "premium": 1.15 },
+  "pullThrough": { "basic": 1, "standard": 1.03, "premium": 1.06 },
+  "crossSell": { "basic": 1, "standard": 1.08, "premium": 1.15 },
+  "outage": { "basic": 1.25, "standard": 1, "premium": 0.8 },
+  "cyber": { "basic": 1.15, "standard": 1, "premium": 0.85 },
+  "conversion": {
+    "core": { "months": 9, "fixed": 150000, "perUnit": 8 },
+    "digital": { "months": 4, "fixed": 40000, "perUnit": 2 },
+    "origination": { "months": 2, "fixed": 15000, "perUnit": 0 },
+    "refresh": { "costShare": 0.5, "monthsShare": 0.5 },
+    "outage": 2.5
+  },
+  "aging": { "freshMonths": 60, "costPerYear": 0.06, "costMost": 0.5, "hazardPerYear": 0.25, "hazardMost": 2.5, "toldAtMonths": 84 },
+  "upgrades": [
+    {
+      "id": "autoUnderwriting",
+      "name": "Automated underwriting",
+      "description": "Consumer and home loan applications decided by rules and scores, the clear cases without an underwriter: each lender closes more, and fewer applicants drop out waiting.",
+      "months": 6,
+      "oneTime": { "fixed": 120000, "perAssets": 0.0002 },
+      "yearly": { "fixed": 30000, "perAssets": 0.00004 },
+      "effects": { "lenders": { "consumer": 1.4, "residential": 1.15 }, "pullThrough": { "consumer": 1.05, "residential": 1.02 }, "staff": { "creditAdministration": 0.9 } }
+    },
+    {
+      "id": "digitalOpening",
+      "name": "Digital account opening",
+      "description": "Households open accounts and fund them from a phone in minutes: more of those who look go on to open, and branches open fewer by hand. Identity fraud finds the same door.",
+      "months": 4,
+      "oneTime": { "fixed": 60000, "perAssets": 0.0001 },
+      "yearly": { "fixed": 24000, "perAssets": 0.00002 },
+      "effects": { "retailAppeal": 1.04, "staff": { "branches": 0.92 }, "fraud": 1.1 }
+    },
+    {
+      "id": "automation",
+      "name": "Automation of operations",
+      "description": "Routine back-office work (account maintenance, exceptions, reconciliations, loan boarding) done by software robots: fewer operations staff for the same work, and fewer errors.",
+      "months": 6,
+      "oneTime": { "fixed": 100000, "perAssets": 0.0001 },
+      "yearly": { "fixed": 24000, "perAssets": 0.00003 },
+      "effects": { "staff": { "operations": 0.85 }, "errors": 0.85 }
+    },
+    {
+      "id": "dataWarehouse",
+      "name": "Data warehouse and analytics",
+      "description": "Every account, loan, campaign and contact in one place: bankers see what each customer lacks, and marketing measures what it truly brought beyond those who would have come anyway.",
+      "months": 8,
+      "oneTime": { "fixed": 150000, "perAssets": 0.0002 },
+      "yearly": { "fixed": 48000, "perAssets": 0.00004 },
+      "effects": { "crossSell": 1.08, "measurement": 0.33, "incremental": true }
+    }
+  ],
+  "source": "13 §4; appendix B §9.3 (the platforms' prices by tier are in costs/operations.json). 13 §4's tiers raise satisfaction, conversion, capacity per employee and cross-sell, and cost; its upgrades are one-time investments that lower what the work calls for or raise satisfaction and capacity; platforms age, their maintenance and the odds of an incident rising unless refreshed; and 13 §3 has a conversion of the core take 6 to 12 months and carry risk. Every figure is a judgment figure, set once. A bank opens on the basic tier of each platform. The tiers' effects: what the operations staff's work calls for (core), the branch staff's (digital: how far customers bank on their phones, 7.1.9) and credit administration's (loan origination) at 0.92 to 0.93 of the basic tier's at standard and 0.85 to 0.86 at premium; what a lender closes 8% and 15% more (loan origination); the share of loans approved that close 3% and 6% more (loan origination), never more than 90% of them (credit/funnel.json, mostPullThrough); cross-sell 8% and 15% faster (digital); satisfaction from the digital tier (customers/satisfaction.json, drivers.features.tiers); the odds of an outage (core and digital together) 1.25, 1 and 0.8 times, and of a cyber incident (digital) 1.15, 1 and 0.85. A conversion to another tier: the core 9 months, $150,000 and $8 a deposit account; digital banking 4 months, $40,000 and $2 a digital user; loan origination 2 months and $15,000 for each kind of loan the bank makes; a refresh at the same tier half the cost in half the months; the odds of an outage 2.5 times while the core or digital banking converts. Aging: a platform is fresh for five years; then its fees rise 6% a year (to half again) and the odds of its outages and of a cyber incident 25% a year (to 2.5 times); the player is told once it is seven years old. Upgrades, each live once its months have passed and paid from the month it is ordered: automated underwriting (a consumer lender closes 40% more, a mortgage officer 15%; 5% and 2% more of their approvals close; credit administration 0.9), digital account opening (4% more of the money that comes for the bank from households, branch staff 0.92, the odds of fraud 1.1 times), automation of operations (operations staff 0.85, the base operational losses and errors 0.85), a data warehouse (cross-sell 8% faster, what marketing sees of its results within a third of the noise, and marketing's true incremental view). One-time costs and yearly fees are a fixed amount at opening prices and a rate on assets. Conversions and upgrades are expensed as they are ordered until the facilities stage builds the books of premises and equipment (Phase 7 stage 7)."
+}

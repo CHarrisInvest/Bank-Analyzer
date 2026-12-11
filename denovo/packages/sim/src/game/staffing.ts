@@ -22,6 +22,7 @@ import type { Guest } from '../markets/guest';
 import type { MarketAssets, MarketModel } from '../markets/model';
 import type { PlayerDecisions } from './decisions';
 import type { GameState } from './state';
+import { technologyEffects } from './technology';
 
 const CENTS = 100;
 const MILLION = 1_000_000;
@@ -90,6 +91,8 @@ export interface StaffVolumes {
   readonly lendsIn: readonly boolean[];
   /** By function of `STAFFED_FUNCTIONS`: people the compliance programs, the size thresholds and the back office run in-house call for beside the function's own work (`operations.ts`). */
   readonly extra?: ArrayLike<number>;
+  /** By function: what multiplies its own work, from the platforms it works on and the upgrades live (`technology.ts`); 1 where left out. */
+  readonly scale?: ArrayLike<number>;
 }
 
 /** By kind of loan: true where the bank offers, or is adding, a product of the kind that its own lenders make (not a partner's, nor one bought). */
@@ -151,6 +154,7 @@ export function requiredStaff(config: StaffingConfig, volumes: StaffVolumes, len
     let need = (fn.fixed ?? 0) + ((fn.perAssets ?? 0) * volumes.assets) / MILLION + ((fn.perDepositAccounts ?? 0) * volumes.depositAccounts) / THOUSAND + (fn.perBranch ?? 0) * volumes.branches + (fn.perLoanOffice ?? 0) * volumes.loanOffices;
     LOAN_FAMILIES.forEach((family, f) => (need += ((fn.perLoans?.[family] ?? 0) * (volumes.loans[f] as number)) / MILLION));
     if (fn.doublings && volumes.assets > fn.doublings.from) need += (fn.doublings.each * log(volumes.assets / fn.doublings.from)) / log(2);
+    need *= (volumes.scale?.[k] as number | undefined) ?? 1;
     need += (volumes.extra?.[k] as number | undefined) ?? 0;
     out[k] = need;
     if (!fn.ofOthers) others += need;
@@ -165,8 +169,9 @@ export function requiredStaff(config: StaffingConfig, volumes: StaffVolumes, len
 /**
  * Lenders the work calls for, by kind of loan: for each kind the bank lends in, those its offices
  * keep however little it lends, or enough to close what it is asked to at the target use, if more.
+ * `productivity` is by kind what multiplies what a lender closes (`technology.ts`).
  */
-export function requiredLenders(catalog: Catalog, volumes: StaffVolumes, asked: ArrayLike<number>, prices: number, out: Float64Array = new Float64Array(catalog.families.length)): Float64Array {
+export function requiredLenders(catalog: Catalog, volumes: StaffVolumes, asked: ArrayLike<number>, prices: number, out: Float64Array = new Float64Array(catalog.families.length), productivity?: ArrayLike<number>): Float64Array {
   const { lenders } = catalog.config.staffing;
   catalog.families.forEach((family, f) => {
     if (!volumes.lendsIn[f]) {
@@ -174,7 +179,7 @@ export function requiredLenders(catalog: Catalog, volumes: StaffVolumes, asked: 
       return;
     }
     const keep = lenders.fixed[family] + lenders.perBranch[family] * volumes.branches + lenders.perLoanOffice[family] * volumes.loanOffices;
-    const busy = (asked[f] as number) / CENTS / (lenders.closesPerMonth[family] * prices * lenders.targetUse);
+    const busy = (asked[f] as number) / CENTS / (lenders.closesPerMonth[family] * ((productivity?.[f] as number | undefined) ?? 1) * prices * lenders.targetUse);
     out[f] = Math.max(keep, busy);
   });
   return out;
@@ -279,6 +284,9 @@ export interface StaffAdded {
   readonly extra: (volumes: StaffVolumes) => ArrayLike<number>;
   /** 1, or more where the head office is crowded: what the functions there need is multiplied by it (not the branches', nor the lenders'). */
   readonly crowding: number;
+  /** By function, what multiplies its own work; by kind of loan, what a lender closes (`technology.ts`). */
+  readonly scale?: ArrayLike<number>;
+  readonly productivity?: ArrayLike<number>;
 }
 
 /**
@@ -300,9 +308,9 @@ export function openStaffMonth(catalog: Catalog, state: GameState, decided: Pick
     staff.asked[f] = (staff.asked[f] as number) + gap * (gap > 0 ? config.lenders.smoothing.up : config.lenders.smoothing.down);
   }
   const read = staffVolumes(catalog, state, decided, staff.prices);
-  const volumes = added ? { ...read, extra: added.extra(read) } : read;
+  const volumes = added ? { ...read, extra: added.extra(read), ...(added.scale ? { scale: added.scale } : {}) } : read;
   staff.assets = volumes.assets;
-  requiredLenders(catalog, volumes, staff.asked, staff.prices, staff.requiredLenders);
+  requiredLenders(catalog, volumes, staff.asked, staff.prices, staff.requiredLenders, added?.productivity);
   const month = { pay: 0, commission: 0, severance: 0, hired: 0, cut: 0 };
   const { hiring } = config;
   // One person's pay a month, cents, for severance.
@@ -346,11 +354,12 @@ export function openStaffMonth(catalog: Catalog, state: GameState, decided: Pick
   staff.month = month;
 }
 
-/** What the bank's lenders can close this month by kind of loan, cents, in the order of `catalog.families`. */
+/** What the bank's lenders can close this month by kind of loan, cents, in the order of `catalog.families`: as many as are on staff, each closing more on a better loan origination system and with automated underwriting (`technology.ts`). */
 export function lendingCapacityOf(catalog: Catalog, state: GameState): Float64Array {
   const { closesPerMonth } = catalog.config.staffing.lenders;
   const { lenders, prices } = state.staff;
-  return Float64Array.from(catalog.families, (family, f) => (lenders[f] as number) * closesPerMonth[family] * prices * CENTS);
+  const productivity = technologyEffects(catalog, state.technology).lenders;
+  return Float64Array.from(catalog.families, (family, f) => (lenders[f] as number) * closesPerMonth[family] * (productivity[f] as number) * prices * CENTS);
 }
 
 /** A month's pay a year, dollars: each function's people at its pay and each kind of loan's lenders at theirs, at the bank's size as the month opened, where they work and the raises so far. */

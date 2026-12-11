@@ -63,7 +63,8 @@
     "hedgeFundingInterest": "5230",
     "hedgeOci": "9517",
     "hedgesUndesignated": "7170",
-    "civilMoneyPenalties": "8385"
+    "civilMoneyPenalties": "8385",
+    "operationalLosses": "8395"
   },
   "accounts": [
     { "code": "1", "name": "Assets", "class": "asset" },
@@ -255,6 +256,7 @@
     { "code": "8380", "name": "Deposit network fees", "callReport": { "line": "RI 7.d", "detail": "RI-E 2" }, "y9c": { "line": "HI 7.d" } },
     { "code": "8385", "name": "Civil money penalties", "callReport": { "line": "RI 7.d", "detail": "RI-E 2" }, "y9c": { "line": "HI 7.d" } },
     { "code": "8390", "name": "Other operating expenses", "callReport": { "line": "RI 7.d", "detail": "RI-E 2" }, "y9c": { "line": "HI 7.d" } },
+    { "code": "8395", "name": "Operational losses: fraud, errors, incidents and litigation", "callReport": { "line": "RI 7.d", "detail": "RI-E 2" }, "y9c": { "line": "HI 7.d" } },
 
     { "code": "90", "name": "Income taxes", "class": "incomeTax" },
     { "code": "9010", "name": "Current income tax expense", "callReport": { "line": "RI 9", "mdrm": ["RIAD4302"] }, "y9c": { "line": "HI 9" } },

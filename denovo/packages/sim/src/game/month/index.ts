@@ -10,6 +10,7 @@ import { customerSteps } from './customers';
 import { decideSteps } from './decide';
 import { economySteps } from './economy';
 import { failureSteps } from './failures';
+import { incidentSteps } from './incidents';
 import { lendingSteps } from './lending';
 import { marketingCloseSteps, marketingSteps } from './marketing';
 import { operationSteps } from './operations';
@@ -17,6 +18,7 @@ import { marketSteps } from './markets';
 import type { EngineParts, MonthSteps, MonthWork } from './parts';
 import { regulationSteps } from './regulation';
 import { runSteps } from './runs';
+import { technologySteps } from './technology';
 import { treasurySteps } from './treasury';
 
 // Treasury opens its books before the month's loans are made: an advance repaid or taken changes what the bank can lend.
@@ -26,7 +28,9 @@ import { treasurySteps } from './treasury';
 // Operations come after: the staff are set once the markets are sized and before they are cleared, and paid after the bank's other costs.
 // Customers come last: they are counted once the month is reported and the bank's place in its counties read back.
 // Marketing is spent before the markets are sized and cleared, the other banks setting their budgets once they have decided the rest; it closes after the customers are counted.
-const AREAS = [decideSteps, economySteps, marketingSteps, marketSteps, bankSteps, treasurySteps, runSteps, lendingSteps, creditSteps, failureSteps, regulationSteps, operationSteps, customerSteps, marketingCloseSteps];
+// Technology opens its month as soon as decisions are locked: what goes live this month is in force before the markets are sized and the staff set.
+// Operational losses come after operations: they read the month's staff, and are posted with the month's costs before its tax.
+const AREAS = [decideSteps, technologySteps, economySteps, marketingSteps, marketSteps, bankSteps, treasurySteps, runSteps, lendingSteps, creditSteps, failureSteps, regulationSteps, operationSteps, incidentSteps, customerSteps, marketingCloseSteps];
 
 export function monthSteps(parts: EngineParts, work: MonthWork): MonthSteps {
   const steps: MonthSteps = {};

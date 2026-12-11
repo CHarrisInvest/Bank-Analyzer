@@ -20,7 +20,12 @@
  * head office, platforms and back office), --back-office (functions run in-house:
  * internalAudit,payroll,...), --customers (a line each year on its customers by kind: how many,
  * products each, the primary share, won, lost and sold over the year, what relationships do, what a
- * customer is worth, and what they bring), --open
+ * customer is worth, and what they bring), --technology (a line each year on each platform's tier,
+ * age and any conversion, the upgrades and what they do), --tiers (platforms on another tier from
+ * the first month: platform:tier,..., e.g. core:standard,digital:premium), --upgrades (system upgrades
+ * ordered in the first month, by id, comma-separated), --incidents (a line each year on the year's
+ * operational losses, each kind of incident's odds and those met, and what examiners read of
+ * staffing and the back office), --open
  * (offices to open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:06085@24; the
  * county is a five-digit code, or "home"; the month counts from the first month played), --program
  * (the modification program for every loan type it is for, by id: forbearance, extension,
@@ -122,6 +127,8 @@ import {
   INVEST_METHODS,
   SPARE_CASH_USES,
   BACK_OFFICE_FUNCTIONS,
+  PLATFORMS,
+  PLATFORM_TIERS,
   STAFF_FUNCTIONS,
   STAFF_POSTURES,
   type EconomicVolatility,
@@ -169,7 +176,11 @@ const USAGE = [
   '(the advanced settings as JSON: lines of channel, target, monthly, and county, from and to),',
   '--fees (a preset for every family of accounts: none, low, medium, high; or JSON of controls by',
   'family, e.g. \'{"household":{"overdraftFee":20,"atmReimbursement":25}}\'), --features (digital',
-  'features to buy, by id, comma-separated), --open (offices to',
+  'features to buy, by id, comma-separated), --technology (a line each year on each platform\u2019s tier, age and',
+  'conversion, the upgrades and what they do), --tiers (platforms on another tier from the first month:',
+  'platform:tier,..., e.g. core:standard,digital:premium), --upgrades (system upgrades ordered in the first',
+  'month, by id, comma-separated), --incidents (a line each year on the year\u2019s operational losses, each kind',
+  'of incident\u2019s odds and those met, and what examiners read of staffing and the back office), --open (offices to',
   'open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:home@24), --program (the',
   'modification program for every loan type it is for, by id), --dispose (how property taken is',
   'disposed of, by id; either takes credit administration by hand), --sell (share of saleable',
@@ -268,6 +279,10 @@ const { values: args } = parseArgs({
     focus: { type: 'string' },
     'marketing-lines': { type: 'string' },
     features: { type: 'string' },
+    technology: { type: 'boolean', default: false },
+    tiers: { type: 'string' },
+    upgrades: { type: 'string' },
+    incidents: { type: 'boolean', default: false },
     'back-office': { type: 'string' },
     posture: { type: 'string' },
     freeze: { type: 'boolean', default: false },
@@ -456,6 +471,18 @@ if (args['back-office'] !== undefined) {
   for (const id of named) if (!(BACK_OFFICE_FUNCTIONS as readonly string[]).includes(id)) fail(`--back-office names "${id}"; the functions are ${BACK_OFFICE_FUNCTIONS.join(', ')}`);
   const result = engine.submitDecisions(state, { backOffice: Object.fromEntries(named.map((id) => [id, 'inHouse'])) });
   if (!result.ok) fail(`the back office was refused: ${result.issues.map((issue) => `${issue.control} ${issue.code}`).join(', ')}`);
+}
+// Technology: platforms on another tier, and upgrades ordered, from the first month.
+if (args.tiers !== undefined || args.upgrades !== undefined) {
+  const tiers: Record<string, string> = {};
+  for (const entry of (args.tiers ?? '').split(',').map((part) => part.trim()).filter((part) => part !== '')) {
+    const [platform = '', tier = ''] = entry.split(':');
+    if (!(PLATFORMS as readonly string[]).includes(platform) || !(PLATFORM_TIERS as readonly string[]).includes(tier)) fail(`--tiers takes platform:tier, the platforms ${PLATFORMS.join(', ')} and the tiers ${PLATFORM_TIERS.join(', ')}`);
+    tiers[platform] = tier;
+  }
+  const upgrades = (args.upgrades ?? '').split(',').map((id) => id.trim()).filter((id) => id !== '');
+  const result = engine.submitDecisions(state, { platformTiers: tiers, upgrades: Object.fromEntries(upgrades.map((id) => [id, true])) } as never);
+  if (!result.ok) fail(`the technology was refused: ${result.issues.map((issue) => `${issue.control} ${issue.code}`).join(', ')}`);
 }
 if (args.program !== undefined || args.dispose !== undefined) {
   // The program and the way of disposing, for every loan type each is for.
@@ -932,6 +959,21 @@ while (ran < months && state.status === 'active') {
       console.log(`${''.padEnd(16)}satisfaction: ${scores.join('; ')}; a run x${view.runSeverity.toFixed(2)}, ${view.complaints.toFixed(1)} complaints a year for each 1,000 checking accounts`);
       const bought = fees.features.filter((feature) => feature.bought).map((feature) => feature.id);
       console.log(`${''.padEnd(16)}              fees: ${fees.families.map((family) => `${family.id} ${family.presetInForce}, $${family.effect.perAccountPerYear.toFixed(0)} an account a year (${family.accounts} accounts, ${family.openedLastMonth.toFixed(0)} opened last month)`).join('; ')}; reimbursed $${fees.reimbursedLastMonth.toFixed(0)}, bonuses $${fees.bonusesLastMonth.toFixed(0)} and features $${fees.featuresLastMonth.toFixed(0)} last month${bought.length > 0 ? `; features ${bought.join(', ')}` : ''}`);
+    }
+    // With --technology: each platform's tier, age and any conversion, the upgrades and what they do.
+    if (args.technology) {
+      const view = engine.technology(state);
+      const platforms = view.platforms.map((platform) => `${platform.id} ${platform.tier}${platform.converting ? ` (to ${platform.converting} in month ${platform.ready ?? 0})` : ''}, ${(platform.ageMonths / 12).toFixed(1)} years old (fees x${platform.agingCost.toFixed(2)}, odds x${platform.agingHazard.toFixed(2)})`);
+      const upgrades = view.upgrades.filter((upgrade) => upgrade.status !== 'none').map((upgrade) => `${upgrade.id} ${upgrade.status} ($${(upgrade.yearly / 1e3).toFixed(0)}K a year)`);
+      const e = view.effects;
+      console.log(`${''.padEnd(16)}technology: ${platforms.join('; ')}; upgrades ${upgrades.join(', ') || 'none'}; staff ${e.staff.map((entry) => `${entry.id} x${entry.multiple.toFixed(2)}`).join(', ') || 'as basic'}, lenders ${e.lenders.filter((entry) => entry.closes !== 1 || entry.pullThrough !== 1).map((entry) => `${entry.family} closes x${entry.closes.toFixed(2)}, pull-through x${entry.pullThrough.toFixed(2)}`).join(', ') || 'as basic'}, cross-sell x${e.crossSell.toFixed(2)}, outage odds x${e.outage.toFixed(2)}, cyber odds x${e.cyber.toFixed(2)}${e.incremental ? ', marketing sees its true incremental results' : ''}`);
+    }
+    // With --incidents: the year's operational losses, each kind's odds and those met, and what examiners read.
+    if (args.incidents) {
+      const view = engine.incidents(state);
+      const kinds = view.kinds.map((kind) => `${kind.id} ${(kind.annual * 100).toFixed(1)}%${kind.met > 0 ? ` (${kind.met} met)` : ''}`).join(', ');
+      const year = view.history.filter((entry) => entry.month > turn.month - 12).map((entry) => `${entry.kind}${entry.family ? ` ${entry.family}` : ''} ${entry.loss > 0 ? `$${(entry.loss / 1e3).toFixed(0)}K` : `${entry.lenders.toFixed(1)} lenders`} in month ${entry.month}`);
+      console.log(`${''.padEnd(16)}incidents: the year $${(view.year / 1e3).toFixed(0)}K (base expected $${(view.expectedYear / 1e3).toFixed(0)}K a year now: errors x${view.factors.errors.toFixed(2)}, growth x${view.factors.growth.toFixed(2)}); odds a year ${kinds}; ${year.join(', ') || 'no incident in the year'}; examiners read staffing ${view.staffing === null ? '-' : `${(view.staffing * 100).toFixed(1)}% short`}, controls ${view.controls.toFixed(2)}`);
     }
     // With --marketing: the year's spend and what it won, each target's cost to win a customer, the brand and the compliance overlay.
     if (args.marketing) {
