@@ -238,6 +238,8 @@ export interface ControlSet<S extends object, D extends object> {
   changes?(ctx: ChangeContext): void;
   /** Settings queued for the coming month only: emptied once its decisions are locked. */
   readonly queued?: readonly (keyof S)[];
+  /** Settings that are lists the player makes as long as they like, kept from month to month (paths, e.g. "marketing.lines"): a save's may be of any length. */
+  readonly lists?: readonly string[];
   /** Once the month's decisions are locked: what the settings keep of them. */
   locked?(settings: PlayerSettings, decided: PlayerDecisions): void;
   /** An area taken back by hand starts from what was last decided for it, where the patch does not say otherwise (26 §1: no reset). */

@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "channels": {
+    "tv": {
+      "role": "brand", "unit": "a media market's spot", "unitCost": 0, "costPerAccount": 600, "shape": 1.5, "carryover": 0.7, "congestion": 0.3, "targeted": false, "leadQuality": 0.1, "udaap": 0, "brand": 1, "otherBanks": 0.2,
+      "fit": { "checking": 0.7, "savings": 0.5, "certificates": 0.4, "mortgage": 0.3, "consumerLoans": 0.3, "wealth": 0.2, "smallBusiness": 0.3, "businessLoans": 0.1, "commercial": 0 }
+    },
+    "display": {
+      "role": "brand", "unit": "1,000 impressions", "unitCost": 4, "costPerAccount": 270, "shape": 1, "carryover": 0.3, "congestion": 0.3, "targeted": true, "leadQuality": 0.2, "udaap": 0, "brand": 0.5, "otherBanks": 0.1,
+      "fit": { "checking": 0.6, "savings": 0.6, "certificates": 0.4, "mortgage": 0.4, "consumerLoans": 0.5, "wealth": 0.1, "smallBusiness": 0.3, "businessLoans": 0.1, "commercial": 0 }
+    },
+    "social": {
+      "role": "performance", "unit": "1,000 impressions", "unitCost": 12, "costPerAccount": 240, "shape": 1, "carryover": 0.2, "congestion": 0.4, "targeted": true, "leadQuality": 0.2, "udaap": 0.3, "brand": 0.3, "otherBanks": 0.12,
+      "fit": { "checking": 0.7, "savings": 0.8, "certificates": 0.5, "mortgage": 0.4, "consumerLoans": 0.7, "wealth": 0.1, "smallBusiness": 0.4, "businessLoans": 0.2, "commercial": 0 }
+    },
+    "search": {
+      "role": "performance", "unit": "click", "unitCost": 10, "costPerAccount": 165, "shape": 1, "carryover": 0, "congestion": 0.6, "targeted": true, "leadQuality": 0.1, "udaap": 0, "brand": 0.05, "otherBanks": 0.18,
+      "fit": { "checking": 0.8, "savings": 1, "certificates": 0.8, "mortgage": 1, "consumerLoans": 1, "wealth": 0.3, "smallBusiness": 0.8, "businessLoans": 0.6, "commercial": 0.1 }
+    },
+    "mail": {
+      "role": "performance", "unit": "piece", "unitCost": 0.65, "costPerAccount": 160, "shape": 1, "carryover": 0.1, "congestion": 0, "targeted": true, "leadQuality": 0.4, "udaap": 0.3, "brand": 0, "otherBanks": 0.12,
+      "fit": { "checking": 0.4, "savings": 0.3, "certificates": 0.8, "mortgage": 0.6, "consumerLoans": 0.9, "wealth": 0.2, "smallBusiness": 0.4, "businessLoans": 0.3, "commercial": 0 }
+    },
+    "rateTables": {
+      "role": "performance", "unit": "click", "unitCost": 6, "costPerAccount": 120, "shape": 1, "carryover": 0, "congestion": 0.5, "targeted": true, "leadQuality": 0.15, "udaap": 0.5, "brand": 0, "otherBanks": 0.03,
+      "fit": { "checking": 0, "savings": 1, "certificates": 1, "mortgage": 0.8, "consumerLoans": 0.6, "wealth": 0.2, "smallBusiness": 0, "businessLoans": 0, "commercial": 0 }
+    },
+    "leads": {
+      "role": "performance", "unit": "lead", "unitCost": 80, "costPerAccount": 200, "shape": 1, "carryover": 0, "congestion": 0.3, "targeted": true, "leadQuality": 0.6, "udaap": 0.5, "brand": 0, "otherBanks": 0.03,
+      "fit": { "checking": 0, "savings": 0, "certificates": 0, "mortgage": 1, "consumerLoans": 0.8, "wealth": 0, "smallBusiness": 0.3, "businessLoans": 0.4, "commercial": 0 }
+    },
+    "creators": {
+      "role": "performance", "unit": "campaign", "unitCost": 5000, "costPerAccount": 250, "shape": 1, "carryover": 0.3, "congestion": 0.2, "targeted": true, "leadQuality": 0.3, "udaap": 1, "brand": 0.4, "otherBanks": 0.01,
+      "fit": { "checking": 0.5, "savings": 0.8, "certificates": 0.3, "mortgage": 0.1, "consumerLoans": 0.4, "wealth": 0, "smallBusiness": 0.2, "businessLoans": 0, "commercial": 0 }
+    },
+    "content": {
+      "role": "brand", "unit": "month of content", "unitCost": 0, "costPerAccount": 300, "shape": 1, "carryover": 0.85, "congestion": 0, "targeted": true, "leadQuality": 0.05, "udaap": 0, "brand": 0.5, "otherBanks": 0.03,
+      "fit": { "checking": 0.5, "savings": 0.6, "certificates": 0.4, "mortgage": 0.5, "consumerLoans": 0.5, "wealth": 0.4, "smallBusiness": 0.5, "businessLoans": 0.3, "commercial": 0.1 }
+    },
+    "community": {
+      "role": "presence", "unit": "month of signage, events and sponsorships", "unitCost": 0, "costPerAccount": 350, "shape": 1, "carryover": 0.5, "congestion": 0, "targeted": true, "leadQuality": 0, "udaap": 0, "brand": 1, "otherBanks": 0.08,
+      "fit": { "checking": 1, "savings": 0.5, "certificates": 0.5, "mortgage": 0.5, "consumerLoans": 0.4, "wealth": 0.3, "smallBusiness": 0.8, "businessLoans": 0.4, "commercial": 0.2 }
+    },
+    "events": {
+      "role": "relationship", "unit": "event", "unitCost": 4000, "costPerAccount": 400, "shape": 1, "carryover": 0.4, "congestion": 0, "targeted": true, "leadQuality": 0, "udaap": 0, "brand": 0.3, "otherBanks": 0.04,
+      "fit": { "checking": 0.2, "savings": 0.1, "certificates": 0.1, "mortgage": 0.1, "consumerLoans": 0.1, "wealth": 0.8, "smallBusiness": 0.5, "businessLoans": 0.6, "commercial": 1 }
+    },
+    "referral": {
+      "role": "relationship", "unit": "funded relationship", "unitCost": 250, "costPerAccount": 250, "shape": 1, "carryover": 0.3, "congestion": 0, "targeted": true, "leadQuality": -0.2, "udaap": 0, "brand": 0, "otherBanks": 0.03,
+      "fit": { "checking": 0.3, "savings": 0.1, "certificates": 0.1, "mortgage": 1, "consumerLoans": 0.5, "wealth": 0.7, "smallBusiness": 0.6, "businessLoans": 0.9, "commercial": 1 }
+    },
+    "email": {
+      "role": "retention", "unit": "customer reached", "unitCost": 0, "costPerAccount": 1, "shape": 1, "carryover": 0.1, "congestion": 0, "targeted": true, "leadQuality": -0.1, "udaap": 0, "brand": 0, "otherBanks": 0.03,
+      "fit": { "checking": 0, "savings": 0, "certificates": 0, "mortgage": 0, "consumerLoans": 0, "wealth": 0, "smallBusiness": 0, "businessLoans": 0, "commercial": 0 }
+    }
+  },
+  "targets": {
+    "checking": { "kind": "households", "holding": "checking", "reach": "households", "costScale": 1, "saturation": 1.5 },
+    "savings": { "kind": "households", "holding": "savings", "reach": "households", "costScale": 0.8, "saturation": 1 },
+    "certificates": { "kind": "households", "holding": "certificates", "reach": "households", "costScale": 0.7, "saturation": 0.6 },
+    "mortgage": { "kind": "households", "holding": "residential", "reach": "households", "costScale": 5, "saturation": 0.3 },
+    "consumerLoans": { "kind": "households", "holding": "consumer", "reach": "households", "costScale": 1.5, "saturation": 0.5 },
+    "wealth": { "kind": "wealth", "holding": "savings", "reach": "households", "costScale": 3, "saturation": 0.1 },
+    "smallBusiness": { "kind": "smallBusinesses", "holding": "checking", "reach": "businesses", "costScale": 2.2, "saturation": 2 },
+    "businessLoans": { "kind": "smallBusinesses", "holding": "commercial", "reach": "businesses", "costScale": 4, "saturation": 1 },
+    "commercial": { "kind": "commercial", "holding": "commercial", "reach": "businesses", "costScale": 6, "saturation": 0.3 }
+  },
+  "emphases": {
+    "balanced": {
+      "channels": { "search": 0.25, "social": 0.15, "display": 0.05, "tv": 0.05, "mail": 0.1, "community": 0.15, "content": 0.05, "referral": 0.1, "events": 0.05, "email": 0.05 },
+      "targets": { "checking": 0.3, "savings": 0.15, "certificates": 0.05, "mortgage": 0.1, "consumerLoans": 0.1, "wealth": 0.03, "smallBusiness": 0.14, "businessLoans": 0.08, "commercial": 0.05 }
+    },
+    "depositGrowth": {
+      "channels": { "search": 0.3, "social": 0.15, "rateTables": 0.15, "display": 0.05, "tv": 0.05, "mail": 0.05, "community": 0.15, "email": 0.05, "referral": 0.05 },
+      "targets": { "checking": 0.35, "savings": 0.25, "certificates": 0.15, "smallBusiness": 0.2, "wealth": 0.05 }
+    },
+    "loanGrowth": {
+      "channels": { "search": 0.3, "mail": 0.2, "leads": 0.15, "social": 0.1, "referral": 0.15, "events": 0.05, "community": 0.05 },
+      "targets": { "mortgage": 0.3, "consumerLoans": 0.3, "businessLoans": 0.25, "commercial": 0.15 }
+    },
+    "feeBusinesses": {
+      "channels": { "search": 0.2, "events": 0.2, "referral": 0.2, "community": 0.15, "content": 0.1, "email": 0.15 },
+      "targets": { "checking": 0.3, "wealth": 0.3, "smallBusiness": 0.3, "commercial": 0.1 }
+    },
+    "brandBuilding": {
+      "channels": { "tv": 0.35, "display": 0.15, "social": 0.15, "community": 0.2, "content": 0.1, "events": 0.05 },
+      "targets": { "checking": 0.3, "savings": 0.15, "certificates": 0.05, "mortgage": 0.1, "consumerLoans": 0.1, "wealth": 0.03, "smallBusiness": 0.14, "businessLoans": 0.08, "commercial": 0.05 }
+    },
+    "defendRetain": {
+      "channels": { "email": 0.4, "community": 0.25, "referral": 0.15, "events": 0.1, "search": 0.1 },
+      "targets": { "checking": 0.4, "savings": 0.2, "smallBusiness": 0.2, "wealth": 0.1, "commercial": 0.1 }
+    }
+  },
+  "budget": {
+    "lowest": 0,
+    "highest": 0.015,
+    "opening": { "default": 0.0015, "consumer": 0.0015, "commercial": 0.001 },
+    "emphasis": { "default": "balanced", "consumer": "balanced", "commercial": "loanGrowth" }
+  },
+  "advanced": { "lines": 60, "mostMonthly": 5000000, "focusCounties": 10 },
+  "reach": { "householdsPerOffice": 25000, "businessesPerHousehold": 0.06, "depositsPerHousehold": 140000 },
+  "prices": { "lowest": 0.5, "highest": 3 },
+  "fatigue": { "perMonth": 0.01, "least": 0.7, "refreshCost": 12000 },
+  "brand": {
+    "decay": 0.014,
+    "perOffice": 0.15,
+    "presenceMost": 0.45,
+    "communityMost": 0.25,
+    "communityHalf": 0.05,
+    "perSatisfactionPoint": 0.006,
+    "marketMost": 0.6,
+    "marketHalf": 0.08,
+    "nationalMost": 0.8,
+    "nationalHalf": 50000000000,
+    "spillover": 0.4,
+    "synergy": 1,
+    "beta": 0.8,
+    "satisfactionPoints": 4
+  },
+  "retention": { "half": 0.3, "crossSell": 0.3, "attrition": 0.15 },
+  "rateRank": { "half": 0.5, "steepness": 2 },
+  "measurement": { "lastTouch": { "brand": 0.3, "performance": 1.5, "presence": 0.7, "relationship": 1, "retention": 1 }, "organicClaim": 0.25, "noise": 0.15 },
+  "compliance": { "disclosurePerChannel": 50, "disclosureShare": 0.02, "lowModerateShare": 0.8, "fairLendingOdds": 0.5, "udaapOdds": 1, "line": "professional" },
+  "otherBanks": { "adjustment": 0.15, "perFundingGap": 1, "perReturn": 50, "turnaround": 0.5, "lowest": 0.3, "highest": 2, "half": 0.0006, "responseBeta": 0.5, "brandBeta": 0.1 },
+  "source": "11 §4-§6; 05 §4.3, §5; 14 §4.1; appendix B §8; OWNER_DECISIONS.md 7.P4, 7.P5. Appendix B §8's units and their prices at the nation's price (paid search $10 a click for deposits, social $12 and display $4 for 1,000 impressions, direct mail $0.65 a piece, rate tables $6 a click, leads $80, referrals $250 a funded relationship), its carryovers (search and rate tables none, social 0.2, display 0.3, mail 0.1, email 0.1, events 0.4, local television and outdoor 0.7) and paid search's congestion exponent of 0.6, 11 §4.3's brand decay of 1.2% to 1.6% a month (1.4%) and 05 §4.3's spillover of 30% to 50% (40%), 14 §4.1's partial adjustment of no more than 15% a month, and the budget slider of 0% to 1.5% of assets (11 §4.4) are the spec's. Every other figure is a judgment figure, set once: what an account costs at the margin of a small budget by channel ($120 rate tables to $600 local television) and by target (a mortgage application five times a checking account, a business loan four, a larger business six, a small business's account 2.2, savings 0.8, certificates 0.7), chosen so that the default bank's cost to win a customer, all in, lands in appendix B §8's anchors ($250 to $500 for checking); the fit of each channel to each target (commercial and real estate lending fit mass media at nothing, 11 §4.1); what a channel can bring at most a month for each 1,000 households or businesses in reach (1.5 checking accounts to 0.1 wealthy households'), an office's reach of 25,000 households and six businesses for each hundred households; the other channels' congestion (social 0.4, rate tables 0.5, display, television and leads 0.3, creators 0.2, the rest none), a market's price held within half and three times the nation's; the leads' quality in the economy's own measure of a downturn's shift of applicants (bought leads 0.6, mail 0.4, referrals 0.2 better than walk-ins); creative losing 1% of its response a month to 70%, a refresh $12,000; brand: an office making itself known to 15% of its county for each unit of weight up to 45%, presence channels up to 25% more, satisfaction 0.6 points for each point over 65, brand media up to 60% of a media market, the nation's awareness half its most at $50 billion of assets; brand doubling what performance channels bring at full awareness, and brand built beyond what offices alone make known multiplying the pull by e to 0.8 for each unit and adding 4 points to the brand and community driver; retention channels at $0.30 a customer a month raising cross-sell by up to 30% and cutting attrition by up to 15%; rate tables answering half at half a dispersion over the market; last touch crediting performance channels at 1.5 and brand at 0.3, claiming a quarter of organic customers for each share of the budget on performance channels, each figure observed within 15%; $50 of disclosure review a month a channel and 2% of its spend; fair lending flagged under 80% of the area's share in low- and moderate-income counties; the other banks' budgets moved by one times the points of loans over deposits they have outgrown their start by and fifty times the points of return on assets over or under what they filed, each against the banks' as a whole, half under a public action and as much less as a capital plan holds a bank's payout, all scaled so that the banks together spend what they filed (all of them earned less than they filed in the default game, and the largest banks' payouts are held through much of it: cut alike, the banks gave a thirtieth of their draw to credit unions and other holders), within 0.3 and 2 times what they filed, their response a Hill of their budget over 0.06% of assets (about the median bank's) at a power of 0.5, their brand at 0.1. A bank opens spending 0.15% of its assets a year (a commercial bank 0.1%): the fitted line of Phase 5 spent $80,000 a year and 0.05% of deposits."
+}

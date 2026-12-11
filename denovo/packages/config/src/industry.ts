@@ -60,6 +60,8 @@ export const industryConfigSchema = versioned(1, {
     payoutRatio: column,
     efficiencyRatio: column,
     noninterestIncomeShare: column,
+    /** Advertising and marketing over average assets, as filed (capped where a bank did not itemise it): where each bank's budget starts (11 §5). */
+    marketing: column,
     /** How far each kind of deposit line follows the policy rate when it rises and when it falls. Lines of a kind not listed do not move. */
     betas: z.record(z.string(), z.strictObject({ rising: column, falling: column })),
     /** What the filings say of each bank's deposits beyond their lines (08 §4, §6): what is over the insurance limit, what came through brokers, a reciprocal network or a listing service, what states and municipalities hold, and the number of accounts. */
@@ -106,7 +108,7 @@ export const industryConfigSchema = versioned(1, {
   /** Loans of the open-ended bucket were made when rates stood as they did over this many of the oldest months the starting economy remembers. */
   openBucketRateMonths: z.number().int().min(1).max(120),
   /** Ceilings on rates read from a bank's filings, where a small balance can give a wild figure. */
-  rates: z.strictObject({ maxLoanCoupon: rate, maxSecuritiesYield: rate, maxDepositRate: rate }),
+  rates: z.strictObject({ maxLoanCoupon: rate, maxSecuritiesYield: rate, maxDepositRate: rate, maxMarketingRate: rate }),
   allowance: z.strictObject({
     /** A book with no loss history still takes a share of the bank's allowance, as if it lost this much a year. */
     minLossRateWeight: z.number().positive().max(0.1),

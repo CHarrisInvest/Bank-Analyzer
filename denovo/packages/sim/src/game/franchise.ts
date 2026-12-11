@@ -233,7 +233,7 @@ export function franchiseDepositPlan(catalog: Catalog, franchise: FranchiseModel
 }
 
 /** The month's loan plan from what borrowers asked of the bank in each loan market: applications by product, then approval by its credit standards. */
-export function franchiseLoanPlan(catalog: Catalog, franchise: FranchiseModel, guest: Guest, rates: MarketRates, decisions: LendingDecisions, plan: LoanPlan, economy: ArrayLike<number> | null = null): void {
+export function franchiseLoanPlan(catalog: Catalog, franchise: FranchiseModel, guest: Guest, rates: MarketRates, decisions: LendingDecisions, plan: LoanPlan, economy: ArrayLike<number> | null = null, leads?: { readonly loans: ArrayLike<number>; readonly quality: ArrayLike<number> }): void {
   const M = franchise.loanMarkets;
   const asked = new Float64Array(M);
   guest.counties.forEach((_, k) => {
@@ -265,7 +265,15 @@ export function franchiseLoanPlan(catalog: Catalog, franchise: FranchiseModel, g
     const made = tiers[product.credit.tiers].applicantMix.reduce((sum, mix, t) => sum + mix * (ordinary.approval[t] as number), 0) * funnel.pullThrough;
     return made > 0 ? ((asked[market] as number) * CENTS * share) / made : 0;
   });
-  planLoans(catalog, rates, { countyDeposits: 0, monthsOpen: 0 }, decisions, plan, applications, economy);
+  // Of what is asked in each market, the share its marketing brought, as weak as the channels that brought it (11 §4.2).
+  const weaker = leads
+    ? catalog.loans.map((_, i) => {
+        const market = franchise.marketOf[i] as number;
+        if (market < 0 || !((asked[market] as number) > 0)) return 0;
+        return Math.min(1, (leads.loans[market] as number) / (asked[market] as number)) * (leads.quality[catalog.loanFamily[i] as number] as number);
+      })
+    : undefined;
+  planLoans(catalog, rates, { countyDeposits: 0, monthsOpen: 0 }, decisions, plan, applications, economy, weaker);
 }
 
 /**

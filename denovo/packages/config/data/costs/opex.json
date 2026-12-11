@@ -27,10 +27,8 @@
       "id": "marketing",
       "name": "Marketing",
       "account": "8320",
-      "annualFixed": 80000,
-      "perDollar": {
-        "deposits": 0.0005
-      }
+      "annualFixed": 0,
+      "perDollar": {}
     },
     {
       "id": "professional",
@@ -47,5 +45,5 @@
       "perDollar": {}
     }
   ],
-  "source": "Operating costs by line. Since Phase 7 every line but marketing is built from what the bank runs on and holds nothing of its own: salaries and benefits from its people (costs/staffing.json, stage 1), premises, data processing, professional fees and other operating expenses from its space, platforms, back office, board and what each person and account costs (costs/operations.json, stage 2). Marketing keeps its rough fit of Phase 5's acceptance (OWNER_DECISIONS.md 5.12.1): $80,000 a year and 0.05% of deposits, until Phase 7 stage 5 builds it from channels. Every amount at opening prices rises by annualGrowth a year, as do the costs other parts of the game add to the lines (offices, exams, compliance, applications)."
+  "source": "Operating costs by line. Since Phase 7 every line is built from what the bank runs on and does, and holds nothing of its own: salaries and benefits from its people (costs/staffing.json, stage 1), premises, data processing, professional fees and other operating expenses from its space, platforms, back office, board and what each person and account costs (costs/operations.json, stage 2), marketing from its budget, its channels and their creative (customers/marketing.json, stage 5; it kept the rough fit of Phase 5's acceptance until then, $80,000 a year and 0.05% of deposits). Every amount at opening prices rises by annualGrowth a year, as do the costs other parts of the game add to the lines (offices, exams, compliance, applications)."
 }

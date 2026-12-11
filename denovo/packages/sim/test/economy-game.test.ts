@@ -273,13 +273,14 @@ describe('golden hashes, with an economy', () => {
   // save.test.ts. Every expense line but marketing is built from what the bank runs on.
   // Re-pinned 2026-12-11 with customers (docs/spec/24, Phase 7 stage 3): results changed, as in save.test.ts.
   // Re-pinned 2026-12-11 with satisfaction, fees and features (docs/spec/24, Phase 7 stage 4): results changed, as in save.test.ts.
+  // Re-pinned 2026-12-11 with marketing and brand (docs/spec/24, Phase 7 stage 5): results changed, as in save.test.ts.
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"87742002f3ec2bc0"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"0e1adc845820c3fe"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"f04b23652ed040b0"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"618fc5540892a364"`);
   });
 });

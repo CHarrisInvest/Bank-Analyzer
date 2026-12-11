@@ -9,6 +9,9 @@ import type { IndustryAssessments } from '../../industry/assessments';
 import type { IndustryCra } from '../../industry/cra';
 import type { IndustrySupervision } from '../../industry/supervision';
 import type { IndustryResolution } from '../../industry/resolution';
+import type { IndustryMarketing } from '../../industry/marketing';
+import type { MediaModel } from '../../markets/media';
+import { createMarketingMonth, type MarketingMonth } from '../marketing';
 import type { BankConfig, Catalog } from '../../bank/catalog';
 import { NO_CYCLE, type CycleEffects } from '../../bank/cycle';
 import { createDepositPlan, createLoanPlan, type DepositPlan, type LoanPlan } from '../../bank/demand';
@@ -69,6 +72,9 @@ export interface EngineParts {
   readonly industryAssessments: IndustryAssessments | null;
   /** The other banks' failure and resolution; null in a game without them. */
   readonly industryResolution: IndustryResolution | null;
+  /** The media markets marketing is bought in, and the other banks' budgets; null in a game without the county markets, or without the other banks. */
+  readonly media: MediaModel | null;
+  readonly industryMarketing: IndustryMarketing | null;
 }
 
 export interface MonthWork {
@@ -120,6 +126,8 @@ export interface MonthWork {
   /** What the month's fee schedules and features do to each segment (`feeEffects`), and what the bank's satisfaction does (`segmentSatisfaction`): set as the markets clear, read by them and at the month's end. */
   fees: FeeEffects | null;
   satisfied: SegmentSatisfaction | null;
+  /** The month's marketing (`game/marketing.ts`): what is spent and where, the customers it wins and what they bring, set as the markets are sized. */
+  readonly marketing: MarketingMonth;
 }
 
 export function createMonthWork(parts: EngineParts): MonthWork {
@@ -156,6 +164,7 @@ export function createMonthWork(parts: EngineParts): MonthWork {
     ownClosed: new Float64Array(catalog.loans.length),
     fees: null,
     satisfied: null,
+    marketing: createMarketingMonth(),
   };
 }
 

@@ -15,7 +15,7 @@ export function customerSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     reports: [
       (state, ctx) => {
         const decided = decisionsOf(state);
-        recordCustomers(catalog, state, decided, { inflow: work.depositPlan.inflow, closed: work.ownClosed, prices: state.staff.prices });
+        recordCustomers(catalog, state, decided, { inflow: work.depositPlan.inflow, closed: work.ownClosed, prices: state.staff.prices, crossSell: work.marketing.crossSell });
         work.fees = decidedFeeEffects(catalog, state, decided, primaryBySegment(catalog, state.customers), work.fees ?? undefined);
         const alerts = stepSatisfaction(catalog, markets, state, { schedules: decided.feeSchedules, features: decided.features, reinvestment: decided.communityReinvestment, monthsOpen: ctx.month + 1 }, work.fees, ctx.month);
         for (const alert of alerts) state.alerts.push(alert);

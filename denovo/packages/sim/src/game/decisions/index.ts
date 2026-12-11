@@ -25,6 +25,7 @@ import { feeControls, type FeeDecisions, type FeePatch, type FeeSettings } from 
 import { fundingControls, type FundingDecisions, type FundingPatch, type FundingSettings } from './funding';
 import { hedgeControls, type HedgeDecisions, type HedgePatch, type HedgeSettings } from './hedges';
 import { lendingControls, type LendingDecisions, type LendingPatch, type LendingSettings } from './lending';
+import { marketingControls, type MarketingDecisions, type MarketingPatch, type MarketingSettings } from './marketing';
 import { materialControls, type MaterialLoanDecisions, type MaterialLoanPatch, type MaterialLoanSettings } from './material';
 import { modeControls, type ModeDecisions, type ModePatch, type ModeSettings } from './modes';
 import { officeControls, type OfficeDecisions, type OfficePatch, type OfficeSettings } from './offices';
@@ -46,6 +47,7 @@ export type { LendingPolicy } from './lending';
 export { defaultMaterialSettings } from './material';
 export type { Modes } from './modes';
 export type { OfficeOrder } from './offices';
+export { MARKETING_MODES, type MarketingControl, type MarketingLine, type MarketingMode } from './marketing';
 export type { LoanSaleSettings, MortgagePolicy } from './sales';
 export type { SecurityOrder } from './securities';
 export type { StaffingControl } from './staffing';
@@ -53,21 +55,21 @@ export type { ControlSet, DecideInputs, DigestContext, OfficeLimits, PatchStandi
 export type { WorkoutPolicy } from './workouts';
 
 /** What the player has set: saved with the game. */
-export interface PlayerSettings extends ModeSettings, DepositSettings, FeeSettings, LendingSettings, SecuritiesSettings, FundingSettings, RateRiskSettings, HedgeSettings, WholesaleControlSettings, CorporateSettings, OfficeSettings, MaterialLoanSettings, WorkoutControlSettings, SaleSettings, ProgramSettings, AllowanceControlSettings, ComplianceSettings, ApplicationSettings, StaffingSettings, BackOfficeSettings {}
+export interface PlayerSettings extends ModeSettings, DepositSettings, FeeSettings, LendingSettings, SecuritiesSettings, FundingSettings, RateRiskSettings, HedgeSettings, WholesaleControlSettings, CorporateSettings, OfficeSettings, MaterialLoanSettings, WorkoutControlSettings, SaleSettings, ProgramSettings, AllowanceControlSettings, ComplianceSettings, ApplicationSettings, StaffingSettings, BackOfficeSettings, MarketingSettings {}
 
 /** What a month was resolved with. */
-export interface PlayerDecisions extends ModeDecisions, DepositDecisions, FeeDecisions, LendingDecisions, SecuritiesDecisions, FundingDecisions, RateRiskDecisions, HedgeDecisions, WholesaleDecisions, CorporateDecisions, OfficeDecisions, MaterialLoanDecisions, WorkoutDecisions, SaleDecisions, ProgramDecisions, AllowanceDecisions, ComplianceDecisions, ApplicationDecisions, StaffingDecisions, BackOfficeDecisions {
+export interface PlayerDecisions extends ModeDecisions, DepositDecisions, FeeDecisions, LendingDecisions, SecuritiesDecisions, FundingDecisions, RateRiskDecisions, HedgeDecisions, WholesaleDecisions, CorporateDecisions, OfficeDecisions, MaterialLoanDecisions, WorkoutDecisions, SaleDecisions, ProgramDecisions, AllowanceDecisions, ComplianceDecisions, ApplicationDecisions, StaffingDecisions, BackOfficeDecisions, MarketingDecisions {
   readonly month: number;
 }
 
 /** A change to settings: only what is named changes. Products are named by id. */
-export interface DecisionPatch extends ModePatch, DepositPatch, FeePatch, LendingPatch, SecuritiesPatch, FundingPatch, RateRiskPatch, HedgePatch, WholesalePatch, CorporatePatch, OfficePatch, MaterialLoanPatch, WorkoutPatch, SalePatch, ProgramPatch, AllowancePatch, CompliancePatch, ApplicationPatch, StaffingPatch, BackOfficePatch {}
+export interface DecisionPatch extends ModePatch, DepositPatch, FeePatch, LendingPatch, SecuritiesPatch, FundingPatch, RateRiskPatch, HedgePatch, WholesalePatch, CorporatePatch, OfficePatch, MaterialLoanPatch, WorkoutPatch, SalePatch, ProgramPatch, AllowancePatch, CompliancePatch, ApplicationPatch, StaffingPatch, BackOfficePatch, MarketingPatch {}
 
 /** A set whatever its own settings are. */
 type AnySet = Omit<ControlSet<object, object>, 'queued'> & { readonly queued?: readonly (keyof PlayerSettings)[] };
 
 /** Every set of controls. Who decides comes first: the sets after it read the modes a patch has just set. */
-const SETS: readonly AnySet[] = [modeControls, depositControls, feeControls, lendingControls, securitiesControls, fundingControls, rateRiskControls, hedgeControls, wholesaleControls, corporateControls, officeControls, materialControls, workoutControls, saleControls, programControls, allowanceControls, complianceControls, applicationControls, staffingControls, backOfficeControls];
+const SETS: readonly AnySet[] = [modeControls, depositControls, feeControls, lendingControls, securitiesControls, fundingControls, rateRiskControls, hedgeControls, wholesaleControls, corporateControls, officeControls, materialControls, workoutControls, saleControls, programControls, allowanceControls, complianceControls, applicationControls, staffingControls, backOfficeControls, marketingControls];
 
 /**
  * The order version 25 of a save lays the settings and a month's decisions out in. The state's
@@ -177,11 +179,11 @@ export function diffDecisions(catalog: Catalog, previous: PlayerDecisions | null
 /**
  * What saved settings lack or hold in another shape than a bank opens with: the first setting at
  * fault, or null. A list by product must be as long as the catalog has it; a list queued for the
- * coming month may be of any length.
+ * coming month, or one the player makes as long as they like, may be of any length.
  */
 export function settingsProblem(catalog: Catalog, settings: PlayerSettings): string | null {
   const fresh = defaultSettings(catalog, catalog.deposits.map(() => 0));
-  const queued = new Set<string>(SETS.flatMap((set) => set.queued ?? []));
+  const queued = new Set<string>([...SETS.flatMap((set) => set.queued ?? []), ...SETS.flatMap((set) => set.lists ?? [])]);
   const differs = (saved: unknown, made: unknown, path: string): string | null => {
     if (Array.isArray(made)) return Array.isArray(saved) && (queued.has(path) || saved.length === made.length) ? null : path;
     if (made !== null && typeof made === 'object') {

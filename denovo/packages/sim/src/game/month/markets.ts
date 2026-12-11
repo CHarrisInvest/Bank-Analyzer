@@ -45,7 +45,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     const lines = shiftedLines(catalog, book, work.depositLines);
     const weights = productWeights(catalog, book, state.rates, guest.survey, decisions.depositOffered, new Float64Array(catalog.deposits.length));
     // What its fees do, then what its customers' relationships and satisfaction do, and the money they bring (`game/customers.ts`).
-    const terms = customerTerms(catalog, state.customers, segmentTerms(catalog, book, decisions.depositTerms, weights, work.segmentTerms, work.fees ?? undefined), guest, state.runs.player.months > 0, work.satisfied ?? undefined);
+    const terms = customerTerms(catalog, state.customers, segmentTerms(catalog, book, decisions.depositTerms, weights, work.segmentTerms, work.fees ?? undefined), guest, state.runs.player.months > 0, work.satisfied ?? undefined, work.marketing.attrition);
     return { rates: franchiseSegmentRates(catalog, model, guest, book, state.rates, decisions.depositOffered, segmentRates, decisions.depositTerms, lines), terms };
   }
   const lendingOf = (decisions: PlayerDecisions) => ({ pricingLevel: decisions.loanPricingLevel, standardsLevel: decisions.loanStandardsLevel, offered: decisions.loanOffered, terms: decisions.loanTerms, tierLimits: decisions.loanTierLimits });
@@ -68,7 +68,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (state.franchise && franchise) return;
         planDeposits(catalog, state.bank.deposits, state.rates, market, depositPlan, decisions.depositOffered);
         // Its customers' relationships slow how fast their money leaves; how satisfied they are slows or hastens it.
-        const slowed = attritionByCustomers(catalog, state.customers, work.satisfied);
+        const slowed = attritionByCustomers(catalog, state.customers, work.satisfied, work.marketing.attrition);
         const S = catalog.depositSegments.length;
         for (let cell = 0; cell < depositPlan.outflow.length; cell++) depositPlan.outflow[cell] = Math.min(state.bank.deposits.segmentBalance[cell] as number, roundHalfAway((depositPlan.outflow[cell] as number) * (slowed[cell % S] as number)));
         // A bank whose growth is held takes no more new money than its room leaves, and borrows no more than is left of it.
@@ -86,7 +86,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (!state.industry || !state.markets || !markets || !depositClearing) return;
         const counties = state.regional && regional && regional.count === markets.counties ? state.regional.growth.subarray(GROWTH_AT.deposits * regional.count, (GROWTH_AT.deposits + 1) * regional.count) : null;
         // A bank whose growth is held takes no more new money than its room leaves (the regulatory calendar set the month's hold).
-        const visitor = state.franchise && franchise ? { guest: state.franchise, ...guestOffer(state, state.franchise, franchise), ...(work.hold.room !== null ? { room: Math.max(0, work.hold.room) / CENTS } : {}) } : undefined;
+        const visitor = state.franchise && franchise ? { guest: state.franchise, ...guestOffer(state, state.franchise, franchise), ...(work.hold.room !== null ? { room: Math.max(0, work.hold.room) / CENTS } : {}), ...(work.marketing.county ? { county: work.marketing.county } : {}) } : undefined;
         // Banks being run on lose the month's share of their deposits in every county before the rest is cleared (08 §8).
         const banks = state.industry;
         const running = industryMonth?.runs;
@@ -100,7 +100,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const counties = state.regional && regional && regional.count === markets.counties ? state.regional.growth.subarray(GROWTH_AT.income * regional.count, (GROWTH_AT.income + 1) * regional.count) : null;
         const decisions = decisionsOf(state);
         const postures = franchise ? franchisePostures(catalog, franchise, lendingOf(decisions)) : [];
-        const visitor = state.franchise && franchise ? { guest: state.franchise, postures, bring: loanBring(state.customers, franchise, state.franchise, postures), appeal: loanAppeal(catalog, state.satisfaction, franchise.familyOf) } : undefined;
+        const visitor = state.franchise && franchise ? { guest: state.franchise, postures, bring: loanBring(state.customers, franchise, state.franchise, postures), appeal: loanAppeal(catalog, state.satisfaction, franchise.familyOf), ...(work.marketing.county ? { county: work.marketing.county } : {}) } : undefined;
         // Each loan market's demand answers to the economy as it bears on that kind of loan, and to the time of year.
         const swing = config.industry.behavior.growth.cycleSwing;
         const demand = state.macro ? loanDemand(config.marketDynamics, marketIds, demandInputs(catalog, state.macro), swing, calendar.monthOfYear(ctx.month), (work.loanDemand ??= createLoanDemand(marketIds.length))) : swing * (work.cycle.demandMultiple - 1);
@@ -117,7 +117,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           followPolicyRate(catalog, franchise, state.franchise, work.policyMove);
           const offer = guestOffer(state, state.franchise, franchise);
           const postures = franchisePostures(catalog, franchise, lending);
-          projectGuest(config.marketDynamics, franchise.segments, franchise.loanMarkets, state.franchise, offer.rates, postures, offer.terms, work.hold.room !== null ? Math.max(0, work.hold.room) / CENTS : Number.POSITIVE_INFINITY, loanBring(state.customers, franchise, state.franchise, postures), loanAppeal(catalog, state.satisfaction, franchise.familyOf));
+          projectGuest(config.marketDynamics, franchise.segments, franchise.loanMarkets, state.franchise, offer.rates, postures, offer.terms, work.hold.room !== null ? Math.max(0, work.hold.room) / CENTS : Number.POSITIVE_INFINITY, loanBring(state.customers, franchise, state.franchise, postures), loanAppeal(catalog, state.satisfaction, franchise.familyOf), work.marketing.county ?? undefined);
         }
         franchiseDepositPlan(catalog, franchise, state.franchise, state.bank.deposits, state.rates, depositPlan, decisions.depositOffered, decisions.depositTerms, shiftedLines(catalog, state.bank.deposits, work.depositLines));
         // What is left of the room once the new money is taken is what the bank may borrow and raise.
@@ -127,7 +127,8 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           for (let cell = 0; cell < depositPlan.inflow.length; cell++) taken += depositPlan.inflow[cell] as number;
           hold.borrowRoom = Math.min(hold.borrowRoom, Math.max(0, hold.room - taken));
         }
-        franchiseLoanPlan(catalog, franchise, state.franchise, state.rates, lending, loanPlan, state.macro?.values ?? null);
+        // The borrowers its marketing brought are as strong as the channels that brought them.
+        franchiseLoanPlan(catalog, franchise, state.franchise, state.rates, lending, loanPlan, state.macro?.values ?? null, { loans: work.marketing.leadLoans, quality: work.marketing.leadQuality });
       },
     ],
     originations: [

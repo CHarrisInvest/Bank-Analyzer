@@ -161,6 +161,12 @@ const USAGE = [
   'customers by kind: how many, products each, primary, won, lost and sold, what relationships do and',
   'what one is worth), --satisfaction (a line each year on the retail and commercial scores, their',
   'targets and what each driver adds, what they do to customers, and the fees and features in force),',
+  '--marketing (a line each year on the marketing budget and what it won: each target\u2019s customers and',
+  'their cost to win, true, as seen by last touch and at the margin, with payback; brand by county, media market',
+  'and nation; prices; retention; the compliance overlay), --budget (a year\u2019s budget as a share of assets),',
+  '--emphasis (balanced, depositGrowth, loanGrowth, feeBusinesses, brandBuilding, defendRetain), --focus',
+  '(counties marketing reaches beside the bank\u2019s own, by FIPS code, comma-separated), --marketing-lines',
+  '(the advanced settings as JSON: lines of channel, target, monthly, and county, from and to),',
   '--fees (a preset for every family of accounts: none, low, medium, high; or JSON of controls by',
   'family, e.g. \'{"household":{"overdraftFee":20,"atmReimbursement":25}}\'), --features (digital',
   'features to buy, by id, comma-separated), --open (offices to',
@@ -256,6 +262,11 @@ const { values: args } = parseArgs({
     costs: { type: 'boolean', default: false },
     customers: { type: 'boolean', default: false },
     satisfaction: { type: 'boolean', default: false },
+    marketing: { type: 'boolean', default: false },
+    budget: { type: 'string' },
+    emphasis: { type: 'string' },
+    focus: { type: 'string' },
+    'marketing-lines': { type: 'string' },
     features: { type: 'string' },
     'back-office': { type: 'string' },
     posture: { type: 'string' },
@@ -483,6 +494,31 @@ if (args.fees !== undefined) {
   const patch = asked.startsWith('{') ? { feeSchedules: JSON.parse(asked) as Record<string, Record<string, number | string>> } : { feeLevels: Object.fromEntries(bankConfig.fees.families.map((family) => [family.id, asked])) };
   const result = engine.submitDecisions(state, patch as Parameters<typeof engine.submitDecisions>[1]);
   if (!result.ok) refused('the fees were', result);
+}
+// Marketing is the player's own in every style until Phase 7 stage 9.
+{
+  const change: { mode?: 'simple' | 'advanced'; budget?: number; emphasis?: string; focus?: number[]; lines?: unknown[] } = {};
+  if (args.budget !== undefined) change.budget = atLeast('budget', args.budget, 0);
+  if (args.emphasis !== undefined) change.emphasis = args.emphasis.trim();
+  if (args.focus !== undefined) {
+    const counties = engine.markets?.assets.geo.counties ?? [];
+    change.focus = args.focus.split(',').filter((entry) => entry.trim() !== '').map((fips) => {
+      const county = counties.findIndex((entry) => entry.fips === fips.trim());
+      return county < 0 ? fail(`--focus names the county ${fips}, which is not a county of the data`) : county;
+    });
+  }
+  if (args['marketing-lines'] !== undefined) {
+    try {
+      change.lines = JSON.parse(args['marketing-lines']) as unknown[];
+    } catch {
+      fail('--marketing-lines is not JSON');
+    }
+    change.mode = 'advanced';
+  }
+  if (Object.keys(change).length > 0) {
+    const result = engine.submitDecisions(state, { marketing: change } as Parameters<typeof engine.submitDecisions>[1]);
+    if (!result.ok) refused('the marketing was', result);
+  }
 }
 if (args.features !== undefined) {
   const result = engine.submitDecisions(state, { features: Object.fromEntries(args.features.split(',').filter((id) => id !== '').map((id) => [id.trim(), true])) });
@@ -896,6 +932,18 @@ while (ran < months && state.status === 'active') {
       console.log(`${''.padEnd(16)}satisfaction: ${scores.join('; ')}; a run x${view.runSeverity.toFixed(2)}, ${view.complaints.toFixed(1)} complaints a year for each 1,000 checking accounts`);
       const bought = fees.features.filter((feature) => feature.bought).map((feature) => feature.id);
       console.log(`${''.padEnd(16)}              fees: ${fees.families.map((family) => `${family.id} ${family.presetInForce}, $${family.effect.perAccountPerYear.toFixed(0)} an account a year (${family.accounts} accounts, ${family.openedLastMonth.toFixed(0)} opened last month)`).join('; ')}; reimbursed $${fees.reimbursedLastMonth.toFixed(0)}, bonuses $${fees.bonusesLastMonth.toFixed(0)} and features $${fees.featuresLastMonth.toFixed(0)} last month${bought.length > 0 ? `; features ${bought.join(', ')}` : ''}`);
+    }
+    // With --marketing: the year's spend and what it won, each target's cost to win a customer, the brand and the compliance overlay.
+    if (args.marketing) {
+      const view = engine.marketing(state);
+      const money = (dollars: number | null) => (dollars === null ? '-' : `$${dollars.toFixed(0)}`);
+      const year = view.targets.reduce((sum, target) => sum + target.yearSpent, 0);
+      const won = view.targets.reduce((sum, target) => sum + target.yearWon, 0);
+      const targets = view.targets.filter((target) => target.yearSpent > 0).map((target) => `${target.id} ${target.yearWon.toFixed(0)} won at ${money(target.cac)} (seen ${money(target.observedCac)}, margin ${money(target.marginalCac)}, organic ${target.yearOrganic.toFixed(0)}, payback ${target.paybackMonths === null ? '-' : `${target.paybackMonths.toFixed(0)} months`})`);
+      const brand = view.brand.counties.map((county) => `${(county.awareness * 100).toFixed(0)}% (offices ${(county.presence * 100).toFixed(0)}%, county ${(county.local * 100).toFixed(0)}%, market ${(county.market * 100).toFixed(0)}%)`);
+      const prices = view.channels.filter((channel) => channel.spent > 0 && channel.prices.length > 0).map((channel) => `${channel.id} x${(channel.prices[0]?.index ?? 1).toFixed(2)}`);
+      console.log(`${''.padEnd(16)}marketing: ${view.mode} ${view.mode === 'simple' ? `${(view.budget * 100).toFixed(2)}% of assets, ${view.emphasis}` : `${view.lines.length} lines`}; last month at $${(view.spentYear / 1e3).toFixed(0)}K a year (${(view.spentShare * 100).toFixed(2)}% of assets${view.peers ? `; peers ${(view.peers.p25 * 100).toFixed(2)}%, ${(view.peers.median * 100).toFixed(2)}%, ${(view.peers.p75 * 100).toFixed(2)}%` : ''}); the year $${(year / 1e3).toFixed(0)}K for ${won.toFixed(0)} customers; ${targets.join('; ') || 'nothing spent'}`);
+      console.log(`${''.padEnd(16)}           brand ${brand.join(', ') || 'none'}, nation ${(view.brand.national * 100).toFixed(1)}%; prices ${prices.join(', ') || 'none'}; retention $${view.retention.perCustomer.toFixed(2)} a customer, cross-sell x${view.retention.crossSell.toFixed(2)}, attrition x${view.retention.attrition.toFixed(2)}; disclosure $${view.compliance.disclosure.toFixed(0)} a month, reach into low- and moderate-income counties x${view.compliance.lowModerate.toFixed(2)}${view.compliance.flagged ? ' (flagged)' : ''}, teasers ${(view.compliance.teaser * 100).toFixed(0)}%, consumer odds x${view.compliance.odds.toFixed(2)}`);
     }
     // With --deposits: whose the bank's deposits are at the year's end, and what of them is over the insurance limit.
     if (args.deposits) {

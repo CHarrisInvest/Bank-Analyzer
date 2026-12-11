@@ -9,10 +9,10 @@ const accountCode = z.string().regex(/^\d{1,6}$/);
 
 /**
  * Operating costs (13_costs_staffing_operations.md §1): the expense lines, each a fixed annual
- * amount plus a rate on balances. Since Phase 7 every line but marketing is built from staff
- * (`costs/staffing.json`) and from premises, vendors and the back office
- * (`costs/operations.json`), and holds nothing of its own; marketing keeps its rough fit until
- * Phase 7 stage 5.
+ * amount plus a rate on balances. Since Phase 7 every line is built from staff
+ * (`costs/staffing.json`), from premises, vendors and the back office (`costs/operations.json`)
+ * and from marketing's budget and channels (`customers/marketing.json`), and holds nothing of its
+ * own.
  */
 export const opexConfigSchema = versioned(1, {
   /** Yearly growth of the fixed amounts, compounding from the first month. */

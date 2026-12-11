@@ -40,6 +40,7 @@ export { depositBehaviorConfig, depositBehaviorSchema, type DepositBehaviorConfi
 export { segmentsConfig, segmentsConfigSchema, type SegmentsConfig } from './segments';
 export { FEE_CONTROLS, FEE_WAIVERS, feeScheduleSchema, feesConfig, feesConfigSchema, type FeeAmount, type FeeControl, type FeeSchedule, type FeesConfig, type FeeWaiver } from './fees';
 export { SATISFACTION_DRIVERS, SATISFACTION_SCORES, SATISFACTION_SHOCKS, satisfactionConfig, satisfactionConfigSchema, type SatisfactionConfig, type SatisfactionDriver, type SatisfactionScore, type SatisfactionShock } from './satisfaction';
+export { MARKETING_CHANNELS, MARKETING_EMPHASES, MARKETING_ROLES, MARKETING_TARGETS, marketingConfig, marketingConfigSchema, type MarketingChannel, type MarketingConfig, type MarketingEmphasis, type MarketingRole, type MarketingTarget } from './marketing';
 export { wholesaleDepositsConfig, wholesaleDepositsSchema, type WholesaleDepositsConfig } from './wholesale-deposits';
 export { borrowingConfig, borrowingConfigSchema, LOAN_LENDERS, SECURED_LENDERS, type BorrowingConfig, type LoanLender, type SecuredLender } from './borrowing';
 export { FUNDING_STEPS, LIQUIDITY_FLOORS, LIQUIDITY_LIMITS, liquidityConfig, liquidityConfigSchema, SPARE_CASH_USES, type FundingStep, type LiquidityConfig, type LiquidityLimit, type SpareCashUse } from './liquidity';

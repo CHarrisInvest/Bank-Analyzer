@@ -49,6 +49,10 @@ import { buildIndustryModel, industryCreditParts, type IndustryModel } from '../
 import { createIndustryMonth, depositAnchors } from '../industry/month';
 import { industryFailures } from '../industry/state';
 import { createDepositClearing, createLoanClearing, scoutCounty, surveyLags, surveysAhead } from '../markets/clearing';
+import { buildMediaModel } from '../markets/media';
+import { createIndustryMarketing, peerMarketing } from '../industry/marketing';
+import { marketingView, openingPrices, type MarketingParts, type MarketingView } from './marketing';
+import { totalAssets } from '../bank/measures';
 import { DEPOSIT_MARKET } from '../markets/guest';
 import { officeLimits } from './network';
 import { buildFranchiseModel, segmentLags } from './franchise';
@@ -184,6 +188,8 @@ export interface Engine {
   customers(state: GameState): CustomersView;
   /** Customers > Satisfaction: the retail and commercial scores, their targets, what each driver adds, their last year, what they do to customers, a run's severity and complaints (11 §2). */
   satisfaction(state: GameState): SatisfactionView;
+  /** Marketing: the budget and where it goes, each channel's spend, working spend, fatigue and price in the bank's focus, the customers each target won and what they cost (true, as observed by last touch, at the margin), what they are worth and the months to pay back, brand by county, media market and nation, retention, and the compliance overlay. */
+  marketing(state: GameState): MarketingView;
   /** Lending > Workouts and OREO: loans in foreclosure and on modified terms, the property the bank holds, and how each is worked out. */
   workouts(state: GameState): WorkoutsView;
   /** What the policies of lending and credit would read if the coming month were decided now (26 §10). */
@@ -243,8 +249,11 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const industry = options.assets?.industry ? buildIndustryModel(config.industry, config.tiers, config.cohorts.aiSeasoningBucketMonths, options.assets.industry, industryCreditParts(config), config.cohorts.aiTiersMerged, config.depositBehavior.mixShift) : null;
   const markets = industry && options.assets?.markets ? buildMarketModel(config.markets, config.marketDynamics, industry, options.assets.markets) : null;
   const industryMonth = industry ? createIndustryMonth(industry, { runs: config.runs, borrowing: config.borrowing, capital: config.capital, loans: config.loanProducts, enforcement: config.enforcement, thresholds: catalog.thresholds, resolution: config.resolution, concentration: { guidance: config.credit.concentration, books: config.exams.otherBanks } }) : null;
-  const depositClearing = industry && markets ? createDepositClearing(config.marketDynamics, markets, industry, config.satisfaction) : null;
-  const loanClearing = industry && markets ? createLoanClearing(config.marketDynamics, markets, industry, config.satisfaction) : null;
+  const depositClearing = industry && markets ? createDepositClearing(config.marketDynamics, markets, industry, config.satisfaction, config.marketing) : null;
+  const loanClearing = industry && markets ? createLoanClearing(config.marketDynamics, markets, industry, config.satisfaction, config.marketing) : null;
+  /** The media markets marketing is bought in, and the other banks' budgets (11 §4.2, §5). */
+  const media = industry && markets ? buildMediaModel(config.marketing, markets, industry) : null;
+  const industryMarketing = industry ? createIndustryMarketing(config.marketing, industry) : null;
   const fundingNeed = { deposits: config.marketDynamics.deposits.fundingNeed, loans: config.marketDynamics.loans.fundingNeed };
   const franchise = markets ? buildFranchiseModel(catalog, markets) : null;
   /** How lenders foreclose in each county's state. */
@@ -257,7 +266,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   /** The other banks' deposit insurance and size thresholds, and the Deposit Insurance Fund. */
   const industryResolution = industry && industryMonth?.runs ? createIndustryResolution(industry, markets, { config: config.resolution, capital: industryMonth.runs.capital, loans: config.loanProducts, ...(supervision ? { peerLosses: (state: IndustryState) => supervision.peerLosses(state) } : {}) }) : null;
   const industryAssessments = industry && industryMonth?.runs ? createIndustryAssessments(industry, industryMonth.runs.capital, config.assessments, catalog.thresholds, config.exams, config.credit.concentration, config.loanProducts) : null;
-  const parts: EngineParts = { config, catalog, calendar, regional, industry, industryMonth, markets, depositClearing, loanClearing, fundingNeed, franchise, processes, supervision, incomeAreas, industryCra, craProducts: craProducts(catalog), industryAssessments, industryResolution };
+  const parts: EngineParts = { config, catalog, calendar, regional, industry, industryMonth, markets, depositClearing, loanClearing, fundingNeed, franchise, processes, supervision, incomeAreas, industryCra, craProducts: craProducts(catalog), industryAssessments, industryResolution, media, industryMarketing };
+  const marketingParts: MarketingParts = { catalog, media, markets, franchise, incomeAreas };
   const sellers = new Map<string, LeadBanks>();
   const sellersFor = (homeState: string): LeadBanks => {
     let found = sellers.get(homeState);
@@ -434,6 +444,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     markets,
     newGame(setup) {
       const state = newGameState(catalog, setup, options.assets ?? null, regional, industry, markets);
+      // Its marketing is priced in its home county's media market before the plan projects it.
+      openingPrices(marketingParts, state);
       state.plan = approvePlan(state);
       return state;
     },
@@ -470,6 +482,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     operations: (state) => operationsView(catalog, markets, state),
     customers: (state) => customersView(catalog, markets, state),
     satisfaction: (state) => satisfactionView(catalog, state),
+    marketing: (state) => {
+      const kinds = customersView(catalog, markets, state).kinds;
+      return marketingView(marketingParts, state, { value: kinds.map((kind) => kind.valueEach), margin: kinds.map((kind) => kind.marginEach) }, industry ? peerMarketing(industry, totalAssets(catalog, state.bank.ledger.balances) / 100) : null);
+    },
     materialLoans: (state) => materialLoansView(catalog, calendar, markets, state, sellersFor(state.setup.homeState)),
     workouts: (state) => workoutsView(catalog, calendar, markets, processes, franchise, state),
     loanSales: (state) => loanSalesView(catalog, regional, franchise, state),

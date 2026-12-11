@@ -34,9 +34,9 @@ const DEPOSIT_DRIFT = [['expTransaction', 'depositDriftTransaction'], ['expSavin
 /** Columns that are neither balance sheet nor income lines: dividends declared in the year. */
 const MEMO = ['divCommon', 'divPreferred'];
 const BETAS = ['betaRising', 'betaFalling', 'betaRisingTransaction', 'betaFallingTransaction', 'betaRisingSavings', 'betaFallingSavings', 'betaRisingTime', 'betaFallingTime'];
-const PARAMETERS = ['standardsLevel', 'depositCost', 'yieldPremium', 'loanGrowth', 'depositGrowth', 'payoutRatio', 'efficiencyRatio', 'noninterestIncomeShare', ...BETAS, ...YIELD_GROUPS.map((group) => `yield${cap(group)}`)];
+const PARAMETERS = ['standardsLevel', 'depositCost', 'yieldPremium', 'loanGrowth', 'depositGrowth', 'payoutRatio', 'efficiencyRatio', 'noninterestIncomeShare', 'marketingToAssets', ...BETAS, ...YIELD_GROUPS.map((group) => `yield${cap(group)}`)];
 /** Betas every fixture bank has unless it says otherwise: a tenth of a rise in the policy rate reaches checking accounts, a fifth savings, half time deposits; less on the way down. */
-const DEFAULT_PARAMETERS: Readonly<Record<string, number>> = { betaRising: 0.35, betaFalling: 0.2, betaRisingTransaction: 0.1, betaFallingTransaction: 0.05, betaRisingSavings: 0.2, betaFallingSavings: 0.1, betaRisingTime: 0.5, betaFallingTime: 0.4, payoutRatio: 0.4, efficiencyRatio: 0.6, noninterestIncomeShare: 0.1 };
+const DEFAULT_PARAMETERS: Readonly<Record<string, number>> = { betaRising: 0.35, betaFalling: 0.2, betaRisingTransaction: 0.1, betaFallingTransaction: 0.05, betaRisingSavings: 0.2, betaFallingSavings: 0.1, betaRisingTime: 0.5, betaFallingTime: 0.4, payoutRatio: 0.4, efficiencyRatio: 0.6, noninterestIncomeShare: 0.1, marketingToAssets: 0.0006 };
 
 /** What a fixture bank is given; every column left out is zero, and retained earnings take what makes the bank tie. */
 export interface FixtureBank {

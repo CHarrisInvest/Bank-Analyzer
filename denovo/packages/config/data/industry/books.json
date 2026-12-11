@@ -118,6 +118,7 @@
     "payoutRatio": "payoutRatio",
     "efficiencyRatio": "efficiencyRatio",
     "noninterestIncomeShare": "noninterestIncomeShare",
+    "marketing": "marketingToAssets",
     "betas": {
       "ib_transaction": {
         "rising": "betaRisingTransaction",
@@ -445,7 +446,8 @@
   "rates": {
     "maxLoanCoupon": 0.4,
     "maxSecuritiesYield": 0.12,
-    "maxDepositRate": 0.12
+    "maxDepositRate": 0.12,
+    "maxMarketingRate": 0.02
   },
   "allowance": {
     "minLossRateWeight": 0.001

@@ -21,6 +21,7 @@ import { staffStateProblem } from '../game/staffing';
 import { operationsStateProblem } from '../game/operations';
 import { customersStateProblem } from '../game/customers';
 import { satisfactionStateProblem } from '../game/satisfaction';
+import { marketingStateProblem } from '../game/marketing';
 import { OFFICE_KINDS } from '@denovo/config';
 import { SAVE_FORMAT, saveHeaderSchema, type SaveHeader } from '@denovo/data-schema';
 import { unzlibSync, zlibSync } from 'fflate';
@@ -47,7 +48,7 @@ import { applicationsStateProblem } from '../game/applications';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`: a save of an older version is refused. */
-export const SAVE_VERSION = 50;
+export const SAVE_VERSION = 51;
 const CONTAINER_VERSION = 2;
 const MAGIC = [0x44, 0x4e, 0x53, 0x56]; // "DNSV"
 const PREFIX = MAGIC.length + 1 + 4;
@@ -239,6 +240,8 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
   if (customersWrong) return { code: 'incompatible', message: customersWrong };
   const satisfactionWrong = satisfactionStateProblem(state.satisfaction);
   if (satisfactionWrong) return { code: 'incompatible', message: satisfactionWrong };
+  const marketingWrong = marketingStateProblem(state.marketing);
+  if (marketingWrong) return { code: 'incompatible', message: marketingWrong };
   if (state.industry) {
     if (!industry) return { code: 'incompatible', message: 'this save has other banks in it, and the game was started here without their data' };
     const wrong = industryStateProblem(industry, state.industry);

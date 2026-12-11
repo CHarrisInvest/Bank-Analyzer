@@ -5,22 +5,25 @@
  * by what each already holds, what it pays against the market, and how hard it is growing.
  * Every holder is cleared at once, on the rates of the month before. Nothing here is random.
  *
- * Terms of the attraction model that have no system yet (marketing, features, capability) are
- * left out, which is the same as holding them equal for every holder; a holder's existing balances
- * stand for its convenience, brand and incumbency together. Satisfaction enters as a change from
- * the start (OWNER_DECISIONS.md 7.P4): a bank whose customers are less satisfied than they were
- * loses its balances faster and draws less of what moves; one where nothing has happened is as it
- * was, so a county at rest keeps its shares.
+ * Terms of the attraction model that have no system yet (features, capability) are left out, which
+ * is the same as holding them equal for every holder; a holder's existing balances stand for its
+ * convenience, brand and incumbency together. Satisfaction and marketing enter as a change from the
+ * start (OWNER_DECISIONS.md 7.P4): a bank whose customers are less satisfied than they were loses
+ * its balances faster and draws less of what moves, and one spending more on marketing than it filed
+ * draws more (`industry/marketing.ts`); one where nothing has happened is as it was, so a county at
+ * rest keeps its shares. The player's marketing brings it customers of its own, by county
+ * (`DepositVisitor.county`).
  *
  * Price is measured as a change, not a level. Banks have long paid different rates and held
  * their customers (a large bank pays less than a small one and keeps its share), so what moves
  * money is how far a bank's rate has moved against the nation's since the start, compared with
  * the other holders of the county. A county where nobody has moved keeps its shares.
  */
-import type { MarketDynamicsConfig, SatisfactionConfig } from '@denovo/config';
+import type { MarketDynamicsConfig, MarketingConfig, SatisfactionConfig } from '@denovo/config';
 import { along } from '../core/curve';
 import { exp } from '../core/dmath';
 import { MONTHS_PER_YEAR } from '../core/time';
+import { marketingFactors } from '../industry/marketing';
 import type { IndustryModel } from '../industry/model';
 import type { IndustryState } from '../industry/state';
 import { addCounty, countyBring, DEPOSIT_MARKET, DM, guestDepositPull, guestLoanPull, LMK, LOAN_MARKET, marketLoans, officeWeight, type Guest, type GuestPull, type GuestTerms } from './guest';
@@ -384,6 +387,17 @@ export interface DepositVisitor {
   readonly terms?: readonly GuestTerms[];
   /** The most new money it takes this month, dollars, where its growth is held (enforcement, prompt corrective action, its business plan): what it does not take goes to the county's other holders, by their pull. No limit when left out. */
   readonly room?: number;
+  /** What its marketing does in each of its counties (`game/marketing.ts`): money its new customers bring, dollars, county × segment, and what its brand multiplies its pull by, by county. Nothing when left out. */
+  readonly county?: CountyMarketing;
+}
+
+/** What the bank's marketing does in each of its counties, by position among them. */
+export interface CountyMarketing {
+  /** County × deposit segment: money the customers its marketing won bring this month, dollars; county × loan market: the loans they ask for. */
+  readonly deposits: ArrayLike<number>;
+  readonly loans: ArrayLike<number>;
+  /** By county: what its brand, beyond what its offices alone make known, multiplies its pull by. */
+  readonly pull: ArrayLike<number>;
 }
 
 /** What the clearing needs to take a month of the banks' runs out of the markets (08 §8). */
@@ -435,7 +449,23 @@ function satisfactionFactors(satisfaction: SatisfactionConfig | undefined, banks
   return any;
 }
 
-export function createDepositClearing(dynamics: MarketDynamicsConfig, model: MarketModel, industry: IndustryModel, satisfaction?: SatisfactionConfig): DepositClearing {
+/**
+ * By bank, what its satisfaction and its marketing against where it stood at the start multiply: how
+ * fast its balances leave (`keep`), and its pull on what moves (`draw`; `marketed` is working room).
+ * Returns false where every bank stands where it started: nothing is multiplied.
+ */
+function standingFactors(satisfaction: SatisfactionConfig | undefined, marketing: MarketingConfig | undefined, industry: IndustryModel, banks: IndustryState, keep: Float64Array, draw: Float64Array, marketed: Float64Array): boolean {
+  const moved = satisfactionFactors(satisfaction, banks, keep, draw);
+  if (!marketing || !marketingFactors(marketing, industry, banks, marketed)) return moved;
+  if (!moved) {
+    keep.fill(1);
+    draw.fill(1);
+  }
+  for (let b = 0; b < draw.length; b++) draw[b] = (draw[b] as number) * (marketed[b] as number);
+  return true;
+}
+
+export function createDepositClearing(dynamics: MarketDynamicsConfig, model: MarketModel, industry: IndustryModel, satisfaction?: SatisfactionConfig, marketing?: MarketingConfig): DepositClearing {
   const { counties: C, holders: H, segments } = model;
   const S = segments.length;
   const n = industry.count;
@@ -484,6 +514,7 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
   /** By bank: what its satisfaction's change multiplies its leaving and its pull by (`satisfactionFactors`). */
   const satisfiedKeep = new Float64Array(n);
   const satisfiedDraw = new Float64Array(n);
+  const marketed = new Float64Array(n);
 
   /**
    * Takes the month of every run out of the markets, and the brokered deposits a bank short of
@@ -620,7 +651,7 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
     bankSegments(state, channelBefore, before);
     // Runs come out first: what each bank's deposit lines moved by is measured from before them.
     if (runs) takeRuns(state, banks, runs);
-    const satisfied = satisfactionFactors(satisfaction, banks, satisfiedKeep, satisfiedDraw);
+    const satisfied = standingFactors(satisfaction, marketing, industry, banks, satisfiedKeep, satisfiedDraw, marketed);
 
     // A channel has moved as the banks behind it have, and grows as they mean to, by their shares of it.
     channelRate.fill(0);
@@ -738,7 +769,8 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
           faced[at + DM.dispersion] = dispersion;
           faced[at + DM.growth] = growth;
           ownBalance = guest.deposits[k * S + s] as number;
-          own = guestDepositPull(dynamics, segments[s] as string, faced, at, ownBalance, guest.perceivedRate[s] as number, guest.branches[k] as number, countyHeld, visitor?.terms?.[s]);
+          const marketed = visitor?.county;
+          own = guestDepositPull(dynamics, segments[s] as string, faced, at, ownBalance, guest.perceivedRate[s] as number, guest.branches[k] as number, countyHeld, visitor?.terms?.[s], marketed ? { bring: marketed.deposits[k * S + s] as number, pull: marketed.pull[k] as number } : undefined);
           moving += own.lost;
           pulls += own.pull;
           staying += ownBalance - own.lost;
@@ -920,6 +952,8 @@ export interface LoanVisitor {
   readonly bring?: ArrayLike<number>;
   /** By loan market: what its customers' satisfaction multiplies its pull on borrowers by (`game/satisfaction.ts`); 1 when left out. */
   readonly appeal?: ArrayLike<number>;
+  /** What its marketing does in each of its counties; nothing when left out. */
+  readonly county?: CountyMarketing;
 }
 
 /**
@@ -933,7 +967,7 @@ export interface LoanVisitor {
  * shift the split from there. Loans are an asset the lender chooses to make, so a bank that
  * prices up lends less; nothing here is random.
  */
-export function createLoanClearing(dynamics: MarketDynamicsConfig, model: MarketModel, industry: IndustryModel, satisfaction?: SatisfactionConfig): LoanClearing {
+export function createLoanClearing(dynamics: MarketDynamicsConfig, model: MarketModel, industry: IndustryModel, satisfaction?: SatisfactionConfig, marketing?: MarketingConfig): LoanClearing {
   const { counties: C } = model;
   const M = model.loanMarkets.length;
   const n = industry.count;
@@ -949,10 +983,11 @@ export function createLoanClearing(dynamics: MarketDynamicsConfig, model: Market
   const visitorAt = new Int32Array(C).fill(-1);
   const satisfiedKeep = new Float64Array(n);
   const satisfiedDraw = new Float64Array(n);
+  const marketed = new Float64Array(n);
 
   function clear(state: MarketState, banks: IndustryState, repaid: ArrayLike<number>, chargedOff: ArrayLike<number>, countyGrowth: ArrayLike<number> | null, demandOf: number | LoanDemand, visitor?: LoanVisitor): Float64Array {
-    // Borrowers too turn from a bank whose customers are less satisfied than they were.
-    const satisfied = satisfactionFactors(satisfaction, banks, satisfiedKeep, satisfiedDraw);
+    // Borrowers too turn from a bank whose customers are less satisfied than they were, and come to one that markets more than it did.
+    const satisfied = standingFactors(satisfaction, marketing, industry, banks, satisfiedKeep, satisfiedDraw, marketed);
     const guest = visitor?.guest;
     const guestLocal = new Float64Array(guest ? guest.counties.length : 0);
     const guestHeld = guest && visitor?.bring ? marketLoans(guest, M) : null;
@@ -1046,7 +1081,9 @@ export function createLoanClearing(dynamics: MarketDynamicsConfig, model: Market
           guest.lending[k * M + m] = 0;
           if (posture !== null && posture !== undefined) {
             const ownStock = guest.loans[k * M + m] as number;
-            ownPull = guestLoanPull(dynamics, faced, at, ownStock, posture, guest.branches[k] as number, guest.loanOffices[k] as number, guestLocal[k] as number, guestHeld && visitor.bring ? countyBring(guest, M, guestHeld, visitor.bring, k, m) : 0, visitor.appeal ? (visitor.appeal[m] as number) : 1);
+            const marketed = visitor.county;
+            const brought = (guestHeld && visitor.bring ? countyBring(guest, M, guestHeld, visitor.bring, k, m) : 0) + (marketed ? (marketed.loans[k * M + m] as number) : 0);
+            ownPull = guestLoanPull(dynamics, faced, at, ownStock, posture, guest.branches[k] as number, guest.loanOffices[k] as number, guestLocal[k] as number, brought, (visitor.appeal ? (visitor.appeal[m] as number) : 1) * (marketed ? (marketed.pull[k] as number) : 1));
             demand += ownStock * others;
             stock += ownStock;
             pulls += ownPull;

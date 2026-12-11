@@ -7875,3 +7875,73 @@ games of five years beside it: fees at High and at None, every feature with ATM 
 | A commercial bank: the quarter to June 2029 | $0.03M (stage 3) | $0.09M |
 | A month, turn about; a forecast; a preview; the save | 256 and 281 ms; 128 and 121 ms; 130 and 137 ms; 24.7 MB | 267 and 244 ms; 121 and 121 ms; 161 and 133 ms; 24.7 MB; a forecast alone, nine runs each turn about, 124 ms against 126 |
 | The ten-year game's last hash | `5d8b2ea4dae4e329` | `99a0bc96a1a0d72b` |
+
+### 2026-12-11 — Phase 7 stage 5: marketing and brand (`11_customers_satisfaction_marketing.md` §4-§6; `05_markets_and_geography.md` §4.3, §5; `14_ai_banks_and_competition.md` §4.1; appendix B §8; `OWNER_DECISIONS.md` 6.5.5, 7.P4, 7.P5, 7.3.2, 7.3.5)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that adds this entry: `pnpm verify`, 11 of 11 steps: 1,586 unit tests, 40
+browser tests. The first two runs failed the forecast's speed test under the chain's load (alone, a forecast takes what it did; below) and
+the first the ten-year game's budget for a forecast, which a trim of what the forecast does not read brought back under it. On GitHub
+the forecast's speed test failed twice (226 and 177 ms against 150) on slower runners, the forecast here no slower than the commit
+before's; two commits made it cheaper, bit for bit the same (a schedule's annuity reckoned once in a loan's average life, and the arrays
+new loans' returns are read in made once), and the checks passed for `b242c58`.
+Nothing in the data pipeline changed: the seeds carry each bank's marketing over assets, and the county features the households. Saves are
+version 51. No screen was added (`CLAUDE.md` §8.11); Home has the words for one more alert and the change list for marketing's lines. Begun
+on the owner's word (2026-12-11: "Start stage five. Handle decisions as recommended for them").
+
+**What was built.**
+
+- **Channels and targets** (`customers/marketing.json`, `game/marketing.ts`): thirteen channels of 11 §4.1, each with appendix B §8's unit,
+  price and carryover, a congestion exponent, a Hill response, the quality of its leads, its teaser weight and how much of it builds brand;
+  nine targets, each a kind of customer and what it opens, and the fit of each channel to each.
+- **The response**: each month's working spend (adstock) by channel and target, bought at its media market's price, brings a Hill of it
+  that saturates at a share of the households or businesses within the reach of the bank's offices, times its brand; the customers won open
+  their accounts and ask for their loans in each county through the bank's pull, at the market's price (`CountyMarketing`), so the markets
+  still tie. Deposit accounts are won only where there is a branch.
+- **Media markets and prices** (`markets/media.ts`): a county's metropolitan area, or the county; every bank's spend there for each household
+  against the nation's at the start, to each channel's congestion exponent.
+- **Brand**: county, media market and nation, each a stock moving toward what holds it up by 1.4% a month; it multiplies what performance
+  channels bring, and what is built beyond what the offices alone make known draws to the bank and adds to satisfaction's brand driver.
+- **Settings** (`game/decisions/marketing.ts`): simple (a share of assets and six emphases) or advanced (lines by channel, target, county and
+  months), counties named beside the bank's own, creative refreshed; the player's own in every mode until stage 9.
+- **The other banks' budgets** (`industry/marketing.ts`): from their filings, moved in a game by their funding need, earnings, a public
+  action and their capital plan, 15% a month at most, in their costs; as a change from what each filed in the clearing of deposits and loans.
+- **Lead quality, retention, the compliance overlay**: bought leads and mail shift a market's applicants toward weaker tiers; email and CRM
+  raise cross-sell and slow attrition; disclosure reviews, a fair lending flag and teasers raise consumer compliance's odds of a finding.
+- **Measurement and read model**: `engine.marketing` (the budget and peers' markers, each channel's spend, working spend, fatigue and price,
+  each target's customers and their cost true, by last touch with noise and at the margin, what a customer is worth and the months to pay it
+  back, brand, retention, the overlay); `pnpm sim:run --marketing`, with `--budget`, `--emphasis`, `--focus` and `--marketing-lines`.
+- **The marketing line retires**; outreach and community development cost their level's share of the standard in full (6.5.5 reconsidered).
+
+**Deviations and what was left out.**
+
+- The other banks' response reads their budget against what they filed, not the price they pay, and nothing is drawn for the noise of
+  what they observe; their budgets are scaled so that together they spend what they filed (each against its own filing, the industry
+  earned less than it filed and the largest banks' payouts are held through much of a long game: cut alike, the banks gave a thirtieth of
+  their draw to credit unions and other holders over ten years; scaled, 0.4%).
+- A bank outside the county markets pays for its marketing and wins no one by it, as its customers bring nothing (7.3.3).
+- Partnerships, co-brands and a national digital focus open with Phase 9; rate promotions are the deposit book's specials. The true
+  incremental view, and creators' and teasers' reputation events, are stage 6's; marketing as a decision area stage 9's.
+- Found on the way: the simple settings first spent a commercial bank's loan emphasis on mortgages and household loans it does not make,
+  and marketing in a county being entered, and in a loan production office's county for deposits, moved a test of offices decided and not
+  yet open; each is mended (7.5.4). Outreach under the standard saved nothing once the marketing line held nothing (7.5.10).
+- Costs to win a customer at the default budget: checking $340 to $450 in the first five years, $520 at $396 million as the bank's reach
+  saturates (appendix B §8: $250 to $500); savings $260 to $400 (digital savings $150 to $300) and a small business's account $825 to
+  $1,550 ($400 to $900) run over their anchors, left for acceptance (`CLAUDE.md` §8.3).
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 7.5.1 to 7.5.13; 7.5.4's default budget, 7.5.3 and 7.5.10 are the first
+to read). The judgment figures are in `customers/marketing.json`.
+
+**Measured.** The ten-year game (seed DE-NOVO) turn about with the commit before (`ecb468d`, stage 4 merged) on this machine, and games of
+five years beside it: no budget, 0.5% of assets, 0.3% on deposit growth and on loan growth, a commercial bank.
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 11 of 11 at stage 4 (1,568 unit tests) | 11 of 11: 1,586 unit tests, 40 browser tests; every calibration as before; the failure check's quiet years 3.3 failures (3.5) |
+| The forced runs' bank built to the pattern | equity 8.9% of assets, satisfaction 66 and 68, run from May 2032, closed for liquidity | the same |
+| The ten-year game: the quarter to June 2029; assets, loans, deposits, equity at ten years | $0.11M; $227.0M, $119.0M, $189.1M, $37.3M | $0.12M; $395.9M, $220.3M, $355.7M, $39.0M (leverage 10.1%, efficiency 63%) |
+| Its marketing at ten years | the fitted line, 0.09% of assets | 0.15% of assets, $529K a year for 842 customers; brand 28% in its county (its offices alone 12%); return on assets 0.72% at five years |
+| Five years: assets at December 2030; the quarter to June 2029 | the default $126.8M; $0.11M | no budget $126.5M (the bank as it was); $0.12M. The default $153.6M; $0.12M. 0.5% of assets $209.6M; $0.09M. Deposit growth at 0.3% $166.3M; $0.09M. Loan growth at 0.3% $161.2M, loans $104.8M (default $86.1M); $0.16M |
+| A commercial bank: assets and loans at December 2030; a year's income to December 2029; the quarter to June 2029 | $115.7M, $74.6M; $0.4M; $0.09M | $121.8M, $89.1M; $0.8M; -$0.08M (its loans growing faster; with no budget, -$0.18M) |
+| The other banks after ten years: budgets over what they filed; draw, weighted by deposits | | 0.95; 0.996 |
+| A month, turn about; a forecast; a preview; the save | 235 and 236 ms; 117 and 113 ms; 130 and 127 ms; 24.7 MB | 245 and 235 ms; 128 and 119 ms; 130 and 128 ms; 24.8 MB; the speed test's forecast alone, three runs each turn about, 83 to 90 ms against 85 to 92 |
+| The ten-year game's last hash | `99a0bc96a1a0d72b` | `25721d37fa0bded4` |

@@ -11,6 +11,7 @@
  * against the same market held still.
  */
 import type { MarketDynamicsConfig } from '@denovo/config';
+import type { CountyMarketing } from './clearing';
 import { exp, pow } from '../core/dmath';
 import { MONTHS_PER_YEAR } from '../core/time';
 
@@ -187,9 +188,10 @@ export function countyLocalLoans(guest: Guest, k: number, postures: readonly (nu
  * How much of its balances the bank loses in a county and segment this month and how hard it
  * pulls on the money in motion, given what it faces there (`market`, from `at`).
  * `countyHeld` is what the county's branches hold across every segment: an office's standing
- * across them all is held to what one office can carry.
+ * across them all is held to what one office can carry. `county` is what the bank's marketing does
+ * there: the money the customers it won bring, dollars, and what its brand multiplies its pull by.
  */
-export function guestDepositPull(dynamics: MarketDynamicsConfig, segment: string, market: ArrayLike<number>, at: number, balance: number, rate: number, branches: number, countyHeld: number, terms?: GuestTerms): GuestPull {
+export function guestDepositPull(dynamics: MarketDynamicsConfig, segment: string, market: ArrayLike<number>, at: number, balance: number, rate: number, branches: number, countyHeld: number, terms?: GuestTerms, county?: { readonly bring: number; readonly pull: number }): GuestPull {
   const d = dynamics.deposits;
   const setting = d.segments[segment];
   if (!setting) throw new RangeError(`markets/dynamics.json has no entry for the deposit segment ${segment}`);
@@ -212,10 +214,11 @@ export function guestDepositPull(dynamics: MarketDynamicsConfig, segment: string
   const price = exp(setting.priceSensitivity * offered);
   const happy = terms?.satisfied ?? 1;
   const draw = offered > 0 ? happy + price - 1 : happy * price;
-  const pull = Math.max(balance, floor) * (terms ? terms.appeal : 1) * draw;
+  const pull = Math.max(balance, floor) * (terms ? terms.appeal : 1) * draw * (county ? county.pull : 1);
   const drawn = offered > 0 ? (price - 1) / draw : 0;
   // What its customers bring is drawn here as its balances in the county stand to the rest, and as what it offers them stands to the market: they answer to price as everyone does.
-  const bring = terms?.bring && terms.bringBase && terms.bringBase > 0 ? ((terms.bring * balance) / terms.bringBase) * exp(setting.priceSensitivity * offered) : 0;
+  // What the customers its marketing won in the county bring is drawn there in the same way.
+  const bring = ((terms?.bring && terms.bringBase && terms.bringBase > 0 ? (terms.bring * balance) / terms.bringBase : 0) + (county ? county.bring : 0)) * exp(setting.priceSensitivity * offered);
   if (!(bring > 0)) return { lost, lostRate, pull, drawn };
   const inMotion = Math.max(0, (market[at + DM.moving] as number) + lost + ((market[at + DM.total] as number) + balance) * (market[at + DM.growth] as number));
   // What its customers bring answers to the bank's price as the rest does, and came for the rate in the same share.
@@ -271,9 +274,9 @@ export function guestLending(market: ArrayLike<number>, at: number, stock: numbe
  * and `postures` its pricing by loan market (null for a market it does not lend in); `terms`
  * what its pricing and customers add, by segment; `room` the most new money it takes, dollars,
  * where its growth is held; `loanAppeal` what its customers' satisfaction multiplies its pull on
- * each loan market's borrowers by.
+ * each loan market's borrowers by; `marketing` what its marketing does in each county.
  */
-export function projectGuest(dynamics: MarketDynamicsConfig, segments: readonly string[], loanMarkets: number, guest: Guest, rates: ArrayLike<number>, postures: readonly (number | null)[], terms?: readonly GuestTerms[], room = Number.POSITIVE_INFINITY, loanBring?: ArrayLike<number>, loanAppeal?: ArrayLike<number>): void {
+export function projectGuest(dynamics: MarketDynamicsConfig, segments: readonly string[], loanMarkets: number, guest: Guest, rates: ArrayLike<number>, postures: readonly (number | null)[], terms?: readonly GuestTerms[], room = Number.POSITIVE_INFINITY, loanBring?: ArrayLike<number>, loanAppeal?: ArrayLike<number>, marketing?: CountyMarketing): void {
   const loansHeld = loanBring ? marketLoans(guest, loanMarkets) : null;
   // What it may still take of the month's new money, dollars, where its growth is held.
   let left = room;
@@ -284,7 +287,7 @@ export function projectGuest(dynamics: MarketDynamicsConfig, segments: readonly 
     for (let s = 0; s < S; s++) {
       const at = (k * S + s) * DEPOSIT_MARKET.length;
       const balance = guest.deposits[k * S + s] as number;
-      const own = guestDepositPull(dynamics, segments[s] as string, guest.depositMarket, at, balance, guest.perceivedRate[s] as number, guest.branches[k] as number, countyHeld, terms?.[s]);
+      const own = guestDepositPull(dynamics, segments[s] as string, guest.depositMarket, at, balance, guest.perceivedRate[s] as number, guest.branches[k] as number, countyHeld, terms?.[s], marketing ? { bring: marketing.deposits[k * S + s] as number, pull: marketing.pull[k] as number } : undefined);
       guest.depositLost[k * S + s] = own.lost;
       guest.depositLostRate[k * S + s] = own.lostRate;
       const drawn = guestDepositGain(guest.depositMarket, at, balance, own);
@@ -302,8 +305,9 @@ export function projectGuest(dynamics: MarketDynamicsConfig, segments: readonly 
       const at = (k * loanMarkets + m) * LOAN_MARKET.length;
       const posture = postures[m];
       const stock = guest.loans[k * loanMarkets + m] as number;
-      const bring = loanBring && loansHeld ? countyBring(guest, loanMarkets, loansHeld, loanBring, k, m) : 0;
-      guest.lending[k * loanMarkets + m] = posture === null || posture === undefined ? 0 : guestLending(guest.loanMarket, at, stock, guestLoanPull(dynamics, guest.loanMarket, at, stock, posture, guest.branches[k] as number, guest.loanOffices[k] as number, countyLocal, bring, loanAppeal ? (loanAppeal[m] as number) : 1));
+      const bring = (loanBring && loansHeld ? countyBring(guest, loanMarkets, loansHeld, loanBring, k, m) : 0) + (marketing ? (marketing.loans[k * loanMarkets + m] as number) : 0);
+      const appeal = (loanAppeal ? (loanAppeal[m] as number) : 1) * (marketing ? (marketing.pull[k] as number) : 1);
+      guest.lending[k * loanMarkets + m] = posture === null || posture === undefined ? 0 : guestLending(guest.loanMarket, at, stock, guestLoanPull(dynamics, guest.loanMarket, at, stock, posture, guest.branches[k] as number, guest.loanOffices[k] as number, countyLocal, bring, appeal));
       const grown = 1 + (guest.loanMarket[at + LMK.growth] as number) / MONTHS_PER_YEAR;
       for (const field of [LMK.demand, LMK.pulls, LMK.stock, LMK.localStock]) guest.loanMarket[at + field] = (guest.loanMarket[at + field] as number) * grown;
     }

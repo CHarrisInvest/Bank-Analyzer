@@ -203,6 +203,13 @@ export interface IndustryState {
   satisfaction: Float32Array;
   satisfactionIncidents: Float32Array;
   satisfactionSeen: Uint8Array;
+  /**
+   * Marketing (11 §5; 14 §4.1; OWNER_DECISIONS.md 7.P4, 7.P5), by bank: its budget a year over its assets, which starts at what it
+   * filed and moves with its funding need, earnings and capital in a game alone; and its brand against where it stood at the start, a
+   * stock of the log of its budget over what it filed. What the clearing and the media markets read of it (`industry/marketing.ts`).
+   */
+  marketingRate: Float32Array;
+  brand: Float32Array;
 }
 
 /** What `IndustryState.satisfactionSeen` holds for a bank whose action the game has not yet seen: the action it opens under is where it stands, no shock. */
@@ -425,6 +432,8 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates, pa
     satisfaction: new Float32Array(n),
     satisfactionIncidents: new Float32Array(n),
     satisfactionSeen: new Uint8Array(n).fill(ACTION_UNSEEN),
+    marketingRate: Float32Array.from(model.marketingRate),
+    brand: new Float32Array(n),
   };
   // Each book starts lent to the tiers its bank's standards approve.
   books.forEach((book, p) => {
@@ -662,6 +671,8 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
     [state.satisfaction, n],
     [state.satisfactionIncidents, n],
     [state.satisfactionSeen, n],
+    [state.marketingRate, n],
+    [state.brand, n],
   ];
   if (lengths.some(([list, length]) => !list || list.length !== length)) return 'this save was made with a different set of banks or loan books';
   if (!Number.isFinite(state.startStress) || !Number.isInteger(state.creditMonths) || state.creditMonths < 0) return 'the banks of the save are not valid';
