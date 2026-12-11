@@ -329,8 +329,12 @@ export {
   defaultSecuritiesPolicy,
   defaultSettings,
   diffDecisions,
+  MARKETING_MODES,
   settingsProblem,
   type ControlSet,
+  type MarketingControl,
+  type MarketingLine,
+  type MarketingMode,
   type DigestContext,
   type DecisionPatch,
   type ComplianceLevels,
@@ -427,6 +431,9 @@ export { allowanceBasis } from './game/credit';
 export { lendingView, type LendingProductView, type LendingView, type LoanReturnView, type LoanTermView } from './game/lending-views';
 export { commissionOn, countyWageIndex, createStaffState, openStaffMonth, staffVolumes, type StaffAdded, depositAccountCount, familiesLentIn, functionPay, januaryRaise, lendingCapacityOf, requiredLenders, requiredStaff, rolePay, staffStateProblem, staffView, type StaffState, type StaffView, type StaffVolumes } from './game/staffing';
 export { attritionByCustomers, createCustomersState, customersStateProblem, customersView, customerTerms, holdersOf, kindOfSegment, loanBring, offeredHoldings, primaryBySegment, primaryCardSpending, recordCustomers, relationshipEffects, type CustomerMonth, type CustomersState, type CustomersView } from './game/customers';
+export { awarenessIn, brandBeyond, closeMarketingMonth, costLevel, createMarketingMonth, createMarketingState, marketingStateProblem, marketingView, openingPrices, payMarketing, planMarketing, plannedSpend, type KindValues, type MarketingClose, type MarketingMonth, type MarketingParts, type MarketingState, type MarketingView } from './game/marketing';
+export { createIndustryMarketing, marketingBudget, marketingFactors, peerMarketing, type IndustryMarketing } from './industry/marketing';
+export { buildMediaModel, mediaPrices, type MediaModel } from './markets/media';
 export { attractionEffect, complaintsAt, createSatisfactionState, crossSellEffect, decidedFeeEffects, loanAppeal, loanRetention, loanRetentionEffect, measureSatisfaction, retentionEffect, runEffect, satisfactionStateProblem, satisfactionView, scoreMap, segmentSatisfaction, sensitivityEffect, shockSatisfaction, stepOtherBanks, stepSatisfaction, targetFrom, type SatisfactionInputs, type SatisfactionState, type SatisfactionView, type SegmentSatisfaction } from './game/satisfaction';
 export { boardFees, backOfficeQuality, COST_PARTS, createOperationsState, crowding, headOfficePeople, inHousePeople, officeYear, operationsMonth, operationsStaff, operationsStateProblem, operationsView, outsourcedFee, spaceIndex, type CostPart, type OperationsState, type OperationsView } from './game/operations';
 export { defaultLoanTerms } from './game/decisions';

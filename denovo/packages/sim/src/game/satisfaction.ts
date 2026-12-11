@@ -29,6 +29,7 @@ import { ACTION_UNSEEN, type IndustryState } from '../industry/state';
 import { DEPOSIT_MARKET, DM, officeWeight, type Guest } from '../markets/guest';
 import { BANK, type MarketModel } from '../markets/model';
 import { craRatingsFrom } from '../bank/cra';
+import { brandBeyond } from './marketing';
 import type { PlayerDecisions } from './decisions';
 import type { Alert, GameState } from './state';
 
@@ -374,11 +375,25 @@ export function measureSatisfaction(catalog: Catalog, markets: MarketModel | nul
     capacity[r] = (capacity[r] as number) + count * (customers.capacity[c] as number);
     counted[r] = (counted[r] as number) + count;
   });
-  // Brand and community: years in its counties, outreach and community development over the standard, an outstanding rating under the act.
+  // Brand and community: years in its counties, outreach and community development over the standard, an outstanding rating under the act, its brand.
   const cra = craRatingsFrom(state.cra.ratings);
   const { community } = drivers;
   const reinvested = (inputs.reinvestment.outreach + inputs.reinvestment.development) / 2;
-  const standing = Math.min(1, inputs.monthsOpen / community.tenureMonths) * community.tenure + community.perLevel * Math.max(0, reinvested - 1) + (cra?.rating === CRA_RATINGS[0] ? community.outstanding : 0);
+  // Brand built beyond what its offices alone make known (11 §4.3), its counties weighed by its deposits there.
+  let known = 0;
+  if (guest) {
+    let held = 0;
+    let sum = 0;
+    guest.counties.forEach((county, k) => {
+      let money = 0;
+      for (let s = 0; s < catalog.marketSegments; s++) money += guest.deposits[k * catalog.marketSegments + s] as number;
+      if (!(money > 0)) return;
+      held += money;
+      sum += money * brandBeyond(catalog.config.marketing, state.marketing, county);
+    });
+    known = held > 0 ? sum / held : 0;
+  }
+  const standing = Math.min(1, inputs.monthsOpen / community.tenureMonths) * community.tenure + community.perLevel * Math.max(0, reinvested - 1) + (cra?.rating === CRA_RATINGS[0] ? community.outstanding : 0) + catalog.config.marketing.brand.satisfactionPoints * known;
 
   for (let r = 0; r < R; r++) {
     const position = (rateWeight[r] as number) > 0 ? (rate[r] as number) / (rateWeight[r] as number) : 0;

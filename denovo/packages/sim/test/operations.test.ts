@@ -205,9 +205,9 @@ describe('premises and vendors in a game', () => {
     expect(operationsStateProblem(undefined)).toMatch(/no record/);
   });
 
-  it('builds every line but marketing from what the bank runs on', () => {
+  it('builds every line from what the bank runs on and does, marketing since stage 5', () => {
     const lines = bankConfig.opex.lines.filter((line) => line.annualFixed > 0 || Object.keys(line.perDollar).length > 0).map((line) => line.id);
-    expect(lines).toEqual(['marketing']);
+    expect(lines).toEqual([]);
     const plain: BankConfig = bankConfig;
     expect(plain.operations).toBe(operationsConfig);
   });

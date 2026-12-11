@@ -21,7 +21,7 @@
 import { CRA_SIZES, type CraMeasure, type CraRating, type CraSize, type CraTest, type CraTestRating } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { craCycle, craRatingsFrom, craSize, CRA_SLOTS, rateCra, storeCra, type CraFigures, type CraRatings, type CraResult } from '../bank/cra';
-import { loanBalances, type Closings } from '../bank/loan-book';
+import type { Closings } from '../bank/loan-book';
 import type { AddedCosts } from '../bank/opex';
 import { countyHouseholds, countyLowModerate, type IncomeAreas } from '../markets/income-areas';
 import type { MarketModel } from '../markets/model';
@@ -328,14 +328,24 @@ export function stepPlayerCra(catalog: Catalog, parts: CraParts, state: GameStat
 
 /** The loans the lending test counts, held, cents. */
 function countedLoans(catalog: Catalog, state: GameState): number {
-  const held = new Float64Array(catalog.loans.length);
-  loanBalances(state.bank.loans, held);
-  const counted = new Set(catalog.config.cra.lending.products);
+  // Read every month for outreach's cost: the counted products' cells alone, summed in place.
+  const { grid } = state.bank.loans;
+  const perProduct = grid.tiers * grid.buckets;
   let total = 0;
-  catalog.loans.forEach((product, i) => {
-    if (counted.has(product.id)) total += held[i] as number;
-  });
+  for (const i of countedProducts(catalog)) for (let cell = i * perProduct, end = cell + perProduct; cell < end; cell++) total += grid.balance[cell] as number;
   return total;
+}
+
+const counted = new WeakMap<Catalog, readonly number[]>();
+/** The loan products the lending test counts, by position in the catalog. */
+function countedProducts(catalog: Catalog): readonly number[] {
+  let found = counted.get(catalog);
+  if (!found) {
+    const ids = new Set(catalog.config.cra.lending.products);
+    found = catalog.loans.flatMap((product, i) => (ids.has(product.id) ? [i] : []));
+    counted.set(catalog, found);
+  }
+  return found;
 }
 
 /** What outreach and community development call for at the standard, a year, dollars at opening prices. */
@@ -346,21 +356,20 @@ function reinvestmentNeeds(catalog: Catalog, state: GameState, prices: number): 
 }
 
 /**
- * The month's spending on outreach and community development beyond what the operating cost lines
- * hold, by line, as the lines take added costs (a year, at opening prices): the standard is in the
- * lines, as the compliance programs' is, and a level spends above or below it.
+ * The month's spending on outreach and community development, by line, as the lines take added
+ * costs (a year, at opening prices): each its level's share of what the standard costs. The lines
+ * held the standard until Phase 7 built them from what the bank runs on and does (7.5).
  */
 export function craCosts(catalog: Catalog, state: GameState, levels: Readonly<ReinvestmentLevels>, month: number): AddedCosts | undefined {
   const { programs } = catalog.config.cra;
   const standard = programs.level.standard;
-  if (levels.outreach === standard && levels.development === standard) return undefined;
   const needs = reinvestmentNeeds(catalog, state, priceLevel(catalog, month));
   const annual: Record<string, number> = {};
   const add = (line: string, amount: number) => {
     if (amount !== 0) annual[line] = (annual[line] ?? 0) + amount;
   };
-  add(programs.outreach.line, ((levels.outreach - standard) / standard) * needs.outreach);
-  add(programs.development.line, ((levels.development - standard) / standard) * needs.development);
+  add(programs.outreach.line, (levels.outreach / standard) * needs.outreach);
+  add(programs.development.line, (levels.development / standard) * needs.development);
   return Object.keys(annual).length > 0 ? { annual, oneTime: {} } : undefined;
 }
 

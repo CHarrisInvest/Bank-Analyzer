@@ -168,6 +168,10 @@ export interface IndustryModel {
   };
   /** Cash over assets at the start, by bank: what the bank keeps cash at. */
   readonly cashShare: Float64Array;
+  /** By bank: its advertising and marketing a year over its assets as filed (capped where it did not itemise them): where its budget starts (11 §5). Kept at the state's precision, so that a budget that has not moved is what it filed to the bit. */
+  readonly marketingRate: Float32Array;
+  /** By bank: 1 where it itemised its marketing, 0 where the seeds anchored it at its peers' median: the peer markers read the first alone. */
+  readonly marketingOwn: Uint8Array;
   /** Loans over deposits at the start, by bank: what the bank's need for funding is measured from. Zero for a bank with no deposits. */
   readonly loansToDeposits: Float64Array;
   /** The seeds themselves, for whatever else a module reads by column name. */
@@ -439,6 +443,12 @@ export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, s
     return assets > 0 ? Math.min(1, Math.max(0, (cashLine[b] as number) / assets)) : 0;
   });
 
+  const filedMarketing = column(config.parameters.marketing);
+  const marketingRate = Float32Array.from(filedMarketing, (value) => (Number.isFinite(value) ? Math.min(config.rates.maxMarketingRate, Math.max(0, value)) : 0));
+  const anchorBit = meta.parameters.find((entry) => entry.column === config.parameters.marketing)?.anchorBit ?? null;
+  const anchored = meta.anchoredColumn !== undefined && table.columns[meta.anchoredColumn] ? column(meta.anchoredColumn) : null;
+  const marketingOwn = Uint8Array.from({ length: n }, (_, b) => (anchorBit !== null && anchored && ((anchored[b] as number) >> anchorBit) & 1 ? 0 : 1));
+
   const loansOf = lineSum(books.map((book) => book.line));
   const depositsOf = lineSum(sheet.deposits.map((entry) => entry.line));
   const loansToDeposits = Float64Array.from({ length: n }, (_, b) => (depositsOf(b) > 0 ? loansOf(b) / depositsOf(b) : 0));
@@ -478,6 +488,8 @@ export function buildIndustryModel(config: IndustryConfig, tiers: TiersConfig, s
     shiftPace: { adjustmentMonths: mixShift?.adjustmentMonths ?? 1, reverseSpeed: mixShift?.reverseSpeed ?? 1 },
     rates,
     cashShare,
+    marketingRate,
+    marketingOwn,
     loansToDeposits,
     seeds: table,
     column,

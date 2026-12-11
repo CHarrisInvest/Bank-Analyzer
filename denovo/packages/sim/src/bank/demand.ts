@@ -260,9 +260,10 @@ export function applicantMix(catalog: Catalog, kind: 'consumer' | 'commercial', 
  * of those that take the loan. With `asked` (cents of applications by product, as the loan
  * markets cleared) the stand-in's own sizing is not used: applications are those, and the bank's
  * pricing has already had its say. `economy` is the national economy's values, for how
- * applicants weaken and lenders tighten in a downturn; an economy at rest when null.
+ * applicants weaken and lenders tighten in a downturn; an economy at rest when null. `weaker` is by
+ * product how far marketing's leads shift its applicants besides, in the same measure.
  */
-export function planLoans(catalog: Catalog, rates: MarketRates, market: HomeMarket, decisions: LendingDecisions, plan: LoanPlan, asked?: ArrayLike<number>, economy: ArrayLike<number> | null = null): void {
+export function planLoans(catalog: Catalog, rates: MarketRates, market: HomeMarket, decisions: LendingDecisions, plan: LoanPlan, asked?: ArrayLike<number>, economy: ArrayLike<number> | null = null, weaker?: ArrayLike<number>): void {
   const l = catalog.config.standin.loans;
   const tiers = catalog.config.tiers;
   const funnel = catalog.config.funnel;
@@ -280,7 +281,8 @@ export function planLoans(catalog: Catalog, rates: MarketRates, market: HomeMark
     termEffects(catalog, product, decisions.terms, effects);
     const applications = (asked ? (asked[product] as number) : countyMonthly * l.matureShare * ramp * exp(-l.priceSensitivity * pricing.dispersions) * (market.loanDemandMultiple ?? 1)) * effects.demand;
     const tierSet = tiers[p.credit.tiers];
-    applicantMix(catalog, p.credit.tiers, shift, mix);
+    // Borrowers brought by bought leads and broad mail are weaker (`weaker`, by product, in the same measure); by referrals, stronger.
+    applicantMix(catalog, p.credit.tiers, shift + (weaker ? (weaker[product] as number) : 0), mix);
     // When lenders everywhere tighten, the same standard approves fewer; when they ease, more.
     const tightening = economy ? (economy[catalog.loanTighteningAt[product] as number] as number) : 0;
     const approving = Math.max(0, 1 - funnel.tightening.effect * tightening) * effects.approval;

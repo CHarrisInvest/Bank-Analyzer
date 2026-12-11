@@ -103,6 +103,8 @@ export interface IndustryMonth {
    * 12 U.S.C. 1831f). All nothing where the month was built without the resolution config.
    */
   readonly brokeredLeaving: Float64Array;
+  /** By bank, set by `decide`: the share of its payout as filed its capital plan lets it pay this month; 1 where it is not held, or the month was built without the banks' capital. */
+  readonly payoutHeld: Float64Array;
 }
 
 /**
@@ -732,5 +734,5 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
     return { depositFactor, loanFactor };
   }
 
-  return { decide, runOff, resolve, runs, brokeredLeaving };
+  return { decide, runOff, resolve, runs, brokeredLeaving, payoutHeld };
 }

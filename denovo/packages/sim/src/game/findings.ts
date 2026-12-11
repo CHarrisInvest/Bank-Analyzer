@@ -109,7 +109,7 @@ export function findingsScore(catalog: Catalog, state: GameState, found: number)
  */
 export function examFindings(catalog: Catalog, state: GameState, month: number, rng: Rng): FindingKind[] {
   const found = bookFindings(catalog, state, month);
-  const odds = findingOdds(catalog, state.compliance.strength);
+  const odds = findingOdds(catalog, state.compliance.strength, state.marketing.odds);
   COMPLIANCE_PROGRAMS.forEach((id, i) => {
     const draw = rng.uniform();
     if (draw < (odds[i] as number) && !holds(state, FINDING_KINDS.indexOf(id))) found.push(id);

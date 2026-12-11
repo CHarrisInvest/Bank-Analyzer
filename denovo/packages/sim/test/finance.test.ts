@@ -231,11 +231,9 @@ describe('operating expenses and deposit insurance', () => {
     const first = incomeStatement(chart, bank.ledger, 0, 0);
     const line = (id: string) => bankConfig.opex.lines.find((entry) => entry.id === id) ?? { annualFixed: NaN, perDollar: {} as { deposits?: number } };
     const paid = (code: string) => first.noninterestExpense.find((l) => l.code === code)?.amount;
-    // Marketing alone keeps an amount of its own (the rest are built from staff, premises and vendors in a game): a bank with no deposits pays its fixed amount.
-    expect(line('marketing').annualFixed).toBeGreaterThan(0);
-    expect(line('marketing').perDollar.deposits).toBeGreaterThan(0);
-    expect(paid('8320')).toBe($(line('marketing').annualFixed / 12));
-    for (const id of ['salaries', 'premises', 'dataProcessing', 'professional', 'other']) expect([id, line(id).annualFixed, Object.keys(line(id).perDollar).length]).toEqual([id, 0, 0]);
+    // No line keeps an amount of its own since Phase 7 stage 5: each is built in a game from staff, premises, vendors and marketing's budget.
+    for (const id of ['salaries', 'premises', 'dataProcessing', 'marketing', 'professional', 'other']) expect([id, line(id).annualFixed, Object.keys(line(id).perDollar).length]).toEqual([id, 0, 0]);
+    expect(paid('8320')).toBe(0);
     // What is added: a twelfth of a year, and what is spent once in full.
     expect(paid('8210')).toBe($(240_000 / 12));
     expect(paid('8330')).toBe($(5_000));
@@ -246,7 +244,6 @@ describe('operating expenses and deposit insurance', () => {
     }
     // A year on, the fixed amounts and what is added have grown by a year's growth.
     const later = incomeStatement(chart, bank.ledger, 12, 12).noninterestExpense;
-    expect(later.find((l) => l.code === '8320')?.amount).toBe(Math.round(($(line('marketing').annualFixed) * (1 + bankConfig.opex.annualGrowth)) / 12));
     expect(later.find((l) => l.code === '8210')?.amount).toBe(Math.round(($(240_000) * (1 + bankConfig.opex.annualGrowth)) / 12));
   });
 

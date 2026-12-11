@@ -23,7 +23,10 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel fo
                   # year on its customers by kind, products each, the primary share, won, lost and sold, what
                   # relationships do and what one is worth, --satisfaction for a line each year on the retail and
                   # commercial scores, their targets and what each driver adds, what they do to customers, and
-                  # the fees and features in force, --features for digital features to buy (by id), --program and --dispose for the
+                  # the fees and features in force, --features for digital features to buy (by id), --marketing for a
+                  # line each year on the marketing budget, the customers each target won and what they cost (true,
+                  # seen by last touch, at the margin), payback, brand, prices, retention and the compliance overlay,
+                  # --budget, --emphasis, --focus (FIPS codes) and --marketing-lines (JSON) to set it, --program and --dispose for the
                   # modification program and how property taken is sold, --sell for the share of
                   # mortgages made to be sold, --apply for government lending approvals, --partners
                   # for lending partners, --buy for parts of other banks' loans, --patch for any

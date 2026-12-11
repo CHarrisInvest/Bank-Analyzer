@@ -522,7 +522,8 @@ describe('a game with the bank in its home county’s markets', () => {
     engine.advanceMonth(game);
     engine.advanceMonth(plain);
     expect(expense(game) - expense(plain)).toBeCloseTo(0, -3);
-    expect(sum(game.franchise?.deposits ?? [])).toBeCloseTo(sum(plain.franchise?.deposits ?? []), 0);
+    // Marketing's budget is a share of assets: the game that paid for its offices spends a little less, and wins a little less (Phase 7 stage 5).
+    expect(sum(game.franchise?.deposits ?? [])).toBeCloseTo(sum(plain.franchise?.deposits ?? []), -4);
 
     // The loan office opens in its third month: lending in Maple and no deposits, and it and its state cost money every month. The branch is approved, and its fit-out paid.
     const third = engine.advanceMonth(game);
@@ -544,8 +545,9 @@ describe('a game with the bank in its home county’s markets', () => {
     const inMaple = (list: readonly number[] | undefined, width: number) => sum((list ?? []).slice(2 * width, 3 * width));
     expect(sum(Array.from(game.bank.loans.pipeline.volume))).toBeGreaterThan(sum(Array.from(plain.bank.loans.pipeline.volume)));
     expect(inMaple(game.franchise?.deposits, S)).toBe(0);
-    // The rates it prices against stay those of the county it gathers deposits in.
-    expect(game.franchise?.survey).toEqual(plain.franchise?.survey);
+    // The rates it prices against stay those of the county it gathers deposits in: its marketing there, now spread over the loan office's county too, moves who holds what a little.
+    expect(Object.keys(game.franchise?.survey ?? {})).toEqual(Object.keys(plain.franchise?.survey ?? {}));
+    for (const [kind, rate] of Object.entries(plain.franchise?.survey ?? {})) expect(game.franchise?.survey[kind]).toBeCloseTo(rate, 6);
 
     // The branch opens in its seventh month and gathers deposits in Fir from then on. By then the loan office's loans have closed.
     engine.advance(game, { target: { months: 3 }, stopOn: [] });

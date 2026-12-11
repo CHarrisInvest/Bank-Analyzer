@@ -317,6 +317,8 @@ export function alertText(alert: Alert): string {
       return `${SCORE_PHRASES[alert.policy ?? ''] ?? 'Customers’'} satisfaction has fallen to ${(alert.ratio ?? 0).toFixed(0)}, under 35: they are leaving the bank in numbers, and a run would find them quick to go.`;
     case 'satisfactionRecovered':
       return `${SCORE_PHRASES[alert.policy ?? ''] ?? 'Customers’'} satisfaction is back to ${(alert.ratio ?? 0).toFixed(0)}, over 60: the bank has won them back.`;
+    case 'marketingFairLending':
+      return `The bank’s lending marketing reaches low- and moderate-income counties at ${ratio(alert.ratio)} of their share of its assessment area. Examiners read marketing that avoids them as a fair lending risk: the odds of a consumer compliance finding rise until it reaches them again.`;
     case 'lendingHeld':
       return `${money(alert.amount)} of new loans were turned away while lending runs by policy or by a department head: ${LENDING_HELD_PHRASES[alert.policy ?? ''] ?? 'the growth gate held them'}. Those borrowers went to other lenders.`;
     case 'growthHeld':
@@ -541,6 +543,7 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   satisfactionLow: 'Stopped because customers’ satisfaction fell under 50.',
   satisfactionFlight: 'Stopped because customers’ satisfaction fell under 35.',
   satisfactionRecovered: 'Stopped because customers’ satisfaction recovered over 60.',
+  marketingFairLending: 'Stopped because the bank’s lending marketing avoids low- and moderate-income counties.',
   planDeparture: 'Stopped because the bank departed from its de novo business plan.',
   craReport: 'Stopped because the bank’s evaluation under the Community Reinvestment Act came in.',
   insuranceRate: 'Stopped because the FDIC priced the bank’s deposit insurance differently.',
@@ -557,6 +560,11 @@ const DEPOSITOR_NAMES = new Map(segmentsConfig.deposits.map((segment) => [segmen
 const FEE_FAMILY_NAMES = new Map(feesConfig.families.map((family) => [family.id, family.name]));
 const FEE_LEVEL_NAMES = new Map([...feesConfig.presets.map((preset) => [preset.id, preset.name.toLowerCase()] as const), ['custom', 'set control by control'] as const]);
 const FEATURE_NAMES = new Map(feesConfig.features.map((feature) => [feature.id, feature.name]));
+
+/** Marketing's channels, emphases and settings, as the change list names them. */
+export const MARKETING_CHANNEL_NAMES: Readonly<Record<string, string>> = { tv: 'Local television, radio and outdoor', display: 'Display', social: 'Paid social and video', search: 'Paid search', mail: 'Direct mail', rateTables: 'Rate tables', leads: 'Bought leads', creators: 'Creators and influencers', content: 'Content and search optimization', community: 'Signage, events and sponsorships', events: 'Events and seminars', referral: 'Referral programs', email: 'Email, CRM and in-app' };
+export const MARKETING_EMPHASIS_NAMES: Readonly<Record<string, string>> = { balanced: 'Balanced', depositGrowth: 'Deposit growth', loanGrowth: 'Loan growth', feeBusinesses: 'Fee businesses', brandBuilding: 'Brand building', defendRetain: 'Defend and retain' };
+const MARKETING_SETTING_NAMES: Readonly<Record<string, string>> = { mode: 'Marketing settings', budget: 'Marketing budget, a year over assets', emphasis: 'Marketing emphasis', focus: 'Counties marketing reaches beside the bank’s own', lines: 'Marketing budget lines', linesMonthly: 'Marketing budget lines, a month' };
 /** Whose satisfaction an alert is of. */
 const SCORE_PHRASES: Record<string, string> = { retail: 'Households’ and small businesses’', commercial: 'Larger businesses’, local governments’ and wealthy households’' };
 /** The controls of a fee schedule, as the player knows them. */
@@ -881,6 +889,7 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'feeLevel') what = `${FEE_FAMILY_NAMES.get(id) ?? id}: fee level`;
   else if (head === 'fee') what = `${FEE_FAMILY_NAMES.get(rest[0] ?? '') ?? rest[0] ?? ''}: ${FEE_CONTROL_NAMES[rest[1] ?? ''] ?? rest[1] ?? ''}`;
   else if (head === 'feature') what = `Digital feature: ${(FEATURE_NAMES.get(id) ?? id).toLowerCase()}`;
+  else if (head === 'marketing') what = rest[0] === 'refresh' ? `Creative refreshed: ${(MARKETING_CHANNEL_NAMES[rest[1] ?? ''] ?? rest[1] ?? '').toLowerCase()}` : (MARKETING_SETTING_NAMES[rest[0] ?? ''] ?? change.control);
   else if (head === 'certificates') what = rest[0] === 'renew' ? `${nameOf(rest.slice(1).join('.'))}: sold again as they come due` : `${nameOf(rest.slice(1).join('.'))}: term of those sold`;
   else if (head === 'deposits' && rest[0] === 'sold') what = `Sold ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'loanPricingLevel') what = `${nameOf(id)} pricing`;
@@ -926,6 +935,7 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
       case 'level':
         // A daily cap on overdrafts counts them; at its most there is none.
         if (head === 'fee') return (value as number) >= feesConfig.limits.dailyCap.highest ? 'No cap' : `${String(value)} a day`;
+        if (head === 'marketing') return `${String(value)} ${value === 1 ? 'line' : 'lines'}`;
         return levelName(head, value as number);
       case 'flag':
         return head === 'product' ? (value ? 'Offered' : 'Not offered') : head === 'approval' ? (value ? 'Approved' : rest[0] === 'lost' ? 'Withdrawn' : 'Refused') : head === 'application' ? (value ? 'Granted' : rest[0] === 'lapsed' ? 'Lapsed' : 'Refused') : value ? 'On' : 'Off';
@@ -934,6 +944,12 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
         // An office's change names its county, and a loan's its borrower: each is shown as it is.
         // A workout setting carries the name of the program or the way of selling.
         // A partner's and a selling bank's borrower are named as they are, and so is the level of spending on finding partners.
+        if (head === 'marketing') {
+          if (rest[0] === 'mode') return value === 'advanced' ? 'Line by line' : 'Simple';
+          if (rest[0] === 'emphasis') return MARKETING_EMPHASIS_NAMES[String(value)] ?? String(value);
+          const named = String(value).split(',').filter((part) => part !== '').length;
+          return named === 0 ? 'None' : `${String(named)} ${named === 1 ? 'county' : 'counties'}`;
+        }
         if (head === 'feeLevel') return FEE_LEVEL_NAMES.get(String(value)) ?? String(value);
         if (head === 'fee') return FEE_WAIVER_NAMES[String(value)] ?? String(value);
         // The waterfall's order names its steps, first to last; what spare cash does is one of four things.

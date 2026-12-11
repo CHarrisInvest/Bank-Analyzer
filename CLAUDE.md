@@ -450,8 +450,8 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    - The Community Reinvestment Act's record is kept in the game alone (`recordCraMonth`, at month
      end, from the month's closings and `sales.month`: what was made for sale counts, what partners
      sent lies outside the area); a test that wants a report plays to `cra.cycle.firstExamMonth` and
-     its report months. Outreach and community development at the standard cost nothing beyond the
-     lines, so a game that leaves them there spends to the cent what it did.
+     its report months. Outreach and community development cost their level's share of the standard
+     in full (since Phase 7 stage 5: the lines that held the standard hold nothing now).
    - The counties' incomes reach the engine as `MarketAssets.incomes` and `metros`: a host or tool
      that builds market assets passes them (`bin/income-assets.ts`), or every county stands at its
      area's median and every bank's spreads are the market's.
@@ -502,6 +502,18 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      preset, `feeSchedules` sets controls after it. A delegated deposit area no longer touches fees.
    - The other banks' satisfaction is a change from where each stood, and moves only in a game (`!work.driven`): a test of
      the clearing that wants every bank as it was gives `createDepositClearing` no satisfaction config, or leaves the changes at 0.
+   - Marketing (`game/marketing.ts`) is planned as the markets are sized, paid with the month's costs and closed after the
+     customers are counted (`marketingCloseSteps`); its settings are the player's own in every mode until stage 9. Its budget is a
+     share of assets, so a game that pays for something else spends a little less on marketing and wins a little less: a test
+     that compares two games' deposits to the dollar sets `marketing: { budget: 0 }` in both, or allows for it.
+   - It spends where the bank has an office open and in counties named beside them (`marketing.focus`), not in a county being
+     entered until its office opens; deposit accounts are won only where there is a branch. What it wins is drawn through the
+     bank's pull in each county (`DepositVisitor.county`, `LoanVisitor.county`, `projectGuest`'s `marketing`), as customers'
+     money is. A channel's price comes from every bank's spend in the media market in a game; a forecast reads the prices of
+     the last month played (`state.marketing.prices`).
+   - The other banks' marketing is a change from what each filed (`industry/marketing.ts`), stepped in a game alone: a test of
+     the clearing that wants every bank as it was gives `createDepositClearing` no marketing config, or leaves `marketingRate`
+     at `model.marketingRate` and `brand` at 0. What a budget spends over what was filed is in the bank's `costRate`.
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the

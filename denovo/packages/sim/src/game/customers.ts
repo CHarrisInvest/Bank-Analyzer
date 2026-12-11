@@ -49,6 +49,8 @@ export interface CustomersState {
   holders: Float64Array;
   /** Kind × holding: sold to existing customers at the last month end, their accounts to open this month. */
   sold: Float64Array;
+  /** Kind × holding: holders new to the bank this month, those sold to existing customers left out. */
+  fresh: Float64Array;
   /** By deposit segment of the catalog: the money the bank's customers bring this month, dollars; by kind of loan, the loans they ask for. */
   bringDeposits: Float64Array;
   bringLoans: Float64Array;
@@ -73,6 +75,7 @@ export function createCustomersState(catalog: Catalog): CustomersState {
     primary: new Float64Array(K),
     holders: new Float64Array(K * H),
     sold: new Float64Array(K * H),
+    fresh: new Float64Array(K * H),
     bringDeposits: new Float64Array(catalog.depositSegments.length),
     bringLoans: new Float64Array(LOAN_FAMILIES.length),
     capacity: new Float64Array(K).fill(1),
@@ -89,7 +92,7 @@ export function createCustomersState(catalog: Catalog): CustomersState {
 export function customersStateProblem(catalog: Catalog, state: CustomersState | undefined): string | null {
   if (!state || typeof state !== 'object') return 'this save keeps no record of the bank’s customers';
   const fresh = createCustomersState(catalog);
-  const arrays = ['count', 'products', 'primary', 'holders', 'sold', 'bringDeposits', 'bringLoans', 'capacity', 'won', 'lost', 'primaryHeld', 'wonYear', 'lostYear'] as const;
+  const arrays = ['count', 'products', 'primary', 'holders', 'sold', 'fresh', 'bringDeposits', 'bringLoans', 'capacity', 'won', 'lost', 'primaryHeld', 'wonYear', 'lostYear'] as const;
   if (arrays.some((key) => !(state[key] instanceof Float64Array) || state[key].length !== fresh[key].length)) return 'this save was made with customers of another shape';
   if (!Number.isInteger(state.at) || state.at < 0 || state.at >= MONTHS_PER_YEAR || !Number.isInteger(state.months) || state.months < 0 || state.months > MONTHS_PER_YEAR) return 'the bank’s record of its customers is not valid';
   return null;
@@ -142,6 +145,11 @@ function customerMap(catalog: Catalog): CustomerMap {
   const made = { kindOfSegment, holdingOfSegment, depositHolding, loanKind, loanHolding, segmentOf };
   maps.set(catalog, made);
   return made;
+}
+
+/** The deposit segment a kind of customer keeps a kind of account in (`DEPOSIT_HOLDINGS`), as `customers.json` names it. */
+export function segmentOfHolding(catalog: Catalog, kind: number, holding: number): number {
+  return customerMap(catalog).segmentOf[kind * D + holding] as number;
 }
 
 /** By deposit segment: the kind of customer whose money it is, -1 for wholesale money. */
@@ -263,6 +271,8 @@ export interface CustomerMonth {
   readonly inflow: ArrayLike<number>;
   readonly closed: ArrayLike<number>;
   readonly prices: number;
+  /** What the bank's retention marketing multiplies the pace of selling to its customers by (`game/marketing.ts`); 1 when left out. */
+  readonly crossSell?: number;
 }
 
 /**
@@ -303,6 +313,7 @@ export function recordCustomers(catalog: Catalog, state: GameState, decided: Pic
       most = Math.max(most, now[at] as number);
       fresh += opened[at] as number;
       sold += customers.sold[at] as number;
+      customers.fresh[at] = Math.max(0, (opened[at] as number) - (customers.sold[at] as number));
       closed += Math.max(0, (customers.holders[at] as number) + (opened[at] as number) - (now[at] as number));
     }
     const before = customers.count[c] as number;
@@ -349,7 +360,7 @@ export function recordCustomers(catalog: Catalog, state: GameState, decided: Pic
     HOLDINGS.forEach((holding, h) => {
       if (!offered[c * H + h]) return;
       const lacking = Math.max(0, (customers.count[c] as number) - (now[c * H + h] as number));
-      const sold = lacking * entry.crossSell[holding] * (capacity[c] as number) * satisfied;
+      const sold = lacking * entry.crossSell[holding] * (capacity[c] as number) * satisfied * (month.crossSell ?? 1);
       customers.sold[c * H + h] = sold;
       const accounts = sold * config.accountsPerHolder[holding];
       if (h < D) {
@@ -393,9 +404,10 @@ export function relationshipEffects(catalog: Catalog, customers: CustomersState,
  * bring this month is drawn by its pull, in each county as its balances there stand to the rest
  * (`guest`, where the bank is in the county markets). No one brings money to a bank being run on
  * (`running`). How satisfied they are (`satisfied`, by segment) multiplies how fast they leave, how
- * hard a rate gap speeds it and the bank's pull on the money that comes for the bank.
+ * hard a rate gap speeds it and the bank's pull on the money that comes for the bank; its retention
+ * marketing (`retained`) how fast they leave.
  */
-export function customerTerms(catalog: Catalog, customers: CustomersState, terms: SegmentTerms[], guest: Guest | null, running = false, satisfied?: SegmentSatisfaction): SegmentTerms[] {
+export function customerTerms(catalog: Catalog, customers: CustomersState, terms: SegmentTerms[], guest: Guest | null, running = false, satisfied?: SegmentSatisfaction, retained = 1): SegmentTerms[] {
   const map = customerMap(catalog);
   const S = catalog.marketSegments;
   for (let s = 0; s < S; s++) {
@@ -403,7 +415,7 @@ export function customerTerms(catalog: Catalog, customers: CustomersState, terms
     if (!entry) continue;
     const c = map.kindOfSegment[s] as number;
     const effects = c >= 0 ? relationshipEffects(catalog, customers, c) : { attrition: 1, sensitivity: 1 };
-    entry.attrition *= effects.attrition * (satisfied ? (satisfied.attrition[s] as number) : 1);
+    entry.attrition *= effects.attrition * (satisfied ? (satisfied.attrition[s] as number) : 1) * (c >= 0 ? retained : 1);
     entry.sensitivity = effects.sensitivity * (satisfied ? (satisfied.sensitivity[s] as number) : 1);
     entry.satisfied = satisfied ? (satisfied.appeal[s] as number) : 1;
     entry.bring = guest && !running ? (customers.bringDeposits[s] as number) : 0;
@@ -414,12 +426,12 @@ export function customerTerms(catalog: Catalog, customers: CustomersState, terms
   return terms;
 }
 
-/** By deposit segment: what relationships and how satisfied customers are multiply attrition by, for a bank priced outside the county markets. */
-export function attritionByCustomers(catalog: Catalog, customers: CustomersState, satisfied?: SegmentSatisfaction): Float64Array {
+/** By deposit segment: what relationships, how satisfied customers are and retention marketing multiply attrition by, for a bank priced outside the county markets. */
+export function attritionByCustomers(catalog: Catalog, customers: CustomersState, satisfied?: SegmentSatisfaction, retained = 1): Float64Array {
   const map = customerMap(catalog);
   return Float64Array.from(catalog.depositSegments, (_, s) => {
     const c = map.kindOfSegment[s] as number;
-    return (c >= 0 ? relationshipEffects(catalog, customers, c).attrition : 1) * (satisfied ? (satisfied.attrition[s] as number) : 1);
+    return (c >= 0 ? relationshipEffects(catalog, customers, c).attrition * retained : 1) * (satisfied ? (satisfied.attrition[s] as number) : 1);
   });
 }
 

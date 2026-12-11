@@ -11,6 +11,7 @@ import { decideSteps } from './decide';
 import { economySteps } from './economy';
 import { failureSteps } from './failures';
 import { lendingSteps } from './lending';
+import { marketingCloseSteps, marketingSteps } from './marketing';
 import { operationSteps } from './operations';
 import { marketSteps } from './markets';
 import type { EngineParts, MonthSteps, MonthWork } from './parts';
@@ -24,7 +25,8 @@ import { treasurySteps } from './treasury';
 // Failures alone have steps in the phase of mergers and acquisitions: the other banks are closed once their month is done, before the fund's quarter is recorded.
 // Operations come after: the staff are set once the markets are sized and before they are cleared, and paid after the bank's other costs.
 // Customers come last: they are counted once the month is reported and the bank's place in its counties read back.
-const AREAS = [decideSteps, economySteps, marketSteps, bankSteps, treasurySteps, runSteps, lendingSteps, creditSteps, failureSteps, regulationSteps, operationSteps, customerSteps];
+// Marketing is spent before the markets are sized and cleared, the other banks setting their budgets once they have decided the rest; it closes after the customers are counted.
+const AREAS = [decideSteps, economySteps, marketingSteps, marketSteps, bankSteps, treasurySteps, runSteps, lendingSteps, creditSteps, failureSteps, regulationSteps, operationSteps, customerSteps, marketingCloseSteps];
 
 export function monthSteps(parts: EngineParts, work: MonthWork): MonthSteps {
   const steps: MonthSteps = {};

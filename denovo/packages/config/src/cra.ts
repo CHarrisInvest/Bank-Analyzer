@@ -62,8 +62,9 @@ export const craConfigSchema = versioned(1, {
   /**
    * What the bank does beyond lending where it is asked, each a level of what is expected of a bank
    * its size (the standard): outreach to low- and moderate-income neighborhoods and borrowers, and
-   * community development loans, investments, grants and services. What the standard costs is in
-   * the operating cost lines, as the compliance programs' is; a level spends above or below it.
+   * community development loans, investments, grants and services. A level costs its share of the
+   * standard's cost (the lines held the standard until Phase 7 built them from what the bank runs on
+   * and does: OWNER_DECISIONS.md 7.5).
    */
   programs: z.strictObject({
     level: z.strictObject({ lowest: z.number().min(0), highest: z.number().positive(), standard: z.number().positive() }).refine((l) => l.lowest <= l.standard && l.standard <= l.highest, 'the standard lies between the lowest and the highest'),
