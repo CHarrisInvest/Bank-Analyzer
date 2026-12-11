@@ -9,28 +9,29 @@ import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
 import { NOTED } from '../components/noted';
 
-/** By family of accounts: the level chosen here and not yet applied. */
+/** By family of accounts: the preset chosen here and not yet applied. */
 type Draft = Readonly<Record<string, string>>;
 const EMPTY: Draft = {};
+/** A schedule set control by control is none of the presets. */
+const CUSTOM = 'custom';
 
-/** What a level does to customers against the bank's usual level: "20% more leave each month, 15% fewer new ones come". */
-function customers(attrition: number, appeal: number): string {
-  const part = (multiple: number, more: string, fewer: string) => (Math.abs(multiple - 1) < 0.005 ? null : `${formatPercent(Math.abs(multiple - 1), { kind: 'ratio', decimals: 0 })} ${multiple > 1 ? more : fewer}`);
-  const parts = [part(attrition, 'more leave each month', 'fewer leave each month'), part(appeal, 'more new ones come', 'fewer new ones come')].filter((text) => text !== null);
-  return parts.length === 0 ? 'As at the bank’s usual level' : parts.join(', ');
+/** What a schedule does to customers against the market's: "satisfaction 1.4 points higher, 2% more new ones come". */
+function customers(satisfaction: number, appeal: number): string {
+  const points = Math.abs(satisfaction) < 0.05 ? null : `satisfaction ${Math.abs(satisfaction).toFixed(1)} points ${satisfaction > 0 ? 'higher' : 'lower'}`;
+  const drawn = Math.abs(appeal - 1) < 0.005 ? null : `${formatPercent(Math.abs(appeal - 1), { kind: 'ratio', decimals: 0 })} ${appeal > 1 ? 'more' : 'fewer'} new ones come`;
+  const parts = [points, drawn].filter((text) => text !== null);
+  return parts.length === 0 ? 'As at the market’s charges' : parts.join(', ').replace(/^./, (first) => first.toUpperCase());
 }
 
 function Editor({ view, decisions }: { readonly view: DepositsView; readonly decisions: DecisionsView }) {
   const [draft, setDraft, reset] = useDraft(EMPTY);
   const { fees } = view;
-  // Fees are part of deposit pricing: a department head keeps the bank's usual level.
-  const delegated = decisions.modes.depositPricing === 'delegated';
-  const levelOf = (family: DepositsView['fees']['families'][number]) => (delegated ? family.levelInForce : (draft[family.id] ?? family.level));
-  const levelName = (id: string) => fees.levels.find((level) => level.id === id)?.name ?? id;
+  const presetOf = (family: DepositsView['fees']['families'][number]) => draft[family.id] ?? family.preset;
+  const presetName = (id: string) => (id === CUSTOM ? 'Set control by control' : (fees.presets.find((preset) => preset.id === id)?.name ?? id));
   const patch = useMemo<DecisionPatch | null>(() => {
-    const changed = Object.fromEntries(fees.families.filter((family) => draft[family.id] !== undefined && draft[family.id] !== family.level).map((family) => [family.id, draft[family.id] as string]));
-    return !delegated && Object.keys(changed).length > 0 ? { feeLevels: changed } : null;
-  }, [draft, fees.families, delegated]);
+    const changed = Object.fromEntries(fees.families.filter((family) => draft[family.id] !== undefined && draft[family.id] !== family.preset && draft[family.id] !== CUSTOM).map((family) => [family.id, draft[family.id] as string]));
+    return Object.keys(changed).length > 0 ? { feeLevels: changed } : null;
+  }, [draft, fees.families]);
   const decision = useDecision(patch, reset);
   const { interchange } = fees;
   const charged = fees.families.reduce((sum, family) => sum + family.chargedLastMonth, 0);
@@ -46,20 +47,14 @@ function Editor({ view, decisions }: { readonly view: DepositsView; readonly dec
           <Figure label="Net" value={formatMoney(fees.netLastMonth)} />
         </Figures>
       </Panel>
-      <RuleStatus>
-        {delegated
-          ? 'Deposit pricing is delegated: the head of deposits keeps the bank’s usual fees. The levels you had set are kept for the day you take deposit pricing back, on Products and rates.'
-          : decisions.modes.depositPricing === 'policy'
-            ? 'Deposit rates follow your policy. Fees are yours to set: no rule moves them.'
-            : null}
-      </RuleStatus>
+      <RuleStatus>{decisions.modes.depositPricing !== 'manual' ? 'Deposit rates follow your policy or the head of deposits. Fees are yours to set in every mode: no rule moves them.' : null}</RuleStatus>
       <Panel
         title="Service charges"
         flush
         actions={
-          !delegated && fees.families.length > 1 ? (
+          fees.families.length > 1 ? (
             <div className={table.bulk}>
-              <SetAll label="Set the fee level of every kind of account" placeholder="Set every kind" options={fees.levels.map((level) => ({ value: level.id, label: level.name }))} onSet={(value) => setDraft(Object.fromEntries(fees.families.map((family) => [family.id, value])))} />
+              <SetAll label="Set the fee level of every kind of account" placeholder="Set every kind" options={fees.presets.map((preset) => ({ value: preset.id, label: preset.name }))} onSet={(value) => setDraft(Object.fromEntries(fees.families.map((family) => [family.id, value])))} />
             </div>
           ) : undefined
         }
@@ -81,8 +76,9 @@ function Editor({ view, decisions }: { readonly view: DepositsView; readonly dec
             </thead>
             <tbody>
               {fees.families.map((family) => {
-                const level = levelOf(family);
-                const terms = family.byLevel.find((entry) => entry.id === level);
+                const preset = presetOf(family);
+                const terms = preset === CUSTOM ? family.effect : family.byPreset.find((entry) => entry.id === preset);
+                const options = [...fees.presets.map((entry) => ({ value: entry.id, label: entry.name })), ...(preset === CUSTOM ? [{ value: CUSTOM, label: presetName(CUSTOM) }] : [])];
                 return (
                   <tr key={family.id}>
                     <th scope="row" className={table.lead}>
@@ -91,12 +87,8 @@ function Editor({ view, decisions }: { readonly view: DepositsView; readonly dec
                     </th>
                     <td className={table.controls}>
                       <div className={table.stacked}>
-                        {delegated ? (
-                          <span>{levelName(level)}</span>
-                        ) : (
-                          <Select className={cx(table.select)} aria-label={`${family.name}: fee level`} value={level} onValueChange={(value) => setDraft((d) => ({ ...d, [family.id]: value }))} options={fees.levels.map((entry) => ({ value: entry.id, label: entry.name }))} />
-                        )}
-                        <span className={table.under}>{delegated ? 'Set by the head of deposits' : `About ${formatMoney((terms?.perAccountPerYear ?? 0) * family.accounts)} a year on today’s accounts`}</span>
+                        <Select className={cx(table.select)} aria-label={`${family.name}: fee level`} value={preset} onValueChange={(value) => setDraft((d) => ({ ...d, [family.id]: value }))} options={options} />
+                        <span className={table.under}>{`About ${formatMoney((terms?.perAccountPerYear ?? 0) * family.accounts)} a year on today’s accounts`}</span>
                       </div>
                     </td>
                     <td className={table.num}>{formatMoney(terms?.perAccountPerYear ?? 0)}</td>
@@ -104,7 +96,7 @@ function Editor({ view, decisions }: { readonly view: DepositsView; readonly dec
                       {formatMoney(family.chargedLastMonth)}
                       <span className={table.under}>{`${formatNumber(family.accounts)} accounts`}</span>
                     </td>
-                    <td className={table.prose}>{customers(terms?.attrition ?? 1, terms?.appeal ?? 1)}</td>
+                    <td className={table.prose}>{customers(terms?.satisfaction ?? 0, terms?.appeal ?? 1)}</td>
                   </tr>
                 );
               })}
@@ -112,19 +104,19 @@ function Editor({ view, decisions }: { readonly view: DepositsView; readonly dec
           </table>
         </div>
         <p className={table.note}>
-          A fee level stands for the whole schedule of a kind of checking account: monthly charges and their waivers, overdraft, and for businesses the charges of account analysis. Higher fees earn more on each account and cost customers: more of those the bank has
-          leave each month, and fewer new ones choose it. The accounts counted are checking accounts, at the average balance of their kind.
+          A fee level sets the whole schedule of a kind of checking account: monthly charges and their waivers, overdraft and returned items with their limit, daily cap and de minimis amount, and for businesses account analysis less its earnings credit. Higher fees earn more on
+          each account and cost customers: they are less satisfied, so more of those the bank has leave each month, and fewer new ones choose it. Medium is what the market’s banks charge. The accounts counted are checking accounts, at the average balance of their kind.
         </p>
       </Panel>
-      <Panel title="What each level charges" flush>
+      <Panel title="What each level charges an account" flush>
         <div className={table.scroll}>
           <table className={table.table}>
             <thead>
               <tr>
                 <th scope="col">Accounts</th>
-                {fees.levels.map((level) => (
-                  <th key={level.id} scope="col" className={table.num}>
-                    {level.name}
+                {fees.presets.map((preset) => (
+                  <th key={preset.id} scope="col" className={table.num}>
+                    {preset.name}
                   </th>
                 ))}
               </tr>
@@ -133,7 +125,7 @@ function Editor({ view, decisions }: { readonly view: DepositsView; readonly dec
               {fees.families.map((family) => (
                 <tr key={family.id}>
                   <th scope="row">{`${family.name}, a year`}</th>
-                  {family.byLevel.map((entry) => (
+                  {family.byPreset.map((entry) => (
                     <td key={entry.id} className={table.num}>
                       {formatMoney(entry.perAccountPerYear)}
                     </td>

@@ -7814,3 +7814,64 @@ The judgment figures are in `customers/customers.json` and the term's in `credit
 | A commercial bank priced by hand, five years: none against compensating balances on its business loans (loans; deposits; larger and small businesses' share of them; the quarter to June 2029) | $74.1M; $90.7M; 40%; $0.06M | $61.6M; $87.9M; 48%; $0.13M |
 | A month, turn about; a forecast; a preview; the save | 285 and 285 ms; 120 and 109 ms; 124 and 146 ms; 24.7 MB | 271 and 277 ms; 125 and 121 ms; 128 and 142 ms; 24.7 MB; a forecast alone, three runs each turn about, 118 ms against 113, and with the customers' step left out of it 108 against 107 |
 | The ten-year game's last hash | `3928ddd54b3f0d98` | `5d8b2ea4dae4e329` |
+
+### 2026-12-11 — Phase 7 stage 4: satisfaction, fees and features (`11_customers_satisfaction_marketing.md` §2, §3; `05_markets_and_geography.md` §5; `08_deposits_funding_liquidity.md` §3.4, §5, §8; `OWNER_DECISIONS.md` 7.P4, 7.P6, 7.1.9, 7.3.4)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that adds this entry: `pnpm verify`, 11 of 11 steps: 1,568 unit tests, 40
+browser tests. The first run failed three steps: a test's leftover line (lint), a browser test reading Deposits > Fees' old words, and the
+forced runs, where the bank built to the pattern of 2023 survived (below). Nothing in the data pipeline changed. Saves are version 50. No
+screen was added (`CLAUDE.md` §8.11); Deposits > Fees offers the presets with what each does to satisfaction and new customers, two
+sentences say fees are the player's in every mode (Delegation; Products and rates under a department head), and Home has the words for three
+alerts. Begun on the owner's word (2026-12-11: "Complete stage 4. Handle decisions as recommended for them").
+
+**What was built.**
+
+- **Two scores of satisfaction** (`customers/satisfaction.json`, `game/satisfaction.ts`): retail and commercial, each closing 4.4% of its gap to
+  its target a month rising and 7.2% falling; the target 65 plus nine drivers measured at the month's end (rates against the bank's counties,
+  fees against the market's, features, customer-facing staff against what their work calls for, offices against the average bank's and ATM
+  fees reimbursed, relationships, incidents, community, the combination penalty), half past +20; a shock at once on the score and fading
+  from the target (a public action, a civil money penalty, a run); the thresholds 50, 35 and 60 told as alerts.
+- **What a score does**: how fast its customers' money leaves and how hard a rate gap speeds it, the pull on the money that comes for the
+  bank (not on what comes for a rate over the market's) and on loans, cross-sell, loans paid off to refinance elsewhere, a run's severity;
+  complaints measured.
+- **Fee schedules in place of levels** (`customers/fees.json`, `bank/fees.ts`, `game/decisions/fees.ts`): a monthly charge and its waiver,
+  overdraft and returned-item fees with their limit, daily cap and de minimis amount, account analysis less an earnings credit, ATM fees
+  reimbursed, an opening bonus; presets None, Low, Medium and High; what an account pays read from its kind's spread of balances, how often
+  households overdraw and the federal funds rate. Five digital features bought from vendors. Reimbursements, bonuses and features are paid
+  to their expense lines. A consumer bank opens at Low (7.P6).
+- **Primary customers' checking balances** (7.3.4): a customer who makes the bank primary brings half its kind's average balance to
+  checking, drawn through the bank's pull; early direct deposit makes more households primary.
+- **The other banks' satisfaction** (7.P4) as a change from where each stood, moved by a public action and a run, in the clearing of
+  deposits and loans; nothing moves it in a replay of the banks' past.
+- **Read model and tools**: `engine.satisfaction` (each score, its target, drivers, last year and effects; a run's severity, complaints);
+  Deposits' fees by preset with what each does, the features; `pnpm sim:run --satisfaction`, `--fees` (a preset or controls as JSON) and
+  `--features`.
+
+**Deviations and what was left out.**
+
+- The other banks' rates move no satisfaction (they move money in the clearing already, and would move both backtests); their fees as filed
+  and offices stand. Marketing and brand join with stage 5, the platforms' tiers, incidents and complaints read for reputation events with
+  stage 6, card rewards, wealth features and safe deposit boxes with Phase 9's businesses, as do per-business scores (7.4.9).
+- Fees no longer move attrition directly: what they cost customers comes through satisfaction, slowly, and reaches all their accounts (a
+  test of savers changed with it, 7.4.10). Counting customers from balances is not adjusted for primary customers' larger balances.
+- Two terms changed when the first chain run failed the forced runs check (`CLAUDE.md` §8.3; 7.4.11): satisfaction draws only money that
+  comes for the bank, and rates over the market reach +10 points at 3 dispersions where rates under it reach −10 at 1.5. The pattern bank,
+  paying 1.4 points over its market, had stood at 68 and 72, been run on early and mildly in February 2032 and survived.
+- A fault found on the way: the drivers first read the bank's counties by the catalog's count of segments; `CLAUDE.md` §8.7 says how.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 7.4.1 to 7.4.11; 7.4.4, 7.4.6 and 7.4.8 are the first to read). The
+judgment figures are in `customers/satisfaction.json` and `customers/fees.json`.
+
+**Measured.** The ten-year game (seed DE-NOVO) turn about with the commit before (`9d528a3`, stage 3 merged) on this machine, and five
+games of five years beside it: fees at High and at None, every feature with ATM fees reimbursed in full, a commercial bank, every function lean.
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 11 of 11 at stage 3 (1,549 unit tests) | 11 of 11: 1,568 unit tests, 40 browser tests; every calibration as before |
+| The forced runs' bank built to the pattern | equity 8.9% of assets, run from May 2032, closed for liquidity | 8.9%, satisfaction 66 and 68, run from May 2032, closed for liquidity |
+| The ten-year game: the quarter to June 2029; assets, loans, deposits, equity at ten years | $0.12M; $227.5M, $120.2M, $189.1M, $37.8M | $0.11M; $227.0M, $119.0M, $189.1M, $37.3M |
+| Its satisfaction; service charges over ten years | | 64 to 65 both, every year (rates −0.6 to −2.6, fees +1.3 and +2.0, basic platform −2, relationship +1.2 to +1.9, community to +1); $0.37M at Low (it was $1.01M at Medium) |
+| At December 2030: assets; deposits; the quarter to June 2029; satisfaction at five years | the default (Low): $126.8M; $95.4M; $0.11M; 64 and 65 | High $106.9M; $75.9M; $0.09M; 52 and 48 (told under 50). None $128.1M; $96.6M; $0.11M; 65. Every feature $141.4M; $109.3M; $0.10M; 73 and 69. Lean $122.7M; $91.1M; $0.15M; 62 and 63 |
+| A commercial bank: the quarter to June 2029 | $0.03M (stage 3) | $0.09M |
+| A month, turn about; a forecast; a preview; the save | 256 and 281 ms; 128 and 121 ms; 130 and 137 ms; 24.7 MB | 267 and 244 ms; 121 and 121 ms; 161 and 133 ms; 24.7 MB; a forecast alone, nine runs each turn about, 124 ms against 126 |
+| The ten-year game's last hash | `5d8b2ea4dae4e329` | `99a0bc96a1a0d72b` |

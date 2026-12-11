@@ -311,6 +311,12 @@ export function alertText(alert: Alert): string {
       return `With a composite rating of ${String(alert.ratio ?? 0)}, the bank is off the list of problem banks.`;
     case 'capitalRestoration':
       return `The bank is undercapitalized, its leverage ratio at ${ratio(alert.ratio)}. The law calls for a capital restoration plan: until it is restored the bank may not grow its assets past the last quarter’s average, open an office, add a kind of lending or a partner, or take brokered deposits.`;
+    case 'satisfactionLow':
+      return `${SCORE_PHRASES[alert.policy ?? ''] ?? 'Customers’'} satisfaction has fallen to ${(alert.ratio ?? 0).toFixed(0)}, under 50: more of them leave each month than the bank keeps, and fewer new ones choose it.`;
+    case 'satisfactionFlight':
+      return `${SCORE_PHRASES[alert.policy ?? ''] ?? 'Customers’'} satisfaction has fallen to ${(alert.ratio ?? 0).toFixed(0)}, under 35: they are leaving the bank in numbers, and a run would find them quick to go.`;
+    case 'satisfactionRecovered':
+      return `${SCORE_PHRASES[alert.policy ?? ''] ?? 'Customers’'} satisfaction is back to ${(alert.ratio ?? 0).toFixed(0)}, over 60: the bank has won them back.`;
     case 'lendingHeld':
       return `${money(alert.amount)} of new loans were turned away while lending runs by policy or by a department head: ${LENDING_HELD_PHRASES[alert.policy ?? ''] ?? 'the growth gate held them'}. Those borrowers went to other lenders.`;
     case 'growthHeld':
@@ -532,6 +538,9 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   capitalRestoration: 'Stopped because the bank is undercapitalized and must restore its capital.',
   growthHeld: 'Stopped because the bank’s growth is held.',
   lendingHeld: 'Stopped because new loans were held to the bank’s capital targets or its cap on commercial real estate.',
+  satisfactionLow: 'Stopped because customers’ satisfaction fell under 50.',
+  satisfactionFlight: 'Stopped because customers’ satisfaction fell under 35.',
+  satisfactionRecovered: 'Stopped because customers’ satisfaction recovered over 60.',
   planDeparture: 'Stopped because the bank departed from its de novo business plan.',
   craReport: 'Stopped because the bank’s evaluation under the Community Reinvestment Act came in.',
   insuranceRate: 'Stopped because the FDIC priced the bank’s deposit insurance differently.',
@@ -546,7 +555,27 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
 
 const DEPOSITOR_NAMES = new Map(segmentsConfig.deposits.map((segment) => [segment.id, segment.name]));
 const FEE_FAMILY_NAMES = new Map(feesConfig.families.map((family) => [family.id, family.name]));
-const FEE_LEVEL_NAMES = new Map(feesConfig.levels.map((level) => [level.id, level.name.toLowerCase()]));
+const FEE_LEVEL_NAMES = new Map([...feesConfig.presets.map((preset) => [preset.id, preset.name.toLowerCase()] as const), ['custom', 'set control by control'] as const]);
+const FEATURE_NAMES = new Map(feesConfig.features.map((feature) => [feature.id, feature.name]));
+/** Whose satisfaction an alert is of. */
+const SCORE_PHRASES: Record<string, string> = { retail: 'Households’ and small businesses’', commercial: 'Larger businesses’, local governments’ and wealthy households’' };
+/** The controls of a fee schedule, as the player knows them. */
+export const FEE_CONTROL_NAMES: Record<string, string> = {
+  maintenanceFee: 'monthly charge',
+  waiver: 'what waives the monthly charge',
+  waiverBalance: 'balance that waives the monthly charge',
+  overdraftFee: 'overdraft fee',
+  returnedItemFee: 'returned item fee',
+  overdraftLimit: 'overdraft limit',
+  dailyCap: 'most overdrafts charged a day',
+  deMinimis: 'overdrafts this small are not charged',
+  analysisFee: 'account analysis charges a month',
+  earningsCredit: 'earnings credit, of the federal funds rate',
+  atmReimbursement: 'other banks’ ATM fees reimbursed a month',
+  openingBonus: 'bonus for opening an account',
+};
+/** What waives a monthly charge. */
+export const FEE_WAIVER_NAMES: Record<string, string> = { none: 'nothing', balance: 'a balance kept', relationship: 'a primary relationship', either: 'a balance kept or a primary relationship' };
 
 /** How the FDIC resolved a failed bank (regulation/resolution.json). */
 export const RESOLUTION_PHRASES: Record<string, string> = {
@@ -850,6 +879,8 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'relationshipRate') what = 'Rate added for relationship customers';
   else if (head === 'exceptionPricing') what = 'Bankers match the market for customers who would leave';
   else if (head === 'feeLevel') what = `${FEE_FAMILY_NAMES.get(id) ?? id}: fee level`;
+  else if (head === 'fee') what = `${FEE_FAMILY_NAMES.get(rest[0] ?? '') ?? rest[0] ?? ''}: ${FEE_CONTROL_NAMES[rest[1] ?? ''] ?? rest[1] ?? ''}`;
+  else if (head === 'feature') what = `Digital feature: ${(FEATURE_NAMES.get(id) ?? id).toLowerCase()}`;
   else if (head === 'certificates') what = rest[0] === 'renew' ? `${nameOf(rest.slice(1).join('.'))}: sold again as they come due` : `${nameOf(rest.slice(1).join('.'))}: term of those sold`;
   else if (head === 'deposits' && rest[0] === 'sold') what = `Sold ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'loanPricingLevel') what = `${nameOf(id)} pricing`;
@@ -893,6 +924,8 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
         // A product being added says when it will be offered.
         return head === 'product' ? `Offered in ${String(value)} months` : head === 'approval' || head === 'application' ? `Decided in ${String(value)} months` : `${String(value)} months`;
       case 'level':
+        // A daily cap on overdrafts counts them; at its most there is none.
+        if (head === 'fee') return (value as number) >= feesConfig.limits.dailyCap.highest ? 'No cap' : `${String(value)} a day`;
         return levelName(head, value as number);
       case 'flag':
         return head === 'product' ? (value ? 'Offered' : 'Not offered') : head === 'approval' ? (value ? 'Approved' : rest[0] === 'lost' ? 'Withdrawn' : 'Refused') : head === 'application' ? (value ? 'Granted' : rest[0] === 'lapsed' ? 'Lapsed' : 'Refused') : value ? 'On' : 'Off';
@@ -902,6 +935,7 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
         // A workout setting carries the name of the program or the way of selling.
         // A partner's and a selling bank's borrower are named as they are, and so is the level of spending on finding partners.
         if (head === 'feeLevel') return FEE_LEVEL_NAMES.get(String(value)) ?? String(value);
+        if (head === 'fee') return FEE_WAIVER_NAMES[String(value)] ?? String(value);
         // The waterfall's order names its steps, first to last; what spare cash does is one of four things.
         if (head === 'waterfall') return String(value).split(', ').map((step) => FUNDING_STEP_NAMES[step as FundingStep] ?? step).join('; ');
         if (head === 'spareCash') return SPARE_CASH_NAMES[String(value) as SpareCashUse] ?? String(value);

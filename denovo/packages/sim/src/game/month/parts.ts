@@ -13,6 +13,7 @@ import type { BankConfig, Catalog } from '../../bank/catalog';
 import { NO_CYCLE, type CycleEffects } from '../../bank/cycle';
 import { createDepositPlan, createLoanPlan, type DepositPlan, type LoanPlan } from '../../bank/demand';
 import type { SegmentTerms } from '../../bank/deposit-pricing';
+import type { FeeEffects } from '../../bank/fees';
 import type { FundingResult } from '../../bank/funding';
 import { createClosings, type BankLoanParams, type Closings } from '../../bank/loan-book';
 import type { PhaseId, PhaseStep } from '../../core/tick';
@@ -32,6 +33,7 @@ import type { PlayerDecisions } from '../decisions';
 import type { FranchiseModel } from '../franchise';
 import { createPartnerLending, type PartnerLending } from '../programs';
 import { noHold, type MonthHold } from '../enforcement';
+import type { SegmentSatisfaction } from '../satisfaction';
 import type { GameState } from '../state';
 
 /** The steps one area adds to the month, by phase. */
@@ -115,6 +117,9 @@ export interface MonthWork {
   commission: number;
   /** By loan product: what the bank's own lenders closed this month as far as it had the money, cents (its customers' new loans). */
   readonly ownClosed: Float64Array;
+  /** What the month's fee schedules and features do to each segment (`feeEffects`), and what the bank's satisfaction does (`segmentSatisfaction`): set as the markets clear, read by them and at the month's end. */
+  fees: FeeEffects | null;
+  satisfied: SegmentSatisfaction | null;
 }
 
 export function createMonthWork(parts: EngineParts): MonthWork {
@@ -149,6 +154,8 @@ export function createMonthWork(parts: EngineParts): MonthWork {
     hold: noHold(),
     commission: 0,
     ownClosed: new Float64Array(catalog.loans.length),
+    fees: null,
+    satisfied: null,
   };
 }
 

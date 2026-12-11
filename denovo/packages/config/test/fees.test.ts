@@ -4,24 +4,23 @@ import { coaConfig, depositProducts, feesConfig, feesConfigSchema, segmentsConfi
 describe('fees on deposit accounts and debit cards', () => {
   const segments = segmentsConfig.deposits.map((segment) => segment.id);
 
-  it('has a figure for every level of every family, never charging less at a higher level, for kinds of depositor that exist', () => {
-    expect(feesConfig.levels.map((level) => level.id)).toEqual(['none', 'low', 'medium', 'high']);
+  it('has a schedule for every preset of every family, charging no less at a higher preset, for kinds of depositor that exist', () => {
+    expect(feesConfig.presets.map((preset) => preset.id)).toEqual(['none', 'low', 'medium', 'high']);
     for (const family of feesConfig.families) {
-      expect(family.levels, family.id).toHaveLength(feesConfig.levels.length);
+      expect(family.presets, family.id).toHaveLength(feesConfig.presets.length);
       for (const id of family.segments) expect(segments, `${family.id} is for ${id}`).toContain(id);
-      const yearly = family.levels.map((level) => level.monthlyFee * 12 + level.overdraftFee * level.overdraftsPerYear);
-      yearly.forEach((charge, at) => expect(charge, `${family.id} level ${at}`).toBeGreaterThanOrEqual(yearly[at - 1] ?? 0));
-      // What costs customers more keeps fewer of them and draws fewer.
-      family.levels.forEach((level, at) => {
-        expect(level.attrition, `${family.id} level ${at}`).toBeGreaterThanOrEqual(family.levels[at - 1]?.attrition ?? 0);
-        expect(level.appeal, `${family.id} level ${at}`).toBeLessThanOrEqual(family.levels[at - 1]?.appeal ?? Infinity);
-      });
-      expect(yearly[0]).toBe(0);
+      // Each charge is no lower at a higher preset; nothing is charged at none.
+      for (const control of ['maintenanceFee', 'overdraftFee', 'returnedItemFee', 'analysisFee'] as const) {
+        family.presets.forEach((schedule, at) => expect(schedule[control], `${family.id} ${control} at ${at}`).toBeGreaterThanOrEqual(family.presets[at - 1]?.[control] ?? 0));
+        expect(family.presets[0]?.[control], `${family.id} ${control} at none`).toBe(0);
+      }
       expect(family.description.endsWith('.')).toBe(true);
     }
-    // Appendix B: $0, $15, $25 and $35 an overdraft, two of them a year at the highest level.
-    expect(feesConfig.families[0]?.levels.map((level) => level.overdraftFee)).toEqual([0, 15, 25, 35]);
-    expect(feesConfig.families[0]?.levels.at(-1)?.overdraftsPerYear).toBe(2);
+    // Appendix B: $0, $15, $25 and $35 an overdraft.
+    expect(feesConfig.families[0]?.presets.map((schedule) => schedule.overdraftFee)).toEqual([0, 15, 25, 35]);
+    // 11 §3: a de novo consumer bank opens at Low; the market's charges are Medium's.
+    expect(feesConfig.opening.consumer).toBe('low');
+    expect(feesConfig.market).toBe('medium');
     for (const id of Object.keys(feesConfig.interchange.activeCardsPerAccount)) expect(segments).toContain(id);
   });
 
@@ -32,12 +31,15 @@ describe('fees on deposit accounts and debit cards', () => {
     expect(feesConfig.interchange.activeCardsPerAccount.consumerTransaction).toBe(0.75);
   });
 
-  it('refuses a family short of a level, a kind of depositor in two families, and a house level that is none of them', () => {
+  it('refuses a family short of a preset, a kind of depositor in two families, a control a family has not, and an opening preset that is none of them', () => {
     const [household, business] = feesConfig.families;
+    if (!household || !business) throw new Error('two families');
     expect(feesConfigSchema.safeParse(feesConfig).success).toBe(true);
-    expect(feesConfigSchema.safeParse({ ...feesConfig, houseLevel: 'steep' }).success).toBe(false);
-    expect(feesConfigSchema.safeParse({ ...feesConfig, families: [{ ...household, levels: household?.levels.slice(1) }, business] }).success).toBe(false);
-    expect(feesConfigSchema.safeParse({ ...feesConfig, families: [household, { ...business, segments: household?.segments }] }).success).toBe(false);
+    expect(feesConfigSchema.safeParse({ ...feesConfig, opening: { ...feesConfig.opening, consumer: 'steep' } }).success).toBe(false);
+    expect(feesConfigSchema.safeParse({ ...feesConfig, families: [{ ...household, presets: household.presets.slice(1) }, business] }).success).toBe(false);
+    expect(feesConfigSchema.safeParse({ ...feesConfig, families: [household, { ...business, segments: household.segments }] }).success).toBe(false);
+    expect(feesConfigSchema.safeParse({ ...feesConfig, families: [household, { ...business, presets: business.presets.map((schedule) => ({ ...schedule, overdraftFee: 10 })) }] }).success).toBe(false);
+    expect(feesConfigSchema.safeParse({ ...feesConfig, families: [{ ...household, presets: household.presets.map((schedule) => ({ ...schedule, overdraftFee: 99 })) }, business] }).success).toBe(false);
     expect(feesConfigSchema.safeParse({ ...feesConfig, interchange: { ...feesConfig.interchange, purchasesPerCardPerMonth: 40 } }).success).toBe(false);
   });
 });

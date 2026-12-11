@@ -21,6 +21,8 @@ import { insuranceMoved, playerInsured, repriceInsurance } from '../assessments'
 import { priceLevel } from '../compliance';
 import { recordThresholds } from '../thresholds';
 import { stepCost } from '../../bank/thresholds';
+import { shockSatisfaction } from '../satisfaction';
+import type { Catalog } from '../../bank/catalog';
 import type { Alert, GameState } from '../state';
 import type { EngineParts, MonthSteps, MonthWork } from './parts';
 
@@ -31,19 +33,22 @@ const PLAYER_PENALTIES = 1 << 30;
 const PLAYER_PAST_DUE = PLAYER_PENALTIES + 1;
 const CENTS = 100;
 
-/** The penalties assessed: one alert for each program. */
-function penaltyAlerts(state: GameState, month: number, programs: readonly ComplianceProgram[]): void {
+/** The penalties assessed: one alert for each program; made public, they shock the bank's customers (11 §2.2). */
+function penaltyAlerts(catalog: Catalog, state: GameState, month: number, programs: readonly ComplianceProgram[]): void {
+  if (programs.length > 0) shockSatisfaction(catalog, state.satisfaction, 'civilMoneyPenalty');
   for (const program of programs) {
     const at = COMPLIANCE_PROGRAMS.indexOf(program);
     state.alerts.push({ kind: 'civilMoneyPenalty', severity: 'red', month, policy: program, amount: state.compliance.penaltyDue[at] ?? 0 });
   }
 }
 
-/** An action issued, raised, lowered or lifted: told to the player, with the consent order's penalty. */
-function moveAlerts(state: GameState, month: number, move: EnforcementMove | null, composite?: number): void {
+/** An action issued, raised, lowered or lifted: told to the player, with the consent order's penalty. A formal agreement or a consent order is made public, and shocks the bank's customers (11 §2.2). */
+function moveAlerts(catalog: Catalog, state: GameState, month: number, move: EnforcementMove | null, composite?: number): void {
   if (!move) return;
   const to = ENFORCEMENT_ACTIONS.indexOf(move.to);
   const from = ENFORCEMENT_ACTIONS.indexOf(move.from);
+  if (to > from && move.to === 'formal') shockSatisfaction(catalog, state.satisfaction, 'formalAgreement');
+  if (to > from && move.to === 'consent') shockSatisfaction(catalog, state.satisfaction, 'consentOrder');
   state.alerts.push({ kind: to > from ? 'enforcementAction' : 'enforcementLifted', severity: to > from ? 'red' : 'amber', month, policy: move.to, assumed: from, ...(composite !== undefined ? { ratio: composite } : {}) });
   if (move.penalty > 0) state.alerts.push({ kind: 'civilMoneyPenalty', severity: 'red', month, policy: 'consentOrder', amount: move.penalty });
 }
@@ -66,10 +71,10 @@ export function regulationSteps(parts: EngineParts, work: MonthWork): MonthSteps
             state.alerts.push({ kind: 'examReport', severity: rated.composite >= 3 ? 'red' : 'amber', month: ctx.month, ratio: rated.composite, policy: CAMELS_COMPONENTS.map((id) => String(rated[id])).join('') });
             if (month.opened.length > 0) state.alerts.push({ kind: 'examFindings', severity: 'amber', month: ctx.month, ratio: month.opened.length, policy: month.opened.join(',') });
             // A program weak enough when the report comes may be penalized.
-            penaltyAlerts(state, ctx.month, assessPenalties(catalog, state, ctx.rngFor('regulation', PLAYER_PENALTIES)));
+            penaltyAlerts(catalog, state, ctx.month, assessPenalties(catalog, state, ctx.rngFor('regulation', PLAYER_PENALTIES)));
             // The action the report calls for, and the problem bank list (10 §6.3).
             const acted = actOnReport(catalog, state, ctx.month, rated);
-            moveAlerts(state, ctx.month, acted.move, rated.composite);
+            moveAlerts(catalog, state, ctx.month, acted.move, rated.composite);
             if (acted.listed) state.alerts.push({ kind: 'problemBankListed', severity: 'red', month: ctx.month, ratio: rated.composite });
             if (acted.delisted) state.alerts.push({ kind: 'problemBankDelisted', severity: 'amber', month: ctx.month, ratio: rated.composite });
           }
@@ -140,9 +145,9 @@ export function regulationSteps(parts: EngineParts, work: MonthWork): MonthSteps
         const result = checkFindings(catalog, state, ctx.month, ctx.rngFor('regulation', PLAYER_PAST_DUE));
         if (result.met.length > 0) alert({ kind: 'findingsMet', severity: 'amber', ratio: result.met.length, policy: result.met.join(',') });
         if (result.pastDue.length > 0) alert({ kind: 'findingsPastDue', severity: 'red', ratio: result.pastDue.length, policy: result.pastDue.join(',') });
-        penaltyAlerts(state, ctx.month, result.penalized);
+        penaltyAlerts(catalog, state, ctx.month, result.penalized);
         // A finding left past its deadline raises the action in force (10 §6.3).
-        moveAlerts(state, ctx.month, actOnPastDue(catalog, state, ctx.month, result.pastDue));
+        moveAlerts(catalog, state, ctx.month, actOnPastDue(catalog, state, ctx.month, result.pastDue));
         // Property held past the limit (12 U.S.C. 29): told once, when it first is.
         const past = propertyPastLimit(catalog, state, ctx.month);
         if (past.amount > 0 && !state.compliance.propertyFlagged) alert({ kind: 'propertyPastLimit', severity: 'amber', amount: past.amount, ratio: past.longest });

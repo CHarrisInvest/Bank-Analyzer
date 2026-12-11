@@ -18,6 +18,7 @@ import {
   collateralPosition,
   collateralRequired,
   collectFees,
+  presetSchedule,
   createDepositPlan,
   createEngine,
   createPlayerBank,
@@ -306,7 +307,7 @@ describe('reciprocal deposits', () => {
     const placed = bank.deposits.balance[reciprocal] as number;
     expect(Math.abs(before - uninsuredDeposits(catalog, bank.deposits) - placed)).toBeLessThanOrEqual(2);
     // The network is paid 12.5 basis points a year on what is placed.
-    collectFees(catalog, bank.fees, bank.deposits, bank.ledger, 61, bankConfig.fees.families.map(() => catalog.feeHouseLevel), catalog.segmentLines, { purchasesPerCard: 24, prices: 1 });
+    collectFees(catalog, bank.fees, bank.deposits, bank.ledger, 61, { schedules: bankConfig.fees.families.map((_, f) => presetSchedule(catalog, f, catalog.feeMarket)), features: bankConfig.fees.features.map(() => false), lines: catalog.segmentLines, economy: { purchasesPerCard: 24, prices: 1 }, policyRate: 0.04, primary: new Float64Array(S), newChecking: new Float64Array(S), users: 0, growth: 1 });
     expect(bank.fees.networkFees).toBe(Math.round((placed * 0.00125) / 12));
   });
 
@@ -428,7 +429,8 @@ describe('a game with money raised in Treasury', () => {
   });
 
   it('fills an order to sell securities only as far as its pledges allow', () => {
-    const game = played(18, { orders: [treasuries], wholesale: { publicFunds: { bid: true, spread: 0 } } });
+    // Notes enough that some are free of the pledge: local governments' money, drawn a little more by customers more satisfied than most (Phase 7 stage 4), took the last of $12 million.
+    const game = played(18, { orders: [{ ...treasuries, amount: $(14_000_000) }], wholesale: { publicFunds: { bid: true, spread: 0 } } });
     const before = engine.wholesale(game).collateral;
     expect(before.required).toBeGreaterThan(0);
     expect(engine.submitDecisions(game, { orders: [{ kind: 'sell', classIndex: note, share: 1 }] }).ok).toBe(true);

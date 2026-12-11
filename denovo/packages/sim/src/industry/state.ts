@@ -194,7 +194,19 @@ export interface IndustryState {
    */
   specialBase: Float64Array;
   special: Float64Array;
+  /**
+   * Customer satisfaction (11 §2; OWNER_DECISIONS.md 7.P4), by bank, as a change from where it
+   * stood at the start, points: the score's change, and what incidents still take from its target;
+   * and the enforcement action it was last seen under (`ACTION_UNSEEN` before the game first looks).
+   * What the clearing reads of its customers (`game/satisfaction.ts`, `stepOtherBanks`).
+   */
+  satisfaction: Float32Array;
+  satisfactionIncidents: Float32Array;
+  satisfactionSeen: Uint8Array;
 }
+
+/** What `IndustryState.satisfactionSeen` holds for a bank whose action the game has not yet seen: the action it opens under is where it stands, no shock. */
+export const ACTION_UNSEEN = 255;
 
 /** The special assessment's figures, in the order `IndustryState.special` keeps them: its rate a year on each bank's base, the quarters it has left, what the exception has cost and is not yet levied, and what has been levied in all (dollars); and the player's base, dollars. */
 export const SPECIAL_SLOTS = ['rate', 'quartersLeft', 'pending', 'levied', 'playerBase'] as const;
@@ -410,6 +422,9 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates, pa
     failures: [],
     specialBase: new Float64Array(n),
     special: new Float64Array(SPECIAL_SLOTS.length),
+    satisfaction: new Float32Array(n),
+    satisfactionIncidents: new Float32Array(n),
+    satisfactionSeen: new Uint8Array(n).fill(ACTION_UNSEEN),
   };
   // Each book starts lent to the tiers its bank's standards approve.
   books.forEach((book, p) => {
@@ -644,6 +659,9 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
     [state.brokered, n],
     [state.specialBase, n],
     [state.special, SPECIAL_SLOTS.length],
+    [state.satisfaction, n],
+    [state.satisfactionIncidents, n],
+    [state.satisfactionSeen, n],
   ];
   if (lengths.some(([list, length]) => !list || list.length !== length)) return 'this save was made with a different set of banks or loan books';
   if (!Number.isFinite(state.startStress) || !Number.isInteger(state.creditMonths) || state.creditMonths < 0) return 'the banks of the save are not valid';

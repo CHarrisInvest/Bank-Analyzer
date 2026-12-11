@@ -21,7 +21,9 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel fo
                   # line over its average assets, its efficiency ratio and what each part of what it runs
                   # on costs (--back-office names the functions it runs in-house), --customers for a line each
                   # year on its customers by kind, products each, the primary share, won, lost and sold, what
-                  # relationships do and what one is worth, --program and --dispose for the
+                  # relationships do and what one is worth, --satisfaction for a line each year on the retail and
+                  # commercial scores, their targets and what each driver adds, what they do to customers, and
+                  # the fees and features in force, --features for digital features to buy (by id), --program and --dispose for the
                   # modification program and how property taken is sold, --sell for the share of
                   # mortgages made to be sold, --apply for government lending approvals, --partners
                   # for lending partners, --buy for parts of other banks' loans, --patch for any
@@ -37,7 +39,8 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel fo
                   # for lines each year on whose the deposits are, what is uninsured, what they are
                   # paid, the bank's beta, fees and interchange and what is raised in Treasury (deposit
                   # pricing beyond the rates goes in --patch), --offer and --drop to add and stop deposit
-                  # products, --fees for the fee level of every family of accounts, --brokered and --listing
+                  # products, --fees for a fee preset for every family of accounts (none, low, medium, high) or
+                  # JSON of controls by family ('{"household":{"overdraftFee":20}}'), --brokered and --listing
                   # to sell certificates through brokers and a rate board (dollars, or dollars:months),
                   # --bid=-0.005 to bid for public funds at that much against the federal funds rate,
                   # --reciprocal to place large balances through a reciprocal network, --funding for lines

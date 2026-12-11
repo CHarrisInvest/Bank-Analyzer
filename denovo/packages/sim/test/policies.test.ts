@@ -656,7 +656,7 @@ describe('switching who decides, mid-game (26 §11)', () => {
     out.set('relationshipRate', terms.relationshipBonus);
     out.set('exceptionPricing', terms.exceptionPricing);
     // Fees on accounts, and what is raised in Treasury.
-    catalog.config.fees.families.forEach((family, f) => out.set(`feeLevel.${family.id}`, decided.feeLevels[f] as number));
+    catalog.config.fees.families.forEach((family, f) => out.set(`feeLevel.${family.id}`, JSON.stringify(decided.feeSchedules[f])));
     for (const [id, setting] of Object.entries(decided.wholesale.certificates)) {
       out.set(`certificates.renew.${id}`, setting.renew);
       out.set(`certificates.termMonths.${id}`, setting.termMonths);
@@ -743,7 +743,7 @@ describe('switching who decides, mid-game (26 §11)', () => {
     // What a rule of the treasury's did for the one month is told by its actions, with the reason kept beside them; that lending is held to the limits follows from who runs funding.
     // Why the compliance rule raised a program is told by the reason on its line.
     const added = ['loanOffered', 'depositOffered', 'loanOpens', 'depositRatesCapped', 'ruledJoin', 'ruledFundingReason', 'ruledHedgeReason', 'limitsBind', 'complianceCalls'];
-    const compared = ['modes', 'depositRates', 'depositTerms', 'feeLevels', 'wholesale', 'loanPricingLevel', 'loanStandardsLevel', 'loanTerms', 'loanTierLimits', 'workouts', 'loanSales', 'mortgageForwardShare', 'autoInvest', 'cashTargetShareOfAssets', 'minimumCashShareOfDeposits', 'homeLoanBank', 'waterfall', 'fundingTerms', 'spareCash', 'liquidityLimits', 'investmentLimits', 'rateRiskLimits', 'depositAssumptions', 'cblrElected', 'capitalTargets', 'material', 'partners', 'allowance', 'compliancePrograms', 'communityReinvestment', 'growthGate', 'staffing', 'backOffice'];
+    const compared = ['modes', 'depositRates', 'depositTerms', 'feeSchedules', 'features', 'wholesale', 'loanPricingLevel', 'loanStandardsLevel', 'loanTerms', 'loanTierLimits', 'workouts', 'loanSales', 'mortgageForwardShare', 'autoInvest', 'cashTargetShareOfAssets', 'minimumCashShareOfDeposits', 'homeLoanBank', 'waterfall', 'fundingTerms', 'spareCash', 'liquidityLimits', 'investmentLimits', 'rateRiskLimits', 'depositAssumptions', 'cblrElected', 'capitalTargets', 'material', 'partners', 'allowance', 'compliancePrograms', 'communityReinvestment', 'growthGate', 'staffing', 'backOffice'];
     expect(Object.keys(game.decisions ?? {}).sort()).toEqual([...orders, ...added, ...compared].sort());
   });
 

@@ -234,7 +234,7 @@ function playBank(engine: Engine, fail: (message: string) => never, rising: (gam
   if (game.status !== 'active') return fail(`${label} was closed in month ${game.failure?.month} (${game.failure?.reason}), before rates rose`);
   const before = engine.runs(game);
   const summary = game.summaries.at(-1);
-  console.log(`  ${label}: $${((summary?.deposits ?? 0) / 1e8).toFixed(0)}M of deposits, ${pct(before.traits.uninsuredShare)} of them uninsured and unsecured, $${((summary?.securities ?? 0) / 1e8).toFixed(0)}M of securities, equity ${pct(before.traits.equityToAssets)} of assets (${pct(before.traits.equityAllInToAssets)} all in); run score ${before.score.toFixed(2)}.`);
+  console.log(`  ${label}: $${((summary?.deposits ?? 0) / 1e8).toFixed(0)}M of deposits, ${pct(before.traits.uninsuredShare)} of them uninsured and unsecured, $${((summary?.securities ?? 0) / 1e8).toFixed(0)}M of securities, equity ${pct(before.traits.equityToAssets)} of assets (${pct(before.traits.equityAllInToAssets)} all in); run score ${before.score.toFixed(2)}; satisfaction ${Array.from(game.satisfaction.score, (score) => score.toFixed(0)).join(' and ')}.`);
   const path = rising(game, WATCHED_MONTHS);
   let ranOn = false;
   let runMonth = -1;
@@ -259,6 +259,6 @@ function playBank(engine: Engine, fail: (message: string) => never, rising: (gam
   }
   const end = engine.runs(game);
   const last = game.summaries.at(-1);
-  console.log(`  ${''.padEnd(label.length)}  after the rise: equity ${pct(end.traits.equityToAssets)} of assets (${pct(end.traits.equityAllInToAssets)} all in), highest score ${highest.toFixed(2)}; ${ranOn ? `run on from ${engine.calendar.monthLabel(monthIndex(runMonth))}, $${(fled / 1e8).toFixed(1)}M gone` : 'not run on'}; ${game.failure ? `closed in ${engine.calendar.monthLabel(monthIndex(game.failure.month))} (${game.failure.reason})` : `still open with $${((last?.deposits ?? 0) / 1e8).toFixed(0)}M of deposits`}.`);
+  console.log(`  ${''.padEnd(label.length)}  after the rise: equity ${pct(end.traits.equityToAssets)} of assets (${pct(end.traits.equityAllInToAssets)} all in), highest score ${highest.toFixed(2)}, satisfaction ${Array.from(game.satisfaction.score, (score) => score.toFixed(0)).join(' and ')}; ${ranOn ? `run on from ${engine.calendar.monthLabel(monthIndex(runMonth))}, $${(fled / 1e8).toFixed(1)}M gone` : 'not run on'}; ${game.failure ? `closed in ${engine.calendar.monthLabel(monthIndex(game.failure.month))} (${game.failure.reason})` : `still open with $${((last?.deposits ?? 0) / 1e8).toFixed(0)}M of deposits`}.`);
   return { ranOn, runMonth, scoreAtRun, fled, highest, failure: game.failure ? game.failure.reason : null };
 }

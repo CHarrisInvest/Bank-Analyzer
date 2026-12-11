@@ -388,17 +388,21 @@ describe('journal retention', () => {
 // Re-pinned 2026-12-11 with customers (docs/spec/24, Phase 7 stage 3): results changed. Customers are counted, their
 // relationships slow attrition and soften a rate gap, primary customers spend more on their cards; the state gained
 // `customers` and the term sheet a deposit relationship.
+// Re-pinned 2026-12-11 with satisfaction, fees and features (docs/spec/24, Phase 7 stage 4): results changed. Two scores of
+// satisfaction move how fast customers leave, how hard a rate gap speeds it, the pull on new money and loans, cross-sell,
+// loans paid off and a run's severity; fees are schedules; the other banks' satisfaction is a change from the start. The
+// state gained `satisfaction`, three arrays of the other banks' and the settings the fee schedules and features.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"92df598743f4a1e2"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"657aaa489562b3d5"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"7c83fc34ea166b06"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"76d5be5ebddaef3b"`);
   });
 });
 

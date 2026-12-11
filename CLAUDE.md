@@ -493,6 +493,15 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      short sets `staffing.lenders.closesPerMonth` high (`automation.test.ts`).
    - A bank's first month hires its opening team whole; after it, headcount follows what is needed with lags.
      A test of a staffing setting that means to see the lag sets it after the first month.
+   - Satisfaction is measured at the month's end, once customers are counted (`customerSteps`), and read the next month
+     (`MonthWork.satisfied`, `MonthWork.fees`, set as the markets are sized): a test that sets a score sees what it does a month
+     on. A shock lands at once; what lands on the target fades.
+   - The bank's counties keep their figures by the markets' segments: `guest.deposits[k * catalog.marketSegments + s]`, never
+     the catalog's count of segments, which holds wholesale money besides.
+   - Fees are schedules (`decisions/fees.ts`), the player's own in every mode until stage 9: `feeLevels` in a patch sets a
+     preset, `feeSchedules` sets controls after it. A delegated deposit area no longer touches fees.
+   - The other banks' satisfaction is a change from where each stood, and moves only in a game (`!work.driven`): a test of
+     the clearing that wants every bank as it was gives `createDepositClearing` no satisfaction config, or leaves the changes at 0.
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the

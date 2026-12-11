@@ -1,37 +1,116 @@
 {
-  "schemaVersion": 1,
-  "levels": [
+  "schemaVersion": 2,
+  "presets": [
     { "id": "none", "name": "None" },
     { "id": "low", "name": "Low" },
     { "id": "medium", "name": "Medium" },
     { "id": "high", "name": "High" }
   ],
-  "houseLevel": "medium",
+  "market": "medium",
+  "opening": { "default": "medium", "consumer": "low", "commercial": "medium" },
   "checkingKinds": ["nib", "ib_transaction"],
+  "limits": {
+    "maintenanceFee": { "lowest": 0, "highest": 50 },
+    "waiverBalance": { "lowest": 0, "highest": 25000 },
+    "overdraftFee": { "lowest": 0, "highest": 40 },
+    "returnedItemFee": { "lowest": 0, "highest": 40 },
+    "overdraftLimit": { "lowest": 0, "highest": 2000 },
+    "dailyCap": { "lowest": 1, "highest": 10 },
+    "deMinimis": { "lowest": 0, "highest": 100 },
+    "analysisFee": { "lowest": 0, "highest": 250 },
+    "earningsCredit": { "lowest": 0, "highest": 1 },
+    "atmReimbursement": { "lowest": 0, "highest": 100 },
+    "openingBonus": { "lowest": 0, "highest": 500 }
+  },
   "families": [
     {
       "id": "household",
       "name": "Household checking",
-      "description": "Overdraft and monthly charges on households’ checking accounts.",
+      "description": "Monthly charges and their waivers, overdraft and returned items, ATM fees reimbursed and opening bonuses on households’ checking accounts.",
       "segments": ["consumerTransaction"],
-      "levels": [
-        { "monthlyFee": 0, "overdraftFee": 0, "overdraftsPerYear": 0, "attrition": 0.9, "appeal": 1.1 },
-        { "monthlyFee": 0, "overdraftFee": 15, "overdraftsPerYear": 0.6, "attrition": 0.95, "appeal": 1.05 },
-        { "monthlyFee": 0, "overdraftFee": 25, "overdraftsPerYear": 1, "attrition": 1, "appeal": 1 },
-        { "monthlyFee": 0, "overdraftFee": 35, "overdraftsPerYear": 2, "attrition": 1.2, "appeal": 0.85 }
+      "controls": ["maintenanceFee", "waiver", "waiverBalance", "overdraftFee", "returnedItemFee", "overdraftLimit", "dailyCap", "deMinimis", "atmReimbursement", "openingBonus"],
+      "activity": {},
+      "presets": [
+        { "maintenanceFee": 0, "waiver": "none", "waiverBalance": 0, "overdraftFee": 0, "returnedItemFee": 0, "overdraftLimit": 250, "dailyCap": 10, "deMinimis": 0, "analysisFee": 0, "earningsCredit": 0, "atmReimbursement": 0, "openingBonus": 0 },
+        { "maintenanceFee": 0, "waiver": "none", "waiverBalance": 0, "overdraftFee": 15, "returnedItemFee": 0, "overdraftLimit": 250, "dailyCap": 2, "deMinimis": 50, "analysisFee": 0, "earningsCredit": 0, "atmReimbursement": 0, "openingBonus": 0 },
+        { "maintenanceFee": 0, "waiver": "none", "waiverBalance": 0, "overdraftFee": 25, "returnedItemFee": 0, "overdraftLimit": 500, "dailyCap": 3, "deMinimis": 25, "analysisFee": 0, "earningsCredit": 0, "atmReimbursement": 0, "openingBonus": 0 },
+        { "maintenanceFee": 5, "waiver": "either", "waiverBalance": 500, "overdraftFee": 35, "returnedItemFee": 30, "overdraftLimit": 500, "dailyCap": 6, "deMinimis": 0, "analysisFee": 0, "earningsCredit": 0, "atmReimbursement": 0, "openingBonus": 0 }
       ]
     },
     {
       "id": "business",
       "name": "Business checking",
-      "description": "Account analysis and monthly charges on businesses’ checking accounts.",
+      "description": "Monthly charges and their waivers, account analysis and its earnings credit, and opening bonuses on businesses’ checking accounts.",
       "segments": ["smallBusiness", "commercial"],
-      "levels": [
-        { "monthlyFee": 0, "overdraftFee": 0, "overdraftsPerYear": 0, "attrition": 0.9, "appeal": 1.1 },
-        { "monthlyFee": 2, "overdraftFee": 0, "overdraftsPerYear": 0, "attrition": 0.95, "appeal": 1.05 },
-        { "monthlyFee": 5, "overdraftFee": 0, "overdraftsPerYear": 0, "attrition": 1, "appeal": 1 },
-        { "monthlyFee": 10, "overdraftFee": 0, "overdraftsPerYear": 0, "attrition": 1.2, "appeal": 0.85 }
+      "controls": ["maintenanceFee", "waiver", "waiverBalance", "analysisFee", "earningsCredit", "openingBonus"],
+      "activity": { "commercial": 8 },
+      "presets": [
+        { "maintenanceFee": 0, "waiver": "none", "waiverBalance": 0, "overdraftFee": 0, "returnedItemFee": 0, "overdraftLimit": 0, "dailyCap": 10, "deMinimis": 0, "analysisFee": 0, "earningsCredit": 0, "atmReimbursement": 0, "openingBonus": 0 },
+        { "maintenanceFee": 5, "waiver": "balance", "waiverBalance": 1000, "overdraftFee": 0, "returnedItemFee": 0, "overdraftLimit": 0, "dailyCap": 10, "deMinimis": 0, "analysisFee": 4, "earningsCredit": 0.5, "atmReimbursement": 0, "openingBonus": 0 },
+        { "maintenanceFee": 10, "waiver": "balance", "waiverBalance": 2500, "overdraftFee": 0, "returnedItemFee": 0, "overdraftLimit": 0, "dailyCap": 10, "deMinimis": 0, "analysisFee": 8, "earningsCredit": 0.4, "atmReimbursement": 0, "openingBonus": 0 },
+        { "maintenanceFee": 15, "waiver": "balance", "waiverBalance": 5000, "overdraftFee": 0, "returnedItemFee": 0, "overdraftLimit": 0, "dailyCap": 10, "deMinimis": 0, "analysisFee": 16, "earningsCredit": 0.3, "atmReimbursement": 0, "openingBonus": 0 }
       ]
+    }
+  ],
+  "overdraft": {
+    "attemptsPerAccount": 2.4,
+    "underDeMinimis": [[0, 0], [5, 0.12], [10, 0.2], [25, 0.35], [50, 0.5], [100, 0.65]],
+    "keptUnderCap": [[1, 0.6], [2, 0.75], [3, 0.85], [4, 0.9], [6, 0.96], [10, 1]],
+    "withinLimit": [[0, 0], [100, 0.5], [250, 0.7], [500, 0.85], [1000, 0.95], [2000, 1]]
+  },
+  "atm": { "users": 0.4, "feesPerUser": 8, "unlimited": 100 },
+  "bonus": { "qualifying": 0.6, "appealPerHundred": 0.03, "attritionPerHundred": 0.02 },
+  "appeal": { "perLoad": 0.05, "lowest": 0.8, "highest": 1.1, "floor": 12 },
+  "features": [
+    {
+      "id": "p2p",
+      "name": "Payments to people",
+      "description": "Customers send money to one another from the bank’s app, over a network the banks run.",
+      "monthly": 1500,
+      "perUser": 0.05,
+      "points": { "retail": 1.5, "commercial": 0 },
+      "effects": { "retailAppeal": 1.02 }
+    },
+    {
+      "id": "cardControls",
+      "name": "Card controls",
+      "description": "Customers turn their debit cards off and on, and set where and how much they may be used.",
+      "monthly": 500,
+      "perUser": 0.03,
+      "points": { "retail": 1, "commercial": 0.5 },
+      "effects": { "fraud": 0.85 }
+    },
+    {
+      "id": "earlyDirectDeposit",
+      "name": "Early direct deposit",
+      "description": "Pay deposited directly is available up to two days before payday.",
+      "monthly": 750,
+      "perUser": 0.02,
+      "points": { "retail": 1.5, "commercial": 0 },
+      "effects": {
+        "primary": {
+          "add": 0.05,
+          "kinds": ["households", "wealth"]
+        }
+      }
+    },
+    {
+      "id": "remoteDeposit",
+      "name": "Remote deposit capture",
+      "description": "Businesses deposit checks from their own scanners and phones.",
+      "monthly": 1000,
+      "perUser": 0.04,
+      "points": { "retail": 0.5, "commercial": 2 },
+      "effects": { "commercialAppeal": 1.03 }
+    },
+    {
+      "id": "budgeting",
+      "name": "Budgeting tools",
+      "description": "Spending sorted by kind, budgets and alerts in the bank’s app.",
+      "monthly": 600,
+      "perUser": 0.04,
+      "points": { "retail": 1, "commercial": 0 },
+      "effects": {}
     }
   ],
   "interchange": {
@@ -45,5 +124,5 @@
     "costPerPurchase": 0.17,
     "fraudLossShare": 0.0007
   },
-  "source": "08 §5 and appendix B §6. Overdraft fees by level ($0, $15, $25, $35) and two charged overdrafts a year for each checking account at the high level are appendix B’s; the charged overdrafts at the lower levels (0.6 and 1) are judgment figures, set so that a household lender’s service charges come to about 0.06%, 0.14% and 0.35% of its deposits, beside the 0.05%, 0.10% and 0.29% that the banks under $1 billion at the 25th, 50th and 90th percentiles reported in the year to June 2026. Household accounts carry no monthly charge, as most community banks waive it; businesses’ monthly charges net of their earnings credit ($2, $5 and $10 an account) are judgment figures. What a fee level does to customers is a judgment figure: the pace at which relationship customers leave is multiplied by `attrition`, and the bank’s pull on money in motion by `appeal`; the medium level changes neither. Debit cards: 0.75 active cards for each household checking account, 24 purchases a month on each, a $47 average purchase, $0.52 a purchase for an issuer under $10 billion and $0.21 plus 0.05% plus $0.01 for one over it, $0.13 of network fees and $0.04 of processing a purchase, and fraud losses of 7 basis points of what is bought, are appendix B’s; half a card for each small business’s account, and purchases that move between 20 and 30 a month with the output gap, are judgment figures. The cap on interchange is Regulation II’s as in force on July 1, 2026 (10 §15): it applies from July 1 of the year after a December 31 on which the bank’s assets were $10 billion or more."
+  "source": "08 §5, 11 §3 and appendix B §6. Overdraft fees by preset ($0, $15, $25, $35) are appendix B’s; so are the debit card figures: 0.75 active cards for each household checking account, 24 purchases a month on each, a $47 average purchase, $0.52 a purchase for an issuer under $10 billion and $0.21 plus 0.05% plus $0.01 for one over it, $0.13 of network fees and $0.04 of processing a purchase, and fraud losses of 7 basis points of what is bought. The cap on interchange is Regulation II’s as in force on July 1, 2026 (10 §15): it applies from July 1 of the year after a December 31 on which the bank’s assets were $10 billion or more. A bank opens at Low as a consumer bank (11 §3) and at Medium as a commercial bank or without a business model; the market’s charges, which fees are judged against, are Medium’s. Every other figure is a judgment figure, set once: 2.4 overdrafts a year attempted on a household’s checking account; the share of them at or under a de minimis amount, the share of charges a daily cap leaves and the share within an overdraft limit (the rest returned unpaid), set so that the presets charge a household’s account about $9, $28 and $85 a year (two charged overdrafts a year at High, as appendix B has it), and a household lender’s service charges come to about 0.06%, 0.15% and 0.4% of its deposits beside the 0.05%, 0.10% and 0.29% that the banks under $1 billion at the 25th, 50th and 90th percentiles reported in the year to June 2026; businesses’ monthly charges and their waivers, and account analysis offset by an earnings credit of a share of the federal funds rate on what they keep in checking that pays nothing, a larger business using eight times a small one’s services, set so that a small business pays about $13, $54 and $154 a year at Low, Medium and High at the rates of June 2026 (it was a flat $24, $60 and $120), a larger business little at Medium, its balances earning credits beyond its charges; an account’s balance spreads as its kind’s does (`customers/segments.json`), a waiver by balance waiving the accounts over it and one by relationship those of customers for whom the bank is primary; 40% of households use other banks’ ATMs and pay $8 a month on average for it; 60% of new accounts meet an opening bonus’s terms, each $100 of it drawing 3% more new money and its bonus-seekers leaving 2% faster; new customers turn from a family’s fees by e to minus 0.05 for each multiple of the market’s charge (counted with $12 a year added) over one, within 0.8 and 1.1. The features’ prices and points are judgment figures, beside appendix B §9.3’s digital platform: each a vendor’s fixed fee and a fee for each digital user (half a user for each deposit account)."
 }

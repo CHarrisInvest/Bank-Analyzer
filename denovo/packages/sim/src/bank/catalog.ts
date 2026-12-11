@@ -142,12 +142,14 @@ export interface Catalog {
    * Fees and debit cards (08 §5). `feeFamilyOf`: by segment, the family of accounts its checking
    * accounts belong to, or -1. `cardsPerAccount`: by segment, active debit cards for each checking
    * account. `depositChecking`: by product, 1 for a checking account of the bank's own customers.
-   * `feeHouseLevel`: the level a bank opens with.
+   * `feeMarket`: the preset that stands for the market's charges. `checkingNib`: by segment, the
+   * share of its checking money kept where it pays nothing (what an earnings credit is paid on).
    */
   readonly feeFamilyOf: Int32Array;
   readonly cardsPerAccount: Float64Array;
   readonly depositChecking: Uint8Array;
-  readonly feeHouseLevel: number;
+  readonly feeMarket: number;
+  readonly checkingNib: Float64Array;
   /**
    * Deposits raised in Treasury (08 §6). `depositFunding`: by product, true where its money is
    * raised there and not by a branch. `depositCollateral`: by product, the worth of securities
@@ -708,7 +710,12 @@ export function buildCatalog(config: BankConfig): Catalog {
     feeFamilyOf,
     cardsPerAccount,
     depositChecking: Uint8Array.from(config.depositProducts, (p) => (p.source === 'customers' && fees.checkingKinds.includes(p.type) ? 1 : 0)),
-    feeHouseLevel: fees.levels.findIndex((level) => level.id === fees.houseLevel),
+    feeMarket: fees.presets.findIndex((preset) => preset.id === fees.market),
+    checkingNib: Float64Array.from(depositSegments, (_, s) => {
+      const nib = segmentLines[s * depositKinds.length + depositKinds.indexOf('nib')] ?? 0;
+      const paying = segmentLines[s * depositKinds.length + depositKinds.indexOf('ib_transaction')] ?? 0;
+      return nib + paying > 0 ? nib / (nib + paying) : 0;
+    }),
     depositFunding: config.depositProducts.map((p) => p.offered.through === 'funding'),
     depositCollateral: Float64Array.from(config.depositProducts, (p) => p.collateralRequired ?? 0),
     certificates,

@@ -275,7 +275,7 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
   whole('interest receivable on securities', [securities.accrued]);
   whole('overnight borrowing', [bank.borrowed]);
   whole('accrued deposit insurance', [bank.assessmentAccrued]);
-  whole('a month’s fees on deposits', [...bank.fees.serviceCharges, bank.fees.interchange, bank.fees.cardCosts, bank.fees.networkFees]);
+  whole('a month’s fees on deposits', [...bank.fees.serviceCharges, bank.fees.interchange, bank.fees.cardCosts, bank.fees.networkFees, bank.fees.reimbursed, bank.fees.bonuses, bank.fees.features]);
 
   // Deposit insurance and taxes.
   const { tax } = bank;

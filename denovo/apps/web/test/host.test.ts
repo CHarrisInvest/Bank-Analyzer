@@ -335,7 +335,7 @@ describe('engine host', () => {
     // Membership is an application, decided in its months: until then the advance asked for is refused (10 §7).
     expect(host.funding().homeLoanBank).toMatchObject({ member: false, joining: true, term: 0 });
     expect(host.funding().limits.find((limit) => limit.id === 'liquidity')?.limit).toBe(0.2);
-    expect(host.deposits().fees.families.find((family) => family.id === 'household')).toMatchObject({ level: 'high', levelInForce: 'high' });
+    expect(host.deposits().fees.families.find((family) => family.id === 'household')).toMatchObject({ preset: 'high', presetInForce: 'high' });
     expect(host.decisions().policies.depositPricing).toMatchObject({ posture: { savings: 'top' }, newMoneyOnly: true });
     expect(host.securities().lots.some((lot) => lot.monthsLeft === 23)).toBe(true);
     // Decided on its odds: a sound bank is nearly always admitted, and this seed's draw is one of the few that is not; the bank no longer means to join.

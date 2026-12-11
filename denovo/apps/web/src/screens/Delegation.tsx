@@ -17,7 +17,7 @@ const MODES = [
 ] as const;
 
 const AREA_PAGES: Record<DecisionArea, { href: string; covers: string }> = {
-  depositPricing: { href: '#/play/deposits/rates', covers: 'The rate paid on every deposit account, placed among what the banks of its markets pay, and the fees on its accounts.' },
+  depositPricing: { href: '#/play/deposits/rates', covers: 'The rate paid on every deposit account, placed among what the banks of its markets pay. The fees on its accounts are yours to set in every mode.' },
   loanPricing: { href: '#/play/lending/pricing', covers: 'Pricing against other lenders, credit standards, the term sheet and the most taken of each credit tier, by loan type.' },
   securities: { href: '#/play/treasury/securities', covers: 'What spare cash is invested in, inside the investment policy.' },
   funding: { href: '#/play/treasury/funding', covers: 'The least cash the bank keeps, what spare cash does, the order it turns to its lenders in, and what is done to stay inside the board’s limits on liquidity.' },

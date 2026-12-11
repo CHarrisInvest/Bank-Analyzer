@@ -520,13 +520,14 @@
       "risks": "An account that is stopped takes no new money. Its certificates are paid out as they come due and its other balances drift away."
     },
     "feeLevel": {
-      "what": "How much this kind of checking account is charged, from nothing to high: monthly and overdraft charges for households, account analysis for businesses.",
+      "what": "The fee schedule of this kind of checking account, from no fees to high: monthly charges and their waivers, overdraft and returned-item fees with their limit, daily cap and de minimis amount for households; monthly charges and account analysis, less its earnings credit, for businesses. Medium is what the market’s banks charge.",
       "affects": [
         "Service charges on deposit accounts",
+        "Customer satisfaction",
         "Customers who leave",
         "New customers"
       ],
-      "risks": "High fees earn more on each account and cost accounts: more customers leave each month and fewer new ones come, so the income fades as the accounts do."
+      "risks": "High fees earn more on each account and cost customers’ satisfaction, overdraft fees over the market’s most of all: as it falls more customers leave each month, across all their accounts, and fewer new ones come, so the income fades as the accounts do."
     },
     "investMethod": {
       "what": "How the rule chooses maturities: everything at one maturity, spread over a ladder so that some comes due every few months, or at whatever maturity brings the whole portfolio toward a duration.",
