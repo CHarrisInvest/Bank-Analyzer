@@ -7880,7 +7880,10 @@ games of five years beside it: fees at High and at None, every feature with ATM 
 
 Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that adds this entry: `pnpm verify`, 11 of 11 steps: 1,586 unit tests, 40
 browser tests. The first two runs failed the forecast's speed test under the chain's load (alone, a forecast takes what it did; below) and
-the first the ten-year game's budget for a forecast, which a trim of what the forecast does not read brought back under it.
+the first the ten-year game's budget for a forecast, which a trim of what the forecast does not read brought back under it. On GitHub
+the forecast's speed test failed twice (226 and 177 ms against 150) on slower runners, the forecast here no slower than the commit
+before's; two commits made it cheaper, bit for bit the same (a schedule's annuity reckoned once in a loan's average life, and the arrays
+new loans' returns are read in made once), and the checks passed for `b242c58`.
 Nothing in the data pipeline changed: the seeds carry each bank's marketing over assets, and the county features the households. Saves are
 version 51. No screen was added (`CLAUDE.md` §8.11); Home has the words for one more alert and the change list for marketing's lines. Begun
 on the owner's word (2026-12-11: "Start stage five. Handle decisions as recommended for them").
