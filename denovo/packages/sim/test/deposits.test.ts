@@ -343,8 +343,10 @@ describe('pricing beyond one rate', () => {
     expect(commercial?.newMoney).toBeCloseTo(0.01 * (catalog.segmentLines[segment('commercial') * K + kind('mmda')] as number), 12);
     // Savers split their new money between savings, which is not promoted, and money market accounts, which are.
     expect(told[segment('consumerSavings')]?.newMoney).toBeCloseTo(0.01 * (catalog.segmentLines[segment('consumerSavings') * K + kind('mmda')] as number), 12);
-    expect(told[segment('consumerTransaction')]).toEqual({ rateShare: 0, attrition: 1, matched: 0, newMoney: 0, appeal: 1 });
-    expect(segmentTerms(catalog, deposits, plainDepositTerms(catalog), weights, [])[segment('consumerSavings')]).toEqual({ rateShare: 0, attrition: 1, matched: 0, newMoney: 0, appeal: 1 });
+    // What customers add is the customers' (`game/customers.ts`): plain here.
+    const plain = { rateShare: 0, attrition: 1, matched: 0, newMoney: 0, appeal: 1, sensitivity: 1, bring: 0, bringBase: 0 };
+    expect(told[segment('consumerTransaction')]).toEqual(plain);
+    expect(segmentTerms(catalog, deposits, plainDepositTerms(catalog), weights, [])[segment('consumerSavings')]).toEqual(plain);
   });
 });
 

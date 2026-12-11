@@ -425,6 +425,7 @@ export { creditQualityView, vintagesView, type CreditDriverView, type CreditProd
 export { allowanceBasis } from './game/credit';
 export { lendingView, type LendingProductView, type LendingView, type LoanReturnView, type LoanTermView } from './game/lending-views';
 export { commissionOn, countyWageIndex, createStaffState, openStaffMonth, staffVolumes, type StaffAdded, depositAccountCount, familiesLentIn, functionPay, januaryRaise, lendingCapacityOf, requiredLenders, requiredStaff, rolePay, staffStateProblem, staffView, type StaffState, type StaffView, type StaffVolumes } from './game/staffing';
+export { attritionByCustomers, createCustomersState, customersStateProblem, customersView, customerTerms, holdersOf, loanBring, offeredHoldings, primaryCardSpending, recordCustomers, relationshipEffects, type CustomerMonth, type CustomersState, type CustomersView } from './game/customers';
 export { boardFees, backOfficeQuality, COST_PARTS, createOperationsState, crowding, headOfficePeople, inHousePeople, officeYear, operationsMonth, operationsStaff, operationsStateProblem, operationsView, outsourcedFee, spaceIndex, type CostPart, type OperationsState, type OperationsView } from './game/operations';
 export { defaultLoanTerms } from './game/decisions';
 export { cohortCpr, cprOf, prepaySpeeds, turnoverMultiple } from './bank/prepayment';

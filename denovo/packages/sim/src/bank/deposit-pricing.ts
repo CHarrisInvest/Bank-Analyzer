@@ -82,6 +82,10 @@ export interface SegmentTerms {
   matched: number;
   newMoney: number;
   appeal: number;
+  /** What the bank's customers add (`game/customers.ts`): what multiplies how hard a rate gap speeds the leaving of their money, the money they bring this month, dollars, and the bank's balances in the segment across its counties, dollars, that it is shared over. */
+  sensitivity: number;
+  bring: number;
+  bringBase: number;
 }
 
 /**
@@ -117,7 +121,7 @@ export function segmentTerms(catalog: Catalog, book: DepositBook, terms: Deposit
       promoted[k] = (promoted[k] as number) + weight * (terms.promoAdd[i] as number);
     });
     for (let k = 0; k < K; k++) if ((drawn[k] as number) > 0) newMoney += (catalog.segmentLines[s * K + k] as number) * ((promoted[k] as number) / (drawn[k] as number));
-    const entry = (out[s] ??= { rateShare: 0, attrition: 1, matched: 0, newMoney: 0, appeal: 1 });
+    const entry = (out[s] ??= { rateShare: 0, attrition: 1, matched: 0, newMoney: 0, appeal: 1, sensitivity: 1, bring: 0, bringBase: 0 });
     const family = catalog.feeFamilyOf[s] as number;
     const fees = family >= 0 ? catalog.config.fees.families[family]?.levels[feeLevels ? (feeLevels[family] as number) : catalog.feeHouseLevel] : undefined;
     entry.rateShare = held > 0 ? Math.min(1, forRate / held) : 0;
@@ -126,6 +130,9 @@ export function segmentTerms(catalog: Catalog, book: DepositBook, terms: Deposit
     entry.matched = terms.exceptionPricing ? (catalog.exceptionMatched[s] as number) : 0;
     entry.newMoney = newMoney;
     entry.appeal = fees ? fees.appeal : 1;
+    entry.sensitivity = 1;
+    entry.bring = 0;
+    entry.bringBase = 0;
   }
   return out;
 }

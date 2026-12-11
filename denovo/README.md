@@ -19,7 +19,9 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel fo
                   # bank's people by function, its lenders and their pay (--posture, --freeze and
                   # --lenders set its staffing), --costs for a line each year on its operating costs by
                   # line over its average assets, its efficiency ratio and what each part of what it runs
-                  # on costs (--back-office names the functions it runs in-house), --program and --dispose for the
+                  # on costs (--back-office names the functions it runs in-house), --customers for a line each
+                  # year on its customers by kind, products each, the primary share, won, lost and sold, what
+                  # relationships do and what one is worth, --program and --dispose for the
                   # modification program and how property taken is sold, --sell for the share of
                   # mortgages made to be sold, --apply for government lending approvals, --partners
                   # for lending partners, --buy for parts of other banks' loans, --patch for any

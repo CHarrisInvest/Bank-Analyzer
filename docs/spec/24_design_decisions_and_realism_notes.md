@@ -7753,3 +7753,64 @@ and 3.17%), under $100 million 1.54%; 0.28%; 0.99% (2.84%, 2.33% and 3.59%).
 | A bank in Auglaize County, OH (housing at 0.54 of the nation's price): the quarter to June 2029; costs and premises at $100M | -$0.14M; 3.29% and 0.37% | -$0.13M; 3.08% and 0.18% |
 | A month, turn about; a forecast; a preview; the save | 249 and 254 ms; 112 and 115 ms; 129 and 124 ms; 24.7 MB | 249 and 247 ms; 99 and 115 ms; 126 and 115 ms; 24.7 MB |
 | The ten-year game's last hash | `471feef0a0daea21` | `3928ddd54b3f0d98` |
+
+### 2026-12-11 — Phase 7 stage 3: customers (`11_customers_satisfaction_marketing.md` §1, §1.1, §2.3; `07_lending_and_credit.md` §3.3; `OWNER_DECISIONS.md` 4.11.3, 5.7.13, 7.P3)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that adds this entry: `pnpm verify`, 11 of 11 steps: 1,549 unit tests, 40
+browser tests. The first run failed two steps: the forecast's speed test under the chain's load (alone, a forecast takes what it did,
+the customers' step nothing measurable), and the forced runs, where the bank built to the pattern of 2023 survived (below). Nothing in
+the data pipeline changed. Saves are version 49. No screen was added (`CLAUDE.md` §8.11); the term sheet on Lending >
+Pricing and standards lists one more term for business loans. Done in the session that did stage 2, on the owner's word
+(2026-12-11: "Continue to stage 3 in this session, this one time").
+
+**What was built.**
+
+- **Customers counted** (`customers/customers.json`, `game/customers.ts`): households, wealthy households, small businesses, larger
+  businesses and local governments, with what each kind holds (checking, savings, certificates, a loan of each kind), read from the
+  bank's balances each month; products per customer follow the month's flows (a new customer comes with its products at opening, one
+  who leaves takes all of them, a product sold adds one); the share for whom the bank is primary rises with products held.
+- **Cross-sell**: what each kind lacks of what the bank offers it is sold at the kind's pace, times the bank's capacity to sell (its
+  branch staff against its retail customers, its business lenders against its business customers).
+- **What customers bring**: the accounts sold, and the checking money a business borrower keeps where its terms require it, are drawn
+  from the bank's counties' money in motion by its pull, at the market's price, never more than half of what moves; the loans they
+  want are asked of it the same way (`markets/guest.ts`, `pullFor`). The markets still tie.
+- **What relationships do**: products per customer against a reference slow how fast the kind's money leaves and soften what a rate
+  gap does to it; primary customers slow it more and spend more on the bank's debit cards. A bank outside the county markets counts
+  its customers and has its attrition slowed; nothing is drawn for it.
+- **A deposit relationship** on the term sheet of business loans (5.7.13 answered): none, an operating account or a compensating
+  balance, trading applications for checking money and a little less default.
+- **Read model and tools**: `engine.customers` (each kind's count, holdings, products each, primary share, won, lost and sold, attrition,
+  capacity, what relationships do, a customer's margin and value; by county beside the other banks', read from their balances: 7.P3);
+  `pnpm sim:run --customers`.
+
+**Deviations and what was left out.**
+
+- Satisfaction's part in cross-sell and attrition is stage 4's, CRM and marketing's stage 5's, the platforms' stage 6's; primary
+  customers' larger checking balances wait for stage 4's features (direct deposit). Nothing is kept by age band or digital adoption.
+- A customer's value reads the margin of its balances, not its fees, which stage 4 gives schedules.
+- Figures changed after the first games (`CLAUDE.md` §8.3): the reference of products per customer is 1.6, not 1.8, where a bank of
+  a few years settles (at 1.8 every ordinary bank's money left a tenth faster than the markets are fitted to); and businesses are sold
+  deposit accounts at a third to a half of the first pace, lowered twice: their accounts at those segments' average balances ($1.2
+  million, $45,000) first drew a fifth of a new bank's deposits a year from a few dozen borrowers, and then grew the bank built to the
+  pattern of 2023 a seventh before rates rose, so that its run began earlier and milder and it survived (the chain's check).
+- What customers bring comes for the rate in the share the rest does (counted as relationship money, it steadied the pattern bank's
+  depositors), and nothing is brought to a bank being run on.
+- The test that a bank priced by policy turns away fewer loans than one run by hand now holds it to three fifths, not half: the money
+  the hand-run bank's customers bring funds more of its loans.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 7.3.1 to 7.3.9; 7.3.7 answers 4.11.3 again and is the first to read).
+The judgment figures are in `customers/customers.json` and the term's in `credit/funnel.json`.
+
+**Measured.** The ten-year game (seed DE-NOVO) and three others beside the commit before (`e1d2a7a`, stage 2 merged) on this machine.
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 11 of 11 at stage 2 (1,537 unit tests) | 11 of 11: 1,549 unit tests, 40 browser tests; every calibration as before |
+| The forced runs' bank built to the pattern | equity 9.2% of assets, run from May 2032, closed for liquidity | 8.9%, run from May 2032, closed for liquidity |
+| The ten-year game: the quarter to June 2029; assets, loans, deposits, equity at ten years | $0.11M; $201.6M, $97.6M, $163.9M, $37.2M | $0.12M; $227.5M, $120.2M, $189.1M, $37.8M |
+| Its customers at ten years: households; small businesses; products each; primary | | 5,718; 509; 1.52; 43% of households |
+| A commercial bank: the quarter to June 2029; assets at ten years | $0.07M; $195.7M | $0.03M; $284.0M |
+| A bank in Auglaize County, OH: the quarter to June 2029; assets at ten years | -$0.13M; $102.2M | -$0.13M; $104.7M |
+| A commercial bank priced by hand, five years: none against compensating balances on its business loans (loans; deposits; larger and small businesses' share of them; the quarter to June 2029) | $74.1M; $90.7M; 40%; $0.06M | $61.6M; $87.9M; 48%; $0.13M |
+| A month, turn about; a forecast; a preview; the save | 285 and 285 ms; 120 and 109 ms; 124 and 146 ms; 24.7 MB | 271 and 277 ms; 125 and 121 ms; 128 and 142 ms; 24.7 MB; a forecast alone, three runs each turn about, 118 ms against 113, and with the customers' step left out of it 108 against 107 |
+| The ten-year game's last hash | `3928ddd54b3f0d98` | `5d8b2ea4dae4e329` |

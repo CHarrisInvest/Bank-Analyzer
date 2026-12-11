@@ -113,6 +113,8 @@ export interface MonthWork {
   readonly hold: MonthHold;
   /** The loan officers' commission on what the bank's own lenders closed this month, cents: set as the month lends, paid with its costs. */
   commission: number;
+  /** By loan product: what the bank's own lenders closed this month as far as it had the money, cents (its customers' new loans). */
+  readonly ownClosed: Float64Array;
 }
 
 export function createMonthWork(parts: EngineParts): MonthWork {
@@ -146,6 +148,7 @@ export function createMonthWork(parts: EngineParts): MonthWork {
     hedgeable: null,
     hold: noHold(),
     commission: 0,
+    ownClosed: new Float64Array(catalog.loans.length),
   };
 }
 

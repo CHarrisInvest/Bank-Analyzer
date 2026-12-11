@@ -1,0 +1,570 @@
+/**
+ * Customers (11_customers_satisfaction_marketing.md §1, §1.1; OWNER_DECISIONS.md 7.P3): the
+ * player's bank's households and businesses, counted and not kept one by one. What each kind holds
+ * is read from the bank's balances every month (each kind of deposit account at its segment's
+ * average balance, each loan at a typical loan of its kind); how many products each customer holds
+ * follows the month's flows: a new customer comes with its products at opening, one who leaves
+ * takes all of them, and a product sold to an existing customer adds one. The counts by county are
+ * the bank's, split as its balances are.
+ *
+ * Its customers matter to the rest of the bank three ways. Relationships slow how fast their money
+ * leaves and soften what a rate gap does to it (`customerTerms`), and those for whom the bank is
+ * the primary bank spend more on their cards. What the bank sells its customers, and the checking
+ * money its business borrowers keep where their terms require it (07 §3.3; 5.7.13), is money its
+ * customers bring: drawn from its counties' money in motion by the bank's pull, as every other
+ * dollar is (`markets/guest.ts`), so that the markets still tie. A bank outside the county markets
+ * counts its customers, and their relationships slow attrition, but nothing is drawn for it.
+ */
+import { CUSTOMER_KINDS, DEPOSIT_HOLDINGS, HOLDINGS, LOAN_FAMILIES, STAFFED_FUNCTIONS, type CustomerKind, type Holding } from '@denovo/config';
+import type { Catalog } from '../bank/catalog';
+import { noTermEffects, termEffects } from '../bank/demand';
+import type { DepositBook } from '../bank/deposit-book';
+import type { SegmentTerms } from '../bank/deposit-pricing';
+import { loanBalances } from '../bank/loan-book';
+import { pow } from '../core/dmath';
+import { MONTHS_PER_YEAR } from '../core/time';
+import type { Guest } from '../markets/guest';
+import type { MarketModel } from '../markets/model';
+import type { PlayerDecisions } from './decisions';
+import type { FranchiseModel } from './franchise';
+import type { GameState } from './state';
+
+const CENTS = 100;
+const K = CUSTOMER_KINDS.length;
+const H = HOLDINGS.length;
+const D = DEPOSIT_HOLDINGS.length;
+const CHECKING = HOLDINGS.indexOf('checking');
+const BRANCHES = STAFFED_FUNCTIONS.indexOf('branches');
+/** The kinds of loan business lenders make: their people sell to business customers. */
+const BUSINESS_LOANS: readonly (typeof LOAN_FAMILIES)[number][] = ['commercial', 'cre', 'ag', 'specialty'];
+
+export interface CustomersState {
+  /** By kind (`CUSTOMER_KINDS`): customers at the last month end; products each holds on average; the share for whom the bank is the primary bank. */
+  count: Float64Array;
+  products: Float64Array;
+  primary: Float64Array;
+  /** Kind × holding (`HOLDINGS`): customers holding each kind of product at the last month end. */
+  holders: Float64Array;
+  /** Kind × holding: sold to existing customers at the last month end, their accounts to open this month. */
+  sold: Float64Array;
+  /** By deposit segment of the catalog: the money the bank's customers bring this month, dollars; by kind of loan, the loans they ask for. */
+  bringDeposits: Float64Array;
+  bringLoans: Float64Array;
+  /** By kind: how well the bank could sell to them last month, as a multiple of full pace. */
+  capacity: Float64Array;
+  /** By kind: customers won and lost this month. */
+  won: Float64Array;
+  lost: Float64Array;
+  /** Kind × month: the last twelve months' won and lost; `at` is the month the next record takes, `months` how many are kept. */
+  wonYear: Float64Array;
+  lostYear: Float64Array;
+  at: number;
+  months: number;
+}
+
+export function createCustomersState(catalog: Catalog): CustomersState {
+  return {
+    count: new Float64Array(K),
+    products: new Float64Array(K),
+    primary: new Float64Array(K),
+    holders: new Float64Array(K * H),
+    sold: new Float64Array(K * H),
+    bringDeposits: new Float64Array(catalog.depositSegments.length),
+    bringLoans: new Float64Array(LOAN_FAMILIES.length),
+    capacity: new Float64Array(K).fill(1),
+    won: new Float64Array(K),
+    lost: new Float64Array(K),
+    wonYear: new Float64Array(K * MONTHS_PER_YEAR),
+    lostYear: new Float64Array(K * MONTHS_PER_YEAR),
+    at: 0,
+    months: 0,
+  };
+}
+
+export function customersStateProblem(catalog: Catalog, state: CustomersState | undefined): string | null {
+  if (!state || typeof state !== 'object') return 'this save keeps no record of the bank’s customers';
+  const fresh = createCustomersState(catalog);
+  const arrays = ['count', 'products', 'primary', 'holders', 'sold', 'bringDeposits', 'bringLoans', 'capacity', 'won', 'lost', 'wonYear', 'lostYear'] as const;
+  if (arrays.some((key) => !(state[key] instanceof Float64Array) || state[key].length !== fresh[key].length)) return 'this save was made with customers of another shape';
+  if (!Number.isInteger(state.at) || state.at < 0 || state.at >= MONTHS_PER_YEAR || !Number.isInteger(state.months) || state.months < 0 || state.months > MONTHS_PER_YEAR) return 'the bank’s record of its customers is not valid';
+  return null;
+}
+
+/** How the catalog's deposits and loans meet the kinds of customer. Derived once per catalog. */
+interface CustomerMap {
+  /** By deposit segment: its kind of customer, -1 for one no customer of the markets holds (wholesale money). */
+  readonly kindOfSegment: Int32Array;
+  /** By deposit segment: the kind of account its money is counted in for its kind (households keep one segment for each), -1 for every kind. */
+  readonly holdingOfSegment: Int32Array;
+  /** By deposit product: the kind of account it is, -1 for money raised in Treasury. */
+  readonly depositHolding: Int32Array;
+  /** By loan product: the kind of customer whose loan it is and its holding, -1 for a partner's or a part bought. */
+  readonly loanKind: Int32Array;
+  readonly loanHolding: Int32Array;
+  /** Kind × deposit holding: the segment that kind's money of that kind of account is kept in. */
+  readonly segmentOf: Int32Array;
+}
+
+const maps = new WeakMap<Catalog, CustomerMap>();
+
+function customerMap(catalog: Catalog): CustomerMap {
+  const known = maps.get(catalog);
+  if (known) return known;
+  const config = catalog.config.customers;
+  const segmentIds = catalog.depositSegments.map((segment) => segment.id);
+  const kindOfSegment = new Int32Array(segmentIds.length).fill(-1);
+  const holdingOfSegment = new Int32Array(segmentIds.length).fill(-1);
+  const segmentOf = new Int32Array(K * D).fill(-1);
+  CUSTOMER_KINDS.forEach((kind, c) => {
+    const segments = config.kinds[kind].segments;
+    const distinct = new Set(Object.values(segments)).size > 1;
+    DEPOSIT_HOLDINGS.forEach((holding, h) => {
+      const s = segmentIds.indexOf(segments[holding]);
+      if (s < 0 || s >= catalog.marketSegments) throw new RangeError(`customers/customers.json: ${kind} keeps ${holding} in ${segments[holding]}, which is no segment of the county markets`);
+      segmentOf[c * D + h] = s;
+      kindOfSegment[s] = c;
+      if (distinct) holdingOfSegment[s] = h;
+    });
+  });
+  const depositHolding = Int32Array.from(catalog.deposits, (product) => (product.source === 'customers' ? DEPOSIT_HOLDINGS.indexOf(config.depositHoldings[product.type]) : -1));
+  const loanKind = new Int32Array(catalog.loans.length).fill(-1);
+  const loanHolding = new Int32Array(catalog.loans.length).fill(-1);
+  catalog.loans.forEach((product, i) => {
+    if (product.offered.through !== 'lending' && product.offered.through !== 'business') return;
+    loanKind[i] = CUSTOMER_KINDS.findIndex((kind) => (config.kinds[kind].loanSegments as readonly string[]).includes(product.segment));
+    loanHolding[i] = HOLDINGS.indexOf(product.family);
+  });
+  const made = { kindOfSegment, holdingOfSegment, depositHolding, loanKind, loanHolding, segmentOf };
+  maps.set(catalog, made);
+  return made;
+}
+
+/** By deposit segment: its average account, dollars of the bank's opening. */
+const averageBalance = (catalog: Catalog, s: number): number => catalog.depositSegments[s]?.averageBalance ?? 1;
+
+/**
+ * Kind × holding: the customers holding each kind of product, read from the bank's balances in
+ * dollars of its opening (`prices` deflates them): a deposit account at its segment's average
+ * balance, a loan at a typical loan of its kind, so many to a customer who holds that kind.
+ */
+export function holdersOf(catalog: Catalog, deposits: DepositBook, loans: Float64Array, prices: number, out: Float64Array = new Float64Array(K * H)): Float64Array {
+  const config = catalog.config.customers;
+  const map = customerMap(catalog);
+  const S = catalog.depositSegments.length;
+  out.fill(0);
+  catalog.deposits.forEach((_, i) => {
+    const h = map.depositHolding[i] as number;
+    if (h < 0) return;
+    const perHolder = config.accountsPerHolder[HOLDINGS[h] as Holding];
+    for (let s = 0; s < catalog.marketSegments; s++) {
+      const c = map.kindOfSegment[s] as number;
+      if (c < 0) continue;
+      const balance = (deposits.segmentBalance[i * S + s] as number) / CENTS / prices;
+      out[c * H + h] = (out[c * H + h] as number) + balance / averageBalance(catalog, s) / perHolder;
+    }
+  });
+  catalog.loans.forEach((_, i) => {
+    const c = map.loanKind[i] as number;
+    const h = map.loanHolding[i] as number;
+    if (c < 0 || h < 0) return;
+    const family = HOLDINGS[h] as (typeof LOAN_FAMILIES)[number];
+    out[c * H + h] = (out[c * H + h] as number) + (loans[i] as number) / CENTS / prices / config.averageLoan[family] / config.accountsPerHolder[family];
+  });
+  return out;
+}
+
+/** Kind × holding: the holders the month's new money and loans come to (`inflow` by deposit product × segment, `closed` by loan product, cents), in dollars of the bank's opening. */
+function newHolders(catalog: Catalog, inflow: ArrayLike<number>, closed: ArrayLike<number>, prices: number, out: Float64Array): Float64Array {
+  const config = catalog.config.customers;
+  const map = customerMap(catalog);
+  const S = catalog.depositSegments.length;
+  out.fill(0);
+  catalog.deposits.forEach((_, i) => {
+    const h = map.depositHolding[i] as number;
+    if (h < 0) return;
+    const perHolder = config.accountsPerHolder[HOLDINGS[h] as Holding];
+    for (let s = 0; s < catalog.marketSegments; s++) {
+      const c = map.kindOfSegment[s] as number;
+      if (c >= 0) out[c * H + h] = (out[c * H + h] as number) + (inflow[i * S + s] as number) / CENTS / prices / averageBalance(catalog, s) / perHolder;
+    }
+  });
+  catalog.loans.forEach((_, i) => {
+    const c = map.loanKind[i] as number;
+    const h = map.loanHolding[i] as number;
+    if (c < 0 || h < 0) return;
+    const family = HOLDINGS[h] as (typeof LOAN_FAMILIES)[number];
+    out[c * H + h] = (out[c * H + h] as number) + (closed[i] as number) / CENTS / prices / config.averageLoan[family] / config.accountsPerHolder[family];
+  });
+  return out;
+}
+
+/** Kind × holding: true where the bank offers the kind of customer that kind of product (a deposit product for its segment, or a loan its own lenders make for it). */
+export function offeredHoldings(catalog: Catalog, decided: Pick<PlayerDecisions, 'depositOffered' | 'loanOffered'>): boolean[] {
+  const map = customerMap(catalog);
+  const S = catalog.depositSegments.length;
+  const out = new Array<boolean>(K * H).fill(false);
+  catalog.deposits.forEach((_, i) => {
+    const h = map.depositHolding[i] as number;
+    if (h < 0 || decided.depositOffered[i] === false) return;
+    for (let c = 0; c < K; c++) if (catalog.depositServes[i * S + (map.segmentOf[c * D + h] as number)]) out[c * H + h] = true;
+  });
+  catalog.loans.forEach((_, i) => {
+    const c = map.loanKind[i] as number;
+    const h = map.loanHolding[i] as number;
+    if (c >= 0 && h >= 0 && decided.loanOffered[i] === true) out[c * H + h] = true;
+  });
+  return out;
+}
+
+/** By kind: how well the bank can sell to its customers, as a multiple of full pace: its branch staff against its retail customers, its business lenders against its business customers. */
+function sellingCapacity(catalog: Catalog, state: GameState, count: ArrayLike<number>, out: Float64Array): Float64Array {
+  const config = catalog.config.customers;
+  const { capacity } = config;
+  let retail = 0;
+  let business = 0;
+  CUSTOMER_KINDS.forEach((kind, c) => {
+    if (config.kinds[kind].coverage === 'branches') retail += count[c] as number;
+    else business += count[c] as number;
+  });
+  const bankers = state.staff.headcount[BRANCHES] as number;
+  let lenders = 0;
+  catalog.families.forEach((family, f) => {
+    if (BUSINESS_LOANS.includes(family)) lenders += state.staff.lenders[f] as number;
+  });
+  const pace = (have: number, customers: number, per: number) => (customers > 0 ? Math.min(capacity.highest, Math.max(capacity.lowest, pow(Math.max(have, 1e-9) / (customers / per), capacity.elasticity))) : capacity.highest);
+  const forRetail = pace(bankers, retail, capacity.perBanker);
+  const forBusiness = pace(lenders, business, capacity.perLender);
+  CUSTOMER_KINDS.forEach((kind, c) => (out[c] = config.kinds[kind].coverage === 'branches' ? forRetail : forBusiness));
+  return out;
+}
+
+/** What the month's customers are counted with: its new money by deposit product × segment and its own loans closed by product, cents; prices since the bank opened. */
+export interface CustomerMonth {
+  readonly inflow: ArrayLike<number>;
+  readonly closed: ArrayLike<number>;
+  readonly prices: number;
+}
+
+/**
+ * Month end: the customers holding each kind of product are read from the books; those won came
+ * with new accounts that were not sold to existing customers, at the products a new customer
+ * opens with; those lost closed their accounts, all their products with them. Products per
+ * customer follow; the bank is primary to more of them as they hold more. Then what is sold for
+ * the coming month: to each kind of customer, of what the bank offers them and they lack, at the
+ * kind's pace and the bank's capacity to sell; with the checking money its business borrowers keep
+ * where their terms require it. What they will bring is reckoned in dollars of the month.
+ */
+export function recordCustomers(catalog: Catalog, state: GameState, decided: Pick<PlayerDecisions, 'depositOffered' | 'loanOffered' | 'loanTerms'>, month: CustomerMonth): void {
+  const config = catalog.config.customers;
+  const customers = state.customers;
+  const map = customerMap(catalog);
+  const loans = new Float64Array(catalog.loans.length);
+  loanBalances(state.bank.loans, loans);
+  const now = holdersOf(catalog, state.bank.deposits, loans, month.prices);
+  const opened = newHolders(catalog, month.inflow, month.closed, month.prices, new Float64Array(K * H));
+  const slot = customers.at;
+  CUSTOMER_KINDS.forEach((kind, c) => {
+    const entry = config.kinds[kind];
+    let held = 0;
+    let most = 0;
+    let fresh = 0;
+    let closed = 0;
+    let sold = 0;
+    for (let h = 0; h < H; h++) {
+      const at = c * H + h;
+      held += now[at] as number;
+      most = Math.max(most, now[at] as number);
+      fresh += opened[at] as number;
+      sold += customers.sold[at] as number;
+      closed += Math.max(0, (customers.holders[at] as number) + (opened[at] as number) - (now[at] as number));
+    }
+    const before = customers.count[c] as number;
+    const products = (customers.products[c] as number) > 0 ? (customers.products[c] as number) : entry.atOpening;
+    const crossed = Math.min(fresh, sold);
+    const won = Math.max(0, fresh - crossed) / entry.atOpening;
+    const lost = Math.min(before, closed / products);
+    const kept = before - lost;
+    const after = kept + won;
+    const each = after > 0 ? Math.min(config.mostProducts, Math.max(1, (products * kept + entry.atOpening * won + crossed) / after)) : entry.atOpening;
+    const count = held > 0 ? Math.max(most, held / each) : 0;
+    customers.count[c] = count;
+    customers.products[c] = each;
+    const checking = now[c * H + CHECKING] as number;
+    customers.primary[c] = count > 0 ? Math.min(config.relationship.mostPrimary, checking / count, entry.primary.base + entry.primary.perProduct * (each - 1)) : 0;
+    customers.won[c] = won;
+    customers.lost[c] = lost;
+    customers.wonYear[c * MONTHS_PER_YEAR + slot] = won;
+    customers.lostYear[c * MONTHS_PER_YEAR + slot] = lost;
+  });
+  customers.holders.set(now);
+  customers.at = (slot + 1) % MONTHS_PER_YEAR;
+  customers.months = Math.min(MONTHS_PER_YEAR, customers.months + 1);
+
+  // What is sold for the coming month, and what it will bring.
+  const capacity = sellingCapacity(catalog, state, customers.count, customers.capacity);
+  const offered = offeredHoldings(catalog, decided);
+  customers.sold.fill(0);
+  customers.bringDeposits.fill(0);
+  customers.bringLoans.fill(0);
+  CUSTOMER_KINDS.forEach((kind, c) => {
+    const entry = config.kinds[kind];
+    if ((customers.products[c] as number) >= config.mostProducts) return;
+    HOLDINGS.forEach((holding, h) => {
+      if (!offered[c * H + h]) return;
+      const lacking = Math.max(0, (customers.count[c] as number) - (now[c * H + h] as number));
+      const sold = lacking * entry.crossSell[holding] * (capacity[c] as number);
+      customers.sold[c * H + h] = sold;
+      const accounts = sold * config.accountsPerHolder[holding];
+      if (h < D) {
+        const s = map.segmentOf[c * D + h] as number;
+        customers.bringDeposits[s] = (customers.bringDeposits[s] as number) + accounts * averageBalance(catalog, s) * month.prices;
+      } else {
+        const f = h - D;
+        customers.bringLoans[f] = (customers.bringLoans[f] as number) + accounts * config.averageLoan[holding as (typeof LOAN_FAMILIES)[number]] * month.prices;
+      }
+    });
+  });
+  // A business borrower whose terms require a deposit relationship brings its checking money with its loan.
+  const effects = noTermEffects();
+  catalog.loans.forEach((_, i) => {
+    const c = map.loanKind[i] as number;
+    const amount = month.closed[i] as number;
+    if (c < 0 || !(amount > 0)) return;
+    termEffects(catalog, i, decided.loanTerms, effects);
+    if (!(effects.depositShare > 0)) return;
+    const s = map.segmentOf[c * D + CHECKING] as number;
+    const kept = (amount / CENTS) * effects.depositShare;
+    customers.bringDeposits[s] = (customers.bringDeposits[s] as number) + kept;
+    // Its accounts, counted as every account is, are sold to a customer the bank has: it borrowed here.
+    customers.sold[c * H + CHECKING] = (customers.sold[c * H + CHECKING] as number) + kept / month.prices / averageBalance(catalog, s) / config.accountsPerHolder.checking;
+  });
+}
+
+/** By kind: what relationships do to how fast the kind's money leaves, and to how hard a rate gap speeds it; 1 where the bank has none of them yet. */
+export function relationshipEffects(catalog: Catalog, customers: CustomersState, c: number): { readonly attrition: number; readonly sensitivity: number } {
+  const r = catalog.config.customers.relationship;
+  if (!((customers.count[c] as number) > 0)) return { attrition: 1, sensitivity: 1 };
+  const ratio = (customers.products[c] as number) / r.reference;
+  const bound = (value: number) => Math.min(r.highest, Math.max(r.lowest, value));
+  const primary = Math.max(0, 1 - r.primaryAttrition * ((customers.primary[c] as number) - r.primaryReference));
+  return { attrition: bound(pow(ratio, -r.attrition) * primary), sensitivity: bound(pow(ratio, -r.sensitivity)) };
+}
+
+/**
+ * The bank's customers in what the clearing reads of each segment (`GuestTerms`): their
+ * relationships slow how fast its money leaves and soften what a rate gap does, and the money they
+ * bring this month is drawn by its pull, in each county as its balances there stand to the rest
+ * (`guest`, where the bank is in the county markets). No one brings money to a bank being run on
+ * (`running`).
+ */
+export function customerTerms(catalog: Catalog, customers: CustomersState, terms: SegmentTerms[], guest: Guest | null, running = false): SegmentTerms[] {
+  const map = customerMap(catalog);
+  const S = catalog.marketSegments;
+  for (let s = 0; s < S; s++) {
+    const entry = terms[s];
+    if (!entry) continue;
+    const c = map.kindOfSegment[s] as number;
+    const effects = c >= 0 ? relationshipEffects(catalog, customers, c) : { attrition: 1, sensitivity: 1 };
+    entry.attrition *= effects.attrition;
+    entry.sensitivity = effects.sensitivity;
+    entry.bring = guest && !running ? (customers.bringDeposits[s] as number) : 0;
+    let base = 0;
+    if (guest) for (let k = 0; k < guest.counties.length; k++) base += guest.deposits[k * S + s] as number;
+    entry.bringBase = base;
+  }
+  return terms;
+}
+
+/** By deposit segment: what relationships multiply attrition by, for a bank priced outside the county markets. */
+export function attritionByCustomers(catalog: Catalog, customers: CustomersState): Float64Array {
+  const map = customerMap(catalog);
+  return Float64Array.from(catalog.depositSegments, (_, s) => {
+    const c = map.kindOfSegment[s] as number;
+    return c >= 0 ? relationshipEffects(catalog, customers, c).attrition : 1;
+  });
+}
+
+/** By loan market: the loans the bank's customers ask of it this month, dollars, spread over the markets of each kind it lends in by what it holds in each (evenly where it holds none). */
+export function loanBring(customers: CustomersState, franchise: FranchiseModel, guest: Guest, postures: readonly (number | null)[]): Float64Array {
+  const M = franchise.loanMarkets;
+  const out = new Float64Array(M);
+  const held = new Float64Array(M);
+  for (let k = 0; k < guest.counties.length; k++) for (let m = 0; m < M; m++) held[m] = (held[m] as number) + (guest.loans[k * M + m] as number);
+  LOAN_FAMILIES.forEach((_, f) => {
+    const amount = customers.bringLoans[f] as number;
+    if (!(amount > 0)) return;
+    let total = 0;
+    let markets = 0;
+    for (let m = 0; m < M; m++) {
+      if (franchise.familyOf[m] !== f || postures[m] === null || postures[m] === undefined) continue;
+      total += held[m] as number;
+      markets += 1;
+    }
+    if (markets === 0) return;
+    for (let m = 0; m < M; m++) {
+      if (franchise.familyOf[m] !== f || postures[m] === null || postures[m] === undefined) continue;
+      out[m] = (out[m] as number) + (total > 0 ? (amount * (held[m] as number)) / total : amount / markets);
+    }
+  });
+  return out;
+}
+
+/** What multiplies purchases on the bank's debit cards: its retail customers for whom it is primary spend more on them. */
+export function primaryCardSpending(catalog: Catalog, customers: CustomersState): number {
+  const config = catalog.config.customers;
+  let checking = 0;
+  let primary = 0;
+  CUSTOMER_KINDS.forEach((kind, c) => {
+    if (config.kinds[kind].coverage !== 'branches') return;
+    checking += customers.count[c] as number;
+    primary += (customers.count[c] as number) * (customers.primary[c] as number);
+  });
+  if (!(checking > 0)) return 1;
+  return Math.max(0, 1 + config.relationship.primaryInterchange * (primary / checking - config.relationship.primaryReference));
+}
+
+/** Read model for Customers > Segments and households and Cross-sell (19 §3). Counts of customers; money in dollars of today. */
+export interface CustomersView {
+  readonly kinds: readonly {
+    readonly id: CustomerKind;
+    readonly name: string;
+    readonly customers: number;
+    readonly productsEach: number;
+    readonly primaryShare: number;
+    /** By holding: customers holding it, and how many were sold it at the last month end; whether the bank offers it to them. */
+    readonly holdings: readonly { readonly id: Holding; readonly holders: number; readonly sold: number; readonly offered: boolean }[];
+    readonly wonMonth: number;
+    readonly lostMonth: number;
+    readonly wonYear: number;
+    readonly lostYear: number;
+    /** Customers lost over the last year, as a share of the customers there were. */
+    readonly attrition: number | null;
+    /** How well the bank can sell to them, as a multiple of full pace. */
+    readonly capacity: number;
+    /** What relationships multiply how fast their money leaves and how hard a rate gap speeds it. */
+    readonly attritionEffect: number;
+    readonly sensitivityEffect: number;
+    /** A customer's margin a year (its deposits' spread to the overnight rate, its loans' over it, less what its accounts cost to keep), and what one is worth over the years it stays. */
+    readonly marginEach: number | null;
+    readonly valueEach: number | null;
+  }[];
+  readonly total: { readonly customers: number; readonly productsEach: number | null };
+  /** The bank's counties: its customers there by kind, split as its balances are, and the other banks' there, read from their balances at each segment's average balance (7.P3); null outside the county markets. */
+  readonly counties: readonly { readonly county: number; readonly customers: readonly number[]; readonly others: readonly number[] }[] | null;
+  /** This month's money its customers bring, by kind, and the loans they ask for. */
+  readonly bring: { readonly deposits: readonly number[]; readonly loans: number };
+  readonly cardSpending: number;
+}
+
+export function customersView(catalog: Catalog, markets: MarketModel | null, state: GameState): CustomersView {
+  const config = catalog.config.customers;
+  const customers = state.customers;
+  const map = customerMap(catalog);
+  const S = catalog.depositSegments.length;
+  const decided = state.decisions ?? state.settings;
+  const offered = offeredHoldings(catalog, decided);
+  const book = state.bank.deposits;
+  const loans = new Float64Array(catalog.loans.length);
+  loanBalances(state.bank.loans, loans);
+  const fedFunds = state.rates.fedFunds;
+  // What each kind's balances earn the bank a year beside the overnight rate, dollars.
+  const margin = new Float64Array(K);
+  const accounts = new Float64Array(K);
+  catalog.deposits.forEach((_, i) => {
+    if ((map.depositHolding[i] as number) < 0) return;
+    const paid = (book.rate[i] as number) + (book.paidAdd[i] as number);
+    for (let s = 0; s < catalog.marketSegments; s++) {
+      const c = map.kindOfSegment[s] as number;
+      if (c < 0) continue;
+      const balance = (book.segmentBalance[i * S + s] as number) / CENTS;
+      margin[c] = (margin[c] as number) + balance * (fedFunds - paid);
+      accounts[c] = (accounts[c] as number) + balance / averageBalance(catalog, s) / state.staff.prices;
+    }
+  });
+  const grid = state.bank.loans.grid;
+  const perProduct = grid.tiers * grid.buckets;
+  catalog.loans.forEach((_, i) => {
+    const c = map.loanKind[i] as number;
+    if (c < 0) return;
+    let balance = 0;
+    let earned = 0;
+    for (let cell = i * perProduct; cell < (i + 1) * perProduct; cell++) {
+      balance += grid.balance[cell] as number;
+      earned += (grid.balance[cell] as number) * (grid.coupon[cell] as number);
+    }
+    margin[c] = (margin[c] as number) + (earned - balance * fedFunds) / CENTS;
+  });
+  // What an account costs to keep a year: the core's fee for it, its share of digital banking, its statements and postage.
+  const ops = catalog.config.operations;
+  const tier = ops.platforms.tier;
+  const growth = pow(1 + catalog.config.opex.annualGrowth, state.meta.monthIndex / MONTHS_PER_YEAR);
+  const perAccount = (ops.platforms.core[tier].perUnit * MONTHS_PER_YEAR + ops.platforms.digital[tier].perUnit * ops.platforms.usersPerAccount * MONTHS_PER_YEAR + ops.perAccount) * growth;
+  const sum = (list: Float64Array, c: number) => {
+    let total = 0;
+    for (let m = 0; m < MONTHS_PER_YEAR; m++) total += list[c * MONTHS_PER_YEAR + m] as number;
+    return total;
+  };
+  const kinds = CUSTOMER_KINDS.map((id, c) => {
+    const count = customers.count[c] as number;
+    const lostYear = sum(customers.lostYear, c);
+    const attrition = count > 0 && customers.months > 0 ? (lostYear * (MONTHS_PER_YEAR / customers.months)) / (count + lostYear / 2) : null;
+    const marginEach = count > 0 ? ((margin[c] as number) - (accounts[c] as number) * perAccount) / count : null;
+    const leaving = Math.max(config.value.leastAttrition, attrition ?? config.value.leastAttrition);
+    const effects = relationshipEffects(catalog, customers, c);
+    return {
+      id,
+      name: config.kinds[id].name,
+      customers: count,
+      productsEach: customers.products[c] as number,
+      primaryShare: customers.primary[c] as number,
+      holdings: HOLDINGS.map((holding, h) => ({ id: holding, holders: customers.holders[c * H + h] as number, sold: customers.sold[c * H + h] as number, offered: offered[c * H + h] === true })),
+      wonMonth: customers.won[c] as number,
+      lostMonth: customers.lost[c] as number,
+      wonYear: sum(customers.wonYear, c),
+      lostYear,
+      attrition,
+      capacity: customers.capacity[c] as number,
+      attritionEffect: effects.attrition,
+      sensitivityEffect: effects.sensitivity,
+      marginEach,
+      valueEach: marginEach === null ? null : marginEach / (leaving + config.value.discount),
+    };
+  });
+  const total = kinds.reduce((sumOf, entry) => sumOf + entry.customers, 0);
+  const products = kinds.reduce((sumOf, entry) => sumOf + entry.customers * entry.productsEach, 0);
+  return {
+    kinds,
+    total: { customers: total, productsEach: total > 0 ? products / total : null },
+    counties: countyCustomers(catalog, markets, state, kinds.map((entry) => entry.customers)),
+    bring: { deposits: CUSTOMER_KINDS.map((_, c) => catalog.depositSegments.reduce((sumOf, _segment, s) => sumOf + ((map.kindOfSegment[s] as number) === c ? (customers.bringDeposits[s] as number) : 0), 0)), loans: customers.bringLoans.reduce((sumOf, value) => sumOf + value, 0) },
+    cardSpending: primaryCardSpending(catalog, customers),
+  };
+}
+
+/** The bank's customers in each of its counties, split as its deposits are, and the other holders' there at each segment's average balance and the products a customer holds by reference. */
+function countyCustomers(catalog: Catalog, markets: MarketModel | null, state: GameState, totals: readonly number[]): CustomersView['counties'] {
+  const guest = state.franchise;
+  if (!guest || !markets) return null;
+  const map = customerMap(catalog);
+  const S = markets.segments.length;
+  const reference = catalog.config.customers.relationship.reference;
+  const bankByKind = new Float64Array(K);
+  for (let k = 0; k < guest.counties.length; k++) for (let s = 0; s < S; s++) {
+    const c = map.kindOfSegment[s] as number;
+    if (c >= 0) bankByKind[c] = (bankByKind[c] as number) + (guest.deposits[k * S + s] as number);
+  }
+  return guest.counties.map((county, k) => {
+    const mine = new Float64Array(K);
+    const others = new Float64Array(K);
+    for (let s = 0; s < S; s++) {
+      const c = map.kindOfSegment[s] as number;
+      if (c < 0) continue;
+      const own = guest.deposits[k * S + s] as number;
+      mine[c] = (mine[c] as number) + own;
+      const everyone = state.markets ? (state.markets.segments[county * S + s] as number) : 0;
+      others[c] = (others[c] as number) + Math.max(0, everyone - own) / averageBalance(catalog, s) / state.staff.prices / reference;
+    }
+    return { county, customers: Array.from(mine, (held, c) => ((bankByKind[c] as number) > 0 ? ((totals[c] as number) * held) / (bankByKind[c] as number) : 0)), others: Array.from(others) };
+  });
+}
+

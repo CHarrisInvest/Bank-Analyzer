@@ -30,8 +30,10 @@ const termOption = z.strictObject({
   floorUnderStart: z.number().min(0).max(0.1).optional(),
   floatingShare: share.optional(),
   penalty: share.optional(),
+  /** A deposit relationship the borrower must keep (07 §3.3; 5.7.13): what it brings to its checking account, as a share of what it borrows. */
+  depositShare: share.optional(),
 });
-const unchanged = (option: z.infer<typeof termOption>) => option.demand === 1 && option.approval === 1 && option.pd === 1 && option.lgd === 1 && (option.termScale ?? 1) === 1 && option.floorUnderStart === undefined && (option.floatingShare ?? 0) === 0 && (option.penalty ?? 0) === 0;
+const unchanged = (option: z.infer<typeof termOption>) => option.demand === 1 && option.approval === 1 && option.pd === 1 && option.lgd === 1 && (option.termScale ?? 1) === 1 && option.floorUnderStart === undefined && (option.floatingShare ?? 0) === 0 && (option.penalty ?? 0) === 0 && (option.depositShare ?? 0) === 0;
 
 /** A term of the term sheet (07_lending_and_credit.md §3.3): a setting the player chooses for a product, and what each choice does. */
 const term = z

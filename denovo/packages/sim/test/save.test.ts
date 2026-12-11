@@ -385,17 +385,20 @@ describe('journal retention', () => {
 // expense line but marketing is built from the bank's head office and offices, platforms, back office, board and what each
 // person and account costs; the compliance programs and the thresholds are part people, part vendors. The state gained
 // `operations` and the settings the back office's sourcing.
+// Re-pinned 2026-12-11 with customers (docs/spec/24, Phase 7 stage 3): results changed. Customers are counted, their
+// relationships slow attrition and soften a rate gap, primary customers spend more on their cards; the state gained
+// `customers` and the term sheet a deposit relationship.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"19745bc6779ceabf"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"92df598743f4a1e2"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"77c0030bab351137"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"7c83fc34ea166b06"`);
   });
 });
 

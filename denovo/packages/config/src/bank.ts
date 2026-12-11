@@ -42,6 +42,7 @@ import { salesConfig, type SalesConfig } from './sales';
 import { segmentsConfig, type SegmentsConfig } from './segments';
 import { staffingConfig, type StaffingConfig } from './staffing';
 import { operationsConfig, type OperationsConfig } from './operations';
+import { customersConfig, type CustomersConfig } from './customers';
 import { standinConfig, type StandinConfig } from './standin';
 import { wholesaleDepositsConfig, type WholesaleDepositsConfig } from './wholesale-deposits';
 import { statesConfig, workoutsConfig, type StatesConfig, type WorkoutsConfig } from './workouts';
@@ -87,6 +88,8 @@ export interface BankConfig {
   readonly staffing: StaffingConfig;
   /** Premises, vendors and the back office: the price of space, the head office, the platforms, the functions bought or run in-house, the board and what each person and account costs. */
   readonly operations: OperationsConfig;
+  /** Customers: the kinds counted, what they hold, how products are sold to them and what their relationships do. */
+  readonly customers: CustomersConfig;
   readonly tax: TaxConfig;
   readonly capital: CapitalConfig;
   /** Examinations and CAMELS ratings. */
@@ -156,6 +159,7 @@ export const bankConfig: BankConfig = {
   opex: opexConfig,
   staffing: staffingConfig,
   operations: operationsConfig,
+  customers: customersConfig,
   tax: taxConfig,
   capital: capitalConfig,
   exams: examsConfig,
