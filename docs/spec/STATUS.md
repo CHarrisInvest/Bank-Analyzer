@@ -12,7 +12,8 @@ Policy and Delegated modes; screens; acceptance; the other banks' capital over a
 Phase 7 plan", 2026-12-10: eleven stages, ten decisions each taken as recommended, `OWNER_DECISIONS.md` 7.P1 to 7.P10). **Phase 7
 stages 1 to 3, staff, premises, vendors and back office, and customers,** are merged into `de-novo` (pull requests #388 to #390; #390
 as `9d528a3`). **Phase 7 stage 4, satisfaction, fees and features, is done** (the log, "Phase 7 stage 4: satisfaction, fees and
-features"): it waits in a pull request into `de-novo` to be merged. **Next is Phase 7 stage 5, marketing and brand**, in a fresh session.
+features"): it waits in pull request #391 into `de-novo` to be merged; its checks passed on GitHub. **Next is Phase 7 stage 5, marketing
+and brand**, in a fresh session.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -30,7 +31,7 @@ one pass for each phase.
 | 4 Lending and credit depth | Complete (acceptance record in the log) |
 | 5 Deposits, liquidity, asset and liability management | Complete (acceptance record in the log, "Phase 5 stage 12") |
 | 6 Regulation | Complete (acceptance record in the log, "Phase 6 stage 12", closed by "Phase 6 stage 13") |
-| 7 Customers, marketing, operations | Plan answered (the log, "Phase 7 plan", 2026-12-10); stages 1 to 4 done (stages 1 to 3 merged, #388 to #390; stage 4 waiting to be merged) |
+| 7 Customers, marketing, operations | Plan answered (the log, "Phase 7 plan", 2026-12-10); stages 1 to 4 done (stages 1 to 3 merged, #388 to #390; stage 4's checks passed on GitHub, waiting to be merged, #391) |
 
 Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 stage 11", and
 "The cleanup stage before Phase 5"). Phase 5 followed the plan in the log, "Phase 5 plan"
@@ -84,12 +85,13 @@ Phase 7 follows the plan in the log, "Phase 7 plan" (2026-12-10), as the owner a
 | 1 | Staff: roles and pay by size, place and year; each function's people from the bank's size and books, hired with lags, left to turnover, cut with severance; postures, a hiring freeze and lenders held; salaries and benefits built from staff; what lenders close bounds what closes (4.P4, 4.5.1); a loan officer's commission on every first mortgage closed (4.9.2) | `7fb7149` (pull request #388, merged as `e0f93f4`) |
 | 2 | Premises, vendors and back office: every line but marketing built from what the bank runs on; each office's space at its county's price, the head office's seats leased with its people and crowding; the core, digital and loan origination platforms by account, user and application; five back-office functions bought or run in-house, with their quality; the board, insurance and what each person and account costs; the compliance programs and the thresholds part people, part vendors (6.P4, 6.7.6) | `cdda030` (pull request #389, merged as `e1d2a7a`) |
 | 3 | Customers: households and businesses counted from the bank's balances, with what each kind holds, products each and the primary share; won, lost and sold to by the bank's bankers and lenders; what they are sold, and a business borrower's checking money under a deposit relationship (5.7.13), drawn through the bank's pull; relationships slowing attrition and softening a rate gap; a customer's value; 4.11.3 kept | `0d62787`, `35284ee` (pull request #390, merged as `9d528a3`) |
-| 4 | Satisfaction, fees and features: retail and commercial scores moving toward targets from nine drivers at 11 §2's pace, shocks, the thresholds told; what a score does to attrition, a rate gap, the pull on deposits and loans, cross-sell, loans refinanced elsewhere, a run's severity and complaints; fee schedules with presets in place of levels, ATM fees reimbursed, opening bonuses and five digital features; primary customers' checking balances (7.3.4); the other banks' satisfaction as a change from the start | (waiting to be merged) |
+| 4 | Satisfaction, fees and features: retail and commercial scores moving toward targets from nine drivers at 11 §2's pace, shocks, the thresholds told; what a score does to attrition, a rate gap, the pull on deposits and loans, cross-sell, loans refinanced elsewhere, a run's severity and complaints; fee schedules with presets in place of levels, ATM fees reimbursed, opening bonuses and five digital features; primary customers' checking balances (7.3.4); the other banks' satisfaction as a change from the start | `8202344` (pull request #391, waiting to be merged) |
 
 The checks on GitHub passed for stage 1's commit (`7fb7149`) on pull request #388: "De Novo checks" and "Checks". They passed for
 stage 2's commit (`cdda030`) on pull request #389: "De Novo checks" and "Checks". For stage 3 "De Novo checks" failed on its first
 commit (`0d62787`): a test set the engine's power beside the platform's exactly, which differ in the last bit between machines; it
-compares them to twelve places since, and the checks passed for `35284ee` on pull request #390: "De Novo checks" and "Checks".
+compares them to twelve places since, and the checks passed for `35284ee` on pull request #390: "De Novo checks" and "Checks". They passed
+for stage 4's commit (`8202344`) on pull request #391: "De Novo checks" and "Checks".
 
 Phase 7 stage 4 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, 1,568 unit tests, 40
 browser tests; every calibration as before (the forced runs' bank built to the pattern of 2023 closed for liquidity in May 2032, as before);
@@ -196,7 +198,7 @@ and a decision screen are added is in `CLAUDE.md` §8.7.
 ## Waiting on the owner
 
 The Phase 7 plan's ten decisions were answered by the owner, each as recommended (2026-12-10; `OWNER_DECISIONS.md` 7.P1 to 7.P10).
-**Phase 7 stage 4 waits in a pull request into `de-novo` to be merged.** It took eleven decisions as it recommended
+**Phase 7 stage 4 waits in pull request #391 into `de-novo` to be merged; its checks passed on GitHub.** It took eleven decisions as it recommended
 (`OWNER_DECISIONS.md` 7.4.1 to 7.4.11), which are the owner's to read and to overturn. The first to read:
 
 - **7.4.4: a consumer bank opens at Low fees** (11 §3, 7.P6), and fees are schedules: the default game earns $0.37M of service charges
