@@ -157,7 +157,10 @@ describe('what relationships do', () => {
     customers.primary[c] = r.primaryReference;
     expect(relationshipEffects(catalog, customers, c).attrition).toBeCloseTo(1, 12);
     customers.products[c] = 2 * r.reference;
-    expect(relationshipEffects(catalog, customers, c)).toEqual({ attrition: Math.max(r.lowest, 2 ** -r.attrition), sensitivity: Math.max(r.lowest, 2 ** -r.sensitivity) });
+    // The engine's powers are its own (core/dmath.ts): set beside the platform's to twelve places.
+    const doubled = relationshipEffects(catalog, customers, c);
+    expect(doubled.attrition).toBeCloseTo(Math.max(r.lowest, 2 ** -r.attrition), 12);
+    expect(doubled.sensitivity).toBeCloseTo(Math.max(r.lowest, 2 ** -r.sensitivity), 12);
     customers.products[c] = 1;
     customers.primary[c] = 0;
     expect(relationshipEffects(catalog, customers, c).attrition).toBe(r.highest);
