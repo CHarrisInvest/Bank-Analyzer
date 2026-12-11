@@ -12,7 +12,7 @@ import { requiredAllowance } from '../bank/loan-book';
 import { treasuryYield, type MarketRates } from '../bank/market-rates';
 import { pow } from '../core/dmath';
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR, type Calendar } from '../core/time';
-import { balanceLeft } from '../credit/model';
+import { scheduleLeft } from '../credit/model';
 import { createLossRates, lossRates } from '../credit/losses';
 import { createLoanFlows, createLoanGrid } from '../kernels/loan-grid';
 import { originate } from '../kernels/loan-kernels';
@@ -98,13 +98,14 @@ function averageLife(coupon: number, amortMonths: number, interestOnlyQuarters: 
   const stay = pow(1 - smm, MONTHS_PER_QUARTER);
   let share = 1;
   let years = 0;
-  // What is left of the schedule at the start of a quarter is what was left at the end of the one before: reckoned once, not twice.
-  let before = balanceLeft(coupon, amortMonths, amortMonths);
+  // What is left of the schedule at the start of a quarter is what was left at the end of the one before: reckoned once, not twice; and the schedule's whole annuity once for all of them.
+  const left = scheduleLeft(coupon, amortMonths);
+  let before = left(amortMonths);
   for (let q = 0; q < 160 && share > 1e-6; q++) {
     if (balloonQuarter > 0 && q >= balloonQuarter) break;
     years += share / 4;
     const paying = Math.max(0, q - interestOnlyQuarters) * MONTHS_PER_QUARTER;
-    const after = q >= interestOnlyQuarters ? balanceLeft(coupon, amortMonths - paying - MONTHS_PER_QUARTER, amortMonths) : before;
+    const after = q >= interestOnlyQuarters ? left(amortMonths - paying - MONTHS_PER_QUARTER) : before;
     share *= (before > 0 ? after / before : 0) * stay;
     before = after;
   }

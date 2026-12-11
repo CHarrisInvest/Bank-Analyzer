@@ -151,6 +151,16 @@ export function balanceLeft(annualRate: number, left: number, amortMonths: numbe
   return annuity(i, left) / annuity(i, amortMonths);
 }
 
+/**
+ * `balanceLeft` for one schedule, its whole annuity reckoned once: the same figure for every `left`,
+ * bit for bit, for a loop over the schedule's months.
+ */
+export function scheduleLeft(annualRate: number, amortMonths: number): (left: number) => number {
+  const i = annualRate / MONTHS_PER_YEAR;
+  const whole = amortMonths > 0 ? annuity(i, amortMonths) : 0;
+  return (left) => (!(amortMonths > 0) || left >= amortMonths ? 1 : !(left > 0) ? 0 : annuity(i, left) / whole);
+}
+
 /** A seasoning curve's multiple of the odds at an age: straight lines between its points, flat after the last. */
 export function seasoningMultiple(curve: { readonly months: readonly number[]; readonly multiple: readonly number[] }, age: number): number {
   const { months, multiple } = curve;
