@@ -7,14 +7,14 @@
  */
 import type { LoanFamily } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
-import { createLoanPlan, noTermEffects, planLoans, termEffects, type LendingDecisions } from '../bank/demand';
+import { createLoanPlan, noTermEffects, planLoans, termEffects, type LendingDecisions, type LoanPlan } from '../bank/demand';
 import { requiredAllowance } from '../bank/loan-book';
 import { treasuryYield, type MarketRates } from '../bank/market-rates';
 import { pow } from '../core/dmath';
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR, type Calendar } from '../core/time';
 import { scheduleLeft } from '../credit/model';
-import { createLossRates, lossRates } from '../credit/losses';
-import { createLoanFlows, createLoanGrid } from '../kernels/loan-grid';
+import { createLossRates, lossRates, type LossRates } from '../credit/losses';
+import { createLoanFlows, createLoanGrid, type LoanFlows, type LoanGrid } from '../kernels/loan-grid';
 import { originate } from '../kernels/loan-kernels';
 import type { RegionalModel } from '../regional/model';
 import { allowanceBasis, createConditionsWork, playerConditions } from './credit';
@@ -120,6 +120,32 @@ function fundingRate(catalog: Catalog, rates: MarketRates, product: number, life
   return treasuryYield(rates, months);
 }
 
+/** The arrays a reading of new loans' returns works in, made once for a catalog. Every month's loan plan writes each row of `plan`; the rest are emptied before they are used. */
+interface ReturnsScratch {
+  readonly plan: LoanPlan;
+  readonly samples: readonly number[];
+  readonly grid: LoanGrid;
+  readonly flows: LoanFlows;
+  readonly rates: LossRates;
+  readonly lifetime: Float64Array;
+  readonly undrawn: Float64Array;
+}
+const scratches = new WeakMap<Catalog, ReturnsScratch>();
+
+function returnsScratch(catalog: Catalog): ReturnsScratch {
+  const known = scratches.get(catalog);
+  if (known) {
+    for (const record of [known.grid, known.flows, known.rates]) for (const value of Object.values(record)) if (ArrayBuffer.isView(value)) (value as Float64Array).fill(0);
+    known.lifetime.fill(0);
+    known.undrawn.fill(0);
+    return known;
+  }
+  const grid = createLoanGrid({ banks: 1, products: catalog.loans.length, tiers: catalog.tiers, scheme: { kind: 'vintage', quarters: catalog.config.cohorts.playerVintageQuarters }, quantized: false });
+  const made: ReturnsScratch = { plan: createLoanPlan(catalog), samples: catalog.loans.map(() => SAMPLE), grid, flows: createLoanFlows(grid), rates: createLossRates(grid), lifetime: new Float64Array(catalog.loans.length), undrawn: new Float64Array(catalog.loans.length) };
+  scratches.set(catalog, made);
+  return made;
+}
+
 /**
  * What a loan of every product made today is expected to earn and lose, in the economy as it
  * stands: on the pricing in force (last month's decisions) and the player's standards, terms
@@ -132,19 +158,16 @@ export function newLoanReturns(catalog: Catalog, calendar: Calendar, regional: R
   const T = catalog.tiers;
   // A loan of every product made today on the bank's terms, in the economy as it stands, and what it is expected to lose over its life.
   const terms = lending ?? { pricingLevel: (state.decisions ?? settings).loanPricingLevel, standardsLevel: settings.loanStandardsLevel, offered: settings.loanOffered, terms: settings.loanTerms, tierLimits: settings.loanTierLimits };
-  const plan = createLoanPlan(catalog);
+  // Read every month of a forecast by the lending policy: its loans are made on the same arrays each time, emptied first.
+  const { plan, samples, grid, flows, rates, lifetime, undrawn } = returnsScratch(catalog);
   const economy = state.macro?.values ?? null;
-  planLoans(catalog, state.rates, { countyDeposits: 0, monthsOpen: 0 }, terms, plan, catalog.loans.map(() => SAMPLE), economy);
-  const grid = createLoanGrid({ banks: 1, products: catalog.loans.length, tiers: T, scheme: { kind: 'vintage', quarters: catalog.config.cohorts.playerVintageQuarters }, quantized: false });
-  originate(grid, plan.volume, plan.coupon, plan.spread, catalog.loanTermMonths, createLoanFlows(grid), plan);
+  planLoans(catalog, state.rates, { countyDeposits: 0, monthsOpen: 0 }, terms, plan, samples, economy);
+  originate(grid, plan.volume, plan.coupon, plan.spread, catalog.loanTermMonths, flows, plan);
   const work = createConditionsWork(catalog);
   const conditions = playerConditions(catalog, regional, franchise, state, work, false);
-  const rates = createLossRates(grid);
   lossRates(catalog.credit, grid, 0, conditions, rates);
   const month = state.meta.monthIndex - 1;
   const basis = allowanceBasis(catalog, state, conditions, null, month, calendar.monthOfYear(state.meta.monthIndex), work);
-  const lifetime = new Float64Array(catalog.loans.length);
-  const undrawn = new Float64Array(catalog.loans.length);
   requiredAllowance(catalog, { ...book, grid }, lifetime, undrawn, rates, { ...basis, overlay: 0 });
   return catalog.loans.map((p, i) => {
     let lent = 0;
