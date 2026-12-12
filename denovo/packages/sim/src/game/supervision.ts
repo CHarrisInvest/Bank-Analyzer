@@ -27,6 +27,7 @@ import { findingsView, type FindingsView } from './compliance-views';
 import { bookFindings, examFindings, findingsScore, openFindings, recordFound, type Finding } from './findings';
 import { decisionsOf } from './month/parts';
 import { planDeviation } from './plan';
+import { controlsFigure, staffingFigure } from './incidents';
 import { fundingStandingOf } from './sales';
 import type { GameState } from './state';
 
@@ -99,7 +100,7 @@ export function playerExamFigures(catalog: Catalog, state: GameState, month: num
   const chargedOff = (year.reduce((total, s) => total + s.netChargeOffs, 0) * MONTHS_PER_YEAR) / year.length;
   const concentration = bankConcentration(catalog, state);
   const guidance = catalog.config.credit.concentration;
-  // Management: the months it stood outside a limit of the board's; and, past its de novo period, how fast it grew and what it spends to earn.
+  // Management: the months it stood outside a limit of the board's; and, past its de novo period, how fast it grew and what it spends to earn; a function held short for long and the back office's quality, below.
   const breaches = state.supervision.breaches.reduce((total, flag) => total + flag, 0);
   const yearAgo = state.summaries[state.summaries.length - 1 - MONTHS_PER_YEAR];
   const revenue = year.reduce((total, s) => total + s.pretaxIncome + s.provision + s.noninterestExpense, 0);
@@ -138,6 +139,9 @@ export function playerExamFigures(catalog: Catalog, state: GameState, month: num
     findings: findingsScore(catalog, state, found),
     compliance: state.compliance.strength.reduce((weakest, value) => Math.min(weakest, value), Infinity),
     planDeviation: planDeviation(catalog, state, month),
+    // A function held short of its work for long, and the back office's quality (`incidents.ts`).
+    staffing: staffingFigure(catalog, state),
+    controls: controlsFigure(catalog, state, decisions),
     deNovo,
     emergency: bank.borrowings.discountWindow > 0 || state.runs.player.months > 0,
     assumptionsOff: bank.rateRisk.flagged.some((flag) => flag !== 0),

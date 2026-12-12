@@ -52,6 +52,8 @@ export const METRICS: Record<ExamMetric, { readonly name: string; readonly forma
   findings: { name: 'Findings standing, weighted by how late', format: (v) => formatNumber(v, { decimals: 1 }) },
   compliance: { name: 'The weakest compliance program, of the standard', format: (v) => share(v) },
   planDeviation: { name: 'How far the bank stands from its de novo business plan', format: (v) => share(v) },
+  staffing: { name: 'The most a control function stood short of its work over the last year', format: (v) => share(v) },
+  controls: { name: 'How well audit, loan review, IT security and ALM modelling are done', format: (v) => formatNumber(v, { decimals: 2 }) },
 };
 
 /** Enforcement actions, as a column names them. */

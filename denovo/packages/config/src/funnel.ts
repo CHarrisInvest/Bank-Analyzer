@@ -75,8 +75,9 @@ const term = z
  * terms a bank can vary beyond its two dials.
  */
 export const funnelConfigSchema = versioned(1, {
-  /** Of approved loans, the share that closes with a lender whose rate is the market's. */
+  /** Of approved loans, the share that closes with a lender whose rate is the market's; and the most that closes however quick the lender (its loan origination system and automated underwriting, `costs/technology.json`). */
   pullThrough: share,
+  mostPullThrough: share,
   /**
    * How applicants weaken in a downturn (appendix B §3.2): the economy's applicant shift is the
    * share of applicants that moves; `from` says which tiers it leaves and `to` which it joins.

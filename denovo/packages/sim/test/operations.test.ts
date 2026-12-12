@@ -120,7 +120,7 @@ describe('premises and vendors in a game', () => {
     expect(part(game, 'offices')).toBeCloseTo((config.offices.branch.squareFeet * config.space.branchRent + config.offices.branch.operating) / 12, 1);
     expect(part(game, 'atms')).toBeCloseTo(config.atm / 12, 1);
     // The core: its fixed fee and a fee for each deposit account, a month.
-    const tier = config.platforms.tier;
+    const tier = engine.catalog.config.technology.opening.core;
     const accounts = depositAccountCount(catalog, game, game.staff.prices);
     expect(part(game, 'core')).toBeCloseTo(config.platforms.core[tier].monthly + config.platforms.core[tier].perUnit * accounts, 1);
     // A loan origination platform for each kind of loan the bank's lenders make.

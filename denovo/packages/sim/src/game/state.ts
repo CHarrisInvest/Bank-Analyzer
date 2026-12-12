@@ -40,6 +40,8 @@ import { createOperationsState, type OperationsState } from './operations';
 import { createCustomersState, type CustomersState } from './customers';
 import { createSatisfactionState, type SatisfactionState } from './satisfaction';
 import { createMarketingState, type MarketingState } from './marketing';
+import { createTechnologyState, type TechnologyState } from './technology';
+import { createIncidentsState, type IncidentsState } from './incidents';
 
 /** The data a game starts from, built by the data pipeline and loaded by the host. */
 export interface EngineAssets {
@@ -103,7 +105,7 @@ export interface FoundingRecord {
   volatility: EconomicVolatility;
 }
 
-export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanDowngraded', 'largeLoanLeft', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'approvalGranted', 'approvalRefused', 'partnerOffers', 'partnerRecordWorse', 'participationDeclined', 'brokeredRefused', 'depositsUnsecured', 'depositRatesCapped', 'depositsForRate', 'moneyFundsDrawing', 'interchangeCapped', 'advanceRefused', 'fedFundsLinesCut', 'discountWindowUsed', 'collateralShort', 'liquidityLimitBreached', 'heldToMaturityTainted', 'investmentPolicyBreached', 'unrealizedLossesLarge', 'rateRiskLimitBreached', 'rateAssumptionOff', 'hedgeRefused', 'hedgesBeyondHedged', 'runRiskElevated', 'depositRun', 'depositRunEnded', 'banksRunOn', 'emergencyFacilityOpened', 'netInterestNegative', 'notWellCapitalized', 'deNovoLeverageShortfall', 'capitalBelowTarget', 'cblrGrace', 'cblrLeft', 'examScheduled', 'examReport', 'examFindings', 'findingsMet', 'findingsPastDue', 'civilMoneyPenalty', 'propertyPastLimit', 'hedgesUndesignated', 'enforcementAction', 'enforcementLifted', 'problemBankListed', 'problemBankDelisted', 'capitalRestoration', 'growthHeld', 'planDeparture', 'craReport', 'approvalLost', 'insuranceRate', 'thresholdCrossed', 'banksClosed', 'systemicRiskException', 'specialAssessment', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure', 'lendingHeld', 'satisfactionLow', 'satisfactionFlight', 'satisfactionRecovered', 'marketingFairLending'] as const;
+export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanDowngraded', 'largeLoanLeft', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'approvalGranted', 'approvalRefused', 'partnerOffers', 'partnerRecordWorse', 'participationDeclined', 'brokeredRefused', 'depositsUnsecured', 'depositRatesCapped', 'depositsForRate', 'moneyFundsDrawing', 'interchangeCapped', 'advanceRefused', 'fedFundsLinesCut', 'discountWindowUsed', 'collateralShort', 'liquidityLimitBreached', 'heldToMaturityTainted', 'investmentPolicyBreached', 'unrealizedLossesLarge', 'rateRiskLimitBreached', 'rateAssumptionOff', 'hedgeRefused', 'hedgesBeyondHedged', 'runRiskElevated', 'depositRun', 'depositRunEnded', 'banksRunOn', 'emergencyFacilityOpened', 'netInterestNegative', 'notWellCapitalized', 'deNovoLeverageShortfall', 'capitalBelowTarget', 'cblrGrace', 'cblrLeft', 'examScheduled', 'examReport', 'examFindings', 'findingsMet', 'findingsPastDue', 'civilMoneyPenalty', 'propertyPastLimit', 'hedgesUndesignated', 'enforcementAction', 'enforcementLifted', 'problemBankListed', 'problemBankDelisted', 'capitalRestoration', 'growthHeld', 'planDeparture', 'craReport', 'approvalLost', 'insuranceRate', 'thresholdCrossed', 'banksClosed', 'systemicRiskException', 'specialAssessment', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure', 'lendingHeld', 'satisfactionLow', 'satisfactionFlight', 'satisfactionRecovered', 'marketingFairLending', 'technologyLive', 'platformAging', 'operationalIncident'] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 /** Something the month produced that the player should see. Wording is the UI's, keyed by kind. */
@@ -138,6 +140,9 @@ export interface Alert {
    * For `lendingHeld`: what held the month's new loans back while lending is not run by hand (`GATE_HOLDS`: "construction" or "commercialRealEstate" at the cap on them, "cet1" or "total" at the bank's own capital target), with what was held back in `amount`.
    * For `satisfactionLow`, `satisfactionFlight` and `satisfactionRecovered`: the score (`SATISFACTION_SCORES`), with where it stands in `ratio` (0 to 100).
    * For `marketingFairLending`: lending marketing's share in low- and moderate-income counties over the assessment area's, in `ratio`.
+   * For `technologyLive`: what went live, a platform and its tier ("core:standard": a conversion or a refresh done) or an upgrade ("upgrade:dataWarehouse").
+   * For `platformAging`: the platform (`PLATFORMS`) grown old, with its age in years in `ratio`.
+   * For `operationalIncident`: the kind of incident (`INCIDENT_KINDS`; "keyPerson:consumer" names the kind of loan whose lenders left), with what it cost in `amount` (cents; none for lenders leaving) and, for lenders leaving, how many in `ratio`.
    * For `thresholdCrossed`: the thresholds first crossed (their ids, `craIntermediate` and `craLarge` for the act's sizes) joined by commas, with what they cost once in `amount` (cents) and a year in `assumed` (dollars), at today's prices.
    */
   readonly policy?: string;
@@ -282,6 +287,10 @@ export interface GameState {
   satisfaction: SatisfactionState;
   /** Marketing and brand (11 §4): working spend by channel, creative, brand at county, media market and national level, the channels' prices in the bank's focus, the last month's and year's results, and the compliance overlay. */
   marketing: MarketingState;
+  /** Technology (13 §4): each platform's tier, age and any conversion under way, and the upgrades ordered and live. */
+  technology: TechnologyState;
+  /** Operational losses and incidents (13 §9): the month's losses, the year's, the incidents met and what examiners read of staffing. */
+  incidents: IncidentsState;
 }
 
 /**
@@ -386,6 +395,8 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     customers: createCustomersState(catalog),
     satisfaction: createSatisfactionState(catalog.config.satisfaction),
     marketing: createMarketingState(),
+    technology: createTechnologyState(catalog.config.technology),
+    incidents: createIncidentsState(),
     // The engine's new game approves the plan from the game's projection.
     plan: null,
   };

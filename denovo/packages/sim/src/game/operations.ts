@@ -16,7 +16,7 @@
  * (`costs/opex.json`, `annualGrowth`); rates are on the bank's balances. Counts of work (accounts,
  * applications) are read in dollars of the bank's opening, as staffing reads them.
  */
-import { BACK_OFFICE_FUNCTIONS, COMPLIANCE_PROGRAMS, SOURCINGS, STAFFED_FUNCTIONS, type BackOfficeFunction, type OfficeKind, type OperationsConfig, type PlatformTier, type Sourcing, type StaffedFunction } from '@denovo/config';
+import { BACK_OFFICE_FUNCTIONS, COMPLIANCE_PROGRAMS, PLATFORMS, SOURCINGS, STAFFED_FUNCTIONS, type BackOfficeFunction, type OfficeKind, type OperationsConfig, type Platform, type PlatformTier, type Sourcing, type StaffedFunction } from '@denovo/config';
 import { credit, debit, post, type PostingLine } from '../accounting/ledger';
 import type { Catalog } from '../bank/catalog';
 import { grossLoans, totalAssets } from '../bank/measures';
@@ -29,6 +29,7 @@ import { complianceDrivers, priceLevel, programNeeds } from './compliance';
 import type { PlayerDecisions } from './decisions';
 import { depositAccountCount, familiesLentIn, functionPay } from './staffing';
 import type { GameState } from './state';
+import { agingCost, tierOf, upgradesMonth } from './technology';
 
 const CENTS = 100;
 const MILLION = 1_000_000;
@@ -36,7 +37,7 @@ const F = STAFFED_FUNCTIONS.length;
 const BRANCHES = STAFFED_FUNCTIONS.indexOf('branches');
 
 /** The parts of what the bank runs on, in the order the month's record keeps them. */
-export const COST_PARTS = ['headOffice', 'fitOut', 'offices', 'atms', 'equipment', 'core', 'digital', 'origination', 'backOffice', 'audit', 'advice', 'board', 'insurance', 'people', 'accounts', 'officeOther'] as const;
+export const COST_PARTS = ['headOffice', 'fitOut', 'offices', 'atms', 'equipment', 'core', 'digital', 'origination', 'upgrades', 'projects', 'backOffice', 'audit', 'advice', 'board', 'insurance', 'people', 'accounts', 'officeOther'] as const;
 export type CostPart = (typeof COST_PARTS)[number];
 const PART = Object.fromEntries(COST_PARTS.map((part, i) => [part, i])) as Record<CostPart, number>;
 
@@ -186,6 +187,19 @@ export function backOfficeQuality(config: OperationsConfig, fn: BackOfficeFuncti
   return (lowest + (highest - lowest) * along) * Math.min(1, Math.max(0, staffed));
 }
 
+/** Each back-office function's quality as the month runs: its sourcing in the month's decisions, the bank's size in dollars of its opening, and how well its function is staffed. */
+export function backOfficeQualities(catalog: Catalog, state: GameState, decided: Pick<PlayerDecisions, 'backOffice'>): Record<BackOfficeFunction, number> {
+  const config = catalog.config.operations;
+  const assets = totalAssets(catalog, state.bank.ledger.balances) / CENTS / state.staff.prices;
+  const out = {} as Record<BackOfficeFunction, number>;
+  for (const fn of BACK_OFFICE_FUNCTIONS) {
+    const k = STAFFED_FUNCTIONS.indexOf(config.backOffice[fn].inHouse.function);
+    const required = state.staff.required[k] as number;
+    out[fn] = backOfficeQuality(config, fn, sourcingOf(decided, fn), assets, required > 0 ? (state.staff.headcount[k] as number) / required : 1);
+  }
+  return out;
+}
+
 /**
  * The people the compliance programs, the size thresholds the bank stands over and the
  * back-office functions it runs itself call for, by function of `STAFFED_FUNCTIONS`: a program's
@@ -278,14 +292,17 @@ export function operationsMonth(catalog: Catalog, markets: MarketModel | null, s
     }
   }
   add('equipment', yearly(people * config.equipment * growth));
-  // The platforms, at the tier every bank runs on until technology makes it a choice.
-  const tier: PlatformTier = config.platforms.tier;
+  // The platforms, each at its tier, their fees rising as they age (`technology.ts`); the upgrades' fees, and what the month's conversions, refreshes and upgrades ordered cost once.
+  const tech = state.technology;
+  const aged = (platform: Platform) => agingCost(catalog.config.technology, tech.ages[PLATFORMS.indexOf(platform)] as number);
   const volumes = platformVolumes(catalog, state, decided);
-  add('core', platformMonth(config.platforms.core[tier], volumes.accounts) * growth * CENTS);
-  add('digital', platformMonth(config.platforms.digital[tier], volumes.accounts * config.platforms.usersPerAccount) * growth * CENTS);
+  add('core', platformMonth(config.platforms.core[tierOf(tech, 'core')], volumes.accounts) * aged('core') * growth * CENTS);
+  add('digital', platformMonth(config.platforms.digital[tierOf(tech, 'digital')], volumes.accounts * config.platforms.usersPerAccount) * aged('digital') * growth * CENTS);
   catalog.families.forEach((_, f) => {
-    if (volumes.lendsIn[f]) add('origination', platformMonth(config.platforms.origination[tier], volumes.applications[f] as number) * growth * CENTS);
+    if (volumes.lendsIn[f]) add('origination', platformMonth(config.platforms.origination[tierOf(tech, 'origination')], volumes.applications[f] as number) * aged('origination') * growth * CENTS);
   });
+  add('upgrades', upgradesMonth(catalog, tech, assets, month));
+  add('projects', tech.due);
   for (const fn of BACK_OFFICE_FUNCTIONS) {
     const inHouse = sourcingOf(decided, fn) === 'inHouse';
     add('backOffice', yearly(inHouse ? config.backOffice[fn].inHouse.tools * growth : outsourcedFee(config, fn, assets, loans, people, growth)));
@@ -319,6 +336,8 @@ function lineOf(config: OperationsConfig, part: CostPart): string {
     case 'core':
     case 'digital':
     case 'origination':
+    case 'upgrades':
+    case 'projects':
       return config.lines.platforms;
     case 'backOffice':
     case 'audit':
@@ -350,6 +369,7 @@ export function payOperations(catalog: Catalog, markets: MarketModel | null, sta
     total += amount;
   }
   state.operations.fitOutDue = 0;
+  state.technology.due = 0;
   if (total <= 0) return;
   lines.push(credit(catalog.roles.cash, cents(total)));
   post(catalog.chart, state.bank.ledger, { period, phase: 'opex', source: 'operations.paid', lines });
@@ -375,7 +395,8 @@ export interface OperationsView {
     readonly rent: number;
   };
   readonly platforms: {
-    readonly tier: PlatformTier;
+    /** By platform (`PLATFORMS`): the tier in force (Operations > Technology and systems has the rest). */
+    readonly tiers: readonly PlatformTier[];
     readonly accounts: number;
     readonly users: number;
     /** By kind of loan the bank lends in: last month's applications. */
@@ -400,7 +421,8 @@ export function operationsView(catalog: Catalog, markets: MarketModel | null, st
   const month = state.meta.monthIndex;
   const growth = priceLevel(catalog, month);
   const decided = state.decisions ?? state.settings;
-  const parts = COST_PARTS.map((id, i) => ({ id, line: lineOf(config, id), annual: id === 'fitOut' ? (state.operations.month[i] as number) / CENTS : ((state.operations.month[i] as number) / CENTS) * MONTHS_PER_YEAR }));
+  // What is spent once (a fit-out, a conversion, an upgrade put in) is shown as spent, not as a year at its pace.
+  const parts = COST_PARTS.map((id, i) => ({ id, line: lineOf(config, id), annual: id === 'fitOut' || id === 'projects' ? (state.operations.month[i] as number) / CENTS : ((state.operations.month[i] as number) / CENTS) * MONTHS_PER_YEAR }));
   const annual = parts.reduce((sum, part) => sum + part.annual, 0);
   const balances = state.bank.ledger.balances;
   const assets = totalAssets(catalog, balances) / CENTS;
@@ -426,7 +448,7 @@ export function operationsView(catalog: Catalog, markets: MarketModel | null, st
       rent: config.space.officeRent * index * growth,
     },
     platforms: {
-      tier: config.platforms.tier,
+      tiers: PLATFORMS.map((platform) => tierOf(state.technology, platform)),
       accounts: volumes.accounts,
       users: volumes.accounts * config.platforms.usersPerAccount,
       origination: catalog.families.flatMap((family, f) => (volumes.lendsIn[f] ? [{ family, applications: volumes.applications[f] as number }] : [])),

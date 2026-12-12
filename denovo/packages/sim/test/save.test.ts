@@ -395,17 +395,21 @@ describe('journal retention', () => {
 // Re-pinned 2026-12-11 with marketing and brand (docs/spec/24, Phase 7 stage 5): results changed. The marketing line, which kept a
 // fit of its own, is the budget's spend; outreach and community development cost their level's share of the standard in full; the state
 // gained `marketing`, two arrays of the other banks' and the settings of marketing and its creative refreshed.
+// Re-pinned 2026-12-11 with technology, operational losses and incidents (docs/spec/24, Phase 7 stage 6): results changed. Each platform
+// is priced at its tier and age, the bank loses a base rate to what it runs on every month and meets incidents drawn at their odds, a
+// new account holds them, and examiners read a function held short and the back office; the state gained `technology` and `incidents`
+// and the settings the platforms' tiers, the upgrades and the platforms to refresh.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"b01abe9c1ea60c9d"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"12a9eb5e84ec8cf5"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"9c413add29f22be1"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"351e84d16b3349bf"`);
   });
 });
 

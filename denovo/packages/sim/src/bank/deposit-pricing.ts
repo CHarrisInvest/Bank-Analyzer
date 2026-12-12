@@ -30,6 +30,17 @@ export function plainDepositTerms(catalog: Catalog): DepositTerms {
   return { tierSpreads: catalog.deposits.map((p) => (p.tiers ?? []).map(() => 0)), promoAdd: catalog.deposits.map(() => 0), promoMonths: catalog.deposits.map(() => 0), special: null, relationshipBonus: 0, exceptionPricing: false };
 }
 
+/** A copy of the terms, key for key as they are laid out (cheaper than a structured clone, which a month's decisions would make every month). */
+export function copyDepositTerms(terms: DepositTerms): DepositTerms {
+  const copy = {} as Record<string, unknown>;
+  for (const [key, value] of Object.entries(terms)) {
+    if (key === 'tierSpreads') copy[key] = (value as number[][]).map((spreads) => [...spreads]);
+    else if (Array.isArray(value)) copy[key] = [...(value as number[])];
+    else copy[key] = value !== null && typeof value === 'object' ? { ...(value as object) } : value;
+  }
+  return copy as unknown as DepositTerms;
+}
+
 /** What a kind of depositor is paid on a product over its rate, for the tiers its balances fall in; never so far under that the rate is less than nothing. */
 export function tierAdd(catalog: Catalog, book: DepositBook, terms: DepositTerms, product: number, segment: number): number {
   const tiers = catalog.depositTiers[product] as number;

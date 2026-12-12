@@ -207,11 +207,11 @@ export function partnerOversight(catalog: Catalog, state: GameState): number {
   return Math.max(0, tier1) * catalog.config.compliance.partnerOversight.ofTier1 * (state.compliance.strength[at] as number);
 }
 
-/** The odds of a finding on each program at a full-scope exam, from where it stands. */
-export function findingOdds(catalog: Catalog, strength: ArrayLike<number>, marketing = 1): number[] {
+/** The odds of a finding on each program at a full-scope exam, from where it stands; `incidents` by program what the incidents met since the last exam multiply them by (`incidents.ts`). */
+export function findingOdds(catalog: Catalog, strength: ArrayLike<number>, marketing = 1, incidents?: ArrayLike<number>): number[] {
   const config = catalog.config.compliance;
   // Teasers and lending marketing that avoids low- and moderate-income counties raise consumer compliance's odds (11 §4.6).
-  return COMPLIANCE_PROGRAMS.map((id, i) => Math.min(config.odds.highest, config.programs[id].findingOdds * pow(Math.max(1e-6, strength[i] as number), -config.odds.elasticity) * (id === 'consumer' ? marketing : 1)));
+  return COMPLIANCE_PROGRAMS.map((id, i) => Math.min(config.odds.highest, config.programs[id].findingOdds * pow(Math.max(1e-6, strength[i] as number), -config.odds.elasticity) * (id === 'consumer' ? marketing : 1) * ((incidents?.[i] as number | undefined) ?? 1)));
 }
 
 /** A civil money penalty on a program, dollars. */

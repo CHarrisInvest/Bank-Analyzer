@@ -3,6 +3,7 @@
  * of Risk > Exams and findings. Dollars.
  */
 import { COMPLIANCE_PROGRAMS, FINDING_KINDS, type ComplianceProgram, type FindingKind } from '@denovo/config';
+import { incidentFindingOdds } from './incidents';
 import type { Catalog } from '../bank/catalog';
 import { pow } from '../core/dmath';
 import { MONTHS_PER_YEAR } from '../core/time';
@@ -69,7 +70,7 @@ export function complianceView(catalog: Catalog, state: GameState): ComplianceVi
   const prices = pow(1 + catalog.config.opex.annualGrowth, month / MONTHS_PER_YEAR);
   const needs = programNeeds(catalog, state);
   const levels = complianceLevels(state);
-  const odds = findingOdds(catalog, compliance.strength, state.marketing.odds);
+  const odds = findingOdds(catalog, compliance.strength, state.marketing.odds, incidentFindingOdds(catalog, state));
   const assets = (state.summaries[state.summaries.length - 1]?.totalAssets ?? 0) / CENTS;
   const programs = COMPLIANCE_PROGRAMS.map((id, i): ComplianceProgramView => {
     const need = needs[i] as ProgramNeed;

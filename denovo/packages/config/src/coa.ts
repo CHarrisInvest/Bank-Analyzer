@@ -141,6 +141,8 @@ export const coaConfigSchema = versioned(1, {
     hedgesUndesignated: code,
     /** Civil money penalties (10 §6.3, §12): an expense that is not deductible. */
     civilMoneyPenalties: code,
+    /** Operational losses (13 §9): fraud, errors, cyber incidents, outages and lawsuits. */
+    operationalLosses: code,
   }),
   accounts: z.array(account).min(1),
 }).superRefine((coa, ctx) => {

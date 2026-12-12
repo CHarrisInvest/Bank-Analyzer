@@ -21,6 +21,7 @@ import { roundHalfAway } from '../../core/money';
 import { attritionByCustomers, customerTerms, loanBring, primaryBySegment } from '../customers';
 import { decidedFeeEffects, loanAppeal, segmentSatisfaction } from '../satisfaction';
 import { type GameState } from '../state';
+import { pullThroughByProduct } from '../technology';
 import { decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
 
 const CENTS = 100;
@@ -48,7 +49,8 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     const terms = customerTerms(catalog, state.customers, segmentTerms(catalog, book, decisions.depositTerms, weights, work.segmentTerms, work.fees ?? undefined), guest, state.runs.player.months > 0, work.satisfied ?? undefined, work.marketing.attrition);
     return { rates: franchiseSegmentRates(catalog, model, guest, book, state.rates, decisions.depositOffered, segmentRates, decisions.depositTerms, lines), terms };
   }
-  const lendingOf = (decisions: PlayerDecisions) => ({ pricingLevel: decisions.loanPricingLevel, standardsLevel: decisions.loanStandardsLevel, offered: decisions.loanOffered, terms: decisions.loanTerms, tierLimits: decisions.loanTierLimits });
+  // What the loan origination system and automated underwriting do to the share of approved loans that close.
+  const lendingOf = (decisions: PlayerDecisions, state?: GameState) => ({ pricingLevel: decisions.loanPricingLevel, standardsLevel: decisions.loanStandardsLevel, offered: decisions.loanOffered, terms: decisions.loanTerms, tierLimits: decisions.loanTierLimits, ...(state ? { through: pullThroughByProduct(catalog, state.technology) } : {}) });
   return {
     marketSizing: [
       (state, ctx) => {
@@ -77,7 +79,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           const taken = holdInflow(depositPlan, hold.room);
           hold.borrowRoom = Math.min(hold.borrowRoom, Math.max(0, hold.room - taken));
         }
-        planLoans(catalog, state.rates, market, lendingOf(decisions), loanPlan, undefined, state.macro?.values ?? null);
+        planLoans(catalog, state.rates, market, lendingOf(decisions, state), loanPlan, undefined, state.macro?.values ?? null);
       },
     ],
     clearing: [
@@ -110,7 +112,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       (state) => {
         if (!state.franchise || !franchise) return;
         const decisions = decisionsOf(state);
-        const lending = lendingOf(decisions);
+        const lending = lendingOf(decisions, state);
         // With no other banks to clear against (a projection), each county is taken as it last cleared.
         if (!state.markets) {
           // And the banks of its counties are taken to follow the policy rate as they do.

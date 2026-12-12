@@ -22,6 +22,7 @@ import { priceLevel } from '../compliance';
 import { recordThresholds } from '../thresholds';
 import { stepCost } from '../../bank/thresholds';
 import { shockSatisfaction } from '../satisfaction';
+import { clearIncidentHits } from '../incidents';
 import type { Catalog } from '../../bank/catalog';
 import type { Alert, GameState } from '../state';
 import type { EngineParts, MonthSteps, MonthWork } from './parts';
@@ -63,6 +64,8 @@ export function regulationSteps(parts: EngineParts, work: MonthWork): MonthSteps
         const examined = state.supervision.nextExam === ctx.month && drawn;
         const peer = examined && state.industry && supervision ? supervision.peerLosses(state.industry) : 1;
         const month = stepPlayerExams(catalog, state, ctx.month, drawn ? ctx.rngFor('regulation', PLAYER_EXAMINERS) : null, !drawn, peer);
+        // The exam has read the incidents met since the last.
+        if (drawn && month.examined) clearIncidentHits(state);
         if (drawn) {
           const { exams } = catalog.config;
           if (month.letter) state.alerts.push({ kind: 'examScheduled', severity: 'amber', month: ctx.month, amount: Math.round((exams.cost.fixed + exams.cost.perAssets * ((state.summaries[state.summaries.length - 1]?.totalAssets ?? 0) / 100)) * 100) });

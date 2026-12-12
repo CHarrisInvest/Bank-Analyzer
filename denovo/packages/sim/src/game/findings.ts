@@ -6,7 +6,7 @@
  * commercial real estate past the supervisors' guidance, property held past the limit, lending
  * through partners beyond what third-party risk oversees, and an allowance short of what the model
  * calls for; and, by chance, weaknesses in each compliance program, likelier the less is spent on
- * it. Findings come with the report; from then each month end says whether the condition holds.
+ * it and the more incidents it has met since the last exam. Findings come with the report; from then each month end says whether the condition holds.
  * One that holds is met (a program's once it has been run at the standard for the months
  * remediation takes); one still unmet at its deadline is past due.
  *
@@ -21,6 +21,7 @@ import { COMPLIANCE_PROGRAMS, FINDING_KINDS, type ComplianceProgram, type Findin
 import type { Catalog } from '../bank/catalog';
 import type { Rng } from '../core/rng';
 import { findingOdds, guidanceStanding, partnerOversight, partnerYear, penaltyAmount, propertyPastLimit } from './compliance';
+import { incidentFindingOdds } from './incidents';
 import type { GameState } from './state';
 
 const CENTS = 100;
@@ -109,7 +110,7 @@ export function findingsScore(catalog: Catalog, state: GameState, found: number)
  */
 export function examFindings(catalog: Catalog, state: GameState, month: number, rng: Rng): FindingKind[] {
   const found = bookFindings(catalog, state, month);
-  const odds = findingOdds(catalog, state.compliance.strength, state.marketing.odds);
+  const odds = findingOdds(catalog, state.compliance.strength, state.marketing.odds, incidentFindingOdds(catalog, state));
   COMPLIANCE_PROGRAMS.forEach((id, i) => {
     const draw = rng.uniform();
     if (draw < (odds[i] as number) && !holds(state, FINDING_KINDS.indexOf(id))) found.push(id);

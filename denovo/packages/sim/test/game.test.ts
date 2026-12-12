@@ -34,7 +34,7 @@ const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserv
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'OAK-7', bankName: 'Test Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates, ...over });
 const engine = createEngine(config, { checkInvariants: true });
 /** A month of a basic loan origination platform for one kind of lending, dollars at opening prices. */
-const originationFee = operationsConfig.platforms.origination[operationsConfig.platforms.tier].monthly;
+const originationFee = operationsConfig.platforms.origination[config.technology.opening.origination].monthly;
 /** A bank that burns its cash, for the tests of what it does when cash runs short. */
 const costly = createEngine(COSTLY, { checkInvariants: true });
 /** A waterfall of the bank's overnight lines and the sale of its securities alone: nothing sold through brokers, and nothing borrowed against what it holds to maturity. */
@@ -392,7 +392,9 @@ describe('projection', () => {
   it('projects the months ahead without touching the game, and matches what then happens', () => {
     // A bank of consumer loans: it makes no loan one at a time, so nothing in its months is drawn. 2026-12-08 (Phase 6 stage 3): its
     // compliance programs are given no odds of a finding, which an exam draws and a forecast cannot know of.
-    const sure = createEngine({ ...config, compliance: { ...config.compliance, programs: Object.fromEntries(Object.entries(config.compliance.programs).map(([id, program]) => [id, { ...program, findingOdds: 0 }])) as typeof config.compliance.programs } }, { checkInvariants: true });
+    // 2026-12-11 (Phase 7 stage 6): nor is any operational incident drawn, nor the base losses drawn around what is expected (`incidents.ts`).
+    const calm = { ...config.incidents, base: { ...config.incidents.base, noise: 0 }, kinds: Object.fromEntries(Object.entries(config.incidents.kinds).map(([id, entry]) => [id, { ...entry, annual: 0, ...('largest' in entry ? { largest: 0 } : {}) }])) as unknown as typeof config.incidents.kinds };
+    const sure = createEngine({ ...config, incidents: calm, compliance: { ...config.compliance, programs: Object.fromEntries(Object.entries(config.compliance.programs).map(([id, program]) => [id, { ...program, findingOdds: 0 }])) as typeof config.compliance.programs } }, { checkInvariants: true });
     const state = sure.newGame(setup({ businessModel: 'consumer' }));
     sure.advance(state, { target: { months: 6 }, stopOn: [] });
     const before = structuredClone(state);

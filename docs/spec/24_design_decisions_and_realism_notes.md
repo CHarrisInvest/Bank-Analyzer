@@ -7945,3 +7945,67 @@ five years beside it: no budget, 0.5% of assets, 0.3% on deposit growth and on l
 | The other banks after ten years: budgets over what they filed; draw, weighted by deposits | | 0.95; 0.996 |
 | A month, turn about; a forecast; a preview; the save | 235 and 236 ms; 117 and 113 ms; 130 and 127 ms; 24.7 MB | 245 and 235 ms; 128 and 119 ms; 130 and 128 ms; 24.8 MB; the speed test's forecast alone, three runs each turn about, 83 to 90 ms against 85 to 92 |
 | The ten-year game's last hash | `99a0bc96a1a0d72b` | `25721d37fa0bded4` |
+
+### 2026-12-11 — Phase 7 stage 6: technology, operational losses and incidents (`13_costs_staffing_operations.md` §3, §4, §9; appendix B §9.3, §13; `11_customers_satisfaction_marketing.md` §2, §4.5; `OWNER_DECISIONS.md` 7.P2, 7.P7, 7.1.9, 7.2.4, 7.2.5, 7.4.9, 7.5.8, 7.5.13)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that adds this entry: `pnpm verify`, 11 of 11 steps: 1,612 unit tests, 40 browser tests.
+The first run failed one step, the typecheck of a new test that gave two calls the settings where the month's decisions are wanted; mended.
+No figure was changed after the first run. On GitHub the forecast's speed test failed (168.7 ms against 150) on a slower runner, where here a
+forecast took 2% to 3% more than the commit before's; a commit after the stage's made a forecast cheaper, bit for bit the same (no closure made
+for each cell of the delinquency kernel, the deposit terms copied by hand, the month's decisions laid out in one pass, technology's effects
+remembered while its state stands, new loans' loss rates not emptied before they are written), 4% to 5% under the commit before's, on Node 22 and on GitHub's Node 24 alike.
+It failed again on GitHub at 186.7 ms, on a runner slower still (the base, `94bbeb2`, had passed there an hour before), and the checks
+passed for `908e99c`, the same engine with these records: "De Novo checks" and "Checks".
+Nothing in the data pipeline changed. Saves are version 52. No screen was added (`CLAUDE.md` §8.11); Home has the words for three more
+alerts, the change list for technology's lines and Risk > Exams the names of two more metrics. Begun on the owner's word (2026-12-11: "Start
+stage six. Handle decisions as recommended for them").
+
+**What was built.**
+
+- **The platforms' tiers as choices** (`costs/technology.json`, `game/technology.ts`): the core, digital banking and loan origination, each
+  basic, standard or premium (a bank opens on basic, or on the tiers it chose before its first month), each priced at its tier and age; a
+  better tier lets each person carry more, each lender close more, more approved loans close (`planLoans`' `through`), cross-sell run faster
+  and customers be more satisfied, and outages and cyber incidents come less often.
+- **Conversions, refreshes and age**: a tier changed is converted over its months (the core 9) at a one-time cost, the odds of an outage
+  raised meanwhile; a refresh costs half; past five years a platform's fees and odds rise until it is converted or refreshed.
+- **Four upgrades**: automated underwriting, digital account opening, automation of operations and a data warehouse, which narrows what
+  marketing sees and gives it the true incremental view (`MarketingView.incremental`).
+- **Operational losses** (`costs/incidents.json`, `game/incidents.ts`): a base rate on deposit accounts and each kind of loan, raised by staff
+  short of their work, fast growth and weak controls, expected in a forecast and drawn around it in the game; booked to a new account, 8395.
+- **Incidents, in the game alone**: appendix B §13's cyber incident, outage, fraud, wire fraud and lawsuit, a reputation event, a producer
+  team leaving, each drawn monthly at its odds from what it turns on; each costs a drawn amount, strikes satisfaction at once, and raises its
+  program's odds of a finding at the next exam (a team leaving takes lenders).
+- **What examiners read**: a function held short of its work for a year (`staffing`) and the back office's quality (`controls`), two metrics
+  of management for the player's bank alone.
+- **Settings and read models**: tiers, upgrades and refreshes, the player's own in every mode until stage 9 (`game/decisions/technology.ts`);
+  `engine.technology` and `engine.incidents`; `pnpm sim:run --technology`, `--incidents`, `--tiers` and `--upgrades`.
+
+**Deviations and what was left out.**
+
+- The base losses are a rate on what each business runs on, not basis points of its revenue: splitting revenue by business needs transfer
+  pricing, which stage 7's branch economics builds (7.6.5).
+- Conversions and upgrades are expensed as they are ordered; stage 7 builds fixed assets and capitalized software (7.6.2).
+- Data and analytics are the data warehouse upgrade, not a fourth platform with tiers, which appendix B §9.3 does not price (7.6.1).
+- A game made to follow a given economy (`engine.playAlong`) draws none of its bank's operational risk, as a forecast does not (7.6.9).
+- An incident raises the odds of a finding at the next exam rather than opening one at once (7.6.7).
+- A vendor's or a partner's failure, disasters and the rumour that starts a run wait for Phase 9's partners and Phase 11's event catalog;
+  the other banks' technology is read through their costs in stage 8; the area, with the house's tiers and the core's conversion always
+  asking, is stage 9's; the screens stage 10's (7.6.13).
+- Found on the way: a tier chosen before the bank opened was first converted over months at a cost; it is now in force from the start.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 7.6.1 to 7.6.13; 7.6.5, 7.6.6 and 7.6.8 are the first to read). The
+judgment figures are in `costs/technology.json` and `costs/incidents.json`, the two metrics' bands in `regulation/exams.json`.
+
+**Measured.** The ten-year game (seed DE-NOVO) turn about with the commit before (`94bbeb2`, stage 5 merged) on this machine, and four games
+of five years: every platform premium with every upgrade, every function lean, every back-office function in-house, a commercial bank.
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 11 of 11 at stage 5 (1,586 unit tests) | 11 of 11: 1,612 unit tests, 40 browser tests; every calibration as before; the failure check's quiet years 3.3 failures |
+| The forced runs' bank built to the pattern | equity 8.9% of assets, satisfaction 66 and 68, run from May 2032, closed for liquidity | equity 8.9%, satisfaction 64 and 67, run from May 2032, closed for liquidity |
+| The ten-year game: the quarter to June 2029; assets, loans, deposits, equity at ten years | $0.12M; $395.9M, $220.3M, $355.7M, $39.0M | $0.09M; $386.7M, $215.1M, $347.7M, $37.8M |
+| Its operational losses and platforms | | base losses expected at $7K a year at the end of 2026 and $167K at ten years (0.04% of assets); a fraud of $46K (month 44) and a lawsuit of $84K (month 55); platforms 9.9 years old, fees 1.29 times and the odds of an outage or a cyber incident 2.2 times; examiners read staffing 1% to 2% short and controls 0.75 |
+| Five years: assets at December 2030; the quarter to June 2029 | the default $153.5M; $0.09M | every platform premium and every upgrade $174.1M; -$0.13M (satisfaction 68 to 70 against 64 to 65; data processing 1.04% of assets, salaries 1.36%, against 0.39% and 1.49%). Every function lean $146.1M; $0.14M (staffing 11% to 12% short, errors 1.32 to 1.38 times, composite 2). In-house $151.3M; -$0.05M (controls 0.47 to 0.50, the odds of a cyber incident 8% to 9% a year against 2% to 3%) |
+| A commercial bank: assets at December 2030; the quarter to June 2029 | $121.8M; -$0.08M (stage 5) | $122.6M; -$0.09M; a producer team left |
+| A month, turn about; a forecast; a preview; the save | 269 and 254 ms; 132 and 124 ms; 184 and 141 ms; 24.8 MB | 264 and 249 ms; 129 and 122 ms; 136 and 131 ms; 24.8 MB |
+| The ten-year game's last hash | `25721d37fa0bded4` | `2c6375e02726a272` |

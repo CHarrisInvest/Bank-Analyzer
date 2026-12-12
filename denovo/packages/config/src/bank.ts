@@ -45,6 +45,8 @@ import { operationsConfig, type OperationsConfig } from './operations';
 import { customersConfig, type CustomersConfig } from './customers';
 import { satisfactionConfig, type SatisfactionConfig } from './satisfaction';
 import { marketingConfig, type MarketingConfig } from './marketing';
+import { technologyConfig, type TechnologyConfig } from './technology';
+import { incidentsConfig, type IncidentsConfig } from './incidents';
 import { standinConfig, type StandinConfig } from './standin';
 import { wholesaleDepositsConfig, type WholesaleDepositsConfig } from './wholesale-deposits';
 import { statesConfig, workoutsConfig, type StatesConfig, type WorkoutsConfig } from './workouts';
@@ -96,6 +98,10 @@ export interface BankConfig {
   readonly satisfaction: SatisfactionConfig;
   /** Marketing and brand: the channels and their prices, what each brings, brand, the settings, the other banks' budgets and the compliance overlay. */
   readonly marketing: MarketingConfig;
+  /** Technology: what each platform's tier does, converting and refreshing a platform, platforms that age, and the system upgrades. */
+  readonly technology: TechnologyConfig;
+  /** Operational losses and incidents: the base losses, the tail events' odds and what each costs and does, and what examiners read of staffing and the back office. */
+  readonly incidents: IncidentsConfig;
   readonly tax: TaxConfig;
   readonly capital: CapitalConfig;
   /** Examinations and CAMELS ratings. */
@@ -168,6 +174,8 @@ export const bankConfig: BankConfig = {
   customers: customersConfig,
   satisfaction: satisfactionConfig,
   marketing: marketingConfig,
+  technology: technologyConfig,
+  incidents: incidentsConfig,
   tax: taxConfig,
   capital: capitalConfig,
   exams: examsConfig,
