@@ -8223,3 +8223,62 @@ against 150, a preview 118 to 141 ms against 300, a save 24.9 MB against 40.
 **Measured.** `pnpm verify`, 11 of 11 steps: 1,653 unit tests (the one timed test retired), 40 browser tests, every calibration and the
 ten-year game stage 9's (`30e8fb137b23a5ef`). The ten-year game held strictly, as `pnpm verify --acceptance` holds it: a month 255 ms, a
 forecast 111 ms, a preview 116 ms (each the middle of 15 runs), a save of 24.9 MB, every figure inside its budget.
+
+### 2026-12-12 — Phase 7 stage 10: screens (`19_ui_ux_spec.md` §2, §3, §6; `11_customers_satisfaction_marketing.md`; `13_costs_staffing_operations.md`; `21_new_game_and_onboarding.md` §6; `26_automation_and_delegation.md` §1, §2, §4)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that adds this entry: `pnpm verify`, 11 of 11 steps on its first run: 1,657 unit tests, 45 browser tests. Nothing in the
+data pipeline changed, and no game: the stage is the app, read models no game reads, the guidance text and the browser tests. Saves are version 55,
+as they were. Begun on the owner's word (2026-12-12: "Start stage 10. Handle decisions as recommended for them").
+
+**What was built.** Every screen of the plan's list, each looked at on this machine in both themes on the supplied data, and in the tour
+(`e2e/tour.ts`, 15 months).
+
+- **Customers**, a new section with fees and features' mode on the rail. *Satisfaction*: both scores and their last year, each driver's points
+  against its range, what a score does to customers, runs, complaints and fraud. *Segments and households*: each kind's customers, products,
+  primary share, won and lost, margin and worth; what they hold; the bank's counties beside the other banks'. *Cross-sell*: what speeds it (the
+  scores, retention marketing, the platforms), each kind's capacity to sell and what relationships do, what each holds of what it is offered.
+  *Fees and features*: the area's mode and policy floor, each family's preset, a schedule control by control, the digital features.
+- **Marketing**, with marketing's mode. *Overview*: last month against peers, the mode, the ceiling on payback, the simple settings and the
+  counties reached; *Budget planner*: the advanced settings line by line, started from the simple settings if wished; *Campaigns*: each channel's
+  creative, its fatigue and price, refreshes, the lines bounded in months; *Brand*; *Results and attribution*: what marketing brought as
+  measured, the true view once the data warehouse is live, last month by channel and target, retention and the compliance overlay.
+- **Operations**, with staffing's mode. *Staffing*: people, pay and last month's hiring, the mode and the lean rule, each function's posture
+  against its work, a freeze, lenders and what they close, held by hand. *Technology and systems*: each platform's tier (the core the player's in
+  every mode), age, a year at each tier, conversion and refresh; the upgrades; what they do; the refresh policy. *Back office and
+  outsourcing*: each function bought or run in-house with its quality against a vendor's, the sourcing policy, the board. *Vendors*: what the bank
+  runs on by expense line. *Incidents*: base losses and their factors, each kind's odds, those met, what examiners read.
+- **Network**, four tabs with the branch network's mode: *Branches and offices* (each office's economics after transfer pricing, what may be
+  done with it, previewed on the game with its markets, the policy's remodels and flags, offices under way and gone), *Expansion planner* (all
+  five kinds, leased, bought or built compared, break-even), *Facilities and HQ*, *ATMs*.
+- **Bank > KPIs**: the bank's figures beside its size's quartiles, its costs beside the size's middle bank, the other banks' costs by size (also
+  on Industry > Peer group). **New game**: an opening setup step (the first branch, the platforms' tiers, the team). **Delegation**: the five
+  areas' rows lead to their screens.
+- **Guidance** for the 25 new controls and the kind of office rewritten for five kinds (`ui/guidance.json`), held by `policies.test.ts`; a browser test of the five areas' controls and their
+  change list, one walking Customers, Marketing, Operations and Bank > KPIs by keyboard, one of the opening setup, the Network's tabs by keyboard,
+  an office remodelled and a line of marketing, with the county markets; the screenshots of the new screens (not compared here).
+
+**Deviations and what was left out.**
+
+- Deposits > Fees no longer sets fees: it shows what they and interchange earn and points to Customers (7.10.1). The rail's shortcuts reach
+  the first nine sections, which no longer include Risk or Economy (7.10.2).
+- What marketing's screens show is what the bank measures; the true incremental view waits for the data warehouse (7.10.4, 7.5.8).
+- `19` §6's peer range is on none of the new controls, as on none before (Phase 12). Department heads recommend nothing yet (Phase 11).
+- The committed screenshots are not retaken here (`CLAUDE.md` §9.4): owed on the owner's machine for every screen, the rail having three
+  sections more and the new game a step more.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 7.10.1 to 7.10.10). Where fees are set; the rail's order and shortcuts; one
+badge a section; what marketing shows; the opening setup; Network's tabs; KPIs; the read models; tests changed; what is left.
+
+**Measured.** The stage adds no work to a month or a forecast (read models alone), so no forecast was timed against the commit before
+(`CLAUDE.md` §8.3).
+
+| | Stage 9 (`f0de0d2`) | Stage 10 |
+|---|---|---|
+| `pnpm verify` | 11 of 11; 1,653 unit tests, 40 browser tests | 11 of 11; 1,657 unit tests, 45 browser tests; every calibration as before (the forced runs' bank closed for liquidity; the failure check's quiet years 2.2 failures) |
+| Sections in the rail; tabs of Network and Bank | 11; 1 and 4 | 14 (Customers 4 tabs, Marketing 5, Operations 5); 4 and 5 |
+| Controls with no name, out of the keyboard's reach or with no guidance | not walked | none (`walkSection` on Customers, Marketing, Operations, Network, Bank > KPIs, and Deposits again with Fees a screen that shows) |
+| The game on the supplied data, 15 months, every screen visited | | no error in the console (the tour, with the new screens and the opening setup) |
+| The ten-year game: a month, a forecast, a preview, the save; its last hash | 255, 111, 116 ms (15 runs, held strictly); 24.9 MB; `30e8fb137b23a5ef` | 225, 97, 111 ms (5 runs, as at a stage); 24.9 MB; `30e8fb137b23a5ef`: the same game, $0.04M in the quarter to June 2029 and $382.7M at ten years |
+
+What acceptance will meet: a new bank's KPIs stand over its peers' efficiency for its first years, as the banks opened since 2022 do; marketing's
+cost to win a savings or a small business customer runs over appendix B §8's anchors (the log, "Phase 7 stage 5").

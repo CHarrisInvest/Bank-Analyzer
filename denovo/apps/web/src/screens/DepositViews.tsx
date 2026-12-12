@@ -1,7 +1,7 @@
 /**
  * The Deposits screens that show and do not decide (08_deposits_funding_liquidity.md §9): the rate
  * survey, whose the deposits are, what they cost against the policy rate, and how much of them is
- * over the insurance limit. What is decided about deposits is on Products and rates, Fees, and
+ * over the insurance limit. What is decided about deposits is on Products and rates, Customers > Fees and features, and
  * Treasury > Funding.
  */
 import type { DecisionsView, DepositsView, FundingView, RunsView, WholesaleView } from '@denovo/sim';

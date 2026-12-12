@@ -3,7 +3,7 @@
  * of this interface, in a worker; the UI sends decisions and asks for read models. Money crosses
  * in dollars.
  */
-import type { BusinessModel, Charter, EconomicVolatility, ManagementStyle } from '@denovo/config';
+import type { BusinessModel, Charter, EconomicVolatility, ManagementStyle, Platform, PlatformTier, Tenure } from '@denovo/config';
 import type { MacroInitialState } from '@denovo/data-schema';
 import type {
   AdvanceRequest,
@@ -22,6 +22,16 @@ import type {
   ThresholdsView,
   BankFigures,
   ConsensusView,
+  CustomersView,
+  IncidentsView,
+  MarketingView,
+  OfficeActionOrder,
+  OfficeRow,
+  OperationsView,
+  SatisfactionView,
+  StaffView,
+  TechnologyView,
+  TenureQuote,
   CountyEconomy,
   CountyHazards,
   DecisionPatch,
@@ -96,6 +106,20 @@ export interface NewGameRequest {
   readonly preOpeningCosts: number;
   /** How eventful the economy is. */
   readonly volatility: EconomicVolatility;
+  /** How the first branch, the main office, is had (21 §6); left out, leased. */
+  readonly firstBranch?: Tenure;
+  /** The platforms' tiers the bank opens on (21 §6); a platform left out opens on its tier of `costs/technology.json`. */
+  readonly tiers?: Partial<Readonly<Record<Platform, PlatformTier>>>;
+}
+
+/** What the new-game flow's opening setup offers (21 §6): the first branch had each way in the home county, and the team the bank opens with. Dollars of the opening. */
+export interface OpeningSetup {
+  /** Each way of having the first branch, compared over the planner's years. */
+  readonly tenures: readonly TenureQuote[];
+  /** The people each function's work calls for as the bank opens, and what they are paid a year. */
+  readonly team: readonly { readonly id: string; readonly name: string; readonly people: number; readonly annual: number }[];
+  /** The lenders it opens with, by kind of loan. */
+  readonly lenders: readonly { readonly family: string; readonly people: number }[];
 }
 
 /** What every screen needs after anything changes. */
@@ -182,9 +206,32 @@ export interface PeersView {
   readonly own: Readonly<Record<PeerFigure, number | null>>;
 }
 
-/** The bank's offices, for the Network screen: where it is, what it is opening, and what it may still start. */
+/** Bank > KPIs: the bank's own figures over its last twelve months, its costs, and beside them the banks of its size. */
+export interface KpisView {
+  /** The bank's assets, dollars, and how many months of its own its figures cover (up to twelve). */
+  readonly assets: number;
+  readonly months: number;
+  /** Null where the bank has nothing to measure yet. */
+  readonly own: Readonly<Record<PeerFigure, number | null>>;
+  /** Noninterest expense over average assets, a year; people for each $1 million of assets; pay and benefits for each, a year. */
+  readonly costs: { readonly ratio: number | null; readonly staffPerMillion: number | null; readonly payEach: number | null };
+  /** The banks of its size; null in a game without the other banks. */
+  readonly group: PeerGroup | null;
+  /** The other banks' costs by size, the bank's own group by its position; null in a game without the other banks. */
+  readonly industry: { readonly costs: IndustryCostsView; readonly group: number } | null;
+}
+
+/** The bank's offices, for the Network screens: where it is, each office and what it earns and costs, what it is opening, what is gone, and what it may still start. */
 export interface NetworkScreen {
   readonly counties: NetworkView['counties'];
+  readonly offices: readonly OfficeRow[];
+  readonly past: NetworkView['past'];
+  readonly limited: number;
+  readonly atms: number;
+  /** A year of what the offices' space and upkeep cost, by expense line. */
+  readonly costLines: NetworkView['annualCost'];
+  readonly books: NetworkView['books'];
+  readonly margin: NetworkView['margin'];
   readonly opening: readonly (NetworkView['opening'][number] & { readonly startedMonth: MonthRef; readonly opensMonth: MonthRef })[];
   /** Offices queued to start when the month is advanced. */
   readonly queued: NetworkView['queued'];
@@ -199,6 +246,12 @@ export interface NetworkScreen {
   readonly branchesAllowed: boolean;
   /** Position of its home county; the first choice for a new office. */
   readonly homeCounty: number;
+}
+
+/** What doing these things with the bank's offices this month would bring: the first twelve months, with against without. */
+export interface OfficeActionPlan {
+  readonly issues: ValidationResult['issues'];
+  readonly impact: ImpactView | null;
 }
 
 /** What starting a list of offices this month would take and bring. */
@@ -265,6 +318,8 @@ export interface EngineApi {
   newGame(request: NewGameRequest): Snapshot;
   /** The three-year projection of a bank founded with these choices, and the plan the regulator would approve from it; no game is started. */
   businessPlan(request: NewGameRequest): NewGamePlan;
+  /** What the opening setup offers a bank founded with these choices: its first branch had each way, and its opening team. */
+  openingSetup(request: NewGameRequest): OpeningSetup;
   /** The three charters side by side for a bank raising `capital` dollars, with each one's assessments at `sizes` dollars of assets. */
   charters(capital: number, sizes: readonly number[]): readonly CharterComparison[];
   /**
@@ -336,6 +391,20 @@ export interface EngineApi {
   failures(): FailuresView | null;
   /** Industry and Bank > KPIs: the other banks' costs and efficiency by size beside their peers as filed; null in a game without the other banks. */
   industryCosts(): IndustryCostsView | null;
+  /** Operations > Staffing. */
+  staff(): StaffView;
+  /** Operations > Vendors, Back office and outsourcing, and Network > Facilities and HQ: what the bank runs on and what it costs. */
+  operations(): OperationsView;
+  /** Customers > Segments and households and Cross-sell. */
+  customers(): CustomersView;
+  /** Customers > Satisfaction. */
+  satisfaction(): SatisfactionView;
+  /** The Marketing screens. */
+  marketing(): MarketingView;
+  /** Operations > Technology and systems. */
+  technology(): TechnologyView;
+  /** Operations > Incidents. */
+  incidents(): IncidentsView;
   /** The closed bank's post-mortem on Home; null while it is open. */
   postMortem(): PostMortemView | null;
   /** What the rule for interest-rate risk would do now, with `patch` applied to a copy of the settings first; null where the patch is not valid or the area would be run by hand. */
@@ -356,10 +425,14 @@ export interface EngineApi {
   /** Every other bank; null in a game without them. */
   competitors(): readonly CompetitorRow[] | null;
   peers(): PeersView | null;
+  /** Bank > KPIs. */
+  kpis(): KpisView;
   /** The bank's offices; null in a game without the county markets, where it has its one office and can open no other. */
   network(): NetworkScreen | null;
   /** What starting these offices this month would take and bring, and the same for one more being considered. Null in a game without the county markets. */
   officePlan(orders: readonly OfficeOrder[], candidate?: OfficeOrder): OfficePlan | null;
+  /** What closing, selling, moving, remodelling or converting these offices this month would bring. Null in a game without the county markets. */
+  officeActionPlan(actions: readonly OfficeActionOrder[]): OfficeActionPlan | null;
 }
 
 export interface ForecastRequest {

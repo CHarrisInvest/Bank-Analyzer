@@ -16,7 +16,7 @@
  * (`costs/opex.json`, `annualGrowth`); rates are on the bank's balances. Counts of work (accounts,
  * applications) are read in dollars of the bank's opening, as staffing reads them.
  */
-import { BACK_OFFICE_FUNCTIONS, COMPLIANCE_PROGRAMS, PLATFORMS, SOURCINGS, STAFFED_FUNCTIONS, type BackOfficeFunction, type OfficeKind, type OperationsConfig, type Platform, type PlatformTier, type Sourcing, type StaffedFunction, type Tenure } from '@denovo/config';
+import { BACK_OFFICE_FUNCTIONS, COMPLIANCE_PROGRAMS, PLATFORM_TIERS, PLATFORMS, SOURCINGS, STAFFED_FUNCTIONS, type BackOfficeFunction, type OfficeKind, type OperationsConfig, type Platform, type PlatformTier, type Sourcing, type StaffedFunction, type Tenure } from '@denovo/config';
 import { credit, debit, post, type PostingLine } from '../accounting/ledger';
 import type { Catalog } from '../bank/catalog';
 import { grossLoans, totalAssets } from '../bank/measures';
@@ -468,6 +468,8 @@ export interface OperationsView {
     readonly users: number;
     /** By kind of loan the bank lends in: last month's applications. */
     readonly origination: readonly { readonly family: string; readonly applications: number }[];
+    /** By platform (`PLATFORMS`) and tier (`PLATFORM_TIERS`): a year of its fees at its volumes now and its age, dollars of the month. */
+    readonly byTier: readonly (readonly number[])[];
   };
   readonly backOffice: readonly {
     readonly id: BackOfficeFunction;
@@ -521,6 +523,14 @@ export function operationsView(catalog: Catalog, markets: MarketModel | null, st
       accounts: volumes.accounts,
       users: volumes.accounts * config.platforms.usersPerAccount,
       origination: catalog.families.flatMap((family, f) => (volumes.lendsIn[f] ? [{ family, applications: volumes.applications[f] as number }] : [])),
+      byTier: PLATFORMS.map((platform, p) => {
+        const aged = agingCost(catalog.config.technology, state.technology.ages[p] as number) * growth * MONTHS_PER_YEAR;
+        return PLATFORM_TIERS.map((tier) => {
+          if (platform === 'core') return platformMonth(config.platforms.core[tier], volumes.accounts) * aged;
+          if (platform === 'digital') return platformMonth(config.platforms.digital[tier], volumes.accounts * config.platforms.usersPerAccount) * aged;
+          return catalog.families.reduce((sum, _, f) => sum + (volumes.lendsIn[f] ? platformMonth(config.platforms.origination[tier], volumes.applications[f] as number) : 0), 0) * aged;
+        });
+      }),
     },
     backOffice: BACK_OFFICE_FUNCTIONS.map((id) => {
       const sourcing = sourcingOf(decided, id);

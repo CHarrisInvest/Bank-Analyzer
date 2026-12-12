@@ -27,12 +27,11 @@ const AREA_PAGES: Record<DecisionArea, { href: string; covers: string }> = {
   mortgageSales: { href: '#/play/lending/sales', covers: 'How much of the mortgages the bank makes is made to be sold, and how much of that is sold forward.' },
   allowance: { href: '#/play/lending/credit-quality', covers: 'The forecast the allowance for credit losses is reckoned on, and what is added to it.' },
   compliance: { href: '#/play/risk/compliance', covers: 'What each compliance program is run at against what the bank’s size and complexity call for, and outreach and community development under the Community Reinvestment Act.' },
-  // Until the screens stage builds Marketing and Operations, their rows lead to the income statement, where what they spend shows.
-  marketing: { href: '#/play/bank/income-statement', covers: 'The marketing budget and where it goes: held back while a customer won at the margin pays back slower than the ceiling, and moved toward what pays best when delegated.' },
-  staffing: { href: '#/play/bank/income-statement', covers: 'Each function’s posture and the hiring freeze; past the de novo years, every function but lending runs lean while the bank loses money. Lenders held by number are yours by hand.' },
-  fees: { href: '#/play/deposits/fees', covers: 'The fee schedules and the digital features: a policy lowers fees while customers’ satisfaction stands under its floor; a department head keeps the house’s preset and tells you when satisfaction nears it.' },
+  marketing: { href: '#/play/marketing/overview', covers: 'The marketing budget and where it goes: held back while a customer won at the margin pays back slower than the ceiling, and moved toward what pays best when delegated.' },
+  staffing: { href: '#/play/operations/staffing', covers: 'Each function’s posture and the hiring freeze; past the de novo years, every function but lending runs lean while the bank loses money. Lenders held by number are yours by hand.' },
+  fees: { href: '#/play/customers/fees', covers: 'The fee schedules and the digital features: a policy lowers fees while customers’ satisfaction stands under its floor; a department head keeps the house’s preset and tells you when satisfaction nears it.' },
   branchNetwork: { href: '#/play/network/offices', covers: 'Remodelling worn offices, the head office’s growth, and a flag on branches that contribute too little. Opening, closing, selling or moving an office and buying or building premises are always yours.' },
-  technology: { href: '#/play/bank/income-statement', covers: 'Refreshing the platforms, the back office bought or run in-house, and, when delegated, better tiers and upgrades as the bank grows. The core’s tier is always yours.' },
+  technology: { href: '#/play/operations/technology', covers: 'Refreshing the platforms, the back office bought or run in-house, and, when delegated, better tiers and upgrades as the bank grows. The core’s tier is always yours.' },
 };
 
 const CUSTOM = 'custom';

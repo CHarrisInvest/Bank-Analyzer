@@ -43,7 +43,18 @@ import { LoanProductsScreen } from './screens/LoanProducts';
 import { BankRunsScreen, CompetitorsScreen, PeersScreen } from './screens/Industry';
 import { MarketsScreen } from './screens/Markets';
 import { MarketsMapScreen } from './screens/MarketsMap';
-import { NetworkScreen } from './screens/Network';
+import { CrossSellScreen, SatisfactionScreen, SegmentsScreen } from './screens/customers/CustomerViews';
+import { FeesFeaturesScreen } from './screens/customers/FeesFeatures';
+import { KpisScreen } from './screens/Kpis';
+import { BrandScreen, ResultsScreen } from './screens/marketing/MarketingViews';
+import { MarketingOverviewScreen } from './screens/marketing/Overview';
+import { BudgetPlannerScreen, CampaignsScreen } from './screens/marketing/Planner';
+import { AtmsScreen, FacilitiesScreen } from './screens/network/Facilities';
+import { OfficesScreen } from './screens/network/Offices';
+import { PlannerScreen } from './screens/network/Planner';
+import { IncidentsScreen, VendorsScreen } from './screens/operations/OperationsViews';
+import { StaffingScreen } from './screens/operations/Staffing';
+import { BackOfficeScreen, TechnologyScreen } from './screens/operations/Technology';
 import { NewGameScreen } from './screens/new-game/NewGame';
 import { SavesScreen } from './screens/Saves';
 import { SecuritiesScreen } from './screens/Securities';
@@ -104,6 +115,7 @@ const routeTree = root.addChildren([
     under('lending/participations', ParticipationsScreen),
     under('bank/capital', CapitalScreen),
     under('bank/liquidity', LiquidityScreen),
+    under('bank/kpis', KpisScreen),
     under('deposits/rates', DepositRatesScreen),
     under('deposits/survey', RateSurveyScreen),
     under('deposits/composition', DepositCompositionScreen),
@@ -123,7 +135,24 @@ const routeTree = root.addChildren([
     under('economy/fed', FedScreen),
     under('economy/regional', RegionalScreen),
     under('economy/disasters', DisastersScreen),
-    under('network/offices', NetworkScreen),
+    under('network/offices', OfficesScreen),
+    under('network/planner', PlannerScreen),
+    under('network/facilities', FacilitiesScreen),
+    under('network/atms', AtmsScreen),
+    under('marketing/overview', MarketingOverviewScreen),
+    under('marketing/planner', BudgetPlannerScreen),
+    under('marketing/campaigns', CampaignsScreen),
+    under('marketing/brand', BrandScreen),
+    under('marketing/results', ResultsScreen),
+    under('customers/satisfaction', SatisfactionScreen),
+    under('customers/segments', SegmentsScreen),
+    under('customers/cross-sell', CrossSellScreen),
+    under('customers/fees', FeesFeaturesScreen),
+    under('operations/staffing', StaffingScreen),
+    under('operations/technology', TechnologyScreen),
+    under('operations/back-office', BackOfficeScreen),
+    under('operations/vendors', VendorsScreen),
+    under('operations/incidents', IncidentsScreen),
     under('risk/status', RegulatoryStatusScreen),
     under('risk/exams', ExamsScreen),
     under('risk/limits', LimitsScreen),

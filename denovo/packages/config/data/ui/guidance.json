@@ -252,14 +252,15 @@
       "risks": "A large county offers more borrowers than a small bank can fund. The first office in another state costs extra to set up and every year after."
     },
     "officeKind": {
-      "what": "A branch takes deposits and makes loans. A loan production office makes loans only.",
+      "what": "The kind of office: a full-service branch takes deposits and makes loans; an in-store branch and a drive-through or limited-service office take deposits with a smaller team and less room; a loan production office makes loans only; an ATM site serves customers near it.",
       "affects": [
         "Deposits gathered",
         "Loans made",
+        "Convenience in customers' satisfaction",
         "Time to open",
         "Cost"
       ],
-      "risks": "A loan production office lends without bringing the deposits to fund its loans: the bank’s other offices, or its borrowing, have to."
+      "risks": "A loan production office lends without bringing the deposits to fund its loans: the bank’s other offices, or its borrowing, have to. Every office but a loan production office and an ATM site needs the regulator’s approval."
     },
     "loanSales": {
       "what": "Selling loans instead of holding them: mortgages made to be sold the month after they close, and loans sold out of the portfolio.",
@@ -849,6 +850,237 @@
         "Management's rating"
       ],
       "risks": "It is decided months after it is filed, on the bank as it then stands, and may be refused. Until it is granted the plan in force holds the bank."
+    },
+    "officeTenure": {
+      "what": "How a full-service branch's or a limited office's space is had: leased and fitted out, an existing building bought and fitted out, or built on land the bank buys.",
+      "affects": [
+        "Cash spent before it opens",
+        "Premises on the books and their depreciation",
+        "Rent or a building's taxes and upkeep",
+        "Time to open"
+      ],
+      "risks": "Bought or built, the cash is spent as the office is committed to and tied up in the building, which sells for less than it cost if the office closes. Building takes a year."
+    },
+    "feeSchedule": {
+      "what": "A kind of checking account's fee schedule set control by control: the monthly charge and what waives it, overdraft and returned-item fees with their limit, daily cap and de minimis amount, account analysis less its earnings credit, other banks' ATM fees given back, and a bonus for opening.",
+      "affects": [
+        "Service charges on deposit accounts",
+        "Customer satisfaction",
+        "New customers",
+        "Noninterest expense (reimbursements and bonuses)"
+      ],
+      "risks": "Overdraft fees over the market's cost satisfaction most; an opening bonus draws customers who leave sooner, and ATM fees given back are paid on every month's use."
+    },
+    "feature": {
+      "what": "A digital feature bought from a vendor for the bank's customers: payments to people, card controls, early direct deposit and others.",
+      "affects": [
+        "Customer satisfaction",
+        "Primary relationships",
+        "Fraud on debit cards",
+        "Noninterest expense"
+      ],
+      "risks": "Each costs a fee a month and one for each digital user, so it grows with the bank; what it adds to satisfaction reaches the score over months."
+    },
+    "feeRule": {
+      "what": "Your fee policy's floor: each quarter a kind of account whose customers' satisfaction stands under it has its fees taken one level lower, and given back once they stand well over it.",
+      "affects": [
+        "Service charges on deposit accounts",
+        "Customer satisfaction",
+        "Customers who leave"
+      ],
+      "risks": "The policy acts after satisfaction has fallen, and satisfaction recovers slowly: by the time fees are cut, customers have been leaving for months."
+    },
+    "marketingSettings": {
+      "what": "Simple settings spend a year's budget as a share of assets by an emphasis; advanced settings spend line by line on the Budget planner, each line a channel, what it is aimed at, dollars a month, where and when.",
+      "affects": [
+        "Marketing expense",
+        "Customers won",
+        "Brand"
+      ],
+      "risks": "Only one is in force: lines set while the simple settings run are kept and not spent."
+    },
+    "marketingBudget": {
+      "what": "What marketing spends in a year, as a share of the bank's assets, so that it grows with the bank. What banks of its size spend is shown beside it.",
+      "affects": [
+        "Marketing expense",
+        "Customers won",
+        "Deposits and loans",
+        "Brand"
+      ],
+      "risks": "Each channel saturates: twice the spend brings less than twice the customers, and the price of a channel rises as every bank in the market spends more there. Spend builds brand slowly and carries over for months after it stops."
+    },
+    "marketingEmphasis": {
+      "what": "Where the simple budget goes: the channels and what they are aimed at, from deposit growth and loan growth to brand building and keeping the customers the bank has.",
+      "affects": [
+        "Which customers are won",
+        "Deposits against loans",
+        "Brand",
+        "Cross-sell and attrition"
+      ],
+      "risks": "Bought leads and mail bring weaker borrowers; brand channels bring few customers now and more later."
+    },
+    "marketingFocus": {
+      "what": "Counties marketing reaches beside the bank's own, such as a county it means to enter.",
+      "affects": [
+        "Loans asked for in those counties",
+        "Brand there",
+        "Marketing expense"
+      ],
+      "risks": "Deposit accounts are won only where the bank has a branch: until an office opens there, marketing in a county brings loans alone."
+    },
+    "marketingRule": {
+      "what": "The most months a customer won with a tenth more spend may take to pay back what it cost, out of its margin. While it takes longer, the policy holds the budget back; as it shortens, it gives it back.",
+      "affects": [
+        "Marketing expense",
+        "Customers won",
+        "Net income"
+      ],
+      "risks": "A short ceiling saves money now and grows the bank more slowly; the payback is measured on the last year's results, so the budget follows them with a lag."
+    },
+    "marketingLine": {
+      "what": "A line of the marketing budget: a channel, what it is aimed at, dollars a month, a county of the bank's focus or all of them, and the months it runs in. A line with a first and a last month is a campaign.",
+      "affects": [
+        "Marketing expense",
+        "Customers won by the target",
+        "Brand"
+      ],
+      "risks": "A channel ill suited to its target wins little; a line in a county with no branch wins no deposit accounts."
+    },
+    "creativeRefresh": {
+      "what": "Refreshes a channel's creative in the coming month: new ads and messages, so that what it brings is as fresh.",
+      "affects": [
+        "What each channel brings",
+        "Marketing expense"
+      ],
+      "risks": "Creative tires month by month it runs; a refresh costs the same whatever the channel spends, so it pays only on channels that spend enough."
+    },
+    "staffPosture": {
+      "what": "How fully a function is staffed against what its work calls for: lean, standard or generous.",
+      "affects": [
+        "Salaries and benefits",
+        "Errors and operational losses",
+        "Service and customer satisfaction",
+        "What examiners make of management"
+      ],
+      "risks": "A function held lean for long makes more errors and serves customers worse, and examiners read a control function held short as weaker management. Hiring takes months."
+    },
+    "hiringFreeze": {
+      "what": "Stops all hiring: no one new is taken on, and those who leave are not replaced.",
+      "affects": [
+        "Salaries and benefits",
+        "People on staff",
+        "What lenders can close"
+      ],
+      "risks": "A freeze holds lenders too: as they leave, loans wait and go elsewhere, and functions fall short of their work."
+    },
+    "lendersHeld": {
+      "what": "The lenders to keep for a kind of loan whatever borrowers ask, or empty to follow what borrowers ask.",
+      "affects": [
+        "What the bank can close",
+        "Salaries and benefits",
+        "Loans made"
+      ],
+      "risks": "Held over what borrowers ask, lenders cost more than they close; held under it, loans wait and go elsewhere."
+    },
+    "staffingRule": {
+      "what": "Your staffing policy: whether, once the de novo years are over, every function but lending runs lean while the bank has lost money over the last twelve months.",
+      "affects": [
+        "Salaries and benefits",
+        "Net income",
+        "Errors and service"
+      ],
+      "risks": "Lean saves pay slowly, as people leave, and costs service while it lasts. Reviewed each quarter."
+    },
+    "platformTier": {
+      "what": "A platform's tier: the core system, digital banking or the loan origination system, each basic, standard or premium.",
+      "affects": [
+        "Data processing expense",
+        "What each person and lender can do",
+        "Cross-sell and satisfaction",
+        "The odds of an outage or a cyber incident"
+      ],
+      "risks": "A change is a conversion over months at a one-time cost, the odds of an outage raised while it runs; converting the core takes nine months and is always yours."
+    },
+    "platformRefresh": {
+      "what": "Refreshes a platform at its tier in the coming month, for half what converting it would cost.",
+      "affects": [
+        "Data processing expense",
+        "The odds of an outage or a cyber incident"
+      ],
+      "risks": "Past five years a platform's fees and its odds of failing rise each year until it is refreshed or converted."
+    },
+    "upgrade": {
+      "what": "A system upgrade bought once and kept for a yearly fee: automated underwriting, digital account opening, automation of operations, or a data warehouse.",
+      "affects": [
+        "What lenders and staff can do",
+        "New money and customers",
+        "Fraud and errors",
+        "What marketing sees of its results"
+      ],
+      "risks": "Each takes months to put in, paid for as it is ordered, before it does anything; digital account opening lets fraud in by the same door."
+    },
+    "technologyRule": {
+      "what": "Your refresh policy: never refresh a platform, refresh it at seven years, or as soon as it starts to age at five.",
+      "affects": [
+        "Data processing expense",
+        "The odds of an outage or a cyber incident"
+      ],
+      "risks": "Running a platform to failure saves refreshes and raises its fees and its odds of failing year after year."
+    },
+    "backOfficeSourcing": {
+      "what": "Whether a back-office function (internal audit, loan review, IT security, interest-rate risk modelling, payroll) is bought from a vendor or run by the bank's own people.",
+      "affects": [
+        "Professional fees or salaries",
+        "The back office's quality",
+        "What examiners make of controls",
+        "The odds of an incident"
+      ],
+      "risks": "A small bank does most of these less well than a vendor; a large one can do them as well for less. Bringing one in-house needs people hired over months."
+    },
+    "sourcingRule": {
+      "what": "Your sourcing policy: buy every back-office function, bring each in-house once the bank does it as well as a vendor, or source each as you set it.",
+      "affects": [
+        "Professional fees and salaries",
+        "The back office's quality"
+      ],
+      "risks": "In-house when as good waits until the bank is large enough; before then a function run in-house is weaker than a vendor's."
+    },
+    "officeAction": {
+      "what": "What is done with an office this month: close it on notice, sell it with its deposits to the largest bank in its county, move it within its county, remodel it, or convert a loan production office to a branch. Each is yours in every mode.",
+      "affects": [
+        "Deposits and customers",
+        "Premises on the books and gains or losses",
+        "Noninterest expense",
+        "Customer satisfaction"
+      ],
+      "risks": "Closing loses some of its customers to the county's other banks and costs the rest of its lease; a branch sold takes its deposits and customers with it for a premium. Neither can be undone once the month is played."
+    },
+    "networkRule": {
+      "what": "Your branch network policy: the least a branch open a year should contribute after transfer pricing, below which it is flagged each quarter, and how far an office's appeal may fall before it is remodelled.",
+      "affects": [
+        "Which branches you are told of",
+        "Remodels and their cost",
+        "Customer satisfaction"
+      ],
+      "risks": "The policy flags and remodels; closing or selling a branch that falls short is always yours."
+    },
+    "headOfficeGrowth": {
+      "what": "How the head office grows: leasing more space as its people fill it, or held to the space ordered.",
+      "affects": [
+        "Premises and equipment expense",
+        "Crowding, and the people it costs",
+        "Staff turnover"
+      ],
+      "risks": "Held, a growing bank crowds its head office: each share over its seats takes half of it off its people's work, and more of them leave."
+    },
+    "headOfficeOrder": {
+      "what": "Space ordered for the head office this month: seats leased, or a building bought or built for them.",
+      "affects": [
+        "Premises on the books",
+        "Premises and equipment expense",
+        "Room for the bank's people"
+      ],
+      "risks": "A building bought or built ties up cash for years and takes six to twelve months; leased space comes in four."
     }
   }
 }

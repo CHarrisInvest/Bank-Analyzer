@@ -818,3 +818,92 @@ describe('the markets and the other banks, through the host', () => {
     expect([alone.markets(), alone.marketCounty(1), alone.competitors(), alone.peers()]).toEqual([null, null, null, null]);
   });
 });
+
+describe('Phase 7’s screens, through the host', () => {
+  const among = () => {
+    const host = createBareHost({ checkInvariants: true });
+    host.setStartingData(macroFixture(), undefined, industryFixture(), marketsFixture());
+    return host;
+  };
+  const founded = request({ bankName: 'Sycamore Bank', homeState: 'CA', countyName: 'Larch', homeCounty: 1, countyDeposits: 316_000_000, style: 'handsOn' });
+
+  it('offers the opening setup: the first branch had each way, and the team the bank opens with', () => {
+    const host = among();
+    const setup = host.openingSetup(founded);
+    expect(setup.tenures.map((entry) => entry.tenure)).toEqual(['lease', 'buy', 'build']);
+    expect(setup.tenures[2]?.leadMonths ?? 0).toBeGreaterThan(setup.tenures[0]?.leadMonths ?? Infinity);
+    expect(setup.tenures[1]?.property ?? 0).toBeGreaterThan(0);
+    // Two executives and lenders for what a consumer bank makes; no game is left open.
+    expect(setup.team.find((entry) => entry.id === 'executive')?.people).toBe(2);
+    expect(setup.lenders.length).toBeGreaterThan(0);
+    expect(() => host.home()).toThrow(/no game is open/);
+  });
+
+  it('opens the bank on the first branch and the platforms chosen, and projects its plan on them', () => {
+    const host = among();
+    const chosen = { ...founded, firstBranch: 'buy' as const, tiers: { digital: 'premium' as const } };
+    const plain = host.businessPlan(founded);
+    const premium = host.businessPlan(chosen);
+    expect(premium.years.at(-1)?.netIncome).not.toBe(plain.years.at(-1)?.netIncome);
+    host.newGame(chosen);
+    expect(host.technology().platforms.map((entry) => entry.ownTier)).toEqual(['basic', 'premium', 'basic']);
+    // Chosen before opening, it is in force from the first month, with nothing converted.
+    host.advance({ target: { months: 1 }, stopOn: [] });
+    expect(host.technology().platforms.map((entry) => [entry.tier, entry.converting])).toEqual([
+      ['basic', null],
+      ['premium', null],
+      ['basic', null],
+    ]);
+    expect(host.network()?.offices[0]).toMatchObject({ main: true, tenure: 'own' });
+  });
+
+  it('reads the bank’s people, customers, satisfaction, marketing, platforms and incidents, and its figures beside its peers', () => {
+    const host = among();
+    host.newGame(founded);
+    host.advance({ target: { months: 6 }, stopOn: [] });
+    expect(host.staff().total.people).toBeGreaterThan(5);
+    expect(host.customers().total.customers).toBeGreaterThan(0);
+    expect(host.satisfaction().scores.map((entry) => entry.id)).toEqual(['retail', 'commercial']);
+    expect(host.marketing().spentYear).toBeGreaterThan(0);
+    expect(host.operations().platforms.byTier.map((fees) => fees.length)).toEqual([3, 3, 3]);
+    // A better tier costs more a year at the same volumes.
+    const core = host.operations().platforms.byTier[0] ?? [];
+    expect(core[2] ?? 0).toBeGreaterThan(core[0] ?? Infinity);
+    expect(host.incidents().expectedYear).toBeGreaterThan(0);
+    const kpis = host.kpis();
+    expect(kpis.months).toBe(6);
+    expect(kpis.own.efficiencyRatio ?? 0).toBeGreaterThan(1);
+    expect(kpis.costs.ratio ?? 0).toBeGreaterThan(0);
+    expect(kpis.group?.label).toBe('Under $1 billion');
+    expect(kpis.industry?.group).toBe(0);
+    // The player's own marketing settings, as the screens edit them.
+    expect(host.submitDecisions({ marketing: { budget: 0.003 } }).result.ok).toBe(true);
+    expect(host.decisions().policies.marketing.own.budget).toBe(0.003);
+    expect(host.marketing().budget).not.toBe(0.003);
+  });
+
+  it('shows each office’s economics and what doing something with it would bring, leaving the game as it was', () => {
+    const host = among();
+    host.newGame(founded);
+    host.advance({ target: { months: 12 }, stopOn: [] });
+    const network = host.network();
+    const main = network?.offices[0];
+    expect(main).toMatchObject({ main: true, kind: 'branch' });
+    expect(main?.deposits ?? 0).toBeGreaterThan(0);
+    expect(main?.actions).toContain('remodel');
+    expect(network?.books.premisesNet ?? 0).toBeGreaterThan(0);
+    const before = host.saveGame('x').stateHash;
+    const plan = host.officeActionPlan([{ office: 0, action: 'remodel' }]);
+    expect(host.saveGame('x').stateHash).toBe(before);
+    expect(plan?.issues).toEqual([]);
+    expect(plan?.impact?.netIncome ?? 0).toBeLessThan(0);
+    // Queued, it is the player's own for the coming month.
+    expect(host.submitDecisions({ officeActions: [{ office: 0, action: 'remodel' }] }).result.ok).toBe(true);
+    expect(host.decisions().policies.branchNetwork.queued).toEqual([{ office: 0, action: 'remodel' }]);
+    const alone = createBareHost({ checkInvariants: true });
+    alone.setStartingData(macroFixture());
+    alone.newGame(founded);
+    expect(alone.officeActionPlan([{ office: 0, action: 'remodel' }])).toBeNull();
+    expect(alone.kpis()).toMatchObject({ group: null, industry: null });
+  });
+});

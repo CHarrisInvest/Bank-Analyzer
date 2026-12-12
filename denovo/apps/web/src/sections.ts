@@ -32,6 +32,7 @@ export const SECTIONS: readonly Section[] = [
       { to: '/play/bank/income-statement', label: 'Income statement' },
       { to: '/play/bank/capital', label: 'Capital' },
       { to: '/play/bank/liquidity', label: 'Liquidity' },
+      { to: '/play/bank/kpis', label: 'KPIs' },
     ],
   },
   {
@@ -79,7 +80,52 @@ export const SECTIONS: readonly Section[] = [
       { to: '/play/treasury/alco', label: 'ALCO summary' },
     ],
   },
-  { id: 'network', label: 'Network', tabs: [{ to: '/play/network/offices', label: 'Branches and offices' }] },
+  {
+    id: 'network',
+    label: 'Network',
+    area: 'branchNetwork',
+    tabs: [
+      { to: '/play/network/offices', label: 'Branches and offices' },
+      { to: '/play/network/planner', label: 'Expansion planner' },
+      { to: '/play/network/facilities', label: 'Facilities and HQ' },
+      { to: '/play/network/atms', label: 'ATMs' },
+    ],
+  },
+  {
+    id: 'marketing',
+    label: 'Marketing',
+    area: 'marketing',
+    tabs: [
+      { to: '/play/marketing/overview', label: 'Overview' },
+      { to: '/play/marketing/planner', label: 'Budget planner' },
+      { to: '/play/marketing/campaigns', label: 'Campaigns' },
+      { to: '/play/marketing/brand', label: 'Brand' },
+      { to: '/play/marketing/results', label: 'Results and attribution' },
+    ],
+  },
+  {
+    id: 'customers',
+    label: 'Customers',
+    area: 'fees',
+    tabs: [
+      { to: '/play/customers/satisfaction', label: 'Satisfaction' },
+      { to: '/play/customers/segments', label: 'Segments and households' },
+      { to: '/play/customers/cross-sell', label: 'Cross-sell' },
+      { to: '/play/customers/fees', label: 'Fees and features' },
+    ],
+  },
+  {
+    id: 'operations',
+    label: 'Operations',
+    area: 'staffing',
+    tabs: [
+      { to: '/play/operations/staffing', label: 'Staffing' },
+      { to: '/play/operations/technology', label: 'Technology and systems' },
+      { to: '/play/operations/back-office', label: 'Back office and outsourcing' },
+      { to: '/play/operations/vendors', label: 'Vendors' },
+      { to: '/play/operations/incidents', label: 'Incidents' },
+    ],
+  },
   {
     id: 'risk',
     label: 'Risk',

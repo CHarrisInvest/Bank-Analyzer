@@ -35,6 +35,10 @@ test('founds a bank, plays it, and finds the game again after a reload', async (
   await page.getByRole('radio', { name: /Commercial bank/ }).check();
   await next(page);
 
+  // Opening setup, as it comes
+  await expect(page.getByRole('radio', { name: /Lease and fit out/ })).toBeChecked();
+  await next(page);
+
   // Capital and plan
   // A fast-growing commercial bank in a large market outruns the least capital it may raise: the plan says so. At the capital it
   // starts with it stands near the line (8.1% after three years before Phase 7 stage 1's staff, 7.7% after), so only the ends are held.
@@ -243,8 +247,11 @@ test('shows the economy as published, with what is driving it, by keyboard as we
   await foundBank(page);
   for (let i = 0; i < 4; i++) await playMonth(page);
 
-  // Alt+9 is the Economy section, the ninth in the rail.
+  // Alt+9 is the Customers section, the ninth in the rail; the sections after it are reached by Tab.
   await page.keyboard.press('Alt+9');
+  await expect(page.getByRole('heading', { name: 'Customers', exact: true })).toBeVisible();
+  await rail(page, 'Economy').focus();
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Economy', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'The economy as of October 2026' })).toBeVisible();
   // Unemployment is published a month late.
@@ -404,21 +411,23 @@ test('opens a loan production office in another county from the Network screen',
   await prepare(page, { markets: true });
   await foundBank(page);
   await rail(page, 'Network').click();
-  await expect(page).toHaveTitle('Network – Quarry Lane Bank – De Novo');
-  const yours = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Your offices', exact: true }) });
-  await expect(yours.getByRole('row')).toHaveCount(2);
-  await expect(yours).toContainText('1 branch');
+  await expect(page).toHaveTitle('Branches and offices, Network – Quarry Lane Bank – De Novo');
+  const offices = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Offices', exact: true }) });
+  await expect(offices.getByRole('row')).toHaveCount(2);
+  const main = offices.getByRole('row', { name: /^Full-service branch/ });
+  await expect(main).toContainText('the main office');
 
   // A county the bank is not in: whichever of the two is not its home.
-  const home = (await yours.getByRole('rowheader').first().textContent()) ?? '';
-  const target = home.startsWith('Maple') ? 'Fir' : 'Maple';
+  const home = (await main.getByRole('rowheader').textContent()) ?? '';
+  const target = home.includes('Maple') ? 'Fir' : 'Maple';
+  await page.getByRole('link', { name: 'Expansion planner', exact: true }).click();
   const counties = page.getByRole('grid', { name: 'Counties' });
   await counties.getByRole('row', { name: new RegExp(`^${target}`) }).click();
-  await page.getByRole('radio', { name: 'Loan production office' }).check();
+  await page.getByRole('radio', { name: 'Loan office' }).check();
   await expect(page.getByText('Fit-out, paid at once and depreciated')).toBeVisible();
   await page.getByRole('button', { name: 'Add to this month’s list' }).click();
   const list = page.locator('section').filter({ has: page.getByRole('heading', { name: 'To be started this month', exact: true }) });
-  await expect(list.getByRole('row', { name: new RegExp(`Loan production office ${target}`) })).toBeVisible();
+  await expect(list.getByRole('row', { name: new RegExp(`Loan production office, leased ${target}`) })).toBeVisible();
   // The office's cost shows at once in the projected effect, and five years with and without it below.
   await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'The bank with these offices, and without' })).toBeVisible();
@@ -427,13 +436,14 @@ test('opens a loan production office in another county from the Network screen',
 
   // Started with the month, it opens two months on.
   await playMonth(page);
-  const opening = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Being opened', exact: true }) });
-  await expect(opening.getByRole('row', { name: new RegExp(`Loan production office ${target}.*July 2026 September 2026`) })).toBeVisible();
   await expect(list).toContainText('No office is on the list.');
+  await page.getByRole('link', { name: 'Branches and offices', exact: true }).click();
+  const opening = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Being opened', exact: true }) });
+  await expect(opening.getByRole('row', { name: new RegExp(`Loan production office, leased ${target}.*September 2026`) })).toBeVisible();
   await playMonth(page);
   await playMonth(page);
   await expect(opening).toHaveCount(0);
-  await expect(yours.getByRole('row', { name: new RegExp(`^${target}.*1 loan office`) })).toBeVisible();
+  await expect(offices.getByRole('row', { name: new RegExp(`^Loan production office ${target}`) })).toBeVisible();
   await page.getByRole('button', { name: /^Changes/ }).click();
   await expect(page.getByRole('dialog').getByRole('row', { name: new RegExp(`Loan production office opened.*${target}`) })).toBeVisible();
 });

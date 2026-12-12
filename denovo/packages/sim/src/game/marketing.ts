@@ -858,6 +858,8 @@ export interface MarketingView {
     readonly lift: number | null;
     readonly value: number | null;
     readonly paybackMonths: number | null;
+    /** The months its margin takes to pay back what a customer cost to win, as measured by last touch: what the bank sees without the true incremental view. */
+    readonly observedPaybackMonths: number | null;
   }[];
   /** Cell by cell: channel × target, last month's spend, customers won and observed. */
   readonly cells: readonly { readonly channel: MarketingChannel; readonly target: MarketingTarget; readonly spent: number; readonly won: number; readonly observed: number }[];
@@ -935,6 +937,7 @@ export function marketingView(parts: MarketingParts, state: GameState, values: K
       lift: yearOrganic > 0 ? yearWon / yearOrganic : null,
       value,
       paybackMonths: cac !== null && margin !== null && margin > 0 ? cac / (margin / MONTHS_PER_YEAR) : null,
+      observedPaybackMonths: yearObserved > 0 && margin !== null && margin > 0 ? yearSpent / yearObserved / (margin / MONTHS_PER_YEAR) : null,
     };
   });
   return {
