@@ -9,6 +9,7 @@
 import { bankConfig, cohortsConfig, creditConfig, industryConfig, loanProducts, MARKETING_CHANNELS, MARKETING_TARGETS, macroModelConfig, marketDynamicsConfig, marketStructureConfig, tiersConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
+  createIndustryCosts,
   BANK,
   buildCatalog,
   buildIndustryModel,
@@ -163,11 +164,13 @@ describe('the other banks’ marketing', () => {
     const { banks } = fresh();
     const rule = createIndustryMarketing(config, industry);
     const start = banks.marketingRate[0] as number;
-    const cost = banks.costRate[0] as number;
+    // What it spends is a line of its costs (industry/costs.ts).
+    const costs = createIndustryCosts(industry, bankConfig.industryCosts);
+    const cost = costs.yearly(banks, 0, 1e9);
     // A turnaround halves what it wants: the first month takes no more than 15% off.
     rule.step(banks, null, (b) => b === 0);
     expect(banks.marketingRate[0]).toBeCloseTo(start * (1 - config.otherBanks.adjustment), 6);
-    expect((banks.costRate[0] as number) - cost).toBeCloseTo((banks.marketingRate[0] as number) - start, 7);
+    expect(costs.yearly(banks, 0, 1e9) - cost).toBeCloseTo(((banks.marketingRate[0] as number) - start) * 1e9, 2);
     expect(banks.brand[0]).toBeLessThan(0);
     // One bank spending twice what it filed draws more of what moves, the markets still tying.
     const a = fresh();

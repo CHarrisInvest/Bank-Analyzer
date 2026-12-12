@@ -55,7 +55,7 @@ export const FIXTURE_BANKS: readonly FixtureBank[] = [
     depNoninterest: 150 * M, depInterestChecking: 100 * M, depMoneyMarket: 120 * M, depSavings: 80 * M, depTimeSmall: 150 * M, depTimeLarge: 50 * M, fhlbAdvances: 40 * M, otherLiabilities: 10 * M, commonStock: 20 * M,
     yieldResidential: 0.06, yieldCi: 0.075, yieldConsumer: 0.08, yieldCommercialRealEstate: 0.065, yieldCard: 0.13, yieldOtherLoans: 0.066,
     incLoans: 44 * M, incSecurities: 3 * M, incBalances: 1.5 * M, expTransaction: 1 * M, expSavings: 4 * M, expTime: 7 * M, expBorrowings: 1.6 * M,
-    expProvision: 2 * M, incServiceCharges: 3 * M, incOneTime: 1 * M, expSalaries: 14 * M, expOtherNoninterest: 8 * M, expTaxes: 3 * M, incNetIncome: 11.9 * M, incAverageAssets: 780 * M,
+    expProvision: 2 * M, incServiceCharges: 3 * M, incOneTime: 1 * M, expSalaries: 14 * M, expOtherNoninterest: 8 * M, expTaxes: 3 * M, incNetIncome: 11.9 * M, incAverageAssets: 780 * M, employees: 120,
     chargeOffMortgage: 0.001, chargeOffCi: 0.006, chargeOffAuto: 0.008,
     seasonMortgageQ0to1: 0.1, seasonMortgageQ2to3: 0.1, seasonMortgageQ4to7: 0.2, seasonMortgageQ8to11: 0.2, seasonMortgageQ12to19: 0.2, seasonMortgageQ20plus: 0.2,
     seasonCiQ0to1: 0.5, seasonCiQ2to3: 0.5, seasonAutoQ0to1: 1,
@@ -68,7 +68,7 @@ export const FIXTURE_BANKS: readonly FixtureBank[] = [
     depNoninterest: 2000 * M, depInterestChecking: 1500 * M, depMoneyMarket: 2500 * M, depSavings: 500 * M, depTimeSmall: 600 * M, depTimeLarge: 400 * M, depForeign: 300 * M, otherBorrowings: 500 * M, subordinatedDebt: 100 * M, otherLiabilities: 100 * M, commonStock: 200 * M, aoci: -80 * M,
     yieldResidential: 0.058, yieldCi: 0.07, yieldConsumer: 0.08, yieldCommercialRealEstate: 0.062, yieldCard: 0.14, yieldOtherLoans: 0.064,
     incLoans: 430 * M, incSecurities: 70 * M, incBalances: 18 * M, expTransaction: 15 * M, expSavings: 60 * M, expTime: 38 * M, expForeignDeposits: 9 * M, expBorrowings: 30 * M,
-    expProvision: 40 * M, incServiceCharges: 60 * M, expSalaries: 150 * M, expOtherNoninterest: 110 * M, expTaxes: 26 * M, incNetIncome: 100 * M, incAverageAssets: 9000 * M,
+    expProvision: 40 * M, incServiceCharges: 60 * M, expSalaries: 150 * M, expOtherNoninterest: 110 * M, expTaxes: 26 * M, incNetIncome: 100 * M, incAverageAssets: 9000 * M, employees: 1100,
     chargeOffCard: 0.04, chargeOffCi: 0.004,
     seasonMortgageQ20plus: 1, seasonCiQ4to7: 1, seasonCardQ0to1: 1, seasonMultifamilyQ8to11: 0.5, seasonMultifamilyQ12to19: 0.5,
   } },
@@ -122,6 +122,7 @@ export function industryFixture(options: FixtureOptions = {}): IndustryAssets {
   // What the filings say of deposits beyond their lines: nothing, unless a bank says otherwise.
   for (const name of ['depUninsured', 'depBrokered', 'depReciprocal', 'depListing', 'depPublic']) add(name, 'f64', 'dollars');
   add('depAccounts', 'f64', 'count');
+  add('employees', 'f64', 'count');
   // And of their securities: at cost, none held to maturity, unless a bank says otherwise.
   for (const name of ['secUnrealizedGain', 'secHeldToMaturity']) add(name, 'f64', 'dollars');
   // And of their capital: tier 1 is their equity and their leverage is measured on their assets; none filed risk-weighted assets, which the weights then give.

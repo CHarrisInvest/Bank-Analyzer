@@ -14,7 +14,9 @@ pnpm verify       # everything a stage is checked with, in one run with one summ
                   # month (game.json), the web build and the browser tests (--data rebuilds
                   # the data first; --quick runs check and the browser tests only)
 pnpm sim:bench    # scale benchmark: 4,300 synthetic banks through a month
-pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel for a line each year on the
+pnpm sim:run      # headless game: --seed, --months, --save, --load, --industry for lines each year on what the other
+                  # banks earned and spent (their costs by line, people, pay and spending posture, and each size's
+                  # efficiency beside its banks' as filed), --funnel for a line each year on the
                   # month's applications, approvals and loans, --staff for a line each year on the
                   # bank's people by function, its lenders and their pay (--posture, --freeze and
                   # --lenders set its staffing), --costs for a line each year on its operating costs by
@@ -89,7 +91,9 @@ pnpm sim:calibrate # the economy over many seeds against its calibration bands (
                   # under the Community Reinvestment Act), agents (the backtest), stress (a severe recession forced on every bank,
                   # the banks it closes among it), failures (the game's economy on three seeds of ten years, the failures
                   # of each year against the bands of regulation/resolution.json, with what the banks earned beside
-                  # 22 §4's ranges and the years summed by recession and by year of the game; --seeds, --years, --detail;
+                  # 22 §4's ranges and the years summed by recession and by year of the game, and the banks' efficiency
+                  # ratio by size beside their medians as filed, those from $100 million to $10 billion held within 5 points
+                  # (industry/costs.json, check); --seeds, --years, --detail;
                   # acceptance's measure is --seeds 30 --years 20, about half an hour)
                   # credit (the credit model against the Federal
                   # Reserve's charge-off rates and appendix B), deposits (the banks through the rates of 2022

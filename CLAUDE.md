@@ -513,7 +513,7 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      the last month played (`state.marketing.prices`).
    - The other banks' marketing is a change from what each filed (`industry/marketing.ts`), stepped in a game alone: a test of
      the clearing that wants every bank as it was gives `createDepositClearing` no marketing config, or leaves `marketingRate`
-     at `model.marketingRate` and `brand` at 0. What a budget spends over what was filed is in the bank's `costRate`.
+     at `model.marketingRate` and `brand` at 0. What a budget spends is a line of the bank's costs (`industry/costs.ts`).
    - A platform's tier in force is `state.technology.tiers`; the settings hold the tier the player wants, which a conversion
      reaches after its months (`game/technology.ts`, opened as decisions lock). A test that sets the state's tier and not the
      settings' sees the next month begin converting it back; an upgrade is live where `technology.live` says so, and dropped
@@ -540,6 +540,11 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      inside `clear` after `before` is measured (`DepositVisitor.sold`). Nothing of it is kept in the state.
    - Income accounts close into retained earnings at the month's end: a test of a month's gain (a deposit premium) reads the closed
      period's `activity`, not the balance.
+   - The other banks' costs are built in a game alone (`industry/costs.ts`, from `IndustryFundingParts.costs`), by `decide` with
+     `slowing`: a replay of their past, and a month built without the costs' config, keep every bank's costs at their share of its
+     assets as filed (`costs.filedRate`). A built bank's spending posture follows its efficiency over the last year, so a test that
+     sets a bank's revenue and means its costs to stay as filed decides as a replay. A buyer of a failed bank takes over its costs
+     (`mergeCosts`, in `resolution.ts`): whatever else moves one bank's business to another moves its costs the same way.
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the

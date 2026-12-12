@@ -15,6 +15,7 @@ import type {
   CraView,
   EnforcementView,
   FailuresView,
+  IndustryCostsView,
   InsuranceView,
   PostMortemView,
   SupervisionView,
@@ -333,6 +334,8 @@ export interface EngineApi {
   thresholds(): ThresholdsView;
   /** Industry > Failures; null in a game without the other banks. */
   failures(): FailuresView | null;
+  /** Industry and Bank > KPIs: the other banks' costs and efficiency by size beside their peers as filed; null in a game without the other banks. */
+  industryCosts(): IndustryCostsView | null;
   /** The closed bank's post-mortem on Home; null while it is open. */
   postMortem(): PostMortemView | null;
   /** What the rule for interest-rate risk would do now, with `patch` applied to a copy of the settings first; null where the patch is not valid or the area would be run by hand. */

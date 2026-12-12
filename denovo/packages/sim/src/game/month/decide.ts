@@ -7,6 +7,7 @@ import { APPLICATION_DRAWS, decideApplications, fileMonthApplications, type Appl
 import type { Alert, GameState } from '../state';
 import { assembleDecisions, diffDecisions, settleSettings } from '../decisions';
 import { advanceOffices } from '../network';
+import { januaryRaise } from '../staffing';
 import { emptyPremisesMonth, tendOffices } from '../premises';
 import { restrictionsOf } from '../enforcement';
 import { type EngineParts, type MonthSteps, type MonthWork } from './parts';
@@ -32,8 +33,11 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (state.industry && industryMonth) {
           const read = (name: string) => (state.macro ? ((state.macro.values[catalog.macro.layout.index[name] ?? -1] as number | undefined) ?? 0) : 0);
           const tightening = state.macro ? { consumer: read('tighteningConsumer'), business: read('tighteningBusiness'), commercialRealEstate: read('tighteningCommercialRealEstate') } : null;
-          // A replay of the banks' past leaves what they did about their size to the record (6.7.8): none slows under a threshold.
-          industryMonth.decide(state.industry, state.rates, state.markets && markets ? fundingNeed : undefined, tightening, work.driven === null);
+          // Their costs follow consumer prices and January's raise, as the bank's own do.
+          const january = calendar.monthOfYear(ctx.month) === config.staffing.raises.monthOfYear;
+          const economy = { priceIndex: state.macro ? read('consumerPriceIndex') : 0, raise: january ? januaryRaise(catalog, state) : 0 };
+          // A replay of the banks' past leaves what they did about their size to the record (6.7.8): none slows under a threshold, and their costs are as filed.
+          industryMonth.decide(state.industry, state.rates, state.markets && markets ? fundingNeed : undefined, tightening, work.driven === null, economy);
         }
         work.depositFactors = null;
         work.loanOriginations = null;

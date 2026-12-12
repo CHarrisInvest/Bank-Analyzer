@@ -9,12 +9,15 @@
  * severe recession of the stress layer is. Each year also shows what the banks together earned,
  * beside 22 §4's ranges for a long game, and the report ends with the years and recessions summed
  * by the economy they had and by the year of the game, with the banks' leverage at each year's end
- * (theirs together, and the tenth percentile of theirs: whether capital thins as the game runs on).
+ * (theirs together, and the tenth percentile of theirs: whether capital thins as the game runs on),
+ * and their efficiency ratio by size, each size's median over each year of the game, the mean over
+ * the seeds, beside the median of that size's banks as filed: the sizes `industry/costs.json`'s check
+ * names must stay within its points of it through the game (13 §8; OWNER_DECISIONS 7.P10).
  *
  * Every invariant is checked every month, the books of the banks closed and of their buyers among
  * them.
  */
-import { bankConfig, capitalConfig, macroModelConfig, resolutionConfig, type ResolutionKind } from '@denovo/config';
+import { bankConfig, capitalConfig, industryCostsConfig, macroModelConfig, resolutionConfig, type ResolutionKind } from '@denovo/config';
 import { bankSeedsMetaSchema, banksFileSchema, decodeColumns, macroInitialStateSchema, regionalMetaSchema } from '@denovo/data-schema';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -56,6 +59,8 @@ interface YearPlayed {
   /** At the year's end: every open bank's tier 1 over its leverage assets together, and the tenth percentile of their leverage ratios (the thin tail). */
   readonly leverage: number;
   readonly leverageTenth: number;
+  /** By size (the seeds' peer groups), the median efficiency ratio of the open banks of that size over the year; null for a size with none. */
+  readonly efficiency: readonly (number | null)[];
 }
 
 /** The open banks' leverage at a year's end: theirs together, and the tenth percentile of theirs. */
@@ -113,6 +118,8 @@ export function runFailures(options: FailuresOptions, fail: (message: string) =>
   const rank = new Map(macroModelConfig.regime.severities.map((severity, i) => [severity.id, i]));
 
   const played: YearPlayed[] = [];
+  /** Each size's label and its banks' median efficiency ratio as filed. */
+  let filed: { label: string; efficiency: number | null }[] | null = null;
   /** Each recession: its seed, the years it ran in, and its severity. */
   /** Each recession: its seed, the years it ran in, its severity and its type (a financial crisis, a pandemic and so on). */
   const recessions: { seed: string; from: number; to: number; severity: string; type: string }[] = [];
@@ -149,7 +156,9 @@ export function runFailures(options: FailuresOptions, fail: (message: string) =>
       const results = industryResults(model, game.industry, MONTHS_PER_YEAR);
       const problems = engine.supervision(game).industry?.problemBanks ?? 0;
       const leverage = leverageOf(model, capital, game.industry);
-      played.push({ seed, year, failures: closed.length, assets: closed.reduce((total, entry) => total + entry.assets, 0), cost: closed.reduce((total, entry) => total + entry.cost, 0), recession: worst, after: worst === null && year - lastRecessionYear <= 2, margin: results.netInterestMargin, returnOnAssets: results.returnOnAssets, chargeOffs: results.chargeOffRate, open: openBanks(game.industry), problems, leverage: leverage.leverage, leverageTenth: leverage.tenth });
+      const costs = engine.industryCosts(game);
+      if (costs && !filed) filed = costs.groups.map((group) => ({ label: group.label, efficiency: group.filedEfficiency }));
+      played.push({ seed, year, failures: closed.length, assets: closed.reduce((total, entry) => total + entry.assets, 0), cost: closed.reduce((total, entry) => total + entry.cost, 0), recession: worst, after: worst === null && year - lastRecessionYear <= 2, margin: results.netInterestMargin, returnOnAssets: results.returnOnAssets, chargeOffs: results.chargeOffRate, open: openBanks(game.industry), problems, leverage: leverage.leverage, leverageTenth: leverage.tenth, efficiency: costs ? costs.groups.map((group) => group.efficiency) : [] });
       if (worst !== null) lastRecessionYear = year;
     }
     if (open) recessions.push({ seed, from: open.from, to: years - 1, severity: open.severity, type: open.type });
@@ -223,6 +232,31 @@ export function runFailures(options: FailuresOptions, fail: (message: string) =>
       const mean = (pick: (row: YearPlayed) => number) => rows.reduce((total, row) => total + pick(row), 0) / rows.length;
       console.log(`${String(year + 1).padEnd(18)}${mean((row) => row.failures).toFixed(1).padStart(10)}${pct(mean((row) => row.margin), 2).padStart(9)}${pct(mean((row) => row.returnOnAssets), 2).padStart(9)}${mean((row) => row.problems).toFixed(0).padStart(10)}${mean((row) => row.open).toFixed(0).padStart(7)}${pct(mean((row) => row.leverage), 2).padStart(10)}${pct(mean((row) => row.leverageTenth), 2).padStart(8)}${`${rows.filter((row) => row.recession !== null).length} of ${rows.length}`.padStart(14)}`);
     }
+  }
+  // The other banks' efficiency by size, by the year of the game: each size's median, the mean over the seeds, beside its banks' as filed.
+  if (filed) {
+    const check = industryCostsConfig.check;
+    const held = model.peerGroups.map((group, g) => group.minAssets >= check.fromAssets && (model.peerGroups[g + 1]?.minAssets ?? Number.POSITIVE_INFINITY) <= check.belowAssets);
+    const shown = filed.map((group, g) => ({ group, g })).filter(({ group }) => group.efficiency !== null);
+    console.log(`\nThe other banks' efficiency ratio by size, by the year of the game: each size's median over the year, the mean over the seeds (* more than ${(check.points * 100).toFixed(0)} points from the size's median as filed; held for ${shown.filter(({ g }) => held[g]).map(({ group }) => group.label).join(', ')}${check.held ? '' : ', shown and not held'})`);
+    console.log(`${'Year of the game'.padEnd(18)}${shown.map(({ group }) => group.label.replace(/ million/g, 'M').replace(/ billion/g, 'B').replace('Under ', '<').replace(' and over', '+').replace(' to ', '-').padStart(14)).join('')}`);
+    console.log(`${'As filed'.padEnd(18)}${shown.map(({ group }) => pct(group.efficiency as number).padStart(14)).join('')}`);
+    let off = 0;
+    for (let year = 0; year < years; year++) {
+      const rows = played.filter((row) => row.year === year);
+      const cells = shown.map(({ group, g }) => {
+        const values = rows.map((row) => row.efficiency[g]).filter((value): value is number => value !== null && value !== undefined);
+        if (values.length === 0) return '-'.padStart(14);
+        const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+        const outside = Math.abs(mean - (group.efficiency as number)) > check.points;
+        if (outside && held[g]) off += 1;
+        return `${pct(mean)}${outside ? '*' : ' '}`.padStart(14);
+      });
+      console.log(`${String(year + 1).padEnd(18)}${cells.join('')}`);
+    }
+    const pass = off === 0;
+    if (!pass && check.held) missed += 1;
+    console.log(`${mark(pass, check.held)}  The sizes held stay within ${(check.points * 100).toFixed(0)} points of their medians as filed${pass ? '' : `: ${off} years and sizes do not`}.`);
   }
   const total = all.length;
   const assetsAll = all.reduce((sum, entry) => sum + entry.assets, 0);
