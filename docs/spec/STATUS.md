@@ -13,7 +13,7 @@ Phase 7 plan", 2026-12-10: eleven stages, ten decisions each taken as recommende
 stages 1 to 9, staff, premises, vendors and back office, customers, satisfaction, fees and features, marketing and brand, technology,
 operational losses and incidents, branches and facilities, the other banks' costs, and Policy and Delegated modes,** are merged into `de-novo`
 (pull requests #388 to #396; #396 as `f0de0d2`, with the change of 2026-12-12 to how speed is checked: `CLAUDE.md` §8.3, `OWNER_DECISIONS.md`
-W13). **Phase 7 stage 10, screens, is done** (the log, "Phase 7 stage 10: screens"): it waits in pull request #397 into `de-novo` to be merged.
+W13). **Phase 7 stage 10, screens, is done** (the log, "Phase 7 stage 10: screens"): it waits in pull request #397 into `de-novo` to be merged; its checks passed on GitHub.
 **Next is Phase 7 stage 11, acceptance**, in a fresh session, whose chain is `pnpm verify --acceptance`.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
@@ -112,7 +112,8 @@ these records) on pull request #393: "De Novo checks" and "Checks"; it was merge
 `8c0d9ef`, whose "De Novo checks" passed too. They passed for stage 8 on `5bf02fe` (the stage's commit `1e0b9bd` with its records; the runs
 on `1e0b9bd` were cancelled as it was pushed) on pull request #395: "De Novo checks" and "Checks"; it was merged into `de-novo` as `9e7d729`. They passed for
 stage 9 on `80e57fc` (the stage's commit `0c71a9e` with its records; the runs on `0c71a9e` were cancelled as it was pushed) on pull request #396:
-"De Novo checks" and "Checks".
+"De Novo checks" and "Checks". They passed for stage 10 on `1e27f65` (the stage's commit `cd3da4f` with the number of its pull request) on pull request #397: "De Novo
+checks" and "Checks".
 
 Phase 7 stage 10 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps on its first run, 1,657 unit tests, 45
 browser tests (five more: the five areas' controls and their change list, the new sections walked by keyboard, the opening setup and the Network with
@@ -262,7 +263,7 @@ setting, a step of the month, a config file and a decision screen are added is i
 ## Waiting on the owner
 
 The Phase 7 plan's ten decisions were answered by the owner, each as recommended (2026-12-10; `OWNER_DECISIONS.md` 7.P1 to 7.P10).
-**Phase 7 stage 10 waits in pull request #397 into `de-novo` to be merged.** It took ten decisions as it recommended (`OWNER_DECISIONS.md` 7.10.1 to 7.10.10), none of which changes a game,
+**Phase 7 stage 10 waits in pull request #397 into `de-novo` to be merged; its checks passed on GitHub.** It took ten decisions as it recommended (`OWNER_DECISIONS.md` 7.10.1 to 7.10.10), none of which changes a game,
 all about where a screen shows something and where a control sits, which are the owner's to read and to overturn. The first to read:
 
 - **7.10.1: fees and features are set on Customers > Fees and features**, the area's page (mode, floor, presets, schedules control by control,
