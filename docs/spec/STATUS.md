@@ -13,7 +13,7 @@ Phase 7 plan", 2026-12-10: eleven stages, ten decisions each taken as recommende
 stages 1 to 7, staff, premises, vendors and back office, customers, satisfaction, fees and features, marketing and brand, technology,
 operational losses and incidents, and branches and facilities,** are merged into `de-novo` (pull requests #388 to #394; #394 as `8c0d9ef`).
 **Phase 7 stage 8, the other banks' costs, is done** (the log, "Phase 7 stage 8: the other banks' costs"): it waits in pull request #395 into
-`de-novo` to be merged.
+`de-novo` to be merged; its checks passed on GitHub.
 **Next is Phase 7 stage 9, Policy and Delegated modes**, in a fresh session.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
@@ -107,7 +107,8 @@ hour before; every other test passed. Here a forecast cost 2% to 3% more at `e49
 made it cheaper bit for bit, 4% to 5% less, on Node 22 and on GitHub's Node 24 alike. The checks passed for `908e99c` (the same engine with
 these records) on pull request #393: "De Novo checks" and "Checks"; it was merged into `de-novo` as `808cc5c`. They passed for stage 7 on
 `a42dbf4` (the stage's commit `74bc7fc` with its records) on pull request #394: "De Novo checks" and "Checks"; it was merged into `de-novo` as
-`8c0d9ef`, whose "De Novo checks" passed too.
+`8c0d9ef`, whose "De Novo checks" passed too. They passed for stage 8 on `5bf02fe` (the stage's commit `1e0b9bd` with its records; the runs
+on `1e0b9bd` were cancelled as it was pushed) on pull request #395: "De Novo checks" and "Checks".
 
 Phase 7 stage 8 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps on the second run (the first
 failed the forecast's speed twice, at 219 and 155 ms, on a machine whose pace wandered; a forecast carries no other banks, and alone it took
@@ -248,7 +249,7 @@ added is in `CLAUDE.md` §8.7.
 ## Waiting on the owner
 
 The Phase 7 plan's ten decisions were answered by the owner, each as recommended (2026-12-10; `OWNER_DECISIONS.md` 7.P1 to 7.P10).
-**Phase 7 stage 8 waits in pull request #395 into `de-novo` to be merged.** It took ten decisions as it recommended (`OWNER_DECISIONS.md` 7.8.1 to
+**Phase 7 stage 8 waits in pull request #395 into `de-novo` to be merged; its checks passed on GitHub.** It took ten decisions as it recommended (`OWNER_DECISIONS.md` 7.8.1 to
 7.8.10), which are the owner's to read and to overturn. The first to read:
 
 - **7.8.2: each other bank's spending follows its own efficiency**, its budget tied to its earnings (14 §4.4): a spending posture closes 1/18
