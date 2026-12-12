@@ -12,7 +12,8 @@ Policy and Delegated modes; screens; acceptance; the other banks' capital over a
 Phase 7 plan", 2026-12-10: eleven stages, ten decisions each taken as recommended, `OWNER_DECISIONS.md` 7.P1 to 7.P10). **Phase 7
 stages 1 to 6, staff, premises, vendors and back office, customers, satisfaction, fees and features, marketing and brand, and technology,
 operational losses and incidents,** are merged into `de-novo` (pull requests #388 to #393; #393 as `808cc5c`). **Phase 7 stage 7, branches and
-facilities, is done** (the log, "Phase 7 stage 7: branches and facilities"): it waits in pull request #394 into `de-novo` to be merged; its checks run there.
+facilities, is done** (the log, "Phase 7 stage 7: branches and facilities"): it waits in pull request #394 into `de-novo` to be merged;
+its checks passed on GitHub.
 **Next is Phase 7 stage 8, the other banks' costs**, in a fresh session.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
@@ -103,7 +104,8 @@ checks" and "Checks"; it was merged into `de-novo` as `94bbeb2`. For stage 6 "Ch
 speed test alone, twice (168.7 ms on `e4906c5`, 186.7 ms on `b6aa85a`, against 150), on runners slower than the one that passed the base an
 hour before; every other test passed. Here a forecast cost 2% to 3% more at `e4906c5` than the commit before's, and after `b6aa85a`, which
 made it cheaper bit for bit, 4% to 5% less, on Node 22 and on GitHub's Node 24 alike. The checks passed for `908e99c` (the same engine with
-these records) on pull request #393: "De Novo checks" and "Checks"; it was merged into `de-novo` as `808cc5c`.
+these records) on pull request #393: "De Novo checks" and "Checks"; it was merged into `de-novo` as `808cc5c`. They passed for stage 7's
+commits (`74bc7fc`, and `a42dbf4` with its records) on pull request #394: "De Novo checks" and "Checks".
 
 Phase 7 stage 7 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, 1,624 unit tests, 40
 browser tests; every calibration as before (the forced runs' bank built to the pattern of 2023 closed for liquidity in May 2032, as before); the
@@ -231,7 +233,7 @@ of the month, a config file and a decision screen are added is in `CLAUDE.md` §
 ## Waiting on the owner
 
 The Phase 7 plan's ten decisions were answered by the owner, each as recommended (2026-12-10; `OWNER_DECISIONS.md` 7.P1 to 7.P10).
-**Phase 7 stage 7 waits in pull request #394 into `de-novo` to be merged.** It took twelve decisions as it recommended (`OWNER_DECISIONS.md`
+**Phase 7 stage 7 waits in pull request #394 into `de-novo` to be merged; its checks passed on GitHub.** It took twelve decisions as it recommended (`OWNER_DECISIONS.md`
 7.7.1 to 7.7.12), which are the owner's to read and to overturn. The first to read:
 
 - **7.7.4: the first branch's premises are bought beside the pre-opening costs**, not out of them: the default bank opens with $1.25 million
