@@ -16,7 +16,7 @@
  * (`costs/opex.json`, `annualGrowth`); rates are on the bank's balances. Counts of work (accounts,
  * applications) are read in dollars of the bank's opening, as staffing reads them.
  */
-import { BACK_OFFICE_FUNCTIONS, COMPLIANCE_PROGRAMS, PLATFORMS, SOURCINGS, STAFFED_FUNCTIONS, type BackOfficeFunction, type OfficeKind, type OperationsConfig, type Platform, type PlatformTier, type Sourcing, type StaffedFunction } from '@denovo/config';
+import { BACK_OFFICE_FUNCTIONS, COMPLIANCE_PROGRAMS, PLATFORMS, SOURCINGS, STAFFED_FUNCTIONS, type BackOfficeFunction, type OfficeKind, type OperationsConfig, type Platform, type PlatformTier, type Sourcing, type StaffedFunction, type Tenure } from '@denovo/config';
 import { credit, debit, post, type PostingLine } from '../accounting/ledger';
 import type { Catalog } from '../bank/catalog';
 import { grossLoans, totalAssets } from '../bank/measures';
@@ -27,6 +27,7 @@ import { hasBit, stepCost } from '../bank/thresholds';
 import type { MarketAssets, MarketModel } from '../markets/model';
 import { complianceDrivers, priceLevel, programNeeds } from './compliance';
 import type { PlayerDecisions } from './decisions';
+import { capitalize, depreciationIn, HEAD_OFFICE, officeCounts } from './premises';
 import { depositAccountCount, familiesLentIn, functionPay } from './staffing';
 import type { GameState } from './state';
 import { agingCost, tierOf, upgradesMonth } from './technology';
@@ -36,33 +37,39 @@ const MILLION = 1_000_000;
 const F = STAFFED_FUNCTIONS.length;
 const BRANCHES = STAFFED_FUNCTIONS.indexOf('branches');
 
-/** The parts of what the bank runs on, in the order the month's record keeps them. */
-export const COST_PARTS = ['headOffice', 'fitOut', 'offices', 'atms', 'equipment', 'core', 'digital', 'origination', 'upgrades', 'projects', 'backOffice', 'audit', 'advice', 'board', 'insurance', 'people', 'accounts', 'officeOther'] as const;
+/**
+ * The parts of what the bank runs on, in the order the month's record keeps them. Depreciation and
+ * amortization are of what it owns (`premises.ts`); carrying is an owned building's taxes, insurance
+ * and upkeep, and the modular building a built first branch opens in; turnover is what a crowded
+ * head office costs in people replaced.
+ */
+export const COST_PARTS = ['headOffice', 'depreciation', 'offices', 'carrying', 'atms', 'equipment', 'core', 'digital', 'origination', 'upgrades', 'amortization', 'backOffice', 'audit', 'advice', 'board', 'insurance', 'people', 'accounts', 'officeOther', 'turnover'] as const;
 export type CostPart = (typeof COST_PARTS)[number];
 const PART = Object.fromEntries(COST_PARTS.map((part, i) => [part, i])) as Record<CostPart, number>;
 
 export interface OperationsState {
-  /** The head office's seats, leased. */
+  /** The head office's seats, leased; and owned (bought or built). */
   seats: number;
-  /** More leased and not yet ready: seats, and the month they are ready. */
-  leases: { seats: number; ready: number }[];
+  owned: number;
+  /** More space leased, bought or built and not yet ready: seats, the month they are ready, and whether they are owned. */
+  leases: { seats: number; ready: number; owned: boolean }[];
   /** People who work at the head office, as the month's staff were set. */
   atHead: number;
-  /** What fitting out the space leased this month costs, cents: paid with the month's costs. */
+  /** What was bought for the head office this month (its fit-out, a building), cents: capitalized, paid with the month's costs. */
   fitOutDue: number;
   /** This month's costs by part of `COST_PARTS`, cents. */
   month: Float64Array;
 }
 
 export function createOperationsState(): OperationsState {
-  return { seats: 0, leases: [], atHead: 0, fitOutDue: 0, month: new Float64Array(COST_PARTS.length) };
+  return { seats: 0, owned: 0, leases: [], atHead: 0, fitOutDue: 0, month: new Float64Array(COST_PARTS.length) };
 }
 
 export function operationsStateProblem(state: OperationsState | undefined): string | null {
   if (!state || typeof state !== 'object') return 'this save keeps no record of the bank’s premises and vendors';
   if (!(state.month instanceof Float64Array) || state.month.length !== COST_PARTS.length) return 'this save was made with another set of operating costs';
-  const numbers = [state.seats, state.atHead, state.fitOutDue].every((value) => typeof value === 'number' && Number.isFinite(value) && value >= 0);
-  const leases = Array.isArray(state.leases) && state.leases.every((lease) => Number.isFinite(lease?.seats) && lease.seats > 0 && Number.isInteger(lease?.ready));
+  const numbers = [state.seats, state.owned, state.atHead, state.fitOutDue].every((value) => typeof value === 'number' && Number.isFinite(value) && value >= 0);
+  const leases = Array.isArray(state.leases) && state.leases.every((lease) => Number.isFinite(lease?.seats) && lease.seats > 0 && Number.isInteger(lease?.ready) && typeof lease.owned === 'boolean');
   if (!numbers || !leases) return 'the bank’s record of its premises is not valid';
   return null;
 }
@@ -77,18 +84,28 @@ export function spaceIndex(config: OperationsConfig, assets: MarketAssets | null
   return Math.min(highest, Math.max(lowest, pow(parity, exponent)));
 }
 
-/** A year of running an office in a county once open, dollars at opening prices, by expense line: its rent and upkeep and its ATMs to premises, the rest to other operating expenses. */
-export function officeYear(config: OperationsConfig, assets: MarketAssets | null, county: number | null, kind: OfficeKind): Readonly<Record<string, number>> {
-  const office = config.offices[kind];
-  const rent = office.squareFeet * (kind === 'branch' ? config.space.branchRent : config.space.officeRent) * spaceIndex(config, assets, county);
-  return { [config.lines.premises]: rent + office.operating + office.atms * config.atm, [config.lines.other]: office.other };
+/** An office's rent a year in a county, leased, dollars at opening prices: its space at the county's price, a loan production office's at an office's rent and the rest at a branch's. */
+export function officeRent(config: OperationsConfig, assets: MarketAssets | null, county: number | null, kind: OfficeKind): number {
+  return config.offices[kind].squareFeet * (kind === 'lpo' ? config.space.officeRent : config.space.branchRent) * spaceIndex(config, assets, county !== null && county >= 0 ? county : null);
 }
 
-/** The bank's offices, county by county: its one office in its home county where it is not in the county markets. */
-function officesOf(state: GameState): { county: number | null; branches: number; loanOffices: number }[] {
-  const guest = state.franchise;
-  if (!guest) return [{ county: state.setup.homeCounty, branches: 1, loanOffices: 0 }];
-  return guest.counties.map((county, k) => ({ county, branches: guest.branches[k] as number, loanOffices: guest.loanOffices[k] as number }));
+/** What running an office costs a year beside its space, dollars at opening prices: its upkeep, its ATMs and the rest. */
+export function officeRunning(config: OperationsConfig, kind: OfficeKind): number {
+  const office = config.offices[kind];
+  return office.operating + office.atms * config.atm + office.other;
+}
+
+/** A year of running an office in a county once open and leased, dollars at opening prices, by expense line: its rent and upkeep and its ATMs to premises, the rest to other operating expenses. */
+export function officeYear(config: OperationsConfig, assets: MarketAssets | null, county: number | null, kind: OfficeKind): Readonly<Record<string, number>> {
+  const office = config.offices[kind];
+  return { [config.lines.premises]: officeRent(config, assets, county, kind) + office.operating + office.atms * config.atm, [config.lines.other]: office.other };
+}
+
+/** What each deposit account costs a year on the platforms and in statements, dollars at opening prices: the core at the bank's tier, digital banking for its users, and what keeping it costs. */
+export function platformsPerAccount(catalog: Catalog, state: Pick<GameState, 'technology'>): number {
+  const config = catalog.config.operations;
+  const tech = state.technology;
+  return MONTHS_PER_YEAR * (config.platforms.core[tierOf(tech, 'core')].perUnit + config.platforms.digital[tierOf(tech, 'digital')].perUnit * config.platforms.usersPerAccount) + config.perAccount;
 }
 
 /** The people on staff: every function's and every lender. */
@@ -102,8 +119,7 @@ function peopleOnStaff(state: GameState): number {
 /** The people who work at the head office: everyone but branch staff and the lenders of loan production offices. */
 export function headOfficePeople(catalog: Catalog, state: GameState): number {
   const { lenders } = catalog.config.staffing;
-  let loanOffices = 0;
-  for (const office of officesOf(state)) loanOffices += office.loanOffices;
+  const { loanOffices } = officeCounts(catalog, state);
   let away = state.staff.headcount[BRANCHES] as number;
   catalog.families.forEach((family, f) => (away += Math.min(state.staff.lenders[f] as number, lenders.perLoanOffice[family] * loanOffices)));
   return Math.max(0, peopleOnStaff(state) - away);
@@ -111,7 +127,8 @@ export function headOfficePeople(catalog: Catalog, state: GameState): number {
 
 /** How crowded the head office is as the month opens: the share its people stand over its seats, within the config's most; 0 before it is leased. */
 export function crowding(config: OperationsConfig, state: GameState): number {
-  const { seats, atHead } = state.operations;
+  const { atHead } = state.operations;
+  const seats = state.operations.seats + state.operations.owned;
   if (!(seats > 0)) return 0;
   return Math.min(config.headquarters.crowding.most, Math.max(0, atHead / seats - 1));
 }
@@ -122,36 +139,57 @@ export function openOperationsMonth(catalog: Catalog, state: GameState, month: n
   operations.fitOutDue = 0;
   const later: OperationsState['leases'] = [];
   for (const lease of operations.leases) {
-    if (lease.ready <= month) operations.seats += lease.seats;
-    else later.push(lease);
+    if (lease.ready > month) later.push(lease);
+    else if (lease.owned) operations.owned += lease.seats;
+    else operations.seats += lease.seats;
   }
   operations.leases = later;
   return crowding(catalog.config.operations, state);
 }
 
+/** What having the head office's space one way costs once, dollars at the month's prices: its fit-out, and a building bought or built at the county's price of space. */
+export function headOfficeOutlay(catalog: Catalog, assets: MarketAssets | null, county: number | null, tenure: Tenure, seats: number, month: number): { readonly fitOut: number; readonly building: number; readonly land: number; readonly leadMonths: number } {
+  const hq = catalog.config.operations.headquarters;
+  const prices = priceLevel(catalog, month);
+  const feet = seats * hq.squareFeetPerSeat;
+  const fitOut = feet * hq.fitOut * prices;
+  if (tenure === 'lease') return { fitOut, building: 0, land: 0, leadMonths: hq.leadMonths };
+  const own = hq.own[tenure];
+  const property = feet * own.pricePerSquareFoot * spaceIndex(catalog.config.operations, assets, county) * prices;
+  return { fitOut, building: property * (1 - hq.own.landShare), land: property * hq.own.landShare, leadMonths: own.leadMonths };
+}
+
 /**
- * Once the month's staff are set: the head office's people are counted, and the bank leases its
- * first seats as it opens, with room to grow, or more once its people fill what it has and what
- * is coming, ready some months later and fitted out now. Until the facilities stage gives the
- * player the head office (Phase 7 stage 7), the house leases it as its people call for.
+ * Once the month's staff are set (13 §6): the head office's people are counted, and the space the
+ * player ordered is leased, bought or built, ready some months later; where the player has it grow
+ * as its people do, more is leased once they fill what it has and has coming, with room to grow.
+ * Its first seats are leased as the bank opens, with what was spent before it opened. What is
+ * bought for it is capitalized now and depreciated from the month it is ready.
  */
-export function planHeadOffice(catalog: Catalog, state: GameState, month: number): void {
+export function planHeadOffice(catalog: Catalog, markets: MarketModel | null, state: GameState, decided: Pick<PlayerDecisions, 'headOffice' | 'headOfficeOrders'>, month: number): void {
   const config = catalog.config.operations.headquarters;
   const operations = state.operations;
   const people = headOfficePeople(catalog, state);
   operations.atHead = people;
   const wanted = Math.max(config.minSeats, Math.ceil(people * (1 + config.room)));
-  if (!(operations.seats > 0) && operations.leases.length === 0) {
+  if (!(operations.seats + operations.owned > 0) && operations.leases.length === 0) {
     // The opening lease is part of what was spent before the bank opened.
     operations.seats = wanted;
     return;
   }
-  let coming = operations.seats;
+  const assets = markets?.assets ?? null;
+  const take = (tenure: Tenure, seats: number) => {
+    const outlay = headOfficeOutlay(catalog, assets, state.setup.homeCounty, tenure, seats, month);
+    const ready = month + outlay.leadMonths;
+    operations.leases.push({ seats, ready, owned: tenure !== 'lease' });
+    operations.fitOutDue += capitalize(catalog.config.offices, state.premises, HEAD_OFFICE, outlay, month, ready, tenure === 'lease' ? catalog.config.offices.leaseMonths : 0);
+  };
+  for (const order of decided.headOfficeOrders) take(order.tenure, order.seats);
+  if (decided.headOffice !== 'lease') return;
+  let coming = operations.seats + operations.owned;
   for (const lease of operations.leases) coming += lease.seats;
   if (people < coming * config.expandAt || wanted <= coming) return;
-  const seats = wanted - coming;
-  operations.leases.push({ seats, ready: month + config.leadMonths });
-  operations.fitOutDue += seats * config.squareFeetPerSeat * config.fitOut * priceLevel(catalog, month) * CENTS;
+  take('lease', wanted - coming);
 }
 
 /** A back-office function's sourcing in the month's decisions. */
@@ -279,18 +317,26 @@ export function operationsMonth(catalog: Catalog, markets: MarketModel | null, s
   const people = peopleOnStaff(state);
   const { seats } = state.operations;
   const hq = config.headquarters;
+  // The head office's leased seats pay rent; what it owns, as every building the bank owns, its taxes and upkeep (`carrying`).
   add('headOffice', yearly(seats * hq.squareFeetPerSeat * config.space.officeRent * spaceIndex(config, assetsData, state.setup.homeCounty) * growth));
-  add('fitOut', state.operations.fitOutDue);
-  for (const office of officesOf(state)) {
-    for (const kind of ['branch', 'lpo'] as const) {
-      const count = kind === 'branch' ? office.branches : office.loanOffices;
-      if (count <= 0) continue;
-      const entry = config.offices[kind];
-      add('offices', yearly(count * (entry.squareFeet * (kind === 'branch' ? config.space.branchRent : config.space.officeRent) * spaceIndex(config, assetsData, office.county) + entry.operating) * growth));
-      add('atms', yearly(count * entry.atms * config.atm * growth));
-      add('officeOther', yearly(count * entry.other * growth));
-    }
+  const offices = catalog.config.offices;
+  for (const office of state.premises.offices) {
+    const entry = config.offices[office.kind];
+    const rent = office.tenure === 'lease' ? officeRent(config, assetsData, office.county, office.kind) : 0;
+    add('offices', yearly((rent + entry.operating) * growth));
+    add('atms', yearly(entry.atms * config.atm * growth));
+    add('officeOther', yearly(entry.other * growth));
+    // A first branch being built: the modular building the bank opens in beside the site.
+    if (office.modularUntil > month) add('carrying', yearly(offices.modular.monthly * MONTHS_PER_YEAR * spaceIndex(config, assetsData, office.county >= 0 ? office.county : null) * growth));
   }
+  for (const asset of state.premises.assets) {
+    const depreciation = depreciationIn(asset, month);
+    if (depreciation > 0) add(asset.kind === 'software' ? 'amortization' : 'depreciation', depreciation);
+    if (asset.kind === 'land' || asset.kind === 'building') add('carrying', yearly((asset.cost / CENTS) * (growth / priceLevel(catalog, asset.bought)) * offices.ownedCarrying));
+  }
+  // A crowded head office loses people faster than usual, each replaced at a share of a year's pay.
+  const crowded = crowding(config, state);
+  if (crowded > 0 && people > 0) add('turnover', state.operations.atHead * crowded * hq.crowding.turnover * hq.crowding.replacement * ((state.staff.month.pay * MONTHS_PER_YEAR) / people));
   add('equipment', yearly(people * config.equipment * growth));
   // The platforms, each at its tier, their fees rising as they age (`technology.ts`); the upgrades' fees, and what the month's conversions, refreshes and upgrades ordered cost once.
   const tech = state.technology;
@@ -302,7 +348,6 @@ export function operationsMonth(catalog: Catalog, markets: MarketModel | null, s
     if (volumes.lendsIn[f]) add('origination', platformMonth(config.platforms.origination[tierOf(tech, 'origination')], volumes.applications[f] as number) * aged('origination') * growth * CENTS);
   });
   add('upgrades', upgradesMonth(catalog, tech, assets, month));
-  add('projects', tech.due);
   for (const fn of BACK_OFFICE_FUNCTIONS) {
     const inHouse = sourcingOf(decided, fn) === 'inHouse';
     add('backOffice', yearly(inHouse ? config.backOffice[fn].inHouse.tools * growth : outsourcedFee(config, fn, assets, loans, people, growth)));
@@ -325,10 +370,13 @@ export function boardFees(config: OperationsConfig, assets: number): number {
 }
 
 /** The expense line each part is booked to. */
-function lineOf(config: OperationsConfig, part: CostPart): string {
+function lineOf(config: OperationsConfig, part: CostPart, people: string): string {
   switch (part) {
+    case 'turnover':
+      return people;
     case 'headOffice':
-    case 'fitOut':
+    case 'depreciation':
+    case 'carrying':
     case 'offices':
     case 'atms':
     case 'equipment':
@@ -337,7 +385,7 @@ function lineOf(config: OperationsConfig, part: CostPart): string {
     case 'digital':
     case 'origination':
     case 'upgrades':
-    case 'projects':
+    case 'amortization':
       return config.lines.platforms;
     case 'backOffice':
     case 'audit':
@@ -348,15 +396,25 @@ function lineOf(config: OperationsConfig, part: CostPart): string {
   }
 }
 
-/** The month's costs, paid in cash, each part to its expense line; and kept for the read model. */
+/**
+ * The month's costs, each part to its expense line, and kept for the read model: paid in cash, but
+ * for the depreciation of what the bank owns and the amortization of its software, which its books
+ * of them take (`premises.ts`). What was bought for the head office this month is paid for.
+ */
 export function payOperations(catalog: Catalog, markets: MarketModel | null, state: GameState, decided: Pick<PlayerDecisions, 'loanOffered' | 'loanOpens' | 'backOffice'>, period: number): void {
   const config = catalog.config.operations;
+  const bought = state.operations.fitOutDue;
+  if (bought > 0) {
+    state.premises.month.spent += bought;
+    post(catalog.chart, state.bank.ledger, { period, phase: 'opex', source: 'premises.bought', lines: [debit(catalog.roles.premisesCost, cents(bought)), credit(catalog.roles.cash, cents(bought))] });
+  }
   const parts = operationsMonth(catalog, markets, state, decided, period, state.operations.month);
+  for (const asset of state.premises.assets) asset.accumulated += depreciationIn(asset, period);
   const byAccount = new Map<string, number>();
   COST_PARTS.forEach((part, i) => {
     const amount = Math.max(0, roundHalfAway(parts[i] as number));
     parts[i] = amount;
-    const line = lineOf(config, part);
+    const line = lineOf(config, part, catalog.config.staffing.line);
     const account = catalog.config.opex.lines.find((entry) => entry.id === line)?.account;
     if (!account) throw new RangeError(`costs/operations.json: "${line}" is not an expense line`);
     byAccount.set(account, (byAccount.get(account) ?? 0) + amount);
@@ -369,9 +427,14 @@ export function payOperations(catalog: Catalog, markets: MarketModel | null, sta
     total += amount;
   }
   state.operations.fitOutDue = 0;
-  state.technology.due = 0;
   if (total <= 0) return;
-  lines.push(credit(catalog.roles.cash, cents(total)));
+  const depreciation = parts[PART.depreciation] as number;
+  const amortization = parts[PART.amortization] as number;
+  state.premises.month.depreciation += depreciation;
+  state.premises.month.amortization += amortization;
+  if (depreciation > 0) lines.push(credit(catalog.roles.accumulatedDepreciation, cents(depreciation)));
+  if (amortization > 0) lines.push(credit(catalog.roles.accumulatedAmortization, cents(amortization)));
+  if (total - depreciation - amortization > 0) lines.push(credit(catalog.roles.cash, cents(total - depreciation - amortization)));
   post(catalog.chart, state.bank.ledger, { period, phase: 'opex', source: 'operations.paid', lines });
 }
 
@@ -383,9 +446,13 @@ export interface OperationsView {
   /** Over the bank's assets at the last month end; null before it has any. */
   readonly ofAssets: number | null;
   readonly headOffice: {
+    /** Its seats, leased and owned. */
     readonly seats: number;
-    /** Space leased and not yet ready. */
-    readonly coming: readonly { readonly seats: number; readonly ready: number }[];
+    readonly owned: number;
+    /** Space leased, bought or built and not yet ready. */
+    readonly coming: readonly { readonly seats: number; readonly ready: number; readonly owned: boolean }[];
+    /** How it grows: more leased as its people fill it, or only as ordered. */
+    readonly growth: 'lease' | 'hold';
     readonly people: number;
     /** The share its people stand over its seats as they now stand, and the most that counts. */
     readonly crowding: number;
@@ -422,7 +489,7 @@ export function operationsView(catalog: Catalog, markets: MarketModel | null, st
   const growth = priceLevel(catalog, month);
   const decided = state.decisions ?? state.settings;
   // What is spent once (a fit-out, a conversion, an upgrade put in) is shown as spent, not as a year at its pace.
-  const parts = COST_PARTS.map((id, i) => ({ id, line: lineOf(config, id), annual: id === 'fitOut' || id === 'projects' ? (state.operations.month[i] as number) / CENTS : ((state.operations.month[i] as number) / CENTS) * MONTHS_PER_YEAR }));
+  const parts = COST_PARTS.map((id, i) => ({ id, line: lineOf(config, id, catalog.config.staffing.line), annual: ((state.operations.month[i] as number) / CENTS) * MONTHS_PER_YEAR }));
   const annual = parts.reduce((sum, part) => sum + part.annual, 0);
   const balances = state.bank.ledger.balances;
   const assets = totalAssets(catalog, balances) / CENTS;
@@ -440,10 +507,12 @@ export function operationsView(catalog: Catalog, markets: MarketModel | null, st
     ofAssets: assets > 0 ? annual / assets : null,
     headOffice: {
       seats: state.operations.seats,
+      owned: state.operations.owned,
       coming: state.operations.leases.map((lease) => ({ ...lease })),
+      growth: state.settings.headOffice,
       people: state.operations.atHead,
-      crowding: state.operations.seats > 0 ? Math.max(0, state.operations.atHead / state.operations.seats - 1) : 0,
-      squareFeet: state.operations.seats * config.headquarters.squareFeetPerSeat,
+      crowding: state.operations.seats + state.operations.owned > 0 ? Math.max(0, state.operations.atHead / (state.operations.seats + state.operations.owned) - 1) : 0,
+      squareFeet: (state.operations.seats + state.operations.owned) * config.headquarters.squareFeetPerSeat,
       spaceIndex: index,
       rent: config.space.officeRent * index * growth,
     },

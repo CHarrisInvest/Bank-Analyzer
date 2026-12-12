@@ -130,17 +130,17 @@ describe('premises and vendors in a game', () => {
     const activity = game.bank.ledger.periods.at(-1)?.activity as ArrayLike<number>;
     const at = (code: string) => (activity[catalog.chart.leafByCode.get(code) as number] as number) / 100;
     const sumOf = (ids: readonly (typeof COST_PARTS)[number][]) => ids.reduce((total, id) => total + part(game, id), 0);
-    expect(at('8210')).toBeCloseTo(sumOf(['headOffice', 'fitOut', 'offices', 'atms', 'equipment']), 1);
+    expect(at('8210')).toBeCloseTo(sumOf(['headOffice', 'depreciation', 'offices', 'carrying', 'atms', 'equipment']), 1);
     expect(at('8310')).toBeGreaterThan(sumOf(['core', 'digital', 'origination']));
     expect(at('8390')).toBeGreaterThan(sumOf(['board', 'insurance', 'people', 'accounts', 'officeOther']) - 0.01);
     // Read back by the view.
     const view = engine.operations(game);
-    expect(view.annual).toBeCloseTo(COST_PARTS.reduce((total, id) => total + (id === 'fitOut' ? part(game, id) : part(game, id) * 12), 0), 4);
+    expect(view.annual).toBeCloseTo(COST_PARTS.reduce((total, id) => total + part(game, id) * 12, 0), 4);
     expect(view.headOffice).toMatchObject({ seats, people: atHead, crowding: 0, spaceIndex: 1 });
     expect(view.backOffice.map((entry) => [entry.id, entry.sourcing])).toEqual(BACK_OFFICE_FUNCTIONS.map((id) => [id, 'outsourced']));
   });
 
-  it('leases more once its people fill the head office, fitted out at once and ready months later; crowded, its functions need more people', () => {
+  it('leases more once its people fill the head office, its fit-out bought at once and ready months later; crowded, its functions need more people and lose them faster', () => {
     const game = played(2);
     const twin = engine.load(engine.save(game));
     const hq = config.headquarters;
@@ -151,7 +151,12 @@ describe('premises and vendors in a game', () => {
     const lease = game.operations.leases[0];
     expect(lease).toBeDefined();
     expect(lease?.ready).toBe(2 + hq.leadMonths);
-    expect(part(game, 'fitOut')).toBeCloseTo((lease?.seats ?? 0) * hq.squareFeetPerSeat * hq.fitOut * (1 + bankConfig.opex.annualGrowth) ** (2 / 12), 2);
+    // Its fit-out capitalized, depreciated over the lease from the month it is ready (Phase 7 stage 7).
+    const fitOut = (lease?.seats ?? 0) * hq.squareFeetPerSeat * hq.fitOut * (1 + bankConfig.opex.annualGrowth) ** (2 / 12);
+    expect(game.premises.assets.find((asset) => asset.owner === -1)).toMatchObject({ kind: 'fitOut', cost: expect.closeTo(fitOut * 100, -1), from: 2 + hq.leadMonths });
+    // People leave a crowded head office faster, each replaced at a share of a year's pay.
+    expect(part(game, 'turnover')).toBeGreaterThan(0);
+    expect(part(twin, 'turnover')).toBe(0);
     // Crowded by a fifth as the month opened: the head office's functions need a tenth more people than its twin's; the branch's no more.
     const branches = STAFFED_FUNCTIONS.indexOf('branches');
     const finance = STAFFED_FUNCTIONS.indexOf('finance');
@@ -201,7 +206,7 @@ describe('premises and vendors in a game', () => {
     expect(engine.hash(reopened)).toBe(engine.hash(game));
     expect(operationsStateProblem(createOperationsState())).toBeNull();
     expect(operationsStateProblem({ ...createOperationsState(), month: new Float64Array(3) })).toMatch(/another set/);
-    expect(operationsStateProblem({ ...createOperationsState(), leases: [{ seats: -1, ready: 3 }] })).toMatch(/not valid/);
+    expect(operationsStateProblem({ ...createOperationsState(), leases: [{ seats: -1, ready: 3, owned: false }] })).toMatch(/not valid/);
     expect(operationsStateProblem(undefined)).toMatch(/no record/);
   });
 

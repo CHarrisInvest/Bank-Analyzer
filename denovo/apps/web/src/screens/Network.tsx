@@ -15,7 +15,7 @@ import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
 import styles from './Network.module.css';
 
-const KIND_NAMES: Record<OfficeKind, string> = { branch: officesConfig.kinds.branch.name, lpo: officesConfig.kinds.lpo.name };
+const KIND_NAMES = Object.fromEntries(Object.entries(officesConfig.kinds).map(([kind, entry]) => [kind, entry.name])) as Record<OfficeKind, string>;
 const KIND_OPTIONS = [
   { value: 'branch', label: 'Branch' },
   { value: 'lpo', label: 'Loan production office' },
@@ -23,6 +23,9 @@ const KIND_OPTIONS = [
 const KIND_NOTES: Record<OfficeKind, string> = {
   branch: 'A leased branch takes deposits and makes loans. It needs the regulator’s approval, which a bank short of capital does not get.',
   lpo: 'A loan production office makes loans and takes no deposits. It opens sooner, costs less, and needs no approval.',
+  inStore: 'An in-store branch takes deposits from a counter inside a shop, with a small team. It needs the regulator’s approval.',
+  limited: 'A drive-through or limited-service office takes deposits with fewer people and less room than a branch. It needs the regulator’s approval.',
+  atm: 'An ATM site serves customers near it and takes no deposits at a counter. It needs no approval.',
 };
 const ALL_STATES = 'all';
 const SETTLE_MS = 150;
@@ -218,7 +221,7 @@ function Planner({ view, applications, counties, states }: { readonly view: Netw
             {candidate ? (
               <Figures>
                 <Figure label="Opens" value={monthName(candidate.opensMonth)} />
-                <Figure label="Fit-out and opening, spent at once" value={formatMoney(candidate.oneTime)} title={formatMoneyFull(candidate.oneTime, { cents: false })} />
+                <Figure label="Fit-out, paid at once and depreciated" value={formatMoney(candidate.oneTime)} title={formatMoneyFull(candidate.oneTime, { cents: false })} />
                 <Figure label="To run, a year" value={formatMoney(sum(candidate.annual))} title={formatMoneyFull(sum(candidate.annual), { cents: false })} />
                 {candidate.newState ? <Figure label="First office in the state, spent at once" value={formatMoney(candidate.newState.oneTime)} /> : null}
                 {candidate.newState ? <Figure label="Operating in the state, a year" value={formatMoney(candidate.newState.annual)} /> : null}

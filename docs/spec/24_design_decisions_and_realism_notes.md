@@ -8009,3 +8009,61 @@ of five years: every platform premium with every upgrade, every function lean, e
 | A commercial bank: assets at December 2030; the quarter to June 2029 | $121.8M; -$0.08M (stage 5) | $122.6M; -$0.09M; a producer team left |
 | A month, turn about; a forecast; a preview; the save | 269 and 254 ms; 132 and 124 ms; 184 and 141 ms; 24.8 MB | 264 and 249 ms; 129 and 122 ms; 136 and 131 ms; 24.8 MB |
 | The ten-year game's last hash | `25721d37fa0bded4` | `2c6375e02726a272` |
+
+### 2026-12-12 — Phase 7 stage 7: branches and facilities (`13_costs_staffing_operations.md` §6, §7; `05_markets_and_geography.md` §4.2, §9; `21_new_game_and_onboarding.md` §6; `OWNER_DECISIONS.md` 7.2.3, 7.2.8, 7.6.2, 7.P8, 7.P9)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that adds this entry: CHAIN_RESULT.
+Nothing in the data pipeline changed. Saves are version 53. No screen was added (`CLAUDE.md` §8.11); Network's planner says a fit-out is
+paid at once and depreciated. Begun on the owner's word (2026-12-12: "Start stage 7. Handle decisions as
+recommended for them").
+
+**What was built.**
+
+- **Offices one by one** (`network/offices.json`, `game/premises.ts`): five kinds (a full-service branch leased, bought or built; an
+  in-store branch; a drive-through or limited-service office; a loan production office; an ATM site), each with its tenure, opening, lease
+  term and appeal as it ages; the guest's counts by county read from them, a limited office at 05 §4.2's weight in convenience.
+- **The books of premises**: fit-outs, buildings and land capitalized as they are committed to and depreciated from opening (1510, 1520);
+  software, the conversions and upgrades of stage 6, capitalized and amortized from the month it is live (1530, 1540), written off when
+  stopped; gains and losses on what is sold or written off, a deposit premium among them (7180). An owned building pays its taxes and upkeep.
+- **What is done with an office** (`game/network.ts`, `game/decisions/premises.ts`): closing on notice (the lease bought out, a building
+  sold, people let go, a share of its customers to the county's other banks in the clearing); selling a branch with its deposits, certificates
+  and people to the largest bank in its county for a premium that moves with rates (added to the buyer's holding in the clearing); moving one
+  within its county; remodelling one; a loan production office converted to a branch.
+- **A branch's economics**: deposits credited at a transfer price by kind, fees, people, space and accounts; contribution and break-even at
+  the bank's margins and at a mid-cycle's; build, buy and lease compared over 20 years.
+- **The head office the player's** (7.2.3): growing as its people do, or held to what is ordered, leased, bought or built; crowding's
+  turnover cost (7.2.8).
+- **The new game's opening setup**: the first branch leased, bought or built (a modular building until done), capitalized at opening.
+- **Read models and tools**: `engine.network` (each office's row and actions, what is under way and gone, the books), `engine.officeQuote`
+  (each tenure compared, the branch's economics); `pnpm sim:run --network`, `--open kind:county@month[:tenure]`, `--office`,
+  `--first-branch`, `--head-office` and `--hq`.
+
+**Deviations and what was left out.**
+
+- Rent is expensed as paid: no right-of-use asset (ASC 842). A branch is sold with its deposits alone, to one buyer, whose count of offices
+  in the county is not changed; a branch bought from another bank, and an office moved to another county, wait for Phase 10's deals.
+- A branch's contribution carries no corporate overhead (it would break even near $100 million with it); 13 §7.2's $40 to $70 million is
+  met at a mid-cycle's margins, set for it (7.7.8). The base operational losses stay a rate on what each business runs on (7.6.5): transfer
+  pricing reaches deposits alone.
+- The first branch's premises are bought beside the pre-opening costs, not out of them, which moves the default game (7.7.4).
+- An operations center in a cheaper county and data centers (13 §6) are left out; the branch network as a decision area is stage 9's, the
+  screens stage 10's.
+- Found on the way: a branch application approved only full-service branches; it approves any office that takes deposits now.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 7.7.1 to 7.7.12; 7.7.4, 7.7.8 and 7.7.9 are the first to read). The
+judgment figures are in `network/offices.json` and `costs/operations.json` (`headquarters`, `offices`).
+
+**Measured.** The ten-year game (seed DE-NOVO) turn about with the commit before (`808cc5c`, stage 6 merged) on this machine, and games of
+five years: the first branch bought, built; a second branch, an in-store branch and an ATM site opened in the first year, the ATM site closed
+and the second branch sold in the fourth; the head office held.
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 11 of 11 at stage 6 (1,612 unit tests) | VERIFY_CELL |
+| The forced runs' bank built to the pattern | equity 8.9%, satisfaction 64 and 67, run from May 2032, closed for liquidity | RUNS_CELL |
+| The ten-year game: the quarter to June 2029; assets, loans, deposits, equity at ten years | $0.09M; $386.7M, $215.1M, $347.7M, $37.8M | $0.04M; $382.0M, $212.5M, $344.1M, $36.7M |
+| Its premises | the first branch's fit-out inside the pre-opening costs, the head office's expensed | $1.25M of fit-out bought at opening at San Benito's cost and depreciated over its lease; depreciation $146K a year at ten years, the head office's space capitalized as it is leased |
+| Five years, to June 2031: assets; equity; the quarter to June 2029 | the default: $166.0M; $30.4M; $0.04M | first branch bought ($4.0M) $166.9M; $30.0M; $0.04M. Built ($6.7M, a modular building its first year) $166.9M; $29.1M; -$0.03M. A second branch, an in-store branch and an ATM site opened in the first year, the ATM site closed and the second branch sold in the fourth: $211.1M; $30.5M; -$0.17M (sold with $73.2M of deposits for $1.86M, 2.5%; the ATM site's fit-out written off, $77K; the main office breaking even at $25M to $32M at the bank's margins). Head office held: $165.7M; $30.1M; $0.03M (61% over its seats, $109K a year of people replaced) |
+| A leased full-service branch at the nation's price of space, two years in | | breaks even at about $50M of deposits at a mid-cycle's margins (13 §7.2's $40M to $70M, held by a test); at the fixture's margins, rates near 4%, at $18M |
+| A month, turn about; a forecast; a preview; the save | 222 and 212 ms; 111 and 96 ms; 120 and 105 ms; 24.8 MB | 207 and 206 ms; 94 and 86 ms; 95 and 96 ms; 24.8 MB |
+| The ten-year game's last hash | `2c6375e02726a272` | `47033aaff1165367` |

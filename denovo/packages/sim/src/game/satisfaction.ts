@@ -26,10 +26,11 @@ import { surveyedDepositRate } from '../bank/demand';
 import { exp, log } from '../core/dmath';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { ACTION_UNSEEN, type IndustryState } from '../industry/state';
-import { DEPOSIT_MARKET, DM, officeWeight, type Guest } from '../markets/guest';
+import { DEPOSIT_MARKET, depositOffices, DM, officeWeight, type Guest } from '../markets/guest';
 import { BANK, type MarketModel } from '../markets/model';
 import { craRatingsFrom } from '../bank/cra';
 import { brandBeyond } from './marketing';
+import { atmSites } from './premises';
 import { technologyEffects, tierOf } from './technology';
 import type { PlayerDecisions } from './decisions';
 import type { Alert, GameState } from './state';
@@ -355,7 +356,8 @@ export function measureSatisfaction(catalog: Catalog, markets: MarketModel | nul
     let held = 0;
     let sum = 0;
     guest.counties.forEach((county, k) => {
-      const own = officeWeight(entrant, guest.branches[k] as number, 0);
+      // Its offices that take deposits as they have aged, and its ATM sites at their small weight.
+      const own = officeWeight(entrant, depositOffices(guest, k, entrant.limitedOfficeWeight) + catalog.config.offices.atmWeight * atmSites(state, county), 0);
       const usual = average[county] as number;
       if (!(own > 0) || !(usual > 0)) return;
       let money = 0;

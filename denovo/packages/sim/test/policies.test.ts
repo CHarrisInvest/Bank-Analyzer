@@ -715,6 +715,7 @@ describe('switching who decides, mid-game (26 §11)', () => {
     BACK_OFFICE_FUNCTIONS.forEach((id, at) => out.set(`backOffice.${id}`, SOURCINGS[decided.backOffice[at] ?? 0] ?? 'outsourced'));
     PLATFORMS.forEach((id, at) => out.set(`technology.tier.${id}`, PLATFORM_TIERS[decided.platformTiers[at] ?? 0] ?? 'basic'));
     technologyConfig.upgrades.forEach((upgrade, at) => out.set(`technology.upgrade.${upgrade.id}`, decided.upgrades[at] === true));
+    out.set('headOffice.growth', decided.headOffice);
     return out;
   };
   /** The settings that differ between two months and have no entry in the later month's change list. */
@@ -740,12 +741,12 @@ describe('switching who decides, mid-game (26 §11)', () => {
   it('names every setting the comparison is made on', () => {
     // The check below is only as good as its list: every setting of a month's decisions is in it, or is an order for the one month.
     const game = engine.load(consumer);
-    const orders = ['month', 'orders', 'depositOrders', 'advanceOrders', 'hedgeOrders', 'loanActions', 'ruledLoanActions', 'propertyActions', 'poolSales', 'applications', 'partnerActions', 'participationOrders', 'offices', 'ruledDepositOrders', 'ruledHedgeOrders', 'ruledAdvance', 'filings', 'creativeRefresh', 'platformRefresh'];
+    const orders = ['month', 'orders', 'depositOrders', 'advanceOrders', 'hedgeOrders', 'loanActions', 'ruledLoanActions', 'propertyActions', 'poolSales', 'applications', 'partnerActions', 'participationOrders', 'offices', 'ruledDepositOrders', 'ruledHedgeOrders', 'ruledAdvance', 'filings', 'creativeRefresh', 'platformRefresh', 'officeActions', 'headOfficeOrders'];
     // What is offered has its own lines; that rates were held to the cap on a bank short of capital is told by an alert.
     // What a rule of the treasury's did for the one month is told by its actions, with the reason kept beside them; that lending is held to the limits follows from who runs funding.
     // Why the compliance rule raised a program is told by the reason on its line.
     const added = ['loanOffered', 'depositOffered', 'loanOpens', 'depositRatesCapped', 'ruledJoin', 'ruledFundingReason', 'ruledHedgeReason', 'limitsBind', 'complianceCalls'];
-    const compared = ['modes', 'depositRates', 'depositTerms', 'feeSchedules', 'features', 'wholesale', 'loanPricingLevel', 'loanStandardsLevel', 'loanTerms', 'loanTierLimits', 'workouts', 'loanSales', 'mortgageForwardShare', 'autoInvest', 'cashTargetShareOfAssets', 'minimumCashShareOfDeposits', 'homeLoanBank', 'waterfall', 'fundingTerms', 'spareCash', 'liquidityLimits', 'investmentLimits', 'rateRiskLimits', 'depositAssumptions', 'cblrElected', 'capitalTargets', 'material', 'partners', 'allowance', 'compliancePrograms', 'communityReinvestment', 'growthGate', 'staffing', 'backOffice', 'platformTiers', 'upgrades', 'marketing'];
+    const compared = ['modes', 'depositRates', 'depositTerms', 'feeSchedules', 'features', 'wholesale', 'loanPricingLevel', 'loanStandardsLevel', 'loanTerms', 'loanTierLimits', 'workouts', 'loanSales', 'mortgageForwardShare', 'autoInvest', 'cashTargetShareOfAssets', 'minimumCashShareOfDeposits', 'homeLoanBank', 'waterfall', 'fundingTerms', 'spareCash', 'liquidityLimits', 'investmentLimits', 'rateRiskLimits', 'depositAssumptions', 'cblrElected', 'capitalTargets', 'material', 'partners', 'allowance', 'compliancePrograms', 'communityReinvestment', 'growthGate', 'staffing', 'backOffice', 'platformTiers', 'upgrades', 'marketing', 'headOffice'];
     expect(Object.keys(game.decisions ?? {}).sort()).toEqual([...orders, ...added, ...compared].sort());
   });
 

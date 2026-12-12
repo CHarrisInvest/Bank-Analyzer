@@ -33,6 +33,8 @@ const engine = createEngine(bankConfig, { checkInvariants: true });
 const { catalog } = engine;
 const config = bankConfig.technology;
 const part = (game: GameState, id: (typeof COST_PARTS)[number]) => (game.operations.month[COST_PARTS.indexOf(id)] as number) / 100;
+/** What the month's conversions, refreshes and upgrades bought, dollars: software, capitalized. */
+const bought = (game: GameState) => game.technology.due / 100;
 const at = (platform: (typeof PLATFORMS)[number]) => PLATFORMS.indexOf(platform);
 const upgrade = (id: string) => config.upgrades.findIndex((entry) => entry.id === id);
 const played = (months: number, patch?: Parameters<typeof engine.submitDecisions>[1]): GameState => {
@@ -71,7 +73,7 @@ describe('a conversion', () => {
     expect(game.technology.tiers[at('core')]).toBe(PLATFORM_TIERS.indexOf('premium'));
     expect(game.technology.tiers[at('digital')]).toBe(PLATFORM_TIERS.indexOf('standard'));
     expect(Array.from(game.technology.converting)).toEqual(PLATFORMS.map(() => -1));
-    expect(part(game, 'projects')).toBe(0);
+    expect(bought(game)).toBe(0);
   });
 
   it('pays once, converts over its months with the odds of an outage raised, and puts its tier in force anew', () => {
@@ -82,12 +84,12 @@ describe('a conversion', () => {
     const month = game.meta.monthIndex - 1;
     expect(game.technology.converting[at('core')]).toBe(PLATFORM_TIERS.indexOf('standard'));
     expect(game.technology.ready[at('core')]).toBe(month + config.conversion.core.months);
-    // Its one-time cost is paid with the month's costs, on data processing: the fixed fee and a fee for each deposit account.
-    expect(part(game, 'projects')).toBeGreaterThan(config.conversion.core.fixed);
+    // Its one-time cost is software, paid for as it is ordered and capitalized (Phase 7 stage 7): the fixed fee and a fee for each deposit account.
+    expect(bought(game)).toBeGreaterThan(config.conversion.core.fixed);
     expect(technologyEffects(catalog, game.technology).outage).toBeCloseTo(before * config.conversion.outage, 12);
     // Nothing more to pay in the months it takes, and the basic tier until it is done.
     engine.advanceMonth(game);
-    expect(part(game, 'projects')).toBe(0);
+    expect(bought(game)).toBe(0);
     expect(game.technology.tiers[at('core')]).toBe(PLATFORM_TIERS.indexOf('basic'));
     while (game.meta.monthIndex <= month + config.conversion.core.months) engine.advanceMonth(game);
     expect(game.technology.tiers[at('core')]).toBe(PLATFORM_TIERS.indexOf('standard'));
@@ -98,21 +100,22 @@ describe('a conversion', () => {
     expect(engine.operations(game).platforms.tiers[at('core')]).toBe('standard');
   });
 
-  it('stops where the platform is set back to its tier, what it cost spent; and refreshes a platform at its tier in half the months', () => {
+  it('stops where the platform is set back to its tier, what it cost written off; and refreshes a platform at its tier in half the months', () => {
     const game = played(2);
     expect(engine.submitDecisions(game, { platformTiers: { digital: 'premium' } }).ok).toBe(true);
     engine.advanceMonth(game);
     expect(engine.submitDecisions(game, { platformTiers: { digital: 'basic' } }).ok).toBe(true);
     engine.advanceMonth(game);
     expect(game.technology.converting[at('digital')]).toBe(-1);
-    expect(part(game, 'projects')).toBe(0);
+    expect(bought(game)).toBe(0);
+    expect(game.premises.assets.some((asset) => asset.kind === 'software')).toBe(false);
     expect(engine.submitDecisions(game, { platformRefresh: ['origination'] }).ok).toBe(true);
     engine.advanceMonth(game);
     expect(game.settings.platformRefresh).toEqual([]);
     const month = game.meta.monthIndex - 1;
     expect(game.technology.converting[at('origination')]).toBe(PLATFORM_TIERS.indexOf('basic'));
     expect(game.technology.ready[at('origination')]).toBe(month + Math.max(1, Math.round(config.conversion.origination.months * config.conversion.refresh.monthsShare)));
-    expect(part(game, 'projects')).toBeGreaterThan(0);
+    expect(bought(game)).toBeGreaterThan(0);
   });
 });
 
@@ -152,7 +155,7 @@ describe('an upgrade', () => {
     const month = game.meta.monthIndex - 1;
     expect(game.technology.upgrades[u]).toBe(month + (config.upgrades[u]?.months ?? 0));
     expect(game.technology.live[u]).toBe(0);
-    expect(part(game, 'projects')).toBeGreaterThan(config.upgrades[u]?.oneTime.fixed ?? 0);
+    expect(bought(game)).toBeGreaterThan(config.upgrades[u]?.oneTime.fixed ?? 0);
     expect(part(game, 'upgrades') * 12).toBeGreaterThan(config.upgrades[u]?.yearly.fixed ?? 0);
     while (game.meta.monthIndex <= month + (config.upgrades[u]?.months ?? 0)) engine.advanceMonth(game);
     expect(game.technology.live[u]).toBe(1);

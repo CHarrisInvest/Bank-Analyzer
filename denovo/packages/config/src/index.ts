@@ -101,7 +101,7 @@ export { calibrationConfig, calibrationConfigSchema, type CalibrationBand, type 
 export { industryConfig, industryConfigSchema, type IndustryConfig } from './industry';
 export { marketStructureConfig, marketStructureSchema, type MarketStructureConfig } from './markets';
 export { marketDynamicsConfig, marketDynamicsSchema, type MarketDynamicsConfig } from './market-dynamics';
-export { OFFICE_KINDS, officesConfig, officesConfigSchema, type OfficeKind, type OfficesConfig } from './network';
+export { BRANCH_KINDS, OFFICE_ACTIONS, OFFICE_KINDS, officesConfig, officesConfigSchema, TENURES, type OfficeAction, type OfficeKind, type OfficesConfig, type Tenure } from './network';
 export { backtestConfig, backtestConfigSchema, depositBacktestConfig, depositBacktestConfigSchema, type BacktestConfig, type BacktestFigure, type DepositBacktestConfig } from './backtest';
 export { CAMELS_COMPONENTS, EXAM_METRICS, examsConfig, examsConfigSchema, type CamelsComponent, type ExamMetric, type ExamsConfig } from './exams';
 export { ENFORCEMENT_ACTIONS, enforcementConfig, enforcementConfigSchema, type EnforcementAction, type EnforcementConfig } from './enforcement';

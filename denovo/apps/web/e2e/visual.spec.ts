@@ -360,7 +360,7 @@ for (const theme of THEMES) {
     await foundBank(page);
     await playMonth(page);
     await visit(page, 'Network');
-    await expect(page.getByText('Fit-out and opening, spent at once')).toBeVisible();
+    await expect(page.getByText('Fit-out, paid at once and depreciated')).toBeVisible();
     await shot(page, 'network', setup);
     // An office on the list, with what it costs and what it brings.
     await page.getByRole('grid', { name: 'Counties' }).getByRole('row').nth(1).click();

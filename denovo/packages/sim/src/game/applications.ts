@@ -19,7 +19,7 @@
  * granted where its odds are at least the config's `likely`. Membership asked for before the bank
  * opens comes with its charter, decided in its first month as a forecast would.
  */
-import { APPLICATION_KINDS, CHARTERS, ENFORCEMENT_ACTIONS, PCA_CATEGORIES, type ApplicationKind, type Charter, type CraRating, type DecisionArea, type EnforcementAction, type PcaCategory } from '@denovo/config';
+import { APPLICATION_KINDS, BRANCH_KINDS, CHARTERS, ENFORCEMENT_ACTIONS, PCA_CATEGORIES, type ApplicationKind, type Charter, type CraRating, type DecisionArea, type EnforcementAction, type PcaCategory } from '@denovo/config';
 import { homeLoanBankOpen, lendersCategory, windowCredit, type WindowCredit } from '../bank/borrowing';
 import { RATING_SLOTS } from '../bank/camels';
 import type { Catalog } from '../bank/catalog';
@@ -262,7 +262,8 @@ function settle(catalog: Catalog, state: GameState, application: Application, gr
   switch (kind) {
     case 'branch': {
       const opening = state.franchise?.opening ?? [];
-      const at = opening.findIndex((office) => office.kind === 'branch' && office.county === Number(application.target) && office.started === application.filed && office.approved < 0);
+      // Any office that takes deposits at a counter is a branch to the regulator: a full-service branch, one in a store or limited, one moved or converted.
+      const at = opening.findIndex((office) => BRANCH_KINDS.includes(office.kind) && office.county === Number(application.target) && office.started === application.filed && office.approved < 0);
       if (at < 0) return;
       if (granted) (opening[at] as (typeof opening)[number]).approved = month;
       else opening.splice(at, 1);

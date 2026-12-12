@@ -46,7 +46,8 @@ describe('new game', () => {
   it('opens the bank with its capital, default settings and the market deposit rates', () => {
     const state = engine.newGame(setup());
     expect(state.meta.monthIndex).toBe(0);
-    expect(cashBalance(catalog, state.bank)).toBe($(28_500_000));
+    // What was raised, less what was spent before opening and the first branch's fit-out, which is capitalized (Phase 7 stage 7).
+    expect(cashBalance(catalog, state.bank)).toBe($(28_500_000 - bankConfig.offices.kinds.branch.tenures.lease.fitOut));
     expect(state.settings.modes).toEqual(playerDefaults.styles.balanced);
     expect(state.settings.depositRates[depositIndex('mmda')]).toBeCloseTo(0.0363 * 0.6, 12);
     expect(state.settings.depositRates[depositIndex('dda_consumer')]).toBe(0);

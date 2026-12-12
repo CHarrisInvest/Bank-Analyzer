@@ -415,7 +415,7 @@ test('opens a loan production office in another county from the Network screen',
   const counties = page.getByRole('grid', { name: 'Counties' });
   await counties.getByRole('row', { name: new RegExp(`^${target}`) }).click();
   await page.getByRole('radio', { name: 'Loan production office' }).check();
-  await expect(page.getByText('Fit-out and opening, spent at once')).toBeVisible();
+  await expect(page.getByText('Fit-out, paid at once and depreciated')).toBeVisible();
   await page.getByRole('button', { name: 'Add to this month’s list' }).click();
   const list = page.locator('section').filter({ has: page.getByRole('heading', { name: 'To be started this month', exact: true }) });
   await expect(list.getByRole('row', { name: new RegExp(`Loan production office ${target}`) })).toBeVisible();

@@ -29,7 +29,7 @@ export function operationSteps(parts: EngineParts, work: MonthWork): MonthSteps 
         // What the platforms and the upgrades live do to what each function's work calls for, and to what a lender closes.
         const tech = technologyEffects(catalog, state.technology);
         openStaffMonth(catalog, state, decided, decided.staffing, calendar.monthOfYear(ctx.month), wageIndexes(catalog.config.staffing, markets, state), { extra, crowding: 1 + productivity * crowded, scale: tech.staff, productivity: tech.lenders });
-        planHeadOffice(catalog, state, ctx.month);
+        planHeadOffice(catalog, markets, state, decided, ctx.month);
       },
     ],
     opex: [

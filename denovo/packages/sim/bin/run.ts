@@ -26,8 +26,16 @@
  * ordered in the first month, by id, comma-separated), --incidents (a line each year on the year's
  * operational losses, each kind of incident's odds and those met, and what examiners read of
  * staffing and the back office), --open
- * (offices to open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:06085@24; the
- * county is a five-digit code, or "home"; the month counts from the first month played), --program
+ * (offices to open: kind:county@month[:tenure], comma-separated, e.g. branch:06069@12:buy,lpo:06085@24;
+ * the kinds branch, lpo, inStore, limited and atm; the tenure lease (the default), buy or build; the
+ * county is a five-digit code, or "home"; the month counts from the first month played), --office
+ * (what to do with an office, by its id, the main office 0 and the others numbered as they are
+ * decided: action:id@month[:tenure], comma-separated, e.g. close:1@36,sell:2@48,relocate:0@60:buy,
+ * remodel:0@100,convert:3@30), --first-branch (how the main office is had: lease, buy, build),
+ * --head-office (how the head office grows: lease, hold), --hq (head office space ordered:
+ * tenure:seats@month, comma-separated, e.g. buy:30@24), --network (a line each year on the bank's
+ * offices, each one's deposits, contribution after transfer pricing and break-even, and the books
+ * of its premises), --program
  * (the modification program for every loan type it is for, by id: forbearance, extension,
  * rateReduction, forgiveness, abNote), --dispose (how property taken is disposed of: list,
  * priceToSell, bulk, lease), --sell (the share of its saleable mortgages the bank makes to be
@@ -138,6 +146,7 @@ import {
   type BusinessModel,
   type Charter,
   type ManagementStyle,
+  type Tenure,
 } from '@denovo/config';
 import { bankSeedsMetaSchema, banksFileSchema, creditUnionsFileSchema, currentDataSchema, decodeColumns, depositModelsFileSchema, depositTamMetaSchema, geoIndexSchema, geoStatesSchema, loanFeeTamMetaSchema, loanFootprintMetaSchema, macroInitialStateSchema, regionalMetaSchema } from '@denovo/data-schema';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -145,7 +154,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { incomeAssets } from './income-assets';
-import { incomeStatement, createEngine, testRatingFor, decisionsView, industryDeposits, industryResults, industrySecurities, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, scenarioPath, type EngineAssets, type GameState, type HedgeOrder, type MacroPath, type MonthSummary, type OfficeOrder, type SecurityOrder } from '../src/index';
+import { incomeStatement, createEngine, testRatingFor, decisionsView, industryDeposits, industryResults, industrySecurities, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, scenarioPath, type EngineAssets, type GameState, type HedgeOrder, type MacroPath, type MonthSummary, type OfficeOrder, type SecurityOrder, type OfficeActionOrder, type HeadOfficeOrder, type HeadOfficeGrowth } from '../src/index';
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
@@ -181,7 +190,11 @@ const USAGE = [
   'platform:tier,..., e.g. core:standard,digital:premium), --upgrades (system upgrades ordered in the first',
   'month, by id, comma-separated), --incidents (a line each year on the year\u2019s operational losses, each kind',
   'of incident\u2019s odds and those met, and what examiners read of staffing and the back office), --open (offices to',
-  'open: kind:county@month, comma-separated, e.g. branch:06069@12,lpo:home@24), --program (the',
+  'open: kind:county@month[:tenure], comma-separated, e.g. branch:06069@12:buy,lpo:home@24; kinds branch, lpo,',
+  'inStore, limited, atm; tenures lease, buy, build), --office (action:id@month[:tenure], e.g. close:1@36,sell:2@48,',
+  'relocate:0@60:buy,remodel:0@100,convert:3@30; the main office is 0), --first-branch (lease, buy, build),',
+  '--head-office (lease, hold), --hq (head office space: tenure:seats@month, e.g. buy:30@24), --network (a line',
+  'each year on the offices, their contribution after transfer pricing and break-even, and the premises\u2019 books), --program (the',
   'modification program for every loan type it is for, by id), --dispose (how property taken is',
   'disposed of, by id; either takes credit administration by hand), --sell (share of saleable',
   'mortgages made to be sold, 0 to 1, by hand), --apply',
@@ -252,6 +265,11 @@ const { values: args } = parseArgs({
     'county-deposits': { type: 'string', default: '2000000000' },
     county: { type: 'string' },
     open: { type: 'string' },
+    office: { type: 'string' },
+    'first-branch': { type: 'string' },
+    'head-office': { type: 'string' },
+    hq: { type: 'string' },
+    network: { type: 'boolean', default: false },
     program: { type: 'string' },
     dispose: { type: 'string' },
     sell: { type: 'string' },
@@ -445,6 +463,7 @@ function open(): GameState {
     businessModel: args.model as BusinessModel,
     volatility: args.volatility as EconomicVolatility,
     charter: args.charter as Charter,
+    ...(args['first-branch'] !== undefined ? { firstBranch: args['first-branch'] as Tenure } : {}),
   });
 }
 
@@ -678,13 +697,35 @@ const openings: { readonly after: number; readonly order: OfficeOrder }[] = (arg
   .split(',')
   .filter((entry) => entry.trim() !== '')
   .map((entry) => {
-    const found = /^(branch|lpo):(home|\d{5})@(\d+)$/.exec(entry.trim());
-    if (!found) return fail(`--open takes kind:county@month entries such as branch:06069@12, got "${entry}"`);
+    const found = /^(branch|lpo|inStore|limited|atm):(home|\d{5})@(\d+)(?::(lease|buy|build))?$/.exec(entry.trim());
+    if (!found) return fail(`--open takes kind:county@month[:tenure] entries such as branch:06069@12:buy, got "${entry}"`);
     const counties = engine.markets?.assets.geo.counties ?? [];
     const county = found[2] === 'home' ? (state.setup.homeCounty ?? -1) : counties.findIndex((entry) => entry.fips === found[2]);
     if (county < 0) return fail(`--open names the county ${found[2]}, which is not a county of the data (or the game has no home county)`);
-    return { after: Number(found[3]), order: { county, kind: found[1] as OfficeOrder['kind'] } };
+    return { after: Number(found[3]), order: { county, kind: found[1] as OfficeOrder['kind'], ...(found[4] ? { tenure: found[4] as Tenure } : {}) } };
   });
+// What to do with offices, by id, by the month in which it is decided.
+const officeActions: { readonly after: number; readonly order: OfficeActionOrder }[] = (args.office ?? '')
+  .split(',')
+  .filter((entry) => entry.trim() !== '')
+  .map((entry) => {
+    const found = /^(close|sell|relocate|remodel|convert):(\d+)@(\d+)(?::(lease|buy|build))?$/.exec(entry.trim());
+    if (!found) return fail(`--office takes action:id@month[:tenure] entries such as close:1@36, got "${entry}"`);
+    return { after: Number(found[3]), order: { office: Number(found[2]), action: found[1] as OfficeActionOrder['action'], ...(found[4] ? { tenure: found[4] as Tenure } : {}) } };
+  });
+// Head office space ordered, by month.
+const headOfficeOrders: { readonly after: number; readonly order: HeadOfficeOrder }[] = (args.hq ?? '')
+  .split(',')
+  .filter((entry) => entry.trim() !== '')
+  .map((entry) => {
+    const found = /^(lease|buy|build):(\d+)@(\d+)$/.exec(entry.trim());
+    if (!found) return fail(`--hq takes tenure:seats@month entries such as buy:30@24, got "${entry}"`);
+    return { after: Number(found[3]), order: { tenure: found[1] as Tenure, seats: Number(found[2]) } };
+  });
+if (args['head-office'] !== undefined) {
+  const result = engine.submitDecisions(state, { headOffice: args['head-office'] as HeadOfficeGrowth });
+  if (!result.ok) fail(`--head-office takes lease or hold, got "${args['head-office']}"`);
+}
 
 /**
  * With --credit: month ends summed over a span, dollars. Each share printed is a sum over a sum,
@@ -758,6 +799,16 @@ while (ran < months && state.status === 'active') {
   if (due.length > 0) {
     const result = engine.submitDecisions(state, { offices: due });
     if (!result.ok) console.log(`Month ${ran}: the offices were refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')}).`);
+  }
+  const acted = officeActions.filter((entry) => entry.after === ran).map((entry) => entry.order);
+  if (acted.length > 0) {
+    const result = engine.submitDecisions(state, { officeActions: acted });
+    if (!result.ok) console.log(`Month ${ran}: what was asked of the offices was refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')}).`);
+  }
+  const space = headOfficeOrders.filter((entry) => entry.after === ran).map((entry) => entry.order);
+  if (space.length > 0) {
+    const result = engine.submitDecisions(state, { headOfficeOrders: space });
+    if (!result.ok) console.log(`Month ${ran}: the head office's space was refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')}).`);
   }
   // With --partners every offer is accepted; with --buy every part of a loan offered is bought, as far as the bank's limit on one borrower allows.
   if (args.partners !== undefined || args.buy !== undefined || args.apply !== undefined) {
@@ -941,6 +992,19 @@ while (ran < months && state.status === 'active') {
       const view = engine.operations(state);
       const k = (dollars: number) => `$${(dollars / 1e3).toFixed(0)}K`;
       console.log(`${''.padEnd(16)}       a year at the month's pace: ${view.parts.filter((part) => part.annual > 0).map((part) => `${part.id} ${k(part.annual)}`).join(', ')}; head office ${view.headOffice.seats} seats for ${view.headOffice.people.toFixed(1)} people${view.headOffice.coming.length > 0 ? ` (${view.headOffice.coming.reduce((sum, lease) => sum + lease.seats, 0)} more leased)` : ''}, space at ${view.headOffice.spaceIndex.toFixed(2)} of the nation's price; ${Math.round(view.platforms.accounts)} accounts, ${view.platforms.origination.map((entry) => `${entry.family} ${entry.applications.toFixed(0)} applications`).join(', ')}; board of ${view.board.directors}; ${view.backOffice.map((entry) => `${entry.id} ${entry.sourcing === 'inHouse' ? `in-house (${entry.people.toFixed(1)} people)` : 'bought'} ${k(entry.annual)}`).join(', ')}`);
+    }
+    // With --network: the bank's offices, each one's deposits, contribution after transfer pricing and break-even, and the books of its premises.
+    if (args.network) {
+      const view = engine.network(state);
+      const m = (dollars: number) => `$${(dollars / 1e6).toFixed(1)}M`;
+      const k = (dollars: number) => `$${(dollars / 1e3).toFixed(0)}K`;
+      const ops = engine.operations(state);
+      const hq = `head office ${ops.headOffice.seats} seats leased and ${ops.headOffice.owned} owned for ${ops.headOffice.people.toFixed(1)} people (${(ops.headOffice.crowding * 100).toFixed(0)}% over)`;
+      if (view) {
+        console.log(`${''.padEnd(16)}network: ${view.branches} branches, ${view.limited} in-store or limited, ${view.loanOffices} loan offices, ${view.atms} ATM sites in ${view.states} states; premises ${m(view.books.premises)} at cost, ${m(view.books.premisesNet)} net, depreciation ${k(view.books.depreciation)} a year; software ${m(view.books.software)} at cost, ${m(view.books.softwareNet)} net, amortization ${k(view.books.amortization)}; deposits earn ${view.margin ? `${(view.margin.spread * 100).toFixed(2)}% over their transfer price and ${(view.margin.fees * 100).toFixed(2)}% in fees` : 'nothing yet'}; ${hq}`);
+        for (const office of view.offices) console.log(`${''.padEnd(16)}         ${office.id} ${office.kind} ${office.label}${office.main ? ' (main)' : ''}, ${office.tenure}${office.leaseEnds !== null ? ` to ${engine.calendar.monthLabel(monthIndex(office.leaseEnds))}` : ''}, ${office.age.toFixed(1)} years, condition ${office.condition.toFixed(2)}, book ${k(office.bookValue)}: deposits ${m(office.deposits)} (${office.depositShare === null ? 'n/a' : `${(office.depositShare * 100).toFixed(2)}%`} of the county), margin ${k(office.margin)}, fees ${k(office.fees)}, people ${k(office.staff)}, space ${k(office.occupancy)}, accounts ${k(office.accountCosts)}, contribution ${k(office.contribution)}, breaks even at ${office.breakEven === null ? 'n/a' : m(office.breakEven)}${office.closes !== null ? `; closes ${engine.calendar.monthLabel(monthIndex(office.closes))}` : ''}`);
+        for (const entry of view.past.filter((past) => engine.calendar.year(monthIndex(past.month)) === engine.calendar.year(monthIndex(turn.month)))) console.log(`${''.padEnd(16)}         ${entry.id} ${entry.kind} ${entry.label} ${entry.how} in ${engine.calendar.monthLabel(monthIndex(entry.month))}: ${m(entry.deposits)} of deposits, ${k(entry.gain)} gained`);
+      } else console.log(`${''.padEnd(16)}network: one office; ${hq}`);
     }
     // With --customers: the bank's customers by kind at the year's end, and the year's flows.
     if (args.customers) {

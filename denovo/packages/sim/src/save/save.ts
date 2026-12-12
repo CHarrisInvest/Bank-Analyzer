@@ -19,12 +19,13 @@ import { insuranceStateProblem } from '../game/assessments';
 import { thresholdsStateProblem } from '../game/thresholds';
 import { staffStateProblem } from '../game/staffing';
 import { operationsStateProblem } from '../game/operations';
+import { premisesStateProblem } from '../game/premises';
 import { customersStateProblem } from '../game/customers';
 import { satisfactionStateProblem } from '../game/satisfaction';
 import { marketingStateProblem } from '../game/marketing';
 import { technologyStateProblem } from '../game/technology';
 import { incidentsStateProblem } from '../game/incidents';
-import { OFFICE_KINDS } from '@denovo/config';
+import { OFFICE_KINDS, TENURES } from '@denovo/config';
 import { SAVE_FORMAT, saveHeaderSchema, type SaveHeader } from '@denovo/data-schema';
 import { unzlibSync, zlibSync } from 'fflate';
 import { checkBank, createPlayerBank } from '../bank/bank';
@@ -50,7 +51,7 @@ import { applicationsStateProblem } from '../game/applications';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`: a save of an older version is refused. */
-export const SAVE_VERSION = 52;
+export const SAVE_VERSION = 53;
 const CONTAINER_VERSION = 2;
 const MAGIC = [0x44, 0x4e, 0x53, 0x56]; // "DNSV"
 const PREFIX = MAGIC.length + 1 + 4;
@@ -246,6 +247,8 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
   if (marketingWrong) return { code: 'incompatible', message: marketingWrong };
   const technologyWrong = technologyStateProblem(catalog.config.technology, state.technology) ?? incidentsStateProblem(state.incidents);
   if (technologyWrong) return { code: 'incompatible', message: technologyWrong };
+  const premisesWrong = premisesStateProblem(state.premises);
+  if (premisesWrong) return { code: 'incompatible', message: premisesWrong };
   if (state.industry) {
     if (!industry) return { code: 'incompatible', message: 'this save has other banks in it, and the game was started here without their data' };
     const wrong = industryStateProblem(industry, state.industry);
@@ -268,11 +271,11 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
     const guest = state.franchise;
     const k = Array.isArray(guest.counties) ? guest.counties.length : -1;
     const whole = k > 0 && guest.counties.every((county, i) => Number.isInteger(county) && county >= 0 && county < markets.counties && (i === 0 || county > (guest.counties[i - 1] as number)));
-    const sized = whole && [guest.branches, guest.loanOffices].every((list) => Array.isArray(list) && list.length === k) && [guest.deposits, guest.depositLost, guest.depositGained, guest.depositLostRate, guest.depositGainedRate].every((list) => Array.isArray(list) && list.length === k * S) && [guest.loans, guest.lending].every((list) => Array.isArray(list) && list.length === k * M) && Array.isArray(guest.perceivedRate) && guest.perceivedRate.length === S && typeof guest.survey === 'object' && guest.survey !== null && typeof guest.surveyRange === 'object' && guest.surveyRange !== null && [guest.depositMarket, guest.loanMarket, guest.surveyAhead].every(Array.isArray) && typeof guest.followLag === 'object' && guest.followLag !== null && typeof guest.followLag.kinds === 'object' && guest.followLag.kinds !== null && Array.isArray(guest.followLag.segments);
+    const sized = whole && [guest.branches, guest.loanOffices, guest.limited, guest.condition].every((list) => Array.isArray(list) && list.length === k) && [guest.deposits, guest.depositLost, guest.depositGained, guest.depositLostRate, guest.depositGainedRate].every((list) => Array.isArray(list) && list.length === k * S) && [guest.loans, guest.lending].every((list) => Array.isArray(list) && list.length === k * M) && Array.isArray(guest.perceivedRate) && guest.perceivedRate.length === S && typeof guest.survey === 'object' && guest.survey !== null && typeof guest.surveyRange === 'object' && guest.surveyRange !== null && [guest.depositMarket, guest.loanMarket, guest.surveyAhead].every(Array.isArray) && typeof guest.followLag === 'object' && guest.followLag !== null && typeof guest.followLag.kinds === 'object' && guest.followLag.kinds !== null && Array.isArray(guest.followLag.segments);
     if (!sized) return { code: 'incompatible', message: 'this save was made with a different set of markets' };
     const kinds: readonly string[] = OFFICE_KINDS;
     const planned = (office: { county?: unknown; kind?: unknown }) => Number.isInteger(office?.county) && (office.county as number) >= 0 && (office.county as number) < markets.counties && kinds.includes(office.kind as string);
-    if (!Array.isArray(guest.opening) || !guest.opening.every((office) => planned(office) && Number.isInteger(office.started) && Number.isInteger(office.opens) && Number.isInteger(office.approved) && guest.counties.includes(office.county))) return { code: 'corrupt', message: 'the save does not say which offices the bank is opening' };
+    if (!Array.isArray(guest.opening) || !guest.opening.every((office) => planned(office) && [office.id, office.started, office.opens, office.approved, office.replaces].every(Number.isInteger) && (TENURES as readonly string[]).includes(office.tenure) && guest.counties.includes(office.county))) return { code: 'corrupt', message: 'the save does not say which offices the bank is opening' };
     if (!Array.isArray(state.settings.offices) || !state.settings.offices.every(planned)) return { code: 'corrupt', message: 'the save does not say which offices the bank means to open' };
   }
   const band = state.settings.fundingBand;

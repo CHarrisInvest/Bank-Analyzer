@@ -143,6 +143,19 @@ export const coaConfigSchema = versioned(1, {
     civilMoneyPenalties: code,
     /** Operational losses (13 §9): fraud, errors, cyber incidents, outages and lawsuits. */
     operationalLosses: code,
+    /**
+     * Premises and equipment (13 §7): land, buildings and fit-outs at cost and their depreciation,
+     * expensed to premises and equipment; software capitalized (a conversion, an upgrade) and its
+     * amortization, expensed to data processing; and what selling a building or a branch gains or
+     * loses, a branch's deposit premium among it.
+     */
+    premisesCost: code,
+    accumulatedDepreciation: code,
+    depreciationExpense: code,
+    softwareCost: code,
+    accumulatedAmortization: code,
+    amortizationExpense: code,
+    premisesGains: code,
   }),
   accounts: z.array(account).min(1),
 }).superRefine((coa, ctx) => {

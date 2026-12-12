@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import raw from '../data/costs/operations.json' with { type: 'json' };
+import { OFFICE_KINDS, type OfficeKind } from './network';
 import { parseConfig, versioned } from './parse';
 import { LOAN_FAMILIES } from './products';
 import { STAFFED_FUNCTIONS } from './staffing';
@@ -87,9 +88,20 @@ export const operationsConfigSchema = versioned(1, {
     expandAt: z.number().positive().max(2),
     leadMonths: z.number().int().min(1).max(24),
     fitOut: money,
-    crowding: z.strictObject({ productivity: z.number().min(0).max(2), most: z.number().min(0).max(1) }),
+    /**
+     * Past its seats: `productivity` more people for each share over, up to `most` over; and, for
+     * each share over, `turnover` of its people leaving a month beyond the usual, each replaced at
+     * `replacement` of a year's pay (recruiting and training: 7.2.8).
+     */
+    crowding: z.strictObject({ productivity: z.number().min(0).max(2), most: z.number().min(0).max(1), turnover: share, replacement: z.number().min(0).max(2) }),
+    /** Space bought or built for the head office (13 §6): its months and price a square foot at the nation's price of space, opening prices, fitted out beside; `landShare` of the price is land. */
+    own: z.strictObject({
+      buy: z.strictObject({ leadMonths: z.number().int().min(1).max(36), pricePerSquareFoot: money }),
+      build: z.strictObject({ leadMonths: z.number().int().min(1).max(36), pricePerSquareFoot: money }),
+      landShare: share,
+    }),
   }),
-  offices: z.strictObject({ branch: office, lpo: office }),
+  offices: z.strictObject(Object.fromEntries(OFFICE_KINDS.map((kind) => [kind, office])) as Record<OfficeKind, typeof office>),
   /** An automated teller machine, a year all in, booked to premises. */
   atm: money,
   /** Computers, telephones and furniture for each employee, a year, booked to premises. */
