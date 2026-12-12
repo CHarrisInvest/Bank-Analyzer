@@ -1,7 +1,7 @@
 /** Deposits: the products the bank offers, the rate offered on each, and what the policy adds to the market's. Fees are `fees.ts`'s. */
 import { decideDepositRates, decideFunding, decideWholesale, newMoneyOnlyOf, takesNewMoneyRate } from '../../agents/assemble';
 import type { Catalog } from '../../bank/catalog';
-import { plainDepositTerms, type DepositTerms } from '../../bank/deposit-pricing';
+import { copyDepositTerms, plainDepositTerms, type DepositTerms } from '../../bank/deposit-pricing';
 import type { MarketRates } from '../../bank/market-rates';
 import { certificateRate, depositRateCap, publicFundsBid, type DepositOrder, type WholesaleSettings } from '../../bank/wholesale';
 import { roundHalfAway } from '../../core/money';
@@ -214,7 +214,7 @@ export const depositControls: ControlSet<DepositSettings, DepositDecisions> = {
     // A department head keeps to one rate for each product; a policy keeps the pricing the player set beside it.
     const mode = settings.modes.depositPricing;
     const delegated = mode === 'delegated';
-    const terms = delegated ? plainDepositTerms(catalog) : structuredClone(settings.depositTerms);
+    const terms = delegated ? plainDepositTerms(catalog) : copyDepositTerms(settings.depositTerms);
     const depositRates = decideDepositRates(catalog, mode, settings, rates, survey, automation.depositPremium, surveyRange);
     const depositOffered = [...settings.depositOffered];
     // What the bank's need for funding adds is paid as a rate for new money alone, where that is the policy's way: for as many months as the policy says, on every account that can carry one.

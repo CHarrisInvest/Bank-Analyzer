@@ -135,7 +135,8 @@ const scratches = new WeakMap<Catalog, ReturnsScratch>();
 function returnsScratch(catalog: Catalog): ReturnsScratch {
   const known = scratches.get(catalog);
   if (known) {
-    for (const record of [known.grid, known.flows, known.rates]) for (const value of Object.values(record)) if (ArrayBuffer.isView(value)) (value as Float64Array).fill(0);
+    // The loss rates need no emptying: `lossRates` writes every cell of them.
+    for (const record of [known.grid, known.flows]) for (const value of Object.values(record)) if (ArrayBuffer.isView(value)) (value as Float64Array).fill(0);
     known.lifetime.fill(0);
     known.undrawn.fill(0);
     return known;

@@ -106,7 +106,6 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
         const slot = cell * LATE_SLOTS;
         // Loans kept one by one move from stage to stage on their own: what moves here is the rest of the cohort.
         const kept = apart ? at * LATE_SLOTS : 0;
-        const ownAt = (stage: number) => (apart ? (apart.late[kept + stage] as number) : 0);
         const behind = lateIn(late, cell);
         // Loans on modified terms have their own odds: they fail again, or pay until they are loans like any other.
         const eased = modified ? (modified[cell] as number) : 0;
@@ -118,7 +117,7 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
         let off = 0;
 
         if (behind > 0) {
-          const waiting = (late[slot + LATE.liquidation] as number) - ownAt(LATE.liquidation);
+          const waiting = (late[slot + LATE.liquidation] as number) - (apart ? (apart.late[kept + LATE.liquidation] as number) : 0);
           if (waiting > 0) {
             if (forecloses) {
               // Foreclosures completed: the property is taken at what it will bring, and what the loan was carried at beyond that is charged off.
@@ -143,7 +142,7 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
             }
           }
           // 90 days late: caught up, charged off, or still there.
-          const at90 = (late[slot + LATE.days90] as number) - ownAt(LATE.days90);
+          const at90 = (late[slot + LATE.days90] as number) - (apart ? (apart.late[kept + LATE.days90] as number) : 0);
           if (at90 > 0) {
             off = whole(at90 * roll90);
             const back = Math.min(at90 - off, whole(at90 * cure90));
@@ -185,7 +184,7 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
         }
         if (behind > 0) {
           // 60 days late: put on modified terms, caught up, 90 days late, or still there.
-          let at60 = (late[slot + LATE.days60] as number) - ownAt(LATE.days60);
+          let at60 = (late[slot + LATE.days60] as number) - (apart ? (apart.late[kept + LATE.days60] as number) : 0);
           if (at60 > 0 && takeUp > 0 && workout && modified) {
             const eases = whole(at60 * takeUp);
             if (eases > 0) {
@@ -218,13 +217,13 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
             curedInterest += back * monthly * 2;
           }
           // 30 days late and in trouble: 60 days late now.
-          const troubled = (late[slot + LATE.troubled] as number) - ownAt(LATE.troubled);
+          const troubled = (late[slot + LATE.troubled] as number) - (apart ? (apart.late[kept + LATE.troubled] as number) : 0);
           if (troubled > 0) {
             late[slot + LATE.days60] = (late[slot + LATE.days60] as number) + troubled;
             late[slot + LATE.troubled] = (late[slot + LATE.troubled] as number) - troubled;
           }
           // 30 days late for a missed payment: some catch up.
-          const missed = (late[slot + LATE.missed] as number) - ownAt(LATE.missed);
+          const missed = (late[slot + LATE.missed] as number) - (apart ? (apart.late[kept + LATE.missed] as number) : 0);
           if (missed > 0) {
             // Where a program is on offer, some who would have caught up stay behind to be offered it (07 §8.4): they are 60 days late now.
             const stays = induced > 0 ? whole(missed * induced) : 0;

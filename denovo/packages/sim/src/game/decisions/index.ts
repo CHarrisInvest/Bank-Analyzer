@@ -84,7 +84,9 @@ const DECISIONS_AS_SAVED: readonly (keyof PlayerDecisions)[] = ['month', 'modes'
 function laidOut<T extends object>(value: T, order: readonly (keyof T)[]): T {
   const out: Partial<T> = {};
   for (const key of order) if (key in value) out[key] = value[key];
-  return Object.assign(out, value);
+  // The rest in the order they were set (what `Object.assign` would add, without setting again what is laid out already).
+  for (const key of Object.keys(value) as (keyof T)[]) if (!(key in out)) out[key] = value[key];
+  return out as T;
 }
 
 /** What a bank opens with. Without a business model every product in the catalog is offered (headless runs and tests). */

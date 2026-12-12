@@ -106,7 +106,31 @@ export interface TechnologyEffects {
   readonly cyber: number;
 }
 
+/** What `technologyEffects` last reckoned for a state, and what it read: read many times a month, it is reckoned again only once something it reads has moved. */
+interface Remembered {
+  readonly catalog: Catalog;
+  readonly tiers: Uint8Array;
+  readonly converting: Int32Array;
+  readonly ages: Int32Array;
+  readonly live: Uint8Array;
+  readonly effects: TechnologyEffects;
+}
+const remembered = new WeakMap<TechnologyState, Remembered>();
+const same = (a: ArrayLike<number>, b: ArrayLike<number>) => {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return a.length === b.length;
+};
+
+/** What the bank's technology does as its state stands (the arrays are shared by every caller until the state moves: read them, never write them). */
 export function technologyEffects(catalog: Catalog, state: TechnologyState): TechnologyEffects {
+  const known = remembered.get(state);
+  if (known && known.catalog === catalog && same(known.tiers, state.tiers) && same(known.converting, state.converting) && same(known.ages, state.ages) && same(known.live, state.live)) return known.effects;
+  const effects = reckonEffects(catalog, state);
+  remembered.set(state, { catalog, tiers: Uint8Array.from(state.tiers), converting: Int32Array.from(state.converting), ages: Int32Array.from(state.ages), live: Uint8Array.from(state.live), effects });
+  return effects;
+}
+
+function reckonEffects(catalog: Catalog, state: TechnologyState): TechnologyEffects {
   const config = catalog.config.technology;
   const staff = new Float64Array(F).fill(1);
   for (const [fn, entry] of Object.entries(config.staff)) {

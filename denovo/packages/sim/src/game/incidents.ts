@@ -122,12 +122,23 @@ export function growthFactor(catalog: Catalog, state: GameState): number {
 /** What a back-office function's quality multiplies odds by, against a vendor's, to an elasticity. */
 const against = (config: IncidentsConfig, quality: number, elasticity: number) => pow(config.controls.reference / Math.max(0.05, quality), elasticity);
 
+const scratches = new WeakMap<Catalog, Float64Array>();
+/** By loan product: an array to read balances into, made once (the base losses are reckoned every month of a forecast). */
+function productScratch(catalog: Catalog): Float64Array {
+  let made = scratches.get(catalog);
+  if (!made) {
+    made = new Float64Array(catalog.loans.length);
+    scratches.set(catalog, made);
+  }
+  return made;
+}
+
 /** The base losses expected this month, dollars at today's prices. */
 export function expectedBaseLoss(catalog: Catalog, state: GameState, decided: Pick<PlayerDecisions, 'backOffice'>, effects: TechnologyEffects): number {
   const config = catalog.config.incidents;
   const prices = state.staff.prices;
   const accounts = depositAccountCount(catalog, state, prices);
-  const byProduct = new Float64Array(catalog.loans.length);
+  const byProduct = productScratch(catalog);
   loanBalances(state.bank.loans, byProduct);
   let year = config.base.perAccount * accounts * priceLevel(catalog, state.meta.monthIndex);
   catalog.loans.forEach((_, i) => {
