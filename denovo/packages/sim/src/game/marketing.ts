@@ -172,6 +172,11 @@ function targetMap(catalog: Catalog): TargetMap {
   return made;
 }
 
+/** By target (`MARKETING_TARGETS`): the kind of customer it wins (`CUSTOMER_KINDS`). */
+export function targetKinds(catalog: Catalog): Int32Array {
+  return targetMap(catalog).kind;
+}
+
 /** The fixed parts the marketing of a month reads: the media markets, the bank's place in the county markets, and the counties' incomes. */
 export interface MarketingParts {
   readonly catalog: Catalog;
@@ -238,6 +243,13 @@ export function costLevel(catalog: Catalog, month: number): number {
 }
 
 const weightOf = new Float64Array(C);
+const tiltedTargets = new Float64Array(T);
+
+/** The emphasis's weights by target, each times a department head's weight on it. */
+function tilted(targets: Float64Array, tilt: readonly number[]): Float64Array {
+  for (let t = 0; t < T; t++) tiltedTargets[t] = (targets[t] as number) * (tilt[t] ?? 1);
+  return tiltedTargets;
+}
 
 const hill = (x: number, half: number, shape: number): number => {
   if (!(x > 0) || !(half > 0)) return 0;
@@ -251,17 +263,20 @@ const hill = (x: number, half: number, shape: number): number => {
  * the lines pinned to a county. The simple settings spend a year's budget over assets (dollars, at
  * the month's opening) by the emphasis: each channel's share over the targets it aims at, by their
  * weight times the channel's fit, leaving out a target the bank does not offer (`offered`, by
- * target); a channel that reaches none it offers spends its share on the rest.
+ * target); a channel that reaches none it offers spends its share on the rest. A department head's
+ * weights by target (`marketingTilt`) multiply the emphasis's.
  */
-export function plannedSpend(config: MarketingConfig, decided: Pick<PlayerDecisions, 'marketing'>, assets: number, month: number, out: Float64Array, pinned: { cell: number; county: number; amount: number }[], offered?: ArrayLike<boolean>): Float64Array {
+export function plannedSpend(config: MarketingConfig, decided: Pick<PlayerDecisions, 'marketing'> & Partial<Pick<PlayerDecisions, 'marketingTilt'>>, assets: number, month: number, out: Float64Array, pinned: { cell: number; county: number; amount: number }[], offered?: ArrayLike<boolean>): Float64Array {
   out.fill(0);
   pinned.length = 0;
   const settings = decided.marketing;
   if (settings.mode === 'simple') {
     const monthly = (Math.max(0, assets) * settings.budget) / MONTHS_PER_YEAR;
     const { fit, retention, emphases } = compiled(config);
-    const emphasis = emphases.get(settings.emphasis);
-    if (!emphasis) return out;
+    const found = emphases.get(settings.emphasis);
+    if (!found) return out;
+    const tilt = decided.marketingTilt;
+    const emphasis = tilt && tilt.length === T ? { channels: found.channels, targets: tilted(found.targets, tilt) } : found;
     // The channels that reach something the bank offers, each by its weight over the targets it reaches.
     let reaching = 0;
     for (let c = 0; c < C; c++) {
@@ -352,7 +367,7 @@ const ranked = (config: MarketingConfig, z: number): number => 1 / (1 + exp(-con
  * does, and the quality of the borrowers it brought. Without `measure` (a forecast, which reads
  * none of it) what a tenth more would win is not taken.
  */
-export function planMarketing(parts: MarketingParts, state: GameState, decided: Pick<PlayerDecisions, 'marketing' | 'creativeRefresh' | 'loanPricingLevel' | 'loanStandardsLevel' | 'loanOffered' | 'loanTerms' | 'loanTierLimits' | 'depositOffered'>, month: number, work: MarketingMonth, measure = true): MarketingMonth {
+export function planMarketing(parts: MarketingParts, state: GameState, decided: Pick<PlayerDecisions, 'marketing' | 'creativeRefresh' | 'loanPricingLevel' | 'loanStandardsLevel' | 'loanOffered' | 'loanTerms' | 'loanTierLimits' | 'depositOffered'> & Partial<Pick<PlayerDecisions, 'marketingTilt'>>, month: number, work: MarketingMonth, measure = true): MarketingMonth {
   const { catalog, media, franchise } = parts;
   const config = catalog.config.marketing;
   const mkt = state.marketing;

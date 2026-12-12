@@ -8130,3 +8130,67 @@ each at both commits.
 | Its other banks at ten years: return, efficiency; banks closed | 1.36%, 54.8%; 37 | 1.32%, 55.7%; 21; 2.60 million people, pay up 17.9% and prices 18.7%; postures by size 0.92 to 1.08 |
 | A month, turn about; the costs' own step; a forecast; a preview; the save | 266 and 269 ms; —; 118 and 131 ms; 138 and 139 ms; 24.8 MB | 278 and 279 ms (more banks open); 1.6 ms; 126 and 129 ms; 136 and 136 ms; 24.9 MB |
 | The ten-year game's last hash | `47033aaff1165367` | `c6dba20ae4ff4152` |
+
+### 2026-12-12 — Phase 7 stage 9: Policy and Delegated modes (`26_automation_and_delegation.md` §1, §2, §4, §10; `11_customers_satisfaction_marketing.md` §3, §4.5; `13_costs_staffing_operations.md` §2, §4, §7; `OWNER_DECISIONS.md` 7.P8, 7.P9)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that adds this entry: `pnpm verify`, 11 of 11 steps: 1,654 unit
+tests, 40 browser tests. The first run failed the two pinned hashes (the house ceiling, raised before it, is a saved setting), a browser test reading
+the change list's old words for an office opened (they are kept) and the forecast's speed test beside the calibrations (171 ms); the second failed that
+test alone, again beside the calibrations (197 ms), where by itself it takes what the commit before's does (below); the third passed. The staffing rule was then made quarterly (below)
+and the pinned games re-pinned, and the fourth run passed every step.
+Nothing in the data pipeline changed.
+Saves are version 55. No screen was added (`CLAUDE.md` §8.11): Delegation has five more rows, the change list words for the new lines, Home the
+words for two alerts, and Deposits' fee and rate screens a sentence each on who sets fees. Begun on the owner's word (2026-12-12: "Start stage 9.
+Handle decisions as recommended for them").
+
+**What was built.** The house's figures are in `player/policies.json` (`staffing`, `fees`, `marketing`, `branchNetwork`, `technology`), the styles in
+`player/defaults.json`.
+
+- **Five decision areas** (7.P9): marketing, staffing, fees and features, the branch network, technology and the back office; Hands-on all by hand,
+  Balanced marketing and fees by policy and the rest by department heads, the Chair's all delegated. Their lines move from Corporate to their areas,
+  each automated change with its reason; taken back by hand an area starts from what was in force (26 §1).
+- **Staffing**: the player's postures and freeze in Policy, standard and none under a department head, lenders following the work; past the business
+  plan's months, every function but lending lean while the last year lost money, reviewed each quarter (`agents/staffing-policy.ts`).
+- **Fees**: a policy keeps the player's schedules and takes a family a preset lower each quarter its customers' lowest score stands under its floor,
+  giving it back 5 points over; a department head keeps its business model's preset, buys no feature and flags a score near the floor
+  (`agents/fee-policy.ts`).
+- **Marketing**: the simple settings, the budget held back toward a ceiling on the months a customer won at the margin takes to pay back; a
+  department head's weights by target toward equal worth for cost at the margin, and creative refreshed when fatigue costs more than a refresh
+  (`agents/marketing-policy.ts`; `plannedSpend` reads the weights).
+- **The branch network**: offices remodelled as they wear, branches open a year that contribute too little flagged each quarter, the head office
+  grown by lease; opening, closing, selling, moving, converting and buying or building stay the player's (`agents/network-policy.ts`).
+- **Technology and the back office**: refreshes by policy or on the house's schedule, sourcing by preference or by quality; a department head moves
+  digital banking and loan origination up a tier and buys upgrades as the bank grows, one a month, while it earns money; the core's tier the
+  player's (`agents/technology-policy.ts`).
+- **Read models and tools**: `decisionsView().policies` gains the five (each rule, the house's, what is in force and what it would do now);
+  `pnpm sim:run --digest` prints them; the options that set these controls take their area by hand; the change list names office actions.
+
+**Deviations and what was left out.**
+
+- The marketing rule reads nothing in a forecast (which does not measure what more spend would win) nor outside the county markets (where
+  marketing wins no one): a forecast holds its budget's share, weights and creative as they stand, as it holds the hedges (5.10.9) (7.9.6).
+- A department head's weights move spend between targets, not channels: each channel's share stays the emphasis's.
+- 26 §2's "auto-renew leases" and "act on closures" are not offered: leases renew themselves, and closing always asks (7.P8). A department head
+  flags the always-ask actions as alerts; recommendations through the inbox wait for Phase 11, as do a single function, channel or office taken
+  over from its rule, standing orders and the scorecard. The areas' screens, policy controls and guidance are stage 10's.
+- The staffing rule was first reviewed monthly; the default game's postures went lean, back and lean again within three months of 2033 as its
+  year's income crossed zero, and it now reviews each quarter. The house ceiling on payback was first three years; it held the default commercial
+  bank to 45% of its budget though its customers were worth five times their cost at the margin, and is five years (7.9.5). Both before the
+  final chain run.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 7.9.1 to 7.9.11; 7.9.2, 7.9.4, 7.9.5 and 7.9.9 are the first to read).
+
+**Measured.** The ten-year game (seed DE-NOVO) turn about with the commit before (`9e7d729`, stage 8 merged) on this machine; games of ten years
+in the Chair's and the Hands-on style, a commercial bank and a bank in Auglaize County, OH, at both commits; the pinned games month by month.
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 11 of 11 at stage 8 (1,635 unit tests) | 11 of 11: 1,654 unit tests, 40 browser tests; every calibration the commit before's (the forced runs' bank closed for liquidity; the failure check's quiet years 2.2 failures) |
+| The ten-year game: the quarter to June 2029; assets, loans, deposits, equity at ten years | $0.04M; $379.9M, $211.6M, $342.1M, $36.7M | $0.04M; $382.7M, $210.3M, $344.5M, $37.0M: the same through December 2030; digital account opening 2031, lean April to October 2033, platforms refreshed 2033, automation 2034, digital banking and loan origination on standard 2035 and 2036 |
+| Hands-on, ten years | $339.4M, equity $7.8M | the same in every figure |
+| The Chair's: assets, loans, equity at ten years; the quarter to June 2029 | $381.7M, $212.5M, $36.4M; $0.04M | $369.8M, $181.8M, $36.9M; $0.02M (weights: certificates x4, savings x2.75, mortgages and small businesses x0.25; creative refreshed 11 times) |
+| A commercial bank: assets, loans, equity at ten years | $335.8M, $214.0M, $32.1M | $323.7M, $198.4M, $33.6M (lean three times while losing money; 65% of its budget at the end, 72 months' payback at the margin) |
+| Auglaize County, OH: assets, equity at ten years | $214.8M, $30.2M | $213.1M, $30.4M (lean once) |
+| The pinned games (no county markets) | | the commit before's to the cent through their 36th month (summaries, alerts, the ledger by code); lean from the 37th |
+| A month, turn about; a forecast; a preview; the save | 263 and 268 ms; 120 and 126 ms; 129 and 171 ms; 24.9 MB | 269 and 286 ms; 120 and 110 ms; 118 and 141 ms; 24.9 MB; the speed test's forecast alone, five each turn about, median 108 ms against 127; the five rules on one state, interleaved, 93 ms against 92 |
+| The ten-year game's last hash | `c6dba20ae4ff4152` | `30e8fb137b23a5ef` |

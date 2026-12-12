@@ -8,6 +8,17 @@ import { decideAutoInvest, rateRiskRuleOf, returnFloorOf, waterfallOf } from '..
 import type { FundingSignals } from '../agents/funding-policy';
 import type { RateRiskSignals } from '../agents/rate-risk-policy';
 import type { ComplianceSignals } from '../agents/compliance-policy';
+import { cheaperPresets, type FeeSignals } from '../agents/fee-policy';
+import type { MarketingSignals } from '../agents/marketing-policy';
+import type { NetworkSignals } from '../agents/network-policy';
+import type { StaffingSignals } from '../agents/staffing-policy';
+import type { TechnologySignals } from '../agents/technology-policy';
+import { BACK_OFFICE_FUNCTIONS, MARKETING_CHANNELS, MARKETING_TARGETS } from '@denovo/config';
+import { customerValues } from './customers';
+import { costLevel, targetKinds } from './marketing';
+import { backOfficeQuality } from './operations';
+import { conditionOf } from './premises';
+import { familiesLentIn } from './staffing';
 import { partnerYear } from './compliance';
 import { advanceLimit, advancesOwed, homeLoanBankOpen } from '../bank/borrowing';
 import type { Catalog } from '../bank/catalog';
@@ -26,6 +37,7 @@ import type { RegionalModel } from '../regional/model';
 import type { FranchiseModel } from './franchise';
 import { newLoanReturns } from './lending-views';
 import { lendingCapacityOf } from './staffing';
+import { MONTHS_PER_YEAR } from '../core/time';
 import { fundingStandingOf } from './sales';
 import type { GameState } from './state';
 
@@ -123,6 +135,85 @@ export function complianceSignals(catalog: Catalog, state: GameState): Complianc
   return { strength: Array.from(state.compliance.strength), partnerCover: year > 0 ? (oversees > 0 ? year / oversees : config.level.highest) : 0 };
 }
 
+/** The bank's net income over the last twelve months, cents; null before it has had twelve. */
+export function yearIncome(state: GameState): number | null {
+  const kept = state.summaries;
+  if (kept.length < MONTHS_PER_YEAR) return null;
+  let total = 0;
+  for (let i = kept.length - MONTHS_PER_YEAR; i < kept.length; i++) total += (kept[i] as GameState['summaries'][number]).netIncome;
+  return total;
+}
+
+/** What the staffing rule reads (26 §2): the last year's income, and whether the de novo period of the business plan is over. */
+export function staffingSignals(catalog: Catalog, state: GameState, month: number): StaffingSignals {
+  return { yearIncome: yearIncome(state), pastPlan: month >= catalog.config.newGame.planMonths };
+}
+
+/** What the fee rule reads (26 §2): the scores at the last month end, and how far each family's fees may be cut. */
+export function feeSignals(catalog: Catalog, state: GameState): FeeSignals {
+  return { scores: Array.from(state.satisfaction.score), cheaper: catalog.config.fees.families.map((_, f) => (state.settings.feeSchedules[f] ? cheaperPresets(catalog, f, state.settings.feeSchedules[f], state.rates.fedFunds) : 0)) };
+}
+
+/** What the marketing rule reads (26 §2; 11 §4.5): last month's spend and what a tenth more would have won, by target; what a customer of each target's kind is worth; each channel's spend and its creative's months. */
+export function marketingSignals(catalog: Catalog, state: GameState, month: number): MarketingSignals {
+  const mkt = state.marketing;
+  const T = MARKETING_TARGETS.length;
+  const W = T + 1;
+  const kinds = targetKinds(catalog);
+  const values = customerValues(catalog, state);
+  const spend = MARKETING_TARGETS.map((_, t) => {
+    let total = 0;
+    for (let c = 0; c < MARKETING_CHANNELS.length; c++) total += mkt.spend[c * W + t] as number;
+    return total;
+  });
+  const channelSpend = MARKETING_CHANNELS.map((_, c) => {
+    let total = 0;
+    for (let w = 0; w < W; w++) total += mkt.spend[c * W + w] as number;
+    return total;
+  });
+  return {
+    spend,
+    marginal: Array.from(mkt.marginal),
+    margin: MARKETING_TARGETS.map((_, t) => {
+      const each = values.marginEach[kinds[t] as number] ?? null;
+      return each === null ? null : each / MONTHS_PER_YEAR;
+    }),
+    value: MARKETING_TARGETS.map((_, t) => values.valueEach[kinds[t] as number] ?? null),
+    channelSpend,
+    creativeMonths: Array.from(mkt.creative),
+    refreshCost: catalog.config.marketing.fatigue.refreshCost * costLevel(catalog, month),
+  };
+}
+
+/** What the branch network's rule reads (26 §2): each office open, whether something is under way at it, and what it is worth to customers as it ages. */
+export function networkSignals(catalog: Catalog, state: GameState, month: number): NetworkSignals {
+  const replaced = new Set((state.franchise?.opening ?? []).map((entry) => entry.replaces));
+  return {
+    offices: state.premises.offices.map((office) => ({ id: office.id, kind: office.kind, busy: office.closes >= 0 || office.remodelDone >= 0 || replaced.has(office.id), condition: conditionOf(catalog.config.offices, office, month) })),
+  };
+}
+
+/** What the technology rule reads (26 §2): each platform's age, tier and conversion, the upgrades ordered, the bank's size and earnings, and how the back office would do in-house against a vendor. */
+export function technologySignals(catalog: Catalog, state: GameState): TechnologySignals {
+  const tech = state.technology;
+  const decided = state.decisions ?? state.settings;
+  const assets = totalAssets(catalog, state.bank.ledger.balances) / CENTS / Math.max(1e-9, state.staff.prices);
+  const config = catalog.config.operations;
+  const lent = familiesLentIn(catalog, decided);
+  return {
+    ages: Array.from(tech.ages),
+    tiers: Array.from(tech.tiers),
+    converting: Array.from(tech.converting),
+    upgrades: Array.from(tech.upgrades, (at) => at >= 0),
+    assets,
+    yearIncome: yearIncome(state),
+    lendsIn: catalog.families.filter((_, f) => lent[f] === true),
+    sourcing: [...decided.backOffice],
+    inHouse: BACK_OFFICE_FUNCTIONS.map((fn) => backOfficeQuality(config, fn, 'inHouse', assets)),
+    vendor: BACK_OFFICE_FUNCTIONS.map((fn) => config.backOffice[fn].outsourced.quality),
+  };
+}
+
 /** By kind of loan, and for all loans: the share of what is owed that is 30 days late or more. */
 export function lateShares(catalog: Catalog, state: GameState): { readonly byFamily: number[]; readonly all: number } {
   const { grid } = state.bank.loans;
@@ -177,7 +268,8 @@ export function saleableMortgageShare(catalog: Catalog, state: GameState): numbe
  * hand and has a floor to meet, in the months pricing is reviewed against it; the bank's
  * interest-rate risk only where it is not run by hand, in the months it is reviewed, and never in
  * a forecast (`reviews` false), which holds the bank's hedges as they stand: they are the costly
- * figures here.
+ * figures here. Nor does a forecast read marketing's: it does not measure what more spend would
+ * win, and holds the marketing rule's budget, weights and creative as they stand.
  */
 export function policySignals(catalog: Catalog, calendar: Calendar, regional: RegionalModel | null, franchise: FranchiseModel | null, state: GameState, month: number, reviews = true): PolicySignals {
   const { settings } = state;
@@ -212,5 +304,30 @@ export function policySignals(catalog: Catalog, calendar: Calendar, regional: Re
   const rateRisk = reviews && settings.modes.rateRisk !== 'manual' && state.decisions !== null && month % catalog.config.policies.rateRisk.everyMonths === 0 ? rateRiskSignals(catalog, state, month) : null;
   const compliance = settings.modes.compliance === 'manual' ? null : complianceSignals(catalog, state);
   const room = state.bank.capital ? capitalRoom(state.bank.capital, settings.capitalTargets).byTarget : null;
-  return { month, delinquency: late.byFamily, delinquencyAll: late.all, tightening, waitingMonths: waitingMonths(catalog, state), returnsReckoned: reviewed, returns, returnsOneCheaper, mortgagesHeld: saleableMortgageShare(catalog, state), material: state.bank.loans.material.loans, funding, rateRisk, compliance, capitalRoom: room };
+  // Phase 7's areas: each rule reads the bank only where its area is not run by hand.
+  const modes = settings.modes;
+  return {
+    month,
+    delinquency: late.byFamily,
+    delinquencyAll: late.all,
+    tightening,
+    waitingMonths: waitingMonths(catalog, state),
+    returnsReckoned: reviewed,
+    returns,
+    returnsOneCheaper,
+    mortgagesHeld: saleableMortgageShare(catalog, state),
+    material: state.bank.loans.material.loans,
+    funding,
+    rateRisk,
+    compliance,
+    capitalRoom: room,
+    // Staffing is reviewed each quarter; between reviews its call stands (`Automation.staffingLean`).
+    staffing: modes.staffing === 'manual' || month % catalog.config.policies.staffing.everyMonths !== 0 ? null : staffingSignals(catalog, state, month),
+    // A fee policy is reviewed each quarter; a department head's flag reads the scores itself.
+    fees: modes.fees === 'policy' && month % catalog.config.policies.fees.everyMonths === 0 ? feeSignals(catalog, state) : null,
+    // Marketing wins no one outside the county markets, and a forecast does not measure what more would win: there the rule reads nothing and holds the budget, its weights and the creative as they stand.
+    marketing: modes.marketing === 'manual' || !reviews || !state.franchise ? null : marketingSignals(catalog, state, month),
+    network: modes.branchNetwork === 'manual' ? null : networkSignals(catalog, state, month),
+    technology: modes.technology === 'manual' ? null : technologySignals(catalog, state),
+  };
 }

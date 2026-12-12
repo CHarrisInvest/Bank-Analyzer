@@ -14,6 +14,11 @@ import type { SurveyRange } from '../../agents/deposit-policy';
 import type { FundingCalls, FundingSignals } from '../../agents/funding-policy';
 import type { RateRiskSignals } from '../../agents/rate-risk-policy';
 import type { ComplianceSignals } from '../../agents/compliance-policy';
+import type { FeeSignals } from '../../agents/fee-policy';
+import type { MarketingSignals } from '../../agents/marketing-policy';
+import type { NetworkSignals } from '../../agents/network-policy';
+import type { StaffingSignals } from '../../agents/staffing-policy';
+import type { TechnologySignals } from '../../agents/technology-policy';
 import type { RuledLoan } from '../../agents/credit-policy';
 import type { Band } from '../../agents/funding-rule';
 import type { standardsCalls } from '../../agents/lending-policy';
@@ -150,6 +155,14 @@ export interface DecideContext {
   readonly compliance: ComplianceSignals | null;
   /** Loans as a share of deposits and capital; null before the bank has any funding. */
   readonly ratio: number | null;
+  /** The business model the bank was founded with; null in a game started without one. */
+  readonly model: BusinessModel | null;
+  /** What the rules of Phase 7's areas read of the bank as the last month left it (26 §2): each null where its area is run by hand. */
+  readonly staffing: StaffingSignals | null;
+  readonly fees: FeeSignals | null;
+  readonly marketing: MarketingSignals | null;
+  readonly network: NetworkSignals | null;
+  readonly technology: TechnologySignals | null;
 }
 
 /** What a month's decisions are taken on beyond the settings and the market's rates. */
@@ -164,6 +177,12 @@ export interface DecideInputs {
   readonly rateRisk?: RateRiskSignals | null;
   readonly compliance?: ComplianceSignals | null;
   readonly ratio?: number | null;
+  readonly model?: BusinessModel | null;
+  readonly staffing?: StaffingSignals | null;
+  readonly fees?: FeeSignals | null;
+  readonly marketing?: MarketingSignals | null;
+  readonly network?: NetworkSignals | null;
+  readonly technology?: TechnologySignals | null;
 }
 
 /** What a month's automated decisions turned on, for the reasons and estimated effects of the delegation digest. */
@@ -190,6 +209,10 @@ export interface DigestContext {
   readonly fundingBand?: Band;
   /** True where what the bank's need for funding adds to its deposit rates is paid on new money alone. */
   readonly newMoneyOnly?: boolean;
+  /** The floor on satisfaction a fee policy holds to, the ceiling on what a customer costs to win at the margin (months), and the months a platform is refreshed at (null: never): absent where their areas are run by hand. */
+  readonly feeFloor?: number;
+  readonly paybackCeiling?: number;
+  readonly refreshMonths?: number | null;
 }
 
 type Value = number | boolean | string;
@@ -210,6 +233,8 @@ export interface ChangeContext {
   setting(area: ChangeEntry['area'], control: string, from: Value, to: Value, unit: ChangeEntry['unit'], reason?: ChangeReason): void;
   /** A change that is the policy's or the department head's only in the month it took charge; otherwise the player's own. */
   handed(area: DecisionArea, control: string, from: Value, to: Value, unit: ChangeEntry['unit']): void;
+  /** A change that is the player's own in every mode: a control that always asks (26 §4), listed under its area. */
+  own(area: DecisionArea, control: string, from: Value, to: Value, unit: ChangeEntry['unit']): void;
 }
 
 /** A patch that has been applied: what an area taken back by hand starts from. */

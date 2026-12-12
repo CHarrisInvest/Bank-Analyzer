@@ -2,10 +2,18 @@
  * Marketing (11 §4.4; OWNER_DECISIONS.md 7.P5): the simple settings (a year's budget as a share of
  * assets and an emphasis) or the advanced (the budget line by line: a channel, what it is aimed at,
  * dollars a month, where and in which months), the counties named beside the bank's own, and the
- * creative refreshed. The player's own in every mode until marketing becomes a decision area of its
- * own (Phase 7 stage 9; 7.P9).
+ * creative refreshed.
+ *
+ * Marketing is a decision area (26 §1-§2; 7.P9): by hand the player's own; in Policy the player's
+ * budget, emphasis and counties run as the simple settings, the budget held back while what a customer
+ * costs to win at the margin pays back slower than the policy's ceiling; a department head runs the
+ * house's budget and emphasis for the bank's business model the same way, moves spend toward the
+ * targets whose customers are worth most for what they cost at the margin, and refreshes tired creative
+ * (`agents/marketing-policy.ts`). The advanced lines and the counties named are the player's by hand.
  */
-import { MARKETING_CHANNELS, MARKETING_EMPHASES, MARKETING_TARGETS, type MarketingChannel, type MarketingEmphasis, type MarketingTarget } from '@denovo/config';
+import { MARKETING_CHANNELS, MARKETING_EMPHASES, MARKETING_TARGETS, type BusinessModel, type MarketingChannel, type MarketingEmphasis, type MarketingTarget } from '@denovo/config';
+import { creativeToRefresh, marginalPayback, shareInForce, tiltInForce, type MarketingRule, type MarketingSignals } from '../../agents/marketing-policy';
+import type { Catalog } from '../../bank/catalog';
 import type { ControlSet } from './types';
 
 export const MARKETING_MODES = ['simple', 'advanced'] as const;
@@ -40,11 +48,19 @@ export interface MarketingSettings {
   marketing: MarketingControl;
   /** Channels whose creative is refreshed in the coming month. */
   creativeRefresh: MarketingChannel[];
+  /** Policy mode (26 §2): the most months a customer won at the margin may take to pay back what it cost. */
+  marketingPolicy: MarketingRule;
 }
 
 export interface MarketingDecisions {
   readonly marketing: Readonly<MarketingControl>;
   readonly creativeRefresh: readonly MarketingChannel[];
+  /** The share of the budget set (the player's in Policy, the house's when Delegated) that is spent: under 1 where the ceiling on payback holds it back; 1 by hand. */
+  readonly marketingShare: number;
+  /** By target (`MARKETING_TARGETS`): a department head's weight on it against the emphasis's; all 1 but when Delegated. */
+  readonly marketingTilt: readonly number[];
+  /** The channels whose creative a department head refreshed this month, beside any the player named. */
+  readonly ruledCreative: readonly MarketingChannel[];
 }
 
 export interface MarketingPatch {
@@ -58,6 +74,34 @@ export interface MarketingPatch {
   };
   /** Replaces the channels whose creative is refreshed in the coming month. */
   readonly creativeRefresh?: readonly string[];
+  /** The marketing policy: only what is named changes. */
+  readonly marketingPolicy?: Partial<Readonly<MarketingRule>>;
+}
+
+/** A department head's simple settings for the bank's business model: the budget and emphasis a bank of it opens with. */
+export function houseMarketing(catalog: Catalog, model: BusinessModel | null | undefined): { readonly budget: number; readonly emphasis: MarketingEmphasis } {
+  const { budget } = catalog.config.marketing;
+  const key = model ?? 'default';
+  return { budget: budget.opening[key], emphasis: budget.emphasis[key] };
+}
+
+/** By target: a customer's worth over what one cost at the margin last month, and the spend-weighted mean of it over the targets spent on (the figures a department head's weights turn on); null where nothing was spent. */
+function worthAtMargin(signals: MarketingSignals | null): { readonly ratio: number[]; readonly mean: number } | null {
+  if (!signals) return null;
+  let weight = 0;
+  let sum = 0;
+  const ratio = MARKETING_TARGETS.map((_, t) => {
+    const spend = signals.spend[t] ?? 0;
+    const value = signals.value[t] ?? 0;
+    const won = signals.marginal[t] ?? 0;
+    const r = spend > 0 && won > 0 && value > 0 ? (value * won) / (0.1 * spend) : 0;
+    if (spend > 0) {
+      weight += spend;
+      sum += spend * r;
+    }
+    return r;
+  });
+  return weight > 0 ? { ratio, mean: sum / weight } : null;
 }
 
 /** The months a line may name: a game of more than this is past any plan. */
@@ -67,10 +111,13 @@ export const marketingControls: ControlSet<MarketingSettings, MarketingDecisions
   defaults: (catalog, { model }) => {
     const { budget } = catalog.config.marketing;
     const key = model ?? 'default';
-    return { marketing: { mode: 'simple', budget: budget.opening[key], emphasis: budget.emphasis[key], focus: [], lines: [] }, creativeRefresh: [] };
+    return { marketing: { mode: 'simple', budget: budget.opening[key], emphasis: budget.emphasis[key], focus: [], lines: [] }, creativeRefresh: [], marketingPolicy: { ...catalog.config.policies.marketing.house } };
   },
   patch({ catalog, patch, next, offices, issues, inRange, whole }) {
     const config = catalog.config.marketing;
+    const ceiling = patch.marketingPolicy?.paybackCeiling;
+    const limits = catalog.config.policies.marketing;
+    if (ceiling !== undefined && inRange('marketingPolicy.paybackCeiling', ceiling, limits.lowestCeiling, limits.highestCeiling)) next.marketingPolicy.paybackCeiling = ceiling;
     const change = patch.marketing;
     const counties = offices?.counties ?? 0;
     if (change) {
@@ -133,19 +180,63 @@ export const marketingControls: ControlSet<MarketingSettings, MarketingDecisions
       next.creativeRefresh = [...new Set(known)];
     }
   },
-  decide: ({ settings }) => ({ marketing: { ...settings.marketing, focus: [...settings.marketing.focus], lines: settings.marketing.lines.map((line) => ({ ...line })) }, creativeRefresh: [...settings.creativeRefresh] }),
-  changes({ previous, next, setting }) {
+  // By hand the player's own; in Policy the player's simple settings, a department head the house's, each with the budget the ceiling leaves, and the department head's weights and refreshes.
+  decide: ({ catalog, settings, automation, model, marketing: signals }) => {
+    const mode = settings.modes.marketing;
+    const own = settings.marketing;
+    const lines = own.lines.map((line) => ({ ...line }));
+    const ones = MARKETING_TARGETS.map(() => 1);
+    if (mode === 'manual') return { marketing: { ...own, focus: [...own.focus], lines }, creativeRefresh: [...settings.creativeRefresh], marketingShare: 1, marketingTilt: ones, ruledCreative: [] };
+    const policy = catalog.config.policies.marketing;
+    const share = shareInForce(policy, 1 - automation.marketingCut);
+    const base = mode === 'policy' ? { budget: own.budget, emphasis: own.emphasis } : houseMarketing(catalog, model);
+    // The advanced lines are kept as the player wrote them, and not spent.
+    const control: MarketingControl = { mode: 'simple', budget: base.budget * share, emphasis: base.emphasis, focus: mode === 'policy' ? [...own.focus] : [], lines };
+    const ruled = mode === 'delegated' ? creativeToRefresh(policy, catalog.config.marketing.fatigue, signals).map((c) => MARKETING_CHANNELS[c] as MarketingChannel).filter((channel) => !settings.creativeRefresh.includes(channel)) : [];
+    return { marketing: control, creativeRefresh: [...settings.creativeRefresh, ...ruled], marketingShare: share, marketingTilt: mode === 'delegated' ? tiltInForce(policy, automation.marketingTilt) : ones, ruledCreative: ruled };
+  },
+  // The budget the ceiling held back or gave back, a department head's weights and refreshes are the rule's, with what they turned on; any other change is the player's own, or the rule's in the month it took charge.
+  changes({ previous, next, digest, changes, handed, setting, own }) {
     const was = previous.marketing;
     const now = next.marketing;
-    setting('corporate', 'marketing.mode', was.mode, now.mode, 'text');
-    setting('corporate', 'marketing.budget', was.budget, now.budget, 'share');
-    setting('corporate', 'marketing.emphasis', was.emphasis, now.emphasis, 'text');
-    setting('corporate', 'marketing.focus', was.focus.join(','), now.focus.join(','), 'text');
+    const mode = next.modes.marketing;
+    const steady = mode !== 'manual' && previous.modes.marketing === mode;
+    handed('marketing', 'marketing.mode', was.mode, now.mode, 'text');
+    if (steady && previous.marketingShare !== next.marketingShare && was.budget !== now.budget) {
+      const payback = marginalPayback(digest?.signals?.marketing ?? null);
+      changes.push({ month: next.month, area: 'marketing', mode, kind: 'setting', control: 'marketing.budget', from: was.budget, to: now.budget, unit: 'share', reason: { code: next.marketingShare < previous.marketingShare ? 'paybackOverCeiling' : 'paybackUnderCeiling', ...(payback !== null && Number.isFinite(payback) ? { value: payback } : {}), ...(digest?.paybackCeiling !== undefined ? { limit: digest.paybackCeiling } : {}) } });
+    } else handed('marketing', 'marketing.budget', was.budget, now.budget, 'share');
+    handed('marketing', 'marketing.emphasis', was.emphasis, now.emphasis, 'text');
+    handed('marketing', 'marketing.focus', was.focus.join(','), now.focus.join(','), 'text');
     // The advanced settings are told by their lines and what they spend a month together.
     const monthly = (lines: readonly MarketingLine[]) => lines.reduce((sum, line) => sum + line.monthly, 0);
-    setting('corporate', 'marketing.lines', was.lines.length, now.lines.length, 'level');
-    setting('corporate', 'marketing.linesMonthly', Math.round(monthly(was.lines) * 100), Math.round(monthly(now.lines) * 100), 'cents');
-    for (const channel of next.creativeRefresh) setting('corporate', `marketing.refresh.${channel}`, false, true, 'flag');
+    handed('marketing', 'marketing.lines', was.lines.length, now.lines.length, 'level');
+    handed('marketing', 'marketing.linesMonthly', Math.round(monthly(was.lines) * 100), Math.round(monthly(now.lines) * 100), 'cents');
+    // A department head's weights move in steps; each step is told with what a customer there is worth for its cost at the margin.
+    if (steady && mode === 'delegated') {
+      const worth = worthAtMargin(digest?.signals?.marketing ?? null);
+      MARKETING_TARGETS.forEach((target, t) => {
+        const from = previous.marketingTilt[t] ?? 1;
+        const to = next.marketingTilt[t] ?? 1;
+        if (from !== to) setting('marketing', `marketing.weight.${target}`, from, to, 'share', { code: 'marginalWorth', ...(worth ? { value: worth.ratio[t] ?? 0, limit: worth.mean } : {}) });
+      });
+    }
+    const months = digest?.signals?.marketing?.creativeMonths ?? null;
+    for (const channel of next.creativeRefresh) {
+      if (next.ruledCreative.includes(channel)) setting('marketing', `marketing.refresh.${channel}`, false, true, 'flag', { code: 'creativeTired', ...(months ? { value: months[MARKETING_CHANNELS.indexOf(channel)] ?? 0 } : {}) });
+      else own('marketing', `marketing.refresh.${channel}`, false, true, 'flag');
+    }
+  },
+  // Taking marketing back by hand starts from the settings in force (the budget the ceiling left among them), where the patch does not say otherwise (26 §1: no reset).
+  takeBack({ patch, settings, last, taken }) {
+    if (!taken('marketing')) return;
+    const change = patch.marketing ?? {};
+    const was = last.marketing;
+    if (change.mode === undefined) settings.marketing.mode = was.mode;
+    if (change.budget === undefined) settings.marketing.budget = was.budget;
+    if (change.emphasis === undefined) settings.marketing.emphasis = was.emphasis;
+    if (change.focus === undefined) settings.marketing.focus = [...was.focus];
+    if (change.lines === undefined) settings.marketing.lines = was.lines.map((line) => ({ ...line }));
   },
   queued: ['creativeRefresh'],
   lists: ['marketing.focus', 'marketing.lines'],

@@ -670,6 +670,12 @@ export { allowanceOverlay, materialRuleActions, MORTGAGE_TRIGGER, mortgageTrigge
 export { squeezedLimit, standardsCalls, standardsLevel, standardsWanted, stepFloorMoves, stepHeld, stepSqueeze, stepStandards, type StandardsSignal } from './agents/lending-policy';
 export { complianceSignals, fundingSignals, lateShares, policySignals, rateRiskSignals, saleableMortgageShare, waitingMonths } from './game/policy';
 export { COMPLIANCE_CALL, COMPLIANCE_CALLS, complianceCalls, type ComplianceRule, type ComplianceSignals } from './agents/compliance-policy';
+export { losingMoney, staffingPostures, housePostures, type StaffingRule, type StaffingSignals } from './agents/staffing-policy';
+export { cheaperPresets, cutSchedule, familyStanding, feeFamilies, stepFeeCuts, type FeeRule, type FeeSignals } from './agents/fee-policy';
+export { creativeToRefresh, marginalPayback, shareInForce, stepMarketingShare, stepMarketingTilt, tiltInForce, type MarketingRule, type MarketingSignals } from './agents/marketing-policy';
+export { officesToRemodel, type NetworkRule, type NetworkSignals } from './agents/network-policy';
+export { houseOrder, houseTier, platformsToRefresh, refreshMonths, sourcingFor, type HouseOrder, type TechnologyRule, type TechnologySignals } from './agents/technology-policy';
+export { feeSignals, marketingSignals, networkSignals, staffingSignals, technologySignals, yearIncome as lastYearIncome } from './game/policy';
 export { decideCompliancePrograms } from './game/decisions/compliance';
 export { GATE_HOLDS, holdToGate, type GateHold, type GateResult } from './game/growth-gate';
 export type { GrowthGate } from './game/decisions/lending';

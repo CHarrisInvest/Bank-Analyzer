@@ -1,12 +1,19 @@
 /** The month's first phase: the other banks decide, and the player's settings become the decisions the month runs on. */
 import { APPLICATION_KINDS } from '@denovo/config';
-import { appetiteOf, bandOf, decideFunding, fundingRatio, fundingRuleOf, mortgageRuleOf, newMoneyOnlyOf, returnFloorOf, stepAutomation } from '../../agents/assemble';
+import { appetiteOf, bandOf, decideFunding, feeRuleOf, fundingRatio, fundingRuleOf, marketingRuleOf, mortgageRuleOf, newMoneyOnlyOf, returnFloorOf, stepAutomation } from '../../agents/assemble';
+import { feeFamilies } from '../../agents/fee-policy';
+import { refreshMonths } from '../../agents/technology-policy';
+import { SATISFACTION_SCORES } from '@denovo/config';
+import type { Catalog } from '../../bank/catalog';
+import type { MarketModel } from '../../markets/model';
+import { technologyRuleOf } from '../decisions/technology';
+import { networkRuleOf } from '../decisions/premises';
 import { policySignals } from '../policy';
 import { stepPartnerActions } from '../programs';
 import { APPLICATION_DRAWS, decideApplications, fileMonthApplications, type ApplicationOutcome } from '../applications';
 import type { Alert, GameState } from '../state';
 import { assembleDecisions, diffDecisions, settleSettings } from '../decisions';
-import { advanceOffices } from '../network';
+import { advanceOffices, networkView } from '../network';
 import { januaryRaise } from '../staffing';
 import { emptyPremisesMonth, tendOffices } from '../premises';
 import { restrictionsOf } from '../enforcement';
@@ -59,7 +66,21 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const signals = policySignals(catalog, calendar, regional, franchise, state, ctx.month, ctx.mode === 'stochastic');
         state.automation = stepAutomation(catalog, state.settings, before, ratio, signals);
         // What the bank may pay on deposits turns on its capital as last measured: a bank not yet measured has just been capitalized.
-        const next = assembleDecisions(catalog, state.settings, state.rates, ctx.month, state.franchise?.survey ?? null, state.automation, signals.material, state.bank.capital ? state.bank.capital.wellCapitalized : true, { prevailingRates: restrictionsOf(catalog, state, ctx.month).prevailingRates, surveyRange: state.franchise?.surveyRange ?? null, funding: signals.funding ?? null, rateRisk: signals.rateRisk ?? null, compliance: signals.compliance ?? null, ratio });
+        const next = assembleDecisions(catalog, state.settings, state.rates, ctx.month, state.franchise?.survey ?? null, state.automation, signals.material, state.bank.capital ? state.bank.capital.wellCapitalized : true, {
+          prevailingRates: restrictionsOf(catalog, state, ctx.month).prevailingRates,
+          surveyRange: state.franchise?.surveyRange ?? null,
+          funding: signals.funding ?? null,
+          rateRisk: signals.rateRisk ?? null,
+          compliance: signals.compliance ?? null,
+          ratio,
+          model: state.setup.businessModel,
+          staffing: signals.staffing ?? null,
+          fees: signals.fees ?? null,
+          marketing: signals.marketing ?? null,
+          network: signals.network ?? null,
+          technology: signals.technology ?? null,
+        });
+        const modes = state.settings.modes;
         const fundingMode = state.settings.modes.funding;
         const depositMode = state.settings.modes.depositPricing;
         // A forecast reads no change list, and so draws none up.
@@ -80,6 +101,9 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           ...(fundingMode !== 'manual' ? { fundingCalls: decideFunding(catalog, fundingMode, state.settings, signals.funding) } : {}),
           ...(fundingMode !== 'manual' && fundingRuleOf(catalog, fundingMode, state.settings).bidForPublicFunds ? { fundingBand: bandOf(catalog, fundingMode, state.settings) } : {}),
           newMoneyOnly: depositMode !== 'manual' && state.automation.depositPremium > 0 && newMoneyOnlyOf(catalog, depositMode, state.settings),
+          ...(modes.fees !== 'manual' ? { feeFloor: feeRuleOf(catalog, modes.fees, state.settings).floor } : {}),
+          ...(modes.marketing !== 'manual' ? { paybackCeiling: marketingRuleOf(catalog, modes.marketing, state.settings).paybackCeiling } : {}),
+          ...(modes.technology !== 'manual' ? { refreshMonths: refreshMonths(config.policies.technology, technologyRuleOf(catalog, modes.technology, state.settings)) } : {}),
         });
         // Loan products added and dropped are the player's own doing in every mode: begun this month, opened this month, or stopped.
         const lead = config.player.loanProductLaunch.leadMonths;
@@ -91,6 +115,8 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         });
         state.alerts = [];
         if (next.depositRatesCapped) state.alerts.push({ kind: 'depositRatesCapped', severity: 'amber', month: ctx.month });
+        // What Phase 7's department heads and policies flag and do not do (26 §2): a score near the floor on fees, branches that contribute too little. In the game alone.
+        if (ctx.mode === 'stochastic') flagOperations(catalog, markets, state, ctx.month);
         state.decisions = next;
         // Settings follow what was decided, and what was queued for the month is emptied.
         settleSettings(state.settings, next);
@@ -115,4 +141,31 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       },
     ],
   };
+}
+
+/**
+ * Each quarter: a department head running fees tells the player of a score that stands near its floor
+ * or under it (26 §2: it keeps its preset, and flags); a policy or a department head running the branch
+ * network tells the player of the branches open a year that contribute less than the least they should
+ * (closures always ask: 26 §4).
+ */
+function flagOperations(catalog: Catalog, markets: MarketModel | null, state: GameState, month: number): void {
+  const { modes } = state.settings;
+  const policies = catalog.config.policies;
+  if (modes.fees === 'delegated' && month % policies.fees.everyMonths === 0 && state.summaries.length > 0) {
+    const floor = policies.fees.house.floor;
+    const scores = [...new Set(feeFamilies(catalog).scores.flat())].sort((a, b) => a - b);
+    for (const s of scores) {
+      const score = state.satisfaction.score[s] as number;
+      if (score < floor + policies.fees.atRisk) state.alerts.push({ kind: 'feesAtRisk', severity: score < floor ? 'red' : 'amber', month, policy: SATISFACTION_SCORES[s] ?? 'retail', ratio: score, assumed: floor });
+    }
+  }
+  const network = policies.branchNetwork;
+  if (modes.branchNetwork === 'manual' || month % network.everyMonths !== 0 || !markets || state.premises.offices.length < 2) return;
+  const view = networkView(catalog, markets, state);
+  if (!view) return;
+  const least = networkRuleOf(catalog, modes.branchNetwork, state.settings).minimumContribution;
+  const short = view.offices.filter((office) => !office.main && office.closes === null && office.kind !== 'lpo' && office.kind !== 'atm' && month - office.opened >= network.openMonths && office.contribution < least);
+  if (short.length === 0) return;
+  state.alerts.push({ kind: 'branchesShort', severity: 'amber', month, policy: short.map((office) => String(office.id)).join(','), ratio: short.length, amount: Math.round(Math.min(...short.map((office) => office.contribution)) * 100), assumed: least });
 }

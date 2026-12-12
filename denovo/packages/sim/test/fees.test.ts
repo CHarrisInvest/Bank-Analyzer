@@ -350,7 +350,7 @@ describe('fees in a game, with the bank in its counties’ markets', () => {
     expect(engine.deposits(none).fees.interchange.earnedLastMonth).toBeGreaterThan(engine.deposits(medium).fees.interchange.earnedLastMonth);
   });
 
-  it('checks a preset and each control, lists the change, and keeps fees the player’s own in every mode', () => {
+  it('checks a preset and each control, lists the change under fees, and keeps fees apart from deposit pricing', () => {
     const game = engine.newGame(setup);
     const refused = (patch: Parameters<typeof engine.submitDecisions>[1]) => engine.submitDecisions(game, patch).issues.map((issue) => `${issue.control}: ${issue.code}`);
     expect(refused({ feeLevels: { household: 'steep' } })).toEqual(['feeLevels.household: unknown']);
@@ -363,7 +363,7 @@ describe('fees in a game, with the bank in its counties’ markets', () => {
     engine.advanceMonth(game);
     expect(engine.submitDecisions(game, { feeLevels: { household: 'high' } }).ok).toBe(true);
     const turn = engine.advanceMonth(game);
-    expect(turn.changes).toContainEqual(expect.objectContaining({ area: 'corporate', mode: 'manual', control: 'feeLevel.household', from: 'low', to: 'high', unit: 'text' }));
+    expect(turn.changes).toContainEqual(expect.objectContaining({ area: 'fees', mode: 'manual', control: 'feeLevel.household', from: 'low', to: 'high', unit: 'text' }));
     // A preset is told as the preset, not control by control.
     expect(turn.changes.filter((change) => change.control.startsWith('fee.'))).toEqual([]);
     expect(game.decisions?.feeSchedules[household]).toEqual(presetSchedule(catalog, household, preset('high')));
@@ -375,7 +375,7 @@ describe('fees in a game, with the bank in its counties’ markets', () => {
     expect(custom.changes).toContainEqual(expect.objectContaining({ control: 'fee.household.atmReimbursement', from: 0, to: 2500 }));
     expect(custom.changes).toContainEqual(expect.objectContaining({ control: 'feature.earlyDirectDeposit', from: false, to: true, unit: 'flag' }));
     expect(engine.deposits(game).fees.families[household]).toMatchObject({ preset: 'custom', presetInForce: 'custom' });
-    // Handed to a department head, deposit pricing leaves fees as the player set them (until stage 9 makes them an area).
+    // Handed to a department head, deposit pricing leaves fees as the player set them: fees are an area of their own (Phase 7 stage 9), here run by policy.
     expect(engine.submitDecisions(game, { modes: { depositPricing: 'delegated' } }).ok).toBe(true);
     const handed = engine.advanceMonth(game);
     expect(handed.changes.filter((change) => change.control.startsWith('fee'))).toEqual([]);

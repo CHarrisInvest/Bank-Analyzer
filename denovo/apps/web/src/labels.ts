@@ -1,6 +1,6 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
 import type { ApplicationKind, CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, DepositType, EconomicVolatility, FundingStep, HedgedItem, HedgeInstrument, InvestMethod, LiquidityLimit, LoanFamily, ManagementStyle, PcaCategory, SecuritySector, SpareCashUse } from '@denovo/config';
-import { applicationsConfig, depositBehaviorConfig, enforcementConfig, feesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, technologyConfig, tiersConfig, workoutsConfig } from '@denovo/config';
+import { applicationsConfig, depositBehaviorConfig, enforcementConfig, feesConfig, officesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, technologyConfig, tiersConfig, workoutsConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, ChangeReason, MonthRef, RateLine, StopCondition, ValidationResult } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
 import type { LoadFailure } from './engine/api';
@@ -21,6 +21,11 @@ export const AREA_NAMES: Record<DecisionArea | 'corporate', string> = {
   mortgageSales: 'Mortgage sales',
   allowance: 'Allowance for credit losses',
   compliance: 'Compliance',
+  marketing: 'Marketing',
+  staffing: 'Staffing',
+  fees: 'Fees and features',
+  branchNetwork: 'Branch network',
+  technology: 'Technology and back office',
   corporate: 'Corporate',
 };
 
@@ -92,7 +97,7 @@ export const STYLE_NAMES: Record<ManagementStyle, string> = { handsOn: 'Hands-on
 
 export const STYLE_NOTES: Record<ManagementStyle, string> = {
   handsOn: 'You make every decision yourself each month.',
-  balanced: 'Deposit rates, loan pricing and standards, investments, funding, hedging and mortgage sales follow rules you set. Department heads handle workouts, the review of large loans and the allowance. You decide offices and anything strategic.',
+  balanced: 'Deposit rates, loan pricing and standards, investments, funding, hedging, mortgage sales, marketing and fees follow rules you set. Department heads handle workouts, the review of large loans, the allowance, compliance, staffing, technology and the branch network. You decide offices and anything strategic.',
   chair: 'Department heads run day-to-day decisions. You set direction and step in when you choose.',
 };
 
@@ -163,6 +168,14 @@ export const FINDING_NAMES: Readonly<Record<string, string>> = {
 /** The platforms a bank runs on, their tiers and the system upgrades, as the player knows them. */
 export const PLATFORM_NAMES: Readonly<Record<string, string>> = { core: 'core system', digital: 'digital banking', origination: 'loan origination system' };
 export const TIER_NAMES: Readonly<Record<string, string>> = { basic: 'Basic', standard: 'Standard', premium: 'Premium' };
+/** What was done with an office, as the change list ends its line after the kind of office, and the kinds' names. */
+const OFFICE_LINE_PHRASES: Readonly<Record<string, string>> = { started: 'started', opened: 'opened', notice: 'given notice to close', closed: 'closed', sold: 'sold with its deposits', relocating: 'being moved', relocated: 'moved', remodelling: 'being remodelled', converting: 'being converted to a branch', converted: 'converted to a branch' };
+const OFFICE_KIND_NAMES = new Map(Object.entries(officesConfig.kinds).map(([id, kind]) => [id, kind.name] as const));
+/** The bank's functions, its back office and its postures, as the change list names them. */
+export const STAFF_FUNCTION_NAMES: Readonly<Record<string, string>> = { executive: 'Executives', finance: 'Finance', riskCompliance: 'Risk and compliance', creditAdministration: 'Credit administration', lending: 'Lenders', operations: 'Operations and servicing', branches: 'Branches and offices', technology: 'Technology', support: 'Support' };
+export const POSTURE_NAMES: Readonly<Record<string, string>> = { lean: 'Lean', standard: 'Standard', generous: 'Generous' };
+export const BACK_OFFICE_NAMES: Readonly<Record<string, string>> = { internalAudit: 'Internal audit', loanReview: 'Independent loan review', itSecurity: 'IT security and monitoring', almModeling: 'Interest-rate risk and ALM modelling', payroll: 'Payroll, HR and benefits' };
+export const MARKETING_TARGET_NAMES: Readonly<Record<string, string>> = { checking: 'Checking accounts', savings: 'Savings accounts', certificates: 'Certificates', mortgage: 'Mortgages', consumerLoans: 'Consumer loans', wealth: 'Wealthy households', smallBusiness: 'Small businesses', businessLoans: 'Business loans', commercial: 'Larger businesses' };
 const UPGRADE_NAMES = new Map(technologyConfig.upgrades.map((upgrade) => [upgrade.id, upgrade.name]));
 /** Each kind of operational incident, opening a sentence. */
 const INCIDENT_PHRASES: Readonly<Record<string, string>> = {
@@ -342,6 +355,12 @@ export function alertText(alert: Alert): string {
       const [kind = '', family = ''] = (alert.policy ?? '').split(':');
       if (kind === 'keyPerson') return `A team of ${(LOAN_FAMILY_NAMES[family as LoanFamily] ?? 'the bank’s').toLowerCase()} lenders has left for a competitor, ${(alert.ratio ?? 0).toFixed(1)} of them. The bank hires to replace them over the coming months.`;
       return `${INCIDENT_PHRASES[kind] ?? 'An operational incident'} cost the bank ${money(alert.amount)}.`;
+    }
+    case 'feesAtRisk':
+      return `${SCORE_PHRASES[alert.policy ?? ''] ?? 'Customers’'} satisfaction stands at ${(alert.ratio ?? 0).toFixed(0)}, ${(alert.ratio ?? 0) < (alert.assumed ?? 0) ? 'under' : 'near'} the floor of ${(alert.assumed ?? 0).toFixed(0)} the department head holds fees to. It keeps the fees as they are: lower them, or set fees by policy, to win the customers back.`;
+    case 'branchesShort': {
+      const count = alert.ratio ?? 0;
+      return `${count === 1 ? 'A branch contributes' : `${String(count)} branches contribute`} less than the ${money(alert.assumed)} a year it should after transfer pricing${count === 1 ? '' : `, the weakest ${money((alert.amount ?? 0) / 100)}`}. Closing, selling or moving a branch is your decision: see Network.`;
     }
     case 'marketingFairLending':
       return `The bank’s lending marketing reaches low- and moderate-income counties at ${ratio(alert.ratio)} of their share of its assessment area. Examiners read marketing that avoids them as a fair lending risk: the odds of a consumer compliance finding rise until it reaches them again.`;
@@ -573,6 +592,8 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   technologyLive: 'Stopped because a platform’s conversion or an upgrade went live.',
   platformAging: 'Stopped because one of the bank’s platforms has grown old.',
   operationalIncident: 'Stopped because the bank met an operational incident.',
+  feesAtRisk: 'Stopped because customers’ satisfaction stands near the floor the department head holds fees to.',
+  branchesShort: 'Stopped because branches contribute less than they should.',
   planDeparture: 'Stopped because the bank departed from its de novo business plan.',
   craReport: 'Stopped because the bank’s evaluation under the Community Reinvestment Act came in.',
   insuranceRate: 'Stopped because the FDIC priced the bank’s deposit insurance differently.',
@@ -647,10 +668,8 @@ const SETTING_NAMES: Record<string, string> = {
   'publicFunds.bid': 'Bidding for local governments’ deposits',
   'publicFunds.spread': 'Bid for public funds, against the federal funds rate',
   reciprocal: 'Placing large balances through a reciprocal network',
-  'office.started.branch': 'Branch started',
-  'office.started.lpo': 'Loan production office started',
-  'office.opened.branch': 'Branch opened',
-  'office.opened.lpo': 'Loan production office opened',
+  'staffing.hiringFreeze': 'Hiring freeze',
+  'headOffice.growth': 'How the head office grows',
   autoInvest: 'Automatic investing',
   'autoInvest.targetCashShareOfAssets': 'Target cash share of assets',
   'autoInvest.class': 'Security bought',
@@ -847,6 +866,32 @@ function reasonText(change: Pick<ChangeEntry, 'mode' | 'reason'>): string | null
       return `A year’s lending through partners calls for third-party risk at ${share(reason.value ?? 0)} of the standard, where the program stands at ${share(reason.limit ?? 0)}.`;
     case 'belowCapitalTarget':
       return 'The bank stands under its own leverage target: nothing is paid over its posture to draw deposits for growth.';
+    case 'losingMoney':
+      return `The bank lost ${reason.value === undefined ? 'money' : formatMoney(Math.abs(reason.value) / 100)} over the last twelve months, past its de novo years: every function but lending is run lean, and those who leave are not replaced.`;
+    case 'backInProfit':
+      return `The bank earned ${reason.value === undefined ? 'money' : formatMoney(reason.value / 100)} over the last twelve months: its functions are back at their postures.`;
+    case 'satisfactionUnderFloor':
+      return `Satisfaction stands at ${(reason.value ?? 0).toFixed(0)}, under the floor of ${(reason.limit ?? 0).toFixed(0)}: fees are taken a preset lower.`;
+    case 'satisfactionRestored':
+      return `Satisfaction stands at ${(reason.value ?? 0).toFixed(0)}, back over the floor of ${(reason.limit ?? 0).toFixed(0)}: fees are taken back toward your own.`;
+    case 'paybackOverCeiling':
+      return `A customer won at the margin took ${(reason.value ?? 0).toFixed(0)} months to pay back what it cost, over the ceiling of ${(reason.limit ?? 0).toFixed(0)}: less of the budget is spent.`;
+    case 'paybackUnderCeiling':
+      return reason.value === undefined ? `Customers won at the margin pay back inside the ceiling of ${(reason.limit ?? 0).toFixed(0)} months: more of the budget is spent.` : `A customer won at the margin took ${(reason.value ?? 0).toFixed(0)} months to pay back what it cost, inside the ceiling of ${(reason.limit ?? 0).toFixed(0)}: more of the budget is spent.`;
+    case 'marginalWorth':
+      return `A customer won here at the margin is worth ${(reason.value ?? 0).toFixed(1)} times what it cost, against ${(reason.limit ?? 0).toFixed(1)} across what is marketed: spend moves toward what pays best.`;
+    case 'creativeTired':
+      return `Its creative has run ${String(Math.round(reason.value ?? 0))} months and lost more of its response than a refresh costs.`;
+    case 'platformAged':
+      return `The platform is ${String(Math.round(reason.value ?? 0))} months old${reason.limit === undefined ? '' : `, the age the policy refreshes at (${String(reason.limit)})`}.`;
+    case 'bankGrown':
+      return `The bank’s assets, ${formatMoney((reason.value ?? 0) / 100)} in dollars of its opening, are past the ${formatMoney((reason.limit ?? 0) / 100)} the house names for it.`;
+    case 'inHouseBetter':
+      return `At its size the bank would do it as well as a vendor: ${(reason.value ?? 0).toFixed(2)} against ${(reason.limit ?? 0).toFixed(2)}.`;
+    case 'vendorBetter':
+      return `A vendor does it better than the bank would: ${(reason.limit ?? 0).toFixed(2)} against ${(reason.value ?? 0).toFixed(2)}.`;
+    case 'officeWorn':
+      return `The office is worth ${share(reason.value ?? 0)} of new to customers as it has aged, under the ${share(reason.limit ?? 0)} the rule remodels at.`;
   }
 }
 
@@ -918,6 +963,7 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'feeLevel') what = `${FEE_FAMILY_NAMES.get(id) ?? id}: fee level`;
   else if (head === 'fee') what = `${FEE_FAMILY_NAMES.get(rest[0] ?? '') ?? rest[0] ?? ''}: ${FEE_CONTROL_NAMES[rest[1] ?? ''] ?? rest[1] ?? ''}`;
   else if (head === 'feature') what = `Digital feature: ${(FEATURE_NAMES.get(id) ?? id).toLowerCase()}`;
+  else if (head === 'marketing' && rest[0] === 'weight') what = `Marketing weight on ${(MARKETING_TARGET_NAMES[rest[1] ?? ''] ?? rest[1] ?? '').toLowerCase()}`;
   else if (head === 'marketing') what = rest[0] === 'refresh' ? `Creative refreshed: ${(MARKETING_CHANNEL_NAMES[rest[1] ?? ''] ?? rest[1] ?? '').toLowerCase()}` : (MARKETING_SETTING_NAMES[rest[0] ?? ''] ?? change.control);
   else if (head === 'certificates') what = rest[0] === 'renew' ? `${nameOf(rest.slice(1).join('.'))}: sold again as they come due` : `${nameOf(rest.slice(1).join('.'))}: term of those sold`;
   else if (head === 'deposits' && rest[0] === 'sold') what = `Sold ${nameOf(rest.slice(1).join('.'))}`;
@@ -946,6 +992,10 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'rateRiskLimit') what = `Limit: most a move of ${(Number(rest[1] ?? 0) / 100).toFixed(0)} points in rates may take off ${rest[0] === 'economicValue' ? 'the economic value of equity' : 'net interest income'}`;
   else if (head === 'depositAssumption') what = `${DEPOSITOR_NAMES.get(rest.slice(1).join('.')) ?? rest.slice(1).join('.')}: ${rest[0] === 'lifeYears' ? 'how long deposits without a term are taken to stay' : rest[0] === 'betaRising' ? 'share of a rise in the policy rate their deposits are taken to be paid' : 'share of a fall in the policy rate their deposits are taken to be paid'}`;
   else if (head === 'technology') what = rest[0] === 'tier' ? `${(PLATFORM_NAMES[rest[1] ?? ''] ?? rest[1] ?? '').replace(/^./, (first) => first.toUpperCase())}: tier` : rest[0] === 'upgrade' ? `Upgrade: ${(UPGRADE_NAMES.get(rest[1] ?? '') ?? rest[1] ?? '').toLowerCase()}` : `Refreshed: ${PLATFORM_NAMES[rest[1] ?? ''] ?? rest[1] ?? ''}`;
+  else if (head === 'office') what = `${OFFICE_KIND_NAMES.get(rest[1] ?? '') ?? rest[1] ?? ''} ${OFFICE_LINE_PHRASES[rest[0] ?? ''] ?? rest[0] ?? ''}`;
+  else if (head === 'staffing' && rest[0] === 'posture') what = `${STAFF_FUNCTION_NAMES[rest[1] ?? ''] ?? rest[1] ?? ''}: posture`;
+  else if (head === 'staffing' && rest[0] === 'lenders') what = `${LOAN_FAMILY_NAMES[rest[1] as LoanFamily] ?? rest[1] ?? ''}: lenders held`;
+  else if (head === 'backOffice') what = `${BACK_OFFICE_NAMES[id] ?? id}`;
   else if (head === 'complianceProgram') what = `${(PROGRAM_NAMES[id] ?? id).replace(/^./, (first) => first.toUpperCase())} program, of what the bank’s size and complexity call for`;
   else what = SETTING_NAMES[change.control] ?? change.control;
 
@@ -954,6 +1004,7 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
       case 'rate':
         return formatPercent(value as number);
       case 'share':
+        if (head === 'marketing' && rest[0] === 'weight') return `${(value as number).toFixed(2)} of the emphasis’s`;
         return formatPercent(value as number, { kind: 'ratio' });
       case 'cents':
         return formatMoney(value as number);
@@ -981,6 +1032,9 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
           return named === 0 ? 'None' : `${String(named)} ${named === 1 ? 'county' : 'counties'}`;
         }
         if (head === 'feeLevel') return FEE_LEVEL_NAMES.get(String(value)) ?? String(value);
+        if (head === 'staffing') return rest[0] === 'lenders' ? (value === 'rule' ? 'As the work calls for' : String(value)) : (POSTURE_NAMES[String(value)] ?? String(value));
+        if (head === 'backOffice') return value === 'inHouse' ? 'Run in-house' : 'Bought from a vendor';
+        if (change.control === 'headOffice.growth') return value === 'hold' ? 'Held to what you order' : 'Leased as its people fill it';
         if (head === 'technology') return TIER_NAMES[String(value)] ?? String(value);
         if (head === 'fee') return FEE_WAIVER_NAMES[String(value)] ?? String(value);
         // The waterfall's order names its steps, first to last; what spare cash does is one of four things.

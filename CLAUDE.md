@@ -540,6 +540,19 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      inside `clear` after `before` is measured (`DepositVisitor.sold`). Nothing of it is kept in the state.
    - Income accounts close into retained earnings at the month's end: a test of a month's gain (a deposit premium) reads the closed
      period's `activity`, not the balance.
+   - Staffing, fees and features, marketing, the branch network, and technology and the back office are decision areas (Phase 7
+     stage 9): the Balanced style runs marketing and fees by policy and the other three by department heads. A test, or a `pnpm sim:run`,
+     that sets one of their controls by hand and means only that to happen takes the area by hand (`modes: { technology: 'manual' }`), or
+     a department head keeps the tier in force, the house's preset, standard postures. `--posture`, `--freeze`, `--lenders`,
+     `--back-office`, `--tiers`, `--upgrades`, `--fees`, `--features`, `--budget`, `--emphasis`, `--focus`, `--marketing-lines` and
+     `--head-office` do so themselves. What always asks (an office opened, closed, sold,
+     moved or converted, premises bought or built, the head office's space ordered, the core's tier, a refresh named) is the player's in
+     every mode, told under its area through `own` (mode manual).
+   - A bank losing money over the last twelve months past its business plan's months runs every function but lending lean under a
+     policy or a department head of staffing: a test of a costly bank's staff past its 36th month takes staffing by hand.
+   - The marketing rule reads nothing in a forecast or outside the county markets (`policySignals`): a forecast holds the budget's share,
+     the weights and the creative as they stand. A test that a forecast in the county markets is what the game then does takes marketing
+     by hand, or its budget may move in the game alone.
    - The other banks' costs are built in a game alone (`industry/costs.ts`, from `IndustryFundingParts.costs`), by `decide` with
      `slowing`: a replay of their past, and a month built without the costs' config, keep every bank's costs at their share of its
      assets as filed (`costs.filedRate`). A built bank's spending posture follows its efficiency over the last year, so a test that

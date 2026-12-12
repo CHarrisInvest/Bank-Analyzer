@@ -402,17 +402,21 @@ describe('journal retention', () => {
 // Re-pinned 2026-12-12 with branches and facilities (docs/spec/24, Phase 7 stage 7): results changed. The first branch's fit-out is
 // bought at opening and depreciated, the head office's capitalized, software capitalized and amortized; the state gained `premises`,
 // the guest its limited offices and their condition, and the settings what is done with offices and the head office.
+// Re-pinned 2026-12-12 with Policy and Delegated modes for Phase 7's areas (docs/spec/24, Phase 7 stage 9): results changed from the 37th
+// month. Every month's summary, alerts and the ledger by account code are the commit before's to the cent through the 36th; this bank,
+// in the Balanced style and outside the county markets, has then lost money for a year past its de novo period, and the department head
+// that now runs staffing runs every function but lending lean. The state gained five areas' modes and policies and what their rules carry.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"9ce51b48aa4b858e"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"a64a44ba4e1e778a"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"2ce1d7c8f6a59662"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"0636e4487f6fe936"`);
   });
 });
 

@@ -36,7 +36,8 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --industry 
                   # contribution after transfer pricing and break-even and the books of the premises, --open
                   # (kind:county@month[:tenure]), --office (action:id@month[:tenure]: close, sell, relocate,
                   # remodel, convert), --first-branch (lease, buy, build), --head-office (lease, hold) and --hq
-                  # (tenure:seats@month) to set them, --program and --dispose for the
+                  # (tenure:seats@month) to set them (each option of staffing, fees and features, marketing,
+                  # technology and the head office takes its area by hand), --program and --dispose for the
                   # modification program and how property taken is sold, --sell for the share of
                   # mortgages made to be sold, --apply for government lending approvals, --partners
                   # for lending partners, --buy for parts of other banks' loans, --patch for any
@@ -44,7 +45,8 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --industry 
                   # '{"depositPolicy":{"posture":{"savings":"top"}},"modes":{"rateRisk":"manual"}}'),
                   # --digest for where the treasury's policies stand at the end (postures, the funding
                   # rule, the band for the share hedged, what each rule would do now; the growth gate on
-                  # lending and the compliance rule) and a count of
+                  # lending and the compliance rule; staffing, fees, marketing, the branch network and
+                  # technology: each rule, what is in force and what it would do now) and a count of
                   # what policies and department heads did, --credit for a line
                   # each year on late and modified loans, property held and charge-offs, --budgets to
                   # time a forecast and a preview and hold the game to the budgets of game.json, --profit to stop

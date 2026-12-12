@@ -5,8 +5,11 @@ import { parseConfig, versioned } from './parse';
 
 const share = z.number().min(0).max(1);
 
-/** Decision areas the player can run by hand, by policy, or delegate (26_automation_and_delegation.md §1-§2). Later phases add areas. */
-export const DECISION_AREAS = ['depositPricing', 'loanPricing', 'securities', 'funding', 'rateRisk', 'creditAdministration', 'materialLoans', 'mortgageSales', 'allowance', 'compliance'] as const;
+/**
+ * Decision areas the player can run by hand, by policy, or delegate (26_automation_and_delegation.md §1-§2). Phase 7 adds marketing,
+ * staffing, fees and features, the branch network, and technology and the back office (OWNER_DECISIONS.md 7.P9). Later phases add areas.
+ */
+export const DECISION_AREAS = ['depositPricing', 'loanPricing', 'securities', 'funding', 'rateRisk', 'creditAdministration', 'materialLoans', 'mortgageSales', 'allowance', 'compliance', 'marketing', 'staffing', 'fees', 'branchNetwork', 'technology'] as const;
 export type DecisionArea = (typeof DECISION_AREAS)[number];
 export const CONTROL_MODES = ['manual', 'policy', 'delegated'] as const;
 export type ControlMode = (typeof CONTROL_MODES)[number];
@@ -14,10 +17,10 @@ export const MANAGEMENT_STYLES = ['handsOn', 'balanced', 'chair'] as const;
 export type ManagementStyle = (typeof MANAGEMENT_STYLES)[number];
 
 const mode = z.enum(CONTROL_MODES);
-const modes = z.strictObject({ depositPricing: mode, loanPricing: mode, securities: mode, funding: mode, rateRisk: mode, creditAdministration: mode, materialLoans: mode, mortgageSales: mode, allowance: mode, compliance: mode });
+const modes = z.strictObject({ depositPricing: mode, loanPricing: mode, securities: mode, funding: mode, rateRisk: mode, creditAdministration: mode, materialLoans: mode, mortgageSales: mode, allowance: mode, compliance: mode, marketing: mode, staffing: mode, fees: mode, branchNetwork: mode, technology: mode });
 
 /** Starting settings for a new game, and what a department head does with a delegated area. */
-export const playerDefaultsSchema = versioned(4, {
+export const playerDefaultsSchema = versioned(5, {
   /** Management style presets: the control mode of every area. */
   styles: z.strictObject({ handsOn: modes, balanced: modes, chair: modes }),
   defaultStyle: z.enum(MANAGEMENT_STYLES),

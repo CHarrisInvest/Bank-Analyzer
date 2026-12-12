@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DECISION_AREAS, depositBehaviorConfig, guidanceConfig, hedgesConfig, loanProducts, materialConfig, opexConfig, playerDefaults, policiesConfig, policiesConfigSchema, tiersConfig, workoutsConfig, LOAN_FAMILIES } from '../src/index';
+import { DECISION_AREAS, depositBehaviorConfig, feesConfig, guidanceConfig, hedgesConfig, loanProducts, marketingConfig, materialConfig, opexConfig, playerDefaults, policiesConfig, policiesConfigSchema, satisfactionConfig, technologyConfig, tiersConfig, workoutsConfig, LOAN_FAMILIES } from '../src/index';
 
 describe('policies config', () => {
   const { lending, creditAdministration, materialLoans, mortgageSales, allowance } = policiesConfig;
@@ -116,5 +116,27 @@ describe('policies config', () => {
       expect(entry?.what.endsWith('.'), topic).toBe(true);
       expect(entry?.risks, topic).toBeDefined();
     }
+  });
+
+  it('has Phase 7’s areas steer by figures that exist: upgrades of the technology config, the scheduled refresh when a platform is told it has aged, a fee floor among satisfaction’s thresholds', () => {
+    const { staffing, fees, marketing, branchNetwork, technology } = policiesConfig;
+    expect(typeof staffing.house.leanWhileLosing).toBe('boolean');
+    const upgrades = new Set(technologyConfig.upgrades.map((entry) => entry.id));
+    for (const id of Object.keys(technology.upgrades)) expect(upgrades.has(id), id).toBe(true);
+    expect(technology.refresh.find((entry) => entry.id === 'scheduled')?.months).toBe(technologyConfig.aging.toldAtMonths);
+    expect(technology.refresh.find((entry) => entry.id === 'leadingEdge')?.months).toBe(technologyConfig.aging.freshMonths);
+    expect(technology.refresh.find((entry) => entry.id === 'runToFailure')?.months).toBeNull();
+    for (const entry of [...technology.refresh, ...technology.sourcing]) expect(entry.what.endsWith('.'), entry.id).toBe(true);
+    // The floor sits between where customers start to leave and neutral; a policy gives fees back short of neutral.
+    expect(fees.house.floor).toBeGreaterThan(satisfactionConfig.thresholds.low);
+    expect(fees.house.floor + fees.recover).toBeLessThanOrEqual(satisfactionConfig.neutral);
+    expect(feesConfig.presets.some((preset) => preset.id === feesConfig.opening.default)).toBe(true);
+    expect(marketing.leastBudget).toBeGreaterThan(0);
+    expect(marketing.tilt.lowest).toBeLessThan(1);
+    expect(marketing.tilt.highest).toBeGreaterThan(1);
+    expect(marketingConfig.fatigue.refreshCost).toBeGreaterThan(0);
+    expect(branchNetwork.house.remodelAt).toBeLessThanOrEqual(1);
+    expect(policiesConfigSchema.safeParse({ ...policiesConfig, technology: { ...technology, house: { ...technology.house, refresh: 'whenever' } } }).success).toBe(false);
+    expect(policiesConfigSchema.safeParse({ ...policiesConfig, fees: { ...fees, house: { floor: 95 } } }).success).toBe(false);
   });
 });
