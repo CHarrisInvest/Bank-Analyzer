@@ -508,13 +508,18 @@ export interface CustomersView {
   readonly cardSpending: number;
 }
 
-export function customersView(catalog: Catalog, markets: MarketModel | null, state: GameState): CustomersView {
+/**
+ * By kind of customer (`CUSTOMER_KINDS`): a customer's margin a year (its deposits' spread to the overnight
+ * rate, its loans' over it, what its checking accounts are charged on the schedule in force, less what its
+ * accounts cost to keep) and what one is worth over the years it stays; null where the bank has none of them.
+ * Dollars of the month. Read by the customers' screen and by the marketing rule (`agents/marketing-policy.ts`).
+ */
+export function customerValues(catalog: Catalog, state: GameState): { readonly marginEach: (number | null)[]; readonly valueEach: (number | null)[] } {
   const config = catalog.config.customers;
   const customers = state.customers;
   const map = customerMap(catalog);
   const S = catalog.depositSegments.length;
   const decided = state.decisions ?? state.settings;
-  const offered = offeredHoldings(catalog, decided);
   const book = state.bank.deposits;
   const loans = new Float64Array(catalog.loans.length);
   loanBalances(state.bank.loans, loans);
@@ -565,17 +570,43 @@ export function customersView(catalog: Catalog, markets: MarketModel | null, sta
   const ops = catalog.config.operations;
   const growth = pow(1 + catalog.config.opex.annualGrowth, state.meta.monthIndex / MONTHS_PER_YEAR);
   const perAccount = (ops.platforms.core[tierOf(state.technology, 'core')].perUnit * MONTHS_PER_YEAR + ops.platforms.digital[tierOf(state.technology, 'digital')].perUnit * ops.platforms.usersPerAccount * MONTHS_PER_YEAR + ops.perAccount) * growth;
-  const sum = (list: Float64Array, c: number) => {
-    let total = 0;
-    for (let m = 0; m < MONTHS_PER_YEAR; m++) total += list[c * MONTHS_PER_YEAR + m] as number;
-    return total;
-  };
+  const marginEach: (number | null)[] = [];
+  const valueEach: (number | null)[] = [];
+  CUSTOMER_KINDS.forEach((_, c) => {
+    const count = customers.count[c] as number;
+    const each = count > 0 ? ((margin[c] as number) - (accounts[c] as number) * perAccount) / count : null;
+    const attrition = kindAttrition(customers, c);
+    marginEach.push(each);
+    valueEach.push(each === null ? null : each / (Math.max(config.value.leastAttrition, attrition ?? config.value.leastAttrition) + config.value.discount));
+  });
+  return { marginEach, valueEach };
+}
+
+const yearOf = (list: Float64Array, c: number): number => {
+  let total = 0;
+  for (let m = 0; m < MONTHS_PER_YEAR; m++) total += list[c * MONTHS_PER_YEAR + m] as number;
+  return total;
+};
+
+/** The customers of a kind lost over the last year, as a share of those there were; null before there are any. */
+function kindAttrition(customers: GameState['customers'], c: number): number | null {
+  const count = customers.count[c] as number;
+  const lostYear = yearOf(customers.lostYear, c);
+  return count > 0 && customers.months > 0 ? (lostYear * (MONTHS_PER_YEAR / customers.months)) / (count + lostYear / 2) : null;
+}
+
+export function customersView(catalog: Catalog, markets: MarketModel | null, state: GameState): CustomersView {
+  const config = catalog.config.customers;
+  const customers = state.customers;
+  const map = customerMap(catalog);
+  const decided = state.decisions ?? state.settings;
+  const offered = offeredHoldings(catalog, decided);
+  const values = customerValues(catalog, state);
   const kinds = CUSTOMER_KINDS.map((id, c) => {
     const count = customers.count[c] as number;
-    const lostYear = sum(customers.lostYear, c);
-    const attrition = count > 0 && customers.months > 0 ? (lostYear * (MONTHS_PER_YEAR / customers.months)) / (count + lostYear / 2) : null;
-    const marginEach = count > 0 ? ((margin[c] as number) - (accounts[c] as number) * perAccount) / count : null;
-    const leaving = Math.max(config.value.leastAttrition, attrition ?? config.value.leastAttrition);
+    const lostYear = yearOf(customers.lostYear, c);
+    const attrition = kindAttrition(customers, c);
+    const marginEach = values.marginEach[c] ?? null;
     const effects = relationshipEffects(catalog, customers, c);
     return {
       id,
@@ -586,14 +617,14 @@ export function customersView(catalog: Catalog, markets: MarketModel | null, sta
       holdings: HOLDINGS.map((holding, h) => ({ id: holding, holders: customers.holders[c * H + h] as number, sold: customers.sold[c * H + h] as number, offered: offered[c * H + h] === true })),
       wonMonth: customers.won[c] as number,
       lostMonth: customers.lost[c] as number,
-      wonYear: sum(customers.wonYear, c),
+      wonYear: yearOf(customers.wonYear, c),
       lostYear,
       attrition,
       capacity: customers.capacity[c] as number,
       attritionEffect: effects.attrition,
       sensitivityEffect: effects.sensitivity,
       marginEach,
-      valueEach: marginEach === null ? null : marginEach / (leaving + config.value.discount),
+      valueEach: values.valueEach[c] ?? null,
     };
   });
   const total = kinds.reduce((sumOf, entry) => sumOf + entry.customers, 0);

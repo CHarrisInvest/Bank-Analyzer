@@ -12,7 +12,9 @@ pnpm verify       # everything a stage is checked with, in one run with one summ
                   # game held to its budgets (a month, a
                   # forecast, a preview of a change, the save) and to a profit in the quarter that ends in its 36th
                   # month (game.json), the web build and the browser tests (--data rebuilds
-                  # the data first; --quick runs check and the browser tests only)
+                  # the data first; --quick runs check and the browser tests only; --acceptance holds
+                  # the ten-year game to the budgets themselves, as at a phase's acceptance, where a
+                  # stage holds the timed ones to game.json's stage allowance)
 pnpm sim:bench    # scale benchmark: 4,300 synthetic banks through a month
 pnpm sim:run      # headless game: --seed, --months, --save, --load, --industry for lines each year on what the other
                   # banks earned and spent (their costs by line, people, pay and spending posture, and each size's
@@ -36,7 +38,8 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --industry 
                   # contribution after transfer pricing and break-even and the books of the premises, --open
                   # (kind:county@month[:tenure]), --office (action:id@month[:tenure]: close, sell, relocate,
                   # remodel, convert), --first-branch (lease, buy, build), --head-office (lease, hold) and --hq
-                  # (tenure:seats@month) to set them, --program and --dispose for the
+                  # (tenure:seats@month) to set them (each option of staffing, fees and features, marketing,
+                  # technology and the head office takes its area by hand), --program and --dispose for the
                   # modification program and how property taken is sold, --sell for the share of
                   # mortgages made to be sold, --apply for government lending approvals, --partners
                   # for lending partners, --buy for parts of other banks' loans, --patch for any
@@ -44,10 +47,12 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --industry 
                   # '{"depositPolicy":{"posture":{"savings":"top"}},"modes":{"rateRisk":"manual"}}'),
                   # --digest for where the treasury's policies stand at the end (postures, the funding
                   # rule, the band for the share hedged, what each rule would do now; the growth gate on
-                  # lending and the compliance rule) and a count of
+                  # lending and the compliance rule; staffing, fees, marketing, the branch network and
+                  # technology: each rule, what is in force and what it would do now) and a count of
                   # what policies and department heads did, --credit for a line
                   # each year on late and modified loans, property held and charge-offs, --budgets to
-                  # time a forecast and a preview and hold the game to the budgets of game.json, --profit to stop
+                  # time a forecast and a preview and hold the game to the budgets of game.json (within the stage
+                  # allowance; --strict to the budgets themselves, over more runs), --profit to stop
                   # with an error unless the bank earns a profit in the quarter that ends in its 36th month, --deposits
                   # for lines each year on whose the deposits are, what is uninsured, what they are
                   # paid, the bank's beta, fees and interchange and what is raised in Treasury (deposit

@@ -13,11 +13,12 @@ const fromGrade = z.number().int().min(-8).max(8).nullable();
 
 /**
  * What the player's policies and the department heads steer by (26_automation_and_delegation.md
- * §2): lending and credit, then deposit pricing, funding and interest-rate risk. A department
+ * §2): lending and credit, then deposit pricing, funding and interest-rate risk, compliance, and
+ * Phase 7's marketing, staffing, fees, the branch network and technology. A department
  * head uses the `house` figures; a policy starts from them and is the player's to change. What
  * the securities rule starts from is in `player/defaults.json`.
  */
-export const policiesConfigSchema = versioned(3, {
+export const policiesConfigSchema = versioned(4, {
   lending: z
     .strictObject({
       /** Risk appetites: how far and how fast credit standards tighten, and the most taken of each credit tier (strongest first). */
@@ -146,6 +147,75 @@ export const policiesConfigSchema = versioned(3, {
     partnerMargin: z.number().min(0).max(1),
     source: sentence,
   }),
+  staffing: z.strictObject({
+    /** What a department head does with the bank's people (13 §2.2): every function at standard and no freeze; and, past the de novo period, every function but lending lean while the bank has lost money over the last year. */
+    house: z.strictObject({ leanWhileLosing: z.boolean() }),
+    /** The postures are reviewed every this many months. */
+    everyMonths: z.number().int().min(1).max(12),
+    source: sentence,
+  }),
+  fees: z
+    .strictObject({
+      /** The floor on the customers' score a policy holds its fees to, and the least and most a player may set it to. */
+      house: z.strictObject({ floor: z.number().min(0).max(100) }),
+      lowestFloor: z.number().min(0).max(100),
+      highestFloor: z.number().min(0).max(100),
+      /** A department head flags a score this many points over the floor or under it; a policy takes fees back toward the player's own once a score stands this many over it. */
+      atRisk: z.number().min(0).max(20),
+      recover: z.number().min(0).max(20),
+      /** Fees are reviewed against the floor every this many months. */
+      everyMonths: z.number().int().min(1).max(12),
+      source: sentence,
+    })
+    .refine((fees) => fees.lowestFloor <= fees.house.floor && fees.house.floor <= fees.highestFloor, 'the house floor must lie between the least and the most'),
+  marketing: z
+    .strictObject({
+      /** The most months a customer won at the margin may take to pay back what it cost, weighed by spend: the house's, and the least and most a player may set. */
+      house: z.strictObject({ paybackCeiling: z.number().positive().max(600) }),
+      lowestCeiling: z.number().positive().max(600),
+      highestCeiling: z.number().positive().max(600),
+      /** The least share of the budget set the rule spends, and the steps the share in force moves in. */
+      leastBudget: share,
+      budgetStep: z.number().gt(0).max(1),
+      /** The share of the way the budget in force, and a department head's weights, move each month; and how strongly they answer to a ratio. */
+      adjustmentPerMonth: z.number().gt(0).max(1),
+      elasticity: z.number().gt(0).max(2),
+      /** A department head's weight on each target, against the emphasis's: its bounds and the steps it is in force in. */
+      tilt: z.strictObject({ lowest: z.number().gt(0).max(1), highest: z.number().min(1).max(20), step: z.number().gt(0).max(1) }),
+      /** A department head refreshes a channel's creative once this many years of the response it has lost are worth more than a refresh costs. */
+      creative: z.strictObject({ worthYears: z.number().gt(0).max(10) }),
+      source: sentence,
+    })
+    .refine((m) => m.lowestCeiling <= m.house.paybackCeiling && m.house.paybackCeiling <= m.highestCeiling, 'the house ceiling must lie between the least and the most'),
+  branchNetwork: z
+    .strictObject({
+      /** The least a branch should contribute a year after transfer pricing, dollars; the share of new its appeal falls to before it is remodelled (0: never); how the head office grows. */
+      house: z.strictObject({ minimumContribution: z.number(), remodelAt: share, headOffice: z.enum(['lease', 'hold']) }),
+      lowestContribution: z.number(),
+      highestContribution: z.number(),
+      /** A branch is judged once it has been open this many months; the branches are judged every this many months. */
+      openMonths: z.number().int().min(0).max(60),
+      everyMonths: z.number().int().min(1).max(12),
+      source: sentence,
+    })
+    .refine((n) => n.lowestContribution <= n.house.minimumContribution && n.house.minimumContribution <= n.highestContribution, 'the house minimum must lie between the least and the most'),
+  technology: z
+    .strictObject({
+      /** Refresh policies: a platform is refreshed at its tier once it is `months` old (null: never). */
+      refresh: z.array(z.strictObject({ id, label: sentence, what: sentence, months: z.number().int().min(1).max(240).nullable() })).min(1).refine(unique, 'two refresh policies share an id'),
+      /** Outsourcing preferences: every function bought, a function in-house where the bank would do it as well as a vendor, or as the player sets it. */
+      sourcing: z.array(z.strictObject({ id: z.enum(['outsource', 'byQuality', 'asSet']), label: sentence, what: sentence })).min(1).refine(unique, 'two preferences share an id'),
+      house: z.strictObject({ refresh: id, sourcing: z.enum(['outsource', 'byQuality', 'asSet']) }),
+      qualityMargin: z.number().min(0).max(0.5),
+      /** Under a department head: the bank's assets, dollars of its opening, from which digital banking and loan origination run on each tier above the basic. */
+      tiers: z.strictObject({ digital: z.strictObject({ standard: z.number().positive(), premium: z.number().positive() }), origination: z.strictObject({ standard: z.number().positive(), premium: z.number().positive() }) }),
+      /** Under a department head: the assets, dollars of its opening, from which each upgrade is bought, by id. */
+      upgrades: z.record(z.string().min(1), z.number().positive()),
+      source: sentence,
+    })
+    .refine((t) => t.refresh.some((entry) => entry.id === t.house.refresh), 'the house refresh policy must be among the policies')
+    .refine((t) => t.sourcing.some((entry) => entry.id === t.house.sourcing), 'the house preference must be among the preferences')
+    .refine((t) => t.tiers.digital.standard < t.tiers.digital.premium && t.tiers.origination.standard < t.tiers.origination.premium, 'a better tier comes at a larger size'),
 });
 export type PoliciesConfig = z.infer<typeof policiesConfigSchema>;
 export const policiesConfig: PoliciesConfig = parseConfig('player/policies.json', policiesConfigSchema, raw);

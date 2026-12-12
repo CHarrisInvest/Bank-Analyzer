@@ -288,7 +288,7 @@ function sellOffice(catalog: Catalog, markets: MarketModel | null, state: GameSt
   if (bank >= 0) work.sold.push({ county: office.county, bank, amounts });
   premises.offices = premises.offices.filter((other) => other.id !== office.id);
   premises.past.push({ id: office.id, county: office.county, kind: office.kind, month, how: 'sold', deposits: sold, gain: premium / CENTS });
-  changes.push({ month, area: 'corporate', mode: 'manual', kind: 'action', control: `office.sold.${office.kind}`, to: countyLabel(markets, office.county), unit: 'text' });
+  changes.push({ month, area: 'branchNetwork', mode: 'manual', kind: 'action', control: `office.sold.${office.kind}`, to: countyLabel(markets, office.county), unit: 'text' });
 }
 
 /** What a closed office's customers do: the share of its deposits that leaves the bank, less where another office of the bank that takes deposits stands in the county, and less with better digital banking. */
@@ -306,14 +306,14 @@ export function closingLoss(catalog: Catalog, state: GameState, office: Office):
  * there is known by the time it opens. What is committed to this month is bought; the bank's place
  * in its counties follows its offices.
  */
-export function advanceOffices(catalog: Catalog, markets: MarketModel, state: GameState, decided: Pick<PlayerDecisions, 'offices' | 'officeActions'>, month: number, changes: ChangeEntry[], work: PremisesWork): void {
+export function advanceOffices(catalog: Catalog, markets: MarketModel, state: GameState, decided: Pick<PlayerDecisions, 'offices' | 'officeActions' | 'modes'>, month: number, changes: ChangeEntry[], work: PremisesWork): void {
   const guest = state.franchise;
   if (!guest) return;
   const config = catalog.config.offices;
   const premises = state.premises;
   const S = markets.segments.length;
   const M = markets.loanMarkets.length;
-  const note = (control: string, county: number) => changes.push({ month, area: 'corporate', mode: 'manual', kind: 'action', control, to: countyLabel(markets, county), unit: 'text' });
+  const note = (control: string, county: number) => changes.push({ month, area: 'branchNetwork', mode: 'manual', kind: 'action', control, to: countyLabel(markets, county), unit: 'text' });
   // Offices whose notice has run close; their customers go in part, their people with severance.
   for (const office of premises.offices.filter((entry) => entry.closes >= 0 && entry.closes <= month)) {
     const loss = closingLoss(catalog, state, office);
@@ -395,7 +395,9 @@ export function advanceOffices(catalog: Catalog, markets: MarketModel, state: Ga
         const cost = lease.fitOut * config.remodel.costShare * constructionIndex(config, markets.assets, office.county) * priceLevel(catalog, month);
         office.remodelDone = month + config.remodel.months;
         buyFor(catalog, state, office.id, { fitOut: cost, building: 0, land: 0 }, month, office.remodelDone, office.tenure === 'lease' ? 'lease' : 'buy');
-        note(`office.remodelling.${office.kind}`, office.county);
+        // A remodel the network's rule ordered is its own, with the office's appeal and the level it turned on.
+        if (action.ruled) changes.push({ month, area: 'branchNetwork', mode: decided.modes.branchNetwork, kind: 'action', control: `office.remodelling.${office.kind}`, to: countyLabel(markets, office.county), unit: 'text', reason: { code: 'officeWorn', value: action.ruled.condition, limit: action.ruled.limit } });
+        else note(`office.remodelling.${office.kind}`, office.county);
         break;
       }
       case 'convert':

@@ -10,11 +10,15 @@ assessments, the fund, thresholds and step costs; failure and resolution; the ta
 Policy and Delegated modes; screens; acceptance; the other banks' capital over a long game), all merged into `de-novo` (pull requests
 #377 to #387; #387 as `f47da31`). **The Phase 7 plan is written and answered** (the log, "Phase 7 plan" and "Owner's decisions on the
 Phase 7 plan", 2026-12-10: eleven stages, ten decisions each taken as recommended, `OWNER_DECISIONS.md` 7.P1 to 7.P10). **Phase 7
-stages 1 to 7, staff, premises, vendors and back office, customers, satisfaction, fees and features, marketing and brand, technology,
-operational losses and incidents, and branches and facilities,** are merged into `de-novo` (pull requests #388 to #394; #394 as `8c0d9ef`).
-**Phase 7 stage 8, the other banks' costs, is done** (the log, "Phase 7 stage 8: the other banks' costs"): it waits in pull request #395 into
-`de-novo` to be merged; its checks passed on GitHub.
-**Next is Phase 7 stage 9, Policy and Delegated modes**, in a fresh session.
+stages 1 to 8, staff, premises, vendors and back office, customers, satisfaction, fees and features, marketing and brand, technology,
+operational losses and incidents, branches and facilities, and the other banks' costs,** are merged into `de-novo` (pull requests #388 to #395;
+#395 as `9e7d729`). **Phase 7 stage 9, Policy and Delegated modes, is done** (the log, "Phase 7 stage 9: Policy and Delegated modes"): it waits
+in pull request #396 into `de-novo` to be merged; its checks passed on GitHub.
+**How speed is checked changed on 2026-12-12** (`CLAUDE.md` §8.3; the log, "How the work is run: speed at a stage and at
+acceptance"; `OWNER_DECISIONS.md` W13), in the same pull request: a stage holds the timed budgets to one and a half times and a forecast to
+the commit before's pace, a phase's acceptance runs `pnpm verify --acceptance` and holds them strictly, and no unit test is timed near a budget.
+Its checks passed on GitHub on `0372907`: "De Novo checks" and "Checks".
+**Next is Phase 7 stage 10, screens**, in a fresh session.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -32,7 +36,7 @@ one pass for each phase.
 | 4 Lending and credit depth | Complete (acceptance record in the log) |
 | 5 Deposits, liquidity, asset and liability management | Complete (acceptance record in the log, "Phase 5 stage 12") |
 | 6 Regulation | Complete (acceptance record in the log, "Phase 6 stage 12", closed by "Phase 6 stage 13") |
-| 7 Customers, marketing, operations | Plan answered (the log, "Phase 7 plan", 2026-12-10); stages 1 to 8 done (stages 1 to 7 merged, #388 to #394; stage 8 waiting to be merged, #395) |
+| 7 Customers, marketing, operations | Plan answered (the log, "Phase 7 plan", 2026-12-10); stages 1 to 9 done (stages 1 to 8 merged, #388 to #395; stage 9 waiting to be merged, #396) |
 
 Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 stage 11", and
 "The cleanup stage before Phase 5"). Phase 5 followed the plan in the log, "Phase 5 plan"
@@ -90,7 +94,8 @@ Phase 7 follows the plan in the log, "Phase 7 plan" (2026-12-10), as the owner a
 | 5 | Marketing and brand: thirteen channels aimed at nine targets, each month's working spend bought at its media market's price, which rises with every bank's spend there, and answered by a Hill that saturates with the households in reach; the customers won drawn through the bank's pull; brand by county, media market and nation; simple and advanced settings; the other banks' budgets from their filings, moved by funding, earnings, actions and capital; lead quality, retention, the compliance overlay; the cost to win a customer, true, by last touch and at the margin, with payback; the marketing line retired; outreach and community development costed in full (6.5.5 reconsidered) | `2846464`, `40bee8a`, `b242c58` (pull request #392, merged as `94bbeb2`) |
 | 6 | Technology, operational losses and incidents: the platforms' tiers as choices, with what each does to the people's and lenders' work, the loans that close, cross-sell, satisfaction and the odds of an outage or a cyber incident; conversions, refreshes and platforms that age; four upgrades, the data warehouse giving marketing its true incremental view; base operational losses on what each business runs on, expected in a forecast; appendix B §13's incidents drawn in the game with their costs, shocks to satisfaction and the odds of a finding; examiners reading a function held short for long and the back office | `e4906c5`, `b6aa85a` (pull request #393, merged as `808cc5c`) |
 | 7 | Branches and facilities: offices one by one, five kinds leased, bought or built at the county's costs; fit-outs, buildings, land and software capitalized and depreciated; closing on notice, selling a branch with its deposits to another bank for a premium, moving, remodelling, a loan production office converted; a branch's economics after transfer pricing, its break-even and build, buy and lease compared; the head office the player's and crowding's turnover cost; the first branch leased, bought or built as the new game chooses | `74bc7fc` (pull request #394, merged as `8c0d9ef`) |
-| 8 | The other banks' costs: salaries, premises and the rest built from what each filed, moving with its size in dollars of the start at the seeds' own powers, pay raised each January and the rest with prices, marketing a line of its own; a spending posture that follows each bank's own efficiency, its budget tied to its earnings; a turning bank aiming at its peers' median; a buyer taking over a failed bank's costs; replays as filed; the failure check holding each size's efficiency from $100 million to $10 billion within 5 points of its median as filed | `1e0b9bd` (pull request #395, waiting to be merged) |
+| 8 | The other banks' costs: salaries, premises and the rest built from what each filed, moving with its size in dollars of the start at the seeds' own powers, pay raised each January and the rest with prices, marketing a line of its own; a spending posture that follows each bank's own efficiency, its budget tied to its earnings; a turning bank aiming at its peers' median; a buyer taking over a failed bank's costs; replays as filed; the failure check holding each size's efficiency from $100 million to $10 billion within 5 points of its median as filed | `1e0b9bd` (pull request #395, merged as `9e7d729`) |
+| 9 | Policy and Delegated modes: marketing, staffing, fees and features, the branch network, technology and the back office as decision areas, Balanced running marketing and fees by policy and the rest by department heads; staffing lean while the bank loses money past its de novo years, reviewed each quarter; fees cut a preset while customers stand under a floor, a department head keeping the house's preset and flagging; marketing's budget held to a ceiling on payback at the margin, a department head weighing targets by worth for cost and refreshing creative; offices remodelled as they wear and branches that contribute too little flagged; refreshes, sourcing, and a department head's tiers and upgrades as the bank grows; what always asks the player's in every mode | `0c71a9e` (pull request #396, waiting to be merged) |
 
 The checks on GitHub passed for stage 1's commit (`7fb7149`) on pull request #388: "De Novo checks" and "Checks". They passed for
 stage 2's commit (`cdda030`) on pull request #389: "De Novo checks" and "Checks". For stage 3 "De Novo checks" failed on its first
@@ -108,7 +113,16 @@ made it cheaper bit for bit, 4% to 5% less, on Node 22 and on GitHub's Node 24 a
 these records) on pull request #393: "De Novo checks" and "Checks"; it was merged into `de-novo` as `808cc5c`. They passed for stage 7 on
 `a42dbf4` (the stage's commit `74bc7fc` with its records) on pull request #394: "De Novo checks" and "Checks"; it was merged into `de-novo` as
 `8c0d9ef`, whose "De Novo checks" passed too. They passed for stage 8 on `5bf02fe` (the stage's commit `1e0b9bd` with its records; the runs
-on `1e0b9bd` were cancelled as it was pushed) on pull request #395: "De Novo checks" and "Checks".
+on `1e0b9bd` were cancelled as it was pushed) on pull request #395: "De Novo checks" and "Checks"; it was merged into `de-novo` as `9e7d729`. They passed for
+stage 9 on `80e57fc` (the stage's commit `0c71a9e` with its records; the runs on `0c71a9e` were cancelled as it was pushed) on pull request #396:
+"De Novo checks" and "Checks".
+
+Phase 7 stage 9 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps on its last run (earlier runs failed the
+pinned hashes, a browser test's words and the forecast's speed test beside the calibrations, 171 and 197 ms, where alone it takes what the commit
+before's does: median 108 ms against 127), 1,654 unit tests, 40 browser tests; every calibration the commit before's; the ten-year game a new game
+(`30e8fb137b23a5ef`), $0.04M in the quarter to June 2029 as before, the same through December 2030 and $382.7M of assets at ten years (it was
+$379.9M), at 269 and 286 ms a month against the commit before's 263 and 268 turn about, a forecast in 120 and 110 ms against 120 and 126, and a
+save of 24.9 MB. Games run by hand are the commit before's in every figure. Saves are version 55.
 
 Phase 7 stage 8 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps on the second run (the first
 failed the forecast's speed twice, at 219 and 155 ms, on a machine whose pace wandered; a forecast carries no other banks, and alone it took
@@ -191,23 +205,24 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
-**Phase 7 stage 9, Policy and Delegated modes** (the log, "Phase 7 plan", order of work 9 and decision 9), in a fresh session (`CLAUDE.md`
-§8.10): five new decision areas of `26` §2, marketing, staffing, fees and features, the branch network, and technology and the back office;
-in the Balanced style marketing and fees by policy, staffing, technology and the branch network by a department head (the network's flags
-and does not close), Hands-on all by hand, the Chair's all delegated; closing, selling or moving a branch, buying or building premises and
-converting the core always ask (7.P8). The settings the stages before kept the player's own (7.1.8, 7.4.6, 7.5.11, 7.6.11, 7.7.10) join
-their areas. Stage 8 leaves the default bank earning $0.04M in the quarter to June 2029 and ending ten years at $379.9M. Then stages 10 and
-11 as the plan lists them, the screens in stage 10 (§8.11). Where a setting, a step of the month, a config file and a decision screen are
-added is in `CLAUDE.md` §8.7.
+**Phase 7 stage 10, screens** (the log, "Phase 7 plan", order of work 10), in a fresh session (`CLAUDE.md` §8.10, §8.11): Customers
+(Satisfaction, Segments and households, Cross-sell, Fees and features), Marketing (Overview, Budget planner, Campaigns, Brand, Results and
+attribution), Operations (Staffing, Technology and systems, Back office and outsourcing, Vendors, Incidents), Network's branches' table with each
+branch's economics, the planner's comparison, Facilities and headquarters and ATMs, the new game's opening setup, and efficiency beside the peer
+group on Bank > KPIs; with them the five areas stage 9 made (their policy controls, who decides each, guidance and previews, the rail's badge on
+each section, and Delegation's rows leading there in place of the income statement). Stage 9 leaves the default bank earning $0.04M in the
+quarter to June 2029 and ending ten years at $382.7M. Then stage 11, acceptance, whose chain is `pnpm verify --acceptance` (the budgets held
+strictly, W13). Where a setting, a step of the month, a config file and a
+decision screen are added is in `CLAUDE.md` §8.7.
 
 ### Left for later phases
 
 - Phase 11: department heads' recommendations of what always asks, through the inbox (6.10.5).
-- Phase 7, by the plan's stages: marketing, technology
-  and the back office (the core's conversion always asking) and the branch network (closing, selling or moving a branch and buying or
-  building premises always asking), decision areas of their own, stage 9 (7.6.13, 7.7.10); Network's branches' table, the planner's
-  comparison, Facilities and headquarters, ATMs and the new game's opening setup on screen, stage 10 (7.7.12); efficiency beside the
-  peer group on Bank > KPIs and the other banks' costs by size on the Industry screens, from `engine.industryCosts`, stage 10 (7.8.10).
+- Phase 7, by the plan's stages: Network's branches' table, the planner's comparison, Facilities and headquarters, ATMs and the new game's
+  opening setup on screen (7.7.12); efficiency beside the peer group on Bank > KPIs and the other banks' costs by size on the Industry screens,
+  from `engine.industryCosts` (7.8.10); the five areas of stage 9 on screen, their policy controls, guidance and badges (7.9.11): all stage 10.
+- Phase 11: a department head's recommendations of what always asks through the inbox (a branch that falls short, a core outgrown), a single
+  function, channel or office taken over from its rule by hand (7.9.11).
 - Phase 12: the other banks' margin, which rises over a long game (3.0% as filed, 3.8% on the first seed's second decade) and takes their
   return over `22` §4's 1.5% in its years of a high margin, their efficiency at their medians as filed (7.8.8). Later phases: the other
   banks opening and closing branches and their hiring plans (14 §4.2), incentive pay against a plan (Phase 8) (7.8.10).
@@ -249,7 +264,24 @@ added is in `CLAUDE.md` §8.7.
 ## Waiting on the owner
 
 The Phase 7 plan's ten decisions were answered by the owner, each as recommended (2026-12-10; `OWNER_DECISIONS.md` 7.P1 to 7.P10).
-**Phase 7 stage 8 waits in pull request #395 into `de-novo` to be merged; its checks passed on GitHub.** It took ten decisions as it recommended (`OWNER_DECISIONS.md` 7.8.1 to
+**Phase 7 stage 9 waits in pull request #396 into `de-novo` to be merged; its checks passed on GitHub.** It took eleven decisions as it recommended (`OWNER_DECISIONS.md`
+7.9.1 to 7.9.11), which are the owner's to read and to overturn. The first to read:
+
+- **7.9.2: a bank losing money past its de novo years is run lean** by a department head of staffing (or a policy, by default): every function
+  but lending at lean while the last twelve months lost money, reviewed each quarter. The default game runs lean from April to October 2033; the
+  pinned games outside the county markets from their 37th month; a commercial bank three times.
+- **7.9.4 and 7.9.5: marketing's ceiling is on payback at the margin, five years in the house's figure**: Policy holds the budget back while a
+  customer won at the margin takes longer than that to pay back what it cost. At three years, first set, the default commercial bank was held to
+  45% of its budget; at five it spends it all until late in its first decade. A department head also moves spend toward the targets worth most
+  for their cost (the Chair's default game ends with certificates at four times the emphasis's weight and mortgages at a quarter).
+- **7.9.9: what the games now do**: the default game is the commit before's through 2030 and ends ten years at $382.7M ($379.9M); the Chair's at
+  $369.8M with 15% fewer loans ($381.7M); a game run by hand is unchanged.
+
+The others: 7.9.1 the areas and what always asks; 7.9.3 fees' floor and the house's preset; 7.9.6 the marketing rule held in forecasts and outside
+the county markets; 7.9.7 the branch network's remodels and flags; 7.9.8 technology's refreshes, sourcing and a department head's tiers and
+upgrades by size; 7.9.10 tests changed; 7.9.11 what is left.
+
+Phase 7 stage 8 (merged as `9e7d729`) took ten decisions as it recommended (`OWNER_DECISIONS.md` 7.8.1 to
 7.8.10), which are the owner's to read and to overturn. The first to read:
 
 - **7.8.2: each other bank's spending follows its own efficiency**, its budget tied to its earnings (14 §4.4): a spending posture closes 1/18
@@ -597,7 +629,11 @@ reasons, or because a step could not run, is listed here until it is done.
   2026-12-07; `OWNER_DECISIONS.md` W12). The reference images in
   `denovo/apps/web/e2e/snapshots/` were taken with Edge on Windows and are compared only there,
   so a cloud session cannot retake them. Delete the files there, run
-  `pnpm --filter @denovo/web e2e:update` and look at the new images. Phase 7 stage 8 changed no screen: a game in the county markets differs
+  `pnpm --filter @denovo/web e2e:update` and look at the new images. Phase 7 stage 9 changed two screens a little: Delegation has five more
+  rows and the Balanced style's note names marketing, fees, compliance, staffing, technology and the branch network; Deposits > Fees says who
+  sets fees in the mode in force, and Products and rates under a department head that fees are an area of their own. The change list has words
+  for the new lines (office actions among them, told under the branch network), Home for two more alerts, and the figures of every game in the
+  Balanced or the Chair's style move from 2031 (the Chair's from its first months). Phase 7 stage 8 changed no screen: a game in the county markets differs
   in the other banks' figures (their costs follow their size and earnings, and fewer of them fail), and the default game's a little ($379.9M
   at ten years, against $382.0M). Phase 7 stage 7 changed no screen but two words: Network's planner says
   an office's fit-out is paid at once and depreciated; Home's opening cash is less by the first branch's fit-out, capitalized; the

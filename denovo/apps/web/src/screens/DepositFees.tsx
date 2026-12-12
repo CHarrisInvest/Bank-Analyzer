@@ -23,6 +23,14 @@ function customers(satisfaction: number, appeal: number): string {
   return parts.length === 0 ? 'As at the market’s charges' : parts.join(', ').replace(/^./, (first) => first.toUpperCase());
 }
 
+/** Who sets fees, in a sentence: nothing where they are yours by hand. */
+function feeRule(decisions: DecisionsView): string | null {
+  const rule = decisions.policies.fees;
+  if (decisions.modes.fees === 'policy') return `Your policy keeps the fees you set, and takes a kind of account a level lower each quarter its customers’ satisfaction stands under ${String(rule.rule.floor)}, giving it back once they stand ${String(rule.recover)} points over it.`;
+  if (decisions.modes.fees === 'delegated') return `The department head keeps fees at the ${rule.house.preset} level a bank like yours opens at, buys no digital feature, and tells you when customers’ satisfaction nears ${String(rule.house.floor)}.`;
+  return null;
+}
+
 function Editor({ view, decisions }: { readonly view: DepositsView; readonly decisions: DecisionsView }) {
   const [draft, setDraft, reset] = useDraft(EMPTY);
   const { fees } = view;
@@ -47,7 +55,7 @@ function Editor({ view, decisions }: { readonly view: DepositsView; readonly dec
           <Figure label="Net" value={formatMoney(fees.netLastMonth)} />
         </Figures>
       </Panel>
-      <RuleStatus>{decisions.modes.depositPricing !== 'manual' ? 'Deposit rates follow your policy or the head of deposits. Fees are yours to set in every mode: no rule moves them.' : null}</RuleStatus>
+      <RuleStatus>{feeRule(decisions)}</RuleStatus>
       <Panel
         title="Service charges"
         flush

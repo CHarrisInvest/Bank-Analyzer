@@ -223,8 +223,9 @@ describe('what is done with an office', () => {
 
 describe('software', () => {
   it('is capitalized as it is ordered and amortized from the month it is live; a conversion stopped is written off', () => {
-    const game = played(2);
-    const plain = played(2);
+    // Technology is taken by hand in both, or a department head would keep the tier in force (2026-12-12: Phase 7 stage 9).
+    const game = played(2, (g) => engine.submitDecisions(g, { modes: { technology: 'manual' } }));
+    const plain = played(2, (g) => engine.submitDecisions(g, { modes: { technology: 'manual' } }));
     engine.submitDecisions(game, { platformTiers: { digital: 'standard' } });
     engine.advanceMonth(game);
     engine.advanceMonth(plain);
@@ -239,7 +240,7 @@ describe('software', () => {
     expect(balance(game, '1530')).toBe(0);
     expect(game.premises.assets.some((asset) => asset.kind === 'software')).toBe(false);
     // An upgrade is amortized over five years once live.
-    const upgraded = played(2);
+    const upgraded = played(2, (g) => engine.submitDecisions(g, { modes: { technology: 'manual' } }));
     engine.submitDecisions(upgraded, { upgrades: { [config.technology.upgrades[0]?.id ?? '']: true } });
     engine.advance(upgraded, { target: { months: (config.technology.upgrades[0]?.months ?? 1) + 1 }, stopOn: [] });
     const asset = upgraded.premises.assets.find((entry) => entry.kind === 'software');

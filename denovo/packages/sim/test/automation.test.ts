@@ -115,7 +115,7 @@ describe('automated pricing', () => {
     // Back inside the band it eases to nothing; taken back by hand it is dropped at once.
     expect(Math.abs(stepAutomation(catalog, policy, at, 0.4).depositPremium)).toBeLessThan(Math.abs(at.depositPremium));
     const byHand = settingsWith(() => undefined, 'handsOn');
-    expect(stepAutomation(catalog, byHand, at, 0.7)).toEqual({ depositPremium: 0, loanPosture: 0, standards: [], tierSqueeze: [], floorMoves: [], mortgageTrigger: 0, allowanceOverlay: 0, standardsHeld: [] });
+    expect(stepAutomation(catalog, byHand, at, 0.7)).toEqual({ depositPremium: 0, loanPosture: 0, standards: [], tierSqueeze: [], floorMoves: [], mortgageTrigger: 0, allowanceOverlay: 0, standardsHeld: [], feeCuts: [], marketingCut: 0, marketingTilt: [], staffingLean: 0 });
     expect(stepAutomation(catalog, policy, NO_AUTOMATION, null)).toMatchObject({ depositPremium: 0, loanPosture: 0 });
   });
 
@@ -387,6 +387,8 @@ describe('a bank in the county markets, priced by policy', () => {
     const game = among.newGame({ ...founded, style });
     // Games of pricing alone, which their de novo plan's band on growth would hold (2026-12-08: Phase 6 stage 4).
     game.plan = null;
+    // The Chair's marketing is run by policy, as the Balanced style runs it: a department head also moves spend between what it markets (2026-12-12: Phase 7 stage 9), which this test of pricing leaves out.
+    if (style === 'chair') among.submitDecisions(game, { modes: { marketing: 'policy' } });
     // Three loan offices in large counties at once: far more borrowers than a new bank can fund.
     among.submitDecisions(game, { offices: [{ county: 0, kind: 'lpo' }, { county: 2, kind: 'lpo' }, { county: 2, kind: 'lpo' }] });
     const alerts = new Set<string>();
@@ -424,6 +426,7 @@ describe('a bank in the county markets, priced by policy', () => {
     // A department head with the house band does as the policy does at its defaults.
     // Only a department head keeps a record of the credit tiers it gives up for want of capacity, and it has given up none.
     expect(delegated.automation.tierSqueeze).toEqual(among.catalog.families.map(() => 0));
-    expect(among.hash({ ...delegated, settings: byPolicy.settings, decisions: byPolicy.decisions, changes: byPolicy.changes, automation: { ...delegated.automation, tierSqueeze: [] } })).toBe(among.hash(byPolicy));
+    // Only a fee policy keeps a record of how far it has cut fees (none here), where a department head keeps the house's preset and none (2026-12-12: Phase 7 stage 9).
+    expect(among.hash({ ...delegated, settings: byPolicy.settings, decisions: byPolicy.decisions, changes: byPolicy.changes, automation: { ...delegated.automation, tierSqueeze: [], feeCuts: byPolicy.automation.feeCuts } })).toBe(among.hash(byPolicy));
   });
 });

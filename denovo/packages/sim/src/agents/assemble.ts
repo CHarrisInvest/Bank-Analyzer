@@ -34,6 +34,11 @@ import { postureShift, type SurveyRange } from './deposit-policy';
 import { fundingCalls, NO_FUNDING_CALLS, publicFundsBidding, type FundingCalls, type FundingRule, type FundingSignals } from './funding-policy';
 import { hedgeCall, NO_HEDGE_CALL, type HedgeCall, type RateRiskRule, type RateRiskSignals } from './rate-risk-policy';
 import type { ComplianceSignals } from './compliance-policy';
+import { stepFeeCuts, type FeeRule, type FeeSignals } from './fee-policy';
+import { stepMarketingShare, stepMarketingTilt, type MarketingRule, type MarketingSignals } from './marketing-policy';
+import type { NetworkSignals } from './network-policy';
+import { losingMoney, type StaffingSignals } from './staffing-policy';
+import type { TechnologySignals } from './technology-policy';
 import { bandGap, moveToward, postureWanted, premiumWanted, type Band } from './funding-rule';
 import { squeezedLimit, standardsLevel, stepFloorMoves, stepHeld, stepSqueeze, stepStandards } from './lending-policy';
 
@@ -55,9 +60,17 @@ export interface Automation {
   allowanceOverlay: number;
   /** By kind of loan: the whole levels its credit standards are tightened by, which is `standards` in force. */
   standardsHeld: number[];
+  /** By family of accounts (`customers/fees.json`): how many presets under the player's own schedule a fee policy runs its fees, for customers' satisfaction; empty where fees are not run by a policy. */
+  feeCuts: number[];
+  /** The share of the marketing budget set that the ceiling on payback takes away, before it is put in steps (0: all of it spent). */
+  marketingCut: number;
+  /** By marketing target: a department head's weight on it against the emphasis's, before it is put in steps; empty where marketing is not delegated (every target at 1). */
+  marketingTilt: number[];
+  /** 1 where the staffing rule runs every function but lending lean, as its last quarterly review found the bank losing money; 0 otherwise, and by hand. */
+  staffingLean: number;
 }
 
-export const NO_AUTOMATION: Readonly<Automation> = { depositPremium: 0, loanPosture: 0, standards: [], tierSqueeze: [], floorMoves: [], mortgageTrigger: 0, allowanceOverlay: 0, standardsHeld: [] };
+export const NO_AUTOMATION: Readonly<Automation> = { depositPremium: 0, loanPosture: 0, standards: [], tierSqueeze: [], floorMoves: [], mortgageTrigger: 0, allowanceOverlay: 0, standardsHeld: [], feeCuts: [], marketingCut: 0, marketingTilt: [], staffingLean: 0 };
 
 /**
  * What the policies of lending and credit turn on: figures of the bank as last month left it
@@ -90,6 +103,12 @@ export interface PolicySignals {
   readonly compliance?: ComplianceSignals | null;
   /** How far the bank could grow before each of its own capital targets binds, cents (below zero: how far it stands under), on its capital as last measured; absent or null before it is first measured. */
   readonly capitalRoom?: Readonly<Record<CapitalTarget, number>> | null;
+  /** What the rules of Phase 7's areas read (26 §2): each absent or null where its area is run by hand. */
+  readonly staffing?: StaffingSignals | null;
+  readonly fees?: FeeSignals | null;
+  readonly marketing?: MarketingSignals | null;
+  readonly network?: NetworkSignals | null;
+  readonly technology?: TechnologySignals | null;
 }
 
 /**
@@ -127,6 +146,16 @@ export function mortgageRuleOf(catalog: Catalog, mode: ControlMode, settings: Pl
 export function allowanceRuleOf(catalog: Catalog, mode: ControlMode, settings: PlayerSettings) {
   const { rules } = catalog.config.policies.allowance;
   return (rules[mode === 'policy' ? settings.allowancePolicy.rule : catalog.policy.allowanceRule] ?? rules[catalog.policy.allowanceRule]) as (typeof rules)[number];
+}
+
+/** The floor on satisfaction fees are held to: the player's in Policy, the house's when Delegated. */
+export function feeRuleOf(catalog: Catalog, mode: ControlMode, settings: PlayerSettings): FeeRule {
+  return mode === 'policy' ? settings.feePolicy : catalog.config.policies.fees.house;
+}
+
+/** The ceiling on what a customer costs to win at the margin: the player's in Policy, the house's when Delegated. */
+export function marketingRuleOf(catalog: Catalog, mode: ControlMode, settings: PlayerSettings): MarketingRule {
+  return mode === 'policy' ? settings.marketingPolicy : catalog.config.policies.marketing.house;
 }
 
 /**
@@ -170,6 +199,12 @@ export function stepAutomation(catalog: Catalog, settings: PlayerSettings, autom
     // The allowance's rule is applied every so many months (26 §2: each quarter).
     allowanceOverlay: allowance === 'manual' ? 0 : signals && signals.month % policy.allowance.everyMonths === 0 ? allowanceOverlay(policy.allowance, rule, signals.delinquencyAll) : automation.allowanceOverlay,
     standardsHeld: standards.map((carried, f) => stepHeld(automation.standardsHeld[f] ?? 0, carried, policy.lending.hysteresis)),
+    // Fees under a policy are reviewed against its floor each quarter; a department head keeps its preset and only flags.
+    feeCuts: settings.modes.fees !== 'policy' ? [] : signals?.fees && signals.month % policy.fees.everyMonths === 0 ? stepFeeCuts(catalog, settings.feePolicy, automation.feeCuts, signals.fees, signals.fees.cheaper) : catalog.config.fees.families.map((_, f) => automation.feeCuts[f] ?? 0),
+    marketingCut: settings.modes.marketing === 'manual' ? 0 : signals ? 1 - stepMarketingShare(policy.marketing, marketingRuleOf(catalog, settings.modes.marketing, settings), 1 - automation.marketingCut, signals.marketing ?? null) : automation.marketingCut,
+    marketingTilt: settings.modes.marketing !== 'delegated' ? [] : signals ? stepMarketingTilt(policy.marketing, automation.marketingTilt, signals.marketing ?? null) : [...automation.marketingTilt],
+    // The staffing rule reviews the bank each quarter: a year's income near nothing does not move the postures month by month.
+    staffingLean: settings.modes.staffing === 'manual' ? 0 : signals?.staffing && signals.month % policy.staffing.everyMonths === 0 ? (losingMoney(settings.modes.staffing === 'policy' ? settings.staffingPolicy : policy.staffing.house, signals.staffing) ? 1 : 0) : automation.staffingLean,
   };
 }
 

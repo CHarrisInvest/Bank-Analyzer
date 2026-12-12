@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "startDate": "2026-07-01",
   "dataAsOf": "2026-06-30",
   "budgets": {
@@ -9,7 +9,10 @@
     "previewMonths": 12,
     "previewMs": 300,
     "saveBytes": 40000000,
-    "source": "01_architecture.md \u00a76 and \u00a78; 23_roadmap.md Phases 2 and 3: a month of the full industry within 1.5 seconds, a 24-month forecast within 150 ms, a preview of a change (two 12-month forecasts) within 300 ms, and a save of ten years of play within 40 MB. `pnpm sim:run --budgets` measures a game against them."
+    "stageAllowance": 1.5,
+    "stageRuns": 5,
+    "acceptanceRuns": 15,
+    "source": "01_architecture.md \u00a76 and \u00a78; 23_roadmap.md Phases 2 and 3: a month of the full industry within 1.5 seconds, a 24-month forecast within 150 ms, a preview of a change (two 12-month forecasts) within 300 ms, and a save of ten years of play within 40 MB. `pnpm sim:run --budgets` measures a game against them. How they are held (the owner, 2026-12-12): a timed figure on one machine moves by a quarter between runs, and GitHub's runners run at half a cloud session's pace, so a stage is held to one and a half times each timed budget (a gross slowdown, or a regression against the commit before measured alone, fails it) and a phase's acceptance to the budget itself, each figure the middle of fifteen runs; the save, measured exactly, is held to its budget at every stage."
   },
   "profit": {
     "byMonth": 36,

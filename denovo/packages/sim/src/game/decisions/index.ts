@@ -136,9 +136,16 @@ export function startFromLastDecided(catalog: Catalog, before: PlayerSettings, s
  */
 export function assembleDecisions(catalog: Catalog, settings: PlayerSettings, rates: MarketRates, month: number, survey: Readonly<Record<string, number>> | null = null, automation: Readonly<Automation> = NO_AUTOMATION, loans: readonly RuledLoan[] = [], wellCapitalized = true, more: DecideInputs = {}): PlayerDecisions {
   const decisions: Partial<PlayerDecisions> = { month };
-  const context = { catalog, settings, rates, month, survey, automation, loans, wellCapitalized, prevailingRates: more.prevailingRates === true, surveyRange: more.surveyRange ?? null, funding: more.funding ?? null, rateRisk: more.rateRisk ?? null, compliance: more.compliance ?? null, ratio: more.ratio ?? null };
+  const context = { catalog, settings, rates, month, survey, automation, loans, wellCapitalized, prevailingRates: more.prevailingRates === true, surveyRange: more.surveyRange ?? null, funding: more.funding ?? null, rateRisk: more.rateRisk ?? null, compliance: more.compliance ?? null, ratio: more.ratio ?? null, model: more.model ?? null, staffing: more.staffing ?? null, fees: more.fees ?? null, marketing: more.marketing ?? null, network: more.network ?? null, technology: more.technology ?? null };
   for (const set of SETS) Object.assign(decisions, set.decide(context));
   return laidOut(decisions as PlayerDecisions, DECISIONS_AS_SAVED);
+}
+
+/** The decisions of Phase 7's areas alone (staffing, fees and features, marketing, the branch network, technology and the back office), as the month would take them: what their read models show in force. */
+export type OperationsDecisions = StaffingDecisions & FeeDecisions & MarketingDecisions & PremisesDecisions & TechnologyDecisions & BackOfficeDecisions;
+export function decideOperations(catalog: Catalog, settings: PlayerSettings, rates: MarketRates, month: number, automation: Readonly<Automation>, more: DecideInputs = {}): OperationsDecisions {
+  const context = { catalog, settings, rates, month, survey: null, automation, loans: [], wellCapitalized: true, prevailingRates: false, surveyRange: null, funding: null, rateRisk: null, compliance: null, ratio: null, model: more.model ?? null, staffing: more.staffing ?? null, fees: more.fees ?? null, marketing: more.marketing ?? null, network: more.network ?? null, technology: more.technology ?? null };
+  return { ...staffingControls.decide(context), ...feeControls.decide(context), ...marketingControls.decide(context), ...premisesControls.decide(context), ...technologyControls.decide(context), ...backOfficeControls.decide(context) };
 }
 
 /** Once a month's decisions are locked: what was queued for it is emptied, and the settings keep what a set has them keep. */
@@ -175,6 +182,9 @@ export function diffDecisions(catalog: Catalog, previous: PlayerDecisions | null
       if (from === to) return;
       const charge = tookCharge(area);
       changes.push({ month, area, mode: charge ? modes[area] : 'manual', kind: 'setting', control, from, to, unit, ...(charge ? { reason: { code: 'tookCharge' as const } } : {}) });
+    },
+    own(area, control, from, to, unit) {
+      if (from !== to) changes.push({ month, area, mode: 'manual', kind: 'setting', control, from, to, unit });
     },
   };
   for (const set of SETS) set.changes?.(context);

@@ -47,7 +47,9 @@
  * level: none, standard, thorough), --credit (a line each year on loans that are late, on modified
  * terms or in foreclosure, property held and what was charged off, and their averages at the
  * end), --budgets (times a forecast and a preview of a change on the game as it ends, and stops
- * with an error if either, the pace of a month or the size of its save is over its budget),
+ * with an error if either or the pace of a month is over its budget times game.json's stage
+ * allowance, or the size of its save over its budget; with --strict, as at a phase's acceptance,
+ * each timed figure over more runs and held to the budget itself),
  * --profit (stops with an error unless the bank earns a profit in the quarter that ends in the
  * month game.json names, the 36th; the quarter's net income is printed whenever it is played),
  * --deposits (a line each year on whose the bank's deposits are and what of them is uninsured, and
@@ -205,11 +207,12 @@ const USAGE = [
   '--patch (a change to the settings before the first month, as JSON, e.g.',
   '\'{"modes":{"loanPricing":"delegated"},"lendingPolicy":{"returnFloor":0.1}}\' or',
   '\'{"depositPolicy":{"posture":{"savings":"top"}},"rateRiskPolicy":{"hedgeBand":{"high":0.5}}}\'), --digest (where',
-  'the treasury\'s policies, the growth gate and the compliance rule stand at the end, and a count of what the policies and department heads',
+  'the treasury\'s policies, the growth gate, the compliance rule and the rules of staffing, fees, marketing, the branch network and technology stand at the end, and a count of what the policies and department heads',
   'changed, by area and reason), --credit (a',
   'line each year on late and modified loans, property held and charge-offs, and their averages',
   'at the end), --budgets (times a forecast and a preview on the game as it ends; an error if',
-  'either, a month or the save is over its budget in game.json), --profit (an error unless the bank',
+  'either or a month is over its budget in game.json times the stage allowance, or the save over its',
+  'budget; --strict holds them to the budgets themselves, as at a phase\'s acceptance), --profit (an error unless the bank',
   'earns a profit in the quarter ending in the month game.json names), --deposits (a line each year on',
   'whose the deposits are and what is uninsured, fees and what is raised in Treasury, and deposits',
   'by product at the end), --offer and --drop (deposit products to add and to stop offering, by',
@@ -309,6 +312,7 @@ const { values: args } = parseArgs({
     lenders: { type: 'string' },
     credit: { type: 'boolean', default: false },
     budgets: { type: 'boolean', default: false },
+    strict: { type: 'boolean', default: false },
     profit: { type: 'boolean', default: false },
     regulation: { type: 'boolean', default: false },
     deposits: { type: 'boolean', default: false },
@@ -483,14 +487,15 @@ if (args.posture !== undefined || args.freeze || args.lenders !== undefined) {
     const [family, count] = entry.split(':');
     lenders[family as string] = Number(count);
   }
-  const result = engine.submitDecisions(state, { staffing: { ...(Object.keys(postures).length > 0 ? { postures } : {}), ...(args.freeze ? { hiringFreeze: true } : {}), ...(Object.keys(lenders).length > 0 ? { lenders } : {}) } } as never);
+  // Staffing named here is set by hand: the bank's style would leave it to a department head (Phase 7 stage 9).
+  const result = engine.submitDecisions(state, { modes: { staffing: 'manual' }, staffing: { ...(Object.keys(postures).length > 0 ? { postures } : {}), ...(args.freeze ? { hiringFreeze: true } : {}), ...(Object.keys(lenders).length > 0 ? { lenders } : {}) } } as never);
   if (!result.ok) fail(`staffing refused: ${result.issues.map((issue) => `${issue.control} ${issue.code}`).join(', ')}`);
 }
 // The back office: the functions named are run in-house, the rest bought.
 if (args['back-office'] !== undefined) {
   const named = args['back-office'].split(',').map((id) => id.trim()).filter((id) => id !== '');
   for (const id of named) if (!(BACK_OFFICE_FUNCTIONS as readonly string[]).includes(id)) fail(`--back-office names "${id}"; the functions are ${BACK_OFFICE_FUNCTIONS.join(', ')}`);
-  const result = engine.submitDecisions(state, { backOffice: Object.fromEntries(named.map((id) => [id, 'inHouse'])) });
+  const result = engine.submitDecisions(state, { modes: { technology: 'manual' }, backOffice: Object.fromEntries(named.map((id) => [id, 'inHouse'])) });
   if (!result.ok) fail(`the back office was refused: ${result.issues.map((issue) => `${issue.control} ${issue.code}`).join(', ')}`);
 }
 // Technology: platforms on another tier, and upgrades ordered, from the first month.
@@ -502,7 +507,8 @@ if (args.tiers !== undefined || args.upgrades !== undefined) {
     tiers[platform] = tier;
   }
   const upgrades = (args.upgrades ?? '').split(',').map((id) => id.trim()).filter((id) => id !== '');
-  const result = engine.submitDecisions(state, { platformTiers: tiers, upgrades: Object.fromEntries(upgrades.map((id) => [id, true])) } as never);
+  // Set by hand, as the back office named is: a department head would keep the tiers in force and order by size.
+  const result = engine.submitDecisions(state, { modes: { technology: 'manual' }, platformTiers: tiers, upgrades: Object.fromEntries(upgrades.map((id) => [id, true])) } as never);
   if (!result.ok) fail(`the technology was refused: ${result.issues.map((issue) => `${issue.control} ${issue.code}`).join(', ')}`);
 }
 if (args.program !== undefined || args.dispose !== undefined) {
@@ -535,15 +541,15 @@ if (args.patch !== undefined) {
   const result = engine.submitDecisions(state, patch as Parameters<typeof engine.submitDecisions>[1]);
   if (!result.ok) refused('the patch was', result);
 }
-// Fees and what is raised in Treasury are the player's own in every style.
+// Fees and features named here are set by hand: a policy would cut them under its floor on satisfaction, a department head keep the house's preset (Phase 7 stage 9).
 if (args.fees !== undefined) {
   // A preset for every family, or controls by family as JSON.
   const asked = args.fees.trim();
-  const patch = asked.startsWith('{') ? { feeSchedules: JSON.parse(asked) as Record<string, Record<string, number | string>> } : { feeLevels: Object.fromEntries(bankConfig.fees.families.map((family) => [family.id, asked])) };
+  const patch = { modes: { fees: 'manual' as const }, ...(asked.startsWith('{') ? { feeSchedules: JSON.parse(asked) as Record<string, Record<string, number | string>> } : { feeLevels: Object.fromEntries(bankConfig.fees.families.map((family) => [family.id, asked])) }) };
   const result = engine.submitDecisions(state, patch as Parameters<typeof engine.submitDecisions>[1]);
   if (!result.ok) refused('the fees were', result);
 }
-// Marketing is the player's own in every style until Phase 7 stage 9.
+// Marketing named here is set by hand: a policy would hold its budget to the ceiling on payback, a department head run the house's (Phase 7 stage 9).
 {
   const change: { mode?: 'simple' | 'advanced'; budget?: number; emphasis?: string; focus?: number[]; lines?: unknown[] } = {};
   if (args.budget !== undefined) change.budget = atLeast('budget', args.budget, 0);
@@ -564,12 +570,12 @@ if (args.fees !== undefined) {
     change.mode = 'advanced';
   }
   if (Object.keys(change).length > 0) {
-    const result = engine.submitDecisions(state, { marketing: change } as Parameters<typeof engine.submitDecisions>[1]);
+    const result = engine.submitDecisions(state, { modes: { marketing: 'manual' }, marketing: change } as Parameters<typeof engine.submitDecisions>[1]);
     if (!result.ok) refused('the marketing was', result);
   }
 }
 if (args.features !== undefined) {
-  const result = engine.submitDecisions(state, { features: Object.fromEntries(args.features.split(',').filter((id) => id !== '').map((id) => [id.trim(), true])) });
+  const result = engine.submitDecisions(state, { modes: { fees: 'manual' }, features: Object.fromEntries(args.features.split(',').filter((id) => id !== '').map((id) => [id.trim(), true])) });
   if (!result.ok) refused('the features were', result);
 }
 {
@@ -725,7 +731,8 @@ const headOfficeOrders: { readonly after: number; readonly order: HeadOfficeOrde
     return { after: Number(found[3]), order: { tenure: found[1] as Tenure, seats: Number(found[2]) } };
   });
 if (args['head-office'] !== undefined) {
-  const result = engine.submitDecisions(state, { headOffice: args['head-office'] as HeadOfficeGrowth });
+  // Set by hand: a department head grows the head office by lease (Phase 7 stage 9).
+  const result = engine.submitDecisions(state, { modes: { branchNetwork: 'manual' }, headOffice: args['head-office'] as HeadOfficeGrowth });
   if (!result.ok) fail(`--head-office takes lease or hold, got "${args['head-office']}"`);
 }
 
@@ -1396,6 +1403,17 @@ if (args.digest) {
   const c = policies.compliance;
   const raised = Object.entries(c.programs).filter(([, program]) => program.call !== 'none');
   console.log(`  Compliance (${modes.compliance}): ${c.inForce ? `the rule ${c.inForce.restorePrograms ? 'restores' : 'does not restore'} a program under the standard, ${c.inForce.coverPartners ? 'covers' : 'does not cover'} lending through partners, to at most ${c.inForce.most}` : 'run by hand'}. Programs: ${Object.entries(c.programs).map(([id, program]) => `${id} ${program.inForce.toFixed(2)} (standing ${program.strength.toFixed(2)})`).join(', ')}${raised.length > 0 ? `; raised: ${raised.map(([id, program]) => `${id} (${program.call})`).join(', ')}` : ''}.`);
+  // Phase 7's areas (26 §2): staffing, fees, marketing, the branch network, technology and the back office.
+  const st = policies.staffing;
+  console.log(`  Staffing (${modes.staffing}): ${st.inForce ? `${st.inForce.leanWhileLosing ? 'every function but lending runs lean while the bank loses money past its de novo period' : 'no rule on losses'}; now ${st.lean ? 'lean' : 'at its postures'}` : 'run by hand'} (the last year ${st.yearIncome === null ? '-' : m(st.yearIncome)}). Postures in force: ${Object.entries(st.postures).map(([id, entry]) => `${id} ${entry.inForce}`).join(', ')}.`);
+  const fe = policies.fees;
+  console.log(`  Fees (${modes.fees}): ${fe.inForce ? `a floor of ${fe.inForce.floor} on satisfaction, reviewed every ${fe.everyMonths} months (next in ${fe.nextReviewInMonths})` : 'run by hand'}; ${Object.entries(fe.families).map(([id, family]) => `${id} ${family.inForce} (own ${family.own}, cut ${family.cut}; ${family.score} ${family.standing.toFixed(1)})`).join(', ')}.`);
+  const mk = policies.marketing;
+  console.log(`  Marketing (${modes.marketing}): ${mk.inForce ? `a ceiling of ${mk.inForce.paybackCeiling} months on payback at the margin, last month ${mk.payback === null ? '-' : `${mk.payback.toFixed(1)} months`}` : 'run by hand'}; budget ${pct(mk.budget.inForce, 3)} of assets (own ${pct(mk.budget.own, 3)}, ${pct(mk.budget.share)} of the budget set); weights ${Object.entries(mk.weights).filter(([, weight]) => weight !== 1).map(([target, weight]) => `${target} x${weight.toFixed(2)}`).join(', ') || 'as the emphasis'}${mk.refreshes.length > 0 ? `; would refresh ${mk.refreshes.join(', ')}` : ''}.`);
+  const nw = policies.branchNetwork;
+  console.log(`  Branch network (${modes.branchNetwork}): ${nw.inForce ? `branches open ${nw.openMonths} months flagged under $${(nw.inForce.minimumContribution / 1e3).toFixed(0)}K a year, every ${nw.everyMonths} months; offices remodelled under ${pct(nw.inForce.remodelAt)} of new${nw.remodels.length > 0 ? ` (would remodel ${nw.remodels.join(', ')})` : ''}` : 'run by hand'}; the head office grows by ${nw.headOffice.inForce === 'lease' ? 'lease' : 'nothing (held)'}.`);
+  const te = policies.technology;
+  console.log(`  Technology (${modes.technology}): ${te.inForce ? `refresh ${te.inForce.refresh}, sourcing ${te.inForce.sourcing}${te.refreshes.length > 0 ? `; would refresh ${te.refreshes.join(', ')}` : ''}${te.order ? `; would order ${te.order.kind === 'tier' ? `${te.order.platform} on ${te.order.tier}` : te.order.upgrade} (past $${(te.order.size / 1e6).toFixed(0)}M)` : ''}` : 'run by hand'}; assets $${(te.assets / 1e6).toFixed(1)}M of the opening's dollars; back office ${Object.entries(te.backOffice).map(([fn, entry]) => `${fn} ${entry.inForce} (in-house ${entry.inHouse.toFixed(2)} against ${entry.vendor.toFixed(2)})`).join(', ')}.`);
   console.log('Done by policies and department heads, by area, control and reason (times):');
   for (const [key, count] of [...digest.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) console.log(`  ${key}: ${count}`);
 }
@@ -1420,12 +1438,16 @@ if (profitQuarter.months === 3 || args.profit) {
 }
 if (args.budgets) {
   // The game as it ends, against the budgets of game.json: a forecast, a preview of a change as the app makes one, a month and the save.
+  // At a stage each timed figure is held to its budget times the stage's allowance; with --strict (a phase's acceptance) to the budget itself, over more runs (the owner, 2026-12-12). The save is held to its budget either way.
   const { budgets } = gameConfig;
+  const strict = args.strict;
+  const allowance = strict ? 1 : budgets.stageAllowance;
+  const runs = strict ? budgets.acceptanceRuns : budgets.stageRuns;
   const middle = (times: number[]): number => [...times].sort((a, b) => a - b)[Math.floor(times.length / 2)] as number;
   const timed = (run: () => void): number => {
     run();
     const times: number[] = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < runs; i++) {
       const began = performance.now();
       run();
       times.push(performance.now() - began);
@@ -1433,15 +1455,16 @@ if (args.budgets) {
     return middle(times);
   };
   const over: string[] = [];
-  const line = (what: string, measured: number, budget: number, unit: string, digits: number) => {
-    console.log(`  ${what.padEnd(58)}${measured.toFixed(digits).padStart(8)} ${unit}   budget ${budget.toFixed(digits)} ${unit}${measured > budget ? '   OVER' : ''}`);
-    if (measured > budget) over.push(what);
+  const line = (what: string, measured: number, budget: number, unit: string, digits: number, held = budget) => {
+    const ceiling = held !== budget ? `, held to ${held.toFixed(digits)} ${unit} at a stage` : '';
+    console.log(`  ${what.padEnd(58)}${measured.toFixed(digits).padStart(8)} ${unit}   budget ${budget.toFixed(digits)} ${unit}${ceiling}${measured > held ? '   OVER' : ''}`);
+    if (measured > held) over.push(what);
   };
-  console.log('Budgets (game.json), on the game as it ends:');
-  line('A month, every bank and county market', elapsed / ran, budgets.monthMs, 'ms', 0);
+  console.log(`Budgets (game.json), on the game as it ends, ${strict ? `as at a phase's acceptance: each timed figure the middle of ${runs} runs` : `as at a stage: each timed figure the middle of ${runs} runs, held to ${budgets.stageAllowance} times its budget`}:`);
+  line('A month, every bank and county market', elapsed / ran, budgets.monthMs, 'ms', 0, budgets.monthMs * allowance);
   if (state.status === 'active') {
     const months = state.macro ? Math.min(budgets.forecastMonths, outlookConfig.pathMonths) : budgets.forecastMonths;
-    line(`A forecast of ${months} months`, timed(() => engine.forecast(state, { months })), budgets.forecastMs, 'ms', 0);
+    line(`A forecast of ${months} months`, timed(() => engine.forecast(state, { months })), budgets.forecastMs, 'ms', 0, budgets.forecastMs * allowance);
     // What the app does when a control moves: a copy of the game with the change, and a forecast of each (apps/web engine/host.ts, previewImpact).
     const other = policiesConfig.lending.appetites.find((_, at) => at !== state.settings.lendingPolicy.appetite)?.id ?? '';
     const held = engine.forecastState(state);
@@ -1450,7 +1473,7 @@ if (args.budgets) {
       if (!engine.submitDecisions(copy, { lendingPolicy: { appetite: other } }).ok) fail('the change to preview was refused');
       engine.project(held, budgets.previewMonths);
       engine.project(copy, budgets.previewMonths);
-    }), budgets.previewMs, 'ms', 0);
+    }), budgets.previewMs, 'ms', 0, budgets.previewMs * allowance);
   } else {
     console.log('  The bank has failed: there is nothing to forecast.');
   }

@@ -175,7 +175,7 @@ describe('premises and vendors in a game', () => {
     expect(engine.submitDecisions(brought, { backOffice: { internalAudit: 'inHouse' } }).ok).toBe(true);
     const turn = engine.advanceMonth(brought);
     engine.advanceMonth(bought);
-    expect(turn.changes.filter((change) => change.control.startsWith('backOffice.')).map((change) => [change.control, change.from, change.to, change.area])).toEqual([['backOffice.internalAudit', 'outsourced', 'inHouse', 'corporate']]);
+    expect(turn.changes.filter((change) => change.control.startsWith('backOffice.')).map((change) => [change.control, change.from, change.to, change.area])).toEqual([['backOffice.internalAudit', 'outsourced', 'inHouse', 'technology']]);
     const risk = STAFFED_FUNCTIONS.indexOf('riskCompliance' satisfies StaffedFunction);
     // Its people are what the function's work is asked for, and are hired as posts fill.
     const people = inHousePeople(config, 'internalAudit', { assets: brought.staff.assets, loans: 0, employees: 0 });

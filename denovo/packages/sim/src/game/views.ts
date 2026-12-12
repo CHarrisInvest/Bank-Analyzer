@@ -13,11 +13,21 @@ import { rateAtPosition } from '../agents/deposit-policy';
 import type { FundingCalls, FundingRule, FundingSignals } from '../agents/funding-policy';
 import type { HedgeCall, RateRiskRule } from '../agents/rate-risk-policy';
 import { COMPLIANCE_CALLS, type ComplianceRule } from '../agents/compliance-policy';
+import { familyStanding, type FeeRule } from '../agents/fee-policy';
+import { marginalPayback, type MarketingRule } from '../agents/marketing-policy';
+import { officesToRemodel, type NetworkRule } from '../agents/network-policy';
+import type { StaffingRule } from '../agents/staffing-policy';
+import type { TechnologyRule } from '../agents/technology-policy';
+import { BACK_OFFICE_FUNCTIONS, MARKETING_TARGETS, PLATFORM_TIERS, PLATFORMS, SATISFACTION_SCORES, SOURCINGS, STAFF_FUNCTIONS, STAFF_POSTURES, type BackOfficeFunction, type MarketingEmphasis, type MarketingTarget, type Platform, type PlatformTier, type SatisfactionScore, type Sourcing, type StaffFunction, type StaffPosture } from '@denovo/config';
+import { presetOf } from '../bank/fees';
+import { decideOperations } from './decisions';
+import { networkRuleOf } from './decisions/premises';
+import { technologyRuleOf } from './decisions/technology';
 import { COMPLIANCE_PROGRAMS, type ComplianceProgram } from '@denovo/config';
 import { decideCompliancePrograms } from './decisions/compliance';
 import { capitalRoom } from '../bank/capital';
 import { bankConcentration } from './credit';
-import { complianceSignals } from './policy';
+import { complianceSignals, yearIncome } from './policy';
 import { FINDING } from './findings';
 import type { GrowthGate } from './decisions/lending';
 import type { WaterfallStep } from '../bank/funding';
@@ -626,6 +636,79 @@ export interface PoliciesView {
     /** The overlay and scenario weights in force for the coming month. */
     readonly inForce: AllowanceSettings;
   };
+  /** Staffing (26 §2): the player's rule, the department head's, and what the coming month runs on (null by hand). */
+  readonly staffing: {
+    readonly rule: StaffingRule;
+    readonly house: StaffingRule;
+    readonly inForce: StaffingRule | null;
+    /** By function: the player's posture and the posture in force for the coming month. */
+    readonly postures: Readonly<Record<StaffFunction, { readonly own: StaffPosture; readonly inForce: StaffPosture }>>;
+    /** Whether the coming month runs every function but lending lean, the bank having lost money; its net income over the last twelve months (cents; null before it has had twelve); whether the de novo period is over. */
+    readonly lean: boolean;
+    readonly yearIncome: number | null;
+    readonly pastPlan: boolean;
+  };
+  /** Fees and features (26 §2). */
+  readonly fees: {
+    readonly rule: FeeRule;
+    /** The department head's floor and the preset it keeps for the bank's business model. */
+    readonly house: FeeRule & { readonly preset: string };
+    readonly inForce: FeeRule | null;
+    readonly floorRange: { readonly lowest: number; readonly highest: number };
+    /** A department head flags a score this many points over the floor or under it; a policy gives fees back once a score stands this many over it. */
+    readonly atRisk: number;
+    readonly recover: number;
+    /** Fees are reviewed every so many months; the months until the next review (0: the coming month). */
+    readonly everyMonths: number;
+    readonly nextReviewInMonths: number;
+    /** By family id: the player's preset ("custom" for a schedule set control by control), the preset in force for the coming month, the lowest of the scores its customers are counted in and where it stands, and how many presets the policy has cut it. */
+    readonly families: Readonly<Record<string, { readonly own: string; readonly inForce: string; readonly score: SatisfactionScore; readonly standing: number; readonly cut: number }>>;
+  };
+  /** Marketing (26 §2). */
+  readonly marketing: {
+    readonly rule: MarketingRule;
+    readonly house: MarketingRule & { readonly budget: number; readonly emphasis: MarketingEmphasis };
+    readonly inForce: MarketingRule | null;
+    readonly ceilingRange: { readonly lowest: number; readonly highest: number };
+    /** The budget a year over assets: the player's own, and what the coming month spends; the share of the budget set it spends (1 by hand). */
+    readonly budget: { readonly own: number; readonly inForce: number; readonly share: number };
+    /** The months a customer won at the margin took to pay back what it cost, last month; null where nothing was spent, or marketing is run by hand. */
+    readonly payback: number | null;
+    /** By target: a department head's weight on it against the emphasis's for the coming month (1 but when delegated). */
+    readonly weights: Readonly<Record<MarketingTarget, number>>;
+    /** Channels whose creative a department head would refresh in the coming month. */
+    readonly refreshes: readonly string[];
+  };
+  /** The branch network (26 §2). Opening, closing, selling and moving offices and buying or building premises are the player's in every mode. */
+  readonly branchNetwork: {
+    readonly rule: NetworkRule;
+    readonly house: NetworkRule & { readonly headOffice: string };
+    readonly inForce: NetworkRule | null;
+    readonly contributionRange: { readonly lowest: number; readonly highest: number };
+    /** How the head office grows: the player's, and in force. */
+    readonly headOffice: { readonly own: string; readonly inForce: string };
+    /** The offices the rule would remodel in the coming month, by id. */
+    readonly remodels: readonly number[];
+    /** Branches are judged each so many months, once open so many. */
+    readonly everyMonths: number;
+    readonly openMonths: number;
+  };
+  /** Technology and the back office (26 §2). The core's tier is the player's in every mode. */
+  readonly technology: {
+    readonly rule: TechnologyRule;
+    readonly house: TechnologyRule;
+    readonly inForce: TechnologyRule | null;
+    readonly refreshPolicies: readonly (PolicyChoice & { readonly months: number | null })[];
+    readonly sourcings: readonly PolicyChoice[];
+    /** The platforms the rule would refresh in the coming month; what a department head would order now as the bank has grown, if anything. */
+    readonly refreshes: readonly Platform[];
+    readonly order: { readonly kind: 'tier'; readonly platform: Platform; readonly tier: PlatformTier; readonly size: number } | { readonly kind: 'upgrade'; readonly upgrade: string; readonly size: number } | null;
+    /** The bank's assets in dollars of its opening, and the sizes a department head moves a platform up a tier and buys each upgrade at. */
+    readonly assets: number;
+    readonly sizes: { readonly tiers: Readonly<Record<'digital' | 'origination', { readonly standard: number; readonly premium: number }>>; readonly upgrades: Readonly<Record<string, number>> };
+    /** By back-office function: the player's sourcing, the sourcing in force for the coming month, and how well the bank would do it in-house at its size against a vendor. */
+    readonly backOffice: Readonly<Record<BackOfficeFunction, { readonly own: Sourcing; readonly inForce: Sourcing; readonly inHouse: number; readonly vendor: number }>>;
+  };
 }
 
 /** The applications queued for the coming month, as `DecisionPatch.filings` names them. */
@@ -857,9 +940,91 @@ export function decisionsView(catalog: Catalog, state: GameState, signals?: Poli
         everyMonths: policies.allowance.everyMonths,
         inForce: decideAllowance(catalog, settings.modes.allowance, settings, automation.allowanceOverlay),
       },
+      ...operationsPolicies(catalog, state, automation, signals),
     },
   };
 }
+
+/** The read models of Phase 7's areas (26 §2): each rule, the house's, and what the coming month runs on. */
+function operationsPolicies(catalog: Catalog, state: GameState, automation: ReturnType<typeof stepAutomation>, signals: PolicySignals | undefined): Pick<PoliciesView, 'staffing' | 'fees' | 'marketing' | 'branchNetwork' | 'technology'> {
+  const { settings } = state;
+  const { modes } = settings;
+  const policies = catalog.config.policies;
+  const month = state.meta.monthIndex;
+  const decided = decideOperations(catalog, settings, state.rates, month, automation, { model: state.setup.businessModel, staffing: signals?.staffing ?? null, fees: signals?.fees ?? null, marketing: signals?.marketing ?? null, network: signals?.network ?? null, technology: signals?.technology ?? null });
+  const choice = (entry: { readonly id: string; readonly label: string; readonly what: string }): PolicyChoice => ({ id: entry.id, label: entry.label, what: entry.what });
+  const posture = (at: number | undefined): StaffPosture => STAFF_POSTURES[at ?? 1] ?? 'standard';
+  const presetName = (family: number, schedule: Parameters<typeof presetOf>[2] | undefined) => (schedule ? (catalog.config.fees.presets[presetOf(catalog, family, schedule)]?.id ?? 'custom') : 'custom');
+  const feeEvery = policies.fees.everyMonths;
+  const houseMarketing = catalog.config.marketing.budget;
+  const model = state.setup.businessModel ?? 'default';
+  const networkMode = modes.branchNetwork;
+  const order = decided.ruledTechnology;
+  const tech = signals?.technology ?? null;
+  return {
+    staffing: {
+      rule: { ...settings.staffingPolicy },
+      house: { ...policies.staffing.house },
+      inForce: modes.staffing === 'manual' ? null : modes.staffing === 'policy' ? { ...settings.staffingPolicy } : { ...policies.staffing.house },
+      postures: Object.fromEntries(STAFF_FUNCTIONS.map((id, at) => [id, { own: posture(settings.staffing.postures[at]), inForce: posture(decided.staffing.postures[at]) }])) as PoliciesView['staffing']['postures'],
+      lean: decided.staffingLean,
+      yearIncome: yearIncome(state),
+      pastPlan: month >= catalog.config.newGame.planMonths,
+    },
+    fees: {
+      rule: { ...settings.feePolicy },
+      house: { ...policies.fees.house, preset: catalog.config.fees.opening[model] },
+      inForce: modes.fees === 'manual' ? null : modes.fees === 'policy' ? { ...settings.feePolicy } : { ...policies.fees.house },
+      floorRange: { lowest: policies.fees.lowestFloor, highest: policies.fees.highestFloor },
+      atRisk: policies.fees.atRisk,
+      recover: policies.fees.recover,
+      everyMonths: feeEvery,
+      nextReviewInMonths: (feeEvery - (month % feeEvery)) % feeEvery,
+      families: Object.fromEntries(
+        catalog.config.fees.families.map((family, f) => {
+          const standing = familyStanding(catalog, f, Array.from(state.satisfaction.score));
+          return [family.id, { own: presetName(f, settings.feeSchedules[f]), inForce: presetName(f, decided.feeSchedules[f]), score: SATISFACTION_SCORES[standing?.score ?? 0] ?? 'retail', standing: standing?.value ?? 0, cut: decided.feeCuts[f] ?? 0 }];
+        }),
+      ),
+    },
+    marketing: {
+      rule: { ...settings.marketingPolicy },
+      house: { ...policies.marketing.house, budget: houseMarketing.opening[model], emphasis: houseMarketing.emphasis[model] },
+      inForce: modes.marketing === 'manual' ? null : modes.marketing === 'policy' ? { ...settings.marketingPolicy } : { ...policies.marketing.house },
+      ceilingRange: { lowest: policies.marketing.lowestCeiling, highest: policies.marketing.highestCeiling },
+      budget: { own: settings.marketing.budget, inForce: decided.marketing.budget, share: decided.marketingShare },
+      payback: (() => {
+        const payback = marginalPayback(signals?.marketing ?? null);
+        return payback !== null && Number.isFinite(payback) ? payback : null;
+      })(),
+      weights: Object.fromEntries(MARKETING_TARGETS.map((target, t) => [target, decided.marketingTilt[t] ?? 1])) as PoliciesView['marketing']['weights'],
+      refreshes: [...decided.ruledCreative],
+    },
+    branchNetwork: {
+      rule: { ...settings.networkPolicy },
+      house: { ...policies.branchNetwork.house },
+      inForce: networkMode === 'manual' ? null : networkRuleOf(catalog, networkMode, settings),
+      contributionRange: { lowest: policies.branchNetwork.lowestContribution, highest: policies.branchNetwork.highestContribution },
+      headOffice: { own: settings.headOffice, inForce: decided.headOffice },
+      remodels: networkMode === 'manual' ? [] : officesToRemodel(networkRuleOf(catalog, networkMode, settings), signals?.network ?? null, settings.officeActions.map((entry) => entry.office)),
+      everyMonths: policies.branchNetwork.everyMonths,
+      openMonths: policies.branchNetwork.openMonths,
+    },
+    technology: {
+      rule: { ...settings.technologyPolicy },
+      house: { ...policies.technology.house },
+      inForce: modes.technology === 'manual' ? null : technologyRuleOf(catalog, modes.technology, settings),
+      refreshPolicies: policies.technology.refresh.map((entry) => ({ ...choice(entry), months: entry.months })),
+      sourcings: policies.technology.sourcing.map(choice),
+      refreshes: decided.ruledRefresh.map((p) => PLATFORMS[p] ?? 'core'),
+      order: order === null ? null : order.kind === 'tier' ? { kind: 'tier', platform: PLATFORMS[order.at] ?? 'digital', tier: PLATFORM_TIERS[order.tier] ?? 'standard', size: order.size } : { kind: 'upgrade', upgrade: catalog.config.technology.upgrades[order.at]?.id ?? '', size: order.size },
+      assets: tech?.assets ?? totalAssets(catalog, state.bank.ledger.balances) / 100 / Math.max(1e-9, state.staff.prices),
+      sizes: { tiers: { digital: { ...policies.technology.tiers.digital }, origination: { ...policies.technology.tiers.origination } }, upgrades: { ...policies.technology.upgrades } },
+      backOffice: Object.fromEntries(BACK_OFFICE_FUNCTIONS.map((fn, f) => [fn, { own: SOURCINGS[settings.backOffice[f] ?? 0] ?? 'outsourced', inForce: SOURCINGS[decided.backOffice[f] ?? 0] ?? 'outsourced', inHouse: tech?.inHouse[f] ?? 0, vendor: tech?.vendor[f] ?? catalog.config.operations.backOffice[fn].outsourced.quality }])) as PoliciesView['technology']['backOffice'],
+    },
+  };
+}
+
 
 /** Year-end figures of a projection, in dollars: the business plan, and the yardstick for impact previews. */
 export interface PlanYear {

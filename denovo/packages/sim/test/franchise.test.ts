@@ -508,8 +508,8 @@ describe('a game with the bank in its home county’s markets', () => {
     const first = engine.advanceMonth(game);
     engine.advanceMonth(plain);
     expect(first.changes.filter((change) => change.control.startsWith('office.'))).toEqual([
-      { month: 0, area: 'corporate', mode: 'manual', kind: 'action', control: 'office.started.branch', to: 'Fir, CA', unit: 'text' },
-      { month: 0, area: 'corporate', mode: 'manual', kind: 'action', control: 'office.started.lpo', to: 'Maple, NV', unit: 'text' },
+      { month: 0, area: 'branchNetwork', mode: 'manual', kind: 'action', control: 'office.started.branch', to: 'Fir, CA', unit: 'text' },
+      { month: 0, area: 'branchNetwork', mode: 'manual', kind: 'action', control: 'office.started.lpo', to: 'Maple, NV', unit: 'text' },
     ]);
     // Decided, not open: the bank counts the counties as its own, with no office in them yet.
     expect(game.settings.offices).toEqual([]);
@@ -519,7 +519,7 @@ describe('a game with the bank in its home county’s markets', () => {
       { id: 1, county: FIR, kind: 'branch', tenure: 'lease', started: 0, opens: lease('branch').leadMonths, approved: -1, replaces: -1 },
       { id: 2, county: MAPLE, kind: 'lpo', tenure: 'lease', started: 0, opens: lease('lpo').leadMonths, approved: 0, replaces: -1 },
     ]);
-    expect(first.changes.filter((change) => change.control.startsWith('application.'))).toEqual([{ month: 0, area: 'corporate', mode: 'manual', kind: 'action', control: 'application.applied.branch', to: applicationsConfig.kinds.branch.months, unit: 'months' }]);
+    expect(first.changes.filter((change) => change.control.startsWith('application.'))).toEqual([{ month: 0, area: 'branchNetwork', mode: 'manual', kind: 'action', control: 'application.applied.branch', to: applicationsConfig.kinds.branch.months, unit: 'months' }]);
     // The month they are decided costs entering Nevada and preparing the branch's application; Fir is in the bank's own state. The loan office's fit-out is bought, capitalized (Phase 7 stage 7); the branch's waits for its approval.
     expect(expense(game) - expense(plain)).toBeCloseTo(newState.oneTime + applicationsConfig.kinds.branch.cost, -3);
     expect(premises(game) - premises(plain)).toBeCloseTo(lease('lpo').fitOut, 2);
@@ -533,7 +533,7 @@ describe('a game with the bank in its home county’s markets', () => {
     // The loan office opens in its third month: lending in Maple and no deposits, and it and its state cost money every month. The branch is approved, and its fit-out paid.
     const third = engine.advanceMonth(game);
     engine.advanceMonth(plain);
-    expect(third.changes.filter((change) => change.control.startsWith('office.'))).toEqual([{ month: 2, area: 'corporate', mode: 'manual', kind: 'action', control: 'office.opened.lpo', to: 'Maple, NV', unit: 'text' }]);
+    expect(third.changes.filter((change) => change.control.startsWith('office.'))).toEqual([{ month: 2, area: 'branchNetwork', mode: 'manual', kind: 'action', control: 'office.opened.lpo', to: 'Maple, NV', unit: 'text' }]);
     expect(third.changes.find((change) => change.control === 'application.granted.branch')).toMatchObject({ to: true });
     expect(third.alerts.find((alert) => alert.kind === 'approvalGranted')).toMatchObject({ ratio: 1, policy: 'branch' });
     expect(game.franchise).toMatchObject({ branches: [0, 1, 0], loanOffices: [0, 0, 1] });

@@ -716,6 +716,13 @@ describe('switching who decides, mid-game (26 §11)', () => {
     PLATFORMS.forEach((id, at) => out.set(`technology.tier.${id}`, PLATFORM_TIERS[decided.platformTiers[at] ?? 0] ?? 'basic'));
     technologyConfig.upgrades.forEach((upgrade, at) => out.set(`technology.upgrade.${upgrade.id}`, decided.upgrades[at] === true));
     out.set('headOffice.growth', decided.headOffice);
+    // Marketing's settings and the features bought.
+    out.set('marketing.mode', decided.marketing.mode);
+    out.set('marketing.budget', decided.marketing.budget);
+    out.set('marketing.emphasis', decided.marketing.emphasis);
+    out.set('marketing.focus', decided.marketing.focus.join(','));
+    out.set('marketing.lines', decided.marketing.lines.length);
+    catalog.config.fees.features.forEach((feature, i) => out.set(`feature.${feature.id}`, decided.features[i] === true));
     return out;
   };
   /** The settings that differ between two months and have no entry in the later month's change list. */
@@ -745,7 +752,8 @@ describe('switching who decides, mid-game (26 §11)', () => {
     // What is offered has its own lines; that rates were held to the cap on a bank short of capital is told by an alert.
     // What a rule of the treasury's did for the one month is told by its actions, with the reason kept beside them; that lending is held to the limits follows from who runs funding.
     // Why the compliance rule raised a program is told by the reason on its line.
-    const added = ['loanOffered', 'depositOffered', 'loanOpens', 'depositRatesCapped', 'ruledJoin', 'ruledFundingReason', 'ruledHedgeReason', 'limitsBind', 'complianceCalls'];
+    // What Phase 7's rules did beside the settings (a fee policy's cut, the budget's share and a department head's weights, the refreshes and orders they made, whether staffing ran lean and the back office was sourced by preference) is told by the reasons on their lines.
+    const added = ['loanOffered', 'depositOffered', 'loanOpens', 'depositRatesCapped', 'ruledJoin', 'ruledFundingReason', 'ruledHedgeReason', 'limitsBind', 'complianceCalls', 'feeCuts', 'marketingShare', 'marketingTilt', 'ruledCreative', 'ruledRefresh', 'ruledTechnology', 'staffingLean', 'backOfficeRuled'];
     const compared = ['modes', 'depositRates', 'depositTerms', 'feeSchedules', 'features', 'wholesale', 'loanPricingLevel', 'loanStandardsLevel', 'loanTerms', 'loanTierLimits', 'workouts', 'loanSales', 'mortgageForwardShare', 'autoInvest', 'cashTargetShareOfAssets', 'minimumCashShareOfDeposits', 'homeLoanBank', 'waterfall', 'fundingTerms', 'spareCash', 'liquidityLimits', 'investmentLimits', 'rateRiskLimits', 'depositAssumptions', 'cblrElected', 'capitalTargets', 'material', 'partners', 'allowance', 'compliancePrograms', 'communityReinvestment', 'growthGate', 'staffing', 'backOffice', 'platformTiers', 'upgrades', 'marketing', 'headOffice'];
     expect(Object.keys(game.decisions ?? {}).sort()).toEqual([...orders, ...added, ...compared].sort());
   });
@@ -772,7 +780,7 @@ describe('switching who decides, mid-game (26 §11)', () => {
 
   it('starts an area taken back by hand from what was in force', () => {
     fc.assert(
-      fc.property(anyBank, fc.constantFrom('creditAdministration', 'materialLoans', 'mortgageSales', 'allowance', 'loanPricing', 'compliance') as fc.Arbitrary<(typeof DECISION_AREAS)[number]>, fc.constantFrom('policy', 'delegated') as fc.Arbitrary<'policy' | 'delegated'>, (bank, area, mode) => {
+      fc.property(anyBank, fc.constantFrom('creditAdministration', 'materialLoans', 'mortgageSales', 'allowance', 'loanPricing', 'compliance', 'marketing', 'staffing', 'fees', 'branchNetwork', 'technology') as fc.Arbitrary<(typeof DECISION_AREAS)[number]>, fc.constantFrom('policy', 'delegated') as fc.Arbitrary<'policy' | 'delegated'>, (bank, area, mode) => {
         const game = engine.load(banks[bank]);
         expect(engine.submitDecisions(game, { modes: { [area]: mode } }).ok).toBe(true);
         engine.advance(game, { target: { months: 4 }, stopOn: [] });

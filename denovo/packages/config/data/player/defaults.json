@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "styles": {
-    "handsOn": { "depositPricing": "manual", "loanPricing": "manual", "securities": "manual", "funding": "manual", "rateRisk": "manual", "creditAdministration": "manual", "materialLoans": "manual", "mortgageSales": "manual", "allowance": "manual", "compliance": "manual" },
-    "balanced": { "depositPricing": "policy", "loanPricing": "policy", "securities": "policy", "funding": "policy", "rateRisk": "policy", "creditAdministration": "delegated", "materialLoans": "delegated", "mortgageSales": "policy", "allowance": "delegated", "compliance": "delegated" },
-    "chair": { "depositPricing": "delegated", "loanPricing": "delegated", "securities": "delegated", "funding": "delegated", "rateRisk": "delegated", "creditAdministration": "delegated", "materialLoans": "delegated", "mortgageSales": "delegated", "allowance": "delegated", "compliance": "delegated" }
+    "handsOn": { "depositPricing": "manual", "loanPricing": "manual", "securities": "manual", "funding": "manual", "rateRisk": "manual", "creditAdministration": "manual", "materialLoans": "manual", "mortgageSales": "manual", "allowance": "manual", "compliance": "manual", "marketing": "manual", "staffing": "manual", "fees": "manual", "branchNetwork": "manual", "technology": "manual" },
+    "balanced": { "depositPricing": "policy", "loanPricing": "policy", "securities": "policy", "funding": "policy", "rateRisk": "policy", "creditAdministration": "delegated", "materialLoans": "delegated", "mortgageSales": "policy", "allowance": "delegated", "compliance": "delegated", "marketing": "policy", "staffing": "delegated", "fees": "policy", "branchNetwork": "delegated", "technology": "delegated" },
+    "chair": { "depositPricing": "delegated", "loanPricing": "delegated", "securities": "delegated", "funding": "delegated", "rateRisk": "delegated", "creditAdministration": "delegated", "materialLoans": "delegated", "mortgageSales": "delegated", "allowance": "delegated", "compliance": "delegated", "marketing": "delegated", "staffing": "delegated", "fees": "delegated", "branchNetwork": "delegated", "technology": "delegated" }
   },
   "defaultStyle": "balanced",
   "depositOffsetVsMarket": 0,

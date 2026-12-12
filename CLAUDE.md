@@ -125,6 +125,18 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    one chain run and one re-pin. On the supplied data a stage plays at most six games: what a
    bank opens with, to set beside the commit before, and up to five that show what the stage
    adds.
+   **Speed is tracked at every stage and held at each phase's acceptance** (the owner,
+   2026-12-12). At a stage the chain holds a month, a forecast and a preview to one and a half
+   times their budgets in `game.json` (`stageAllowance`), and a stage that adds work to a month
+   or a forecast times the forecast against the commit before, alone and turn about (three runs
+   each of `pnpm sim:run --months 120 --budgets --strict` on one machine, §9.2): 20% slower or
+   more fails the stage, and the engine is made faster in it. At a phase's acceptance
+   `pnpm verify --acceptance` holds each timed figure to its budget itself, over fifteen runs.
+   The save is held to its budget at every stage. A budget passed is met by a faster engine:
+   never by a looser budget, nor by leaving out of a forecast what the simulation needs. No
+   unit test holds a figure near its budget. The checks of the simulation's integrity
+   (invariants, determinism, the pinned games, the calibrations, the browser tests) are hard
+   gates at every stage, as before.
 4. **A stage passes when the checks on GitHub pass for its commit**, not when the local run
    does (they run on Linux; a result that differs between machines has failed before). After
    the push, read the "De Novo checks" run for the commit: `gh run list --commit <sha>` where
@@ -310,12 +322,13 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      seconds a test of many forecasts passed on a pull request and failed on the merge of the
      same code. How long a test takes checks nothing: the engine's speed is held to its budgets
      by the chain's ten-year game.
-   - One unit test does hold a forecast to its budget (`outlook.test.ts`, "are quick enough"),
-     and GitHub's machine runs at half a cloud session's pace or less: 150 ms there is 65 ms
-     here. Before a stage that adds work to every month of a forecast is pushed, time a
-     forecast against the commit before, turn about (§9.2). What a forecast does not read it
-     does not do (`ctx.mode`; `along` in `game/loop.ts` copies no past postings), and when the
-     budget is passed the forecast is made faster: the test is not changed to pass.
+   - No unit test holds a forecast to its budget any longer (the owner, 2026-12-12, §8.3): the
+     chain's ten-year game times it alone (`--budgets`), at a stage within its allowance and at
+     acceptance strictly (`--strict`). GitHub's machine runs at half a cloud session's pace or
+     less and measures no speed. Before a stage that adds work to every month of a forecast is
+     pushed, time a forecast against the commit before, turn about (§9.2). What a forecast does
+     not read it does not do (`ctx.mode`; `along` in `game/loop.ts` copies no past postings),
+     and when a budget is passed the forecast is made faster: the budget is not changed to pass.
    - Two banks that differ by a hedge differ in cash too (a premium paid, collateral posted,
      months of settlements): a test that compares their income allows for it.
    - A bank's run score is kept in `state.runs.player` (`game/runs.ts`) and measured as the month
@@ -388,9 +401,9 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      its depositors builds its engine from `COSTLY` (`packages/sim/test/costly-config.ts`). The
      chain holds the default game to a profit in the quarter that ends in its 36th month
      (`game.json`, `profit`; `pnpm sim:run --profit`).
-   - `pnpm verify` runs the unit tests beside the calibrations, and the forecast's speed test
-     (`outlook.test.ts`) can pass its budget under that load alone: time the forecast by itself,
-     against the commit before, before taking it for a slower engine.
+   - `pnpm verify` runs the unit tests beside the calibrations: a figure timed there measures the
+     load as much as the engine. Time a forecast by itself, against the commit before, before
+     taking it for a slower engine.
    - Screens import only types from `@denovo/sim`: the engine runs in a worker, and a value imported from it
      puts the engine in the main bundle too. A word or a small helper a screen needs goes in `labels.ts` or
      `regulation.ts`; a figure, in a read model.
@@ -540,6 +553,19 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      inside `clear` after `before` is measured (`DepositVisitor.sold`). Nothing of it is kept in the state.
    - Income accounts close into retained earnings at the month's end: a test of a month's gain (a deposit premium) reads the closed
      period's `activity`, not the balance.
+   - Staffing, fees and features, marketing, the branch network, and technology and the back office are decision areas (Phase 7
+     stage 9): the Balanced style runs marketing and fees by policy and the other three by department heads. A test, or a `pnpm sim:run`,
+     that sets one of their controls by hand and means only that to happen takes the area by hand (`modes: { technology: 'manual' }`), or
+     a department head keeps the tier in force, the house's preset, standard postures. `--posture`, `--freeze`, `--lenders`,
+     `--back-office`, `--tiers`, `--upgrades`, `--fees`, `--features`, `--budget`, `--emphasis`, `--focus`, `--marketing-lines` and
+     `--head-office` do so themselves. What always asks (an office opened, closed, sold,
+     moved or converted, premises bought or built, the head office's space ordered, the core's tier, a refresh named) is the player's in
+     every mode, told under its area through `own` (mode manual).
+   - A bank losing money over the last twelve months past its business plan's months runs every function but lending lean under a
+     policy or a department head of staffing: a test of a costly bank's staff past its 36th month takes staffing by hand.
+   - The marketing rule reads nothing in a forecast or outside the county markets (`policySignals`): a forecast holds the budget's share,
+     the weights and the creative as they stand. A test that a forecast in the county markets is what the game then does takes marketing
+     by hand, or its budget may move in the game alone.
    - The other banks' costs are built in a game alone (`industry/costs.ts`, from `IndustryFundingParts.costs`), by `decide` with
      `slowing`: a replay of their past, and a month built without the costs' config, keep every bank's costs at their share of its
      assets as filed (`costs.filedRate`). A built bank's spending posture follows its efficiency over the last year, so a test that

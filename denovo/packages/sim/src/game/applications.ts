@@ -214,7 +214,7 @@ export function applicationBusy(catalog: Catalog, state: GameState, kind: Applic
 }
 
 /** The decision area each kind's lines of the change list belong to. */
-const AREA: Readonly<Record<ApplicationKind, DecisionArea | 'corporate'>> = { branch: 'corporate', guaranteedLending: 'loanPricing', homeLoanBank: 'funding', brokeredWaiver: 'funding', planAmendment: 'corporate', charter: 'corporate' };
+const AREA: Readonly<Record<ApplicationKind, DecisionArea | 'corporate'>> = { branch: 'branchNetwork', guaranteedLending: 'loanPricing', homeLoanBank: 'funding', brokeredWaiver: 'funding', planAmendment: 'corporate', charter: 'corporate' };
 
 /** The control a kind's line of the change list names: guaranteed lending keeps its approval's own (`approval.applied.sbaLender`). */
 function control(kind: ApplicationKind, what: 'applied' | 'granted' | 'refused', target: string): string {
