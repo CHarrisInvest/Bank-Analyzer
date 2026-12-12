@@ -7953,7 +7953,9 @@ The first run failed one step, the typecheck of a new test that gave two calls t
 No figure was changed after the first run. On GitHub the forecast's speed test failed (168.7 ms against 150) on a slower runner, where here a
 forecast took 2% to 3% more than the commit before's; a commit after the stage's made a forecast cheaper, bit for bit the same (no closure made
 for each cell of the delinquency kernel, the deposit terms copied by hand, the month's decisions laid out in one pass, technology's effects
-remembered while its state stands, new loans' loss rates not emptied before they are written), 4% to 5% under the commit before's.
+remembered while its state stands, new loans' loss rates not emptied before they are written), 4% to 5% under the commit before's, on Node 22 and on GitHub's Node 24 alike.
+It failed again on GitHub at 186.7 ms, on a runner slower still; the base (`94bbeb2`) had passed there an hour before. This session could not
+re-run the job (refused), so the pull request waits on the owner (`STATUS.md`).
 Nothing in the data pipeline changed. Saves are version 52. No screen was added (`CLAUDE.md` §8.11); Home has the words for three more
 alerts, the change list for technology's lines and Risk > Exams the names of two more metrics. Begun on the owner's word (2026-12-11: "Start
 stage six. Handle decisions as recommended for them").
