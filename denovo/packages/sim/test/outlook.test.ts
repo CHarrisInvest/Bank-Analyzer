@@ -276,18 +276,8 @@ describe('forecasts of the bank', () => {
     // Two fans of fifty economies each: 2,400 months of the bank, every invariant checked.
   }, 20_000);
 
-  it('are quick enough to preview a change as it is made', () => {
-    // 01_architecture.md §6: a 24-month forecast under 150 ms, an impact preview (two 12-month forecasts) under 300 ms.
-    const state = played(36);
-    engine.forecast(state, { months: 24 });
-    const started = performance.now();
-    for (let i = 0; i < 5; i++) engine.forecast(state, { months: 24 });
-    expect((performance.now() - started) / 5).toBeLessThan(150);
-    const preview = performance.now();
-    for (let i = 0; i < 5; i++) {
-      engine.forecast(state, { months: 12 });
-      engine.forecast(state, { months: 12 });
-    }
-    expect((performance.now() - preview) / 5).toBeLessThan(300);
-  });
+  // How quickly a forecast and a preview run (01_architecture.md §6: a 24-month forecast under 150 ms, a preview of a change under
+  // 300 ms) is measured alone, by the chain's ten-year game (`pnpm sim:run --budgets`, game.json's budgets), not here: a unit test
+  // runs beside the calibrations and, on GitHub, at half a cloud session's pace, and timed there measured the machine (the owner,
+  // 2026-12-12; the log, "How the work is run: speed at a stage and at acceptance").
 });

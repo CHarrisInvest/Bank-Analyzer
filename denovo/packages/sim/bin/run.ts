@@ -47,7 +47,9 @@
  * level: none, standard, thorough), --credit (a line each year on loans that are late, on modified
  * terms or in foreclosure, property held and what was charged off, and their averages at the
  * end), --budgets (times a forecast and a preview of a change on the game as it ends, and stops
- * with an error if either, the pace of a month or the size of its save is over its budget),
+ * with an error if either or the pace of a month is over its budget times game.json's stage
+ * allowance, or the size of its save over its budget; with --strict, as at a phase's acceptance,
+ * each timed figure over more runs and held to the budget itself),
  * --profit (stops with an error unless the bank earns a profit in the quarter that ends in the
  * month game.json names, the 36th; the quarter's net income is printed whenever it is played),
  * --deposits (a line each year on whose the bank's deposits are and what of them is uninsured, and
@@ -209,7 +211,8 @@ const USAGE = [
   'changed, by area and reason), --credit (a',
   'line each year on late and modified loans, property held and charge-offs, and their averages',
   'at the end), --budgets (times a forecast and a preview on the game as it ends; an error if',
-  'either, a month or the save is over its budget in game.json), --profit (an error unless the bank',
+  'either or a month is over its budget in game.json times the stage allowance, or the save over its',
+  'budget; --strict holds them to the budgets themselves, as at a phase\'s acceptance), --profit (an error unless the bank',
   'earns a profit in the quarter ending in the month game.json names), --deposits (a line each year on',
   'whose the deposits are and what is uninsured, fees and what is raised in Treasury, and deposits',
   'by product at the end), --offer and --drop (deposit products to add and to stop offering, by',
@@ -309,6 +312,7 @@ const { values: args } = parseArgs({
     lenders: { type: 'string' },
     credit: { type: 'boolean', default: false },
     budgets: { type: 'boolean', default: false },
+    strict: { type: 'boolean', default: false },
     profit: { type: 'boolean', default: false },
     regulation: { type: 'boolean', default: false },
     deposits: { type: 'boolean', default: false },
@@ -1434,12 +1438,16 @@ if (profitQuarter.months === 3 || args.profit) {
 }
 if (args.budgets) {
   // The game as it ends, against the budgets of game.json: a forecast, a preview of a change as the app makes one, a month and the save.
+  // At a stage each timed figure is held to its budget times the stage's allowance; with --strict (a phase's acceptance) to the budget itself, over more runs (the owner, 2026-12-12). The save is held to its budget either way.
   const { budgets } = gameConfig;
+  const strict = args.strict;
+  const allowance = strict ? 1 : budgets.stageAllowance;
+  const runs = strict ? budgets.acceptanceRuns : budgets.stageRuns;
   const middle = (times: number[]): number => [...times].sort((a, b) => a - b)[Math.floor(times.length / 2)] as number;
   const timed = (run: () => void): number => {
     run();
     const times: number[] = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < runs; i++) {
       const began = performance.now();
       run();
       times.push(performance.now() - began);
@@ -1447,15 +1455,16 @@ if (args.budgets) {
     return middle(times);
   };
   const over: string[] = [];
-  const line = (what: string, measured: number, budget: number, unit: string, digits: number) => {
-    console.log(`  ${what.padEnd(58)}${measured.toFixed(digits).padStart(8)} ${unit}   budget ${budget.toFixed(digits)} ${unit}${measured > budget ? '   OVER' : ''}`);
-    if (measured > budget) over.push(what);
+  const line = (what: string, measured: number, budget: number, unit: string, digits: number, held = budget) => {
+    const ceiling = held !== budget ? `, held to ${held.toFixed(digits)} ${unit} at a stage` : '';
+    console.log(`  ${what.padEnd(58)}${measured.toFixed(digits).padStart(8)} ${unit}   budget ${budget.toFixed(digits)} ${unit}${ceiling}${measured > held ? '   OVER' : ''}`);
+    if (measured > held) over.push(what);
   };
-  console.log('Budgets (game.json), on the game as it ends:');
-  line('A month, every bank and county market', elapsed / ran, budgets.monthMs, 'ms', 0);
+  console.log(`Budgets (game.json), on the game as it ends, ${strict ? `as at a phase's acceptance: each timed figure the middle of ${runs} runs` : `as at a stage: each timed figure the middle of ${runs} runs, held to ${budgets.stageAllowance} times its budget`}:`);
+  line('A month, every bank and county market', elapsed / ran, budgets.monthMs, 'ms', 0, budgets.monthMs * allowance);
   if (state.status === 'active') {
     const months = state.macro ? Math.min(budgets.forecastMonths, outlookConfig.pathMonths) : budgets.forecastMonths;
-    line(`A forecast of ${months} months`, timed(() => engine.forecast(state, { months })), budgets.forecastMs, 'ms', 0);
+    line(`A forecast of ${months} months`, timed(() => engine.forecast(state, { months })), budgets.forecastMs, 'ms', 0, budgets.forecastMs * allowance);
     // What the app does when a control moves: a copy of the game with the change, and a forecast of each (apps/web engine/host.ts, previewImpact).
     const other = policiesConfig.lending.appetites.find((_, at) => at !== state.settings.lendingPolicy.appetite)?.id ?? '';
     const held = engine.forecastState(state);
@@ -1464,7 +1473,7 @@ if (args.budgets) {
       if (!engine.submitDecisions(copy, { lendingPolicy: { appetite: other } }).ok) fail('the change to preview was refused');
       engine.project(held, budgets.previewMonths);
       engine.project(copy, budgets.previewMonths);
-    }), budgets.previewMs, 'ms', 0);
+    }), budgets.previewMs, 'ms', 0, budgets.previewMs * allowance);
   } else {
     console.log('  The bank has failed: there is nothing to forecast.');
   }

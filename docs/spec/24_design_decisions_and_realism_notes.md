@@ -8194,3 +8194,32 @@ in the Chair's and the Hands-on style, a commercial bank and a bank in Auglaize 
 | The pinned games (no county markets) | | the commit before's to the cent through their 36th month (summaries, alerts, the ledger by code); lean from the 37th |
 | A month, turn about; a forecast; a preview; the save | 263 and 268 ms; 120 and 126 ms; 129 and 171 ms; 24.9 MB | 269 and 286 ms; 120 and 110 ms; 118 and 141 ms; 24.9 MB; the speed test's forecast alone, five each turn about, median 108 ms against 127; the five rules on one state, interleaved, 93 ms against 92 |
 | The ten-year game's last hash | `c6dba20ae4ff4152` | `30e8fb137b23a5ef` |
+
+### 2026-12-12 — How the work is run: speed at a stage and at acceptance (`01_architecture.md` §6, §8; `OWNER_DECISIONS.md` W13)
+
+Asked by the owner after Phase 7 stage 9 ("Address as recommended now in a small step"), on the same branch and pull request. Nothing in the
+engine changed: every game, hash and calibration is stage 9's.
+
+**Why.** The one unit test that held a figure near its budget, a 24-month forecast under 150 ms, failed for reasons that were not in the change
+in Phase 6 stage 2 and Phase 7 stages 5, 6, 8 and 9: beside the calibrations in `pnpm verify` (171, 197 and 219 ms), and on GitHub's runners,
+which go at half a cloud session's pace (168.7 to 226 ms). Alone, on one machine, the same code varies by a quarter from run to run (the commit
+before stage 9 took 105 to 151 ms). Chasing it cost sessions hours, and it pressed forecasts to leave work out (5.10.9's review of interest-rate
+risk was left out partly for time). The budgets themselves are met with room: a month 265 to 286 ms against 1,500, a forecast 105 to 130 ms
+against 150, a preview 118 to 141 ms against 300, a save 24.9 MB against 40.
+
+**What changed.**
+
+- `game.json`'s budgets gain a stage allowance (1.5) and the runs a timed figure is the middle of (5 at a stage, 15 at acceptance).
+  `pnpm sim:run --budgets` holds a month, a forecast and a preview to their budgets times the allowance; `--strict` to the budgets themselves.
+  The save, measured exactly, is held to its budget either way.
+- `pnpm verify --acceptance` runs the chain with the ten-year game held strictly, at a phase's acceptance; `pnpm verify` holds it as a stage.
+- The forecast's speed test leaves the unit tests (`outlook.test.ts`): GitHub's checks measure no speed. Three timed unit tests stay, each
+  holding a month to six times or more what it takes (a month of one bank 4.6 ms against 100, of a game 15 ms against 100, of 4,300 synthetic
+  banks 104 ms against 1,000), against a gross slowdown.
+- `CLAUDE.md` §8.3: a stage that adds work to a month or a forecast times the forecast against the commit before, alone and turn about; 20%
+  slower or more fails it. A budget passed is met by a faster engine, never a looser budget nor a forecast that leaves out what the simulation
+  needs. The checks of the simulation's integrity stay hard gates at every stage.
+
+**Measured.** `pnpm verify`, 11 of 11 steps: 1,653 unit tests (the one timed test retired), 40 browser tests, every calibration and the
+ten-year game stage 9's (`30e8fb137b23a5ef`). The ten-year game held strictly, as `pnpm verify --acceptance` holds it: a month 255 ms, a
+forecast 111 ms, a preview 116 ms (each the middle of 15 runs), a save of 24.9 MB, every figure inside its budget.

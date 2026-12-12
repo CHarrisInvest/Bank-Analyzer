@@ -4,14 +4,21 @@
  *   pnpm verify            lint, typecheck and unit tests; the backtest of the other banks, the
  *                          start checks, the credit model's calibration, the banks' deposit
  *                          betas against their filings, the stress test of deposit runs, the failure check and a ten-year game on
- *                          the data already built, held to the budgets of game.json (a month, a
- *                          forecast, a preview, the save); the web build and the browser tests
+ *                          the data already built, held to the budgets of game.json as at a stage
+ *                          (a month, a forecast and a preview within the stage's allowance of their
+ *                          budgets, the save within its own); the web build and the browser tests
+ *   pnpm verify --acceptance
+ *                          the same, the ten-year game held to the budgets themselves, each timed
+ *                          figure over more runs: at a phase's acceptance (the owner, 2026-12-12)
  *   pnpm verify --data     first rebuilds the data and the backtest's inputs (after a change to
  *                          the data pipeline or to what the seeds carry)
  *   pnpm verify --quick    lint, typecheck, unit tests and the browser tests only
  *
  * The unit tests and the calibrations run side by side; the ten-year game and the browser tests
- * run alone, since one is timed and the others time what they see. Each step's full output is kept in `.verify/`. Exits with 1 if any step
+ * run alone, since one is timed and the others time what they see. No unit test holds a figure near its
+ * budget: beside other work, or on GitHub's slower runners, such a figure says more of the machine than
+ * of the engine. The few that are timed hold a month to six times or more what it takes, against a gross
+ * slowdown. Each step's full output is kept in `.verify/`. Exits with 1 if any step
  * fails.
  */
 import { spawn } from 'node:child_process';
@@ -23,9 +30,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const logs = resolve(root, '.verify');
 mkdirSync(logs, { recursive: true });
 const flags = new Set(process.argv.slice(2).filter((arg) => arg !== '--'));
-const unknown = [...flags].filter((flag) => !['--data', '--quick'].includes(flag));
+const unknown = [...flags].filter((flag) => !['--data', '--quick', '--acceptance'].includes(flag));
 if (unknown.length > 0) {
-  console.error(`verify: unknown option ${unknown.join(', ')}. Options: --data, --quick.`);
+  console.error(`verify: unknown option ${unknown.join(', ')}. Options: --data, --quick, --acceptance.`);
   process.exit(2);
 }
 
@@ -102,7 +109,8 @@ const steps = {
     const told = quiet ? `${quiet[1]} years clear of a recession averaging ${quiet[2]} failures` : '';
     return /PASS: failures come/.test(out) ? told : (last(out, /(\d+ of the checks miss)/g)?.[1] ?? told);
   }),
-  run: step('run', 'Ten-year game, invariants, budgets, profit', 'pnpm sim:run --months 120 --industry --budgets --profit', (out) => {
+  // At a stage the timed budgets are held to their allowance; at a phase's acceptance to the budgets themselves (`--strict`).
+  run: step('run', flags.has('--acceptance') ? 'Ten-year game, invariants, budgets as at acceptance, profit' : 'Ten-year game, invariants, budgets, profit', `pnpm sim:run --months 120 --industry --budgets --profit${flags.has('--acceptance') ? ' --strict' : ''}`, (out) => {
     const pace = last(out, /([\d.]+) ms a month/g)?.[1];
     // The owner's check (game.json, profit): the run stops with an error where the quarter earns nothing.
     const profit = last(out, /Net income in the quarter to ([^,]+), the game's month \d+: (-?\$[\d.-]+M)/g);

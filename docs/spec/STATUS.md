@@ -14,6 +14,9 @@ stages 1 to 8, staff, premises, vendors and back office, customers, satisfaction
 operational losses and incidents, branches and facilities, and the other banks' costs,** are merged into `de-novo` (pull requests #388 to #395;
 #395 as `9e7d729`). **Phase 7 stage 9, Policy and Delegated modes, is done** (the log, "Phase 7 stage 9: Policy and Delegated modes"): it waits
 in pull request #396 into `de-novo` to be merged; its checks passed on GitHub.
+**How speed is checked changed on 2026-12-12** (`CLAUDE.md` §8.3; the log, "How the work is run: speed at a stage and at
+acceptance"; `OWNER_DECISIONS.md` W13), in the same pull request: a stage holds the timed budgets to one and a half times and a forecast to
+the commit before's pace, a phase's acceptance runs `pnpm verify --acceptance` and holds them strictly, and no unit test is timed near a budget.
 **Next is Phase 7 stage 10, screens**, in a fresh session.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
@@ -207,7 +210,8 @@ attribution), Operations (Staffing, Technology and systems, Back office and outs
 branch's economics, the planner's comparison, Facilities and headquarters and ATMs, the new game's opening setup, and efficiency beside the peer
 group on Bank > KPIs; with them the five areas stage 9 made (their policy controls, who decides each, guidance and previews, the rail's badge on
 each section, and Delegation's rows leading there in place of the income statement). Stage 9 leaves the default bank earning $0.04M in the
-quarter to June 2029 and ending ten years at $382.7M. Then stage 11, acceptance. Where a setting, a step of the month, a config file and a
+quarter to June 2029 and ending ten years at $382.7M. Then stage 11, acceptance, whose chain is `pnpm verify --acceptance` (the budgets held
+strictly, W13). Where a setting, a step of the month, a config file and a
 decision screen are added is in `CLAUDE.md` §8.7.
 
 ### Left for later phases
