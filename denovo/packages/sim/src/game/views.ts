@@ -38,7 +38,7 @@ import { netAssets, totalAssets } from '../bank/measures';
 import { monthIndex } from '../core/ids';
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR, type Calendar } from '../core/time';
 import { leadClass } from '../bank/investing';
-import type { AllowanceSettings, SecuritiesPolicy } from './decisions';
+import type { AllowanceSettings, HeadOfficeOrder, MarketingLine, OfficeActionOrder, SecuritiesPolicy } from './decisions';
 import { costOfAdding } from './products';
 import { APPROVAL } from './programs';
 import { FAN_FIGURES, type Fan, type FanFigure, type Forecast } from './loop';
@@ -678,6 +678,9 @@ export interface PoliciesView {
     readonly weights: Readonly<Record<MarketingTarget, number>>;
     /** Channels whose creative a department head would refresh in the coming month. */
     readonly refreshes: readonly string[];
+    /** The player's own settings for the coming month (simple or advanced, the budget, the emphasis, the counties named, the lines, the creative to refresh), and the emphasis in force. */
+    readonly own: { readonly mode: string; readonly budget: number; readonly emphasis: MarketingEmphasis; readonly focus: readonly number[]; readonly lines: readonly MarketingLine[]; readonly creativeRefresh: readonly string[] };
+    readonly emphasisInForce: MarketingEmphasis;
   };
   /** The branch network (26 §2). Opening, closing, selling and moving offices and buying or building premises are the player's in every mode. */
   readonly branchNetwork: {
@@ -689,6 +692,9 @@ export interface PoliciesView {
     readonly headOffice: { readonly own: string; readonly inForce: string };
     /** The offices the rule would remodel in the coming month, by id. */
     readonly remodels: readonly number[];
+    /** What the player has queued for the coming month: things to do with offices open, and space ordered for the head office. */
+    readonly queued: readonly OfficeActionOrder[];
+    readonly headOfficeOrders: readonly HeadOfficeOrder[];
     /** Branches are judged each so many months, once open so many. */
     readonly everyMonths: number;
     readonly openMonths: number;
@@ -702,6 +708,8 @@ export interface PoliciesView {
     readonly sourcings: readonly PolicyChoice[];
     /** The platforms the rule would refresh in the coming month; what a department head would order now as the bank has grown, if anything. */
     readonly refreshes: readonly Platform[];
+    /** The platforms the player has named to refresh in the coming month. */
+    readonly queuedRefresh: readonly Platform[];
     readonly order: { readonly kind: 'tier'; readonly platform: Platform; readonly tier: PlatformTier; readonly size: number } | { readonly kind: 'upgrade'; readonly upgrade: string; readonly size: number } | null;
     /** The bank's assets in dollars of its opening, and the sizes a department head moves a platform up a tier and buys each upgrade at. */
     readonly assets: number;
@@ -999,6 +1007,8 @@ function operationsPolicies(catalog: Catalog, state: GameState, automation: Retu
       })(),
       weights: Object.fromEntries(MARKETING_TARGETS.map((target, t) => [target, decided.marketingTilt[t] ?? 1])) as PoliciesView['marketing']['weights'],
       refreshes: [...decided.ruledCreative],
+      own: { mode: settings.marketing.mode, budget: settings.marketing.budget, emphasis: settings.marketing.emphasis, focus: [...settings.marketing.focus], lines: settings.marketing.lines.map((line) => ({ ...line })), creativeRefresh: [...settings.creativeRefresh] },
+      emphasisInForce: decided.marketing.emphasis,
     },
     branchNetwork: {
       rule: { ...settings.networkPolicy },
@@ -1006,6 +1016,8 @@ function operationsPolicies(catalog: Catalog, state: GameState, automation: Retu
       inForce: networkMode === 'manual' ? null : networkRuleOf(catalog, networkMode, settings),
       contributionRange: { lowest: policies.branchNetwork.lowestContribution, highest: policies.branchNetwork.highestContribution },
       headOffice: { own: settings.headOffice, inForce: decided.headOffice },
+      queued: settings.officeActions.map((entry) => ({ ...entry })),
+      headOfficeOrders: settings.headOfficeOrders.map((entry) => ({ ...entry })),
       remodels: networkMode === 'manual' ? [] : officesToRemodel(networkRuleOf(catalog, networkMode, settings), signals?.network ?? null, settings.officeActions.map((entry) => entry.office)),
       everyMonths: policies.branchNetwork.everyMonths,
       openMonths: policies.branchNetwork.openMonths,
@@ -1017,6 +1029,7 @@ function operationsPolicies(catalog: Catalog, state: GameState, automation: Retu
       refreshPolicies: policies.technology.refresh.map((entry) => ({ ...choice(entry), months: entry.months })),
       sourcings: policies.technology.sourcing.map(choice),
       refreshes: decided.ruledRefresh.map((p) => PLATFORMS[p] ?? 'core'),
+      queuedRefresh: settings.platformRefresh.map((p) => PLATFORMS[p] ?? 'core'),
       order: order === null ? null : order.kind === 'tier' ? { kind: 'tier', platform: PLATFORMS[order.at] ?? 'digital', tier: PLATFORM_TIERS[order.tier] ?? 'standard', size: order.size } : { kind: 'upgrade', upgrade: catalog.config.technology.upgrades[order.at]?.id ?? '', size: order.size },
       assets: tech?.assets ?? totalAssets(catalog, state.bank.ledger.balances) / 100 / Math.max(1e-9, state.staff.prices),
       sizes: { tiers: { digital: { ...policies.technology.tiers.digital }, origination: { ...policies.technology.tiers.origination } }, upgrades: { ...policies.technology.upgrades } },

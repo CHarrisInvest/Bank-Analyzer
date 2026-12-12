@@ -370,3 +370,28 @@
 .compare th:first-child {
   white-space: normal;
 }
+
+/* A platform's tier in the opening setup: a radio beside its price and what it does. */
+.tierChoice {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.tierChoice > span {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.tiers td,
+.tiers thead th {
+  text-align: left;
+  vertical-align: top;
+}
+
+.tierChoice input {
+  margin-top: 0.2em;
+  accent-color: var(--brass);
+}

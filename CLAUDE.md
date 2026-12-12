@@ -566,6 +566,12 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    - The marketing rule reads nothing in a forecast or outside the county markets (`policySignals`): a forecast holds the budget's share,
      the weights and the creative as they stand. A test that a forecast in the county markets is what the game then does takes marketing
      by hand, or its budget may move in the game alone.
+   - A screen that previews what something does in the county markets (an office opened, closed, sold or remodelled) asks the engine host
+     (`officePlan`, `officeActionPlan`), which forecasts on the game with its markets: the forecast worker's copy has none, and its preview
+     of such a patch shows nothing. The new game has an opening setup step: a browser test that founds a bank by hand passes it (`foundBank` does).
+   - Fees and features are set on Customers > Fees and features; Deposits > Fees shows them. A screen's own settings are read from
+     `decisionsView().policies` (`marketing.own`, `branchNetwork.queued`, `technology.queuedRefresh`), not from the area's read model, which
+     shows last month's decisions.
    - The other banks' costs are built in a game alone (`industry/costs.ts`, from `IndustryFundingParts.costs`), by `decide` with
      `slowing`: a replay of their past, and a month built without the costs' config, keep every bank's costs at their share of its
      assets as filed (`costs.filedRate`). A built bank's spending posture follows its efficiency over the last year, so a test that

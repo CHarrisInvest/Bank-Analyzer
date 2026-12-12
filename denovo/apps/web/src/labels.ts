@@ -1112,3 +1112,72 @@ export function refusalText(issues: ValidationResult['issues']): string | null {
   }
   return null;
 }
+
+/** Phase 7's screens: customers, marketing, operations and the network. */
+
+/** Whose satisfaction a score is (11 §2). */
+export const SCORE_NAMES: Readonly<Record<string, string>> = { retail: 'Households and small businesses', commercial: 'Larger businesses, local governments and wealthy households' };
+/** What each driver of satisfaction measures (11 §2). */
+export const SATISFACTION_DRIVER_NAMES: Readonly<Record<string, { readonly name: string; readonly what: string }>> = {
+  rate: { name: 'Rates', what: 'What the bank pays against the banks of its counties' },
+  fees: { name: 'Fees', what: 'What its accounts charge against the market’s' },
+  features: { name: 'Features', what: 'Digital banking’s tier and the features bought' },
+  service: { name: 'Service', what: 'Customer-facing staff against what their work calls for' },
+  convenience: { name: 'Convenience', what: 'Offices against the average bank’s, ATM fees reimbursed' },
+  relationship: { name: 'Relationships', what: 'Products each customer holds, and the bankers to sell them' },
+  incidents: { name: 'Incidents', what: 'Outages, fraud, public actions and runs, fading' },
+  community: { name: 'Community and brand', what: 'Years in the county, outreach, the CRA rating, brand built' },
+  combination: { name: 'Poor rates with high fees', what: 'A penalty when both stand against customers at once' },
+};
+/** Where a score stands against the thresholds the player is told of. */
+export const SATISFACTION_BAND_TEXT: Readonly<Record<string, string>> = { atEase: 'Above the thresholds.', low: 'Under the low threshold: customers are leaving faster.', flight: 'Under the flight threshold: customers are leaving in numbers.' };
+/** What a customer holds. */
+export const HOLDING_NAMES: Readonly<Record<string, string>> = { checking: 'Checking', savings: 'Savings', certificates: 'Certificates', residential: 'Home loans', consumer: 'Consumer loans', commercial: 'Business loans', cre: 'Commercial real estate', ag: 'Farm loans', specialty: 'Specialty loans' };
+/** Each kind of operational incident (13 §9, appendix B §13). */
+export const INCIDENT_NAMES: Readonly<Record<string, string>> = { cyber: 'Cyber incident', outage: 'Outage of a platform', fraud: 'Fraud on accounts and cards', wireFraud: 'Wire fraud', lawsuit: 'Lawsuit', reputation: 'Reputation event', keyPerson: 'A team of lenders leaving' };
+/** What may be done with an office open (05 §9, 13 §7). */
+export const OFFICE_ACTION_NAMES: Readonly<Record<string, string>> = { close: 'Close', sell: 'Sell with its deposits', relocate: 'Move within its county', remodel: 'Remodel', convert: 'Convert to a branch' };
+/** How an office's space is had. */
+export const TENURE_NAMES: Readonly<Record<string, string>> = { lease: 'Leased', buy: 'Bought', build: 'Built', own: 'Owned' };
+/** The expense lines of the income statement that what the bank runs on is posted to. */
+export const EXPENSE_LINE_NAMES: Readonly<Record<string, string>> = { salaries: 'Salaries and benefits', premises: 'Premises and equipment', dataProcessing: 'Data processing', professional: 'Professional fees', other: 'Other operating expenses' };
+/** Each part of what the bank runs on (13 §3-§6). */
+export const COST_PART_NAMES: Readonly<Record<string, string>> = {
+  headOffice: 'Head office space',
+  depreciation: 'Depreciation of premises',
+  offices: 'Offices’ space and upkeep',
+  carrying: 'Owned buildings’ taxes and upkeep',
+  atms: 'ATMs',
+  equipment: 'Furniture and equipment',
+  core: 'Core system',
+  digital: 'Digital banking',
+  origination: 'Loan origination system',
+  upgrades: 'System upgrades',
+  amortization: 'Amortization of software',
+  backOffice: 'Back office bought from vendors',
+  audit: 'Audit of the statements',
+  advice: 'Legal and other advice',
+  board: 'Directors’ fees',
+  insurance: 'Insurance',
+  people: 'What each employee costs beside pay',
+  accounts: 'What each account costs: statements, cards, checks',
+  officeOther: 'Offices’ other running costs',
+  turnover: 'People replaced in a crowded head office',
+};
+/** A count of people, which the engine keeps in fractions of a post. */
+export const peopleText = (people: number): string => (people >= 99.95 ? String(Math.round(people)) : people.toFixed(1));
+/** Points of satisfaction, signed. */
+export const pointsText = (points: number): string => `${points > 0.05 ? '+' : points < -0.05 ? '−' : ''}${Math.abs(points).toFixed(1)}`;
+/** A multiple a setting puts on something: "1.08 times". */
+export const timesText = (multiple: number): string => `${multiple.toFixed(2)} times`;
+/** What each emphasis of the simple marketing settings puts the budget toward (11 §4.4). */
+export const MARKETING_EMPHASIS_NOTES: Readonly<Record<string, string>> = {
+  balanced: 'Search, social, mail and the community, aimed at checking above all, and at savings, loans and small businesses.',
+  depositGrowth: 'Search, social and rate tables, aimed at checking, savings, certificates and small businesses.',
+  loanGrowth: 'Search, mail, bought leads and referrals, aimed at mortgages, consumer loans and business loans.',
+  feeBusinesses: 'Events, referrals and search, aimed at checking, wealthy households and businesses.',
+  brandBuilding: 'Television, radio and outdoor, display, social and the community: awareness first, customers later.',
+  defendRetain: 'Email and CRM, the community and referrals, to the customers the bank has: fewer leave, and more are sold more.',
+};
+/** What a marketing channel does. */
+export const MARKETING_ROLE_NAMES: Readonly<Record<string, string>> = { brand: 'Builds the brand', performance: 'Brings customers now', presence: 'Shows the bank in its counties', relationship: 'Through people', retention: 'To the bank’s own customers' };

@@ -49,16 +49,20 @@ test('prices deposits by a posture in the survey of its markets, sets fees and o
   await expect(page.getByRole('region', { name: 'Account by account' }).getByRole('row', { name: /^Savings/ })).toContainText('Top of the market');
   await expect(page.getByRole('region', { name: 'Certificates sold across the country' }).getByRole('row', { name: /^1 year/ })).toContainText('%');
 
-  // Fees: a level for households' checking, with what it comes to.
+  // Fees: shown on Deposits, set on Customers > Fees and features, a level for households' checking with what it comes to.
   await tab(page, 'Fees');
+  await expect(page.getByRole('heading', { name: 'Debit cards' })).toBeVisible();
+  await rail(page, 'Customers').click();
+  await tab(page, 'Fees and features');
   const fee = page.getByRole('combobox', { name: 'Household checking: fee level' });
   await fee.focus();
   await expect(guidance.getByRole('heading', { name: 'Fee level' })).toBeVisible();
   await fee.press('Enter');
   await page.getByRole('option', { name: 'High' }).click();
   await expect(page.getByText(/points lower/).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Set fees' }).click();
+  await page.getByRole('button', { name: 'Set fees and features' }).click();
   await applied(page);
+  await rail(page, 'Deposits').click();
 
   await playMonth(page);
   // The change list has the fee, the special and the new account.
@@ -245,7 +249,7 @@ test('works every Deposits, Treasury and Bank tab by keyboard: each control can 
   await prepare(page);
   await foundBank(page);
   for (let i = 0; i < 3; i++) await playMonth(page);
-  await walkSection(page, 'Deposits', ['Products and rates', 'Rate survey', 'Composition and segments', 'Betas', 'Uninsured and concentration', 'Fees'], ['Rate survey', 'Composition and segments', 'Betas', 'Uninsured and concentration']);
+  await walkSection(page, 'Deposits', ['Products and rates', 'Rate survey', 'Composition and segments', 'Betas', 'Uninsured and concentration', 'Fees'], ['Rate survey', 'Composition and segments', 'Betas', 'Uninsured and concentration', 'Fees']);
   await walkSection(page, 'Treasury', ['Securities', 'Trade ticket', 'Interest-rate risk', 'Hedges', 'Funding', 'Contingency plan', 'ALCO summary'], ['ALCO summary']);
   await walkSection(page, 'Bank', ['Liquidity']);
 });

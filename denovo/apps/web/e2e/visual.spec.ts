@@ -41,6 +41,9 @@ for (const theme of THEMES) {
     await next(page);
     await shot(page, 'new-4-business-model', setup);
     await next(page);
+    await expect(page.getByRole('columnheader', { name: 'Paid a year' })).toBeVisible();
+    await shot(page, 'new-4-opening-setup', setup);
+    await next(page);
     await expect(page.getByText(/required of a new bank/)).toBeVisible();
     await shot(page, 'new-5-capital', setup);
     await next(page);
@@ -188,6 +191,7 @@ for (const theme of THEMES) {
     await next(page);
     await page.getByRole('radio', { name: /Commercial bank/ }).check();
     await next(page);
+    await next(page);
     await expect(page.getByText(/required of a new bank/)).toBeVisible();
     await next(page);
     await expect(page.getByRole('columnheader', { name: /Year 3/ })).toBeVisible();
@@ -301,11 +305,8 @@ for (const theme of THEMES) {
     await expect(page.getByRole('heading', { name: 'Insured and uninsured' })).toBeVisible();
     await shot(page, 'deposits-uninsured', setup);
     await visit(page, 'Deposits', 'Fees');
-    await page.getByRole('combobox', { name: 'Household checking: fee level' }).click();
-    await page.getByRole('option', { name: 'High' }).click();
-    await previewed();
+    await expect(page.getByRole('heading', { name: 'Debit cards' })).toBeVisible();
     await shot(page, 'deposits-fees', setup);
-    await page.getByRole('button', { name: 'Discard changes' }).click();
 
     // Treasury: the investment policy, a purchase on the ticket, the limits and the gap, a swap on order, what is raised in Treasury, the plan and the summary.
     await visit(page, 'Treasury');
@@ -360,8 +361,11 @@ for (const theme of THEMES) {
     await foundBank(page);
     await playMonth(page);
     await visit(page, 'Network');
-    await expect(page.getByText('Fit-out, paid at once and depreciated')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Offices', exact: true })).toBeVisible();
     await shot(page, 'network', setup);
+    await visit(page, 'Network', 'Expansion planner');
+    await expect(page.getByText('Fit-out, paid at once and depreciated')).toBeVisible();
+    await shot(page, 'network-planner', setup);
     // An office on the list, with what it costs and what it brings.
     await page.getByRole('grid', { name: 'Counties' }).getByRole('row').nth(1).click();
     await page.getByRole('button', { name: 'Add to this month’s list' }).click();
@@ -458,6 +462,38 @@ for (const theme of THEMES) {
     await visit(page, 'Risk', 'Applications');
     await expect(page.getByRole('heading', { name: 'What each would take, filed today' })).toBeVisible();
     await shot(page, 'risk-applications', setup);
+  });
+
+  test(`customers, marketing, operations and the network’s facilities, with the county markets, ${theme}`, async ({ page }) => {
+    test.setTimeout(240_000);
+    const setup = { theme, density: 'comfortable' } as const;
+    await prepare(page, { ...setup, markets: true });
+    await foundBank(page);
+    for (let i = 0; i < 4; i++) await playMonth(page);
+    const screens: readonly (readonly [string, string, string, string])[] = [
+      ['Network', 'Facilities and HQ', 'The head office', 'network-facilities'],
+      ['Network', 'ATMs', 'The bank’s ATMs', 'network-atms'],
+      ['Marketing', 'Overview', 'Marketing, last month', 'marketing-overview'],
+      ['Marketing', 'Budget planner', 'Budget lines', 'marketing-planner'],
+      ['Marketing', 'Campaigns', 'Each channel’s creative', 'marketing-campaigns'],
+      ['Marketing', 'Brand', 'How well the bank is known', 'marketing-brand'],
+      ['Marketing', 'Results and attribution', 'What marketing brought, as measured', 'marketing-results'],
+      ['Customers', 'Satisfaction', 'Where customers stand', 'customers-satisfaction'],
+      ['Customers', 'Segments and households', 'By kind of customer', 'customers-segments'],
+      ['Customers', 'Cross-sell', 'What speeds selling to customers', 'customers-cross-sell'],
+      ['Customers', 'Fees and features', 'Service charges', 'customers-fees'],
+      ['Operations', 'Staffing', 'By function', 'operations-staffing'],
+      ['Operations', 'Technology and systems', 'The platforms', 'operations-technology'],
+      ['Operations', 'Back office and outsourcing', 'The back office', 'operations-back-office'],
+      ['Operations', 'Vendors', 'By expense line', 'operations-vendors'],
+      ['Operations', 'Incidents', 'Operational losses', 'operations-incidents'],
+      ['Bank', 'KPIs', 'The bank’s figures', 'bank-kpis'],
+    ];
+    for (const [section, tab, heading, name] of screens) {
+      await visit(page, section, tab);
+      await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+      await shot(page, name, setup);
+    }
   });
 
   for (const density of DENSITIES) {

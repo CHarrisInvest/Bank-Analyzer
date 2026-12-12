@@ -96,7 +96,7 @@ describe('policies config', () => {
     expect(mortgageSales.house.forwardShare).toBeLessThanOrEqual(1);
   });
 
-  it('has guidance for every control of the Deposits, Treasury and Risk screens and of Bank > Capital and Liquidity', () => {
+  it('has guidance for every control of the Deposits, Treasury, Risk, Customers, Marketing, Operations and Network screens and of Bank > Capital and Liquidity', () => {
     const topics = [
       // Deposits > Products and rates, and Fees.
       ['depositRate', 'depositPosture', 'depositMaxRate', 'depositNewMoneyOnly', 'depositOffsetVsMarket', 'fundingBand', 'depositTiers', 'depositPromotion', 'depositSpecial', 'relationshipRate', 'exceptionPricing', 'depositOffered', 'takeOver', 'feeLevel'],
@@ -108,6 +108,10 @@ describe('policies config', () => {
       ['hedgeRule', 'rateRiskLimits', 'depositAssumptions', 'hedgeSimple', 'hedgeOrder', 'hedgeClose', 'mortgageForward'],
       // Bank > Capital; the Risk screens; the cap on commercial real estate on Lending > Pricing and standards.
       ['capitalTargets', 'complianceProgram', 'complianceRule', 'craOutreach', 'craDevelopment', 'brokeredWaiver', 'charterConversion', 'planAmendment', 'concentrationCap'],
+      // Phase 7: Customers > Fees and features; Marketing; Operations; Network.
+      ['feeSchedule', 'feature', 'feeRule', 'marketingSettings', 'marketingBudget', 'marketingEmphasis', 'marketingFocus', 'marketingRule', 'marketingLine', 'creativeRefresh'],
+      ['staffPosture', 'hiringFreeze', 'lendersHeld', 'staffingRule', 'platformTier', 'platformRefresh', 'upgrade', 'technologyRule', 'backOfficeSourcing', 'sourcingRule'],
+      ['officeAction', 'networkRule', 'officeOrder', 'officeCounty', 'officeKind', 'officeTenure', 'headOfficeGrowth', 'headOfficeOrder'],
     ].flat();
     for (const topic of topics) {
       const entry = guidanceConfig.controls[topic];

@@ -52,6 +52,8 @@ export async function foundBank(page: Page, name = 'Quarry Lane Bank'): Promise<
   await page.getByLabel('Bank name').fill(name);
   await next(page);
   await next(page);
+  await expect(page.getByRole('heading', { name: 'How it opens' })).toBeVisible();
+  await next(page);
   await expect(page.getByText(/required of a new bank/)).toBeVisible();
   await next(page);
   await expect(page.getByRole('columnheader', { name: /Year 3/ })).toBeVisible();

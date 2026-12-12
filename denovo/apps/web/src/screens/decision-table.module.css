@@ -278,3 +278,15 @@ dl.noted dd:last-child {
   text-align: right;
   white-space: normal;
 }
+
+/* A line under a group's heading, as an expense line's parts sit under it. */
+.table tbody th.indent {
+  padding-left: calc(var(--pad-x) * 2);
+  font-weight: 400;
+}
+
+/* The player's own line among other banks'. */
+.table tr.own > * {
+  background: var(--surface-2);
+  font-weight: 600;
+}

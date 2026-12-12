@@ -7,6 +7,7 @@ import { useGame } from '../state/game';
 import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
 import styles from './Markets.module.css';
+import { IndustryCostsPanel } from '../components/IndustryCosts';
 import { NOTED } from '../components/noted';
 
 interface Row extends CompetitorRow {
@@ -94,7 +95,7 @@ const FIGURES: readonly { readonly id: PeerFigure; readonly label: string; reado
 
 export function PeersScreen() {
   const shell = useGame((s) => s.shell);
-  const answer = useView(async (engine) => ({ view: await engine.peers() }), []);
+  const answer = useView(async (engine) => ({ view: await engine.peers(), costs: await engine.industryCosts() }), []);
   if (!answer) return null;
   const view = answer.view;
   if (!view) return <Unavailable />;
@@ -152,6 +153,7 @@ export function PeersScreen() {
         Peers are the banks whose assets put them in the same size group today; a bank that grows moves up a group. A quarter of them are below the lower quarter and a quarter above the upper one. Their figures are their latest twelve months; yours are the months
         you have played, up to twelve.
       </p>
+      {answer.costs ? <IndustryCostsPanel view={answer.costs} mark={view.group.group} /> : null}
     </div>
   );
 }

@@ -1,14 +1,14 @@
-import { BUSINESS_MODELS, CHARTERS, ECONOMIC_VOLATILITIES, LOAN_FAMILIES, MANAGEMENT_STYLES, capitalConfig, enforcementConfig, gameConfig, loanProducts, newGameConfig, playerDefaults, taxConfig, type BusinessModel, type Charter, type EconomicVolatility, type ManagementStyle } from '@denovo/config';
+import { BUSINESS_MODELS, CHARTERS, ECONOMIC_VOLATILITIES, LOAN_FAMILIES, MANAGEMENT_STYLES, PLATFORM_TIERS, PLATFORMS, capitalConfig, enforcementConfig, gameConfig, loanProducts, newGameConfig, officesConfig, operationsConfig, playerDefaults, taxConfig, technologyConfig, type BusinessModel, type Charter, type EconomicVolatility, type ManagementStyle, type Platform, type PlatformTier, type Tenure } from '@denovo/config';
 import type { PlanYear } from '@denovo/sim';
 import { Button, DataTable, Field, Figure, Figures, Panel, Seal, Select, Slider, TextField, cx, formatCount, formatMoney, formatMoneyFull, formatNumber, formatPercent, type DataColumn } from '@denovo/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { nameProblem, suggestNames, type CountyOption, type GameData } from '../../data/assets';
 import { useGameData } from '../../data/use-game-data';
-import type { CharterComparison, NewGamePlan, NewGameRequest } from '../../engine/api';
+import type { CharterComparison, NewGamePlan, NewGameRequest, OpeningSetup } from '../../engine/api';
 import { engine } from '../../engine/client';
 import { splitCapital } from '../../engine/split-capital';
-import { CHARTER_FACTS, CHARTER_NAMES, LOAN_FAMILY_NAMES, MODEL_FACTS, MODEL_NAMES, STYLE_NAMES, STYLE_NOTES, VOLATILITY_NAMES, VOLATILITY_NOTES } from '../../labels';
+import { CHARTER_FACTS, CHARTER_NAMES, LOAN_FAMILY_NAMES, MODEL_FACTS, MODEL_NAMES, PLATFORM_NAMES, STYLE_NAMES, STYLE_NOTES, TIER_NAMES, VOLATILITY_NAMES, VOLATILITY_NOTES, peopleText } from '../../labels';
 import { EXAMINER_NAMES } from '../../regulation';
 import { nameOf } from '../../names';
 import { useGame } from '../../state/game';
@@ -20,6 +20,7 @@ const STEPS = [
   { id: 'county', label: 'County' },
   { id: 'charter', label: 'Name and charter' },
   { id: 'model', label: 'Business model' },
+  { id: 'opening', label: 'Opening setup' },
   { id: 'capital', label: 'Capital' },
   { id: 'plan', label: 'Business plan' },
   { id: 'certificate', label: 'Charter' },
@@ -54,6 +55,8 @@ interface Choices {
   readonly capital: number;
   readonly preOpeningCosts: number;
   readonly volatility: EconomicVolatility;
+  readonly firstBranch: Tenure;
+  readonly tiers: Readonly<Record<Platform, PlatformTier>>;
 }
 
 const millions = (dollars: number) => `$${dollars / 1_000_000}M`;
@@ -73,7 +76,58 @@ function requestOf(choices: Choices, county: CountyOption): NewGameRequest {
     capital: choices.capital,
     preOpeningCosts: choices.preOpeningCosts,
     volatility: choices.volatility,
+    firstBranch: choices.firstBranch,
+    tiers: choices.tiers,
   };
+}
+
+/** What the opening setup offers for the choices so far: asked when the step is open, and again shortly after they change. */
+function useOpening(request: NewGameRequest | null): OpeningSetup | null {
+  const key = request ? JSON.stringify({ ...request, bankName: '', charterNumber: 0 }) : '';
+  const [value, setValue] = useState<OpeningSetup | null>(null);
+  useEffect(() => {
+    if (!request) return;
+    let current = true;
+    const timer = setTimeout(() => {
+      void engine()
+        .openingSetup(request)
+        .then(
+          (setup) => {
+            if (current) setValue(setup);
+          },
+          (error: unknown) => {
+            if (current) useGame.getState().report(`The opening setup could not be costed. ${error instanceof Error ? error.message : ''}`.trim());
+          },
+        );
+    }, 150);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+    // The key holds everything in the request that changes the setup.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return value;
+}
+
+/** What a platform's tier costs, as appendix B prices it: a fee a month and one for each account, user or application. */
+function tierPrice(platform: Platform, tier: PlatformTier): string {
+  const prices = operationsConfig.platforms[platform][tier];
+  const unit = platform === 'core' ? 'an account' : platform === 'digital' ? 'a user' : 'an application';
+  return `${formatMoneyFull(prices.monthly, { cents: false })} a month and ${formatMoneyFull(prices.perUnit)} ${unit}`;
+}
+
+/** What a tier does, beside basic. */
+function tierEffect(platform: Platform, tier: PlatformTier): string {
+  const config = technologyConfig;
+  const staff = Object.values(config.staff).find((entry) => entry.platform === platform);
+  const parts = [
+    staff ? `${formatPercent(1 - staff.tiers[tier], { kind: 'ratio', decimals: 0 })} less work for its people` : null,
+    platform === 'origination' ? `each lender closes ${formatPercent(config.lenders[tier] - 1, { kind: 'ratio', decimals: 0 })} more` : null,
+    platform === 'digital' ? `cross-sell ${formatPercent(config.crossSell[tier] - 1, { kind: 'ratio', decimals: 0 })} faster` : null,
+    `outages ${config.outage[tier].toFixed(2)} times as likely`,
+  ].filter((part) => part !== null);
+  return tier === 'basic' ? `The cheapest: outages ${config.outage.basic.toFixed(2)} times as likely as on standard.` : `${parts.join(', ').replace(/^./, (c) => c.toUpperCase())}.`;
 }
 
 /** The business plan for the choices so far, recalculated shortly after they change. */
@@ -342,6 +396,8 @@ function Flow({ data }: { readonly data: GameData }) {
       capital: newGameConfig.capital.default,
       preOpeningCosts: newGameConfig.preOpeningCosts.default,
       volatility: newGameConfig.defaultVolatility,
+      firstBranch: newGameConfig.firstBranch,
+      tiers: { ...technologyConfig.opening },
     };
   });
   const set = <K extends keyof Choices>(key: K, value: Choices[K]) => setChoices((c) => ({ ...c, [key]: value }));
@@ -353,6 +409,7 @@ function Flow({ data }: { readonly data: GameData }) {
   const index = STEPS.findIndex((s) => s.id === step);
   const needsPlan = step === 'capital' || step === 'plan';
   const { plan, pending } = usePlan(needsPlan ? planRequest : null);
+  const setup = useOpening(step === 'opening' ? planRequest : null);
   const blocked = step === 'setup' ? seedError : step === 'charter' ? nameError : null;
   // A step is closed while an earlier one holds an entry that must be fixed, whichever step is open.
   const firstInvalid = seedError ? STEPS.findIndex((s) => s.id === 'setup') : nameError ? STEPS.findIndex((s) => s.id === 'charter') : STEPS.length;
@@ -517,6 +574,96 @@ function Flow({ data }: { readonly data: GameData }) {
               ))}
             </fieldset>
             <p className={styles.note}>Both kinds of bank hold securities and keep cash at the Federal Reserve.</p>
+          </div>
+        ) : null}
+
+        {step === 'opening' ? (
+          <div className={styles.medium}>
+            <h2 tabIndex={-1}>How it opens</h2>
+            <fieldset className={cx(styles.choices, styles.choicesWide)}>
+              <legend>The first branch, its main office, in {county.name}</legend>
+              {(['lease', 'buy', 'build'] as const).map((tenure) => {
+                const quote = setup?.tenures.find((entry) => entry.tenure === tenure);
+                return (
+                  <Choice key={tenure} name="firstBranch" value={tenure} current={choices.firstBranch} onChange={(v) => set('firstBranch', v)} title={tenure === 'lease' ? 'Lease and fit out' : tenure === 'buy' ? 'Buy a building and fit it out' : 'Build'}>
+                    {quote ? (
+                      <dl className={styles.facts}>
+                        <dt>Paid before opening</dt>
+                        <dd>{formatMoney(quote.fitOut + quote.property)}</dd>
+                        <dt>{tenure === 'lease' ? 'Rent, a year' : 'Taxes and upkeep, a year'}</dt>
+                        <dd>{formatMoney(quote.occupancy)}</dd>
+                        <dt>{`All of it over ${String(officesConfig.comparison.horizonYears)} years, today`}</dt>
+                        <dd>{formatMoney(quote.presentCost)}</dd>
+                      </dl>
+                    ) : (
+                      <span className={styles.muted}>Calculating</span>
+                    )}
+                    {tenure === 'build' ? <span className={styles.muted}>{`The bank opens in a modular building beside the site for the ${String(quote?.leadMonths ?? 12)} months it takes.`}</span> : null}
+                  </Choice>
+                );
+              })}
+            </fieldset>
+            <p className={styles.note}>{`What is paid before opening comes out of the capital raised and is capitalized: a leased branch’s fit-out is depreciated over its lease, a building over its life. Costs are at ${county.name}’s price of space.`}</p>
+            <h3>The platforms</h3>
+            <table className={cx(styles.plan, styles.tiers)}>
+              <thead>
+                <tr>
+                  <th scope="col">Platform</th>
+                  {PLATFORM_TIERS.map((tier) => (
+                    <th key={tier} scope="col">
+                      {TIER_NAMES[tier]}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {PLATFORMS.map((platform) => (
+                  <tr key={platform}>
+                    <th scope="row">{(PLATFORM_NAMES[platform] ?? platform).replace(/^./, (c) => c.toUpperCase())}</th>
+                    {PLATFORM_TIERS.map((tier) => (
+                      <td key={tier}>
+                        <label className={styles.tierChoice}>
+                          <input type="radio" name={`tier-${platform}`} value={tier} checked={choices.tiers[platform] === tier} onChange={() => set('tiers', { ...choices.tiers, [platform]: tier })} aria-label={`${PLATFORM_NAMES[platform] ?? platform}: ${TIER_NAMES[tier] ?? tier}`} />
+                          <span>
+                            {tierPrice(platform, tier)}
+                            <span className={styles.muted}>{tierEffect(platform, tier)}</span>
+                          </span>
+                        </label>
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className={styles.note}>A better tier costs more and lets each person and lender do more, sells more and pleases customers; changed after opening, a platform is converted over months at a cost. Upgrades are bought later, under Operations.</p>
+            <h3>The team it opens with</h3>
+            {setup ? (
+              <table className={styles.plan}>
+                <thead>
+                  <tr>
+                    <th scope="col">Function</th>
+                    <th scope="col">People</th>
+                    <th scope="col">Paid a year</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {setup.team
+                    .filter((entry) => entry.people > 0.05)
+                    .map((entry) => (
+                      <tr key={entry.id}>
+                        <th scope="row">{entry.name}</th>
+                        <td>{peopleText(entry.people)}</td>
+                        <td>{formatMoney(entry.annual)}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className={styles.muted}>Calculating</p>
+            )}
+            <p className={styles.note}>
+              {`You are the chief executive. The team is hired whole as the bank opens, as its work then calls for, with lenders: ${setup ? setup.lenders.map((entry) => `${peopleText(entry.people).replace(/\.0$/, '')} for ${((LOAN_FAMILY_NAMES as Record<string, string>)[entry.family] ?? entry.family).toLowerCase()}`).join(' and ') : 'among them'}. A fraction is a post shared or part-time. Internal audit, loan review, IT security, interest-rate risk modelling and payroll are bought from vendors to start, and can be brought in-house later.`}
+            </p>
           </div>
         ) : null}
 
