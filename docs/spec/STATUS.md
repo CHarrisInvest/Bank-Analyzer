@@ -12,8 +12,8 @@ Policy and Delegated modes; screens; acceptance; the other banks' capital over a
 Phase 7 plan", 2026-12-10: eleven stages, ten decisions each taken as recommended, `OWNER_DECISIONS.md` 7.P1 to 7.P10). **Phase 7
 stages 1 to 5, staff, premises, vendors and back office, customers, satisfaction, fees and features, and marketing and brand,** are
 merged into `de-novo` (pull requests #388 to #392; #392 as `94bbeb2`). **Phase 7 stage 6, technology, operational losses and incidents, is
-done** (the log, "Phase 7 stage 6: technology, operational losses and incidents"): it waits in pull request #393 into `de-novo`, whose "De
-Novo checks" failed on the forecast's speed test alone (below, "Waiting on the owner").
+done** (the log, "Phase 7 stage 6: technology, operational losses and incidents"): it waits in pull request #393 into `de-novo` to be merged;
+its checks passed on GitHub.
 **Next is Phase 7 stage 7, branches and facilities**, in a fresh session.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
@@ -32,7 +32,7 @@ one pass for each phase.
 | 4 Lending and credit depth | Complete (acceptance record in the log) |
 | 5 Deposits, liquidity, asset and liability management | Complete (acceptance record in the log, "Phase 5 stage 12") |
 | 6 Regulation | Complete (acceptance record in the log, "Phase 6 stage 12", closed by "Phase 6 stage 13") |
-| 7 Customers, marketing, operations | Plan answered (the log, "Phase 7 plan", 2026-12-10); stages 1 to 6 done (stages 1 to 5 merged, #388 to #392; stage 6 in #393, its speed test red on GitHub) |
+| 7 Customers, marketing, operations | Plan answered (the log, "Phase 7 plan", 2026-12-10); stages 1 to 6 done (stages 1 to 5 merged, #388 to #392; stage 6's checks passed on GitHub, waiting to be merged, #393) |
 
 Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 stage 11", and
 "The cleanup stage before Phase 5"). Phase 5 followed the plan in the log, "Phase 5 plan"
@@ -88,7 +88,7 @@ Phase 7 follows the plan in the log, "Phase 7 plan" (2026-12-10), as the owner a
 | 3 | Customers: households and businesses counted from the bank's balances, with what each kind holds, products each and the primary share; won, lost and sold to by the bank's bankers and lenders; what they are sold, and a business borrower's checking money under a deposit relationship (5.7.13), drawn through the bank's pull; relationships slowing attrition and softening a rate gap; a customer's value; 4.11.3 kept | `0d62787`, `35284ee` (pull request #390, merged as `9d528a3`) |
 | 4 | Satisfaction, fees and features: retail and commercial scores moving toward targets from nine drivers at 11 §2's pace, shocks, the thresholds told; what a score does to attrition, a rate gap, the pull on deposits and loans, cross-sell, loans refinanced elsewhere, a run's severity and complaints; fee schedules with presets in place of levels, ATM fees reimbursed, opening bonuses and five digital features; primary customers' checking balances (7.3.4); the other banks' satisfaction as a change from the start | `8202344` (pull request #391, merged as `ecb468d`) |
 | 5 | Marketing and brand: thirteen channels aimed at nine targets, each month's working spend bought at its media market's price, which rises with every bank's spend there, and answered by a Hill that saturates with the households in reach; the customers won drawn through the bank's pull; brand by county, media market and nation; simple and advanced settings; the other banks' budgets from their filings, moved by funding, earnings, actions and capital; lead quality, retention, the compliance overlay; the cost to win a customer, true, by last touch and at the margin, with payback; the marketing line retired; outreach and community development costed in full (6.5.5 reconsidered) | `2846464`, `40bee8a`, `b242c58` (pull request #392, merged as `94bbeb2`) |
-| 6 | Technology, operational losses and incidents: the platforms' tiers as choices, with what each does to the people's and lenders' work, the loans that close, cross-sell, satisfaction and the odds of an outage or a cyber incident; conversions, refreshes and platforms that age; four upgrades, the data warehouse giving marketing its true incremental view; base operational losses on what each business runs on, expected in a forecast; appendix B §13's incidents drawn in the game with their costs, shocks to satisfaction and the odds of a finding; examiners reading a function held short for long and the back office | `e4906c5`, `b6aa85a` (pull request #393, waiting) |
+| 6 | Technology, operational losses and incidents: the platforms' tiers as choices, with what each does to the people's and lenders' work, the loans that close, cross-sell, satisfaction and the odds of an outage or a cyber incident; conversions, refreshes and platforms that age; four upgrades, the data warehouse giving marketing its true incremental view; base operational losses on what each business runs on, expected in a forecast; appendix B §13's incidents drawn in the game with their costs, shocks to satisfaction and the odds of a finding; examiners reading a function held short for long and the back office | `e4906c5`, `b6aa85a` (pull request #393, waiting to be merged) |
 
 The checks on GitHub passed for stage 1's commit (`7fb7149`) on pull request #388: "De Novo checks" and "Checks". They passed for
 stage 2's commit (`cdda030`) on pull request #389: "De Novo checks" and "Checks". For stage 3 "De Novo checks" failed on its first
@@ -102,7 +102,8 @@ average life; the arrays new loans' returns are read in made once), and the chec
 checks" and "Checks"; it was merged into `de-novo` as `94bbeb2`. For stage 6 "Checks" passed and "De Novo checks" failed on the forecast's
 speed test alone, twice (168.7 ms on `e4906c5`, 186.7 ms on `b6aa85a`, against 150), on runners slower than the one that passed the base an
 hour before; every other test passed. Here a forecast cost 2% to 3% more at `e4906c5` than the commit before's, and after `b6aa85a`, which
-made it cheaper bit for bit, 4% to 5% less, on Node 22 and on GitHub's Node 24 alike.
+made it cheaper bit for bit, 4% to 5% less, on Node 22 and on GitHub's Node 24 alike. The checks passed for `908e99c` (the same engine with
+these records) on pull request #393: "De Novo checks" and "Checks".
 
 Phase 7 stage 6 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, 1,612 unit tests, 40
 browser tests; every calibration as before (the forced runs' bank built to the pattern of 2023 closed for liquidity in May 2032, as before); the ten-year game a new game
@@ -224,11 +225,9 @@ a decision screen are added is in `CLAUDE.md` §8.7.
 ## Waiting on the owner
 
 The Phase 7 plan's ten decisions were answered by the owner, each as recommended (2026-12-10; `OWNER_DECISIONS.md` 7.P1 to 7.P10).
-**Phase 7 stage 6 waits in pull request #393 into `de-novo`, its "De Novo checks" red on the forecast's speed test alone** (168.7 and 186.7
-ms against 150 on GitHub's runners, where the base passed an hour before at the same budget; here, on GitHub's Node 24, a forecast now costs
-4% to 5% less than the commit before's). This session could not re-run the job (refused). The owner's to choose: re-run the job, or have a
-stage make the credit kernels (loss rates, lifetime losses, delinquency), most of a forecast's time, a fifth cheaper so that the budget holds
-on GitHub's slower runners. It took thirteen decisions as it recommended
+**Phase 7 stage 6 waits in pull request #393 into `de-novo` to be merged; its checks passed on GitHub** (for `908e99c`, after the forecast's
+speed test failed twice on slower runners: 168.7 and 186.7 ms against 150; the forecast now costs 4% to 5% less than the commit before's, and
+stands near the budget on GitHub's slower runners, as the base did). It took thirteen decisions as it recommended
 (`OWNER_DECISIONS.md` 7.6.1 to 7.6.13), which are the owner's to read and to overturn. The first to read:
 
 - **7.6.5: the base operational losses are a rate on what each business runs on** ($4 a year a deposit account and a rate on each kind
