@@ -13,7 +13,7 @@ Phase 7 plan", 2026-12-10: eleven stages, ten decisions each taken as recommende
 stages 1 to 8, staff, premises, vendors and back office, customers, satisfaction, fees and features, marketing and brand, technology,
 operational losses and incidents, branches and facilities, and the other banks' costs,** are merged into `de-novo` (pull requests #388 to #395;
 #395 as `9e7d729`). **Phase 7 stage 9, Policy and Delegated modes, is done** (the log, "Phase 7 stage 9: Policy and Delegated modes"): it waits
-in pull request #396 into `de-novo` to be merged.
+in pull request #396 into `de-novo` to be merged; its checks passed on GitHub.
 **Next is Phase 7 stage 10, screens**, in a fresh session.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
@@ -109,8 +109,9 @@ made it cheaper bit for bit, 4% to 5% less, on Node 22 and on GitHub's Node 24 a
 these records) on pull request #393: "De Novo checks" and "Checks"; it was merged into `de-novo` as `808cc5c`. They passed for stage 7 on
 `a42dbf4` (the stage's commit `74bc7fc` with its records) on pull request #394: "De Novo checks" and "Checks"; it was merged into `de-novo` as
 `8c0d9ef`, whose "De Novo checks" passed too. They passed for stage 8 on `5bf02fe` (the stage's commit `1e0b9bd` with its records; the runs
-on `1e0b9bd` were cancelled as it was pushed) on pull request #395: "De Novo checks" and "Checks"; it was merged into `de-novo` as `9e7d729`. Stage 9's
-checks are read on pull request #396.
+on `1e0b9bd` were cancelled as it was pushed) on pull request #395: "De Novo checks" and "Checks"; it was merged into `de-novo` as `9e7d729`. They passed for
+stage 9 on `80e57fc` (the stage's commit `0c71a9e` with its records; the runs on `0c71a9e` were cancelled as it was pushed) on pull request #396:
+"De Novo checks" and "Checks".
 
 Phase 7 stage 9 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps on its last run (earlier runs failed the
 pinned hashes, a browser test's words and the forecast's speed test beside the calibrations, 171 and 197 ms, where alone it takes what the commit
@@ -258,7 +259,7 @@ decision screen are added is in `CLAUDE.md` §8.7.
 ## Waiting on the owner
 
 The Phase 7 plan's ten decisions were answered by the owner, each as recommended (2026-12-10; `OWNER_DECISIONS.md` 7.P1 to 7.P10).
-**Phase 7 stage 9 waits in pull request #396 into `de-novo` to be merged.** It took eleven decisions as it recommended (`OWNER_DECISIONS.md`
+**Phase 7 stage 9 waits in pull request #396 into `de-novo` to be merged; its checks passed on GitHub.** It took eleven decisions as it recommended (`OWNER_DECISIONS.md`
 7.9.1 to 7.9.11), which are the owner's to read and to overturn. The first to read:
 
 - **7.9.2: a bank losing money past its de novo years is run lean** by a department head of staffing (or a policy, by default): every function
