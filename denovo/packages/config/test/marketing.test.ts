@@ -39,4 +39,10 @@ describe('marketing config', () => {
     expect(ok((config) => ({ ...config, targets: { ...config.targets, smallBusiness: { ...config.targets.smallBusiness, reach: 'households' } } }))).toBe(false);
     expect(ok((config) => ({ ...config, budget: { ...config.budget, opening: { ...config.budget.opening, consumer: 0.02 } } }))).toBe(false);
   });
+
+  it('holds the default bank’s cost to win a customer to appendix B §8’s anchors, each from its lowest to its highest', () => {
+    expect(marketingConfig.check.anchors).toEqual({ checking: [250, 500], savings: [150, 300], mortgage: [1500, 3000], smallBusiness: [400, 900] });
+    expect(ok((config) => ({ ...config, check: { anchors: { ...config.check.anchors, checking: [500, 250] } } }))).toBe(false);
+    expect(ok((config) => ({ ...config, check: { anchors: { wealth: [1000, 2000] } } }))).toBe(true);
+  });
 });

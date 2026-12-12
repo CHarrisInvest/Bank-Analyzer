@@ -8282,3 +8282,55 @@ badge a section; what marketing shows; the opening setup; Network's tabs; KPIs; 
 
 What acceptance will meet: a new bank's KPIs stand over its peers' efficiency for its first years, as the banks opened since 2022 do; marketing's
 cost to win a savings or a small business customer runs over appendix B §8's anchors (the log, "Phase 7 stage 5").
+
+### 2026-12-12 — Phase 7 stage 11: acceptance (`23_roadmap.md`, Phase 7; `11_customers_satisfaction_marketing.md` §2, §4; `13_costs_staffing_operations.md` §7.2, §8; appendix B §8; `OWNER_DECISIONS.md` 7.P10)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that adds this entry: `pnpm verify --acceptance`, 12 of 12 steps on its first run: 1,659 unit tests (two more, of the config's checks), 45 browser tests.
+Nothing in the data pipeline changed; saves are version 55, unchanged. No screen changed; the committed screenshots stay owed. Begun on the owner's
+word (2026-12-12: "Start stage 11. Handle decisions as recommended for them"). **Every criterion of the roadmap for Phase 7 is met, and every budget
+held strictly**, once three targets' costs to win were tuned to appendix B §8's anchors (7.11.2).
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| Marketing saturates and congests | Met | `marketing.test.ts`: twice the budget brings fewer than twice the customers, and a budget stopped only what carries over; a media market's price of a channel rises with every bank's spend there by its congestion exponent (twice the spend, paid search 2 to the 0.6), within its bounds, the player's own spend among it. In the default game the response saturates on one branch's reach: checking costs $331 to win in its second year and $420 in its eighth, in dollars of the start |
+| CAC and LTV shown | Met | Marketing > Overview and Results and attribution: the cost to win each kind as measured and of a tenth more spent, what a customer is worth and the months to pay back (stage 10); the default bank's true cost each year from its second within appendix B §8's anchors for checking, savings, a mortgage and a small business's account (7.11.1), held in the chain |
+| Satisfaction dynamics match the spec | Met | `satisfaction.test.ts`: a score closes 4.4% of its gap a month rising and 7.2% falling (to nine places), a shock lands at once and fades from the target, the player is told under 50, under 35 and back over 60; Customers > Satisfaction says so |
+| Branch break-even plausible | Met | `premises.test.ts` on the invented data, and the check on the supplied data: a leased full-service branch at mid-cycle margins breaks even at $44.8M to $48.7M of deposits each year in a county at the median price of space (Virginia Beach, VA), $53.1M to $57.5M in San Benito, CA (space 1.76 times the nation's), in dollars of the start (13 §7.2: $40M to $70M) |
+| Efficiency ratios by size near peer medians | Met | The default bank between its size's quartiles as filed on its efficiency ratio and its costs over average assets in each of its seven years from its fifth (60% to 66%; 2.39% to 3.08%), above them at $117M in its fourth (3.70% against 3.17%) as a de novo is; a bank scripted to grow between them in the middle of its years (7.11.4); the other banks' efficiency by size within 5 points of their medians as filed through ten years (the failure check, 2.7 points at the widest, the $1 billion to $3 billion banks in the game's second year) |
+| Screens complete | Met | Stage 10's tabs walked by keyboard in the chain (`walkSection`: no control without a name or guidance); the tour of the supplied data in both themes, 95 screens over 15 months each, no error in the console; Marketing, Customers, Operations, Network and Bank > KPIs looked at again in both |
+| Budgets | Met | `pnpm verify --acceptance`, the ten-year game held to the budgets themselves over 15 runs: a month 253 ms (budget 1,500), a forecast 115 ms (150), a preview 124 ms (300), the save 24.9 MB (40) |
+
+**Built in this stage.**
+
+- **Phase 7's acceptance check**, `pnpm sim:calibrate --layer operations --markets` (`bin/operations.ts`), a step of the chain (7.11.6): the
+  default game replayed (the ten-year game's hash), what it pays to win each kind of customer all in and in dollars of the start each year
+  against appendix B §8's anchors (`customers/marketing.json`, `check`), its efficiency and costs over assets against its size's quartiles as
+  filed and its peers' in the game, and a leased branch's break-even (`costs/operations.json`, `check`); a bank scripted to grow and a
+  commercial bank beside it.
+- **Three targets' costs at the margin tuned** to the anchors (7.11.2): savings 0.8 to 0.62, a mortgage application 5 to 5.75, a small
+  business's account 2.2 to 1.35 times a checking account's.
+
+**Deviations and what was left out.**
+
+- The cost to win is judged in dollars of the start (7.11.1): over ten years prices rise a fifth, and in dollars of each year checking passes
+  $500 in the default bank's eighth. Consumer loans (auto, personal, cards and home equity together) have no anchor; appendix B §8's credit
+  card waits for cards as a target of their own (Phase 9).
+- A bank scripted to grow is held in the middle of its years, not in each (7.11.4): over in the year its second branch opens and in a recession.
+  It outgrows its capital: two branches more take the default bank to $845M on $30M, 5.1% leverage at ten years, which is the deposit draw of
+  5.13.4 (Phase 12) and the capital raised that Phase 8 brings, not its costs.
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 7.11.1 to 7.11.7; 7.11.1, 7.11.2 and 7.11.4 are the first to read). The figures
+are in `customers/marketing.json` (`targets`, `check`) and `costs/operations.json` (`check`).
+
+**Measured.** The default game and the check's at the commit before (`ca3d2df`, stage 10 merged) and after, on this machine. The stage adds no work
+to a month or a forecast (config figures and a tool), so no forecast was timed against the commit before (`CLAUDE.md` §8.3).
+
+| | Stage 10 (`ca3d2df`) | Stage 11 |
+|---|---|---|
+| `pnpm verify` | 11 of 11; 1,657 unit tests, 45 browser tests | 12 of 12 with `--acceptance`, on its first run; 1,659 unit tests, 45 browser tests; the other calibrations pass as before (the forced runs' bank built to the pattern of 2023 run on and closed for liquidity in May 2032; the failure check's quiet years 2.2 failures) |
+| The default bank's cost to win, dollars of the start, years 2 to 10: checking; savings; a mortgage; a small business | $331-$420; $256-$333; $1,365-$1,632; $815-$1,164 (three of four miss) | $331-$420; $201-$269; $1,567-$1,870; $533-$877 (every anchor met) |
+| The ten-year game: the quarter to June 2029; assets, loans, deposits, equity at ten years | $0.04M; $382.7M, $210.3M, $344.5M, $37.0M | $0.07M; $383.5M, $206.5M, $345.1M, $37.3M |
+| Its efficiency; costs over average assets, 2030 to 2036 | 60% to 66%; 2.39% to 3.10% | 60% to 66%; 2.39% to 3.08%; inside its size's quartiles as filed in 7 of 7 years |
+| Scripted to grow: assets and leverage at ten years; years inside the quartiles | $836M, 5.0%; 5 of 7 | $845M, 5.1%; 5 of 7 (efficiency at 0.59 of the middle half and costs at 0.43, the median of its years) |
+| A commercial bank: assets at ten years; years over the quartiles | $324M; 2030 and 2031 on costs | $324M, the same game: it markets none of the three targets tuned |
+| The ten-year game's last hash; a month, a forecast, a preview, the save (15 runs, held strictly) | `30e8fb137b23a5ef`; 255, 111, 116 ms, 24.9 MB (as of W13) | `f45c599913f8170e`; 253, 115, 124 ms, 24.9 MB |

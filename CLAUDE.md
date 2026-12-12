@@ -577,6 +577,11 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      assets as filed (`costs.filedRate`). A built bank's spending posture follows its efficiency over the last year, so a test that
      sets a bank's revenue and means its costs to stay as filed decides as a replay. A buyer of a failed bank takes over its costs
      (`mergeCosts`, in `resolution.ts`): whatever else moves one bank's business to another moves its costs the same way.
+   - Phase 7's acceptance check (`pnpm sim:calibrate --layer operations --markets`, a step of the chain) replays the default
+     game and holds what it pays to win each kind of customer, all in and in dollars of the start, to appendix B §8's anchors
+     (`customers/marketing.json`, `check`), its efficiency and costs over assets to its size's quartiles as filed from $100
+     million and its fifth year, and a leased branch's break-even in a county at the median price of space (`costs/operations.json`,
+     `check`): a change to marketing, to costs or to what draws deposits is checked there, its tables showing each year.
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the

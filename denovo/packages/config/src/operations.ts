@@ -132,6 +132,14 @@ export const operationsConfigSchema = versioned(1, {
   /** What each employee costs beside pay and a desk (travel, training, telephones, supplies, dues), and each deposit account (statements, postage, printing), a year. */
   perEmployee: money,
   perAccount: z.number().min(0).max(1_000),
+  /**
+   * Phase 7's acceptance check (`pnpm sim:calibrate --layer operations`; 13 §8; OWNER_DECISIONS 7.P10): the player's bank's efficiency ratio and
+   * its noninterest expense over its average assets, each over the year, between the 25th and 75th percentiles of the banks of its size as
+   * filed, at each year's end it reaches `fromAssets` dollars from its `fromMonth`th month on (a de novo stands above them in its first years,
+   * as the banks opened since 2022 do). And the deposits a leased full-service branch breaks even at, at mid-cycle margins, in a county at the
+   * median price of space and in dollars of the start, within `breakEven` (13 §7.2: $40 to $70 million) at each year's end.
+   */
+  check: z.strictObject({ fromAssets: z.number().min(0), fromMonth: z.number().int().min(0).max(240), breakEven: z.tuple([z.number().min(0), z.number().min(0)]) }).refine((c) => c.breakEven[0] <= c.breakEven[1], 'the break-even runs from its lowest to its highest'),
   source: z.string().min(1),
 }).superRefine((config, ctx) => {
   if (config.headquarters.expandAt > 1 + config.headquarters.room) ctx.addIssue({ code: 'custom', path: ['headquarters', 'expandAt'], message: 'more space is leased before the people reach what a new lease leaves room for' });

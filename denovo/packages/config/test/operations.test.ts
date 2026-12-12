@@ -36,4 +36,11 @@ describe('premises, vendors and the back office', () => {
     expect(ok((config) => ({ ...config, backOffice: { ...config.backOffice, payroll: { ...config.backOffice.payroll, inHouse: { ...config.backOffice.payroll.inHouse, quality: { lowest: 0.9, highest: 0.5, from: 1e8, to: 1e9 } } } } }))).toBe(false);
     expect(ok((config) => ({ ...config, backOffice: { ...config.backOffice, payroll: { ...config.backOffice.payroll, inHouse: { ...config.backOffice.payroll.inHouse, function: 'lending' } } } }))).toBe(false);
   });
+
+  it('judges the bank’s efficiency from $100 million and its fifth year, and a branch’s break-even against 13 §7.2’s $40 to $70 million', () => {
+    const ok = (change: (config: typeof operationsConfig) => unknown) => operationsConfigSchema.safeParse(change(structuredClone(operationsConfig))).success;
+    expect(operationsConfig.check).toEqual({ fromAssets: 100_000_000, fromMonth: 48, breakEven: [40_000_000, 70_000_000] });
+    expect(ok((config) => ({ ...config, check: { ...config.check, breakEven: [70_000_000, 40_000_000] } }))).toBe(false);
+    expect(ok((config) => ({ ...config, check: { ...config.check, fromMonth: 4.5 } }))).toBe(false);
+  });
 });

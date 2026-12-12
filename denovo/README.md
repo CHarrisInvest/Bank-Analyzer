@@ -8,7 +8,8 @@ self-contained pnpm workspace and shares nothing with the BankSift site at the r
 pnpm install
 pnpm check        # lint, typecheck, unit tests
 pnpm verify       # everything a stage is checked with, in one run with one summary: check, the backtest, the start
-                  # checks, the severe recession, the credit calibration, the deposit betas, the stress test of deposit runs, a ten-year
+                  # checks, the severe recession, the credit calibration, the deposit betas, the stress test of deposit runs, the
+                  # failure check, Phase 7's check of customers won and costs against peers, a ten-year
                   # game held to its budgets (a month, a
                   # forecast, a preview of a change, the save) and to a profit in the quarter that ends in its 36th
                   # month (game.json), the web build and the browser tests (--data rebuilds
@@ -104,7 +105,11 @@ pnpm sim:calibrate # the economy over many seeds against its calibration bands (
                   # Reserve's charge-off rates and appendix B), deposits (the banks through the rates of 2022
                   # to 2025, against the betas of their filings) or runs (deposit runs forced on every bank
                   # after a year of rising rates, and a bank built to the pattern of 2023 beside an ordinary
-                  # one) for the other layers
+                  # one) or operations (with --markets: the default bank's cost to win each kind of customer,
+                  # all in and in dollars of the start, against appendix B §8's anchors (customers/marketing.json,
+                  # check), and its efficiency and costs over assets against its size's quartiles as filed from
+                  # $100 million and its fifth year (costs/operations.json, check); a bank scripted to grow and a
+                  # commercial bank beside it) for the other layers
 pnpm web          # the game at http://localhost:5173/game/de-novo/ (needs pnpm data:build first)
 pnpm web:build    # production build of the game to apps/web/dist
 pnpm e2e          # browser tests and screenshots of every screen (see below)
