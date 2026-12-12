@@ -17,6 +17,7 @@ in pull request #396 into `de-novo` to be merged; its checks passed on GitHub.
 **How speed is checked changed on 2026-12-12** (`CLAUDE.md` §8.3; the log, "How the work is run: speed at a stage and at
 acceptance"; `OWNER_DECISIONS.md` W13), in the same pull request: a stage holds the timed budgets to one and a half times and a forecast to
 the commit before's pace, a phase's acceptance runs `pnpm verify --acceptance` and holds them strictly, and no unit test is timed near a budget.
+Its checks passed on GitHub on `0372907`: "De Novo checks" and "Checks".
 **Next is Phase 7 stage 10, screens**, in a fresh session.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
