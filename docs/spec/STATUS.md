@@ -12,7 +12,7 @@ Policy and Delegated modes; screens; acceptance; the other banks' capital over a
 Phase 7 plan", 2026-12-10: eleven stages, ten decisions each taken as recommended, `OWNER_DECISIONS.md` 7.P1 to 7.P10). **Phase 7
 stages 1 to 6, staff, premises, vendors and back office, customers, satisfaction, fees and features, marketing and brand, and technology,
 operational losses and incidents,** are merged into `de-novo` (pull requests #388 to #393; #393 as `808cc5c`). **Phase 7 stage 7, branches and
-facilities, is done** (the log, "Phase 7 stage 7: branches and facilities"): it waits in a pull request into `de-novo` to be merged (PR_LINE).
+facilities, is done** (the log, "Phase 7 stage 7: branches and facilities"): it waits in pull request #394 into `de-novo` to be merged; its checks run there.
 **Next is Phase 7 stage 8, the other banks' costs**, in a fresh session.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
@@ -31,7 +31,7 @@ one pass for each phase.
 | 4 Lending and credit depth | Complete (acceptance record in the log) |
 | 5 Deposits, liquidity, asset and liability management | Complete (acceptance record in the log, "Phase 5 stage 12") |
 | 6 Regulation | Complete (acceptance record in the log, "Phase 6 stage 12", closed by "Phase 6 stage 13") |
-| 7 Customers, marketing, operations | Plan answered (the log, "Phase 7 plan", 2026-12-10); stages 1 to 7 done (stages 1 to 6 merged, #388 to #393; stage 7 waiting to be merged) |
+| 7 Customers, marketing, operations | Plan answered (the log, "Phase 7 plan", 2026-12-10); stages 1 to 7 done (stages 1 to 6 merged, #388 to #393; stage 7 waiting to be merged, #394) |
 
 Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 stage 11", and
 "The cleanup stage before Phase 5"). Phase 5 followed the plan in the log, "Phase 5 plan"
@@ -88,7 +88,7 @@ Phase 7 follows the plan in the log, "Phase 7 plan" (2026-12-10), as the owner a
 | 4 | Satisfaction, fees and features: retail and commercial scores moving toward targets from nine drivers at 11 §2's pace, shocks, the thresholds told; what a score does to attrition, a rate gap, the pull on deposits and loans, cross-sell, loans refinanced elsewhere, a run's severity and complaints; fee schedules with presets in place of levels, ATM fees reimbursed, opening bonuses and five digital features; primary customers' checking balances (7.3.4); the other banks' satisfaction as a change from the start | `8202344` (pull request #391, merged as `ecb468d`) |
 | 5 | Marketing and brand: thirteen channels aimed at nine targets, each month's working spend bought at its media market's price, which rises with every bank's spend there, and answered by a Hill that saturates with the households in reach; the customers won drawn through the bank's pull; brand by county, media market and nation; simple and advanced settings; the other banks' budgets from their filings, moved by funding, earnings, actions and capital; lead quality, retention, the compliance overlay; the cost to win a customer, true, by last touch and at the margin, with payback; the marketing line retired; outreach and community development costed in full (6.5.5 reconsidered) | `2846464`, `40bee8a`, `b242c58` (pull request #392, merged as `94bbeb2`) |
 | 6 | Technology, operational losses and incidents: the platforms' tiers as choices, with what each does to the people's and lenders' work, the loans that close, cross-sell, satisfaction and the odds of an outage or a cyber incident; conversions, refreshes and platforms that age; four upgrades, the data warehouse giving marketing its true incremental view; base operational losses on what each business runs on, expected in a forecast; appendix B §13's incidents drawn in the game with their costs, shocks to satisfaction and the odds of a finding; examiners reading a function held short for long and the back office | `e4906c5`, `b6aa85a` (pull request #393, merged as `808cc5c`) |
-| 7 | Branches and facilities: offices one by one, five kinds leased, bought or built at the county's costs; fit-outs, buildings, land and software capitalized and depreciated; closing on notice, selling a branch with its deposits to another bank for a premium, moving, remodelling, a loan production office converted; a branch's economics after transfer pricing, its break-even and build, buy and lease compared; the head office the player's and crowding's turnover cost; the first branch leased, bought or built as the new game chooses | COMMIT_LINE |
+| 7 | Branches and facilities: offices one by one, five kinds leased, bought or built at the county's costs; fit-outs, buildings, land and software capitalized and depreciated; closing on notice, selling a branch with its deposits to another bank for a premium, moving, remodelling, a loan production office converted; a branch's economics after transfer pricing, its break-even and build, buy and lease compared; the head office the player's and crowding's turnover cost; the first branch leased, bought or built as the new game chooses | `74bc7fc` (pull request #394, waiting to be merged) |
 
 The checks on GitHub passed for stage 1's commit (`7fb7149`) on pull request #388: "De Novo checks" and "Checks". They passed for
 stage 2's commit (`cdda030`) on pull request #389: "De Novo checks" and "Checks". For stage 3 "De Novo checks" failed on its first
@@ -103,9 +103,13 @@ checks" and "Checks"; it was merged into `de-novo` as `94bbeb2`. For stage 6 "Ch
 speed test alone, twice (168.7 ms on `e4906c5`, 186.7 ms on `b6aa85a`, against 150), on runners slower than the one that passed the base an
 hour before; every other test passed. Here a forecast cost 2% to 3% more at `e4906c5` than the commit before's, and after `b6aa85a`, which
 made it cheaper bit for bit, 4% to 5% less, on Node 22 and on GitHub's Node 24 alike. The checks passed for `908e99c` (the same engine with
-these records) on pull request #393: "De Novo checks" and "Checks"; it was merged into `de-novo` as `808cc5c`. CHECKS_LINE
+these records) on pull request #393: "De Novo checks" and "Checks"; it was merged into `de-novo` as `808cc5c`.
 
-VERIFIED_LINE
+Phase 7 stage 7 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, 1,624 unit tests, 40
+browser tests; every calibration as before (the forced runs' bank built to the pattern of 2023 closed for liquidity in May 2032, as before); the
+ten-year game a new game (`47033aaff1165367`), $0.04M in the quarter to June 2029 (it was $0.09M: the first branch's fit-out is bought beside the
+pre-opening costs), $382.0M of assets at ten years (it was $386.7M), at 207 and 206 ms a month against the commit before's 222 and 212 turn
+about, a forecast in 94 and 86 ms against 111 and 96, and a save of 24.8 MB. Saves are version 53.
 
 Phase 7 stage 6 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, 1,612 unit tests, 40
 browser tests; every calibration as before (the forced runs' bank built to the pattern of 2023 closed for liquidity in May 2032, as before); the ten-year game a new game
@@ -227,7 +231,7 @@ of the month, a config file and a decision screen are added is in `CLAUDE.md` §
 ## Waiting on the owner
 
 The Phase 7 plan's ten decisions were answered by the owner, each as recommended (2026-12-10; `OWNER_DECISIONS.md` 7.P1 to 7.P10).
-**Phase 7 stage 7 waits in a pull request into `de-novo` to be merged.** It took twelve decisions as it recommended (`OWNER_DECISIONS.md`
+**Phase 7 stage 7 waits in pull request #394 into `de-novo` to be merged.** It took twelve decisions as it recommended (`OWNER_DECISIONS.md`
 7.7.1 to 7.7.12), which are the owner's to read and to overturn. The first to read:
 
 - **7.7.4: the first branch's premises are bought beside the pre-opening costs**, not out of them: the default bank opens with $1.25 million

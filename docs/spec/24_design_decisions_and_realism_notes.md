@@ -8012,7 +8012,9 @@ of five years: every platform premium with every upgrade, every function lean, e
 
 ### 2026-12-12 — Phase 7 stage 7: branches and facilities (`13_costs_staffing_operations.md` §6, §7; `05_markets_and_geography.md` §4.2, §9; `21_new_game_and_onboarding.md` §6; `OWNER_DECISIONS.md` 7.2.3, 7.2.8, 7.6.2, 7.P8, 7.P9)
 
-Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that adds this entry: CHAIN_RESULT.
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that adds this entry: `pnpm verify`, 11 of 11 steps: 1,624 unit tests, 40 browser tests.
+The first run failed one step, the typecheck of the new test file (a tenure the config holds optional); mended. No figure was changed after the
+first run but the margins of a mid-cycle, set once against 13 §7.2's band before it.
 Nothing in the data pipeline changed. Saves are version 53. No screen was added (`CLAUDE.md` §8.11); Network's planner says a fit-out is
 paid at once and depreciated. Begun on the owner's word (2026-12-12: "Start stage 7. Handle decisions as
 recommended for them").
@@ -8059,8 +8061,8 @@ and the second branch sold in the fourth; the head office held.
 
 | | Before | After |
 |---|---|---|
-| `pnpm verify` | 11 of 11 at stage 6 (1,612 unit tests) | VERIFY_CELL |
-| The forced runs' bank built to the pattern | equity 8.9%, satisfaction 64 and 67, run from May 2032, closed for liquidity | RUNS_CELL |
+| `pnpm verify` | 11 of 11 at stage 6 (1,612 unit tests) | 11 of 11: 1,624 unit tests, 40 browser tests; every calibration as before; the failure check's quiet years 3.3 failures |
+| The forced runs' bank built to the pattern | equity 8.9%, satisfaction 64 and 67, run from May 2032, closed for liquidity | the same |
 | The ten-year game: the quarter to June 2029; assets, loans, deposits, equity at ten years | $0.09M; $386.7M, $215.1M, $347.7M, $37.8M | $0.04M; $382.0M, $212.5M, $344.1M, $36.7M |
 | Its premises | the first branch's fit-out inside the pre-opening costs, the head office's expensed | $1.25M of fit-out bought at opening at San Benito's cost and depreciated over its lease; depreciation $146K a year at ten years, the head office's space capitalized as it is leased |
 | Five years, to June 2031: assets; equity; the quarter to June 2029 | the default: $166.0M; $30.4M; $0.04M | first branch bought ($4.0M) $166.9M; $30.0M; $0.04M. Built ($6.7M, a modular building its first year) $166.9M; $29.1M; -$0.03M. A second branch, an in-store branch and an ATM site opened in the first year, the ATM site closed and the second branch sold in the fourth: $211.1M; $30.5M; -$0.17M (sold with $73.2M of deposits for $1.86M, 2.5%; the ATM site's fit-out written off, $77K; the main office breaking even at $25M to $32M at the bank's margins). Head office held: $165.7M; $30.1M; $0.03M (61% over its seats, $109K a year of people replaced) |
