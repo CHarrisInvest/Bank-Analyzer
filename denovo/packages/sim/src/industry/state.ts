@@ -67,8 +67,17 @@ export interface IndustryState {
   /** By bank: the pace, a year, at which the bank is growing its loans and its deposits; each fades toward the long-run pace. */
   loanGrowth: Float32Array;
   depositGrowth: Float32Array;
-  /** By bank: its noninterest expense a year over its assets, which starts at what its filings show and falls toward its peers' as it turns around (14 §4.5). */
-  costRate: Float32Array;
+  /**
+   * Costs (13 §1; 14 §4.4, §4.5; OWNER_DECISIONS.md 7.P1), built in a game alone (`industry/costs.ts`): bank × `INDUSTRY_COST_PARTS`, what
+   * its salaries, premises and the rest cost a year at the size in dollars of the start `costSize` holds and the pay and prices of
+   * the start, dollars; its people at that size; and its spending posture, the share of what its business calls for it spends.
+   * Then `COST_INDEX_AT`'s figures. All nothing until a game first builds them; a replay of the banks' past keeps their costs as filed.
+   */
+  costBase: Float64Array;
+  costSize: Float64Array;
+  staffBase: Float32Array;
+  costPosture: Float32Array;
+  costIndex: Float64Array;
   /** By bank: what its cash earns as a share of the rate on reserves, and the rates on its other earning assets and on its borrowed money. */
   cashYieldShare: Float32Array;
   otherAssetYield: Float32Array;
@@ -218,6 +227,12 @@ export const ACTION_UNSEEN = 255;
 /** The special assessment's figures, in the order `IndustryState.special` keeps them: its rate a year on each bank's base, the quarters it has left, what the exception has cost and is not yet levied, and what has been levied in all (dollars); and the player's base, dollars. */
 export const SPECIAL_SLOTS = ['rate', 'quartersLeft', 'pending', 'levied', 'playerBase'] as const;
 export const SPECIAL_AT = Object.fromEntries(SPECIAL_SLOTS.map((id, i) => [id, i])) as Readonly<Record<(typeof SPECIAL_SLOTS)[number], number>>;
+
+/** What each bank's built costs are made of, in the order `IndustryState.costBase` keeps them: salaries and benefits, premises and equipment, and the rest but marketing. */
+export const INDUSTRY_COST_PARTS = ['salaries', 'premises', 'other'] as const;
+/** The costs' figures, in the order `IndustryState.costIndex` keeps them: pay since the start, raised each January; consumer prices since the start; the consumer price index the costs were first built at (0 where there is no economy); and the months they have been built. */
+export const COST_INDEX_SLOTS = ['pay', 'prices', 'reference', 'months'] as const;
+export const COST_INDEX_AT = Object.fromEntries(COST_INDEX_SLOTS.map((id, i) => [id, i])) as Readonly<Record<(typeof COST_INDEX_SLOTS)[number], number>>;
 
 /** A bank closed and how it was resolved. Dollars. */
 export interface FailedBank {
@@ -375,7 +390,11 @@ export function createIndustryState(model: IndustryModel, rates: MarketRates, pa
     allowanceRate: new Float32Array(n * B),
     loanGrowth: new Float32Array(n),
     depositGrowth: new Float32Array(n),
-    costRate: Float32Array.from(model.rates.noninterestExpense),
+    costBase: new Float64Array(n * INDUSTRY_COST_PARTS.length),
+    costSize: new Float64Array(n),
+    staffBase: new Float32Array(n),
+    costPosture: new Float32Array(n).fill(1),
+    costIndex: Float64Array.from(COST_INDEX_SLOTS, (slot) => (slot === 'pay' || slot === 'prices' ? 1 : 0)),
     cashYieldShare: new Float32Array(n),
     otherAssetYield: Float32Array.from(model.rates.otherAssets),
     borrowingRate: Float32Array.from(model.rates.borrowings),
@@ -616,7 +635,11 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
     [state.loanGrowth, n],
     [state.depositGrowth, n],
     [state.cashYieldShare, n],
-    [state.costRate, n],
+    [state.costBase, n * INDUSTRY_COST_PARTS.length],
+    [state.costSize, n],
+    [state.staffBase, n],
+    [state.costPosture, n],
+    [state.costIndex, COST_INDEX_SLOTS.length],
     [state.otherAssetYield, n],
     [state.borrowingRate, n],
     [state.results, RESULT_MONTHS * n * RESULT_LINES.length],
@@ -677,6 +700,7 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
   if (lengths.some(([list, length]) => !list || list.length !== length)) return 'this save was made with a different set of banks or loan books';
   if (!Number.isFinite(state.startStress) || !Number.isInteger(state.creditMonths) || state.creditMonths < 0) return 'the banks of the save are not valid';
   if (!Number.isFinite(state.depositReference)) return 'the banks of the save are not valid';
+  if (!state.costIndex.every((value) => Number.isFinite(value)) || !((state.costIndex[COST_INDEX_AT.pay] as number) > 0) || !((state.costIndex[COST_INDEX_AT.prices] as number) > 0)) return 'the banks’ costs in the save are not valid';
   const quarter = (entry: FundQuarter) => entry !== null && typeof entry === 'object' && Number.isInteger(entry.month) && [entry.balance, entry.insured, entry.reserveRatio, entry.assessed, entry.income, entry.costs, entry.losses].every((value) => Number.isFinite(value));
   if (!Array.isArray(state.fundHistory) || !state.fundHistory.every(quarter) || !state.fund.every((value) => Number.isFinite(value))) return 'the deposit insurance fund of the save is not valid';
   const failed = (entry: FailedBank) => entry !== null && typeof entry === 'object' && Number.isInteger(entry.month) && Number.isInteger(entry.bank) && entry.bank >= 0 && entry.bank < n && Number.isInteger(entry.buyer) && entry.buyer >= -1 && entry.buyer < n && [entry.assets, entry.deposits, entry.uninsured, entry.cost, entry.payoffCost].every((value) => Number.isFinite(value));

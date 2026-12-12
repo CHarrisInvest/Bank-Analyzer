@@ -248,6 +248,7 @@ export function createHost(options: HostOptions): EngineApi {
     insurance: () => engine.insurance(game()),
     thresholds: () => engine.thresholds(game()),
     failures: () => engine.failures(game()),
+    industryCosts: () => engine.industryCosts(game()),
     postMortem: () => engine.postMortem(game()),
     rateRule(patch) {
       const current = game();

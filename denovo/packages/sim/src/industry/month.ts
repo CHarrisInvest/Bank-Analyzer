@@ -2,8 +2,10 @@
  * A month of every AI bank (14_ai_banks_and_competition.md §1, §4.1): each carries on as its
  * filings show it has been doing. Loans run off and are replaced at the bank's own pace of
  * growth, deposits grow at theirs, rates follow the policy rate by the bank's own betas, losses
- * run at its own rates scaled by the cycle, and the rest of its income and costs keep their
- * share of its assets. In a game each keeps its capital with its growth (14 §4.2, §4.5): as its
+ * run at its own rates scaled by the cycle, and the rest of its income keeps its share of its
+ * assets. Its costs keep their share of its assets too in a replay of the banks' past; in a game
+ * they are built from what it filed and follow its size, pay, prices and earnings
+ * (`industry/costs.ts`). In a game each keeps its capital with its growth (14 §4.2, §4.5): as its
  * leverage falls under a target of its own it pays out less, and then grows more slowly. Nothing
  * here is random.
  *
@@ -21,6 +23,7 @@ import { bunchingCap } from '../bank/thresholds';
 import { createLoanFlows, createLoanProductParams } from '../kernels/loan-grid';
 import { accrueOnAverage, ageSeasoning, beginMonth, loanTotals, originate, runoff } from '../kernels/loan-kernels';
 import { capitalPlan, planHolds } from './capital';
+import { createIndustryCosts, type IndustryCosts, type IndustryEconomy } from './costs';
 import { approvedMix, createConcentrationMeasure, createIndustryCredit, standardsAt, type IndustryCreditEnv, type Tightening } from './credit';
 import { TIER_SETS, type IndustryModel } from './model';
 import { createIndustryRuns, type IndustryFundingParts, type IndustryRuns } from './runs';
@@ -83,11 +86,12 @@ export interface IndustryMonth {
    * the end of the month before. `rates` are that month end's. With `fundingNeed`, a bank whose
    * loans have outgrown its deposits offers more on deposits and prices its loans up, and one
    * flush with deposits does the reverse. With `slowing`, a bank just under a threshold the month
-   * was built with slows its growth (10 §9), a bank turning around cuts its costs (14 §4.5), and a
-   * bank under its capital target holds its payout and then its growth; a replay of the banks' past
-   * passes false.
+   * was built with slows its growth (10 §9), a bank turning around cuts its costs (14 §4.5), a
+   * bank under its capital target holds its payout and then its growth, and where the month was
+   * built with the costs' config every bank's costs are built (`industry/costs.ts`) on `economy`
+   * (prices holding and no raise where it is left out); a replay of the banks' past passes false.
    */
-  decide(state: IndustryState, rates: MarketRates, fundingNeed?: FundingNeed, tightening?: Tightening | null, slowing?: boolean): void;
+  decide(state: IndustryState, rates: MarketRates, fundingNeed?: FundingNeed, tightening?: Tightening | null, slowing?: boolean, economy?: IndustryEconomy): void;
   /**
    * The first part of the month: floating loans reset, every cohort pays down and is charged
    * off. `resolve` does this itself when it has not been done.
@@ -105,6 +109,8 @@ export interface IndustryMonth {
   readonly brokeredLeaving: Float64Array;
   /** By bank, set by `decide`: the share of its payout as filed its capital plan lets it pay this month; 1 where it is not held, or the month was built without the banks' capital. */
   readonly payoutHeld: Float64Array;
+  /** How the banks' costs are built in a game; null where the month was built without the costs' config, and every bank's costs then keep their share of its assets as filed. */
+  readonly costs: IndustryCosts | null;
 }
 
 /**
@@ -208,20 +214,14 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
   const credit = createIndustryCredit(model, runs && funding?.concentration ? { totalCapital: (state, b) => runs.capital.measure(state, b).totalCapital, measure: createConcentrationMeasure(model, funding.concentration.guidance, funding.concentration.books) } : null);
   /** What a bank under an enforcement action does to turn around (14 §4.5); none where the month was built without the enforcement config. */
   const turnaround = funding?.enforcement ? { from: ENFORCEMENT_ACTIONS.indexOf(funding.enforcement.otherBanks.turnaroundFrom), standardsTighter: funding.enforcement.otherBanks.standardsTighter, growthAtMost: funding.enforcement.otherBanks.growthAtMost, costsPerMonth: funding.enforcement.otherBanks.costsTowardPeersMonths > 0 ? 1 / funding.enforcement.otherBanks.costsTowardPeersMonths : 0 } : null;
-  /** By bank: the middle noninterest expense over assets of its peer group as filed, which a bank turning around cuts its own toward. */
-  const peerCosts = (() => {
-    const groups = new Map<number, number[]>();
-    for (let b = 0; b < n; b++) {
-      if (model.filed[b] !== 1) continue;
-      const group = model.peerGroup[b] as number;
-      const list = groups.get(group) ?? [];
-      list.push(model.rates.noninterestExpense[b] as number);
-      groups.set(group, list);
-    }
-    const middle = new Map([...groups].map(([group, list]) => [group, [...list].sort((x, y) => x - y)[Math.floor((list.length - 1) / 2)] as number]));
-    return Float64Array.from({ length: n }, (_, b) => middle.get(model.peerGroup[b] as number) ?? (model.rates.noninterestExpense[b] as number));
-  })();
   const turned = (state: IndustryState, b: number): boolean => turnaround !== null && (state.enforcement[b] as number) >= turnaround.from;
+  /** How the banks' costs are built in a game (`industry/costs.ts`); none where the month was built without their config. */
+  const costs = funding?.costs ? createIndustryCosts(model, funding.costs) : null;
+  /** By bank: its costs a year over its assets as filed, which a replay of the banks' past keeps. */
+  const filedRate = costs ? costs.filedRate : Float32Array.from(model.rates.noninterestExpense);
+  /** True where this month's `decide` built the banks' costs: a game, with the costs' config. */
+  let built = false;
+  const turnedBank = (state: IndustryState) => (b: number) => turned(state, b);
   const newMix = new Float64Array(model.tiers);
   const startLevel = model.column(config.parameters.standardsLevel);
   /** The size thresholds a bank just under slows its growth at (10 §9); none where the month was built without them. */
@@ -238,7 +238,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
   /** By bank, set by `decide`: the share of its payout as filed its capital plan lets it pay this month; 1 where it is not held. */
   const payoutHeld = new Float64Array(n).fill(1);
 
-  function decide(state: IndustryState, rates: MarketRates, fundingNeed?: FundingNeed, tightening: Tightening | null = null, slowing = true): void {
+  function decide(state: IndustryState, rates: MarketRates, fundingNeed?: FundingNeed, tightening: Tightening | null = null, slowing = true, economy: IndustryEconomy = { priceIndex: 0, raise: 0 }): void {
     // Brokered deposits a bank short of capital at the last month end may not renew come due a share a month; the window's months move on.
     for (let b = 0; b < n; b++) {
       brokeredLeaving[b] = brokeredMonths > 0 && (state.category[b] as number) > 0 && (state.closed[b] as number) < 0 ? Math.min(1, Math.max(0, state.brokered[b] as number) / brokeredMonths) : 0;
@@ -288,9 +288,6 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       if (turnaround && turned(state, b)) {
         state.loanGrowth[b] = Math.min(state.loanGrowth[b] as number, turnaround.growthAtMost);
         state.depositGrowth[b] = Math.min(state.depositGrowth[b] as number, turnaround.growthAtMost);
-        // It cuts its costs toward its peers' (14 §4.5); a replay of the banks' past leaves them as filed.
-        const target = peerCosts[b] as number;
-        if (slowing && (state.costRate[b] as number) > target) state.costRate[b] = (state.costRate[b] as number) - ((state.costRate[b] as number) - target) * turnaround.costsPerMonth;
       }
       // Its capital plan, on its leverage at the last month end: under its target it pays out less, and further under it grows more slowly.
       // A replay of the banks' past leaves what they paid and how they grew as filed.
@@ -312,6 +309,10 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
         }
       }
     }
+    // In a game every bank's costs follow its size, pay, prices and earnings, and a bank turning around cuts its own toward its peers' (14 §4.5);
+    // a replay of the banks' past leaves them as filed.
+    built = costs !== null && slowing;
+    if (costs && slowing) costs.decide(state, economy, turnaround ? turnedBank(state) : null, turnaround?.costsPerMonth ?? 0);
   }
 
   function runOff(state: IndustryState, env: Pick<IndustryMonthEnv, 'rates' | 'cycle' | 'credit'>): LoanRunoff {
@@ -618,7 +619,8 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
 
       // The rest of the income statement keeps its share of assets.
       const fees = ((model.rates.noninterestIncome[b] as number) * assets) / MONTHS_PER_YEAR;
-      // Its costs keep their share too, but for what deposit insurance and the size thresholds it crosses add to what its filings held (10 §8-§9).
+      // Its costs as built in a game, or at their share of its assets as filed in a replay of the banks' past, and what deposit insurance and the
+      // size thresholds it crosses add to what its filings held (10 §8-§9).
       // Deposit insurance on its assets less its tangible equity as the month opened: the fund takes the whole, its costs move by the rate's change since the start.
       const rate = state.assessmentRate[b] as number;
       const start = state.assessmentStart[b] as number;
@@ -636,12 +638,12 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       state.assessed[b] = assessed + special;
       const steps = (state.stepYearly[b] as number) / MONTHS_PER_YEAR + (state.stepDue[b] as number);
       state.stepDue[b] = 0;
-      const costs = ((state.costRate[b] as number) * assets) / MONTHS_PER_YEAR + insurance + special + steps;
+      const spent = (built && costs ? costs.yearly(state, b, assets) : (filedRate[b] as number) * assets) / MONTHS_PER_YEAR + insurance + special + steps;
       const provision = provisionOf[b] as number;
-      const pretax = interestIncome - interestExpense - provision + fees - costs;
+      const pretax = interestIncome - interestExpense - provision + fees - spent;
       const tax = pretax * (model.rates.tax[b] as number);
       const net = pretax - tax;
-      cash += interestIncome - interestExpense + fees - costs - tax;
+      cash += interestIncome - interestExpense + fees - spent - tax;
       let retained = (state.sheet[at + sheet.retainedEarnings] as number) + net;
 
       // Dividends at the end of a quarter, from the quarter's earnings: no more than the conservation buffer allows (10 §4.2).
@@ -723,7 +725,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       results[out + RESULT_AT.interestIncome] = interestIncome;
       results[out + RESULT_AT.interestExpense] = interestExpense;
       results[out + RESULT_AT.noninterestIncome] = fees;
-      results[out + RESULT_AT.noninterestExpense] = costs;
+      results[out + RESULT_AT.noninterestExpense] = spent;
       results[out + RESULT_AT.incomeTax] = tax;
       results[out + RESULT_AT.netIncome] = net;
       results[out + RESULT_AT.dividends] = dividends;
@@ -734,5 +736,5 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
     return { depositFactor, loanFactor };
   }
 
-  return { decide, runOff, resolve, runs, brokeredLeaving, payoutHeld };
+  return { decide, runOff, resolve, runs, brokeredLeaving, payoutHeld, costs };
 }

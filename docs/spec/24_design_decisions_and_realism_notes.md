@@ -8069,3 +8069,64 @@ and the second branch sold in the fourth; the head office held.
 | A leased full-service branch at the nation's price of space, two years in | | breaks even at about $50M of deposits at a mid-cycle's margins (13 §7.2's $40M to $70M, held by a test); at the fixture's margins, rates near 4%, at $18M |
 | A month, turn about; a forecast; a preview; the save | 222 and 212 ms; 111 and 96 ms; 120 and 105 ms; 24.8 MB | 207 and 206 ms; 94 and 86 ms; 95 and 96 ms; 24.8 MB |
 | The ten-year game's last hash | `2c6375e02726a272` | `47033aaff1165367` |
+
+### 2026-12-12 — Phase 7 stage 8: the other banks' costs (`13_costs_staffing_operations.md` §1, §8; `14_ai_banks_and_competition.md` §2.2, §4.4, §4.5; `22_calibration_and_validation.md` §4; `OWNER_DECISIONS.md` 6.13.8, 7.P1, 7.P10, 7.6.13)
+
+Checked in a cloud session (Linux) on data version `2026-06-30-ba8e91da0b`, at the commit that adds this entry: `pnpm verify`, 11 of 11 steps: 1,635 unit tests, 40 browser tests.
+The first run failed two steps, each on a forecast's speed (the unit test at 219 ms beside the calibrations, the ten-year game's at 155 ms
+against 150, on a machine whose pace wandered by a quarter between runs): a forecast carries no other banks, and alone it took what the
+commit before's did (93 to 137 ms on each, turn about). The second run passed every step.
+No figure was changed after the first chain run. One was before it, measured on a probe of 20 years: the posture first set a year of
+revenue against a month of costs, which left each size 2 to 4 points under its median as filed on a rising margin; it sets a year
+against a year now.
+Nothing in the data pipeline changed. Saves are version 54. No screen was added (`CLAUDE.md` §8.11). Begun on the owner's word
+(2026-12-12: "Start stage 8. Handle decisions as recommended for them").
+
+**What was built.**
+
+- **The other banks' costs built from what each filed** (`industry/costs.json`, `industry/costs.ts`): salaries and benefits, premises and
+  equipment and the rest, split as each bank filed them, moving with its size in dollars of the start at the seeds' own powers (people
+  0.68 with offices held, pay 0.08, premises 0.70, the rest 0.95, a least-squares fit across 4,211 banks), pay raised each January as the
+  player's people are and the rest with consumer prices; marketing a line of its own at its budget (`industry/marketing.ts` no longer
+  moves a cost rate).
+- **A spending posture tied to earnings** (14 §4.4, §4.5): each month it closes 1/18 of the gap between the bank's costs over the last
+  year and what its own efficiency, its peers' median at its size plus where it stood against them at the start (within 15 points), calls
+  for on its revenue; a bank turning around aims no higher than its peers' median.
+- **Deals**: a buyer of a failed bank takes over its people and what they cost (`mergeCosts`), saving nothing at once.
+- **Replays keep costs as filed**: the backtests and the severe recession are as they were to the bit (`decide` builds the costs only
+  with `slowing`).
+- **Read models and tools**: `engine.industryCosts` (by size: efficiency and costs over assets beside the size's banks as filed, people for
+  each $1 million, pay each, posture; the industry's lines, people, pay and prices) and the web host's `industryCosts`; `pnpm sim:run
+  --industry` prints the costs and each size's efficiency; the failure check shows each size's efficiency by year of the game and holds
+  the sizes from $100 million to $10 billion within 5 points of their medians as filed (`industry/costs.json`, `check`).
+
+**Deviations and what was left out.**
+
+- The model by function the player's bank has is used in aggregate: a bank's three lines and their powers, not functions and platforms,
+  which the filings do not split (7.8.1). Its offices and its counties' wage index are in what it filed and are not read again: they
+  change only in a deal, where the failed bank's costs join the buyer's at what they cost (7.8.5).
+- Their technology has no tier: it is in the rest of their costs (7.8.6, answering 7.6.13).
+- A turning bank's cut is the posture's, toward its peers' median efficiency at its size, not its costs over assets toward its peers'
+  as filed (7.8.4).
+- The second decade's return is shown, not held: it is under 1.5% on average and over it in years of a high margin, which is the
+  margin's, left to Phase 12 (7.8.8). Branches opened and closed by the other banks, their hiring plans and incentive pay wait for
+  later phases; showing their costs is stage 10's (7.8.10).
+
+**Decisions taken, each as recommended** (`OWNER_DECISIONS.md` 7.8.1 to 7.8.10; 7.8.2, 7.8.7 and 7.8.8 are the first to read). The
+judgment figures are in `industry/costs.json`.
+
+**Measured.** The failure check (three seeds of ten years) beside stage 7's; the ten-year game (seed DE-NOVO) turn about with the commit
+before (`8c0d9ef`, stage 7 merged); and three seeds of 20 years, every bank in the county markets and the player's bank lending nothing,
+each at both commits.
+
+| | Before | After |
+|---|---|---|
+| `pnpm verify` | 11 of 11 at stage 7 (1,624 unit tests) | 11 of 11: 1,635 unit tests, 40 browser tests; the backtest, the severe recession, the beta backtest and the industry at the start the commit before's line for line but their times; the forced runs' bank closed for liquidity in May 2032 as before |
+| The failure check: quiet years; recessions' worst years; the years' returns | 3.3 failures | 2.2 failures; 3 to 4 failures; 0.84% to 1.63% |
+| Its efficiency by size, the held sizes' medians as filed ($100M to $10B: 64.7%, 62.0%, 61.8%, 57.5%) | not measured | within 3 points through ten years (the widest 2.7 under, in year 2) |
+| The first seed of 20 years: margin; efficiency, all banks; the $300M to $1B and $1B to $3B sizes at their widest | 3.1% to 3.9%; 54% to 45%; 7.6 and 8.5 points under their medians as filed (year 6) | the same margin; 55% to 54%; 2.4 and 3.4 under (years 2 and 6), 1.5 over (year 15) |
+| The second decade's return on assets, three seeds of 20 years | 1.89%, 1.36%, 1.57% (1.61%) | 1.54%, 1.25%, 1.45% (1.41%); years over 1.5% on the first seed, its margin 3.8% |
+| The ten-year game: the quarter to June 2029; assets, loans, deposits, equity at ten years | $0.04M; $382.0M, $212.5M, $344.1M, $36.7M | $0.04M; $379.9M, $211.6M, $342.1M, $36.7M |
+| Its other banks at ten years: return, efficiency; banks closed | 1.36%, 54.8%; 37 | 1.32%, 55.7%; 21; 2.60 million people, pay up 17.9% and prices 18.7%; postures by size 0.92 to 1.08 |
+| A month, turn about; the costs' own step; a forecast; a preview; the save | 266 and 269 ms; —; 118 and 131 ms; 138 and 139 ms; 24.8 MB | 278 and 279 ms (more banks open); 1.6 ms; 126 and 129 ms; 136 and 136 ms; 24.9 MB |
+| The ten-year game's last hash | `47033aaff1165367` | `c6dba20ae4ff4152` |

@@ -10,7 +10,8 @@
  * turbulent), --state, --county (five-digit county code; otherwise the county of the state
  * whose deposits are nearest to --county-deposits), --capital, --pre-opening, --name, --data
  * (folder of shipped data assets), --save, --load, --no-check (skip the invariants), --industry
- * (a line each year on what the other banks earned), --funnel (a line each year on the month's
+ * (lines each year on what the other banks earned and spent: their costs by line, people, pay and
+ * spending posture, and each size's efficiency beside its banks' as filed), --funnel (a line each year on the month's
  * applications, approvals and loans, and the use of its lenders), --staff (a line each year on
  * the bank's people by function, its lenders and their pay), --posture (lean, standard or
  * generous for every function, or function:posture,... for those named), --freeze (a hiring
@@ -166,8 +167,9 @@ const USAGE = [
   'Options: --seed, --months, --style (handsOn, balanced, chair), --model (consumer, commercial),',
   '--volatility (calm, historical,',
   'turbulent), --state, --county-deposits, --capital, --pre-opening, --name, --data (folder of',
-  'shipped data assets), --save, --load, --no-check (skip the invariants), --industry (a line',
-  'each year on what the other banks earned), --staff (a line each year on the bank\u2019s people by',
+  'shipped data assets), --save, --load, --no-check (skip the invariants), --industry (lines',
+  'each year on what the other banks earned and spent: their costs by line, people, pay and spending',
+  'posture, and each size\u2019s efficiency beside its banks\u2019 as filed), --staff (a line each year on the bank\u2019s people by',
   `function, its lenders and their pay), --posture (${STAFF_POSTURES.join(', ')} for every function, or`,
   'function:posture,... for those named), --freeze (a hiring freeze), --lenders (lenders held whatever',
   'the work calls for: family:count,...), --costs (a line each year on the year\u2019s operating costs',
@@ -1177,6 +1179,13 @@ const held = industryDeposits(engine.industry, state.industry);
             console.log(`${''.padEnd(16)}the other banks: margin ${(banks.netInterestMargin * 100).toFixed(2)}%, community banks ${(banks.communityBankNetInterestMargin * 100).toFixed(2)}%, return on assets ${(banks.returnOnAssets * 100).toFixed(2)}%, efficiency ${(banks.efficiencyRatio * 100).toFixed(1)}%, loans $${(totals.loans / 1e12).toFixed(2)}T, deposits $${(totals.deposits / 1e12).toFixed(2)}T, equity $${(totals.equity / 1e12).toFixed(2)}T; ${((held.noninterest / held.domestic) * 100).toFixed(1)}% of their deposits in checking that pays nothing, ${((held.uninsured / held.domestic) * 100).toFixed(1)}% uninsured`);
       const marks = industrySecurities(engine.industry, state.industry, 0.04);
       console.log(`${''.padEnd(16)}                 their securities: $${(marks.cost / 1e12).toFixed(2)}T at cost, marked ${marks.unrealized >= 0 ? '+' : '-'}$${(Math.abs(marks.unrealized) / 1e9).toFixed(0)}B (${((marks.unrealized / marks.cost) * 100).toFixed(1)}%); ${marks.thinBanks} banks with equity under 4% of assets all in`);
+      const costs = engine.industryCosts(state);
+      if (costs?.built) {
+        const sizes = costs.groups.filter((group) => group.banks > 0 && group.efficiency !== null && group.filedEfficiency !== null).map((group) => `${group.label.replace(/ million/g, 'M').replace(/ billion/g, 'B').replace('Under ', '<').replace(' and over', '+').replace(' to ', '-')} ${(((group.efficiency as number) * 100).toFixed(1))}% (${(((group.filedEfficiency as number) * 100).toFixed(1))}%)`);
+        const middle = costs.groups.filter((group) => group.posture !== null).map((group) => group.posture as number).sort((a, b) => a - b);
+        console.log(`${''.padEnd(16)}                 their costs a year: salaries $${(costs.salaries / 1e9).toFixed(0)}B, premises $${(costs.premises / 1e9).toFixed(0)}B, the rest $${(costs.other / 1e9).toFixed(0)}B, marketing $${(costs.marketing / 1e9).toFixed(0)}B; ${(costs.employees / 1e6).toFixed(2)}M people; pay ${((costs.pay - 1) * 100).toFixed(1)}% and prices ${((costs.prices - 1) * 100).toFixed(1)}% over the start; spending postures by size ${(middle[0] ?? 1).toFixed(2)} to ${(middle[middle.length - 1] ?? 1).toFixed(2)}`);
+        console.log(`${''.padEnd(16)}                 their efficiency by size (as filed): ${sizes.join(', ')}`);
+      }
     }
   }
 }

@@ -6,7 +6,7 @@
  * that the industry keeps its standing against credit unions and other lenders when many banks hold
  * back at once), by no more than a set share a month: a budget tied to earnings and capital,
  * adjusted partially.
- * What it spends more or less than it filed is in its costs.
+ * What it spends is a line of its costs, beside the parts `industry/costs.ts` builds.
  *
  * What a budget does is read as a change from where each bank stood (`marketingFactors`): its
  * response, a Hill of its budget, against the response of what it filed, and its brand, a stock of
@@ -25,8 +25,7 @@ const R = RESULT_LINES.length;
 export interface IndustryMarketing {
   /**
    * A month of every bank's budget, in a game alone: each moves toward its target by no more than the
-   * config's share, its costs following, and its brand toward the log of its budget over what it
-   * filed. `payoutHeld` is the share of its payout as filed each bank's capital plan lets it pay;
+   * config's share, and its brand toward the log of its budget over what it filed. `payoutHeld` is the share of its payout as filed each bank's capital plan lets it pay;
    * `turned(b)` true for a bank turning around under a public action.
    */
   step(state: IndustryState, payoutHeld: ArrayLike<number> | null, turned: (bank: number) => boolean): void;
@@ -114,8 +113,7 @@ export function createIndustryMarketing(config: MarketingConfig, model: Industry
       const now = state.marketingRate[b] as number;
       const most = rule.adjustment * now;
       const next = Math.fround(now + Math.min(most, Math.max(-most, target - now)));
-      // What it spends over or under its last month's budget is in its costs.
-      state.costRate[b] = (state.costRate[b] as number) + (next - now);
+      // What it spends is a line of its costs (`industry/costs.ts`).
       state.marketingRate[b] = next;
       const brand = (state.brand[b] as number) * (1 - decay) + decay * log(next / filed);
       state.brand[b] = Math.abs(brand) < 1e-7 && next === filed ? 0 : brand;

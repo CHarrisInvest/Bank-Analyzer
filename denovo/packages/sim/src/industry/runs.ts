@@ -12,7 +12,7 @@
  * borrowing: the bank has run out of liquidity, and is kept open until resolution is built.
  */
 import type { ThresholdLine } from '../bank/thresholds';
-import { CAMELS_COMPONENTS, PCA_CATEGORIES, type BorrowingConfig, type CapitalConfig, type CreditConfig, type EnforcementConfig, type ExamsConfig, type LoanProduct, type ResolutionConfig, type RunsConfig } from '@denovo/config';
+import { CAMELS_COMPONENTS, PCA_CATEGORIES, type BorrowingConfig, type CapitalConfig, type CreditConfig, type EnforcementConfig, type ExamsConfig, type IndustryCostsConfig, type LoanProduct, type ResolutionConfig, type RunsConfig } from '@denovo/config';
 import { RATING_SLOTS } from '../bank/camels';
 import { createIndustryCapital, type IndustryCapital } from './capital';
 import { runScore, stepRun, type RunTraits } from '../bank/runs';
@@ -34,6 +34,8 @@ export interface IndustryFundingParts {
   readonly resolution?: ResolutionConfig;
   /** The supervisors' guidance on concentration and the books examiners read it on: what a downturn adds to a bank's construction and commercial real estate rises with it (14 §5). No bank's does where left out. */
   readonly concentration?: { readonly guidance: CreditConfig['concentration']; readonly books: ExamsConfig['otherBanks'] };
+  /** How the banks' costs are built in a game (`industry/costs.ts`). Every bank's costs keep their share of its assets as filed where left out. */
+  readonly costs?: IndustryCostsConfig;
 }
 
 /** What a bank could borrow, dollars, as `IndustryRuns.room` reckons it. */

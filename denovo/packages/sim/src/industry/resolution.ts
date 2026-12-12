@@ -32,13 +32,14 @@
  * bank's books are empty. Its resolution's cost is the fund's loss, in a game; a replay of the
  * banks' past keeps no fund.
  */
-import { CAMELS_COMPONENTS, CRA_RATINGS, ENFORCEMENT_ACTIONS, PCA_CATEGORIES, type FailureReason, type LoanProduct, type ResolutionConfig, type ResolutionKind } from '@denovo/config';
+import { CAMELS_COMPONENTS, CRA_RATINGS, ENFORCEMENT_ACTIONS, PCA_CATEGORIES, type FailureReason, type IndustryCostsConfig, type LoanProduct, type ResolutionConfig, type ResolutionKind } from '@denovo/config';
 import { RATING_SLOTS } from '../bank/camels';
 import type { Rng } from '../core/rng';
 import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
 import { BANK, CHANNEL, type MarketModel } from '../markets/model';
 import type { MarketState } from '../markets/state';
 import type { IndustryCapital } from './capital';
+import { mergeCosts } from './costs';
 import type { IndustryModel } from './model';
 import { FUND_AT, RESULT_AT, RESULT_LINES, RESULT_MONTHS, SPECIAL_AT, type FailedBank, type IndustryState } from './state';
 
@@ -144,6 +145,8 @@ export interface ResolutionParts {
   readonly loans: readonly LoanProduct[];
   /** What every bank charged off over a year against what loans lose through the cycle (`IndustrySupervision.peerLosses`); 1 where left out. */
   readonly peerLosses?: (state: IndustryState) => number;
+  /** How the banks' costs are built in a game: a buyer takes over the failed bank's people and what they cost (`mergeCosts`). Nothing is taken over where left out. */
+  readonly costs?: IndustryCostsConfig;
 }
 
 export function createIndustryResolution(model: IndustryModel, markets: MarketModel | null, parts: ResolutionParts): IndustryResolution {
@@ -657,7 +660,11 @@ export function createIndustryResolution(model: IndustryModel, markets: MarketMo
         const discounts = Float64Array.from(f.loans, (owed, p) => (owed > 0 ? ((f.expectedLoss[p] as number) / owed + (choice.bid?.margin ?? 0)) * (choice.lossShare ? 1 - config.lossShare.coverage : 1) : 0));
         const premiumBase = choice.kind === 'insuredDeposits' ? f.insured * f.core : f.deposits * f.core;
         const uninsuredKept = covered ? f.uninsured : choice.recovery * f.uninsured;
+        const failedAssets = assetsOf(state, bank);
+        const buyerAssets = assetsOf(state, buyer);
         const assumed = absorb(state, bank, buyer, keptShare, uninsuredKept, whole, discounts, choice.bid.premium * premiumBase);
+        // Its people and what they cost go with it: all of them with the whole bank, and with its deposits alone the share of its assets they came to.
+        if (parts.costs) mergeCosts(parts.costs, state, bank, buyer, whole ? 1 : Math.min(1, assumed / Math.max(1, failedAssets)), { failed: failedAssets, buyer: buyerAssets, after: assetsOf(state, buyer) });
         if (marketState && markets) {
           scaleHoldings(marketState, bank, keptShare);
           const taken = marketDeposits(marketState, bank);
